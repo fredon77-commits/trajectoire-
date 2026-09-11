@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1420">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trajectoire">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Trajectoire — Budget & DCA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230E1420'/%3E%3Cpath d='M20 68 L40 44 L55 58 L80 28' stroke='%23C6A15B' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='80' cy='28' r='6' fill='%23C6A15B'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon-unused" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230E1420'/%3E%3Cpath d='M20 68 L40 44 L55 58 L80 28' stroke='%23C6A15B' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='80' cy='28' r='6' fill='%23C6A15B'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#0E1420; --surface:#161E2E; --surface2:#1E2740; --line:#2A3450;
+  --gold:#C6A15B; --gold-soft:rgba(198,161,91,.14);
+  --sage:#5CBE8C; --sage-soft:rgba(92,190,140,.16);
+  --rust:#E06A4E; --rust-soft:rgba(224,106,78,.16);
+  --text:#F2EDE2; --dim:#A3B0C6; --faint:#6B7590;
+  --serif:'Fraunces',serif; --sans:'IBM Plex Sans',sans-serif; --mono:'IBM Plex Mono',monospace;
+  --radius:18px; --safe-bottom:env(safe-area-inset-bottom,0px); --safe-top:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--ink);color:var(--text);font-family:var(--sans);font-size:17px;}
+body{overscroll-behavior-y:none;}
+#app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+::-webkit-scrollbar{width:0;height:0;}
+
+.topbar{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,var(--ink) 72%,rgba(14,20,32,0));
+  padding:calc(18px + var(--safe-top)) 20px 12px;display:flex;align-items:center;justify-content:space-between;}
+.brand{font-family:var(--serif);font-weight:500;font-size:27px;}
+.gear{background:none;border:1.5px solid var(--line);color:var(--dim);width:46px;height:46px;border-radius:50%;
+  font-size:22px;display:flex;align-items:center;justify-content:center;}
+
+#views{flex:1;padding:4px 18px calc(112px + var(--safe-bottom));}
+.view{display:none;animation:fade .22s ease;}
+.view.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+h1.page-title{font-family:var(--serif);font-weight:500;font-size:33px;margin:8px 0 4px;line-height:1.15;}
+.page-sub{color:var(--dim);font-size:16px;margin:0 0 22px;line-height:1.55;}
+
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px;}
+.card-title{font-size:15px;font-weight:700;color:var(--dim);margin:0 0 14px;}
+.hero-number{font-family:var(--serif);font-size:52px;line-height:1;font-weight:500;}
+.hero-number span{font-size:22px;color:var(--dim);font-family:var(--sans);font-weight:600;}
+.hero-label{color:var(--gold);font-size:16px;font-weight:600;margin-top:8px;}
+
+/* Bilan géant */
+.verdict-card{border-radius:var(--radius);padding:24px 20px;margin-bottom:16px;text-align:center;border:2px solid;}
+.verdict-card.ok{background:var(--sage-soft);border-color:var(--sage);}
+.verdict-card.ko{background:var(--rust-soft);border-color:var(--rust);}
+.verdict-icon{font-size:46px;line-height:1;margin-bottom:8px;}
+.verdict-amount{font-family:var(--serif);font-size:50px;font-weight:600;line-height:1;}
+.verdict-card.ok .verdict-amount{color:var(--sage);}
+.verdict-card.ko .verdict-amount{color:var(--rust);}
+.verdict-text{font-size:17px;font-weight:600;margin-top:10px;line-height:1.45;}
+.verdict-sub{font-size:15px;color:var(--dim);margin-top:8px;line-height:1.5;}
+
+.flow-row{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1.5px solid var(--line);}
+.flow-row:last-child{border-bottom:none;}
+.flow-label{font-size:17px;font-weight:500;}
+.flow-label small{display:block;font-size:13.5px;color:var(--faint);font-weight:400;margin-top:3px;}
+.flow-val{font-family:var(--mono);font-size:19px;font-weight:600;}
+.flow-val.in{color:var(--sage);}
+.flow-val.out{color:var(--rust);}
+
+.row-line{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1.5px solid var(--line);}
+.row-line:last-child{border-bottom:none;}
+.row-left{display:flex;align-items:center;gap:12px;min-width:0;}
+.dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+.row-name{font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.row-sub{font-size:13.5px;color:var(--faint);margin-top:2px;}
+.row-val{font-family:var(--mono);font-size:16.5px;font-weight:600;flex-shrink:0;padding-left:12px;}
+
+.env-head{display:flex;justify-content:space-between;align-items:center;padding:16px 6px;}
+.env-title{font-weight:600;font-size:17px;}
+.env-total{font-family:var(--mono);font-size:16.5px;color:var(--gold);font-weight:600;}
+.env-caret{color:var(--faint);font-size:15px;transition:transform .2s;}
+.env-body{display:none;padding:2px 6px 12px;}
+.env-body.open{display:block;}
+.asset-row{display:flex;align-items:center;gap:13px;padding:13px 0;border-top:1.5px solid var(--line);}
+.asset-row:first-child{border-top:none;}
+.check{width:30px;height:30px;border-radius:9px;border:2px solid var(--line);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:18px;color:transparent;transition:all .15s;}
+.check.on{background:var(--sage);border-color:var(--sage);color:#0E1420;}
+.dca-input{width:96px;flex-shrink:0;background:var(--surface2);border:1.5px solid var(--line);color:var(--text);
+  border-radius:11px;padding:12px 10px;font-size:16px;font-family:var(--mono);font-weight:600;text-align:right;}
+.dca-input:focus{outline:none;border-color:var(--gold);background:var(--gold-soft);}
+.dca-input.edited{border-color:var(--gold);color:var(--gold);}
+.asset-info{flex:1;min-width:0;}
+/* Ligne DCA : nom sur toute la largeur, montant sur sa propre ligne */
+.dca-item{padding:16px 0;border-top:1.5px solid var(--line);}
+.dca-item:first-child{border-top:none;}
+.dca-top{display:flex;align-items:flex-start;gap:13px;margin-bottom:13px;}
+.dca-name{flex:1;min-width:0;font-size:16.5px;font-weight:500;line-height:1.35;}
+.dca-note{display:block;font-size:13px;color:var(--faint);font-weight:400;margin-top:3px;}
+.dca-note.edited{color:var(--gold);}
+.dca-amount-row{display:flex;align-items:stretch;gap:10px;padding-left:43px;}
+.step{width:52px;flex-shrink:0;background:var(--surface2);border:1.5px solid var(--line);color:var(--text);
+  border-radius:12px;font-size:26px;font-weight:400;line-height:1;font-family:var(--sans);
+  display:flex;align-items:center;justify-content:center;padding:0;}
+.step:active{background:var(--gold-soft);border-color:var(--gold);}
+.dca-input{flex:1;min-width:0;background:var(--surface2);border:1.5px solid var(--line);color:var(--text);
+  border-radius:12px;padding:14px 12px;font-size:19px;font-family:var(--mono);font-weight:600;text-align:center;}
+.dca-input:focus{outline:none;border-color:var(--gold);background:var(--gold-soft);}
+.dca-input.edited{border-color:var(--gold);color:var(--gold);}
+.dca-input::-webkit-outer-spin-button,.dca-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.asset-name{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.asset-note{font-size:13px;color:var(--faint);margin-top:2px;}
+.asset-amt{font-family:var(--mono);font-size:16px;color:var(--dim);flex-shrink:0;font-weight:500;}
+
+.field{margin-bottom:20px;}
+.field label{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;color:var(--dim);margin-bottom:10px;font-weight:500;}
+.field label .val{color:var(--gold);font-family:var(--mono);font-weight:600;font-size:17px;}
+input[type=number],input[type=text]{width:100%;background:var(--surface2);border:1.5px solid var(--line);
+  color:var(--text);border-radius:12px;padding:15px 15px;font-size:17px;font-family:var(--mono);}
+input[type=number]:focus,input[type=text]:focus{outline:none;border-color:var(--gold);}
+input[type=range]{width:100%;accent-color:var(--gold);height:34px;background:transparent;}
+.btn{display:block;width:100%;background:var(--gold);color:#141826;border:none;padding:17px;border-radius:13px;
+  font-weight:700;font-size:17px;text-align:center;font-family:var(--sans);}
+.btn.ghost{background:none;border:1.5px solid var(--line);color:var(--text);font-weight:600;}
+.btn.small{width:auto;display:inline-block;padding:11px 17px;font-size:15px;}
+.hint{font-size:14.5px;color:var(--faint);margin-top:9px;line-height:1.6;}
+.warn{background:var(--rust-soft);border:1.5px solid rgba(224,106,78,.4);color:#f0a894;border-radius:12px;
+  padding:14px 16px;font-size:14.5px;line-height:1.6;margin-top:12px;}
+.note-box{background:var(--surface2);border-left:4px solid var(--gold);border-radius:0 12px 12px 0;
+  padding:14px 16px;font-size:15px;color:var(--dim);line-height:1.6;margin:12px 0;}
+.seg{display:flex;background:var(--surface2);border-radius:12px;padding:4px;border:1.5px solid var(--line);}
+.seg button{flex:1;background:none;border:none;color:var(--dim);padding:13px 4px;font-size:16px;
+  font-weight:600;border-radius:9px;font-family:var(--sans);}
+.seg button.active{background:var(--gold);color:#141826;}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.stat{background:var(--surface2);border-radius:13px;padding:16px;}
+.stat-label{font-size:14px;color:var(--dim);margin-bottom:6px;}
+.stat-value{font-family:var(--mono);font-size:22px;font-weight:600;}
+.stat-value.pos{color:var(--sage);}
+.stat-value.neg{color:var(--rust);}
+.chart-wrap{position:relative;height:230px;margin-top:10px;}
+
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(22,30,46,.96);
+  backdrop-filter:blur(16px);border-top:1.5px solid var(--line);padding-bottom:var(--safe-bottom);}
+.tabbar-inner{max-width:560px;margin:0 auto;display:flex;}
+.tab{flex:1;background:none;border:none;color:var(--faint);display:flex;flex-direction:column;
+  align-items:center;gap:5px;padding:13px 2px 11px;font-family:var(--sans);}
+.tab svg{width:30px;height:30px;}
+.tab span{font-size:12.5px;font-weight:600;}
+.tab.active{color:var(--gold);}
+
+.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:none;}
+.sheet-backdrop.open{display:block;}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:560px;margin:0 auto;background:var(--surface);
+  border:1.5px solid var(--line);border-bottom:none;border-radius:24px 24px 0 0;
+  padding:12px 20px calc(28px + var(--safe-bottom));transform:translateY(110%);transition:transform .3s ease;
+  max-height:88vh;overflow-y:auto;}
+.sheet.open{transform:translateY(0);}
+.sheet-handle{width:44px;height:5px;background:var(--line);border-radius:3px;margin:8px auto 18px;}
+.sheet h2{font-family:var(--serif);font-weight:500;font-size:25px;margin:0 0 6px;}
+.empty{text-align:center;color:var(--faint);font-size:15px;padding:32px 10px;}
+a{color:var(--gold);}
+.divider{height:1.5px;background:var(--line);margin:22px 0;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar">
+    <div class="brand">Trajectoire</div>
+    <button class="gear" onclick="openSettings()">⚙</button>
+  </div>
+
+  <main id="views">
+
+    <!-- ============ BILAN ============ -->
+    <section class="view active" id="view-bilan">
+      <h1 class="page-title">Bilan du mois</h1>
+      <p class="page-sub">Ce qui entre, ce qui sort. L'objectif : finir le mois dans le vert.</p>
+
+      <div id="restore-banner"></div>
+      <div id="verdict-box"></div>
+
+      <div class="card">
+        <div class="card-title">CE QUI ENTRE</div>
+        <div class="flow-row">
+          <div class="flow-label">Revenus<small id="bil-income-count"></small></div>
+          <div class="flow-val in" id="bil-income"></div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-label">Apport du capital<small id="bil-apport-sub"></small></div>
+          <div class="flow-val in" id="bil-apport"></div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-label" style="font-weight:700;">Total entrées</div>
+          <div class="flow-val in" id="bil-total-in" style="font-size:22px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">CE QUI SORT</div>
+        <div class="flow-row">
+          <div class="flow-label">Dépenses obligatoires<small id="bil-expense-count"></small></div>
+          <div class="flow-val out" id="bil-expense"></div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-label">DCA — investissement<small>60 lignes, scénario crédit soldé</small></div>
+          <div class="flow-val out" id="bil-dca"></div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-label" style="font-weight:700;">Total sorties</div>
+          <div class="flow-val out" id="bil-total-out" style="font-size:22px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">RÉPARTITION IMMÉDIATE</div>
+        <div id="bil-classe-bar" style="display:flex;height:18px;border-radius:9px;overflow:hidden;margin-bottom:16px;"></div>
+        <div id="bil-classe-legend"></div>
+        <button class="btn ghost" style="margin-top:16px;" onclick="showView('analyse')">Voir l'analyse détaillée →</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">RÉPARTITION DU DCA</div>
+        <div class="chart-wrap" style="height:250px;"><canvas id="chart-envelopes"></canvas></div>
+        <div id="env-legend" style="margin-top:14px;"></div>
+      </div>
+    </section>
+
+    <!-- ============ BUDGET ============ -->
+    <section class="view" id="view-budget">
+      <h1 class="page-title">Budget</h1>
+      <p class="page-sub">Renseigne tes entrées et tes sorties. Le bilan se recalcule à chaque frappe.</p>
+
+      <div id="budget-mini-verdict"></div>
+
+      <div class="card">
+        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>REVENUS MENSUELS</span>
+          <button class="btn ghost small" style="margin:0;" onclick="addBudgetLine('incomes')">+ Ajouter</button>
+        </div>
+        <div id="budget-incomes"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">APPORT DU CAPITAL</div>
+        <p class="hint" style="margin:0 0 16px;">Ton fonds euro alimente le DCA chaque mois. Le montant mensuel est calculé automatiquement.</p>
+        <div class="field">
+          <label>Capital total disponible <span class="val" id="v-fonds"></span></label>
+          <input type="range" id="rng-fonds" min="0" max="50000" step="500">
+        </div>
+        <div class="field">
+          <label>Part mobilisée pour le DCA <span class="val" id="v-mobilise"></span></label>
+          <input type="range" id="rng-mobilise" min="0" max="50000" step="500">
+        </div>
+        <div class="field" style="margin-bottom:14px;">
+          <label>Étalé sur <span class="val" id="v-duree"></span></label>
+          <input type="range" id="rng-duree" min="1" max="10" step="1">
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><div class="stat-label">Apport mensuel</div><div class="stat-value pos" id="v-apport-mois"></div></div>
+          <div class="stat"><div class="stat-label">Reste en réserve</div><div class="stat-value" id="v-reserve"></div></div>
+        </div>
+        <div id="fonds-warn"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>DÉPENSES OBLIGATOIRES</span>
+          <button class="btn ghost small" style="margin:0;" onclick="addBudgetLine('expenses')">+ Ajouter</button>
+        </div>
+        <div id="budget-expenses"></div>
+        <div id="budget-overlap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">INVESTISSEMENT (DCA)</div>
+        <div class="row-line">
+          <div class="row-left"><span class="dot" style="background:var(--gold)"></span>
+            <div><div class="row-name">Plan DCA complet</div><div class="row-sub">Regroupe les 60 lignes de ton plan</div></div></div>
+          <span class="row-val" id="budget-dca-total"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ANALYSE ============ -->
+    <section class="view" id="view-analyse">
+      <h1 class="page-title">Analyse</h1>
+      <p class="page-sub">Radiographie de ton plan : classes, zones, secteurs, risque et concentration.</p>
+
+      <div class="card">
+        <div class="card-title">CHIFFRES CLÉS</div>
+        <div class="stat-grid">
+          <div class="stat"><div class="stat-label">Lignes actives</div><div class="stat-value" id="an-lignes"></div></div>
+          <div class="stat"><div class="stat-label">Moyenne par ligne</div><div class="stat-value" id="an-moyenne"></div></div>
+          <div class="stat"><div class="stat-label">Risque moyen</div><div class="stat-value" id="an-risque"></div></div>
+          <div class="stat"><div class="stat-label">Part offensive</div><div class="stat-value" id="an-offensif"></div></div>
+        </div>
+      </div>
+
+      <div id="an-alertes"></div>
+
+      <div class="card">
+        <div class="card-title">CLASSES D'ACTIFS</div>
+        <div class="chart-wrap" style="height:250px;"><canvas id="chart-classe"></canvas></div>
+        <div id="legend-classe" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">ZONES GÉOGRAPHIQUES</div>
+        <div class="seg" style="margin-bottom:16px;">
+          <button id="geo-affiche" class="active" onclick="setGeoMode('affiche')">Étiquette</button>
+          <button id="geo-reel" onclick="setGeoMode('reel')">Par transparence</button>
+        </div>
+        <div id="geo-explain" class="hint" style="margin-top:-8px;margin-bottom:14px;"></div>
+        <div class="chart-wrap" style="height:260px;"><canvas id="chart-zone"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">SECTEURS</div>
+        <div class="chart-wrap" style="height:420px;"><canvas id="chart-secteur"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">RÉPARTITION DU RISQUE</div>
+        <p class="hint" style="margin:-6px 0 12px;">Chaque ligne est notée de 1 (capital garanti) à 5 (très spéculatif).</p>
+        <div class="chart-wrap" style="height:210px;"><canvas id="chart-risque"></canvas></div>
+        <div id="risque-detail" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">CONCENTRATION</div>
+        <div class="stat-grid" style="margin-bottom:14px;">
+          <div class="stat"><div class="stat-label">Poids du top 10</div><div class="stat-value" id="an-top10"></div></div>
+          <div class="stat"><div class="stat-label">Indice HHI</div><div class="stat-value" id="an-hhi"></div></div>
+        </div>
+        <div id="an-hhi-txt"></div>
+        <div class="card-title" style="margin-top:18px;">TES 10 PLUS GROSSES LIGNES</div>
+        <div id="an-top-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">MÉTHODE</div>
+        <p class="hint" style="margin:0;">Chaque ligne a été classée manuellement par classe, secteur, zone et niveau de risque. La vue « par transparence » applique une composition typique aux fonds Monde et Émergents (66 % Amérique du Nord pour un fonds Monde, par exemple) : c'est une estimation d'ordre de grandeur, pas la composition exacte de tes supports. Vérifie le DIC de chaque fonds pour les chiffres réels.</p>
+      </div>
+    </section>
+
+    <!-- ============ DCA ============ -->
+    <section class="view" id="view-dca">
+      <h1 class="page-title">Plan DCA</h1>
+      <p class="page-sub">Coche chaque virement effectué. Remise à zéro automatique chaque mois.</p>
+
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <div>
+            <div class="card-title" style="margin:0 0 4px;">TOTAL DU PLAN</div>
+            <div class="hero-number" style="font-size:38px;" id="dca-live-total">—</div>
+            <div class="hint" style="margin-top:4px;" id="dca-live-diff"></div>
+          </div>
+          <div style="text-align:right;">
+            <div class="card-title" style="margin:0 0 4px;">VERSÉ</div>
+            <div class="hero-number" style="font-size:30px;color:var(--sage);" id="dca-amount-done">0 €</div>
+            <div class="hint" style="margin-top:4px;" id="dca-progress-text">0/0</div>
+          </div>
+        </div>
+        <p class="hint" style="margin:14px 0;">Touche un montant pour le modifier. Le bilan et l'analyse se recalculent aussitôt.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn ghost small" style="flex:1;" onclick="checkAll(true)">Tout cocher</button>
+          <button class="btn ghost small" style="flex:1;" onclick="checkAll(false)">Effacer</button>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:10px;">
+          <button class="btn ghost small" style="flex:1;" onclick="toggleShowZero()">Lignes à 0 €</button>
+          <button class="btn ghost small" style="flex:1;" onclick="resetDcaAmounts()">↺ Montants d'origine</button>
+        </div>
+      </div>
+
+      <div id="dca-envelopes"></div>
+    </section>
+
+    <!-- ============ COMPOUND ============ -->
+    <section class="view" id="view-compound">
+      <h1 class="page-title">Intérêts composés</h1>
+      <p class="page-sub">Croissance de ton capital avec versements réguliers.</p>
+
+      <div class="card">
+        <div class="field">
+          <label>Capital initial <span class="val" id="v-cap0"></span></label>
+          <input type="range" id="rng-cap0" min="0" max="50000" step="500">
+        </div>
+        <div class="field">
+          <label>Versement mensuel <span class="val" id="v-pmt"></span></label>
+          <input type="range" id="rng-pmt" min="0" max="2000" step="10">
+          <button class="btn ghost small" style="margin-top:12px;" onclick="usePmtFromDCA()">↺ Utiliser mon DCA</button>
+        </div>
+        <div class="field">
+          <label>Rendement annuel <span class="val" id="v-rate"></span></label>
+          <input type="range" id="rng-rate" min="0" max="15" step="0.1">
+          <div class="hint">7 % ≈ moyenne long terme actions monde. Obligations, or et fonds euro tirent la moyenne vers le bas.</div>
+        </div>
+        <div class="field" style="margin-bottom:6px;">
+          <label>Durée <span class="val" id="v-years"></span></label>
+          <input type="range" id="rng-years" min="1" max="40" step="1">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">PROJECTION</div>
+        <div class="hero-number" id="cc-final">—</div>
+        <div class="hero-label">capital final estimé</div>
+        <div class="chart-wrap"><canvas id="chart-compound"></canvas></div>
+        <div class="stat-grid" style="margin-top:12px;">
+          <div class="stat"><div class="stat-label">Total versé</div><div class="stat-value" id="cc-versed"></div></div>
+          <div class="stat"><div class="stat-label">Intérêts générés</div><div class="stat-value pos" id="cc-interest"></div></div>
+        </div>
+      </div>
+      <button class="btn" onclick="sendToPassive()">Utiliser ce capital pour le revenu →</button>
+    </section>
+
+    <!-- ============ PASSIVE ============ -->
+    <section class="view" id="view-passive">
+      <h1 class="page-title">Revenu passif</h1>
+      <p class="page-sub">Retrait à taux fixe, dite « règle des 4 % ».</p>
+
+      <div class="card">
+        <div class="field">
+          <label>Capital de départ <span class="val" id="v-pcap"></span></label>
+          <input type="range" id="rng-pcap" min="0" max="1000000" step="1000">
+        </div>
+        <div class="field">
+          <label>Taux de retrait annuel <span class="val" id="v-wr"></span></label>
+          <input type="range" id="rng-wr" min="2" max="8" step="0.25">
+          <div class="hint">4 % est la référence historique (Trinity Study, marché US, ~30 ans).</div>
+        </div>
+        <div class="field">
+          <label>Rendement pendant le retrait <span class="val" id="v-gr"></span></label>
+          <input type="range" id="rng-gr" min="0" max="10" step="0.5">
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Retraits indexés sur l'inflation (2 %/an)</label>
+          <div class="seg">
+            <button id="infl-off" class="active" onclick="setInfl(false)">Non</button>
+            <button id="infl-on" onclick="setInfl(true)">Oui</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">REVENU ESTIMÉ</div>
+        <div class="stat-grid">
+          <div class="stat"><div class="stat-label">Par an</div><div class="stat-value" id="pv-annual"></div></div>
+          <div class="stat"><div class="stat-label">Par mois</div><div class="stat-value" id="pv-monthly"></div></div>
+        </div>
+        <div class="card-title" style="margin-top:20px;">TENUE DU CAPITAL (40 ANS)</div>
+        <div class="chart-wrap"><canvas id="chart-passive"></canvas></div>
+        <div class="hint" id="pv-depletion"></div>
+      </div>
+
+      <div class="warn">Simulation simplifiée : elle ignore le risque de séquence de rendement, la fiscalité et les frais. Ce n'est pas un conseil financier, seulement un ordre de grandeur.</div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar"><div class="tabbar-inner">
+    <button class="tab active" data-view="bilan" onclick="showView('bilan')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v18"/><path d="M5 8h9a3 3 0 010 6H5"/><path d="M19 16H10a3 3 0 010-6"/></svg>
+      <span>Bilan</span>
+    </button>
+    <button class="tab" data-view="budget" onclick="showView('budget')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M3 10.5h18"/><circle cx="16.5" cy="15" r="1.3" fill="currentColor" stroke="none"/></svg>
+      <span>Budget</span>
+    </button>
+    <button class="tab" data-view="analyse" onclick="showView('analyse')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v8.5l6 4.2"/></svg>
+      <span>Analyse</span>
+    </button>
+    <button class="tab" data-view="dca" onclick="showView('dca')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+      <span>DCA</span>
+    </button>
+    <button class="tab" data-view="compound" onclick="showView('compound')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17.5l5.5-6.5 4 3.2L20 5.5"/><path d="M15 5.5h5v5"/></svg>
+      <span>Intérêts</span>
+    </button>
+    <button class="tab" data-view="passive" onclick="showView('passive')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3.2 2"/></svg>
+      <span>Revenu</span>
+    </button>
+  </div></nav>
+
+  <div class="sheet-backdrop" id="sheet-backdrop" onclick="closeSettings()"></div>
+  <div class="sheet" id="settings-sheet">
+    <div class="sheet-handle"></div>
+    <h2>Réglages</h2>
+    <p class="hint" style="margin-bottom:20px;">Tout est stocké uniquement sur cet appareil. Aucune donnée n'est envoyée.</p>
+    <button class="btn" onclick="downloadWithData()">⬇ Télécharger avec mes données</button>
+    <p class="hint">Génère une copie de l'appli contenant tes revenus, dépenses et réglages. Ouvre ce fichier-là la prochaine fois : tes données seront dedans, même après un vidage de cache.</p>
+    <div class="divider"></div>
+    <button class="btn ghost" onclick="exportData()">Copier ma sauvegarde</button>
+    <p class="hint">Colle ce texte quelque part (note, mail). Il contient tes revenus, dépenses et réglages.</p>
+    <div style="margin-top:14px;">
+      <input type="text" id="import-box" placeholder="Coller une sauvegarde ici">
+      <button class="btn ghost" style="margin-top:10px;" onclick="importData()">Restaurer</button>
+    </div>
+    <div id="backup-msg"></div>
+    <div class="divider"></div>
+    <button class="btn ghost" onclick="resetAllData()">Réinitialiser toutes les données</button>
+    <div class="divider"></div>
+    <p class="hint">Trajectoire — construit à partir de ton tableau d'allocation réel : 14 enveloppes, 60 lignes, scénario crédit soldé.</p>
+    <button class="btn" style="margin-top:18px;" onclick="closeSettings()">Fermer</button>
+  </div>
+
+</div>
+
+<script>
+/* ====== DONNÉES issues de ton fichier (feuille "Allocation Finale Corrigée") ====== */
+const ASSETS = [{"env":"TR PEA F","actif":"S&P500","lump":0.0,"ancien":18.0,"base":0.0,"her":34.0,"s965":34.0,"cred":13.0,"s1165":47.0,"prio":1,"note":"Priorité principale"},{"env":"TR PEA F","actif":"Stoxx Europe 600","lump":0.0,"ancien":18.0,"base":20.0,"her":12.0,"s965":32.0,"cred":13.0,"s1165":45.0,"prio":1,"note":"Europe"},{"env":"TR PEA F","actif":"PEA Obligations Etat","lump":0.0,"ancien":48.0,"base":0.0,"her":0.0,"s965":0.0,"cred":0.0,"s1165":0.0,"prio":1,"note":"Défensif"},{"env":"TR PEA F","actif":"MSCI Emerging","lump":0.0,"ancien":12.0,"base":25.0,"her":13.0,"s965":38.0,"cred":14.0,"s1165":52.0,"prio":2,"note":"Emerging"},{"env":"TR PEA F","actif":"Commodity Swap","lump":0.0,"ancien":12.0,"base":18.0,"her":6.0,"s965":24.0,"cred":0.0,"s1165":24.0,"prio":2,"note":"Commodities"},{"env":"TR PEA F","actif":"HSCEI China","lump":0.0,"ancien":12.0,"base":12.0,"her":6.0,"s965":18.0,"cred":17.0,"s1165":35.0,"prio":3,"note":"Chine"},{"env":"TR PEA L","actif":"Water","lump":0.0,"ancien":70.0,"base":32.0,"her":0.0,"s965":32.0,"cred":3.0,"s1165":35.0,"prio":null,"note":null},{"env":"TR PEA L","actif":"Obligation","lump":0.0,"ancien":50.0,"base":20.0,"her":0.0,"s965":20.0,"cred":5.0,"s1165":25.0,"prio":null,"note":null},{"env":"Linxea S2 SCPI","actif":"Pierval Santé","lump":400.0,"ancien":0.0,"base":0.0,"her":0.0,"s965":0.0,"cred":5.0,"s1165":5.0,"prio":1,"note":"SCPI Santé"},{"env":"Linxea S2 SCPI","actif":"Activimmo","lump":600.0,"ancien":0.0,"base":0.0,"her":0.0,"s965":0.0,"cred":5.0,"s1165":5.0,"prio":1,"note":"SCPI Logistique"},{"env":"Linxea S2 SCPI","actif":"Iroko Zen","lump":0.0,"ancien":40.0,"base":40.0,"her":0.0,"s965":40.0,"cred":0.0,"s1165":40.0,"prio":1,"note":"SCPI Favorite"},{"env":"Finary","actif":"BNP MSCI World ESG","lump":0.0,"ancien":11.71,"base":0.0,"her":11.0,"s965":11.0,"cred":6.0,"s1165":17.0,"prio":2,"note":"ETF Monde"},{"env":"Finary","actif":"Growth Portfolio","lump":0.0,"ancien":10.17,"base":0.0,"her":10.0,"s965":10.0,"cred":5.0,"s1165":15.0,"prio":2,"note":"Croissance"},{"env":"Finary","actif":"Europe Small Cap","lump":0.0,"ancien":13.39,"base":0.0,"her":13.0,"s965":13.0,"cred":7.0,"s1165":20.0,"prio":4,"note":"Non prioritaire"},{"env":"Finary","actif":"MSCI Emerging Markets ex china","lump":0.0,"ancien":9.2,"base":0.0,"her":9.0,"s965":9.0,"cred":5.0,"s1165":14.0,"prio":4,"note":"Emergents"},{"env":"Finary","actif":"Inflation Bond (Xtrack II Gbl Inf-Lkd Bd ETF1C)","lump":0.0,"ancien":1.85,"base":0.0,"her":2.0,"s965":2.0,"cred":4.0,"s1165":6.0,"prio":4,"note":"Conservation"},{"env":"Finary","actif":"ISHARES US 1-3Y Treasury Bd","lump":0.0,"ancien":3.67,"base":0.0,"her":4.0,"s965":4.0,"cred":5.0,"s1165":9.0,"prio":4,"note":"Conservation"},{"env":"Linxea S2","actif":"Fonds Euro Nouvelle Génération","lump":0.0,"ancien":0.0,"base":0.0,"her":0.0,"s965":0.0,"cred":0.0,"s1165":0.0,"prio":1,"note":"Fonds travaux"},{"env":"Linxea S2","actif":"Corporate Bond","lump":0.0,"ancien":20.0,"base":20.0,"her":0.0,"s965":20.0,"cred":5.0,"s1165":25.0,"prio":3,"note":"Obligataire"},{"env":"Linxea S2","actif":"Commodity Agriculture","lump":0.0,"ancien":25.0,"base":25.0,"her":0.0,"s965":25.0,"cred":7.0,"s1165":32.0,"prio":3,"note":"Matières premières"},{"env":"Linxea S2","actif":"Global Hydrogen","lump":50.0,"ancien":10.0,"base":10.0,"her":0.0,"s965":10.0,"cred":3.0,"s1165":13.0,"prio":4,"note":"Hydrogène"},{"env":"Linxea S2","actif":"Global Infrastructure ESG","lump":100.0,"ancien":30.0,"base":30.0,"her":0.0,"s965":30.0,"cred":8.0,"s1165":38.0,"prio":4,"note":"Infrastructure"},{"env":"Linxea S2","actif":"Digital Security ETF","lump":300.0,"ancien":20.0,"base":20.0,"her":0.0,"s965":20.0,"cred":7.0,"s1165":27.0,"prio":4,"note":"Cybersécurité"},{"env":"Linxea S2","actif":"Russell 2000","lump":250.0,"ancien":15.0,"base":15.0,"her":0.0,"s965":15.0,"cred":4.0,"s1165":19.0,"prio":4,"note":"Small caps US"},{"env":"Linxea S2","actif":"MSCI India","lump":300.0,"ancien":30.0,"base":30.0,"her":0.0,"s965":30.0,"cred":8.0,"s1165":38.0,"prio":4,"note":"Inde"},{"env":"Linxea S2","actif":"Blue Economy","lump":0.0,"ancien":10.0,"base":10.0,"her":0.0,"s965":10.0,"cred":3.0,"s1165":13.0,"prio":4,"note":"Blue economy"},{"env":"TR CTO F","actif":"NVIDIA","lump":0.0,"ancien":16.0,"base":0.0,"her":0.0,"s965":0.0,"cred":0.0,"s1165":0.0,"prio":4,"note":"IA"},{"env":"TR CTO F","actif":"Euro Cash 3 Months","lump":0.0,"ancien":0.0,"base":0.0,"her":0.0,"s965":0.0,"cred":0.0,"s1165":0.0,"prio":null,"note":null},{"env":"TR CTO F","actif":"MSCI World Minimum Volatility","lump":0.0,"ancien":32.0,"base":20.0,"her":0.0,"s965":20.0,"cred":8.0,"s1165":28.0,"prio":null,"note":null},{"env":"TR CTO F","actif":"Microsoft","lump":0.0,"ancien":16.0,"base":16.0,"her":0.0,"s965":16.0,"cred":0.0,"s1165":16.0,"prio":4,"note":"Tech"},{"env":"TR CTO F","actif":"MSCI World Health Care USD","lump":0.0,"ancien":16.0,"base":10.0,"her":0.0,"s965":10.0,"cred":2.0,"s1165":12.0,"prio":null,"note":null},{"env":"TR CTO F","actif":"APPLE","lump":0.0,"ancien":16.0,"base":8.0,"her":0.0,"s965":8.0,"cred":0.0,"s1165":8.0,"prio":null,"note":null},{"env":"TR CTO F","actif":"Applied Materials","lump":0.0,"ancien":16.0,"base":10.0,"her":0.0,"s965":10.0,"cred":6.0,"s1165":16.0,"prio":null,"note":null},{"env":"TR CTO F","actif":"Artificial Intelligence ETF","lump":0.0,"ancien":0.0,"base":0.0,"her":0.0,"s965":0.0,"cred":28.0,"s1165":28.0,"prio":null,"note":null},{"env":"TR CTO F","actif":"Meta Platforms","lump":0.0,"ancien":8.0,"base":8.0,"her":0.0,"s965":8.0,"cred":0.0,"s1165":8.0,"prio":null,"note":null},{"env":"TR CTO F","actif":"SPACE X  ( SPCX)","lump":2010.0,"ancien":0.0,"base":12.0,"her":12.0,"s965":24.0,"cred":0.0,"s1165":24.0,"prio":null,"note":null},{"env":"TR CTO F","actif":"Advantest","lump":0.0,"ancien":12.0,"base":8.0,"her":0.0,"s965":8.0,"cred":0.0,"s1165":8.0,"prio":null,"note":null},{"env":"TR CTO F","actif":"Take-Two Interactive","lump":0.0,"ancien":4.0,"base":4.0,"her":0.0,"s965":4.0,"cred":0.0,"s1165":4.0,"prio":null,"note":null},{"env":"TR CTO F","actif":"Robo Global® Robotics","lump":0.0,"ancien":20.0,"base":12.0,"her":0.0,"s965":12.0,"cred":0.0,"s1165":12.0,"prio":null,"note":null},{"env":"TR CTO F","actif":"MSCI World Energy USD","lump":0.0,"ancien":16.0,"base":12.0,"her":0.0,"s965":12.0,"cred":0.0,"s1165":12.0,"prio":null,"note":null},{"env":"TR CTO F","actif":"Alphabet","lump":0.0,"ancien":16.0,"base":12.0,"her":0.0,"s965":12.0,"cred":0.0,"s1165":12.0,"prio":4,"note":"Tech"},{"env":"TR CTO F","actif":"Amazon","lump":0.0,"ancien":16.0,"base":8.0,"her":0.0,"s965":8.0,"cred":0.0,"s1165":8.0,"prio":4,"note":"Cloud"},{"env":"TR CTO F","actif":"ASML","lump":0.0,"ancien":8.0,"base":10.0,"her":10.0,"s965":20.0,"cred":0.0,"s1165":20.0,"prio":4,"note":"Semi"},{"env":"TR CTO F","actif":"TSMC","lump":0.0,"ancien":8.0,"base":20.0,"her":0.0,"s965":20.0,"cred":0.0,"s1165":20.0,"prio":4,"note":"Semi"},{"env":"TR CTO F","actif":"SK Hynix","lump":0.0,"ancien":0.0,"base":12.0,"her":0.0,"s965":12.0,"cred":0.0,"s1165":12.0,"prio":4,"note":"Mémoire IA"},{"env":"TR CTO F","actif":"Quantum Computing","lump":0.0,"ancien":8.0,"base":8.0,"her":0.0,"s965":8.0,"cred":0.0,"s1165":8.0,"prio":4,"note":"Quantum"},{"env":"TR CTO F","actif":"Europe Defence","lump":0.0,"ancien":12.0,"base":8.0,"her":0.0,"s965":8.0,"cred":4.0,"s1165":12.0,"prio":4,"note":"Défense"},{"env":"TR CTO F","actif":"Palantir","lump":0.0,"ancien":8.0,"base":4.0,"her":0.0,"s965":4.0,"cred":0.0,"s1165":4.0,"prio":4,"note":"IA Défense"},{"env":"TR CTO F","actif":"Rocket Lab","lump":0.0,"ancien":8.0,"base":6.0,"her":2.0,"s965":8.0,"cred":0.0,"s1165":8.0,"prio":4,"note":"Spatial"},{"env":"TR CTO F","actif":"Rare Earth & Strategic Metals","lump":0.0,"ancien":12.0,"base":8.0,"her":0.0,"s965":8.0,"cred":0.0,"s1165":8.0,"prio":4,"note":"Métaux rares"},{"env":"TR CTO F","actif":"Copper ETF","lump":0.0,"ancien":8.0,"base":8.0,"her":0.0,"s965":8.0,"cred":0.0,"s1165":8.0,"prio":4,"note":"Cuivre"},{"env":"TR CTO F","actif":"Uranium ETF","lump":0.0,"ancien":8.0,"base":8.0,"her":0.0,"s965":8.0,"cred":0.0,"s1165":8.0,"prio":4,"note":"Nucléaire"},{"env":"BINANCE","actif":"BTC","lump":0.0,"ancien":60.0,"base":0.0,"her":30.0,"s965":30.0,"cred":0.0,"s1165":30.0,"prio":3,"note":"BTC"},{"env":"TR Non coté F","actif":"EQT","lump":500.0,"ancien":50.0,"base":0.0,"her":26.0,"s965":26.0,"cred":0.0,"s1165":26.0,"prio":3,"note":"Private Equity"},{"env":"TR Non coté L","actif":"APOLLO","lump":490.0,"ancien":50.0,"base":26.0,"her":0.0,"s965":26.0,"cred":0.0,"s1165":26.0,"prio":null,"note":null},{"env":"P.Brique","actif":"projets entre 11,5% et 12%","lump":0.0,"ancien":30.0,"base":30.0,"her":0.0,"s965":30.0,"cred":0.0,"s1165":30.0,"prio":2,"note":"Immo participatif"},{"env":"OR + ARGENT","actif":"voit tableau exel stratégie or et argent","lump":0.0,"ancien":100.0,"base":100.0,"her":0.0,"s965":100.0,"cred":0.0,"s1165":100.0,"prio":null,"note":null},{"env":"LINXEA ROMAIN + CTO ROMAIN","actif":"LINXEA ROMAIN + CTO ROMAIN","lump":0.0,"ancien":110.0,"base":50.0,"her":0.0,"s965":50.0,"cred":0.0,"s1165":50.0,"prio":null,"note":null},{"env":"WINAMAX DCA SI LOYER +600","actif":"LONG TERME A CHOISIR","lump":0.0,"ancien":0.0,"base":0.0,"her":0.0,"s965":0.0,"cred":0.0,"s1165":0.0,"prio":null,"note":null},{"env":"WINAMAX ONE SHOT CDM 2026","actif":"SOIT 2000€ SUR LES.POTENTIELS VAINQUEURS","lump":0.0,"ancien":0.0,"base":0.0,"her":0.0,"s965":0.0,"cred":0.0,"s1165":0.0,"prio":null,"note":null}];
+
+const ENV_LABELS = {
+  "TR PEA F":"Trade Republic — PEA","TR PEA L":"Trade Republic — PEA (L)",
+  "Linxea S2 SCPI":"Linxea Spirit 2 — SCPI","Finary":"Finary","Linxea S2":"Linxea Spirit 2",
+  "TR CTO F":"Trade Republic — CTO","BINANCE":"Binance","TR Non coté F":"Trade Republic — Non coté",
+  "TR Non coté L":"Trade Republic — Non coté (L)","P.Brique":"Première Brique","OR + ARGENT":"Or & Argent",
+  "LINXEA ROMAIN + CTO ROMAIN":"Enveloppes Romain",
+  "WINAMAX DCA SI LOYER +600":"Winamax — hors stratégie","WINAMAX ONE SHOT CDM 2026":"Winamax — hors stratégie"
+};
+const ENV_COLORS = ["#C6A15B","#5CBE8C","#7B9EC6","#E06A4E","#B08FD1","#5FBFC0","#D89A5A","#8F9AAE","#6E8B5A","#C67B9E","#6B7590","#A98BC7","#6B7590","#6B7590"];
+const DISPLAY_NAME = {
+  "voit tableau exel stratégie or et argent":"Or & Argent (stratégie dédiée)",
+  "LINXEA ROMAIN + CTO ROMAIN":"Enveloppes Romain (Linxea + CTO)",
+  "LONG TERME A CHOISIR":"DCA si loyer +600 € (à définir)",
+  "SOIT 2000€ SUR LES.POTENTIELS VAINQUEURS":"One shot Coupe du Monde 2026"
+};
+const ALL_ENVS = [...new Set(ASSETS.map(a=>a.env))];
+function displayName(a){ return DISPLAY_NAME[a.actif] || a.actif; }
+function envLabel(e){ return ENV_LABELS[e] || e; }
+function envColor(e){ return ENV_COLORS[ALL_ENVS.indexOf(e) % ENV_COLORS.length]; }
+function fmtEUR(n,d=0){ return (n<0?'-':'')+Math.abs(n).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d})+' €'; }
+/* PLAN = les 60 lignes avec le montant en vigueur (d'origine ou modifié par l'utilisateur) */
+let PLAN = [];
+function syncPlan(){
+  const ov = (STORE && STORE.dca) ? STORE.dca : {};
+  PLAN = ASSETS.map((a,i)=>Object.assign({}, a, {i, val: (ov[i]!==undefined && ov[i]!==null) ? ov[i] : a.s1165}));
+}
+function setDcaAmount(i, value){
+  if(!STORE.dca) STORE.dca = {};
+  const v = Math.max(0, parseFloat(value)||0);
+  if(v === ASSETS[i].s1165) delete STORE.dca[i]; else STORE.dca[i] = v;
+  saveStore(); syncPlan(); refreshDcaTotals();
+}
+function resetDcaAmounts(){
+  if(!confirm('Remettre tous les montants à leur valeur d\'origine ?')) return;
+  STORE.dca = {}; saveStore(); syncPlan(); renderDCA();
+}
+function originalTotal(){ return ASSETS.reduce((s,a)=>s+a.s1165,0); }
+function currentTotal(){ return PLAN.reduce((s,a)=>s+a.val,0); }
+
+/* ====== STOCKAGE ====== */
+const DEFAULT_STORE = {
+  fonds:{ total:15000, mobilise:10000, duree:5 },
+  budget:{
+    incomes:[{label:'Salaire', amount:0}],
+    expenses:[
+      {label:'Action Logement', amount:125.36},{label:'Assurance habitation', amount:32.50},
+      {label:'Bouygues Telecom', amount:17.98},{label:'Box', amount:26.99},
+      {label:'Cant', amount:44.80},{label:'ChatGPT (PayPal Shopping)', amount:21.99},
+      {label:'Coop foncière', amount:126.00},{label:'Copro', amount:60.62},
+      {label:'Crédit auto', amount:256.20},{label:'Darty', amount:11.99},
+      {label:'Eau', amount:50.00},{label:'Gar. D', amount:13.03},
+      {label:'Hel', amount:86.51},{label:'Impôt poubelle 2026 (ponctuel)', amount:244.00},
+      {label:'Linxea Fred', amount:200.00},{label:'Peugeot Aramis Opteven', amount:30.80},
+      {label:'Pièce', amount:46.00},{label:'Première Brique', amount:30.00},
+      {label:'Primeo', amount:94.27},{label:'Romain', amount:40.00},
+      {label:'Savellys (dès octobre)', amount:14.75},{label:'Trade', amount:100.00},
+      {label:'Vch', amount:20.00}
+    ]
+  },
+  checks:{}, dca:{}, showZero:false,
+  compound:{cap0:10000, pmt:1165, rate:7, years:15},
+  passive:{cap:0, wr:4, gr:4, infl:false}
+};
+let STORE = {};
+let SEED_DATA = /*SEEDSTART*/null/*SEEDEND*/;
+function loadStore(){
+  const base = structuredClone(DEFAULT_STORE);
+  const seeded = SEED_DATA ? Object.assign({}, base, SEED_DATA) : base;
+  try{
+    const raw = localStorage.getItem('trajectoire_v4');
+    if(!raw){ STORE = seeded; return; }
+    const local = JSON.parse(raw);
+    // Le fichier gagne s'il est plus récent que ce que garde le navigateur
+    if(SEED_DATA && (SEED_DATA.savedAt||0) > (local.savedAt||0)) STORE = seeded;
+    else STORE = Object.assign({}, base, local);
+  }catch(e){ STORE = seeded; }
+}
+function saveStore(){
+  STORE.savedAt = Date.now();
+  try{ localStorage.setItem('trajectoire_v4', JSON.stringify(STORE)); }catch(e){}
+}
+loadStore();
+syncPlan();
+
+/* ====== NAVIGATION ====== */
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.view===name));
+  window.scrollTo(0,0);
+  if(name==='bilan') renderBilan();
+  if(name==='budget') renderBudget();
+  if(name==='analyse') renderAnalyse();
+  if(name==='dca') renderDCA();
+  if(name==='compound') renderCompound();
+  if(name==='passive') renderPassive();
+}
+function openSettings(){
+  document.getElementById('sheet-backdrop').classList.add('open');
+  document.getElementById('settings-sheet').classList.add('open');
+}
+function closeSettings(){
+  document.getElementById('sheet-backdrop').classList.remove('open');
+  document.getElementById('settings-sheet').classList.remove('open');
+}
+function downloadWithData(){
+  const msg = document.getElementById('backup-msg');
+  try{
+    const A = '/*'+'SEEDSTART'+'*/', B = '/*'+'SEEDEND'+'*/';
+    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const i = html.indexOf(A), j = html.indexOf(B);
+    if(i === -1 || j === -1 || j < i) throw new Error('marqueur introuvable');
+    STORE.savedAt = Date.now();
+    const seed = JSON.stringify(STORE).replace(/</g,'\\u003c').replace(/>/g,'\\u003e');
+    const out = html.slice(0, i + A.length) + seed + html.slice(j);
+    const blob = new Blob([out], {type:'text/html;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const d = new Date();
+    a.href = url;
+    a.download = 'Trajectoire-' + d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + '.html';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    msg.innerHTML = `<div class="note-box" style="border-left-color:var(--sage);">Fichier téléchargé avec tes données à l'intérieur. Ouvre celui-ci la prochaine fois, et remplace l'ancien.</div>`;
+  }catch(e){
+    msg.innerHTML = `<div class="warn">Le téléchargement a échoué (${e.message}). Utilise « Copier ma sauvegarde » en secours.</div>`;
+  }
+}
+function exportData(){
+  const txt = JSON.stringify(STORE);
+  const msg = document.getElementById('backup-msg');
+  const done = ()=>{ msg.innerHTML = `<div class="note-box" style="border-left-color:var(--sage);">Sauvegarde copiée dans le presse-papier.</div>`; };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(()=>{
+      msg.innerHTML = `<div class="note-box">Copie impossible. Sélectionne et copie ce texte :</div><input type="text" value='${txt.replace(/'/g,"&#39;")}'>`;
+    });
+  } else {
+    msg.innerHTML = `<div class="note-box">Sélectionne et copie ce texte :</div><input type="text" value='${txt.replace(/'/g,"&#39;")}'>`;
+  }
+}
+function importData(){
+  const msg = document.getElementById('backup-msg');
+  const raw = document.getElementById('import-box').value.trim();
+  if(!raw){ msg.innerHTML = `<div class="warn">Colle d'abord une sauvegarde dans le champ.</div>`; return; }
+  try{
+    const parsed = JSON.parse(raw);
+    if(!parsed.budget || !parsed.budget.expenses) throw new Error('format');
+    STORE = Object.assign({}, structuredClone(DEFAULT_STORE), parsed);
+    saveStore(); syncPlan();
+    msg.innerHTML = `<div class="note-box" style="border-left-color:var(--sage);">Données restaurées.</div>`;
+    renderBilan(); renderBudget();
+  }catch(e){
+    msg.innerHTML = `<div class="warn">Sauvegarde illisible. Vérifie que tu as collé le texte en entier.</div>`;
+  }
+}
+function resetAllData(){
+  if(confirm('Effacer toutes les données locales ?')){
+    try{ localStorage.removeItem('trajectoire_v4'); }catch(e){}
+    loadStore(); syncPlan(); closeSettings(); showView('bilan');
+  }
+}
+
+/* ====== CALCUL CENTRAL ====== */
+function sumLines(arr){ return arr.reduce((s,x)=>s+(parseFloat(x.amount)||0),0); }
+function apportMensuel(){
+  const f = STORE.fonds;
+  if(!f.duree) return 0;
+  return f.mobilise / (f.duree*12);
+}
+function bilan(){
+  const income  = sumLines(STORE.budget.incomes);
+  const apport  = apportMensuel();
+  const expense = sumLines(STORE.budget.expenses);
+  const dca     = currentTotal();
+  const totalIn  = income + apport;
+  const totalOut = expense + dca;
+  return { income, apport, expense, dca, totalIn, totalOut, solde: totalIn - totalOut };
+}
+
+/* ====== BILAN ====== */
+let chartEnv;
+function verdictHTML(b){
+  if(b.income===0 && b.apport===0){
+    return `<div class="card"><div class="empty">Renseigne tes revenus dans l'onglet Budget pour voir ton bilan.</div></div>`;
+  }
+  const ok = b.solde >= 0;
+  const icon = ok ? '✓' : '!';
+  const txt = ok
+    ? `Tu finis le mois dans le vert.`
+    : `Tu finis le mois dans le rouge.`;
+  const sub = ok
+    ? `Il te reste ${fmtEUR(b.solde)} après toutes tes dépenses et tout ton investissement.`
+    : `Il manque ${fmtEUR(Math.abs(b.solde))} pour couvrir tes sorties. Réduis une dépense, ou baisse le DCA de ce montant.`;
+  return `<div class="verdict-card ${ok?'ok':'ko'}">
+    <div class="verdict-icon">${icon}</div>
+    <div class="verdict-amount">${b.solde>=0?'+':''}${fmtEUR(b.solde)}</div>
+    <div class="verdict-text">${txt}</div>
+    <div class="verdict-sub">${sub}</div>
+  </div>`;
+}
+function renderRestoreBanner(){
+  const el = document.getElementById('restore-banner');
+  if(!el) return;
+  const vierge = sumLines(STORE.budget.incomes)===0;
+  el.innerHTML = vierge ? `<div class="card" style="border-color:var(--gold);">
+    <div class="card-title">TU AS DÉJÀ UNE SAUVEGARDE ?</div>
+    <p class="hint" style="margin:0 0 12px;">Colle-la ici pour retrouver tes revenus, dépenses et montants sans rien retaper. Elle se trouve dans ton ancienne version : ⚙ → « Copier ma sauvegarde ».</p>
+    <input type="text" id="quick-restore" placeholder="Coller la sauvegarde">
+    <button class="btn" style="margin-top:12px;" onclick="quickRestore()">Restaurer mes données</button>
+    <div id="quick-msg"></div>
+  </div>` : '';
+}
+function quickRestore(){
+  const raw = (document.getElementById('quick-restore')||{}).value || '';
+  const msg = document.getElementById('quick-msg');
+  try{
+    const parsed = JSON.parse(raw.trim());
+    if(!parsed.budget) throw new Error('format');
+    STORE = Object.assign({}, structuredClone(DEFAULT_STORE), parsed);
+    saveStore(); syncPlan();
+    renderBilan();
+  }catch(e){
+    if(msg) msg.innerHTML = `<div class="warn">Sauvegarde illisible. Vérifie que tu as collé le texte entier, des accolades { au début jusqu'à la fin.</div>`;
+  }
+}
+function renderBilan(){
+  renderRestoreBanner();
+  const b = bilan();
+  document.getElementById('verdict-box').innerHTML = verdictHTML(b);
+  document.getElementById('bil-income').textContent  = fmtEUR(b.income);
+  document.getElementById('bil-income-count').textContent = STORE.budget.incomes.length + ' ligne(s)';
+  document.getElementById('bil-apport').textContent  = fmtEUR(b.apport);
+  document.getElementById('bil-apport-sub').textContent = fmtEUR(STORE.fonds.mobilise)+' sur '+STORE.fonds.duree+' ans';
+  document.getElementById('bil-total-in').textContent = fmtEUR(b.totalIn);
+  document.getElementById('bil-expense').textContent = fmtEUR(b.expense);
+  document.getElementById('bil-expense-count').textContent = STORE.budget.expenses.length + ' ligne(s)';
+  document.getElementById('bil-dca').textContent = fmtEUR(b.dca);
+  document.getElementById('bil-total-out').textContent = fmtEUR(b.totalOut);
+
+  const cls = aggBy('classe'), tot = currentTotal();
+  document.getElementById('bil-classe-bar').innerHTML = cls.map((c,i)=>
+    `<div style="width:${c[1]/tot*100}%;background:${PALETTE[i%PALETTE.length]}"></div>`).join('');
+  document.getElementById('bil-classe-legend').innerHTML = cls.map((c,i)=>
+    `<div class="row-line" style="padding:11px 0;"><div class="row-left"><span class="dot" style="background:${PALETTE[i%PALETTE.length]}"></span><span class="row-name">${c[0]}</span></div><span class="row-val">${(c[1]/tot*100).toFixed(1)} %</span></div>`).join('');
+
+  const envMap = {};
+  PLAN.forEach(a=>{ envMap[a.env] = (envMap[a.env]||0) + a.val; });
+  const envs = Object.keys(envMap).filter(e=>envMap[e]>0);
+  const values = envs.map(e=>envMap[e]);
+  const colors = envs.map(envColor);
+  if(chartEnv) chartEnv.destroy();
+  chartEnv = new Chart(document.getElementById('chart-envelopes'), {
+    type:'doughnut',
+    data:{ labels:envs.map(envLabel), datasets:[{data:values, backgroundColor:colors, borderColor:'#161E2E', borderWidth:3}] },
+    options:{ plugins:{legend:{display:false}}, cutout:'66%' }
+  });
+  document.getElementById('env-legend').innerHTML = envs.map((e,i)=>
+    `<div class="row-line"><div class="row-left"><span class="dot" style="background:${colors[i]}"></span><span class="row-name">${envLabel(e)}</span></div><span class="row-val">${fmtEUR(values[i])}</span></div>`
+  ).join('');
+}
+
+/* ====== BUDGET ====== */
+const INVEST_LABELS = ['Linxea Fred','Première Brique','Romain','Trade'];
+function budgetLineHTML(kind, item, idx){
+  return `<div class="asset-row">
+    <div class="asset-info">
+      <input type="text" value="${(item.label||'').replace(/"/g,'&quot;')}" placeholder="Libellé"
+        oninput="updateBudgetLine('${kind}',${idx},'label',this.value)"
+        style="background:none;border:none;padding:6px 0;font-family:var(--sans);font-size:16px;">
+    </div>
+    <input type="number" value="${item.amount||''}" placeholder="0" inputmode="decimal"
+      oninput="updateBudgetLine('${kind}',${idx},'amount',this.value)"
+      style="width:108px;padding:11px 12px;font-size:16px;text-align:right;">
+    <button onclick="removeBudgetLine('${kind}',${idx})"
+      style="background:none;border:none;color:var(--faint);font-size:26px;padding:0 6px;line-height:1;">×</button>
+  </div>`;
+}
+function addBudgetLine(kind){
+  STORE.budget[kind].unshift({label:'', amount:0});
+  saveStore(); renderBudget();
+  const box = document.getElementById(kind==='incomes' ? 'budget-incomes' : 'budget-expenses');
+  const first = box.querySelector('input[type=text]');
+  if(first){
+    box.parentElement.scrollIntoView({behavior:'smooth', block:'center'});
+    first.focus();
+    const row = first.closest('.asset-row');
+    if(row){
+      row.style.transition='background .5s';
+      row.style.background='var(--gold-soft)';
+      setTimeout(()=>{ row.style.background='transparent'; }, 900);
+    }
+  }
+}
+function removeBudgetLine(kind, idx){ STORE.budget[kind].splice(idx,1); saveStore(); renderBudget(); }
+function updateBudgetLine(kind, idx, field, value){
+  STORE.budget[kind][idx][field] = (field==='amount') ? (parseFloat(value)||0) : value;
+  saveStore(); computeBudget();
+}
+function renderBudget(){
+  document.getElementById('budget-incomes').innerHTML =
+    STORE.budget.incomes.map((it,i)=>budgetLineHTML('incomes',it,i)).join('') || '<div class="empty">Ajoute une source de revenu.</div>';
+  document.getElementById('budget-expenses').innerHTML =
+    STORE.budget.expenses.map((it,i)=>budgetLineHTML('expenses',it,i)).join('') || '<div class="empty">Ajoute une dépense.</div>';
+  document.getElementById('budget-dca-total').textContent = fmtEUR(currentTotal());
+
+  const f = STORE.fonds;
+  const rf=document.getElementById('rng-fonds'), rm=document.getElementById('rng-mobilise'), rd=document.getElementById('rng-duree');
+  rf.value=f.total; rm.value=f.mobilise; rd.value=f.duree;
+  const onFonds = ()=>{
+    f.total=+rf.value; f.mobilise=Math.min(+rm.value, f.total); f.duree=+rd.value;
+    rm.value=f.mobilise; saveStore(); computeBudget();
+  };
+  rf.oninput=onFonds; rm.oninput=onFonds; rd.oninput=onFonds;
+  computeBudget();
+}
+function computeBudget(){
+  const f = STORE.fonds, b = bilan();
+  document.getElementById('v-fonds').textContent = fmtEUR(f.total);
+  document.getElementById('v-mobilise').textContent = fmtEUR(f.mobilise);
+  document.getElementById('v-duree').textContent = f.duree + (f.duree>1?' ans':' an');
+  document.getElementById('v-apport-mois').textContent = fmtEUR(b.apport,2);
+  document.getElementById('v-reserve').textContent = fmtEUR(f.total - f.mobilise);
+  document.getElementById('fonds-warn').innerHTML = (f.total - f.mobilise) <= 0
+    ? `<div class="warn">Tu mobilises la totalité de ton capital : il ne reste aucune réserve pour un imprévu.</div>` : '';
+
+  const dup = STORE.budget.expenses.filter(e=>INVEST_LABELS.includes((e.label||'').trim()) && (parseFloat(e.amount)||0)>0);
+  const ov = document.getElementById('budget-overlap');
+  ov.innerHTML = dup.length
+    ? `<div class="warn">Double comptage : ${dup.map(d=>d.label).join(', ')} (${fmtEUR(sumLines(dup))}) sont des versements d'investissement, déjà inclus dans le DCA de ${fmtEUR(b.dca)}. Mets-les à 0 pour un bilan juste.</div>` : '';
+
+  document.getElementById('budget-mini-verdict').innerHTML = verdictHTML(b);
+}
+
+/* ====== ANALYSE ====== */
+const CLASSIF = {"S&P500":{"classe":"Actions","secteur":"Indice large","zone":"Amérique du Nord","risque":3},"Stoxx Europe 600":{"classe":"Actions","secteur":"Indice large","zone":"Europe","risque":3},"PEA Obligations Etat":{"classe":"Obligations","secteur":"Souverain","zone":"Europe","risque":1},"MSCI Emerging":{"classe":"Actions","secteur":"Indice large","zone":"Émergents","risque":4},"Commodity Swap":{"classe":"Matières premières","secteur":"Diversifié","zone":"Monde","risque":4},"HSCEI China":{"classe":"Actions","secteur":"Indice large","zone":"Chine","risque":5},"Water":{"classe":"Actions","secteur":"Eau & services","zone":"Monde","risque":3},"Obligation":{"classe":"Obligations","secteur":"Crédit","zone":"Europe","risque":2},"Pierval Santé":{"classe":"Immobilier","secteur":"Santé","zone":"Europe","risque":2},"Activimmo":{"classe":"Immobilier","secteur":"Logistique","zone":"France","risque":2},"Iroko Zen":{"classe":"Immobilier","secteur":"Diversifié","zone":"Europe","risque":2},"BNP MSCI World ESG":{"classe":"Actions","secteur":"Indice large","zone":"Monde","risque":3},"Growth Portfolio":{"classe":"Actions","secteur":"Croissance","zone":"Monde","risque":4},"Europe Small Cap":{"classe":"Actions","secteur":"Petites capitalisations","zone":"Europe","risque":4},"MSCI Emerging Markets ex china":{"classe":"Actions","secteur":"Indice large","zone":"Émergents","risque":4},"Inflation Bond (Xtrack II Gbl Inf-Lkd Bd ETF1C)":{"classe":"Obligations","secteur":"Indexé inflation","zone":"Monde","risque":2},"ISHARES US 1-3Y Treasury Bd":{"classe":"Obligations","secteur":"Souverain","zone":"Amérique du Nord","risque":1},"Fonds Euro Nouvelle Génération":{"classe":"Fonds euro","secteur":"Capital garanti","zone":"Europe","risque":1},"Corporate Bond":{"classe":"Obligations","secteur":"Crédit","zone":"Monde","risque":2},"Commodity Agriculture":{"classe":"Matières premières","secteur":"Agriculture","zone":"Monde","risque":4},"Global Hydrogen":{"classe":"Actions","secteur":"Énergie","zone":"Monde","risque":5},"Global Infrastructure ESG":{"classe":"Actions","secteur":"Infrastructure","zone":"Monde","risque":3},"Digital Security ETF":{"classe":"Actions","secteur":"Technologie","zone":"Monde","risque":4},"Russell 2000":{"classe":"Actions","secteur":"Petites capitalisations","zone":"Amérique du Nord","risque":4},"MSCI India":{"classe":"Actions","secteur":"Indice large","zone":"Inde","risque":4},"Blue Economy":{"classe":"Actions","secteur":"Thématique","zone":"Monde","risque":4},"NVIDIA":{"classe":"Actions","secteur":"Semi-conducteurs","zone":"Amérique du Nord","risque":5},"Euro Cash 3 Months":{"classe":"Monétaire","secteur":"Monétaire","zone":"Europe","risque":1},"MSCI World Minimum Volatility":{"classe":"Actions","secteur":"Faible volatilité","zone":"Monde","risque":2},"Microsoft":{"classe":"Actions","secteur":"Technologie","zone":"Amérique du Nord","risque":3},"MSCI World Health Care USD":{"classe":"Actions","secteur":"Santé","zone":"Monde","risque":3},"APPLE":{"classe":"Actions","secteur":"Technologie","zone":"Amérique du Nord","risque":3},"Applied Materials":{"classe":"Actions","secteur":"Semi-conducteurs","zone":"Amérique du Nord","risque":4},"Artificial Intelligence ETF":{"classe":"Actions","secteur":"Technologie","zone":"Monde","risque":4},"Meta Platforms":{"classe":"Actions","secteur":"Technologie","zone":"Amérique du Nord","risque":4},"SPACE X  ( SPCX)":{"classe":"Non coté","secteur":"Spatial","zone":"Amérique du Nord","risque":5},"Advantest":{"classe":"Actions","secteur":"Semi-conducteurs","zone":"Japon","risque":4},"Take-Two Interactive":{"classe":"Actions","secteur":"Consommation","zone":"Amérique du Nord","risque":4},"Robo Global® Robotics":{"classe":"Actions","secteur":"Technologie","zone":"Monde","risque":4},"MSCI World Energy USD":{"classe":"Actions","secteur":"Énergie","zone":"Monde","risque":3},"Alphabet":{"classe":"Actions","secteur":"Technologie","zone":"Amérique du Nord","risque":3},"Amazon":{"classe":"Actions","secteur":"Technologie","zone":"Amérique du Nord","risque":3},"ASML":{"classe":"Actions","secteur":"Semi-conducteurs","zone":"Europe","risque":4},"TSMC":{"classe":"Actions","secteur":"Semi-conducteurs","zone":"Taïwan","risque":4},"SK Hynix":{"classe":"Actions","secteur":"Semi-conducteurs","zone":"Corée du Sud","risque":4},"Quantum Computing":{"classe":"Actions","secteur":"Technologie","zone":"Amérique du Nord","risque":5},"Europe Defence":{"classe":"Actions","secteur":"Défense","zone":"Europe","risque":4},"Palantir":{"classe":"Actions","secteur":"Technologie","zone":"Amérique du Nord","risque":5},"Rocket Lab":{"classe":"Actions","secteur":"Spatial","zone":"Amérique du Nord","risque":5},"Rare Earth & Strategic Metals":{"classe":"Matières premières","secteur":"Métaux stratégiques","zone":"Monde","risque":5},"Copper ETF":{"classe":"Matières premières","secteur":"Métaux industriels","zone":"Monde","risque":4},"Uranium ETF":{"classe":"Matières premières","secteur":"Énergie","zone":"Monde","risque":5},"BTC":{"classe":"Crypto","secteur":"Bitcoin","zone":"Monde","risque":5},"EQT":{"classe":"Non coté","secteur":"Private equity","zone":"Europe","risque":4},"APOLLO":{"classe":"Non coté","secteur":"Private equity","zone":"Amérique du Nord","risque":4},"projets entre 11,5% et 12%":{"classe":"Immobilier","secteur":"Crowdfunding","zone":"France","risque":4},"voit tableau exel stratégie or et argent":{"classe":"Matières premières","secteur":"Métaux précieux","zone":"Monde","risque":2},"LINXEA ROMAIN + CTO ROMAIN":{"classe":"Actions","secteur":"Diversifié","zone":"Monde","risque":3},"LONG TERME A CHOISIR":{"classe":"Non défini","secteur":"À définir","zone":"Monde","risque":3},"SOIT 2000€ SUR LES.POTENTIELS VAINQUEURS":{"classe":"Non défini","secteur":"À définir","zone":"Monde","risque":5}};
+const LOOK = {
+  "Monde":{"Amérique du Nord":.66,"Europe":.16,"Japon":.06,"Émergents":.08,"Autres":.04},
+  "Émergents":{"Chine":.28,"Inde":.20,"Taïwan":.19,"Corée du Sud":.12,"Autres":.21}
+};
+const PALETTE = ["#C6A15B","#5CBE8C","#7B9EC6","#E06A4E","#B08FD1","#5FBFC0","#D89A5A","#8F9AAE","#6E8B5A","#C67B9E","#A98BC7","#C9A227","#6B7590"];
+const RISK_COLORS = {1:"#5CBE8C",2:"#7FBF8A",3:"#C6A15B",4:"#D9834E",5:"#E06A4E"};
+const RISK_NAMES = {1:"Très défensif",2:"Défensif",3:"Équilibré",4:"Dynamique",5:"Spéculatif"};
+let geoMode = 'affiche';
+let chartClasse, chartZone, chartSecteur, chartRisque;
+
+function activeAssets(){ return PLAN.filter(a=>a.val>0); }
+function aggBy(field){
+  const act=activeAssets(), d={};
+  act.forEach(a=>{ const k=CLASSIF[a.actif][field]; d[k]=(d[k]||0)+a.val; });
+  return Object.entries(d).sort((x,y)=>y[1]-x[1]);
+}
+function aggZoneReelle(){
+  const d={};
+  activeAssets().forEach(a=>{
+    const z=CLASSIF[a.actif].zone, v=a.val;
+    if(LOOK[z]) Object.entries(LOOK[z]).forEach(([k,w])=>{ d[k]=(d[k]||0)+v*w; });
+    else d[z]=(d[z]||0)+v;
+  });
+  return Object.entries(d).sort((x,y)=>y[1]-x[1]);
+}
+function setGeoMode(m){
+  geoMode=m;
+  document.getElementById('geo-affiche').classList.toggle('active',m==='affiche');
+  document.getElementById('geo-reel').classList.toggle('active',m==='reel');
+  drawZone();
+}
+function barOptions(total){
+  return { indexAxis:'y', plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>fmtEUR(c.raw,1)+'  ('+(c.raw/total*100).toFixed(1)+' %)'}}},
+    scales:{ x:{ticks:{color:'#6B7590',font:{size:12},callback:v=>v+' €'},grid:{color:'#2A3450'}},
+             y:{ticks:{color:'#A3B0C6',font:{size:12.5}},grid:{display:false}} } };
+}
+function drawZone(){
+  const total=currentTotal();
+  const data = geoMode==='reel' ? aggZoneReelle() : aggBy('zone');
+  document.getElementById('geo-explain').textContent = geoMode==='reel'
+    ? "Les fonds Monde et Émergents sont décomposés par pays. C'est ton exposition économique réelle estimée."
+    : "Chaque ligne est comptée selon l'étiquette de son support, sans décomposer les fonds Monde.";
+  if(chartZone) chartZone.destroy();
+  chartZone = new Chart(document.getElementById('chart-zone'),{
+    type:'bar',
+    data:{labels:data.map(d=>d[0]),datasets:[{data:data.map(d=>d[1]),
+      backgroundColor:data.map((_,i)=>PALETTE[i%PALETTE.length]),borderRadius:5}]},
+    options:barOptions(total)
+  });
+}
+function renderAnalyse(){
+  const act=activeAssets(), total=currentTotal();
+
+  // chiffres clés
+  const risque = act.reduce((s,a)=>s+a.val*CLASSIF[a.actif].risque,0)/total;
+  const offensif = act.filter(a=>CLASSIF[a.actif].risque>=4).reduce((s,a)=>s+a.val,0);
+  document.getElementById('an-lignes').textContent = act.length;
+  document.getElementById('an-moyenne').textContent = fmtEUR(total/act.length,0);
+  document.getElementById('an-risque').textContent = risque.toFixed(2)+'/5';
+  document.getElementById('an-offensif').textContent = (offensif/total*100).toFixed(0)+' %';
+
+  // classes
+  const cls=aggBy('classe');
+  if(chartClasse) chartClasse.destroy();
+  chartClasse=new Chart(document.getElementById('chart-classe'),{
+    type:'doughnut',
+    data:{labels:cls.map(c=>c[0]),datasets:[{data:cls.map(c=>c[1]),
+      backgroundColor:cls.map((_,i)=>PALETTE[i%PALETTE.length]),borderColor:'#161E2E',borderWidth:3}]},
+    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtEUR(c.raw)+'  ('+(c.raw/total*100).toFixed(1)+' %)'}}},cutout:'66%'}
+  });
+  document.getElementById('legend-classe').innerHTML = cls.map((c,i)=>
+    `<div class="row-line"><div class="row-left"><span class="dot" style="background:${PALETTE[i%PALETTE.length]}"></span><span class="row-name">${c[0]}</span></div><span class="row-val">${fmtEUR(c[1])} · ${(c[1]/total*100).toFixed(1)} %</span></div>`).join('');
+
+  drawZone();
+
+  // secteurs
+  const sec=aggBy('secteur');
+  if(chartSecteur) chartSecteur.destroy();
+  chartSecteur=new Chart(document.getElementById('chart-secteur'),{
+    type:'bar',
+    data:{labels:sec.map(s=>s[0]),datasets:[{data:sec.map(s=>s[1]),
+      backgroundColor:sec.map((_,i)=>PALETTE[i%PALETTE.length]),borderRadius:5}]},
+    options:barOptions(total)
+  });
+
+  // risque
+  const rd={1:0,2:0,3:0,4:0,5:0};
+  act.forEach(a=>{ rd[CLASSIF[a.actif].risque]+=a.val; });
+  if(chartRisque) chartRisque.destroy();
+  chartRisque=new Chart(document.getElementById('chart-risque'),{
+    type:'bar',
+    data:{labels:[1,2,3,4,5].map(n=>RISK_NAMES[n]),datasets:[{data:[1,2,3,4,5].map(n=>rd[n]),
+      backgroundColor:[1,2,3,4,5].map(n=>RISK_COLORS[n]),borderRadius:5}]},
+    options:barOptions(total)
+  });
+  document.getElementById('risque-detail').innerHTML=[1,2,3,4,5].map(n=>
+    `<div class="row-line"><div class="row-left"><span class="dot" style="background:${RISK_COLORS[n]}"></span><span class="row-name">${n} — ${RISK_NAMES[n]}</span></div><span class="row-val">${(rd[n]/total*100).toFixed(1)} %</span></div>`).join('');
+
+  // concentration
+  const sorted=[...act].sort((a,b)=>b.val-a.val);
+  const top10=sorted.slice(0,10).reduce((s,a)=>s+a.val,0);
+  const hhi=act.reduce((s,a)=>s+Math.pow(a.val/total*100,2),0);
+  document.getElementById('an-top10').textContent=(top10/total*100).toFixed(1)+' %';
+  document.getElementById('an-hhi').textContent=Math.round(hhi);
+  document.getElementById('an-hhi-txt').innerHTML = hhi<1500
+    ? `<div class="note-box" style="border-left-color:var(--sage);">Sous 1 500, la répartition est considérée comme très dispersée. Aucune ligne ne pèse assez pour faire basculer l'ensemble.</div>`
+    : `<div class="warn">Au-dessus de 1 500, la répartition devient concentrée : quelques lignes dictent la performance globale.</div>`;
+  document.getElementById('an-top-list').innerHTML=sorted.slice(0,10).map((a,i)=>
+    `<div class="row-line"><div class="row-left"><span class="dot" style="background:${RISK_COLORS[CLASSIF[a.actif].risque]}"></span>
+      <div><div class="row-name">${i+1}. ${displayName(a)}</div>
+      <div class="row-sub">${CLASSIF[a.actif].secteur} · ${CLASSIF[a.actif].zone}</div></div></div>
+      <span class="row-val">${fmtEUR(a.val)}</span></div>`).join('');
+
+  renderAlertes(act,total,risque,offensif);
+}
+function renderAlertes(act,total,risque,offensif){
+  const al=[];
+  const petites=act.filter(a=>a.val<10).length;
+  if(petites>=8) al.push(['!',`${petites} lignes reçoivent moins de 10 € par mois. Chacune demande un suivi pour un impact minime sur le résultat : regrouper les plus petites simplifierait beaucoup le pilotage.`]);
+  const reelle=aggZoneReelle(), us=(reelle.find(z=>z[0]==='Amérique du Nord')||[0,0])[1];
+  const usAff=(aggBy('zone').find(z=>z[0]==='Amérique du Nord')||[0,0])[1];
+  if(us/total>0.40) al.push(['!',`Ton exposition réelle à l'Amérique du Nord atteint ${(us/total*100).toFixed(0)} %, alors que l'étiquette n'affiche que ${(usAff/total*100).toFixed(0)} %. Les fonds Monde sont massivement investis aux États-Unis.`]);
+  const defensif=act.filter(a=>CLASSIF[a.actif].risque<=2).reduce((s,a)=>s+a.val,0);
+  if(defensif/total<0.20) al.push(['!',`La poche défensive (risque 1-2) ne représente que ${(defensif/total*100).toFixed(0)} % du plan. En cas de baisse durable des marchés, il n'y a presque rien pour amortir.`]);
+  const tech=act.filter(a=>['Technologie','Semi-conducteurs'].includes(CLASSIF[a.actif].secteur)).reduce((s,a)=>s+a.val,0);
+  if(tech/total>0.15) al.push(['!',`Technologie et semi-conducteurs cumulent ${(tech/total*100).toFixed(0)} % en direct — et bien davantage en réalité, car les indices larges en contiennent déjà beaucoup.`]);
+  if(risque>=3.4) al.push(['!',`Risque moyen de ${risque.toFixed(2)}/5 et ${(offensif/total*100).toFixed(0)} % en supports dynamiques ou spéculatifs. Cohérent sur un horizon long, exigeant sur un horizon court.`]);
+  const el=document.getElementById('an-alertes');
+  el.innerHTML = al.length
+    ? `<div class="card"><div class="card-title">POINTS D'ATTENTION</div>${al.map(a=>`<div class="warn" style="margin-top:10px;">${a[1]}</div>`).join('')}</div>`
+    : `<div class="card"><div class="note-box" style="border-left-color:var(--sage);">Aucun déséquilibre marquant détecté.</div></div>`;
+}
+
+/* ====== DCA ====== */
+function monthKey(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function getChecks(){ if(!STORE.checks[monthKey()]) STORE.checks[monthKey()]={}; return STORE.checks[monthKey()]; }
+function toggleCheck(idx){
+  const c=getChecks(); c[idx]=!c[idx]; saveStore();
+  const item=document.getElementById('item-'+idx);
+  if(item){
+    const box=item.querySelector('.check');
+    if(box) box.classList.toggle('on', !!c[idx]);
+    const checks=getChecks();
+    const active=PLAN.filter(x=>x.val>0), done=active.filter(x=>checks[x.i]);
+    document.getElementById('dca-progress-text').textContent = done.length+'/'+active.length;
+    document.getElementById('dca-amount-done').textContent = fmtEUR(done.reduce((s,x)=>s+x.val,0));
+  } else { renderDCA(); }
+}
+function checkAll(val){ const c=getChecks(); PLAN.forEach(a=>{ if(a.val>0) c[a.i]=val; }); saveStore(); renderDCA(); }
+let envOpenState = {};
+function toggleEnv(env){ envOpenState[env] = !(envOpenState[env] ?? true); renderDCA(); }
+function renderDCA(){
+  const checks = getChecks();
+  const showZero = !!STORE.showZero;
+  const visible = PLAN.filter(a=>showZero || a.val>0);
+  const active = PLAN.filter(a=>a.val>0);
+  const done = active.filter(a=>checks[a.i]);
+  document.getElementById('dca-progress-text').textContent = done.length+'/'+active.length;
+  document.getElementById('dca-amount-done').textContent = fmtEUR(done.reduce((s,a)=>s+a.val,0));
+  refreshDcaTotals();
+
+  document.getElementById('dca-envelopes').innerHTML = ALL_ENVS.map(env=>{
+    const items = visible.filter(a=>a.env===env);
+    if(!items.length) return '';
+    const total = items.reduce((s,a)=>s+a.val,0);
+    const open = envOpenState[env] ?? true;
+    return `<div class="card" style="padding:6px 16px;">
+      <div class="env-head" onclick="toggleEnv('${env.replace(/'/g,"\\'")}')">
+        <div class="row-left"><span class="dot" style="background:${envColor(env)}"></span><span class="env-title">${envLabel(env)}</span></div>
+        <div style="display:flex;align-items:center;gap:12px;"><span class="env-total" id="envtot-${env.replace(/[^a-zA-Z0-9]/g,'')}">${fmtEUR(total)}</span><span class="env-caret" style="transform:rotate(${open?90:0}deg)">▸</span></div>
+      </div>
+      <div class="env-body ${open?'open':''}">
+        ${items.map(a=>dcaItemHTML(a, checks[a.i])).join('')}
+      </div></div>`;
+  }).join('');
+}
+function envKey(env){ return env.replace(/[^a-zA-Z0-9]/g,''); }
+function dcaItemHTML(a, checked){
+  const modifie = a.val !== a.s1165;
+  const note = modifie ? "modifié · origine "+fmtEUR(a.s1165) : (a.note||'');
+  return `<div class="dca-item" id="item-${a.i}">
+    <div class="dca-top">
+      <div class="check ${checked?'on':''}" onclick="toggleCheck(${a.i})">✓</div>
+      <div class="dca-name">${displayName(a)}<span class="dca-note ${modifie?'edited':''}" id="note-${a.i}">${note}</span></div>
+    </div>
+    <div class="dca-amount-row">
+      <button class="step" onclick="bump(${a.i},-5)" aria-label="Diminuer">−</button>
+      <input type="number" class="dca-input ${modifie?'edited':''}" id="inp-${a.i}" value="${a.val}"
+        min="0" step="1" inputmode="decimal" onfocus="this.select()"
+        oninput="onAmountInput(${a.i}, this.value)">
+      <button class="step" onclick="bump(${a.i},5)" aria-label="Augmenter">+</button>
+    </div>
+  </div>`;
+}
+function bump(i, delta){
+  const inp = document.getElementById('inp-'+i);
+  const v = Math.max(0, Math.round(((parseFloat(inp.value)||0) + delta)*100)/100);
+  inp.value = v;
+  onAmountInput(i, v);
+}
+function onAmountInput(i, value){
+  setDcaAmount(i, value);
+  const a = PLAN[i], modifie = a.val !== a.s1165;
+  const inp = document.getElementById('inp-'+i);
+  if(inp) inp.classList.toggle('edited', modifie);
+  const note = document.getElementById('note-'+i);
+  if(note){
+    note.textContent = modifie ? "modifié · origine "+fmtEUR(a.s1165) : (a.note||'');
+    note.classList.toggle('edited', modifie);
+  }
+  const env = a.env, tot = PLAN.filter(x=>x.env===env).reduce((s,x)=>s+x.val,0);
+  const el = document.getElementById('envtot-'+envKey(env));
+  if(el) el.textContent = fmtEUR(tot);
+  const checks = getChecks();
+  const active = PLAN.filter(x=>x.val>0), done = active.filter(x=>checks[x.i]);
+  document.getElementById('dca-progress-text').textContent = done.length+'/'+active.length;
+  document.getElementById('dca-amount-done').textContent = fmtEUR(done.reduce((s,x)=>s+x.val,0));
+}
+function refreshDcaTotals(){
+  const t = currentTotal(), o = originalTotal(), d = t - o;
+  const el = document.getElementById('dca-live-total');
+  if(el){
+    el.textContent = fmtEUR(t);
+    el.style.color = d===0 ? 'var(--gold)' : (d>0 ? 'var(--rust)' : 'var(--sage)');
+  }
+  const diff = document.getElementById('dca-live-diff');
+  if(diff) diff.textContent = d===0 ? 'identique au plan d\'origine' : (d>0?'+':'')+fmtEUR(d)+' vs plan d\'origine';
+}
+function toggleShowZero(){ STORE.showZero = !STORE.showZero; saveStore(); renderDCA(); }
+
+/* ====== INTÉRÊTS COMPOSÉS ====== */
+let chartCompound;
+function compoundSeries(cap0,pmt,rate,years){
+  const r=rate/100/12, months=years*12;
+  let cap=cap0, versed=cap0; const yearly=[{y:0,cap:cap0,versed:cap0}];
+  for(let m=1;m<=months;m++){
+    cap=cap*(1+r)+pmt; versed+=pmt;
+    if(m%12===0) yearly.push({y:m/12,cap,versed});
+  }
+  return {final:cap, versed, yearly};
+}
+function renderCompound(){
+  const c=STORE.compound;
+  document.getElementById('rng-cap0').value=c.cap0;
+  document.getElementById('rng-pmt').value=c.pmt;
+  document.getElementById('rng-rate').value=c.rate;
+  document.getElementById('rng-years').value=c.years;
+  const update=()=>{
+    c.cap0=+document.getElementById('rng-cap0').value;
+    c.pmt=+document.getElementById('rng-pmt').value;
+    c.rate=+document.getElementById('rng-rate').value;
+    c.years=+document.getElementById('rng-years').value;
+    document.getElementById('v-cap0').textContent=fmtEUR(c.cap0);
+    document.getElementById('v-pmt').textContent=fmtEUR(c.pmt)+'/mois';
+    document.getElementById('v-rate').textContent=c.rate+' %';
+    document.getElementById('v-years').textContent=c.years+' ans';
+    const r=compoundSeries(c.cap0,c.pmt,c.rate,c.years);
+    document.getElementById('cc-final').textContent=fmtEUR(r.final);
+    document.getElementById('cc-versed').textContent=fmtEUR(r.versed);
+    document.getElementById('cc-interest').textContent=fmtEUR(r.final-r.versed);
+    if(chartCompound) chartCompound.destroy();
+    chartCompound=new Chart(document.getElementById('chart-compound'),{
+      type:'line',
+      data:{labels:r.yearly.map(p=>'An '+p.y),datasets:[
+        {label:'Capital',data:r.yearly.map(p=>p.cap),borderColor:'#C6A15B',backgroundColor:'rgba(198,161,91,.14)',fill:true,tension:.3,pointRadius:0,borderWidth:3},
+        {label:'Versé',data:r.yearly.map(p=>p.versed),borderColor:'#6B7590',borderDash:[5,5],fill:false,tension:.1,pointRadius:0,borderWidth:2}]},
+      options:{plugins:{legend:{labels:{color:'#A3B0C6',font:{size:13}}}},
+        scales:{x:{ticks:{color:'#6B7590',font:{size:12},maxTicksLimit:6},grid:{color:'#2A3450'}},
+                y:{ticks:{color:'#6B7590',font:{size:12},callback:v=>(v/1000)+'k'},grid:{color:'#2A3450'}}}}
+    });
+    saveStore();
+  };
+  ['rng-cap0','rng-pmt','rng-rate','rng-years'].forEach(id=>document.getElementById(id).oninput=update);
+  update();
+}
+function usePmtFromDCA(){
+  document.getElementById('rng-pmt').value=currentTotal();
+  document.getElementById('rng-pmt').dispatchEvent(new Event('input'));
+}
+function sendToPassive(){
+  STORE.passive.cap=compoundSeries(STORE.compound.cap0,STORE.compound.pmt,STORE.compound.rate,STORE.compound.years).final;
+  saveStore(); showView('passive');
+}
+
+/* ====== REVENU PASSIF ====== */
+let chartPassive;
+function setInfl(v){ STORE.passive.infl=v; renderPassive(); }
+function renderPassive(){
+  const p=STORE.passive;
+  if(!p.cap) p.cap=compoundSeries(STORE.compound.cap0,STORE.compound.pmt,STORE.compound.rate,STORE.compound.years).final;
+  document.getElementById('rng-pcap').value=Math.round(p.cap);
+  document.getElementById('rng-wr').value=p.wr;
+  document.getElementById('rng-gr').value=p.gr;
+  document.getElementById('infl-on').classList.toggle('active',p.infl);
+  document.getElementById('infl-off').classList.toggle('active',!p.infl);
+  const update=()=>{
+    p.cap=+document.getElementById('rng-pcap').value;
+    p.wr=+document.getElementById('rng-wr').value;
+    p.gr=+document.getElementById('rng-gr').value;
+    document.getElementById('v-pcap').textContent=fmtEUR(p.cap);
+    document.getElementById('v-wr').textContent=p.wr+' %';
+    document.getElementById('v-gr').textContent=p.gr+' %';
+    const annual0=p.cap*p.wr/100;
+    document.getElementById('pv-annual').textContent=fmtEUR(annual0);
+    document.getElementById('pv-monthly').textContent=fmtEUR(annual0/12);
+    let bal=p.cap,w=annual0; const series=[bal]; let depleted=null;
+    for(let y=1;y<=40;y++){
+      bal=bal*(1+p.gr/100)-w;
+      if(p.infl) w*=1.02;
+      if(bal<0&&depleted===null){ depleted=y; bal=0; }
+      series.push(Math.max(0,bal));
+    }
+    document.getElementById('pv-depletion').textContent = depleted
+      ? `À ce rythme, le capital s'épuiserait vers l'année ${depleted}.`
+      : `Le capital se maintient sur 40 ans à ce rythme de retrait.`;
+    if(chartPassive) chartPassive.destroy();
+    chartPassive=new Chart(document.getElementById('chart-passive'),{
+      type:'line',
+      data:{labels:series.map((_,i)=>'An '+i),datasets:[{data:series,
+        borderColor:depleted?'#E06A4E':'#5CBE8C',backgroundColor:depleted?'rgba(224,106,78,.14)':'rgba(92,190,140,.14)',
+        fill:true,tension:.25,pointRadius:0,borderWidth:3}]},
+      options:{plugins:{legend:{display:false}},
+        scales:{x:{ticks:{color:'#6B7590',font:{size:12},maxTicksLimit:6},grid:{color:'#2A3450'}},
+                y:{ticks:{color:'#6B7590',font:{size:12},callback:v=>(v/1000)+'k'},grid:{color:'#2A3450'}}}}
+    });
+    saveStore();
+  };
+  ['rng-pcap','rng-wr','rng-gr'].forEach(id=>document.getElementById(id).oninput=update);
+  update();
+}
+
+renderBilan();
+
+/* Mode application hors ligne */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
