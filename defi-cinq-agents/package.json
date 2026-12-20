@@ -1,0 +1,15 @@
+{
+  "name": "defi-cinq-agents",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prototype : cinq agents, sept jours, une affiche personnalisée « Portrait de mon animal ». Mode démo par défaut, 0 € réel.",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "demo": "node bin/demo.js",
+    "rapport": "node bin/rapport.js",
+    "test": "node --test test/*.test.js",
+    "test:mobile": "node test/mobile.e2e.js"
+  }
+}

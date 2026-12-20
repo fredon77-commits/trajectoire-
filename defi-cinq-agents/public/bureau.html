@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Bureau privé — cinq agents (DÉMO)</title>
+<style>
+  :root { --fond:#0f1420; --panneau:#161d2c; --panneau2:#1d2638; --ligne:#2a3550; --texte:#eef0f5; --doux:#9aa6bf; --pale:#6b7792; --or:#C6A15B; --rouge:#e0503f; --vert:#5CBE8C; --demo:#f0b429; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fond); color: var(--texte); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 10; background: rgba(15,20,32,.96); border-bottom: 1px solid var(--ligne); padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+  .demo { background: var(--demo); color: #1b1300; font-weight: 800; font-size: 11px; border-radius: 6px; padding: 2px 7px; letter-spacing: .04em; }
+  .frise { display: flex; gap: 4px; margin-left: auto; }
+  .frise span { width: 28px; text-align: center; font-size: 11px; color: var(--pale); border-bottom: 3px solid var(--ligne); padding-bottom: 2px; }
+  .frise span.fait { color: var(--doux); border-color: var(--or); }
+  .frise span.ici { color: var(--texte); border-color: var(--vert); font-weight: 700; }
+  #stop { background: var(--rouge); color: #fff; border: 0; border-radius: 10px; font-weight: 800; padding: 10px 16px; min-height: 42px; letter-spacing: .05em; }
+  #stop:disabled { opacity: .5; }
+  main { padding: 14px 16px 40px; max-width: 1400px; margin: 0 auto; }
+  .tuiles { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+  .tuile { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 14px; padding: 12px; }
+  .tuile h3 { margin: 0 0 6px; font-size: 12px; color: var(--doux); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .tuile .reel { font-size: 24px; font-weight: 700; }
+  .tuile .reel small { font-size: 11px; color: var(--vert); font-weight: 700; margin-left: 4px; }
+  .tuile .fictif { font-size: 13px; color: var(--doux); margin-top: 4px; }
+  .grille { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+  .panneau { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 16px; padding: 14px; }
+  .panneau h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .sieges { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; margin-bottom: 12px; }
+  .siege { text-align: center; padding: 10px 4px; border-radius: 12px; background: var(--panneau2); border: 1.5px solid transparent; transition: transform .2s, border-color .2s, box-shadow .2s; }
+  .siege .av { width: 46px; height: 46px; border-radius: 50%; margin: 0 auto 6px; display: grid; place-items: center; font-weight: 800; color: #10131a; font-size: 16px; }
+  .siege .nom { font-size: 12px; font-weight: 650; }
+  .siege .mi { font-size: 10.5px; color: var(--pale); line-height: 1.25; margin-top: 2px; }
+  .siege.parle { transform: translateY(-3px); border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent); }
+  .commandes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+  button.b { background: var(--panneau2); color: var(--texte); border: 1px solid var(--ligne); border-radius: 10px; padding: 9px 12px; font: inherit; font-weight: 600; min-height: 40px; cursor: pointer; }
+  button.b.primaire { background: var(--or); color: #1b1300; border-color: var(--or); }
+  button.b:disabled { opacity: .45; cursor: default; }
+  select { background: var(--panneau2); color: var(--texte); border: 1px solid var(--ligne); border-radius: 10px; padding: 8px; min-height: 40px; font: inherit; }
+  #fil { height: 560px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; scroll-behavior: smooth; }
+  .msg { display: flex; gap: 10px; align-items: flex-start; animation: entree .25s ease-out; }
+  @keyframes entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .msg .av { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #10131a; font-size: 12px; }
+  .bulle { background: var(--panneau2); border-radius: 4px 14px 14px 14px; padding: 8px 11px; max-width: 100%; }
+  .bulle .qui { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+  .bulle .qui time { color: var(--pale); font-weight: 400; margin-left: 6px; }
+  .sys { font-size: 12.5px; color: var(--doux); border-left: 3px solid var(--ligne); padding: 4px 10px; animation: entree .25s ease-out; }
+  .sys.approbation { border-color: var(--vert); color: #cfeedd; }
+  .sys.refus, .sys.garde-fou { border-color: var(--rouge); color: #f4c7c1; }
+  .sys.joker { border-color: var(--or); color: #f3dfb5; }
+  .sys.stop, .sys.gel { border-color: var(--rouge); color: #fff; font-weight: 700; }
+  .sys.reunion { margin-top: 10px; color: var(--or); border-color: var(--or); font-weight: 600; }
+  .sys.donnees { border-color: var(--demo); }
+  .ecrit { display: inline-flex; gap: 3px; } .ecrit i { width: 6px; height: 6px; border-radius: 50%; background: var(--doux); animation: pt 1s infinite; } .ecrit i:nth-child(2){animation-delay:.15s} .ecrit i:nth-child(3){animation-delay:.3s}
+  @keyframes pt { 0%,100% { opacity: .25 } 50% { opacity: 1 } }
+  .carte { background: var(--panneau2); border: 1px solid var(--ligne); border-radius: 12px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+  .carte .t { font-weight: 700; font-size: 14px; }
+  .carte dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 6px 0; }
+  .carte dt { color: var(--pale); } .carte dd { margin: 0; }
+  .carte .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .carte input { width: 110px; background: var(--fond); color: var(--texte); border: 1px solid var(--ligne); border-radius: 8px; padding: 7px; font: inherit; min-height: 38px; }
+  textarea { width: 100%; min-height: 70px; background: var(--fond); color: var(--texte); border: 1px solid var(--ligne); border-radius: 10px; padding: 8px; font: inherit; resize: vertical; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--ligne); }
+  th { color: var(--pale); font-weight: 600; }
+  .etat { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: var(--ligne); white-space: nowrap; }
+  .etat.approuvé, .etat.vérifié { background: #1f4434; color: #bff0d6; } .etat.exécuté { background: #24406b; color: #cfe0ff; }
+  .etat.refusé, .etat.arrêté { background: #4a2220; color: #f4c7c1; } .etat.en.file, .etat.en-file { background: #4a3a14; color: #ffe1a3; }
+  .attente { border: 1.5px solid var(--demo); }
+  .note { font-size: 12px; color: var(--pale); }
+  #erreur { color: #ffb4a8; font-size: 13px; min-height: 1em; }
+  dialog { background: var(--panneau); color: var(--texte); border: 1px solid var(--ligne); border-radius: 16px; width: min(900px, 94vw); max-height: 86vh; }
+  dialog pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  @media (max-width: 900px) {
+    .tuiles { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grille { grid-template-columns: 1fr; }
+    .sieges { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; }
+    .siege .mi { display: none; }
+    .siege .av { width: 36px; height: 36px; font-size: 13px; }
+    #fil { height: 60vh; }
+    .frise { order: 3; width: 100%; margin-left: 0; justify-content: space-between; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bureau privé</h1><span class="demo">DÉMO</span>
+  <span class="note" id="statut">—</span>
+  <div class="frise" id="frise"></div>
+  <button id="stop" data-testid="stop" title="Arrête immédiatement campagnes, tâches et demandes — indépendant des agents">STOP</button>
+</header>
+<main>
+  <section class="tuiles" aria-label="Tableau de bord">
+    <div class="tuile"><h3>Dépenses publicitaires</h3><div class="reel" id="t-pub">0 €<small>RÉEL</small></div><div class="fictif" id="t-pub-d"></div></div>
+    <div class="tuile"><h3>Budget restant</h3><div class="reel" id="t-budget">0 €<small>RÉEL</small></div><div class="fictif" id="t-budget-d"></div></div>
+    <div class="tuile"><h3>Commandes payées vérifiées</h3><div class="reel" id="t-ventes">0<small>RÉEL</small></div><div class="fictif" id="t-ventes-d"></div></div>
+    <div class="tuile"><h3>Frais IA</h3><div class="reel" id="t-ia">0 €<small>RÉEL</small></div><div class="fictif" id="t-ia-d"></div></div>
+  </section>
+
+  <div class="grille">
+    <section class="panneau" aria-label="Salle de réunion">
+      <h2>Salle de réunion <span class="demo">DÉMO</span> <span class="note">cinq rôles simulés dans une seule session</span></h2>
+      <div class="sieges" id="sieges"></div>
+      <div class="commandes">
+        <select id="mode" aria-label="Mode">
+          <option value="interactif">Interactif : c’est vous qui approuvez</option>
+          <option value="auto">Automatique : propriétaire SIMULÉ</option>
+        </select>
+        <button class="b" id="etape" data-testid="etape">Demi-journée suivante ▸</button>
+        <button class="b primaire" id="lancer" data-testid="lancer">Lancer la démo ▸▸</button>
+        <button class="b" id="reinit">Réinitialiser</button>
+        <select id="vitesse" aria-label="Vitesse"><option value="1">Vitesse ×1</option><option value="3">×3</option><option value="20">Instantané</option></select>
+      </div>
+      <div id="erreur" role="alert"></div>
+      <div id="fil" aria-live="polite" data-testid="fil"></div>
+    </section>
+
+    <aside>
+      <section class="panneau" id="p-file" aria-label="File d’approbation">
+        <h2>File d’approbation <span class="note">vous seul décidez</span></h2>
+        <div id="file"><p class="note">Rien en attente.</p></div>
+      </section>
+      <section class="panneau" style="margin-top:14px" aria-label="Joker">
+        <h2>Joker <span class="note">une seule fois, consigne stratégique</span></h2>
+        <textarea id="joker-texte" maxlength="500" placeholder="Ex. : Misez sur l’idée de cadeau pour les fêtes."></textarea>
+        <div style="margin-top:8px;display:flex;gap:8px;align-items:center"><button class="b" id="joker" data-testid="joker">Utiliser le joker</button><span class="note" id="joker-etat">Ne lève aucun plafond ni validation.</span></div>
+      </section>
+      <section class="panneau" style="margin-top:14px" aria-label="Propositions">
+        <h2>Propositions et statuts</h2>
+        <table><thead><tr><th>Id</th><th>Titre</th><th>Coût max</th><th>Dépensé</th><th>État</th></tr></thead><tbody id="props"></tbody></table>
+      </section>
+      <section class="panneau" style="margin-top:14px" aria-label="Tunnel">
+        <h2>Tunnel <span class="demo">DÉMO</span></h2>
+        <table><thead><tr><th>J</th><th>Source</th><th>€</th><th>Impr.</th><th>Visites</th><th>Perso</th><th>Paniers</th><th>Paie.</th></tr></thead><tbody id="tunnel"></tbody></table>
+        <p class="note" id="tests-boutique"></p>
+        <button class="b" id="voir-rapport" style="margin-top:8px" disabled>Voir le rapport de fin</button>
+      </section>
+    </aside>
+  </div>
+</main>
+<dialog id="dlg"><pre id="rapport"></pre><form method="dialog"><button class="b">Fermer</button></form></dialog>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const euro = (x) => (Number(x) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+  const INIT = { direction: 'D', acquisition: 'Ac', boutique: 'B', analyse: 'An', alternant: 'Al' };
+  let ROLES = {};
+  let affiches = 0;
+  let file = [];
+  let animation = Promise.resolve();
+  let enBoucle = false;
+  let dernier = null;
+
+  async function api(chemin, corps) {
+    const r = await fetch(`/api/bureau/${chemin}`, corps === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erreur || 'erreur');
+    return d;
+  }
+  const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms / Number($('vitesse').value)));
+  function el(tag, cls, texte) { const e = document.createElement(tag); if (cls) e.className = cls; if (texte !== undefined) e.textContent = texte; return e; }
+
+  function sieges() {
+    const s = $('sieges'); s.textContent = '';
+    for (const [k, r] of Object.entries(ROLES)) {
+      const d = el('div', 'siege'); d.id = `siege-${k}`; d.style.setProperty('--c', r.couleur);
+      const av = el('div', 'av', INIT[k]); av.style.background = r.couleur;
+      d.append(av, el('div', 'nom', r.nom), el('div', 'mi', r.mission));
+      s.appendChild(d);
+    }
+  }
+
+  async function afficherEntree(e) {
+    const fil = $('fil');
+    if (e.type === 'parole' && ROLES[e.role]) {
+      const r = ROLES[e.role];
+      document.querySelectorAll('.siege').forEach((x) => x.classList.remove('parle'));
+      const sg = $(`siege-${e.role}`); if (sg) sg.classList.add('parle');
+      const m = el('div', 'msg');
+      const av = el('div', 'av', INIT[e.role]); av.style.background = r.couleur;
+      const b = el('div', 'bulle');
+      const q = el('div', 'qui', r.nom); q.style.color = r.couleur;
+      const ecrit = el('span', 'ecrit'); ecrit.append(el('i'), el('i'), el('i'));
+      b.append(q, ecrit); m.append(av, b); fil.appendChild(m); fil.scrollTop = fil.scrollHeight;
+      await attendre(550);
+      ecrit.remove();
+      const t = el('time', '', `J${e.jour} ${e.moment}${e.modele ? ' · ' + e.modele + (e.estimationIA ? ' (coût estimé)' : '') : ''}`); q.appendChild(t);
+      b.appendChild(el('div', '', e.texte));
+      fil.scrollTop = fil.scrollHeight;
+      await attendre(Math.min(2200, 500 + e.texte.length * 9));
+    } else {
+      const d = el('div', `sys ${e.type}`, e.texte);
+      fil.appendChild(d); fil.scrollTop = fil.scrollHeight;
+      await attendre(e.type === 'reunion' ? 500 : 220);
+    }
+  }
+
+  function animer(journal) {
+    const nouvelles = journal.slice(affiches);
+    affiches = journal.length;
+    animation = animation.then(async () => { for (const e of nouvelles) await afficherEntree(e); document.querySelectorAll('.siege').forEach((x) => x.classList.remove('parle')); });
+    return animation;
+  }
+
+  function rendre(d) {
+    dernier = d;
+    if (!Object.keys(ROLES).length) { ROLES = d.roles; sieges(); }
+    const t = d.tuiles;
+    $('t-pub').firstChild.nodeValue = euro(t.reel.pub); $('t-pub-d').textContent = `DÉMO : ${euro(t.demo.pub)} (jamais additionné au réel)`;
+    $('t-budget').firstChild.nodeValue = euro(t.reel.restant); $('t-budget-d').textContent = `DÉMO : ${euro(t.demo.restant)} dispo · ${euro(t.demo.reserve)} réservé / ${euro(t.demo.plafond)} · réf. ${t.referenceEur} € non dépensable · ${t.plafondJournalier} €/j max`;
+    $('t-ventes').firstChild.nodeValue = String(t.reel.ventesVerifiees); $('t-ventes-d').textContent = `DÉMO : ${t.demo.ventes} vente(s) nette(s), ${t.demo.annulees} annulée(s) · tests boutique : ${t.tests.commandes} (exclus)`;
+    $('t-ia').firstChild.nodeValue = euro(t.reel.ia); $('t-ia-d').textContent = `DÉMO : ${euro(t.demo.ia)} (estimation)`;
+    // frise
+    const f = $('frise'); f.textContent = '';
+    for (let j = 1; j <= 7; j++) {
+      const s = el('span', '', `J${j}`);
+      if (d.etape && d.etape.jour === j) s.className = 'ici'; else if ((d.etape && j < d.etape.jour) || d.termine) s.className = 'fait';
+      f.appendChild(s);
+    }
+    $('statut').textContent = d.termine ? `Terminé — ${d.raisonFin}` : d.etape ? `Prochaine étape : J${d.etape.jour} ${d.etape.moment} · mode ${d.mode}` : '';
+    // file
+    const fz = $('file'); fz.textContent = '';
+    $('p-file').classList.toggle('attente', d.file.length > 0);
+    if (!d.file.length) fz.appendChild(el('p', 'note', 'Rien en attente.'));
+    for (const p of d.file) {
+      const c = el('div', 'carte');
+      c.appendChild(el('div', 't', `${p.id} — ${p.titre}`));
+      const dl = el('dl');
+      for (const [k, v] of [['Responsable', p.responsable], ['Hypothèse', p.hypothese], ['Métrique', p.metrique], ['Coût max', euro(p.coutMax)], ['Arrêt si', p.conditionArret], ['Ciblage', p.ciblage], ['Fin', p.fin ? new Date(p.fin).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' }) : null]]) {
+        if (!v) continue; dl.append(el('dt', '', k), el('dd', '', v));
+      }
+      c.appendChild(dl);
+      const a = el('div', 'actions');
+      const inp = el('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.placeholder = `${p.coutMax} €`; inp.setAttribute('aria-label', 'Montant exact approuvé'); inp.setAttribute('data-testid', `montant-${p.id}`);
+      const ok = el('button', 'b primaire', 'Approuver ce montant'); ok.setAttribute('data-testid', `approuver-${p.id}`);
+      ok.onclick = () => action(() => api(`propositions/${p.id}/approuver`, { montant: Number(String(inp.value).replace(',', '.').replace(/[^\d.]/g, '')) }));
+      const ko = el('button', 'b', 'Refuser'); ko.onclick = () => action(() => api(`propositions/${p.id}/refuser`, { motif: 'refus du propriétaire' }));
+      a.append(inp, ok, ko); c.appendChild(a);
+      c.appendChild(el('p', 'note', 'Tapez le montant exact : l’accord porte sur l’action ET sur ce montant.'));
+      fz.appendChild(c);
+    }
+    // joker
+    $('joker').disabled = Boolean(d.joker) || Boolean(d.arret) || Boolean(d.gel);
+    $('joker-texte').disabled = $('joker').disabled;
+    $('joker-etat').textContent = d.joker ? `Utilisé : « ${d.joker.consigne} »` : 'Ne lève aucun plafond ni validation.';
+    // propositions
+    const tb = $('props'); tb.textContent = '';
+    for (const p of d.propositions) {
+      const tr = el('tr');
+      const etat = el('span', `etat ${p.etat.replace(' ', '-')}`, p.etat + (p.enCours ? ' · en cours' : ''));
+      const td = el('td'); td.appendChild(etat);
+      tr.append(el('td', '', p.id), el('td', '', p.titre), el('td', '', euro(p.coutMax)), el('td', '', euro(p.depense)), td);
+      tb.appendChild(tr);
+    }
+    const tu = $('tunnel'); tu.textContent = '';
+    for (const l of d.lignes) {
+      const tr = el('tr');
+      for (const v of [`J${l.jour}`, l.source, euro(l.depense), l.impressions, l.visites, l.personnalisations, l.paniers, l.paiements]) tr.appendChild(el('td', '', String(v)));
+      tu.appendChild(tr);
+    }
+    $('tests-boutique').textContent = `Boutique test : ${t.tests.commandes} commande(s) TEST, ${t.tests.evenements} événement(s) — exclus des ventes.`;
+    $('voir-rapport').disabled = !d.rapport;
+    $('stop').disabled = Boolean(d.arret) || d.termine;
+    $('etape').disabled = d.termine || enBoucle;
+    $('lancer').disabled = enBoucle;
+    $('mode').value = d.mode;
+  }
+
+  async function action(fn) {
+    $('erreur').textContent = '';
+    try { const d = await fn(); rendre(d); await animer(d.journal); return d; } catch (e) { $('erreur').textContent = e.message; return null; }
+  }
+
+  $('etape').onclick = () => action(() => api('etape', {}));
+  $('lancer').onclick = async () => {
+    if (dernier && !dernier.termine && dernier.mode !== 'auto' && dernier.index > 0 && !confirm('La démo automatique repart de zéro avec un propriétaire SIMULÉ. Continuer ?')) return;
+    let d = await action(() => api('reinitialiser', { mode: 'auto' }));
+    if (!d) return;
+    $('fil').textContent = ''; affiches = 0; await animer(d.journal);
+    enBoucle = true; rendre(d);
+    while (enBoucle && d && !d.termine) { d = await action(() => api('etape', {})); }
+    enBoucle = false; if (d) rendre(d);
+  };
+  $('reinit').onclick = async () => {
+    enBoucle = false;
+    const d = await action(() => api('reinitialiser', { mode: $('mode').value }));
+    if (d) { $('fil').textContent = ''; affiches = 0; animer(d.journal); }
+  };
+  $('mode').onchange = () => $('reinit').click();
+  $('stop').onclick = () => { enBoucle = false; action(() => api('stop', { motif: 'bouton STOP du propriétaire' })); };
+  $('joker').onclick = () => action(() => api('joker', { consigne: $('joker-texte').value }));
+  $('voir-rapport').onclick = () => { $('rapport').textContent = dernier.rapport; $('dlg').showModal(); };
+
+  api('etat').then((d) => { rendre(d); animer(d.journal); }).catch((e) => { $('erreur').textContent = e.message; });
+})();
+</script>
+</body>
+</html>
