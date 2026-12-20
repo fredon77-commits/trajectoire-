@@ -107,7 +107,7 @@
 
   const envoyer = (type) => fetch('/api/evenements', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, variante, source: 'inconnue' }) }).catch(() => {});
 
-  function urlApercu() { return `/api/apercu.svg?style=${encodeURIComponent(etat.style)}&animal=${encodeURIComponent(etat.animal)}&nom=${encodeURIComponent(etat.nom)}`; }
+  function urlApercu() { if (window.DEFI) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(window.DEFI.apercuSVG(etat)); return `/api/apercu.svg?style=${encodeURIComponent(etat.style)}&animal=${encodeURIComponent(etat.animal)}&nom=${encodeURIComponent(etat.nom)}`; }
   function rafraichir() {
     $('apercu').src = urlApercu();
     for (const b of document.querySelectorAll('#styles button')) b.setAttribute('aria-pressed', b.dataset.v === etat.style);

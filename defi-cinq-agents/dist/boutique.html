@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Portrait de mon animal — boutique test</title>
+<meta name="claude:search" content="Boutique test mobile pour une affiche A4 personnalisée de portrait d’animal : choix du style, de l’animal et du nom, aperçu illustré en direct, panier et commande de test sans paiement.">
+<style>
+  :root { --encre:#1f2430; --doux:#5d6475; --fond:#fbf8f3; --carte:#fff; --ligne:#e7e1d6; --accent:#2f6f5e; --accent2:#e9a68b; --test:#b3261e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fond); color: var(--encre); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .bandeau { background: var(--test); color: #fff; text-align: center; font-size: 13px; font-weight: 600; padding: 8px 12px; letter-spacing: .02em; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px 16px 120px; }
+  h1 { font: 600 26px/1.15 Georgia, serif; margin: 6px 0 4px; }
+  .sous { color: var(--doux); margin: 0 0 14px; font-size: 15px; }
+  .apercu { background: var(--carte); border: 1px solid var(--ligne); border-radius: 18px; padding: 14px; display: flex; justify-content: center; }
+  .apercu img { width: 100%; max-width: 300px; aspect-ratio: 300/424; display: block; border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+  .legende { font-size: 12px; color: var(--doux); text-align: center; margin-top: 6px; }
+  fieldset { border: 0; padding: 0; margin: 18px 0 0; }
+  legend { font-weight: 600; margin-bottom: 8px; }
+  .puces { display: flex; gap: 8px; flex-wrap: wrap; }
+  .puces button { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--ligne); background: var(--carte); font: inherit; font-size: 15px; color: var(--encre); }
+  .puces button[aria-pressed="true"] { border-color: var(--accent); background: #e8f2ee; font-weight: 600; }
+  label.champ { display: block; font-weight: 600; margin-top: 18px; }
+  input[type=text] { width: 100%; margin-top: 8px; min-height: 48px; font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--ligne); background: #fff; }
+  .aide { font-size: 13px; color: var(--doux); margin-top: 6px; }
+  .photo { margin-top: 16px; padding: 12px; border: 1px dashed var(--ligne); border-radius: 12px; font-size: 14px; color: var(--doux); }
+  .prix { margin-top: 20px; background: var(--carte); border: 1px solid var(--ligne); border-radius: 16px; padding: 14px; }
+  .prix .ligne { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+  .prix .total { font-weight: 700; font-size: 18px; border-top: 1px solid var(--ligne); margin-top: 6px; padding-top: 8px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; color: var(--test); border: 1px solid var(--test); border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+  .cta { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(251,248,243,0), var(--fond) 30%); }
+  .cta button, .bouton { display: block; width: 100%; max-width: 520px; margin: 0 auto; min-height: 54px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: 600 17px system-ui, sans-serif; }
+  .bouton.secondaire { background: #fff; color: var(--encre); border: 1.5px solid var(--ligne); margin-top: 10px; }
+  section[hidden] { display: none; }
+  .carte { background: var(--carte); border: 1px solid var(--ligne); border-radius: 16px; padding: 16px; margin-top: 16px; }
+  .ok { color: var(--accent); font-weight: 700; font-size: 20px; }
+  details { margin-top: 18px; background: var(--carte); border: 1px solid var(--ligne); border-radius: 12px; padding: 10px 14px; }
+  summary { font-weight: 600; cursor: pointer; min-height: 32px; }
+  .erreur { color: var(--test); font-size: 14px; margin-top: 8px; min-height: 1em; }
+</style>
+</head>
+<body>
+<div class="bandeau" data-testid="bandeau-test">BOUTIQUE TEST — aucun paiement, aucune commande réelle, prix non validé</div>
+<main>
+  <section id="fiche" aria-label="Fiche produit">
+    <h1>Portrait de mon animal</h1>
+    <p class="sous">Affiche A4 non encadrée, illustrée dans le style de votre choix, avec son nom.</p>
+    <div class="apercu"><img id="apercu" data-testid="apercu" alt="Aperçu de l’affiche"></div>
+    <p class="legende">Exemple visible avant toute saisie — illustrations synthétiques générées pour la démo.</p>
+
+    <fieldset><legend>1. Style</legend><div class="puces" id="styles"></div></fieldset>
+    <fieldset><legend>2. Animal</legend><div class="puces" id="animaux"></div></fieldset>
+    <label class="champ" for="nom">3. Nom de l’animal</label>
+    <input id="nom" data-testid="nom" type="text" maxlength="20" autocomplete="off" placeholder="Ex. : Biscuit">
+    <p class="aide">20 caractères maximum. Seul le nom est utilisé ; rien d’autre n’est demandé.</p>
+    <div class="photo">Mode photo : <strong>désactivé dans cette démo</strong>. S’il est activé un jour : photo d’animal uniquement (jamais de personne), utilisée seulement pour l’illustration, accès limité à la préparation, effacement automatique après expédition.</div>
+
+    <div class="prix" data-testid="bloc-prix">
+      <div class="ligne"><span>Affiche A4 <span class="badge">PRIX À VALIDER</span></span><span id="prix-unitaire">—</span></div>
+      <div class="ligne"><span>Livraison (France) <span class="badge">HYPOTHÈSE</span></span><span id="prix-livraison" data-testid="livraison">—</span></div>
+      <div class="ligne total"><span>Total</span><span id="prix-total" data-testid="total">—</span></div>
+    </div>
+
+    <details><summary>Vente, livraison et retours</summary>
+      <p><strong>À valider par le propriétaire avant tout lancement.</strong> Aucun imprimeur, délai, transporteur ni politique de retour n’est encore vérifié. Le droit de rétractation et ses exceptions pour les produits personnalisés devront être rédigés et validés.</p>
+    </details>
+    <p class="erreur" id="erreur-fiche" role="alert"></p>
+  </section>
+
+  <section id="panier" hidden aria-label="Panier">
+    <h1>Votre panier</h1>
+    <div class="carte">
+      <img id="apercu-panier" alt="Aperçu commandé" style="width:120px;float:right;margin-left:12px;border-radius:4px">
+      <p id="recap" data-testid="recap"></p>
+      <div class="prix" style="clear:both">
+        <div class="ligne"><span>Sous-total</span><span id="p-sous-total"></span></div>
+        <div class="ligne"><span>Livraison</span><span id="p-livraison" data-testid="panier-livraison"></span></div>
+        <div class="ligne total"><span>Total</span><span id="p-total" data-testid="panier-total"></span></div>
+      </div>
+    </div>
+    <p class="aide">Commande de test : aucun moyen de paiement n’est demandé, aucune donnée personnelle n’est collectée.</p>
+    <button class="bouton" id="confirmer" data-testid="confirmer">Confirmer la commande TEST</button>
+    <button class="bouton secondaire" id="retour">Modifier</button>
+    <p class="erreur" id="erreur-panier" role="alert"></p>
+  </section>
+
+  <section id="confirmation" hidden aria-label="Confirmation">
+    <div class="carte">
+      <p class="ok">Commande TEST enregistrée</p>
+      <p>Numéro : <strong id="numero" data-testid="numero"></strong></p>
+      <p data-testid="mention-test">Aucun paiement n’a été effectué. Cette commande n’est pas une vente et n’est jamais comptée comme telle.</p>
+    </div>
+    <button class="bouton secondaire" id="recommencer">Nouvel essai</button>
+  </section>
+</main>
+<div class="cta" id="cta"><button id="ajouter" data-testid="ajouter">Ajouter au panier</button></div>
+
+<script src="app.js"></script>
+<script>
+(() => {
+  const variante = new URLSearchParams(location.search).get('variante') === 'prerempli' ? 'prerempli' : 'standard';
+  const etat = { style: 'aquarelle', animal: 'chat', nom: variante === 'prerempli' ? 'Biscuit' : '' };
+  const $ = (id) => document.getElementById(id);
+  const euro = (x) => x.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+  let personnalise = false;
+  let produit;
+
+  const envoyer = (type) => fetch('/api/evenements', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, variante, source: 'inconnue' }) }).catch(() => {});
+
+  function urlApercu() { if (window.DEFI) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(window.DEFI.apercuSVG(etat)); return `/api/apercu.svg?style=${encodeURIComponent(etat.style)}&animal=${encodeURIComponent(etat.animal)}&nom=${encodeURIComponent(etat.nom)}`; }
+  function rafraichir() {
+    $('apercu').src = urlApercu();
+    for (const b of document.querySelectorAll('#styles button')) b.setAttribute('aria-pressed', b.dataset.v === etat.style);
+    for (const b of document.querySelectorAll('#animaux button')) b.setAttribute('aria-pressed', b.dataset.v === etat.animal);
+  }
+  function touche() { if (!personnalise) { personnalise = true; envoyer('personnalisation'); } }
+  function puces(conteneur, options, cle) {
+    for (const [v, o] of Object.entries(options)) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.v = v; b.dataset.testid = `${cle}-${v}`; b.setAttribute('data-testid', `${cle}-${v}`);
+      b.textContent = typeof o === 'string' ? o : o.nom;
+      b.addEventListener('click', () => { etat[cle] = v; touche(); rafraichir(); });
+      conteneur.appendChild(b);
+    }
+  }
+
+  fetch('/api/produit').then((r) => r.json()).then((d) => {
+    produit = d;
+    puces($('styles'), d.styles, 'style');
+    puces($('animaux'), d.animaux, 'animal');
+    $('prix-unitaire').textContent = euro(d.panier.prixUnitaire);
+    $('prix-livraison').textContent = euro(d.panier.livraison);
+    $('prix-total').textContent = euro(d.panier.total);
+    $('nom').value = etat.nom;
+    rafraichir();
+    envoyer('visite_fiche');
+  });
+
+  $('nom').addEventListener('input', (e) => { etat.nom = e.target.value; touche(); rafraichir(); });
+
+  function montrer(id) {
+    for (const s of ['fiche', 'panier', 'confirmation']) $(s).hidden = s !== id;
+    $('cta').hidden = id !== 'fiche';
+    window.scrollTo(0, 0);
+  }
+
+  $('ajouter').addEventListener('click', () => {
+    if (!etat.nom.trim()) { $('erreur-fiche').textContent = 'Indiquez le nom de votre animal pour l’aperçu final.'; $('nom').focus(); return; }
+    $('erreur-fiche').textContent = '';
+    envoyer('panier');
+    const p = produit.panier;
+    $('apercu-panier').src = urlApercu();
+    $('recap').textContent = `Affiche A4 — ${produit.styles[etat.style].nom}, ${produit.animaux[etat.animal]} « ${etat.nom.trim()} »`;
+    $('p-sous-total').textContent = euro(p.sousTotal);
+    $('p-livraison').textContent = euro(p.livraison);
+    $('p-total').textContent = euro(p.total);
+    montrer('panier');
+  });
+  $('retour').addEventListener('click', () => montrer('fiche'));
+  $('recommencer').addEventListener('click', () => { personnalise = false; montrer('fiche'); });
+  $('confirmer').addEventListener('click', async () => {
+    $('confirmer').disabled = true;
+    try {
+      const r = await fetch('/api/commandes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...etat, variante }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.erreur || 'erreur');
+      $('numero').textContent = d.numero;
+      montrer('confirmation');
+    } catch (e) { $('erreur-panier').textContent = e.message; }
+    finally { $('confirmer').disabled = false; }
+  });
+})();
+</script>
+</body>
+</html>

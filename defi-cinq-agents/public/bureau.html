@@ -276,7 +276,6 @@
 
   $('etape').onclick = () => action(() => api('etape', {}));
   $('lancer').onclick = async () => {
-    if (dernier && !dernier.termine && dernier.mode !== 'auto' && dernier.index > 0 && !confirm('La démo automatique repart de zéro avec un propriétaire SIMULÉ. Continuer ?')) return;
     let d = await action(() => api('reinitialiser', { mode: 'auto' }));
     if (!d) return;
     $('fil').textContent = ''; affiches = 0; await animer(d.journal);
@@ -294,6 +293,7 @@
   $('joker').onclick = () => action(() => api('joker', { consigne: $('joker-texte').value }));
   $('voir-rapport').onclick = () => { $('rapport').textContent = dernier.rapport; $('dlg').showModal(); };
 
+  addEventListener('defi:rafraichir', () => api('etat').then(rendre).catch(() => {}));
   api('etat').then((d) => { rendre(d); animer(d.journal); }).catch((e) => { $('erreur').textContent = e.message; });
 })();
 </script>

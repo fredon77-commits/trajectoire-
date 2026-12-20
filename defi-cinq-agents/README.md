@@ -19,6 +19,10 @@ Le terminal affiche deux liens :
 
 Pour ouvrir la boutique sur votre téléphone, sur le même Wi-Fi : `HOST=0.0.0.0 npm start`, puis ouvrez `http://IP-DE-VOTRE-PC:3000/boutique`. Le bureau reste protégé par sa clé.
 
+## Version sans serveur (téléphone, GitHub Pages)
+
+`node bin/construire-page.js` produit `dist/` : `index.html` (bureau, avec un onglet « Boutique test » affichée dans un cadre de téléphone), `boutique.html` et `app.js`. Les mêmes modules tournent entièrement dans le navigateur, sans serveur ni réseau. Vous pouvez héberger ce dossier tel quel, par exemple sur GitHub Pages comme votre appli Trajectoire. Attention : cette version n’a pas de clé d’accès. Ne la rendez pas publique si le bureau doit rester privé.
+
 ## Voir les cinq agents travailler ensemble
 
 Dans le bureau :
