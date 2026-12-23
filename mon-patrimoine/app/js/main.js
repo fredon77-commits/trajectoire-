@@ -1,0 +1,81 @@
+import { E, abonner, enDemo, parcours, premium, moisNom } from "./etat.js";
+import { h, ico, poser, nombres, nav, brancher, rendre, faire, connue, bulleVue, fermer, aller, lire, saisie } from "./ui.js";
+import { pepite } from "./pepite.js";
+import { intro, choix } from "./ecrans/intro.js";
+import { mois } from "./ecrans/mois.js";
+import { etape } from "./ecrans/etapes.js";
+import { placer } from "./ecrans/placer.js";
+import { profil, plan } from "./ecrans/plan.js";
+import { patrimoine, ajouter, actualiser } from "./ecrans/patrimoine.js";
+import { simuler } from "./ecrans/simuler.js";
+import { abonnement } from "./ecrans/abonnement.js";
+import { importer } from "./ecrans/importer.js";
+import { communaute } from "./ecrans/communaute.js";
+import { aide } from "./ecrans/aide.js";
+import { plus } from "./ecrans/plus.js";
+import "./ecrans/chat.js";
+import { restaurer, simulation } from "./services/achats.js";
+
+const PAGES = {
+  intro: { vue: intro, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 },
+  profil: { vue: profil, niveau: 2, titre: () => "Mon profil" }, plan: { vue: plan, niveau: 2, titre: () => "Ma répartition" }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Ajouter" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Actualiser" },
+  simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.p.o ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, niveau: 2, titre: () => "Importer" }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 },
+};
+const ONGLETS = { mois: ["calendar-days", "Mois"], placer: ["sprout", "Placer"], patrimoine: ["gem", "Patrimoine"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
+const PAR_PARCOURS = { budget: ["mois", "communaute", "plus"], epargne: ["mois", "placer", "communaute", "plus"], patrimoine: ["mois", "patrimoine", "simuler", "communaute", "plus"] };
+const NIVEAU = { budget: 0, epargne: 1, patrimoine: 2 };
+
+function tete(p) {
+  const sous = nav.pile.length > 0 || (p.titre && p.titre());
+  return `<header class="haut">${sous ? `<button class="rond nu" data-a="retour" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : `<span class="marque"><img src="img/logo.svg" alt="" width="34" height="34"><b>Mon Patrimoine</b></span>`}<span class="h-droite"><button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}</button><button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button></span></header>`;
+}
+let avant = "";
+function rendu() {
+  let p = PAGES[nav.page] || PAGES.mois; const pc = parcours();
+  if (!E.parcours && !["intro", "choix", "abonnement"].includes(nav.page)) { nav.page = E.intro ? "choix" : "intro"; nav.pile = []; p = PAGES[nav.page]; }
+  else if (E.parcours && (p.niveau || 0) > NIVEAU[pc]) { nav.page = p.niveau === 2 && pc === "epargne" && !premium() ? "abonnement" : "mois"; nav.p = {}; p = PAGES[nav.page]; }
+  const r = document.documentElement; r.dataset.theme = { clair: "light", sombre: "dark" }[E.reglages.theme] || ""; if (!r.dataset.theme) delete r.dataset.theme;
+  const cle = `${nav.page}:${JSON.stringify(nav.p.v ?? "")}${nav.p.g ?? ""}${nav.p.s ?? ""}${nav.p.o ?? ""}`, onglets = !p.nu && E.parcours && nav.pile.length === 0 && p.onglet && !p.titre?.(), L = PAR_PARCOURS[pc] || [];
+  const ouvertes = nav.feuilles.filter((f) => !f.sort).length;
+  poser(document.getElementById("app"), `${enDemo() ? `<div class="demo-bande"><span>${ico("play", 16)} Démo, chiffres inventés</span><button data-a="demo-quitter">Quitter</button></div>` : ""}${p.nu ? "" : tete(p)}<main class="${nav.sens}" ${ouvertes ? "inert" : ""} data-k="${h(cle)}">${p.vue()}</main>${onglets ? `<nav class="onglets" data-k="nav" aria-label="Navigation">${L.map((o) => `<button data-a="aller" data-v="${o}" data-racine="1" ${o === nav.page ? 'aria-current="page"' : ""}>${ico(ONGLETS[o][0], 23)}<span>${ONGLETS[o][1]}</span></button>`).join("")}</nav>` : ""}`);
+  poser(document.getElementById("feuilles"), nav.feuilles.map((f, i) => `<div class="voile ${f.sort ? "sort" : ""}" data-k="${f.cle}" ${i < nav.feuilles.length - 1 && !f.sort && nav.feuilles.slice(i + 1).some((x) => !x.sort) ? "inert" : ""}><button class="rideau" data-a="fermer" tabindex="-1" aria-label="Fermer"></button><section class="feuille ${f.petite ? "petite" : ""} ${f.chat ? "grande" : ""}" role="dialog" aria-modal="true"><i class="poignee"></i>${f.vue()}</section></div>`).join(""));
+  poser(document.getElementById("bulles"), bulleVue());
+  document.body.classList.toggle("bloque", ouvertes > 0); document.body.classList.toggle("avec-onglets", !!onglets);
+  nombres(document.body);
+  const foc = document.querySelector("[data-focus]"); if (foc) { foc.removeAttribute("data-focus"); if (!foc._vu) { foc._vu = true; setTimeout(() => foc.focus({ preventScroll: false }), 220); } }
+  if (cle !== avant) { avant = cle; document.title = `${p.titre?.() || ONGLETS[nav.page]?.[1] || "Bienvenue"} · Mon Patrimoine`; }
+}
+brancher(rendu); abonner(rendre);
+
+// --- un seul point d'écoute pour toute l'appli --------------------------------------------
+document.addEventListener("click", (ev) => {
+  const el = ev.target.closest("[data-a]"); if (!el || el.disabled) return;
+  if (el.tagName !== "A") ev.preventDefault();
+  if (!connue(el.dataset.a)) return console.warn("action inconnue", el.dataset.a);
+  faire(el.dataset.a, { ...el.dataset }, el, ev);
+});
+document.addEventListener("input", (ev) => { const el = ev.target.closest("[data-i]"); if (el && connue(el.dataset.i)) { if (el.type === "range") el.style.setProperty("--p", `${((el.value - el.min) / (el.max - el.min || 1)) * 100}%`); faire(el.dataset.i, { ...el.dataset }, el, ev); } });
+document.addEventListener("change", (ev) => { const el = ev.target.closest("[data-c]"); if (el) faire(el.dataset.c, { ...el.dataset }, el, ev); });
+document.addEventListener("submit", (ev) => { ev.preventDefault(); const el = ev.target.closest("[data-s]"); if (el) faire(el.dataset.s, { ...el.dataset }, el, ev); });
+// En quittant un montant, on le remet au propre ; Entrée passe au champ vide suivant.
+document.addEventListener("focusout", (ev) => { const el = ev.target; if (el.dataset?.euro === undefined) return; const v = lire(el.value, 4); if (Number.isNaN(v)) { el.closest(".euro").classList.remove("faux"); setTimeout(rendre, 0); } else if (v !== null) el.value = saisie(v, v % 1 ? 4 : 0); });
+document.addEventListener("focusin", (ev) => { if (ev.target.dataset?.euro !== undefined) setTimeout(() => ev.target.select?.(), 0); });
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") return void fermer();
+  if (ev.key !== "Enter" || ev.target.tagName !== "INPUT" || ev.target.form) return;
+  const zone = ev.target.closest(".feuille") || document.getElementById("app"), L = [...zone.querySelectorAll("input[data-euro]")], s = L.slice(L.indexOf(ev.target) + 1).find((x) => !x.value); ev.preventDefault();
+  if (s) s.focus(); else { ev.target.blur(); if (ev.target.closest(".feuille")) zone.querySelector(".f-pied .btn")?.click(); }
+});
+// Glisser une feuille vers le bas pour la fermer.
+let prise = null;
+document.addEventListener("pointerdown", (ev) => { const t = ev.target.closest(".poignee, .f-tete, .chat-tete"); if (!t || ev.target.closest("button")) return; prise = { y: ev.clientY, f: t.closest(".feuille"), d: 0 }; });
+document.addEventListener("pointermove", (ev) => { if (!prise) return; prise.d = Math.max(0, ev.clientY - prise.y); prise.f.style.transform = `translateY(${prise.d}px)`; prise.f.style.transition = "none"; });
+for (const n of ["pointerup", "pointercancel"]) document.addEventListener(n, () => { if (!prise) return; const { f, d } = prise; prise = null; f.style.transition = ""; f.style.transform = ""; if (d > 90) fermer(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", rendre);
+
+nav.page = E.parcours ? "mois" : E.intro ? "choix" : "intro"; nav.sens = "fond";
+rendu();
+document.documentElement.setAttribute("data-pret", "");
+if (!simulation()) { restaurer().catch(() => {}); globalThis.Capacitor?.Plugins?.App?.addListener?.("backButton", ({ canGoBack }) => { if (nav.pile.length || nav.feuilles.length || canGoBack) history.back(); else globalThis.Capacitor.Plugins.App.minimizeApp?.(); }); }
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !globalThis.Capacitor?.isNativePlatform?.() && !/claude/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
+navigator.storage?.persist?.().catch?.(() => {});

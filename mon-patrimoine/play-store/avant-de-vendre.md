@@ -1,0 +1,79 @@
+# Avant de vendre le premier abonnement
+
+Une page, sans détour. Je ne suis ni avocat, ni comptable. Les pages officielles citées ont été lues par extraits de recherche le 23 décembre 2026 : ouvre-les avant de décider.
+
+**Trois choses à faire avant d’encaisser un euro :** créer ton activité, signer avec un médiateur, faire relire les conditions par un professionnel du droit. Le reste peut suivre dans les semaines d’après.
+
+## 1. Ton statut
+
+Vendre un abonnement, même à dix personnes, est une activité professionnelle : il faut la déclarer. La micro-entreprise est la voie la plus simple. Plafond 2026 pour les services : 83 600 € par an. Source : https://www.economie.gouv.fr/entreprises/gerer-sa-micro-entreprise/micro-entreprise-que-se-passe-t-il-quand-le-seuil-de-chiffre-daffaires-est-depasse
+
+**À confirmer par un comptable :** la catégorie exacte d’un éditeur d’appli (commerciale ou libérale, elle change les cotisations), ce que tu déclares comme recette (le prix payé ou ce que Google te verse), et la compatibilité avec ton emploi actuel si tu es salarié.
+
+## 2. La TVA
+
+Google calcule, encaisse et reverse la TVA des clients européens : https://support.google.com/googleplay/android-developer/answer/138000
+
+De ton côté, tu profites de la franchise de TVA jusqu’à 37 500 € de services par an, avec un seuil majoré à 41 250 € : https://www.economie.gouv.fr/entreprises/gerer-sa-fiscalite-et-ses-impots/autres-impots-et-taxes/entreprises-pouvez-vous-beneficier-de-la-franchise-de-tva
+
+Le piège : un service acheté à une société d’un autre pays de l’Union peut t’obliger à demander un numéro de TVA et à déclarer cette TVA, même en franchise : https://www.impots.gouv.fr/professionnel/prestations-entre-assujettis. **À confirmer :** si la commission de Google Irlande est concernée, et qui est le vendeur officiel, Google ou toi.
+
+## 3. La limite avec le conseil en investissement
+
+Dire à quelqu’un « vu ta situation, achète ceci » est un métier réglementé. Il faut le statut de conseiller en investissements financiers, une association agréée par l’AMF et une inscription à l’Orias : https://acpr.banque-france.fr/sites/default/files/medias/documents/20221107_guide_information_ei_cif_acpr_amf.pdf. Pour la crypto, il faut un agrément européen : https://www.amf-france.org/en/news-publications/news-releases/crypto-assets-end-pacte-law-and-european-mica-regulation-transitional-period-establishes-new-role
+
+C’est pour cela que l’appli s’arrête à des répartitions **types** par profil et à des critères publics. Elle ne nomme aucun titre à acheter.
+
+**C’est ton plus gros risque, à faire valider.** Le questionnaire de risque, suivi d’une répartition, de supports et de plateformes à cocher, ressemble de près à un conseil. Demande à un avocat en droit financier de regarder les écrans, pas seulement les textes. Et si l’appli classe des plateformes, elle doit dire selon quels critères, et si elle est payée pour cela : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049571125
+
+## 4. La communauté
+
+En publiant les messages des autres, tu deviens hébergeur au sens du règlement européen DSA. Il te faut un point de contact, des règles claires, un moyen de signaler, une explication pour chaque sanction, et l’alerte des autorités si une vie est menacée : https://www.arcom.fr/espace-professionnel/reglement-sur-les-services-numeriques-ou-dsa-obligations-et-services-concernes. Les très petites structures échappent à une partie des règles des plateformes : https://eur-lex.europa.eu/eli/reg/2022/2065/oj?locale=fr
+
+**Un conflit à trancher avec un avocat.** Un décret de 2021 demande aux hébergeurs de garder certaines données d’identification et de connexion, un an pour plusieurs d’entre elles, dans la mesure où ils les collectent : https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000044228912. L’appli fait le choix inverse : adresse IP effacée sous 24 heures et compte effacé sur demande. C’est meilleur pour la vie privée, mais pas forcément conforme.
+
+Pense aussi au temps : une communauté se surveille chaque semaine. Rien ne t’oblige à l’ouvrir le premier jour.
+
+## 5. Les données personnelles
+
+Peu de données sortent du téléphone, c’est ta force. Il reste à faire :
+
+- un registre simple des données traitées (communauté, assistante, achats, mails) : https://www.cnil.fr/fr/RGPD-le-registre-des-activites-de-traitement
+- répondre sous un mois à toute demande : https://www.cnil.fr/fr/repondre-une-demande-de-droit-dacces
+- prévenir la CNIL sous 72 heures en cas de fuite qui présente un risque : https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre4
+- effacer les mails du support après un an : c’est la durée que j’ai écrite dans la page de confidentialité, change-la si elle ne te convient pas
+- accepter et garder les contrats de protection des données de Cloudflare, Anthropic et Google, qui peuvent traiter des données hors d’Europe : https://www.cnil.fr/fr/transferts-de-donnees-hors-ue-le-cadre-general-prevu-par-le-rgpd
+
+**À confirmer :** ces contrats encadrent bien les transferts, et une boîte Gmail grand public convient pour un support client. Une boîte professionnelle est plus sûre à terme.
+
+## 6. Rétractation, résiliation, renouvellement
+
+- **Rétractation** : 14 jours pour un achat à distance, sauf contenu numérique fourni tout de suite avec un accord exprès : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044563170. Les conditions partent sur la version la plus favorable au client.
+- **Résiliation en ligne** : elle doit être facile à trouver : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046190107. Le lien vers Google Play répond à l’esprit de la règle.
+- **Renouvellement** : le client doit être prévenu avant la date limite, entre trois mois et un mois avant : https://www.legifrance.gouv.fr/codes/id/LEGISCTA000046194160
+- **Garantie légale** : l’abonnement est couvert par la garantie de conformité des services numériques : https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069565/LEGISCTA000044132865/
+
+**À confirmer :** les mentions exactes à afficher sur cette garantie, et si les écrans et les rappels de Google suffisent pour ces points, ou s’il te faut un bouton de résiliation et un rappel à toi. Même question pour la fonction de rétractation en ligne entrée en vigueur en juin 2026 : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053310520
+
+## 7. Le médiateur de la consommation
+
+Obligatoire dès que tu vends à des particuliers. Tu signes avec un médiateur agréé, puis tu affiches ses coordonnées dans les conditions. L’adhésion est payante, compare plusieurs offres : https://www.economie.gouv.fr/files/files/directions_services/mediation-conso/Fiche%20pratique%20professionnels.pdf
+
+## 8. L’assurance
+
+La responsabilité civile professionnelle n’est pas obligatoire pour cette activité, mais elle est conseillée : https://entreprendre.service-public.gouv.fr/vosdroits/F23668. Ici, je la prendrais avant l’ouverture : un calcul faux peut coûter de l’argent à quelqu’un. Décris l’appli par écrit à l’assureur, avec les mots « répartition type » et « communauté », et demande si c’est couvert.
+
+## 9. La marque
+
+Dépôt à l’INPI : 190 € pour une classe, 40 € par classe en plus : https://www.inpi.fr/realiser-demarches/propriete-intellectuelle/deposant-et-cout-dune-marque
+
+« Mon Patrimoine » décrit ce que fait l’appli, et une marque purement descriptive peut être refusée : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039381542/2022-06-07. Le logo MP avec le nom a plus de chances. Avant de payer, cherche si le nom ou un nom proche est déjà pris.
+
+## À qui poser quelles questions
+
+| Qui | Quoi |
+|---|---|
+| Comptable, ou service des impôts des entreprises | Points 1 et 2 |
+| Avocat en droit financier | Point 3, avant toute vente |
+| Avocat en droit de la consommation et du numérique | Points 4, 5 et 6, et les quatre pages de `app/legal/` |
+| Assistance Google Play | Compte personnel ou organisation, voir `mode-emploi.md` |

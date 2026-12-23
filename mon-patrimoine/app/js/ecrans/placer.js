@@ -1,0 +1,45 @@
+import { B } from "../etat.js";
+import { PLACEMENTS, VERIFIE } from "../contenu/taux.js";
+import { capitaliser } from "../calculs/simulations.js";
+import { h, ico, eur, euros, agir, montant, lire, rendre, segments, feuille, ouvrir, mention, pastille, pct, dateCourte } from "../ui.js";
+import { parle } from "../pepite.js";
+
+// Le guide du parcours 2 : où mettre l'argent, et combien ça peut rapporter. Rien de plus.
+const ICONES = { "livret-a": "piggy-bank", ldds: "leaf", lep: "heart", "livret-jeune": "graduation-cap", cel: "house-plus", pel: "house-plus", "fonds-euros": "umbrella", "pea-monde": "globe", "cto-monde": "chart-line", per: "palmtree", scpi: "building-2", or: "gem", crowdfunding: "hand-coins", crypto: "bitcoin" };
+const S = { montant: null, rythme: "mois", quand: "tout" };
+const DISPO = { immediate: "Disponible tout de suite", jours: "Quelques jours pour le récupérer", annees: "Bloqué ou lent à récupérer" };
+export const risque = (n) => `<span class="risque" role="img" aria-label="Risque ${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on r" + n : ""}"></i>`).join("")}</span>`;
+export const placement = (id) => PLACEMENTS.find((p) => p.id === id);
+
+// Ce qu'un placement ajoute, en euros, au bout de n années.
+const gain = (p, c, n) => {
+  const un = (t) => { const x = c / 100; return S.rythme === "mois" ? capitaliser(0, x, t, n * 12) - x * n * 12 : capitaliser(x, 0, t, n * 12) - x; };
+  if (p.taux !== null) return [un(p.taux)];
+  return p.fourchette ? p.fourchette.map(un) : null;
+};
+export const gainTexte = (g) => (!g ? "Impossible à prévoir" : g.length === 1 ? `+${euros(g[0], { clair: true })}` : `${g[0] < 0.5 ? "0\u00a0€" : `+${euros(g[0], { clair: true })}`} à +${euros(g[1], { clair: true })}`);
+
+export function placer() {
+  const c = S.montant ?? (B().epargne || 10000), quand = S.quand;
+  const L = PLACEMENTS.filter((p) => quand === "tout" || (quand === "vite" ? p.dispo === "immediate" && p.risque === 1 : quand === "moyen" ? p.risque <= 2 && p.dispo !== "immediate" : p.risque >= 3 || p.id === "fonds-euros"));
+  return `<section class="page-placer"><h1>Où placer cet argent ?</h1>
+  ${parle("Règle simple : d’abord un livret, jusqu’à 3 à 6 mois de dépenses. Ensuite seulement, on regarde plus loin.")}
+  <div class="carte"><div class="centre">${montant("placer-montant", c, { gros: true, nom: "Montant à placer" })}</div>${segments("placer-rythme", [["mois", "Chaque mois"], ["une", "Une seule fois"]], S.rythme, { nom: "Rythme" })}</div>
+  <h3>Tu en auras besoin quand ?</h3>${segments("placer-quand", [["tout", "Tout voir"], ["vite", "N’importe quand"], ["moyen", "2 à 5 ans"], ["long", "Plus tard"]], quand, { nom: "Horizon" })}
+  <div class="liste-cartes">${L.map((p) => { const g = gain(p, c, 1), g5 = gain(p, c, 5); return `<button class="carte place" data-k="${p.id}" data-a="placement" data-v="${p.id}">${pastille(ICONES[p.id] || "coins", p.risque === 1 ? 3 : p.risque < 4 ? 4 : 8, 46)}<span class="pl-c"><b>${h(p.nom)}</b><small>${h(p.phrase)}</small><span class="pl-g"><span><small>En 1 an</small><b class="${g ? "" : "flou"}">${gainTexte(g)}</b></span><span><small>En 5 ans</small><b class="${g5 ? "" : "flou"}">${gainTexte(g5)}</b></span><span><small>Risque</small>${risque(p.risque)}</span></span></span></button>`; }).join("")}</div>
+  <p class="mention">${ico("info", 16)}<span>Taux relevés le ${dateCourte(VERIFIE)} et supposés constants, avant impôt. Une fourchette est une hypothèse, pas une promesse. Ce sont des repères, pas un conseil personnalisé.</span></p></section>`;
+}
+
+function fiche(id) {
+  const p = placement(id), c = S.montant ?? (B().epargne || 10000);
+  const l = (i, t, x) => (x ? `<div class="fiche-l">${ico(i, 20)}<div><b>${t}</b><p>${h(x)}</p></div></div>` : "");
+  return feuille(h(p.nom), `<p class="doux">${h(p.phrase)}</p><div class="trio"><div><small>Rendement</small><b>${p.taux !== null ? pct(p.taux, { d: 2 }) : p.fourchette ? `${p.fourchette[0]} à ${pct(p.fourchette[1])}` : "Variable"}</b></div><div><small>Plafond</small><b>${p.plafond ? euros(p.plafond, { clair: true }) : "Aucun"}</b></div><div><small>Risque</small>${risque(p.risque)}</div></div>
+  <div class="carte bleu-clair"><small>Avec ${eur(c, { clair: true })} ${S.rythme === "mois" ? "par mois" : "une fois"}</small><p>En 1 an : <b>${gainTexte(gain(p, c, 1))}</b><br>En 5 ans : <b>${gainTexte(gain(p, c, 5))}</b><br>En 10 ans : <b>${gainTexte(gain(p, c, 10))}</b></p></div>
+  ${l("clock", "Récupérer ton argent", DISPO[p.dispo])}${l("landmark", "Impôt", p.impot)}${l("badge-check", "Conditions", p.conditions)}${l("map-pin", "Où l’ouvrir", p.ou)}
+  <p class="source">Source : <a href="${h(p.source)}" target="_blank" rel="noopener">${h(new URL(p.source).hostname.replace("www.", ""))}</a>, vérifié le ${dateCourte(p.verifie)}</p>${mention()}`);
+}
+agir({
+  "placer-montant": (d, el) => { const v = lire(el.value); el.closest(".euro").classList.toggle("faux", Number.isNaN(v)); if (v !== null && !Number.isNaN(v)) { S.montant = Math.abs(v); rendre(); } },
+  "placer-rythme": (d) => { S.rythme = d.o; rendre(); }, "placer-quand": (d) => { S.quand = d.o; rendre(); },
+  placement: (d) => ouvrir("placement", () => fiche(d.v)),
+});

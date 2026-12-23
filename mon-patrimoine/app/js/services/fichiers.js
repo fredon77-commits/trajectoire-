@@ -1,0 +1,15 @@
+import { greffon, natif } from "./natif.js";
+// Enregistre un fichier : feuille de partage sur Android, téléchargement ailleurs.
+export async function enregistrer(nom, contenu, type = "application/json") {
+  if (natif()) {
+    const F = greffon("Filesystem"), S = greffon("Share"); if (!F || !S) throw new Error("partage indisponible");
+    const { uri } = await F.writeFile({ path: nom, data: contenu, directory: "CACHE", encoding: "utf8" });
+    await S.share({ title: nom, files: [uri], dialogTitle: "Où ranger ce fichier ?" }); return "partage";
+  }
+  const u = URL.createObjectURL(new Blob([contenu], { type })), a = Object.assign(document.createElement("a"), { href: u, download: nom }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return "fichier";
+}
+export const lireFichier = async (f) => { const b = new Uint8Array(await f.arrayBuffer()); try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("windows-1252").decode(b); } };
+export async function copier(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch { /* repli */ }
+  try { const z = Object.assign(document.createElement("textarea"), { value: t }); z.style.cssText = "position:fixed;opacity:0"; document.body.append(z); z.select(); const r = document.execCommand("copy"); z.remove(); return r; } catch { return false; }
+}

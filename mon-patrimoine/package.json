@@ -1,0 +1,10 @@
+{
+  "name": "mon-patrimoine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\" \"serveur/tests/*.test.js\" \"agent-mail/tests/*.test.js\"",
+    "dev": "node outils/servir.mjs"
+  }
+}

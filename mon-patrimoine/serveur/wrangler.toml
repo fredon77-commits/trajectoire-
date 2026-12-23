@@ -1,0 +1,36 @@
+# Réglages du serveur. Aucun secret ici : ils se posent à part (voir README.md, étape 5).
+
+name = "mon-patrimoine"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mon-patrimoine"
+database_id = "COLLE-ICI-L-IDENTIFIANT-DE-TA-BASE"
+migrations_dir = "migrations"
+
+# Toutes les 10 minutes : ménage, et relecture des messages en attente.
+[triggers]
+crons = ["*/10 * * * *"]
+
+[vars]
+# Quel modèle Claude lit les messages, et lequel fait parler Pépite.
+MODELE_MODERATION = "claude-haiku-5-5"
+MODELE_ASSISTANT = "claude-haiku-5-5"
+# Questions par jour et par profil.
+QUESTIONS_PAR_JOUR = "20"
+QUESTIONS_PAR_JOUR_ABONNE = "40"
+# Garde-fous de dépense, pour toute l'application et par jour.
+PLAFOND_ASSISTANT_JOUR = "3000"
+PLAFOND_MODERATION_JOUR = "5000"
+# Adresse de la version web, si tu en publies une. Plusieurs : séparées par une virgule.
+ORIGINES_WEB = ""
+PAQUET_ANDROID = "fr.monpatrimoine.mp"
+
+# Journal technique : erreurs seulement, sans les adresses ni le détail des requêtes.
+[observability]
+enabled = true
+
+[observability.logs]
+invocation_logs = false

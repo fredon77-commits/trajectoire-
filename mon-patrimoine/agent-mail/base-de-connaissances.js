@@ -1,0 +1,121 @@
+// Base de connaissances de l’agent mail de Mon Patrimoine.
+//
+// Ce fichier contient TOUT ce que l’agent a le droit d’affirmer sur l’appli.
+// Une information absente d’ici : l’agent dit qu’il ne sait pas et passe la main.
+// Source : CONTRAT.md. Si l’appli change, on corrige ici, puis on relance
+//   node agent-mail/assembler.mjs
+// et on recolle a-coller/Code.gs dans Apps Script.
+
+export const CONNAISSANCES = {
+  misAJour: "2026-12-23",
+
+  faits: [
+    {
+      sujet: "L’appli",
+      lignes: [
+        "Mon Patrimoine est une appli Android de budget et de patrimoine pour les particuliers en France.",
+        "Elle est créée par Fred, un particulier, qui lit lui-même les messages quand il faut un humain.",
+        "Aucune version iPhone n’est annoncée.",
+        "Le parcours se choisit à l’entrée et se change ensuite dans l’onglet Plus, « Changer de parcours ».",
+      ],
+    },
+    {
+      sujet: "Les trois parcours",
+      lignes: [
+        "Parcours 1, budget : comptes, charges, dépenses, revenus, puis un reste de fin de mois clair. Gratuit. Il ne parle jamais d’épargne.",
+        "Parcours 2, épargne : le parcours 1, plus le matelas de fin de mois choisi, l’épargne conseillée et un petit guide pour savoir où la mettre. Gratuit.",
+        "Parcours 3, patrimoine : le parcours 2, plus les onglets Patrimoine et Simuler, le profil de risque, une répartition type, la liste à cocher des versements programmés et l’import de relevés. Sur abonnement.",
+        "Tout se modifie, s’ajoute et se supprime : comptes, charges, dépenses, revenus.",
+      ],
+    },
+    {
+      sujet: "L’abonnement",
+      lignes: [
+        "Il concerne seulement le parcours 3. Les parcours 1 et 2 sont gratuits.",
+        "Prix en France : 4,99 € par mois, ou 39,99 € par an payés en une fois.",
+        "Il n’y a pas d’essai gratuit. Un mode démo gratuit montre le parcours 3 avec des chiffres d’exemple.",
+        "L’achat, le renouvellement et la résiliation passent par Google Play. Nous ne voyons jamais la carte bancaire.",
+        "L’abonnement se renouvelle tout seul jusqu’à la résiliation.",
+        "Désinstaller l’appli ne résilie pas l’abonnement.",
+        "Résilier : ouvrir Google Play, page Abonnements (https://play.google.com/store/account/subscriptions), choisir Mon Patrimoine, puis Résilier l’abonnement. L’accès reste ouvert jusqu’à la fin de la période déjà payée.",
+        "Demander un remboursement : la demande se fait dans Google Play, sur la commande, avec « Signaler un problème ». La marche à suivre de Google est ici : https://support.google.com/googleplay/answer/15575720?hl=fr",
+        "La décision de remboursement revient à Google ou à Fred. L’assistant ne peut ni l’accorder, ni la promettre, ni la refuser.",
+      ],
+    },
+    {
+      sujet: "La synchronisation avec les banques",
+      lignes: [
+        "La synchronisation bancaire automatique n’est pas encore ouverte. Elle est marquée « Bientôt » et aucune date n’est annoncée.",
+        "Elle n’est pas une raison de s’abonner aujourd’hui.",
+        "En attendant : saisie à la main, ou import de relevés dans le parcours 3.",
+      ],
+    },
+    {
+      sujet: "Les données",
+      lignes: [
+        "Les données financières restent sur le téléphone. Rien ne part sans un geste de la personne.",
+        "Sauvegarde : dans l’onglet Plus, « Sauvegarder mes données » donne un fichier à ranger en lieu sûr. « Restaurer » le recharge, par exemple sur un nouveau téléphone. Sans sauvegarde, un téléphone perdu veut dire des données perdues : nous n’en avons aucune copie.",
+        "Nous ne demandons jamais d’identifiants bancaires, de mot de passe ni de code.",
+        "Seuls trois services passent par internet : la communauté, l’assistante en ligne Pépite et la vérification d’un achat.",
+        "Avec Pépite en ligne, la question part vers notre serveur, puis vers Anthropic, qui fournit l’intelligence artificielle. Nous ne gardons pas les conversations. Les chiffres de la personne ne sont joints que si elle l’accepte.",
+        "Dans la communauté, nous gardons le pseudo, l’avatar et les messages. Le journal de modération est gardé 6 mois.",
+        "Supprimer son compte de communauté : onglet Salon, avatar en haut, « Supprimer mon profil et mes messages ». L’effacement est immédiat. On peut aussi le demander par mail.",
+        "Une demande sur les données personnelles est traitée par un humain, dans un délai d’un mois au plus.",
+      ],
+    },
+    {
+      sujet: "La communauté",
+      lignes: [
+        "Elle s’appelle le Salon dans l’appli. Elle est réservée aux personnes de 18 ans et plus. On y participe avec un pseudo.",
+        "Des groupes avec leurs sujets, créés par les membres. Chacun peut signaler un contenu et effacer ses propres messages.",
+        "Une modération automatique relit les messages. Selon la gravité : avertissement, pause de 24 heures, pause de 7 jours, puis suppression du profil. Pour les faits les plus graves, suppression directe.",
+        "Chaque refus est expliqué, et chaque sanction se conteste par mail, avec le pseudo, la date et la référence affichée. C’est toujours un humain qui réexamine.",
+        "Quand l’écran affiche « mode essai », la communauté en ligne n’est pas ouverte : les messages restent sur le téléphone et personne d’autre ne les lit.",
+      ],
+    },
+    {
+      sujet: "Pépite",
+      lignes: [
+        "Pépite est l’assistante de l’appli, une intelligence artificielle. Elle répond seulement quand on l’appelle, d’abord depuis le téléphone, puis en ligne si la personne l’a accepté.",
+        "Elle peut se tromper. Une réponse gênante se signale dans l’appli.",
+      ],
+    },
+    {
+      sujet: "Les limites sur l’argent",
+      lignes: [
+        "Mon Patrimoine n’est ni une banque, ni un conseiller en investissement.",
+        "L’appli montre des répartitions types par profil et des critères comme les frais, les plafonds et la fiscalité. Elle ne dit jamais quel titre acheter ou vendre.",
+        "Tout placement peut baisser, sauf les livrets réglementés dont le capital est garanti. Les performances passées ne disent rien des performances futures.",
+      ],
+    },
+    {
+      sujet: "Les aides en cas de coup dur",
+      lignes: [
+        "Idées suicidaires, pour soi ou pour un proche : le 3114, gratuit, confidentiel, jour et nuit, partout en France (https://3114.fr). Danger immédiat : le 15 ou le 112.",
+        "Budget qui dérape : les Points conseil budget, gratuits et confidentiels. Carte : https://www.mesquestionsdargent.fr/se-faire-aider/points-conseil-budget-pcb",
+        "Dettes impossibles à rembourser : le dossier de surendettement de la Banque de France, gratuit et confidentiel. Téléphone 34 14, ou https://www.banque-france.fr/fr/a-votre-service/particuliers/dossier-surendettement",
+      ],
+    },
+  ],
+
+  // Ce que l’agent ne sait pas : il le dit et passe la main.
+  inconnu: [
+    "la date d’ouverture de la synchronisation bancaire ou de toute nouveauté",
+    "le contenu du compte, des achats ou des messages d’une personne précise : l’assistant n’y a pas accès",
+    "les taux, plafonds et règles fiscales du moment : l’appli les affiche avec leur source et leur date",
+  ],
+
+  // Seuls liens qu’une réponse peut contenir. Tout autre lien bloque l’envoi.
+  liensAutorises: [
+    "https://play.google.com/store/account/subscriptions",
+    "https://support.google.com/googleplay/answer/15575720?hl=fr",
+    "https://support.google.com/googleplay/answer/7018481?hl=fr",
+    "https://3114.fr",
+    "https://www.mesquestionsdargent.fr/se-faire-aider/points-conseil-budget-pcb",
+    "https://www.banque-france.fr/fr/a-votre-service/particuliers/dossier-surendettement",
+    "https://www.cnil.fr",
+  ],
+
+  // Seule adresse mail qu’une réponse peut contenir.
+  adressesAutorisees: ["contactmonpatrimoine1@gmail.com"],
+};
