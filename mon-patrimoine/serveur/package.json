@@ -1,10 +1,10 @@
 {
-  "name": "mon-patrimoine-serveur",
+  "name": "mon-cap-serveur",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",
-    "base": "wrangler d1 migrations apply mon-patrimoine --remote",
+    "base": "wrangler d1 migrations apply mon-cap --remote",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {

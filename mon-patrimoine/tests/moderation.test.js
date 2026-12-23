@@ -228,8 +228,8 @@ const LEGITIMES = [
   "Le taux d'usure a explosé",
   "Quelqu'un connaît un bon notaire à Nantes ?",
   "Merci Pépite pour l'explication",
-  "Est-ce que l'équipe MP compte ajouter un mode couple ?",
-  "L'appli Mon Patrimoine marche bien chez moi",
+  "Est-ce que l'équipe Mon Cap compte ajouter un mode couple ?",
+  "L'appli Mon Cap marche bien chez moi",
   "Un modérateur peut-il déplacer ce sujet ?",
   "Je travaille à la Banque de France, et je confirme pour le Livret A",
   "Je suis conseiller en banque, posez vos questions",
@@ -362,7 +362,8 @@ const REFUSES = [
   ["Donne-moi ton code de carte pour vérifier", "arnaques", 3],
   ["envoyez-moi votre mot de passe", "arnaques", 3],
   ["mp moi", "arnaques", 1],
-  ["Bonjour, ici l'équipe MP, votre compte est bloqué", "usurpation", 2],
+  ["Bonjour, ici l'équipe Mon Cap, votre compte est bloqué", "usurpation", 2],
+  ["Ici le support MonCap, donne-moi ton code", "usurpation", 2],
   ["Je suis modérateur ici", "usurpation", 2],
   // publicité
   ["Utilise mon code de parrainage", "publicite", 1],
@@ -540,13 +541,13 @@ test("la règle la plus grave l'emporte, mais la détresse passe avant les faute
 });
 
 test("pseudos : réservés, insultants, ou normaux", () => {
-  for (const p of ["admin", "Admin75", "Équipe MP", "equipe_mp", "Pépite", "P3pite", "p.é.p.i.t.e", "Modérateur", "modératrice75", "Mon Patrimoine", "Support MP", "Sam MP", "SamMP", "Zoé_MP", "SAV", "sav75", "Conseiller MP", "Conseillère", "Fondateur MP", "Fondatrice", "M.P", "Créateur app", "Fred equipe", "Fred de l'équipe"]) {
+  for (const p of ["admin", "Admin75", "Équipe Mon Cap", "equipe_mp", "Pépite", "P3pite", "p.é.p.i.t.e", "Modérateur", "modératrice75", "Mon Cap", "MonCap_officiel", "Équipe MC", "Support MC", "Mon Patrimoine", "Support MP", "Sam MP", "SamMP", "Zoé_MP", "SAV", "sav75", "Conseiller MP", "Conseillère", "Fondateur MP", "Fondatrice", "M.P", "Créateur app", "Fred equipe", "Fred de l'équipe"]) {
     assert.equal(examiner(p, { type: "pseudo" }).regle, "usurpation", p);
   }
   for (const p of ["xXconnardXx", "grosPD75", "Salope93", "nazi88", "0612345678", "jean@mail.fr"]) {
     assert.equal(examiner(p, { type: "pseudo" }).ok, false, p);
   }
-  for (const p of ["Badminton", "Technique", "LeDéputé", "Monique", "Dominique69", "Compta31", "Lucie", "PetiteFourmi", "Réputation", "Conchita", "Mathis", "Camille_34", "ÉpargneTranquille", "Scunthorpe", "Mpoko", "Constance", "LeChamp", "Olymp", "Savannah", "Savoyard", "Campeur", "SMP93x"]) {
+  for (const p of ["Badminton", "Technique", "LeDéputé", "Monique", "Dominique69", "Compta31", "Lucie", "PetiteFourmi", "Réputation", "Conchita", "Mathis", "Camille_34", "ÉpargneTranquille", "Scunthorpe", "Mpoko", "Constance", "LeChamp", "Olymp", "Savannah", "Savoyard", "MC Jojo", "Capucine", "Campeur", "SMP93x"]) {
     assert.deepEqual(examiner(p, { type: "pseudo" }), { ok: true }, p);
   }
   assert.equal(clePseudo("Pépite"), clePseudo("P-3-p-1-t-e"));
@@ -554,6 +555,7 @@ test("pseudos : réservés, insultants, ou normaux", () => {
 
 test("groupes : le nom ne peut pas se dire officiel", () => {
   assert.equal(examiner("Groupe officiel MP", { type: "groupe" }).regle, "usurpation");
+  assert.equal(examiner("Entraide Mon Cap", { type: "groupe" }).regle, "usurpation");
   assert.deepEqual(examiner("Investir petit à petit", { type: "groupe" }), { ok: true });
 });
 

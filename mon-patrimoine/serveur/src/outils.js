@@ -1,7 +1,7 @@
 // Petits outils communs : erreurs, réponses, empreintes, contrôles de saisie.
 
 export const MAIL = "contactmonpatrimoine1@gmail.com";
-export const EQUIPE = "equipe-mp"; // compte qui signe les sujets épinglés ; personne ne peut s'y connecter
+export const EQUIPE = "equipe-moncap"; // compte qui signe les sujets épinglés ; personne ne peut s'y connecter
 export const MINUTE = 60_000, HEURE = 60 * MINUTE, JOUR = 24 * HEURE;
 export const SIX_MOIS = 183 * JOUR;
 
@@ -61,11 +61,11 @@ const hasard = (n) => crypto.getRandomValues(new Uint8Array(n));
 export const nouveauJeton = () => base64url(hasard(32)); // 256 bits
 export const nouvelId = () => hexa(hasard(10));
 
-/** Référence d'une décision, facile à recopier dans un mail : MP-7KQ2-M9XD. */
+/** Référence d'une décision, facile à recopier dans un mail : MC-7KQ2-M9XD. */
 export function nouvelleReference() {
   const lettres = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sans O, 0, I, 1, L
   const s = [...hasard(8)].map((o) => lettres[o % lettres.length]).join("");
-  return `MP-${s.slice(0, 4)}-${s.slice(4)}`;
+  return `MC-${s.slice(0, 4)}-${s.slice(4)}`;
 }
 
 /* --- contrôles de saisie --- */

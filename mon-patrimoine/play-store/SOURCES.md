@@ -156,12 +156,11 @@ Critères : frais d’abord, puis largeur de l’offre. Aucun lien rémunéré. 
 
 ## 7. Pour Fred
 
-### Le nom « Mon Patrimoine »
+### Le nom « Mon Cap »
 
-- Une application « Mon Patrimoine » existe déjà sur Google Play, réservée aux clients invités par un conseiller (https://play.google.com/store/apps/details?id=com.crossquantum.monpatrimoinebeta).
-- Société Générale a lancé un service du même nom pour sa banque privée (https://www.societegenerale.com/fr/actualites/newsroom/mon-patrimoine-nouvelle-solution-de-gestion-patrimoniale-pour-la-clientele).
-- Je n’ai pas trouvé de marque déposée, mais je n’ai pas pu interroger la base officielle. À faire avant tout logo définitif : une recherche gratuite sur data.inpi.fr, classes 9, 36 et 42.
-- Le nom décrit le produit, donc il se protège mal et se confond facilement. Piste simple : garder « Mon Patrimoine » en sous-titre et mettre devant un mot à toi.
+- Choisi par Fred le 23/12/2026. Je n’ai trouvé aucune appli « Mon Cap » en cherchant sur le web. Le Play Store et l’App Store n’ont pas été fouillés directement : à vérifier à la main avant l’envoi.
+- La base officielle des marques n’a pas été interrogée. À faire avant de publier : une recherche gratuite sur data.inpi.fr, classes 9, 36 et 42, avec « mon cap » et « moncap ». « Cap » est très courant dans la finance (Cap Retraite, par exemple).
+- Noms écartés : « Mon Patrimoine » (déjà une appli sur Google Play, https://play.google.com/store/apps/details?id=com.crossquantum.monpatrimoinebeta, et un service de Société Générale) ; « Trajectoire » (Crédit Agricole a un outil « Trajectoires Patrimoine », https://billetdebanque.panorabanques.com/actualites/trajectoires-patrimoine-nouvel-outil-de-conseil-patrimonial-100-gratuit-credit-agricole/).
 
 ### Se connecter aux banques
 

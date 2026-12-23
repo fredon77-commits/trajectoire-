@@ -1,4 +1,4 @@
-// Serveur de « Mon Patrimoine » : communauté, modération, assistant Pépite, vérification des achats.
+// Serveur de « Mon Cap » : communauté, modération, assistant Pépite, vérification des achats.
 // Cloudflare Worker + base D1. L'API est décrite dans ../../CONTRAT.md.
 
 import { Erreur, HEURE, SIX_MOIS, entetes, introuvable, invalide, indisponible, sha256 } from "./outils.js";

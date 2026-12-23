@@ -1,13 +1,13 @@
 {
-  "appId": "fr.monpatrimoine.mp",
-  "appName": "Mon Patrimoine",
+  "appId": "fr.moncap.app",
+  "appName": "Mon Cap",
   "webDir": "app",
   "backgroundColor": "#F4F5FDFF",
   "loggingBehavior": "debug",
   "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
   "server": { "androidScheme": "https" },
   "plugins": {
-    "LocalNotifications": { "smallIcon": "ic_stat_mp", "iconColor": "#2A3BEB" },
+    "LocalNotifications": { "smallIcon": "ic_stat_mc", "iconColor": "#2A3BEB" },
     "SystemBars": { "insetsHandling": "css", "style": "DEFAULT" }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "Mon Patrimoine", "short_name": "MP", "lang": "fr", "dir": "ltr", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
+  "name": "Mon Cap", "short_name": "Mon Cap", "lang": "fr", "dir": "ltr", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
   "background_color": "#2A3BEB", "theme_color": "#F4F5FF", "categories": ["finance"], "description": "Sache ce qu’il te restera à la fin du mois, et quoi faire du reste.",
   "icons": [
     { "src": "img/icone-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "img/icone-512.png", "sizes": "512x512", "type": "image/png" },

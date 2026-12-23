@@ -10,7 +10,7 @@ import { effacerCompte, effacerReponse, effacerSujet, recompter } from "./efface
 /* Le second avis                                                      */
 /* ------------------------------------------------------------------ */
 
-const CONSIGNES = `Tu modères la communauté de « Mon Patrimoine », une application française de budget et d'épargne pour le grand public. Avant chaque publication, un premier filtre a cherché des mots interdits. Toi, tu lis le sens.
+const CONSIGNES = `Tu modères la communauté de « Mon Cap », une application française de budget et d'épargne pour le grand public. Avant chaque publication, un premier filtre a cherché des mots interdits. Toi, tu lis le sens.
 
 Les règles (identifiant : contenu) :
 ${REGLES.filter((r) => r.id !== "liens").map((r) => `- ${r.id} : ${r.texte}`).join("\n")}

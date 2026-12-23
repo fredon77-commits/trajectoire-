@@ -1,12 +1,12 @@
 # Réglages du serveur. Aucun secret ici : ils se posent à part (voir README.md, étape 5).
 
-name = "mon-patrimoine"
+name = "mon-cap"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "mon-patrimoine"
+database_name = "mon-cap"
 database_id = "COLLE-ICI-L-IDENTIFIANT-DE-TA-BASE"
 migrations_dir = "migrations"
 
@@ -26,7 +26,7 @@ PLAFOND_ASSISTANT_JOUR = "1000"
 PLAFOND_MODERATION_JOUR = "1500"
 # Adresse de la version web, si tu en publies une. Plusieurs : séparées par une virgule.
 ORIGINES_WEB = ""
-PAQUET_ANDROID = "fr.monpatrimoine.mp"
+PAQUET_ANDROID = "fr.moncap.app"
 
 # Journal technique : erreurs seulement, sans les adresses ni le détail des requêtes.
 [observability]

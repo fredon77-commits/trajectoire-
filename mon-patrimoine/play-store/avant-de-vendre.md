@@ -67,7 +67,7 @@ La responsabilité civile professionnelle n’est pas obligatoire pour cette act
 
 Dépôt à l’INPI : 190 € pour une classe, 40 € par classe en plus : https://www.inpi.fr/realiser-demarches/propriete-intellectuelle/deposant-et-cout-dune-marque
 
-« Mon Patrimoine » décrit ce que fait l’appli, et une marque purement descriptive peut être refusée : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039381542/2022-06-07. Le logo MP avec le nom a plus de chances. Avant de payer, cherche si le nom ou un nom proche est déjà pris.
+« Mon Cap » ne décrit pas directement une appli de budget, c’est un bon point : une marque purement descriptive peut être refusée (https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039381542/2022-06-07). Mais « cap » est un mot très courant : dépose plutôt le nom avec le logo MC. Avant de payer, cherche sur data.inpi.fr si « mon cap », « moncap » ou un nom proche est déjà pris en classes 9, 36 et 42.
 
 ## À qui poser quelles questions
 

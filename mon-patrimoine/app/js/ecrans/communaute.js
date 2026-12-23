@@ -9,7 +9,7 @@ const S = { groupes: null, cle: "", sujets: null, suite: null, fil: null, erreur
 const P = { pseudo: "", avatar: 1, majeur: false, regles: false }, W = {};
 const AV = ["cat", "dog", "bird", "fish", "rabbit", "squirrel", "turtle", "snail"];
 export const avatar = (n, t = 40) => `<span class="avatar a${((n - 1) % 6) + 1}" style="--t:${t}px">${ico(AV[(n - 1) % 8] || "cat", Math.round(t * 0.55))}</span>`;
-const visage = (a, t) => (a.id === "equipe-mp" ? `<img class="equipe" src="img/logo.svg" alt="" width="${t}" height="${t}">` : avatar(a.avatar, t));
+const visage = (a, t) => (a.id === "equipe-moncap" ? `<img class="equipe" src="img/logo.svg" alt="" width="${t}" height="${t}">` : avatar(a.avatar, t));
 const vu = (x) => !(E.salon.bloques || []).some((b) => b.id === x.auteur.id);
 const quand = (d) => { const s = (Date.now() - new Date(d)) / 1000; return s < 60 ? "à l’instant" : s < 3600 ? `il y a ${Math.floor(s / 60)} min` : s < 86400 ? `il y a ${Math.floor(s / 3600)} h` : new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); };
 const essai = () => (enLigne() ? "" : `<div class="carte essai">${ico("flask-conical", 22)}<div><b>Mode essai</b><p>Le salon n’est pas encore relié aux autres téléphones. Ce que tu écris reste sur le tien, mais les règles et le modérateur fonctionnent déjà.</p></div></div>`);
@@ -90,7 +90,7 @@ agir({
   "com-plus": (d) => ouvrir("options", () => {
     const moi = d.u && d.u === E.salon.compte?.id, q = { sujet: "ce message", reponse: "ce message", groupe: "ce groupe", compte: "ce profil" }[d.t];
     if (moi && d.t !== "groupe") return feuille("Options", bouton("Supprimer mon message", "com-effacer", { cl: "creux rouge", icone: "trash-2", d: { t: d.t, v: d.v } }));
-    return feuille("Options", `<h3>Signaler ${q} au modérateur</h3><div class="liste-liens">${["Insulte ou haine", "Arnaque ou publicité", "Donnée personnelle", "Autre problème"].map((r) => bouton(r, "com-signaler", { cl: "creux", icone: "flag", d: { t: d.t, v: d.v, r } })).join("")}</div>${["sujet", "reponse"].includes(d.t) && d.u !== "equipe-mp" ? `<h3>À propos de ${h(d.p)}</h3><div class="liste-liens">${bouton("Ne plus voir ses messages", "com-bloquer", { cl: "creux", icone: "eye-off", d: { v: d.u, p: d.p } })}${bouton("Signaler son profil", "com-signaler", { cl: "creux", icone: "flag", d: { t: "compte", v: d.u, r: "Profil signalé" } })}</div>` : ""}`);
+    return feuille("Options", `<h3>Signaler ${q} au modérateur</h3><div class="liste-liens">${["Insulte ou haine", "Arnaque ou publicité", "Donnée personnelle", "Autre problème"].map((r) => bouton(r, "com-signaler", { cl: "creux", icone: "flag", d: { t: d.t, v: d.v, r } })).join("")}</div>${["sujet", "reponse"].includes(d.t) && d.u !== "equipe-moncap" ? `<h3>À propos de ${h(d.p)}</h3><div class="liste-liens">${bouton("Ne plus voir ses messages", "com-bloquer", { cl: "creux", icone: "eye-off", d: { v: d.u, p: d.p } })}${bouton("Signaler son profil", "com-signaler", { cl: "creux", icone: "flag", d: { t: "compte", v: d.u, r: "Profil signalé" } })}</div>` : ""}`);
   }),
   "com-bloquer": (d) => { fermer("options"); const r = photo(); maj(() => { E.salon.bloques = [...(E.salon.bloques || []).filter((b) => b.id !== d.v), { id: d.v, pseudo: d.p }]; }); if (nav.p.s && S.fil?.sujet.auteur.id === d.v) retour(); dire(`Tu ne verras plus ${d.p}`, { annuler: r }); },
   "com-debloquer": (d) => maj(() => { E.salon.bloques = E.salon.bloques.filter((b) => b.id !== d.v); }),

@@ -241,7 +241,7 @@ export const FAQ = [
     r: "Il ouvre le parcours patrimoine, avec :\n- l’onglet Patrimoine, pour suivre tout ce que tu possèdes et tes plus-values\n- les simulateurs\n- le profil de risque, la répartition type et ton plan d’achats mensuel à cocher\n- l’import de tes relevés, pour saisir moins\n\nIl n’y a pas de période d’essai, mais un mode démo te laisse tout visiter avant de payer. Le budget et l’épargne conseillée restent gratuits.",
     mots: ["abonnement", "prix", "payant", "premium", "gratuit", "essai"] },
   { id: "resilier", theme: "appli", q: "Comment résilier mon abonnement ?",
-    r: "Tout se passe dans Google Play : touche ta photo de profil, puis Paiements et abonnements, puis Abonnements. Choisis Mon Patrimoine et annule. Tu gardes l’accès jusqu’à la fin de la période déjà payée, et tes données restent sur ton téléphone.\n\nAttention, désinstaller l’appli n’arrête pas l’abonnement.",
+    r: "Tout se passe dans Google Play : touche ta photo de profil, puis Paiements et abonnements, puis Abonnements. Choisis Mon Cap et annule. Tu gardes l’accès jusqu’à la fin de la période déjà payée, et tes données restent sur ton téléphone.\n\nAttention, désinstaller l’appli n’arrête pas l’abonnement.",
     mots: ["annuler", "arreter", "desabonner", "google play", "remboursement"], source: "https://support.google.com/googleplay/answer/7018481?hl=fr&co=GENIE.Platform%3DAndroid", verifie: V },
   { id: "mode-demo", theme: "appli", q: "À quoi sert le mode démo ?",
     r: "Il ouvre toute l’appli avec les chiffres d’une personne inventée. Tu peux cliquer partout, modifier, supprimer : rien n’est réel et rien ne touche à tes propres données. Tu en sors quand tu veux. C’est la façon la plus simple de voir si l’abonnement te serait utile.",

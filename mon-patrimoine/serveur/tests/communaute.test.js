@@ -26,7 +26,7 @@ test("inscription : majorité, règles, pseudos réservés, insultants ou déjà
   assert.equal((await essai({ regles: "oui" })).erreur.code, "invalide");
   for (const pseudo of ["", "ab", "x".repeat(21), "Іван", "😀😀😀", 12, null]) assert.equal((await essai({ pseudo })).erreur.code, "invalide", String(pseudo));
   for (const avatar of [null, "<b>", "a b", {}]) assert.equal((await essai({ avatar })).erreur.code, "invalide", String(avatar));
-  for (const pseudo of ["admin", "Équipe MP", "Pépite", "P3pite", "Modérateur", "connard"]) {
+  for (const pseudo of ["admin", "Équipe Mon Cap", "Pépite", "P3pite", "Modérateur", "connard"]) {
     const { statut, erreur } = await essai({ pseudo });
     assert.equal(statut, 422, pseudo);
     assert.equal(erreur.code, "modere");
@@ -45,7 +45,7 @@ test("les six groupes officiels, sans faux membre ni faux message", async () => 
     assert.deepEqual([g.officiel, g.membres, g.sujets, typeof g.couleur], [true, 0, 1, "number"]);
     const { sujets, suite } = await b.envoyer("GET", `/v1/groupes/${g.id}/sujets`);
     assert.equal(sujets.length, 1);
-    assert.deepEqual([sujets[0].auteur.pseudo, sujets[0].epingle, sujets[0].mercis, sujets[0].reponses, suite], ["Équipe MP", true, 0, 0, null]);
+    assert.deepEqual([sujets[0].auteur.pseudo, sujets[0].epingle, sujets[0].mercis, sujets[0].reponses, suite], ["Équipe Mon Cap", true, 0, 0, null]);
   }
   assert.equal(b.db.lire("SELECT COUNT(*) AS n FROM comptes")[0].n, 1, "un seul compte : l'équipe");
 });
@@ -134,7 +134,7 @@ test("avertissement, puis 24 h, puis 7 jours, puis suppression ; tout est journa
   const un = await insulter(1);
   assert.equal(un.statut, 422);
   assert.deepEqual([un.erreur.code, un.erreur.regle, un.erreur.gravite, un.erreur.sanction], ["modere", "insultes", 1, { type: "avertissement" }]);
-  assert.match(un.erreur.message, /contactmonpatrimoine1@gmail\.com avec la référence MP-/);
+  assert.match(un.erreur.message, /contactmonpatrimoine1@gmail\.com avec la référence MC-/);
   assert.equal((await ana.get("/v1/compte")).compte.avertissements, 1);
 
   assert.deepEqual((await insulter(2)).erreur.sanction, { type: "pause", heures: 24 });
@@ -154,7 +154,7 @@ test("avertissement, puis 24 h, puis 7 jours, puis suppression ; tout est journa
   const apres = await ana.get("/v1/compte");
   assert.deepEqual([apres.statut, apres.erreur.code], [403, "supprime"]);
   assert.match(apres.erreur.message, new RegExp(fin.erreur.reference));
-  assert.equal(b.db.lire("SELECT COUNT(*) AS n FROM sujets WHERE auteur <> 'equipe-mp'")[0].n, 0, "ses messages sont effacés");
+  assert.equal(b.db.lire("SELECT COUNT(*) AS n FROM sujets WHERE auteur <> 'equipe-moncap'")[0].n, 0, "ses messages sont effacés");
   await assert.rejects(b.membre("Ana"), /déjà pris/, "le pseudo d'un profil supprimé ne se reprend pas");
   b.db.lire("DELETE FROM bannis WHERE reference = ? RETURNING reference", fin.erreur.reference);
   assert.equal((await b.membre("Ana")).pseudo, "Ana", "après une contestation acceptée, il est libéré");
@@ -576,7 +576,7 @@ test("un message encore en modération ne paraît pas si l'auteur part ou est mi
   b.db.lire("UPDATE comptes SET pause_jusqua = ? WHERE id = ? RETURNING id", Date.now() + HEURE, leo.id);
   liberer();
   assert.deepEqual((await Promise.all(envois)).map((r) => r.statut), [403, 403, 403]);
-  assert.equal(b.db.lire("SELECT COUNT(*) AS n FROM sujets WHERE auteur <> 'equipe-mp'")[0].n, 0);
+  assert.equal(b.db.lire("SELECT COUNT(*) AS n FROM sujets WHERE auteur <> 'equipe-moncap'")[0].n, 0);
   assert.equal(b.db.lire("SELECT COUNT(*) AS n FROM reponses")[0].n, 0);
   assert.deepEqual({ ...b.db.lire("SELECT sujets, membres FROM groupes WHERE id = 'budget'")[0] }, { sujets: 1, membres: 0 });
 });

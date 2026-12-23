@@ -1,5 +1,5 @@
 /**
- * Mon Patrimoine : l’assistant qui répond aux mails du support.
+ * Mon Cap : l’assistant qui répond aux mails du support.
  *
  * Ce script vit dans le compte Gmail du support (Google Apps Script).
  * Il passe toutes les 5 minutes, lit les nouveaux messages, demande une
@@ -24,7 +24,7 @@
 
 const REGLAGES = {
   ADRESSE_SUPPORT: 'contactmonpatrimoine1@gmail.com',
-  NOM_AFFICHE: 'Mon Patrimoine',
+  NOM_AFFICHE: 'Mon Cap',
   FUSEAU: 'Europe/Paris',
 
   URL_API: 'https://api.anthropic.com/v1/messages',
@@ -53,12 +53,12 @@ const REGLAGES = {
 };
 
 const ETIQUETTES = {
-  RACINE: 'MP',
-  FRED: 'MP/À traiter par Fred',
-  REPONDU: 'MP/Répondu',
-  BROUILLON: 'MP/Brouillon à relire',
-  SPAM: 'MP/Démarchage',
-  AUTO: 'MP/Message automatique',
+  RACINE: 'Mon Cap',
+  FRED: 'Mon Cap/À traiter par Fred',
+  REPONDU: 'Mon Cap/Répondu',
+  BROUILLON: 'Mon Cap/Brouillon à relire',
+  SPAM: 'Mon Cap/Démarchage',
+  AUTO: 'Mon Cap/Message automatique',
 };
 
 // humain : Fred doit s’en occuper, quoi qu’en dise le modèle.
@@ -80,12 +80,12 @@ const CATEGORIES = {
 
 // La signature sert aussi à reconnaître nos propres réponses automatiques.
 const SIGNATURES = {
-  fr: 'Réponse rédigée par l’assistant automatique de Mon Patrimoine, une intelligence artificielle. Pour avoir un humain, réponds simplement HUMAIN.',
-  en: 'Written by the automatic assistant of Mon Patrimoine, an artificial intelligence. To reach a human, simply reply HUMAIN.',
-  es: 'Respuesta escrita por el asistente automático de Mon Patrimoine, una inteligencia artificial. Para hablar con una persona, responde simplemente HUMAIN.',
-  de: 'Antwort des automatischen Assistenten von Mon Patrimoine, einer künstlichen Intelligenz. Für einen Menschen antworte einfach HUMAIN.',
-  it: 'Risposta scritta dall’assistente automatico di Mon Patrimoine, un’intelligenza artificiale. Per parlare con una persona, rispondi semplicemente HUMAIN.',
-  pt: 'Resposta escrita pelo assistente automático de Mon Patrimoine, uma inteligência artificial. Para falar com uma pessoa, responda apenas HUMAIN.',
+  fr: 'Réponse rédigée par l’assistant automatique de Mon Cap, une intelligence artificielle. Pour avoir un humain, réponds simplement HUMAIN.',
+  en: 'Written by the automatic assistant of Mon Cap, an artificial intelligence. To reach a human, simply reply HUMAIN.',
+  es: 'Respuesta escrita por el asistente automático de Mon Cap, una inteligencia artificial. Para hablar con una persona, responde simplemente HUMAIN.',
+  de: 'Antwort des automatischen Assistenten von Mon Cap, einer künstlichen Intelligenz. Für einen Menschen antworte einfach HUMAIN.',
+  it: 'Risposta scritta dall’assistente automatico di Mon Cap, un’intelligenza artificiale. Per parlare con una persona, rispondi semplicemente HUMAIN.',
+  pt: 'Resposta escrita pelo assistente automático de Mon Cap, uma inteligência artificial. Para falar com uma pessoa, responda apenas HUMAIN.',
 };
 
 // Accusés de réception neutres, écrits à l’avance : aucun appel à l’API.
@@ -372,7 +372,7 @@ function alerter_(affaire, raison) {
   ecrireJour_(ctx);
   const sortie = affaire.sortie;
   const lignes = [
-    affaire.urgent ? 'Des mots inquiétants dans ce message. Lis-le tout de suite.' : 'Un message t’attend dans la boîte de Mon Patrimoine.',
+    affaire.urgent ? 'Des mots inquiétants dans ce message. Lis-le tout de suite.' : 'Un message t’attend dans la boîte de Mon Cap.',
     '',
     'Pourquoi : ' + sansLiens_(raison),
     'De : ' + sansLiens_(affaire.message.getFrom()),
@@ -384,7 +384,7 @@ function alerter_(affaire, raison) {
     'Pour lui rendre ce fil : retire l’étiquette.',
   ].filter(function (ligne, i, toutes) { return ligne !== '' || toutes[i - 1] !== ''; });
   try {
-    MailApp.sendEmail(destinataire, (affaire.urgent ? '[URGENT] ' : '') + 'Mon Patrimoine : à traiter', lignes.join('\n'), { name: 'Assistant mail de Mon Patrimoine' });
+    MailApp.sendEmail(destinataire, (affaire.urgent ? '[URGENT] ' : '') + 'Mon Cap : à traiter', lignes.join('\n'), { name: 'Assistant mail de Mon Cap' });
   } catch (erreur) {
     console.error('Alerte non envoyée : ' + (erreur && erreur.message));
   }
@@ -575,7 +575,7 @@ function consignes_() {
     return '## ' + bloc.sujet + '\n' + bloc.lignes.map(function (l) { return '- ' + l; }).join('\n');
   }).join('\n\n');
   return [
-    'Tu es l’assistant automatique du support de Mon Patrimoine. Tu lis un mail reçu et tu prépares la réponse. Tu réponds seulement au dernier message ; les précédents servent de contexte.',
+    'Tu es l’assistant automatique du support de Mon Cap. Tu lis un mail reçu et tu prépares la réponse. Tu réponds seulement au dernier message ; les précédents servent de contexte.',
     '',
     '# Ce que tu sais',
     'Tu n’affirmes sur l’appli que ce qui figure ici. Si la réponse n’y est pas, dis simplement que tu ne sais pas et mets humain à true.',

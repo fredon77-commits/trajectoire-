@@ -1,4 +1,4 @@
-# Publier Mon Patrimoine : la suite des étapes
+# Publier Mon Cap : la suite des étapes
 
 Pour Fred. Dans l’ordre, du compte développeur aux abonnements. Compte au moins cinq semaines, à cause du test obligatoire de 14 jours et des vérifications de Google.
 
@@ -8,7 +8,7 @@ Les règles citées ont été vérifiées le 23 décembre 2026. Les pages d’ai
 
 C’est le point le plus incertain de tout le projet, règle-le en premier.
 
-Google demande un compte **organisation** aux applis qui proposent des « produits et services financiers » : banque, prêts, achat d’actions, fonds, portefeuilles crypto. Mon Patrimoine ne vend rien de tout cela, mais il suit des placements. Un compte **personnel** peut suffire, ou pas : la règle ne tranche pas le cas d’une appli de budget. Sources : https://support.google.com/googleplay/android-developer/answer/10788890 et https://support.google.com/googleplay/android-developer/answer/13634885
+Google demande un compte **organisation** aux applis qui proposent des « produits et services financiers » : banque, prêts, achat d’actions, fonds, portefeuilles crypto. Mon Cap ne vend rien de tout cela, mais il suit des placements. Un compte **personnel** peut suffire, ou pas : la règle ne tranche pas le cas d’une appli de budget. Sources : https://support.google.com/googleplay/android-developer/answer/10788890 et https://support.google.com/googleplay/android-developer/answer/13634885
 
 | | Compte personnel | Compte organisation |
 |---|---|---|
@@ -63,7 +63,7 @@ Suis `agent-mail/INSTALLER.md`. Google et les premiers testeurs écriront à cet
 3. Paie les 25 $, une seule fois : https://support.google.com/googleplay/android-developer/answer/6112435
 4. Prépare une pièce d’identité et un justificatif. Le nom et l’adresse doivent être les mêmes partout : https://support.google.com/googleplay/android-developer/answer/13628312
 5. Installe l’appli Play Console sur ton Galaxy : Google s’en sert pour vérifier que tu as un vrai téléphone Android.
-6. Nom de développeur affiché : « Mon Patrimoine ». Ni prix, ni « gratuit », ni emoji.
+6. Nom de développeur affiché : « Mon Cap ». Ni prix, ni « gratuit », ni emoji.
 
 **Statut de professionnel.** Dès que tu vends, tu es un professionnel au sens du droit européen. Google le demande à la création du compte, et au plus tard le 1er février 2027 pour les comptes existants. Ton adresse et ton téléphone s’affichent alors sur la fiche : https://support.google.com/googleplay/android-developer/answer/17594752
 
@@ -77,7 +77,7 @@ Fais-le après avoir lu `avant-de-vendre.md` et choisi ton statut.
 
 « Créer une application », puis :
 
-- Nom : `Mon Patrimoine : ton budget`
+- Nom : `Mon Cap : budget et épargne`
 - Langue : français (France)
 - Application, pas jeu
 - Gratuite. L’abonnement se vend à l’intérieur
@@ -111,7 +111,7 @@ Texte pour « Accès à l’appli » :
 2. Accepte la signature gérée par Google, puis dépose le fichier `.aab` (voir `fabriquer.md`).
 3. Ajoute ton adresse comme testeur et installe l’appli depuis le lien.
 
-Identifiant de l’appli : `fr.monpatrimoine.mp`. Il ne changera plus jamais après cet envoi.
+Identifiant de l’appli : `fr.moncap.app`. Il ne changera plus jamais après cet envoi.
 
 Ce que le fichier doit respecter fin 2026 :
 
@@ -124,7 +124,7 @@ Ce que le fichier doit respecter fin 2026 :
 
 « Monétiser avec Play », « Produits », « Abonnements », « Créer un abonnement » : https://support.google.com/googleplay/android-developer/answer/140504
 
-1. Identifiant du produit : `mp_patrimoine`. Nom : `Parcours patrimoine`.
+1. Identifiant du produit : `moncap_patrimoine`. Nom : `Parcours patrimoine`.
 2. Avantages, 40 caractères au plus chacun : `Tout ton patrimoine au même endroit`, `Simulations et répartitions types`, `Versements à cocher chaque mois`, `Import de tes relevés`.
 3. Ajoute deux forfaits de base, à renouvellement automatique :
 
@@ -196,4 +196,4 @@ Calcul : prix ÷ 1,20, puis × 0,85. C’est une estimation : vérifie sur ton p
 - Pour augmenter un prix, préviens les abonnés à l’avance dans les règles de Google : https://support.google.com/googleplay/android-developer/answer/9900533
 - Chaque année avant le 31 août, il faut publier une version à jour du niveau d’API demandé.
 - Dès qu’une donnée collectée change, mets à jour la page de confidentialité et le formulaire « Sécurité des données » le même jour.
-- Une fois par semaine : étiquette « MP/À traiter par Fred », signalements de la communauté, avis.
+- Une fois par semaine : étiquette « Mon Cap/À traiter par Fred », signalements de la communauté, avis.

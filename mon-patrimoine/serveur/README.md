@@ -1,4 +1,4 @@
-# Le serveur de Mon Patrimoine
+# Le serveur de Mon Cap
 
 Il fait quatre choses : le salon (groupes, sujets, réponses), la modération, les réponses de Pépite et la vérification des abonnements Google Play. Il ne garde ni nom, ni mail, ni chiffre de budget.
 
@@ -29,7 +29,7 @@ Une page s'ouvre : accepte. L'outil affiche parfois une annonce pour un autre pr
 **2. Créer la base de données, en Europe**
 
 ```
-npx wrangler d1 create mon-patrimoine --jurisdiction eu
+npx wrangler d1 create mon-cap --jurisdiction eu
 ```
 
 Si on te propose de modifier le fichier de réglages à ta place, réponds non. Copie le `database_id` affiché (une longue suite de lettres et de chiffres), ouvre `wrangler.toml` et colle-le à la place de `COLLE-ICI-L-IDENTIFIANT-DE-TA-BASE`. Ce n'est pas un secret.
@@ -54,7 +54,7 @@ npx wrangler secret put ANTHROPIC_API_KEY
 - `SEL_IP` : une longue phrase au hasard, 30 caractères ou plus. Elle rend les adresses IP illisibles. Tu n'auras pas à t'en souvenir.
 - `ANTHROPIC_API_KEY` : dans Claude Console, « API keys », crée une clé et colle-la. Fixe aussi une limite de dépense mensuelle dans la même console, par exemple 20 $.
 
-Au premier secret, on te demande si tu veux créer le serveur « mon-patrimoine » : réponds oui.
+Au premier secret, on te demande si tu veux créer le serveur « mon-cap » : réponds oui.
 
 **5. Mettre en ligne**
 
@@ -62,14 +62,14 @@ Au premier secret, on te demande si tu veux créer le serveur « mon-patrimoine 
 npm run deploy
 ```
 
-L'adresse s'affiche à la fin, du type `https://mon-patrimoine.TON-NOM.workers.dev`. Ouvre-la dans ton navigateur en ajoutant `/sante` au bout. Tu dois lire `"ok":true`. `assistant` et `secondAvis` valent `true` si la clé Claude est posée.
+L'adresse s'affiche à la fin, du type `https://mon-cap.TON-NOM.workers.dev`. Ouvre-la dans ton navigateur en ajoutant `/sante` au bout. Tu dois lire `"ok":true`. `assistant` et `secondAvis` valent `true` si la clé Claude est posée.
 
 **6. Brancher l'application**
 
 Ouvre `app/js/config.js` et colle l'adresse, sans `/sante`, dans le champ `serveur` :
 
 ```js
-serveur: "https://mon-patrimoine.TON-NOM.workers.dev",
+serveur: "https://mon-cap.TON-NOM.workers.dev",
 ```
 
 Reconstruis l'application : le salon passe en ligne.
@@ -79,7 +79,7 @@ Reconstruis l'application : le salon passe en ligne.
 1. Sur [console.cloud.google.com](https://console.cloud.google.com), crée un projet et active « Google Play Android Developer API ».
 2. Dans « IAM et administration », « Comptes de service », crée un compte, puis une clé au format JSON. Un fichier se télécharge.
 3. Dans Google Play Console, « Utilisateurs et autorisations », invite l'adresse mail de ce compte de service. Donne-lui l'accès aux données financières et la gestion des commandes et des abonnements. Google peut mettre un jour à l'activer.
-4. Dans Cloudflare, ouvre « Workers », `mon-patrimoine`, « Settings », « Variables and Secrets ». Ajoute un secret nommé `GOOGLE_COMPTE_SERVICE` et colle tout le contenu du fichier. Puis supprime le fichier de ton ordinateur.
+4. Dans Cloudflare, ouvre « Workers », `mon-cap`, « Settings », « Variables and Secrets ». Ajoute un secret nommé `GOOGLE_COMPTE_SERVICE` et colle tout le contenu du fichier. Puis supprime le fichier de ton ordinateur.
 
 `/sante` affiche alors `"achats":true`. Sans ce secret, le serveur répond « indisponible » et n'ouvre aucun droit.
 
@@ -99,25 +99,25 @@ Relance aussi `npm run deploy` quand la foire aux questions ou les taux de l'app
 
 ## Répondre à une contestation
 
-La personne t'écrit avec une référence, par exemple `MP-7KQ2-M9XD`. Dans Cloudflare, ouvre « D1 », `mon-patrimoine`, « Console », et colle ces lignes en changeant la référence.
+La personne t'écrit avec une référence, par exemple `MC-7KQ2-M9XD`. Dans Cloudflare, ouvre « D1 », `mon-cap`, « Console », et colle ces lignes en changeant la référence.
 
 Voir la décision :
 
 ```sql
-SELECT * FROM journal WHERE reference = 'MP-7KQ2-M9XD';
+SELECT * FROM journal WHERE reference = 'MC-7KQ2-M9XD';
 ```
 
 Si c'était une erreur, retirer l'avertissement et la pause :
 
 ```sql
-UPDATE comptes SET avertissements = MAX(avertissements - 1, 0), pause_jusqua = NULL WHERE id = (SELECT compte FROM journal WHERE reference = 'MP-7KQ2-M9XD');
-UPDATE journal SET issue = 'Erreur, sanction annulée' WHERE reference = 'MP-7KQ2-M9XD';
+UPDATE comptes SET avertissements = MAX(avertissements - 1, 0), pause_jusqua = NULL WHERE id = (SELECT compte FROM journal WHERE reference = 'MC-7KQ2-M9XD');
+UPDATE journal SET issue = 'Erreur, sanction annulée' WHERE reference = 'MC-7KQ2-M9XD';
 ```
 
 Si le profil a été supprimé, ses messages ne reviennent pas, mais la personne peut recréer un profil avec le même pseudo dès que tu lances cette ligne (et 23 heures au plus après la suppression) :
 
 ```sql
-DELETE FROM bannis WHERE reference = 'MP-7KQ2-M9XD';
+DELETE FROM bannis WHERE reference = 'MC-7KQ2-M9XD';
 ```
 
 Lire les signalements récents, dont ceux sur Pépite :

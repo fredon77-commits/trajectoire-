@@ -1,4 +1,4 @@
-# Mon Patrimoine : cahier des charges technique
+# Mon Cap : cahier des charges technique
 
 Document de référence pour tous ceux (humains ou agents) qui touchent au projet.
 

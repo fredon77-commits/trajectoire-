@@ -29,7 +29,7 @@ const NIVEAU = { budget: 0, epargne: 1, patrimoine: 2 };
 
 function tete(p) {
   const sous = nav.pile.length > 0 || (p.titre && p.titre());
-  return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : `<span class="marque"><img src="img/logo.svg" alt="" width="34" height="34"><b>Mon Patrimoine</b></span>`}<span class="h-droite"><button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}</button><button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button></span></header>`;
+  return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : `<span class="marque"><img src="img/logo.svg" alt="" width="34" height="34"><b>Mon Cap</b></span>`}<span class="h-droite"><button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}</button><button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button></span></header>`;
 }
 let avant = "";
 // Si un écran casse, on le dit et on laisse une sortie : jamais de page blanche.
@@ -54,7 +54,7 @@ function peindre() {
   document.body.classList.toggle("bloque", ouvertes > 0); document.body.classList.toggle("avec-onglets", !!onglets);
   nombres(document.body);
   const foc = document.querySelector("[data-focus]"); if (foc) { foc.removeAttribute("data-focus"); if (!foc._vu) { foc._vu = true; setTimeout(() => foc.focus({ preventScroll: false }), 220); } }
-  if (cle !== avant) { avant = cle; document.title = `${p.titre?.() || ONGLETS[nav.page]?.[1] || "Bienvenue"} · Mon Patrimoine`; }
+  if (cle !== avant) { avant = cle; document.title = `${p.titre?.() || ONGLETS[nav.page]?.[1] || "Bienvenue"} · Mon Cap`; }
 }
 brancher(rendu); abonner(rendre); auChangement(taire);
 

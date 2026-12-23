@@ -7,7 +7,7 @@ Limites de Google : nom 30 caractères, description courte 80, description compl
 ## Nom de l’application
 
 ```nom
-Mon Patrimoine : ton budget
+Mon Cap : budget et épargne
 ```
 
 ## Description courte
@@ -19,7 +19,7 @@ Sache ce qu’il te restera à la fin du mois, et quoi faire du reste.
 ## Description complète
 
 ```complete
-Mon Patrimoine répond à une question simple : combien il te restera à la fin du mois ? Et, si tu veux aller plus loin, quoi faire de ce reste.
+Mon Cap répond à une question simple : combien il te restera à la fin du mois ? Et, si tu veux aller plus loin, quoi faire de ce reste.
 
 Pas de vocabulaire de banquier. Tu avances étape par étape, chaque étape passe du rouge au vert, et l’appli calcule. Tout se modifie, s’ajoute et se supprime quand ta vie change.
 
@@ -57,7 +57,7 @@ Réservée aux 18 ans et plus. Des groupes par sujet, sous pseudo. Les messages 
 
 À savoir avant d’investir
 
-Mon Patrimoine n’est ni une banque, ni un conseiller en investissement. Les répartitions sont des exemples par profil, pas des recommandations personnelles. L’appli ne te dit jamais quel titre acheter. Un placement peut perdre de la valeur, et les performances passées ne disent rien des performances futures. Les taux et les règles fiscales sont affichés avec leur source et leur date.
+Mon Cap n’est ni une banque, ni un conseiller en investissement. Les répartitions sont des exemples par profil, pas des recommandations personnelles. L’appli ne te dit jamais quel titre acheter. Un placement peut perdre de la valeur, et les performances passées ne disent rien des performances futures. Les taux et les règles fiscales sont affichés avec leur source et leur date.
 
 Une question ? contactmonpatrimoine1@gmail.com
 ```
@@ -113,7 +113,7 @@ Source : https://support.google.com/googleplay/android-developer/answer/9866151.
 500 caractères au plus.
 
 ```version
-Première version de Mon Patrimoine.
+Première version de Mon Cap.
 
 Calcule ton reste de fin de mois en quelques étapes.
 Choisis ton matelas et découvre combien tu peux mettre de côté.

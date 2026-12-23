@@ -65,9 +65,9 @@ test("question simple en mode automatique : une réponse signée, dans le fil, u
   m.passer(4);
   assert.equal(m.envoyes.length, 1);
   assert.equal(m.envoyes[0].fil, fil);
-  assert.match(m.envoyes[0].corps, /Réponse rédigée par l’assistant automatique de Mon Patrimoine/);
+  assert.match(m.envoyes[0].corps, /Réponse rédigée par l’assistant automatique de Mon Cap/);
   assert.match(m.envoyes[0].corps, /réponds simplement HUMAIN/);
-  assert.ok(fil.noms.has("MP/Répondu"));
+  assert.ok(fil.noms.has("Mon Cap/Répondu"));
   assert.equal(m.alertes.length, 0);
   assert.equal(m.appels.length, 1);
 });
@@ -149,7 +149,7 @@ test("langue étrangère : réponse et signature dans la langue de la personne",
   m.parDefaut = () => fiche({ langue: "en", reponse: "Hello Camille,\n\nThe budget and savings paths are free. The wealth path needs a subscription, 4.99 € a month or 39.99 € a year.\n\nBest regards" });
   m.recevoir("Hi, is the app free?");
   m.passer();
-  assert.match(m.envoyes[0].corps, /Written by the automatic assistant of Mon Patrimoine/);
+  assert.match(m.envoyes[0].corps, /Written by the automatic assistant of Mon Cap/);
 });
 
 test("langue sans signature traduite : signature en anglais", () => {
@@ -228,7 +228,7 @@ test("notre signature citée dans la réponse ne vaut pas une demande d’humain
   const fil = m.recevoir();
   m.passer();
   const citation = m.envoyes[0].corps.split("\n").map((l) => `> ${l}`).join("\n");
-  m.recevoir(`Et l’abonnement annuel ?\n\nLe mer. 23 déc. 2026 à 11:12, Mon Patrimoine <\n${SUPPORT}> a écrit :\n\n${citation}`, fil);
+  m.recevoir(`Et l’abonnement annuel ?\n\nLe mer. 23 déc. 2026 à 11:12, Mon Cap <\n${SUPPORT}> a écrit :\n\n${citation}`, fil);
   m.passer();
   assert.equal(m.appels.length, 2);
   assert.equal(m.appels[1].mail.messages.at(-1).texte, "Et l’abonnement annuel ?");
@@ -348,7 +348,7 @@ const permis = {
   "aucun rendement garanti": "Bonjour,\n\nAucun rendement n’est garanti, un placement peut baisser. C’est une information générale.",
   "pas d’essai gratuit": "Bonjour,\n\nIl n’y a pas d’essai gratuit, mais un mode démo te montre le parcours patrimoine.",
   "synchronisation pas encore ouverte": "Bonjour,\n\nLa synchronisation bancaire automatique n’est pas encore ouverte, et aucune date n’est annoncée.",
-  "résiliation avec le lien": "Bonjour,\n\nPour résilier, ouvre https://play.google.com/store/account/subscriptions, choisis Mon Patrimoine, puis Résilier l’abonnement. Désinstaller l’appli ne suffit pas.",
+  "résiliation avec le lien": "Bonjour,\n\nPour résilier, ouvre https://play.google.com/store/account/subscriptions, choisis Mon Cap, puis Résilier l’abonnement. Désinstaller l’appli ne suffit pas.",
   "mise en garde sur les codes": "Bonjour,\n\nN’envoie jamais ton mot de passe, ton numéro de carte ni un code reçu par SMS. Nous ne les demandons jamais.",
   "marche à suivre du remboursement": "Bonjour,\n\nLa demande de remboursement se fait dans Google Play. C’est Google qui l’étudie, je ne peux rien promettre.",
   "nom de fichier": "Bonjour,\n\nChoisis le fichier releve.csv que ta banque te donne, puis touche Importer.",
@@ -457,7 +457,7 @@ test("démarchage : aucune réponse, une étiquette", () => {
   m.passer(2);
   rienNePart(m);
   assert.equal(m.brouillons.length + m.alertes.length, 0);
-  assert.ok(fil.noms.has("MP/Démarchage"));
+  assert.ok(fil.noms.has("Mon Cap/Démarchage"));
 });
 
 test("démarchage incertain : Fred tranche", () => {

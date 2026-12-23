@@ -41,12 +41,12 @@ export function monde({ mode = "automatique", proprietes = {}, installe = true }
       m.ordre.push("envoi");
       if (m.avantEnvoi) m.avantEnvoi(corps);
       m.envoyes.push({ a: this.repondreA || this.de, corps, options, fil: this.fil });
-      this.fil.ajouter({ de: `Mon Patrimoine <${SUPPORT}>`, corps });
+      this.fil.ajouter({ de: `Mon Cap <${SUPPORT}>`, corps });
       return this;
     }
     createDraftReply(corps, options) {
       m.brouillons.push({ a: this.repondreA || this.de, corps, options, fil: this.fil });
-      this.fil.ajouter({ de: `Mon Patrimoine <${SUPPORT}>`, corps, brouillon: true });
+      this.fil.ajouter({ de: `Mon Cap <${SUPPORT}>`, corps, brouillon: true });
       return {};
     }
     replyAll() { throw new Error("replyAll est interdit"); }
@@ -156,5 +156,5 @@ export function monde({ mode = "automatique", proprietes = {}, installe = true }
   return m;
 }
 
-export const A_TRAITER = "MP/À traiter par Fred";
-export const A_RELIRE = "MP/Brouillon à relire";
+export const A_TRAITER = "Mon Cap/À traiter par Fred";
+export const A_RELIRE = "Mon Cap/Brouillon à relire";

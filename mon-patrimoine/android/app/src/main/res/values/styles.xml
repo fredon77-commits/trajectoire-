@@ -16,7 +16,7 @@
     <!-- Écran de démarrage : le logo sur le bleu de la marque -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/mp_bleu</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/mp_premier_plan</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/mc_premier_plan</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

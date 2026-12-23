@@ -6,8 +6,8 @@ Tu n’as pas à faire cette partie seul : dis « fabrique la version Google » 
 
 | Fichier | Sert à | Achat |
 |---|---|---|
-| APK d’essai (`fr.monpatrimoine.mp.essai`) | Essayer sur ton téléphone, à côté de la vraie appli | Simulé, aucun paiement |
-| AAB (`fr.monpatrimoine.mp`) | Envoyer à Google Play | Réel, par Google Play |
+| APK d’essai (`fr.moncap.app.essai`) | Essayer sur ton téléphone, à côté de la vraie appli | Simulé, aucun paiement |
+| AAB (`fr.moncap.app`) | Envoyer à Google Play | Réel, par Google Play |
 
 ## La clé de signature
 
@@ -19,15 +19,15 @@ Google n’accepte que des fichiers signés par **ta** clé d’envoi. Elle prou
 - Perdue ? Google permet de la remplacer depuis Play Console, tant que tu as accepté la signature gérée par Google.
 
 ```
-keytool -genkeypair -v -keystore mp-envoi.jks -alias mp -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -v -keystore moncap-envoi.jks -alias moncap -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 Puis un fichier `keystore.properties`, à côté de `package.json` :
 
 ```
-fichier=mp-envoi.jks
+fichier=moncap-envoi.jks
 motDePasse=…
-alias=mp
+alias=moncap
 ```
 
 ## Les commandes

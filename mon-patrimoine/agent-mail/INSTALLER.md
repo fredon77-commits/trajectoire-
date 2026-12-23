@@ -46,13 +46,13 @@ Seuls les messages reçus après cette étape sont traités. Les anciens ne boug
 
 ## 5. Le feu vert, quelques jours plus tard
 
-Dans Gmail, les réponses préparées portent l’étiquette « MP/Brouillon à relire ». Lis-les, corrige si besoin, envoie. Après 5 à 10 bonnes réponses, reviens dans l’éditeur et exécute `passerEnAutomatique`.
+Dans Gmail, les réponses préparées portent l’étiquette « Mon Cap/Brouillon à relire ». Lis-les, corrige si besoin, envoie. Après 5 à 10 bonnes réponses, reviens dans l’éditeur et exécute `passerEnAutomatique`.
 
 Pour revenir en arrière à tout moment : `passerEnBrouillon`.
 
 ## Ce qui arrive chez toi
 
-Tu reçois un mail d’alerte et le fil porte l’étiquette « MP/À traiter par Fred » avec une étoile dans ces cas :
+Tu reçois un mail d’alerte et le fil porte l’étiquette « Mon Cap/À traiter par Fred » avec une étoile dans ces cas :
 
 - la personne demande un humain, un remboursement, ses données ou conteste une sanction ;
 - un journaliste ou un partenaire écrit ;

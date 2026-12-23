@@ -20,7 +20,7 @@ export function monter(options = {}) {
     google: null,
     attente: [],
   };
-  banc.env = { DB: banc.db, SEL_IP: "sel de test", PAQUET_ANDROID: "fr.monpatrimoine.mp", ...(options.sansCle ? {} : { ANTHROPIC_API_KEY: "cle-de-test" }), ...options.env };
+  banc.env = { DB: banc.db, SEL_IP: "sel de test", PAQUET_ANDROID: "fr.moncap.app", ...(options.sansCle ? {} : { ANTHROPIC_API_KEY: "cle-de-test" }), ...options.env };
 
   mock.method(console, "error", (...a) => banc.logs.push(a.join(" ")));
   mock.method(globalThis, "fetch", async (adresse, options) => {

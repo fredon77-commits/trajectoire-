@@ -19,7 +19,7 @@ export const REGLES = [
   { id: "mineurs", titre: "Protection des mineurs", texte: "Tout contenu qui sexualise un mineur supprime le profil tout de suite et peut être signalé aux autorités." },
   { id: "sexuel", titre: "Pas de contenu sexuel", texte: "Ce n’est pas l’endroit : ni images, ni propositions, ni descriptions." },
   { id: "arnaques", titre: "Pas de promesse de gain", texte: "Pas de rendement garanti, pas de signaux à vendre, pas de demande d’argent, pas d’invitation à continuer sur une autre messagerie. C’est comme ça que commencent les arnaques." },
-  { id: "usurpation", titre: "On ne se fait pas passer pour un autre", texte: "Personne ne peut se présenter comme l’équipe MP, Pépite, un modérateur ou un organisme officiel. L’équipe ne te demandera jamais d’argent ni de code." },
+  { id: "usurpation", titre: "On ne se fait pas passer pour un autre", texte: "Personne ne peut se présenter comme l’équipe Mon Cap, Pépite, un modérateur ou un organisme officiel. L’équipe ne te demandera jamais d’argent ni de code." },
   { id: "publicite", titre: "Pas de publicité", texte: "Pas de code de parrainage, pas de lien affilié, pas de promotion de ta chaîne ou de ta formation." },
   { id: "donnees", titre: "Protège tes données", texte: "Pas de téléphone, de mail, d’adresse, d’IBAN ni de numéro de carte, les tiens comme ceux des autres. Tout le monde peut les lire." },
   { id: "liens", titre: "Seulement des liens officiels", texte: "Les sites publics français sont acceptés (service-public.fr, impots.gouv.fr, amf-france.org, banque-france.fr…). Les autres liens sont refusés." },
@@ -279,8 +279,8 @@ const FORMULES = [
 
   /* --- usurpation ---------------------------------------------------------- */
   { regle: "usurpation", gravite: 2, re: [
-    /\bje (?:suis|fais partie de|travaille (?:pour|dans)|represente) (?:un |une |le |la |l'|les |du |de |des )*(?:admin\w*|modos?|moderat\w+|equipe (?:de )?(?:mp|mon patrimoine|moderation|support)|support (?:mp|mon patrimoine|technique|officiel)|pepite)\b/u,
-    /\b(?:ici|c'est|message (?:officiel )?de|de la part de|nous sommes) (?:le |la |l'|les )?(?:equipe|support|service client|moderation|administrat\w+) (?:de )?(?:mp|mon patrimoine|l'appli\w*)\b/u,
+    /\bje (?:suis|fais partie de|travaille (?:pour|dans)|represente) (?:un |une |le |la |l'|les |du |de |des )*(?:admin\w*|modos?|moderat\w+|equipe (?:de )?(?:mp|mc|mon ?cap|mon patrimoine|moderation|support)|support (?:mp|mc|mon ?cap|mon patrimoine|technique|officiel)|pepite)\b/u,
+    /\b(?:ici|c'est|message (?:officiel )?de|de la part de|nous sommes) (?:le |la |l'|les )?(?:equipe|support|service client|moderation|administrat\w+) (?:de )?(?:mp|mc|mon ?cap|mon patrimoine|l'appli\w*)\b/u,
   ] },
 
   /* --- publicité et parrainage ----------------------------------------------- */
@@ -492,7 +492,7 @@ export function clePseudo(pseudo) {
   return deleeter(recoller(normaliser(pseudo)).replace(/[^a-z0-9@$!|]/g, ""), "i").replace(/[^a-z0-9]/g, "");
 }
 
-const PSEUDO_RESERVE = /^(?:admin|modo(?:$|\d|mp|off)|moderat|moderation|equipe(?:mp|monpat|offic|de?m)|support|serviceclient|staff|officiel|pepite|monpatrimoine|contactmon|sav(?:$|\d|client)|conseill(?:er|ere)|fondat(?:eur|rice)|dirigeant|gerante?(?:$|\d)|createu?r(?:ice)?(?:del?app|app|mp)|assistance|hotline|mp$|claude$|anthropic|amf$|acpr|banquedefrance|tresorpublic|impots?gouv|dgfip|police|gendarmerie|systeme$)|(?:admin|del?equipe|fredequipe|equipefred|equipemp|monpatrimoine|pepite|moderateur|moderatrice|officiel|supportmp)$/;
+const PSEUDO_RESERVE = /^(?:admin|modo(?:$|\d|mp|off)|moderat|moderation|equipe(?:mp|mc|moncap|monpat|offic|de?m)|support|serviceclient|staff|officiel|pepite|moncap|monpatrimoine|contactmon|sav(?:$|\d|client)|conseill(?:er|ere)|fondat(?:eur|rice)|dirigeant|gerante?(?:$|\d)|createu?r(?:ice)?(?:del?app|app|mp)|assistance|hotline|mp$|claude$|anthropic|amf$|acpr|banquedefrance|tresorpublic|impots?gouv|dgfip|police|gendarmerie|systeme$)|(?:admin|del?equipe|fredequipe|equipefred|equipemp|equipemc|moncap|monpatrimoine|pepite|moderateur|moderatrice|officiel|supportmp|supportmc)$/;
 const PSEUDO_INSULTE = /conn?ard|conn?ass?e|encul|salop[ea]|filsdepute|niquet|niktam|(?:^|gross?e?|sale)putes?(?:$|\d)|petass?e|batard|bougnoul|youpin|negro(?!n)|bicot$|chinetoq|bamboula|tarlouz|tafiol|sucemoi|mabite|grossebite|salepd|grospd/;
 const PSEUDO_HAINE = /hitler|heilh|nazi|ss88|1488|kkk$|jihad|daesh|pedophil|pedoporn/;
 
@@ -562,7 +562,7 @@ export function examiner(texte, { type = "message" } = {}) {
     if (/@|\d{7,}/.test(t.brut)) noter("donnees", 1, t.brut);
   }
   if (type === "groupe") {
-    const m = t.variantes[0].match(/\b(?:officiel(?:le)?|equipe mp|mon patrimoine|pepite|moderat\w+)\b/);
+    const m = t.variantes[0].match(/\b(?:officiel(?:le)?|equipe (?:mp|mc)|mon ?cap|mon patrimoine|pepite|moderat\w+)\b/);
     if (m) noter("usurpation", 1, m[0]);
   }
 

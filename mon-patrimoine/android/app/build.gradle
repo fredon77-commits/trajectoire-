@@ -13,10 +13,10 @@ def fichierCle = rootProject.file('../keystore.properties')
 if (fichierCle.exists()) fichierCle.withInputStream { cle.load(it) }
 
 android {
-    namespace = "fr.monpatrimoine.mp"
+    namespace = "fr.moncap.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "fr.monpatrimoine.mp"
+        applicationId "fr.moncap.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0.0"

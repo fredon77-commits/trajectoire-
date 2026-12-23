@@ -1,4 +1,4 @@
-// Base de connaissances de l’agent mail de Mon Patrimoine.
+// Base de connaissances de l’agent mail de Mon Cap.
 //
 // Ce fichier contient TOUT ce que l’agent a le droit d’affirmer sur l’appli.
 // Une information absente d’ici : l’agent dit qu’il ne sait pas et passe la main.
@@ -13,7 +13,7 @@ export const CONNAISSANCES = {
     {
       sujet: "L’appli",
       lignes: [
-        "Mon Patrimoine est une appli Android de budget et de patrimoine pour les particuliers en France.",
+        "Mon Cap est une appli Android de budget et de patrimoine pour les particuliers en France.",
         "Elle est créée par Fred, un particulier, qui lit lui-même les messages quand il faut un humain.",
         "Aucune version iPhone n’est annoncée.",
         "Le parcours se choisit à l’entrée et se change ensuite dans l’onglet Plus, « Changer de parcours ».",
@@ -37,7 +37,7 @@ export const CONNAISSANCES = {
         "L’achat, le renouvellement et la résiliation passent par Google Play. Nous ne voyons jamais la carte bancaire.",
         "L’abonnement se renouvelle tout seul jusqu’à la résiliation.",
         "Désinstaller l’appli ne résilie pas l’abonnement.",
-        "Résilier : ouvrir Google Play, page Abonnements (https://play.google.com/store/account/subscriptions), choisir Mon Patrimoine, puis Résilier l’abonnement. L’accès reste ouvert jusqu’à la fin de la période déjà payée.",
+        "Résilier : ouvrir Google Play, page Abonnements (https://play.google.com/store/account/subscriptions), choisir Mon Cap, puis Résilier l’abonnement. L’accès reste ouvert jusqu’à la fin de la période déjà payée.",
         "Demander un remboursement : la demande se fait dans Google Play, sur la commande, avec « Signaler un problème ». La marche à suivre de Google est ici : https://support.google.com/googleplay/answer/15575720?hl=fr",
         "La décision de remboursement revient à Google ou à Fred. L’assistant ne peut ni l’accorder, ni la promettre, ni la refuser.",
       ],
@@ -83,7 +83,7 @@ export const CONNAISSANCES = {
     {
       sujet: "Les limites sur l’argent",
       lignes: [
-        "Mon Patrimoine n’est ni une banque, ni un conseiller en investissement.",
+        "Mon Cap n’est ni une banque, ni un conseiller en investissement.",
         "L’appli montre des répartitions types par profil et des critères comme les frais, les plafonds et la fiscalité. Elle ne dit jamais quel titre acheter ou vendre.",
         "Tout placement peut baisser, sauf les livrets réglementés dont le capital est garanti. Les performances passées ne disent rien des performances futures.",
       ],
