@@ -1,3 +1,4 @@
+import { classeDe } from "./patrimoine.js";
 // Simulations en euros (nombres simples). Rendement supposé constant : un ordre de grandeur, jamais une promesse.
 export const tauxMensuel = (annuel) => Math.expm1(Math.log1p(Math.min(100, Math.max(-99, annuel)) / 100) / 12);
 // Intérêts gagnés sur un placement à plafond : une fois le plafond de versements atteint, on n'ajoute plus rien.
@@ -67,4 +68,27 @@ export function equilibrer(poches, budget) {
   if (!W) return poches.map((p) => ({ ...p, ajout: 0 }));
   const besoin = poches.map((p) => Math.max(0, ((total + budget) * p.cible) / W - p.valeur)), B = besoin.reduce((t, x) => t + x, 0);
   return poches.map((p, i) => ({ ...p, ajout: B ? (budget * besoin[i]) / B : 0 }));
+}
+
+// Une valeur tapée hors limites est ramenée dedans, et on dit laquelle.
+export function borner(v, { min, max, unite }) {
+  const mot = (n) => `${n.toLocaleString("fr-FR")}\u00a0${unite === "ans" && n < 2 ? "an" : unite}`;
+  return v < min ? { v: min, limite: `${mot(min)} au moins` } : v > max ? { v: max, limite: `${mot(max)} au plus` } : { v, limite: "" };
+}
+
+// Taux d'effort, tous crédits compris (euros par mois). ok jusqu'à la limite des banques, alerte juste au-dessus, rouge au-delà.
+export function effort({ mensualite, revenus, credits = 0, max = 35 }) {
+  if (!(revenus > 0)) return null;
+  const total = ((mensualite + credits) / revenus) * 100;
+  return { seul: (mensualite / revenus) * 100, total, reste: revenus - credits - mensualite, ton: total <= max + 1e-9 ? "ok" : total <= max + 5 ? "alerte" : "rouge" };
+}
+const sorte = (t) => (/immo|maison|appart|logement/.test(t) ? "immo" : /auto|voiture|loa\b|lld\b|leasing/.test(t) ? "auto" : /etudi/.test(t) ? "etudiant" : /conso|renouvelable|revolving/.test(t) ? "conso" : "");
+const plat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// Les mensualités du patrimoine, complétées par les charges fixes qui ressemblent à un crédit et n'y sont pas déjà. Montants en centimes.
+export function creditsConnus(actifs, charges) {
+  const dettes = actifs.filter((a) => classeDe(a).dette), D = dettes.filter((a) => a.mensualite > 0).map((a) => ({ id: a.id, nom: a.nom, montant: a.mensualite, sorte: sorte(plat(a.classe)) }));
+  const C = charges.filter((c) => c.montant > 0 && !/assurance/.test(plat(c.nom)) && /\bcredit|\bpret\b|\bemprunt|\bloa\b|\blld\b|leasing/.test(plat(c.nom))).map((c) => ({ id: c.id, nom: c.nom, montant: c.montant, sorte: sorte(plat(c.nom)) }));
+  const deja = (c) => D.some((d) => (d.sorte && d.sorte === c.sorte) || Math.abs(d.montant - c.montant) <= d.montant * 0.02), plus = C.filter((c) => !deja(c)), credits = [...D, ...plus].map(({ sorte: _, ...x }) => x);
+  const inconnus = dettes.filter((a) => a.valeur > 0 && !(a.mensualite > 0) && !["decouvert", "impots-dus", "pret-familial"].includes(a.classe) && !plus.some((c) => c.sorte && c.sorte === sorte(plat(a.classe)))).map((a) => a.nom);
+  return { credits, loyers: charges.filter((c) => c.montant > 0 && /\bloyer\b/.test(plat(c.nom)) && !/percu/.test(plat(c.nom))).map(({ id, nom, montant }) => ({ id, nom, montant })), inconnus };
 }

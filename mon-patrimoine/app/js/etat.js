@@ -22,18 +22,27 @@ const fusion = (base, x) => {
   return r;
 };
 
+const objet = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+const ETATS = ["inclus", "avenir", "passe"];
 // Vérifie une sauvegarde venue d'ailleurs avant de s'en servir.
 export function relire(brut) {
   const x = assainir(typeof brut === "string" ? JSON.parse(brut) : brut);
   if (!x || typeof x !== "object" || x.v !== VERSION || typeof x.mois !== "object" || !Array.isArray(x.actifs)) throw new Error("format");
-  const e = fusion(neuf(), x);
+  const base = neuf(), e = fusion(base, x);
+  // Une rubrique absente ou abîmée reprend sa valeur de départ : les écrans comptent dessus.
+  for (const k of ["reglages", "abo", "serie", "salon", "vus", "reponses"]) if (!objet(e[k])) e[k] = base[k];
+  if (!Array.isArray(e.serie.mois)) e.serie.mois = []; if (!objet(e.serie.medailles)) e.serie.medailles = {}; if (!Array.isArray(e.salon.bloques)) e.salon.bloques = [];
+  if (!["auto", "clair", "sombre"].includes(e.reglages.theme)) e.reglages.theme = "auto"; if (typeof e.prenom !== "string") e.prenom = "";
+  if (objet(e.appris)) e.appris = { marchands: objet(e.appris.marchands) ? e.appris.marchands : {}, formats: objet(e.appris.formats) ? e.appris.formats : {} }; else delete e.appris;
   const nombre = (n) => (typeof n === "number" && Number.isFinite(n) ? Math.round(n) : null);
   for (const k of Object.keys(e.mois)) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(k)) { delete e.mois[k]; continue; }
     const m = (e.mois[k] = { ...moisVide(k), ...e.mois[k], cle: k });
-    for (const l of ["comptes", "charges", "depenses", "revenus", "versements"]) m[l] = (Array.isArray(m[l]) ? m[l] : []).filter((o) => o && typeof o === "object").map((o) => ({ ...o, id: String(o.id ?? id()) }));
+    for (const l of ["comptes", "charges", "depenses", "revenus", "versements", "virementsFaits"]) m[l] = (Array.isArray(m[l]) ? m[l] : []).filter((o) => o && typeof o === "object").map((o) => ({ ...o, id: String(o.id ?? id()) }));
     m.comptes.forEach((c) => (c.solde = nombre(c.solde)));
-    [...m.charges, ...m.revenus].forEach((c) => (c.montant = nombre(c.montant)));
+    [...m.charges, ...m.revenus].forEach((c) => { c.montant = nombre(c.montant); if (!(Number.isInteger(c.jour) && c.jour >= 1 && c.jour <= 31)) delete c.jour; });
+    m.charges.forEach((c) => { if (!ETATS.includes(c.etat)) c.etat = "avenir"; }); m.revenus.forEach((c) => { if (!ETATS.includes(c.etat)) c.etat = null; });
+    m.versements.forEach((v) => (v.montant = nombre(v.montant) || 0)); m.virementsFaits = m.virementsFaits.filter((v) => v.de && v.vers && nombre(v.montant)).map((v) => ({ ...v, de: String(v.de), vers: String(v.vers), montant: nombre(v.montant) }));
     m.depenses.forEach((d) => { let dedans = nombre(d.inclus) || 0; delete d.inclus; d.budget = nombre(d.budget); d.ops = (Array.isArray(d.ops) ? d.ops : []).filter((o) => o && typeof o === "object").map((o) => { const v = nombre(o.montant) || 0, y = { ...o, id: String(o.id ?? id()), montant: v }; if (dedans > 0 && !o.inclus) { y.inclus = true; dedans -= v; } return y; }); });
     if (!m.etapes || typeof m.etapes !== "object") m.etapes = {};
     if (!m.plan || !Array.isArray(m.plan.lignes)) m.plan = null; else m.plan.lignes = m.plan.lignes.filter((l) => l && typeof l === "object").map((l) => ({ ...l, id: String(l.id ?? id()), montant: nombre(l.montant) || 0 }));
@@ -56,9 +65,14 @@ let stock = null;
 try { stock = window.localStorage; stock.getItem(CLE); } catch { stock = null; }
 export const memoire = () => !!stock;
 
+// À l'ouverture : le mois en cours s'il existe, sinon le dernier préparé. Un mois passé qu'on relisait hier ne s'impose pas.
+export function moisDOuverture(e, reel = cleMois()) {
+  if (e.mois[e.courant] && e.courant >= reel) return e.courant;
+  return e.mois[reel] ? reel : Object.keys(e.mois).sort().pop() || null;
+}
 function charger() {
   let t = null;
-  try { t = stock?.getItem(CLE); if (t) return relire(t); }
+  try { t = stock?.getItem(CLE); if (t) { const e = relire(t); e.courant = moisDOuverture(e); return e; } }
   catch { try { stock?.setItem(CLE + ":illisible", t); } catch { /* plein */ } }
   return neuf();
 }
@@ -75,7 +89,7 @@ const basculer = () => { monde++; enPhoto = []; bascules.forEach((f) => f()); };
 const partager = (de, vers) => { vers.reglages = de.reglages; vers.abo = de.abo; vers.salon = de.salon; };
 export function entrerDemo() { if (!reel) { reel = E; E = exemple(neuf(), id); partager(reel, E); basculer(); } }
 export function quitterDemo() { if (reel) { partager(E, reel); E = reel; reel = null; basculer(); } }
-export function remplacer(x) { reel = null; E = x; enregistrer(true); basculer(); }
+export function remplacer(x) { reel = null; E = x; E.courant = moisDOuverture(E); enregistrer(true); basculer(); }
 
 let attente = 0, sujets = new Set(), souci = false;
 export const abonner = (f) => sujets.add(f);
@@ -98,11 +112,17 @@ export const photo = () => {
 
 // Raccourcis de lecture
 export const M = () => E.mois[E.courant];
-export const B = () => bilan(M());
+// Le bilan d'un mois tel que l'appli le montre partout : mois passé = mois fini, et pas de matelas dans le parcours Budget.
+export const bilanDe = (m) => bilan(parcours() === "budget" ? { ...m, matelas: null } : m, { fini: m.cle < cleMois(), personnes: E.personnes, partage: E.reglages.partage });
+export const B = () => bilanDe(M());
 export const premium = () => enDemo() || (E.abo.actif && (!E.abo.expire || Date.parse(E.abo.expire) > Date.now() - 3 * 864e5));
 export const parcours = () => (E.parcours === "patrimoine" && !premium() ? "epargne" : E.parcours);
 export const compteNom = (cid, m = M()) => { const c = m.comptes.find((x) => x.id === cid); if (!c) return "Compte"; const p = E.personnes.find((x) => x.id === c.personne); return E.personnes.length > 1 && p ? `${p.nom} · ${c.nom}` : c.nom; };
 export const moisNom = (cle, o = {}) => { const [a, m] = cle.split("-").map(Number); return new Date(a, m - 1, 1).toLocaleDateString("fr-FR", { month: "long", ...(o.annee ? { year: "numeric" } : {}) }); };
+export const deMois = (cle) => { const n = moisNom(cle); return /^[ao]/.test(n) ? `d’${n}` : `de ${n}`; }; // d'avril, d'août, d'octobre
 export const moisReel = () => cleMois();
 export const moisAPreparer = () => { const j = new Date(); return j.getDate() >= 25 ? decaler(cleMois(j), 1) : cleMois(j); };
+// Changer de téléphone sans copie fait tout perdre : on le rappelle une fois le premier mois généré, puis une fois par mois au plus.
+const instant = (x) => (typeof x === "number" ? x : Date.parse(x) || 0);
+export const copieAProposer = (e, jour = new Date()) => Object.values(e.mois).some((m) => m.genere) && jour.getTime() - Math.max(instant(e.sauvegarde), instant(e.vus.copie)) >= 30 * 864e5;
 export function noterPatrimoine() { const s = synthese(E.actifs); if (E.actifs.length || E.histo.length) E.histo = archiver(E.histo, s, auj()); return s; }

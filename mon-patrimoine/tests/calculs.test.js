@@ -75,8 +75,8 @@ test("supprimer une dépense déjà dans le solde ne touche pas à la suivante",
   m = nouvellePhoto(m, { a: 95000 }); m.depenses[0].ops.push({ id: "2", montant: 4000 });
   assert.equal(bilan(m).fin, 90000); m.depenses[0].ops = m.depenses[0].ops.filter((o) => o.id !== "1"); assert.equal(bilan(m).fin, 85000, "95 000 en banque, 10 000 de budget encore à sortir");
 });
-test("mois suivant : un revenu coché ce mois-ci redevient à venir, un salaire déjà dans le solde le reste", () => {
-  const s = moisSuivant({ ...moisVide("2026-12"), revenus: [{ id: "1", montant: 5, etat: "passe" }, { id: "2", montant: 6, etat: "inclus" }, { id: "3", montant: 7, etat: "avenir" }] }, "2027-01"); assert.deepEqual(s.revenus.map((r) => r.etat), ["avenir", "inclus", "avenir"]);
+test("mois suivant : aucun revenu n'est supposé arrivé, tous sont à confirmer", () => {
+  const s = moisSuivant({ ...moisVide("2026-12"), revenus: [{ id: "1", montant: 5, etat: "passe" }, { id: "2", montant: 6, etat: "inclus" }, { id: "3", montant: 7, etat: "avenir" }] }, "2027-01"); assert.deepEqual(s.revenus.map((r) => r.etat), [null, null, null]);
 });
 
 // --- relevé importé --------------------------------------------------------------------------------

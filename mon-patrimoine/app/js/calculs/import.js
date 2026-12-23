@@ -70,6 +70,18 @@ function qif(t) {
   return { ops, solde: null, erreur: ops.length ? "" : "Aucune opération lisible dans ce fichier." };
 }
 
+// --- lecture universelle ----------------------------------------------------------------------------
+// Première version (CSV, OFX, QIF par l'ancien lecteur) dans la forme définitive ; les autres formats arrivent.
+// → { ok, format, banque, devise, comptes: [{ cle, nom, fin4, devise, ops: [{ date, libelle, montant, categorie?, type?, mcc? }], soldeDebut, soldeFin, dateSolde }],
+//     verifie: true|false|null, sur: 0..1, tableau: null | { empreinte, lignes, proposition, questions }, avis: [texte], erreur }
+// tableau n'est là que s'il faut demander quelque chose. questions : [{ quoi, texte, choix: [{ texte, valeur }] }], valeur = morceau de proposition à remplacer.
+export async function lireReleve(octets, nom = "", { formats = {} } = {}) {
+  let t; try { t = new TextDecoder("utf-8", { fatal: true }).decode(octets); } catch { t = new TextDecoder("windows-1252").decode(octets); }
+  const r = releve(t), format = /<OFX>/i.test(t) ? "ofx" : /^!Type:/im.test(t) ? "qif" : "csv", ok = r.ops.length > 0;
+  return { ok, format, banque: null, devise: null, comptes: ok ? [{ cle: "1", nom: "Compte", fin4: null, devise: null, ops: r.ops, soldeDebut: null, soldeFin: r.solde, dateSolde: r.solde === null ? null : r.ops.map((o) => o.date).sort().pop() }] : [], verifie: null, sur: ok ? 0.8 : 0, tableau: null, avis: [], erreur: r.erreur || null };
+}
+export const lireAvecColonnes = (tableau, choix) => ({ ok: false, format: "csv", banque: null, devise: null, comptes: [], verifie: null, sur: 0, tableau, avis: [], erreur: "Pas encore prêt." });
+
 // --- ranger un relevé dans le mois ------------------------------------------------------------------
 const jours = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
 // Une dépense notée à la main puis retrouvée dans le relevé : même montant, à trois jours près. Chacune ne sert qu'une fois.
