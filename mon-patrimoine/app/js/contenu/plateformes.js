@@ -75,7 +75,7 @@ export const PLATEFORMES = [
   { id: "yomoni", nom: "Yomoni", enveloppes: ["assurance-vie", "pea", "cto", "per"],
     frais: { ordre: "0 €", garde: null, gestion: "1,6 % par an au plus, tout compris. PER : jusqu’à 2,2 %", versement: "0 €" }, coutAn: null,
     bon: "Quelqu’un gère à ta place, selon ton profil.", attention: "La gestion déléguée coûte plus cher que de choisir soi-même. Il faut 1 000 € pour l’assurance vie et 5 000 € pour le PEA.",
-    calcul: [{ env: ["assurance-vie", "pea", "cto"], achat: { fixe: 0 }, an: 1.6 }, { env: ["per"], achat: { fixe: 0 }, an: 2.2 }],
+    calcul: [{ env: ["assurance-vie", "pea", "cto"], pour: ["etf"], achat: { fixe: 0 }, an: 1.6 }, { env: ["per"], pour: ["etf"], achat: { fixe: 0 }, an: 2.2 }],
     selon: { per: "La gestion déléguée coûte plus cher que de choisir soi-même : jusqu’à 2,2 % par an dans le PER." },
     source: "https://www.yomoni.fr/tarifs", verifie: V },
 

@@ -119,7 +119,7 @@ test("T2 : même nom, une seule ligne : pas de question ; aucune ligne du même 
 test("support renommé « LEP » : il ne part plus sur le Livret A", () => {
   const E = monde(), l = L1({ poche: "livret", nom: "LEP", classe: "livret-a", enveloppe: "livret" }), d = destination(l, E.actifs, {}); assert.equal(d.demander, true); assert.equal(d.conseil, null, "la proposition de départ est une nouvelle ligne");
   cocherLigne(E, mois(), l, { cible: null, id: idn }); assert.equal(E.actifs.at(-1).classe, "lep"); assert.equal(E.actifs[0].valeur, 100000);
-  for (const [n, c] of [["LEP", "lep"], ["LDDS de Sam", "ldds"], ["Livret A", "livret-a"], ["Livret A, LDDS ou LEP", null], ["ETF obligations d’État zone euro", "obligations"], ["Fonds en euros", "fonds-euros"], ["SCPI diversifiée", "scpi"], ["Bitcoin ou Ethereum", null], ["Ethereum", "ethereum"], ["Truc", null], ["ETF Monde", "etf"]]) assert.equal(classeDuNom(n), c, n);
+  for (const [n, c] of [["LEP", "lep"], ["LDDS de Sam", "ldds"], ["Livret A", "livret-a"], ["Livret A, LDDS ou LEP", null], ["ETF obligations d’État zone euro", "obligations"], ["Fonds en euros", "fonds-euros"], ["SCPI diversifiée", "scpi"], ["Bitcoin ou Ethereum", null], ["Ethereum", "ethereum"], ["Truc", null], ["ETF Monde", "etf"], ["Action Total", "action"], ["ETF Actions monde", "etf"]]) assert.equal(classeDuNom(n), c, n);
 });
 test("argent compté deux fois : le versement quitte le compte courant du patrimoine, et y revient si on décoche", () => {
   const E = monde(); E.actifs.push({ id: "cc", classe: "compte-courant", nom: "Compte courant", valeur: 200000 }); const avant = synthese(E.actifs).net, l = L1({ poche: "livret", nom: "Livret A", enveloppe: "livret" }), m = mois();
@@ -143,6 +143,9 @@ test("T7 : frais au montant réel, 0,99 € sur 30 € font 3,3 %", () => {
   const etf = fraisLigne(pf("bourse-direct"), { enveloppe: "pea", classe: "etf", montant: 3000 }); assert.equal(etf.achat, 0); assert.equal(etf.sinon, 0.99); assert.equal(etf.cher, false);
   const btc = fraisLigne(pf("bitstack"), { enveloppe: "crypto", classe: "bitcoin", montant: 5000 }); proche(btc.part, 1.5, 1e-9); assert.equal(btc.regrouper, false); proche(fraisLigne(pf("saxo"), { enveloppe: "pea", classe: "action", montant: 3000 }).achat, 0.15, 1e-9);
   assert.equal(fraisLigne(pf("trade-republic"), { enveloppe: "crypto", classe: "bitcoin", montant: 5000 }), null, "tarif crypto non sourcé : à vérifier");
+});
+test("T7 : une gestion déléguée n'est pas proposée pour un support choisi soi-même", () => {
+  for (const classe of ["scpi", "fonds-euros"]) assert.notEqual(moinsCheres(PLATEFORMES, { enveloppe: "assurance-vie", classe, montant: 1000000 })[0].id, "yomoni", classe);
 });
 test("T7 : le classement suit le montant de la ligne, tarifs inconnus à la fin", () => {
   const ordre = (o) => moinsCheres(PLATEFORMES, o).map((x) => x.id); assert.equal(ordre({ enveloppe: "pea", classe: "etf", montant: 10000 })[0], "bourse-direct");

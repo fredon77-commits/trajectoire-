@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><script>var t="<table><tr><td>01/01/2020</td><td>PIEGE</td><td>-1,00</td></tr></table>";</script></head><body><table><tr><td>Offre du mois</td><td>Livret 3&nbsp;%</td></tr></table>
+<table><thead><tr><th>Date</th><th>Libell&eacute;</th><th>Montant&nbsp;(&euro;)</th></tr></thead><tbody><tr><td>01/11/2026</td><td><b>PAIEMENT CB 0111 PARIS BOULANGERIE DU PORT CARTE 1234</b><br><small>r&eacute;f. test</small></td><td>-6,56</td></tr>
+<tr><td>08/11/2026</td><td><b>PAIEMENT CB 0811 BAGNOLET TOTALENERGIES STATION CARTE 1234</b><br><small>r&eacute;f. test</small></td><td>-71,20</td></tr>
+<tr><td>09/11/2026</td><td><b>PAIEMENT CB 0911 VINCENNES LIDL 1482 CARTE 1234</b><br><small>r&eacute;f. test</small></td><td>-37,88</td></tr>
+<tr><td>13/11/2026</td><td><b>VIR SEPA AGENCE IMMO EXEMPLE LOYER NOVEMBRE</b><br><small>r&eacute;f. test</small></td><td>-735,22</td></tr>
+<tr><td>13/11/2026</td><td><b>PAIEMENT CB 1311 PARIS PHARMACIE CENTRALE CARTE 1234</b><br><small>r&eacute;f. test</small></td><td>-11,73</td></tr>
+<tr><td>14/11/2026</td><td><b>PAIEMENT CB 1411 PARIS CARREFOUR CITY CARTE 1234</b><br><small>r&eacute;f. test</small></td><td>-35,44</td></tr>
+<tr><td>16/11/2026</td><td><b>PAIEMENT CB 1611 PARIS PICARD SURGELES CARTE 1234</b><br><small>r&eacute;f. test</small></td><td>-22,14</td></tr>
+<tr><td>17/11/2026</td><td><b>VIR EMPLOYEUR FICTIF SAS SALAIRE NOVEMBRE</b><br><small>r&eacute;f. test</small></td><td>1&nbsp;967,47</td></tr>
+<tr><td>18/11/2026</td><td><b>VIR SEPA LIVRET A MME FICTIVE ZOE EPARGNE</b><br><small>r&eacute;f. test</small></td><td>-145,96</td></tr>
+<tr><td>28/11/2026</td><td><b>PAIEMENT CB 2811 PAYLI AMAZON EU SARL CARTE 1234</b><br><small>r&eacute;f. test</small></td><td>-27,42</td></tr></tbody></table></body></html>

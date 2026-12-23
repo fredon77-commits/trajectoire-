@@ -1,66 +1,182 @@
 import { E, M, B, parcours, moisNom } from "../etat.js";
 import { FAQ, visible } from "../contenu/faq.js";
 import { PLACEMENTS } from "../contenu/taux.js";
+import { PLATEFORMES } from "../contenu/plateformes.js";
 import { synthese } from "../calculs/patrimoine.js";
-import { parJour, depense } from "../calculs/budget.js";
-import { examiner } from "./moderation.js";
-import { eur, pct } from "../ui.js";
+import * as Budget from "../calculs/budget.js";
+import { examiner, detresse } from "./moderation.js";
+import { eur as montant, pct } from "../ui.js";
 import { appel, enLigne } from "./api.js";
+// Les réponses gardent les vrais montants : c'est l'écran qui les cache quand l'œil est fermé.
+const eur = (c, o) => montant(c, { ...o, clair: true });
 
-const sans = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’']/g, " ").replace(/[^a-z0-9% ]/g, " ");
-const VIDES = new Set("le la les un une des de du d l et ou a au aux en dans sur pour par avec sans ce cet cette ces mon ma mes ton ta tes son sa ses je tu il elle on nous vous ils que qui quoi quel quelle quels quelles est es suis sont etre ai as avoir fait faire faut comment combien pourquoi quand si ne pas plus me te se y c s qu m t j n moi toi peux peut puis veux veut dois doit bien tout tous".split(" "));
-const racine = (m) => m.replace(/(ements|ement|ations|ation|iques|ique|aux|eux|es|er|ez|s|x|e)$/, "") || m;
-const mots = (s) => sans(s).split(/\s+/).filter((m) => m.length > 1 && !VIDES.has(m)).map(racine);
-const INDEX = FAQ.map((f) => ({ f, q: new Set(mots(f.q)), m: new Set(f.mots.flatMap(mots)), r: new Set(mots(f.r)) }));
-const POIDS = {}; for (const x of INDEX) for (const m of new Set([...x.q, ...x.m, ...x.r])) POIDS[m] = (POIDS[m] || 0) + 1;
-export function chercher(question, n = 3, parmi = (f) => visible(f, parcours())) {
-  const Q = [...new Set(mots(question))]; if (!Q.length) return [];
-  const idf = (m) => Math.log(1 + INDEX.length / (POIDS[m] || INDEX.length));
-  return INDEX.filter((x) => parmi(x.f)).map((x) => { let s = 0, vus = 0; for (const m of Q) { const k = x.q.has(m) ? 3 : x.m.has(m) ? 3 : x.r.has(m) ? 0.7 : 0; if (k) vus++; s += k * idf(m); } return { ...x.f, score: (s * (0.5 + vus / Q.length)) / (1.5 * Math.sqrt(Q.length)) }; }).filter((x) => x.score > 1.2).sort((a, b) => b.score - a.score).slice(0, n);
+/* ---- 1. Comprendre ce qui est écrit : accents, langage SMS, fautes de frappe ---- */
+const sans = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/œ/g, "oe").replace(/[’']/g, " ").replace(/[^a-z0-9% ]/g, " ");
+const SMS = [
+  [/\b(ma|la|une|sa|de) cb\b/g, "$1 carte bancaire"], [/\b(cmb|cb|cbien|combi1|conbien|kombien)\b/g, "combien"], [/\b(k?oi|kwa|qoi)\b/g, (m) => (m === "oi" ? m : "quoi")], [/\b(pk|pq|pkoi|pourkoi|pourqoi|porquoi)\b/g, "pourquoi"],
+  [/\bc(?:es|e|ait)?t? (?=(?:quoi|bien|normal|vrai|gratuit|serieux|risque|qui|ou|possible|grave|cher|fiable|combien)\b)/g, "c est "], [/\bce?s?ke?\b/g, "est ce que"], [/\beske?\b/g, "est ce que"],
+  [/\bj(ai|arrive|achete|ouvre|en|ecris|envoie|utilise|essaie|aimerais|hesite|habite|avais|annule|ajoute|efface)\b/g, "j $1"], [/\b(jsuis|jsui|chui|chuis|jss)\b/g, "je suis"], [/\bj(peux?|veux?|dois|fais|sais|mets?|gagne|paye|paie|vais|voudrais|touche|trouve|comprend|comprends|perds|place|depense|rembourse|recupere)\b/g, "je $1"], [/\bje peu\b/g, "je peux"], [/\bje veu\b/g, "je veux"], [/\bg (?=[a-z])/g, "j ai "], [/\bje me? met\b/g, "je mets"],
+  [/\b(l|d|qu)(abonnement|appli|application|argent|assurance|epargne|etf|or|impots?|immobilier|achat|aide)\b/g, "$1 $2"], [/\b(ya|y a)\b/g, "il y a"], [/\btts?\b/g, "tout"], [/\bts\b/g, "tous"], [/\btel\b/g, "telephone"], [/\bk(el|elle)s?\b/g, "qu$1"], [/\bquell?e?\b/g, "quel"], [/\b(bcp|bocoup)\b/g, "beaucoup"], [/\bds\b/g, "dans"], [/\bpr\b/g, "pour"], [/\bqd\b/g, "quand"], [/\bke\b/g, "que"], [/\bqq ?un\b|\bquelqun\b|\bkelkun\b/g, "quelqu un"], [/\b(tes|t) (?=(un|une|qui|la|quoi|nul|nulle|sur)\b)/g, "t es "], [/\bmdp\b/g, "mot de passe"], [/\b(thunes?|fric|sous|pognon|oseille|tunes?)\b/g, "argent"], [/\b(boulot|taf)\b/g, "travail"], [/\bproprio\b/g, "proprietaire"], [/\b(btc|bitcoins)\b/g, "bitcoin"], [/\b(decouvers?|decouverts)\b/g, "decouvert"], [/\b(depence|depance)s?\b/g, "depense"], [/\bconpte\b/g, "compte"], [/\bav\b(?= (?:apres|ou|vie|retrait))/g, "assurance vie"], [/\bcto\b/g, "compte titres"], [/\bplz|svp|stp\b/g, " "], [/\b(\d+) ?(balles?|e|eur)\b/g, "$1 euros"], [/\bflat taxe\b/g, "flat tax"], [/\bcrypto?s\b/g, "crypto"],
+];
+const VIDES = new Set("le la les l un une des de du d et ou a au aux en dans sur pour par avec sans ce cet cette ces mon ma mes ton ta tes son sa ses je tu il elle on nous vous ils que qui quoi quel quelle quels quelles est es suis sont etre ai as avoir fait faire faut comment combien pourquoi quand si ne pas plus me te se y c s qu m t j n moi toi peux peut puis veux veut dois doit bien tout tous bonjour salut merci alors donc car mais ca cela vraiment trop tres deja encore aussi juste fais vais va voudrais aimerais chose truc machin beaucoup dire".split(" "));
+const racine = (m) => m.replace(/(ements|ement|ations|ation|iques|ique|aux|eux|es|er|ez|ee|ees|s|x|e)$/, "") || m;
+// Une faute de frappe : un mot inconnu est rapproché du seul mot connu à une lettre près (deux pour les mots longs).
+let CONNUS;
+function ecart(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return 9; let p = Array.from({ length: b.length + 1 }, (_, i) => i), pp = null;
+  for (let i = 1; i <= a.length; i++) { const l = [i]; for (let j = 1; j <= b.length; j++) { l[j] = Math.min(p[j] + 1, l[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); if (pp && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) l[j] = Math.min(l[j], pp[j - 2] + 1); } pp = p; p = l; }
+  return p[b.length];
 }
+const redresser = (m) => {
+  CONNUS ??= new Set([...FAQ.flatMap((f) => [f.q, ...f.mots]), "depense epargne compte ajouter modifier supprimer corriger annuler mettre jour solde salaire revenu retard parcours sauvegarder telephone matelas mois prochain preparer livret placer rapporte plafond taux acheter vendre action patrimoine reste dimanche marron macron musique cuisine recette meteo"].flatMap((t) => sans(t).split(/\s+/)));
+  if (m.length < 5 || /\d/.test(m) || CONNUS.has(m) || CONNUS.has(racine(m)) || VIDES.has(m)) return m;
+  const max = m.length > 8 ? 2 : 1, L = [...CONNUS].filter((k) => k.length > 4 && k[0] === m[0] && ecart(m, k, max) <= max);
+  if (!L.length || L.some((k) => racine(k) === racine(m))) return m;
+  return L.sort((a, b) => ecart(m, a, max) - ecart(m, b, max))[0];
+};
+export const clair = (question) => { let s = ` ${sans(question)} `; for (const [de, en] of SMS) s = s.replace(de, en); return s.split(/\s+/).filter(Boolean).map(redresser).join(" "); };
+const mots = (s) => sans(s).split(/\s+/).filter((m) => m.length > 1 && !VIDES.has(m)).map(racine);
 
-// Les gestes de l'appli : où toucher pour faire quoi.
+/* ---- 2. Trouver la bonne fiche, et savoir quand on n'est pas sûr ---- */
+const INDEX = FAQ.map((f) => ({ f, q: new Set(mots(f.q)), m: new Set(f.mots.flatMap(mots)), r: new Set(mots(f.r)), p: f.mots.filter((x) => x.includes(" ")).map((x) => ({ x, L: [...new Set(mots(x))] })) }));
+const POIDS = {}; for (const x of INDEX) for (const m of new Set([...x.q, ...x.m])) POIDS[m] = (POIDS[m] || 0) + 1;
+const idf = (m) => Math.log(1 + INDEX.length / (POIDS[m] || 9));
+/**
+ * Les fiches les plus proches, la meilleure d'abord. `sur` : la fiche couvre l'essentiel de la question et devance nettement la suivante.
+ * `frappe` : la personne est en train d'écrire, le dernier mot peut n'être qu'un début (« decouv »).
+ */
+export function chercher(question, n = 3, parmi = (f) => visible(f, parcours()), frappe = false) {
+  const s = clair(question), Q = [...new Set(mots(s))], fin = frappe && !/\s$/.test(question) ? sans(question).trim().split(/\s+/).pop() : "";
+  if (!Q.length && fin.length < 3) return [];
+  const def = /\b(c est quoi|quoi c est|qu est ce|definition|veut dire|signifie|explique\w*)\b/.test(s), total = Q.reduce((t, m) => t + idf(m), 0) || 1;
+  const L = INDEX.filter((x) => parmi(x.f)).map((x) => {
+    let points = 0, vu = 0;
+    for (const m of Q) { const k = x.q.has(m) || x.m.has(m) ? 1 : x.r.has(m) ? 0.25 : 0; points += k * idf(m); if (k === 1) vu += idf(m); }
+    // Une formule entière reconnue pèse plus que des mots épars.
+    let formule = 0; for (const { x: p, L: P } of x.p) if (` ${s} `.includes(` ${p} `) || (P.length > 1 && P.every((m) => Q.includes(m)))) formule = Math.max(formule, 1.2 + 0.6 * P.reduce((t, m) => t + idf(m), 0));
+    if (fin.length > 2 && [...sans(x.f.q).split(/\s+/), ...x.f.mots.flatMap((m) => m.split(" "))].some((m) => m.startsWith(fin))) points += 4;
+    if (def && points > 2 && /^(c.est quoi|qu.est-ce)/i.test(x.f.q)) points *= 1.5;
+    return { ...x.f, score: points + formule, part: vu / total, formule };
+  }).filter((x) => x.score > 1.6).sort((a, b) => b.score - a.score);
+  const [a, b] = L;
+  if (a && (a.formule || a.part >= 0.5) && a.score > 2.6 && (!b || a.score > b.score * 1.12 || a.formule > b.formule + 1)) a.sur = true;
+  return L.slice(0, n);
+}
+const fiche = (id) => FAQ.find((f) => f.id === id && visible(f, parcours()));
+const lier = (...ids) => ids.map(fiche).filter(Boolean).map((f) => ({ id: f.id, q: f.q }));
+const montrer = (f, plus = {}) => ({ texte: f.r, source: f.source, verifie: f.verifie, id: f.id, contact: /^(vraie-personne|nous-contacter|moderation-communaute)$/.test(f.id), ...plus });
+
+/* ---- 3. Les gestes de l'appli : où toucher pour faire quoi ---- */
 const GESTES = [
-  [/(ajout|cre|nouveau|autre).*(compte)|deuxieme compte|compte joint/, () => "Ouvre l’étape « Mes comptes ». Le bouton + à côté de « Comptes courants » en ajoute un, et « Compte commun » crée le compte joint.", ["etape", { v: "comptes" }, "Ouvrir mes comptes"]],
-  [/(ajout|note|enregistr|saisi|mettre).*(depense|achat|courses|ticket)/, () => "Sur la page du mois, touche « Noter une dépense » : le montant, le poste, et c’est fini.", ["op-neuve", {}, "Noter une dépense"]],
-  [/(solde).*(jour|chang|corrig|faux|modif)|mettre a jour.*solde/, () => "Touche « Mettre à jour mes soldes » sur la page du mois et recopie ce que dit ta banque. Je remets le calcul d’aplomb.", ["soldes", {}, "Mettre à jour mes soldes"]],
-  [/(charge|loyer|abonnement telephone).*(ajout|modif|supprim|chang)|(ajout|modif|supprim|chang).*(charge|loyer)/, () => "Ouvre l’étape « Mes charges fixes ». Touche une idée pour l’ajouter, un nom pour la modifier, la croix pour l’enlever.", ["etape", { v: "charges" }, "Ouvrir mes charges"]],
-  [/(revenu|salaire|prime|paye).*(ajout|modif|supprim|chang|en retard|pas arriv)|(ajout|modif).*(revenu|salaire|prime)/, () => "Ouvre l’étape « Mes revenus ». Si l’argent n’est pas encore arrivé, choisis « À venir » : je l’ajouterai au bon moment.", ["etape", { v: "revenus" }, "Ouvrir mes revenus"]],
+  [/(ajout|cre[er]|nouveau|autre|rajout).*\bcomptes?\b(?! rendu)|deuxieme compte|compte joint/, () => "Ouvre l’étape « Mes comptes ». Le bouton + à côté de « Comptes courants » en ajoute un, et « Compte commun » crée le compte joint.", ["etape", { v: "comptes" }, "Ouvrir mes comptes"]],
+  [/(ajout|note[rz]?\b|enregistr|saisi|(mettre|mets|met|range|classe) ).*(depense|achat|courses|ticket|veterinaire|veto)|\b(veto|veterinaire|garagiste|courses|resto|dentiste)\b.*(je|on) (le|la|les|l) (mets?|note|range)/, () => "Sur la page du mois, touche « Noter une dépense » : le montant, le poste, et c’est fini. Si aucun poste ne convient, crée-en un, par exemple « Animaux » ou « Imprévus ».", ["op-neuve", {}, "Noter une dépense"]],
+  [/\bsoldes?\b.*(jour|chang|corrig|faux|modif)|(mettre|mets|met|remettre) (a|as) jour.*(solde|compte)|(chang|corrig|modif).*\bsoldes?\b/, () => "Touche « Mettre à jour mes soldes » sur la page du mois et recopie ce que dit ta banque. Je remets le calcul d’aplomb.", ["soldes", {}, "Mettre à jour mes soldes"]],
+  [/(salaire|paye|paie|prime|allocation|chomage|virement).*(retard|pas (encore )?(arriv|recu|tomb|vers|la\b)|toujours pas)|(pas (encore )?(recu|eu|touche)).*(salaire|paye|paie|prime)/, () => "C’est souvent un simple décalage de virement. Demande la date exacte, et préviens ta banque si un prélèvement approche. Dans l’appli, laisse ce revenu sur « À venir » : je l’ajouterai au bon moment.", ["etape", { v: "revenus" }, "Ouvrir mes revenus"], null, ["revenu-en-retard"]],
+  [/(charges?|loyer|abonnements? (de )?telephone|assurance|mutuelle|electricite|internet)\b.*(ajout|modif|supprim|chang|enlev|oubli)|(ajout|modif|supprim|chang|enlev|oubli\w*)\b.*(charges?|loyer|mutuelle|electricite|prelevement)\b/, () => "Ouvre l’étape « Mes charges fixes ». Touche une idée pour l’ajouter, un nom pour la modifier, la croix pour l’enlever.", ["etape", { v: "charges" }, "Ouvrir mes charges"]],
+  [/(revenus?|salaire|prime|paye|paie)\b.*(ajout|modif|supprim|chang(er|e mon)|corrig)|(ajout|modif|chang|corrig|supprim|mettre|oubli).*(revenus?|salaire|prime|paye|paie)\b/, () => "Ouvre l’étape « Mes revenus ». Si l’argent n’est pas encore arrivé, choisis « À venir » : je l’ajouterai au bon moment.", ["etape", { v: "revenus" }, "Ouvrir mes revenus"]],
   [/matelas|filet de securite|tolerance/, () => "Le matelas, c’est la somme sous laquelle tu ne veux pas finir le mois. Je calcule l’épargne possible au-dessus. 200 € est un bon départ, à toi d’ajuster.", ["etape", { v: "matelas" }, "Régler mon matelas"], "epargne"],
-  [/nouveau mois|mois prochain|mois suivant|changer de mois/, () => "Ouvre le calendrier en haut de la page du mois, puis « Préparer le mois suivant ». Tes lignes sont reprises, il ne reste que tes soldes à mettre à jour.", ["historique", {}, "Voir mes mois"]],
-  [/sauvegard|nouveau telephone|perdu.*telephone|export/, () => "Dans Plus, touche « Sauvegarder mes données » : tu obtiens un fichier à garder en lieu sûr. « Restaurer » le relit sur un autre téléphone.", ["aller", { v: "plus", racine: 1 }, "Ouvrir Plus"]],
-  [/(changer|modifier).*(parcours|mode|formule)/, () => "Dans Plus, touche « Changer de parcours ». Tes chiffres te suivent.", ["aller", { v: "choix" }, "Changer de parcours"]],
+  [/nouveau mois|mois (prochain|suivant|d apres)|changer de mois|(prepar|commenc|cre[er]|ouvrir|faire).* (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)/, () => "Ouvre le calendrier en haut de la page du mois, puis « Préparer le mois suivant ». Tes lignes sont reprises, il ne reste que tes soldes à mettre à jour.", ["historique", {}, "Voir mes mois"]],
+  [/sauvegard|(nouveau|chang\w*( de)?|perdu|casse|vole)( mon)? (telephone|portable|mobile)|export(er|ation)/, () => "Dans Plus, touche « Sauvegarder mes données » : tu obtiens un fichier à garder en lieu sûr. Sur le nouveau téléphone, « Restaurer une sauvegarde » le relit et tu retrouves tout.", ["aller", { v: "plus", racine: 1 }, "Ouvrir Plus"], null, ["sauvegarder"]],
+  [/(chang|modifi).*(parcours|\bmode\b|formule)/, () => "Dans Plus, touche « Changer de parcours ». Tes chiffres te suivent.", ["aller", { v: "choix" }, "Changer de parcours"]],
 ];
-const DEPART = ["Comment est calculé mon reste de fin de mois ?", "Comment ne plus me faire surprendre par les grosses dépenses ?", "Je suis à découvert tous les mois, par où commencer ?"];
 const budget = () => parcours() === "budget";
-const HORS = /\b(epargn\w*|placer|placements?|livrets?|bourse|pea|etf|actions?|assurance vie|invest\w*|patrimoine|crypto\w*|bitcoin|scpi|matelas|retraite complementaire|de cote|(moins|reduire|baisser)( mes| d| l)* impots?|declaration|declarer)\b/;
-const reste = () => { const m = M(); if (!m?.genere) return null; const b = B(); return { m, b }; };
-// Réponses calculées avec les chiffres présents dans le téléphone.
-const VIVANTES = [
-  [/(combien|quoi).*(reste|restera|rest)|fin (de|du) mois|reste a vivre/, () => { const r = reste(); if (!r) return "Ton mois n’est pas encore généré. Remplis les étapes, touche Générer, et je te donne le chiffre."; const { m, b } = r; return `Fin ${moisNom(m.cle)}, ${b.finApres < 0 ? `il te manquera ${eur(-b.finApres)}` : `il te restera ${eur(b.finApres)}`}. Il te reste ${eur(b.resteBudgets)} de dépenses prévues, soit environ ${eur(parJour(b, m.cle), { rond: true })} par jour.`; }],
-  [/(combien).*(epargn|cote|placer)|epargne (possible|conseillee)/, () => { if (parcours() === "budget") return null; const r = reste(); if (!r) return "Génère d’abord ton mois, je calculerai l’épargne possible."; if (r.b.dejaPlace) return r.b.resteAPlacer ? `Tu as déjà placé ${eur(r.b.dejaPlace)} ce mois-ci. Tu peux encore mettre ${eur(r.b.resteAPlacer)} de côté en gardant ton matelas de ${eur(r.b.matelas)}.` : `Tu as déjà placé ${eur(r.b.dejaPlace)} ce mois-ci : c’est le montant conseillé, ou plus. Garde ton matelas de ${eur(r.b.matelas)}.`; return r.b.epargne ? `Ce mois-ci, tu peux mettre ${eur(r.b.epargne)} de côté en gardant ton matelas de ${eur(r.b.matelas)}.` : `Rien ce mois-ci : il te restera ${eur(r.b.finApres)} pour un matelas de ${eur(r.b.matelas)}. On protège d’abord ton matelas.`; }],
-  [/(plus gros|trop|depass).*(depense|poste|budget)|ou (va|part).*argent/, () => { const r = reste(); if (!r) return null; const L = [...r.m.depenses].map((d) => ({ d, x: depense(d), t: depense(d) - d.budget })).sort((a, b) => b.t - a.t); const trop = L.filter((l) => l.t > 0); if (trop.length) return `${trop.map((l) => `« ${l.d.nom} » dépasse de ${eur(l.t)}`).join(", ")}. Tu peux baisser un autre poste pour compenser.`; const g = L.sort((a, b) => b.x - a.x)[0]; return g?.x ? `Aucun poste ne dépasse. Le plus gros est « ${g.d.nom} » avec ${eur(g.x)} dépensés sur ${eur(g.d.budget)}.` : "Tu n’as encore noté aucune dépense ce mois-ci."; }],
-  [/(vaut|combien|total).*(patrimoine)|patrimoine net/, () => { if (parcours() !== "patrimoine") return null; const s = synthese(E.actifs); return s.brut || s.dette ? `Ton patrimoine net est de ${eur(s.net)} : ${eur(s.brut)} de biens, moins ${eur(s.dette)} de crédits.${s.gain !== null ? ` Ta plus-value connue est de ${eur(s.gain, { signe: true })} (${pct(s.pct, { signe: true })}).` : ""}` : "Tu n’as encore rien ajouté dans l’onglet Patrimoine. Commence par un livret ou un compte."; }],
-];
-const POLIS = [[/^(bonjour|salut|coucou|hello|bonsoir|hey)\b/, () => `${E.prenom ? `Salut ${E.prenom}` : "Salut"} ! Pose-moi ta question, sur l’appli ou sur ${budget() ? "ton budget" : "l’argent en général"}.`], [/\b(merci|super|genial|top|parfait)\b/, () => "Avec plaisir. Je suis là si tu as une autre question."], [/(qui es tu|t es qui|es tu une? (ia|robot|humain))/, () => "Je suis Pépite, l’assistante de Mon Cap. Je suis une intelligence artificielle, pas une conseillère financière : je t’explique, tu décides."]];
+/** Un sujet que le parcours budget ne traite pas : on propose les autres parcours, sans en dire plus. */
+export const ailleurs = (question) => budget() && HORS.test(clair(question));
+const HORS = /\b(epargn\w*|placer|placements?|livrets?|bourse|pea|etf|actions?|assurance vie|invest\w*|crypto\w*|bitcoin|scpi|matelas|retraite complementaire|mettre de cote|mettre d argent de cote|de cote|lep|ldds|pel|cel|per|compte titres|(moins|reduire|baisser)( mes| d| l| de)* impots?|declaration|declarer)\b/;
 
-export function repondre(question) {
-  const s = sans(question).replace(/\s+/g, " ").trim(), garde = examiner(question);
-  if (!garde.ok && garde.regle === "detresse") return { texte: garde.motif };
-  if (!garde.ok && garde.gravite >= 2 && !["liens", "donnees", "arnaques"].includes(garde.regle)) return { texte: `Je ne peux pas t’aider là-dessus. Si tu veux parler ${budget() ? "budget" : "budget, épargne ou patrimoine"}, je suis là.` };
-  if (s.split(" ").length <= 5) for (const [r, f] of POLIS) if (r.test(s)) return { texte: f() };
+/* ---- 4. Les réponses calculées avec les chiffres présents dans le téléphone ---- */
+const reste = () => { const m = M(); if (!m?.genere) return null; const b = B(); return { m, b }; };
+const PAS_PRET = "Ton mois n’est pas encore généré. Remplis les étapes, touche Générer, et je te donne le chiffre.";
+const parJour = ({ m, b }) => (b.finApres < 0 && Budget.tenable ? `Pour ne pas passer sous zéro, vise ${eur(Budget.tenable(b, m.cle), { rond: true })} par jour au plus.` : `Il te reste ${eur(b.resteBudgets)} de dépenses prévues, soit environ ${eur(Budget.parJour(b, m.cle), { rond: true })} par jour.`);
+const somme = (question) => { const t = String(question).replace(/[\u00a0\u202f]/g, " "), m = t.match(/(\d{1,3}(?: \d{3})+|\d+)(?:[.,](\d{1,2}))? ?(?:€|e\b|euros?|eur\b|balles)/i) || t.match(/\b(?:à|a|coute|coûte|pour|de|fait) (\d{1,3}(?: \d{3})+|\d+)(?:[.,](\d{1,2}))?\b(?! ?(?:ans|mois|jours?|fois|%))/i); return m ? Number(m[1].replace(/ /g, "")) * 100 + Number((m[2] || "0").padEnd(2, "0")) : null; };
+const VIVANTES = [
+  // « Je peux me payer un resto à 40 € ? » : le même chiffre que la page du mois, avec et sans l'achat.
+  [/\b(peux|peut|puis|possible|moyens?|droit|budget pour)\b.*\b(payer|acheter|achete|offrir|prendre|depenser|faire|m acheter|permettre|commander|payes?)\b|\b(j achete|je m achete|je me paye|je me fais)\b.*\d/, (q, s) => { const x = somme(q); if (!x || /maison|appart|bitcoin|crypto|actions?\b|etf|livret|emprunt|impot|par (mois|jour|semaine|an)|scpi/.test(s)) return null; const r = reste(); if (!r) return PAS_PRET; const { b } = r, apres = b.finApres - x, dedans = b.resteBudgets >= x ? ` Si tu le prends sur tes dépenses prévues (il en reste ${eur(b.resteBudgets)}), ton reste ne bouge pas.` : "";
+    if (apres < 0) return b.finApres < 0 ? `Ce mois-ci, c’est serré : il te manque déjà ${eur(-b.finApres)}. Avec cet achat, il manquerait ${eur(-apres)}.${dedans} Si ça peut attendre le mois prochain, tu seras plus tranquille.` : `Pas sans déborder : il te resterait ${eur(b.finApres)} à la fin du mois, et cet achat en demande ${eur(x)}. Il manquerait ${eur(-apres)}.${dedans}`;
+    if (!budget() && b.matelas && apres < b.matelas) return `Oui, mais tu passerais sous ton matelas : il te resterait ${eur(apres)} à la fin du mois, pour un matelas de ${eur(b.matelas)}.${dedans}`; return `Oui, ça passe. Il te resterait ${eur(apres)} à la fin du mois, au lieu de ${eur(b.finApres)}.${dedans}`; }],
+  [/pourquoi.*\b(rouge|negatif|decouvert|manque|orage|en dessous de zero)\b|\b(mois|je suis) .*rouge\b.*(pourquoi|normal)/, () => { const r = reste(); if (!r) return null; const { m, b } = r; if (b.finApres >= 0) return `Bonne nouvelle, ton mois n’est pas dans le rouge : fin ${moisNom(m.cle)}, il te restera ${eur(b.finApres)}. Si ta banque affiche moins que zéro aujourd’hui, c’est sans doute un décalage de dates : il doit encore rentrer ${eur(b.aRecevoir)}.`; const g = [...m.depenses].sort((x, y) => y.budget - x.budget)[0]; return `Parce qu’il doit sortir plus qu’il ne rentre d’ici la fin ${moisNom(m.cle)}. Tu as ${eur(b.soldes)} sur tes comptes et ${eur(b.aRecevoir)} à recevoir, mais encore ${eur(b.chargesAVenir)} de charges et ${eur(b.depensesAVenir)} de dépenses à passer. Il manque ${eur(-b.finApres)}. Ce n’est pas une faute, et tu le vois à temps.${g?.budget ? ` Le poste le plus large est « ${g.nom} », c’est souvent là qu’il y a de la place.` : ""}`; }, ["dans-le-rouge", "decouvert-tous-les-mois"]],
+  [/\b(combien|quoi)\b.*\bpar jour\b|\bpar jour\b.*\b(combien|depenser)\b/, (q) => { if (/gagn|rapport/.test(sans(q))) return null; const r = reste(); return r ? parJour(r) : PAS_PRET; }],
+  [/combien.*\b(ai|avais|a t on|as)\b.*\bdepense|total.*depense|mes depenses (du|ce) mois/, () => { const r = reste(); if (!r) return PAS_PRET; return `Tu as déjà noté ${eur(r.b.depense)} de dépenses ce mois-ci, sur ${eur(r.b.budgets)} prévus. Touche un poste sur la page du mois pour voir la liste.`; }],
+  [/\b(combien|quoi)\b.*\b(reste|restera|resterait|rest)\b|\bfin (de|du) (ce )?mois\b(?!.*(peur|difficile|dur|galere|arrive))|reste a vivre/, () => { const r = reste(); if (!r) return PAS_PRET; const { m, b } = r; return `Fin ${moisNom(m.cle)}, ${b.finApres < 0 ? `il te manquera ${eur(-b.finApres)}` : `il te restera ${eur(b.finApres)}`}. ${parJour(r)}`; }],
+  [/combien.*\b(epargn\w*|de cote|placer|cote)\b|epargne (possible|conseillee)|pourquoi.*\b(zero|0|rien|pas)\b.*(epargn|cote)|\b(zero|0) (euros? )?(d )?epargne/, () => { if (budget()) return null; const r = reste(); if (!r) return "Génère d’abord ton mois, je calculerai l’épargne possible."; const { b } = r; if (b.dejaPlace) return b.resteAPlacer ? `Tu as déjà placé ${eur(b.dejaPlace)} ce mois-ci. Tu peux encore mettre ${eur(b.resteAPlacer)} de côté en gardant ton matelas de ${eur(b.matelas)}.` : `Tu as déjà placé ${eur(b.dejaPlace)} ce mois-ci : c’est le montant conseillé, ou plus. Garde ton matelas de ${eur(b.matelas)}.`; return b.epargne ? `Ce mois-ci, tu peux mettre ${eur(b.epargne)} de côté en gardant ton matelas de ${eur(b.matelas)}.` : `Rien ce mois-ci : il te restera ${eur(b.finApres)} pour un matelas de ${eur(b.matelas)}. On protège d’abord ton matelas.`; }],
+  [/(plus gros|plus grosse|trop|depass\w*).*\b(depenses?|postes?|budget)\b|\b(depenses?|postes?|budget)\b.*(depass|plus gros)|\bou\b.*\b(va|part|passe|file)\b.*argent/, () => { const r = reste(); if (!r) return null; const L = [...r.m.depenses].map((d) => ({ d, x: Budget.depense(d), t: Budget.depense(d) - d.budget })).sort((a, b) => b.t - a.t); const trop = L.filter((l) => l.t > 0); if (trop.length) return `${trop.map((l) => `« ${l.d.nom} » dépasse de ${eur(l.t)}`).join(", ")}. Tu peux baisser un autre poste pour compenser.`; const g = L.sort((a, b) => b.x - a.x)[0]; return g?.x ? `Aucun poste ne dépasse. Le plus gros est « ${g.d.nom} » avec ${eur(g.x)} dépensés sur ${eur(g.d.budget)}.` : "Tu n’as encore noté aucune dépense ce mois-ci."; }],
+  [/\b(vaut|combien|total|montant)\b.*\bpatrimoine\b|patrimoine net|\bcombien\b.*\b(j ai|ai je|je possede|je pese)\b.*\b(en tout|au total|tout)\b|\bcombien (j ai|ai je)( en tout| au total)?$/, () => { if (parcours() !== "patrimoine") { const r = reste(); return r ? `Tu as ${eur(r.b.soldes)} sur tes comptes, d’après tes derniers soldes. Fin ${moisNom(r.m.cle)}, ${r.b.finApres < 0 ? `il te manquera ${eur(-r.b.finApres)}` : `il te restera ${eur(r.b.finApres)}`}.` : null; } const s = synthese(E.actifs); return s.brut || s.dette ? `Ton patrimoine net est de ${eur(s.net)} : ${eur(s.brut)} de biens, moins ${eur(s.dette)} de crédits.${s.gain !== null ? ` Ta plus-value connue est de ${eur(s.gain, { signe: true })} (${pct(s.pct, { signe: true })}).` : ""}` : "Tu n’as encore rien ajouté dans l’onglet Patrimoine. Commence par un livret ou un compte."; }],
+];
+
+/* ---- 5. Ce qui passe avant tout : une vie, puis un compte en banque ---- */
+const SOUTIEN = "Merci de me l’avoir dit. Ce que tu traverses a l’air très dur, et tu n’as pas à le porter sans aide. Au 3114, quelqu’un répond jour et nuit, gratuitement et en toute confidentialité. En danger immédiat, appelle le 15 ou le 112.";
+const LOURD = "Je t’entends, et ça a l’air lourd. Si c’est l’argent qui pèse, on peut regarder ensemble, une chose à la fois. Si c’est plus que ça, ou si tu as juste besoin de parler, le 3114 répond jour et nuit, gratuitement.";
+const CODES = /\b(codes?|mots? de passe|identifiants?|cvv|cryptogramme|numero (de|a) (ma |la |sa )?carte|numero de carte|photo de (ma |la )?carte|coordonnees bancaires|rib|iban)\b/, DEMANDE = /\b(demand\w*|reclam\w*|donn\w*|envoy\w*|envoi\w*|communiqu\w*|appel\w*|sms|telephone|conseillere?|banque|banquiere?|mail|message|valider|confirmer|recu|amende|colis|impots|ameli|caf|police|antai|livreur|vendeur|acheteur)\b/;
+const FAUX_APPEL = /\b(faux conseiller|(conseillere?|banque|banquiere?|service fraude|quelqu un|on|police|gars|homme|femme)\b.*\b(m |me )?appel\w*\b.*\b(fraude|virement|securis\w*|bloqu\w*|carte|compte|pirat\w*|suspect\w*))\b|\b(sms|mail|message|lien)\b.*\b(colis|amende|vitale|impots|ameli|antai|remboursement|bloque|cliqu\w*)\b|\bcliqu\w* .*\blien\b/;
+const MON_CODE = /\b(code (promo|parrain\w*|postal|de l appli|appli|pin de l appli)|mon cap|verrou\w*|verrouill\w*|(oubli\w*|perdu|chang\w*|mettre|cre[er]\w*|choisir) (mon |un |le )?(code|mot de passe)|rib (de|pour) (mon|ma)|donner mon rib|ou (est|trouver) (mon )?(rib|iban))\b/;
+const CARTE = /\b(carte|cb)\b.*\b(vole\w*|perdu\w*|pirat\w*|avale\w*|disparu\w*)\b|\b(vole\w*|perdu\w*|pirat\w*)\b.*\b(carte|cb)\b(?! vitale)|\b(paiement|achat|debit|prelevement|operation|retrait)s?\b.*\b(inconnus?|pas moi|connais pas|reconnais pas|pas fait)\b/;
+const APPAT = /\b(propos\w*|promet\w*|garanti\w*|offr\w*|contact\w*|dit que je peux)\b.*\b(gagn\w*|gain\w*|\d+ ?(%|euros)?.*(par|la|chaque|en) (jour|semaine|heure|mois)|argent|invest\w*|doubl\w*|tripl\w*|plac\w*|crypto|trading|pret)\b|\b(insta\w*|telegram|whatsapp|snap\w*|facebook|tiktok|messenger|leboncoin|vinted)\b.*\b(gagn\w*|serieux|fiable|argent|invest\w*|crypto|trading|arnaqu\w*|vir\w*|pay\w*)\b|\barnaqu\w*|\bescro\w*|\bargent facile\b|\b(preter|louer|utiliser) mon compte\b|\bfaux? (site|vendeur|proprietaire|conseiller)\b/;
+
+/* ---- 6. Les conseils d'achat, que Pépite ne donne jamais ---- */
+const TITRES = /\b(tesla|nvidia|apple|amazon|google|alphabet|meta|microsoft|lvmh|hermes|total(?:energies)?|airbus|bnp|loreal|l oreal|sanofi|stellantis|renault|air liquide|air france|orange|axa|atos|casino|safran|thales|netflix|palantir|gamestop|coca cola|ethereum|solana|dogecoin|doge|ripple|xrp|cardano|shiba)\b/;
+const REFUS_CONSEIL = () => ({ texte: "Je ne dis jamais quoi acheter ou vendre : c’est le métier d’un conseiller agréé, qui connaît toute ta situation. Je peux par contre t’expliquer comment comparer : les frais, le risque, la durée et l’impôt.", suites: lier("cest-quoi-etf", "quel-risque", "poids-des-frais") });
+const marque = (p) => sans(p.nom).replace(/ (la bourse|assurance vie et per|spirit 2 et spirit per|cardif.*)$/, "").trim().split(" et ")[0];
+function plateformes(s) {
+  const vues = [...new Map(PLATEFORMES.filter((p) => ` ${s} `.includes(` ${marque(p)} `) || ` ${s} `.includes(` ${p.id.replace(/-/g, " ")} `)).map((p) => [marque(p), p])).values()].slice(0, 3);
+  if (!vues.length || (vues.length < 2 && !/\b(frais|cout|coute|cher|bien|avis|fiable|valent?|vaut)\b/.test(s))) return null;
+  return { texte: `Je ne choisis pas à ta place, mais voici les frais que j’ai relevés.\n\n${vues.map((p) => `- ${p.nom} : ${p.frais.ordre || p.frais.gestion || p.frais.versement || p.frais.garde}. ${p.attention}`).join("\n")}\n\nCompare surtout ce que tu feras vraiment : la somme versée, et à quel rythme.`, source: vues.length === 1 ? vues[0].source : undefined, suites: lier("poids-des-frais", "pea-ou-compte-titres") };
+}
+const NOMS_TAUX = [["livret-jeune", /\blivret jeune\b/], ["livret-a", /\blivret a\b/], ["ldds", /\bldds?\b/], ["lep", /\blep\b/], ["cel", /\bcel\b/], ["pel", /\bpel\b/], ["fonds-euros", /\b(fonds? (en )?euros?|assurances? vie)\b/], ["pea-monde", /\b(etf|actions?) (du )?monde\b|\bmsci world\b/], ["scpi", /\bscpi\b/], ["crowdfunding", /\bcrowdfunding\b/], ["or", /\b(l or|de l or|en or|lingots?)\b/], ["per", /\b(le|un|mon) per\b/]];
+const direTaux = (x) => ({ texte: `${x.nom} : ${x.taux !== null ? `${pct(x.taux, { d: 2 })} par an` : x.fourchette ? `une hypothèse de ${x.fourchette[0]} à ${pct(x.fourchette[1])} par an, sans garantie` : "rendement impossible à prévoir"}${x.plafond ? `, plafond ${eur(x.plafond * 100, { clair: true })}` : ""}. ${x.impot}`, source: x.source, verifie: x.verifie });
+
+/* ---- 7. La politesse ---- */
+const POLIS = [
+  [/^(bonjour|salut|coucou|hello|bonsoir|hey|slt|cc|bjr|yo)\b/, () => `${E.prenom ? `Salut ${E.prenom}` : "Salut"} ! Pose-moi ta question, sur l’appli ou sur ${budget() ? "ton budget" : "l’argent en général"}.`],
+  [/\b(merci|mrc|super|genial|top|parfait|cool|nickel)\b/, () => "Avec plaisir. Je suis là si tu as une autre question."],
+  [/\b(qui es tu|t es qui|tu es qui|(t|tu) es (un|une|vraiment)?.*\b(ia|robot|humaine?|personne|machine)|c est qui pepite)\b/, () => "Je suis Pépite, l’assistante de Mon Cap. Je suis une intelligence artificielle, pas une conseillère financière : je t’explique, tu décides. Si tu préfères une vraie personne, écris à l’équipe avec le mot HUMAIN."],
+];
+const JUGE = /\b(tu|vous) (me |m |vas me )?(jug\w+|moqu\w+)|\b(j ai|trop) honte\b|\bje suis (nul|nulle|bete|con|conne|naze|un cas)\b(?!.*\b(en math|pour)\b)|\bc est (de )?ma faute\b/;
+
+const HESITE = "Je ne suis pas sûre d’avoir bien compris. Tu voulais parler de l’un de ces sujets ?";
+const DEPART = () => (budget() ? lier("commencer-appli", "reste-fin-de-mois", "decouvert-tous-les-mois") : lier("commencer-appli", "par-quoi-commencer", "epargne-de-secours"));
+
+/** La réponse trouvée dans le téléphone. `id` : une fiche précise, quand la personne a touché une suggestion. */
+export function repondre(question, id) {
+  if (id && fiche(id)) { const f = fiche(id); return montrer(f, { suites: voisines(f) }); }
+  const mal = detresse(question);
+  if (mal === 2) return { texte: SOUTIEN, urgence: true };
+  const r = trouver(question, clair(question));
+  if (!mal) return r;
+  // Dans le doute, on répond à la question et on donne aussi le 3114.
+  return r.sur || r.perso ? { ...r, appui: true } : { texte: LOURD, urgence: true, suites: lier("surendettement", "decouvert-tous-les-mois", "aides") };
+}
+const voisines = (f) => chercher(f.q, 3).filter((x) => x.id !== f.id && x.score > 4).slice(0, 2).map((x) => ({ id: x.id, q: x.q }));
+function trouver(question, s) {
+  const grave = (id) => ({ ...montrer(fiche(id) || FAQ.find((f) => f.id === id)), sur: true });
+  // Les arnaques avant le reste : une réponse à côté pourrait coûter cher.
+  if (!MON_CODE.test(s)) { if ((CODES.test(s) && DEMANDE.test(s)) || FAUX_APPEL.test(s)) return grave("code-par-sms"); if (CARTE.test(s)) return grave("carte-volee"); if (APPAT.test(s)) return grave(budget() || !/invest|plac|trading|crypto|%|gagn|rendement|serieux|\d/.test(s) ? "argent-facile" : "reperer-arnaque"); }
+  // Le filtre du salon ne sert ici que pour l'inacceptable : on doit pouvoir parler de son petit chien ou de son métier.
+  const g = examiner(question);
+  if (!g.ok && g.gravite >= 2 && ["mineurs", "sexuel", "haine", "menaces", "suicide", "illegal"].includes(g.regle)) return { texte: `Je ne peux pas t’aider là-dessus. Si tu veux parler ${budget() ? "budget" : "budget, épargne ou patrimoine"}, je suis là.`, sur: true };
+  if (!g.ok && g.regle === "insultes" && s.split(" ").length <= 8) return { texte: "Tu as l’air à bout, et je ne le prends pas mal. Dis-moi ce qui bloque, on regarde ensemble. Tu peux aussi écrire à l’équipe.", contact: true, sur: true };
+  if (JUGE.test(s)) return { texte: "Jamais. L’argent, on nous l’apprend rarement, et un mois difficile ne dit rien de ta valeur. Dis-moi ce qui te pèse, et on regarde ensemble, une chose à la fois.", suites: DEPART(), sur: true };
+  const [a, b] = chercher(question, 2), forte = a?.sur && a.formule > 4;
+  if (s.split(" ").length <= 7 && !forte) for (const [re, f] of POLIS) if (re.test(s)) return { texte: f(), sur: true };
   const niveau = { budget: 0, epargne: 1, patrimoine: 2 }[parcours()] ?? 0;
-  for (const [r, f, action, requis] of GESTES) if (r.test(s) && (!requis || niveau >= 1)) return { texte: f(), action };
-  for (const [r, f] of VIVANTES) if (r.test(s)) { const t = f(); if (t) return { texte: t, perso: true }; }
+  const directe = forte && /^(loyer-impaye|pension-impayee|surendettement|corriger-depense|annuler|credit-pour-decouvert|budget-a-deux|ouvrir-livret|retirer-du-livret|tout-effacer|importer-releve|synchro-bancaire|resilier|droit-au-lep|moderation-communaute|nous-contacter|vraie-personne|cacher-montants|verrou|voir-depenses|ajouter-bien|actualiser-prix|reduire-courses|aides|contenu-abonnement|cles-privees|livrets-et-impots)$/.test(a.id);
+  if (!directe) {
+    for (const [re, f, action, requis, plus] of GESTES) if (re.test(s) && (!requis || niveau >= 1)) return { texte: f(), action, suites: plus && lier(...plus), sur: true };
+    for (const [re, f, plus] of VIVANTES) if (re.test(s)) { const t = f(question, s); if (t) return { texte: t, perso: true, suites: plus && lier(...plus), sur: true }; }
+  }
   // Parcours budget : on ne parle pas de placements, on indique seulement où aller.
-  if (budget() && HORS.test(s)) return { texte: "Ton parcours s’occupe seulement du budget du quotidien. Pour aller plus loin, tu peux changer de parcours : tes chiffres te suivent.", action: ["aller", { v: "choix" }, "Voir les parcours"] };
-  const taux = /\b(taux|rapporte|plafond|rendement)\b/.test(s) && PLACEMENTS.find((p) => s.includes(sans(p.nom).trim()) || s.includes(p.id.replace(/-/g, " ")));
-  if (taux) return { texte: `${taux.nom} : ${taux.taux !== null ? `${pct(taux.taux, { d: 2 })} par an` : taux.fourchette ? `une hypothèse de ${taux.fourchette[0]} à ${pct(taux.fourchette[1])} par an, sans garantie` : "rendement impossible à prévoir"}${taux.plafond ? `, plafond ${eur(taux.plafond * 100, { clair: true })}` : ""}. ${taux.impot}`, source: taux.source };
-  if (/(quel|quelle).*(action|crypto|titre|etf).*(achet|prendre)|(dois je|faut il) (achet|vend)|meilleure? (action|crypto)/.test(s)) return { texte: "Je ne dis jamais quoi acheter ou vendre : c’est le métier d’un conseiller agréé, qui connaît toute ta situation. Je peux par contre t’expliquer comment comparer : les frais, le risque, la durée et l’impôt.", suites: ["C’est quoi un ETF ?", "Quel portefeuille choisir ?"] };
-  const L = chercher(question);
-  if (L.length && (L[0].score > 2.1 || L.length === 1 || L[0].score > L[1].score * 1.15)) return { texte: L[0].r, source: L[0].source, suites: L.slice(1).map((x) => x.q), score: L[0].score };
-  if (L.length) return { texte: "Je ne suis pas sûre d’avoir bien compris. Tu voulais dire l’une de ces questions ?", suites: L.map((x) => x.q), score: L[0].score };
-  if (/\b(argent|budget|depens\w*|econom\w*|gerer|compte|banque|mois|payer)\b/.test(s)) return { texte: "Je ne suis pas sûre de ce que tu cherches. Voici par où beaucoup de monde commence.", suites: DEPART.filter((q) => FAQ.some((f) => f.q === q && visible(f, parcours()))), score: 0 };
+  if (budget() && /\bpatrimoine\b/.test(s)) return { texte: "Ton parcours s’occupe seulement du budget du quotidien. En un mot, le patrimoine, c’est tout ce que tu possèdes, moins ce que tu dois. Si tu veux suivre le tien, change de parcours : tes chiffres te suivent.", action: ["aller", { v: "choix" }, "Voir les parcours"], sur: true };
+  if (budget() && !directe && HORS.test(s)) return { texte: "Ton parcours s’occupe seulement du budget du quotidien. Pour aller plus loin, tu peux changer de parcours : tes chiffres te suivent.", action: ["aller", { v: "choix" }, "Voir les parcours"], sur: true };
+  if (!budget() && !directe) {
+    const plat = plateformes(s); if (plat) return { ...plat, sur: true };
+    if (/\b(quoi|quel|quelle|quels|kel) .*\b(action|crypto|titre|etf|bitcoin)s?\b.*\b(achet\w*|prendre|choisir)|\b(quoi|quel|quelle|quels|kel) .*\b(achet\w*|prendre|choisir)\b.*\b(action|crypto|titre|etf)s?\b|\b(dois je|faut il|je dois|c est le moment (de|d)|bon moment pour) (achet|vend|acheter|vendre)|\bmeilleure?s? (action|crypto|etf)|\bj achete quoi\b|\bquoi acheter\b/.test(s) || (TITRES.test(s) && /\b(ou|achet\w*|vend\w*|garde\w*|avis|pens\w*|bien|prendre|monte\w*|bon)\b/.test(s)) || (/\b(bitcoin|crypto)\b/.test(s) && /\b(achet\w*|vend\w*)\b.*\b(maintenant|ou pas|aujourd hui)\b|\b(maintenant|bon moment)\b/.test(s))) return { ...REFUS_CONSEIL(), sur: true };
+    if (/\blivret\b/.test(s) && /\b(fils|fille|enfants?|ado|mineur|petit)\b/.test(s)) return { ...direTaux(PLACEMENTS.find((x) => x.id === "livret-jeune")), texte: `${direTaux(PLACEMENTS.find((x) => x.id === "livret-jeune")).texte} ${PLACEMENTS.find((x) => x.id === "livret-jeune").conditions}`, suites: lier("ouvrir-livret"), sur: true };
+    if (/\b(taux|rapport\w*|plafonds?|rendements?|interets?|gagne\w*|remunere\w*)\b/.test(s) && !/\bimpots?\b/.test(s)) { const n = NOMS_TAUX.find(([, re]) => re.test(s)), x = n && PLACEMENTS.find((p) => p.id === n[0]); if (x) return { ...direTaux(x), sur: true }; }
+  }
+  if (a?.sur) return montrer(a, { suites: chercher(question, 3).slice(1).filter((x) => x.score > a.score * 0.4).map((x) => ({ id: x.id, q: x.q })), score: a.score, sur: true });
+  // Mieux vaut proposer que répondre à côté.
+  const L = chercher(question, 3).filter((x) => x.score > 2.2 && (x.part > 0.3 || x.formule));
+  if (L.length) return { texte: HESITE, suites: L.map((x) => ({ id: x.id, q: x.q })), contact: true, score: 0 };
+  if (/\b(argent|budget|depens\w*|econom\w*|gerer|comptes?|banque|mois|payer|gagne|euros?|appli)\b/.test(s)) return { texte: "Je ne suis pas sûre de ce que tu cherches. Voici par où beaucoup de monde commence.", suites: DEPART(), contact: true, score: 0 };
   return { texte: "Là, je sèche. Reformule avec d’autres mots, ou écris à l’équipe : une personne te répondra.", contact: true, score: 0 };
 }
 
@@ -70,9 +186,9 @@ export function contexte() {
   if (parcours() === "patrimoine" && E.actifs.length) { const s = synthese(E.actifs); L.push(`Patrimoine net : ${s.net / 100} €`, ...s.parGroupe.map((g) => `${g.id} : ${Math.round(g.part)} %`)); }
   return L.join("\n");
 }
-export async function demander(question, historique) {
-  const r = repondre(question);
-  if (!enLigne() || E.reglages.enligne === null || E.reglages.enligne === "non" || r.perso || r.action || (r.score ?? 9) > 3.2) return r;
+export async function demander(question, historique, id) {
+  const r = repondre(question, id);
+  // En ligne seulement quand la réponse locale hésite, et jamais pour une urgence ou une arnaque.
+  if (!enLigne() || E.reglages.enligne === null || E.reglages.enligne === "non" || id || r.sur || r.urgence) return r;
   try { const x = await appel("POST", "/v1/assistant", { question, historique: historique.slice(-8).map(({ de, texte }) => ({ de, texte })), ...(E.reglages.enligne === "chiffres" ? { contexte: contexte() } : {}) }); return { texte: x.reponse, ia: true }; } catch { return r; }
 }
-

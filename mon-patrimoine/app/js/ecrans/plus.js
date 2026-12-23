@@ -10,6 +10,8 @@ import { bilan, depense, decaler } from "../calculs/budget.js";
 import { mesurer, classeDe } from "../calculs/patrimoine.js";
 import { legal } from "./legal.js";
 import { enLigne, salon } from "../services/api.js";
+import * as Verrou from "../services/verrou.js";
+import "./verrou.js";
 
 const rang = (icone, teinte, titre, sous, a, d = "") => `<button class="rang" data-a="${a}" ${d}>${pastille(icone, teinte, 40)}<span><b>${titre}</b>${sous ? `<small>${sous}</small>` : ""}</span>${ico("chevron-right", 18)}</button>`;
 
@@ -32,6 +34,7 @@ export function plus() {
   ${inter("discret", E.reglages.discret, "Cacher mes montants", { aide: "Pratique dans le bus. L’œil en haut fait pareil." })}${inter("vibre", E.reglages.vibre, "Petites vibrations")}${Voix.parlePossible() ? inter("voix", E.reglages.voix, "Pépite me répond à voix haute") : ""}
   ${enLigne() ? `<div class="champ"><span class="et">Pépite en ligne</span>${segments("chat-accord", [["non", "Non"], ["question", "Ma question"], ["chiffres", "Avec mes chiffres"]], E.reglages.enligne || "non", { nom: "Pépite en ligne" })}<small>Quand elle ne sait pas, elle peut demander à une IA en ligne.</small></div>` : ""}
   ${inter("rappel", E.reglages.rappel, "Me rappeler chaque mois", { aide: Rappels.possible() ? (E.reglages.rappel ? `Le ${E.reglages.rappel} à 18 h 30` : "Le jour où ta paye arrive") : "Disponible dans l’appli Android" })}</div>
+  ${Verrou.possible() ? `<h3>Protéger</h3><div class="carte reglages">${inter("verrou-regler", Verrou.actif(), "Verrouiller Mon Cap", { aide: Verrou.actif() ? "Code demandé à l’ouverture" : "Un code à 4 chiffres, contre les regards" })}</div>` : ""}
   <h3>Mes données</h3>${enDemo() ? `<p class="aide">${ico("info", 16)} Quitte la démo pour sauvegarder, restaurer ou effacer tes vraies données.</p>` : `<div class="carte rangs">${rang("download", 3, "Sauvegarder mes données", E.sauvegarde ? `Dernière sauvegarde le ${dateCourte(E.sauvegarde)}` : "Un fichier à garder en lieu sûr", "sauver")}${rang("upload", 1, "Restaurer une sauvegarde", "", "restaurer")}${premium() ? rang("sheet", 2, "Exporter en tableau", "Mois et patrimoine, au format CSV", "exporter") : ""}${rang("trash-2", 8, "Tout effacer", "", "effacer")}</div>`}
   <div class="liens">${legal("confidentialite")}${legal("conditions")}${legal("regles-communaute")}</div><p class="petites-lignes">Mon Cap ${CONFIG.version}. Icônes Lucide, polices Gabarito et Figtree.</p></section>`;
 }
@@ -40,6 +43,9 @@ const e = (c) => (c === null || c === undefined ? "" : (c / 100).toFixed(2).repl
 // Le fichier peut être envoyé n'importe où : il ne contient ni la clé du salon ni l'abonnement. En démo, on sauvegarde les vraies données.
 const aSauver = () => { const v = vraies(), { abo, ...x } = v; return { ...x, salon: { ...v.salon, jeton: null, ...(enLigne() ? { compte: null } : {}) } }; };
 const sauvegarder = async () => { try { await fichier(`mon-cap-${auj()}.json`, JSON.stringify(aSauver(), null, 1)); maj(() => { vraies().sauvegarde = Date.now(); }); dire("Sauvegarde prête"); } catch (x) { if (!/cancel|annul|abort/i.test(String(x?.message))) dire("La sauvegarde n’a pas pu être créée ici.", { ton: "non" }); } };
+// Mettre une sauvegarde à la place de tout, ou repartir de zéro. L'abonnement Google Play, lui, reste au téléphone.
+export function remettre(x) { x.abo = E.abo; x.reglages.rappel = E.reglages.rappel; if (enLigne() || E.salon.compte) x.salon = E.salon; remplacer(x); maj(); aller(x.parcours ? "mois" : "choix", {}, { racine: true }); dire("Données restaurées"); }
+export function repartir() { const abo = E.abo.source === "play" ? E.abo : null, x = neuf(); if (abo) x.abo = abo; Rappels.retirer().catch(() => {}); Verrou.retirer(); remplacer(x); maj(); aller("intro", {}, { racine: true }); }
 let jour = 1;
 agir({
   medailles: () => ouvrir("medailles", () => feuille("Mes médailles", `<div class="m-grille">${medailles().L.map(([i, t, s, ok]) => `<div class="${ok ? "on" : ""}"><i>${ico(i, 30)}</i><b>${t}</b><small>${s}</small></div>`).join("")}</div>`)),
@@ -47,7 +53,7 @@ agir({
   rappel: () => { if (!Rappels.possible()) return dire("Les rappels arrivent avec l’appli Android.", { ton: "non" }); if (E.reglages.rappel) return Rappels.retirer().then(() => dire("Rappel retiré")); jour = 1; ouvrir("rappel", () => feuille("Me rappeler chaque mois", `<p class="doux">Ta paye arrive quel jour, en général ?</p><div class="jours">${Array.from({ length: 28 }, (_, i) => `<button class="${jour === i + 1 ? "on" : ""}" data-a="rappel-jour" data-v="${i + 1}">${i + 1}</button>`).join("")}</div>`, { pied: bouton("Activer le rappel", "rappel-ok", { icone: "bell" }) })); },
   "rappel-jour": (d) => { jour = +d.v; rendre(); }, "rappel-ok": async () => { let ok = false; try { ok = await Rappels.poser(jour); } catch { /* refusé */ } fermer("rappel"); dire(ok ? `Rappel le ${jour} de chaque mois` : "Autorise les notifications dans les réglages du téléphone.", ok ? {} : { ton: "non" }); },
   sauver: sauvegarder,
-  restaurer: () => { if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" }); const i = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" }); i.onchange = async () => { const f = i.files?.[0]; if (!f) return; let x; try { x = relire(await lireFichier(f)); } catch { return dire("Ce fichier n’est pas une sauvegarde Mon Cap.", { ton: "non" }); } confirmer({ titre: "Restaurer cette sauvegarde ?", texte: `Elle contient ${Object.keys(x.mois).length} mois et ${x.actifs.length} lignes de patrimoine. Elle remplace tout ce qui est dans l’appli.`, oui: "Restaurer", ton: "plein" }, () => { x.abo = E.abo; x.reglages.rappel = E.reglages.rappel; if (enLigne() || E.salon.compte) x.salon = E.salon; remplacer(x); maj(); aller(x.parcours ? "mois" : "choix", {}, { racine: true }); dire("Données restaurées"); }); }; i.click(); },
+  restaurer: () => { if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" }); const i = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" }); i.onchange = async () => { const f = i.files?.[0]; if (!f) return; let x; try { x = relire(await lireFichier(f)); } catch { return dire("Ce fichier n’est pas une sauvegarde Mon Cap.", { ton: "non" }); } confirmer({ titre: "Restaurer cette sauvegarde ?", texte: `Elle contient ${Object.keys(x.mois).length} mois et ${x.actifs.length} lignes de patrimoine. Elle remplace tout ce qui est dans l’appli.`, oui: "Restaurer", ton: "plein" }, () => remettre(x)); }; i.click(); },
   exporter: async () => {
     const L = [["Mois", "Type", "Nom", "Prévu", "Réel", "Compte"]]; for (const m of Object.values(E.mois).sort((a, b) => (a.cle < b.cle ? -1 : 1))) { const n = (c) => compteNom(c, m); m.comptes.forEach((c) => L.push([m.cle, "Solde", n(c.id), e(c.solde), "", ""])); m.revenus.forEach((r) => L.push([m.cle, "Revenu", r.nom, e(r.montant), "", n(r.compte)])); m.charges.forEach((r) => L.push([m.cle, "Charge", r.nom, e(r.montant), "", n(r.compte)])); m.depenses.forEach((d) => L.push([m.cle, "Dépense", d.nom, e(d.budget), e(depense(d)), n(d.compte)])); if (m.genere) L.push([m.cle, "Reste de fin de mois", "", e(bilan(m).finApres), "", ""]); }
     L.push([], ["Patrimoine", "Classe", "Nom", "Valeur", "Coût", "Plateforme"]); E.actifs.forEach((a) => { const x = mesurer(a); L.push(["", classeDe(a).nom, a.nom, e(classeDe(a).dette ? -x.valeur : x.valeur), e(x.cout), a.plateforme]); });
@@ -56,7 +62,7 @@ agir({
   effacer: () => {
     if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" });
     const inscrit = enLigne() && E.salon.compte;
-    const vider = () => { const abo = E.abo.source === "play" ? E.abo : null, x = neuf(); if (abo) x.abo = abo; Rappels.retirer().catch(() => {}); remplacer(x); maj(); aller("intro", {}, { racine: true }); };
+    const vider = repartir;
     confirmer({ titre: "Tout effacer ?", texte: `Tes mois, ton patrimoine et tes réglages seront supprimés de ce téléphone${inscrit ? ", et ton profil du salon avec ses messages" : ""}. C’est définitif.${E.abo.source === "play" ? " Ton abonnement Google Play continue : annule-le dans Google Play si tu n’en veux plus." : ""}`, oui: "Tout effacer" }, async () => {
       if (inscrit) try { await salon.partir(); } catch (x) { if (!["supprime", "non-connecte"].includes(x.code)) return setTimeout(() => confirmer({ titre: "Le salon ne répond pas", texte: `Ton profil du salon n’a pas pu être supprimé. Réessaie avec du réseau. Si tu effaces quand même, écris à ${CONFIG.mail} pour qu’on le supprime.`, oui: "Effacer quand même" }, vider), 260); }
       vider();

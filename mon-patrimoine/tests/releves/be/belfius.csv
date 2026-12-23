@@ -1,0 +1,24 @@
+Boekingsdatum vanaf;01/11/2026
+Boekingsdatum tot en met;28/11/2026
+Bedrag vanaf;
+Bedrag tot en met;
+Rekeninguittrekselnummer vanaf;
+Mededeling;
+Naam tegenpartij bevat;
+Rekening tegenpartij;
+Laatste saldo;2.702,63 EUR
+Datum/uur van het laatste saldo;28/11/2026 09:12:01
+;
+Rekening;Boekingsdatum;Afschriftnummer;Transactienummer;Rekening tegenpartij;Naam tegenpartij bevat;Straat en nummer;Postcode en plaats;Transactie;Valutadatum;Bedrag;Devies;BIC;Landcode;Mededelingen
+BE00 0000 0000 0000;28/11/2026;00011;00000100;;Domiciliëring Engie Electrabel;;;KAART Domiciliëring Engie Electrabel;29/11/2026;-103,64;EUR;;BE;
+BE00 0000 0000 0000;23/11/2026;00011;00000101;;Bpost;;;KAART Bpost;23/11/2026;-5,37;EUR;;BE;
+BE00 0000 0000 0000;22/11/2026;00011;00000102;;Delhaize Gent;;;KAART Delhaize Gent;22/11/2026;-58,24;EUR;;BE;
+BE00 0000 0000 0000;19/11/2026;00011;00000103;;Bancontact Bakkerij Voorbeeld;;;KAART Bancontact Bakkerij Voorbeeld;19/11/2026;-8,46;EUR;;BE;
+BE00 0000 0000 0000;19/11/2026;00011;00000104;;Colruyt Aalst 3312;;;KAART Colruyt Aalst 3312;20/11/2026;-71,42;EUR;;BE;
+BE00 0000 0000 0000;17/11/2026;00011;00000105;;Domiciliëring Proximus;;;KAART Domiciliëring Proximus;17/11/2026;-70,10;EUR;;BE;
+BE00 0000 0000 0000;17/11/2026;00011;00000106;;Terugbetaling Mutualiteit;;;KAART Terugbetaling Mutualiteit;17/11/2026;34,22;EUR;;BE;
+BE00 0000 0000 0000;17/11/2026;00011;00000107;;Geldopname Bancontact;;;KAART Geldopname Bancontact;17/11/2026;-45,39;EUR;;BE;
+BE00 0000 0000 0000;15/11/2026;00011;00000108;;Netflix International;;;KAART Netflix International;16/11/2026;-12,83;EUR;;BE;
+BE00 0000 0000 0000;12/11/2026;00011;00000109;;NMBS/SNCB Brussel;;;KAART NMBS/SNCB Brussel;12/11/2026;-14,93;EUR;;BE;
+BE00 0000 0000 0000;10/11/2026;00011;00000110;;Huur appartement november;;;KAART Huur appartement november;10/11/2026;-859,44;EUR;;BE;
+BE00 0000 0000 0000;01/11/2026;00011;00000111;;Loon november Fictief NV;;;KAART Loon november Fictief NV;01/11/2026;2468,23;EUR;;BE;

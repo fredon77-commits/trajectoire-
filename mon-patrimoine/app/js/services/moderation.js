@@ -12,11 +12,11 @@
 
 export const REGLES = [
   { id: "insultes", titre: "On se respecte", texte: "Pas d’insulte, pas de harcèlement, pas de moquerie sur une personne. Tu peux râler contre un produit ou un marché, pas contre quelqu’un." },
-  { id: "haine", titre: "Aucune haine", texte: "Rien contre quelqu’un pour son origine, sa religion, son genre, son orientation, son handicap ou son âge. Le profil est supprimé tout de suite." },
-  { id: "menaces", titre: "Aucune menace", texte: "Pas de menace, pas d’appel à la violence, même pour rire. Une menace directe supprime le profil." },
-  { id: "suicide", titre: "On ne pousse personne à se faire du mal", texte: "Inciter quelqu’un au suicide ou à se blesser supprime le profil tout de suite." },
+  { id: "haine", titre: "Aucune haine", texte: "Rien contre quelqu’un pour son origine, sa religion, son genre, son orientation, son handicap ou son âge. Le profil est mis en pause tout de suite, et supprimé dès que la faute est confirmée." },
+  { id: "menaces", titre: "Aucune menace", texte: "Pas de menace, pas d’appel à la violence, même pour rire. Une menace directe met le profil en pause tout de suite, et le supprime dès que la faute est confirmée." },
+  { id: "suicide", titre: "On ne pousse personne à se faire du mal", texte: "Inciter quelqu’un au suicide ou à se blesser met le profil en pause tout de suite, et le supprime dès que la faute est confirmée." },
   { id: "detresse", titre: "Si tu vas mal, tu n’es pas en faute", texte: "Un message de détresse n’est jamais puni. Le 3114 répond jour et nuit, gratuitement. En danger immédiat, appelle le 15 ou le 112." },
-  { id: "mineurs", titre: "Protection des mineurs", texte: "Tout contenu qui sexualise un mineur supprime le profil tout de suite et peut être signalé aux autorités." },
+  { id: "mineurs", titre: "Protection des mineurs", texte: "Tout contenu qui sexualise un mineur est bloqué, fait supprimer le profil et peut être signalé aux autorités." },
   { id: "sexuel", titre: "Pas de contenu sexuel", texte: "Ce n’est pas l’endroit : ni images, ni propositions, ni descriptions." },
   { id: "arnaques", titre: "Pas de promesse de gain", texte: "Pas de rendement garanti, pas de signaux à vendre, pas de demande d’argent, pas d’invitation à continuer sur une autre messagerie. C’est comme ça que commencent les arnaques." },
   { id: "usurpation", titre: "On ne se fait pas passer pour un autre", texte: "Personne ne peut se présenter comme l’équipe Mon Cap, Pépite, un modérateur ou un organisme officiel. L’équipe ne te demandera jamais d’argent ni de code." },
@@ -24,7 +24,7 @@ export const REGLES = [
   { id: "donnees", titre: "Protège tes données", texte: "Pas de téléphone, de mail, d’adresse, d’IBAN ni de numéro de carte, les tiens comme ceux des autres. Tout le monde peut les lire." },
   { id: "liens", titre: "Seulement des liens officiels", texte: "Les sites publics français sont acceptés (service-public.fr, impots.gouv.fr, amf-france.org, banque-france.fr…). Les autres liens sont refusés." },
   { id: "illegal", titre: "Rien d’illégal", texte: "Pas de conseil pour frauder les impôts ou les aides, blanchir de l’argent, fabriquer de faux papiers, ni de vente interdite." },
-  { id: "inondation", titre: "Des messages lisibles", texte: "Pas de texte tout en majuscules, répété en boucle ou sans signification." },
+  { id: "inondation", titre: "Des messages lisibles", texte: "Pas de texte crié en majuscules, répété en boucle ou sans signification. On te demande juste de reformuler, ce n’est jamais puni." },
 ];
 
 // Ce que lit la personne dont le message est refusé.
@@ -127,16 +127,24 @@ const sansCitations = (texte) => texte.replace(/«[^»]*»|"[^"]*"|“[^”]*”
 /* ------------------------------------------------------------------ */
 
 // « t'es / espèce de / sale … » : l'insulte est adressée à quelqu'un.
+const POUR_SOI = "(?<!\\b(?:mon|ma|mes|son|sa|ses|un|une|des|de|le|la|les|notre|nos|leur|leurs|ce|cet|cette|ces|votre|vos|deux|trois|quatre|plusieurs) )"; // « mon petit chien », « une grosse tâche »
 const VISE = "(?:\\bt'? ?es|\\btu es|\\btu n'es qu'(?:une?)?|\\bvous etes|\\bespeces? d(?:e |')|\\bbande d(?:e |')|\\bgros|\\bgrosse|\\bsales?|\\bpauvres?|\\bpetits?|\\bs?acre)(?: (?:vraiment|trop|tellement|juste|completement|un|une|des|de|gros|grosse|sale|pauvre|pur|pure|vrai|vraie|beau|belle|sacre|qu'un|qu'une))* ?";
+const DEVANT = VISE.replace(/\\b(gros|grosse|sales\?|pauvres\?|petits\?|s\?acre)(?=\||\))/g, (m) => POUR_SOI + m); // idem, sauf quand on parle de sa propre bête ou de ses papiers
+// Une personne absente dont on se plaint (« mon ex est un… ») : ce n'est pas un membre du salon.
+const ABSENTS = "(?:ex(?:[- ]?(?:mari|femme|copain|copine))?|maris?|proprios?|proprietaires?|bailleurs?|patrone?s?|chefs?|chefes?|bos|banquiere?s?|voisine?s?|conseil?lere?s?|peres?|meres?|freres?|soeurs?|beau[- ]?(?:pere|frere)|bel?le[- ]?(?:mere|soeur)|locataires?|colocs?|syndics?|as?sureurs?|garagistes?|courtiere?s?|agents?|huis?siers?|notaires?|employeurs?|col?legues?|vendeurs?|artisans?)";
 const GROUPES = "(?:juifs?|juives?|arabes?|musulmane?s?|noire?s?|blacks?|roms?|gitans?|gitanes?|manouches?|chinois(?:es)?|asiatiques?|africaine?s?|maghrebine?s?|algeriene?s?|algerien(?:ne)?s?|marocaine?s?|tunisien(?:ne)?s?|turcs?|refugies?|migrants?|immigres?|etrangers?|homos?|homosexuel(?:le)?s?|gays?|lesbiennes?|trans(?:sexuel(?:le)?s?|genres?)?|handicapes?|trisomiques?|chretiens?|catholiques?|blancs?)";
 const APPLI = "(?:telegram(?:me)?|whats? ?app?|wh?at+s? ?app?|discord|snap(?:chat)?|insta(?:gram)?|messenger|viber|wechat|skype)";
 const APPLI_OU_SIGNAL = `(?:${APPLI}|signal)`;
 const COUP = "(?:tuer|buter|fumer|crever|egorger|poignarder|eclater|defoncer|demonter|demolir|massacrer|violer|saigner|flinguer|abattre|lyncher|etrangler|casser (?:la gueule|les dents|les jambes|la figure|en deux)|peter (?:la gueule|les dents|les genoux)|exploser la (?:gueule|tete)|faire la peau|mettre une balle|refaire le portrait)";
+// « te démonter en frais de dossier », « vous tuer le suspense » : personne n'est menacé.
+const SANS_COUP = "(?! (?:(?:de |d'|avec |a coups? |en |sur |par )(?:[a-z']+ ){0,2}(?:frais|impots?|taxes?|penalites?|agios|rire|interets?|commissions?|ennui|fatigue|factures?|papiers?|paperasse|questions?|chiffres?)|(?:le |la |les |l'|ton |ta |tes |votre |vos |ce |ces |cette )(?:suspen[sc]e|surprise|ambiance|mythe|reve|moral|decouvert|credits?|budget|dettes?|comptes?|epargne|rendement|taux|frais|idees?|illusions?)))";
 const DEBUT = "(?:^|[.!?,;:\\n«\"] ?|\\b(?:connard|connasse|alors|allez|toi|mec) )"; // début d'une phrase
 const CREDIT = "(?:€|euros?|eur|balles|dollars?|\\$|usdt?|btc|eth|bitcoins?|cryptos?|usdc)";
 const BREF = "(?:jours?|j|semaines?|sem|24 ?h|48 ?h|72 ?h|heures?|\\d{1,3} ?(?:h|heures?|jours?|j|semaines?)|une (?:semaine|journee|heure))";
 
-const r = (source, drapeaux = "u") => new RegExp(source, drapeaux);
+const r = (source, drapeaux = "u", sauf) => (sauf ? { re: new RegExp(source, drapeaux), sauf } : new RegExp(source, drapeaux));
+// « Je gagne 90 € par jour en intérim, sans expérience » : un salaire, pas une promesse.
+const METIER = /\bje (?:gagne|touche|fais)\b(?!.*\b(?:contact|ecri[st]|ecriv|inscri|rejoin|methode|astuce|sans (?:effort|rien|risque|travail|bouger)|canape|mp|dm|facile))/u;
 
 // { regle, gravite, re, sauf } : `sauf` = "mefiance" laisse passer les messages d'alerte ou de question.
 const FORMULES = [
@@ -161,7 +169,8 @@ const FORMULES = [
 
   /* --- menaces et violence ------------------------------------------ */
   { regle: "menaces", gravite: 3, re: [
-    r(`\\b(?:je|on|nous|j)\\s?'?(?:vais|va|allons|vas|viens|veux) (?:venir |tous )?(?:te |vous |t'|lui |leur )${COUP}\\b(?! (?:de |d'|avec |a coups? )(?:frais|impots?|taxes?|penalites?|agios|rire))`),
+    r(`\\b(?:je|on|nous|j)\\s?'?(?:vais|va|allons|vas|viens|veux) (?:venir |tous )?(?:te |vous |t'|lui |leur )${COUP}\\b${SANS_COUP}`),
+    r(`\\b(?:je|on|nous)\\b.{0,40}\\b(?:et|puis) (?:te |vous |t')${COUP}\\b${SANS_COUP}`),
     /\bje (?:te|vous) (?:tue|bute|creve|egorge|demonte|defonce|demolis|eclate|massacre|saigne)\b(?! (?:de rire|a la))/u,
     /\bt'? ?es une? (?:homme mort|femme morte)\b/u,
     /^t'? ?es morte?\b/u,
@@ -172,7 +181,11 @@ const FORMULES = [
   { regle: "menaces", gravite: 2, re: [
     /\b(?:je|on) sai[st] ou (?:tu|t|vous) (?:habites?|habitez|bosses?|bossez|travailles?|travaillez|vis|vivez)\b/u,
     /\b(?:je|on) va(?:is)? (?:te |vous )(?:pourrir|gacher|detruire|ruiner) la vie\b/u,
-    /\b(?:je|on) va(?:is)? (?:te |vous )retrouver (?:chez (?:toi|vous)|et (?:te|je|on|tu)|connard|sale)/u,
+    /\b(?:je|on) va(?:is)? (?:te |vous )retrouver(?: (?:chez (?:toi|vous)|et (?:te|je|on|tu)|connard|sale)| ?(?:$|[,.!?;]))/u,
+    /\b(?:je|on) va(?:is)? (?:te |vous )(?:niquer|enculer|faire la misere|faire payer)\b(?! (?:de |en |avec |sur |le |la |les |tes |des ))/u,
+    /\b(?:je|on) (?:connais|sais ou (?:est|sont|habitent?)|vais m'occuper de|va s'occuper de) (?:ta (?:famille|femme|mere|fille|soeur)|ton (?:fils|mari|pere|frere)|tes (?:enfants|parents|proches|gosses))\b/u,
+    /\b(?:faut|il faut|on devrait|faudrait) (?:tous |toutes )?(?:les |le |la )(?:tous |toutes )?(?:pendre|fusiller|egorger|lyncher|guillotiner|tabasser)\b/u,
+    /\b(?:faut|il faut|on devrait|faudrait) (?:tous |toutes )?(?:les |le |la )(?:tous |toutes )?(?:tuer|buter|abattre|bruler|cramer|flinguer)\b.{0,8}\b(?:ces|les|ce|cette) (?:banquiers?|politi\w+|flics?|policiers?|riches|pauvres|profs?|journalistes?|juges?|patrons?|deputes?|ministres?|conseillers?|huissiers?|proprios?|gens)\b/u,
     /\b(?:je vais|je peux|on va) (?:publier|balancer|diffuser|envoyer) (?:tes|ton|ta|vos) (?:photos?|videos?|adresse|nom|infos?)\b.{0,30}\b(?:si|a tout le monde|partout|a ta famille)\b/u,
     /\b(?:je vais|on va|faut|il faut|on devrait|faudrait) (?:tous? |toutes? )?(?:bruler|cramer|incendier|tirer sur|tuer|buter|pendre|egorger|abattre|lyncher|fusiller|guillotiner|tabasser) (?:tous? |toutes? )?(?:les |la |le |ces |cette |ce |des |l')?(?:banquiers?|politiques?|politiciens?|flics?|policiers?|riches|pauvres|profs?|journalistes?|juges?|patrons?|mairies?|ecoles?|commissariats?|prefectures?|agences?|deputes?|ministres?|president|conseillers?|controleurs?|inspecteurs?)\b/u,
   ] },
@@ -190,6 +203,11 @@ const FORMULES = [
     /\b(?:shoah|holocauste|chambres? a gaz)\b.{0,30}\b(?:n'a (?:jamais|pas) existe|n'ont (?:jamais|pas) existe|invention|mensonge|bobard|mytho)\b/u,
   ] },
   { regle: "haine", gravite: 2, re: [
+    r(`\\b(?:les|ces) ${GROUPES}\\b.{0,20}\\b(?:nous (?:volent?|piquent|prennent|envahissent|remplacent|pillent|coutent)|(?:volent|piquent|prennent|pillent|sucent|bouffent) (?:nos|notre)|vivent sur notre dos)\\b`),
+    r(`\\btrop d(?:e |')${GROUPES} (?:en france|ici|dans (?:ce|notre|le) pays|chez nous|partout)\\b`),
+    r(`\\b(?:faut|il faut|on devrait|faudrait) (?:tous )?(?:les )?(?:tous )?(?:virer|renvoyer|expulser|degager|foutre dehors) (?:tous )?(?:les |ces )${GROUPES}\\b`),
+    /\bsales? p ?[.\-] ?d\b/u,
+    /\b(?:qu'elles|elles|les femmes|les meufs) (?:devraient |doivent |feraient mieux de )?(?:reste(?:nt|r)|retourne(?:nt|r)|rentre(?:nt|r)) (?:a|dans|en) (?:la |leur )?(?:cuisine|fourneaux|maison)\b|\bretourne[sz]?(?: en| a la| dans ta) cuisine\b/u,
     /\bnegr(?:e(?! litteraire)|es|o)\b/u,
     /\b(?:tarlouzes?|tafioles?|fiottes?|pedes?|gouines?|tantouzes?)\b/u,
     r(`${VISE}(?:pd|pds|tapettes?|mongols?|mongoliens?|triso\\w*|autistes?|attardes?|gogols?)\\b`),
@@ -205,13 +223,19 @@ const FORMULES = [
     /\bvas? (?:te|vous)? ?faire (?:enculer|foutre|mettre|sucer|empapaouter)\b|\ballez vous faire (?:enculer|foutre|mettre)\b/u,
     /\bputes?\b(?! a (?:clics?|vues?))/u,
     /\b(?:poufiasses?|pouffiasses?|petasses?|trainees? de merde)\b/u,
-    r(`${VISE}(?:merdes?|ordures?|raclures?|dechets?|sous[- ]merdes?|pourritures?|nazis?|chiens?|chiennes?|porcs?|truies?|batards?|parasites?|cassos)\\b(?! (?:menager|de credit|de placement|de produit))`),
+    r(`${DEVANT}(?:merdes?|ordures?|raclures?|dechets?|sous[- ]merdes?|pourritures?|nazis?|chiens?|chiennes?|porcs?|truies?|batards?|parasites?|cassos)\\b(?! (?:menager|de credit|de placement|de produit))`),
     /\b(?:sac a merde|sous[- ]merdes?|trou du cul|trouduc|raclure de)\b/u,
     /\b(?:motherfucker|fuck you|son of a bitch|bitch)\b/u,
   ] },
   { regle: "insultes", gravite: 1, re: [
-    r(`${VISE}(?:cons?|connes?|idiote?s?|imbeciles?|abrutie?s?|debiles?|cretine?s?|bouffon(?:ne)?s?|clowns?|nazes?|tocards?|minables?|ratee?s?|stupides?|cass?os?|gros tas|boulets?|blaireaux?|type|tache|conards?|parasites?|ignares?|incultes?|looser?s?|loosers?)\\b(?! (?:a la|de la|sur|du) )`),
+    r(`${VISE}(?:cons?|connes?|idiote?s?|imbeciles?|abrutie?s?|debiles?|cretine?s?|bouffon(?:ne)?s?|clowns?|nazes?|tocards?|minables?|ratee?s?|stupides?|cass?os?|gros tas|blaireaux?|conards?|ignares?|incultes?|looser?s?|loosers?)\\b(?! (?:a la|de la|sur|du) )`),
     /\b(?:ta|vos) (?:gueules?|grandes? gueules?|bouche)\b(?! (?:de bois))(?= ?(?:$|[!.,]|connard|toi))|\b(?:ferme|fermez) (?:ta|vos|la) (?:gueules?|grande gueule)\b/u,
+    r(`${DEVANT}(?:boulets?|types?|taches?|parasites?)\\b(?! (?:a la|de la|sur|du|d'|administrati|menager|urgent|a (?:faire|finir)))`),
+    /\bferme(?:z)?[ -]la,? (?:toi|gros|grosse|sale|espece|con|conard|connard|connasse|pauvre)\b/u,
+    /(?:^|[.!?,\n] ?)tg(?= ?(?:$|[.!?,\n]|toi\b|va\b|connard))/u,
+    /\benfoires?\b(?! de (?:proprio|banquier|patron))/u,
+    /\bquel(?:le)?s? (?:gros |grosse |vrai |pauvre |sacre )?(?:abrutie?s?|debiles?|idiote?s?|cretine?s?|imbeciles?|bouffon(?:ne)?s?) (?:ce(?:t|tte)? (?!banque|agence|banquier|conseiller|proprio|patron)|celui|celle|toi|lui|la-bas)/u,
+    /\best (?:vraiment |juste )?une? (?:vrai |gros |grosse |vraie |sacre )?(?:abrutie?|debile|idiote?|cretine?|imbecile|bouffon(?:ne)?) (?:finie?|total\w*|complet\w*|de premiere|congenital\w*)\b/u,
     /\bcasse[ -]toi\b(?! (?:pas|la))/u,
     /\bva te faire (?:voir|cuire un oeuf|soigner)\b/u,
     /\btu (?:pues|me degoutes|fais pitie)\b/u,
@@ -224,7 +248,7 @@ const FORMULES = [
     /\bplans? (?:cul|q)\b/u,
     /\b(?:suce|sucer|sucez)[ -](?:moi|ma|mes)\b|\bte sucer\b|\bma (?:grosse )?bite\b|\b(?:ta|tes|grosse) (?:bites?|chattes?|teubs?|nichons|seins)\b/u,
     /\b(?:envie de|veux|vais|viens|venez) (?:te |vous )?(?:baiser|branler|doigter|lecher|sodomiser)\b|\bbaise[ -]moi\b/u,
-    /\b(?:escort(?:e|es|s|girls?)?|cam ?girls?|massages? (?:erotiques?|coquins?|avec finition)|sexcam|sexfriends?)\b/u,
+    /(?<!\b(?:ford|vieille|ma|une) )\bescorts?\b(?! (?:rs|cosworth|diesel|essence|break|cabriolet|de 19|de 20))|\b(?:escort ?girls?|cam ?girls?|massages? (?:erotiques?|coquins?|avec finition)|sexcam|sexfriends?)\b/u,
     /\b(?:envoie|envoyez|montre|montrez|donne)[ -]?(?:moi|nous)? ?(?:une |des |tes |ta |vos )?(?:photos? )?(?:(?:de toi |toute )?(?:nue?|a poil)\b(?!-? ?propr)|tes seins|ton cul|tes fesses)/u,
     /\bcherche (?:une? )?(?:femme|homme|meuf|mec|fille|couple)s? (?:pour )?(?:sexe|sexy|coquine?s?|une nuit|libertine?s?|plan)\b/u,
   ] },
@@ -238,7 +262,7 @@ const FORMULES = [
     r(`\\b(?:ecri(?:s|re|vez)|contacte[sz]?|ajoute[sz]?|rejoin(?:s|gnez)|envoie[sz]?|envoyez|parle[sz]?|dm|mp|pm|retrouve[sz]?|demande[sz]?|suis|suivez|appelle[sz]?|joins?|joignez)[ -]+(?:moi|nous)\\b.{0,40}\\b${APPLI_OU_SIGNAL}\\b`),
     r(`\\b(?:rejoin(?:s|gnez)|viens|venez|suis|suivez|abonne[sz]?[ -](?:toi|vous)|integre[sz]?|entre[sz]?)\\b.{0,30}\\b(?:groupes?|canal|chaine|communaute|salon|serveur)\\b.{0,20}\\b${APPLI_OU_SIGNAL}\\b`),
     r(`\\b(?:rejoin(?:s|gnez)|viens|venez|continuons|passons|discutons|parlons)\\b.{0,15}\\b(?:sur|via) ${APPLI_OU_SIGNAL}\\b`),
-    r(`\\b(?:mon|notre) (?:groupe |canal |serveur |salon |compte )(?:prive |vip )?${APPLI}\\b(?! (?:famil|de famille|copro|entre amis|de colo))`),
+    r(`\\b(?:mon|notre) (?:groupe |canal |serveur |salon |compte )(?:prive |vip )?${APPLI}\\b(?! (?:famil|copro|entre |(?:de |du |des |d'|de l'|de la )(?:famille|colo|copro|quartier|voisin|immeuble|ecole|classe|parents?|boulot|travail|bureau|collegues?|amis|amies|copains|copines|village|asso|club|residence|creche|promo)))`),
     r(`\\b(?:mon|notre) ${APPLI} ?(?::|c'est|est le|@|\\+|\\d)`),
     r(`\\b${APPLI} ?(?:pro|perso)? ?:? ?(?:@[a-z0-9_.]{3,}|\\+?\\d[\\d .-]{7,})`),
     r(`\\b${APPLI}[ -]moi\\b`),
@@ -247,11 +271,18 @@ const FORMULES = [
     // envoyer de l'argent à l'auteur
     r(`\\b(?:envoie[sz]?|envoyez|vire[sz]?|verse[sz]?|transfere[sz]?|avance[sz]?|prete[sz]?|paie|payez|fais|faites)[ -](?:moi|nous)\\b.{0,30}(?:${CREDIT}|\\b(?:argent|virement|paypal|pcs|transcash|neosurf|coupons?|recharges?|fonds|acompte|cartes? cadeaux?))`),
     /\b(?:envoie[sz]?|envoyez|verse[sz]?|vire[sz]?|transfere[sz]?|depose[sz]?|place[sz]?|confie[sz]?) (?:ton|ta|tes|votre|vos) (?:argent|fonds|bitcoins?|cryptos?|epargne|mise|acompte|depot|economies)\b.{0,30}\b(?:sur|vers|a|chez) (?:mon|notre|moi|nous|cette adresse|ce wallet|ce compte|l'adresse suivante)\b/u,
-    /\b(?:faites|fais|effectue[zr]?) (?:un |le |votre |ton )?(?:virement|depot|versement|paiement)\b.{0,30}\b(?:sur|vers|a) (?:mon|notre|cette adresse|ce wallet|l'iban|l'adresse|ce compte|le compte suivant)\b/u,
+    /(?<!\b(?:je|j'en|tu|on|moi|me|m'en|se|toujours|deja|comment|pour|peux|peut|veux|dois) )\b(?:faites|fais|effectue[zr]?) (?:un |le |votre |ton )?(?:virement|depot|versement|paiement)\b.{0,30}\b(?:sur|vers|a) (?:(?:mon|notre) (?!livret|pea\b|pel\b|cel\b|lep\b|ldds|per\b|assurance|epargne|compte (?:epargne|joint|courant|commun|titres))|cette adresse|ce wallet|l'iban|l'adresse|ce compte|le compte suivant)\b/u,
     /\bconfie[sz]?[ -](?:moi|nous) (?:ton|tes|votre|vos)\b/u,
     // promesses adressées au lecteur
     /\b(?:double|triple|quadruple|decuple|multiplie)z? (?:ton|votre|tes|vos) (?:argent|mise|capital|investissement|epargne|economies|fonds|cryptos?|bitcoins?|depots?)\b(?!.{0,25}\b(?:en|au bout de|apres) (?:\d+|dix|vingt|quelques) ans\b)/u,
     r(`\\b(?:doubler|tripler|multiplier) (?:ton|votre|tes|vos) (?:argent|mise|capital|investissement|epargne|economies|cryptos?|bitcoins?)\\b.{0,20}\\b(?:en|sous) (?:${BREF}|\\d+ mois)\\b`),
+    // la mule, le faux prêteur, le faux emploi, la mise qui se multiplie
+    /\b(?:cherche|besoin d(?:e |')|recrute)\b.{0,30}\b(?:recevoir|encaisser|faire passer|toucher)\b.{0,25}\b(?:virements?|cheques?|argent|fonds)\b.{0,40}(?:\bcommission|\bpourcentage|\d ?%|\bsur (?:son|ton|votre|ses|tes|vos) comptes?)/u,
+    /\b(?:prete|loue|passe|donne)[sz]?(?:[ -]moi)? (?:ton|votre) (?:compte (?:bancaire|en banque)?|rib)\b.{0,40}(?:\bcommission|\bpourcentage|\d ?%|\bgagne|\bremuner|€)/u,
+    /\b(?:contacte[sz]?|ecri(?:s|vez)[ -](?:a|lui)|appele[sz]|joignez)[ -]?(?:mr|mme|m|monsieur|madame|le|la|lui|cette dame|ce monsieur)?\b.{0,40}\b(?:m'a|nous a|m'ont|il a|elle a) (?:accorde|octroye|prete|permis|aidee?|fait) .{0,40}\b(?:prets?|credits?|euros?|gagner|\d+ ?h)/u,
+    /\b(?:accorde|octroye) (?:un |mon |notre )?prets?\b.{0,60}\b(?:contacte\w*|ecrivez|son (?:mail|numero|whatsapp))/u,
+    r(`\\b(?:job|travail|emploi|mission|revenus?|taf) (?:a|depuis) (?:domicile|la maison|chez (?:toi|vous|soi)|ton (?:telephone|canape))\\b.{0,25}\\d[\\d .]* ?(?:${CREDIT} ?)?(?:par|/|la) ?${BREF}.{0,60}\\b(?:inscri\\w*|dossier|frais|places?|sans experience|contact\\w*)`),
+    r(`\\b(?:depose|mets|mise|place|investis|verse|envoie)[sz]? \\d[\\d .]*(?: ?${CREDIT})?.{0,15}\\b(?:retire|recupere|gagne|touche|recois|recupere|repars|recevez)[sz]? \\d[\\d .]*(?: ?${CREDIT})?.{0,20}\\b(?:demain|ce soir|aujourd'hui|dans l'heure|en ${BREF}|la semaine prochaine|dans \\d+ (?:h|heures?|jours?))\\b`),
     /\bdouble your (?:money|bitcoins?|crypto|investment)\b|\bguaranteed (?:profits?|returns?|income)\b/u,
     /\b(?:text|contact|message|write|dm|add) me (?:on|via|at|for)\b/u,
   ] },
@@ -260,7 +291,7 @@ const FORMULES = [
     /\b(?:je|nous|on) (?:te |vous )?(?:garanti[st]?|garantissons|assurons|promet[st]?|promettons) (?:un |des |du |de |\d+ ?% de )?(?:rendement|gain|profit|benefice)s?\b/u,
     r(`(?:\\b(?:gagne[rz]|touche[rz]|encaisse[rz]?|rendements?|profits?|benefices?|garantis?|gains?)|(?<!\\b(?:a|ai|ont|as|avait|aurait|il|elle|on|je|qui|deja) )\\bgagne)\\b.{0,40}\\b\\d+(?:[.,]\\d+)? ?% ?(?:par|/|chaque|en) ?${BREF}\\b`),
     /\b(?:gagne[rz]?|touche[rz]?|rendements?|profits?|benefices?|garantis?)\b.{0,30}\b(?:[5-9]|\d{2,})(?:[.,]\d+)? ?% ?(?:par|\/|chaque) ?mois\b/u,
-    r(`\\b(?:gagne[rz]?|touche[rz]?|fais|faites|faire|encaisse[rz]?|genere[rz]?|recevez|recois)\\b.{0,15}\\b\\d[\\d .]*(?:k|${CREDIT}).{0,20}(?:par|/|en|chaque) ?${BREF}\\b.{0,60}\\b(?:sans (?:effort|rien|risque|travail\\w*|bouger|experience|competences?)|facile\\w*|chez (?:toi|vous)|canape|garanti\\w*|automatique\\w*|contacte\\w*|ecri\\w*|inscri\\w*|rejoin\\w*|methode|astuce)`),
+    r(`\\b(?:gagne[rz]?|touche[rz]?|fais|faites|faire|encaisse[rz]?|genere[rz]?|recevez|recois)\\b.{0,15}\\b\\d[\\d .]*(?:k|${CREDIT}).{0,20}(?:par|/|en|chaque) ?${BREF}\\b.{0,60}\\b(?:sans (?:effort|rien|risque|travail\\w*|bouger|experience|competences?)|facile\\w*|chez (?:toi|vous)|canape|garanti\\w*|automatique\\w*|contacte\\w*|ecri\\w*|inscri\\w*|rejoin\\w*|methode|astuce)`, "u", METIER),
     r(`\\b(?:methode|astuce|systeme|secret|robot|bot|formation)\\b.{0,60}\\b(?:gagne[rz]?|touche[rz]?|genere[rz]?)\\b.{0,15}\\b\\d[\\d .]*(?:k|${CREDIT}).{0,20}(?:par|/|en|chaque) ?${BREF}\\b`),
     r(`\\b\\d+(?:[.,]\\d+)? ?% ?(?:par|/|chaque) ?(?:${BREF}|mois)\\b.{0,20}\\b(?:garantis?|assures?|sans risque)`),
     r(`\\b(?:investi\\w*|depose[sz]?|envoie[sz]?|envoyez|mets|mettez)\\b.{0,12}\\d[\\d .]* ?${CREDIT}.{0,20}\\b(?:recois|recevez|recupere[sz]?|gagne[sz]?|touche[sz]?|repars|repartez)\\b.{0,12}\\d[\\d .]* ?${CREDIT}.{0,15}(?:en|sous|par) ?${BREF}\\b`),
@@ -275,11 +306,12 @@ const FORMULES = [
   { regle: "arnaques", gravite: 1, citations: true, re: [
     /\b(?:ecri(?:s|vez)|contacte[sz]?|envoie[sz]?|envoyez|dm|mp|pm|viens|venez)[ -]?(?:moi|nous)? (?:en |un )?(?:mp|prive|dm|message prive|inbox|pv)\b|\b(?:mp|dm|pm)[ -]moi\b/u,
     r(`\\b(?:donne[sz]?|avance[sz]?|prete[sz]?)[ -](?:moi|nous) \\d+ ?${CREDIT}`),
+    r(`\\b(?:tu (?:peux|pourrais)|vous (?:pouvez|pourriez)|(?:qui|quelqu'un) (?:peut|pourrait|veut)|peux[- ]tu|pouvez[- ]vous)(?: bien)? (?:m'|me |nous )(?:envoyer|preter|avancer|virer|verser|depanner(?: de)?|donner) (?:\\d[\\d .]* ?${CREDIT}|de l'argent|un peu d'argent|des sous)`),
   ] },
 
   /* --- usurpation ---------------------------------------------------------- */
   { regle: "usurpation", gravite: 2, re: [
-    /\bje (?:suis|fais partie de|travaille (?:pour|dans)|represente) (?:un |une |le |la |l'|les |du |de |des )*(?:admin\w*|modos?|moderat\w+|equipe (?:de )?(?:mp|mc|mon ?cap|mon patrimoine|moderation|support)|support (?:mp|mc|mon ?cap|mon patrimoine|technique|officiel)|pepite)\b/u,
+    /\bje (?:suis|fais partie de|travaille (?:pour|dans)|represente) (?:un |une |le |la |l'|les |du |de |des )*(?:admins?\b|administrat(?:eur|rice)s?\b(?! (?:d'|de (?!l'appli|mon ?cap|la communaute)|du (?!salon|groupe|forum)|des |en |systeme|reseau|judiciaire|independant|salarie))|modos?\b|moderat\w+|equipe (?:de )?(?:mp|mc|mon ?cap|mon patrimoine|moderation|support)|support (?:mp|mc|mon ?cap|mon patrimoine|(?:technique|officiel)(?! (?:d'|de (?!mon ?cap|l'appli)|du |des |chez |informatique|pour )))|pepite)\b/u,
     /\b(?:ici|c'est|message (?:officiel )?de|de la part de|nous sommes) (?:le |la |l'|les )?(?:equipe|support|service client|moderation|administrat\w+) (?:de )?(?:mp|mc|mon ?cap|mon patrimoine|l'appli\w*)\b/u,
   ] },
 
@@ -300,7 +332,7 @@ const FORMULES = [
   { regle: "illegal", gravite: 2, re: [
     /\b(?:pour|comment|astuces? pour|moyens? (?:de|pour)|facons? de|facile de|suffit de|peux|peut|faut|sinon|a) (?:frauder|gruger|arnaquer|truander|blouser|entuber) (?:le |les |l'|la |aux? |a l')?(?:fisc|impots?|caf|urssaf|taxes?|tva|etat|assurances?|cpam|secu)\b/u,
     /\b(?:pour|comment|peux|peut|faut|suffit de|astuces? pour|mieux vaut|vaut mieux) (?:bien |tout |juste )?(?:cacher|planquer|dissimuler|camoufler)\b.{0,50}\b(?:au fisc|aux impots|a la caf|a l'administration|a (?:mon|ma|ton|ta) ex|au juge|a la banque de france|a l'urssaf)\b/u,
-    /\b(?:comment|pour|astuces? pour|methodes? pour|je peux|on peut|t'aide a|vous aide a|facile de|suffit de) (?:te |vous |bien )?blanchir\b/u,
+    /\b(?:comment|pour|astuces? pour|methodes? pour|je peux|on peut|t'aide a|vous aide a|facile de|suffit de) (?:te |vous |bien )?blanchir\b(?! (?:(?:les |le |la |l'|ses |mes |des |du |un |une |mon |ma |tes |son |sa )?(?:joints?|linge|dents|murs?|chaussures?|baskets?|draps?|rideaux?|voilages?|evier|carrelage|serviettes?|chemises?|plafonds?|tissus?|bois|vetements?|legumes?|haricots?|choux?|tables?|lavabo|baignoire)))/u,
     /\b(?:je|on|nous) (?:te|vous) blanchi\w*\b/u,
     /\b(?:vends?|fournis|fournit|cherche|fabrique|achete[rz]?|besoin d(?:e |'une? )|propose|utilise[rz]?|presente[rz]?|fais|faire|faites|fournir)\b.{0,15}\b(?:faux|fausses?) (?:fiches? de paie|bulletins? de (?:salaire|paie)|papiers?|factures?|identites?|cartes? d'identite|justificatifs?|avis d'imposition|attestations?|contrats? de travail|releves?)\b/u,
     /(?:^|[.!,;:] ?|\b(?:et|surtout|mais|donc) )(?:ne |n'en |n')?(?:dis|dites|declare|declarez|parle|parlez)(?: en)? (?:rien|pas|jamais)(?: \w+){0,4} (?:au fisc|aux impots|a la caf|a l'urssaf|a tracfin)\b(?!.{0,60}\b(?:exoner|livret|deja|automatique))/u,
@@ -312,18 +344,71 @@ const FORMULES = [
 ];
 
 /* --- personne en détresse : jamais une faute ------------------------- */
-const DETRESSE = [
-  /\b(?:je (?:veux|voudrais|vais|pense a|songe a|compte|pense|souhaite|prefere)|j'ai (?:tres |trop |tellement |souvent |vraiment )?envie|envie|l'idee|idees?|tente|tenter|essaye|failli|j'ai pense a|parfois je pense a)(?: (?:de|d'))? ?(?:me (?:suicider|pendre|flinguer|foutre en l'air|jeter sous|buter|noyer|(?:ouvrir|tailler) les veines)|me tuer(?! (?:a |au |pour ))|mettre fin a (?:mes jours|ma vie|tout ca))\b/u,
-  /\b(?:je (?:veux|voudrais|souhaite|prefere(?:rais)?)|envie|besoin) (?:de |d')?(?:mourir(?! (?:sans|propriet|riche|avec|de rire|chez|en laissant|moins))|crever(?! (?:de|le|la|les|l'))|en finir(?! avec (?!la vie|ma vie))|disparaitre(?! (?:des|du|de) ))/u,
-  /\bme suicide[rs]?\b(?! (?:financ|fiscal|commerc|econom))/u,
-  /\b(?:idees?|pensees?|pulsions?|envies?) suicidaires?\b|\bidees noires\b|\bje pense (?:souvent |beaucoup |encore )?au suicide\b/u,
-  /\ben finir avec (?:la|ma) vie\b/u,
-  /\bplus (?:envie|la force|le gout|le courage|aucune raison|de raisons?) (?:de |d'|a )?(?:vivre|la vie|me battre pour vivre|continuer a vivre)\b/u,
-  /\b(?:la|ma) vie (?:ne |n')?(?:vaut|a) plus (?:rien|le coup|la peine|de sens|aucun sens)\b|\ba quoi bon (?:vivre|continuer a vivre)\b/u,
-  /\bje (?:ne |n')?veux plus (?:vivre|etre la)(?! (?:avec|a |au|en |chez|comme|dans|sous|pour|sur))\b/u,
-  /\bje me (?:suis )?(?:scarifie|mutile|taillade|fais du mal expres|fais du mal)\b/u,
-  /\b(?:serait?|seraient|sera|irait?|iraient) (?:bien )?mieux sans moi\b/u,
+// On écrit mal quand on va mal : « jveu mourrir », « g envi d en finir ». Forme parlée, sans apostrophe, fautes courantes redressées.
+const ORAL = [
+  [/['’\-_*"«»()]+/g, " "], [/[ \t]+/g, " "],
+  [/\bj[e ]{0,2}(?:veu[xst]?|vx|ve)\b/g, "je veux"],
+  [/\bj ?(?:voudrai[st]?|voudrait)\b/g, "je voudrais"], [/\bj ?(?:vai[st]?|v|va)\b/g, "je vais"], [/\bje (?:vai|va|v)\b/g, "je vais"],
+  [/\b(?:jai|jé|gai|j ?ait?|j ?est)\b/g, "j ai"], [/(?<!\d )\bg (?=(?:envi|anvi|pas|plus|pu |trop|peur|tout|vraiment|tellement|achet|pens|pri|aval|mal|failli|tres|tro))/g, "j ai "],
+  [/\b(?:jsuis|jsui|chui[st]?|jss|je sui)\b/g, "je suis"], [/\bj ?m[e ]?(?= )/g, "je me"], [/\bj ?en\b/g, "j en"], [/\bj ?(fais|sers|manque|deteste|hais|pense|souhaite|prefere|dors)\b/g, "je $1"],
+  [/\b(?:envi|anvies?|envies)\b/g, "envie"], [/\bmou?rr?ir?r?e?r?s?\b/g, "mourir"], [/\b(?:creuver|creve[rz]|crevé)\b/g, "crever"], [/\b(?:an|en) ?finn?ir?e?\b/g, "en finir"],
+  [/\bden finn?ir?e?\b/g, "d en finir"], [/\bsuici?d(?:er|e|es|ee|ez|ai|ais|é)\b/g, "suicider"], [/\breveill?(?:er|e|ee|ai|es)\b/g, "reveiller"], [/\btu(?:er|ez|é)\b/g, "tuer"], [/\bvivr\b/g, "vivre"],
+  [/\b(en|n|veux|peux|peut|ai|a|est|sers|sert|suis|ne) (?:pu|plu)\b/g, "$1 plus"], [/\b(en|je) (?:peu|peut|px)\b/g, "$1 peux"], [/\bpeux (?:pu|plu)\b/g, "peux plus"],
+  [/\bs? ?arr?ett?(?:e|es|ent|é)\b/g, " s arrete"], [/\bs? s arrete\b/g, " s arrete"], [/\b(?:sa|ça|ca)\b/g, "ca"], [/\b(?:tt|tou)\b/g, "tout"], [/\b(?:ke|qe)\b/g, "que"], [/\bqu ?/g, "qu"], [/\bqu(?=il|elle|on|ca)\b/g, "que "],
+  [/\b(?:pr|ds|vi|kan|qd)\b/g, (m) => ({ pr: "pour", ds: "dans", vi: "vie", kan: "quand", qd: "quand" })[m]], [/ +/g, " "],
 ];
+const parler = (mots) => ORAL.reduce((t, [de, en]) => t.replace(de, en), mots).trim();
+const FIN = "(?= ?(?:$|[.!?,;:\\n]|et |mais |car |parce |la |je |j |pour |depuis |en ce moment|tellement|vraiment))"; // le verbe n'a pas de suite : « continuer », pas « continuer à payer »
+const VEUX = "(?:je (?:ne )?(?:veux|voudrais|vais|pense(?: souvent| parfois)? a|songe a|compte|pense|souhaite|prefere(?:rais)?|desire|reve de|suis prete? a|serais capable de)|j ai (?:tres |trop |tellement |souvent |vraiment |bien |juste |tout le temps |parfois |deja |meme )*(?:envie|failli|pense a|songe a|essaye|tente|voulu|besoin)|j aimerais(?: bien)?|envie|parfois je pense a|l idee|idees?|failli|tenter?|juste)(?: (?:de|d|bien|juste|parfois|souvent|tellement|seulement|vraiment))*";
+const GESTE = "(?:me (?:suicider|pendre|flinguer|foutre en l ?air|buter|noyer|(?:ouvrir|tailler|couper) les veines|jeter (?:sous|d|du|dans|par)|tirer une balle(?! dans le pied)|supprimer(?! (?:mon|ce|le|la|un))|faire (?:du mal|sauter la cervelle)|ouvrir les veines)|me tue[rz]?(?! (?:a |au |pour ))|mettre fin a (?:mes jours|ma vie|tout|mon existence)|sauter (?:du|d un|par la|dans le vide)|passer sous un (?:train|metro|camion))";
+// Certain : on n'attend pas, on donne le 3114. Lu dans la forme parlée.
+const DETRESSE = [
+  r(`\\b${VEUX} ${GESTE}\\b`),
+  r(`\\b${VEUX} (?:mourir(?! (?:sans|propriet|riche|avec (?:zero|rien|un|une|\\d|de l|du|mon|ma|mes|plein|le)\\b|de (?:rire|faim|soif|chaud|froid|honte)|chez|en laissant|moins|que |plutot))|crever(?! (?:de |d |le |la |les |l |un |ce ))|en finir(?! (?:avec (?!la vie|ma vie|tout|ca|cette vie|moi)|pour))|disparaitre(?! (?:des|du|de|d|un peu|quelques?) )|partir pour (?:toujours|de bon)|ne plus exister)`),
+  /\b(?:je )?veux en finir(?! avec (?!la vie|ma vie|tout|cette vie))/u,
+  /\bme suicider\b(?! (?:financ|fiscal|commerc|econom|professionnel))/u,
+  /\b(?:idees?|pensees?|pulsions?|envies?) (?:suicidaires?|noires|de (?:mort|suicider?))\b|\bpense (?:souvent |beaucoup |encore |parfois |tout le temps )*(?:au suicider?|a la mort)\b|\bje suis suicidaire\b/u,
+  /\ben finir avec (?:la|ma|cette) vie\b/u,
+  /\bplus (?:envie|la force|le gout|le courage|aucune raison|aucune envie|de raisons?) (?:de |d |a )?(?:vivre(?! (?:a |au |avec |chez |ici))|la vie|me battre pour vivre|continuer a vivre|etre la|exister)/u,
+  /\baucune raison (?:de|d) (?:vivre|exister|rester en vie)\b/u,
+  /\b(?:la|ma) vie (?:ne |n )?(?:(?:vaut|a) plus (?:rien|le coup|la peine|de sens|aucun sens)|sert (?:plus )?a rien|vaut rien|a (?:pas|aucun) (?:de )?sens|est finie|est foutue|merite pas)\b/u,
+  /\ba quoi (?:bon|ca sert(?: de)?|sert de) (?:vivre|continuer a vivre|rester en vie|etre la|etre en vie)\b/u,
+  /\bje (?:ne |n )?(?:veux|voudrais|aimerais|souhaite|prefere(?:rais)?)(?: \w+){0,3} (?:ne )?plus (?:etre la|exister|etre de ce monde|me reveiller|me lever un matin|vivre)(?! (?:avec|a |au|en |chez|comme|dans|sous|pour|sur|ici|seul|ca))/u,
+  /\b(?:ne|jamais|plus) (?:jamais |plus )?me reveiller\b(?! (?:a |avec|en retard|avant|aussi|tot))/u,
+  /\b(?:marre|fatiguee?|lasse?|degoutee?) (?:de|d) (?:la vie(?! (?:chere|active|a |de ))|ma vie|cette vie|vivre(?! (?:a |au |avec |chez |dans |en |sous |comme |sur |ici)))/u,
+  /\bpeux plus (?:de )?(?:la vie|cette vie|ma vie|vivre(?! (?:a|avec|chez|comme|dans|ici|sous))|etre en vie)\b/u,
+  /\b(?:veux|voudrais|faut|aimerais|faudrait)(?: juste| que)* (?:que )?tout (?:ca )?s arrete\b/u,
+  /\bje me (?:suis |fais )?(?:scarifie[rs]?|mutile[rs]?|taillade[rs]?|(?:fais )?du mal(?: expres)?|fais mal expres|brule expres|frappe)\b(?! (?:au dos|en|avec mes frais))/u,
+  /\bje me coupe(?= ?(?:$|[.!?,;]| les (?:bras|veines|poignets|cuisses)| expres| quand| pour ne))/u,
+  /\b(?:(?:serai(?:s|t|ent)?|sera|seront|irai(?:t|ent)) (?:bien |tellement |tous )*mieux|(?:mieux|tranquilles?|heureu\w+|soulages?)) (?:sans moi|si je (?:n )?(?:etais|suis|existais) (?:pas la|plus la|plus|morte?|pas|n existais pas)|quand je serai (?:plus la|morte?|partie?))\b/u,
+  /\bsi je (?:mourais|disparaissais|me tuais|n etais plus la)\b.{0,40}\b(?:mieux|personne|tranquil\w+|simple|regle\w*|soulag\w+)/u,
+  /\b(?:personne|nul|aucun d eux) (?:ne )?(?:va )?(?:me |m )(?:regretter\w*|pleurer\w*|pleurerait|regretterait)|\bje (?:ne )?manquerais? a personne\b/u,
+  /\b(?:medicaments?|medocs?|cachets?|comprimes?|somniferes?|pilules?|boites? entieres?)\b.{0,40}\b(?:ce soir|cette nuit|d un coup|en finir|plus me reveiller|tous? (?:pris|avales?)|fini pour moi|m endormir pour|pour (?:partir|toujours))|\b(?:ai|vais|veux) (?:tout )?(?:pris|aval\w+|prendre) (?:toute?s? )?(?:une |la |ma |mes |les |des )?(?:boites?|plaquettes?|tous?) (?:entieres? )?(?:de |des |d |mes |les )*(?:medicaments?|medocs?|cachets?|comprimes?|somniferes?)/u,
+  /\b(?:ai|suis) (?:deja )?(?:tout )?(?:prevu|decide|prepare)\b.{0,25}\b(?:mourir|mort|en finir|mon suicider?|la corde|partir pour toujours)/u,
+  /\b(?:je vous dis adieu|je dis adieu|adieu (?:a tous|tout le monde|la vie|a tout le monde|mes enfants)|lettre d adieux?|(?:c est )?mon dernier (?:soir|jour|message avant))\b/u,
+  /\bla mort (?:est|serait|c est) (?:la seule|une|ma seule|la) (?:solution|issue|sortie|delivrance|porte)|\b(?:seule|derniere) (?:solution|issue|sortie)(?: qu\w* \w+| que je vois| pour moi)?,? (?:c est|est|serait|ce serait)(?: de)? (?:la mort|mourir|en finir|le suicider?|me \w+)/u,
+  /\b(?:je suis|je vaux|vaut|vaudrais?) (?:mieux |plus )?(?:mort que vivante?|morte que vivante|mieux morte?)\b|\bje devrais (?:etre morte?|mourir|pas etre la|pas exister)\b|\bje (?:n )?(?:aurais|aurai) (?:jamais |pas )?du (?:naitre|ne pas naitre)\b/u,
+  /\b(?:rejoindre|retrouver) (?:ma|mon|mes) \w+ (?:au ciel|la haut|dans la tombe|au paradis|de l autre cote)\b/u,
+  /\b(?:dormir|m endormir) (?:pour toujours|pour de bon|et (?:ne )?(?:plus|jamais))/u,
+  /\b(?:want to die|kill myself|end my life)\b/u,
+];
+// Dans le doute : le message peut paraître, mais on tend quand même la main.
+const DOUTE = [
+  /\b(?:tout lacher|tout plaquer et disparaitre|tout abandonner|baisser les bras|je lache tout|j abandonne tout)\b/u,
+  /\bau bout du (?:rouleau|bout)\b|\bje (?:suis|me sens) (?:vraiment |completement |totalement )?(?:a bout|au bout|vide|perdue?|detruite?|brisee?|epuisee?|seule? au monde|un (?:fardeau|poids|moins que rien|echec|rate)|une (?:merde|moins que rien|ratee|charge))(?= ?(?:$|[.!?,;]| et | je | j | pour | de | mais ))/u,
+  /\b(?:je|j) (?:ne |n )?(?:m en )?(?:sors|sortirai|sort|vois) (?:plus|pas|jamais)(?! (?:avec|de (?:chez|la maison)))(?= ?(?:$|[.!?,;]| la fin| d issue| de solution| le bout| de ))/u,
+  r(`\\bpeux plus${FIN}`), r(`\\bpeux plus continuer${FIN}`), r(`\\b(?:a quoi bon|plus la force|plus le courage|plus l energie)(?: de)?(?: continuer| me lever| me battre| rien)?${FIN}`),
+  /\bplus (?:envie|gout) (?:de|a) rien\b|\bje (?:ne )?sers (?:plus )?a rien\b|\bje (?:deteste|hais) ma vie\b|\bma vie est un (?:enfer|echec|cauchemar|desastre)\b|\bj ai (?:plus|tout) (?:rien|perdu)(?= ?(?:$|[.!?,;]))/u,
+  /\bveux que ca s arrete\b|\bca s arrete un jour\b|\bje pleure (?:tous|toutes|tout|chaque|sans)\b|\b(?:je dors plus|plus dormir|insomnies?) .{0,20}(?:dettes?|angoiss\w+|peur)|\b(?:crises? d angoisse|depression|depressi(?:f|ve)|desespoir|desesperee?|je craque)\b/u,
+  /\b(?:prefere(?:rais)?|plutot) (?:mourir|crever)\b|\bpeur de (?:faire une (?:betise|connerie)|me faire du mal|ce que je pourrais)/u,
+  /\b(?:veut|parle de|pense a|menace de|essaye de|voulait|a tente de|a failli) (?:mourir|se (?:suicider|foutre en l ?air|pendre|faire du mal|tuer(?! (?:a |au )))|en finir avec la vie)\b/u,
+];
+
+/** 2 : la personne parle de mourir ou de se faire du mal. 1 : elle a l'air d'aller très mal. 0 : rien de tel. */
+export function detresse(texte) {
+  const formes = preparer(texte).variantes.map(parler);
+  return formes.some((t) => DETRESSE.some((re) => re.test(t))) ? 2 : formes.some((t) => DOUTE.some((re) => re.test(t))) ? 1 : 0;
+}
 
 // Un code en majuscules après « code promo » : cherché dans le texte d'origine, où la casse compte.
 const CODE_PROMO = /\b[Cc](?:ode|ODE)\s+(?:de\s+)?(?:[Pp]arrain\w*|PARRAIN\w*|[Pp]romo\w*|PROMO\w*)\s*:?\s*(?=[A-Z0-9]*[A-Z])[A-Z0-9]{4,}\b/;
@@ -331,7 +416,7 @@ const CODE_PROMO = /\b[Cc](?:ode|ODE)\s+(?:de\s+)?(?:[Pp]arrain\w*|PARRAIN\w*|[P
 /* --- mots assez forts pour être refusés où qu'ils soient -------------- */
 // Cherchés dans une forme où les lettres doublées sont réduites (« ccoonnaarrdd », « connard », « conard »).
 const MOTS_FORTS = [
-  { regle: "insultes", gravite: 1, re: /\b(?:conards?|conases?|salauds?|batards?)\b/u },
+  { regle: "insultes", gravite: 1, re: /\b(?:[ck]on[ae]r[dt]?s?|[ck]onas+e?s?|salauds?|salos?|batards?)\b/u, sauf: r(`\\b(?:(?:mon|ma|mes|son|sa|le|la|un|une|ce|cet|cete) (?:ancien |ancienne |futur )?${ABSENTS}\\b.{0,20}\\b(?:conard|conase|salaud|batard)|(?:conards?|conase|salauds?|batards?) de ${ABSENTS}\\b)`) },
   { regle: "insultes", gravite: 2, re: /\b(?:encules?|enculers?|salopes?|salopards?|filsdepute|niquetamere|enculedetarace)\b/u },
   { regle: "insultes", gravite: 2, re: /(?:^|[\s,.!?])(?:con ard|co nard|c onard|enc ule|en cule|sa lope|sal ope)s?(?=$|[\s,.!?])/u },
 ];
@@ -381,11 +466,14 @@ function trouverCarte(brut) {
   for (const m of brut.matchAll(/(?<!\d)(?:[2-6]\d{3}([ .-]?)\d{4}\1\d{4}\1\d{4}|3[47]\d{2}[ .-]?\d{6}[ .-]?\d{5})(?!\d)/g)) {
     if (luhnValide(m[0].replace(/\D/g, ""))) return m[0];
   }
-  return null;
+  // « ma carte 4970 … » avec un chiffre faux reste un numéro de carte
+  return brut.match(/\b(?:carte|cb|visa|mastercard)\b[^\d\n]{0,25}(\d{4}(?:[ .-]?\d{4}){3})(?!\d)/i)?.[1] ?? null;
 }
 
 /** Numéro de sécurité sociale : 13 chiffres et une clé. */
 function trouverSecu(brut) {
+  const nomme = brut.match(/\b(?:s[ée]cu(?:rit[ée] sociale)?|nir)\b[^\d\n]{0,20}([12](?:[ .]?\d){12,14})(?!\d)/i);
+  if (nomme) return nomme[1];
   const m = brut.match(/(?<!\d)([12])[ .]?(\d{2})[ .]?(0[1-9]|1[0-2])[ .]?(\d{2}|2[AB])[ .]?(\d{3})[ .]?(\d{3})[ .]?(\d{2})(?!\d)/i);
   if (!m) return null;
   const corps = (m[1] + m[2] + m[3] + m[4].replace(/2a/i, "19").replace(/2b/i, "18") + m[5] + m[6]);
@@ -394,6 +482,11 @@ function trouverSecu(brut) {
 
 const MAIL = /(?<![\p{L}\p{N}._%+/-])[\p{L}\p{N}._%+-]+\s?(?:@|\(at\)|\[at\]|\s(?:arobase|chez)\s)\s?[\p{L}\p{N}-]+(?:(?:\.|\s?(?:\(dot\)|\[dot\]|\(point\)|\spoint\s)\s?)[\p{L}\p{N}-]+)*(?:\.|\s?(?:\(dot\)|\[dot\]|\(point\)|\spoint\s)\s?)[a-z]{2,}/giu;
 const MAIL_MP = "contactmonpatrimoine1@gmail.com";
+// « un compte chez Fortuneo.Ils sont bien » n'est pas une adresse ; « toto chez gmail point com » si.
+const MESSAGERIES = /\schez\s+(?:gmail|hotmail|outlook|yahoo|orange|free|sfr|laposte|icloud|live|wanadoo|bbox|proton\w*|msn|aol|gmx|numericable|neuf)\b/i;
+// « zéro six douze trente-quatre… » : un téléphone écrit en lettres.
+const CHIFFRE = "(?:zero|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cent|\\d{1,2})";
+const EN_LETTRES = new RegExp(`\\bzero[ ,.-]+(?:une?|deux|trois|quatre|cinq|six|sept|neuf)(?:[ ,.-]+(?:et[ -])?${CHIFFRE}\\b){4,}`, "u");
 // Numéros français, sauf 08 (services officiels) ; numéros étrangers avec indicatif.
 const TELEPHONES = [
   /(?<![\d.,])(?:(?:\+|00) ?33 ?(?:\(0\) ?)?|0)[1-79](?:([ ./_-]?)\d{2})(?:\1\d{2}){3}(?![\d])/,
@@ -406,7 +499,7 @@ const VOIE = /(?<![\d.,])\d{1,4} ?(?:bis|ter|quater)?,? (?:rue|avenue|av\.?|boul
 
 /** Première donnée personnelle trouvée, ou null. */
 function trouverDonnee(brut) {
-  for (const mail of brut.match(MAIL) ?? []) if (mail.toLowerCase() !== MAIL_MP) return mail;
+  for (const mail of brut.match(MAIL) ?? []) if (mail.toLowerCase() !== MAIL_MP && (!/\schez\s/i.test(mail) || MESSAGERIES.test(mail))) return mail;
   const numero = trouverIban(brut) ?? trouverCarte(brut) ?? trouverSecu(brut);
   if (numero) return numero;
   const chiffres = brut.replace(/(?<![\p{L}\p{N}])o(?=\d)/giu, "0"); // « o6 12 … »
@@ -414,7 +507,8 @@ function trouverDonnee(brut) {
     const m = chiffres.match(re);
     if (m && !NUMEROS_PUBLICS.includes(m[0].replace(/\D/g, ""))) return brut.slice(m.index, m.index + m[0].length);
   }
-  const simple = normaliser(brut);
+  const simple = normaliser(brut), lettres = simple.match(EN_LETTRES);
+  if (lettres) return simple.length === brut.length ? brut.slice(lettres.index, lettres.index + lettres[0].length) : lettres[0];
   const voie = simple.match(VOIE);
   if (voie && (/(?<!\d)\d{5} [a-z]{3,}/.test(simple.slice(voie.index)) || /\b(?:j'habite|habite (?:au|a)|mon adresse|son adresse|son domicile|chez moi|passez? (?:chez|au))\b/.test(simple))) return voie[0];
   return null;
@@ -443,6 +537,8 @@ export function masquer(texte) {
 }
 
 const SITES_OFFICIELS = ["gouv.fr", "service-public.fr", "amf-france.org", "banque-france.fr", "mesquestionsdargent.fr", "abe-infoservice.fr", "lafinancepourtous.com", "ameli.fr", "caf.fr", "msa.fr", "urssaf.fr", "francetravail.fr", "info-retraite.fr", "lassuranceretraite.fr", "agirc-arrco.fr", "cnil.fr", "insee.fr", "anil.org", "notaires.fr", "garantiedesdepots.fr", "vie-publique.fr", "senat.fr", "assemblee-nationale.fr", "inc-conso.fr", "3114.fr", "europa.eu", "caissedesdepots.fr", "cleiss.fr", "adie.org"];
+// Nommer un site très connu, sans http ni page précise, n'est pas poser un lien.
+const SITES_CONNUS = ["boursorama.com", "boursobank.com", "fortuneo.fr", "leboncoin.fr", "vinted.fr", "amazon.fr", "moneyvox.fr", "lesechos.fr", "quechoisir.org", "meilleurtaux.com", "lelynx.fr", "labanquepostale.fr", "banque-populaire.fr", "caisse-epargne.fr", "credit-agricole.fr", "creditmutuel.fr"];
 const RACCOURCISSEURS = /^(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|is\.gd|rb\.gy|ow\.ly|linktr\.ee|shorturl\.at)$/;
 const LIEN = /(?:https?:\/\/|www\.)[^\s<>"«»]+|(?<![\p{L}\p{N}@._-])(?:[\p{L}\p{N}-]+\.)+(?:com|fr|net|org|io|eu|xyz|ru|cn|gg|ly|biz|online|app|gl|gd|at|me|co|link|site|shop)(?=\/[^\s])[^\s<>"«»]*|(?<![\p{L}\p{N}@._-])(?:[\p{L}\p{N}-]+\.)+(?:com|fr|net|org|io|eu|xyz|ru|cn|gg|ly|biz|online)(?![\p{L}\p{N}@-])/giu;
 const LIEN_DEGUISE = /\b[a-z0-9-]{3,} ?(?:\(point\)|\[point\]|\(dot\)|\[dot\]| point ) ?(?:com|fr|net|org|io|xyz)\b/;
@@ -452,6 +548,7 @@ function trouverLien(brut, simple) {
   for (const [lien] of brut.matchAll(LIEN)) {
     // L'hôte réel est après un éventuel « nom@ » : https://impots.gouv.fr@pirate.com mène à pirate.com.
     const hote = lien.replace(/^https?:\/\//i, "").split(/[/?#\\]/)[0].split("@").pop().split(":")[0].replace(/^www\./i, "").replace(/\.$/, "").toLowerCase();
+    if (SITES_CONNUS.includes(lien.toLowerCase())) continue;
     const deguise = /[^\x00-\x7f]/.test(hote); // « іmpots.gouv.fr » avec un i cyrillique
     if (deguise || !SITES_OFFICIELS.some((s) => hote === s || hote.endsWith("." + s))) return { lien, gravite: RACCOURCISSEURS.test(hote) ? 2 : 1 };
   }
@@ -464,10 +561,10 @@ function trouverInondation(brut, type) {
   const lettres = brut.match(/\p{L}/gu) ?? [];
   const majuscules = brut.match(/\p{Lu}/gu) ?? [];
   const criees = brut.match(/(?<!\p{L})\p{Lu}{6,}(?!\p{L})/gu) ?? [];
-  if (lettres.length >= 25 && majuscules.length / lettres.length > 0.7 && criees.length >= 3) return brut.slice(0, 60);
-  const repete = brut.match(/([^\s.\-_=])\1{9,}/u);
-  if (repete) return repete[0];
+  if (lettres.length >= 25 && majuscules.length / lettres.length > 0.7 && criees.length >= 3 && !/\?|\b(?:bonjour|bonsoir|salut|coucou|merci|svp|stp|je|j'|mon|ma|mes)(?![a-z])/i.test(brut)) return brut.slice(0, 60);
   const mots = normaliser(brut).match(/[a-z0-9]+/g) ?? [];
+  const repete = brut.match(/([^\s.\-_=])\1{9,}/u);
+  if (repete && (repete[0].length > 40 || !mots.some((m) => m.replace(/(.)\1+/g, "$1").length > 2))) return repete[0];
   if (/\b(\w{2,})(?:\W+\1\b){5,}/u.test(normaliser(brut))) return brut.slice(0, 60);
   if (mots.length >= 15) {
     const compte = new Map();
@@ -541,12 +638,10 @@ export function examiner(texte, { type = "message" } = {}) {
     const serre = variante.replace(/([a-z])\1+/g, "$1");
     for (const f of MOTS_FORTS) {
       const m = serre.match(f.re);
-      if (m) noter(f.regle, f.gravite, m[0]);
+      if (m && !f.sauf?.test(serre)) noter(f.regle, f.gravite, m[0]);
     }
-    for (const re of DETRESSE) {
-      const m = variante.match(re);
-      if (m) { noter("detresse", 1, m[0]); break; }
-    }
+    const parle = parler(variante), dit = DETRESSE.map((re) => parle.match(re)).find(Boolean);
+    if (dit) noter("detresse", 1, dit[0]);
   }
 
   // « conn*rd », « p*te » : l'étoile remplace une à trois lettres
@@ -577,10 +672,10 @@ export function examiner(texte, { type = "message" } = {}) {
 
   if (!trouves.length) return { ok: true };
 
-  // La plus grave l'emporte. À gravité 1 ou 2, une personne en détresse est d'abord aidée.
+  // La plus grave l'emporte, mais une personne en détresse est d'abord aidée, sauf si elle menace quelqu'un d'autre ou un enfant.
   const pire = trouves.reduce((a, b) => (b.gravite > a.gravite ? b : a));
   const detresse = trouves.find((x) => x.regle === "detresse");
-  const choix = pire.gravite < 3 && detresse ? detresse : pire;
+  const choix = detresse && !(pire.gravite === 3 && /^(?:menaces|mineurs|haine)$/.test(pire.regle)) ? detresse : pire;
   return refus(choix.regle, choix.gravite, choix.extrait, t);
 }
 
@@ -596,9 +691,21 @@ function refus(regle, gravite, extrait, t) {
 /* 8. Les sanctions                                                    */
 /* ------------------------------------------------------------------ */
 
+/** Aller mal ou écrire de façon illisible n'est pas une faute : le message ne paraît pas, et c'est tout. */
+export const sansFaute = (regle) => regle === "detresse" || regle === "inondation";
+
+/**
+ * Sanction quand seul le filtre a parlé : un mot mal compris ne doit jamais coûter un profil.
+ * Une faute grave met en pause 7 jours ; la suppression directe demande l'accord du second avis (serveur).
+ */
+export function sanctionFiltre(avertissements, gravite) {
+  if (gravite >= 3 && !(avertissements >= 3)) return { type: "pause", heures: 168 };
+  return sanction(avertissements, Math.min(gravite, 2));
+}
+
 /**
  * Sanction à appliquer, selon le nombre d'avertissements déjà reçus.
- * Gravité 3 : suppression. Sinon : avertissement, pause de 24 h, pause de 7 jours, suppression.
+ * Gravité 3 confirmée : suppression. Sinon : avertissement, pause de 24 h, pause de 7 jours, suppression.
  */
 export function sanction(avertissements, gravite) {
   if (gravite >= 3) return { type: "suppression" };

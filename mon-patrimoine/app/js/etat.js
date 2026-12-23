@@ -1,4 +1,4 @@
-import { cleMois, decaler, moisVide, bilan } from "./calculs/budget.js";
+import { cleMois, decaler, moisVide, bilan, estimation, partsDe, secours } from "./calculs/budget.js";
 import { synthese, archiver } from "./calculs/patrimoine.js";
 import { assainir, defaire } from "./calculs/surete.js";
 import { exemple } from "./demo.js";
@@ -44,6 +44,16 @@ export function relire(brut) {
     m.charges.forEach((c) => { if (!ETATS.includes(c.etat)) c.etat = "avenir"; }); m.revenus.forEach((c) => { if (!ETATS.includes(c.etat)) c.etat = null; });
     m.versements.forEach((v) => (v.montant = nombre(v.montant) || 0)); m.virementsFaits = m.virementsFaits.filter((v) => v.de && v.vers && nombre(v.montant)).map((v) => ({ ...v, de: String(v.de), vers: String(v.vers), montant: nombre(v.montant) }));
     m.depenses.forEach((d) => { let dedans = nombre(d.inclus) || 0; delete d.inclus; d.budget = nombre(d.budget); d.ops = (Array.isArray(d.ops) ? d.ops : []).filter((o) => o && typeof o === "object").map((o) => { const v = nombre(o.montant) || 0, y = { ...o, id: String(o.id ?? id()), montant: v }; if (dedans > 0 && !o.inclus) { y.inclus = true; dedans -= v; } return y; }); });
+    // Chaque ligne a un compte qui existe ; un poste peut en avoir plusieurs, avec la part de chacun.
+    const C = new Set(m.comptes.map((c) => c.id)), un = (x) => { if (C.size && !C.has(x.compte)) x.compte = m.comptes[0].id; };
+    m.charges.forEach(un); m.revenus.forEach(un);
+    m.depenses = m.depenses.map((d) => {
+      const L = [...new Set(Array.isArray(d.comptes) ? d.comptes : [])].filter((c) => C.has(c)); if (L.length) d.compte = L[0]; else un(d);
+      d.ops.forEach((o) => { if ("compte" in o && !C.has(o.compte)) delete o.compte; });
+      const { comptes, parts, ...x } = d; if (L.length < 2) return x;
+      const y = { ...x, comptes: L, parts: Object.fromEntries(L.map((c) => [c, nombre(objet(parts) ? parts[c] : 0) || 0])) }; return { ...y, parts: partsDe(y) };
+    });
+    const s = secours(m); if (s && !s.fin) s.fin = true;
     if (!m.etapes || typeof m.etapes !== "object") m.etapes = {};
     if (!m.plan || !Array.isArray(m.plan.lignes)) m.plan = null; else m.plan.lignes = m.plan.lignes.filter((l) => l && typeof l === "object").map((l) => ({ ...l, id: String(l.id ?? id()), montant: nombre(l.montant) || 0 }));
     m.matelas = nombre(m.matelas);
@@ -112,8 +122,12 @@ export const photo = () => {
 
 // Raccourcis de lecture
 export const M = () => E.mois[E.courant];
-// Le bilan d'un mois tel que l'appli le montre partout : mois passé = mois fini, et pas de matelas dans le parcours Budget.
-export const bilanDe = (m) => bilan(parcours() === "budget" ? { ...m, matelas: null } : m, { fini: m.cle < cleMois(), personnes: E.personnes, partage: E.reglages.partage });
+// Un mois passé est fini : seul ce qui a été noté compte. Sauf s'il a été rempli après coup, ses budgets disent alors ce qui a été dépensé.
+const fini = (m) => m.cle < cleMois() && !(m.genere && cleMois(new Date(m.genere)) > m.cle);
+// Le bilan d'un mois tel que l'appli le montre partout. Pas de matelas dans le parcours Budget.
+const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null } : m, { fini: fini(m), personnes: E.personnes, partage: E.reglages.partage }];
+export const bilanDe = (m) => bilan(...vu(m));
+export const estimationDe = (m) => estimation(...vu(m));
 export const B = () => bilanDe(M());
 export const premium = () => enDemo() || (E.abo.actif && (!E.abo.expire || Date.parse(E.abo.expire) > Date.now() - 3 * 864e5));
 export const parcours = () => (E.parcours === "patrimoine" && !premium() ? "epargne" : E.parcours);

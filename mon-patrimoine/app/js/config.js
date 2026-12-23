@@ -9,5 +9,6 @@ export const CONFIG = {
     mensuel: { base: "mensuel", prix: 4.99 },
     annuel: { base: "annuel", prix: 39.99 },
   },
+  importsOfferts: 0, // relevés que l’on peut importer sans abonnement
   paquet: "fr.moncap.app",
 };

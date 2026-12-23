@@ -1,0 +1,88 @@
+// Relevés PDF : on retrouve les lignes et les colonnes par la position des textes. pdf.js (Mozilla, Apache 2.0) n'est chargé qu'au premier PDF.
+import { morceaux, montant, selon } from "./nombres.js";
+import { roles, ligneSolde } from "./mots.js";
+class Refus extends Error {}
+let lib = null;
+async function charger() { if (!lib) { const m = await import("../../../lib/pdf.js"); m.GlobalWorkerOptions.workerSrc = new URL("../../../lib/pdf.worker.js", import.meta.url).href; lib = m; } return lib; }
+const PAGES = 200, DUREE = 60000;
+export async function lirePdf(octets, { motDePasse } = {}) {
+  const L = await charger(), fin = Date.now() + DUREE, tache = L.getDocument({ data: octets.slice(), password: motDePasse, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, enableXfa: false, useWorkerFetch: false, isOffscreenCanvasSupported: false, isImageDecoderSupported: false, stopAtErrors: false, verbosity: 0 });
+  const borner = (p) => { let t; return Promise.race([p, new Promise((_, non) => { t = setTimeout(() => non(new Refus("Ce PDF est trop long à lire. Prends plutôt un export CSV ou OFX.")), Math.max(1, fin - Date.now())); })]).finally(() => clearTimeout(t)); };
+  try {
+    let doc; try { doc = await borner(tache.promise); } catch (e) {
+      if (e?.name === "PasswordException") throw Object.assign(new Refus(motDePasse ? "Ce n'est pas le bon mot de passe." : "Ce PDF est protégé par un mot de passe. Tape-le ici : il reste sur ton téléphone."), { motDePasse: motDePasse ? "faux" : "demande" });
+      if (e instanceof Refus) throw e; throw new Refus("Ce PDF est abîmé ou incomplet. Télécharge-le à nouveau.");
+    }
+    if (doc.numPages > PAGES) throw new Refus(`Ce PDF a plus de ${PAGES} pages. Demande une période plus courte à ta banque.`);
+    const pages = []; let n = 0;
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await borner(doc.getPage(i)), v = page.getViewport({ scale: 1 }), t = await borner(page.getTextContent()), M = [];
+      for (const it of t.items) { if (!it.str?.trim()) continue; const m = L.Util.transform(v.transform, it.transform), h = Math.hypot(m[2], m[3]) || 8; if (Math.abs(m[1]) > Math.abs(m[0])) continue; M.push({ x: m[4], x1: m[4] + it.width, y: m[5], h, s: it.str }); } // le texte vertical des marges est laissé de côté
+      n += M.length; if (n > 400000) throw new Refus("Ce PDF est trop long à lire. Prends plutôt un export CSV ou OFX."); pages.push(M); page.cleanup();
+    }
+    if (n < 15) throw new Refus("Ce PDF est une image, sans texte à lire. Télécharge le relevé d'origine depuis le site de ta banque, ou prends un export CSV ou OFX.");
+    return enTableau(pages);
+  } catch (e) { throw Object.assign(e, { format: "pdf" }); } finally { tache.destroy().catch(() => {}); }
+}
+
+// Textes posés sur la page → lignes de cellules { x, x1, s }
+export function enLignes(M) {
+  const T = [...M].sort((a, b) => a.y - b.y || a.x - b.x), L = []; for (const m of T) { const l = L.at(-1); if (l && m.y - l.y <= Math.max(2, 0.32 * Math.min(m.h, l.h))) { l.M.push(m); l.h = Math.max(l.h, m.h); } else L.push({ y: m.y, h: m.h, M: [m] }); }
+  for (const l of L) {
+    l.M.sort((a, b) => a.x - b.x); l.C = []; for (const m of l.M) { const c = l.C.at(-1), e = c ? m.x - c.x1 : 0; if (c && e < 0.75 * m.h && !(e > 0.35 * m.h && ((estMontant(c.s) && (estMontant(m.s) || morceaux(m.s))) || (morceaux(c.s) && !/^\s*\d{2,4}\s*$/.test(m.s))))) { c.s += (e > 0.12 * m.h && !/\s$/.test(c.s) && !/^\s/.test(m.s) ? " " : "") + m.s; c.x1 = Math.max(c.x1, m.x1); } else l.C.push({ x: m.x, x1: m.x1, s: m.s }); }
+    for (const c of l.C) c.s = c.s.replace(/\s+/g, " ").trim(); l.C = l.C.filter((c) => c.s).flatMap(detacher); delete l.M;
+  }
+  return L.filter((l) => l.C.length);
+}
+const estMontant = (s) => /[.,]\d{2,3}\D{0,6}$/.test(s) && s.length < 30 && !!montant(s) && !morceaux(s)?.iso && !/^\d{2}\.\d{2}\.\d{2,4}$/.test(s.trim());
+// « 01.12 03.12 CARTE X » : les dates collées au libellé deviennent des cellules.
+function detacher(c) { const R = []; let s = c.s, x = c.x; const pas = (c.x1 - c.x) / Math.max(1, s.length); for (let i = 0; i < 2; i++) { const m = /^(\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?|\d{4}-\d{2}-\d{2})\s+(?=\S)/.exec(s); if (!m || !morceaux(m[1]) || /^\d{1,3}(?:[.,]\d{3})*[.,]\d{2}$/.test(s)) break; R.push({ x, x1: x + pas * m[1].length, s: m[1] }); x += pas * m[0].length; s = s.slice(m[0].length); } R.push({ x, x1: c.x1, s }); return R; }
+
+const NUM = new Set(["m", "-", "+", "s", "n", "f"]);
+function titresDe(L) { // la ligne de titres de la page, complétée par sa voisine (« Date » au-dessus de « valeur »)
+  let bon = -1, note = 0; L.forEach((l, i) => { if (l.C.length < 2 || l.C.length > 14 || l.C.some((c) => estMontant(c.s) || morceaux(c.s)?.iso)) return; const R = l.C.map((c) => roles(c.s)[0]).filter((r) => r && r.note >= 60).map((r) => r.role), S = new Set(R); if (!(S.has("d") || S.has("v")) || !["m", "-", "+", "n"].some((k) => S.has(k))) { if (!(S.has("-") && S.has("+") && S.size > 2)) return; } if (S.size > note) { note = S.size; bon = i; } });
+  if (bon < 0) return null; const C = L[bon].C.map((c) => ({ ...c })); let bas = bon, haut = bon;
+  for (const pas of [-1, 1]) for (let k = bon + pas; L[k] && Math.abs(L[k].y - L[bon].y) < 1.8 * Math.max(L[k].h, L[bon].h); k += pas) {
+    const l = L[k]; if (l.C.some((c) => /\d{2}/.test(c.s) || c.s.length > 30 || ligneSolde(c.s))) break; const A = l.C.map((c) => C.find((t) => c.x < t.x1 + 3 && c.x1 > t.x - 3) || (roles(c.s)[0]?.note > 100 ? "neuve" : null)); if (A.some((a) => !a)) break;
+    l.C.forEach((c, i) => { const t = A[i]; if (t === "neuve") return C.push({ ...c }); t.s = pas < 0 ? `${c.s} ${t.s}` : `${t.s} ${c.s}`; t.x = Math.min(t.x, c.x); t.x1 = Math.max(t.x1, c.x1); }); if (pas > 0) bas = k; else haut = k;
+  }
+  C.sort((a, b) => a.x - b.x);
+  return { C, haut, bas };
+}
+export function enTableau(pages) {
+  const P = pages.map(enLignes), T = [], dates = [], joindre = (l) => l.C.map((c) => c.s).join(" "), dehors = (l) => T.push([...(modele ? cols.map(() => "") : []), joindre(l)]); let modele = null, entete = "";
+  const tetes = P.map(titresDe), premier = tetes.findIndex(Boolean); if (premier >= 0) modele = tetes[premier].C; const droites = []; let cols;
+  // Colonnes de montants : les nombres d'une même colonne finissent au même endroit.
+  P.forEach((L, i) => { const t = tetes[i]; L.forEach((l, k) => { if (t && k <= t.bas) return; for (const c of l.C) if (estMontant(c.s)) { const g = droites.find((d) => Math.abs(d.x1 - c.x1) < 4); if (g) { g.x1 += (c.x1 - g.x1) / ++g.n; g.x = Math.min(g.x, c.x); } else droites.push({ x: c.x, x1: c.x1, n: 1 }); } }); });
+  if (modele) {
+    cols = modele.map((c) => ({ ...c, role: roles(c.s)[0]?.role || "?" })).sort((a, b) => a.x - b.x); const N = cols.filter((c) => NUM.has(c.role));
+    for (const d of droites) { let bon = null, note = -1e9; for (const c of N) { const commun = Math.min(d.x1, c.x1) - Math.max(d.x, c.x), n = commun > 0 ? 1000 - Math.abs(d.x1 - c.x1) : -Math.min(Math.abs(d.x1 - c.x1), Math.abs(d.x1 - (c.x + c.x1) / 2)); if (n > note) { note = n; bon = c; } } d.col = note > -45 ? cols.indexOf(bon) : -1; }
+  } else { // pas de titres : une date, un texte, puis une colonne par alignement
+    const D = droites.filter((d) => d.n > 1).sort((a, b) => a.x1 - b.x1).slice(0, 6); cols = [{ s: "", role: "d", x: 0, x1: 60 }, { s: "", role: "l", x: 61, x1: 62 }, ...D.map((d) => ({ s: "", role: "?", x: d.x, x1: d.x1 }))]; for (const d of droites) d.col = D.indexOf(d) >= 0 ? D.indexOf(d) + 2 : -1;
+  }
+  const dat = cols.map((c, i) => ("dv".includes(c.role) ? i : -1)).filter((i) => i >= 0), txt = cols.map((c, i) => (!NUM.has(c.role) && !"dv".includes(c.role) ? i : -1)).filter((i) => i >= 0), xLib = txt.length ? Math.min(...txt.map((i) => cols[i].x)) : 0;
+  P.forEach((L, i) => {
+    const t = tetes[i], depuis = t ? t.bas + 1 : 0; let avant = null, xSuite = null;
+    if (t) { for (const l of L.slice(0, t.haut)) { if (i === premier) T.push([joindre(l)]); else dehors(l); if (i === premier) entete += joindre(l) + "\n"; } T.push(cols.map((c) => c.s)); } else if (i === 0 && !modele) entete = L.slice(0, 15).map(joindre).join("\n");
+    const X = L.slice(depuis).map((l) => {
+      const r = cols.map(() => ""), poser = (c, s) => { r[c] = r[c] ? `${r[c]} ${s}` : s; }; let k = 0, nb = 0, xl = null;
+      for (const c of l.C) {
+        if (estMontant(c.s)) { const d = droites.find((x) => Math.abs(x.x1 - c.x1) < 4.5); if (d && d.col >= 0 && !r[d.col]) { r[d.col] = c.s; nb++; continue; } }
+        if (k < Math.max(1, dat.length) && dat.length && morceaux(c.s) && (c.x < xLib + 60 || (modele && dat.some((x) => Math.abs(cols[x].x - c.x) < 25)))) { const j = modele ? dat.filter((x) => !r[x]).sort((a, b) => Math.abs(cols[a].x - c.x) - Math.abs(cols[b].x - c.x))[0] : k ? 1 : 0; if (j !== undefined && !(modele && Math.min(Math.abs(cols[j].x - c.x), Math.abs(cols[j].x1 - c.x1)) > 40)) { poser(j, c.s); k++; continue; } }
+        const j = modele ? txt.filter((x) => cols[x].x <= c.x + 12).at(-1) ?? txt[0] : 1; if (j !== undefined) { xl ??= c.x; poser(j, c.s); }
+      }
+      return { l, r, op: k > 0 || nb > 0, date: k > 0, xl };
+    });
+    const colTxt = (x) => (modele ? txt.filter((c) => cols[c].x <= x + 12).at(-1) ?? txt[0] : 1), suite = (l) => { const s = cols.map(() => ""); s[colTxt(l.C[0].x)] = joindre(l); return s; }; let enTete = [];
+    X.forEach((o, j) => {
+      const l = o.l; if (o.op) { if (enTete.length) { const c = colTxt(enTete[0].C[0].x); o.r[c] = [...enTete.map(joindre), o.r[c]].filter(Boolean).join(" "); enTete = []; } T.push(o.r); avant = l; xSuite = o.date ? o.xl ?? (modele && txt.length ? xLib : null) : xSuite; return; }
+      // Texte seul : il va avec l'opération la plus proche, au-dessus ou au-dessous. Le reste est hors tableau.
+      const suivant = X[j + 1], bas = suivant?.op && suivant.date ? suivant.l.y - l.y : Infinity, haut = avant ? l.y - avant.y : Infinity, h = l.h, dedans = (!modele || txt.length > 0) && l.C.length < 4 && !ligneSolde(l.C[0].s) && l.C[0].x >= xLib - 6 && (xSuite === null || l.C[0].x < xSuite + 60);
+      if (dedans && bas < haut * 0.9 && bas < 1.6 * h) { enTete.push(l); return; }
+      if (dedans && xSuite !== null && haut < 2.2 * h && l.C[0].x > xSuite - 6) { T.push(suite(l)); avant = l; return; }
+      dehors(l); avant = null; xSuite = null;
+    });
+  });
+  for (const l of T) if (!dat.some((c) => l[c] && l.length > 1)) for (const m of l.join(" ").match(/\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}(?:er|\.)? \p{L}{3,10}\.? \d{4}/gu) || []) { const d = morceaux(m), a = d && (d.iso || selon(d, "jma")); if (a) dates.push(a); }
+  return { lignes: T, entete, dates };
+}

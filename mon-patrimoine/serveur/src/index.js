@@ -19,6 +19,7 @@ const ROUTES = [
   ["DELETE", /^\/v1\/compte$/, supprimerCompte],
   ["GET", /^\/v1\/groupes$/, salon.listerGroupes, "option"],
   ["POST", /^\/v1\/groupes$/, salon.creerGroupe],
+  ["DELETE", /^\/v1\/groupes\/([^/]+)$/, salon.supprimerGroupe],
   ["GET", /^\/v1\/groupes\/([^/]+)\/sujets$/, salon.listerSujets, "option"],
   ["POST", /^\/v1\/groupes\/([^/]+)\/sujets$/, salon.creerSujet],
   ["GET", /^\/v1\/sujets\/([^/]+)$/, salon.lireSujet, "option"],

@@ -1,0 +1,27 @@
+Umsatzanzeige;Datei erstellt am: 28.11.2026 10:15
+
+IBAN;DE00 0000 0000 0000 0000 03
+Kontoname;Girokonto
+Bank;ING
+Kunde;Zoe Test
+Zeitraum;01.11.2026 - 28.11.2026
+Saldo;4.883,43;EUR
+
+Sortierung;Datum absteigend
+
+In der CSV-Datei finden Sie alle bereits gebuchten Umsätze. Die vorgemerkten Umsätze werden nicht aufgenommen, auch wenn sie in Ihrem Internetbanking angezeigt werden.
+
+Buchung;Valuta;Auftraggeber/Empfänger;Buchungstext;Verwendungszweck;Saldo;Währung;Betrag;Währung
+28.11.2026;28.11.2026;Miete November Musterstr. 1;Lastschrift;Test Miete November Musterstr. 1;4.883,43;EUR;-799,21;EUR
+27.11.2026;28.11.2026;Stadtwerke Musterstadt Abschlag Strom;Lastschrift;Test Stadtwerke Musterstadt Abschlag Strom;5.682,64;EUR;-87,20;EUR
+26.11.2026;26.11.2026;Allianz Versicherung Beitrag;Lastschrift;Test Allianz Versicherung Beitrag;5.769,84;EUR;-23,95;EUR
+22.11.2026;22.11.2026;Aral Tankstelle;Lastschrift;Test Aral Tankstelle;5.793,79;EUR;-72,89;EUR
+17.11.2026;17.11.2026;Kindergeld Familienkasse;Gutschrift;Test Kindergeld Familienkasse;5.866,68;EUR;290,41;EUR
+17.11.2026;18.11.2026;Rundfunk ARD ZDF Beitragsservice;Lastschrift;Test Rundfunk ARD ZDF Beitragsservice;5.576,27;EUR;-53,67;EUR
+17.11.2026;17.11.2026;Bargeldauszahlung Geldautomat;Lastschrift;Test Bargeldauszahlung Geldautomat;5.629,94;EUR;-101,94;EUR
+16.11.2026;16.11.2026;Telekom Deutschland Mobilfunk;Lastschrift;Test Telekom Deutschland Mobilfunk;5.731,88;EUR;-41,55;EUR
+16.11.2026;16.11.2026;EDEKA Zentrum Berlin;Lastschrift;Test EDEKA Zentrum Berlin;5.773,43;EUR;-29,46;EUR
+14.11.2026;15.11.2026;DM Drogeriemarkt;Lastschrift;Test DM Drogeriemarkt;5.802,89;EUR;-19,32;EUR
+07.11.2026;07.11.2026;Lieferando.de;Lastschrift;Test Lieferando.de;5.822,21;EUR;-26,10;EUR
+06.11.2026;06.11.2026;REWE SAGT DANKE 45012 Berlin;Lastschrift;Test REWE SAGT DANKE 45012 Berlin;5.848,31;EUR;-42,32;EUR
+01.11.2026;01.11.2026;Gehalt November Muster GmbH;Gutschrift;Test Gehalt November Muster GmbH;5.890,63;EUR;2.790,63;EUR

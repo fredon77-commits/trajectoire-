@@ -1,0 +1,12 @@
+Kirjauspäivä;Arvopäivä;Määrä EUROA;Laji;Selitys;Saaja/Maksaja;Saajan tilinumero;Viite;Viesti;Arkistointitunnus
+"2026-11-28";"2026-11-28";"124,30";"162";"PKORTTIMAKSU";"Kela etuus";"";"ref=";"";"20261128TEST0"
+"2026-11-27";"2026-11-27";"-1163,34";"162";"PKORTTIMAKSU";"OP Vakuutus";"";"ref=";"";"20261128TEST1"
+"2026-11-20";"2026-11-20";"-36,94";"162";"PKORTTIMAKSU";"K-MARKET HELSINKI";"";"ref=";"";"20261128TEST2"
+"2026-11-16";"2026-11-17";"-28,68";"162";"PKORTTIMAKSU";"VR-Yhtymä";"";"ref=";"";"20261128TEST3"
+"2026-11-16";"2026-11-16";"-63,00";"162";"PKORTTIMAKSU";"Neste asema";"";"ref=";"";"20261128TEST4"
+"2026-11-14";"2026-11-14";"-761,89";"162";"PKORTTIMAKSU";"Vuokra marraskuu";"";"ref=";"";"20261128TEST5"
+"2026-11-10";"2026-11-10";"2291,69";"162";"PKORTTIMAKSU";"Palkka Esimerkki Oy";"";"ref=";"";"20261128TEST6"
+"2026-11-07";"2026-11-08";"-95,40";"162";"PKORTTIMAKSU";"PRISMA TAMPERE";"";"ref=";"";"20261128TEST7"
+"2026-11-04";"2026-11-04";"-69,86";"162";"PKORTTIMAKSU";"Helen Oy sähkö";"";"ref=";"";"20261128TEST8"
+"2026-11-03";"2026-11-03";"-25,25";"162";"PKORTTIMAKSU";"DNA Oyj";"";"ref=";"";"20261128TEST9"
+"2026-11-01";"2026-11-01";"-41,66";"162";"PKORTTIMAKSU";"Nosto automaatti";"";"ref=";"";"20261128TEST10"

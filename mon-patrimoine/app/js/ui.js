@@ -6,6 +6,8 @@ export { ico };
 export const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 export const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const pluriel = (n, s, p = s + "s") => `${n} ${n > 1 ? p : s}`;
+// Un « ? » ou un « € » ne passe jamais seul à la ligne. Appliqué à tout texte affiché, jamais au contenu des champs.
+export const typo = (t) => t.replace(/ (?=[?!:;»€%])/g, "\u00a0").replace(/« /g, "«\u00a0");
 
 const F0 = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }), F2 = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
 // Les centimes ne s'affichent que s'il y en a.
@@ -38,7 +40,10 @@ export function lire(t, fin = 0) {
   return Math.abs(total) > 1e11 ? NaN : total;
 }
 export const nombre = (t) => { const s = String(t ?? "").replace(/[\s\u00a0\u202f%]/g, "").replace(",", "."); return s === "" ? null : /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : NaN; };
-export const saisie = (c, fin = 0) => (c === null || c === undefined ? "" : (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 + fin }).replace("-", "\u2212"));
+const enClair = (c, fin = 0) => (c === null || c === undefined ? "" : (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 + fin }).replace("-", "\u2212"));
+// Œil fermé : un champ montre des points tant qu'on n'est pas dedans. « ••• » est illisible pour lire(), il ne peut donc pas être enregistré.
+const POINTS = "•••";
+export const saisie = (c, fin = 0) => (E.reglages.discret && enClair(c, fin) ? POINTS : enClair(c, fin));
 
 // --- rapprochement du HTML -------------------------------------------------
 const cle = (n) => (n.nodeType === 1 ? n.getAttribute("data-k") : null);
@@ -68,18 +73,33 @@ function enfants(a, b) {
   }
   while (i) { const n = i.nextSibling; i.remove(); i = n; }
 }
-export function poser(racine, html) { const t = document.createElement("template"); t.innerHTML = html; enfants(racine, t.content); }
+export function poser(racine, html) {
+  const t = document.createElement("template"); t.innerHTML = html;
+  const w = document.createTreeWalker(t.content, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode; if (n.parentNode.nodeName !== "TEXTAREA") { const v = typo(n.data); if (v !== n.data) n.data = v; } }
+  enfants(racine, t.content);
+}
+
+// --- place : rien ne se coupe -------------------------------------------------
+// Un grand montant trop long pour sa place rapetisse (--r, lu par app.css) ; les autres passent sous leur nom, par le CSS seul.
+const AJUSTES = ".tres-gros, .gros:not(.euro), .euro.gros input, .onglets";
+const place = (e) => { if (!e.matches(".onglets")) return [e.clientWidth, e.scrollWidth]; let p = [1, 1]; for (const x of e.querySelectorAll("span")) if (x.scrollWidth * p[0] > x.clientWidth * p[1]) p = [x.clientWidth, x.scrollWidth]; return p; };
+export function tenir(L) {
+  for (const e of L) { e.style.removeProperty("--r"); let r = 1; for (let i = 0; i < 4; i++) { const [a, b] = place(e); if (!a || b <= a) break; r *= Math.min(0.98, (a - 1) / b); e.style.setProperty("--r", r.toFixed(3)); } }
+}
+// Texte agrandi dans les réglages du téléphone : Android grossit les caractères, pas les boîtes. On empile alors nom et montant partout.
+function loupe() { const e = document.createElement("i"); e.className = "loupe"; e.textContent = "0"; document.body.append(e); document.documentElement.toggleAttribute("data-grand", e.offsetHeight > 23); e.remove(); }
 
 // --- nombres qui défilent ---------------------------------------------------
 // <b data-n="12345"> affiche des euros ; data-f="pct" un pourcentage. Sur un bouton, data-n est un simple paramètre.
 export function nombres(racine) {
   for (const el of racine.querySelectorAll("[data-n]:not(button)")) {
     const but = +el.dataset.n, ecrire = (v) => { el.textContent = el.dataset.f === "pct" ? pct(v) : eur(v, { rond: el.dataset.rond !== undefined && Math.abs(but) >= 100000 }); };
+    const tient = () => { if (el._long !== el.textContent.length && el.matches(AJUSTES)) { el._long = el.textContent.length; tenir([el]); } };
     if (el._but === but) { if (!el._anim) ecrire(but); continue; }
     const de = el._but ?? (el.dataset.de !== undefined ? +el.dataset.de : but); el._but = but; cancelAnimationFrame(el._anim); el._anim = 0;
     if (de === but || calme() || document.hidden || E.reglages.discret) { ecrire(but); continue; }
     const t0 = performance.now(), D = 650;
-    const pas = (t) => { const k = Math.min(1, (t - t0) / D), e = 1 - (1 - k) ** 4; if (k < 1) { ecrire(Math.round((de + (but - de) * e) / 100) * 100); el._anim = requestAnimationFrame(pas); } else { el._anim = 0; ecrire(but); } };
+    const pas = (t) => { const k = Math.min(1, (t - t0) / D), e = 1 - (1 - k) ** 4; if (k < 1) { ecrire(Math.round((de + (but - de) * e) / 100) * 100); el._anim = requestAnimationFrame(pas); } else { el._anim = 0; ecrire(but); } tient(); };
     ecrire(de); el._anim = requestAnimationFrame(pas);
   }
 }
@@ -93,19 +113,31 @@ export const connue = (nom) => nom in actions;
 // --- navigation : pages, feuilles, retour Android ----------------------------
 const N = { page: "mois", p: {}, pile: [], feuilles: [], sens: "" };
 export const nav = N;
-let rendu = () => {}, garde = false;
+let rendu = () => {}, garde = !!globalThis.history?.state?.mp;
 export const brancher = (f) => (rendu = f);
 let prevu = false;
 export function rendre() { if (prevu) return; prevu = true; queueMicrotask(() => { prevu = false; rendu(); }); }
-const profondeur = () => N.pile.length + N.feuilles.filter((f) => !f.sort).length;
-const garder = () => { if (profondeur() && !garde) { try { history.pushState({ mp: 1 }, ""); garde = true; } catch { /* bac à sable */ } } };
-addEventListener("popstate", () => { garde = false; retour(); garder(); });
+// Le retour du téléphone fait comme le bouton de l'écran : question d'avant dans le questionnaire, page d'avant dans la visite.
+const bouRetour = () => document.querySelector('#app .haut [aria-label="Retour"], #app [data-a="intro-avant"]');
+const ouvertes = () => N.feuilles.filter((f) => !f.sort);
+const profondeur = () => N.pile.length + ouvertes().length + (bouRetour() ? 1 : 0);
+let muet = false; // un cran d'historique resté après une fermeture par la croix : on le rend sans bruit, sinon le retour suivant ne ferait rien
+function garder() {
+  const n = profondeur();
+  try { if (n && !garde) { history.pushState({ mp: 1 }, ""); garde = true; } else if (!n && garde && !muet) { muet = true; history.back(); } } catch { /* bac à sable */ }
+}
+export function arriere() {
+  if (ouvertes().length) return fermer();
+  const b = bouRetour(); if (!b) return retour();
+  faire(b.dataset.a, { ...b.dataset }, b); return true;
+}
+addEventListener("popstate", () => { garde = false; if (muet) muet = false; else arriere(); setTimeout(garder, 0); });
 const haut = () => document.scrollingElement?.scrollTo({ top: 0, behavior: "instant" });
 
 export function aller(page, p = {}, { racine = false } = {}) {
   N.feuilles = [];
   if (racine) N.pile = []; else N.pile.push({ page: N.page, p: N.p, y: scrollY });
-  N.page = page; N.p = p; N.sens = racine ? "fond" : "avant"; garder(); rendu(); haut();
+  N.page = page; N.p = p; N.sens = racine ? "fond" : "avant"; rendu(); haut();
 }
 export function retour() {
   const f = N.feuilles.filter((x) => !x.sort).pop();
@@ -114,24 +146,43 @@ export function retour() {
   if (x) { N.page = x.page; N.p = x.p; N.sens = "arriere"; rendu(); requestAnimationFrame(() => scrollTo({ top: x.y, behavior: "instant" })); return true; }
   return false;
 }
-export function ouvrir(cle, vue, o = {}) { N.feuilles = N.feuilles.filter((f) => f.cle !== cle); N.feuilles.push({ cle, vue, ...o }); garder(); rendu(); }
-// Un double appui sur « Enregistrer » ne doit pas toucher ce qui se trouvait sous la feuille.
-let refermee = 0;
-export const traverse = (el) => Date.now() - refermee < 350 && !el.closest(".feuille");
+export function ouvrir(cle, vue, o = {}) {
+  const deja = N.feuilles.find((f) => f.cle === cle && !f.sort);
+  N.feuilles = N.feuilles.filter((f) => f.cle !== cle); N.feuilles.push({ cle, vue, dou: deja?.dou || document.activeElement, ...o }); if (!deja) ouverte = Date.now(); rendu();
+}
+// Un double appui sur « Enregistrer » ne doit pas toucher ce qui se trouvait sous la feuille, ni refermer la feuille qui vient de s'ouvrir.
+let refermee = 0, ouverte = 0;
+export const traverse = (el) => (el.closest(".voile") ? Date.now() - ouverte < (el.closest(".f-corps, .f-pied") ? 250 : 500) : Date.now() - refermee < 350);
 export function fermer(cle) {
   const f = cle ? N.feuilles.find((x) => x.cle === cle) : N.feuilles.filter((x) => !x.sort).pop();
   if (!f) return false;
   f.sort = true; refermee = Date.now(); f.auRevoir?.(); rendu();
+  const d = f.dou; if (d?.isConnected && d.matches("button, a, summary") && !d.closest("[inert]")) d.focus({ preventScroll: true }); // le lecteur d'écran reprend où il en était
   setTimeout(() => { N.feuilles = N.feuilles.filter((x) => x !== f); rendu(); }, calme() ? 0 : 200);
   return true;
 }
 
 // --- retours : bulle, vibration, confettis -----------------------------------
-let bulle = null, tb = 0;
-export const bulleVue = () => (bulle ? `<div class="bulle ${bulle.ton || ""}" data-k="b${bulle.t}" role="status">${ico(bulle.ton === "non" ? "circle-alert" : "check", 20)}<span>${h(bulle.texte)}</span>${bulle.annuler ? `<button data-a="bulle-annuler">Annuler</button>` : ""}</div>` : "");
-export const taire = () => { bulle = null; clearTimeout(tb); };
-export function dire(texte, { annuler, ton } = {}) { bulle = { texte, annuler, ton, t: Date.now() }; clearTimeout(tb); tb = setTimeout(() => { bulle = null; rendre(); }, annuler ? 6000 : 3200); rendre(); }
-agir({ "bulle-annuler": () => { const f = bulle?.annuler; bulle = null; f?.(); rendre(); } });
+let bulles = [], nb = 0;
+export const bulleVue = () => bulles.map((b) => `<div class="bulle ${b.ton || ""}" data-k="b${b.t}">${ico(b.ton === "non" ? "circle-alert" : "check", 20)}<span>${h(b.texte)}</span>${b.annuler ? `<button data-a="bulle-annuler">Annuler</button>` : ""}</div>`).join("");
+export const taire = () => { bulles = []; };
+// « Annuler » reste 8 secondes, même si un autre message arrive entre-temps.
+export function dire(texte, { annuler, ton } = {}) {
+  const b = { texte, annuler, ton, t: ++nb }; bulles = annuler ? [b] : [...bulles.filter((x) => x.annuler), b];
+  setTimeout(() => { bulles = bulles.filter((x) => x !== b); rendre(); }, annuler ? 8000 : Math.max(3200, texte.length * 70)); rendre(); setTimeout(placerBulle, 340);
+}
+agir({ "bulle-annuler": () => { const f = bulles.find((b) => b.annuler)?.annuler; taire(); f?.(); rendre(); } });
+// La bulle se pose là où elle ne cache aucun bouton : au-dessus de la barre du bas, sinon un peu plus haut, sinon sous la tête (ou au-dessus de la feuille ouverte).
+function placerBulle() {
+  const z = document.getElementById("bulles"), H = z.offsetHeight, k = z.firstElementChild?.dataset.k; if (!k) return; if (z._k !== k) { z._k = k; z._y = NaN; }
+  const f = [...document.querySelectorAll(".voile:not(.sort) .feuille")].pop(), zone = f || document.getElementById("app"), R = (e) => e.getBoundingClientRect();
+  const bas = Math.min(innerHeight, ...[...zone.querySelectorAll(f ? ".f-pied, .chat-saisie" : ".onglets, .collant > :first-child, .repondre")].map((e) => R(e).top).filter((y) => y > innerHeight / 3)) - H - 10;
+  const tete = f ? R(f).top - H - 10 : (zone.querySelector(".haut") ? R(zone.querySelector(".haut")).bottom : 0) + 8;
+  const C = [...zone.querySelectorAll("button, a[href], input, select, textarea, summary")].map(R).filter((b) => b.width && b.bottom > 0 && b.top < innerHeight);
+  const caches = (y) => C.filter((b) => b.top < y + H && b.bottom > y).length;
+  const Y = [z._y, ...Array.from({ length: 16 }, (_, i) => bas - i * 12), ...Array.from({ length: f ? 1 : 10 }, (_, i) => tete + i * 12)].filter((y) => y >= 8 && y <= bas); if (!Y.length) Y.push(Math.max(8, bas));
+  z._y = Y.reduce((m, y) => (caches(y) < caches(m) ? y : m)); z.style.top = `${z._y}px`;
+}
 export const vibrer = (m = 12) => { if (E.reglages.vibre) try { navigator.vibrate?.(m); } catch { /* refusé */ } };
 
 export function pluie(n = 26, pres) {
@@ -155,14 +206,28 @@ export const data = (o) => attrs(Object.fromEntries(Object.entries(o).map(([k, v
 export const bouton = (texte, a, { cl = "plein", icone, d = {}, off = false, large = true, type = "button" } = {}) => `<button type="${type}" class="btn ${cl} ${large ? "large" : ""}"${data({ a, ...d })}${off ? ' aria-disabled="true"' : ""}>${icone ? ico(icone, 20) : ""}<span>${texte}</span></button>`;
 export const pastille = (icone, teinte = 1, t = 44) => `<span class="pastille t${teinte}" style="--t:${t}px">${ico(icone, Math.round(t * 0.5))}</span>`;
 export const champ = (etiquette, corps, aide = "") => `<label class="champ"><span class="et">${etiquette}</span>${corps}${aide ? `<small>${aide}</small>` : ""}</label>`;
-export const texte = (i, valeur, { ph = "", max = 40, d = {}, type = "text", auto = "off", focus } = {}) => `<input class="saisie" type="${type}" value="${h(valeur)}" placeholder="${h(ph)}" maxlength="${max}" autocomplete="${auto}"${data({ i, focus, ...d })}>`;
-export const montant = (i, c, { d = {}, ph = "0", focus, gros = false, fin = 0, nom = "Montant en euros" } = {}) => `<span class="euro ${gros ? "gros" : ""}"><input inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="${h(nom)}" placeholder="${h(ph)}" value="${h(saisie(c, fin))}" maxlength="24"${data({ i, focus, euro: fin || true, ...d })}><b>€</b></span>`;
+const SEULS = { prenom: "Ton prénom", "personne-nom": "Prénom", "compte-nom": "Nom du compte" }; // champs sans étiquette visible : leur nom pour le lecteur d'écran
+export const texte = (i, valeur, { ph = "", max = 40, d = {}, type = "text", auto = "off", focus, nom = SEULS[i] } = {}) => `<input class="saisie" type="${type}" value="${h(valeur)}"${attrs({ "aria-label": nom })} placeholder="${h(ph)}" maxlength="${max}" autocomplete="${auto}"${data({ i, focus, ...d })}>`;
+export const montant = (i, c, { d = {}, ph = "0", focus, gros = false, fin = 0, nom = "Montant en euros" } = {}) => `<span class="euro ${gros ? "gros" : ""}"><input inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="${h(nom)}" placeholder="${h(ph)}" value="${h(saisie(c, fin))}" maxlength="24"${data({ i, focus, euro: fin || true, vrai: E.reglages.discret ? enClair(c, fin) : null, ...d })}><b>€</b></span>`;
 export const inter = (a, on, etiquette, { aide = "", d = {} } = {}) => `<button type="button" class="inter" role="switch" aria-checked="${!!on}"${data({ a, ...d })}><span><b>${etiquette}</b>${aide ? `<small>${aide}</small>` : ""}</span><i></i></button>`;
 export const segments = (a, choix, actif, { d = {}, nom = "" } = {}) => `<div class="segments" role="radiogroup" aria-label="${h(nom)}">${choix.map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === actif}"${data({ a, o: v, ...d })}>${t}</button>`).join("")}</div>`;
 export const barre = (part, { cl = "", nom = "" } = {}) => `<span class="barre ${cl}" role="img" aria-label="${h(nom)}"><i style="width:${Math.max(0, Math.min(100, part)).toFixed(1)}%"></i></span>`;
 export const mention = (t = "Repères pédagogiques, pas un conseil personnalisé. Un placement peut perdre de la valeur.") => `<p class="mention">${ico("info", 16)}<span>${t}</span></p>`;
 export const feuille = (titre, corps, { pied = "", sous = "" } = {}) => `<div class="f-tete"><div><h2>${titre}</h2>${sous ? `<p>${sous}</p>` : ""}</div><button class="rond" data-a="fermer" aria-label="Fermer">${ico("x", 20)}</button></div><div class="f-corps">${corps}</div>${pied ? `<div class="f-pied">${pied}</div>` : ""}`;
 agir({ fermer: () => fermer(), retour: () => retour() || aller("mois", {}, { racine: true }), aller: (d) => aller(d.v, { ...d }, { racine: d.racine !== undefined }) });
+
+// --- après chaque affichage ------------------------------------------------------
+let entree = null, zoom = false;
+export function apres() {
+  if (!zoom) { zoom = true; loupe(); }
+  const v = [...document.querySelectorAll(".voile:not(.sort)")].pop() || null;
+  document.getElementById("app").inert = !!v;
+  if (v !== entree) { entree = v; if (v && !v.contains(document.activeElement) && !v.querySelector("[data-focus]")) v.querySelector("h2")?.focus({ preventScroll: true }); }
+  tenir([...document.querySelectorAll(AJUSTES)]); placerBulle(); garder();
+}
+addEventListener("resize", () => { tenir([...document.querySelectorAll(AJUSTES)]); placerBulle(); }); document.addEventListener("scrollend", placerBulle, true);
+document.addEventListener("focusin", ({ target: e }) => { if (e.dataset?.vrai !== undefined && e.value === POINTS) e.value = e.dataset.vrai; });
+document.addEventListener("input", ({ target: e }) => { if (e.dataset?.euro === undefined) return; if (E.reglages.discret) e.dataset.vrai = e.value; if (e.matches(AJUSTES)) tenir([e]); });
 
 // Confirmation maison : la boîte native est refusée dans certains lecteurs.
 export function confirmer({ titre, texte: t, oui = "Supprimer", ton = "danger" }, suite) {

@@ -1,11 +1,12 @@
 import { h, eur, euros, pct, ico } from "../ui.js";
 import { E } from "../etat.js";
+import { partsTexte } from "../calculs/patrimoine.js";
 
 // Barre empilée avec sa légende chiffrée : l'identité ne repose jamais sur la couleur seule.
 export function empile(parts, { total, part = false, action } = {}) {
-  const T = total || parts.reduce((t, p) => t + p.valeur, 0) || 1, L = parts.filter((p) => p.valeur > 0);
-  return `<div class="empile" role="img" aria-label="${h(L.map((p) => `${p.nom} ${Math.round((p.valeur / T) * 100)} %`).join(", "))}">${L.map((p) => `<i class="s${p.serie}" style="flex-grow:${((p.valeur / T) * 100).toFixed(2)}"></i>`).join("")}</div>
-  <div class="empile-l">${L.map((p) => `<${action ? `button data-a="${action}" data-v="${h(p.id)}"` : "div"}><i class="s${p.serie}"></i><span>${h(p.nom)}</span><b>${part ? pct((p.valeur / T) * 100, { d: 0 }) : `${eur(p.valeur, { rond: true })} <small>${pct((p.valeur / T) * 100, { d: 0 })}</small>`}</b></${action ? "button" : "div"}>`).join("")}</div>`;
+  const T = total || parts.reduce((t, p) => t + p.valeur, 0) || 1, L = parts.filter((p) => p.valeur > 0), P = partsTexte(L.map((p) => p.valeur), T);
+  return `<div class="empile" role="img" aria-label="${h(L.map((p, i) => `${p.nom} ${P[i]}`).join(", "))}">${L.map((p) => `<i class="s${p.serie}" style="flex-grow:${((p.valeur / T) * 100).toFixed(2)}"></i>`).join("")}</div>
+  <div class="empile-l">${L.map((p, i) => `<${action ? `button data-a="${action}" data-v="${h(p.id)}"` : "div"}><i class="s${p.serie}"></i><span>${h(p.nom)}</span><b>${part ? h(P[i]) : `${eur(p.valeur, { rond: true })} <small>${h(P[i])}</small>`}</b></${action ? "button" : "div"}>`).join("")}</div>`;
 }
 
 const jolis = (min, max, n = 3) => {
@@ -22,13 +23,17 @@ export function courbe(series, { x = (v) => v, zero = true, haut = 190, repere }
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y = jolis(zero ? Math.min(0, ...ys) : Math.min(...ys), Math.max(...ys, zero ? 1 : -Infinity)), y0 = y[0], y1 = y[y.length - 1];
   const px = (v) => g + ((v - x0) / (x1 - x0 || 1)) * (W - g - d), py = (v) => H - b - ((v - y0) / (y1 - y0 || 1)) * (H - t - b);
   const tr = (s) => s.valeurs.map((p, i) => `${i ? "L" : "M"}${px(p.x).toFixed(1)} ${py(p.y).toFixed(1)}`).join("");
-  const base = series[0].valeurs, pas = Math.max(1, Math.ceil((base.length - 1) / 4)), marques = base.filter((_, i) => i % pas === 0 && (base.length - 1 - i >= pas * 0.6 || i === base.length - 1));
-  if (marques[marques.length - 1] !== base[base.length - 1]) marques.push(base[base.length - 1]);
+  const base = series[0].valeurs, pas = Math.max(1, Math.ceil((base.length - 1) / 4)), bout = base[base.length - 1], marques = [];
+  // Jamais deux dates identiques ni collées sous la courbe : la dernière passe devant.
+  for (const q of [...base.filter((_, i) => i % pas === 0 && i < base.length - 1), bout]) {
+    while (marques.length > 1 && q === bout && px(q.x) - px(marques[marques.length - 1].x) < 62) marques.pop();
+    const avant = marques[marques.length - 1]; if (!avant || (x(avant.x) !== x(q.x) && px(q.x) - px(avant.x) >= 52)) marques.push(q);
+  }
   const donnees = JSON.stringify(series.map((s) => ({ n: s.nom, s: s.serie, v: s.valeurs.map((p) => [+px(p.x).toFixed(1), +py(p.y).toFixed(1), Math.round(p.y), x(p.x)]) })));
   const idc = `g${++nb}`;
   return `<figure class="graphe" data-graphe="${h(donnees)}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${h(series.map((s) => `${s.nom} : de ${euros(s.valeurs[0].y)} à ${euros(s.valeurs[s.valeurs.length - 1].y)}`).join(". "))}">
   ${y.map((v) => `<line x1="${g}" x2="${W - d}" y1="${py(v)}" y2="${py(v)}" class="gl"/><text x="${g - 6}" y="${py(v) + 4}" text-anchor="end">${court(v)}</text>`).join("")}
-  ${marques.map((p) => `<text x="${px(p.x)}" y="${H - 6}" text-anchor="${p === base[base.length - 1] ? "end" : p === base[0] ? "start" : "middle"}">${x(p.x)}</text>`).join("")}
+  ${marques.map((p) => `<text x="${px(p.x)}" y="${H - 6}" text-anchor="${p === bout ? "end" : p === base[0] ? "start" : "middle"}">${x(p.x)}</text>`).join("")}
   ${repere ? `<line x1="${g}" x2="${W - d}" y1="${py(repere.y)}" y2="${py(repere.y)}" class="rep"/><text x="${g + 4}" y="${py(repere.y) - 5}" class="rt">${h(repere.nom)}</text>` : ""}
   ${series.map((s) => `${s.aire ? `<path d="${tr(s)}L${px(s.valeurs[s.valeurs.length - 1].x)} ${py(y0)}L${px(s.valeurs[0].x)} ${py(y0)}Z" class="aire f${s.serie}"/>` : ""}<path d="${tr(s)}" class="trait c${s.serie}" pathLength="1"/><circle cx="${px(s.valeurs[s.valeurs.length - 1].x)}" cy="${py(s.valeurs[s.valeurs.length - 1].y)}" r="4.5" class="bout f${s.serie}"/>`).join("")}
   <g class="viseur"><line y1="${t}" y2="${H - b}" class="vl"/>${series.map((s) => `<circle r="5" class="bout f${s.serie}"/>`).join("")}</g></svg>

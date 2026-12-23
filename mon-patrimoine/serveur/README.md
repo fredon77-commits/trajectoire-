@@ -93,7 +93,7 @@ Relance aussi `npm run deploy` quand la foire aux questions ou les taux de l'app
 
 1. Un filtre lit le message tout de suite, sans IA. C'est le même que dans l'application.
 2. Claude donne un second avis, en 4 secondes au plus. S'il ne répond pas, le message reste caché et la personne le sait. Il est relu dans les minutes qui suivent, puis il paraît ou il est refusé. **Sans clé Claude, aucun message ne paraît** tant que tu ne l'as pas validé toi-même.
-3. Un message refusé n'est pas publié. Sanctions : avertissement, pause de 24 h, pause de 7 jours, suppression. Menace, haine, exploitation de mineur, incitation au suicide : suppression directe. Après une suppression, la même connexion ne peut pas recréer de profil pendant 23 heures, et le pseudo reste bloqué 6 mois.
+3. Un message refusé n'est pas publié. Sanctions : avertissement, pause de 24 h, pause de 7 jours, suppression. Menace, haine, exploitation de mineur, incitation au suicide : suppression, mais jamais sur la seule parole du filtre. Claude relit d'abord ; s'il ne répond pas, la personne est en pause 7 jours ; s'il n'est pas d'accord, le message est refusé sans sanction. La détresse n'est jamais punie. Après une suppression, la même connexion ne peut pas recréer de profil pendant 23 heures, et le pseudo reste bloqué 6 mois.
 4. Trois signalements de comptes différents cachent un message jusqu'à sa relecture.
 5. Une personne en détresse n'est jamais punie ni notée : elle reçoit le 3114.
 

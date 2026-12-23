@@ -1,0 +1,7 @@
+Date;Libellé;Montant
+02/11/2026;"""<script>alert(1)</script> CARREFOUR""";-15,00
+04/11/2026;"""__proto__""";-25,00
+08/11/2026;"""constructor""";-10,00
+12/11/2026;"""'; DROP TABLE releves; --""";7,00
+13/11/2026;"""<img src=x onerror=alert(1)>""";-8,99
+20/11/2026;"""toString""";-42,10

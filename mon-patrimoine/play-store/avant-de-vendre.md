@@ -24,7 +24,7 @@ Dire à quelqu’un « vu ta situation, achète ceci » est un métier réglemen
 
 C’est pour cela que l’appli s’arrête à des répartitions **types** par profil et à des critères publics. Elle ne nomme aucun titre à acheter.
 
-**C’est ton plus gros risque, à faire valider.** Le questionnaire de risque, suivi d’une répartition, de supports et de plateformes à cocher, ressemble de près à un conseil. Demande à un avocat en droit financier de regarder les écrans, pas seulement les textes. Et si l’appli classe des plateformes, elle doit dire selon quels critères, et si elle est payée pour cela : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049571125
+**C’est ton plus gros risque, à faire valider.** Le questionnaire de risque, suivi d’une répartition, de supports et de plateformes à cocher, ressemble de près à un conseil. Demande à un avocat en droit financier de regarder les écrans, pas seulement les textes. La répartition tient maintenant compte de ce que la personne possède déjà (un livret plein, trop d’actions) : c’est plus utile, mais plus personnel, donc plus proche d’un conseil. Montre-lui ce point en premier. Et si l’appli classe des plateformes, elle doit dire selon quels critères, et si elle est payée pour cela : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049571125
 
 ## 4. La communauté
 

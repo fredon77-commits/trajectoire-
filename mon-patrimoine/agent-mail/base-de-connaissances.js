@@ -56,6 +56,7 @@ export const CONNAISSANCES = {
         "Les données financières restent sur le téléphone. Rien ne part sans un geste de la personne.",
         "Sauvegarde : dans l’onglet Plus, « Sauvegarder mes données » donne un fichier à ranger en lieu sûr. « Restaurer » le recharge, par exemple sur un nouveau téléphone. Sans sauvegarde, un téléphone perdu veut dire des données perdues : nous n’en avons aucune copie.",
         "Nous ne demandons jamais d’identifiants bancaires, de mot de passe ni de code.",
+        "Verrou : dans l’onglet Plus, « Verrouiller Mon Cap » pose un code à 4 chiffres, demandé à l’ouverture et après 2 minutes hors de l’appli. C’est une protection contre les regards, pas un coffre-fort. Code oublié : « Code oublié ? » permet de restaurer une sauvegarde ou de tout effacer. Nous ne connaissons pas ce code et ne pouvons pas le retrouver.",
         "Seuls trois services passent par internet : la communauté, l’assistante en ligne Pépite et la vérification d’un achat.",
         "Avec Pépite en ligne, la question part vers notre serveur, puis vers Anthropic, qui fournit l’intelligence artificielle. Nous ne gardons pas les conversations. Les chiffres de la personne ne sont joints que si elle l’accepte.",
         "Dans la communauté, nous gardons le pseudo, l’avatar et les messages. Le journal de modération est gardé 6 mois.",
@@ -68,7 +69,9 @@ export const CONNAISSANCES = {
       lignes: [
         "Elle s’appelle le Salon dans l’appli. Elle est réservée aux personnes de 18 ans et plus. On y participe avec un pseudo.",
         "Des groupes avec leurs sujets, créés par les membres. Chacun peut signaler un contenu et effacer ses propres messages.",
-        "Une modération automatique relit les messages. Selon la gravité : avertissement, pause de 24 heures, pause de 7 jours, puis suppression du profil. Pour les faits les plus graves, suppression directe.",
+        "Une modération automatique relit les messages. Selon la gravité : avertissement, pause de 24 heures, pause de 7 jours, puis suppression du profil. Pour les faits les plus graves (menaces, haine, exploitation, incitation au suicide) : pause immédiate de 7 jours, puis suppression dès que la faute est confirmée.",
+        "Un message de détresse n’est jamais puni : il n’est pas publié, et l’appli donne le 3114.",
+        "On peut supprimer soi-même un groupe que l’on a créé.",
         "Chaque refus est expliqué, et chaque sanction se conteste par mail, avec le pseudo, la date et la référence affichée. C’est toujours un humain qui réexamine.",
         "Quand l’écran affiche « mode essai », la communauté en ligne n’est pas ouverte : les messages restent sur le téléphone et personne d’autre ne les lit.",
       ],

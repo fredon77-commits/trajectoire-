@@ -36,6 +36,24 @@ export async function effacerSujet(db, sujet) {
   ]);
 }
 
+/**
+ * Efface un groupe et les sujets de son créateur. Dès qu'une autre personne y a écrit (sujet ou réponse), rien ne bouge.
+ * @returns {Promise<boolean>} vrai si le groupe est effacé
+ */
+export async function effacerGroupe(db, groupe) {
+  const { n } = await db.prepare("SELECT (SELECT COUNT(*) FROM sujets WHERE groupe = ?1 AND auteur <> ?2) + (SELECT COUNT(*) FROM reponses r JOIN sujets s ON s.id = r.sujet WHERE s.groupe = ?1 AND r.auteur <> ?2) AS n").bind(groupe.id, groupe.createur).first();
+  if (n) return false;
+  const { results } = await db.prepare("SELECT * FROM sujets WHERE groupe = ?").bind(groupe.id).all();
+  for (const s of results) await effacerSujet(db, s);
+  const r = (sql) => db.prepare(sql).bind(groupe.id);
+  const fin = await db.batch([
+    r("DELETE FROM participations WHERE groupe = ?1 AND NOT EXISTS (SELECT 1 FROM sujets WHERE groupe = ?1)"),
+    r("DELETE FROM signalements WHERE type = 'groupe' AND cible = ?"),
+    r("DELETE FROM groupes WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM sujets WHERE groupe = ?1)"),
+  ]);
+  return fin[2].meta.changes > 0;
+}
+
 /** Efface une réponse, ses mercis et ses signalements. */
 export async function effacerReponse(db, reponse) {
   const r = (sql) => db.prepare(sql).bind(reponse.id);

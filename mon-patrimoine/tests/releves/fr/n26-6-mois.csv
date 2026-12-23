@@ -1,0 +1,97 @@
+"Booking Date","Value Date","Partner Name","Partner Iban",Type,"Payment Reference","Account Name","Amount (EUR)","Original Amount","Original Currency","Exchange Rate"
+2026-06-01,2026-06-01,"AGENCE IMMO EXEMPLE",,"Direct Debit","LOYER JUIN","Compte courant",-745.00,,,
+2026-06-01,2026-06-01,"EMPLOYEUR FICTIF SAS",,"Credit Transfer","SALAIRE JUIN","Compte courant",2134.56,,,
+2026-06-03,2026-06-03,"Cotisation carte",,"Direct Debit",,"Compte courant",-3.87,,,
+2026-06-04,2026-06-05,"PHARMACIE CENTRALE",,Presentment,"PARIS","Compte courant",-13.08,-13.08,EUR,1
+2026-06-05,2026-06-05,"SNCF CONNECT",,Presentment,"PARIS","Compte courant",-66.65,-66.65,EUR,1
+2026-06-05,2026-06-05,"DECATHLON",,Presentment,"BERCY","Compte courant",-44.38,-44.38,EUR,1
+2026-06-06,2026-06-06,"LE PETIT BISTROT",,Presentment,"PARIS","Compte courant",-45.99,-45.99,EUR,1
+2026-06-09,2026-06-10,"EDF CLIENTS PARTICULIERS",,"Direct Debit",,"Compte courant",-89.90,,,
+2026-06-09,2026-06-09,"E.LECLERC",,Presentment,"MONTREUIL","Compte courant",-94.85,-94.85,EUR,1
+2026-06-09,2026-06-09,"IKEA",,Presentment,"THIAIS","Compte courant",-1390.68,-1390.68,EUR,1
+2026-06-10,2026-06-10,"PICARD SURGELES",,Presentment,"PARIS","Compte courant",-25.69,-25.69,EUR,1
+2026-06-11,2026-06-12,"ORANGE SA",,"Direct Debit",,"Compte courant",-42.99,,,
+2026-06-13,2026-06-13,"Chèque 0000123",,"Direct Debit",,"Compte courant",-132.37,,,
+2026-06-14,2026-06-14,"BOULANGERIE DU PORT",,Presentment,"PARIS","Compte courant",-6.89,-6.89,EUR,1
+2026-06-16,2026-06-16,"DIRECTION GENERALE DES FINANCES PUBLIQUES",,"Direct Debit","IMPOT REVENU","Compte courant",-112.00,,,
+2026-06-28,2026-06-29,"SPOTIFY AB",,"Direct Debit",,"Compte courant",-11.12,,,
+2026-07-01,2026-07-01,"E.LECLERC",,Presentment,"MONTREUIL","Compte courant",-93.86,-93.86,EUR,1
+2026-07-05,2026-07-05,"Chèque 0000123",,"Direct Debit",,"Compte courant",-134.45,,,
+2026-07-06,2026-07-06,"IKEA",,Presentment,"THIAIS","Compte courant",-1206.04,-1206.04,EUR,1
+2026-07-12,2026-07-13,"PICARD SURGELES",,Presentment,"PARIS","Compte courant",-22.49,-22.49,EUR,1
+2026-07-13,2026-07-13,"SPOTIFY AB",,"Direct Debit",,"Compte courant",-11.12,,,
+2026-07-13,2026-07-13,"DIRECTION GENERALE DES FINANCES PUBLIQUES",,"Direct Debit","IMPOT REVENU","Compte courant",-112.00,,,
+2026-07-15,2026-07-15,"CAF DE PARIS",,"Credit Transfer","ALLOCATIONS","Compte courant",148.52,,,
+2026-07-16,2026-07-17,"MC DONALD'S",,Presentment,"PARIS","Compte courant",-14.92,-14.92,EUR,1
+2026-07-17,2026-07-17,"PHARMACIE CENTRALE",,Presentment,"PARIS","Compte courant",-12.28,-12.28,EUR,1
+2026-07-17,2026-07-17,"Cotisation carte",,"Direct Debit",,"Compte courant",-4.06,,,
+2026-07-17,2026-07-17,"LIDL 1482",,Presentment,"VINCENNES","Compte courant",-46.44,-46.44,EUR,1
+2026-07-19,2026-07-20,"EMPLOYEUR FICTIF SAS",,"Credit Transfer","SALAIRE JUILLET","Compte courant",2134.56,,,
+2026-07-22,2026-07-22,"CPAM PARIS",,"Credit Transfer","REMBOURSEMENT SOINS","Compte courant",26.50,,,
+2026-07-24,2026-07-24,"LIVRET A MME FICTIVE ZOE",,"Direct Debit","EPARGNE","Compte courant",-150.00,,,
+2026-07-25,2026-07-25,"AGENCE IMMO EXEMPLE",,"Direct Debit","LOYER JUILLET","Compte courant",-745.00,,,
+2026-07-28,2026-07-29,"BOULANGERIE DU PORT",,Presentment,"PARIS","Compte courant",-6.08,-6.08,EUR,1
+2026-08-01,2026-08-01,"SPOTIFY AB",,"Direct Debit",,"Compte courant",-11.12,,,
+2026-08-04,2026-08-04,"FNAC",,Presentment,"PARIS","Compte courant",-36.59,-36.59,EUR,1
+2026-08-05,2026-08-05,"DIRECTION GENERALE DES FINANCES PUBLIQUES",,"Direct Debit","IMPOT REVENU","Compte courant",-112.00,,,
+2026-08-10,2026-08-11,"Retrait",,"Direct Debit","PARIS","Compte courant",-60.31,,,
+2026-08-13,2026-08-13,"IKEA",,Presentment,"THIAIS","Compte courant",-1429.10,-1429.10,EUR,1
+2026-08-13,2026-08-13,"EMPLOYEUR FICTIF SAS",,"Credit Transfer","SALAIRE AOÛT","Compte courant",2134.56,,,
+2026-08-15,2026-08-15,"LIVRET A MME FICTIVE ZOE",,"Direct Debit","EPARGNE","Compte courant",-150.00,,,
+2026-08-16,2026-08-17,"Cotisation carte",,"Direct Debit",,"Compte courant",-3.77,,,
+2026-08-20,2026-08-20,"CPAM PARIS",,"Credit Transfer","REMBOURSEMENT SOINS","Compte courant",26.50,,,
+2026-08-22,2026-08-22,"MAIF",,"Direct Debit",,"Compte courant",-38.40,,,
+2026-08-23,2026-08-23,"NETFLIX.COM",,"Direct Debit",,"Compte courant",-13.49,,,
+2026-08-24,2026-08-25,"ORANGE SA",,"Direct Debit",,"Compte courant",-42.99,,,
+2026-08-24,2026-08-24,"BOULANGERIE DU PORT",,Presentment,"PARIS","Compte courant",-6.02,-6.02,EUR,1
+2026-08-24,2026-08-24,"PICARD SURGELES",,Presentment,"PARIS","Compte courant",-20.34,-20.34,EUR,1
+2026-08-25,2026-08-25,"CARREFOUR CITY",,Presentment,"PARIS","Compte courant",-31.05,-31.05,EUR,1
+2026-08-28,2026-08-29,"SNCF CONNECT",,Presentment,"PARIS","Compte courant",-58.04,-58.04,EUR,1
+2026-09-01,2026-09-01,"LE PETIT BISTROT",,Presentment,"PARIS","Compte courant",-46.81,-46.81,EUR,1
+2026-09-02,2026-09-02,"AMAZON EU SARL",,Presentment,"PAYLI","Compte courant",-33.52,-33.52,EUR,1
+2026-09-02,2026-09-02,"LIDL 1482",,Presentment,"VINCENNES","Compte courant",-46.06,-46.06,EUR,1
+2026-09-07,2026-09-08,"SPOTIFY AB",,"Direct Debit",,"Compte courant",-11.12,,,
+2026-09-07,2026-09-07,"Chèque 0000123",,"Direct Debit",,"Compte courant",-129.55,,,
+2026-09-08,2026-09-08,"SNCF CONNECT",,Presentment,"PARIS","Compte courant",-52.97,-52.97,EUR,1
+2026-09-09,2026-09-09,"MC DONALD'S",,Presentment,"PARIS","Compte courant",-16.22,-16.22,EUR,1
+2026-09-09,2026-09-10,"LIVRET A MME FICTIVE ZOE",,"Direct Debit","EPARGNE","Compte courant",-150.00,,,
+2026-09-11,2026-09-11,"EMPLOYEUR FICTIF SAS",,"Credit Transfer","SALAIRE SEPTEMBRE","Compte courant",2134.56,,,
+2026-09-13,2026-09-13,"PHARMACIE CENTRALE",,Presentment,"PARIS","Compte courant",-12.68,-12.68,EUR,1
+2026-09-14,2026-09-14,"ORANGE SA",,"Direct Debit",,"Compte courant",-42.99,,,
+2026-09-19,2026-09-20,"TOTALENERGIES STATION",,Presentment,"BAGNOLET","Compte courant",-70.67,-70.67,EUR,1
+2026-09-20,2026-09-20,"CAF DE PARIS",,"Credit Transfer","ALLOCATIONS","Compte courant",148.52,,,
+2026-09-21,2026-09-21,"EDF CLIENTS PARTICULIERS",,"Direct Debit",,"Compte courant",-89.90,,,
+2026-09-28,2026-09-28,"BOULANGERIE DU PORT",,Presentment,"PARIS","Compte courant",-5.96,-5.96,EUR,1
+2026-09-28,2026-09-29,"AGENCE IMMO EXEMPLE",,"Direct Debit","LOYER SEPTEMBRE","Compte courant",-745.00,,,
+2026-10-01,2026-10-01,"Chèque 0000123",,"Direct Debit",,"Compte courant",-124.41,,,
+2026-10-02,2026-10-02,"E.LECLERC",,Presentment,"MONTREUIL","Compte courant",-81.27,-81.27,EUR,1
+2026-10-03,2026-10-03,"LIDL 1482",,Presentment,"VINCENNES","Compte courant",-45.23,-45.23,EUR,1
+2026-10-05,2026-10-06,"NETFLIX.COM",,"Direct Debit",,"Compte courant",-13.49,,,
+2026-10-05,2026-10-05,"Retrait",,"Direct Debit","PARIS","Compte courant",-58.34,,,
+2026-10-06,2026-10-06,"MC DONALD'S",,Presentment,"PARIS","Compte courant",-15.31,-15.31,EUR,1
+2026-10-08,2026-10-08,"PHARMACIE CENTRALE",,Presentment,"PARIS","Compte courant",-13.11,-13.11,EUR,1
+2026-10-08,2026-10-09,"ORANGE SA",,"Direct Debit",,"Compte courant",-42.99,,,
+2026-10-10,2026-10-10,"LIVRET A MME FICTIVE ZOE",,"Direct Debit","EPARGNE","Compte courant",-150.00,,,
+2026-10-11,2026-10-11,"EDF CLIENTS PARTICULIERS",,"Direct Debit",,"Compte courant",-89.90,,,
+2026-10-11,2026-10-11,"Cotisation carte",,"Direct Debit",,"Compte courant",-4.13,,,
+2026-10-12,2026-10-13,"PICARD SURGELES",,Presentment,"PARIS","Compte courant",-25.43,-25.43,EUR,1
+2026-10-15,2026-10-15,"EMPLOYEUR FICTIF SAS",,"Credit Transfer","SALAIRE OCTOBRE","Compte courant",2134.56,,,
+2026-10-19,2026-10-19,"LE PETIT BISTROT",,Presentment,"PARIS","Compte courant",-49.38,-49.38,EUR,1
+2026-10-19,2026-10-19,"FNAC",,Presentment,"PARIS","Compte courant",-32.43,-32.43,EUR,1
+2026-10-28,2026-10-29,"BOULANGERIE DU PORT",,Presentment,"PARIS","Compte courant",-7.01,-7.01,EUR,1
+2026-11-01,2026-11-01,"Chèque 0000123",,"Direct Debit",,"Compte courant",-108.00,,,
+2026-11-06,2026-11-06,"DECATHLON",,Presentment,"BERCY","Compte courant",-44.69,-44.69,EUR,1
+2026-11-09,2026-11-09,"FNAC",,Presentment,"PARIS","Compte courant",-37.88,-37.88,EUR,1
+2026-11-10,2026-11-11,"NETFLIX.COM",,"Direct Debit",,"Compte courant",-13.49,,,
+2026-11-11,2026-11-11,"Cotisation carte",,"Direct Debit",,"Compte courant",-4.13,,,
+2026-11-11,2026-11-11,"Retrait",,"Direct Debit","PARIS","Compte courant",-65.31,,,
+2026-11-13,2026-11-13,"PHARMACIE CENTRALE",,Presentment,"PARIS","Compte courant",-14.16,-14.16,EUR,1
+2026-11-13,2026-11-14,"EDF CLIENTS PARTICULIERS",,"Direct Debit",,"Compte courant",-89.90,,,
+2026-11-14,2026-11-14,"MC DONALD'S",,Presentment,"PARIS","Compte courant",-15.40,-15.40,EUR,1
+2026-11-17,2026-11-17,"IKEA",,Presentment,"THIAIS","Compte courant",-1134.64,-1134.64,EUR,1
+2026-11-17,2026-11-17,"TOTALENERGIES STATION",,Presentment,"BAGNOLET","Compte courant",-58.75,-58.75,EUR,1
+2026-11-18,2026-11-19,"BOULANGERIE DU PORT",,Presentment,"PARIS","Compte courant",-6.58,-6.58,EUR,1
+2026-11-20,2026-11-20,"EMPLOYEUR FICTIF SAS",,"Credit Transfer","SALAIRE NOVEMBRE","Compte courant",2134.56,,,
+2026-11-23,2026-11-23,"PICARD SURGELES",,Presentment,"PARIS","Compte courant",-23.76,-23.76,EUR,1
+2026-11-25,2026-11-25,"CPAM PARIS",,"Credit Transfer","REMBOURSEMENT SOINS","Compte courant",26.50,,,
+2026-11-28,2026-11-29,"FREE MOBILE",,"Direct Debit",,"Compte courant",-19.99,,,

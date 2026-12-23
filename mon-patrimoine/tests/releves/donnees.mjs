@@ -626,3 +626,12 @@ export const STYLES = {
 };
 const RIEN = { cb: (o) => o.nom, prlv: (o) => o.nom, "vir+": (o) => o.nom, "vir-": (o) => o.nom, dab: () => "Retrait", frais: () => "Cotisation carte", chq: (o) => `Chèque ${o.nom}` };
 export const habiller = (ops, banque) => ops.map((o) => ({ ...o, l: (STYLES[banque] || RIEN)[o.g](o).replace(/\s+/g, " ").trim() }));
+
+// Plusieurs mois de suite, avec les mêmes montants chaque mois pour le loyer, les abonnements et le salaire.
+export function suite(pays, graine, moisListe, opt = {}) {
+  return moisListe.flatMap(([annee, mois], k) => tirer(pays, graine + k, { ...opt, annee, mois }).map((o) => {
+    if (pays !== "fr" || !["prlv", "vir+", "vir-"].includes(o.g)) return o;
+    const l = FRANCE.trim().split("\n").map((x) => x.split("|")).find((x) => x[1] === o.nom);
+    return { ...o, lieu: o.lieu.replace("NOVEMBRE", d(o.d, "MMMM").toUpperCase()), m: Math.round(+l[3] * 100) };
+  }));
+}

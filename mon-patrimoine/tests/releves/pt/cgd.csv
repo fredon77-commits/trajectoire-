@@ -1,0 +1,20 @@
+Consultar saldos e movimentos à ordem - 28-11-2026
+
+Conta ;0000000000000 - EUR - Conta Extracto
+Data de início ;01-11-2026
+Data de fim ;28-11-2026
+
+Data mov. ;Data valor ;Descrição ;Débito ;Crédito ;Saldo contabilístico ;Saldo disponível ;Categoria ;
+28-11-2026;29-11-2026;Pingo Doce Porto;20,74;;752,22;752,22;Compras;
+26-11-2026;26-11-2026;Seguro Fidelidade;965,33;;772,96;772,96;Compras;
+23-11-2026;23-11-2026;Renda Novembro;520,65;;1.738,29;1.738,29;Compras;
+18-11-2026;18-11-2026;MEO Servicos;37,49;;2.258,94;2.258,94;Compras;
+16-11-2026;17-11-2026;Comissao de manutencao de conta;4,97;;2.296,43;2.296,43;Compras;
+12-11-2026;12-11-2026;Galp Combustivel;51,30;;2.301,40;2.301,40;Compras;
+11-11-2026;11-11-2026;Levantamento Multibanco;39,19;;2.352,70;2.352,70;Compras;
+09-11-2026;09-11-2026;Farmacia Teste;8,17;;2.391,89;2.391,89;Compras;
+09-11-2026;10-11-2026;Ordenado Empresa Ficticia Lda;;1.400,40;2.400,06;2.400,06;Compras;
+07-11-2026;07-11-2026;EDP Comercial;56,95;;999,66;999,66;Compras;
+06-11-2026;06-11-2026;CP Comboios;20,81;;1.056,61;1.056,61;Compras;
+01-11-2026;01-11-2026;Continente Lisboa;42,58;;1.077,42;1.077,42;Compras;
+ ; ; ; ;Saldo contabilístico ;752,22 EUR ; ; ;

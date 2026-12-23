@@ -1,0 +1,21 @@
+accountId;0000000000
+bankId;2010
+currency;CZK
+iban;CZ0000000000000000000000
+openingBalance;25000,00
+closingBalance;38840,38
+dateStart;01.11.2026
+dateEnd;28.11.2026
+
+ID pohybu;Datum;Objem;Měna;Protiúčet;Název protiúčtu;Kód banky;KS;VS;SS;Poznámka;Zpráva pro příjemce;Typ
+24000000000;28.11.2026;-14297,46;CZK;;Nájem listopad;;;0001234560;;Nájem listopad;;Platba kartou
+24000000001;23.11.2026;-972,83;CZK;;Alza.cz;;;0001234561;;Alza.cz;;Platba kartou
+24000000002;22.11.2026;-703,58;CZK;;Pojištění Kooperativa;;;0001234562;;Pojištění Kooperativa;;Platba kartou
+24000000003;22.11.2026;-170,31;CZK;;České dráhy;;;0001234563;;České dráhy;;Platba kartou
+24000000004;22.11.2026;-1148,01;CZK;;Benzina čerpací stanice;;;0001234564;;Benzina čerpací stanice;;Platba kartou
+24000000005;21.11.2026;-2137,53;CZK;;Výběr z bankomatu;;;0001234565;;Výběr z bankomatu;;Platba kartou
+24000000006;21.11.2026;-1376,62;CZK;;KAUFLAND BRNO;;;0001234566;;KAUFLAND BRNO;;Platba kartou
+24000000007;12.11.2026;-452,72;CZK;;ALBERT PRAHA;;;0001234567;;ALBERT PRAHA;;Platba kartou
+24000000008;11.11.2026;34912,01;CZK;;Mzda Vzorová firma s.r.o.;;;0001234568;;Mzda Vzorová firma s.r.o.;;Platba kartou
+24000000009;09.11.2026;-539,94;CZK;;T-Mobile Czech Republic;;;0001234569;;T-Mobile Czech Republic;;Platba kartou
+240000000010;01.11.2026;727,37;CZK;;Vrácení přeplatku;;;00012345610;;Vrácení přeplatku;;Platba kartou

@@ -3,6 +3,7 @@ import { CONFIG } from "../config.js";
 import { E, maj } from "../etat.js";
 import { greffon, natif } from "./natif.js";
 import { appel } from "./api.js";
+import { dire } from "../ui.js";
 // Abonnement Google Play. Hors de l'appli Android, l'achat est une simulation, annoncée comme telle.
 const NP = () => greffon("NativePurchases");
 export const simulation = () => ESSAI || !natif();
@@ -31,7 +32,7 @@ async function verifier(t, quoi) {
   if (CONFIG.serveur && t?.purchaseToken) try { const r = await appel("POST", "/v1/achats/verifier", { produit: A.produit, jetonAchat: t.purchaseToken }); if (!r.actif) return fermer(); return ouvrir(quoi, "play", r.expire); } catch { /* serveur absent : Google Play suffit */ }
   ouvrir(quoi, "play");
 }
-const fermer = () => maj(() => { E.abo = { ...E.abo, actif: false, vu: Date.now() }; });
+const fermer = () => { const avant = E.abo.actif; maj(() => { E.abo = { ...E.abo, actif: false, vu: Date.now() }; }); if (avant) dire("Ton abonnement a pris fin. Tes chiffres sont gardés."); };
 // Au démarrage et à la demande : l'abonnement est-il toujours en cours d'après Google Play ?
 export async function restaurer() {
   if (simulation() || !NP()) return E.abo.actif;

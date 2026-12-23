@@ -1,0 +1,13 @@
+Transaktionstyp,Buchungsdatum,Karteneinsatz,Betrag,Zahlungsempfänger,IBAN,BIC,Verwendungszweck,Beschreibung,Kontonummer,Kontoname,Kategorie,Unterkategorie,Bargeldabhebung
+Kartenzahlung,28.11.2026,28.11.2026,"-108,95 €",Bargeldauszahlung Geldautomat,,,,,0000000000,Girokonto,Einkäufe,Lebensmittel,
+Kartenzahlung,25.11.2026,25.11.2026,"-914,71 €",Miete November Musterstr. 1,,,,,0000000000,Girokonto,Einkäufe,Lebensmittel,
+Kartenzahlung,22.11.2026,22.11.2026,"-54,32 €",Deutsche Bahn Fernverkehr,,,,,0000000000,Girokonto,Einkäufe,Lebensmittel,
+Kartenzahlung,22.11.2026,22.11.2026,"-44,17 €",Telekom Deutschland Mobilfunk,,,,,0000000000,Girokonto,Einkäufe,Lebensmittel,
+Kartenzahlung,20.11.2026,20.11.2026,"-22,19 €",Lieferando.de,,,,,0000000000,Girokonto,Einkäufe,Lebensmittel,
+Kartenzahlung,20.11.2026,20.11.2026,"278,86 €",Kindergeld Familienkasse,,,,,0000000000,Girokonto,Einkäufe,Lebensmittel,
+Kartenzahlung,16.11.2026,16.11.2026,"3.249,79 €",Gehalt November Muster GmbH,,,,,0000000000,Girokonto,Einkäufe,Lebensmittel,
+Kartenzahlung,13.11.2026,13.11.2026,"-31,66 €",EDEKA Zentrum Berlin,,,,,0000000000,Girokonto,Einkäufe,Lebensmittel,
+Kartenzahlung,11.11.2026,11.11.2026,"-19,29 €",DM Drogeriemarkt,,,,,0000000000,Girokonto,Einkäufe,Lebensmittel,
+Kartenzahlung,08.11.2026,08.11.2026,"-61,05 €",Rundfunk ARD ZDF Beitragsservice,,,,,0000000000,Girokonto,Einkäufe,Lebensmittel,
+Kartenzahlung,05.11.2026,05.11.2026,"-62,18 €",Aral Tankstelle,,,,,0000000000,Girokonto,Einkäufe,Lebensmittel,
+Kartenzahlung,01.11.2026,01.11.2026,"-40,36 €",REWE SAGT DANKE 45012 Berlin,,,,,0000000000,Girokonto,Einkäufe,Lebensmittel,

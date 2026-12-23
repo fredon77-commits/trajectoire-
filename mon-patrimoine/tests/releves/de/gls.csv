@@ -1,0 +1,11 @@
+Kontonummer;Buchungstag;Wertstellung;Auftraggeber/Empfänger;Buchungstext;VWZ1;VWZ2;VWZ3;VWZ4;VWZ5;VWZ6;VWZ7;VWZ8;VWZ9;VWZ10;VWZ11;VWZ12;VWZ13;VWZ14;Betrag;Kontostand;Währung
+1234567890;28.11.2026;28.11.2026;Telekom Deutschland Mobilfunk;SEPA-Basislastschrift;B4658645 U123456789;Test Rechnung;;;;;;;;;;;;;-40,01;2.032,53;EUR
+1234567890;27.11.2026;27.11.2026;Miete November Musterstr. 1;SEPA-Basislastschrift;B4658645 U123456789;Test Rechnung;;;;;;;;;;;;;-766,32;2.072,54;EUR
+1234567890;25.11.2026;26.11.2026;DM Drogeriemarkt;SEPA-Basislastschrift;B4658645 U123456789;Test Rechnung;;;;;;;;;;;;;-16,27;2.838,86;EUR
+1234567890;22.11.2026;22.11.2026;Kindergeld Familienkasse;SEPA-Basislastschrift;B4658645 U123456789;Test Rechnung;;;;;;;;;;;;;284,95;2.855,13;EUR
+1234567890;17.11.2026;17.11.2026;REWE SAGT DANKE 45012 Berlin;SEPA-Basislastschrift;B4658645 U123456789;Test Rechnung;;;;;;;;;;;;;-48,58;2.570,18;EUR
+1234567890;15.11.2026;15.11.2026;Aral Tankstelle;SEPA-Basislastschrift;B4658645 U123456789;Test Rechnung;;;;;;;;;;;;;-73,47;2.618,76;EUR
+1234567890;15.11.2026;16.11.2026;Amazon EU;SEPA-Basislastschrift;B4658645 U123456789;Test Rechnung;;;;;;;;;;;;;-1.235,90;2.692,23;EUR
+1234567890;14.11.2026;14.11.2026;Gehalt November Muster GmbH;SEPA-Basislastschrift;B4658645 U123456789;Test Rechnung;;;;;;;;;;;;;2.747,91;3.928,13;EUR
+1234567890;05.11.2026;05.11.2026;Lieferando.de;SEPA-Basislastschrift;B4658645 U123456789;Test Rechnung;;;;;;;;;;;;;-26,60;1.180,22;EUR
+1234567890;01.11.2026;01.11.2026;Allianz Versicherung Beitrag;SEPA-Basislastschrift;B4658645 U123456789;Test Rechnung;;;;;;;;;;;;;-27,74;1.206,82;EUR

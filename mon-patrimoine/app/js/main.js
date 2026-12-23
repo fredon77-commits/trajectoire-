@@ -1,5 +1,5 @@
 import { E, abonner, auChangement, enDemo, parcours, premium, moisNom } from "./etat.js";
-import { h, ico, bouton, poser, nombres, nav, brancher, rendre, faire, connue, bulleVue, fermer, lire, saisie, taire, traverse } from "./ui.js";
+import { h, ico, bouton, poser, nombres, nav, brancher, rendre, faire, connue, bulleVue, fermer, lire, saisie, taire, traverse, apres, arriere } from "./ui.js";
 import { pepite } from "./pepite.js";
 import { intro, choix } from "./ecrans/intro.js";
 import { mois } from "./ecrans/mois.js";
@@ -48,11 +48,11 @@ function peindre() {
   const barres = { clair: "LIGHT", sombre: "DARK" }[E.reglages.theme] || "DEFAULT"; if (barres !== barresPosees) { barresPosees = barres; greffon("SystemBars")?.setStyle?.({ style: barres })?.catch?.(() => {}); }
   const cle = `${nav.page}:${JSON.stringify(nav.p.v ?? "")}${nav.p.g ?? ""}${nav.p.s ?? ""}${nav.p.o ?? ""}`, onglets = !p.nu && E.parcours && nav.pile.length === 0 && p.onglet && !p.titre?.(), L = PAR_PARCOURS[pc] || [];
   const ouvertes = nav.feuilles.filter((f) => !f.sort).length;
-  poser(document.getElementById("app"), `${enDemo() ? `<div class="demo-bande"><span>${ico("play", 16)} Démo, chiffres inventés</span><button data-a="demo-quitter">Quitter</button></div>` : ""}${p.nu ? "" : tete(p)}<main class="${nav.sens}" ${ouvertes ? "inert" : ""} data-k="${h(cle)}">${p.vue()}</main>${onglets ? `<nav class="onglets" data-k="nav" aria-label="Navigation">${L.map((o) => `<button data-a="aller" data-v="${o}" data-racine="1" ${o === nav.page ? 'aria-current="page"' : ""}>${ico(ONGLETS[o][0], 23)}<span>${ONGLETS[o][1]}</span></button>`).join("")}</nav>` : ""}`);
-  poser(document.getElementById("feuilles"), nav.feuilles.map((f, i) => `<div class="voile ${f.sort ? "sort" : ""}" data-k="${f.cle}" ${i < nav.feuilles.length - 1 && !f.sort && nav.feuilles.slice(i + 1).some((x) => !x.sort) ? "inert" : ""}><button class="rideau" data-a="fermer" tabindex="-1" aria-label="Fermer"></button><section class="feuille ${f.petite ? "petite" : ""} ${f.chat ? "grande" : ""}" role="dialog" aria-modal="true"><i class="poignee"></i>${f.vue()}</section></div>`).join(""));
+  poser(document.getElementById("app"), `${enDemo() ? `<div class="demo-bande"><span>${ico("play", 16)} Démo, chiffres inventés</span><button data-a="demo-quitter">Quitter</button></div>` : ""}${p.nu ? "" : tete(p)}<main class="${nav.sens}" data-k="${h(cle)}">${p.vue()}</main>${onglets ? `<nav class="onglets" data-k="nav" aria-label="Navigation">${L.map((o) => `<button data-a="aller" data-v="${o}" data-racine="1" ${o === nav.page ? 'aria-current="page"' : ""}>${ico(ONGLETS[o][0], 23)}<span>${ONGLETS[o][1]}</span></button>`).join("")}</nav>` : ""}`);
+  poser(document.getElementById("feuilles"), nav.feuilles.map((f, i) => `<div class="voile ${f.sort ? "sort" : ""}" data-k="${f.cle}" ${i < nav.feuilles.length - 1 && !f.sort && nav.feuilles.slice(i + 1).some((x) => !x.sort) ? "inert" : ""}><button class="rideau" data-a="fermer" tabindex="-1" aria-label="Fermer"></button><section class="feuille ${f.petite ? "petite" : ""} ${f.chat ? "grande" : ""}" role="dialog" aria-modal="true" aria-labelledby="t-${f.cle}"><i class="poignee"></i>${f.vue().replace("<h2", `<h2 id="t-${f.cle}" tabindex="-1"`)}</section></div>`).join(""));
   poser(document.getElementById("bulles"), bulleVue());
   document.body.classList.toggle("bloque", ouvertes > 0); document.body.classList.toggle("avec-onglets", !!onglets);
-  nombres(document.body);
+  nombres(document.body); apres();
   const foc = document.querySelector("[data-focus]"); if (foc) { foc.removeAttribute("data-focus"); if (!foc._vu) { foc._vu = true; setTimeout(() => foc.focus({ preventScroll: false }), 220); } }
   if (cle !== avant) { avant = cle; document.title = `${p.titre?.() || ONGLETS[nav.page]?.[1] || "Bienvenue"} · Mon Cap`; }
 }
@@ -71,7 +71,7 @@ document.addEventListener("change", (ev) => { const el = ev.target.closest("[dat
 document.addEventListener("submit", (ev) => { ev.preventDefault(); const el = ev.target.closest("[data-s]"); if (el) faire(el.dataset.s, { ...el.dataset }, el, ev); });
 // En quittant un montant, on le remet au propre ; Entrée passe au champ vide suivant.
 document.addEventListener("focusout", (ev) => { const el = ev.target; if (el.dataset?.euro === undefined) return; const v = lire(el.value, +el.dataset.euro || 0); if (Number.isNaN(v)) { el.closest(".euro").classList.remove("faux"); setTimeout(rendre, 0); } else if (v !== null) el.value = saisie(v, +el.dataset.euro || 0); });
-document.addEventListener("focusin", (ev) => { if (ev.target.dataset?.euro !== undefined) setTimeout(() => ev.target.select?.(), 0); });
+document.addEventListener("focusin", (ev) => { if (ev.target.dataset?.euro !== undefined) setTimeout(() => { if (ev.target === document.activeElement) ev.target.select?.(); }, 0); });
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") return void fermer();
   if (ev.key !== "Enter" || ev.target.tagName !== "INPUT" || ev.target.form) return;
@@ -90,6 +90,6 @@ rendu();
 document.documentElement.setAttribute("data-pret", "");
 const App = globalThis.Capacitor?.Plugins?.App;
 if (!simulation()) { restaurer().catch(() => {}); App?.addListener?.("resume", () => restaurer().catch(() => {})); }
-App?.addListener?.("backButton", ({ canGoBack }) => { if (nav.pile.length || nav.feuilles.length || canGoBack) history.back(); else App.minimizeApp?.(); });
+App?.addListener?.("backButton", () => { if (!arriere()) App.minimizeApp?.(); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !globalThis.Capacitor?.isNativePlatform?.() && !/claude/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
 navigator.storage?.persist?.().catch?.(() => {});

@@ -9,6 +9,8 @@ export function hacher(s) {
   a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
+// Quatre derniers signes du numéro de compte. Un IBAN français ou un RIB finit par une clé, qu'on saute.
+export const finCompte = (n) => { const s = String(n || "").replace(/[^\dA-Za-z]/g, "").toUpperCase(), c = /^FR\d{2}.{23}$/.test(s) ? s.slice(14, 25) : /^\d{21,23}$/.test(s) && s.length === 23 ? s.slice(10, 21) : s; return (c.match(/\d/g)?.length || 0) >= 4 ? c.slice(-4) : null; };
 export const propre = (s) => String(s ?? "").replace(/[\s\u00a0\u202f]+/g, " ").trim();
 
 const dec = (nom, b, o = {}) => { try { return new TextDecoder(nom, o).decode(b); } catch { return null; } };

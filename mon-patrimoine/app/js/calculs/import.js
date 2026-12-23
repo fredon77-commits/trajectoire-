@@ -1,4 +1,10 @@
-// Lecture des relevés sur le téléphone : CSV, OFX, QIF. Rien n'est envoyé.
+// Lecture des relevés et des portefeuilles sur le téléphone. Rien n'est envoyé.
+import { decoder } from "./lecture/texte.js";
+import { separer } from "./lecture/csv.js";
+import { lireTableau, nettoyer, derouler, deroulerEnDouceur } from "./lecture/tableau.js";
+import { lireOfx, lireCamt, lireMt940, lireCfonb, tableQif, tableJson } from "./lecture/structures.js";
+import { tableaux } from "./lecture/balises.js";
+import { banqueDe } from "./lecture/banques.js";
 const sans = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 export function argent(t) {
   let s = String(t ?? "").replace(/[\s\u00a0\u202f€"]/g, "").replace(/EUR/i, "").replace(/\u2212/g, "-");
@@ -31,56 +37,79 @@ const NOMS = {
 };
 const trouver = (tete, k, pris = []) => tete.findIndex((c, i) => !pris.includes(i) && NOMS[k].test(sans(c)));
 
-export function releve(texte) {
-  if (/<OFX>/i.test(texte)) return ofx(texte);
-  if (/^!Type:/im.test(texte)) return qif(texte);
-  const T = colonnes(texte);
-  const it = T.findIndex((l) => { const x = l.map(sans); return x.some((c) => NOMS.date.test(c)) && x.some((c) => NOMS.montant.test(c) || NOMS.debit.test(c) || NOMS.credit.test(c)); });
-  if (it < 0) return { ops: [], solde: null, erreur: "Je ne trouve pas les colonnes date et montant." };
-  const t = T[it], iD = trouver(t, "date"), iL = [t.findIndex((c) => /simplifie|label/.test(sans(c))), trouver(t, "libelle")].find((i) => i >= 0) ?? -1, iM = trouver(t, "montant"), iDe = trouver(t, "debit", [iD, iL]), iCr = trouver(t, "credit", [iD, iL]), iS = trouver(t, "solde");
-  const ops = [];
-  for (const l of T.slice(it + 1)) {
-    const d = jour(l[iD]); if (!d) continue;
-    let m = iM >= 0 ? argent(l[iM]) : null;
-    if (m === null) { const de = iDe >= 0 ? argent(l[iDe]) : null, cr = iCr >= 0 ? argent(l[iCr]) : null; if (de || cr) m = (cr || 0) - Math.abs(de || 0); }
-    if (m === null || !m) continue;
-    ops.push({ date: d, libelle: (l[iL] || "Opération").replace(/\s+/g, " ").slice(0, 80), montant: Math.round(m * 100) });
-  }
-  let solde = soldeEnTete(T.slice(0, it));
-  if (solde === null && iS >= 0) { const S = T.slice(it + 1).filter((l) => jour(l[iD]) && argent(l[iS]) !== null); if (S.length) { const recent = jour(S[0][iD]) >= jour(S[S.length - 1][iD]) ? S[0] : S[S.length - 1]; solde = Math.round(argent(recent[iS]) * 100); } }
-  return { ops, solde, erreur: ops.length ? "" : "Aucune opération lisible dans ce fichier." };
+// --- lecture universelle ----------------------------------------------------------------------------
+// lireReleve(octets, nom, { formats, motDePasse, montrer }) → Promise de
+// { ok, format, banque, devise, comptes: [{ cle, nom, fin4, devise, ops: [{ date, libelle, montant, categorie?, type?, mcc? }], soldeDebut, soldeFin, dateSolde }],
+//   verifie: true|false|null, sur: 0..1, tableau, avis: [phrases à montrer], erreur, motDePasse?: "demande"|"faux" }
+// - montant et soldes : centimes signés (centièmes de l'unité, même pour une monnaie sans centimes), dans la monnaie du compte.
+// - tableau : null quand la lecture est sûre (sur >= 0,8). Sinon { empreinte, lignes, proposition, questions } ; avec montrer: true il est toujours donné, pour « ce n'est pas la bonne colonne ».
+// - questions : [{ quoi: "ordre|decimale|signe|centimes|annee|frais|colonnes", texte, choix: [{ texte, valeur }] }].
+//   Répondre : lireAvecColonnes(tableau, { ...proposition, ...valeur }). « colonnes » n'a pas de choix : c'est l'écran « Montre-moi les colonnes ».
+// - à retenir pour la prochaine fois : formats[empreinte] = le choix complet qui a donné un résultat sûr.
+export const TAILLE_MAX = 20e6;
+const VIDE = { ok: false, format: "csv", banque: null, devise: null, comptes: [], verifie: null, sur: 0, tableau: null, avis: [], erreur: null };
+const rendre = (r, plus) => { const { appris, code, ...x } = r; return { ...VIDE, ...x, ...plus, ok: x.comptes.length > 0 }; };
+const RIEN = "Je ne reconnais pas ce fichier. Demande à ta banque un export CSV, OFX ou Excel, ou ton relevé en PDF.";
+const IMAGE = "C'est une photo ou une image : je ne sais pas la lire. Télécharge le relevé depuis le site de ta banque, en PDF, CSV ou OFX.";
+export async function lireReleve(octets, nom = "", options = {}) {
+  try { const b = octets instanceof Uint8Array ? octets : new Uint8Array(octets); if (!b.length) return { ...VIDE, erreur: "Ce fichier est vide." }; if (b.length > TAILLE_MAX) return { ...VIDE, erreur: "Ce fichier est trop gros (20 Mo au plus). Demande une période plus courte à ta banque." }; return await ouvrir(b, String(nom || ""), options, 0); }
+  catch (e) { return { ...VIDE, format: e?.format || VIDE.format, erreur: e?.constructor?.name === "Refus" || e?.clair ? e.message : "Je n'arrive pas à lire ce fichier. Télécharge-le à nouveau, ou essaie le format CSV ou OFX.", ...(e?.motDePasse && { motDePasse: e.motDePasse }) }; }
 }
-// Le solde écrit au-dessus du tableau. On écarte les dates ; dans le doute, rien plutôt qu'un faux chiffre.
-function soldeEnTete(lignes) {
-  for (const l of lignes) {
-    const i = l.findIndex((c) => /solde/i.test(c)); if (i < 0) continue;
-    const C = l.slice(i).map((c) => c.replace(/\d{4}-\d{2}-\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}/g, " ")), entier = C.slice(1).map((c) => (/^[^a-zà-ÿ]*(€|eur)?$/i.test(c.trim()) ? argent(c) : null)).find((x) => x !== null);
-    const v = entier ?? argent(C.join(" ¤ ").match(/[+\-\u2212]?\s?\d{1,3}(?:[\s\u00a0\u202f.]?\d{3})*[.,]\d{2}(?!\d)/)?.[0]);
-    if (v !== null) return Math.round(v * 100);
-  }
-  return null;
+const clair = (message, plus = {}) => Object.assign(new Error(message), { clair: true, ...plus }), souffler = () => new Promise((r) => setTimeout(r));
+async function ouvrir(b, nom, o, niveau) {
+  const s = String.fromCharCode(...b.subarray(0, 1024)), debut = s.trimStart(), commence = (...x) => x.every((v, i) => b[i] === v);
+  if (s.includes("%PDF-")) { const { lirePdf } = await import("./lecture/pdf.js"); const x = await lirePdf(b, { motDePasse: o.motDePasse }); return tabler(x.lignes, { format: "pdf", nom, banque: banqueDe({ nom, texte: x.entete }), dates: x.dates }, o); }
+  if (commence(0xff, 0xd8, 0xff) || commence(0x89, 0x50, 0x4e, 0x47) || s.startsWith("GIF8") || /^RIFF.{4}WEBP/s.test(s) || /^.{4}ftyp(heic|heix|mif1|avif)/s.test(s) || commence(0x49, 0x49, 0x2a) || commence(0x4d, 0x4d, 0x00, 0x2a)) throw clair(IMAGE);
+  if (commence(0x50, 0x4b, 3, 4)) return archive(b, nom, o, niveau);
+  if (commence(0xd0, 0xcf, 0x11, 0xe0) || (b[0] === 9 && (b[1] === 8 || b[1] === 4 || b[1] === 2 || b[1] === 0) && b[2] < 32 && b[3] === 0)) { const { lireXls } = await import("./lecture/classeur.js"); return feuilles(lireXls(b), "xls", nom, o); }
+  if (commence(0x1f, 0x8b) || s.startsWith("Rar!") || s.startsWith("7z")) throw clair("C'est une archive compressée. Ouvre-la d'abord, puis choisis le relevé qui est dedans.");
+  let nuls = 0; for (let i = 0; i < Math.min(b.length, 4000); i++) if (b[i] < 9 || (b[i] > 13 && b[i] < 32 && b[i] !== 27 && b[i] !== 26)) nuls++;
+  const t = decoder(b).replace(/^\ufeff/, ""), bout = t.slice(0, 6000); await souffler(); if (nuls > 40 && !/^\s*[<{[:!\dA-Za-z"']/.test(bout) || (t.slice(0, 4000).match(/[\ufffd\u0000-\u0008]/g)?.length || 0) > 100) throw clair(RIEN);
+  const signer = (r, format, texte = "") => rendre(r, { format, banque: r.banque || banqueDe({ nom, texte, code: r.code }) });
+  if (/<OFX\b/i.test(t.slice(0, 20000))) return signer(lireOfx(t), "ofx");
+  if (/<(?:\w+:)?(BkToCstmr(Stmt|AcctRpt|DbtCdtNtfctn))\b/.test(t.slice(0, 20000)) || /camt\.05[234]/.test(bout)) return signer(lireCamt(t), "camt");
+  if (/urn:schemas-microsoft-com:office:spreadsheet/.test(bout)) { const { lireXml2003 } = await import("./lecture/classeur.js"); return feuilles(lireXml2003(t), "xls", nom, o); }
+  if (/<(html|table|!doctype html|body|div|meta)\b/i.test(bout) || /<table\b/i.test(t.slice(0, 200000))) return tabler(tableaux(t), { format: "html", nom, banque: banqueDe({ nom, texte: /<title[^>]*>([^<]{0,200})/i.exec(t)?.[1] || "" }) }, o);
+  if (/^\s*[[{]/.test(bout)) { let j; try { j = tableJson(t); } catch { if (/^\s*[[{]\s*["[{]/.test(bout)) throw clair("Ce fichier est coupé ou abîmé. Télécharge-le à nouveau.", { format: "json" }); } if (j) { if (!j.T.length) throw clair("Ce fichier ne contient pas d'opérations que je sache lire.", { format: "json" }); return tabler(j.T, { format: "json", nom, avis: j.attente ? [`${j.attente} opération${j.attente > 1 ? "s" : ""} en attente, pas encore comptée${j.attente > 1 ? "s" : ""}.`] : [] }, o); } }
+  if (/^!(Type|Account|Option):?/im.test(bout)) { const T = tableQif(t); if (!T.length) throw clair("Ce fichier ne contient aucune opération.", { format: "qif" }); return tabler(T, { format: "qif", nom, langue: null }, o); }
+  if (/^:(20|25|60[FM]|61):/m.test(bout) && /^:(61|60[FM]|62[FM]):/m.test(t)) return signer(lireMt940(t), "mt940");
+  if (/^0[1457]\d{5}/.test(debut) && t.split(/\r?\n/).filter((l) => l.trim()).slice(0, 5).every((l) => /^0[1457]/.test(l) && (l.length >= 100 && l.length <= 122 || l.length % 120 === 0))) return signer(lireCfonb(t), "cfonb");
+  if (/^\s*<\?xml|^\s*<\w/.test(bout)) throw clair(RIEN);
+  const C = separer(t); await souffler(); return tabler(C.lignes, { format: "csv", nom, sep: C.sep }, o);
 }
-function ofx(t) {
-  const v = (b, k) => b.match(new RegExp(`<${k}>([^<\\r\\n]*)`, "i"))?.[1].trim() ?? "";
-  const ops = t.split(/<STMTTRN>/i).slice(1).map((b) => ({ date: jour(v(b, "DTPOSTED")), libelle: [v(b, "NAME"), v(b, "MEMO")].filter(Boolean).join(" ").replace(/&amp;/g, "&").slice(0, 80) || "Opération", montant: Math.round((argent(v(b, "TRNAMT")) || 0) * 100) })).filter((o) => o.date && o.montant);
-  const s = argent(v(t.split(/<LEDGERBAL>/i)[1] || "", "BALAMT")); return { ops, solde: s === null ? null : Math.round(s * 100), erreur: ops.length ? "" : "Aucune opération lisible dans ce fichier." };
+async function tabler(lignes, ctx, { formats = {}, montrer = false } = {}) {
+  const T = nettoyer(lignes); await souffler(); const r = await deroulerEnDouceur(lireTableau(T, { ...ctx, formats, montrer, propre: true })), tete = r.tableau?.proposition?.tete ?? 12;
+  return rendre(r, { format: ctx.format, banque: ctx.banque || banqueDe({ nom: ctx.nom, texte: T.slice(0, Math.min(12, Math.max(0, tete))).filter((l) => !l.some((c) => jour(c))).map((l) => l.join(" ")).join(" ") }) });
 }
-function qif(t) {
-  const ops = t.split(/^\^/m).map((b) => { const v = (k) => b.match(new RegExp(`^${k}(.*)$`, "m"))?.[1].trim(); return { date: jour(v("D")), libelle: (v("P") || v("M") || "Opération").slice(0, 80), montant: Math.round((argent(v("T")) || 0) * 100) }; }).filter((o) => o.date && o.montant);
-  return { ops, solde: null, erreur: ops.length ? "" : "Aucune opération lisible dans ce fichier." };
+// Plusieurs feuilles ou plusieurs fichiers : chacun est lu à part, rien n'est compté deux fois.
+function reunir(R, format) {
+  const B = R.filter((r) => r.ok); if (!B.length) return R.sort((a, b) => (b.tableau?.lignes.length || 0) - (a.tableau?.lignes.length || 0))[0] || { ...VIDE, format, erreur: "Ce fichier ne contient aucune opération." }; if (B.length === 1) return B[0];
+  const doute = B.find((r) => r.tableau); if (doute) return doute.avis.push("Ce fichier contient plusieurs tableaux : je t'en montre un à la fois."), doute;
+  const comptes = [], vus = new Set(), cles = new Set(); for (const r of B) for (const c of r.comptes) { const k = JSON.stringify(c.ops); if (vus.has(k)) continue; vus.add(k); let cle = c.cle; while (cles.has(cle)) cle += "b"; cles.add(cle); comptes.push({ ...c, cle, nom: c.nom === "Compte" && r.titre ? r.titre : c.nom }); }
+  return { ...B[0], format, comptes, verifie: B.some((r) => r.verifie === false) ? false : B.every((r) => r.verifie) ? true : null, sur: Math.min(...B.map((r) => r.sur)), avis: [...new Set(B.flatMap((r) => r.avis))] };
+}
+async function feuilles(F, format, nom, o) { const R = []; for (const f of F) if (f.lignes.length) { const r = await tabler(f.lignes, { format, nom }, o); r.titre = f.nom; R.push(r); } const r = reunir(R, format); delete r.titre; return r; }
+async function archive(b, nom, o, niveau) {
+  const { ouvrirZip, lireXlsx, lireOds } = await import("./lecture/classeur.js"), z = ouvrirZip(b);
+  if (z.noms.includes("xl/workbook.xml")) return feuilles(await lireXlsx(z, souffler), "xlsx", nom, o); if (z.noms.includes("xl/workbook.bin")) throw clair("Ce classeur est au format XLSB. Enregistre-le en XLSX ou en CSV."); if (z.noms.includes("content.xml")) return feuilles(lireOds(await z.texte("content.xml")), "xlsx", nom, o);
+  const L = z.noms.filter((n) => /\.(csv|txt|tsv|ofx|qfx|qbo|qif|xml|sta|940|mt9\d\d|pdf|xlsx?|json|html?)$/i.test(n) && !/__MACOSX|\/\./.test(n)).sort().slice(0, 40); if (!L.length || niveau) throw clair("Cette archive ne contient pas de relevé que je sache lire.");
+  const X = L.every((n) => /\.xml$/i.test(n)) ? await Promise.all(L.map((n) => z.texte(n))) : null; if (X?.every((x) => /camt\.05|BkToCstmr/.test(x.slice(0, 5000)))) return rendre(lireCamt(X.join("\n")), { format: "camt" });
+  const R = []; for (const n of L) { try { R.push(await ouvrir(await z.lire(n), n, o, niveau + 1)); } catch (e) { if (L.length === 1) throw e; } } return reunir(R, "csv");
+}
+// Après l'écran « Montre-moi les colonnes » ou une réponse à une question. Synchrone.
+export function lireAvecColonnes(tableau, choix = {}) {
+  if (!tableau?.lignes?.length) return { ...VIDE, erreur: "Ce fichier est vide." };
+  const c = { ...tableau.proposition, ...choix }; try { return rendre(derouler(lireTableau(tableau.lignes, { propre: true, format: tableau.format, nom: tableau.nom, banque: tableau.banque, langue: tableau.langue, dates: tableau.dates, choix: c, proposition: tableau.proposition })), { format: tableau.format, banque: tableau.banque }); }
+  catch { return { ...VIDE, format: tableau.format, tableau, erreur: "Je n'arrive pas à lire ce fichier avec ces colonnes." }; }
 }
 
-// --- lecture universelle ----------------------------------------------------------------------------
-// Première version (CSV, OFX, QIF par l'ancien lecteur) dans la forme définitive ; les autres formats arrivent.
-// → { ok, format, banque, devise, comptes: [{ cle, nom, fin4, devise, ops: [{ date, libelle, montant, categorie?, type?, mcc? }], soldeDebut, soldeFin, dateSolde }],
-//     verifie: true|false|null, sur: 0..1, tableau: null | { empreinte, lignes, proposition, questions }, avis: [texte], erreur }
-// tableau n'est là que s'il faut demander quelque chose. questions : [{ quoi, texte, choix: [{ texte, valeur }] }], valeur = morceau de proposition à remplacer.
-export async function lireReleve(octets, nom = "", { formats = {} } = {}) {
-  let t; try { t = new TextDecoder("utf-8", { fatal: true }).decode(octets); } catch { t = new TextDecoder("windows-1252").decode(octets); }
-  const r = releve(t), format = /<OFX>/i.test(t) ? "ofx" : /^!Type:/im.test(t) ? "qif" : "csv", ok = r.ops.length > 0;
-  return { ok, format, banque: null, devise: null, comptes: ok ? [{ cle: "1", nom: "Compte", fin4: null, devise: null, ops: r.ops, soldeDebut: null, soldeFin: r.solde, dateSolde: r.solde === null ? null : r.ops.map((o) => o.date).sort().pop() }] : [], verifie: null, sur: ok ? 0.8 : 0, tableau: null, avis: [], erreur: r.erreur || null };
+// Ancien écran d'import : même moteur, forme courte. Un doute devient une erreur, jamais un chiffre au hasard.
+export function releve(texte) {
+  const t = String(texte ?? ""), r = /<OFX>/i.test(t) ? lireOfx(t) : derouler(lireTableau(/^!Type:/im.test(t) ? tableQif(t) : separer(t).lignes, { format: "csv", ...(/^!Type:/im.test(t) && { langue: null }) }));
+  const ops = r.comptes.flatMap((c) => c.ops).map(({ date, libelle, montant }) => ({ date, libelle: libelle.slice(0, 80), montant }));
+  if (!ops.length) return { ops: [], solde: null, erreur: r.erreur || "Aucune opération lisible dans ce fichier." }; if (r.sur < 0.5 || r.tableau?.questions.some((q) => q.quoi !== "colonnes")) return { ops: [], solde: null, erreur: "Je ne suis pas sûre de bien lire ce fichier." };
+  return { ops, solde: r.comptes.length === 1 ? r.comptes[0].soldeFin : null, erreur: "" };
 }
-export const lireAvecColonnes = (tableau, choix) => ({ ok: false, format: "csv", banque: null, devise: null, comptes: [], verifie: null, sur: 0, tableau, avis: [], erreur: "Pas encore prêt." });
 
 // --- ranger un relevé dans le mois ------------------------------------------------------------------
 const jours = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;

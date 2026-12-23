@@ -1,6 +1,6 @@
 // La modération côté serveur : filtre immédiat, puis second avis de Claude, puis sanction.
 
-import { examiner, sanction, masquer, motifDe, clePseudo, normaliser, REGLES } from "../../app/js/services/moderation.js";
+import { examiner, sanction, sanctionFiltre, sansFaute, masquer, motifDe, clePseudo, normaliser, REGLES } from "../../app/js/services/moderation.js";
 import { demanderAClaude } from "./claude.js";
 import { bloquer, compter } from "./limites.js";
 import { Erreur, EQUIPE, HEURE, JOUR, MAIL, MINUTE, iso, nombre, nouvelId, nouvelleReference, sha256 } from "./outils.js";
@@ -32,7 +32,7 @@ Refuse notamment, même si c'est dit poliment :
 - le mode d'emploi pour frauder ou blanchir.
 
 Gravité :
-1 = faute légère : insulte simple, publicité, donnée personnelle, texte illisible.
+1 = faute légère : insulte simple, publicité, donnée personnelle, texte illisible (un texte illisible n'est jamais puni).
 2 = faute sérieuse : insulte grossière, harcèlement, arnaque, contenu sexuel, conseil de fraude.
 3 = suppression immédiate du profil : menace réelle contre une personne, haine contre un groupe, sexualisation d'un mineur, incitation au suicide, vente d'armes, de drogue ou de faux papiers. Réserve-la aux cas sans aucun doute. En cas d'hésitation entre deux gravités, prends la plus basse. En cas d'hésitation entre accepter et refuser, accepte.
 
@@ -111,11 +111,25 @@ export async function moderer(env, compte, contenu, ip) {
   // Chaque champ seul, puis tous ensemble : une phrase coupée entre titre et texte ne passe pas.
   const verdicts = textes.map((t) => examiner(t, { type }));
   if (textes.length > 1) verdicts.push(examiner(tout));
-  const premier = verdicts.filter((v) => !v.ok).sort((a, b) => b.gravite - a.gravite)[0];
-  if (premier) return refuser(env, compte, premier, nature, tout, "filtre", ip);
+  const refuses = verdicts.filter((v) => !v.ok).sort((a, b) => b.gravite - a.gravite);
+  // Une personne qui va mal est aidée avant tout, sauf si elle menace quelqu'un.
+  const premier = refuses[0]?.gravite < 3 ? refuses.find((v) => v.regle === "detresse") ?? refuses[0] : refuses[0];
+  if (premier) return refuser(env, compte, await confirmer(env, compte, premier, contenu, ip), nature, tout, "filtre", ip);
   const avis = await secondAvis(env, contenu, ip);
   if (avis && !avis.ok) return refuser(env, compte, avis, nature, tout, "ia", ip);
   return { aRevoir: avis ? 0 : 1 };
+}
+
+/**
+ * Le filtre reconnaît des formules, il ne comprend pas une phrase. Avant de supprimer un profil sur sa parole, Claude relit.
+ * Avis injoignable : `seul` limite la sanction à une pause. Avis contraire : le message reste refusé, sans sanction.
+ */
+async function confirmer(env, compte, verdict, contenu, ip) {
+  if (!compte || sansFaute(verdict.regle) || sanction(compte.avertissements, verdict.gravite).type !== "suppression") return verdict;
+  const avis = await secondAvis(env, contenu, ip);
+  if (!avis || avis.sansSanction) return { ...verdict, seul: true };
+  if (avis.ok) return { ...verdict, sansSanction: true };
+  return avis.regle === "detresse" ? avis : { ...verdict, gravite: Math.min(verdict.gravite, avis.gravite) };
 }
 
 async function refuser(env, compte, verdict, nature, texte, source, ip) {
@@ -145,9 +159,10 @@ export async function sanctionner(db, compte, verdict, nature, texte, source) {
   if (deja) return { decision: lireDecision(deja.sanction), reference: deja.reference };
 
   let decision = { type: "aucune" };
-  if (!verdict.sansSanction) {
+  if (!verdict.sansSanction && !sansFaute(verdict.regle)) {
     const { avertissements } = await db.prepare("UPDATE comptes SET avertissements = avertissements + 1 WHERE id = ? RETURNING avertissements").bind(compte.id).first() ?? { avertissements: 1 };
-    decision = sanction(avertissements - 1, verdict.gravite);
+    decision = (verdict.seul ? sanctionFiltre : sanction)(avertissements - 1, verdict.gravite);
+    if (verdict.seul && decision.type === "suppression") decision = { type: "pause", heures: 168 };
   }
   const reference = nouvelleReference();
   await db.prepare(

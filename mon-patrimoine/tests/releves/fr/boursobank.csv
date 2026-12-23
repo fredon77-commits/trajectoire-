@@ -1,0 +1,22 @@
+﻿dateOp;dateVal;label;category;categoryParent;supplierFound;amount;accountNum;accountLabel;accountbalance
+2026-11-28;2026-11-28;"CARTE 28/11/26 TOTALENERGIES STATION CB*1234";"Alimentation";"Vie quotidienne";"totalenergies station";"-60,75";00012345678;"BoursoBank";2549.77
+2026-11-27;2026-11-28;"CARTE 27/11/26 PICARD SURGELES CB*1234";"Alimentation";"Vie quotidienne";"picard surgeles";"-25,35";00012345678;"BoursoBank";2549.77
+2026-11-26;2026-11-26;"CARTE 26/11/26 AMAZON EU SARL CB*1234";"Alimentation";"Vie quotidienne";"amazon eu sarl";"-27,60";00012345678;"BoursoBank";2549.77
+2026-11-24;2026-11-24;"CARTE 24/11/26 MC DONALD'S CB*1234";"Alimentation";"Vie quotidienne";"mc donald's";"-16,66";00012345678;"BoursoBank";2549.77
+2026-11-20;2026-11-20;"VIR LOYER NOVEMBRE AGENCE IMMO EXEMPLE";"Non catégorisé";"Vie quotidienne";"agence immo exemple";"-802,17";00012345678;"BoursoBank";2549.77
+2026-11-20;2026-11-21;"CARTE 20/11/26 LE PETIT BISTROT CB*1234";"Alimentation";"Vie quotidienne";"le petit bistrot";"-44,95";00012345678;"BoursoBank";2549.77
+2026-11-19;2026-11-19;"CARTE 19/11/26 LIDL 1482 CB*1234";"Alimentation";"Vie quotidienne";"lidl 1482";"-41,30";00012345678;"BoursoBank";2549.77
+2026-11-18;2026-11-18;"CARTE 18/11/26 IKEA CB*1234";"Alimentation";"Vie quotidienne";"ikea";"-1 167,46";00012345678;"BoursoBank";2549.77
+2026-11-18;2026-11-18;"PRLV SEPA DIRECTION GENERALE DES FINANCES PUBLIQUES";"Non catégorisé";"Vie quotidienne";"direction generale des finances publiques";"-120,94";00012345678;"BoursoBank";2549.77
+2026-11-17;2026-11-18;"CARTE 17/11/26 E.LECLERC CB*1234";"Alimentation";"Vie quotidienne";"e.leclerc";"-98,01";00012345678;"BoursoBank";2549.77
+2026-11-15;2026-11-15;"PRLV SEPA FREE MOBILE";"Non catégorisé";"Vie quotidienne";"free mobile";"-19,58";00012345678;"BoursoBank";2549.77
+2026-11-12;2026-11-12;"VIR SEPA EMPLOYEUR FICTIF SAS";"Non catégorisé";"Vie quotidienne";"employeur fictif sas";"2 431,70";00012345678;"BoursoBank";2549.77
+2026-11-10;2026-11-10;"PRLV SEPA MAIF";"Non catégorisé";"Vie quotidienne";"maif";"-38,21";00012345678;"BoursoBank";2549.77
+2026-11-06;2026-11-07;"CARTE 06/11/26 FNAC CB*1234";"Alimentation";"Vie quotidienne";"fnac";"-38,69";00012345678;"BoursoBank";2549.77
+2026-11-06;2026-11-06;"CARTE 06/11/26 BOULANGERIE DU PORT CB*1234";"Alimentation";"Vie quotidienne";"boulangerie du port";"-5,94";00012345678;"BoursoBank";2549.77
+2026-11-05;2026-11-05;"VIR EPARGNE LIVRET A MME FICTIVE ZOE";"Non catégorisé";"Vie quotidienne";"livret a mme fictive zoe";"-158,80";00012345678;"BoursoBank";2549.77
+2026-11-05;2026-11-05;"*COTISATION CARTE";"Non catégorisé";"Vie quotidienne";"cotisation carte";"-4,26";00012345678;"BoursoBank";2549.77
+2026-11-05;2026-11-06;"PRLV SEPA ORANGE SA";"Non catégorisé";"Vie quotidienne";"orange sa";"-43,52";00012345678;"BoursoBank";2549.77
+2026-11-04;2026-11-04;"CARTE 04/11/26 DECATHLON CB*1234";"Alimentation";"Vie quotidienne";"decathlon";"-49,95";00012345678;"BoursoBank";2549.77
+2026-11-04;2026-11-04;"CHQ. 0000123";"Non catégorisé";"Vie quotidienne";"0000123";"-117,40";00012345678;"BoursoBank";2549.77
+2026-11-01;2026-11-01;"PRLV SEPA EDF CLIENTS PARTICULIERS";"Non catégorisé";"Vie quotidienne";"edf clients particuliers";"-100,84";00012345678;"BoursoBank";2549.77

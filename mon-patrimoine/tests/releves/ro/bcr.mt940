@@ -1,0 +1,56 @@
+{1:F01RNCBROBUAXXX0000000000}{2:I940RNCBROBUXXXXN}{4:
+:20:TEST232
+:25:RO00RNCB0000000000000232
+:28C:00011/1
+:60F:C261101RON4100,00
+:61:2611011101D50,36NTRF//TEST0
+:86:Referinta TEST0
+Beneficiar: DIGI ROMANIA
+Detalii: plata test
+:61:2611061106D70,83NTRF//TEST1
+:86:Referinta TEST1
+Beneficiar: MEGA IMAGE 0123
+Detalii: plata test
+:61:2611071107D193,16NTRF//TEST2
+:86:Referinta TEST2
+Beneficiar: ENEL ENERGIE factura
+Detalii: plata test
+:61:2611091109D2041,44NTRF//TEST3
+:86:Referinta TEST3
+Beneficiar: Chirie noiembrie
+Detalii: plata test
+:61:2611101110D227,80NTRF//TEST4
+:86:Referinta TEST4
+Beneficiar: OMV PETROM
+Detalii: plata test
+:61:2611211121D1284,07NTRF//TEST5
+:86:Referinta TEST5
+Beneficiar: Asigurare RCA
+Detalii: plata test
+:61:2611211121D4,74NTRF//TEST6
+:86:Referinta TEST6
+Beneficiar: Comision administrare
+Detalii: plata test
+:61:2611241124D290,15NTRF//TEST7
+:86:Referinta TEST7
+Beneficiar: Retragere numerar ATM
+Detalii: plata test
+:61:2611241124D202,72NTRF//TEST8
+:86:Referinta TEST8
+Beneficiar: KAUFLAND BUCURESTI
+Detalii: plata test
+:61:2611251125C5605,20NTRF//TEST9
+:86:Referinta TEST9
+Beneficiar: Salariu Firma Exemplu SRL
+Detalii: plata test
+:61:2611261126D67,76NTRF//TEST10
+:86:Referinta TEST10
+Beneficiar: CFR CALATORI
+Detalii: plata test
+:61:2611281128D41,33NTRF//TEST11
+:86:Referinta TEST11
+Beneficiar: FARMACIA TESTULUI
+Detalii: plata test
+:62F:C261128RON5230,84
+:64:C261128RON5230,84
+-}

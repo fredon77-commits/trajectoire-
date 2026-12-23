@@ -1,0 +1,152 @@
+{
+ "account": {
+  "iban": "IE00TEST00000000000251",
+  "currency": "EUR"
+ },
+ "transactions": {
+  "booked": [
+   {
+    "transactionId": "TEST0",
+    "bookingDate": "2026-11-28",
+    "valueDate": "2026-11-29",
+    "transactionAmount": {
+     "amount": "-91.90",
+     "currency": "EUR"
+    },
+    "creditorName": "D/D IRISH LIFE HEALTH",
+    "remittanceInformationUnstructured": "D/D IRISH LIFE HEALTH REF"
+   },
+   {
+    "transactionId": "TEST1",
+    "bookingDate": "2026-11-14",
+    "valueDate": "2026-11-14",
+    "transactionAmount": {
+     "amount": "2541.46",
+     "currency": "EUR"
+    },
+    "debtorName": "SALARY EXAMPLE CO",
+    "remittanceInformationUnstructured": "SALARY EXAMPLE CO REF"
+   },
+   {
+    "transactionId": "TEST2",
+    "bookingDate": "2026-11-14",
+    "valueDate": "2026-11-14",
+    "transactionAmount": {
+     "amount": "-63.06",
+     "currency": "EUR"
+    },
+    "creditorName": "VDP-APPLEGREEN",
+    "remittanceInformationUnstructured": "VDP-APPLEGREEN REF"
+   },
+   {
+    "transactionId": "TEST3",
+    "bookingDate": "2026-11-13",
+    "valueDate": "2026-11-13",
+    "transactionAmount": {
+     "amount": "-42.09",
+     "currency": "EUR"
+    },
+    "creditorName": "VDP-DUNNES STORES",
+    "remittanceInformationUnstructured": "VDP-DUNNES STORES REF"
+   },
+   {
+    "transactionId": "TEST4",
+    "bookingDate": "2026-11-13",
+    "valueDate": "2026-11-14",
+    "transactionAmount": {
+     "amount": "-82.52",
+     "currency": "EUR"
+    },
+    "creditorName": "D/D ELECTRIC IRELAND",
+    "remittanceInformationUnstructured": "D/D ELECTRIC IRELAND REF"
+   },
+   {
+    "transactionId": "TEST5",
+    "bookingDate": "2026-11-10",
+    "valueDate": "2026-11-10",
+    "transactionAmount": {
+     "amount": "-21.40",
+     "currency": "EUR"
+    },
+    "creditorName": "VDP-LEAP CARD",
+    "remittanceInformationUnstructured": "VDP-LEAP CARD REF"
+   },
+   {
+    "transactionId": "TEST6",
+    "bookingDate": "2026-11-09",
+    "valueDate": "2026-11-09",
+    "transactionAmount": {
+     "amount": "-1140.09",
+     "currency": "EUR"
+    },
+    "creditorName": "RENT EXAMPLE LETTINGS",
+    "remittanceInformationUnstructured": "RENT EXAMPLE LETTINGS REF"
+   },
+   {
+    "transactionId": "TEST7",
+    "bookingDate": "2026-11-07",
+    "valueDate": "2026-11-07",
+    "transactionAmount": {
+     "amount": "-14.60",
+     "currency": "EUR"
+    },
+    "creditorName": "VDP-BOOTS CORK",
+    "remittanceInformationUnstructured": "VDP-BOOTS CORK REF"
+   },
+   {
+    "transactionId": "TEST8",
+    "bookingDate": "2026-11-06",
+    "valueDate": "2026-11-07",
+    "transactionAmount": {
+     "amount": "-78.80",
+     "currency": "EUR"
+    },
+    "creditorName": "VDA-ATM DUBLIN",
+    "remittanceInformationUnstructured": "VDA-ATM DUBLIN REF"
+   },
+   {
+    "transactionId": "TEST9",
+    "bookingDate": "2026-11-06",
+    "valueDate": "2026-11-06",
+    "transactionAmount": {
+     "amount": "-42.51",
+     "currency": "EUR"
+    },
+    "creditorName": "VDP-TESCO STORES 5312",
+    "remittanceInformationUnstructured": "VDP-TESCO STORES 5312 REF"
+   },
+   {
+    "transactionId": "TEST10",
+    "bookingDate": "2026-11-05",
+    "valueDate": "2026-11-05",
+    "transactionAmount": {
+     "amount": "-26.48",
+     "currency": "EUR"
+    },
+    "creditorName": "VDP-SUPERVALU",
+    "remittanceInformationUnstructured": "VDP-SUPERVALU REF"
+   },
+   {
+    "transactionId": "TEST11",
+    "bookingDate": "2026-11-01",
+    "valueDate": "2026-11-01",
+    "transactionAmount": {
+     "amount": "-39.76",
+     "currency": "EUR"
+    },
+    "creditorName": "D/D VODAFONE IE",
+    "remittanceInformationUnstructured": "D/D VODAFONE IE REF"
+   }
+  ],
+  "pending": [
+   {
+    "valueDate": "2026-11-29",
+    "transactionAmount": {
+     "amount": "-99.99",
+     "currency": "EUR"
+    },
+    "remittanceInformationUnstructured": "ATTENTE TEST"
+   }
+  ]
+ }
+}

@@ -15,6 +15,39 @@ export const dejaSorti = (enveloppe) => somme((enveloppe.ops || []).filter((o) =
 // Ce qui sortira encore d'une enveloppe, vu depuis le solde saisi. Un dépassement compte en entier.
 // Une fois le mois fini, le budget non dépensé ne sortira plus : seul le noté compte.
 export const resteASortir = (e, fini = false) => (fini ? depense(e) : Math.max(e.budget || 0, depense(e))) - dejaSorti(e);
+// Coupe un montant selon des poids, au centime : la somme est toujours juste. Sans poids, à parts égales.
+export function repartir(total, poids) {
+  const W = somme(poids); if (W === total) return [...poids]; if (!poids.length) return [];
+  const brut = poids.map((p) => (W ? (total * p) / W : total / poids.length)), L = brut.map(Math.floor);
+  let reste = total - somme(L); for (const i of brut.map((_, i) => i).sort((a, b) => brut[b] - L[b] - (brut[a] - L[a]) || a - b)) if (reste > 0) { L[i]++; reste--; }
+  return L;
+}
+// Un poste payé depuis plusieurs comptes : d.comptes les nomme (d.compte est le premier), d.parts dit le budget de chacun.
+// Chaque dépense notée porte le compte qui a payé (o.compte), sinon c'est celui du poste.
+export const comptesDe = (d) => (d.comptes?.length > 1 ? d.comptes : [d.compte]);
+export const partsDe = (d) => { const L = comptesDe(d), R = L.length > 1 ? repartir(d.budget || 0, L.map((c) => Math.max(0, d.parts?.[c] || 0))) : [d.budget || 0]; return Object.fromEntries(L.map((c, i) => [c, R[i]])); };
+// Change les comptes d'un poste sans changer son total : un nouveau compte prend une part moyenne, un compte retiré laisse la sienne aux autres.
+export function mettreComptes(d, liste) {
+  const { comptes, parts, ...x } = d, L = [...new Set(liste)], P = partsDe(d), n = L.filter((c) => c in P).length, W = somme(L, (c) => P[c]);
+  if (L.length < 2) return { ...x, compte: L[0] ?? d.compte };
+  const R = repartir(d.budget || 0, L.map((c) => (c in P ? P[c] * n : W))); return { ...x, compte: L[0], comptes: L, parts: Object.fromEntries(L.map((c, i) => [c, R[i]])) };
+}
+export const mettreBudget = (d, v) => (comptesDe(d).length < 2 || v === null ? { ...d, budget: v } : { ...d, budget: v, parts: partsDe({ ...d, budget: v }) });
+export function mettrePart(d, c, v) {
+  if (comptesDe(d).length < 2) return { ...d, budget: v };
+  const parts = { ...partsDe(d), [c]: v || 0 }; return { ...d, parts, budget: somme(Object.values(parts)) };
+}
+// Le poste gagne un compte sans que les parts des autres bougent.
+export const ajouterCompte = (d, c) => { const L = comptesDe(d); return L.includes(c) ? d : { ...d, compte: L[0], comptes: [...L, c], parts: { ...partsDe(d), [c]: 0 } }; };
+// Ce qui sortira encore du poste, compte par compte. Le reste du poste entier va aux comptes qui n'ont pas utilisé leur part, selon ce qui leur manque.
+function sorties(d, fini, ou) {
+  const R = {}, P = partsDe(d), noter = (c, x) => { R[c] = (R[c] || 0) + x; }, fait = {};
+  for (const o of d.ops || []) { const c = ou(o.compte ?? d.compte); fait[c] = (fait[c] || 0) + (o.montant || 0); if (!o.inclus) noter(c, o.montant || 0); }
+  if (fini) return R;
+  const parts = {}; for (const c in P) parts[ou(c)] = (parts[ou(c)] || 0) + P[c];
+  const L = Object.keys(parts), reste = Math.max(0, (d.budget || 0) - depense(d)); repartir(reste, L.map((c) => Math.max(0, parts[c] - (fait[c] || 0)))).forEach((x, i) => noter(L[i], x));
+  return R;
+}
 export const inclure = (d, si = () => true) => ({ ...d, ops: (d.ops || []).map((o) => (!o.inclus && si(o) ? { ...o, inclus: true } : o)) });
 
 export const estPassee = (x) => x.etat === "inclus" || x.etat === "passe";
@@ -38,13 +71,15 @@ export function bilan(mois, { fini = false, personnes = [], partage = "revenus" 
   const fin = soldes + aRecevoir - chargesAVenir - depensesAVenir;
   const matelas = mois.matelas ?? 0;
   const communs = new Set(personnes.filter((p) => p.commun).map((p) => p.id));
+  // Une ligne sans compte connu va sur le premier : la somme des comptes égale toujours le reste.
+  const connus = new Set(comptes.map((c) => c.id)), ou = (c) => (connus.has(c) ? c : comptes[0]?.id), S = depenses.map((d) => sorties(d, fini, ou));
   const parCompte = comptes.map((c) => ({
     id: c.id, nom: c.nom, personne: c.personne, commun: communs.has(c.personne),
-    revenus: somme(revenus.filter((r) => r.compte === c.id), (r) => r.montant),
+    revenus: somme(revenus.filter((r) => ou(r.compte) === c.id), (r) => r.montant),
     fin: (c.solde || 0)
-      + somme(revenus.filter((r) => r.compte === c.id && r.etat !== "inclus"), (r) => r.montant)
-      - somme(charges.filter((x) => x.compte === c.id && x.etat !== "inclus"), (x) => x.montant)
-      - somme(depenses.filter((d) => d.compte === c.id), (d) => resteASortir(d, fini)),
+      + somme(revenus.filter((r) => ou(r.compte) === c.id && r.etat !== "inclus"), (r) => r.montant)
+      - somme(charges.filter((x) => ou(x.compte) === c.id && x.etat !== "inclus"), (x) => x.montant)
+      - somme(S, (x) => x[c.id]),
   }));
   // Conseil du mois entier : il ne bouge pas quand on coche, ni quand on met ses soldes à jour.
   const possible = Math.max(0, Math.floor((fin + sorti - matelas) / 100) * 100), dejaPlace = sorti + aSortir, finApres = fin - aSortir;
@@ -138,7 +173,7 @@ export const moisVide = (cle) => ({ cle, comptes: [], charges: [], depenses: [],
 export function moisSuivant(p, cle) {
   return {
     ...moisVide(cle),
-    comptes: p.comptes.map((c) => ({ ...c, solde: null })),
+    comptes: p.comptes.map(({ estime, neuf, ...c }) => ({ ...c, solde: null })),
     charges: p.charges.filter((c) => !c.unefois).map(({ dedans, ...c }) => ({ ...c, etat: "avenir" })),
     depenses: p.depenses.filter((d) => !d.unefois).map((d) => ({ ...d, ops: [] })),
     revenus: p.revenus.filter((r) => !r.unefois).map(({ dedans, ...r }) => ({ ...r, etat: null })),
@@ -146,13 +181,24 @@ export function moisSuivant(p, cle) {
   };
 }
 
+// Le mois dont un nouveau mois reprend les lignes : le plus proche avant lui, sinon le premier après.
+export const moisModele = (cles, cle) => { const L = [...cles].sort(); return L.filter((k) => k < cle).pop() ?? L.find((k) => k > cle) ?? null; };
+// Ce qu'il restera sur chaque compte à la fin du mois. L'argent mis de côté sort du compte le plus rempli.
+export function estimation(mois, options) {
+  const b = bilan(mois, options), R = Object.fromEntries(b.parCompte.map((c) => [c.id, c.fin])), L = Object.keys(R).sort((x, y) => R[y] - R[x]); let reste = b.aSortir;
+  for (const c of L) { const x = Math.min(reste, Math.max(0, R[c])); R[c] -= x; reste -= x; }
+  if (L.length) R[L[0]] -= reste; return R;
+}
+// Préparer un mois à venir sans attendre les vrais soldes. Ce qui reste fin février ne contient pas encore la paye de mars.
+export const estimer = (mois, montants) => ({ ...mois, comptes: mois.comptes.map((c) => (c.id in montants ? { ...c, solde: montants[c.id], estime: true } : c)), revenus: mois.revenus.map((r) => (r.etat ? r : { ...r, etat: "avenir" })) });
+
 // Mise à jour des soldes en cours de mois : tout ce qui est déjà passé est désormais dans la photo.
 // passes : les lignes pas encore cochées que la personne dit passées en recopiant son solde.
 export function nouvellePhoto(mois, soldes, passes = []) {
   const vus = new Set(passes), ligne = ({ dedans, ...x }) => (x.etat === "passe" || vus.has(x.id) ? { ...x, etat: "inclus" } : x);
   return {
     ...mois,
-    comptes: mois.comptes.map((c) => ({ ...c, solde: soldes[c.id] ?? c.solde })),
+    comptes: mois.comptes.map(({ estime, ...c }) => ({ ...c, solde: soldes[c.id] ?? c.solde })),
     charges: mois.charges.map(ligne),
     revenus: mois.revenus.map(ligne),
     depenses: mois.depenses.map((d) => inclure(d)),
@@ -167,17 +213,35 @@ export function deviner(mois, soldes, jour = new Date()) {
     if (!Number.isFinite(soldes[c.id]) || !Number.isFinite(c.solde)) continue;
     const ici = (x) => seul || x.compte === c.id, fait = (l) => somme(mois[l].filter((x) => ici(x) && x.etat === "passe"), (x) => x.montant), attente = (l) => mois[l].filter((x) => ici(x) && !estPassee(x) && x.montant > 0).sort((a, b) => b.montant - a.montant);
     // Écart entre le solde recopié et celui qu'on attendait d'après ce qui est coché et noté.
-    let ecart = soldes[c.id] - c.solde - fait("revenus") + fait("charges") + somme(mois.depenses.filter(ici), (d) => depense(d) - dejaSorti(d)) + (seul ? somme(mois.versements.filter((v) => !v.inclus), (v) => v.montant) : 0);
+    let ecart = soldes[c.id] - c.solde - fait("revenus") + fait("charges") + somme(mois.depenses.flatMap((d) => d.ops.filter((o) => !o.inclus && (seul || (o.compte ?? d.compte) === c.id))), (o) => o.montant) + (seul ? somme(mois.versements.filter((v) => !v.inclus), (v) => v.montant) : 0);
     for (const r of attente("revenus")) if (ecart >= r.montant / 2) { L.add(r.id); ecart -= r.montant; }
     for (const x of attente("charges")) if (Math.abs(ecart + x.montant) <= 100 || (x.jour && x.jour <= ceJour && ecart <= -x.montant * 0.9)) { L.add(x.id); ecart += x.montant; }
   }
   return L;
 }
-// Supprimer un poste sans perdre ses dépenses : elles passent dans « Autres dépenses », avec le nom du poste en note.
-export function garderOps(mois, id, neuf) {
-  const x = mois.depenses.find((d) => d.id === id), L = mois.depenses.filter((d) => d.id !== id), ops = (x?.ops || []).map((o) => ({ ...o, note: o.note || x.nom }));
-  const autre = L.find((d) => d.fin || d.nom === "Autres dépenses");
-  return { ...mois, depenses: autre ? L.map((d) => (d === autre ? { ...d, ops: [...(d.ops || []), ...ops] } : d)) : [...L, { id: neuf, nom: "Autres dépenses", icone: "package", budget: 0, compte: x?.compte, ops, fin: true }] };
+
+// --- postes de dépense ---------------------------------------------------------------------------
+// « Autres dépenses », même renommé : le poste de secours, celui qui range ce qui n'a pas de place.
+export const secours = (mois) => mois.depenses.find((d) => d.fin) || mois.depenses.find((d) => d.nom === "Autres dépenses");
+// Supprimer un poste sans perdre ses dépenses : elles passent dans le poste choisi, sinon celui de secours, avec leur compte et le nom du poste en note.
+export function garderOps(mois, id, neuf, vers) {
+  const x = mois.depenses.find((d) => d.id === id), L = mois.depenses.filter((d) => d.id !== id); if (!x?.ops?.length) return { ...mois, depenses: L };
+  const but = L.find((d) => d.id === vers) || secours({ depenses: L }) || { id: neuf, nom: "Autres dépenses", icone: "package", budget: 0, compte: x.compte, ops: [], fin: true };
+  const ops = x.ops.map((o) => ({ ...o, ...(!o.compte && x.compte !== but.compte ? { compte: x.compte } : {}), note: o.note || x.nom })), plein = { ...but, ops: [...(but.ops || []), ...ops] };
+  return { ...mois, depenses: L.includes(but) ? L.map((d) => (d === but ? plein : d)) : [...L, plein] };
+}
+export const renommerPoste = (mois, id, { nom, icone }) => ({ ...mois, depenses: mois.depenses.map((d) => (d.id === id ? { ...d, nom, icone } : d)) });
+export const rangerPostes = (mois, ordre) => { const r = (d) => { const i = ordre.indexOf(d.id); return i < 0 ? 1e6 : i; }; return { ...mois, depenses: [...mois.depenses].sort((a, b) => r(a) - r(b)) }; };
+// Une catégorie change pour ce mois et les suivants. Les mois passés restent tels qu'ils ont été vécus.
+export const dansLaSuite = (tous, cle, f) => { for (const k of Object.keys(tous)) if (k >= cle) tous[k] = f(tous[k]); };
+// Un compte s'en va : ses lignes et sa part des postes passent aux autres. Seul son solde disparaît du total.
+export function retirerComptes(mois, partis) {
+  const loin = new Set(partis), comptes = mois.comptes.filter((c) => !loin.has(c.id)), a = comptes[0]?.id ?? null, ligne = (x) => (loin.has(x.compte) ? { ...x, compte: a } : x);
+  return {
+    ...mois, comptes, charges: mois.charges.map(ligne), revenus: mois.revenus.map(ligne),
+    depenses: mois.depenses.map((d) => { const L = comptesDe(d).filter((c) => !loin.has(c)); return { ...mettreComptes(d, L.length ? L : [a]), ops: (d.ops || []).map(({ compte, ...o }) => (compte && !loin.has(compte) ? { ...o, compte } : o)) }; }),
+    virementsFaits: (mois.virementsFaits || []).filter((v) => !loin.has(v.de) && !loin.has(v.vers)),
+  };
 }
 
 // Ce qui manque pour valider une étape. Texte vide = l'étape peut passer au vert.

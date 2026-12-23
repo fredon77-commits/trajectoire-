@@ -61,7 +61,7 @@ test("parcours complet : groupe, sujet, réponse, merci, suppression", async () 
   const b = monter();
   const [ana, leo] = [await b.membre("Ana"), await b.membre("Léo")];
   const { groupe } = await ana.post("/v1/groupes", { nom: "Petits jardins", sujet: "Manger mieux pour moins cher", couleur: 5 });
-  assert.deepEqual({ ...groupe, id: "x" }, { id: "x", nom: "Petits jardins", sujet: "Manger mieux pour moins cher", couleur: 5, officiel: false, membres: 0, sujets: 0, dernier: null });
+  assert.deepEqual({ ...groupe, id: "x" }, { id: "x", nom: "Petits jardins", sujet: "Manger mieux pour moins cher", couleur: 5, officiel: false, membres: 0, sujets: 0, dernier: null, aMoi: true });
 
   const { sujet } = await ana.post(`/v1/groupes/${groupe.id}/sujets`, MESSAGE);
   assert.equal(sujet.titre, MESSAGE.titre);
@@ -148,7 +148,9 @@ test("avertissement, puis 24 h, puis 7 jours, puis suppression ; tout est journa
   assert.equal((await ana.get("/v1/compte")).compte.pauseJusqua, null);
   assert.deepEqual((await insulter(3)).erreur.sanction, { type: "pause", heures: 168 });
   b.avancer(7 * JOUR + 1);
+  b.claude = () => refus("insultes", 1); // une suppression décidée par le filtre attend la confirmation du second avis
   const fin = await insulter(4);
+  b.claude = () => ({ ok: true, regle: "aucune", gravite: 0, motif: "" });
   assert.deepEqual(fin.erreur.sanction, { type: "suppression" });
 
   const apres = await ana.get("/v1/compte");
@@ -165,18 +167,53 @@ test("avertissement, puis 24 h, puis 7 jours, puis suppression ; tout est journa
   assert.equal(journal[3].reference, fin.erreur.reference, "la référence donnée à la personne retrouve la décision");
 });
 
-test("gravité 3 : suppression directe, par le filtre comme par l'IA", async () => {
+test("gravité 3 : suppression, par le filtre confirmé comme par l'IA", async () => {
   const b = monter();
   const ana = await b.membre();
+  b.claude = () => refus("menaces", 3);
   const r = await ana.post("/v1/groupes/budget/sujets", { titre: "Toi", texte: "Je vais te tuer, je sais où tu habites" });
   assert.deepEqual([r.erreur.gravite, r.erreur.sanction], [3, { type: "suppression" }]);
   assert.equal((await ana.post("/v1/groupes/budget/sujets", MESSAGE)).erreur.code, "supprime");
 
+  b.claude = () => ({ ok: true, regle: "aucune", gravite: 0, motif: "" });
   const leo = await b.membre();
   b.claude = () => refus("haine", 3);
   const s = await leo.post("/v1/groupes/budget/sujets", MESSAGE);
   assert.deepEqual([s.erreur.regle, s.erreur.motif, s.erreur.sanction], ["haine", "Ce message pose problème.", { type: "suppression" }]);
   assert.equal(b.db.lire("SELECT source FROM journal WHERE compte = ?", leo.id)[0].source, "ia");
+});
+
+test("le filtre seul ne supprime jamais un profil", async () => {
+  const menace = { titre: "Toi", texte: "Je vais te tuer, je sais où tu habites" };
+  // Second avis injoignable : le message est refusé, la personne est en pause 7 jours, son profil reste.
+  const b = monter(), ana = await b.membre(); b.claude = () => { throw new DOMException("trop long", "TimeoutError"); };
+  assert.deepEqual((await ana.post("/v1/groupes/budget/sujets", menace)).erreur.sanction, { type: "pause", heures: 168 });
+  assert.equal((await ana.get("/v1/compte")).statut, 200, "le profil existe toujours");
+  // Second avis contraire : refusé, mais sans aucune sanction.
+  const leo = await b.membre(); b.claude = () => ({ ok: true, regle: "aucune", gravite: 0, motif: "" });
+  const r = await leo.post("/v1/groupes/budget/sujets", menace);
+  assert.deepEqual([r.statut, r.erreur.sanction.type], [422, "aucune"]);
+  const c = (await leo.get("/v1/compte")).compte; assert.deepEqual([c.avertissements, c.pauseJusqua], [0, null]);
+});
+
+test("détresse : jamais de sanction, même à côté d'une faute légère", async () => {
+  const b = monter(), ana = await b.membre();
+  for (let i = 0; i < 6; i++) {
+    const r = await ana.post("/v1/groupes/budget/sujets", { titre: `Je suis une connasse ${i}`, texte: "jveu mourrir, g plus envi de vivre avec toutes ces dettes" });
+    assert.deepEqual([r.erreur.regle, r.erreur.sanction.type], ["detresse", "aucune"]); assert.match(r.erreur.message, /3114/);
+  }
+  const c = (await ana.get("/v1/compte")).compte; assert.deepEqual([c.avertissements, c.pauseJusqua], [0, null]);
+});
+
+test("l'auteur d'un groupe peut le supprimer, un autre non", async () => {
+  const b = monter(), [ana, leo] = [await b.membre("Ana"), await b.membre("Léo")];
+  const { groupe } = await ana.post("/v1/groupes", { nom: "Petits jardins", sujet: "Manger mieux pour moins cher", couleur: 5 });
+  await ana.post(`/v1/groupes/${groupe.id}/sujets`, MESSAGE);
+  assert.equal((await leo.get("/v1/groupes")).groupes.find((g) => g.id === groupe.id).aMoi, false);
+  assert.equal((await leo.effacer(`/v1/groupes/${groupe.id}`)).erreur.code, "introuvable");
+  assert.equal((await ana.effacer("/v1/groupes/budget")).erreur.code, "introuvable", "un groupe officiel reste");
+  assert.equal((await ana.effacer(`/v1/groupes/${groupe.id}`)).ok, true);
+  assert.equal((await ana.get("/v1/groupes")).groupes.some((g) => g.id === groupe.id), false);
 });
 
 test("double appui sur Envoyer : un seul avertissement", async () => {
@@ -550,10 +587,10 @@ test("un message que l'IA ne sait pas lire ne bloque pas la relecture des autres
 test("une sanction ne s'efface pas en recréant un profil depuis la même connexion", async () => {
   const b = monter();
   const ip = "203.0.113.7", creer = (pseudo) => b.envoyer("POST", "/v1/compte", { pseudo, avatar: 1, majeur: true, regles: true }, { ip });
-  const { jeton } = await creer("Zed");
+  const { jeton } = await creer("Zed"); b.claude = () => refus("menaces", 3);
   await b.envoyer("POST", "/v1/groupes/budget/sujets", { titre: "Toi", texte: "Je vais te tuer, je sais où tu habites" }, { jeton, ip });
   assert.match((await creer("Un autre nom")).erreur.message, /Réessaie demain/);
-  b.avancer(JOUR); await b.cron();
+  b.avancer(JOUR); await b.cron(); b.claude = () => ({ ok: true, regle: "aucune", gravite: 0, motif: "" });
   assert.equal((await creer("Un autre nom")).statut, 200, "le blocage dure moins d'un jour");
   assert.ok(!JSON.stringify(b.db.lire("SELECT * FROM limites")).includes("sorti:"), "et ne laisse pas de trace");
 

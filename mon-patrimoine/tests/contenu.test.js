@@ -99,7 +99,7 @@ test("faq : thèmes, nombre et ids", () => {
   assert.deepEqual(ids(THEMES), ["budget", "epargne", "patrimoine", "bourse", "fiscalite", "immobilier", "crypto", "retraite", "appli"]);
   THEMES.forEach((t) => propre(t.nom, t.id));
   uniques(FAQ, "FAQ");
-  assert.ok(FAQ.length >= 60 && FAQ.length <= 75, `${FAQ.length} questions`);
+  assert.ok(FAQ.length >= 60 && FAQ.length <= 100, `${FAQ.length} questions`);
   for (const t of THEMES) assert.ok(FAQ.filter((f) => f.theme === t.id).length >= 5, `moins de 5 questions : ${t.id}`);
   assert.equal(new Set(FAQ.map((f) => f.q)).size, FAQ.length, "question en double");
 });

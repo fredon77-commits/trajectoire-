@@ -1,0 +1,12 @@
+KNAB EXPORT;;;;;;;;;;;;;;;
+Rekeningnummer;Transactiedatum;Valutacode;CreditDebet;Bedrag;Tegenrekeningnummer;Tegenrekeninghouder;Valutadatum;Betaalwijze;Omschrijving;Type betaling;Machtigingsnummer;Incassant ID;Adres;Referentie;Boekdatum;
+NL00KNAB0000000000;28-11-2026;EUR;D;53,77;;Albert Heijn 1532 UTRECHT;28-11-2026;Betaalautomaat;Albert Heijn 1532 UTRECHT;;;;;TEST0;28-11-2026;
+NL00KNAB0000000000;26-11-2026;EUR;D;37,35;;Geldautomaat Utrecht;26-11-2026;Betaalautomaat;Geldautomaat Utrecht;;;;;TEST1;26-11-2026;
+NL00KNAB0000000000;23-11-2026;EUR;D;57,16;;Jumbo Amersfoort;24-11-2026;Betaalautomaat;Jumbo Amersfoort;;;;;TEST2;23-11-2026;
+NL00KNAB0000000000;21-11-2026;EUR;D;129,80;;Vattenfall Klantenservice;21-11-2026;Betaalautomaat;Vattenfall Klantenservice;;;;;TEST3;21-11-2026;
+NL00KNAB0000000000;19-11-2026;EUR;D;20,89;;NS GROEP IZ UTRECHT;19-11-2026;Betaalautomaat;NS GROEP IZ UTRECHT;;;;;TEST4;19-11-2026;
+NL00KNAB0000000000;12-11-2026;EUR;C;2971,25;;Salaris november Voorbeeld BV;12-11-2026;Betaalautomaat;Salaris november Voorbeeld BV;;;;;TEST5;12-11-2026;
+NL00KNAB0000000000;06-11-2026;EUR;C;16,42;;Tikkie van testpersoon;07-11-2026;Betaalautomaat;Tikkie van testpersoon;;;;;TEST6;06-11-2026;
+NL00KNAB0000000000;06-11-2026;EUR;D;36,05;;Bol.com;06-11-2026;Betaalautomaat;Bol.com;;;;;TEST7;06-11-2026;
+NL00KNAB0000000000;03-11-2026;EUR;C;127,91;;Belastingdienst Zorgtoeslag;03-11-2026;Betaalautomaat;Belastingdienst Zorgtoeslag;;;;;TEST8;03-11-2026;
+NL00KNAB0000000000;01-11-2026;EUR;D;56,38;;Ziggo Services;01-11-2026;Betaalautomaat;Ziggo Services;;;;;TEST9;01-11-2026;

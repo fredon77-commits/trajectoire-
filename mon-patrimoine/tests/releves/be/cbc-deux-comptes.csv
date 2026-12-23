@@ -1,0 +1,17 @@
+Numéro de compte;Nom de la rubrique;Nom;Devise;Numéro de l'extrait;Date;Description;Valeur;Montant;Solde;Crédit;Débit;Numéro de compte contrepartie;BIC contrepartie;Contrepartie;Adresse contrepartie;Communication structurée;Communication libre
+BE00 0000 0000 1111;Compte à vue;TEST ZOE;EUR;02026011;28/11/2026;Bancontact Bakkerij Voorbeeld;28/11/2026;-7,57;2174,28;;-7,57;;;;;;
+BE00 0000 0000 1111;Compte à vue;TEST ZOE;EUR;02026011;19/11/2026;Apotheek Test Leuven;19/11/2026;-19,95;2181,85;;-19,95;;;;;;
+BE00 0000 0000 1111;Compte à vue;TEST ZOE;EUR;02026011;16/11/2026;Netflix International;17/11/2026;-15,90;2201,80;;-15,90;;;;;;
+BE00 0000 0000 1111;Compte à vue;TEST ZOE;EUR;02026011;12/11/2026;Domiciliëring Proximus;12/11/2026;-67,14;2217,70;;-67,14;;;;;;
+BE00 0000 0000 1111;Compte à vue;TEST ZOE;EUR;02026011;09/11/2026;Loon november Fictief NV;09/11/2026;2517,64;2284,84;2517,64;;;;;;;
+BE00 0000 0000 1111;Compte à vue;TEST ZOE;EUR;02026011;08/11/2026;NMBS/SNCB Brussel;08/11/2026;-16,25;-232,80;;-16,25;;;;;;
+BE00 0000 0000 1111;Compte à vue;TEST ZOE;EUR;02026011;07/11/2026;Bpost;08/11/2026;-5,28;-216,55;;-5,28;;;;;;
+BE00 0000 0000 1111;Compte à vue;TEST ZOE;EUR;02026011;06/11/2026;Delhaize Gent;06/11/2026;-54,49;-211,27;;-54,49;;;;;;
+BE00 0000 0000 1111;Compte à vue;TEST ZOE;EUR;02026011;04/11/2026;Huur appartement november;04/11/2026;-766,45;-156,78;;-766,45;;;;;;
+BE00 0000 0000 1111;Compte à vue;TEST ZOE;EUR;02026011;01/11/2026;Domiciliëring Engie Electrabel;01/11/2026;-90,33;609,67;;-90,33;;;;;;
+BE00 0000 0000 2222;Compte d'épargne;TEST ZOE;EUR;02026011;28/11/2026;Domiciliëring Engie Electrabel;28/11/2026;-97,39;7050,57;;-97,39;;;;;;
+BE00 0000 0000 2222;Compte d'épargne;TEST ZOE;EUR;02026011;25/11/2026;Q8 Mechelen;25/11/2026;-63,06;7147,96;;-63,06;;;;;;
+BE00 0000 0000 2222;Compte d'épargne;TEST ZOE;EUR;02026011;19/11/2026;Loon november Fictief NV;20/11/2026;2215,93;7211,02;2215,93;;;;;;;
+BE00 0000 0000 2222;Compte d'épargne;TEST ZOE;EUR;02026011;11/11/2026;Netflix International;11/11/2026;-16,03;4995,09;;-16,03;;;;;;
+BE00 0000 0000 2222;Compte d'épargne;TEST ZOE;EUR;02026011;11/11/2026;Colruyt Aalst 3312;11/11/2026;-83,25;5011,12;;-83,25;;;;;;
+BE00 0000 0000 2222;Compte d'épargne;TEST ZOE;EUR;02026011;01/11/2026;Bpost;01/11/2026;-5,63;5094,37;;-5,63;;;;;;

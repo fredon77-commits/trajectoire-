@@ -4,7 +4,7 @@ import { clePseudo, masquer } from "../../app/js/services/moderation.js";
 import { EQUIPE, Erreur, HEURE, JOUR, etiquette, identifiant, introuvable, invalide, iso, nouvelId, repere, texteEntre } from "./outils.js";
 import { limiter } from "./limites.js";
 import { exigerDroitEcrire, moderer, relire } from "./moderation.js";
-import { effacerReponse, effacerSujet, recompter } from "./effacement.js";
+import { effacerGroupe, effacerReponse, effacerSujet, recompter } from "./effacement.js";
 
 const PAGE = 20;
 const TITRE = 120, MESSAGE = 2000;
@@ -13,9 +13,9 @@ const SIGNALEMENTS_POUR_MASQUER = 3;
 
 /* --- mise en forme --- */
 
-const groupeVisible = (g) => ({
+const groupeVisible = (g, compte) => ({
   id: g.id, nom: g.nom, sujet: g.sujet, couleur: repere(g.couleur), officiel: Boolean(g.officiel),
-  membres: g.membres, sujets: g.sujets, dernier: iso(g.dernier),
+  membres: g.membres, sujets: g.sujets, dernier: iso(g.dernier), aMoi: Boolean(compte && g.createur === compte.id),
 });
 const auteurDe = (l) => ({ id: l.auteur, pseudo: l.pseudo, avatar: repere(l.avatar) });
 const sujetVisible = (s) => ({
@@ -40,9 +40,9 @@ const plusLa = () => new Erreur(403, "pause", "Ton message n’a pas été publi
 
 /* --- groupes --- */
 
-export async function listerGroupes({ db }) {
+export async function listerGroupes({ db, compte }) {
   const { results } = await db.prepare("SELECT * FROM groupes WHERE masque = 0 ORDER BY officiel DESC, dernier DESC LIMIT 100").all();
-  return { groupes: results.map(groupeVisible) };
+  return { groupes: results.map((g) => groupeVisible(g, compte)) };
 }
 
 async function trouverGroupe(db, id) {
@@ -72,7 +72,15 @@ export async function creerGroupe({ env, db, corps, compte, ip }) {
      ON CONFLICT (cle_nom) DO NOTHING`,
   ).bind(compte.id, maintenant, id, nom, cle, sujet, couleur, aRevoir, GROUPES_PAR_COMPTE).run();
   if (!meta.changes) throw invalide("Un groupe porte déjà ce nom. Rejoins-le, ou choisis-en un autre.");
-  return { groupe: groupeVisible({ id, nom, sujet, couleur, officiel: 0, membres: 0, sujets: 0, dernier: null }), attente: Boolean(aRevoir) };
+  return { groupe: groupeVisible({ id, nom, sujet, couleur, createur: compte.id, officiel: 0, membres: 0, sujets: 0, dernier: null }, compte), attente: Boolean(aRevoir) };
+}
+
+/** L'auteur peut retirer son groupe tant que personne d'autre n'y a écrit. */
+export async function supprimerGroupe({ db, id, compte }) {
+  const groupe = await db.prepare("SELECT * FROM groupes WHERE id = ? AND createur = ? AND officiel = 0").bind(identifiant(id), compte.id).first();
+  if (!groupe) throw introuvable("Ce groupe n’existe plus, ou n’est pas à toi.");
+  if (!(await effacerGroupe(db, groupe))) throw invalide("D’autres membres ont écrit dans ce groupe : il ne peut plus être supprimé.");
+  return { ok: true };
 }
 
 /* --- sujets --- */
