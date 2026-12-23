@@ -5,6 +5,20 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"tests/*.test.js\" \"serveur/tests/*.test.js\" \"agent-mail/tests/*.test.js\"",
-    "dev": "node outils/servir.mjs"
+    "dev": "node outils/servir.mjs",
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/local-notifications": "9.0.1",
+    "@capacitor/share": "9.0.3",
+    "@capacitor-community/text-to-speech": "9.0.0",
+    "@capgo/native-purchases": "9.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
   }
 }

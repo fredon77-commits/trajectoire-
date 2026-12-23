@@ -7,7 +7,7 @@ export async function poser(jour) {
   if (!possible()) return false;
   if ((await N().requestPermissions()).display !== "granted") return false;
   await N().cancel({ notifications: [{ id: ID }] });
-  await N().schedule({ notifications: [{ id: ID, title: "Ta paye est arrivée ?", body: "Prends deux minutes pour préparer ton mois.", schedule: { on: { day: jour, hour: 18, minute: 30 }, allowWhileIdle: true } }] });
+  await N().schedule({ notifications: [{ id: ID, title: "Ta paye est arrivée ?", body: "Prends deux minutes pour préparer ton mois.", schedule: { on: { day: jour, hour: 18, minute: 30 }, allowWhileIdle: true }, isExactNotification: false }] });
   maj(() => { E.reglages.rappel = jour; }); return true;
 }
 export async function retirer() { if (possible()) await N().cancel({ notifications: [{ id: ID }] }); maj(() => { E.reglages.rappel = null; }); }

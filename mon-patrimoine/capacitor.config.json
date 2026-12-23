@@ -1,0 +1,13 @@
+{
+  "appId": "fr.monpatrimoine.mp",
+  "appName": "Mon Patrimoine",
+  "webDir": "app",
+  "backgroundColor": "#F4F5FDFF",
+  "loggingBehavior": "debug",
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_mp", "iconColor": "#2A3BEB" },
+    "SystemBars": { "insetsHandling": "css", "style": "DEFAULT" }
+  }
+}

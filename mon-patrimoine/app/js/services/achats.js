@@ -1,10 +1,11 @@
+import { ESSAI } from "../essai.js";
 import { CONFIG } from "../config.js";
 import { E, maj } from "../etat.js";
 import { greffon, natif } from "./natif.js";
 import { appel } from "./api.js";
 // Abonnement Google Play. Hors de l'appli Android, l'achat est une simulation, annoncée comme telle.
 const NP = () => greffon("NativePurchases");
-export const simulation = () => !natif();
+export const simulation = () => ESSAI || !natif();
 export const offres = { mensuel: null, annuel: null };   // prix réels renvoyés par Google Play
 const A = CONFIG.abonnement;
 
@@ -14,13 +15,15 @@ export async function chargerOffres() {
   for (const k of ["mensuel", "annuel"]) { const p = products.find((x) => [x.planIdentifier, x.basePlanId, x.identifier].includes(A[k].base)); if (p) offres[k] = { texte: p.priceString, prix: p.price }; }
   return offres;
 }
+// Google Play : "1" = payé. Tout autre état (en attente, inconnu) n'ouvre rien.
+const paye = (t) => String(t?.purchaseState ?? "") === "1";
 const ouvrir = (base, source, expire = null) => maj(() => { E.abo = { actif: true, source, base, expire, vu: Date.now() }; });
 export async function acheter(quoi) {
   if (simulation()) { ouvrir(quoi, "simulation"); return { ok: true }; }
   if (!NP()) return { ok: false, message: "Google Play ne répond pas. Vérifie que tu es connecté, puis réessaie." };
   try {
     const t = await NP().purchaseProduct({ productIdentifier: A.produit, planIdentifier: A[quoi].base, productType: "subs", quantity: 1 });
-    if (/pending/i.test(String(t?.purchaseState ?? ""))) return { ok: false, attente: true, message: "Paiement en attente. L’accès s’ouvrira dès que Google Play le confirme." };
+    if (!paye(t)) return { ok: false, attente: true, message: "Paiement en attente. L’accès s’ouvrira dès que Google Play le confirme." };
     await verifier(t, quoi); return { ok: E.abo.actif };
   } catch (e) { return /cancel|annul/i.test(String(e?.message || e)) ? { ok: false, annule: true } : { ok: false, message: "L’achat n’a pas abouti. Aucun montant n’est pris tant que Google Play ne confirme pas." }; }
 }
@@ -33,7 +36,7 @@ const fermer = () => maj(() => { E.abo = { ...E.abo, actif: false, vu: Date.now(
 export async function restaurer() {
   if (simulation() || !NP()) return E.abo.actif;
   const { purchases = [] } = await NP().getPurchases({ productType: "subs" });
-  const p = purchases.find((x) => x.productIdentifier === A.produit && !/pending/i.test(String(x.purchaseState ?? "")) && x.isActive !== false);
+  const p = purchases.find((x) => x.productIdentifier === A.produit && paye(x));
   if (p) await verifier(p, E.abo.base || "mensuel"); else if (E.abo.source === "play") fermer();
   return E.abo.actif;
 }

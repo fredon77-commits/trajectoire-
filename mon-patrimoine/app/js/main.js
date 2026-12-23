@@ -84,6 +84,8 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", rendre);
 nav.page = E.parcours ? "mois" : E.intro ? "choix" : "intro"; nav.sens = "fond";
 rendu();
 document.documentElement.setAttribute("data-pret", "");
-if (!simulation()) { restaurer().catch(() => {}); globalThis.Capacitor?.Plugins?.App?.addListener?.("backButton", ({ canGoBack }) => { if (nav.pile.length || nav.feuilles.length || canGoBack) history.back(); else globalThis.Capacitor.Plugins.App.minimizeApp?.(); }); }
+const App = globalThis.Capacitor?.Plugins?.App;
+if (!simulation()) { restaurer().catch(() => {}); App?.addListener?.("resume", () => restaurer().catch(() => {})); }
+App?.addListener?.("backButton", ({ canGoBack }) => { if (nav.pile.length || nav.feuilles.length || canGoBack) history.back(); else App.minimizeApp?.(); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !globalThis.Capacitor?.isNativePlatform?.() && !/claude/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
 navigator.storage?.persist?.().catch?.(() => {});
