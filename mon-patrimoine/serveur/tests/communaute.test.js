@@ -155,7 +155,9 @@ test("avertissement, puis 24 h, puis 7 jours, puis suppression ; tout est journa
   assert.deepEqual([apres.statut, apres.erreur.code], [403, "supprime"]);
   assert.match(apres.erreur.message, new RegExp(fin.erreur.reference));
   assert.equal(b.db.lire("SELECT COUNT(*) AS n FROM sujets WHERE auteur <> 'equipe-mp'")[0].n, 0, "ses messages sont effacés");
-  assert.equal((await b.membre("Ana")).pseudo, "Ana", "le pseudo est libéré");
+  await assert.rejects(b.membre("Ana"), /déjà pris/, "le pseudo d'un profil supprimé ne se reprend pas");
+  b.db.lire("DELETE FROM bannis WHERE reference = ? RETURNING reference", fin.erreur.reference);
+  assert.equal((await b.membre("Ana")).pseudo, "Ana", "après une contestation acceptée, il est libéré");
 
   const journal = b.db.lire("SELECT * FROM journal ORDER BY date");
   assert.deepEqual(journal.map((j) => j.sanction), ["avertissement", "pause 24 h", "pause 168 h", "suppression"]);
@@ -251,7 +253,7 @@ test("une réponse mal formée du modèle ne vaut pas accord : le message part e
   }
 });
 
-test("API en panne, trop lente ou sans clé : le filtre décide seul, puis la tâche planifiée relit", async () => {
+test("API en panne, trop lente ou sans clé : rien ne paraît avant la relecture", async () => {
   const b = monter();
   const ana = await b.membre("Ana");
   const pannes = [() => erreurClaude(529, "overloaded_error"), () => erreurClaude(401, "authentication_error"), () => { throw new TypeError("réseau"); }, () => { throw new DOMException("trop long", "TimeoutError"); }];
@@ -259,7 +261,8 @@ test("API en panne, trop lente ou sans clé : le filtre décide seul, puis la t�
   for (const [i, p] of pannes.entries()) {
     b.claude = p;
     const r = await ana.post("/v1/groupes/budget/sujets", { titre: `Question ${i}`, texte: `Une question normale, numéro ${i}` });
-    assert.equal(r.statut, 200);
+    assert.deepEqual([r.statut, r.attente], [200, true]);
+    assert.equal((await ana.get(`/v1/sujets/${r.sujet.id}`)).statut, 404, "caché tant que personne ne l'a relu");
     ids.push(r.sujet.id);
   }
   assert.equal((await ana.post("/v1/groupes/budget/sujets", { titre: "Bonjour", texte: "Tu es vraiment un imbécile" })).statut, 422, "le filtre immédiat reste actif");
@@ -275,7 +278,7 @@ test("API en panne, trop lente ou sans clé : le filtre décide seul, puis la t�
   assert.equal((await ana.get(`/v1/sujets/${ids[1]}`)).statut, 200);
   assert.equal(b.db.lire("SELECT source FROM journal WHERE regle = 'arnaques'")[0].source, "relecture");
   assert.equal((await ana.get("/v1/groupes/budget/sujets")).sujets.length, 4);
-  assert.equal(b.db.lire("SELECT sujets FROM groupes WHERE id = 'budget'")[0].sujets, 4);
+  assert.deepEqual({ ...b.db.lire("SELECT sujets, membres FROM groupes WHERE id = 'budget'")[0] }, { sujets: 4, membres: 1 });
 });
 
 test("l'appel de modération s'arrête à 4 secondes", async (t) => {
@@ -506,4 +509,74 @@ test("rien d'interdit par Cloudflare au démarrage : ni hasard, ni réseau, ni m
     globalThis.setTimeout = non("minuterie"); globalThis.setInterval = non("minuterie"); AbortSignal.timeout = non("minuterie");
     await import(${JSON.stringify(new URL("../src/index.js", import.meta.url).href)});`;
   execFileSync(process.execPath, ["--input-type=module", "-e", programme], { stdio: "pipe" });
+});
+
+/* --- ce qu'une relecture de sécurité a trouvé, et qui ne doit pas revenir --- */
+
+test("sans clé Claude, aucun message ne paraît sans relecture", async () => {
+  const b = monter({ sansCle: true });
+  const ana = await b.membre("Ana");
+  const s = await ana.post("/v1/groupes/budget/sujets", MESSAGE), r = await ana.post("/v1/sujets/cadre-budget/reponses", { texte: "Merci pour ce rappel utile" });
+  const g = await ana.post("/v1/groupes", { nom: "Petits jardins", sujet: "Manger mieux", couleur: 2 });
+  assert.deepEqual([s.attente, r.attente, g.attente], [true, true, true]);
+  await b.cron();
+  const { groupes } = await b.envoyer("GET", "/v1/groupes");
+  assert.deepEqual([groupes.length, groupes.find((x) => x.id === "budget").sujets, groupes.find((x) => x.id === "budget").membres], [6, 1, 0]);
+  assert.equal((await b.envoyer("GET", "/v1/sujets/cadre-budget")).reponses.length, 0);
+});
+
+test("une seule connexion ne peut pas couper la modération de tous", async () => {
+  const b = monter({ env: { PLAFOND_MODERATION_JOUR: "40" } });
+  const [pirate, leo] = [await b.membre("Pirate"), await b.membre("Léo")];
+  const sort = [];
+  for (let i = 0; i < 12; i++) sort.push((await pirate.post("/v1/groupes/budget/sujets", { titre: `Question ${i}`, texte: `Une question normale, numéro ${i}` })).attente);
+  assert.ok(sort.slice(-5).every(Boolean), "au-delà de sa part, ses messages attendent, cachés");
+  assert.equal((await leo.post("/v1/groupes/budget/sujets", MESSAGE)).attente, false, "les autres ne sont pas gênés");
+  await b.cron();
+  assert.ok(b.db.lire("SELECT COUNT(*) AS n FROM sujets WHERE a_revoir = 1")[0].n < sort.filter(Boolean).length, "la relecture a sa propre réserve");
+});
+
+test("un message que l'IA ne sait pas lire ne bloque pas la relecture des autres", async () => {
+  const b = monter();
+  const ana = await b.membre("Ana");
+  b.claude = () => erreurClaude(500, "api_error");
+  for (let i = 0; i < 8; i++) await ana.post("/v1/groupes/budget/sujets", { titre: `Question ${i}`, texte: i === 0 ? "Le message piège" : `Une question normale, numéro ${i}` });
+  b.claude = (c) => (c.messages[0].content.includes("piège") ? erreurClaude(500, "api_error") : OK);
+  for (let i = 0; i < 4; i++) { b.avancer(600_000); await b.cron(); }
+  const reste = b.db.lire("SELECT texte, masque FROM sujets WHERE a_revoir = 1");
+  assert.deepEqual(reste.map((x) => ({ ...x })), [{ texte: "Le message piège", masque: 1 }], "lui seul attend, toujours caché");
+});
+
+test("une sanction ne s'efface pas en recréant un profil depuis la même connexion", async () => {
+  const b = monter();
+  const ip = "203.0.113.7", creer = (pseudo) => b.envoyer("POST", "/v1/compte", { pseudo, avatar: 1, majeur: true, regles: true }, { ip });
+  const { jeton } = await creer("Zed");
+  await b.envoyer("POST", "/v1/groupes/budget/sujets", { titre: "Toi", texte: "Je vais te tuer, je sais où tu habites" }, { jeton, ip });
+  assert.match((await creer("Un autre nom")).erreur.message, /Réessaie demain/);
+  b.avancer(JOUR); await b.cron();
+  assert.equal((await creer("Un autre nom")).statut, 200, "le blocage dure moins d'un jour");
+  assert.ok(!JSON.stringify(b.db.lire("SELECT * FROM limites")).includes("sorti:"), "et ne laisse pas de trace");
+
+  const b2 = monter(), leo = await b2.membre("Léo");
+  await leo.post("/v1/groupes/budget/sujets", { titre: "Bonjour", texte: "Tu es vraiment un imbécile" });
+  assert.equal((await leo.effacer("/v1/compte")).ok, true, "on peut toujours partir");
+  assert.match((await b2.envoyer("POST", "/v1/compte", { pseudo: "Léo", avatar: 1, majeur: true, regles: true }, { ip: leo.ip })).erreur.message, /Réessaie demain/);
+  const eva = await b2.membre("Éva"); await eva.effacer("/v1/compte");
+  assert.equal((await b2.envoyer("POST", "/v1/compte", { pseudo: "Éva", avatar: 1, majeur: true, regles: true }, { ip: eva.ip })).statut, 200, "sans sanction, on revient quand on veut");
+});
+
+test("un message encore en modération ne paraît pas si l'auteur part ou est mis en pause entre-temps", async () => {
+  const b = monter();
+  const [ana, leo] = [await b.membre("Ana"), await b.membre("Léo")];
+  let liberer; const verrou = new Promise((ok) => { liberer = ok; });
+  b.claude = async () => { await verrou; return OK; };
+  const envois = [ana.post("/v1/groupes/budget/sujets", MESSAGE), ana.post("/v1/sujets/cadre-budget/reponses", { texte: "Une réponse normale" }), leo.post("/v1/groupes/budget/sujets", { titre: "Le mien", texte: "Une autre question normale" })];
+  while (b.appels.length < 5) await new Promise((ok) => setImmediate(ok)); // 2 pseudos + 3 messages
+  await ana.effacer("/v1/compte");
+  b.db.lire("UPDATE comptes SET pause_jusqua = ? WHERE id = ? RETURNING id", Date.now() + HEURE, leo.id);
+  liberer();
+  assert.deepEqual((await Promise.all(envois)).map((r) => r.statut), [403, 403, 403]);
+  assert.equal(b.db.lire("SELECT COUNT(*) AS n FROM sujets WHERE auteur <> 'equipe-mp'")[0].n, 0);
+  assert.equal(b.db.lire("SELECT COUNT(*) AS n FROM reponses")[0].n, 0);
+  assert.deepEqual({ ...b.db.lire("SELECT sujets, membres FROM groupes WHERE id = 'budget'")[0] }, { sujets: 1, membres: 0 });
 });

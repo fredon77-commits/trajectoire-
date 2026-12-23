@@ -97,4 +97,9 @@ test("l'abonnement donne ses avantages à un seul profil à la fois", async () =
   assert.deepEqual([abonne(ana).j, abonne(leo).j], [null, Date.now() + 30 * JOUR]);
   b.avancer(HEURE);
   assert.equal((await b.verifier(ACHAT, { jeton: "x" })).actif, true, "la vérification marche aussi sans profil");
+  // Ana, Léo, puis un troisième : au-delà, l'achat ne passe plus de profil en profil pendant un mois.
+  const [eva, tom] = [await b.membre(), await b.membre()];
+  await eva.post("/v1/achats/verifier", ACHAT);
+  await tom.post("/v1/achats/verifier", ACHAT);
+  assert.deepEqual([Boolean(abonne(eva).j), abonne(tom).j], [true, null]);
 });

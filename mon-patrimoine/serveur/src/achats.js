@@ -1,8 +1,8 @@
 // Vérification des abonnements auprès de Google Play.
 // Documentation : https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.subscriptionsv2/get
 
-import { base64url, HEURE, indisponible, invalide, iso, MINUTE, sha256 } from "./outils.js";
-import { limiter } from "./limites.js";
+import { base64url, HEURE, indisponible, invalide, iso, JOUR, MINUTE, sha256 } from "./outils.js";
+import { compter, limiter } from "./limites.js";
 
 const JETONS_GOOGLE = "https://oauth2.googleapis.com/token";
 const API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications";
@@ -50,6 +50,8 @@ export async function verifierAchat({ env, db, corps, compte, ip }) {
 /** Un abonnement donne ses avantages à un seul profil : le dernier qui l'a présenté. */
 async function noterAbonnement(db, compte, empreinte, expire) {
   if (compte.achat === empreinte && compte.abonne_jusqua === expire) return;
+  // Changer de profil, oui ; prêter son abonnement à la ronde, non.
+  if (compte.achat !== empreinte && !(await compter(db, `achat-profil:${empreinte}`, 3, 30 * JOUR))) return;
   await db.batch([
     db.prepare("UPDATE comptes SET achat = NULL, abonne_jusqua = NULL WHERE achat = ? AND id <> ?").bind(empreinte, compte.id),
     db.prepare("UPDATE comptes SET achat = ?, abonne_jusqua = ? WHERE id = ?").bind(empreinte, expire, compte.id),

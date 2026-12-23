@@ -2,7 +2,7 @@
 
 import { clePseudo } from "../../app/js/services/moderation.js";
 import { HEURE, etiquette, invalide, iso, nouveauJeton, nouvelId, repere, sha256, texteEntre } from "./outils.js";
-import { limiter } from "./limites.js";
+import { bloquer, estBloque, limiter } from "./limites.js";
 import { moderer } from "./moderation.js";
 import { effacerCompte } from "./effacement.js";
 
@@ -19,7 +19,9 @@ export async function creerCompte({ env, db, corps, ip }) {
 
   // Large exprès : en 4G, beaucoup de gens partagent la même adresse IP. Fenêtre de 12 h, donc effacée en moins de 24 h.
   await limiter(db, `compte:${ip}`, 10, 12 * HEURE, "Trop de profils ont été créés depuis cette connexion. Réessaie plus tard.");
-  const { aRevoir } = await moderer(env, null, { nature: "pseudo", pseudo });
+  if (await estBloque(db, `sorti:${ip}`)) throw invalide("Un profil sanctionné vient de quitter le salon depuis cette connexion. Réessaie demain.");
+  if (await db.prepare("SELECT 1 FROM bannis WHERE cle_pseudo = ?").bind(cle).first()) throw invalide("Ce pseudo est déjà pris. Essaie une variante.");
+  const { aRevoir } = await moderer(env, null, { nature: "pseudo", pseudo }, ip);
 
   const compte = { id: nouvelId(), pseudo, avatar }, jeton = nouveauJeton();
   const { meta } = await db.prepare(
@@ -33,7 +35,9 @@ export function lireCompte({ compte }) {
   return { compte: { ...visible(compte), avertissements: compte.avertissements, pauseJusqua: compte.pause_jusqua > Date.now() ? iso(compte.pause_jusqua) : null } };
 }
 
-export async function supprimerCompte({ db, compte }) {
+export async function supprimerCompte({ db, compte, ip }) {
+  // On peut toujours partir, mais pas repartir de zéro dans la minute après une sanction.
+  if (compte.avertissements > 0) await bloquer(db, `sorti:${ip}`, Date.now() + 23 * HEURE);
   await effacerCompte(db, compte.id);
   return { ok: true };
 }

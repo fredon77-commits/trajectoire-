@@ -22,8 +22,8 @@ MODELE_ASSISTANT = "claude-haiku-5-5"
 QUESTIONS_PAR_JOUR = "20"
 QUESTIONS_PAR_JOUR_ABONNE = "40"
 # Garde-fous de dépense, pour toute l'application et par jour.
-PLAFOND_ASSISTANT_JOUR = "3000"
-PLAFOND_MODERATION_JOUR = "5000"
+PLAFOND_ASSISTANT_JOUR = "1000"
+PLAFOND_MODERATION_JOUR = "1500"
 # Adresse de la version web, si tu en publies une. Plusieurs : séparées par une virgule.
 ORIGINES_WEB = ""
 PAQUET_ANDROID = "fr.monpatrimoine.mp"

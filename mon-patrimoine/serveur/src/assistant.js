@@ -35,7 +35,7 @@ Un problème avec l'application que tu ne sais pas régler : ${MAIL}.`;
 const TROP_DUR = "J’ai bien lu ton message, et ce que tu traverses compte plus que n’importe quel chiffre. Tu peux appeler le 3114 : quelqu’un répond jour et nuit, gratuitement et en toute confidentialité. Si tu es en danger maintenant, appelle le 15 ou le 112.";
 const PAS_POSSIBLE = "Là, je ne peux pas t’aider. Je suis à l’aise avec le budget, l’épargne, les impôts et l’application : pose-moi une question là-dessus, je suis là.";
 
-export async function demanderAPepite({ env, db, corps, compte }) {
+export async function demanderAPepite({ env, db, corps, compte, ip }) {
   const question = texteEntre(corps.question, 1, QUESTION, "ta question");
   const historique = lireHistorique(corps.historique);
   // Le contexte chiffré n'arrive que si la personne a donné son accord dans l'appli. Il sert à cette réponse, puis disparaît.
@@ -50,7 +50,8 @@ export async function demanderAPepite({ env, db, corps, compte }) {
   try {
     rendre = await limiter(db, `pepite:${compte.id}`, parJour, JOUR, `Tu as posé tes ${parJour} questions du jour. Je recharge mes batteries, on se retrouve demain ! La foire aux questions reste ouverte.`);
     // Plafond pour toute l'application : protège la facture si quelqu'un crée des profils à la chaîne.
-    if (!(await compter(db, "ia:assistant", nombre(env.PLAFOND_ASSISTANT_JOUR, 3000), JOUR))) throw indisponible("J’ai répondu à beaucoup de monde aujourd’hui. Reviens demain, ou regarde la foire aux questions.");
+    const plafond = nombre(env.PLAFOND_ASSISTANT_JOUR, 1000);
+    if (!(await compter(db, `ia:assistant:${ip}`, Math.ceil(plafond / 5), JOUR)) || !(await compter(db, "ia:assistant", plafond, JOUR))) throw indisponible("J’ai répondu à beaucoup de monde aujourd’hui. Reviens demain, ou regarde la foire aux questions.");
   } catch (e) {
     if (enDetresse) return { reponse: TROP_DUR };
     await rendre();
@@ -74,7 +75,9 @@ export async function demanderAPepite({ env, db, corps, compte }) {
   if (r.etat === "refus") return { reponse: enDetresse ? TROP_DUR : PAS_POSSIBLE };
   if (r.etat === "panne") {
     if (enDetresse) return { reponse: TROP_DUR };
-    await rendre(); // la question n'est pas décomptée
+    // Rendue seulement si l'appel n'a rien coûté : sinon, une question faite pour échouer viderait le quota de tous.
+    if (r.facture) throw indisponible("Je me suis perdue dans mes réflexions. Reformule ta question en plus court, puis réessaie.");
+    await rendre();
     throw indisponible("Je n’arrive pas à réfléchir pour le moment. Réessaie dans quelques minutes, ta question n’a pas été décomptée.");
   }
   let reponse = simplifier(r.texte, r.coupe);

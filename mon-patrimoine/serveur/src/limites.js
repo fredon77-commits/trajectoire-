@@ -59,3 +59,10 @@ export async function limiter(db, cle, max, duree, message) {
   if (!annuler) throw depasse(duree - (Date.now() % duree), message);
   return annuler;
 }
+
+/** Pose un blocage daté. Pour une adresse IP, jamais plus de 23 h : l'empreinte doit partir en moins d'un jour. */
+export const bloquer = (db, cle, jusqua) => db.prepare(
+  "INSERT INTO limites (cle, fin, compteur) VALUES (?, ?, 1) ON CONFLICT (cle) DO UPDATE SET fin = MAX(fin, excluded.fin)",
+).bind(cle, jusqua).run();
+
+export const estBloque = async (db, cle) => Boolean(await db.prepare("SELECT 1 FROM limites WHERE cle = ? AND fin > ?").bind(cle, Date.now()).first());

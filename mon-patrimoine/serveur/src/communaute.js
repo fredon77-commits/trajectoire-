@@ -1,7 +1,7 @@
 // Groupes, sujets, réponses, mercis et signalements.
 
 import { clePseudo, masquer } from "../../app/js/services/moderation.js";
-import { EQUIPE, HEURE, etiquette, identifiant, introuvable, invalide, iso, nouvelId, repere, texteEntre } from "./outils.js";
+import { EQUIPE, Erreur, HEURE, JOUR, etiquette, identifiant, introuvable, invalide, iso, nouvelId, repere, texteEntre } from "./outils.js";
 import { limiter } from "./limites.js";
 import { exigerDroitEcrire, moderer, relire } from "./moderation.js";
 import { effacerReponse, effacerSujet, recompter } from "./effacement.js";
@@ -28,6 +28,16 @@ const reponseVisible = (r) => ({ id: r.id, texte: r.texte, auteur: auteurDe(r), 
 const SELECT_SUJET = `SELECT s.*, c.pseudo, c.avatar, EXISTS (SELECT 1 FROM mercis m WHERE m.type = 'sujet' AND m.cible = s.id AND m.compte = ?1) AS merci
   FROM sujets s JOIN comptes c ON c.id = s.auteur JOIN groupes g ON g.id = s.groupe AND g.masque = 0`;
 
+/** Trente envois par heure, cent par jour : personne n'en a besoin de plus. */
+async function limiterEcriture(db, compte) {
+  await limiter(db, `ecrire:${compte.id}`, 30, HEURE);
+  await limiter(db, `ecrire-jour:${compte.id}`, 100, JOUR, "Tu as beaucoup écrit aujourd’hui. On se retrouve demain ?");
+}
+
+// Vérifié dans l'écriture elle-même : la personne a pu partir, ou être mise en pause, pendant la modération.
+const PEUT_ECRIRE = "FROM comptes WHERE id = ?1 AND COALESCE(pause_jusqua, 0) <= ?2";
+const plusLa = () => new Erreur(403, "pause", "Ton message n’a pas été publié : ton profil n’est plus actif.");
+
 /* --- groupes --- */
 
 export async function listerGroupes({ db }) {
@@ -41,28 +51,28 @@ async function trouverGroupe(db, id) {
   return groupe;
 }
 
-export async function creerGroupe({ env, db, corps, compte }) {
+export async function creerGroupe({ env, db, corps, compte, ip }) {
   exigerDroitEcrire(compte);
   const nom = texteEntre(corps.nom, 3, 40, "un nom de groupe").replace(/\s+/g, " ");
   const sujet = texteEntre(corps.sujet, 3, TITRE, "une phrase qui dit de quoi parle le groupe").replace(/\s+/g, " ");
   const couleur = etiquette(corps.couleur, "une couleur");
   const cle = clePseudo(nom);
   if (cle.length < 3) throw invalide("Choisis un nom de groupe avec quelques lettres.");
-  await limiter(db, `ecrire:${compte.id}`, 30, HEURE);
+  await limiterEcriture(db, compte);
 
   const { n } = await db.prepare("SELECT COUNT(*) AS n FROM groupes WHERE createur = ?").bind(compte.id).first();
   if (n >= GROUPES_PAR_COMPTE) throw invalide(`Tu as déjà créé ${GROUPES_PAR_COMPTE} groupes, c’est le maximum.`);
-  const { aRevoir } = await moderer(env, compte, { nature: "groupe", nom, sujet });
+  const { aRevoir } = await moderer(env, compte, { nature: "groupe", nom, sujet }, ip);
 
   const id = nouvelId(), maintenant = Date.now();
   // La limite est revérifiée dans l'écriture elle-même, au cas où deux demandes arriveraient ensemble.
   const { meta } = await db.prepare(
-    `INSERT INTO groupes (id, nom, cle_nom, sujet, couleur, createur, a_revoir, date)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE (SELECT COUNT(*) FROM groupes WHERE createur = ?6) < ?9
+    `INSERT INTO groupes (id, nom, cle_nom, sujet, couleur, createur, masque, a_revoir, date)
+     SELECT ?3, ?4, ?5, ?6, ?7, ?1, ?8, ?8, ?2 ${PEUT_ECRIRE} AND (SELECT COUNT(*) FROM groupes WHERE createur = ?1) < ?9
      ON CONFLICT (cle_nom) DO NOTHING`,
-  ).bind(id, nom, cle, sujet, couleur, compte.id, aRevoir, maintenant, GROUPES_PAR_COMPTE).run();
+  ).bind(compte.id, maintenant, id, nom, cle, sujet, couleur, aRevoir, GROUPES_PAR_COMPTE).run();
   if (!meta.changes) throw invalide("Un groupe porte déjà ce nom. Rejoins-le, ou choisis-en un autre.");
-  return { groupe: groupeVisible({ id, nom, sujet, couleur, officiel: 0, membres: 0, sujets: 0, dernier: null }) };
+  return { groupe: groupeVisible({ id, nom, sujet, couleur, officiel: 0, membres: 0, sujets: 0, dernier: null }), attente: Boolean(aRevoir) };
 }
 
 /* --- sujets --- */
@@ -97,29 +107,36 @@ export async function lireSujet({ db, id, compte }) {
   return { sujet: sujetVisible(sujet), reponses: results.map(reponseVisible) };
 }
 
-/** Écritures communes à une publication : l'activité du groupe avance, et l'auteur en devient membre s'il ne l'était pas. */
-const animer = (db, groupe, compte, maintenant, sujetsEnPlus) => [
-  db.prepare(
-    `UPDATE groupes SET sujets = sujets + ?1, dernier = ?2,
-       membres = membres + (NOT EXISTS (SELECT 1 FROM participations WHERE groupe = ?3 AND compte = ?4)) WHERE id = ?3`,
-  ).bind(sujetsEnPlus, maintenant, groupe, compte.id),
-  db.prepare("INSERT OR IGNORE INTO participations (groupe, compte) VALUES (?, ?)").bind(groupe, compte.id),
-];
+/**
+ * Écritures communes à une publication : l'activité du groupe avance, et l'auteur en devient membre s'il ne l'était pas.
+ * Rien ne bouge si le message n'a pas été écrit, ou s'il attend sa relecture.
+ */
+const animer = (db, table, message, groupe, compte, sujetsEnPlus) => {
+  const visible = `EXISTS (SELECT 1 FROM ${table} WHERE id = ?1 AND masque = 0)`;
+  return [
+    db.prepare(
+      `UPDATE groupes SET sujets = sujets + ?2, dernier = ?3,
+         membres = membres + (NOT EXISTS (SELECT 1 FROM participations WHERE groupe = ?4 AND compte = ?5)) WHERE id = ?4 AND ${visible}`,
+    ).bind(message.id, sujetsEnPlus, message.date, groupe, compte.id),
+    db.prepare(`INSERT OR IGNORE INTO participations (groupe, compte) SELECT ?2, ?3 WHERE ${visible}`).bind(message.id, groupe, compte.id),
+  ];
+};
 
-export async function creerSujet({ env, db, id: idGroupe, corps, compte }) {
+export async function creerSujet({ env, db, id: idGroupe, corps, compte, ip }) {
   exigerDroitEcrire(compte);
   const titre = texteEntre(corps.titre, 3, TITRE, "un titre").replace(/\s+/g, " ");
   const texte = texteEntre(corps.texte, 1, MESSAGE, "un message");
   const groupe = await trouverGroupe(db, idGroupe);
-  await limiter(db, `ecrire:${compte.id}`, 30, HEURE);
-  const { aRevoir } = await moderer(env, compte, { nature: "sujet", titre, texte });
+  await limiterEcriture(db, compte);
+  const { aRevoir } = await moderer(env, compte, { nature: "sujet", titre, texte }, ip);
 
   const s = { id: nouvelId(), groupe: groupe.id, auteur: compte.id, titre, texte, date: Date.now() };
-  await db.batch([
-    db.prepare("INSERT INTO sujets (id, groupe, auteur, titre, texte, a_revoir, date) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(s.id, s.groupe, s.auteur, titre, texte, aRevoir, s.date),
-    ...animer(db, groupe.id, compte, s.date, 1),
+  const [ecrit] = await db.batch([
+    db.prepare(`INSERT INTO sujets (id, groupe, auteur, titre, texte, masque, a_revoir, date) SELECT ?3, ?4, ?1, ?5, ?6, ?7, ?7, ?2 ${PEUT_ECRIRE}`).bind(compte.id, s.date, s.id, s.groupe, titre, texte, aRevoir),
+    ...animer(db, "sujets", s, groupe.id, compte, 1),
   ]);
-  return { sujet: sujetVisible({ ...s, pseudo: compte.pseudo, avatar: compte.avatar, reponses: 0, mercis: 0, merci: 0, epingle: 0 }) };
+  if (!ecrit.meta.changes) throw plusLa();
+  return { sujet: sujetVisible({ ...s, pseudo: compte.pseudo, avatar: compte.avatar, reponses: 0, mercis: 0, merci: 0, epingle: 0 }), attente: Boolean(aRevoir) };
 }
 
 export async function supprimerSujet({ db, id, compte }) {
@@ -131,20 +148,21 @@ export async function supprimerSujet({ db, id, compte }) {
 
 /* --- réponses --- */
 
-export async function repondre({ env, db, id, corps, compte }) {
+export async function repondre({ env, db, id, corps, compte, ip }) {
   exigerDroitEcrire(compte);
   const texte = texteEntre(corps.texte, 1, MESSAGE, "un message");
   const sujet = await trouverSujet(db, id, compte);
-  await limiter(db, `ecrire:${compte.id}`, 30, HEURE);
-  const { aRevoir } = await moderer(env, compte, { nature: "reponse", texte });
+  await limiterEcriture(db, compte);
+  const { aRevoir } = await moderer(env, compte, { nature: "reponse", texte }, ip);
 
   const r = { id: nouvelId(), sujet: sujet.id, auteur: compte.id, texte, date: Date.now() };
-  await db.batch([
-    db.prepare("INSERT INTO reponses (id, sujet, auteur, texte, a_revoir, date) VALUES (?, ?, ?, ?, ?, ?)").bind(r.id, r.sujet, r.auteur, texte, aRevoir, r.date),
-    db.prepare("UPDATE sujets SET reponses = reponses + 1 WHERE id = ?").bind(sujet.id),
-    ...animer(db, sujet.groupe, compte, r.date, 0),
+  const [ecrit] = await db.batch([
+    db.prepare(`INSERT INTO reponses (id, sujet, auteur, texte, masque, a_revoir, date) SELECT ?3, ?4, ?1, ?5, ?6, ?6, ?2 ${PEUT_ECRIRE}`).bind(compte.id, r.date, r.id, r.sujet, texte, aRevoir),
+    db.prepare("UPDATE sujets SET reponses = reponses + 1 WHERE id = ?2 AND EXISTS (SELECT 1 FROM reponses WHERE id = ?1 AND masque = 0)").bind(r.id, sujet.id),
+    ...animer(db, "reponses", r, sujet.groupe, compte, 0),
   ]);
-  return { reponse: reponseVisible({ ...r, pseudo: compte.pseudo, avatar: compte.avatar, mercis: 0, merci: 0 }) };
+  if (!ecrit.meta.changes) throw plusLa();
+  return { reponse: reponseVisible({ ...r, pseudo: compte.pseudo, avatar: compte.avatar, mercis: 0, merci: 0 }), attente: Boolean(aRevoir) };
 }
 
 export async function supprimerReponse({ db, id, compte }) {

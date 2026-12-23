@@ -2,8 +2,8 @@
 
 import { examiner, sanction, masquer, motifDe, clePseudo, normaliser, REGLES } from "../../app/js/services/moderation.js";
 import { demanderAClaude } from "./claude.js";
-import { compter } from "./limites.js";
-import { Erreur, EQUIPE, HEURE, JOUR, MAIL, MINUTE, iso, nombre, nouvelleReference, sha256 } from "./outils.js";
+import { bloquer, compter } from "./limites.js";
+import { Erreur, EQUIPE, HEURE, JOUR, MAIL, MINUTE, iso, nombre, nouvelId, nouvelleReference, sha256 } from "./outils.js";
 import { effacerCompte, effacerReponse, effacerSujet, recompter } from "./effacement.js";
 
 /* ------------------------------------------------------------------ */
@@ -67,11 +67,15 @@ function lireAvis(texte) {
 
 /**
  * Demande l'avis de Claude sur un contenu.
+ * @param ip empreinte de la connexion, ou null pour une relecture
  * @returns un verdict, ou null si l'avis n'a pas pu être obtenu (pas de clé, panne, délai, plafond du jour).
  */
-async function secondAvis(env, contenu) {
+async function secondAvis(env, contenu, ip = null) {
   if (!env.ANTHROPIC_API_KEY) return null;
-  if (!(await compter(env.DB, "ia:moderation", nombre(env.PLAFOND_MODERATION_JOUR, 5000), JOUR))) return null;
+  const plafond = nombre(env.PLAFOND_MODERATION_JOUR, 1500);
+  // Une seule connexion ne peut pas vider le plafond de tous, et la relecture a sa propre réserve.
+  if (ip && !(await compter(env.DB, `ia:moderation:${ip}`, Math.ceil(plafond / 10), JOUR))) return null;
+  if (!(await compter(env.DB, ip ? "ia:moderation" : "ia:relecture", ip ? plafond : Math.ceil(plafond / 4), JOUR))) return null;
   const r = await demanderAClaude(env, {
     modele: env.MODELE_MODERATION || "claude-haiku-5-5",
     systeme: [{ type: "text", text: CONSIGNES, cache_control: { type: "ephemeral", ttl: "1h" } }],
@@ -97,9 +101,10 @@ async function secondAvis(env, contenu) {
  * Fait passer un contenu par les deux étages.
  * @param contenu ex. { nature: "sujet", titre, texte } ; seuls les champs texte sont examinés
  * @param compte  l'auteur, ou null à l'inscription
- * @returns {Promise<{aRevoir: 0|1}>} 1 si le second avis a manqué ; lève l'erreur « modere » en cas de refus
+ * @returns {Promise<{aRevoir: 0|1}>} 1 si le second avis a manqué : le contenu reste alors caché jusqu'à sa relecture.
+ *   Lève l'erreur « modere » en cas de refus.
  */
-export async function moderer(env, compte, contenu) {
+export async function moderer(env, compte, contenu, ip) {
   const { nature, ...champs } = contenu;
   const textes = Object.values(champs), tout = textes.join("\n");
   const type = { pseudo: "pseudo", groupe: "groupe" }[nature] ?? "message";
@@ -107,14 +112,16 @@ export async function moderer(env, compte, contenu) {
   const verdicts = textes.map((t) => examiner(t, { type }));
   if (textes.length > 1) verdicts.push(examiner(tout));
   const premier = verdicts.filter((v) => !v.ok).sort((a, b) => b.gravite - a.gravite)[0];
-  if (premier) return refuser(env, compte, premier, nature, tout, "filtre");
-  const avis = await secondAvis(env, contenu);
-  if (avis && !avis.ok) return refuser(env, compte, avis, nature, tout, "ia");
+  if (premier) return refuser(env, compte, premier, nature, tout, "filtre", ip);
+  const avis = await secondAvis(env, contenu, ip);
+  if (avis && !avis.ok) return refuser(env, compte, avis, nature, tout, "ia", ip);
   return { aRevoir: avis ? 0 : 1 };
 }
 
-async function refuser(env, compte, verdict, nature, texte, source) {
+async function refuser(env, compte, verdict, nature, texte, source, ip) {
   const { decision, reference } = await sanctionner(env.DB, compte, verdict, nature, texte, source);
+  // Un profil supprimé ne revient pas dans la minute sous un autre nom.
+  if (decision.type === "suppression" && ip) await bloquer(env.DB, `sorti:${ip}`, Date.now() + 23 * HEURE);
   // L'application ajoute elle-même une phrase sur la sanction, à partir de `sanction`.
   const recours = reference ? ` Si c’est une erreur, écris à ${MAIL} avec la référence ${reference} : une personne relira.` : "";
   throw new Erreur(422, "modere", verdict.motif + recours, {
@@ -152,7 +159,7 @@ export async function sanctionner(db, compte, verdict, nature, texte, source) {
     await db.prepare("UPDATE comptes SET pause_jusqua = ? WHERE id = ?").bind(maintenant + decision.heures * HEURE, compte.id).run();
   }
   if (decision.type === "suppression") {
-    await db.prepare("INSERT OR REPLACE INTO bannis (empreinte, reference, date) VALUES (?, ?, ?)").bind(compte.empreinte, reference, maintenant).run();
+    await db.prepare("INSERT OR REPLACE INTO bannis (empreinte, cle_pseudo, reference, date) VALUES (?, ?, ?, ?)").bind(compte.empreinte, compte.cle_pseudo, reference, maintenant).run();
     await effacerCompte(db, compte.id, { garderJournal: true });
   }
   return { decision, reference };
@@ -173,12 +180,12 @@ export function exigerDroitEcrire(compte) {
 /* Relectures : messages publiés sans second avis, ou signalés         */
 /* ------------------------------------------------------------------ */
 
-// Les contenus cachés d'abord. Puis au hasard : un message que l'IA n'arrive pas à lire ne bloque pas la file.
+// Les pseudos d'abord, puis les contenus cachés. À chaque échec, un contenu recule : aucun ne peut bloquer la file.
 const FILES = [
-  { nature: "sujet", table: "sujets", tri: "masque DESC, random()", champs: (l) => ({ titre: l.titre, texte: l.texte }) },
-  { nature: "reponse", table: "reponses", tri: "masque DESC, random()", champs: (l) => ({ texte: l.texte }) },
-  { nature: "groupe", table: "groupes", tri: "masque DESC, random()", champs: (l) => ({ nom: l.nom, sujet: l.sujet }) },
-  { nature: "pseudo", table: "comptes", tri: "random()", champs: (l) => ({ pseudo: l.pseudo }) },
+  { nature: "pseudo", table: "comptes", tri: "essais, date", champs: (l) => ({ pseudo: l.pseudo }) },
+  { nature: "sujet", table: "sujets", tri: "essais, masque DESC, date", champs: (l) => ({ titre: l.titre, texte: l.texte }) },
+  { nature: "reponse", table: "reponses", tri: "essais, masque DESC, date", champs: (l) => ({ texte: l.texte }) },
+  { nature: "groupe", table: "groupes", tri: "essais, masque DESC, date", champs: (l) => ({ nom: l.nom, sujet: l.sujet }) },
 ];
 
 /**
@@ -187,14 +194,18 @@ const FILES = [
  */
 export async function relire(env, lot = 5) {
   if (!env.ANTHROPIC_API_KEY) return 0;
-  let faits = 0;
+  let faits = 0, echecs = 0;
   for (const { nature, table, tri, champs } of FILES) {
     if (faits >= lot) break;
     // `table` et `tri` viennent de la liste ci-dessus, jamais d'une personne.
     const { results } = await env.DB.prepare(`SELECT * FROM ${table} WHERE a_revoir = 1 ORDER BY ${tri} LIMIT ?`).bind(lot - faits).all();
     for (const ligne of results) {
       const avis = await secondAvis(env, { nature, ...champs(ligne), ...(ligne.masque && { signale_par_des_membres: true }) });
-      if (!avis) return faits; // l'API est en panne : on réessaiera au prochain passage
+      if (!avis) {
+        await env.DB.prepare(`UPDATE ${table} SET essais = essais + 1 WHERE id = ?`).bind(ligne.id).run();
+        if (++echecs >= 3) return faits; // l'API est sans doute en panne : on réessaiera au prochain passage
+        continue;
+      }
       await trancher(env.DB, nature, table, ligne, champs(ligne), avis);
       faits++;
     }
@@ -206,7 +217,7 @@ async function trancher(db, nature, table, ligne, champs, avis) {
   const type = nature === "pseudo" ? "compte" : nature;
   await db.batch([
     // Un message en détresse découvert après coup reste caché, sans sanction.
-    db.prepare(`UPDATE ${table} SET a_revoir = 0${nature === "pseudo" ? "" : ", masque = ?2"} WHERE id = ?1`).bind(...(nature === "pseudo" ? [ligne.id] : [ligne.id, avis.ok ? 0 : 1])),
+    db.prepare(`UPDATE ${table} SET a_revoir = 0, essais = 0${nature === "pseudo" ? "" : ", masque = ?2"} WHERE id = ?1`).bind(...(nature === "pseudo" ? [ligne.id] : [ligne.id, avis.ok ? 0 : 1])),
     db.prepare("UPDATE signalements SET traite = 1 WHERE type = ? AND cible = ?").bind(type, ligne.id),
   ]);
   if (avis.ok || avis.regle === "detresse") return rafraichir(db, nature, ligne);
@@ -214,7 +225,7 @@ async function trancher(db, nature, table, ligne, champs, avis) {
   if (nature === "sujet") await effacerSujet(db, ligne);
   if (nature === "reponse") await effacerReponse(db, ligne);
   if (nature === "pseudo") {
-    const neutre = `Membre ${ligne.id.slice(0, 6)}`;
+    const neutre = `Membre ${nouvelId().slice(0, 10)}`; // au hasard : personne ne peut le réserver d'avance
     await db.prepare("UPDATE comptes SET pseudo = ?, cle_pseudo = ? WHERE id = ?").bind(neutre, clePseudo(neutre), ligne.id).run();
   }
   const auteurId = { groupe: ligne.createur, pseudo: ligne.id }[nature] ?? ligne.auteur;
@@ -223,6 +234,14 @@ async function trancher(db, nature, table, ligne, champs, avis) {
 }
 
 async function rafraichir(db, nature, ligne) {
-  if (nature === "sujet") await db.batch(recompter(db, { groupes: [ligne.groupe] }));
-  if (nature === "reponse") await db.batch(recompter(db, { sujets: [ligne.sujet] }));
+  if (nature !== "sujet" && nature !== "reponse") return;
+  // Le message vient peut-être de paraître : son groupe s'anime, et son auteur en devient membre.
+  const groupe = nature === "sujet" ? ligne.groupe : (await db.prepare("SELECT groupe FROM sujets WHERE id = ?").bind(ligne.sujet).first())?.groupe;
+  if (!groupe) return;
+  const table = nature === "sujet" ? "sujets" : "reponses", visible = `EXISTS (SELECT 1 FROM ${table} WHERE id = ?1 AND masque = 0)`;
+  await db.batch([
+    db.prepare(`INSERT OR IGNORE INTO participations (groupe, compte) SELECT ?2, ?3 WHERE ${visible}`).bind(ligne.id, groupe, ligne.auteur),
+    db.prepare(`UPDATE groupes SET dernier = MAX(COALESCE(dernier, 0), ?2) WHERE id = ?3 AND ${visible}`).bind(ligne.id, ligne.date, groupe),
+    ...recompter(db, { groupes: [groupe], ...(nature === "reponse" && { sujets: [ligne.sujet] }) }),
+  ]);
 }

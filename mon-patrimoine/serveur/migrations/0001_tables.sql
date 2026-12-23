@@ -10,6 +10,7 @@ CREATE TABLE comptes (
   avertissements INTEGER NOT NULL DEFAULT 0,
   pause_jusqua INTEGER,
   a_revoir INTEGER NOT NULL DEFAULT 0,     -- 1 = le pseudo attend le second avis
+  essais INTEGER NOT NULL DEFAULT 0,       -- relectures restées sans avis
   achat TEXT,                              -- SHA-256 du jeton d'achat Google Play
   abonne_jusqua INTEGER,
   date INTEGER NOT NULL
@@ -29,6 +30,7 @@ CREATE TABLE groupes (
   dernier INTEGER,
   masque INTEGER NOT NULL DEFAULT 0,
   a_revoir INTEGER NOT NULL DEFAULT 0,
+  essais INTEGER NOT NULL DEFAULT 0,
   date INTEGER NOT NULL
 );
 CREATE INDEX groupes_createur ON groupes (createur);
@@ -44,6 +46,7 @@ CREATE TABLE sujets (
   mercis INTEGER NOT NULL DEFAULT 0,
   masque INTEGER NOT NULL DEFAULT 0,       -- 1 = caché en attendant une relecture
   a_revoir INTEGER NOT NULL DEFAULT 0,     -- 1 = le second avis n'a pas encore été rendu
+  essais INTEGER NOT NULL DEFAULT 0,
   date INTEGER NOT NULL
 );
 CREATE INDEX sujets_groupe ON sujets (groupe, epingle, date, id);
@@ -58,6 +61,7 @@ CREATE TABLE reponses (
   mercis INTEGER NOT NULL DEFAULT 0,
   masque INTEGER NOT NULL DEFAULT 0,
   a_revoir INTEGER NOT NULL DEFAULT 0,
+  essais INTEGER NOT NULL DEFAULT 0,
   date INTEGER NOT NULL
 );
 CREATE INDEX reponses_sujet ON reponses (sujet, date);
@@ -115,6 +119,7 @@ CREATE INDEX journal_date ON journal (date);
 -- Jetons des profils supprimés par la modération.
 CREATE TABLE bannis (
   empreinte TEXT PRIMARY KEY,
+  cle_pseudo TEXT NOT NULL,                -- le pseudo d'un profil supprimé ne se reprend pas tout de suite
   reference TEXT NOT NULL,
   date INTEGER NOT NULL
 ) WITHOUT ROWID;

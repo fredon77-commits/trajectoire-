@@ -92,8 +92,8 @@ Relance aussi `npm run deploy` quand la foire aux questions ou les taux de l'app
 ## Comment la modération décide
 
 1. Un filtre lit le message tout de suite, sans IA. C'est le même que dans l'application.
-2. Claude donne un second avis, en 4 secondes au plus. S'il ne répond pas, le filtre décide seul et le message est relu dans les minutes qui suivent.
-3. Un message refusé n'est pas publié. Sanctions : avertissement, pause de 24 h, pause de 7 jours, suppression. Menace, haine, exploitation de mineur, incitation au suicide : suppression directe.
+2. Claude donne un second avis, en 4 secondes au plus. S'il ne répond pas, le message reste caché et la personne le sait. Il est relu dans les minutes qui suivent, puis il paraît ou il est refusé. **Sans clé Claude, aucun message ne paraît** tant que tu ne l'as pas validé toi-même.
+3. Un message refusé n'est pas publié. Sanctions : avertissement, pause de 24 h, pause de 7 jours, suppression. Menace, haine, exploitation de mineur, incitation au suicide : suppression directe. Après une suppression, la même connexion ne peut pas recréer de profil pendant 23 heures, et le pseudo reste bloqué 6 mois.
 4. Trois signalements de comptes différents cachent un message jusqu'à sa relecture.
 5. Une personne en détresse n'est jamais punie ni notée : elle reçoit le 3114.
 
@@ -114,7 +114,7 @@ UPDATE comptes SET avertissements = MAX(avertissements - 1, 0), pause_jusqua = N
 UPDATE journal SET issue = 'Erreur, sanction annulée' WHERE reference = 'MP-7KQ2-M9XD';
 ```
 
-Si le profil a été supprimé, ses messages ne reviennent pas, mais la personne peut recréer un profil avec le même pseudo. Dans ce cas :
+Si le profil a été supprimé, ses messages ne reviennent pas, mais la personne peut recréer un profil avec le même pseudo dès que tu lances cette ligne (et 23 heures au plus après la suppression) :
 
 ```sql
 DELETE FROM bannis WHERE reference = 'MP-7KQ2-M9XD';
@@ -126,7 +126,7 @@ Lire les signalements récents, dont ceux sur Pépite :
 SELECT type, raison, extrait, datetime(date / 1000, 'unixepoch') AS quand FROM signalements ORDER BY date DESC LIMIT 50;
 ```
 
-Sans clé Claude, personne ne relit les messages cachés : c'est à toi de le faire. Les voir, puis en remettre un en ligne :
+Les messages en attente ou signalés sont cachés. Sans clé Claude, c'est à toi de les relire. Les voir, puis en remettre un en ligne :
 
 ```sql
 SELECT id, titre, texte FROM sujets WHERE masque = 1;
@@ -161,7 +161,7 @@ Pour 1 000 utilisateurs actifs par mois, tarifs de décembre 2026, hors TVA :
 
 Tarifs de `claude-haiku-5-5` par million de jetons : 0,10 $ en entrée, 0,50 $ en sortie, 0,01 $ en lecture de cache, 0,20 $ en écriture de cache d'une heure. Les volumes sont des hypothèses : regarde ta vraie consommation après un mois.
 
-Même si quelqu'un abuse, les plafonds de `wrangler.toml` bloquent la dépense autour de 90 $ par mois. Baisse-les si tu veux moins.
+Même si quelqu'un abuse, les plafonds de `wrangler.toml` bloquent la dépense autour de 100 $ par mois. C'est un calcul au pire : 1 000 questions et 1 875 modérations par jour, toutes avec la réponse la plus longue possible. Baisse-les si tu veux moins, monte-les si l'application grandit. Mets aussi une limite de dépense dans ton compte Anthropic : c'est la vraie sécurité.
 
 Un modèle plus fin existe. Avec `claude-sonnet-5-6` partout, compte environ 145 $ pour le même usage. Tu peux aussi ne changer que `MODELE_MODERATION` ou que `MODELE_ASSISTANT`.
 

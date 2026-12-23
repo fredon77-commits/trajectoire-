@@ -66,13 +66,26 @@ test("20 questions par jour, 40 pour un abonné, et une panne ne décompte rien"
   assert.equal((await demander("Une question")).statut, 200);
 });
 
-test("le plafond du jour protège la facture", async () => {
-  const { b, demander } = await pret({ env: { PLAFOND_ASSISTANT_JOUR: "2" } });
-  assert.equal((await demander("Une")).statut, 200);
-  assert.equal((await demander("Deux")).statut, 200);
+test("le plafond du jour protège la facture, et une seule connexion ne peut pas le vider", async () => {
+  const { b, demander } = await pret({ env: { PLAFOND_ASSISTANT_JOUR: "10" } });
+  for (const q of ["Une", "Deux"]) assert.equal((await demander(q)).statut, 200);
   const avant = b.appels.length;
-  assert.equal((await demander("Trois")).erreur.code, "indisponible");
+  assert.equal((await demander("Trois")).erreur.code, "indisponible", "sa part est d'un cinquième");
   assert.equal(b.appels.length, avant, "aucun appel payant au-delà");
+  let ok = 2;
+  for (let i = 0; i < 5; i++) { const m = await b.membre(); b.claude = () => messageClaude("Voilà."); for (let k = 0; k < 2; k++) ok += (await m.post("/v1/assistant", { question: "Une question" })).statut === 200; }
+  assert.equal(ok, 10, "le total du jour s'arrête à 10");
+});
+
+test("une question qui échoue après avoir coûté reste décomptée", async () => {
+  const { b, demander } = await pret({ env: { QUESTIONS_PAR_JOUR: "3" } });
+  b.claude = () => messageClaude("", { stop_reason: "max_tokens", content: [] });
+  for (let i = 0; i < 2; i++) assert.match((await demander("Une question sans fin")).erreur.message, /Reformule/);
+  b.claude = () => { throw new DOMException("trop long", "TimeoutError"); };
+  assert.equal((await demander("Une question sans fin")).erreur.code, "indisponible");
+  const avant = b.appels.length;
+  assert.equal((await demander("Encore")).erreur.code, "limite");
+  assert.equal(b.appels.length, avant);
 });
 
 test("une personne en détresse reçoit toujours le 3114, même en panne, sans clé ou à court de questions", async () => {
