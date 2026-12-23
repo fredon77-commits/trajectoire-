@@ -1,0 +1,49 @@
+# Fabriquer le fichier à envoyer à Google
+
+Tu n’as pas à faire cette partie seul : dis « fabrique la version Google » dans une session Claude Code ouverte sur ce dépôt, et cette page servira de guide.
+
+## Les deux fichiers
+
+| Fichier | Sert à | Achat |
+|---|---|---|
+| APK d’essai (`fr.monpatrimoine.mp.essai`) | Essayer sur ton téléphone, à côté de la vraie appli | Simulé, aucun paiement |
+| AAB (`fr.monpatrimoine.mp`) | Envoyer à Google Play | Réel, par Google Play |
+
+## La clé de signature
+
+Google n’accepte que des fichiers signés par **ta** clé d’envoi. Elle prouve que les mises à jour viennent de toi.
+
+- La créer une seule fois, juste avant le premier envoi (étape 8 de `mode-emploi.md`).
+- La garder à deux endroits sûrs, avec son mot de passe, par exemple dans un gestionnaire de mots de passe.
+- Ne jamais la mettre sur GitHub. Le dépôt l’ignore déjà (`*.keystore`, `*.jks`, `keystore.properties`).
+- Perdue ? Google permet de la remplacer depuis Play Console, tant que tu as accepté la signature gérée par Google.
+
+```
+keytool -genkeypair -v -keystore mp-envoi.jks -alias mp -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Puis un fichier `keystore.properties`, à côté de `package.json` :
+
+```
+fichier=mp-envoi.jks
+motDePasse=…
+alias=mp
+```
+
+## Les commandes
+
+Il faut Node 24, Java 21 et les outils Android (plateforme 37, build-tools 37).
+
+```
+npm install
+npx cap sync android
+cd android
+./gradlew assembleDebug     # APK d’essai : app/build/outputs/apk/debug/
+./gradlew bundleRelease     # AAB : app/build/outputs/bundle/release/
+```
+
+## À chaque nouvelle version
+
+1. Monter `versionCode` (1, 2, 3…) et `versionName` dans `android/app/build.gradle`, et `version` dans `app/js/config.js`.
+2. Changer `VERSION` dans `app/sw.js`.
+3. Lancer `npm test`, puis les commandes ci-dessus.

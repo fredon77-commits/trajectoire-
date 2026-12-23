@@ -108,7 +108,7 @@ Texte pour « Accès à l’appli » :
 ## 8. Envoyer l’appli en test interne
 
 1. « Tests », « Test interne », « Créer une version ».
-2. Accepte la signature gérée par Google, puis dépose le fichier `.aab`.
+2. Accepte la signature gérée par Google, puis dépose le fichier `.aab` (voir `fabriquer.md`).
 3. Ajoute ton adresse comme testeur et installe l’appli depuis le lien.
 
 Identifiant de l’appli : `fr.monpatrimoine.mp`. Il ne changera plus jamais après cet envoi.

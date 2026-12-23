@@ -14,7 +14,8 @@ import { communaute } from "./ecrans/communaute.js";
 import { aide } from "./ecrans/aide.js";
 import { plus } from "./ecrans/plus.js";
 import "./ecrans/chat.js";
-let themePose = false; // sur « Auto », on ne touche jamais au thème choisi par le téléphone ou la page hôte
+import { greffon } from "./services/natif.js";
+let barresPosees = "DEFAULT", themePose = false; // sur « Auto », on ne touche jamais au thème choisi par le téléphone ou la page hôte
 import { restaurer, simulation } from "./services/achats.js";
 
 const PAGES = {
@@ -43,6 +44,7 @@ function peindre() {
   if (!E.parcours && !["intro", "choix", "abonnement"].includes(nav.page)) { nav.page = E.intro ? "choix" : "intro"; nav.pile = []; p = PAGES[nav.page]; }
   else if (E.parcours && (p.niveau || 0) > NIVEAU[pc]) { nav.page = p.niveau === 2 && pc === "epargne" && !premium() ? "abonnement" : "mois"; nav.p = {}; p = PAGES[nav.page]; }
   const r = document.documentElement; const t = { clair: "light", sombre: "dark" }[E.reglages.theme]; if (t) { r.dataset.theme = t; themePose = true; } else if (themePose) { delete r.dataset.theme; themePose = false; }
+  const barres = { clair: "LIGHT", sombre: "DARK" }[E.reglages.theme] || "DEFAULT"; if (barres !== barresPosees) { barresPosees = barres; greffon("SystemBars")?.setStyle?.({ style: barres })?.catch?.(() => {}); }
   const cle = `${nav.page}:${JSON.stringify(nav.p.v ?? "")}${nav.p.g ?? ""}${nav.p.s ?? ""}${nav.p.o ?? ""}`, onglets = !p.nu && E.parcours && nav.pile.length === 0 && p.onglet && !p.titre?.(), L = PAR_PARCOURS[pc] || [];
   const ouvertes = nav.feuilles.filter((f) => !f.sort).length;
   poser(document.getElementById("app"), `${enDemo() ? `<div class="demo-bande"><span>${ico("play", 16)} Démo, chiffres inventés</span><button data-a="demo-quitter">Quitter</button></div>` : ""}${p.nu ? "" : tete(p)}<main class="${nav.sens}" ${ouvertes ? "inert" : ""} data-k="${h(cle)}">${p.vue()}</main>${onglets ? `<nav class="onglets" data-k="nav" aria-label="Navigation">${L.map((o) => `<button data-a="aller" data-v="${o}" data-racine="1" ${o === nav.page ? 'aria-current="page"' : ""}>${ico(ONGLETS[o][0], 23)}<span>${ONGLETS[o][1]}</span></button>`).join("")}</nav>` : ""}`);
