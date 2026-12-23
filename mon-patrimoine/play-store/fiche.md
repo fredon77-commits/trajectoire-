@@ -13,15 +13,21 @@ Mon Cap : budget et épargne
 ## Description courte
 
 ```courte
-Sache ce qu’il te restera à la fin du mois, et quoi faire du reste.
+Combien il te reste, vraiment ? Un seul chiffre clair, dès l’ouverture.
 ```
 
 ## Description complète
 
 ```complete
-Mon Cap répond à une question simple : combien il te restera à la fin du mois ? Et, si tu veux aller plus loin, quoi faire de ce reste.
+Chaque mois, la même question revient : combien il me reste, vraiment ?
 
-Pas de vocabulaire de banquier. Tu avances étape par étape, chaque étape passe du rouge au vert, et l’appli calcule. Tout se modifie, s’ajoute et se supprime quand ta vie change.
+Mon Cap te répond en un seul chiffre, dès l’ouverture. Tu notes tes comptes, tes charges, tes dépenses et tes revenus. Chaque étape passe du rouge au vert, et ta fin de mois s’affiche.
+
+Le mois suivant se prépare à partir du précédent. Une erreur ? Tu annules d’un geste. Un doute ? Pépite, ton assistante IA, t’explique sans jargon.
+
+Étudiant, en couple, retraité ou jeune épargnant : du découvert au patrimoine, l’appli avance à ton rythme. Et tes comptes restent sur ton téléphone.
+
+Mon Cap, c’est savoir enfin où va ton argent.
 
 Trois façons de l’utiliser
 
@@ -61,6 +67,18 @@ Mon Cap n’est ni une banque, ni un conseiller en investissement. Les répartit
 
 Une question ? contactmonpatrimoine1@gmail.com
 ```
+
+## Le speech, à lire à voix haute
+
+Pour une vidéo ou une radio. À ne pas coller dans la fiche : la description complète en reprend déjà les idées.
+
+**Environ 30 secondes**
+
+> Chaque mois, la même question : combien il me reste, vraiment ? Mon Cap vous répond en un seul chiffre, dès l’ouverture. Vous notez vos comptes, vos charges, vos dépenses, et votre fin de mois s’affiche. Une erreur ? Vous annulez d’un geste. Un doute ? Pépite, votre assistante IA, vous répond sans jargon. Étudiant, en couple, retraité, jeune épargnant : du découvert au patrimoine, l’appli avance à votre rythme. Et vos comptes restent sur votre téléphone. Mon Cap. Sachez enfin où va votre argent.
+
+**Environ 12 secondes**
+
+> Combien il vous reste, vraiment ? Mon Cap vous répond en un seul chiffre. Le budget est gratuit, et vos comptes restent sur votre téléphone. Mon Cap : sachez enfin où va votre argent.
 
 ## Classement
 
