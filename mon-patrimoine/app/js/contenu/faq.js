@@ -235,7 +235,7 @@ export const FAQ = [
     r: "Dans les réglages, crée une sauvegarde : tu obtiens un fichier à ranger où tu veux, par exemple dans ton espace en ligne ou sur un ordinateur. Pour tout retrouver, choisis « Restaurer » et sélectionne ce fichier. Il remplace alors ce qui est dans l’appli.\n\nFais-le une fois par mois, et toujours avant de changer de téléphone. Ce fichier contient tes chiffres : garde-le en lieu sûr.",
     mots: ["sauvegarde", "restaurer", "nouveau telephone", "export", "copie", "perdu"] },
   { id: "changer-de-parcours", theme: "appli", q: "Puis-je changer de parcours en cours de route ?",
-    r: "Oui, à tout moment, depuis les réglages. Tes comptes, tes charges et tes dépenses te suivent, rien n’est à refaire. Les parcours « budget » et « budget et épargne » sont gratuits. Le parcours patrimoine demande l’abonnement.",
+    r: "Oui, à tout moment, dans Plus, « Changer de parcours ». Tes comptes, tes charges et tes dépenses te suivent, rien n’est à refaire. Deux parcours sont gratuits, le troisième demande l’abonnement : chacun est décrit au moment de choisir.",
     mots: ["parcours", "changer", "mode", "budget", "passer"] },
   { id: "contenu-abonnement", theme: "appli", q: "Que contient l’abonnement ?",
     r: "Il ouvre le parcours patrimoine, avec :\n- l’onglet Patrimoine, pour suivre tout ce que tu possèdes et tes plus-values\n- les simulateurs\n- le profil de risque, la répartition type et ton plan d’achats mensuel à cocher\n- l’import de tes relevés, pour saisir moins\n\nIl n’y a pas de période d’essai, mais un mode démo te laisse tout visiter avant de payer. Le budget et l’épargne conseillée restent gratuits.",
@@ -265,3 +265,7 @@ export const FAQ = [
     r: "Écris à contactmonpatrimoine1@gmail.com. Une première réponse peut arriver automatiquement, et une personne reprend la main quand il le faut. Précise le modèle de ton téléphone et ce que tu essayais de faire, on ira plus vite.\n\nN’envoie jamais de mot de passe, de numéro de carte ni de code bancaire : on ne te les demandera pas.",
     mots: ["contact", "mail", "aide", "support", "bug", "probleme"] },
 ];
+
+// Le parcours budget ne parle que de budget : ni épargne, ni placements.
+const HORS_BUDGET = new Set(["contenu-abonnement", "conseil-ou-repartition", "chiffres-a-jour"]);
+export const visible = (f, parcours) => parcours !== "budget" || (["budget", "appli"].includes(f.theme) && !HORS_BUDGET.has(f.id));

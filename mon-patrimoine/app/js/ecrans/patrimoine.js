@@ -4,20 +4,21 @@ import { bilan } from "../calculs/budget.js";
 import { PROFILS } from "../calculs/repartition.js";
 import { GROUPES, CLASSES } from "../contenu/classes.js";
 import { placement } from "./placer.js";
-import { h, ico, eur, pct, agir, bouton, aller, rendre, pluie, vibrer, nav, montant, texte, lire, nombre, dire, secouer, ouvrir, fermer, feuille, champ, pastille, pluriel, segments, saisie, data } from "../ui.js";
+import { h, ico, eur, pct, agir, bouton, aller, rendre, pluie, vibrer, nav, montant, texte, lire, nombre, dire, secouer, ouvrir, fermer, feuille, champ, pastille, pluriel, segments, jourLocal } from "../ui.js";
 import { pepite, parle } from "../pepite.js";
 import { empile, courbe, evolution } from "./graphes.js";
 import { planResume, ACC, envNom } from "./plan.js";
 
 const S = { ouvert: {}, qui: "tous", periode: "tout" };
-const teinteDe = (g) => g.serie;
+
 const G = Object.fromEntries(GROUPES.map((g) => [g.id, g]));
-const actifs = () => (S.qui === "tous" ? E.actifs : E.actifs.filter((a) => (a.qui || E.personnes[0]?.id) === S.qui));
+const actifs = () => { if (!E.personnes.some((p) => p.id === S.qui)) S.qui = "tous"; return qui(); }; // une personne supprimée ne filtre plus rien
+const qui = () => (S.qui === "tous" ? E.actifs : E.actifs.filter((a) => (a.qui || E.personnes[0]?.id) === S.qui));
 
 export function patrimoine() {
   const s = synthese(actifs()), m = M(), dm = m ? bilan(m) : null;
   if (!E.actifs.length) return `<section class="page-patrimoine"><div class="etat-vide">${pepite({ t: 140, humeur: "content", cl: "flotte" })}<h1>Ton patrimoine commence ici</h1><p class="doux">Un livret, une voiture, un crédit… Ajoute une première ligne, le reste suivra.</p>${bouton("Ajouter ma première ligne", "actif-ajouter", { icone: "plus" })}${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}</div>${blocProfil(m, dm)}</section>`;
-  const pts = E.histo.map((x) => ({ x: Date.parse(x.d), y: x.net / 100 })), C = constats(s, dm ? dm.charges + dm.budgets : 0);
+  const pts = E.histo.map((x) => ({ x: +jourLocal(x.d), y: x.net / 100 })), C = constats(s, dm ? dm.charges + dm.budgets : 0);
   const n0 = E.histo[0], delta = E.histo.length > 1 && S.qui === "tous" ? s.net - n0.net : null;
   return `<section class="page-patrimoine"><div class="carte-net"><small>Patrimoine net</small><b class="tres-gros" data-n="${s.net}" data-rond></b><div class="net-l">${delta !== null ? `<span>${evolution(delta)} depuis ${depuis(n0.d)}</span>` : ""}</div>
   <div class="trio"><div><small>Ce que j’ai</small><b>${eur(s.brut, { rond: true })}</b></div><div><small>Ce que je dois</small><b>${eur(s.dette, { rond: true })}</b></div><div><small>Plus-value</small><b class="${s.gain < 0 ? "moins" : ""}">${s.gain === null ? "–" : eur(s.gain, { rond: true, signe: true })}</b></div></div></div>
@@ -49,7 +50,7 @@ export function ajouter() {
 }
 
 const F = {};
-const depuis = (d) => { const x = new Date(d), j = new Date(); return (j - x) / 864e5 > 300 ? x.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : `le ${x.getDate() === 1 ? "1er" : x.getDate()} ${x.toLocaleDateString("fr-FR", { month: "long" })}`; };
+const depuis = (d) => { const x = jourLocal(d), j = new Date(); return (j - x) / 864e5 > 300 ? x.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : `le ${x.getDate() === 1 ? "1er" : x.getDate()} ${x.toLocaleDateString("fr-FR", { month: "long" })}`; };
 const ENV_CLASSE = { derives: ["cto", "autre"], obligations: ["cto", "assurance-vie", "per", "autre"], monetaire: ["cto", "assurance-vie", "per", "autre"], pea: ["pea"], "pea-pme": ["pea"], cto: ["cto"], "assurance-vie-lux": ["assurance-vie"], pel: [] };
 const envPossibles = (c) => ENV_CLASSE[c.id] || ({ bourse: ["pea", "cto", "assurance-vie", "per", "autre"], assurance: ["assurance-vie", "per", "autre"], crypto: ["crypto", "autre"], metaux: ["metaux", "cto", "autre"] })[c.groupe] || (["scpi", "opci"].includes(c.id) ? ["scpi", "assurance-vie", "autre"] : []);
 function fiche() {
@@ -83,7 +84,7 @@ agir({
   "ac-nom": (d, el) => { F.a.nom = el.value; }, "ac-pf": (d, el) => { F.a.plateforme = el.value; },
   "ac-mode": (d) => { F.mode = d.o; rendre(); }, "ac-env": (d) => { F.a.enveloppe = d.v; rendre(); }, "ac-qui": (d) => { F.a.qui = d.v; rendre(); },
   "ac-valeur": (d, el) => num(el, (v) => { F.a.valeur = v; }), "ac-cout": (d, el) => num(el, (v) => { F.a.cout = v; }), "ac-prix": (d, el) => num(el, (v) => { F.a.prix = v; }, 4), "ac-achat": (d, el) => num(el, (v) => { F.a.prixAchat = v; }, 4), "ac-mensualite": (d, el) => num(el, (v) => { F.a.mensualite = v; }),
-  "ac-quantite": (d, el) => { const v = nombre(el.value); if (!Number.isNaN(v)) { F.a.quantite = v === null ? null : Math.min(1e12, Math.abs(v)); rendre(); } }, "ac-taux": (d, el) => { const v = nombre(el.value); if (!Number.isNaN(v)) F.a.taux = v; },
+  "ac-quantite": (d, el) => { const v = nombre(el.value); if (!Number.isNaN(v)) { F.a.quantite = v === null ? null : Math.min(1e9, Math.abs(v)); rendre(); } }, "ac-taux": (d, el) => { const v = nombre(el.value); if (!Number.isNaN(v)) F.a.taux = v; },
   "ac-ok": (d, el) => {
     const a = { ...F.a, nom: F.a.nom.trim() || classeDe(F.a).nom };
     if (F.mode === "quantite") { if (!(a.quantite > 0) || a.prix === null || a.prix === undefined) { secouer(el); return dire("Il manque la quantité ou le prix.", { ton: "non" }); } a.valeur = null; a.cout = null; } else { if (a.valeur === null) { secouer(el); return dire("Il manque un montant.", { ton: "non" }); } a.quantite = a.prix = a.prixAchat = null; }

@@ -9,8 +9,11 @@
 export const somme = (liste, f = (x) => x) => liste.reduce((t, x) => t + (f(x) || 0), 0);
 export const depense = (enveloppe) => somme(enveloppe.ops || [], (o) => o.montant);
 
+// Chaque dépense notée sait si elle est déjà dans le solde saisi (o.inclus).
+export const dejaSorti = (enveloppe) => somme((enveloppe.ops || []).filter((o) => o.inclus), (o) => o.montant);
 // Ce qui sortira encore d'une enveloppe, vu depuis le solde saisi. Un dépassement compte en entier.
-export const resteASortir = (e) => Math.max(e.budget || 0, depense(e)) - (e.inclus || 0);
+export const resteASortir = (e) => Math.max(e.budget || 0, depense(e)) - dejaSorti(e);
+export const inclure = (d, si = () => true) => ({ ...d, ops: (d.ops || []).map((o) => (!o.inclus && si(o) ? { ...o, inclus: true } : o)) });
 
 export function bilan(mois) {
   const { comptes = [], charges = [], depenses = [], revenus = [], versements = [] } = mois;
@@ -18,7 +21,8 @@ export function bilan(mois) {
   const aRecevoir = somme(revenus.filter((r) => r.etat !== "inclus"), (r) => r.montant);
   const chargesAVenir = somme(charges.filter((c) => c.etat !== "inclus"), (c) => c.montant);
   const depensesAVenir = somme(depenses, resteASortir);
-  const dejaPlace = somme(versements.filter((v) => !v.inclus), (v) => v.montant);
+  // Un versement coché quitte le compte. Après une mise à jour des soldes, il n'y est déjà plus.
+  const sorti = somme(versements.filter((v) => v.inclus), (v) => v.montant), aSortir = somme(versements.filter((v) => !v.inclus), (v) => v.montant);
   const fin = soldes + aRecevoir - chargesAVenir - depensesAVenir;
   const matelas = mois.matelas ?? 0;
   const parCompte = comptes.map((c) => ({
@@ -28,7 +32,8 @@ export function bilan(mois) {
       - somme(charges.filter((x) => x.compte === c.id && x.etat !== "inclus"), (x) => x.montant)
       - somme(depenses.filter((d) => d.compte === c.id), resteASortir),
   }));
-  const possible = Math.max(0, Math.floor((fin - matelas) / 100) * 100);
+  // Conseil du mois entier : il ne bouge pas quand on coche, ni quand on met ses soldes à jour.
+  const possible = Math.max(0, Math.floor((fin + sorti - matelas) / 100) * 100), dejaPlace = sorti + aSortir, finApres = fin - aSortir;
   return {
     soldes, aRecevoir, chargesAVenir, depensesAVenir, fin, matelas, parCompte,
     revenus: somme(revenus, (r) => r.montant),
@@ -38,9 +43,8 @@ export function bilan(mois) {
     resteBudgets: somme(depenses, (d) => Math.max(0, (d.budget || 0) - depense(d))),
     virements: virements(parCompte),
     epargne: possible,                            // conseillée pour le mois, matelas gardé
-    dejaPlace, resteAPlacer: Math.max(0, possible - dejaPlace),
-    finApres: fin - dejaPlace,
-    manque: Math.max(0, -fin), sousMatelas: Math.max(0, matelas - fin),
+    dejaPlace, aSortir, resteAPlacer: Math.max(0, possible - dejaPlace),
+    finApres,                                     // ce qu'il restera vraiment, versements cochés compris
   };
 }
 
@@ -79,8 +83,8 @@ export function moisSuivant(p, cle) {
     ...moisVide(cle),
     comptes: p.comptes.map((c) => ({ ...c, solde: null })),
     charges: p.charges.filter((c) => !c.unefois).map((c) => ({ ...c, etat: "avenir" })),
-    depenses: p.depenses.map((d) => ({ ...d, ops: [], inclus: 0 })),
-    revenus: p.revenus.filter((r) => !r.unefois).map((r) => ({ ...r })),
+    depenses: p.depenses.map((d) => ({ ...d, ops: [] })),
+    revenus: p.revenus.filter((r) => !r.unefois).map((r) => ({ ...r, etat: r.etat === "passe" ? "avenir" : r.etat })),
     matelas: p.matelas,
   };
 }
@@ -92,7 +96,7 @@ export function nouvellePhoto(mois, soldes) {
     comptes: mois.comptes.map((c) => ({ ...c, solde: soldes[c.id] ?? c.solde })),
     charges: mois.charges.map((c) => (c.etat === "passe" ? { ...c, etat: "inclus" } : c)),
     revenus: mois.revenus.map((r) => (r.etat === "passe" ? { ...r, etat: "inclus" } : r)),
-    depenses: mois.depenses.map((d) => ({ ...d, inclus: depense(d) })),
+    depenses: mois.depenses.map((d) => inclure(d)),
     versements: mois.versements.map((v) => ({ ...v, inclus: true })),
   };
 }
@@ -112,4 +116,4 @@ export function manquePour(etape, mois) {
 }
 
 // Météo du mois : la même information que le montant, en un coup d'œil.
-export const meteo = (b) => (b.fin < 0 ? "orage" : b.fin < Math.max(b.matelas, 5000) ? "nuage" : "soleil");
+export const meteo = (b) => (b.finApres < 0 ? "orage" : b.finApres < Math.max(b.matelas, 5000) ? "nuage" : "soleil");

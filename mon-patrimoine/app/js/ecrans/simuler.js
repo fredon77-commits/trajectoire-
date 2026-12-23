@@ -1,10 +1,10 @@
-import { E, M, B, maj, photo, id } from "../etat.js";
+import { E, M, B, maj, photo, id, auChangement } from "../etat.js";
 import { synthese } from "../calculs/patrimoine.js";
 import { somme } from "../calculs/budget.js";
 import { projection, objectif, revenu, credit, inflation, equilibrer, capitaliser } from "../calculs/simulations.js";
 import { TYPES, POCHES } from "../calculs/repartition.js";
 import { FISCAL } from "../contenu/taux.js";
-import { h, ico, eur, euros, pct, agir, bouton, aller, rendre, nav, lire, nombre, pastille, texte, champ, ouvrir, fermer, feuille, montant, dire, secouer, barre, vibrer, pluriel, data } from "../ui.js";
+import { h, ico, eur, euros, pct, agir, bouton, rendre, nav, lire, nombre, pastille, texte, champ, ouvrir, fermer, feuille, montant, dire, secouer, barre, vibrer, pluriel, data } from "../ui.js";
 import { parle, pepite } from "../pepite.js";
 import { courbe, empile } from "./graphes.js";
 import { SERIE } from "./plan.js";
@@ -21,6 +21,7 @@ const V = {
   projection: null, objectif: { cible: 50000, capital: 5000, versement: 200, annees: 15, taux: 5 }, revenu: { capital: 20000, versement: 300, annees: 25, taux: 5, retrait: 4, inflation: 2 },
   credit: { montant: 200000, annees: 20, taux: 3.5, assurance: 0.3 }, inflation: { montant: 10000, annees: 15, taux: 2 }, equilibre: { versement: 200 },
 };
+const neufs = JSON.stringify(V); auChangement(() => Object.assign(V, JSON.parse(neufs))); // aucun chiffre ne passe de la démo aux vraies données
 const depart = () => { const s = synthese(E.actifs), b = M() ? B() : { epargne: 0 }; return { capital: Math.round(s.financier / 100), versement: Math.round((b.epargne || 10000) / 100), annees: 20, taux: 5, frais: 0.5 }; };
 
 const curseur = (o, k, nom, min, max, pas, unite, v) => {

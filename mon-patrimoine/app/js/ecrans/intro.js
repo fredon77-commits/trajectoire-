@@ -1,4 +1,4 @@
-import { E, maj, entrerDemo, id, M, moisAPreparer, enDemo } from "../etat.js";
+import { E, maj, entrerDemo, id, M, moisAPreparer, premium } from "../etat.js";
 import { moisVide } from "../calculs/budget.js";
 import { h, ico, agir, bouton, aller, rendre, pluie, vibrer, nav, texte, pastille } from "../ui.js";
 import { pepite, meteoDessin } from "../pepite.js";
@@ -61,7 +61,7 @@ export function premierMois() {
   if (E.courant && M()) return;
   const cle = moisAPreparer(), p = id(), c = id();
   E.personnes = [{ id: p, nom: E.prenom || "Moi", couleur: 1 }];
-  E.mois[cle] = { ...moisVide(cle), comptes: [{ id: c, personne: p, nom: "Compte courant", solde: null }], depenses: DEPENSES_DEPART.map(([nom, icone]) => ({ id: id(), nom, icone, budget: null, compte: c, ops: [], inclus: 0, fin: nom === "Autres dépenses" })) };
+  E.mois[cle] = { ...moisVide(cle), comptes: [{ id: c, personne: p, nom: "Compte courant", solde: null }], depenses: DEPENSES_DEPART.map(([nom, icone]) => ({ id: id(), nom, icone, budget: null, compte: c, ops: [], fin: nom === "Autres dépenses" })) };
   E.courant = cle;
 }
 export function demarrer(parcours) {
@@ -82,7 +82,7 @@ agir({
   choisir: (d) => { nav.p = { ...nav.p, choisi: d.v }; vibrer(); rendre(); },
   "valider-choix": () => {
     const c = nav.p.choisi ?? E.parcours; if (!c) return;
-    if (c === "patrimoine" && !(E.abo.actif || enDemo())) return aller("abonnement", { depuis: "choix" });
+    if (c === "patrimoine" && !premium()) return aller("abonnement", { depuis: "choix" });
     demarrer(c);
   },
   "lancer-demo": () => { entrerDemo(); maj(); aller("mois", {}, { racine: true }); pluie(20); },

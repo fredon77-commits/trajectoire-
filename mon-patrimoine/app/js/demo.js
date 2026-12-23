@@ -11,7 +11,7 @@ export function exemple(e, id) {
     comptes: [{ id: c1, personne: p1, nom: "Compte courant", solde: 231000 }, { id: c2, personne: p1, nom: "Compte vacances", solde: 14000 }],
     charges: L([["Loyer", "house", 72000], ["Électricité, gaz", "zap", 6800], ["Internet", "wifi", 2999], ["Téléphone", "smartphone", 1299], ["Assurance auto", "car", 4100], ["Mutuelle", "heart-pulse", 3850], ["Streaming", "tv", 1399, { etat: "inclus" }]]),
     depenses: [["Courses", "shopping-cart", 38000, [6240, 4810]], ["Restaurant", "utensils", 9000, [2750]], ["Essence", "fuel", 11000, [5520]], ["Transport", "train-front", 2500, []], ["Loisirs", "ticket", 6000, [1800]], ["Autres dépenses", "package", 10000, [1450]]]
-      .map(([nom, icone, budget, ops]) => ({ id: id(), nom, icone, budget, compte: c1, inclus: 0, ops: ops.map((montant) => ({ id: id(), montant, date: `${cle}-${String(Math.max(1, jour.getDate() - 1)).padStart(2, "0")}` })) })),
+      .map(([nom, icone, budget, ops]) => ({ id: id(), nom, icone, budget, compte: c1, ops: ops.map((montant) => ({ id: id(), montant, date: `${cle}-${String(Math.max(1, jour.getDate() - 1)).padStart(2, "0")}` })) })),
     revenus: L([["Salaire", "banknote", 218000, { etat: "inclus" }], ["Remboursement", "refresh-cw", 3500]]),
     matelas: 20000, etapes: { comptes: 1, charges: 1, depenses: 1, revenus: 1, matelas: 1 }, genere: Date.now(),
   };

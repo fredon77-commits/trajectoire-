@@ -110,16 +110,18 @@ JSON, préfixe `/v1`, jeton `Authorization: Bearer`. Erreurs : `{ erreur: { code
 | `GET /v1/compte` | | `{ compte: {id,pseudo,avatar,avertissements,pauseJusqua} }` |
 | `DELETE /v1/compte` | | `{ ok }` efface profil et messages |
 | `GET /v1/groupes` | | `{ groupes: [{id,nom,sujet,couleur,officiel,membres,sujets,dernier}] }` |
-| `POST /v1/groupes` | `{ nom, sujet, couleur }` | `{ groupe }` |
+| `POST /v1/groupes` | `{ nom, sujet, couleur }` | `{ groupe, attente }` |
 | `GET /v1/groupes/:id/sujets?avant=` | | `{ sujets: [{id,groupe,titre,texte,auteur:{id,pseudo,avatar},date,reponses,mercis,merci}], suite }` |
-| `POST /v1/groupes/:id/sujets` | `{ titre, texte }` | `{ sujet }` |
+| `POST /v1/groupes/:id/sujets` | `{ titre, texte }` | `{ sujet, attente }` |
 | `GET /v1/sujets/:id` | | `{ sujet, reponses: [{id,texte,auteur,date,mercis,merci}] }` |
-| `POST /v1/sujets/:id/reponses` | `{ texte }` | `{ reponse }` |
+| `POST /v1/sujets/:id/reponses` | `{ texte }` | `{ reponse, attente }` |
 | `POST /v1/merci` | `{ type: "sujet"\|"reponse", id }` | `{ merci, mercis }` bascule |
 | `DELETE /v1/sujets/:id`, `DELETE /v1/reponses/:id` | | `{ ok }` auteur seulement |
 | `POST /v1/signalements` | `{ type: "sujet"\|"reponse"\|"compte"\|"groupe"\|"assistant", id, raison, extrait? }` | `{ ok }` |
 | `POST /v1/assistant` | `{ question, historique: [{de:"moi"\|"pepite",texte}], contexte?: string }` | `{ reponse }` |
 | `POST /v1/achats/verifier` | `{ produit, jetonAchat }` | `{ actif, expire, renouvelle }` |
+
+`attente: true` : l'IA de modération n'a pas pu donner son avis. Le contenu reste caché, il paraît après relecture. L'appli ne l'affiche pas et prévient son auteur.
 
 Codes d'erreur : `modere` (422, avec `regle, motif, gravite, sanction`), `pause` (403, `jusqua`), `supprime` (403), `limite` (429, `attendre` en secondes), `non-connecte` (401), `invalide` (400), `introuvable` (404), `indisponible` (503).
 

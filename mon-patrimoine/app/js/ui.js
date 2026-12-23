@@ -17,7 +17,9 @@ export const eur = (c, { rond = false, signe = false, clair = false } = {}) => {
 };
 export const euros = (x, o) => eur(Math.round(x * 100), { rond: true, ...o });
 export const pct = (x, { signe = false, d = 1 } = {}) => (x === null || !Number.isFinite(x) ? "–" : (signe && x > 0 ? "+" : "") + x.toLocaleString("fr-FR", { maximumFractionDigits: d }).replace("-", "\u2212") + "\u00a0%");
-export const dateCourte = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+// "2026-12-23" se lit à l'heure du téléphone : lu en heure universelle, il reculerait d'un jour aux Antilles.
+export const jourLocal = (d) => new Date(/^\d{4}-\d\d-\d\d$/.test(d) ? `${d}T00:00` : d);
+export const dateCourte = (d) => jourLocal(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
 // "1 234,56", "12+8,5", "-20" vers des centimes. null = vide, NaN = illisible.
 export function lire(t, fin = 0) {
@@ -27,12 +29,13 @@ export function lire(t, fin = 0) {
   let total = 0;
   for (let x of termes) {
     if (x.includes(",") && x.includes(".")) x = x.lastIndexOf(",") > x.lastIndexOf(".") ? x.replaceAll(".", "").replace(",", ".") : x.replaceAll(",", "");
+    else if (!fin && /^[+-]?\d{1,3}(\.\d{3})+$/.test(x)) x = x.replaceAll(".", ""); // 1.234 : mille deux cent trente-quatre
     else x = x.replace(",", ".");
     if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(x)) return NaN;
     total += Math.round(+(x + "e" + (2 + fin)));
   }
   total /= 10 ** fin;
-  return Math.abs(total) > 1e12 ? NaN : total;
+  return Math.abs(total) > 1e11 ? NaN : total;
 }
 export const nombre = (t) => { const s = String(t ?? "").replace(/[\s\u00a0\u202f%]/g, "").replace(",", "."); return s === "" ? null : /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : NaN; };
 export const saisie = (c, fin = 0) => (c === null || c === undefined ? "" : (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 + fin }).replace("-", "\u2212"));
@@ -112,10 +115,13 @@ export function retour() {
   return false;
 }
 export function ouvrir(cle, vue, o = {}) { N.feuilles = N.feuilles.filter((f) => f.cle !== cle); N.feuilles.push({ cle, vue, ...o }); garder(); rendu(); }
+// Un double appui sur « Enregistrer » ne doit pas toucher ce qui se trouvait sous la feuille.
+let refermee = 0;
+export const traverse = (el) => Date.now() - refermee < 350 && !el.closest(".feuille");
 export function fermer(cle) {
   const f = cle ? N.feuilles.find((x) => x.cle === cle) : N.feuilles.filter((x) => !x.sort).pop();
   if (!f) return false;
-  f.sort = true; f.auRevoir?.(); rendu();
+  f.sort = true; refermee = Date.now(); f.auRevoir?.(); rendu();
   setTimeout(() => { N.feuilles = N.feuilles.filter((x) => x !== f); rendu(); }, calme() ? 0 : 200);
   return true;
 }
@@ -123,6 +129,7 @@ export function fermer(cle) {
 // --- retours : bulle, vibration, confettis -----------------------------------
 let bulle = null, tb = 0;
 export const bulleVue = () => (bulle ? `<div class="bulle ${bulle.ton || ""}" data-k="b${bulle.t}" role="status">${ico(bulle.ton === "non" ? "circle-alert" : "check", 20)}<span>${h(bulle.texte)}</span>${bulle.annuler ? `<button data-a="bulle-annuler">Annuler</button>` : ""}</div>` : "");
+export const taire = () => { bulle = null; clearTimeout(tb); };
 export function dire(texte, { annuler, ton } = {}) { bulle = { texte, annuler, ton, t: Date.now() }; clearTimeout(tb); tb = setTimeout(() => { bulle = null; rendre(); }, annuler ? 6000 : 3200); rendre(); }
 agir({ "bulle-annuler": () => { const f = bulle?.annuler; bulle = null; f?.(); rendre(); } });
 export const vibrer = (m = 12) => { if (E.reglages.vibre) try { navigator.vibrate?.(m); } catch { /* refusé */ } };
@@ -149,7 +156,7 @@ export const bouton = (texte, a, { cl = "plein", icone, d = {}, off = false, lar
 export const pastille = (icone, teinte = 1, t = 44) => `<span class="pastille t${teinte}" style="--t:${t}px">${ico(icone, Math.round(t * 0.5))}</span>`;
 export const champ = (etiquette, corps, aide = "") => `<label class="champ"><span class="et">${etiquette}</span>${corps}${aide ? `<small>${aide}</small>` : ""}</label>`;
 export const texte = (i, valeur, { ph = "", max = 40, d = {}, type = "text", auto = "off", focus } = {}) => `<input class="saisie" type="${type}" value="${h(valeur)}" placeholder="${h(ph)}" maxlength="${max}" autocomplete="${auto}"${data({ i, focus, ...d })}>`;
-export const montant = (i, c, { d = {}, ph = "0", focus, gros = false, fin = 0, nom = "Montant en euros" } = {}) => `<span class="euro ${gros ? "gros" : ""}"><input inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="${h(nom)}" placeholder="${h(ph)}" value="${h(saisie(c, fin))}" maxlength="24"${data({ i, focus, euro: true, ...d })}><b>€</b></span>`;
+export const montant = (i, c, { d = {}, ph = "0", focus, gros = false, fin = 0, nom = "Montant en euros" } = {}) => `<span class="euro ${gros ? "gros" : ""}"><input inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="${h(nom)}" placeholder="${h(ph)}" value="${h(saisie(c, fin))}" maxlength="24"${data({ i, focus, euro: fin || true, ...d })}><b>€</b></span>`;
 export const inter = (a, on, etiquette, { aide = "", d = {} } = {}) => `<button type="button" class="inter" role="switch" aria-checked="${!!on}"${data({ a, ...d })}><span><b>${etiquette}</b>${aide ? `<small>${aide}</small>` : ""}</span><i></i></button>`;
 export const segments = (a, choix, actif, { d = {}, nom = "" } = {}) => `<div class="segments" role="radiogroup" aria-label="${h(nom)}">${choix.map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === actif}"${data({ a, o: v, ...d })}>${t}</button>`).join("")}</div>`;
 export const barre = (part, { cl = "", nom = "" } = {}) => `<span class="barre ${cl}" role="img" aria-label="${h(nom)}"><i style="width:${Math.max(0, Math.min(100, part)).toFixed(1)}%"></i></span>`;

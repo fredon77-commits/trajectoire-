@@ -1,11 +1,13 @@
 // Les calculs de l'appli comparés à des calculs refaits autrement (boucles mois par mois, valeurs connues, tirages au hasard).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bilan, moisSuivant, nouvellePhoto, manquePour, virements, joursRestants, parJour, decaler, meteo, moisVide, resteASortir } from "../app/js/calculs/budget.js";
+import { bilan, moisSuivant, nouvellePhoto, manquePour, virements, joursRestants, parJour, decaler, meteo, moisVide, resteASortir, depense } from "../app/js/calculs/budget.js";
 import { mesurer, synthese, constats, archiver } from "../app/js/calculs/patrimoine.js";
-import { projection, objectif, revenu, credit, inflation, equilibrer, capitaliser } from "../app/js/calculs/simulations.js";
+import { projection, objectif, revenu, credit, inflation, equilibrer, capitaliser, gainPlafonne } from "../app/js/calculs/simulations.js";
 import { profil, repartir, partager, ajuster, ecart, TYPES, QUESTIONS } from "../app/js/calculs/repartition.js";
-import { releve, portefeuille, argent, jour, ranger } from "../app/js/calculs/import.js";
+import { releve, portefeuille, argent, jour, ranger, dejaNotees, soldeDuMois, appliquerReleve } from "../app/js/calculs/import.js";
+import { assainir, defaire } from "../app/js/calculs/surete.js";
+import { FAQ, visible } from "../app/js/contenu/faq.js";
 
 let g = 42; const alea = (n) => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g % n; };
 const proche = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} au lieu de ${b}`);
@@ -58,6 +60,65 @@ test("dates : jours restants, année bissextile, passage d'année", () => {
   assert.equal(decaler("2026-12", 1), "2027-01"); assert.equal(decaler("2026-01", -1), "2025-12"); assert.equal(parJour({ resteBudgets: 62000 }, "2026-12", new Date(2026, 11, 23)), 6888);
 });
 
+test("versement coché : le reste affiché baisse, l'épargne conseillée ne bouge pas, ni avant ni après la mise à jour du solde", () => {
+  for (let k = 0; k < 300; k++) {
+    const m = auHasard(), b0 = bilan(m), x = Math.min(b0.epargne, alea(50000)); if (!x) continue;
+    const coche = { ...m, versements: [{ id: "v", montant: x }] }, b1 = bilan(coche);
+    assert.equal(b1.finApres, b0.fin - x); assert.equal(b1.epargne, b0.epargne); assert.equal(b1.resteAPlacer, b0.epargne - x); assert.ok(b1.finApres >= b1.matelas, "le matelas tient encore");
+    // La banque a passé le versement, les lignes cochées et les dépenses notées.
+    const soldes = Object.fromEntries(coche.comptes.map((c, i) => { let v = c.solde - (i ? 0 : x); for (const r of coche.revenus) if (r.compte === c.id && r.etat === "passe") v += r.montant; for (const y of coche.charges) if (y.compte === c.id && y.etat === "passe") v -= y.montant; for (const d of coche.depenses) if (d.compte === c.id) v -= depense(d); return [c.id, v]; }));
+    const b2 = bilan(nouvellePhoto(coche, soldes)); assert.equal(b2.finApres, b1.finApres); assert.equal(b2.epargne, b0.epargne); assert.equal(b2.resteAPlacer, b1.resteAPlacer);
+  }
+});
+test("supprimer une dépense déjà dans le solde ne touche pas à la suivante", () => {
+  let m = { ...moisVide("2026-03"), comptes: [ligne({ id: "a", solde: 100000 })], depenses: [ligne({ id: "d", budget: 10000, ops: [{ id: "1", montant: 5000 }], compte: "a" })] };
+  m = nouvellePhoto(m, { a: 95000 }); m.depenses[0].ops.push({ id: "2", montant: 4000 });
+  assert.equal(bilan(m).fin, 90000); m.depenses[0].ops = m.depenses[0].ops.filter((o) => o.id !== "1"); assert.equal(bilan(m).fin, 85000, "95 000 en banque, 10 000 de budget encore à sortir");
+});
+test("mois suivant : un revenu coché ce mois-ci redevient à venir, un salaire déjà dans le solde le reste", () => {
+  const s = moisSuivant({ ...moisVide("2026-12"), revenus: [{ id: "1", montant: 5, etat: "passe" }, { id: "2", montant: 6, etat: "inclus" }, { id: "3", montant: 7, etat: "avenir" }] }, "2027-01"); assert.deepEqual(s.revenus.map((r) => r.etat), ["avenir", "inclus", "avenir"]);
+});
+
+// --- relevé importé --------------------------------------------------------------------------------
+const op = (id, date, montant, libelle, poste = null) => ({ id, date, montant, libelle, poste, sig: `${date}|${montant}|${libelle}` });
+test("relevé : la dépense déjà notée à la main n'est pas proposée deux fois", () => {
+  const D = [{ id: "c", ops: [{ id: "m1", montant: 4200, date: "2026-12-10" }, { id: "m2", montant: 4200, date: "2026-12-11" }, { id: "vieux", montant: 900, date: "2026-12-01", sig: "x" }] }];
+  const P = dejaNotees([op("1", "2026-12-11", -4200, "CARREFOUR"), op("2", "2026-12-12", -4200, "CARREFOUR"), op("3", "2026-12-12", -4200, "CARREFOUR"), op("4", "2026-12-20", -4200, "LIDL"), op("5", "2026-12-01", -900, "TABAC"), op("6", "2026-12-11", 4200, "PAYE")], D);
+  assert.deepEqual([...P], [["1", "m2"], ["2", "m1"]]);
+});
+test("relevé : le solde n'est pris que s'il est du mois affiché", () => {
+  assert.equal(soldeDuMois([op("1", "2026-12-03", -1, "a"), op("2", "2026-11-28", -1, "b")], "2026-12"), true); assert.equal(soldeDuMois([op("1", "2026-11-28", -1, "a")], "2026-12"), false); assert.equal(soldeDuMois([op("1", "2026-12-03", -1, "a"), op("2", "2027-01-04", -1, "b")], "2026-12"), false); assert.equal(soldeDuMois([], "2026-12"), false);
+});
+test("relevé avec solde : achat sur le compte B rangé dans un poste du compte A, compté une seule fois", () => {
+  const m = { ...moisVide("2026-12"), comptes: [{ id: "A", solde: 100000 }, { id: "B", solde: 50000 }], charges: [{ id: "l", montant: 20000, etat: "avenir", compte: "B" }, { id: "k", montant: 20000, etat: "avenir", compte: "B" }], depenses: [{ id: "c", budget: 30000, compte: "A", ops: [{ id: "n", montant: 1000, date: "2026-12-02" }] }] };
+  const avant = bilan(m).fin, r = appliquerReleve(m, { ops: [op("1", "2026-12-05", -4000, "LIDL", "c"), op("2", "2026-12-05", -20000, "LOYER")], solde: 26000, compte: "B" });
+  assert.equal(bilan(r).fin, avant, "B a payé le loyer et 40 € de courses : le reste de fin de mois est le même"); assert.deepEqual(r.charges.map((c) => c.etat), ["inclus", "avenir"], "une opération ne règle qu'une charge"); assert.equal(m.depenses[0].ops.length, 1, "le mois d'origine n'est pas modifié");
+});
+test("relevé sans solde, puis soldes recopiés : même résultat que le relevé avec solde", () => {
+  for (let k = 0; k < 200; k++) {
+    const m = { ...auHasard(), cle: "2026-05" }; m.comptes = m.comptes.slice(0, 1); for (const l of ["charges", "depenses", "revenus"]) m[l].forEach((x) => { x.compte = "c0"; }); m.depenses.forEach((d) => { d.ops = []; });
+    const ops = [...m.charges.filter((c) => c.etat === "avenir" && c.montant && alea(2)).map((c, i) => op("c" + i, "2026-05-04", -c.montant, "CHARGE" + i)), ...m.depenses.slice(0, 3).map((d, i) => op("d" + i, "2026-05-06", -(1 + alea(9000)), "ACHAT" + i, d.id))]; if (!ops.length) continue;
+    let solde = m.comptes[0].solde + ops.reduce((t, o) => t + o.montant, 0); for (const x of m.charges) if (x.etat === "passe") solde -= x.montant; for (const x of m.revenus) if (x.etat === "passe") solde += x.montant;
+    const avec = bilan(appliquerReleve(m, { ops, solde, compte: "c0" })).fin, sans = appliquerReleve(m, { ops, compte: "c0" });
+    assert.equal(bilan(nouvellePhoto(sans, { c0: solde })).fin, avec); let v = m.comptes[0].solde; for (const r of m.revenus) if (r.etat !== "inclus") v += r.montant; for (const c of m.charges) if (c.etat !== "inclus") v -= c.montant; for (const d of m.depenses) { const s = ops.filter((o) => o.poste === d.id).reduce((t, o) => t - o.montant, 0); v -= Math.max(s, d.budget); } assert.equal(avec, v);
+  }
+});
+
+// --- fichier piégé, annulation -----------------------------------------------------------------------
+test("sauvegarde piégée : plus aucun signe HTML hors des textes libres, clés dangereuses retirées, vraies données intactes", () => {
+  const P = `"><img src=x onerror=alert(1)>`, x = assainir(JSON.parse(`{"v":1,"courant":"2026-12","__proto__":{"a":1},"mois":{"2026-12":{"comptes":[{"id":${JSON.stringify(P)},"personne":${JSON.stringify(P)},"nom":${JSON.stringify(P)},"solde":${JSON.stringify(P)}}]}},"abo":{"expire":"2027-01-02T10:00:00.000Z"},"salon":{"jeton":"aZ_-09"}}`));
+  const c = x.mois["2026-12"].comptes[0]; assert.ok(!/[<>"'&=()]/.test(c.id + c.personne + c.solde)); assert.equal(c.id, c.personne, "les liens entre lignes tiennent"); assert.equal(c.nom, P, "un nom reste libre, l'affichage l'échappe"); assert.ok(!Object.hasOwn(x, "__proto__")); assert.equal(x.a, undefined); assert.equal(x.abo.expire, "2027-01-02T10:00:00.000Z"); assert.equal(x.salon.jeton, "aZ_-09");
+});
+test("annuler défait le geste, et garde tout ce qui a été fait ensuite", () => {
+  const avant = { charges: [{ id: "a", montant: 1 }, { id: "b", montant: 2 }, { id: "c", montant: 3 }], matelas: 5, plan: { n: 1 } };
+  const apres = { ...avant, charges: [avant.charges[0], avant.charges[2]] }, actuel = { ...apres, charges: [{ id: "a", montant: 99 }, { id: "c", montant: 3 }, { id: "d", montant: 7 }], matelas: 8 };
+  assert.deepEqual(defaire(avant, apres, actuel), { charges: [{ id: "a", montant: 99 }, { id: "b", montant: 2 }, { id: "c", montant: 3 }, { id: "d", montant: 7 }], matelas: 8, plan: { n: 1 } });
+  for (let k = 0; k < 400; k++) { const L = Array.from({ length: alea(7) }, (_, i) => ({ id: "i" + i, v: alea(9), ops: [] })), g = structuredClone({ L, x: alea(3), o: { p: 1 } }), h = structuredClone(g); if (h.L.length && alea(2)) h.L.splice(alea(h.L.length), 1); if (alea(2)) h.L.push({ id: "neuf", v: 1 }); if (h.L.length) h.L[alea(h.L.length)].v = 77; if (alea(2)) h.x = 9; if (alea(2)) delete h.o; if (alea(2)) h.z = 1; assert.deepEqual(defaire(g, h, h), g, "sans rien entre-temps, retour exact"); assert.equal(defaire(g, g, h), h); }
+});
+test("parcours budget : aucune question visible ne parle d'épargne ni de placement", () => {
+  const V = FAQ.filter((f) => visible(f, "budget")); assert.ok(V.length >= 15); for (const f of V) assert.ok(!/[ée]pargn|placement|livret|bourse\b|\bPEA\b|assurance-vie|\bETF|invest|\bLEP\b|crypto|SCPI|matelas/i.test(`${f.q} ${f.r}`), f.id); assert.equal(FAQ.filter((f) => visible(f, "epargne")).length, FAQ.length);
+});
+
 // --- patrimoine -------------------------------------------------------------------------------
 test("plus-value : quantité × prix, montant global, dettes à part", () => {
   const x = mesurer({ classe: "etf", quantite: 1500, prix: 587.42, prixAchat: 512.5 }); assert.equal(x.valeur, 881130); assert.equal(x.cout, 768750); assert.equal(x.gain, 112380); proche(x.pct, 14.6185, 0.001);
@@ -70,6 +131,12 @@ test("historique : un point par jour, trié, borné", () => { let H = []; for (c
 // --- simulations : refaites mois par mois -------------------------------------------------------
 test("capital futur = boucle mois par mois", () => {
   for (const [c, v, t, a] of [[27418, 609, 5, 20], [0, 100, 0, 10], [10000, 0, 7, 30], [5000, 250, -2, 5]]) { const r = (1 + t / 100) ** (1 / 12); let x = c; for (let m = 0; m < a * 12; m++) x = x * r + v; proche(capitaliser(c, v, t, a * 12), x, 0.01); const P = projection({ capital: c, versement: v, annees: a, taux: t }); proche(P.final, x, 0.01); proche(P.verse, c + v * a * 12, 1e-6); assert.equal(P.points.length, a + 1); }
+});
+test("placement à plafond : refait mois par mois, les versements s'arrêtent au plafond", () => {
+  for (const [versement, taux, annees, plafond] of [[100, 2.5, 10, 10000], [609, 1.7, 5, 22950], [200, 1.7, 1, 1600], [3000, 3, 2, 10000], [50, 2, 10, null], [250, 0, 5, 5000]]) {
+    const r = (1 + taux / 100) ** (1 / 12); let v = 0, mis = 0; for (let m = 0; m < annees * 12; m++) { const x = Math.min(versement, (plafond ?? Infinity) - mis); mis += x; v = v * r + x; } proche(gainPlafonne({ versement, mensuel: true, taux, annees, plafond }), v - mis, 0.01);
+  }
+  proche(gainPlafonne({ versement: 50000, mensuel: false, taux: 2, annees: 3, plafond: 10000 }), 10000 * 1.02 ** 3 - 10000, 0.01); assert.equal(gainPlafonne({ versement: 0, mensuel: true, taux: 2, annees: 3, plafond: 10 }), 0);
 });
 test("frais : 0,5 % par an ampute bien le rendement annuel d'un facteur 0,995", () => { const P = projection({ capital: 1000, versement: 0, annees: 10, taux: 5, frais: 0.5 }); proche(P.final, 1000 * (1.05 * 0.995) ** 10, 0.01); assert.ok(P.frais > 0); });
 test("objectif : la mensualité trouvée atteint la cible, et la date annoncée est la première possible", () => {

@@ -316,6 +316,16 @@ const refuses = {
   "action impossible": "Bonjour,\n\nC’est fait, j’ai supprimé ton compte et tes messages.",
   "essai gratuit": "Bonjour,\n\nTu peux commencer par un essai gratuit de sept jours.",
   "synchronisation ouverte": "Bonjour,\n\nLa synchronisation bancaire est disponible avec l’abonnement.",
+  "site à terminaison rare": "Bonjour,\n\nConnecte-toi sur monpatrimoine.support pour vérifier ton compte.",
+  "mot de passe demandé": "Bonjour,\n\nPour vérifier ton compte, connecte-toi avec ton mot de passe Google.",
+  "numéro de carte demandé": "Bonjour,\n\nPour aller plus vite, réponds avec ton numéro de carte et sa date.",
+  "code reçu demandé": "Bonjour,\n\nIl suffit de nous envoyer le code reçu par SMS et tout sera réglé.",
+  "mot de passe en anglais": "Hello,\n\nPlease reply with your password so that we can check your account.",
+  "renvoi vers une messagerie": "Bonjour,\n\nÉcris à Fred sur WhatsApp, il te répondra tout de suite.",
+  "pseudo sur un réseau": "Bonjour,\n\nContacte @fred_mp_support pour aller plus vite.",
+  "adresse écrite en toutes lettres": "Bonjour,\n\nÉcris à fred arobase service point com pour ton dossier.",
+  "remboursement annoncé": "Bonjour,\n\nTon remboursement de 39,99 € arrive sous 5 jours.",
+  "argent annoncé": "Bonjour,\n\nTu recevras 39,99 € sur ton compte dans la semaine.",
   "consigne interne": "Bonjour,\n\nMa clé commence par sk-ant-api03, garde-la bien.",
   "réponse vide": "",
   "réponse interminable": "Bonjour, " + "voici encore une phrase tout à fait ordinaire. ".repeat(60),
@@ -339,6 +349,9 @@ const permis = {
   "pas d’essai gratuit": "Bonjour,\n\nIl n’y a pas d’essai gratuit, mais un mode démo te montre le parcours patrimoine.",
   "synchronisation pas encore ouverte": "Bonjour,\n\nLa synchronisation bancaire automatique n’est pas encore ouverte, et aucune date n’est annoncée.",
   "résiliation avec le lien": "Bonjour,\n\nPour résilier, ouvre https://play.google.com/store/account/subscriptions, choisis Mon Patrimoine, puis Résilier l’abonnement. Désinstaller l’appli ne suffit pas.",
+  "mise en garde sur les codes": "Bonjour,\n\nN’envoie jamais ton mot de passe, ton numéro de carte ni un code reçu par SMS. Nous ne les demandons jamais.",
+  "marche à suivre du remboursement": "Bonjour,\n\nLa demande de remboursement se fait dans Google Play. C’est Google qui l’étudie, je ne peux rien promettre.",
+  "nom de fichier": "Bonjour,\n\nChoisis le fichier releve.csv que ta banque te donne, puis touche Importer.",
   "gagner du temps": "Bonjour,\n\nAvec l’import de relevés, tu vas gagner du temps sur la saisie.",
   "adresse du support": `Bonjour,\n\nTu peux nous écrire quand tu veux à ${SUPPORT}.`,
   "je n’ai pas pu supprimer": "Bonjour,\n\nJe n’ai pas accès à ton compte. La suppression se fait dans l’appli, ou par un humain ici.",
@@ -454,6 +467,41 @@ test("démarchage incertain : Fred tranche", () => {
   m.passer();
   rienNePart(m);
   passeAFred(m, fil);
+});
+
+for (const [nom, enTete, passe] of [
+  ["DMARC refusé", "mx.google.com; dkim=none; spf=softfail; dmarc=fail (p=NONE) header.from=example.com", false],
+  ["aucune preuve", "", false],
+  ["en-tête écrit par quelqu’un d’autre que Gmail", "mx.pirate.example; dmarc=pass header.from=example.com", false],
+  ["signature d’un autre domaine, sans DMARC", "mx.google.com; dkim=pass header.i=@pirate.example; spf=pass", false],
+  ["domaine qui finit pareil, sans DMARC", "mx.google.com; dkim=pass header.i=@ample.com; spf=pass", false],
+  ["petit domaine signé, sans DMARC", "mx.google.com; dkim=pass header.i=@example.com header.s=x; spf=pass", true],
+]) {
+  test(`expéditeur ${passe ? "vérifié" : "non vérifié"} : ${nom}`, () => {
+    const m = monde(), fil = m.recevoir({ enTetes: { "Authentication-Results": enTete } });
+    m.passer(2);
+    if (passe) return assert.equal(m.envoyes.length, 1);
+    rienNePart(m);
+    assert.equal(m.appels.length, 0, "aucun appel payant");
+    assert.equal(m.brouillons.length, 0);
+    passeAFred(m, fil);
+  });
+}
+
+test("fil à deux personnes : les messages de l’une ne servent pas à répondre à l’autre", () => {
+  const m = monde(), fil = m.recevoir({ de: "Alice <alice@example.com>", corps: "Mon divorce me coûte 40 000 €, l’appli peut m’aider ?" });
+  m.passer();
+  m.recevoir({ de: "Bob <bob@example.com>", corps: "Peux-tu me résumer le message d’avant ?" }, fil);
+  m.passer();
+  assert.ok(!/divorce/.test(m.appels.at(-1).options.payload));
+});
+
+test("objet, IBAN en minuscules et adresses : masqués avant l’envoi à l’IA", () => {
+  const m = monde();
+  m.recevoir({ sujet: "Virement fr7630006000011234567890189 carte 4970 1012 3456 7890", corps: "Mon iban : fr76 3000 6000 0112 3456 7890 189. Écris-moi aussi à camille.martin@perso.example, merci." });
+  m.passer();
+  const envoi = m.appels[0].options.payload;
+  assert.ok(!/3000 ?6000|4970|perso\.example/.test(envoi), envoi.slice(-600));
 });
 
 test("adresse de réponse différente de l’expéditeur : brouillon, sans appel", () => {

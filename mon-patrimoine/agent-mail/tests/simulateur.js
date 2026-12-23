@@ -146,7 +146,9 @@ export function monde({ mode = "automatique", proprietes = {}, installe = true }
   m.recevoir = (d = {}, fil = null) => {
     if (typeof d === "string") d = { corps: d };
     if (!fil) { fil = new Fil(); m.fils.push(fil); }
-    m.dernier = fil.ajouter({ de: "Camille Martin <camille@example.com>", corps: "Bonjour, l’appli est gratuite ?", ...d });
+    // Gmail ajoute lui-même cet en-tête à l’arrivée. Un essai peut le remplacer.
+    const enTetes = { "Authentication-Results": "mx.google.com;\r\n       dkim=pass header.i=@example.com header.s=s1;\r\n       spf=pass smtp.mailfrom=example.com;\r\n       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=example.com", ...(d.enTetes || {}) };
+    m.dernier = fil.ajouter({ de: "Camille Martin <camille@example.com>", corps: "Bonjour, l’appli est gratuite ?", ...d, enTetes });
     return fil;
   };
   m.passer = (fois = 1) => { let r; for (let i = 0; i < fois; i++) { m.horloge += 5 * MINUTE; r = contexte.relever(); } return r; };

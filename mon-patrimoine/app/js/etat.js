@@ -1,5 +1,6 @@
 import { cleMois, decaler, moisVide, bilan } from "./calculs/budget.js";
 import { synthese, archiver } from "./calculs/patrimoine.js";
+import { assainir, defaire } from "./calculs/surete.js";
 import { exemple } from "./demo.js";
 
 const CLE = "mon-patrimoine", VERSION = 1;
@@ -23,7 +24,7 @@ const fusion = (base, x) => {
 
 // Vérifie une sauvegarde venue d'ailleurs avant de s'en servir.
 export function relire(brut) {
-  const x = typeof brut === "string" ? JSON.parse(brut) : brut;
+  const x = assainir(typeof brut === "string" ? JSON.parse(brut) : brut);
   if (!x || typeof x !== "object" || x.v !== VERSION || typeof x.mois !== "object" || !Array.isArray(x.actifs)) throw new Error("format");
   const e = fusion(neuf(), x);
   const nombre = (n) => (typeof n === "number" && Number.isFinite(n) ? Math.round(n) : null);
@@ -33,13 +34,21 @@ export function relire(brut) {
     for (const l of ["comptes", "charges", "depenses", "revenus", "versements"]) m[l] = (Array.isArray(m[l]) ? m[l] : []).filter((o) => o && typeof o === "object").map((o) => ({ ...o, id: String(o.id ?? id()) }));
     m.comptes.forEach((c) => (c.solde = nombre(c.solde)));
     [...m.charges, ...m.revenus].forEach((c) => (c.montant = nombre(c.montant)));
-    m.depenses.forEach((d) => { d.budget = nombre(d.budget); d.inclus = nombre(d.inclus) || 0; d.ops = (Array.isArray(d.ops) ? d.ops : []).map((o) => ({ ...o, montant: nombre(o.montant) || 0 })); });
+    m.depenses.forEach((d) => { let dedans = nombre(d.inclus) || 0; delete d.inclus; d.budget = nombre(d.budget); d.ops = (Array.isArray(d.ops) ? d.ops : []).filter((o) => o && typeof o === "object").map((o) => { const v = nombre(o.montant) || 0, y = { ...o, id: String(o.id ?? id()), montant: v }; if (dedans > 0 && !o.inclus) { y.inclus = true; dedans -= v; } return y; }); });
+    if (!m.etapes || typeof m.etapes !== "object") m.etapes = {};
+    if (!m.plan || !Array.isArray(m.plan.lignes)) m.plan = null; else m.plan.lignes = m.plan.lignes.filter((l) => l && typeof l === "object").map((l) => ({ ...l, id: String(l.id ?? id()), montant: nombre(l.montant) || 0 }));
     m.matelas = nombre(m.matelas);
   }
   if (!["budget", "epargne", "patrimoine", null].includes(e.parcours)) e.parcours = null;
   if (!e.mois[e.courant]) e.courant = Object.keys(e.mois).sort().pop() || null;
   if (e.parcours && !e.courant) { e.courant = cleMois(); e.mois[e.courant] = moisVide(e.courant); }
-  e.actifs = e.actifs.filter((a) => a && a.classe).map((a) => ({ ...a, id: String(a.id ?? id()) }));
+  const reelOuNul = (n) => (typeof n === "number" && Number.isFinite(n) ? n : null);
+  e.actifs = e.actifs.filter((a) => a && a.classe).map((a) => { const r = { ...a, id: String(a.id ?? id()) }; for (const k of ["valeur", "cout", "quantite", "prix", "prixAchat", "mensualite", "taux"]) if (k in r) r[k] = reelOuNul(r[k]); return r; });
+  for (const k of ["personnes", "objectifs", "histo"]) e[k] = (Array.isArray(e[k]) ? e[k] : []).filter((o) => o && typeof o === "object");
+  e.personnes = e.personnes.map((p) => ({ ...p, id: String(p.id ?? id()), couleur: nombre(p.couleur) || 1 }));
+  e.objectifs = e.objectifs.map((o) => ({ ...o, id: String(o.id ?? id()), cible: nombre(o.cible) || 0, deja: nombre(o.deja) || 0 }));
+  if (!(e.profil?.niveau >= 1 && e.profil.niveau <= 5)) e.profil = null; else e.profil.niveau = Math.round(e.profil.niveau);
+  e.histo = e.histo.filter((o) => /^\d{4}-\d\d-\d\d$/.test(o.d) && Number.isFinite(o.net));
   return e;
 }
 
@@ -57,23 +66,35 @@ function charger() {
 export let E = charger();
 let reel = null;                       // les vraies données, mises de côté pendant la démo
 export const enDemo = () => reel !== null;
-export function entrerDemo() { if (!reel) { reel = E; E = exemple(neuf(), id); E.reglages = { ...reel.reglages }; E.salon = reel.salon; } }
-export function quitterDemo() { if (reel) { const r = E.reglages, s = E.salon; E = reel; E.reglages = { ...r }; E.salon = s; reel = null; } }
-export function remplacer(x) { reel = null; E = x; enregistrer(true); }
+export const vraies = () => reel || E;
+// Les écrans gardent des brouillons (discussion, simulateur…) : ils se vident quand les données changent de propriétaire.
+const bascules = new Set(); let monde = 0;
+export const auChangement = (f) => bascules.add(f);
+const basculer = () => { monde++; enPhoto = []; bascules.forEach((f) => f()); };
+// Réglages, abonnement et profil du salon sont les mêmes dans la démo et en dehors.
+const partager = (de, vers) => { vers.reglages = de.reglages; vers.abo = de.abo; vers.salon = de.salon; };
+export function entrerDemo() { if (!reel) { reel = E; E = exemple(neuf(), id); partager(reel, E); basculer(); } }
+export function quitterDemo() { if (reel) { partager(E, reel); E = reel; reel = null; basculer(); } }
+export function remplacer(x) { reel = null; E = x; enregistrer(true); basculer(); }
 
 let attente = 0, sujets = new Set(), souci = false;
 export const abonner = (f) => sujets.add(f);
 export const stockagePlein = () => souci;
 export function enregistrer(tout_de_suite) {
   clearTimeout(attente);
-  const ecrire = () => { try { stock?.setItem(CLE, JSON.stringify(reel || E)); souci = false; } catch { souci = true; } };
+  const ecrire = () => { if (reel) partager(E, reel); try { stock?.setItem(CLE, JSON.stringify(reel || E)); souci = false; } catch { souci = true; } };
   if (tout_de_suite) ecrire(); else attente = setTimeout(ecrire, 120);
 }
 addEventListener("pagehide", () => enregistrer(true));
 document.addEventListener("visibilitychange", () => document.hidden && enregistrer(true));
 
-export function maj(f) { const r = f?.(E); enregistrer(); sujets.forEach((s) => s()); return r; }
-export const photo = () => { const s = JSON.stringify(E); return () => maj(() => { E = relire(s); }); };
+let enPhoto = [];
+export function maj(f) { const r = f?.(E); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
+// À prendre juste avant un geste : rend une fonction qui défait ce geste, et lui seul.
+export const photo = () => {
+  const p = { avant: JSON.stringify(E), apres: null, monde }; enPhoto.push(p);
+  return () => { if (p.monde !== monde || !p.apres) return; const x = relire(defaire(JSON.parse(p.avant), JSON.parse(p.apres), JSON.parse(JSON.stringify(E)))); p.apres = null; maj(() => { E = x; }); };
+};
 
 // Raccourcis de lecture
 export const M = () => E.mois[E.courant];

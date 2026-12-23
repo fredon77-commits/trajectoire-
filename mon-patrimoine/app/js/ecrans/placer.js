@@ -1,19 +1,20 @@
-import { B } from "../etat.js";
+import { B, auChangement } from "../etat.js";
 import { PLACEMENTS, VERIFIE } from "../contenu/taux.js";
-import { capitaliser } from "../calculs/simulations.js";
+import { gainPlafonne } from "../calculs/simulations.js";
 import { h, ico, eur, euros, agir, montant, lire, rendre, segments, feuille, ouvrir, mention, pastille, pct, dateCourte } from "../ui.js";
 import { parle } from "../pepite.js";
 
 // Le guide du parcours 2 : où mettre l'argent, et combien ça peut rapporter. Rien de plus.
 const ICONES = { "livret-a": "piggy-bank", ldds: "leaf", lep: "heart", "livret-jeune": "graduation-cap", cel: "house-plus", pel: "house-plus", "fonds-euros": "umbrella", "pea-monde": "globe", "cto-monde": "chart-line", per: "palmtree", scpi: "building-2", or: "gem", crowdfunding: "hand-coins", crypto: "bitcoin" };
 const S = { montant: null, rythme: "mois", quand: "vite" };
+auChangement(() => { S.montant = null; });
 const DISPO = { immediate: "Disponible tout de suite", jours: "Quelques jours pour le récupérer", annees: "Bloqué ou lent à récupérer" };
 export const risque = (n) => `<span class="risque" role="img" aria-label="Risque ${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on r" + n : ""}"></i>`).join("")}</span>`;
 export const placement = (id) => PLACEMENTS.find((p) => p.id === id);
 
 // Ce qu'un placement ajoute, en euros, au bout de n années.
 const gain = (p, c, n) => {
-  const un = (t) => { const x = c / 100; return S.rythme === "mois" ? capitaliser(0, x, t, n * 12) - x * n * 12 : capitaliser(x, 0, t, n * 12) - x; };
+  const un = (t) => gainPlafonne({ versement: c / 100, mensuel: S.rythme === "mois", taux: t, annees: n, plafond: p.plafond });
   if (p.taux !== null) return [un(p.taux)];
   return p.fourchette ? p.fourchette.map(un) : null;
 };
@@ -34,7 +35,7 @@ function fiche(id) {
   const p = placement(id), c = S.montant ?? (B().epargne || 10000);
   const l = (i, t, x) => (x ? `<div class="fiche-l">${ico(i, 20)}<div><b>${t}</b><p>${h(x)}</p></div></div>` : "");
   return feuille(h(p.nom), `<p class="doux">${h(p.phrase)}</p><div class="trio"><div><small>Rendement</small><b>${p.taux !== null ? pct(p.taux, { d: 2 }) : p.fourchette ? `${p.fourchette[0]} à ${pct(p.fourchette[1])}` : "Variable"}</b></div><div><small>Plafond</small><b>${p.plafond ? euros(p.plafond, { clair: true }) : "Aucun"}</b></div><div><small>Risque</small>${risque(p.risque)}</div></div>
-  <div class="carte bleu-clair"><small>Avec ${eur(c, { clair: true })} ${S.rythme === "mois" ? "par mois" : "une fois"}</small><p>En 1 an : <b>${gainTexte(gain(p, c, 1))}</b><br>En 5 ans : <b>${gainTexte(gain(p, c, 5))}</b><br>En 10 ans : <b>${gainTexte(gain(p, c, 10))}</b></p></div>
+  <div class="carte bleu-clair"><small>Avec ${eur(c, { clair: true })} ${S.rythme === "mois" ? "par mois" : "une fois"}</small><p>En 1 an : <b>${gainTexte(gain(p, c, 1))}</b><br>En 5 ans : <b>${gainTexte(gain(p, c, 5))}</b><br>En 10 ans : <b>${gainTexte(gain(p, c, 10))}</b></p>${p.plafond && (c / 100) * (S.rythme === "mois" ? 120 : 1) > p.plafond ? `<p>Le plafond de ${euros(p.plafond, { clair: true })} serait atteint avant : j’arrête de compter tes versements à ce moment-là.</p>` : ""}</div>
   ${l("clock", "Récupérer ton argent", DISPO[p.dispo])}${l("landmark", "Impôt", p.impot)}${l("badge-check", "Conditions", p.conditions)}${l("map-pin", "Où l’ouvrir", p.ou)}
   <p class="source">Source : <a href="${h(p.source)}" target="_blank" rel="noopener">${h(new URL(p.source).hostname.replace("www.", ""))}</a>, vérifié le ${dateCourte(p.verifie)}</p>${mention()}`);
 }

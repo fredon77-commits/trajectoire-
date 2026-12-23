@@ -540,13 +540,13 @@ test("la règle la plus grave l'emporte, mais la détresse passe avant les faute
 });
 
 test("pseudos : réservés, insultants, ou normaux", () => {
-  for (const p of ["admin", "Admin75", "Équipe MP", "equipe_mp", "Pépite", "P3pite", "p.é.p.i.t.e", "Modérateur", "modératrice75", "Mon Patrimoine", "Support MP"]) {
+  for (const p of ["admin", "Admin75", "Équipe MP", "equipe_mp", "Pépite", "P3pite", "p.é.p.i.t.e", "Modérateur", "modératrice75", "Mon Patrimoine", "Support MP", "Sam MP", "SamMP", "Zoé_MP", "SAV", "sav75", "Conseiller MP", "Conseillère", "Fondateur MP", "Fondatrice", "M.P", "Créateur app", "Fred equipe", "Fred de l'équipe"]) {
     assert.equal(examiner(p, { type: "pseudo" }).regle, "usurpation", p);
   }
   for (const p of ["xXconnardXx", "grosPD75", "Salope93", "nazi88", "0612345678", "jean@mail.fr"]) {
     assert.equal(examiner(p, { type: "pseudo" }).ok, false, p);
   }
-  for (const p of ["Badminton", "Technique", "LeDéputé", "Monique", "Dominique69", "Compta31", "Lucie", "PetiteFourmi", "Réputation", "Conchita", "Mathis", "Camille_34", "ÉpargneTranquille", "Scunthorpe", "Mpoko", "Constance"]) {
+  for (const p of ["Badminton", "Technique", "LeDéputé", "Monique", "Dominique69", "Compta31", "Lucie", "PetiteFourmi", "Réputation", "Conchita", "Mathis", "Camille_34", "ÉpargneTranquille", "Scunthorpe", "Mpoko", "Constance", "LeChamp", "Olymp", "Savannah", "Savoyard", "Campeur", "SMP93x"]) {
     assert.deepEqual(examiner(p, { type: "pseudo" }), { ok: true }, p);
   }
   assert.equal(clePseudo("Pépite"), clePseudo("P-3-p-1-t-e"));

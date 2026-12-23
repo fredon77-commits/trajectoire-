@@ -1,7 +1,7 @@
-import { E, enDemo } from "../etat.js";
+import { E, enDemo, premium, quitterDemo } from "../etat.js";
 import { legal } from "./legal.js";
 import { CONFIG } from "../config.js";
-import { ico, agir, bouton, aller, rendre, dire, pluie, pastille, vibrer, ouvrir } from "../ui.js";
+import { ico, agir, bouton, rendre, dire, pluie, pastille, vibrer } from "../ui.js";
 import { pepite } from "../pepite.js";
 import * as Achats from "../services/achats.js";
 import { demarrer } from "./intro.js";
@@ -14,10 +14,11 @@ const ATOUTS = [["gem", "Tout ton patrimoine sur un écran", "89 types de biens,
 
 export function abonnement() {
   if (!S.charge && !Achats.simulation()) { S.charge = true; Achats.chargerOffres().then(rendre).catch(() => { S.charge = false; }); }
-  if (E.abo.actif && !enDemo()) return actif();
+  if (E.abo.actif && !enDemo() && premium()) return actif();
   const eco = Math.round((1 - valeur("annuel") / (valeur("mensuel") * 12)) * 100);
   return `<section class="page-abo"><div class="abo-haut">${pepite({ t: 112, humeur: "fete", cl: "flotte" })}<h1>Tout mon patrimoine</h1><p>Le parcours complet, pour suivre et faire grandir ce que tu possèdes.</p></div>
-  <button class="bandeau demo" data-a="lancer-demo">${pastille("play", 4, 44)}<span><b>Essayer la démo</b><small>Tout le parcours avec des chiffres inventés, sans payer</small></span>${ico("chevron-right", 20)}</button>
+  ${E.abo.actif && !premium() ? `<div class="carte constat alerte">${ico("info", 22)}<div><b>Ton abonnement a pris fin</b><p>Tes chiffres sont gardés. Reprends quand tu veux, ou touche « J’ai déjà un abonnement » si tu viens de payer.</p></div></div>` : ""}
+  ${enDemo() ? "" : `<button class="bandeau demo" data-a="lancer-demo">${pastille("play", 4, 44)}<span><b>Essayer la démo</b><small>Tout le parcours avec des chiffres inventés, sans payer</small></span>${ico("chevron-right", 20)}</button>`}
   <div class="carte atouts">${ATOUTS.map(([i, t, x, c]) => `<div>${pastille(i, c, 42)}<span><b>${t}</b><small>${x}</small></span></div>`).join("")}</div>
   <div class="offres" role="radiogroup" aria-label="Durée de l’abonnement">
   <button class="offre ${S.base === "annuel" ? "on" : ""}" role="radio" aria-checked="${S.base === "annuel"}" data-a="abo-base" data-v="annuel">${eco > 0 ? `<em>${eco} % d’économie</em>` : ""}<b>Un an</b><span class="gros">${prix("annuel")}</span><small>soit ${f(valeur("annuel") / 12)} par mois</small></button>
@@ -35,7 +36,7 @@ agir({
   "abo-acheter": async (d, el) => {
     if (S.cours) return; S.cours = true; rendre();
     let r; try { r = await Achats.acheter(S.base); } catch { r = { ok: false, message: "L’achat n’a pas abouti. Réessaie." }; } S.cours = false; rendre();
-    if (r.ok) { vibrer([20, 40, 30]); demarrer("patrimoine"); pluie(44); dire(Achats.simulation() ? "Abonnement simulé, tout est ouvert" : "Bienvenue ! Tout est ouvert"); } else if (r.message) dire(r.message, { ton: "non" });
+    if (r.ok) { vibrer([20, 40, 30]); quitterDemo(); demarrer("patrimoine"); pluie(44); dire(Achats.simulation() ? "Abonnement simulé, tout est ouvert" : "Bienvenue ! Tout est ouvert"); } else if (r.message) dire(r.message, { ton: "non" });
   },
   "abo-restaurer": async () => { if (Achats.simulation()) return dire("Disponible dans l’appli Android, avec ton compte Google.", { ton: "non" }); try { dire((await Achats.restaurer()) ? "Abonnement retrouvé" : "Aucun abonnement en cours sur ce compte Google.", {}); rendre(); } catch { dire("Google Play ne répond pas. Réessaie plus tard.", { ton: "non" }); } },
   "abo-ouvrir": () => demarrer("patrimoine"), "abo-gerer": () => Achats.gerer(), "abo-fin": () => { Achats.finSimulation(); dire("Simulation arrêtée"); },

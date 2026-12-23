@@ -1,5 +1,5 @@
-import { E, abonner, enDemo, parcours, premium, moisNom } from "./etat.js";
-import { h, ico, bouton, poser, nombres, nav, brancher, rendre, faire, connue, bulleVue, fermer, aller, lire, saisie } from "./ui.js";
+import { E, abonner, auChangement, enDemo, parcours, premium, moisNom } from "./etat.js";
+import { h, ico, bouton, poser, nombres, nav, brancher, rendre, faire, connue, bulleVue, fermer, lire, saisie, taire, traverse } from "./ui.js";
 import { pepite } from "./pepite.js";
 import { intro, choix } from "./ecrans/intro.js";
 import { mois } from "./ecrans/mois.js";
@@ -21,7 +21,7 @@ import { restaurer, simulation } from "./services/achats.js";
 const PAGES = {
   intro: { vue: intro, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 },
   profil: { vue: profil, niveau: 2, titre: () => "Mon profil", retour: () => !nav.p.resultat && "quiz-avant" }, plan: { vue: plan, niveau: 2, titre: () => "Mon épargne" }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
-  simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.p.o ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, niveau: 2, titre: () => "Import" }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 },
+  simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.p.o ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: true, titre: () => "Import" }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 },
 };
 const ONGLETS = { mois: ["calendar-days", "Mois"], placer: ["sprout", "Placer"], patrimoine: ["gem", "Patrimoine"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
 const PAR_PARCOURS = { budget: ["mois", "communaute", "plus"], epargne: ["mois", "placer", "communaute", "plus"], patrimoine: ["mois", "patrimoine", "simuler", "communaute", "plus"] };
@@ -43,6 +43,7 @@ function peindre() {
   let p = PAGES[nav.page] || PAGES.mois; const pc = parcours();
   if (!E.parcours && !["intro", "choix", "abonnement"].includes(nav.page)) { nav.page = E.intro ? "choix" : "intro"; nav.pile = []; p = PAGES[nav.page]; }
   else if (E.parcours && (p.niveau || 0) > NIVEAU[pc]) { nav.page = p.niveau === 2 && pc === "epargne" && !premium() ? "abonnement" : "mois"; nav.p = {}; p = PAGES[nav.page]; }
+  else if (E.parcours && p.payant && !premium()) { nav.page = "abonnement"; nav.p = {}; p = PAGES.abonnement; }
   const r = document.documentElement; const t = { clair: "light", sombre: "dark" }[E.reglages.theme]; if (t) { r.dataset.theme = t; themePose = true; } else if (themePose) { delete r.dataset.theme; themePose = false; }
   const barres = { clair: "LIGHT", sombre: "DARK" }[E.reglages.theme] || "DEFAULT"; if (barres !== barresPosees) { barresPosees = barres; greffon("SystemBars")?.setStyle?.({ style: barres })?.catch?.(() => {}); }
   const cle = `${nav.page}:${JSON.stringify(nav.p.v ?? "")}${nav.p.g ?? ""}${nav.p.s ?? ""}${nav.p.o ?? ""}`, onglets = !p.nu && E.parcours && nav.pile.length === 0 && p.onglet && !p.titre?.(), L = PAR_PARCOURS[pc] || [];
@@ -55,12 +56,13 @@ function peindre() {
   const foc = document.querySelector("[data-focus]"); if (foc) { foc.removeAttribute("data-focus"); if (!foc._vu) { foc._vu = true; setTimeout(() => foc.focus({ preventScroll: false }), 220); } }
   if (cle !== avant) { avant = cle; document.title = `${p.titre?.() || ONGLETS[nav.page]?.[1] || "Bienvenue"} · Mon Patrimoine`; }
 }
-brancher(rendu); abonner(rendre);
+brancher(rendu); abonner(rendre); auChangement(taire);
 
 // --- un seul point d'écoute pour toute l'appli --------------------------------------------
 document.addEventListener("click", (ev) => {
   const el = ev.target.closest("[data-a]"); if (!el || el.disabled) return;
   if (el.tagName !== "A") ev.preventDefault();
+  if (ev.isTrusted && traverse(el)) return;
   if (!connue(el.dataset.a)) return console.warn("action inconnue", el.dataset.a);
   faire(el.dataset.a, { ...el.dataset }, el, ev);
 });
@@ -68,7 +70,7 @@ document.addEventListener("input", (ev) => { const el = ev.target.closest("[data
 document.addEventListener("change", (ev) => { const el = ev.target.closest("[data-c]"); if (el) faire(el.dataset.c, { ...el.dataset }, el, ev); });
 document.addEventListener("submit", (ev) => { ev.preventDefault(); const el = ev.target.closest("[data-s]"); if (el) faire(el.dataset.s, { ...el.dataset }, el, ev); });
 // En quittant un montant, on le remet au propre ; Entrée passe au champ vide suivant.
-document.addEventListener("focusout", (ev) => { const el = ev.target; if (el.dataset?.euro === undefined) return; const v = lire(el.value, 4); if (Number.isNaN(v)) { el.closest(".euro").classList.remove("faux"); setTimeout(rendre, 0); } else if (v !== null) el.value = saisie(v, v % 1 ? 4 : 0); });
+document.addEventListener("focusout", (ev) => { const el = ev.target; if (el.dataset?.euro === undefined) return; const v = lire(el.value, +el.dataset.euro || 0); if (Number.isNaN(v)) { el.closest(".euro").classList.remove("faux"); setTimeout(rendre, 0); } else if (v !== null) el.value = saisie(v, +el.dataset.euro || 0); });
 document.addEventListener("focusin", (ev) => { if (ev.target.dataset?.euro !== undefined) setTimeout(() => ev.target.select?.(), 0); });
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") return void fermer();

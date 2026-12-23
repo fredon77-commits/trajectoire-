@@ -1,8 +1,8 @@
-import { E, maj, parcours } from "../etat.js";
+import { E, maj, parcours, auChangement } from "../etat.js";
 import { demander } from "../services/assistant.js";
 import { enLigne, salon } from "../services/api.js";
 import * as Voix from "../services/voix.js";
-import { h, ico, agir, bouton, rendre, ouvrir, fermer, dire, faire, calme, vibrer, segments } from "../ui.js";
+import { h, ico, agir, bouton, aller, rendre, ouvrir, fermer, dire, faire, calme, vibrer, segments } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { riche, source } from "./aide.js";
 import { besoin } from "./communaute.js";
@@ -19,8 +19,9 @@ const vue = () => `<div class="chat"><div class="chat-tete">${pepite({ t: 58, hu
   <form class="chat-saisie" data-s="chat-envoi"><input class="saisie" placeholder="Écris ta question" maxlength="400" autocomplete="off" enterkeyhint="send" aria-label="Ta question" name="q"><button class="rond plein" aria-label="Envoyer">${ico("send", 20)}</button></form></div>`;
 const bas = () => requestAnimationFrame(() => { const f = document.querySelector(".chat-fil"); f?.scrollTo({ top: f.scrollHeight, behavior: calme() ? "instant" : "smooth" }); });
 async function poser(q) {
-  q = q.trim(); if (!q || C.attente) return; Voix.taire(); C.fil.push({ de: "moi", texte: q }); C.attente = true; rendre(); bas();
+  q = q.trim(); if (!q || C.attente) return; Voix.taire(); C.fil.push({ de: "moi", texte: q }); C.attente = true; const tour = C.tour; rendre(); bas();
   const [r] = await Promise.all([demander(q, C.fil.slice(0, -1)).catch(() => ({ texte: "Je n’ai pas réussi à répondre. Réessaie dans un instant." })), new Promise((ok) => setTimeout(ok, calme() ? 0 : 380))]);
+  if (tour !== C.tour) return;
   C.fil.push({ de: "pepite", ...r }); C.attente = false; if (C.fil.length > 60) C.fil.splice(0, 20); rendre(); bas(); if (E.reglages.voix) Voix.dire(r.texte);
 }
 agir({
@@ -28,8 +29,9 @@ agir({
   voix: () => { Voix.basculer(); if (E.reglages.voix) Voix.dire("D’accord, je te parle."); },
   "chat-envoi": (d, el) => { const i = el.elements.q, q = i.value; i.value = ""; poser(q); }, "chat-idee": (d) => poser(d.v),
   "chat-lire": (d) => Voix.dire(C.fil[+d.n].texte),
-  "chat-action": (d) => { const [nom, p] = C.fil[+d.n].action; fermer("pepite"); setTimeout(() => faire(nom, p, document.body), 60); },
+  "chat-action": (d) => { const [nom, p] = C.fil[+d.n].action; fermer("pepite"); setTimeout(() => { if (E.parcours) return faire(nom, p, document.body); dire("Choisis d’abord ton parcours."); aller("choix", {}, { racine: true }); }, 60); },
   "chat-accord": (d) => { const f = () => maj(() => { E.reglages.enligne = d.o; }); if (d.o === "non" || besoin(f)) f(); },
   "chat-signaler": async (d) => { try { await salon.signaler({ type: "assistant", id: "reponse", raison: "Réponse signalée", extrait: C.fil[+d.n].texte.slice(0, 500) }); dire("Merci, c’est signalé"); } catch (e) { dire(e.message, { ton: "non" }); } },
 });
-export const viderChat = () => { C.fil = []; };
+// Une réponse citait peut-être les chiffres de la démo, ou les vrais : la conversation repart de zéro.
+auChangement(() => { C.fil = []; C.attente = false; C.tour = (C.tour || 0) + 1; });

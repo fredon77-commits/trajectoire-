@@ -1,6 +1,14 @@
 node_modules/
 .wrangler/
 .dev.vars
+.env
+.env.*
+*.pem
+*.p12
+cle-google*.json
+*service-account*.json
+*compte-de-service*.json
+google-services.json
 *.keystore
 *.jks
 keystore.properties

@@ -70,6 +70,35 @@ function qif(t) {
   return { ops, solde: null, erreur: ops.length ? "" : "Aucune opération lisible dans ce fichier." };
 }
 
+// --- ranger un relevé dans le mois ------------------------------------------------------------------
+const jours = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
+// Une dépense notée à la main puis retrouvée dans le relevé : même montant, à trois jours près. Chacune ne sert qu'une fois.
+export function dejaNotees(ops, depenses) {
+  const libres = depenses.flatMap((d) => (d.ops || []).filter((o) => !o.sig)), paires = new Map();
+  for (const o of ops) {
+    if (o.montant >= 0) continue;
+    const x = libres.filter((y) => y.montant === -o.montant && jours(y.date, o.date) <= 3).sort((a, b) => jours(a.date, o.date) - jours(b.date, o.date))[0];
+    if (x) { paires.set(o.id, x.id); libres.splice(libres.indexOf(x), 1); }
+  }
+  return paires;
+}
+// Le solde du fichier ne vaut que pour le mois de sa dernière opération.
+export const soldeDuMois = (ops, cle) => { const d = ops.map((o) => o.date).sort().pop(); return !!d && d.startsWith(cle); };
+// ops : lignes du fichier, avec le poste choisi. solde : null si le fichier n'en donne pas de valable.
+export function appliquerReleve(mois, { ops, solde = null, compte, paires = new Map() }) {
+  const dedans = ops.filter((o) => o.date.startsWith(mois.cle)), seul = mois.comptes.length < 2, ici = (x) => seul || x.compte === compte;
+  const restants = [...dedans], vu = (montant) => { const i = restants.findIndex((o) => o.montant === montant); if (i < 0) return false; restants.splice(i, 1); return true; };
+  const passer = (x, montant) => { if (x.etat === "inclus" || !ici(x)) return x; const trouve = vu(montant); return solde !== null && (trouve || x.etat === "passe") ? { ...x, etat: "inclus" } : trouve ? { ...x, etat: "passe" } : x; };
+  const charges = mois.charges.map((x) => passer(x, -x.montant)), revenus = mois.revenus.map((x) => passer(x, x.montant));
+  const jumeaux = new Set(paires.values()), importees = new Set(), sigs = new Set(dedans.map((o) => o.sig).filter(Boolean));
+  let depenses = mois.depenses.map((d) => { const L = dedans.filter((o) => o.montant < 0 && o.poste === d.id); L.forEach((o) => importees.add(o.id)); return L.length ? { ...d, ops: [...(d.ops || []), ...L.map((o) => ({ id: o.id, montant: -o.montant, note: o.libelle.slice(0, 40), date: o.date, sig: o.sig }))] } : d; });
+  if (solde === null) return { ...mois, charges, revenus, depenses };
+  // Tout ce qui est dans le fichier est dans son solde, même un achat rangé dans un poste lié à un autre compte.
+  depenses = depenses.map((d) => ({ ...d, ops: (d.ops || []).map((o) => (importees.has(o.id) || jumeaux.has(o.id) || sigs.has(o.sig) || ici(d) ? { ...o, inclus: true } : o)) }));
+  const versements = mois.versements.map((v) => (v.inclus || !(seul || vu(-v.montant)) ? v : { ...v, inclus: true }));
+  return { ...mois, charges, revenus, depenses, versements, comptes: mois.comptes.map((c) => (c.id === (seul ? mois.comptes[0].id : compte) ? { ...c, solde } : c)) };
+}
+
 // Portefeuille exporté par un courtier.
 export function portefeuille(texte) {
   const T = colonnes(texte), it = T.findIndex((l) => l.some((c) => NOMS.quantite.test(sans(c))) && l.length > 2);

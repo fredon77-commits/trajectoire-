@@ -492,11 +492,14 @@ export function clePseudo(pseudo) {
   return deleeter(recoller(normaliser(pseudo)).replace(/[^a-z0-9@$!|]/g, ""), "i").replace(/[^a-z0-9]/g, "");
 }
 
-const PSEUDO_RESERVE = /^(?:admin|modo(?:$|\d|mp|off)|moderat|moderation|equipe(?:mp|monpat|offic|de?m)|support|serviceclient|staff|officiel|pepite|monpatrimoine|contactmon|mp$|claude$|anthropic|amf$|acpr|banquedefrance|tresorpublic|impots?gouv|dgfip|police|gendarmerie|systeme$)|(?:admin|equipemp|monpatrimoine|pepite|moderateur|moderatrice|officiel|supportmp)$/;
+const PSEUDO_RESERVE = /^(?:admin|modo(?:$|\d|mp|off)|moderat|moderation|equipe(?:mp|monpat|offic|de?m)|support|serviceclient|staff|officiel|pepite|monpatrimoine|contactmon|sav(?:$|\d|client)|conseill(?:er|ere)|fondat(?:eur|rice)|dirigeant|gerante?(?:$|\d)|createu?r(?:ice)?(?:del?app|app|mp)|assistance|hotline|mp$|claude$|anthropic|amf$|acpr|banquedefrance|tresorpublic|impots?gouv|dgfip|police|gendarmerie|systeme$)|(?:admin|del?equipe|fredequipe|equipefred|equipemp|monpatrimoine|pepite|moderateur|moderatrice|officiel|supportmp)$/;
 const PSEUDO_INSULTE = /conn?ard|conn?ass?e|encul|salop[ea]|filsdepute|niquet|niktam|(?:^|gross?e?|sale)putes?(?:$|\d)|petass?e|batard|bougnoul|youpin|negro(?!n)|bicot$|chinetoq|bamboula|tarlouz|tafiol|sucemoi|mabite|grossebite|salepd|grospd/;
 const PSEUDO_HAINE = /hitler|heilh|nazi|ss88|1488|kkk$|jihad|daesh|pedophil|pedoporn/;
 
+// « MP » isolé ou en capitales à la fin (« Sam MP », « SamMP ») : la signature de l'équipe, donc réservée. « LeChamp » reste permis.
+const PSEUDO_EQUIPE = /(?:^|[^\p{L}])m[.\-_ ]?p(?:$|[^\p{L}])/iu, PSEUDO_EQUIPE_COLLE = /\p{Ll}M[.\-_ ]?P\d*$/u;
 function examinerPseudo(brut) {
+  if (PSEUDO_EQUIPE.test(brut) || PSEUDO_EQUIPE_COLLE.test(brut)) return { regle: "usurpation", gravite: 1 };
   const cle = clePseudo(brut);
   const serree = cle.replace(/([a-z])\1+/g, "$1");
   for (const c of [cle, serree, cle.replace(/i/g, "l")]) {

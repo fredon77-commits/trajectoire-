@@ -1,4 +1,4 @@
-import { E, maj, photo } from "../etat.js";
+import { E, maj, photo, parcours } from "../etat.js";
 import { salon, enLigne } from "../services/api.js";
 import { REGLES } from "../services/moderation.js";
 import { h, ico, agir, bouton, aller, retour, rendre, nav, dire, vibrer, pluie, ouvrir, fermer, feuille, champ, texte, secouer, confirmer, pluriel, inter } from "../ui.js";
@@ -13,6 +13,10 @@ const visage = (a, t) => (a.id === "equipe-mp" ? `<img class="equipe" src="img/l
 const vu = (x) => !(E.salon.bloques || []).some((b) => b.id === x.auteur.id);
 const quand = (d) => { const s = (Date.now() - new Date(d)) / 1000; return s < 60 ? "à l’instant" : s < 3600 ? `il y a ${Math.floor(s / 60)} min` : s < 86400 ? `il y a ${Math.floor(s / 3600)} h` : new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); };
 const essai = () => (enLigne() ? "" : `<div class="carte essai">${ico("flask-conical", 22)}<div><b>Mode essai</b><p>Le salon n’est pas encore relié aux autres téléphones. Ce que tu écris reste sur le tien, mais les règles et le modérateur fonctionnent déjà.</p></div></div>`);
+// Le parcours budget ne parle pas de placements : ces groupes officiels apparaissent dans les deux autres.
+const montre = (g) => !(parcours() === "budget" && g.officiel && /bourse|livret|scpi|crypto/i.test(g.nom));
+const EN_ATTENTE = "Le modérateur n’a pas encore pu le relire. Il apparaîtra dès que ce sera fait, sans rien faire de ton côté.";
+const enAttente = (quoi) => ouvrir("attente", () => feuille(quoi, `<div class="etat-vide petit">${pepite({ t: 96, humeur: "clin" })}<p>${EN_ATTENTE}</p></div>`, { pied: bouton("Compris", "fermer") }));
 const squelette = `<div class="squelette"></div>`.repeat(4);
 const erreur = () => `<div class="etat-vide petit">${pepite({ t: 90, humeur: "inquiet" })}<p>${h(S.erreur)}</p>${bouton("Réessayer", "com-relancer", { cl: "creux", icone: "refresh-cw" })}</div>`;
 
@@ -28,7 +32,7 @@ export function communaute(forcer) {
   return `<section class="page-com" data-k="com"><div class="tete-mois"><h1>Le salon</h1>${c ? `<button class="moi" data-a="com-profil" aria-label="Mon profil">${avatar(c.avatar, 44)}</button>` : ""}</div>${essai()}
   ${c ? "" : `<div class="carte accueil-com">${pepite({ t: 74, humeur: "clin" })}<div><b>Rejoins la discussion</b><p>Un pseudo, un avatar, et c’est tout. Jamais ton vrai nom.</p></div>${bouton("Créer mon profil", "com-inscrire", { icone: "user-plus" })}</div>`}
   <div class="titre-bloc"><h2>Les groupes</h2><button class="lien" data-a="com-regles">Les règles</button></div>
-  ${S.erreur && !S.groupes ? erreur() : !S.groupes ? squelette : `<div class="groupes">${S.groupes.map((x) => `<button class="grp" data-k="${x.id}" data-a="aller" data-v="communaute" data-g="${x.id}"><span class="pastille t${x.couleur || 1}" style="--t:46px">${ico(x.officiel ? "messages-square" : "users", 22)}</span><span><b>${h(x.nom)}</b><small>${h(x.sujet)}</small><em>${x.sujets ? pluriel(x.sujets, "sujet") : "Aucun sujet, lance-toi"}${x.membres ? ` · ${pluriel(x.membres, "membre")}` : ""}</em></span></button>`).join("")}</div>`}
+  ${S.erreur && !S.groupes ? erreur() : !S.groupes ? squelette : `<div class="groupes">${S.groupes.filter(montre).map((x) => `<button class="grp" data-k="${x.id}" data-a="aller" data-v="communaute" data-g="${x.id}"><span class="pastille t${x.couleur || 1}" style="--t:46px">${ico(x.officiel ? "messages-square" : "users", 22)}</span><span><b>${h(x.nom)}</b><small>${h(x.sujet)}</small><em>${x.sujets ? pluriel(x.sujets, "sujet") : "Aucun sujet, lance-toi"}${x.membres ? ` · ${pluriel(x.membres, "membre")}` : ""}</em></span></button>`).join("")}</div>`}
   ${bouton("Créer un groupe", "com-groupe-neuf", { cl: "creux", icone: "plus" })}<p class="mention">${ico("shield-check", 16)}<span>Chaque message passe par un modérateur automatique avant d’apparaître. Personne ici ne doit te demander d’argent ni te promettre un gain.</span></p></section>`;
 }
 function groupe(g, forcer) {
@@ -69,13 +73,17 @@ agir({
   "com-publier": async (d, el) => {
     if (W.envoi) return; if ((W.titre || "").trim().length < 3 || (W.corps || "").trim().length < 3) { secouer(el); return dire("Écris un titre et un message.", { ton: "non" }); }
     W.envoi = true; W.refus = null; rendre();
-    try { if (W.type === "sujet") { const { sujet } = await salon.creerSujet(W.g, { titre: W.titre.trim(), texte: W.corps.trim() }); S.dernier = 0; fermer("ecrire"); aller("communaute", { s: sujet.id }); } else { const { groupe: g } = await salon.creerGroupe({ nom: W.titre.trim(), sujet: W.corps.trim(), couleur: W.couleur }); S.groupes = null; S.dernier = 0; fermer("ecrire"); aller("communaute", { g: g.id }); } pluie(14); dire("C’est publié"); }
+    try {
+      const sujet = W.type === "sujet", r = sujet ? await salon.creerSujet(W.g, { titre: W.titre.trim(), texte: W.corps.trim() }) : await salon.creerGroupe({ nom: W.titre.trim(), sujet: W.corps.trim(), couleur: W.couleur });
+      S.dernier = 0; if (!sujet) S.groupes = null; fermer("ecrire");
+      if (r.attente) enAttente(sujet ? "Sujet en relecture" : "Groupe en relecture"); else { aller("communaute", sujet ? { s: r.sujet.id } : { g: r.groupe.id }); pluie(14); dire("C’est publié"); }
+    }
     catch (e) { if (!souci(e)) { W.refus = e; vibrer([20, 40, 20]); } } W.envoi = false; rendre();
   },
   "com-rep": (d, el) => { W.rep = el.value; el.style.height = "auto"; el.style.height = `${Math.min(140, el.scrollHeight)}px`; },
   "com-rep-ok": async (d, el) => {
     if (W.envoi) return; if (!besoin()) return; if (!(W.rep || "").trim()) { secouer(el); return; } W.envoi = true; rendre();
-    try { const { reponse } = await salon.repondre(d.v, { texte: W.rep.trim() }); W.rep = ""; const z = document.querySelector(".repondre textarea"); if (z) { z.value = ""; z.style.height = ""; } S.fil.reponses = [...S.fil.reponses.filter((r) => r.id !== reponse.id), reponse]; vibrer(); }
+    try { const { reponse, attente } = await salon.repondre(d.v, { texte: W.rep.trim() }); W.rep = ""; const z = document.querySelector(".repondre textarea"); if (z) { z.value = ""; z.style.height = ""; } if (attente) enAttente("Réponse en relecture"); else S.fil.reponses = [...S.fil.reponses.filter((r) => r.id !== reponse.id), reponse]; vibrer(); }
     catch (e) { if (!souci(e)) ouvrir("refus", () => feuille("Ta réponse", refus(e), { pied: bouton("Modifier mon message", "fermer") })); } W.envoi = false; rendre();
   },
   "com-merci": async (d) => { if (!besoin()) return; const x = d.t === "sujet" ? S.fil.sujet : S.fil.reponses.find((r) => r.id === d.v); try { const r = await salon.merci(d.t, d.v); Object.assign(x, r); vibrer(8); } catch (e) { dire(e.message, { ton: "non" }); } rendre(); },

@@ -36,6 +36,13 @@ export const envNom = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "Autre";
 const ligne = (l) => ({ id: id(), nom: l.support, poche: l.id, poids: l.poids, montant: l.montant, enveloppe: l.enveloppe, plateforme: l.enveloppe === "livret" ? "Ma banque" : plateformesDe(l.enveloppe)[0]?.nom || "", pourquoi: l.pourquoi, risque: l.risque, classe: l.classe, fixe: false, fait: false, actif: null });
 export function proposer(total) { const p = E.profil || { niveau: 1, secours: true }; return { montant: total, niveau: p.niveau, valide: false, lignes: repartir(total, p).map(ligne) }; }
 
+// Refait la répartition type, sans toucher aux versements déjà faits.
+export function refaire(m, total) {
+  const faits = m.plan?.lignes.filter((l) => l.fait) || [], pris = faits.reduce((t, l) => t + l.montant, 0), reste = Math.max(0, total - pris), neuf = proposer(reste);
+  return { ...neuf, montant: Math.max(total, pris), lignes: [...faits, ...(reste ? neuf.lignes : [])] };
+}
+const attends = () => { dire("Génère d’abord ton mois, je répartirai ce qui reste."); aller("mois", {}, { racine: true }); };
+
 export function plan() {
   const m = M(), b = B();
   if (!m.plan) return `<section class="page-plan">${vide(b)}</section>`;
@@ -47,7 +54,7 @@ function edition(m, b) {
   const p = m.plan, e = ecart(p), P = PROFILS[(p.niveau || 1) - 1];
   return `<h1>Ma répartition</h1>${parle(`Voilà une idée pour un profil <b>${P.mot.toLowerCase()}</b>. Tout se change : le support, la plateforme, le montant. C’est toi qui décides.`, { acc: ACC[p.niveau] })}
   <div class="carte somme-plan"><div><small>À répartir ce mois-ci</small>${montant("plan-montant", p.montant, { nom: "Montant à répartir" })}</div><div class="${e ? "faux" : "juste"}"><small>Total réparti</small><b>${eur(p.montant - e)}</b></div></div>
-  ${b.epargne && p.montant > b.epargne ? `<p class="aide alerte">${ico("triangle-alert", 16)} C’est ${eur(p.montant - b.epargne)} de plus que ton épargne conseillée : ton matelas sera entamé.</p>` : ""}
+  ${m.genere && b.epargne && p.montant > b.epargne ? `<p class="aide alerte">${ico("triangle-alert", 16)} C’est ${eur(p.montant - b.epargne)} de plus que ton épargne conseillée : ton matelas sera entamé.</p>` : ""}
   ${e ? `<div class="bandeau ${e < 0 ? "rouge" : ""}"><span><b>${e > 0 ? `Il reste ${eur(e)} à répartir` : `${eur(-e)} de trop`}</b><small>Je peux ajuster les autres lignes.</small></span>${bouton("Ajuster", "plan-ajuster", { large: false })}</div>` : ""}
   <div class="liste-cartes">${p.lignes.map((l) => carteLigne(l, p)).join("")}</div>
   <button class="ajout carte" data-a="plan-ligne-neuve">${ico("plus", 18)} Ajouter un support</button>
@@ -55,6 +62,7 @@ function edition(m, b) {
   <div class="collant">${bouton(e ? "Le total doit tomber juste" : "Valider mon plan", "plan-valider", { off: !!e, icone: e ? "circle-alert" : "check" })}<button class="lien" data-a="plan-refaire">Repartir de la répartition type</button></div>`;
 }
 function carteLigne(l, p) {
+  if (l.fait) return `<div class="carte pl-ligne versee" data-k="${l.id}"><button class="pl-tete" data-a="plan-ligne" data-v="${l.id}"><i class="point s${SERIE[l.poche] || 0}"></i><span><b>${h(l.nom)}</b><small>Déjà versé, donc verrouillé</small></span><b>${eur(l.montant)}</b>${ico("lock", 18)}</button></div>`;
   const part = p.montant ? Math.round((l.montant / p.montant) * 100) : 0, pf = plateformesDe(l.enveloppe).find((x) => x.nom === l.plateforme);
   return `<div class="carte pl-ligne" data-k="${l.id}"><button class="pl-tete" data-a="plan-ligne" data-v="${l.id}"><i class="point s${SERIE[l.poche] || 0}"></i><span><b>${h(l.nom || "Support à nommer")}</b><small>${h(envNom(l.enveloppe))}${l.plateforme ? ` · ${h(l.plateforme)}` : ""}</small></span>${ico("pencil", 18)}</button>
   <div class="pas"><button class="rond" data-a="plan-pas" data-v="${l.id}" data-n="-1000" aria-label="Retirer 10 €">${ico("minus", 18)}</button>${montant("plan-ligne-montant", l.montant, { d: { v: l.id }, nom: `Montant pour ${l.nom}` })}<button class="rond" data-a="plan-pas" data-v="${l.id}" data-n="1000" aria-label="Ajouter 10 €">${ico("plus", 18)}</button><em>${part} %</em></div>
@@ -101,24 +109,25 @@ export function cocher(l) {
       let a = E.actifs.find((x) => x.id === l.actif) || E.actifs.find((x) => sans(x.nom) === sans(l.nom) && !classeDe(x).dette) || E.actifs.find((x) => ["livret-a", "fonds-euros"].includes(l.classe) && x.classe === l.classe);
       if (!a) { a = { id: id(), classe: l.classe || CLASSE_ENV[l.enveloppe], nom: l.nom, enveloppe: l.enveloppe, plateforme: l.plateforme, valeur: 0, cout: l.enveloppe === "livret" ? null : 0 }; E.actifs.push(a); l.cree = true; }
       l.actif = a.id;
-      if (a.quantite > 0 && a.prix) { l.parts = l.montant / a.prix; const c = a.prixAchat ? a.quantite * a.prixAchat + l.montant : null; l.avant = { quantite: a.quantite, prixAchat: a.prixAchat ?? null }; a.quantite = +(a.quantite + l.parts).toFixed(6); if (c) a.prixAchat = c / a.quantite; }
+      if (a.quantite > 0 && a.prix) { l.parts = l.montant / a.prix; const c = a.prixAchat ? a.quantite * a.prixAchat + l.montant : null; l.avant = { quantite: a.quantite, prixAchat: a.prixAchat ?? null }; a.quantite = +(a.quantite + l.parts).toFixed(10); if (c) a.prixAchat = c / a.quantite; l.apres = { quantite: a.quantite, prixAchat: a.prixAchat ?? null }; }
       else { a.valeur = (a.valeur || 0) + l.montant; if (a.cout !== null && a.cout !== undefined) a.cout += l.montant; }
     }
   } else {
     m.versements = m.versements.filter((v) => v.id !== l.id);
     const a = E.actifs.find((x) => x.id === l.actif);
     if (a) {
-      if (l.parts) { const q = +(a.quantite - l.parts).toFixed(6); if (a.prixAchat && l.avant?.prixAchat) a.prixAchat = q > 0 ? Math.max(0, (a.quantite * a.prixAchat - l.montant) / q) : l.avant.prixAchat; a.quantite = Math.max(0, q); }
+      if (l.parts && l.apres && a.quantite === l.apres.quantite && (a.prixAchat ?? null) === l.apres.prixAchat) Object.assign(a, l.avant); // rien n'a bougé depuis : retour exact
+      else if (l.parts) { const q = +(a.quantite - l.parts).toFixed(10); if (a.prixAchat && l.avant?.prixAchat) a.prixAchat = q > 0 ? Math.max(0, (a.quantite * a.prixAchat - l.montant) / q) : l.avant.prixAchat; a.quantite = Math.max(0, q); }
       else { a.valeur = Math.max(0, (a.valeur || 0) - l.montant); if (a.cout) a.cout = Math.max(0, a.cout - l.montant); }
       if (l.cree && !a.valeur && !a.quantite) E.actifs = E.actifs.filter((x) => x !== a);
     }
-    delete l.parts; delete l.avant; l.actif = null; l.cree = false;
+    delete l.parts; delete l.avant; delete l.apres; l.actif = null; l.cree = false;
   }
   noterPatrimoine();
 }
 
 agir({
-  "vers-plan": () => { if (!premium()) return aller("abonnement"); if (!E.profil) { Q.n = 0; return aller("profil"); } maj(() => { const m = M(), b = B(); if (!m.plan && b.epargne) m.plan = proposer(b.epargne); }); aller("plan"); },
+  "vers-plan": () => { if (!premium()) return aller("abonnement"); if (!M()?.genere) return attends(); if (!E.profil) { Q.n = 0; return aller("profil"); } maj(() => { const m = M(), b = B(); if (!m.plan && b.epargne) m.plan = proposer(b.epargne); }); aller("plan"); },
   "vers-profil": () => { Q.n = 0; aller("profil", E.profil ? { resultat: 1 } : {}); },
   quiz: (d, el) => {
     vibrer(); maj(() => { E.reponses[QUESTIONS[Q.n].id] = +d.v; }); const ici = Q.n;
@@ -126,20 +135,20 @@ agir({
   },
   "quiz-avant": () => { if (Q.n) { Q.n--; rendre(); } else retour() || aller("mois", {}, { racine: true }); },
   "quiz-refaire": () => { Q.n = 0; nav.p = {}; rendre(); },
-  "plan-proposer": () => { maj(() => { const m = M(), b = B(); if (!m.plan?.valide) m.plan = b.epargne ? proposer(b.epargne) : null; }); nav.page = "plan"; nav.p = {}; rendre(); scrollTo({ top: 0, behavior: "instant" }); },
+  "plan-proposer": () => { if (!M()?.genere) return attends(); maj(() => { const m = M(), b = B(), faits = m.plan?.lignes.some((l) => l.fait); if (!m.plan?.valide) m.plan = b.epargne || faits ? refaire(m, b.epargne || m.plan.montant) : null; }); nav.page = "plan"; nav.p = {}; rendre(); scrollTo({ top: 0, behavior: "instant" }); },
   "plan-libre": () => maj(() => { M().plan = proposer(10000); }),
   "plan-montant": (d, el) => { const v = lire(el.value); el.closest(".euro").classList.toggle("faux", Number.isNaN(v)); if (v !== null && !Number.isNaN(v)) maj(() => { const p = M().plan; p.montant = Math.abs(v); M().plan = p.lignes.some((l) => l.fait) ? p : ajuster(p); }); },
   "plan-ajuster": (d, el) => maj(() => { const p = M().plan; let q = ajuster(p); if (ecart(q)) q = ajuster({ ...p, lignes: p.lignes.map((l) => ({ ...l, fixe: false })) }); if (ecart(q)) { secouer(el); return dire("Des versements déjà faits dépassent ce montant.", { ton: "non" }); } M().plan = q; vibrer(); }),
-  "plan-pas": (d) => maj(() => { const l = L(d.v); l.montant = Math.max(0, l.montant + +d.n); l.fixe = true; vibrer(6); }),
-  "plan-ligne-montant": (d, el) => { const v = lire(el.value); el.closest(".euro").classList.toggle("faux", Number.isNaN(v)); if (!Number.isNaN(v)) maj(() => { const l = L(d.v); l.montant = Math.abs(v || 0); l.fixe = true; }); },
-  "plan-ligne": (d) => { F.neuve = false; F.l = { ...L(d.v) }; ouvrir("pl", ficheLigne); },
+  "plan-pas": (d) => maj(() => { const l = L(d.v); if (!l || l.fait) return; l.montant = Math.max(0, l.montant + +d.n); l.fixe = true; vibrer(6); }),
+  "plan-ligne-montant": (d, el) => { const v = lire(el.value); el.closest(".euro").classList.toggle("faux", Number.isNaN(v)); if (!Number.isNaN(v)) maj(() => { const l = L(d.v); if (!l || l.fait) return; l.montant = Math.abs(v || 0); l.fixe = true; }); },
+  "plan-ligne": (d) => { if (L(d.v).fait) return dire("Ce versement est fait. Décoche-le dans ta check-list pour le changer."); F.neuve = false; F.l = { ...L(d.v) }; ouvrir("pl", ficheLigne); },
   "plan-ligne-neuve": () => { F.neuve = true; F.l = { id: id(), nom: "", enveloppe: "pea", plateforme: plateformesDe("pea")[0]?.nom || "", montant: Math.max(0, ecart(M().plan)), poids: 10, fixe: true, fait: false, actif: null }; ouvrir("pl", ficheLigne); },
   "pl-nom": (d, el) => { F.l.nom = el.value; }, "pl-pf": (d, el) => { F.l.plateforme = el.value; rendre(); }, "pl-pf-mettre": (d) => { F.l.plateforme = d.v; vibrer(6); rendre(); },
   "pl-env": (d) => { const auto = !F.l.plateforme || F.l.plateforme === "Ma banque" || PLATEFORMES.some((x) => x.nom === F.l.plateforme); F.l.enveloppe = d.v; if (auto) F.l.plateforme = d.v === "livret" ? "Ma banque" : plateformesDe(d.v)[0]?.nom || ""; F.l.classe = null; rendre(); },
   "pl-montant": (d, el) => { const v = lire(el.value); if (!Number.isNaN(v)) F.l.montant = Math.abs(v || 0); },
   "pl-ok": (d, el) => { if (!F.l.nom.trim()) { secouer(el); return dire("Donne un nom au support.", { ton: "non" }); } maj(() => { const p = M().plan, i = p.lignes.findIndex((x) => x.id === F.l.id), avant = p.lignes[i], x = { ...F.l, nom: F.l.nom.trim() }; if (avant && avant.nom !== x.nom) x.pourquoi = ""; if (!avant || avant.montant !== x.montant) x.fixe = true; if (i < 0) p.lignes.push(x); else p.lignes[i] = x; }); fermer("pl"); vibrer(); },
   "pl-suppr": () => { const r = photo(); maj(() => { const p = M().plan; p.lignes = p.lignes.filter((x) => x.id !== F.l.id); }); fermer("pl"); dire("Support retiré", { annuler: r }); },
-  "plan-refaire": () => { const r = photo(); maj(() => { const p = M().plan; p.lignes.filter((l) => l.fait).forEach((l) => cocher(l)); M().plan = proposer(p.montant); }); dire("Répartition type remise en place", { annuler: r }); },
+  "plan-refaire": () => { const r = photo(), faits = M().plan.lignes.some((l) => l.fait); maj(() => { const m = M(); m.plan = refaire(m, m.plan.montant); }); dire(faits ? "Répartition refaite, tes versements faits sont gardés" : "Répartition type remise en place", { annuler: r }); },
   "plan-valider": (d, el) => { const p = M().plan; if (ecart(p) || !p.lignes.length) { secouer(el); return; } maj(() => { p.lignes = p.lignes.filter((l) => l.montant > 0); p.valide = true; }); vibrer([15, 40, 25]); pluie(20, el); scrollTo({ top: 0, behavior: "instant" }); },
   "plan-modifier": () => maj(() => { M().plan.valide = false; }),
   "plan-cocher": (d, el) => { const l = L(d.v); maj(() => cocher(l)); vibrer(l.fait ? [12, 30, 20] : 8); if (l.fait) pluie(M().plan.lignes.every((x) => x.fait) ? 40 : 9, el.querySelector(".case")); },

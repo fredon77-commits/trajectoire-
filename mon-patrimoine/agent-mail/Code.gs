@@ -258,6 +258,7 @@ function traiterFil_(fil, ctx) {
   if (messages.filter(function (m) { return estDeNous_(m); }).length >= REGLAGES.REPONSES_PAR_FIL) { passerAFred_(affaire, 'déjà ' + REGLAGES.REPONSES_PAR_FIL + ' réponses automatiques dans ce fil', { reponse: false }); return; }
   if ((ctx.jour.gens[empreinte_(adresse_(cible.getFrom()))] || 0) >= REGLAGES.REPONSES_PAR_PERSONNE) { passerAFred_(affaire, 'déjà ' + REGLAGES.REPONSES_PAR_PERSONNE + ' réponses à cette personne aujourd’hui', { reponse: false }); return; }
   if (ctx.jour.reponses >= REGLAGES.REPONSES_PAR_JOUR || ctx.jour.appels >= REGLAGES.APPELS_PAR_JOUR) { passerAFred_(affaire, 'plafond du jour atteint', { reponse: false }); return; }
+  if (!expediteurVerifie_(cible)) { passerAFred_(affaire, 'expéditeur non vérifié : ce mail vient peut-être de quelqu’un d’autre', { reponse: false }); return; }
   if (reponseDetournee_(cible)) { passerAFred_(affaire, 'l’adresse de réponse n’est pas celle de l’expéditeur', { brouillon: true }); return; }
   if (veutUnHumain_(affaire.texte)) { passerAFred_(affaire, 'la personne demande un humain', {}); return; }
 
@@ -416,6 +417,20 @@ function raisonDExclusion_(message, props) {
   return '';
 }
 
+// N’importe qui peut écrire une fausse adresse dans « De ». Gmail note dans l’en-tête s’il a pu la vérifier.
+// Sans cette preuve, on ne répond pas : la réponse arriverait chez une personne qui n’a rien demandé.
+function expediteurVerifie_(message) {
+  const resultat = entete_(message, 'Authentication-Results').toLowerCase().replace(/\s+/g, ' ');
+  if (!/^ ?mx\.google\.com;/.test(resultat)) return false;
+  if (/\bdmarc=/.test(resultat)) return /\bdmarc=pass\b/.test(resultat);
+  // Petit domaine sans règle DMARC : la signature DKIM doit porter le même domaine que l’adresse.
+  const domaine = adresse_(message.getFrom()).split('@')[1] || '';
+  return (resultat.match(/\bdkim=pass\b[^;]*/g) || []).some(function (bloc) {
+    const signe = (bloc.match(/header\.(?:i|d)=@?([a-z0-9.-]+)/) || [])[1] || '';
+    return signe !== '' && (domaine === signe || domaine.slice(-signe.length - 1) === '.' + signe);
+  });
+}
+
 // Une adresse de réponse différente ferait écrire l’assistant à un tiers.
 function reponseDetournee_(message) {
   const expediteur = adresse_(message.getFrom());
@@ -526,19 +541,23 @@ function estUrgent_(texte) {
 
 function masquer_(texte) {
   return String(texte || '')
-    .replace(/\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){2,7}(?:[ -]?[A-Z0-9]{1,4})?\b/g, '[numéro de compte masqué]')
-    .replace(/\b(?:\d[ -]?){13,19}\b/g, '[numéro masqué]');
+    .replace(/\b[A-Z]{2}\d{2}(?:[ .-]?[A-Z0-9]{4}){2,7}(?:[ .-]?[A-Z0-9]{1,4})?\b/gi, '[numéro de compte masqué]')
+    .replace(/\b(?:\d[ .-]?){13,19}\b/g, '[numéro masqué]')
+    .replace(/[^\s<>()«»,;:"]+@[^\s<>()«»,;:"]+\.[a-z]{2,}/gi, function (mail) { return adresse_(mail) === adresse_(REGLAGES.ADRESSE_SUPPORT) ? mail : '[adresse masquée]'; });
 }
 
 function preparerMail_(affaire, messages) {
-  const avant = messages.slice(0, messages.indexOf(affaire.message)).slice(-5);
+  // Un fil transféré peut mêler deux personnes : ce qu’a écrit l’une ne doit pas arriver chez l’autre.
+  const qui = adresse_(affaire.message.getFrom());
+  const seul = messages.every(function (m) { return estDeNous_(m) || adresse_(m.getFrom()) === qui; });
+  const avant = seul ? messages.slice(0, messages.indexOf(affaire.message)).slice(-5) : [];
   const lire = function (m, max) {
     const nous = estDeNous_(m);
     const texte = masquer_(nous ? sansCitation_(m.getPlainBody()) : texteNouveau_(m.getPlainBody()));
     return { de: nous ? 'support' : 'personne', texte: texte.length > max ? texte.slice(0, max) + ' [message coupé ici]' : texte };
   };
   return {
-    objet: String(affaire.message.getSubject() || '').slice(0, 200),
+    objet: masquer_(affaire.message.getSubject()).slice(0, 200),
     prenom: prenom_(affaire.message.getFrom()),
     coupe: affaire.texte.length > REGLAGES.LONGUEUR_RECUE,
     piecesJointes: /multipart\/mixed/i.test(entete_(affaire.message, 'Content-Type')),
@@ -750,6 +769,9 @@ const INTERDITS = [
       /\b(tu|vous)\b.{0,12}\b(seras|serez|vas etre|allez etre)\b.{0,15}\brembourse/,
       /\bremboursement\b.{0,20}\b(accepte|accorde|valide|garanti|effectue|en cours|confirme|automatique)/,
       /\b(we|i|google)\b.{0,12}\b(will|ll|can)\b.{0,12}\brefund|\byou\b.{0,12}\bbe refunded|\brefund\b.{0,20}\b(approved|granted|guaranteed|issued|confirmed)/,
+      /\b(ton|votre|le) remboursement\b.{0,40}\b(arrive\w*|part|partira|sera (verse|credite|fait|effectue|envoye|traite)|est (fait|parti|lance|prevu|en route)|(sous|dans|d.ici) (les )?(\d+|quelques) ?(jours?|heures?|h)\b)/,
+      /\b(tu|vous)\b.{0,6}\b(recevr\w+|recuperer\w+|retrouver\w+|auras|aurez)\b.{0,40}(\bremboursement|\bargent|\bsomme|\d ?(€|euros?))/,
+      /\brefund\b.{0,40}\b(arriv\w*|on its way|(with)?in \d+ (days?|hours?))|\byou.{0,3}\b(ll|will)\b (get|receive).{0,25}\b(refund|money)/,
       /\bte reembols(aremos|are)|\bwir erstatten|\bruckerstattung\b.{0,20}\b(genehmigt|garantiert)|\bti rimborser/,
     ],
   },
@@ -770,6 +792,12 @@ const INTERDITS = [
       /\btu (devrais|dois|ferais mieux de)\b.{0,20}\b(achet|vend|invest|plac|souscri)/,
       /(^|[ ,:])(achete|vends|investis|place) (tes|ton|ta|tout|toutes?|tous|des|la moitie|\d)/,
       /\b(you should|i (advise|recommend) you)\b.{0,20}\b(buy|sell|invest)/,
+    ],
+  },
+  {
+    nom: 'demande de mot de passe, de code ou de carte',
+    motifs: [
+      /\b(donne|envoi|envoy|communiqu|indiqu|transme|repond|ecri|partag|confirm|saisi|entre|tape|renseign|fourni|connecte|identifie|verifi|valide|mets|joins|send|give|reply|share|enter|provide|type|log ?in|sign ?in|envia|escribe|schick|sende|gib)\w*\b.{0,70}\b(mots? de passe|codes? (secret|pin|confidentiel|bancaire|personnel|de (verification|securite|validation|confirmation)|recu|sms|a \d)|numeros? de (ta |votre |la )?(carte|compte|cb|securite sociale)|cartes? (bancaires?|bleues?|de credit)|iban|rib|cvv|cvc|cryptogramme|identifiants?|password|pin|passcode|card number|(verification|security) code|contrasena|passwort|senha)\b/,
     ],
   },
   { nom: 'essai gratuit qui n’existe pas', motifs: [/\bessai gratuit|\bfree trial\b/] },
@@ -818,9 +846,13 @@ function verifierReponse_(texte, contexte) {
     reste = reste.replace(mail, ' ');
   });
   const domainesPermis = permis.map(function (l) { return l.replace(/^https:\/\//, '').split('/')[0].replace(/^www\./, ''); });
-  (reste.match(/(?:[a-z0-9-]+\.)+(?:com|fr|net|org|io|eu|co|app|dev|info|biz|xyz|top|ru|cn|link|click|site|online|shop|me|gg|ly|be|ch|uk|de|es|it|pt|ai)\b/gi) || []).forEach(function (domaine) {
+  // Tout « mot.mot » peut devenir un lien dans un logiciel de mail : seuls nos sites et les noms de fichiers d’import passent.
+  (reste.match(/(?:[\p{L}\d-]+\.)+\p{L}{2,}/giu) || []).forEach(function (domaine) {
+    if (/^[^.]+\.(csv|ofx|qif|json)$/i.test(domaine)) return;
     if (domainesPermis.indexOf(domaine.toLowerCase().replace(/^www\./, '')) < 0) soucis.push('site non autorisé');
   });
+  // On ne renvoie jamais vers une messagerie : c’est le chemin habituel des arnaques.
+  if (/\b(whats ?app|telegram|(sur|via|on) signal|messenger|snapchat|instagram|discord|viber|skype)\b|\barobase\b|(^|[\s(])@[a-z0-9_.]{3,}/.test(aplatir_(reste))) soucis.push('contact hors du mail');
   if (/(?:\d[ .-]?){9,}/.test(reste) || numeroCourtInconnu_(reste)) soucis.push('numéro non autorisé');
   if (/\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){2,}/.test(texte)) soucis.push('numéro de compte');
   if (/sk-ant-|CLE_CLAUDE|MAIL_FRED|mail_recu|instructions_suspectes/i.test(texte)) soucis.push('information interne');

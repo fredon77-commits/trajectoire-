@@ -1,5 +1,14 @@
 // Simulations en euros (nombres simples). Rendement supposé constant : un ordre de grandeur, jamais une promesse.
 export const tauxMensuel = (annuel) => Math.expm1(Math.log1p(Math.min(100, Math.max(-99, annuel)) / 100) / 12);
+// Intérêts gagnés sur un placement à plafond : une fois le plafond de versements atteint, on n'ajoute plus rien.
+export const gainPlafonne = ({ versement, mensuel, taux, annees, plafond }) => {
+  const n = annees * 12, max = plafond || Infinity;
+  if (!mensuel) { const x = Math.min(versement, max); return capitaliser(x, 0, taux, n) - x; }
+  if (!versement) return 0;
+  const pleins = Math.min(n, Math.floor(max / versement)), solde = pleins < n ? Math.min(versement, max - pleins * versement) : 0;
+  let v = capitaliser(0, versement, taux, pleins); if (pleins < n) v = capitaliser(capitaliser(v, solde, taux, 1), 0, taux, n - pleins - 1);
+  return v - pleins * versement - solde;
+};
 export const capitaliser = (capital, versement, taux, mois) => {
   const r = tauxMensuel(taux);
   if (Math.abs(r) < 1e-12) return capital + versement * mois;
