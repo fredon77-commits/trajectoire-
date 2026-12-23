@@ -1,4 +1,5 @@
 import { E, enDemo } from "../etat.js";
+import { legal } from "./legal.js";
 import { CONFIG } from "../config.js";
 import { ico, agir, bouton, aller, rendre, dire, pluie, pastille, vibrer, ouvrir } from "../ui.js";
 import { pepite } from "../pepite.js";
@@ -24,7 +25,7 @@ export function abonnement() {
   ${Achats.simulation() ? `<div class="carte constat alerte">${ico("info", 22)}<div><b>Version d’essai : achat simulé</b><p>Aucun paiement n’est demandé ici. Le vrai achat passe par Google Play, dans l’appli Android.</p></div></div>` : ""}
   <div class="collant">${bouton(S.cours ? "Un instant…" : Achats.simulation() ? "Simuler l’abonnement" : `S’abonner à ${prix(S.base)} ${S.base === "annuel" ? "par an" : "par mois"}`, "abo-acheter", { off: S.cours, icone: "lock-open" })}</div>
   <p class="petites-lignes">${prix(S.base)} ${S.base === "annuel" ? "par an" : "par mois"}, renouvelé automatiquement jusqu’à annulation. Pas de période d’essai : la démo est là pour ça. Tu annules quand tu veux dans Google Play, l’accès reste ouvert jusqu’à la fin de la période payée.</p>
-  <div class="liens"><button class="lien" data-a="abo-restaurer">J’ai déjà un abonnement</button><a class="lien" href="legal/conditions.html" target="_blank" rel="noopener">Conditions</a><a class="lien" href="legal/confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></div>
+  <div class="liens"><button class="lien" data-a="abo-restaurer">J’ai déjà un abonnement</button>${legal("conditions")}${legal("confidentialite")}</div>
   <p class="bientot">${ico("clock", 18)}<span><b>Bientôt</b> : connexion directe à ta banque, par un prestataire agréé. Pas encore ouverte, donc pas comprise dans l’abonnement.</span></p></section>`;
 }
 const actif = () => `<section class="page-abo"><div class="abo-haut">${pepite({ t: 112, humeur: "fete" })}<h1>Ton abonnement est actif</h1><p>${E.abo.source === "simulation" ? "C’est une simulation : aucun paiement n’a eu lieu." : `Formule ${E.abo.base === "annuel" ? "à l’année" : "au mois"}.`}${E.abo.expire ? ` Prochaine échéance le ${new Date(E.abo.expire).toLocaleDateString("fr-FR")}.` : ""}</p></div>${E.parcours !== "patrimoine" ? bouton("Ouvrir le parcours complet", "abo-ouvrir", { icone: "arrow-right" }) : bouton("Voir mon patrimoine", "aller", { d: { v: "patrimoine", racine: 1 }, icone: "gem" })}${E.abo.source === "simulation" ? bouton("Arrêter la simulation", "abo-fin", { cl: "creux" }) : bouton("Gérer ou annuler", "abo-gerer", { cl: "creux", icone: "external-link" })}</section>`;

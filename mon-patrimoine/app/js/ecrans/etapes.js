@@ -112,7 +112,7 @@ const lu = (el, f) => { const v = lire(el.value); el.closest(".euro")?.classList
 
 agir({
   etape: (d, el) => {
-    const m = M(); if (d.v !== "comptes" && !estOk("comptes", m)) { secouer(el); return dire("Commence par tes comptes, le reste en découle.", { ton: "non" }); }
+    const m = M(); if (!m) return; if (d.v !== "comptes" && !estOk("comptes", m)) { secouer(el); return dire("Commence par tes comptes, le reste en découle.", { ton: "non" }); }
     S.valide = false; aller("etape", { v: d.v });
   },
   "valider-etape": (d, el) => {

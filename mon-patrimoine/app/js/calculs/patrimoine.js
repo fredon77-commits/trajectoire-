@@ -42,7 +42,7 @@ export function constats(s, depensesMois) {
     : { ton: "ok", titre: "Épargne de secours en place", texte: `Environ ${Math.floor(mois)} mois de dépenses disponibles tout de suite.` });
   const gros = [...s.lignes].filter((l) => !l.c.dette).sort((a, b) => b.valeur - a.valeur)[0];
   const part = gros ? (gros.valeur / s.brut) * 100 : 0;
-  if (part > 50 && s.lignes.length > 1) L.push({ ton: "alerte", titre: "Une ligne pèse lourd", texte: `${gros.a.nom} représente ${Math.round(part)} % de tes biens. Si elle baisse, tout baisse.` });
+  if (part > 50 && s.lignes.length > 1) L.push({ ton: "alerte", titre: "Une ligne pèse lourd", texte: `${gros.a.nom} représente ${part < 100 ? Math.min(99, Math.round(part)) : 100} % de tes biens. Si elle baisse, tout baisse.` });
   const crypto = s.parGroupe.find((g) => g.id === "crypto");
   if (crypto && s.financier && crypto.valeur / s.financier > 0.1) L.push({ ton: "alerte", titre: "Beaucoup de crypto", texte: `${Math.round((crypto.valeur / s.financier) * 100)} % de ton capital financier est en crypto, l’un des placements qui bougent le plus.` });
   if (s.dette && s.brut) { const e = (s.dette / s.brut) * 100; if (e > 60) L.push({ ton: "alerte", titre: "Endettement élevé", texte: `Tes crédits représentent ${Math.round(e)} % de tes biens.` }); }

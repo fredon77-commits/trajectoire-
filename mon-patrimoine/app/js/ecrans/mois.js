@@ -13,6 +13,11 @@ export function mois() {
   return `<section class="page-mois" data-k="mois-${m.cle}">${m.genere && toutVert(m) ? tableau(m) : preparation(m)}</section>`;
 }
 
+// Le mois à préparer ensuite : celui d'après, ou le mois en cours si on en a sauté plusieurs.
+const dernier = () => Object.keys(E.mois).sort().pop();
+const suivant = () => { const a = decaler(dernier(), 1), b = moisReel(); return a > b ? a : b; };
+const inviter = () => `<button class="bandeau" data-a="nouveau-mois">${pastille("calendar-plus", 4, 40)}<span><b>Prépare ${moisNom(suivant())}</b><small>Je reprends tes lignes, tu mets tes soldes à jour.</small></span>${ico("chevron-right", 20)}</button>`;
+
 const choixMois = (m) => {
   const j = new Date(), a = cleMois(j), b = decaler(a, 1);
   if (m.genere || Object.keys(E.mois).length > 1 || j.getDate() < 20) return "";
@@ -22,7 +27,7 @@ const choixMois = (m) => {
 function preparation(m) {
   const L = etapesDe(parcours()), n = L.filter((e) => estOk(e, m)).length, pret = n === L.length;
   return `<div class="tete-mois"><div><small>${E.prenom ? `Bonjour ${h(E.prenom)}` : "On prépare"}</small><h1>${cap(moisNom(m.cle, { annee: true }))}</h1></div><div class="anneau" style="--p:${(n / L.length) * 100}" role="img" aria-label="${n} étapes sur ${L.length}"><b>${n}/${L.length}</b></div></div>
-  ${choixMois(m)}
+  ${m.cle < moisReel() && m.cle === dernier() ? inviter() : choixMois(m)}
   <p class="doux">${pret ? "Tout est vert. Il ne reste qu’un geste." : n ? "Continue, tu avances bien." : "Ta paye est arrivée ? C’est le bon moment pour remplir tes étapes."}</p>
   <div class="etapes">${L.map((e) => { const ok = estOk(e, m), i = INFO[e]; return `<button class="etape ${ok ? "ok" : ""}" data-k="${e}" data-a="etape" data-v="${e}">${pastille(i.icone, i.teinte, 48)}<span class="e-nom"><b>${i.nom}</b><small>${ok ? resume(e, m) : i.phrase.split(/[.?]/)[0]}</small></span>${etat(ok)}</button>`; }).join("")}</div>
   <div class="collant"><button class="btn generer ${pret ? "" : "off"}" data-a="generer" ${pret ? "" : 'aria-disabled="true"'}>${ico(pret ? "sparkles" : "lock", 22)}<span>${pret ? "Générer mon mois" : `Encore ${pluriel(L.length - n, "étape")}`}</span></button></div>`;
@@ -30,11 +35,11 @@ function preparation(m) {
 
 // --- tableau du mois ------------------------------------------------------------
 function tableau(m) {
-  const b = B(), t = meteo(b), p = parcours(), j = joursRestants(m.cle), pj = parJour(b, m.cle), fini = m.cle < moisReel(), prochain = decaler(m.cle, 1), jour = new Date();
-  const invite = !E.mois[prochain] && (fini || (m.cle === moisReel() && jour.getDate() >= 25));
+  const b = B(), t = meteo(b), p = parcours(), j = joursRestants(m.cle), pj = parJour(b, m.cle), fini = m.cle < moisReel(), jour = new Date();
+  const invite = m.cle === dernier() && (fini || (m.cle === moisReel() && jour.getDate() >= 25));
   const mots = { soleil: "Beau temps en vue", nuage: "Ça passe, mais c’est juste", orage: "Attention, ça coince" }[t];
   return `<div class="tete-mois"><div><small>${mots}</small><h1>${cap(moisNom(m.cle, { annee: true }))}</h1></div><button class="rond" data-a="historique" aria-label="Voir les autres mois">${ico("calendar-days", 22)}</button></div>
-  ${invite ? `<button class="bandeau" data-a="nouveau-mois">${pastille("calendar-plus", 4, 40)}<span><b>Prépare ${moisNom(prochain)}</b><small>Je reprends tes lignes, tu mets tes soldes à jour.</small></span>${ico("chevron-right", 20)}</button>` : ""}
+  ${invite ? inviter() : ""}
   <div class="carte-reste ${t}">${meteoDessin(t, 132)}<span>${b.fin < 0 ? `Fin ${moisNom(m.cle)}, il te manquera` : `Fin ${moisNom(m.cle)}, il te restera`}</span><b class="tres-gros" data-n="${Math.abs(b.fin)}" data-de="0"></b>
   ${j ? `<em>${b.resteBudgets ? `Encore ${eur(b.resteBudgets, { rond: true })} de dépenses prévues, soit ${eur(pj, { rond: true })} par jour` : "Tes budgets du mois sont utilisés"}</em>` : `<em>Ce mois est terminé</em>`}</div>
   ${b.fin < 0 ? `<div class="carte conseil-rouge">${ico("circle-alert", 22)}<div><b>Comment remonter ?</b><p>Baisse un poste de dépense, décale une charge, ou ajoute un revenu oublié. Le chiffre bouge tout de suite.</p></div></div>` : ""}
@@ -111,7 +116,7 @@ function soldesFeuille() {
 
 function historiqueFeuille() {
   const L = Object.values(E.mois).sort((a, b) => (a.cle < b.cle ? 1 : -1));
-  return feuille("Mes mois", `<div class="liste">${L.map((m) => { const c = courbeMois(m); return `<button class="coche-ligne mois-l" data-a="voir-mois" data-v="${m.cle}">${meteoDessin(c.t, 52)}<b>${cap(moisNom(m.cle, { annee: true }))}<small>${m.genere ? "généré" : "à terminer"}${m.cle === E.courant ? " · affiché" : ""}</small></b><em class="${c.fin < 0 ? "moins" : ""}">${m.genere ? eur(c.fin, { rond: true }) : ""}</em></button>`; }).join("")}</div>`, { pied: E.mois[decaler(L[0].cle, 1)] ? "" : bouton(`Préparer ${moisNom(decaler(L[0].cle, 1))}`, "nouveau-mois", { icone: "calendar-plus" }) });
+  return feuille("Mes mois", `<div class="liste">${L.map((m) => { const c = courbeMois(m); return `<button class="coche-ligne mois-l" data-a="voir-mois" data-v="${m.cle}">${meteoDessin(c.t, 52)}<b>${cap(moisNom(m.cle, { annee: true }))}<small>${m.genere ? "généré" : "à terminer"}${m.cle === E.courant ? " · affiché" : ""}</small></b><em class="${c.fin < 0 ? "moins" : ""}">${m.genere ? eur(c.fin, { rond: true }) : ""}</em></button>`; }).join("")}</div>`, { pied: E.mois[suivant()] ? "" : bouton(`Préparer ${moisNom(suivant())}`, "nouveau-mois", { icone: "calendar-plus" }) });
 }
 import { bilan } from "../calculs/budget.js";
 const courbeMois = (m) => { const b = bilan(m); return { fin: b.fin, t: meteo(b) }; };
@@ -124,8 +129,8 @@ agir({
   },
   "mois-cle": (d) => maj(() => { const m = M(); if (d.v === m.cle) return; delete E.mois[m.cle]; m.cle = d.v; E.mois[d.v] = m; E.courant = d.v; }),
   "nouveau-mois": () => {
-    const cle = decaler(Object.keys(E.mois).sort().pop(), 1); fermer("historique");
-    maj(() => { const p = E.mois[decaler(cle, -1)]; E.mois[cle] = { ...moisSuivant(p, cle), reprise: p.cle }; E.courant = cle; }); aller("mois", {}, { racine: true });
+    const cle = suivant(), avant = dernier(); fermer("historique");
+    maj(() => { const p = E.mois[avant]; E.mois[cle] = { ...moisSuivant(p, cle), reprise: p.cle }; E.courant = cle; }); aller("mois", {}, { racine: true });
   },
   historique: () => ouvrir("historique", historiqueFeuille),
   "voir-mois": (d) => { fermer("historique"); maj(() => { E.courant = d.v; }); aller("mois", {}, { racine: true }); },

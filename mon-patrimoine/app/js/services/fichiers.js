@@ -6,6 +6,9 @@ export async function enregistrer(nom, contenu, type = "application/json") {
     const { uri } = await F.writeFile({ path: nom, data: contenu, directory: "CACHE", encoding: "utf8" });
     await S.share({ title: nom, files: [uri], dialogTitle: "Où ranger ce fichier ?" }); return "partage";
   }
+  if (globalThis.claude?.use) { // aperçu publié sur claude.ai : le téléchargement passe par la page hôte
+    const D = await globalThis.claude.use("downloads"); if (!D) throw new Error("téléchargement indisponible"); await D.save({ filename: nom, data: new Blob([contenu], { type }) }); return "fichier";
+  }
   const u = URL.createObjectURL(new Blob([contenu], { type })), a = Object.assign(document.createElement("a"), { href: u, download: nom }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return "fichier";
 }
 export const lireFichier = async (f) => { const b = new Uint8Array(await f.arrayBuffer()); try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("windows-1252").decode(b); } };

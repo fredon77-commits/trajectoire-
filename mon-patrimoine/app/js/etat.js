@@ -36,7 +36,9 @@ export function relire(brut) {
     m.depenses.forEach((d) => { d.budget = nombre(d.budget); d.inclus = nombre(d.inclus) || 0; d.ops = (Array.isArray(d.ops) ? d.ops : []).map((o) => ({ ...o, montant: nombre(o.montant) || 0 })); });
     m.matelas = nombre(m.matelas);
   }
-  if (e.courant && !e.mois[e.courant]) e.courant = Object.keys(e.mois).sort().pop() || null;
+  if (!["budget", "epargne", "patrimoine", null].includes(e.parcours)) e.parcours = null;
+  if (!e.mois[e.courant]) e.courant = Object.keys(e.mois).sort().pop() || null;
+  if (e.parcours && !e.courant) { e.courant = cleMois(); e.mois[e.courant] = moisVide(e.courant); }
   e.actifs = e.actifs.filter((a) => a && a.classe).map((a) => ({ ...a, id: String(a.id ?? id()) }));
   return e;
 }

@@ -14,7 +14,7 @@ export const ACC = { 1: "cocon", 2: "balade", 3: "rando", 4: "voile", 5: "fusee"
 export function profil() {
   if (nav.p.resultat && E.profil) return resultat();
   const q = QUESTIONS[Q.n], v = E.reponses[q.id];
-  return `<section class="page-quiz" data-k="q${Q.n}"><div class="quiz-tete"><button class="rond" data-a="quiz-avant" aria-label="Question précédente">${ico("arrow-left", 20)}</button>${barre(((Q.n + 1) / QUESTIONS.length) * 100, { nom: `Question ${Q.n + 1} sur ${QUESTIONS.length}` })}<span>${Q.n + 1}/${QUESTIONS.length}</span></div>
+  return `<section class="page-quiz" data-k="q${Q.n}"><div class="quiz-tete">${barre(((Q.n + 1) / QUESTIONS.length) * 100, { nom: `Question ${Q.n + 1} sur ${QUESTIONS.length}` })}<span>${Q.n + 1}/${QUESTIONS.length}</span></div>
   <div class="quiz-pepite">${pepite({ t: 104, humeur: ["pense", "content", "inquiet", "content", "clin", "pense", "content"][Q.n], cl: "flotte" })}</div><h1>${q.q}</h1>${q.aide ? `<p class="doux centre-t">${q.aide}</p>` : ""}
   <div class="reponses">${q.r.map(([t, s]) => `<button class="reponse ${v === s ? "on" : ""}" data-a="quiz" data-v="${s}"><span>${t}</span>${ico("check", 20)}</button>`).join("")}</div></section>`;
 }
@@ -98,7 +98,7 @@ export function cocher(l) {
     m.versements.push({ id: l.id, montant: l.montant });
     if (E.majAuto) {
       const sans = (s) => (s || "").trim().toLowerCase();
-      let a = E.actifs.find((x) => x.id === l.actif) || E.actifs.find((x) => sans(x.nom) === sans(l.nom) && !classeDe(x).dette) || E.actifs.find((x) => l.enveloppe === "livret" && x.classe === l.classe);
+      let a = E.actifs.find((x) => x.id === l.actif) || E.actifs.find((x) => sans(x.nom) === sans(l.nom) && !classeDe(x).dette) || E.actifs.find((x) => ["livret-a", "fonds-euros"].includes(l.classe) && x.classe === l.classe);
       if (!a) { a = { id: id(), classe: l.classe || CLASSE_ENV[l.enveloppe], nom: l.nom, enveloppe: l.enveloppe, plateforme: l.plateforme, valeur: 0, cout: l.enveloppe === "livret" ? null : 0 }; E.actifs.push(a); l.cree = true; }
       l.actif = a.id;
       if (a.quantite > 0 && a.prix) { l.parts = l.montant / a.prix; const c = a.prixAchat ? a.quantite * a.prixAchat + l.montant : null; l.avant = { quantite: a.quantite, prixAchat: a.prixAchat ?? null }; a.quantite = +(a.quantite + l.parts).toFixed(6); if (c) a.prixAchat = c / a.quantite; }

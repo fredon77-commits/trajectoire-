@@ -46,9 +46,19 @@ export function releve(texte) {
     if (m === null || !m) continue;
     ops.push({ date: d, libelle: (l[iL] || "Opération").replace(/\s+/g, " ").slice(0, 80), montant: Math.round(m * 100) });
   }
-  let solde = null; const avant = T.slice(0, it).flat().join(" "), ms = avant.match(/solde[^0-9+-]*([+-]?[\d\s\u00a0\u202f.,]+)/i); if (ms) { const s = argent(ms[1].replace(/[.,]$/, "")); if (s !== null) solde = Math.round(s * 100); }
+  let solde = soldeEnTete(T.slice(0, it));
   if (solde === null && iS >= 0) { const S = T.slice(it + 1).filter((l) => jour(l[iD]) && argent(l[iS]) !== null); if (S.length) { const recent = jour(S[0][iD]) >= jour(S[S.length - 1][iD]) ? S[0] : S[S.length - 1]; solde = Math.round(argent(recent[iS]) * 100); } }
   return { ops, solde, erreur: ops.length ? "" : "Aucune opération lisible dans ce fichier." };
+}
+// Le solde écrit au-dessus du tableau. On écarte les dates ; dans le doute, rien plutôt qu'un faux chiffre.
+function soldeEnTete(lignes) {
+  for (const l of lignes) {
+    const i = l.findIndex((c) => /solde/i.test(c)); if (i < 0) continue;
+    const C = l.slice(i).map((c) => c.replace(/\d{4}-\d{2}-\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}/g, " ")), entier = C.slice(1).map((c) => (/^[^a-zà-ÿ]*(€|eur)?$/i.test(c.trim()) ? argent(c) : null)).find((x) => x !== null);
+    const v = entier ?? argent(C.join(" ¤ ").match(/[+\-\u2212]?\s?\d{1,3}(?:[\s\u00a0\u202f.]?\d{3})*[.,]\d{2}(?!\d)/)?.[0]);
+    if (v !== null) return Math.round(v * 100);
+  }
+  return null;
 }
 function ofx(t) {
   const v = (b, k) => b.match(new RegExp(`<${k}>([^<\\r\\n]*)`, "i"))?.[1].trim() ?? "";
@@ -74,10 +84,10 @@ export function portefeuille(texte) {
 const MOTS = [
   ["Courses", /carrefour|leclerc|lidl|aldi|auchan|intermarche|super ?u\b|hyper ?u\b|u express|monoprix|franprix|casino|picard|biocoop|grand frais|naturalia|cora\b|boulang|primeur|boucher|epicerie|netto/],
   ["Restaurant", /restau|mcdo|mc donald|burger|kfc|deliveroo|uber ?eats|just eat|pizz|sushi|brasserie|bistro|cafe\b|starbucks|domino|kebab|tacos/],
-  ["Essence", /total ?energies|esso\b|shell|\bbp\b|avia|station|carburant|essence|\bdac\b|ionity|tesla supercharger/],
-  ["Transport", /sncf|ratp|navigo|uber(?! ?eats)|bolt|blablacar|taxi|tisseo|rtm\b|tcl\b|parking|autoroute|vinci|peage|velib|lime\b/],
+  ["Essence", /total ?energies|esso\b|shell|\bbp\b|\bavia\b|station|carburant|essence|\bdac\b|ionity|tesla supercharger/],
+  ["Transport", /sncf|ratp|navigo|uber(?! ?eats)|bolt|blablacar|taxi|tisseo|rtm\b|tcl\b|parking|autoroute|vinci|peage|velib|\blime\b/],
   ["Santé", /pharma|docteur|\bdr\b|medecin|dentiste|opticien|laboratoire|hopital|kine/], ["Vêtements", /zara|h ?& ?m|kiabi|vinted|zalando|celio|jules|decathlon|chauss/],
-  ["Loisirs", /cinema|fnac|ugc|pathe|concert|steam|playstation|nintendo|ticketmaster|musee/], ["Maison", /ikea|leroy merlin|castorama|brico|maisons du monde|conforama|but\b/],
+  ["Loisirs", /cinema|fnac|ugc|pathe|concert|steam|playstation|nintendo|ticketmaster|musee/], ["Maison", /ikea|leroy merlin|castorama|brico|maisons du monde|conforama|\bbut\b/],
 ];
 export function ranger(libelle, postes) {
   const s = sans(libelle), direct = postes.find((p) => sans(p.nom).length > 3 && s.includes(sans(p.nom))); if (direct) return direct.id;

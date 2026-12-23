@@ -1,5 +1,5 @@
 import { E, abonner, enDemo, parcours, premium, moisNom } from "./etat.js";
-import { h, ico, poser, nombres, nav, brancher, rendre, faire, connue, bulleVue, fermer, aller, lire, saisie } from "./ui.js";
+import { h, ico, bouton, poser, nombres, nav, brancher, rendre, faire, connue, bulleVue, fermer, aller, lire, saisie } from "./ui.js";
 import { pepite } from "./pepite.js";
 import { intro, choix } from "./ecrans/intro.js";
 import { mois } from "./ecrans/mois.js";
@@ -14,12 +14,13 @@ import { communaute } from "./ecrans/communaute.js";
 import { aide } from "./ecrans/aide.js";
 import { plus } from "./ecrans/plus.js";
 import "./ecrans/chat.js";
+let themePose = false; // sur « Auto », on ne touche jamais au thème choisi par le téléphone ou la page hôte
 import { restaurer, simulation } from "./services/achats.js";
 
 const PAGES = {
   intro: { vue: intro, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 },
-  profil: { vue: profil, niveau: 2, titre: () => "Mon profil" }, plan: { vue: plan, niveau: 2, titre: () => "Ma répartition" }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Ajouter" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Actualiser" },
-  simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.p.o ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, niveau: 2, titre: () => "Importer" }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 },
+  profil: { vue: profil, niveau: 2, titre: () => "Mon profil", retour: () => !nav.p.resultat && "quiz-avant" }, plan: { vue: plan, niveau: 2, titre: () => "Mon épargne" }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
+  simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.p.o ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, niveau: 2, titre: () => "Import" }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 },
 };
 const ONGLETS = { mois: ["calendar-days", "Mois"], placer: ["sprout", "Placer"], patrimoine: ["gem", "Patrimoine"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
 const PAR_PARCOURS = { budget: ["mois", "communaute", "plus"], epargne: ["mois", "placer", "communaute", "plus"], patrimoine: ["mois", "patrimoine", "simuler", "communaute", "plus"] };
@@ -27,14 +28,21 @@ const NIVEAU = { budget: 0, epargne: 1, patrimoine: 2 };
 
 function tete(p) {
   const sous = nav.pile.length > 0 || (p.titre && p.titre());
-  return `<header class="haut">${sous ? `<button class="rond nu" data-a="retour" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : `<span class="marque"><img src="img/logo.svg" alt="" width="34" height="34"><b>Mon Patrimoine</b></span>`}<span class="h-droite"><button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}</button><button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button></span></header>`;
+  return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : `<span class="marque"><img src="img/logo.svg" alt="" width="34" height="34"><b>Mon Patrimoine</b></span>`}<span class="h-droite"><button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}</button><button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button></span></header>`;
 }
 let avant = "";
+// Si un écran casse, on le dit et on laisse une sortie : jamais de page blanche.
 function rendu() {
+  try { peindre(); } catch (e) {
+    console.error(e); nav.feuilles.length = 0; document.getElementById("feuilles").replaceChildren(); document.body.classList.remove("bloque", "avec-onglets"); avant = "";
+    document.getElementById("app").innerHTML = `<main class="page-panne"><img src="img/logo.svg" alt="" width="72" height="72"><h1>Cet écran n’a pas voulu s’ouvrir</h1><p class="doux">Tes chiffres sont toujours là. Reviens à l’accueil ; si ça recommence, fais une sauvegarde et écris-nous.</p>${bouton("Revenir à l’accueil", "aller", { d: { v: "mois", racine: 1 } })}${bouton("Sauvegarder mes données", "sauver", { cl: "creux" })}${bouton("Nous écrire", "contact", { cl: "creux" })}</main>`;
+  }
+}
+function peindre() {
   let p = PAGES[nav.page] || PAGES.mois; const pc = parcours();
   if (!E.parcours && !["intro", "choix", "abonnement"].includes(nav.page)) { nav.page = E.intro ? "choix" : "intro"; nav.pile = []; p = PAGES[nav.page]; }
   else if (E.parcours && (p.niveau || 0) > NIVEAU[pc]) { nav.page = p.niveau === 2 && pc === "epargne" && !premium() ? "abonnement" : "mois"; nav.p = {}; p = PAGES[nav.page]; }
-  const r = document.documentElement; r.dataset.theme = { clair: "light", sombre: "dark" }[E.reglages.theme] || ""; if (!r.dataset.theme) delete r.dataset.theme;
+  const r = document.documentElement; const t = { clair: "light", sombre: "dark" }[E.reglages.theme]; if (t) { r.dataset.theme = t; themePose = true; } else if (themePose) { delete r.dataset.theme; themePose = false; }
   const cle = `${nav.page}:${JSON.stringify(nav.p.v ?? "")}${nav.p.g ?? ""}${nav.p.s ?? ""}${nav.p.o ?? ""}`, onglets = !p.nu && E.parcours && nav.pile.length === 0 && p.onglet && !p.titre?.(), L = PAR_PARCOURS[pc] || [];
   const ouvertes = nav.feuilles.filter((f) => !f.sort).length;
   poser(document.getElementById("app"), `${enDemo() ? `<div class="demo-bande"><span>${ico("play", 16)} Démo, chiffres inventés</span><button data-a="demo-quitter">Quitter</button></div>` : ""}${p.nu ? "" : tete(p)}<main class="${nav.sens}" ${ouvertes ? "inert" : ""} data-k="${h(cle)}">${p.vue()}</main>${onglets ? `<nav class="onglets" data-k="nav" aria-label="Navigation">${L.map((o) => `<button data-a="aller" data-v="${o}" data-racine="1" ${o === nav.page ? 'aria-current="page"' : ""}>${ico(ONGLETS[o][0], 23)}<span>${ONGLETS[o][1]}</span></button>`).join("")}</nav>` : ""}`);

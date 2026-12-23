@@ -9,6 +9,7 @@ import { enregistrer as fichier, lireFichier } from "../services/fichiers.js";
 import { bilan, depense, decaler } from "../calculs/budget.js";
 import { mesurer, classeDe } from "../calculs/patrimoine.js";
 import { viderChat } from "./chat.js";
+import { legal } from "./legal.js";
 import { enLigne } from "../services/api.js";
 
 const rang = (icone, teinte, titre, sous, a, d = "") => `<button class="rang" data-a="${a}" ${d}>${pastille(icone, teinte, 40)}<span><b>${titre}</b>${sous ? `<small>${sous}</small>` : ""}</span>${ico("chevron-right", 18)}</button>`;
@@ -33,7 +34,7 @@ export function plus() {
   ${enLigne() ? `<div class="champ"><span class="et">Pépite en ligne</span>${segments("chat-accord", [["non", "Non"], ["question", "Ma question"], ["chiffres", "Avec mes chiffres"]], E.reglages.enligne || "non", { nom: "Pépite en ligne" })}<small>Quand elle ne sait pas, elle peut demander à une IA en ligne.</small></div>` : ""}
   ${inter("rappel", E.reglages.rappel, "Me rappeler chaque mois", { aide: Rappels.possible() ? (E.reglages.rappel ? `Le ${E.reglages.rappel} à 18 h 30` : "Le jour où ta paye arrive") : "Disponible dans l’appli Android" })}</div>
   <h3>Mes données</h3><div class="carte rangs">${rang("download", 3, "Sauvegarder mes données", E.sauvegarde ? `Dernière sauvegarde le ${dateCourte(E.sauvegarde)}` : "Un fichier à garder en lieu sûr", "sauver")}${rang("upload", 1, "Restaurer une sauvegarde", "", "restaurer")}${premium() ? rang("sheet", 2, "Exporter en tableau", "Mois et patrimoine, au format CSV", "exporter") : ""}${rang("trash-2", 8, "Tout effacer", "", "effacer")}</div>
-  <p class="petites-lignes">Mon Patrimoine ${CONFIG.version}. <a href="legal/confidentialite.html" target="_blank" rel="noopener">Confidentialité</a>, <a href="legal/conditions.html" target="_blank" rel="noopener">conditions</a>, <a href="legal/regles-communaute.html" target="_blank" rel="noopener">règles du salon</a>. Icônes Lucide, polices Gabarito et Figtree.</p></section>`;
+  <div class="liens">${legal("confidentialite")}${legal("conditions")}${legal("regles-communaute")}</div><p class="petites-lignes">Mon Patrimoine ${CONFIG.version}. Icônes Lucide, polices Gabarito et Figtree.</p></section>`;
 }
 const csv = (L) => "\ufeff" + L.map((l) => l.map((x) => { const s = String(x ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : /^[=+@]/.test(s) ? `'${s}` : s; }).join(";")).join("\r\n");
 const e = (c) => (c === null || c === undefined ? "" : (c / 100).toFixed(2).replace(".", ","));
