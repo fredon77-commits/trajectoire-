@@ -7,7 +7,7 @@
 // choisir(valeur) : elle a touché un choix de la question. valider() = « oui ». annuler() = on oublie tout.
 // etat() : null, ou { sujet, lignes:[{ id, liste, nom, icone, montant, jour, compte, change: neuf|modifie|retire, avant }], total, question:{ texte, choix:[{ texte, valeur }] }|null, pret, dit }
 import * as Etat from "../etat.js";
-import { comprendre, reponse, avantFin, DEMANDE } from "./comprendre.js";
+import { comprendre, rectifie, reponse, avantFin, DEMANDE } from "./comprendre.js";
 import { ACTIONS, executer, trouverComptes, TITRE } from "./actions.js";
 import { montants, reperer, abime, completer, rienQue, redis } from "./nombres.js";
 import { nu, reconnaitre } from "./mots.js";
@@ -64,18 +64,42 @@ export function etat() {
   return { sujet: D.sujet, lignes: L, total: somme(vus, (l) => l.montant), question: q ? { texte: q.texte, champ: q.champ, choix: q.choix.map((c, i) => ({ texte: c.texte, valeur: i })) } : null, pret: D.pret, dit: D.dit };
 }
 
+const nomme = (a) => nu([a.args?.note, a.args?.nom, a.args?.cherche].filter((x) => typeof x === "string").join(" ")), somme0 = (a) => (Number.isFinite(a.args?.montant) ? Math.abs(a.args.montant) : null);
+/** « En fait c'était 18 », quand rien n'est encore noté : la somme change dans ce qui attend. La ligne nommée, sinon celle qui avait cette somme, sinon la dernière dite. Rend les actions corrigées, ou null. */
+export function rectifier(actions, phrase, x = rectifie(phrase)) {
+  if (!x || !actions?.length) return null; const S = actions.map((a, i) => ({ a, i })).filter(({ a }) => somme0(a) !== null), N = x.nom ? S.filter(({ a }) => ` ${nomme(a)} `.includes(` ${x.nom} `) || ` ${x.nom} `.includes(` ${nomme(a)} `)) : S, V = x.ancien ? N.filter(({ a }) => somme0(a) === x.ancien) : N, y = V.at(-1); if (!y) return null;
+  const vieux = somme0(y.a), neuf = (a) => { const { autre: _, ...args } = a.args; return { ...a, args: { ...args, montant: a.args.montant < 0 ? -x.montant : x.montant, ...(args.attend ? { attend: { texte: redit(args.attend.texte, vieux, x.montant), choix: args.attend.choix.map((c) => ({ texte: redit(c.texte, vieux, x.montant), actions: c.actions.map((b) => (somme0(b) === vieux ? neuf(b) : b)) })) } } : {}) } }; }; return actions.map((a, i) => (i === y.i ? neuf(a) : a));
+}
+const redit = (texte, vieux, neuf) => String(texte).split(eur(vieux, { clair: true })).join(eur(neuf, { clair: true }));
+// Une question attend, et la somme change : la même question revient, avec la bonne somme, et le reste du plan ne bouge pas.
+function reposer(q, phrase) {
+  const x = rectifie(phrase), L = q.choix.map((c) => c.suite); if (!x || !L.length || L.some((y) => !y?.length)) return null; const pareil = (a, b) => JSON.stringify(a) === JSON.stringify(b), court = Math.min(...L.map((y) => y.length)); let d = 0, f = 0;
+  while (d < court - 1 && L.every((y) => pareil(y[d], L[0][d]))) d++; while (f < court - d - 1 && L.every((y) => pareil(y.at(-1 - f), L[0].at(-1 - f)))) f++; const milieu = L.map((y) => y.slice(d, y.length - f)), M = milieu.map((y) => rectifier(y, phrase, x)), avant = L[0].slice(0, d), apres = f ? L[0].slice(-f) : [];
+  if (M.some((y) => !y)) { const autre = x.nom && (rectifier(avant, phrase, x) || null); if (!autre) return null; return { suite: [...autre, porte(q.texte, q.choix, milieu), ...apres] }; }
+  const k = M[0].findIndex((a, i) => a !== milieu[0][i]), vieux = somme0(milieu[0][k]); return { suite: [...avant, porte(redit(q.texte, vieux, x.montant), q.choix.map((c) => ({ ...c, texte: redit(c.texte, vieux, x.montant) })), M), ...apres] };
+}
+const porte = (texte, choix, L) => ({ nom: L[0][0].nom, args: { ...L[0][0].args, attend: { texte, choix: choix.map((c, i) => ({ texte: c.texte, actions: L[i] })) } } });
 /** Ce que la personne répond à une question, dit avec ses mots : le choix visé, une somme, ou null si elle parle d'autre chose. */
 export function trancher(q, phrase, E, sujet, maintenant) {
   const s = nu(phrase), rep = reponse(phrase), M = montants(phrase), exact = q.choix.find((c) => nu(c.texte) === s); if (exact) return exact;
   const oui = q.choix.find((c) => /^oui/i.test(c.texte)), refus = q.choix.findLast((c) => /^(?:non|pas encore)/i.test(c.texte)); // « Non, je corrige » vient après « Non, 42 € »
   if (oui && (rep === "oui" || /^oui\b/.test(s))) return oui;
   if (refus && !M[0]?.centimes && (rep === "non" || rep === "tout" || /^(?:non|pas de|j en ai pas|je n en ai pas|aucun|zero|rien)\b/.test(s))) return refus;
+  if (q.champ === "jour" || q.champ === "ouverture") { // « le 28 », « 28 », « le 12 mars 2018 »
+    const J = reperer(phrase).find((x) => ["jour", "mois"].includes(x.type)), nb = /^(?:(?:c est |vers |autour )?(?:le |du )?)(\d{1,2})$/.exec(s)?.[1], an = /\b(20\d\d|19\d\d)\b/.exec(s)?.[1], deux = (n) => String(n).padStart(2, "0"), n = J?.jour ?? (nb && +nb >= 1 && +nb <= 31 ? +nb : null);
+    if (q.champ === "jour") return n && n <= 31 ? { args: { jour: n, paye: true } } : null; if (J?.jour && J.mois) return { args: J.annee || an ? { ouverture: `${J.annee || an}-${deux(J.mois)}-${deux(J.jour)}` } : { jourDit: `${deux(J.mois)}-${deux(J.jour)}` } }; if (n) return { args: { jourDit: deux(n) } }; if (J?.mois && (J.annee || an)) return { args: { ouverture: `${J.annee || an}-${deux(J.mois)}` } }; return an && s === an ? { args: { ouverture: an } } : null;
+  }
+  if (q.champ === "verse" && M.length === 1) return { args: { verse: M[0].centimes } };
+  if (!["montant", "sur", "prix", "solde", "reste", "quantite"].includes(q.champ)) { const r = reposer(q, phrase); if (r) return r; }
   if (["montant", "sur"].includes(q.champ) && M.length === 1 && comprendre(phrase, { E, dialogue: sujet, maintenant }).actions.every((a) => a.nom === "ligne-mettre" && !a.args.nom)) return { args: { montant: M[0].moins ? -M[0].centimes : M[0].centimes, autre: M[0].autre ?? null } };
   // « À quel prix ? » « 162 » ; « Combien de parts ? » « deux et demie » : une somme seule, ou un nombre
   if (["prix", "solde", "reste", "quantite"].includes(q.champ) && M.length < 2) { const n = reperer(phrase).filter((x) => ["nombre", "montant", "taux"].includes(x.type)); if (n.length === 1 && !/\b(?:payer?|achete|depense|vendu)\b/.test(s)) { const x = n[0], v = x.type === "montant" ? x.valeur ?? x.centimes / 100 : x.valeur; if (q.champ === "quantite") return x.type === "taux" ? { args: { part: v } } : x.devise ? { args: { montant: x.centimes } } : { args: { quantite: v } }; if (x.type === "montant") return { args: { [q.champ]: x.centimes } }; } if (q.champ === "quantite" && /^(?:une?|une seule)(?: part| action)?$/.test(s)) return { args: { quantite: 1 } }; if (q.champ === "quantite" && /\bmoitie\b/.test(s)) return { args: { part: 50 } }; if (q.champ === "quantite" && /^(?:tout|toutes?|tous|la totalite|j ai tout (?:vendu|liquide))$/.test(s)) return { args: { part: 100 } }; }
   // « il est resté là-bas », « c'est arrivé sur mon compte » ; « ma mensualité », « en plus »
   if (q.champ === "argent") { const C = q.choix.filter((c) => c.args?.argent && !["courtier", "rien"].includes(c.args.argent)); if (/\b(?:courtier|plateforme|reste|restes|la bas|dessus|broker|appli)\b/.test(s) && !/\bcompte (?:courant|joint|bancaire|perso)\b/.test(s)) return q.choix.find((c) => c.args?.argent === "courtier") || null; if (/\b(?:sais pas|aucune idee|peu importe)\b/.test(s)) return q.choix.find((c) => c.args?.argent === "rien") || null; if (C.length === 1 && /\b(?:compte|banque|vire|arrive)\b/.test(s)) return C[0]; }
   if (["compte", "de", "vers", "argent"].includes(q.champ)) { const vise = (id) => q.choix.find((x) => Object.values(x.args || {}).includes(id)), C = trouverComptes(phrase, E.mois[E.courant], E).filter((c) => vise(c.id)); if (C.length === 1) return vise(C[0].id); }
+  // « déjà payé », « c'est prévu », « ça revient tous les mois », « un revenu » : la réponse avec d'autres mots que le bouton
+  const SENS = [[/^(?:(?:c est|c etait|oui|tout|deja|les|deux|ils|elles|sont|est) )*(?:paye|fait|depense|regle|achete|passe)\w*$/, /\bdeja (?:paye|faite)\b/], [/^(?:(?:c est|c|juste|seulement|oui|du|de la|une|un|budget) )*(?:prevu|prevision|pas encore paye|je prevois)\w*(?: pour le mois)?$/, /\bprevue?\b/], [/\bcharges?\b|\brevien\w*\b|\btous les mois\b|\bchaque mois\b/, /\breviennent\b|\brevient\b/], [/^(?:(?:c est|un|une|des|mes|mon) )*(?:revenus?|rentree d argent)$/, /\brevenus?\b/], [/\b(?:une par une|ca depend|un par un|pas pareil)\b/, /\bune par une\b/]];
+  for (const [r, c] of SENS) if (r.test(s)) { const L = q.choix.filter((x) => c.test(nu(x.texte))); if (L.length === 1) return L[0]; }
   // « c'était au restaurant » contient le choix, « joint » en est un morceau. « pas le restaurant » n'est pas un oui.
   const mieux = q.choix.filter((c) => { const n = nu(c.texte); return (s.length > 2 && ` ${n} `.includes(` ${s} `)) || (n.length > 2 && !/\b(?:pas|non|sauf|ni)\b/.test(s) && ` ${s} `.includes(` ${n} `)); }); return mieux.length === 1 ? mieux[0] : null;
 }

@@ -76,6 +76,7 @@ depenses|Impôts ponctuels|impots ponctuels
 depenses|Autres dépenses|autres,autres depenses,autre,divers,reste depenses,autres trucs,extras
 depenses|*Imprévus/package|imprevus,imprevu
 revenus|Salaire|salaire,salaires,paye,paie,paies,salaire net,fiche paie,traitement
+revenus|*Intérim/banknote|interim,interimaire,paie interim,paye interim,salaire interim,mission interim,missions interim,manpower,adecco,randstad
 revenus|Prime|prime,primes,bonus,prime annuelle,prime exceptionnelle,interessement,participation
 revenus|*Treizième mois/sparkles/1|13e mois,13eme mois,treizieme mois,13 mois,prime noel,prime vacances
 revenus|CAF|caf,allocations familiales,allocs,alloc,allocations,allocation,allocation familiale,allocs familiales

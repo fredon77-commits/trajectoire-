@@ -30,6 +30,7 @@ const QUESTION = /\?|^\s*(?:pourquoi|comment|est[- ]ce|combien|quand|quoi|c.est 
 const INTERROGE = /\?|\b(?:comment|coment|koman|combien|cmb|pourquoi|pk|quel\w*|kel\w*|quoi|koi|kwa|quand|qui|est[- ]ce|esque?|eske|(?:ou|et) (?:pas?|non)|faut|normal|vrai|savoir|possible|dois|risque|vaut|mieux)\b|\bou\b|(?:^|\s)où(?=\s|$)|[a-zé]-(?:t-)?(?:ils?|elles?|on|je|nous|vous)\b/i;
 const POLI = /^\s*(?:(?:est[- ]ce que|dis|hey|ok) )?(?:pépite,? )?(?:tu (?:me |peux|pourrais)|(?:peux|pourrais)[- ]tu|j(?:e |')(?:veux|voudrais|aimerais|dois)|il faudrait|(?:il )?faut que tu)(?!.*\b(?:savoir|expliqu\w*|dire|donner|parler|aider|comprendre)\b)/i;
 const NAVIGUE = /^(?:aller|reglage|mois-|annuler|versement)/, LIT = /^(?:lire|simuler)$/;
+// Une famille de `comprendre` est lue sur la phrase entière, avec ses propres garde-fous : le classeur ne la rejuge pas.
 /** « le livret A sera à combien en août ? », « jusqu'à 2 mois de loyer, c'est normal ? » : des mots d'action dans une question sur la vie. Le classeur les reconnaît, et rien n'est noté. */
 function pasUnOrdre(dit, r) {
   const k = classer(dit), ecart = k.acte - Math.max(k.inconnu, k.fiches[0].score), demande = INTERROGE.test(dit) && !POLI.test(dit), tous = (re) => r.actions.length > 0 && r.actions.every((a) => re.test(a.nom));
@@ -122,7 +123,7 @@ export async function demanderPlan(phrase, contexte = {}) {
   if (su.hors === "partie" && su.finance && su.finance !== dit) { const p = await demanderPlan(su.finance, contexte); return p.reponse ? vide({ reponse: su, sur: 1 }) : { ...p, apres: su.apres || null }; }
   // Un nombre abîmé ne se devine pas : on le fait redire, et la phrase reprend avec le bon.
   const casse = abime(dit); if (casse) return vide({ sur: 1, question: { texte: `${redis(casse)} C’est combien exactement ?`, champ: "nombre", attend: null, choix: [], trou: casse, sans: "C’est combien exactement ?" } });
-  const lu = comprendre(dit, { E, ...contexte, element: vu.element, verbe: vu.verbe }), faux = (lu.rien || lu.actions.length || lu.question) && pasUnOrdre(dit, lu), { rien, ...r } = faux ? { actions: [], question: null, reste: "", sur: 0 } : lu, agit = r.actions.length > 0, net = agit && r.sur >= SUR;
+  const lu = comprendre(dit, { E, ...contexte, element: vu.element, verbe: vu.verbe }), faux = (lu.rien || lu.actions.length || lu.question) && !lu.famille && pasUnOrdre(dit, lu), { rien, ...r } = faux ? { actions: [], question: null, reste: "", sur: 0 } : lu, agit = r.actions.length > 0, net = agit && r.sur >= SUR;
   if ((intime(dit) || su.secours || su.appui) && !net) return vide({ reponse: su, sur: 1 }); if (r.reste && agit && intime(r.reste)) return vide({ reponse: repondre(r.reste), sur: 1 });
   if (faux && lu.actions.length && lu.reste && intime(lu.reste) && !su.sur && !su.perso) return vide({ reponse: { ...su, appui: true }, sur: 1 });
   if (rien) return vide({ sur: 1, reponse: QUESTION.test(dit) && (su.sur || su.perso) ? su : { texte: "D’accord, je ne note rien." } });

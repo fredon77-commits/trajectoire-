@@ -4,7 +4,7 @@
 //   t : la phrase en jetons (b : tel quel, s : sans accents). s : la même, serrée. X : { R, E, maintenant, liste, element, verbe, precisions }.
 //   element : ce que la personne regarde ou vient de citer, { type: "actif" | "ligne" | "portefeuille", id }.
 // Règle d'or : un verbe de vente, de valeur ou de dividende ne devient jamais une dépense.
-import { nu, propre, bien, proche, souder, decouper } from "./mots.js";
+import { nu, propre, bien, proche, souder, decouper, reconnaitre } from "./mots.js";
 import { classeDe, aParts, clePortefeuille, enveloppeDe } from "../calculs/mouvements.js";
 import { mesurer } from "../calculs/patrimoine.js";
 
@@ -134,6 +134,8 @@ export function placement(t, s, X) {
   const { R, E, element } = X, a = (rx) => rx.test(s), mont = [...s.matchAll(/xm(\d+)x/g)].map((m) => R[+m[1]]);
   const cru = /^\s*(?:r?achetés?|r?achetées?)(?!\p{L})/iu.test(t.b), futur = a(FUTUR), dit = a(QUESTION), suite = (v) => X.verbe === v && /^(?:aussi |encore )?(?:une? |xm|xn|xt|la moitie|tou)/.test(s) && ((c) => c.L.length || c.bien || !c.dit)(citer(s, E, { element, brut: t.b }));
   const vendu = !futur && (a(VENTE) || suite("vente")), sort = !vendu && !futur && (a(RETRAIT) || a(MOINSUR) || a(PRIS)), achete = !futur && (a(ACHAT) || cru || suite("achat")), verse = !achete && !futur && (a(VERSE) || a(PLUSSUR));
+  // « J'ai acheté 2 Air Liquide à 170 € » : un titre connu, avec un nombre de parts, est un placement et jamais une course.
+  const titre = (c) => c.forts.some((w) => decouper(w)), parts0 = achete && mont.length && !dit && /x[mn]\d+x.*xm\d+x|\b(?:actions?|parts?|titres?)\b/.test(s) && !a(/\b(?:chez|essence|plein|gasoil|carburant)\b/); if (E.parcours !== "patrimoine" && parts0) { const c = citer(s, E, { brut: t.b }); if (titre(c)) return fini(A("actif-mouvement", { nom: c.nom, sens: "achat", montant: mont[0].centimes })); }
   if (E.parcours !== "patrimoine") { // ailleurs, ce qu'on vend est une rentrée d'argent, jamais une dépense
     if (!vendu || !mont.length || dit) return null; const q = quantites(s, R), C = citer(s, E, { brut: t.b }), v = q.montant ?? (q.prix ? Math.round(q.prix * (q.quantite || 1)) : mont.at(-1).centimes);
     return v ? fini(revenuDuMois(C.dit ? `Vente ${C.nom}` : "Vente", v)) : null;
@@ -186,7 +188,7 @@ export function placement(t, s, X) {
     for (const m of B) {
       const sm = uneLigne(nu(m.s), m.c, vise, E), q = quantites(sm, R, { heritage }), v = cible(m.c, element, E) || (B.length === 1 ? vise : null), L = v ? E.actifs.filter((x) => (v.ids || [v.id]).includes(x.id)) : [];
       if (q.nu && L.length && L.every((x) => !aParts(x))) { q.montant = Math.round(q.quantite * 100); delete q.quantite; } // « ajoute 200 à mon livret A » : un livret se compte en euros
-      const args = { sens, ...sur(q), ...le }, unite = re(`\\b${MOTPART}\\b`).test(sm) || (m.c.bien && ["bourse", "crypto", "metaux"].includes(classeDe({ classe: m.c.bien.classe }).groupe));
+      const args = { sens, ...sur(q), ...le }, unite = re(`\\b${MOTPART}\\b`).test(sm) || (titre(m.c) && !!q.quantite) || (m.c.bien && ["bourse", "crypto", "metaux"].includes(classeDe({ classe: m.c.bien.classe }).groupe));
       if (q.montant !== undefined && !q.quantite) heritage = "euros"; else if (q.quantite) heritage = "parts";
       if (L.length && (vendu || (L.every((x) => classeDe(x).financier) && (sort || !L.every(chez))))) { // une voiture se vend, on n’en « retire » pas 100 €
         // « mis de côté sur mon Livret A » : comprendre.js le fait déjà, avec le plan du mois
@@ -194,7 +196,9 @@ export function placement(t, s, X) {
         doute ||= !!q.bizarre || !!m.c.reste; if (m.c.reste) reste.push(m.c.reste); F.push(mouvement(v, args)); continue;
       }
       const nom = m.c.nom;
-      if (!vente) { if (F.length ? nom : achete && unite && nom && (q.quantite || q.montant || q.prix)) { F.push(mouvement({ nom, ...((!m.c.bien || m.c.bien.classe === "action") && /\bactions?\b/.test(sm) ? { genre: "action" } : !m.c.bien && /\b(?:msci|stoxx|nasdaq|emerging|emergents|trackers?|etfs?)\b/.test(sm) ? { genre: "etf" } : {}), ...(m.c.env ? { enveloppe: m.c.env } : {}) }, args)); continue; } if (F.length) continue; return null; } // un achat que rien ne rattache à un placement reste une dépense ou une charge
+      if (!vente) { if (F.length ? nom : achete && unite && nom && (q.quantite || q.montant || q.prix)) { F.push(mouvement({ nom, ...((!m.c.bien || m.c.bien.classe === "action") && /\bactions?\b/.test(sm) ? { genre: "action" } : !m.c.bien && /\b(?:msci|stoxx|nasdaq|emerging|emergents|trackers?|etfs?)\b/.test(sm) ? { genre: "etf" } : {}), ...(m.c.env ? { enveloppe: m.c.env } : {}) }, args)); continue; } if (F.length) continue;
+        // « 3 LVMH à 600 € » : un nom propre qu'on achète par plusieurs, on demande au lieu de deviner
+        if (achete && nom && q.quantite && B.length === 1 && !reconnaitre(nom) && new RegExp(`(?:^|\\s)(?!${nom[0]}[a-zà-ÿ]*s(?:\\s|$))[A-Z][\\p{L}&.-]+`, "u").test(t.b.replace(/^\s*\S+(?:\s+ai)?/u, ""))) return { ...poser(`« ${nom} », c’est quoi pour toi ?`, [{ texte: "Un placement", actions: [mouvement({ nom, genre: "action" }, args)] }, ...(q.montant ?? q.prix ? [{ texte: "Une dépense", actions: [A("depense-noter", { montant: q.montant ?? Math.round(q.prix * q.quantite), note: nom })] }] : [])]), resteDit: [] }; return null; } // un achat que rien ne rattache à un placement reste une dépense ou une charge
       if (sort) return F.length ? { ...fini(...F), doute: true, resteDit: [...reste, m.b.trim()] } : null;
       const argent = q.montant ?? (q.prix ? Math.round(q.prix * (q.quantite || 1)) : null);
       if (!nom) {
