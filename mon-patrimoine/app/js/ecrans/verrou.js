@@ -8,6 +8,7 @@ import { lireFichier } from "../services/fichiers.js";
 import { juger } from "../services/motdepasse.js";
 import { h, ico, agir, bouton, rendre, dire, vibrer, poser, secouer } from "../ui.js";
 import { remettre, repartir } from "./plus.js";
+const MOTS = () => [E.prenom, ...E.personnes.map((p) => p.nom)].filter((x) => typeof x === "string" && x.length > 2);
 // L'écran posé par-dessus l'appli quand elle est verrouillée. Première étape : code, mot de passe ou empreinte. Deuxième, si elle est activée : le code à 6 chiffres.
 // Les réglages sont dans connexion.js, qui reprend les briques ci-dessous.
 
@@ -89,8 +90,8 @@ async function refaire() {
     if (!S.premier) return Object.assign(S, { premier: S.code, code: "" }); if (S.code !== S.premier) { vibrer([30, 40, 30]); return Object.assign(S, { premier: "", code: "", mot: "Les deux codes sont différents. On recommence." }); }
     if (!(await Code.poser(S.code))) return Object.assign(S, { premier: "", code: "", mot: "Le code n’a pas pu être enregistré ici." });
   } else {
-    const j = juger(S.texte); if (!j.ok) return Object.assign(S, { mot: j.mot + "." }); if (S.texte !== S.premier) return Object.assign(S, { mot: "Les deux mots de passe sont différents." });
-    if ((await Code.poserMotDePasse(S.texte)) !== "ok") return Object.assign(S, { mot: "Il n’a pas pu être enregistré : la mémoire du téléphone est peut-être pleine." });
+    const j = juger(S.texte, MOTS()); if (!j.ok) return Object.assign(S, { mot: j.mot + "." }); if (S.texte !== S.premier) return Object.assign(S, { mot: "Les deux mots de passe sont différents." });
+    if ((await Code.poserMotDePasse(S.texte, MOTS())) !== "ok") return Object.assign(S, { mot: "Il n’a pas pu être enregistré : la mémoire du téléphone est peut-être pleine." });
   }
   const n = Code.codesRestants(), quoi = mdp() ? "Nouveau mot de passe enregistré" : "Nouveau code enregistré"; S.refaire = false; await suite(); if (libre) dire(`${quoi}. Il te reste ${n} code${n > 1 ? "s" : ""} de secours.`);
 }

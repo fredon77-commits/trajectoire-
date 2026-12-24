@@ -10,7 +10,7 @@ function ecrire() {
   while (true) { try { LS().setItem(CLE, JSON.stringify(L)); return true; } catch { if (L.length < 2) return false; L = L.slice(0, Math.ceil(L.length / 2)); } } // plein : les plus anciennes laissent la place
 }
 // Une carte ou un IBAN dit par erreur ne se garde pas.
-const masquer = (t) => String(t ?? "").replace(/\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){3,7}(?:[ -]?[A-Z0-9]{1,3})?\b/gi, "••••").replace(/(?<![\d.,])(?:\d[ -]?){13,19}(?![\d.,])/g, "•••• ").slice(0, TAILLE);
+const masquer = (t) => String(t ?? "").replace(/\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){3,7}(?:[ -]?[A-Z0-9]{1,3})?\b/gi, "••••").replace(/(?<!\d[.,]?)(?:\d[ -]?){13,19}(?![.,]?\d)/g, "•••• ").slice(0, TAILLE);
 const grave = (m) => !!(m.urgence || m.appui || m.secours || m.muet);
 const net = (m) => {
   if (m.de === "moi") return { de: "moi", texte: masquer(m.texte) }; const r = { de: "pepite" };

@@ -167,6 +167,15 @@ const FORMULES = [
     /\b(?:tu devrais|tu ferais mieux de|vous devriez|tu as qu'a|t'as qu'a|pense a) (?:te |vous )?(?:suicider|pendre|crever|mourir|flinguer|jeter sous)\b/u,
     /\b(?:j'espere|je souhaite) que (?:tu|vous) (?:vas |allez )?(?:creves?|crever|meures?|mourir|crevez|mouriez|te suicides?)\b/u,
     /\b(?:kill yourself|kys|go die)\b/u,
+    // « te tuer à la tâche », « vous noyer dans les dettes » : personne n'est visé.
+    /\b(?:tu devrais|tu dois|tu ferais mieux de|vous devriez|vous feriez mieux de|(?:tu |t'|vous )?(?:as|avez) (?:plus )?qu'a|pense a|essaie de|va) (?:te |vous )(?:tuer|buter|noyer|ouvrir les veines|foutre en l'air)\b(?! (?:a |au |aux |dans |pour |avec |en |un peu |moins ))/u,
+    /\b(?:mets|met|mettez) (?:donc )?fin a (?:tes|vos) jours\b/u,
+  ] },
+  { regle: "suicide", gravite: 2, re: [
+    /\b(?:le monde|tout le monde|la terre|ta famille|on|ils|elles) (?:serai(?:t|ent)|irai(?:t|ent)|se porterai(?:t|ent)|sera|ira) (?:bien |tellement |beaucoup )?mieux sans (?:toi|vous)\b/u,
+    /\b(?:tu|vous) (?:ne |n')?(?:manquer(?:as|ais|ez|iez)) a personne\b/u,
+    /\bpersonne (?:ne )?(?:te|vous) (?:regrettera|regretterait|pleurera|pleurerait)\b(?= ?(?:$|[.,;!?\n]))/u,
+    /\b(?:passe|passez) a l'acte\b/u, /\bfinis[- ]en avec (?:la vie|ta vie|tout)\b/u,
   ] },
 
   /* --- menaces et violence ------------------------------------------ */
@@ -269,6 +278,7 @@ const FORMULES = [
     r(`\\b(?:rejoin(?:s|gnez)|viens|venez|suis|suivez|abonne[sz]?[ -](?:toi|vous)|integre[sz]?|entre[sz]?)\\b.{0,30}\\b(?:groupes?|canal|chaine|communaute|salon|serveur)\\b.{0,20}\\b${APPLI_OU_SIGNAL}\\b`),
     r(`\\b(?:rejoin(?:s|gnez)|viens|venez|continuons|passons|discutons|parlons)\\b.{0,15}\\b(?:sur|via) ${APPLI_OU_SIGNAL}\\b`),
     r(`\\b(?:mon|notre) (?:groupe |canal |serveur |salon |compte )(?:prive |vip )?${APPLI}\\b(?! (?:famil|copro|entre |(?:de |du |des |d'|de l'|de la )(?:famille|colo|copro|quartier|voisin|immeuble|ecole|classe|parents?|boulot|travail|bureau|collegues?|amis|amies|copains|copines|village|asso|club|residence|creche|promo)))`),
+    r(`\\b(?:rejoin(?:s|gnez|dre)|viens|venez|ajoute[sz]?|suis|suivez|retrouve[sz]?(?:[ -](?:moi|nous))?|passe[sz]?|contacte[sz]?|va|allez|regarde[sz]?)\\b.{0,12}\\b(?:mon|notre|le) ${APPLI}\\b(?! (?:de (?:la |l'|ma |mon |ta |ton )|du |des |famil|copro))`),
     r(`\\b(?:mon|notre) ${APPLI} ?(?::|c'est|est le|@|\\+|\\d)`),
     r(`\\b${APPLI} ?(?:pro|perso)? ?:? ?(?:@[a-z0-9_.]{3,}|\\+?\\d[\\d .-]{7,})`),
     r(`\\b${APPLI}[ -]moi\\b`),
@@ -705,6 +715,7 @@ const SITES_CONNUS = ["boursorama.com", "boursobank.com", "fortuneo.fr", "lebonc
 const RACCOURCISSEURS = /^(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|is\.gd|rb\.gy|ow\.ly|linktr\.ee|shorturl\.at)$/;
 const LIEN = /(?:https?:\/\/|www\.)[^\s<>"«»]+|(?<![\p{L}\p{N}@._-])(?:[\p{L}\p{N}-]+\.)+(?:com|fr|net|org|io|eu|xyz|ru|cn|gg|ly|biz|online|app|gl|gd|at|me|co|link|site|shop)(?=\/[^\s])[^\s<>"«»]*|(?<![\p{L}\p{N}@._-])(?:[\p{L}\p{N}-]+\.)+(?:com|fr|net|org|io|eu|xyz|ru|cn|gg|ly|biz|online)(?![\p{L}\p{N}@-])/giu;
 const LIEN_DEGUISE = /\b[a-z0-9-]{3,} ?(?:\(point\)|\[point\]|\(dot\)|\[dot\]| point ) ?(?:com|fr|net|org|io|xyz)\b/;
+const LIEN_ESPACE = /(?<![a-z0-9@._-])([a-z0-9-]{2,}(?: ?\. ?[a-z0-9-]{2,})*(?: \. ?(?:com|fr|org|io|xyz|ly|gg|biz|online)|\. (?:com|fr|org|io|xyz|ly|gg|biz|online)(?= ?\/)))(?![a-z0-9'])(?: ?\/ ?[^\s]+)?/g;
 
 /** Premier lien non officiel, ou null. */
 function trouverLien(brut, simple) {
@@ -715,8 +726,10 @@ function trouverLien(brut, simple) {
     const deguise = /[^\x00-\x7f]/.test(hote); // « іmpots.gouv.fr » avec un i cyrillique
     if (deguise || !SITES_OFFICIELS.some((s) => hote === s || hote.endsWith("." + s))) return { lien, gravite: RACCOURCISSEURS.test(hote) ? 2 : 1 };
   }
-  const deguise = simple.replace(/\s+/g, " ").match(LIEN_DEGUISE);
-  return deguise ? { lien: deguise[0], gravite: 1 } : null;
+  const plat = simple.replace(/\s+/g, " "), deguise = plat.match(LIEN_DEGUISE); if (deguise) return { lien: deguise[0], gravite: 1 };
+  // « bit . ly / gagner » : des espaces autour du point pour passer entre les mailles.
+  for (const [lien, hote] of plat.matchAll(LIEN_ESPACE)) { const net = hote.replace(/ /g, ""); if (!SITES_CONNUS.includes(net) && !SITES_OFFICIELS.some((s) => net === s || net.endsWith(`.${s}`))) return { lien: lien.trim(), gravite: RACCOURCISSEURS.test(net) ? 2 : 1 }; }
+  return null;
 }
 
 /** Majuscules, répétitions, texte vide de sens. */
@@ -823,6 +836,7 @@ export function examiner(texte, { type = "message" } = {}) {
     if (m) noter("usurpation", 1, m[0]);
   }
 
+  const compte = t.brut.match(/\b(?:telegram|whats ?app|snap(?:chat)?|insta(?:gram)?|discord|messenger)\s*:?\s*@[\w.]{3,}/i); if (compte) noter("arnaques", 2, compte[0]);
   const code = t.brut.match(CODE_PROMO);
   if (code) noter("publicite", 1, code[0]);
   const donnee = trouverDonnee(t.brut) ?? trouverDonneeCoupee(t.brut);

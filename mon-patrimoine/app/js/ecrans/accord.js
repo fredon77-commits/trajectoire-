@@ -1,5 +1,5 @@
 import { E, maj, vraies, enDemo, auj } from "../etat.js";
-import { h, ico, agir, bouton, rendre, aller, vibrer, secouer, dateCourte } from "../ui.js";
+import { h, ico, agir, bouton, rendre, aller, vibrer, secouer, jourLocal } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { CONDITIONS, RISQUE } from "../contenu/risque.js";
 import { legal } from "./legal.js";
@@ -11,7 +11,7 @@ export const accorde = () => vraies().accord?.version === CONDITIONS.version;
 /** La page d'accord passe avant tout le reste, juste après la visite d'accueil. */
 export const aDemander = () => (E.intro && !accorde()) || V.proteger;
 /** Une ligne pour la page Plus : quelle version a été acceptée, et quand. */
-export const ligneAccord = () => { const a = vraies().accord; return a ? `Conditions version ${h(a.version)} acceptées le ${dateCourte(a.date)}.` : ""; };
+export const ligneAccord = () => { const a = vraies().accord; return a ? `Conditions version ${h(a.version)} acceptées le ${jourLocal(a.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.` : ""; };
 const POINTS = [
   ["target", "C’est toi qui décides", RISQUE],
   ["info", "Des repères, pas un conseil personnalisé", "Mon Cap n’est ni une banque, ni un conseiller en investissements financiers, ni un conseiller fiscal."],

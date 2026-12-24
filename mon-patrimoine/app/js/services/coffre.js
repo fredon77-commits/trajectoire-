@@ -105,4 +105,10 @@ export async function ouvrir(brute) {
 export function effacer() { const ls = disque(); tour++; K = null; mode = plein = false; vif.clear(); aEcrire.clear(); for (const k of [...TEXTES, FICHE]) try { ls.removeItem(k); ls.removeItem(k + EXT); } catch { /* rien */ } prevenir("efface"); liberer(); }
 
 // Deux onglets ouverts (navigateur seulement) : si l'autre pose ou retire le mot de passe, celui-ci repart de ce qui est écrit, sinon il réécrirait en clair.
-globalThis.addEventListener?.("storage", (e) => { if (e.key === FICHE && mode !== chiffre()) globalThis.location?.reload?.(); });
+// S'il a noté ou effacé quelque chose, celui-ci reprend ce qui est écrit : sa copie d'avant ne doit jamais revenir par-dessus.
+globalThis.addEventListener?.("storage", async (e) => {
+  if (e.key === FICHE && mode !== chiffre()) return globalThis.location?.reload?.();
+  const k = TEXTES.slice(0, 2).find((x) => e.key === x || e.key === x + EXT); if (e.key !== null && !k) return;
+  if (chiffre()) { if (!K || e.key !== k + EXT || !e.newValue) return; const n = tour, t = await desceller(K, k, e.newValue); if (t === null || n !== tour || vif.get(k) === t) return; vif.set(k, t); aEcrire.delete(k); }
+  prevenir("ailleurs");
+});

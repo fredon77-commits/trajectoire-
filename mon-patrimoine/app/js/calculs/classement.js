@@ -66,6 +66,7 @@ const VILLES = L("paris lyon marseille toulouse nice nantes montpellier strasbou
 const PAYS = L("fr fra france gb gbr uk us usa de deu es esp it ita nl nld be bel ch che lu lux pt prt ie irl pl pol ma mar sn ci dz tn ca can lt ltu ee est");
 const REF = /^(?:x+\d{3,}.*|\d{3,}|\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?|\d{1,2}[/.-]20\d\d|\d{1,2}[h:]\d{2}(?::\d{2})?|\d+[.,]\d{2}(?:eur|€)?|eur|[a-z]{0,4}\d[a-z\d]{5,}|[a-z]+\d{3,}[a-z\d]*|n°?\d*|#\S*)$/i;
 const FIN = /\s(?:CB\s?\*+\d*|CARTE\s+(?:N°?\s*|NUMERO\s*)?[X*\d]{4,}(?=\s|$).*|(?:REF|REFERENCE|MANDAT|MDT|ICS|RUM|IBAN|BIC|ID|MOTIF|LIB|REFDO|REFBEN|CPT|COMPTE|NUMERO CLIENT|ECH|BQ)\s*[:.\s]\s*\S.*)$/i;
+const CARTE_DEVANT = /^(.{0,40}?)\b(?:CB|CARTE)\s+(?:N°?\s*|NUMERO\s*)?(?=[X*]|\d{4,}[X*\s])[X*\d]{4,}\s+(?=.*\p{L}{3})(.+)$/iu;
 const QUI = /(?:\/\s*(?:DE|BEN|POUR)\s|\b(?:DE|POUR|BENEFICIAIRE|BENEF|FROM|NAAM|NAME|AUFTRAGGEBER|EMPFANGER|ORDINANTE|BENEFICIARIO)\s*:)\s*(.+?)(?=\s*(?:\/\s*(?:MOTIF|REF\w*|LIB|ID|INSTR|BEN|DE)\b|\b(?:MOTIF|REF|REFERENCE|ID|ICS|RUM|MANDAT|IBAN|BIC|LIB|DATE|PROVENANCE|BQ|CPT|OMSCHRIJVING|MACHTIGING|KENMERK|VERWENDUNGSZWECK|CONCEPTO|CAUSALE)\s*[:/\s]|$))/i;
 const beau = (mots) => mots.map((m, i) => (/[\p{Ll}]/u.test(m) ? m : i && PETITS.has(m.toLowerCase()) ? m.toLowerCase() : m.length < 6 && !/[AEIOUY]/i.test(m) ? m : m.toLowerCase().replace(/(^|[-'’.])(\p{L})/gu, (x, a, b) => a + b.toUpperCase()))).join(" ");
 
@@ -73,6 +74,8 @@ const beau = (mots) => mots.map((m, i) => (/[\p{Ll}]/u.test(m) ? m : i && PETITS
 export function nettoyer(libelle) {
   let s = String(libelle ?? "").replace(/\s+/g, " ").trim(); const q = s.match(QUI)?.[1], intermediaire = s.match(/\b(?:PAYPAL|PP|SQ|TST|SUMUP|ZETTLE|IZETTLE|STRIPE|SP|CKO|WLY)\s?[*_]\s*(\S.*)$/i);
   if (q) s = q; else if (intermediaire) s = intermediaire[1];
+  // « PAIEMENT PAR CARTE X1234 LA TABLE DU PORT 01/01 » : ici le commerçant vient après le numéro de carte, pas avant.
+  const apres = s.match(CARTE_DEVANT); if (apres && apres[1].split(" ").every((x) => !x || AVANT.has(plat(x)) || REF.test(x))) s = apres[2];
   s = s.replace(FIN, " ").replace(FIN, " ").trim();
   let m = s.split(/[\s|;]+/).filter(Boolean);
   const zip = m.findIndex((x, i) => i > 0 && /^(?:\d{5}|[A-Z]-?\d{4,5})$/.test(x) && m.slice(0, i).some((y) => /\p{L}{3}/u.test(y) && !AVANT.has(plat(y))));
@@ -242,7 +245,8 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
 // --- corriger et retenir -----------------------------------------------------------------------------------
 // choix : { genre, poste (identifiant ou nom), nom, icone }. S'applique aussi aux autres lignes du même commerçant.
 const adapter = (o, c) => { const plus = o.montant > 0; if (plus && (c.genre === "depense" || c.genre === "charge" || c.genre === "retrait")) return { genre: "remboursement", poste: c.genre === "charge" ? null : c.poste }; if (!plus && (c.genre === "revenu" || c.genre === "remboursement")) return null; return { genre: c.genre, poste: c.poste ?? null }; };
-export const corriger = (ops, cible, choix, { toutes = true } = {}) => ops.map((o) => { if (o.id !== cible.id && !(toutes && o.cle === cible.cle && o.nature === cible.nature)) return o; const x = adapter(o, choix); return x ? { ...o, ...x, sur: true, raison: "Rangé par toi", cat: choix.nom ? categorieDe(choix.nom, choix.genre) : null, main: true } : o; });
+// « flous » : la réponse à une question ne touche que les lignes en question, pas celles déjà bien rangées.
+export const corriger = (ops, cible, choix, { toutes = true, flous = false } = {}) => ops.map((o) => { if (o.id !== cible.id && !(toutes && !(flous && o.sur) && o.cle === cible.cle && o.nature === cible.nature)) return o; const x = adapter(o, choix); return x ? { ...o, ...x, sur: true, raison: "Rangé par toi", cat: choix.nom ? categorieDe(choix.nom, choix.genre) : null, main: true } : o; });
 export function retenir(appris, op, choix) {
   if (!op.apprenable || !op.cle) return appris; const { [op.cle]: _, ...M } = appris?.marchands || {}, L = Object.entries(M);
   return { formats: {}, ...appris, marchands: { ...(L.length > 2999 ? Object.fromEntries(L.slice(-2999)) : M), [op.cle]: { genre: choix.genre, ...(op.nom ? { titre: String(op.nom).slice(0, 40) } : {}), ...(choix.nom ? { nom: choix.nom } : {}), ...(choix.icone ? { icone: choix.icone } : {}) } } };

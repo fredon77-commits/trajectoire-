@@ -174,7 +174,7 @@ function* lire1(brut, ctx) {
   if (O2.sur) { if (P.ordre !== O2.ordre && P.ordreSur && lignes.every((r) => !D[r] || selon(D[r], P.ordre, () => "x"))) O2.ordre = P.ordre; P.ordre = O2.ordre; } else if (!P.ordreSur) { if (!choix?.ordre) P.ordre = O2.ordre; }
   if (!O2.sur && !P.ordreSur) {
     const r = lignes.find((x) => D[x]?.p && new Set(ORDRES.map((o) => selon(D[x], o, (m, j) => iso(2000, m, j))).filter(Boolean)).size > 1), vus = new Set(), sansAn = D[r]?.p.length === 2;
-    demander("ordre", `« ${T[r][P.date]} », c'est quel jour ?`, [P.ordre, ...ORDRES.filter((o) => o !== P.ordre)].map((o) => ({ o, d: selon(D[r], o, (m, j) => iso(2000, m, j)) })).filter(({ o, d }) => d && !vus.has(d) && vus.add(d) && (o !== "amj" || D[r].court)).map(({ o, d }) => ({ texte: sansAn ? dateFr(d).replace(/ \d+$/, "") : dateFr(d), valeur: { ordre: o, ordreSur: true } })));
+    if (r !== undefined) demander("ordre", `« ${T[r][P.date]} », c'est quel jour ?`, [P.ordre, ...ORDRES.filter((o) => o !== P.ordre)].map((o) => ({ o, d: selon(D[r], o, (m, j) => iso(2000, m, j)) })).filter(({ o, d }) => d && !vus.has(d) && vus.add(d) && (o !== "amj" || D[r].court)).map(({ o, d }) => ({ texte: sansAn ? dateFr(d).replace(/ \d+$/, "") : dateFr(d), valeur: { ordre: o, ordreSur: true } })));
   }
   let sansAnnee = null; if (lignes.some((r) => D[r] && (D[r].jm || D[r].p?.length === 2))) {
     // Le relevé donne presque toujours une date complète : solde de fin, période écrite en haut (même si l'horloge du téléphone retarde), ou au moins solde de départ.

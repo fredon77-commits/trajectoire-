@@ -107,18 +107,23 @@ export function entrerDemo() { if (!reel) { reel = E; E = exemple(neuf(), id); p
 export function quitterDemo() { if (reel) { partager(E, reel); E = reel; reel = null; basculer(); } }
 export function remplacer(x) { reel = null; E = x; E.courant = moisDOuverture(E); enregistrer(true); basculer(); }
 
-let attente = 0, sujets = new Set(), souci = false;
+let attente = 0, aSauver = false, sujets = new Set(), souci = false;
 export const abonner = (f) => sujets.add(f);
 export const stockagePlein = () => souci || Coffre.deborde();
 export function enregistrer(tout_de_suite) {
-  clearTimeout(attente);
-  const ecrire = () => { if (reel) partager(E, reel); try { stock?.setItem(CLE, JSON.stringify(reel || E)); souci = false; } catch { souci = true; } };
+  clearTimeout(attente); aSauver = true;
+  const ecrire = () => { aSauver = false; if (reel) partager(E, reel); try { stock?.setItem(CLE, JSON.stringify(reel || E)); souci = false; } catch { souci = true; } };
   if (tout_de_suite || Coffre.chiffre()) ecrire(); else attente = setTimeout(ecrire, 120);
 }
-addEventListener("pagehide", () => enregistrer(true));
-document.addEventListener("visibilitychange", () => document.hidden && enregistrer(true));
+// En partant, on n'écrit que s'il reste quelque chose à écrire : un vieil onglet effacerait sinon ce qui vient d'être noté dans un autre.
+const partir = () => { if (aSauver) enregistrer(true); };
+addEventListener("pagehide", partir);
+document.addEventListener("visibilitychange", () => document.hidden && partir());
 // Avec un mot de passe, les données n'arrivent qu'une fois le coffre ouvert.
-Coffre.suivre((quoi) => { if (quoi === "ouvert") { reel = null; E = charger(); basculer(); } });
+Coffre.suivre((quoi) => {
+  if (quoi === "ouvert") { reel = null; E = charger(); basculer(); }
+  if (quoi === "ailleurs") { clearTimeout(attente); aSauver = false; const x = charger(); if (JSON.stringify(x) === JSON.stringify(vraies())) return; if (reel) reel = x; else { E = x; basculer(); } sujets.forEach((s) => s()); } // un autre onglet a écrit
+});
 
 let enPhoto = [];
 export function maj(f) { const r = f?.(E); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
