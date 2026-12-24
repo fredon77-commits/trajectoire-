@@ -1,10 +1,7 @@
 # inconnu
-combien de temps reste t on interdit bancaire
-ma banque peut elle clôturer mon compte parce que je suis à découvert
 quel est le découvert moyen des français
 la banque veut baisser mon découvert autorisé de 500 à 200, je peux refuser
 être à découvert ça empêche d'avoir un crédit immobilier ?
-banque qui accepte les interdits bancaires
 combien de jours peut on rester à découvert
 mon patron refuse de me donner une avance
 le voyant rouge de ma box clignote
@@ -70,7 +67,6 @@ franchise dégât des eaux
 malus assurance auto
 le reste à charge pour mes lunettes
 combien il reste de places pour le concert
-reste à vivre minimum légal
 le solde de mes congés payés
 solde de tout compte comment vérifier
 rupture conventionnelle combien je touche
@@ -96,7 +92,6 @@ plafond micro entreprise
 tva auto entrepreneur
 comment facturer un client
 mon client ne me paye pas ma facture
-urssaf date de paiement
 facturer mes jours de travail
 combien demander comme augmentation
 quel métier paye bien sans diplôme
@@ -191,7 +186,6 @@ livret de famille duplicata
 livret scolaire
 livret de caisse d'épargne de 1975 retrouvé
 livret militaire
-plafond du livret jeune
 plafond du ldds en 2028
 le livret a existe t il en belgique
 livret a pour une association
@@ -200,13 +194,9 @@ compte bancaire inactif
 clôturer un livret
 transférer un livret a dans une autre banque
 ouvrir un compte bancaire quand on est sans papiers
-ouvrir un compte pour mon fils de 12 ans
-droit au compte banque de france
 ouvrir un compte professionnel
 ouvrir un compte en suisse
 ouvrir un compte en banque sans dépôt
-quel livret pour un mineur
-mon fils mineur peut il avoir un livret
 le lep pour un couple non marié avec trois parts
 lep guadeloupe plafond
 combien rapportait le livret a en 1990
@@ -219,9 +209,6 @@ prix de la baguette en 1980
 taux d'usure
 taux directeur de la bce
 renégocier mon crédit immobilier
-rachat de crédit immobilier par une autre banque
-assurance emprunteur changer
-regroupement de crédits est ce intéressant
 délai de rétractation d'un crédit conso
 rembourser un ami par paypal
 la sécu me rembourse combien
@@ -245,10 +232,7 @@ fonds de roulement copropriété
 fonds de commerce prix
 appel de fonds travaux
 fonds obligataire daté
-une obligation c'est quoi
 bon du trésor
-unités de compte définition
-gestion pilotée avis
 taux du cel
 fermeture automatique du pel
 versement maximum pel
@@ -276,7 +260,6 @@ les cours seront ils automatiques bientôt
 combien vaut une pièce de 2 euros rare
 estimer un tableau ancien
 monter une entreprise par où commencer
-commencer le trading pour en vivre
 placer de l'argent en france quand on vit au canada
 placer mon argent sur un compte à terme
 compte à terme taux
@@ -310,7 +293,6 @@ nue propriété usufruit
 donner à mon frère de son vivant
 donner à ma nièce combien de droits
 donner à ma concubine
-donation à une association
 donation de la maison frais
 don à un ami taxé à 60 %
 droits de succession entre frères et soeurs
@@ -375,9 +357,7 @@ action la plus rentable
 meilleure action pour 2027
 quelle action va monter
 rendement de l'or sur 10 ans
-rendement d'un appartement locatif
 rendement des obligations
-gagner sa vie en bourse
 vivre des dividendes combien de capital
 mineur et bourse
 bourse aux vêtements
@@ -397,9 +377,6 @@ frais de dossier de crédit
 frais de scolarité à déclarer
 frais d'agence immobilière qui paye
 frais bancaires d'un compte pro
-meilleur courtier en ligne
-quel courtier choisir pour un pea
-quelle banque pour ouvrir un pea
 changer de banque facilement mobilité bancaire
 changer de banque, mes prélèvements suivent ils
 investir dans une start up
@@ -420,16 +397,11 @@ csg crds définition
 quotient familial
 nombre de parts avec deux enfants
 demi part parent isolé
-prélèvement à la source taux trop élevé
-modifier mon taux de prélèvement à la source
 moduler mes acomptes
-date limite de déclaration d'impôts
 corriger ma déclaration d'impôts
 j'ai oublié de déclarer un revenu
 payer ses impôts en retard pénalités
 remboursement d'impôt date
-crédit d'impôt garde d'enfant
-réduction d'impôt pour un don
 investissement pinel
 défiscalisation outre mer
 loi malraux
@@ -466,8 +438,6 @@ taux de crédit immobilier aujourd'hui
 quel taux sur 25 ans
 meilleur taux immobilier
 taux fixe ou variable
-apport personnel minimum
-apport de 10 % obligatoire ?
 emprunter à ses parents
 emprunter une voiture
 emprunter un livre à la bibliothèque
@@ -512,8 +482,6 @@ crowdlending entreprises
 la meilleure plateforme de crowdfunding
 financer mon projet sur ulule
 cagnotte leetchi
-investir dans l'immobilier locatif rentable ou pas
-rentabilité locative calcul
 achat pour louer à toulouse
 place de parking à louer
 pause dans mon prêt immobilier
@@ -577,7 +545,6 @@ article 83
 déblocage participation mariage
 débloquer mon téléphone
 débloquer mon compte caf
-interets composés formule mathématique
 cotiser au canada pour la retraite
 soldes d'hiver dates
 trop tôt pour décorer le sapin
@@ -595,7 +562,6 @@ faire commencer mon mois le 25
 budget par semaine
 voir mon reste par jour sur une montre connectée
 widget sur l'écran d'accueil
-notification quand je dépasse
 partager mon budget avec ma femme sur deux téléphones
 synchroniser deux téléphones
 comptes partagés à deux dans l'appli
@@ -632,7 +598,6 @@ cacher l'application
 cacher de l'argent au fisc
 cacher un achat à mon mari
 effacer mon historique internet
-effacer un fichage ficp
 effacer mes traces chez cofidis
 sauvegarde automatique
 sauvegarder mes contacts
@@ -677,9 +642,7 @@ démo sur ordinateur
 compte de trading démo
 récupérer ce que j'ai noté dans la démo
 mode sombre
-mode avion
 date de la synchronisation bancaire
-importer depuis finary
 importer mes cryptos
 importer une photo de ticket
 importer une voiture d'allemagne
@@ -716,3 +679,12 @@ la banque et les papiers du compte
 chais pas trop quoi faire avec mes comptes
 quoi de mieux que ça
 combien rapporte un bon rapport
+
+# banque-ferme-compte
+ma banque peut elle clôturer mon compte parce que je suis à découvert
+
+# reste-a-vivre
+reste à vivre minimum légal
+
+# cotisations-independant
+urssaf date de paiement

@@ -20,7 +20,6 @@ annuler ma dernière action
 jai supprimé un truc sans faire exprès
 # ou-sont-mes-donnees
 mes données sont en sécurité ?
-vous vendez mes données ?
 # vraie-personne
 parler à une vraie personne
 # resilier

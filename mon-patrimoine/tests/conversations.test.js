@@ -14,7 +14,7 @@ test("un échange grave et la phrase qui l'amène ne sont jamais gardés", () =>
   pure(); F.garder("a", [moi("phrase intime"), elle("Tu peux appeler", { urgence: true })]); assert.equal(F.toutes().length, 0);
 });
 test("un numéro de carte ou un IBAN est masqué, pas un montant", () => {
-  pure(); F.garder("a", [moi("ma carte 4970 1012 3456 7890 et FR76 3000 4000 0312 3456 7890 143"), moi("mets 1 250 000 € et 22 950 €")]); const t = localStorage.getItem(CLE); assert.ok(!/4970|7890/.test(t), t); assert.ok(t.includes("1 250 000 €") && t.includes("22 950 €"));
+  pure(); F.garder("a", [moi("ma carte 4970 1012 3456 7890 et FR76 3000 4000 0312 3456 7890 143"), moi("mets 1 250 000 € et 22 950 €")]); const t = localStorage.getItem(CLE), dit = t.replace(/"(?:debut|maj)":\d+/g, ""); assert.ok(!/4970|7890/.test(dit), t); /* l'heure peut contenir ces chiffres par hasard */ assert.ok(t.includes("1 250 000 €") && t.includes("22 950 €"));
 });
 test("la conversation du jour reprend seule, sauf si on l'a close", () => {
   pure(); const hier = Date.now() - 864e5; F.garder("vieux", [moi("hier")], hier); assert.equal(F.enCours(), null); F.garder("jour", [moi("aujourd'hui")]); assert.equal(F.enCours().id, "jour"); F.clore("jour"); assert.equal(F.enCours(), null); F.rouvrir("vieux"); assert.equal(F.enCours().id, "vieux");

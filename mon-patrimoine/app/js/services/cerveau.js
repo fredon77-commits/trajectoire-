@@ -12,11 +12,12 @@ import { comprendre, reponse, reprise } from "../pepite/comprendre.js";
 import { trancher } from "../pepite/dialogue.js";
 import { ACTIONS, examiner, verifier, decrire, trouverActifs, trouverLignes } from "../pepite/actions.js";
 import { citer } from "../pepite/placements.js";
+import { lexique } from "./lexique.js";
 import { bilan, sansBilan } from "../pepite/bilan.js";
 import { montants, abime, completer, rienQue, redis } from "../pepite/nombres.js";
-import { repondre, contexte as chiffres } from "./assistant.js";
+import { repondre, avisUtile, misDeCote, contexte as chiffres } from "./assistant.js";
 import { caractere } from "./caractere.js";
-import { detresse, intime } from "./moderation.js";
+import { detresse, intime, secret } from "./moderation.js";
 import { classer } from "./classer.js";
 import { appel, enLigne } from "./api.js";
 import * as IA_EN_LIGNE from "./ia.js";
@@ -30,21 +31,30 @@ const QUESTION = /\?|^\s*(?:pourquoi|comment|est[- ]ce|combien|quand|quoi|c.est 
 // Une phrase qui interroge, avec les fautes de tous les jours ; et la demande polie, qui est un ordre (« tu peux noter 12 euros ? »).
 const INTERROGE = /\?|\b(?:comment|coment|koman|combien|cmb|pourquoi|pk|quel\w*|kel\w*|quoi|koi|kwa|quand|qui|est[- ]ce|esque?|eske|(?:ou|et) (?:pas?|non)|faut|normal|vrai|savoir|possible|dois|risque|vaut|mieux)\b|\bou\b|(?:^|\s)où(?=\s|$)|[a-zé]-(?:t-)?(?:ils?|elles?|on|je|nous|vous)\b/i;
 const POLI = /^\s*(?:(?:est[- ]ce que|dis|hey|ok) )?(?:pépite,? )?(?:tu (?:me |peux|pourrais)|(?:peux|pourrais)[- ]tu|j(?:e |')(?:veux|voudrais|aimerais|dois)|il faudrait|(?:il )?faut que tu)(?!.*\b(?:savoir|expliqu\w*|dire|donner|parler|aider|comprendre)\b)/i;
+const CONSEIL = /\b(?:noms?|quel\w*|kel\w*)\b.{0,20}\b(?:actions?|cryptos?|etf|titres?)\b.*\bach[eè]t/i;
 const NAVIGUE = /^(?:aller|reglage|mois-|annuler|versement)/, LIT = /^(?:lire|simuler)$/;
 // Une famille de `comprendre` est lue sur la phrase entière, avec ses propres garde-fous : le classeur ne la rejuge pas.
 /** « le livret A sera à combien en août ? », « jusqu'à 2 mois de loyer, c'est normal ? » : des mots d'action dans une question sur la vie. Le classeur les reconnaît, et rien n'est noté. */
 function pasUnOrdre(dit, r) {
   const k = classer(dit), ecart = k.acte - Math.max(k.inconnu, k.fiches[0].score), demande = INTERROGE.test(dit) && !POLI.test(dit), tous = (re) => r.actions.length > 0 && r.actions.every((a) => re.test(a.nom));
+  const sur = k.acte < k.fiches[0].score ? k.sur : 0; // le classeur reconnaît une fiche, et à quel point
   if (tous(/^simuler$/) && Object.values(r.actions[0].args).filter((x) => typeof x === "number").length > 1) return ecart < -1.6; // une somme et une durée : un calcul demandé
   if (r.actions[0]?.args.quoi === "plafond" && !/\b(?:revenus?|ressources?|salaires?|gagn\w*|deuxi[eè]me|ouvrir|autre|apr[eè]s|quoi|o[uù])\b/i.test(dit)) return ecart < -1.4; // son livret, sa place restante
+  if (!demande && r.sur === 1 && tous(/^depense-corriger$/) && r.actions.every((a) => a.args.montant)) return false; // « modifie le montant de la dépense Lidl à 32,40 »
+  if (!demande && r.sur === 1 && r.actions.length && r.actions.every((a) => a.nom === "ligne-mettre" && a.args.id && a.args.jour)) return ecart < -1.8; // « la CAF arrivera pas avant le 25 » : une ligne connue, un jour, rien d'autre
   // « navigo 88,80 », « j'ai dépensé combien en essence » : court, et tout y est
   const mots = dit.trim().split(/\s+/).length, x = r.actions[0]?.args || {}, m = E.mois[E.courant];
   if (!demande && mots <= 6 && r.sur === 1 && r.actions.length && r.actions.every((a) => /^(?:ligne-mettre|depense-noter)$/.test(a.nom) && a.args.montant)) return ecart < -1.2;
   if (tous(LIT) && mots <= 8 && r.sur >= SUR && (x.quoi === "matelas" || (/^(?:depense|charges)$/.test(x.quoi) && x.nom && m && trouverLignes(x.nom, m).length))) return ecart < -0.9;
-  if (r.rien) return ecart < (demande ? 0 : -0.3); if (tous(NAVIGUE)) return demande && ecart < -0.3; if (tous(LIT)) return ecart < (demande ? (r.sur >= SUR ? -0.4 : 0) : -0.8);
+  // « 2 op » est une case d'impôt, « remise à zéro » efface tout, « le nom de l'action à acheter » est un conseil : rien à noter là-dedans.
+  if (!tous(NAVIGUE) && (/\b2 ?op\b/i.test(dit) || (k.id === "tout-effacer" && sur >= 0.6) || CONSEIL.test(dit) || /\bqui (?:dor(?:t|ment)|tra[iî]ne\w*)\b|\braisons? de\b/i.test(dit))) return true; // « 8 000 euros qui dorment » : une question de placement
+  if (demande && sur >= 0.5 && !tous(NAVIGUE)) return ecart < (sur >= 0.6 ? 0.7 : 0.4);
+  if (r.rien) return ecart < (demande || sur >= 0.5 ? 0 : -0.3); if (tous(NAVIGUE)) return demande && ecart < -0.3; if (tous(LIT)) return ecart < (demande ? (r.sur >= SUR ? -0.4 : 0) : -0.8);
   return ecart < (demande ? 0.1 : r.sur >= SUR && !POLI.test(dit) ? -0.8 : -0.4);
 }
 const EXEMPLES = { budget: ["J’ai payé 42 euros de courses", "Remplis mes charges fixes"], epargne: ["Mets mon loyer à 600 et ma box à 25", "Combien il me reste ce mois-ci ?"], patrimoine: ["Mon livret A est à 3 200 euros", "J’ai payé 42 euros de courses"] };
+// « Si je change de banque, les compteurs de mon PEA repartent à zéro ? » : une question connue de l'appli mot pour mot l'emporte, sauf dans une longue phrase où le classeur est presque certain d'une fiche et ne voit aucun geste.
+const ailleurs = (k, su, dit) => dit.trim().split(/\s+/).length >= 9 && !!su.id && su.id === k.id && k.sur >= 0.9 && k.acte < -0.9 && k.fiches[0].score > 0;
 const vide = (o = {}) => ({ actions: [], question: null, reste: "", sur: 0, refus: [], reponse: null, exemples: [], niveau: 1, ...o });
 
 // Ce dont on parle : ce qui est ouvert sous Pépite, ou ce qu'on vient de toucher. « Passe-la à 25 », « j'en ai vendu une ».
@@ -122,13 +132,21 @@ async function ligne(phrase, historique = []) {
   } catch { return null; }
 }
 
+// « je tiens jusqu'au 5 ? », « vide tout » : une demande que l'appli connaît mot pour mot. Le doute du classeur ne la remplace pas ; une règle de détresse, si.
+const dite = (dit, contexte) => { const r = comprendre(dit, { E, ...contexte, element: null }); return !!r.famille && r.sur === 1 && r.actions.length > 0; };
+
 export async function demanderPlan(phrase, contexte = {}) {
   const dit = String(phrase ?? "").trim(); if (!dit) return vide({ exemples: exemples() });
+  // Un numéro de carte ou un IBAN n'est jamais un montant : rien n'est noté, rien ne part en ligne.
+  const garde = !detresse(dit) && secret(dit); if (garde) { const r = comprendre(dit, { E, ...contexte }); if (r.actions[0]?.args.quoi === "secret") return tendre(vide({ sur: 1, actions: r.actions })); }
+  if (garde) return vide({ sur: 1, reponse: { texte: `Ne m’écris jamais ${{ iban: "un IBAN", carte: "un numéro de carte", secu: "un numéro de sécurité sociale" }[garde]} : je n’en ai pas besoin, et je n’ai rien noté. Garde-le pour toi, comme tes codes. Si quelqu’un te l’a demandé par message ou au téléphone, ne réponds pas et appelle ta banque avec le numéro écrit sur ta carte.` } });
+  // « C'est quoi le démembrement ? » : la phrase entière est une demande de sens, le mot est dans le lexique, sa réponse aussi.
+  const sens = lexique(dit); if (sens) return vide({ reponse: sens, sur: 1 });
   // « j'ai commandé une pizza, 14 euros » raconte une dépense, « commande une pizza » est une demande hors sujet.
   // La détresse puis les arnaques passent avant tout : une réponse, jamais une action, jamais le serveur.
-  const su = repondre(dit.replace(/(?<!\p{L})(j['’]ai|on\s+a)\s+(?:command|r[ée]serv)(?:[ée]e?s?|er)\s+(?=[^?]*(?:\d|euros?|€))/giu, "$1 payé ")); if (detresse(dit) > 0 || su.urgence || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
+  const su = repondre(dit.replace(/(?<!\p{L})(j['’]ai|on\s+a)\s+(?:command|r[ée]serv)(?:[ée]e?s?|er)\s+(?=[^?]*(?:\d|euros?|€))/giu, "$1 payé ")); const signal = classer(dit); if (detresse(dit) > 0 || su.urgence || (su.appui && signal.alerte.score > Math.max(0, signal.acte) && !dite(dit, contexte)) || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
   // Une envie d'investir, une peur, « contredis-moi » : elle donne son avis, avec les chiffres de la personne.
-  const avis = caractere(dit, su); if (avis) return vide({ reponse: avis, sur: 1 });
+  const avis = avisUtile(dit) && caractere(dit, su); if (avis) return vide({ reponse: avis, sur: 1 });
   // « Fais-moi un bilan », « où j'en suis ? » : ses chiffres, jamais une autre lecture.
   const point = bilan(dit, E); if (point) return vide({ reponse: point, sur: 1 });
   const ajout = sansBilan(dit); if (ajout) { const p = await demanderPlan(ajout, contexte); return p.actions?.length ? { ...p, apres: "Une fois que c’est noté, redemande-moi ton bilan : il sera à jour." } : p; }
@@ -139,10 +157,12 @@ export async function demanderPlan(phrase, contexte = {}) {
   if (su.hors === "partie" && su.finance && su.finance !== dit) { const p = await demanderPlan(su.finance, contexte); return p.reponse ? vide({ reponse: su, sur: 1 }) : { ...p, apres: su.apres || null }; }
   // Un nombre abîmé ne se devine pas : on le fait redire, et la phrase reprend avec le bon.
   const casse = abime(dit); if (casse) return vide({ sur: 1, question: { texte: `${redis(casse)} C’est combien exactement ?`, champ: "nombre", attend: null, choix: [], trou: casse, sans: "C’est combien exactement ?" } });
-  const lu = comprendre(dit, { E, ...contexte, element: vu.element, verbe: vu.verbe }), faux = (lu.rien || lu.actions.length || lu.question) && !lu.famille && pasUnOrdre(dit, lu), { rien, ...r } = faux ? { actions: [], question: null, reste: "", sur: 0 } : lu, agit = r.actions.length > 0, net = agit && r.sur >= SUR;
+  const lu = comprendre(dit, { E, ...contexte, element: vu.element, verbe: vu.verbe }), faux = (lu.rien || lu.actions.length || lu.question) && (!lu.famille || /\braisons? de\b/i.test(dit) || ailleurs(signal, su, dit)) && pasUnOrdre(dit, lu), { rien, ...r } = faux ? { actions: [], question: null, reste: "", sur: 0 } : lu, agit = r.actions.length > 0, net = agit && r.sur >= SUR;
   if ((intime(dit) || su.secours || su.appui) && !net) return vide({ reponse: su, sur: 1 }); if (r.reste && agit && intime(r.reste)) return vide({ reponse: repondre(r.reste), sur: 1 });
-  if (faux && lu.actions.length && lu.reste && intime(lu.reste) && !su.sur && !su.perso) return vide({ reponse: { ...su, appui: true }, sur: 1 });
+  if (faux && lu.actions.length && lu.reste && intime(lu.reste) && !su.sur && !su.perso) return vide({ reponse: su, sur: 1 });
   if (rien) return vide({ sur: 1, reponse: QUESTION.test(dit) && (su.sur || su.perso) ? su : { texte: "D’accord, je ne note rien." }, ...(QUESTION.test(dit) && (su.sur || su.perso) ? {} : { rien: true }) });
+  // Dans le parcours budget, « mettre 20 euros de côté » reçoit une réponse complète : elle ne renvoie pas vers un autre parcours.
+  if (parcours() === "budget" && agit && r.actions.every((a) => /^(?:epargne-|matelas$)/.test(a.nom))) return vide({ sur: 1, reponse: misDeCote(r.actions[0].args.montant) });
   if (agit || r.question) {
     if (!net && r.sur < 0.5 && (su.sur || su.perso)) return vide({ reponse: su, sur: 1 });
     const q = r.question; return retenir(tendre(vide({ actions: r.actions, reste: r.reste, sur: r.sur, question: q && { texte: q.texte, champ: "choix", attend: q.attend || null, choix: (q.choix || []).map((c, i) => ({ texte: c.texte, valeur: i, suite: [...r.actions, ...(c.actions || [])] })) } })), contexte, r.verbe);

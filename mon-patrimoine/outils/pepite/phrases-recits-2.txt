@@ -422,7 +422,6 @@ une petite dose de bitcoin dans mon épargne
 la phrase de 12 mots, je la note où
 je laisse mes ethereum sur le site ou je les prends chez moi
 not your keys not your coins
-la plateforme ferme, mes cryptos disparaissent ?
 j'ai perdu ma phrase secrète, c'est fichu ?
 un portefeuille physique vaut il le coup
 qui détient vraiment mes bitcoins si je les laisse sur l'appli
@@ -485,14 +484,12 @@ pourquoi le temps compte plus que la somme quand on épargne
 50 euros par mois dès 25 ans
 j'ai 28 ans et la retraite me paraît loin
 commencer à 25 ou à 40, quelle différence au final
-les intérêts composés
 j'ai 48 ans, est ce trop tard pour s'y mettre
 épargner jeune pour la retraite
 # ou-sont-mes-donnees
 qui peut voir les chiffres que je tape
 c'est sûr votre truc ?
 mon mari a peur que notre patrimoine soit envoyé quelque part
-est ce que vous revendez mes informations
 l'assistante envoie quoi de moi sur internet
 mes montants quittent ils mon téléphone
 vous êtes conformes au rgpd ?

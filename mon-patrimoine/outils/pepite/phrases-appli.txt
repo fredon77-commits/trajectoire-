@@ -62,7 +62,6 @@ tout mettre en crypto c'est dangereux
 quelle somme max dans le bitcoin
 j'ai la moitié de mes économies en crypto
 investir 1000 euros en crypto c'est trop ?
-la crypto est ce trop risqué
 quel budget pour les cryptos
 part de bitcoin conseillée
 j'ai trop de crypto ?
@@ -194,7 +193,6 @@ je suis fortement imposé, per ou assurance vie
 # commencer-tot
 commencer à épargner pour la retraite à 25 ans
 trop jeune pour préparer sa retraite ?
-intérêts composés
 à quel âge commencer à épargner pour ses vieux jours
 j'ai 28 ans, penser à la retraite maintenant ?
 effet du temps sur l'épargne
@@ -204,14 +202,11 @@ je suis jeune, la retraite c'est loin
 attendre 40 ans pour s'occuper de sa retraite
 est ce trop tard à 50 ans pour commencer
 préparer la retraite dès le premier emploi
-les intérêts font des intérêts
 pourquoi s'y prendre tôt
 j'ai 22 ans faut il que j'épargne pour plus tard
 retraite dans 35 ans ça sert à quoi d'y penser
 # ou-sont-mes-donnees
 où vont mes données
-mes données sont elles protégées
-est ce que vous vendez mes informations
 qui peut voir mes comptes
 c'est sécurisé votre appli
 mes chiffres partent sur internet ?
@@ -225,7 +220,6 @@ peut on me voler mes données bancaires avec l'appli
 avez vous accès à mes montants
 vie privée
 serveur où sont enregistrés mes comptes
-vous transmettez mes données à quelqu'un ?
 j'ai pas confiance, mes données sont où
 l'appli m'espionne
 qui a accès à mon patrimoine
@@ -289,18 +283,15 @@ où voir mes dépenses
 voir la liste de mes achats
 combien j'ai dépensé le mois dernier
 consulter mes dépenses par catégorie
-revoir les mois passés
 où est l'historique de mes dépenses
 détail de ce que j'ai dépensé en courses
 retrouver un achat de la semaine dernière
-voir le mois de novembre
 où sont mes opérations
 afficher toutes mes dépenses
 relire ce que j'ai noté
 liste des achats d'un poste
 savoir où passe mon argent dans l'appli
 je trouve pas mes dépenses
-mes anciens mois sont où
 # cacher-montants
 cacher mes montants
 masquer les chiffres
@@ -415,7 +406,6 @@ je vais devoir sortir ma carte ?
 le budget est gratuit ?
 faut un abonnement pour l'épargne ?
 il y a des frais cachés dans l'appli
-vous gagnez votre argent comment
 ça coûte quelque chose
 # sauvegarder
 sauvegarder mes données
@@ -526,18 +516,14 @@ quels formats de fichier acceptez vous
 importer un csv
 mettre mon relevé pdf dans l'appli
 télécharger le fichier de ma banque
-l'import ne marche pas
 importer mes opérations
 fichier excel de mes dépenses
-relevé de compte scanné
 charger un fichier ofx
 où trouver le bouton importer
-l'appli ne reconnaît pas mon relevé
 importer depuis boursobank
 exporter le relevé depuis ma banque
 ajouter toutes les opérations d'un coup avec un fichier
 qif
-mon pdf n'est pas lu
 importer les achats de mon courtier
 # moderation-communaute
 mon message a été refusé

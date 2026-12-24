@@ -31,7 +31,7 @@ function propre(s, ou) {
   assert.ok(!/[\u2012-\u2015]/.test(s), `tiret long : ${ou}`);
   assert.ok(!/\p{Extended_Pictographic}/u.test(s), `emoji : ${ou}`);
   assert.ok(!/ {2}|\.\.\./.test(s), `double espace ou points de suspension : ${ou}`);
-  assert.ok(!/\b(vous|votre|vos)\b/i.test(s.replace(/vous contacter/i, "")), `vouvoiement : ${ou}`);
+  assert.ok(!/\b(vous|votre|vos)\b/i.test(s.replace(/vous contacter|vous vendez/i, "")), `vouvoiement : ${ou}`);
   assert.ok(!/\d[%€]/.test(s), `espace manquante avant % ou € : ${ou}`);
   assert.ok(!/\d\.\d/.test(s), `virgule décimale attendue : ${ou}`);
 }
@@ -101,7 +101,7 @@ test("faq : thèmes, nombre et ids", () => {
   assert.deepEqual(ids(THEMES), ["budget", "epargne", "patrimoine", "bourse", "fiscalite", "immobilier", "crypto", "retraite", "appli"]);
   THEMES.forEach((t) => propre(t.nom, t.id));
   uniques(FAQ, "FAQ");
-  assert.ok(FAQ.length >= 60 && FAQ.length <= 120, `${FAQ.length} questions`);
+  assert.ok(FAQ.length >= 60 && FAQ.length <= 190, `${FAQ.length} questions`);
   for (const t of THEMES) assert.ok(FAQ.filter((f) => f.theme === t.id).length >= 5, `moins de 5 questions : ${t.id}`);
   assert.equal(new Set(FAQ.map((f) => f.q)).size, FAQ.length, "question en double");
 });
@@ -113,7 +113,8 @@ test("faq : réponses courtes, claires et cherchables", () => {
     assert.match(f.q, /[?]$/, `question sans point d'interrogation : ${f.id}`);
     assert.match(f.r, /[.!?]$/, `réponse coupée : ${f.id}`);
     const phrases = (f.r.replace(/\n- [^\n]*/g, "").match(/[.!?](?=\s|$)/g) || []).length;
-    assert.ok(phrases >= 2 && phrases <= 6, `${phrases} phrases : ${f.id}`);
+    // Une réponse d'aide donne des étapes : dix phrases courtes au plus, et jamais plus de 130 mots.
+    assert.ok(phrases >= 2 && phrases <= 10, `${phrases} phrases : ${f.id}`); assert.ok(f.r.split(/\s+/).length <= 130, `trop long : ${f.id}`);
     assert.ok(f.mots.length >= 3, `mots : ${f.id}`);
     for (const m of f.mots) assert.match(m, /^[a-z0-9][a-z0-9 ,]*$/, `mot avec accent ou majuscule : ${f.id} « ${m} »`);
   }
@@ -122,7 +123,7 @@ test("faq : réponses courtes, claires et cherchables", () => {
 test("faq : aucun chiffre de marché ou de fiscalité sans source", () => {
   // Ces réponses ne contiennent que des exemples de calcul ou des repères internes à l'application.
   const exemples = new Set(["charge-ou-depense", "reste-fin-de-mois", "revenus-irreguliers", "budget-a-deux", "grosses-depenses", "epargner-sans-y-penser",
-    "calcul-patrimoine", "diversifier", "quel-risque", "cest-quoi-dca", "poids-des-frais", "combien-en-crypto", "commencer-tot"]);
+    "calcul-patrimoine", "diversifier", "quel-risque", "cest-quoi-dca", "poids-des-frais", "combien-en-crypto", "commencer-tot", "interets-composes", "epargner-pour-projet", "rendement-locatif"]);
   for (const f of FAQ) {
     if (f.source || f.verifie) source(f, f.id, FAQ_VERIFIEE);
     if (/\d ?[%€]/.test(f.r) && !exemples.has(f.id)) assert.ok(f.source, `chiffre sans source : ${f.id}`);

@@ -115,7 +115,7 @@ Critères : frais d’abord, puis largeur de l’offre. Aucun lien rémunéré. 
 
 ## 5. Questions fréquentes
 
-100 questions, dont 50 avec source et date dans `faq.js`. Les autres sont des explications ou des exemples de calcul. Sources propres à la FAQ :
+170 questions, dont 97 avec source et date dans `faq.js`. Les autres sont des explications ou des exemples de calcul. Sources propres à la FAQ :
 
 | Question | Source | Vérifié le |
 |---|---|---|
@@ -149,6 +149,55 @@ Contrôlés le 24/12/2026 sur des extraits de recherche, sans ouvrir les pages.
 | 114 | Urgence par SMS, gratuit, jour et nuit | https://info.urgence114.fr/actualites/ et https://www.service-public.gouv.fr/particuliers/vosdroits/F33954 |
 | 119 | Enfants en danger, gratuit, jour et nuit | https://www.allo119.gouv.fr/ |
 | 116 006 | Toutes les victimes, gratuit, tous les jours de 9 h à 20 h | France Victimes, adresse exacte à noter |
+| Comment bien répartir mon argent dans le mois ? | https://www.mesquestionsdargent.fr/budget/cest-quoi-la-regle-des-503020-pour-gerer-son-budget | 24/12/2026 |
+| Le crédit renouvelable, c’est quoi le piège ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F2436 | 24/12/2026 |
+| Regrouper tous mes crédits en un seul, bonne idée ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/credit-regroupement-credits | 24/12/2026 |
+| Je suis fiché à la Banque de France, ça change quoi ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/fichiers-incident-bancaire/fichier-incidents-remboursement-credits | 24/12/2026 |
+| Aucune banque ne veut m’ouvrir un compte, que faire ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/faire-valoir-droit-au-compte-bancaire | 24/12/2026 |
+| Je n’ai plus rien pour manger, que faire ? | https://solidarites.gouv.fr/les-distributions-de-colis-alimentaires-ou-paniers-alimentaires | 24/12/2026 |
+| Je ne sais pas où dormir ce soir, qui appeler ? | https://www.ecologie.gouv.fr/dossiers/comment-faciliter-lacces-logement/lhebergement-durgence-solution-temporaire-personnes | 24/12/2026 |
+| On va m’expulser de mon logement, que faire ? | https://www.ecologie.gouv.fr/politiques-publiques/prevention-expulsions-treve-hivernale | 24/12/2026 |
+| On va me couper l’électricité ou le gaz, que faire ? | https://www.energie-info.fr/fiche_pratique/jai-des-difficultes-de-paiement/ | 24/12/2026 |
+| Un huissier vient ou m’écrit, que faire ? | https://www.inc-conso.fr/content/que-faire-si-vous-recevez-la-visite-dun-commissaire-de-justice-ou-huissier-de-justice | 24/12/2026 |
+| Une société de recouvrement me harcèle, que faire ? | https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/recouvrement-amiable-de-creances-les-regles-connaitre | 24/12/2026 |
+| Un proche cache ou prend mon argent, que faire ? | https://www.economie.gouv.fr/violence-economique | 24/12/2026 |
+| Mon ex a vidé notre compte joint, que faire ? | https://www.banque-france.fr/fr/foire-aux-questions-comptes-collectifs | 24/12/2026 |
+| Combien de temps dure un dossier de surendettement ? | https://www.banque-france.fr/fr/foire-aux-questions-dossier-de-surendettement | 24/12/2026 |
+| Mon dossier de surendettement est déposé, je fais quoi en attendant ? | https://www.banque-france.fr/fr/foire-aux-questions-dossier-de-surendettement | 24/12/2026 |
+| C’est quoi le reste à vivre ? | https://www.banque-france.fr/system/files/2026-04/Typologie-surendettement-2025.pdf | 24/12/2026 |
+| On a saisi mon compte, que doit-on me laisser ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/compte-frais/solde-bancaire-insaisissable-sbi | 24/12/2026 |
+| Est-ce qu’on peut effacer mes dettes ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F16978 | 24/12/2026 |
+| C’est quoi un Point conseil budget ? | https://www.mesquestionsdargent.fr/budget/se-faire-aider/quest-ce-que-les-points-conseil-budget-pcb | 24/12/2026 |
+| Ma banque ferme mon compte, que faire ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/compte-frais/avoir-gerer-cloturer-compte | 24/12/2026 |
+| On me propose un crédit pour rembourser mes dettes, j’accepte ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/credit-regroupement-credits | 24/12/2026 |
+| C’est quoi l’offre pour les clients fragiles ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/compte-frais/le-plafonnement-des-frais-bancaires-et-loffre-clientele-fragile | 24/12/2026 |
+| Je travaille à mon compte, combien garder pour l’Urssaf ? | https://mon-entreprise.urssaf.fr/simulateurs/auto-entrepreneur | 24/12/2026 |
+| C’est quoi le Livret A, et combien il rapporte ? | https://www.service-public.gouv.fr/particuliers/actualites/A18000 | 24/12/2026 |
+| C’est quoi le LDDS ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/livret-de-developpement-durable-et-solidaire-ldds-comment-ca-marche | 24/12/2026 |
+| C’est quoi l’inflation ? | https://www.insee.fr/fr/statistiques/9161375 | 24/12/2026 |
+| Comment protéger mon épargne ? | https://www.economie.gouv.fr/particuliers/garantie-bancaire-des-depots | 24/12/2026 |
+| Comment mettre de côté pour mon enfant ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/quels-produits-depargne-pouvez-vous | 24/12/2026 |
+| C’est quoi une assurance vie ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/quelle-est-la-fiscalite-de-lassurance-vie | 24/12/2026 |
+| J’ai hérité ou reçu une grosse somme, je fais quoi ? | https://www.economie.gouv.fr/particuliers/garantie-bancaire-des-depots | 24/12/2026 |
+| Acheter de l’or, bonne idée ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/vente-dobjets-precieux-quelle | 24/12/2026 |
+| C’est risqué, la bourse ? Je peux tout perdre ? | https://www.msci.com/documents/10199/255599/msci-world-high-dividend-yield-index-eur-net.pdf | 24/12/2026 |
+| C’est quoi une action ? | https://www.economie.gouv.fr/facileco/la-bourse-quoi-ca-sert | 24/12/2026 |
+| C’est quoi une obligation ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/placements-quest-ce-quune-obligation | 24/12/2026 |
+| C’est quoi un dividende ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/comment-fonctionne-le-prelevement-forfaitaire-unique-pfu | 24/12/2026 |
+| C’est quoi un PEA ? | https://www.impots.gouv.fr/particulier/questions/jai-un-plan-depargne-en-actions-pea-les-retraits-sont-ils-imposables | 24/12/2026 |
+| C’est quoi un compte-titres ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/comment-fonctionne-le-prelevement-forfaitaire-unique-pfu | 24/12/2026 |
+| C’est quoi une plus-value ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/comment-fonctionne-le-prelevement-forfaitaire-unique-pfu | 24/12/2026 |
+| Comment choisir une plateforme ou un courtier ? | https://www.amf-france.org/fr/espace-epargnants/proteger-son-epargne/listes-blanches | 24/12/2026 |
+| Peut-on vivre du trading ? | https://www.amf-france.org/sites/institutionnel/files/contenu_simple/rapport_etude_analyse/epargne_prestataire/Etude%20des%20resultats%20des%20investisseurs%20particuliers%20sur%20le%20trading%20de%20CFD%20et%20de%20Forex%20en%20France.pdf | 24/12/2026 |
+| Quand et comment déclarer mes revenus ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mon-impot-sur-le-revenu/impot-sur-le-revenu-le-calendrier-de-la-declaration-en-2026 | 24/12/2026 |
+| C’est quoi le prélèvement à la source ? | https://www.impots.gouv.fr/gerer-mon-prelevement-la-source-1 | 24/12/2026 |
+| Comment payer moins d’impôts, sans tricher ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/beneficier-daides-et-de-reductions-dimpots/particuliers-les-reductions-et-credits-dimpot-auxquels-vous-pouvez-pretendre | 24/12/2026 |
+| Faut-il un apport pour acheter ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/credit/credit-immobilier | 24/12/2026 |
+| Puis-je changer l’assurance de mon prêt ? | https://www.economie.gouv.fr/particuliers/emprunter-et-sassurer/achat-immobilier-pouvez-vous-changer-dassurance-emprunteur | 24/12/2026 |
+| C’est quoi le bitcoin ? | https://www.amf-france.org/sites/institutionnel/files/pdf/59191/fr/Investir_dans_le_bitcoin__prudence_!.pdf | 24/12/2026 |
+| Est-ce que je peux tout perdre en crypto ? | https://www.amf-france.org/sites/institutionnel/files/pdf/59191/fr/Investir_dans_le_bitcoin__prudence_!.pdf | 24/12/2026 |
+
+Les sources du 24/12/2026 ont été lues dans les extraits d’un moteur de recherche : les pages elles-mêmes n’étaient pas ouvrables depuis l’atelier. À relire une fois sur le site avant publication, surtout le solde bancaire insaisissable (651,69 €), les frais des clients fragiles, et les durées du surendettement et du fichier des incidents.
 
 La page « Contact » de arretonslesviolences.gouv.fr donne encore d’anciens horaires réduits pour le 3919 : service-public.gouv.fr retenu. Le 17, le 15, le 112 et le 3114 ne sont pas dans ce contrôle.
 

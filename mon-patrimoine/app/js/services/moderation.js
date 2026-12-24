@@ -547,7 +547,7 @@ const EMPRISE = [
 ];
 /** « subie » : quelqu'un lui fait du mal, à elle ou à un proche. « argent » : quelqu'un la prive de son argent. "" : rien de tel. */
 export function violence(texte) {
-  const formes = preparer(texte).variantes.map((v) => parler(v).replace(/\bcach\w* (?:mes |les |mon |le )?(?:montants?|chiffres?|soldes?)\b.*\b(?:quelqu un|on|gens)\b.*/g, "").replace(/\b(?:fe|fait|fai)(?= (?:taper|frapper|battre|cogner|violer|agresser))/g, "fais").replace(/\bdessu\b/g, "dessus").replace(/\bma(?= (?:etrangl|frapp|tap|gifl|cogn|viol|batt|tabass|menac|pouss)\w*e?e\b)/g, "m a"));
+  const formes = preparer(texte).variantes.map((v) => ARGENT.reduce((t, re) => t.replace(re, " "), parler(v)).replace(/\bcach\w* (?:mes |les |mon |le )?(?:montants?|chiffres?|soldes?)\b.*\b(?:quelqu un|on|gens)\b.*/g, "").replace(/\b(?:fe|fait|fai)(?= (?:taper|frapper|battre|cogner|violer|agresser))/g, "fais").replace(/\bdessu\b/g, "dessus").replace(/\bma(?= (?:etrangl|frapp|tap|gifl|cogn|viol|batt|tabass|menac|pouss)\w*e?e\b)/g, "m a"));
   return formes.some((t) => VIOLENCES.some((re) => re.test(t))) ? "subie" : formes.some((t) => EMPRISE.some((re) => re.test(t))) ? "argent" : "";
 }
 
@@ -669,6 +669,9 @@ const TELEPHONES = [
 ];
 const NUMEROS_PUBLICS = ["0153456200"]; // AMF Épargne Info Service
 const VOIE = /(?<![\d.,])\d{1,4} ?(?:bis|ter|quater)?,? (?:rue|avenue|av\.?|boulevard|bd|bld|impasse|allee|chemin|quai|route|square|passage|lotissement|place|cours) (?!de parking|de bourse|du bitcoin|du cac)[a-z' -]{3,}/;
+
+/** Un IBAN, une carte ou un numéro de sécurité sociale tapé dans la conversation : ce ne sont jamais des sommes. */
+export const secret = (texte) => { const t = String(texte ?? ""); return trouverIban(t) ? "iban" : trouverCarte(t) ? "carte" : trouverSecu(t) ? "secu" : ""; };
 
 /** Première donnée personnelle trouvée, ou null. */
 function trouverDonnee(brut) {

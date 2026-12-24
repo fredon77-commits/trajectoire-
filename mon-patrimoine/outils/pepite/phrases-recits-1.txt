@@ -50,7 +50,6 @@ ils me ponctionnent encore alors que je n'ai déjà plus rien
 on me prend des intérêts en plus des commissions, double peine
 peut on demander un geste commercial sur les agios
 est ce que la loi limite ce que la banque facture quand un paiement ne passe pas
-statut de client fragile pour payer moins
 # nouveau-decouvert-2026
 avant il suffisait de demander, maintenant la conseillère réclame trois bulletins de salaire pour 300 euros de découvert
 paraît que depuis cet automne le découvert est considéré comme un prêt
@@ -130,7 +129,6 @@ proportionnel aux salaires, ça se calcule comment
 quand la facture d'assurance annuelle arrive je suis toujours prise au dépourvu
 septembre c'est l'enfer entre les fournitures, la licence de sport et les impôts
 le contrôle technique et les pneus m'ont coulé le mois dernier, comment je m'organise pour l'année prochaine
-j'aimerais mettre un peu tous les mois pour partir en vacances cet été
 mes grosses factures tombent toujours en décembre
 la chaudière peut lâcher, comment on se prépare à ce genre de tuile
 faire une cagnotte mensuelle pour les anniversaires et noël
@@ -141,9 +139,6 @@ les réparations de la voiture me tombent toujours dessus au pire moment
 additionner tout ce que je paie dans l'année et répartir
 # surendettement
 entre la voiture, la cuisine et les cartes de magasin je dois rembourser plus que je ne gagne
-un huissier a laissé un papier dans ma boîte aux lettres pour un vieux crédit
-j'emprunte pour rembourser d'autres emprunts, je suis au bout
-quelqu'un propose d'effacer mes dettes contre 400 euros, c'est sérieux ?
 on ne dort plus à cause des courriers des organismes de prêt
 j'ai perdu mon emploi et j'ai trois crédits sur le dos
 à quel numéro s'adresser pour monter un dossier à la banque de france
@@ -151,13 +146,11 @@ comment négocier avec cetelem pour baisser mes mensualités
 mes prélèvements de crédits sont rejetés depuis deux mois
 je croule sous les remboursements, est ce que je peux tout geler
 les relances tombent tous les jours, je n'ouvre plus le courrier
-avec quatre emprunts en cours je n'ai plus de quoi manger
 # loyer-impaye
 suite à mon licenciement je ne peux pas verser le loyer de janvier
 comment prévenir mon bailleur que je n'aurai que la moitié
 le propriétaire m'a envoyé un recommandé parce que j'ai pas réglé
 j'ai 1200 euros d'arriérés de loyer, qui peut m'aider
-on me parle d'expulsion, à qui je m'adresse
 mon loyer a été rejeté par la banque faute de provision
 la hlm menace de résilier mon bail pour impayé
 où trouver un conseil gratuit sur les droits des locataires en retard de paiement
@@ -378,3 +371,21 @@ le pel est il encore rentable après impôts
 quel taux pour un plan ouvert cette année
 mes parents avaient ouvert un plan logement à mon nom, il rapporte toujours autant ?
 le pel permet d'emprunter à combien
+
+# clients-fragiles
+statut de client fragile pour payer moins
+
+# huissier
+un huissier a laissé un papier dans ma boîte aux lettres pour un vieux crédit
+
+# credit-pour-dettes
+j'emprunte pour rembourser d'autres emprunts, je suis au bout
+
+# effacer-dettes
+quelqu'un propose d'effacer mes dettes contre 400 euros, c'est sérieux ?
+
+# plus-rien-pour-manger
+avec quatre emprunts en cours je n'ai plus de quoi manger
+
+# expulsion
+on me parle d'expulsion, à qui je m'adresse

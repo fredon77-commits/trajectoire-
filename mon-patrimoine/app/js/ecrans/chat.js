@@ -292,7 +292,6 @@ async function traiter(q, id, mefie = false) {
     const m = C.fil[utile()]; ajoute(moi); if (court === "oui" && m?.action && /\?\s*$/.test(m.texte || "")) { rendre(); return agirSur(m.action); }
     return repond({ texte: court === "oui" ? "Je t’écoute. Dis-moi ce que je note, ou pose-moi ta question." : m?.annuler && !m.defait ? "D’accord. Dis « annule » si tu veux revenir en arrière." : "D’accord. Je suis là si tu as besoin." });
   }
-  const dure = C.fil.findLast((m) => m.de !== "moi")?.urgence ? C.fil.findLast((m) => m.de !== "moi") : null; // on sort à peine d'un appel à l'aide
   ajoute(moi); const avant = C.plan, question = C.demande; C.attente = true; const tour = C.tour; rendre(); bas();
   const capable = /\b(?:tu (?:sais|peux)|sais tu|peux tu) (?:me )?faire\b|\btu sers a quoi\b/.test(nu(q)) && { reponse: { texte: `Je remplis l’appli pour toi : tes comptes, tes charges, tes dépenses, tes revenus. Je corrige, je retire, je réponds à tes questions, et je te fais signe quand quelque chose coince.`, essais: exemples().map((x) => x[0]) } };
   const { page = "mois", actif = null, ligne = null, liste = null, enveloppe = null, portefeuille = null } = vise() ? C.sur : { page: C.sur?.page };
@@ -301,7 +300,6 @@ async function traiter(q, id, mefie = false) {
   const penser = async () => (change ? Cerveau.relire({ actions: change, reste: avant.reste, sur: 0 }) : ote ? (ote.actions.length ? Cerveau.relire({ actions: ote.actions, reste: avant.reste, sur: 0, mot: `J’enlève ${Dialogue.citees(ote.otees.map(nom_))}.` }) : { actions: [], reponse: { texte: "D’accord, je ne note rien." } }) : capable || (id ? { reponse: repondre(q, id) } : question ? Cerveau.suivre(question, q, contexte) : Cerveau.demanderPlan(q, contexte)));
   const [r] = await Promise.all([penser().catch((e) => { console.error(e); return { reponse: { texte: "Je n’ai pas réussi à répondre. Réessaie dans un instant." } }; }), new Promise((ok) => setTimeout(ok, calme() ? 0 : 320))]);
   if (tour !== C.tour) return; C.attente = false; const P = C.plan === avant ? avant : null, Q = question && C.demande === question && r.ailleurs ? question : null; C.demande = null; if (question && !Q) r.relance = r.question && r.question.texte === question.question.texte ? (question.relance || 0) + 1 : 0; if (change || ote) C.plan = null; // un bouton a pu être touché entre-temps
-  if (dure && (r.exemples?.length || (!r.reponse && !r.question && !r.actions?.length))) { repond({ texte: `Je suis un programme, et là, une vraie personne t’aidera mieux que moi. ${dure.secours === "violence" ? "Tu peux appeler, ou écrire au 114 si tu ne peux pas parler." : "Tu peux appeler maintenant, même juste pour parler."}`, urgence: true, secours: dure.secours, muet: dure.muet, humeur: "inquiet" }); return; }
   if (change || ote) suivre(r); else concilier(P, Q, r, q);
   const f = C.file.shift(); if (f) traiter(...f);
 }

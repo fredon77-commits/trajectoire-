@@ -1,0 +1,887 @@
+# inconnu
+montre moi tout
+montre-moi
+dis moi tout
+dis moi ce que tu vois
+dis moi ce que tu en penses
+fais moi un topo
+fais un truc
+fais voir
+fais quelque chose
+donne moi une idée
+donne moi un exemple
+explique moi ça
+explique
+trouve moi une solution
+vérifie que tout va bien
+vérifie
+continue
+recommence
+lis moi ça
+lis
+regarde
+écoute
+aide moi à y voir clair
+tu peux m'aider
+tu peux répéter
+j'aimerais que tu m'expliques
+je veux comprendre
+je veux tout savoir
+je veux tout voir
+vas y montre
+allez vas y
+tout va bien
+tout est bon
+c'est quoi la suite
+et après
+la suite
+je suis fatigué
+je suis crevé ce soir
+je suis naze
+je suis claquée après le boulot
+quelle journée
+la journée a été longue
+j'ai bossé toute la nuit
+je travaille de nuit en usine
+je suis de garde ce week end
+je fais les trois huit
+je finis à vingt deux heures
+je suis en repos demain
+je pars au travail
+je sors du boulot
+je suis dans le train
+je suis dans la voiture ma femme conduit
+je suis à la caisse deux minutes
+je suis chez le coiffeur
+je suis chez ma mère
+je suis en vacances
+je rentre de l'école avec les petits
+je vais chercher mon fils à la crèche
+je prépare le repas
+je suis en train de cuisiner
+je donne le bain au petit
+mon fils dort
+mon bébé pleure
+ma fille fait ses devoirs
+mon fils a eu une bonne note
+mon fils passe en cp
+ma fille entre au collège
+ma fille se marie en juin
+mes enfants sont chez leur père cette semaine
+les enfants font du bruit
+les enfants arrêtez
+viens voir papa
+tais toi deux minutes
+laisse ce chat tranquille
+non pas toi je parlais au chien
+le chien aboie désolé
+c'était mon mari qui parlait
+c'est pas à toi que je parle
+attends je prends mes lunettes
+attends je regarde
+attends je réfléchis
+attends je cherche mes papiers
+attends on m'appelle
+minute je reviens
+je reviens dans cinq minutes
+je te dis ça après
+je sais plus où j'en étais
+j'ai perdu le fil
+j'ai oublié ce que je voulais te demander
+j'ai un trou de mémoire
+j'ai mal entendu
+j'ai mal lu
+j'ai mal écrit
+j'ai mal tapé
+c'est pas ce que j'ai dit
+t'as mal compris
+tu comprends rien
+tu m'entends pas bien
+tu réponds à côté
+je t'ai pas demandé ça
+je parle trop vite peut être
+j'ai un accent
+je parle espagnol à la maison
+le français c'est pas ma langue
+j'écris comme je parle
+désolé pour les fautes
+je suis dysorthographique
+je suis daltonien
+je suis malentendant
+je porte un appareil auditif
+j'ai des lunettes trop faibles
+j'ai de l'arthrose aux doigts
+j'ai les mains qui tremblent un peu
+j'ai une main dans le plâtre
+je suis handicapé à quatre vingt pour cent
+je suis en situation de handicap
+mon fils est autiste
+ma fille est dyspraxique
+j'ai la sclérose en plaques
+j'ai un cancer mais ça va mieux
+je suis en rémission
+je suis en rééducation
+je suis en congé maladie
+je suis en congé maternité
+j'ai un rhume
+j'ai mal à la gorge
+j'ai mal aux dents
+j'ai mal dormi
+je dors mal en ce moment
+j'ai fait une sieste
+j'ai pris du poids
+j'ai maigri de cinq kilos
+je sors de chez le kiné
+je vois mon médecin jeudi
+j'ai une opération le mois prochain
+j'ai eu un accident de voiture mais rien de grave
+mon père est à l'hôpital
+ma mère perd un peu la tête
+ma grand mère a quatre vingt dix ans
+mon grand père est décédé
+j'ai perdu mon chien
+mon chat est mort la semaine dernière
+j'ai enterré mon oncle samedi
+je suis veuf
+je suis séparée
+je viens de divorcer
+je vis seul
+je vis chez mes parents
+je vis en coloc
+je suis célibataire
+j'ai rencontré quelqu'un
+mon copain habite à lyon
+on emménage ensemble
+on se marie l'an prochain
+on attend notre deuxième enfant
+je suis maman solo
+je suis papa de trois enfants
+je suis grand mère
+je suis retraité depuis cinq ans
+j'ai cinquante ans
+j'ai vingt ans et j'habite chez ma mère
+je suis étudiante
+je passe le bac cette année
+je révise mes examens
+j'ai raté mon examen
+j'ai eu mon permis
+je cherche un stage
+je cherche une nounou
+j'ai un entretien demain
+j'ai trouvé un travail
+j'ai démissionné
+j'ai été licencié en mars
+je monte ma boîte
+je suis facteur
+je suis chauffeur routier
+je suis agent d'entretien
+je suis prof des écoles
+je suis assistante maternelle
+je travaille en ehpad
+je travaille dans un magasin
+je travaille debout toute la journée
+mon patron est sympa
+mon patron est en vacances
+mon collègue m'a parlé de cette appli
+mon frère m'a montré l'appli
+ma copine l'utilise aussi
+c'est mon assistante sociale qui m'a dit de venir ici
+mon mari s'en occupe d'habitude
+c'est ma femme qui gère
+mon mari me dit que je dépense trop
+mon mari me fait un café
+mon mari me conduit au travail
+ma femme m'attend
+ma mère me prête de l'argent
+ma mère m'appelle
+mon père me donne un coup de main
+mon fils m'aide avec le téléphone
+ma fille me montre comment faire
+ma belle mère vient dimanche
+mes parents me donnent cent euros par mois
+mes enfants me réclament une console
+mes enfants me fatiguent
+mes ados me coûtent une fortune
+mon voisin m'embête avec sa musique
+mon proprio me demande une attestation
+ma banquière m'a rappelé
+la caf m'a répondu
+le plombier me dit que c'est foutu
+on me réclame un papier
+on me livre demain
+on m'a prêté une voiture
+on m'a remboursé
+on m'a donné un rendez vous
+on m'a dit que c'était bien
+ils m'ont augmenté
+ils m'ont dit oui
+il me faut du pain
+il me manque un document
+il me reste du travail
+il me dit d'attendre
+elle me dit que c'est bon
+elle m'a offert un livre
+j'ai peur de faire une erreur
+j'ai peur du dentiste
+j'ai peur en avion
+j'ai peur de casser quelque chose
+j'ai peur que ça bugue
+j'ai peur d'oublier
+je stresse un peu
+je suis stressé par la rentrée
+je suis énervée contre mon opérateur
+je suis dégoûté j'ai perdu mon match
+je suis triste que l'été soit fini
+je suis déçue par le film
+je suis contente
+je suis content de moi
+je suis de bonne humeur
+je suis pressé
+je suis en retard
+je suis perdu dans les menus
+je suis débutante
+je suis nul en informatique
+je suis pas douée avec les téléphones
+je suis pas bon en calcul
+je suis lente
+je suis bavarde
+je suis têtu
+je suis végétarien
+je suis gourmande
+je fume un paquet par jour
+j'essaie d'arrêter de fumer
+je bois un café
+je bois jamais d'alcool
+je mange à la cantine
+j'ai faim il est midi
+j'ai soif
+j'ai chaud
+j'ai froid
+j'ai sommeil je vais au lit
+j'ai plus de café
+j'ai plus de lait
+j'ai plus de batterie
+j'ai plus de forfait
+j'ai plus de place sur mon téléphone
+j'en ai marre de la pluie
+j'en ai marre des papiers
+j'en ai marre de chercher
+j'en ai assez de ce téléphone
+ça m'énerve cette appli
+ça m'agace
+ça me gonfle les factures
+ça me prend la tête ces chiffres
+c'est long
+c'est compliqué tout ça
+c'est pas clair
+je comprends pas
+je comprends rien
+j'ai rien compris
+explique mieux
+redis moi ça
+répète
+plus lentement
+moins vite s'il te plaît
+parle plus fort
+chut
+silence
+deux secondes
+euh
+euh je sais pas trop
+bah écoute
+ben voilà
+ah mince
+zut je me suis trompée
+oups
+laisse tomber c'est pas grave
+c'est rien
+on verra demain
+on verra ça plus tard
+je ferai ça ce week end
+j'ai pas le temps là
+j'ai pas envie
+j'ai pas la tête à ça
+je suis pas motivée aujourd'hui
+je m'y mets lundi
+j'ai nettoyé la maison
+j'ai rangé mon bureau
+j'ai trié mes papiers
+j'ai fait mon jardin
+j'ai repeint le salon
+j'ai cassé un verre
+j'ai perdu mes clés
+j'ai perdu mon parapluie
+j'ai raté mon bus
+j'ai eu une amende de stationnement
+j'ai crevé
+ma voiture démarre plus
+mon vélo est cassé
+mon ordi est mort
+ma télé est morte
+mon frigo fait du bruit
+il y a une fuite dans la salle de bain
+le chauffage marche mal
+il pleut
+il fait beau
+il neige chez moi
+il fait nuit
+c'est bientôt noël
+c'est la rentrée
+c'est mon jour de repos
+on fête les dix ans de mon fils
+on part à la mer
+on a gagné le match
+j'ai couru ce matin
+je vais à la piscine
+je joue de la guitare
+je chante dans une chorale
+je tricote
+je regarde la télé en même temps
+j'écoute la radio
+je lis un bon livre
+mon fils joue au foot
+ma fille fait du cheval
+mon chien est malade
+mon lapin s'est échappé
+j'ai un poisson rouge
+j'habite à la campagne
+j'habite un petit appartement
+j'ai déménagé cet été
+mon quartier est calme
+mes voisins sont gentils
+il y a des travaux dans ma rue
+je travaille la nuit
+j'ai travaillé le week end
+je travaille tard en ce moment
+je bosse beaucoup
+je fais des ménages le matin
+je fais des nuits
+je suis infirmier de nuit
+je suis aide soignante
+je suis à la retraite et je garde les petits
+je suis au chômage depuis janvier
+je suis en arrêt pour mon dos
+je suis asthmatique
+je suis épileptique
+je suis bègue
+je suis illettré
+je ne sais pas bien écrire
+je lis mal
+j'écris mal
+je parle mal français
+j'ai du mal avec l'orthographe
+j'ai du mal avec les chiffres
+j'ai du mal à taper avec mes gros doigts
+j'ai la maladie d'alzheimer au début
+j'ai la main cassée
+je me suis fait mal au dos en jardinant
+je me suis tordu la cheville
+je me suis coupé en cuisinant
+je me suis brûlé avec le four
+je me suis fait opérer du genou
+je me suis levé tôt
+je me suis endormi devant la télé
+je me suis disputée avec ma sœur pour rien
+je me suis inscrit à un club
+je me suis acheté des chaussures
+j'ai mal à la tête
+j'ai mal au dos
+j'ai mal au ventre j'ai trop mangé
+j'ai mal aux yeux avec cet écran
+j'ai des courbatures
+j'ai un traitement pour la tension
+j'ai un traitement pour le diabète tous les jours
+je prends mes médicaments à midi
+j'ai pris un doliprane
+j'ai vu le docteur ce matin
+je sors de l'hôpital tout va bien
+mon mari est à l'hôpital pour son genou
+ma femme est malade elle a de la fièvre
+ma fille a la varicelle
+mon fils s'est cassé le bras au foot
+mon fils a une sortie scolaire
+mon fils veut un vélo
+mon fils me demande de l'argent de poche
+mon fils me réclame un téléphone
+ma fille me demande des chaussures
+ma fille me prend mes habits
+ma fille me pique ma place
+mon frère m'a pris mon ballon
+papa il veut pas que je joue sur la tablette
+maman elle veut pas me donner de bonbons
+maman j'ai soif
+maman je veux un gâteau
+mamie m'a donné dix euros
+ma sœur m'embête
+mon petit frère m'a cassé ma voiture
+la maîtresse nous a donné des devoirs
+ma mère garde mes enfants
+ma mère garde mon chien pendant les vacances
+mes parents gardent les petits ce soir
+mon père me prête sa voiture
+mon mari me garde une part de gâteau
+mon mari me demande quand on mange
+mon mari me dit de noter ça
+mon mari me regarde faire
+mon mari rentre à huit heures
+mon mari est parti au travail
+mon mari dort
+mon copain me fait rire
+mon copain m'aide pour l'appli
+mon mec cuisine
+ma femme me parle en même temps
+ma femme me rejoint à la gare
+il me demande combien ça coûte
+il me rappelle demain
+il me doit vingt euros
+il m'a prêté sa perceuse
+il m'a invité au restaurant
+elle me rend l'argent vendredi
+elle me donne des légumes de son jardin
+ils me livrent lundi
+ils m'ont envoyé un colis
+ils m'ont changé mon forfait
+on m'a offert un bouquet
+on m'attend
+on m'a appelé pour un sondage
+mon patron m'a donné un jour de congé
+mon patron me doit des heures
+mon chef me demande de venir samedi
+ma collègue me remplace
+mon voisin me garde mon courrier
+la voisine me garde mes clés
+ma voisine m'aide pour les papiers
+j'ai la tête dans le guidon
+j'ai la tête qui tourne avec tous ces chiffres
+j'ai pas toute ma tête aujourd'hui
+je suis dans la lune
+je suis ailleurs excuse moi
+je pensais à autre chose
+j'ai oublié
+je me souviens plus de ma question
+je sais plus ce que je cherchais
+je sais plus comment on dit
+je sais pas lire l'heure
+je sais pas comment dire
+je dis n'importe quoi
+excuse moi je tape vite
+excuse moi je parlais à mon mari
+pardon je me suis trompé
+pardon mauvaise touche
+c'est mon correcteur
+c'est ma fille qui a tapé
+c'est mon fils qui joue avec le téléphone
+le petit a appuyé partout
+y a de l'écho
+y a la télé derrière
+y a mon chien qui aboie
+ça capte mal
+ça coupe
+j'ai plus de son
+j'ai plus de pain
+j'ai plus de shampoing
+j'ai plus qu'un jour de congé
+j'ai fini ma journée
+j'ai fini le ménage
+j'ai fini mes cartons
+j'ai fait un gâteau
+j'ai gagné au loto cinq euros
+j'ai trouvé un billet par terre
+j'ai retrouvé mes clés
+j'ai hâte d'être en vacances
+j'ai peur des chiens
+j'ai peur du noir
+j'ai peur de l'orage
+j'ai peur de me tromper de bouton
+j'ai peur de pas y arriver avec l'appli
+j'ai honte de mes fautes d'orthographe
+j'en peux plus de ce bruit
+j'en peux plus de la chaleur
+je craque pour les gâteaux
+je craque devant les soldes
+je meurs de faim
+je meurs de chaud
+je suis mort de fatigue ce soir
+je suis mort de rire
+je vais au lit bonne nuit
+je vais dormir à demain
+je vais prendre ma douche
+je vais promener le chien
+je vais mieux merci
+ça va et toi
+ça va un peu fatigué
+ça va mieux qu'hier
+je suis seule à la maison ce soir je regarde un film
+je suis tranquille
+je suis bien installée
+je suis fière de mon fils
+je suis fier de moi j'ai tout rangé
+il fait nuit tôt en hiver
+il fait froid ce matin
+il fait noir dehors
+maman je peux avoir un bonbon
+maman on mange quoi
+maman viens voir mon dessin
+maman il a pris ma poupée
+maman j'ai fini mes devoirs
+maman où est mon doudou
+papa regarde
+papa on joue
+papa tu viens
+papa j'ai faim on mange quand
+papa il m'a pris la manette
+papa est dans le jardin
+papa m'a acheté un vélo
+maman m'a fait un gâteau
+mamie est là
+mon frère m'a piqué mes frites
+ma sœur a pris mon chargeur
+bébé pleure je reviens
+le bébé a mal dormi
+la petite fait ses dents
+la petite a pleuré ce matin à la crèche
+les petits jouent à côté
+les enfants se chamaillent
+y a des gens qui parlent derrière
+y a de la musique
+y a du monde ici
+y a des travaux à côté
+y a mon fils qui parle en même temps
+il y a du bruit dans le bus
+il y a du bruit chez moi avec les enfants
+le bruit c'est la machine à laver
+c'est le voisin qui fait du bruit
+c'est la radio
+c'est le chien qui gratte à la porte
+j'ai arrêté de boire du café
+j'ai arrêté le sucre
+j'ai arrêté le sport
+j'ai arrêté de grignoter
+j'ai arrêté la cigarette il y a un mois
+j'ai arrêté les études
+j'ai repris le sport
+ma femme me dit d'essayer cette appli
+ma femme me dit bonjour
+ma femme veut que je note tout
+ma femme m'a envoyé un message pour les courses
+mon mari me dit d'installer l'appli
+mon mari veut savoir comment ça marche
+ma fille me dit de parler plus fort
+mon fils me dit d'appuyer ici
+ma mère me dit que tu peux m'aider
+mon copain me dit de te demander
+mon mari et moi on regarde ensemble
+mon mari s'occupe des papiers
+ma femme est comptable
+mon ex habite à deux rues
+mon ex vient chercher les enfants samedi
+mon ex et moi on s'entend bien
+mon patron m'a augmentée
+mon chef est absent
+ils m'ont remboursé mon billet
+ils m'ont livré ce matin
+on m'a remboursé la mutuelle
+on m'a volé mon vélo
+c'est trop dur les maths
+c'est trop compliqué ces menus
+c'est trop bas je t'entends pas
+c'est trop tard pour ce soir
+j'ai plus d'internet
+j'ai plus de lumière dans la cuisine
+j'ai plus de crédit sur mon téléphone
+j'ai plus d'encre
+j'ai plus le temps ce soir
+j'ai dix minutes devant moi
+j'ai cinq minutes
+je suis en pause déjeuner
+je suis en route
+je suis en réunion
+je suis en avance
+je vais manger
+je vais au travail
+je vais me lever
+je vais me laver les mains
+je fais la nuit à la clinique
+je sors de garde
+je dors le jour
+je suis réveillée depuis cinq heures
+mon grand-père est mort l'été dernier
+ma mère est décédée il y a trois ans
+mon chien est mort cet hiver
+il fait encore nuit
+il fait sombre dans la pièce
+la lumière est cassée
+ma fille a perdu sa trousse
+ma fille a cassé son téléphone
+mon fils a déchiré son pantalon à l'école
+mon fils a oublié son cartable
+la petite a un spectacle vendredi
+j'habite au troisième étage
+j'habite au cinquième
+j'habite rue des écoles
+j'habite en colocation
+mon colocataire est parti en week end
+mon coloc ne fait jamais la vaisselle
+je suis au restaurant
+je suis au téléphone
+je suis au volant je dicte
+je suis au jardin
+je suis au régime sans sel
+je ne mange plus de viande
+je ne fume plus
+je ne bois plus d'alcool depuis le mariage de ma sœur
+je ne regarde plus la télé
+je ne prends plus la voiture
+j'ai fait un infarctus il y a cinq ans je vais bien
+j'ai eu un avc l'an dernier et je parle moins bien
+j'ai eu le covid
+j'ai mal aux jambes je suis debout toute la journée
+j'ai mal aux mains à force de taper
+j'ai mal au genou
+j'ai mal au bras depuis le vaccin
+j'ai les pieds en compote
+je me suis coupé le doigt avec un couteau de cuisine
+je me suis cogné au coin de la table
+je me suis brûlée avec ma tasse
+je me suis pincé dans la porte
+je me suis fait piquer par une guêpe
+je me suis rasé
+je me suis perdu en ville
+mon mari me coiffe
+mon mari me masse le dos
+mon mari me prépare le dîner
+mon mari me taquine
+mon mari me répare la voiture
+mon mari me fait les papiers
+mon mari me trouve trop dépensière
+mon mari me rejoint après le travail
+ma femme me dispute parce que j'achète trop d'outils
+ma femme me coupe les cheveux
+ma femme me surveille mon régime
+mon fils me bat aux échecs
+mon fils me prend mon chargeur
+ma fille me pique mes chaussures
+ma fille me coûte un bras
+mon frère me charrie
+mon voisin me réveille avec sa tondeuse
+mon voisin tape des clous
+mon chat me griffe quand je joue avec
+mon chien me réveille tôt
+mon bébé me mord il fait ses dents
+mon train est en retard
+je suis sur le quai du métro
+j'attends mon bus
+j'attends mon tour chez le médecin
+j'attends ma fille devant le gymnase
+j'attends un coup de fil
+je suis très lente avec la technologie
+je suis horriblement en retard
+je suis terriblement étourdi
+je suis super fatigué mais content
+je suis épuisée par le déménagement
+je suis épuisé par les travaux
+je suis vidée après le sport
+je suis cassé j'ai porté des cartons
+je suis au bout de ma vie avec ces devoirs lol
+je suis morte de trouille avant l'examen
+je suis dégoûtée il pleut
+je suis triste mon équipe a perdu
+j'ai pleuré devant le film
+j'ai pleuré de joie
+j'ai pleuré en épluchant les oignons
+j'ai honte je sais pas faire une multiplication
+j'ai honte de demander ça mais je comprends pas le mot
+je me sens bête avec ces trucs
+je me sens vieux avec ce téléphone
+je me sens mieux
+je me sens bien ici
+j'ai la tête comme une pastèque
+j'ai la tête dans les cartons
+ma vie est un bazar en ce moment avec le déménagement
+c'est la course ce matin
+c'est la galère pour se garer
+c'est la folie au magasin
+j'ai couru toute la journée
+j'ai pas arrêté de la journée
+j'ai pas dormi à cause du voisin
+j'ai pas dormi à cause du bébé
+j'ai mal dormi il faisait trop chaud
+j'ai pas fermé l'œil avec cet orage
+j'ai pas mangé ce midi j'étais en réunion
+j'ai sauté le petit déjeuner
+je saute le dîner je suis pas affamée
+j'ai bu un verre avec des amis
+j'ai bu trop de café
+j'ai pris mes vitamines
+j'ai pris mon traitement ce matin
+j'ai pris un médicament pour le rhume
+je prends la pilule
+je fais une chimio mais ça se passe bien
+je suis suivie à l'hôpital pour mon diabète
+je suis à la maternité
+j'accouche en mars
+je sors de la douche
+je rentre du sport
+je rentre tard ce soir
+je rentre chez mes parents pour noël
+mes parents sont âgés
+mes parents habitent loin
+mes parents m'ont élevé comme ça
+mon père m'a appris à compter
+ma mère m'a toujours dit de faire attention
+mon oncle est garagiste
+mon oncle m'a donné sa vieille voiture
+mon tonton m'emmène à la pêche
+mon beau-père m'a aidé à peindre
+mon beau-père vient dîner
+ma belle-mère garde les enfants
+ma belle-mère cuisine bien
+mon papi me raconte des histoires
+le prof est absent
+le prof nous a donné un contrôle
+mon prof de sport est sympa
+mon entraîneur dit que je progresse
+le monsieur de la banque était gentil
+le monsieur du magasin m'a dit non
+la dame de la caf m'a dit de revenir
+la dame de l'accueil m'a aidée
+un collègue m'a montré comment faire
+un ami m'a conseillé l'appli
+une amie m'attend en bas
+quelqu'un sonne à la porte
+quelqu'un m'appelle je reviens
+on toque je reviens
+le facteur est passé
+le livreur est en bas
+ma voisine crie après son chien
+mes voisins font la fête
+mes voisins font du bruit le soir
+je joue avec mon fils
+je joue aux cartes
+je pars en week end
+je pars en voyage demain
+je pars bientôt en vacances
+je m'en vais au marché
+je me couche tôt
+je me repose un peu
+je me détends devant une série
+je range ma chambre
+je range mes papiers
+je trie mes affaires pour un vide grenier
+je donne des vêtements à une association
+j'ai donné mon vieux canapé
+j'ai vendu ma voiture
+j'ai rendu les clés de mon ancien appartement
+je quitte mon travail en juin
+je quitte la ville pour la campagne
+j'ai quitté mon copain il y a un an
+je me suis séparé à l'amiable
+j'ai une nouvelle voisine
+j'ai pas d'enfants
+j'ai pas le permis
+j'ai pas d'ordinateur
+j'ai pas compris ta phrase
+j'ai pas entendu
+j'ai pas vu passer la semaine
+j'ai pas envie de parler anglais
+c'est mon dernier jour de vacances
+c'est mon anniversaire
+c'est l'heure du goûter
+c'est l'heure de la sieste
+c'est ma pause
+c'est ma première fois ici
+c'est la première fois que j'utilise ça
+c'est la dernière fois que je prends le train
+bon je te laisse
+bon j'y vais
+à plus tard je pars bosser
+je te laisse les enfants rentrent
+je reviens après le repas
+je déteste mon boulot mais la paye est correcte
+je n'aime pas mon travail mais il paie les factures
+mon patron a encore oublié mes tickets restaurant
+on m'a sucré ma prime
+ma mère a une bonne mutuelle
+ma mère prend beaucoup de médicaments elle est bien remboursée
+ma belle-mère se marie on cherche une idée de cadeau
+ma fille se marie en juin on prépare la fête
+mon fils passe son permis ça coûte un bras
+ça coûte un bras cette histoire
+j'ai manqué de m'étouffer en voyant la facture
+j'ai avalé de travers en lisant ma facture de gaz
+j'ai pété les plombs contre la banque
+j'ai pété un câble au guichet
+j'ai hurlé sur le service client
+le proprio garde ma caution
+le proprio est radin mais correct
+je pense à ma retraite
+je pense à changer de banque
+quand je serai à la retraite je voyagerai
+quand j'aurai mon augmentation on partira en vacances
+quand j'aurai fini de payer la voiture je respirerai
+quand j'aurai fini mon crédit je fais la fête
+je veux plus rien devoir à personne
+je veux plus rien payer avant le quinze
+il paraît que les chèques vont disparaître
+il paraît que les timbres augmentent
+les pièces jaunes vont disparaître
+on est fâchés avec mon frère pour l'héritage
+on s'est disputés pour une histoire d'argent c'est réglé
+ma famille ne parle jamais d'argent
+j'ai rendez-vous avec l'assistante sociale jeudi
+j'ai rendez-vous à la banque mardi
+j'ai oublié la date limite quel idiot
+quelle idiote j'ai jeté le ticket
+que je suis bête j'ai payé deux fois
+j'ai mis un signal sur le graphique
+j'ai mis une alerte sur mon compte
+je suis à sec jusqu'à vendredi mais ça va
+je suis fauchée comme les blés cette semaine rien de grave
+je suis dans le rouge comme tous les mois
+je mange des pâtes jusqu'à la paye on a l'habitude
+j'ai raqué pour le garage
+j'ai douillé chez le dentiste
+je me suis fait avoir de dix euros au marché
+j'ai perdu un billet de vingt
+c'est tout
+c'est tout pour ce soir
+c'est tout merci
+au revoir
+au revoir et merci
+au revoir pépite
+adieu les kilos
+bonsoir et à demain
+hahaha
+hahahaha trop vrai
+mdr c'est vrai
+lol
+et du même coup
+et voilà
+et puis zut
+et sinon
+et toi
+et alors
+bonjour je suis nouvelle
+bonjour je suis Paul
+va te faire voir
+va te faire foutre
+tu m'énerves
+t'es nulle
+t'es bête comme tes pieds
+tu sers à rien
+tu me saoules
+casse toi
+ferme la
+je déteste mon travail mais il paie le loyer
+j'aime pas mon travail mais il paie bien
+j'ai tapé budget sur internet et j'ai trouvé des tableaux
+j'ai cherché sur internet et j'ai rien trouvé
+ma mère prend plein de médicaments, sa mutuelle coûte 110 euros
+mon père a un traitement cher, la mutuelle rembourse mal
+ma fille se marie, j'aimerais l'aider sans me ruiner
+j'habite rue des lilas à tours
+j'habite à lyon dans le sixième
+je préfère finir mes crédits avant le bitcoin
+insultes
+publicité
+mineurs

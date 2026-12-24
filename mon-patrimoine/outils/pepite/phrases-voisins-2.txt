@@ -4,7 +4,6 @@ un panier d'actions en un seul achat
 que contient un etf monde
 tracker ou etf c'est pareil ?
 un fonds qui suit un indice
-! etf distribuant ou capitalisant
 ! le meilleur etf monde
 ! tracker pour retrouver mes clés
 ! mon etf va être fusionné
@@ -55,13 +54,11 @@ quel gain espérer sur vingt ans
 la bourse rapporte plus que le livret ?
 ce que rapportent vraiment les actions
 ! combien fera la bourse en 2027
-! rendement de l'or
 ! le cac 40 aujourd'hui
 ! montant de la bourse d'étude
 # bourse-qui-baisse
 les marchés chutent, dois je vendre
 mes actions fondent, garder ou partir
-j'ai peur de tout perdre en bourse
 faut il attendre que ça remonte
 la baisse va durer combien de temps, je vends ?
 ! pourquoi le cac baisse ce matin
@@ -86,7 +83,6 @@ ma banque peut elle refuser de transférer mon pea
 l'ancienneté du pea est elle conservée
 ! transférer une assurance vie ailleurs
 ! transférer un pel ou un livret
-! meilleure banque pour le pea
 ! changer de banque pour mon compte courant
 # combien-pour-investir
 investir avec très peu d'argent
@@ -96,7 +92,6 @@ minimum pour un etf
 acheter une fraction d'action
 ! minimum pour une scpi
 ! âge minimum pour investir
-! capital pour vivre de la bourse
 ! combien investir dans mon commerce
 # flat-tax
 quel impôt sur mes gains en bourse
@@ -125,7 +120,6 @@ mon augmentation va t elle être mangée par l'impôt
 tmi c'est quoi
 taux moyen et taux marginal
 ! combien de parts avec trois enfants
-! mon taux de prélèvement à la source a changé
 ! tranche horaire heures creuses
 ! tranches d'imposition en suisse
 # livrets-et-impots
@@ -165,7 +159,6 @@ facture d'achat d'or, à quoi elle sert
 impôt sur les bijoux vendus
 combien prend l'état quand on vend son or
 ! prix de l'once d'or aujourd'hui
-! où acheter de l'or
 ! or blanc ou or jaune pour une alliance
 ! vendre de l'argent métal en suisse
 # combien-emprunter
@@ -247,7 +240,6 @@ finir mon prêt maison plus tôt
 ! rembourser un crédit conso avant la fin
 ! demander une avance sur salaire
 ! suspendre mon prêt
-! changer d'assurance de prêt
 # impot-crypto
 déclarer mes ventes de bitcoin
 seuil de 305 euros
@@ -455,7 +447,6 @@ recommencer depuis le début
 supprimer mon budget entier
 tout supprimer avant de donner mon téléphone
 ! supprimer mon profil de la communauté
-! effacer mes dettes
 ! effacer mon casier judiciaire
 ! supprimer mon compte bancaire
 # vraie-personne
@@ -545,7 +536,6 @@ mon relevé en pdf fonctionne ?
 où prendre le fichier chez ma banque
 des doublons après l'import
 ! photographier un ticket
-! importer depuis une autre application
 ! demander un relevé papier à ma banque
 ! importer une moto
 # qui-est-pepite
@@ -608,3 +598,6 @@ l'impôt foncier de ma maison
 ! taxe de séjour
 ! taxe d'aménagement pour un abri de jardin
 ! revenus fonciers, où les déclarer
+
+# effacer-dettes
+effacer mes dettes

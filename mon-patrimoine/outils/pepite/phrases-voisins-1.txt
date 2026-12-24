@@ -7,7 +7,6 @@ comment faire pour ne plus dépendre du découvert
 ! mon entreprise est à découvert, que fait la banque
 ! durée maximale d'un découvert avant que la banque se fâche
 ! mon découvert disparaît si je change de banque ?
-! découvert et interdit bancaire, combien d'années
 # dans-le-rouge
 d'où vient ce résultat négatif sur ma page
 l'application dit que je vais manquer d'argent alors que j'ai de quoi
@@ -31,7 +30,6 @@ une mini avance de 200 euros sur une appli, je tente ?
 # frais-decouvert
 c'est légal de me prendre 80 euros de commissions en un mois
 chaque refus de prélèvement me coûte 20 euros
-frais plafonnés pour les personnes fragiles
 la banque se sucre dès que je passe sous zéro
 comment faire baisser les frais d'incident
 ! combien coûte une opposition sur chèque
@@ -75,7 +73,6 @@ ce total tient il compte des prélèvements à venir
 ma banque dit 800 et toi 250, qui a raison
 que veut dire il te restera
 ! le reste non dépensé est il ajouté au mois suivant
-! quel reste à vivre exigent les banques pour un prêt
 ! voir mon reste semaine par semaine
 ! le reste d'une division
 # revenus-irreguliers
@@ -84,7 +81,6 @@ extras dans la restauration, comment prévoir mon mois
 mon revenu dépend de la saison
 un bon mois puis un mauvais, je m'organise comment
 je suis à mon compte, combien je dois me garder pour les mois creux
-! quelles cotisations paie un micro entrepreneur
 ! ma prime d'activité baisse si mon salaire varie ?
 ! un prêt immobilier quand on est intérimaire
 ! calculer mes indemnités de chômage après de l'intérim
@@ -114,20 +110,16 @@ les mensualités dépassent mon salaire
 des gens m'appellent dix fois par jour pour des crédits
 j'ai peur de déposer un dossier de surendettement
 plus capable de payer mes prêts, vers qui aller
-! combien de temps dure un plan de surendettement
-! le surendettement efface t il les amendes
 ! surendettement et saisie de voiture
 ! un ami me doit 3000 euros
 # loyer-impaye
 je ne pourrai pas payer mon appartement ce mois ci
 deux mois de loyer en retard, je risque quoi
-mon bailleur veut me mettre dehors
 quelle aide pour rattraper un retard de loyer
 comment parler à mon propriétaire de mes difficultés
 ! mon locataire a deux mois de retard, que faire
 ! mon loyer augmente de 5 %, est ce légal
 ! récupérer ma caution après l'état des lieux
-! date de fin de la trêve hivernale
 # revenu-en-retard
 mon salaire n'est toujours pas viré
 on est le 8 et pas de paie
@@ -195,7 +187,6 @@ mon matelas de sécurité, combien de mois
 jusqu'où remplir ma réserve
 faut il plus de réserve quand on a des enfants
 ! combien ont les gens de mon âge de côté
-! épargner pour payer un mariage
 ! combien de liquide garder à la maison
 ! réserve naturelle à visiter
 # livret-a-plein
@@ -204,7 +195,6 @@ mon livret ne prend plus un centime
 après le livret a, quoi d'autre
 les intérêts s'ajoutent même au dessus du plafond ?
 mon livret a est au taquet
-! plafond du livret jeune de mon fils
 ! plafond d'un compte courant
 ! le plafond du livret a va t il augmenter en 2028
 ! mon livret de famille est perdu
@@ -224,10 +214,8 @@ peut on avoir plusieurs ldds
 ma banque peut elle me refuser un livret
 ouvrir un lep en ligne
 j'ai oublié si j'ai déjà un livret a quelque part
-! ouvrir un livret pour ma fille mineure
 ! fermer mon livret a
 ! ouvrir un compte joint à la banque
-! ouvrir un compte quand on est interdit bancaire
 # retirer-du-livret
 reprendre mon argent du livret quand j'en ai besoin
 l'épargne est elle bloquée sur un ldds
@@ -256,8 +244,6 @@ utiliser ma prime pour finir mon prêt auto
 rembourser d'abord ou placer d'abord
 ! renégocier le taux de mon prêt
 ! se faire rembourser par un ami
-! assurance emprunteur moins chère
-! regrouper tous mes crédits
 # epargner-sans-y-penser
 je dépense tout ce que je gagne
 mettre de côté sans effort
@@ -274,7 +260,6 @@ mon argent est il garanti si la banque coule
 que devient mon livret a si ma banque fait faillite
 peur de perdre mes économies à cause de la banque
 nickel ou revolut font faillite, je récupère quoi
-! ma banque ferme mon compte sans raison
 ! l'entreprise de mon mari est en faillite
 ! garantie des dépôts en belgique
 ! crypto garantie si la plateforme ferme en suisse
@@ -376,7 +361,6 @@ mes parents me donnent 30000 euros, impôts ou pas
 donner à ses enfants tous les quinze ans
 ! donner à mon neveu
 ! donner à mon compagnon non marié
-! donner à une association
 ! donner ma maison à mes enfants, quels frais
 # assurance-vie-deces
 que devient mon assurance vie si je décède
@@ -398,3 +382,22 @@ ils me demandent de payer pour récupérer mes gains
 ! arnaque à la location de vacances
 ! faux billet reçu au marché
 ! j'ai été mal remboursé par un site de vêtements
+
+# clients-fragiles
+frais plafonnés pour les personnes fragiles
+
+# reste-a-vivre
+quel reste à vivre exigent les banques pour un prêt
+
+# cotisations-independant
+quelles cotisations paie un micro entrepreneur
+
+# duree-surendettement
+combien de temps dure un plan de surendettement
+
+# effacer-dettes
+le surendettement efface t il les amendes
+
+# expulsion
+mon bailleur veut me mettre dehors
+date de fin de la trêve hivernale

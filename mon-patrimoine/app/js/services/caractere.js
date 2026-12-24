@@ -8,6 +8,7 @@ import { repartir, PROFILS } from "../calculs/repartition.js";
 import { FAQ, visible } from "../contenu/faq.js";
 import { montants } from "../pepite/nombres.js";
 import { nu } from "../pepite/mots.js";
+import { COEUR } from "./sujet.js";
 import { eur as montant } from "../ui.js";
 import { clair } from "./assistant.js";
 
@@ -94,6 +95,7 @@ const TOUJOURS = [
 export function caractere(dit, su = {}) {
   if (su.urgence || su.secours || su.muet || su.hors === "partie" || (su.appui && su.score !== 0)) return null; // « appui » sans score : une phrase que personne n'a comprise, pas un appel à l'aide
   // clair() répare les fautes de frappe, mais change parfois un mot juste : on essaie aussi la phrase telle quelle.
+  if (/\b(?:conseill\w*|recommand\w*|ferais|penses)\b.{0,25}\b(?:quoi )?comme (?!(?:placements?|investissements?|livrets?|epargne|etf|actions?|fonds|produits?|support|repartition|enveloppe|assurance|banques?|courtiers?|cryptos?|montant|somme|budget|credit|pret)\b)\w+/.test(nu(dit)) || COEUR.test(nu(dit))) return null; // « tu me conseilles quoi comme métier ? »
   const s = clair(dit), S = [...new Set([s, nu(dit).replace(/[^a-z0-9% ]+/g, " ").replace(/ +/g, " ").trim()])]; if (s.split(" ").length > 40) return null;
   const r = regard(), essayer = (L) => { for (const [q, f] of L) for (const y of S) if (q.test(y)) { const x = f(y, r, dit); if (x) return x; } return null; };
   // Le parcours budget ne parle pas de placements : assistant.js a sa phrase pour ça.

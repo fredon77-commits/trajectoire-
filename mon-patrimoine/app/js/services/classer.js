@@ -77,7 +77,25 @@ risquecoeur dors sommeil angoiss* honte ras bout
 partage partag* moitie-moitie proportion* equitab* repartition* chacun
 regulier programm* automat* chaque tous regulier*
 diversifier diversif* panier* oeuf* melang* etal*
-gros gros* grosse* annuel* noel vacances rentree cadeaux`;
+gros gros* grosse* annuel* noel vacances rentree cadeaux
+corps bras jambe* tete gorge cou ventre visage levre* joue* dos poignet* dent* cheveu* oeil yeux main* doigt* nez cote* peau corps poitrine cuisse* fesse* zizi
+arme couteau* lame* rasoir* fusil* carabine* pistolet* arme* revolver corde* poutre javel ceinture* briquet*
+hauteur pont toit balcon rebord barriere fenetre vide falaise rail* train saut* jet* poutre
+cachets cachet* medicament* comprime* somnifere* plaquette pilule* antidepresseur* aval* overdose surdose
+coups frapp* cogn* tap* gifl* baffe* claque* coup* pinc* pouss* secou* serr* etrangl* mord* griff* droite poing tabass* brutalis* bouscul* brul* casse* explos* fractur* tire* lanc* jet* balanc* bleu* hematome* marque*
+emprise surveill* interdi* permission enferm* fouill* control* camera* gps debranch* confisqu* prive* rationn* oblige* forc* autoris* droit cachette secret* isole* suit suivi* retrouver* justifi* supplier mendi* serrure* cles cle
+menace menac* tuer tue tuera mort* poursui* chantage* chanter publier rode* attend* harcel* insult* humili* rabaiss* hurl* cri* crach* folle rien
+peurs peur* terrif* trembl* cach* angoiss* panique* terreur effray* boule noue
+larmes pleur* larme* sanglot* cri hurler souffr* souffrance* douleur* mal ame coeur chagrin
+desespoir espoir issue sombr* noy* gouffre abime fond trou noir* tunnel vide miettes brise* casse* detrui* eteint* perdu* lache* limite bout force* courage raison sens gout envie
+finir fin finir fini* arret* disparai* partir partie adieu* derniere dernier jamais plus exister vivre vie vis vivant* mourir naitre mort* suicid* pend* enterr* cercueil supprim* autre-monde
+inutile poids charge boulet dechet* rien personne honte nul* minable* rate* trop fardeau coupable* faute degout* merite* deteste*
+sommeil dor* sommeil reveill* nuit* lit matin* endorm* insomni* cauchemar*
+abus touch* viol* force* couch* nue* nu photo* intime* caress* embrass* douche* chambre* vestiaire* lit secret*
+bourreau il elle mari conjoint compagnon copain ex patron chef pere beau-pere fils proprietaire voisin* tuteur entraineur oncle tonton monsieur
+soin operation opere* platre bequille* rhumatisme* migraine* handicap* fauteuil dyslexi* dyspraxi* autis* daltonien* malvoyant* malentendant* sourd* aveugle* diabet* allergi* grossesse enceinte accouch* reeducation kine rendez-vous
+metier garde nuits hopital usine chantier infirmier* soignant* pompier* chauffeur* cuisine* serveu* caissier* vigile* ambulanci* postier* macon* interim* equipe service boulot travaill* bosse* taf
+quotidien chien* chat* repas four linge vaisselle bus train metro cafe match foot film serie jardin* peche pluie soleil voisin* bruit* telephone batterie reseau lunettes clavier`;
 const EXACT = new Map(), DEBUT = []; for (const l of FAMILLES.split("\n")) { const [n, ...L] = l.trim().split(" "); for (const m of L) m.endsWith("*") ? DEBUT.push([m.slice(0, -1), n]) : EXACT.set(m, [...(EXACT.get(m) || []), n]); }
 const memo = new Map(), familles = (w) => { let r = memo.get(w); if (!r) { if (memo.size > 4000) memo.clear(); r = [...new Set([...(EXACT.get(w) || []), ...DEBUT.filter(([d]) => w.startsWith(d)).map(([, n]) => n)])]; memo.set(w, r); } return r; };
 
@@ -116,16 +134,19 @@ export function scores(phrase) {
 }
 
 /* ---- 4. La confiance ---- */
-// Trois sujets ne sont pas des fiches : « inconnu » (rien dans les fiches n'y répond), « action » (une ligne à noter, un écran à ouvrir), « chiffres » (une question sur ses propres montants).
-export const HORS_FICHES = new Set(["inconnu", "action", "chiffres"]);
+// Ces sujets ne sont pas des fiches : « inconnu » (rien dans les fiches n'y répond), « action » (une ligne à noter, un écran à ouvrir), « chiffres » (une question sur ses propres montants),
+// et trois signes d'alerte : « detresse » (elle va très mal), « danger » (quelqu'un lui fait du mal ou la prive de son argent), « mineur » (un enfant). assistant.js s'en sert pour donner l'aide, jamais pour la retirer.
+// « alerte » (vie) : le même signe, jugé seulement face à la vie de tous les jours. Il ne vaut que pour une phrase que rien d'autre ne reconnaît.
+export const ALERTES = ["detresse", "danger", "mineur"];
+export const HORS_FICHES = new Set(["inconnu", "action", "chiffres", "alerte", ...ALERTES]);
 /** Ce que la calibration regarde. Partagé avec outils/entrainer.mjs. */
 export function indices(S, phrase) {
   const F = S.filter(([id]) => !HORS_FICHES.has(id)), de = (id) => S.find(([x]) => x === id)?.[1] ?? -1, n = motsDe(phrase).length;
   return [1, F[0][1], F[0][1] - F[1][1], F[1][1] - F[2][1], de("inconnu"), Math.max(de("action"), de("chiffres")), Math.min(n, 25) / 10, Math.min(1, 3 / Math.max(1, n))];
 }
 let vu = null;
-/** { id, sur, fiches: [{ id, score }], inconnu, acte } ; sur : chance que la fiche `id` soit la bonne. */
+/** { id, sur, fiches: [{ id, score }], inconnu, acte, alerte: { id, score, vie } } ; sur : chance que la fiche `id` soit la bonne. */
 export function classer(phrase) {
   if (vu?.phrase === phrase) return vu; const S = scores(phrase), x = indices(S, phrase), z = x.reduce((s, v, i) => s + v * POIDS.confiance[i], 0), fiches = S.filter(([id]) => !HORS_FICHES.has(id)).slice(0, 4).map(([id, score]) => ({ id, score }));
-  return (vu = { phrase, id: fiches[0].id, sur: 1 / (1 + Math.exp(-z)), fiches, inconnu: x[4], acte: x[5] });
+  return (vu = { phrase, id: fiches[0].id, sur: 1 / (1 + Math.exp(-z)), fiches, inconnu: x[4], acte: x[5], alerte: ((a) => ({ id: a?.[0] ?? null, score: a?.[1] ?? -1, vie: S.find(([id]) => id === "alerte")?.[1] ?? -1 }))(S.find(([id]) => ALERTES.includes(id))) });
 }

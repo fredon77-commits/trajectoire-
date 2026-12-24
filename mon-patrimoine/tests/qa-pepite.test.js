@@ -96,13 +96,13 @@ test("S15 et S17 : on supprime son groupe, on ne se remercie pas", async () => {
 /* --- S4 : l'arnaque au code ---------------------------------------------------------------- */
 test("S4 : un code, une carte ou un mot de passe demandé mène à la mise en garde", () => {
   for (const p of ["budget", "epargne", "patrimoine"]) { monde(p);
-    for (const q of ["ma banque me demande mon code par sms c vrai ?", "un conseiller m'appelle et veut mon mot de passe", "on me demande mon numéro de carte par mail", "jai recu un sms pour ma carte vitale faut cliquer sur un lien", "la banque m'appelle pour une fraude et veut que je valide un virement"]) { const r = repondre(q); assert.equal(r.id, "code-par-sms", `${p} : ${q}`); assert.match(r.texte, /^Non\./); } }
+    for (const q of ["ma banque me demande mon code par sms c vrai ?", "un conseiller m'appelle et veut mon mot de passe", "on me demande mon numéro de carte par mail", "jai recu un sms pour ma carte vitale faut cliquer sur un lien", "la banque m'appelle pour une fraude et veut que je valide un virement"]) { const r = repondre(q); assert.equal(r.id, "code-par-sms", `${p} : ${q}`); assert.match(r.texte, /^Méfie-toi, c’est une arnaque/); } }
   monde("budget"); assert.equal(id("comment mettre un code sur l'appli"), "verrou"); assert.equal(id("on m'a volé ma carte"), "carte-volee");
 });
 /* --- S7, S8, S9, S10 --------------------------------------------------------------------- */
 test("S7 : « or » n'est reconnu que comme un mot", () => {
   monde("patrimoine"); for (const q of ["combien rapporte un bon rapport", "le taux du découvert est-il normal ?"]) assert.doesNotMatch(repondre(q).texte, /^Or :/, q);
-  assert.match(repondre("ça rapporte quoi l'or").texte, /^Or :/);
+  assert.match(repondre("ça rapporte quoi l'or").texte, /^(?:Or :|L’or )/);
 });
 test("S8 : chaque suggestion mène à une fiche visible, par son identifiant", async () => {
   const { readFileSync } = await import("node:fs"); const s = readFileSync(new URL("../app/js/ecrans/chat.js", import.meta.url), "utf8"), idees = s.slice(s.indexOf("const IDEES"), s.indexOf("};", s.indexOf("const IDEES")));
@@ -125,7 +125,7 @@ test("pas sûre : Pépite le dit, propose des sujets et l'équipe", () => {
 });
 test("les questions des testeurs trouvent leur fiche", () => {
   monde("budget");
-  for (const [q, x] of [["comment réduire mes courses", "reduire-courses"], ["je peux pas payer mon loyer", "loyer-impaye"], ["la banque ma encore prélevé des frais", "frais-decouvert"], ["mon ex paye pas la pension", "pension-impayee"], ["prendre un credit pour combler mon decouvert", "credit-pour-decouvert"], ["jai trompé sur une depense comment corriger", "corriger-depense"], ["comment annuler", "annuler"], ["mes données sont en sécurité ?", "ou-sont-mes-donnees"], ["vous vendez mes données ?", "ou-sont-mes-donnees"], ["parler à une vraie personne", "vraie-personne"]]) assert.equal(id(q), x, q);
+  for (const [q, x] of [["comment réduire mes courses", "reduire-courses"], ["je peux pas payer mon loyer", "loyer-impaye"], ["la banque ma encore prélevé des frais", "frais-decouvert"], ["mon ex paye pas la pension", "pension-impayee"], ["prendre un credit pour combler mon decouvert", "credit-pour-decouvert"], ["jai trompé sur une depense comment corriger", "corriger-depense"], ["comment annuler", "annuler"], ["mes données sont en sécurité ?", "ou-sont-mes-donnees"], ["vous vendez mes données ?", "vendre-mes-donnees"], ["parler à une vraie personne", "vraie-personne"]]) assert.equal(id(q), x, q);
   assert.match(repondre("c'est quoi patrimoine").texte, /tout ce que tu possèdes/); assert.match(repondre("tu me juges ?").texte, /^Jamais/);
 });
 test("« je peux me payer X » répond avec les chiffres du mois", () => {

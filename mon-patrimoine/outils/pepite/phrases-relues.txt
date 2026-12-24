@@ -1,0 +1,137 @@
+# acheter-de-or
+rendement de l'or
+où acheter de l'or
+
+# apport-immobilier
+apport personnel minimum
+apport de 10 % obligatoire ?
+
+# assurance-emprunteur
+assurance emprunteur changer
+assurance emprunteur moins chère
+changer d'assurance de prêt
+
+# bon-moment
+faut il attendre une baisse pour acheter
+le bon moment pour entrer en bourse
+
+# cest-quoi-compte-titres
+c'est quoi un compte titres
+avantages du compte titres
+ouvrir un compte titres ordinaire
+
+# cest-quoi-ldds
+le ldds c'est quoi par rapport au livret a
+
+# cest-quoi-obligation
+une obligation c'est quoi
+
+# cest-quoi-pea
+c'est quoi un pea
+
+# changer-mois
+revoir les mois passés
+voir le mois de novembre
+mes anciens mois sont où
+
+# choisir-plateforme
+meilleur courtier en ligne
+quel courtier choisir pour un pea
+quelle banque pour ouvrir un pea
+quel est le meilleur courtier en ligne
+meilleure banque pour le pea
+
+# comment-on-gagne
+vous gagnez votre argent comment
+
+# credit-renouvelable
+le crédit renouvelable c'est dangereux
+
+# declarer-impots
+date limite de déclaration d'impôts
+
+# droit-au-compte
+banque qui accepte les interdits bancaires
+droit au compte banque de france
+droit au compte, comment ça marche
+ouvrir un compte quand on est interdit bancaire
+
+# epargner-pour-enfant
+ouvrir un compte pour mon fils de 12 ans
+quel livret pour un mineur
+mon fils mineur peut il avoir un livret
+ouvrir un livret pour ma fille mineure
+
+# epargner-pour-projet
+j'aimerais mettre un peu tous les mois pour partir en vacances cet été
+épargner pour payer un mariage
+
+# fiche-banque-de-france
+effacer un fichage ficp
+sortir du fichier ficp
+
+# gestion-pilotee
+gestion pilotée avis
+
+# grosse-somme
+j'ai hérité de 10000 euros je les mets où
+
+# interets-composes
+intérêts composés
+les intérêts font des intérêts
+les intérêts composés
+les intérêts composés tu peux expliquer
+
+# payer-moins-impots
+réduction d'impôt pour un don
+le crédit d'impôt pour un emploi à domicile
+
+# prelevement-source
+prélèvement à la source taux trop élevé
+modifier mon taux de prélèvement à la source
+mon taux de prélèvement à la source a changé
+
+# rachat-credit
+regroupement de crédits est ce intéressant
+regrouper tous mes crédits
+
+# regler-rappels
+notification quand je dépasse
+
+# releve-refuse
+l'import ne marche pas
+relevé de compte scanné
+l'appli ne reconnaît pas mon relevé
+mon pdf n'est pas lu
+mon relevé ne s'importe pas
+
+# rendement-locatif
+rendement d'un appartement locatif
+rentabilité locative calcul
+
+# risque-bourse
+j'ai peur de tout perdre en bourse
+
+# risque-crypto
+la crypto est ce trop risqué
+
+# vendre-mes-donnees
+est ce que vous vendez mes informations
+vous transmettez mes données à quelqu'un ?
+est ce que vous revendez mes informations
+vous vendez mes données à des pubs ?
+vous vendez mes données ?
+
+# venir-autre-appli
+importer depuis finary
+importer depuis une autre application
+
+# vivre-du-trading
+commencer le trading pour en vivre
+gagner sa vie en bourse
+capital pour vivre de la bourse
+
+# fiche-banque-de-france
+combien de temps reste t on interdit bancaire
+interdit bancaire pendant combien de temps
+découvert et interdit bancaire, combien d'années

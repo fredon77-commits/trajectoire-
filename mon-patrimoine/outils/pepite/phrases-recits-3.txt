@@ -118,13 +118,9 @@ j'ai cinq crédits et je peux plus payer les mensualités
 déposer un dossier à la banque de france, comment ça se passe
 mes dettes dépassent ce que je gagne, qui peut m'aider
 je jongle entre les crédits renouvelables et ça ne passe plus
-les huissiers m'écrivent pour un crédit impayé, que faire
-comment effacer ses dettes légalement
 la commission de surendettement c'est pour qui
 g trop de credi je mens sor plu
-j'emprunte pour rembourser un autre emprunt
 # loyer-impaye
-j'ai un mois de loyer de retard, comment éviter l'expulsion
 je vais pas pouvoir verser le loyer ce mois-ci
 mon propriétaire m'envoie une mise en demeure pour loyers impayés
 je dois deux loyers à l'agence, je propose quoi
@@ -158,7 +154,6 @@ y a t il un simulateur pour les aides
 je suis étudiante, quelles aides je peux demander
 rsa apl prime d'activité, je sais pas à quoi j'ai droit
 je suis sûrement passé à côté d'allocations
-des aides pour payer mes factures d'électricité ?
 je vien de perdre mon travail ya quoi com aide
 retraité avec une petite pension, une aide existe ?
 # partir-violences
@@ -620,7 +615,6 @@ faut-il un ledger pour garder ses cryptos
 portefeuille physique ou plateforme pour mes bitcoins
 j'ai perdu ma phrase de récupération
 c'est quoi une clé privée
-si la plateforme ferme je perds mes cryptos ?
 où noter mes 24 mots
 seed phrase c koi
 # stablecoin
@@ -672,13 +666,11 @@ c'est utile d'épargner pour la retraite à 28 ans
 à quel âge commencer à préparer sa retraite
 j'ai 45 ans et rien pour ma retraite, trop tard ?
 l'effet du temps sur l'épargne c'est quoi
-les intérêts composés tu peux expliquer
 trop jeune pour epargner pr la retraite ?
 # ou-sont-mes-donnees
 vous stockez mes infos sur un serveur ?
 est-ce que quelqu'un chez vous peut voir mes comptes
 mes chiffres partent-ils sur internet
-vous vendez mes données à des pubs ?
 c'est confidentiel ce que je note ici ?
 mes info son en securité ?
 l'appli respecte le rgpd ?
@@ -809,7 +801,6 @@ charger un fichier csv de ma banque
 je peux mettre un pdf de mon relevé ?
 quel format de fichier pour importer mes opérations
 télécharger mes opérations depuis ma banque et les mettre ici
-mon relevé ne s'importe pas
 importé un relevé
 # qui-est-pepite
 t'es qui au fait
@@ -876,7 +867,6 @@ comment obtenir un prêt étudiant garanti par l'état
 le chèque énergie arrive quand
 comment déclarer une nounou aux impôts
 combien de temps garder ses fiches de paie
-le crédit d'impôt pour un emploi à domicile
 déduire mes frais kilométriques
 la prime pour l'achat d'une voiture électrique
 comment marche le viager
@@ -893,10 +883,20 @@ le virement instantané est-il gratuit
 plafond de paiement de ma carte visa
 changer le code de ma carte bancaire
 combien de temps pour encaisser un chèque
-ma banque a fermé mon compte sans raison
-droit au compte, comment ça marche
-interdit bancaire pendant combien de temps
-sortir du fichier ficp
-quel est le meilleur courtier en ligne
 le bitcoin vaut combien aujourd'hui
 c'est quoi le halving
+
+# huissier
+les huissiers m'écrivent pour un crédit impayé, que faire
+
+# effacer-dettes
+comment effacer ses dettes légalement
+
+# credit-pour-dettes
+j'emprunte pour rembourser un autre emprunt
+
+# expulsion
+j'ai un mois de loyer de retard, comment éviter l'expulsion
+
+# coupure-energie
+des aides pour payer mes factures d'électricité ?

@@ -70,7 +70,6 @@ souscrire un prêt pour repartir de zéro sur mon compte
 je peux emprunter pour finir le mois ?
 j'hésite à prendre un crédit pour couvrir mon solde négatif
 paiement en 4 fois partout pour tenir, c'est une bonne idée ?
-le crédit renouvelable c'est dangereux
 microcrédit pour boucher un trou de 500
 emprunter à cofidis pour rembourser la banque
 on m'a proposé une réserve d'argent, j'en profite pour me renflouer
@@ -83,7 +82,6 @@ ils prélèvent des frais à chaque opération quand je suis en négatif
 frais de rejet de prélèvement, ils ont le droit ?
 plafond des frais bancaires par mois
 80 euros de frais sur mon relevé, c'est légal ?
-offre client fragile c'est quoi
 comment payer moins de frais bancaires quand on est à découvert
 les intérêts débiteurs, ça correspond à quoi
 jme fais racketter par ma banque avec leurs frais
@@ -231,7 +229,6 @@ noël et la rentrée me plombent à chaque fois
 étaler les gros paiements sur l'année
 taxe foncière, assurance, tout tombe en même temps
 comment anticiper les dépenses annuelles
-provisionner pour les vacances
 la facture du garagiste je l'avais pas vue venir
 mettre un peu chaque mois pour les impôts de septembre
 chaque année je me fais avoir par la rentrée des classes
@@ -249,22 +246,15 @@ les gros trucs qui reviennent une fois par an je les gère comment
 je peux plus payer mes crédits
 trop de crédits, je coule
 dossier banque de france comment faire
-les huissiers m'écrivent pour mes dettes
 j'ai cinq crédits conso et je m'en sors plus
-société de recouvrement qui me harcèle
 déposer un dossier de surendettement
 mes mensualités dépassent mon salaire
-cofidis me réclame de l'argent que je n'ai pas
 je dois 15000 euros partout et je peux pas rembourser
-regrouper mes crédits parce que je n'y arrive plus
 à qui parler quand on est étranglé par les dettes
-menace de saisie sur salaire
 mise en demeure pour crédit impayé
-comment on fait pour effacer ses dettes
 je suis noyée sous les dettes
 j'ai arrêté de payer mes prêts, il va se passer quoi
 suspendre les mensualités de mon crédit
-les créanciers m'appellent dix fois par jour
 je n'arrive plus à payer mes emprunts
 demander un report de crédit
 commission de surendettement
@@ -273,9 +263,7 @@ mes dettes sagrandissent chaque mois je sais plus koi faire
 # loyer-impaye
 je peux pas payer le loyer ce mois ci
 j'ai deux mois de retard de loyer
-mon propriétaire menace de m'expulser
 retard de loyer que faire
-risque d'expulsion
 je dois de l'argent à mon bailleur
 le loyer va pas passer ce mois-ci
 aide pour payer un loyer en retard
@@ -284,7 +272,6 @@ demander un délai à mon proprio pour le loyer
 fonds de solidarité logement loyer
 l'agence me réclame les loyers en retard
 comment étaler ma dette de loyer
-est ce qu'on peut me mettre dehors en hiver
 pas assez d'argent pour le loyer
 je vais pas pouvoir régler mon loyer le 5
 hlm loyers impayés
@@ -440,3 +427,23 @@ ils veulent le cryptogramme au dos de la carte
 on me demande de lire le code reçu
 j'ai communiqué mes codes que faire
 le crédit agricole m'envoie un sms avec un lien
+
+# clients-fragiles
+offre client fragile c'est quoi
+
+# huissier
+les huissiers m'écrivent pour mes dettes
+menace de saisie sur salaire
+
+# recouvrement
+société de recouvrement qui me harcèle
+cofidis me réclame de l'argent que je n'ai pas
+les créanciers m'appellent dix fois par jour
+
+# effacer-dettes
+comment on fait pour effacer ses dettes
+
+# expulsion
+mon propriétaire menace de m'expulser
+risque d'expulsion
+est ce qu'on peut me mettre dehors en hiver

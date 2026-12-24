@@ -8,9 +8,9 @@ const NESAITPAS = /^(?:Je ne suis pas sûre d’avoir bien compris|Je ne sais pa
 /** Elle ne sait pas : elle le dit, laisse le support, et propose trois sujets au plus. */
 const seTait = (p, t) => { assert.equal(p.actions.length, 0, t); assert.equal(p.question, null, t); assert.match(p.reponse.texte, NESAITPAS, t); assert.equal(p.reponse.contact, true, t); assert.ok((p.reponse.suites || []).length <= 3, t); };
 
-test("les poids : une classe par fiche, trois sujets hors des fiches, moins de 300 Ko", () => {
+test("les poids : une classe par fiche, les sujets hors des fiches, moins de 500 Ko", () => {
   assert.deepEqual(POIDS.classes.map((c) => c[0]).sort(), [...FAQ.map((f) => f.id), ...HORS_FICHES].sort(), "une fiche ajoutée ou retirée : relancer node outils/entrainer.mjs --calibre");
-  assert.ok(statSync(new URL("../app/js/contenu/poids.js", import.meta.url)).size < 300 * 1024); assert.ok(!/fetch|import\(|XMLHttp/.test(readFileSync(new URL("../app/js/services/classer.js", import.meta.url), "utf8")), "rien ne passe par le réseau");
+  assert.ok(statSync(new URL("../app/js/contenu/poids.js", import.meta.url)).size < 500 * 1000); assert.ok(!/fetch|import\(|XMLHttp/.test(readFileSync(new URL("../app/js/services/classer.js", import.meta.url), "utf8")), "rien ne passe par le réseau");
 });
 test("le classeur : stable, borné, et sourd aux accents", () => {
   for (const t of ["", "?", "😀", "a", "x".repeat(5000), "comment sauvegarder mes données"]) { const r = classer(t); assert.ok(r.sur >= 0 && r.sur <= 1, t.slice(0, 20)); assert.equal(r.fiches.length, 4); assert.equal(scores(t).length, POIDS.classes.length); }
