@@ -15,14 +15,19 @@ function ligne(l) {
   if (l.apres === null || l.apres === undefined) return `<li data-k="b-${h(l.cle)}">${nom}<span class="bo-v doux">à compléter</span></li>`;
   return `<li data-k="b-${h(l.cle)}">${nom}<span class="bo-v">${meme(l) ? `<b>${lu(l.apres, l.unite, o)}</b><small>ne change pas</small>` : `${l.avant === null || l.avant === undefined ? "" : `<s>${lu(l.avant, l.unite, o)}</s><i>${ico("arrow-right", 15)}<span class="lu">devient</span></i>`}<b class="${ton(l)}">${lu(l.apres, l.unite, o)}</b>`}</span></li>`;
 }
+// Première saisie : rien n'a monté ni baissé, on vient de le dire. Ces charges (ou ces revenus) donnent leur total sur un an, les deux ensemble ne disent rien de plus.
+function dites(lignes) {
+  const de = (cle) => lignes.find((l) => l.cle === cle), C = de("charges"), R = de("revenusMois"), neuf = (l) => !!l && !l.avant; if (!de("an") || !(neuf(C) || neuf(R))) return lignes;
+  return lignes.flatMap((l) => (l.cle !== "an" ? [l] : C && R ? [] : [{ ...l, nom: C ? "Tes charges sur un an" : "Tes revenus sur un an" }]));
+}
 /** Les lignes avant, après. cle sépare deux cartes ouvertes en même temps (une par message de Pépite). */
-export function bouge(lignes, cle = "f") {
-  const tout = S.tout[cle], L = tout ? lignes : lignes.slice(0, VUES); if (!lignes.length) return "";
+export function bouge(brutes, cle = "f") {
+  const lignes = dites(brutes), tout = S.tout[cle], L = tout ? lignes : lignes.slice(0, VUES); if (!lignes.length) return "";
   return `<div class="bouge"><ul>${L.map(ligne).join("")}</ul>${lignes.length > VUES ? `<button class="lien" data-a="bouge-tout" data-v="${h(cle)}" aria-expanded="${!!tout}">${tout ? "Voir moins" : `Voir tout (${lignes.length})`}</button>` : ""}</div>`;
 }
 /** Une seule phrase, pour la voix : ce qui compte le plus, dans l'ordre de la carte. */
 export function phrase(titre, lignes) {
-  const D = lignes.filter((l) => l.apres !== null && l.apres !== undefined && !meme(l)).slice(0, 3).map((l) => (l.cle === "encaisse" ? `${lu(Math.abs(l.apres - (l.avant || 0)), "eur")} de ${l.apres >= (l.avant || 0) ? "gain" : "perte"}` : l.cle === "impot" ? `impôt estimé à ${lu(l.apres, l.unite)}` : `${l.nom.toLowerCase()} ${l.avant === null || l.avant === undefined ? "à" : `passe à`} ${lu(l.apres, l.unite)}`));
+  const D = dites(lignes).filter((l) => l.apres !== null && l.apres !== undefined && !meme(l)).slice(0, 3).map((l) => (l.cle === "encaisse" ? `${lu(Math.abs(l.apres - (l.avant || 0)), "eur")} de ${l.apres >= (l.avant || 0) ? "gain" : "perte"}` : l.cle === "impot" ? `impôt estimé à ${lu(l.apres, l.unite)}` : `${l.nom.toLowerCase()} ${l.avant === null || l.avant === undefined ? "à" : `passe à`} ${lu(l.apres, l.unite)}`));
   return `${titre.replace(/[.!]?$/, "")}${D.length ? ` : ${D.length > 1 ? `${D.slice(0, -1).join(", ")} et ${D.at(-1)}` : D[0]}` : ""}.`;
 }
 const vue = () => {

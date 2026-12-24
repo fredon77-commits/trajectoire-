@@ -17,7 +17,7 @@ const GROS = table("10:dizaine dizaines; 15:quinzaine; 20:vingtaine; 30:trentain
 const CENT = /^(cents?|cen)$/, MILLE = /^(milles?|mil)$/, MILLION = /^millions?$/;
 const DEVISE = /^(€|euros?|eur|eurs|euro|balles?|e|ros|roros?)$/, CENTIMES = /^(centimes?|cts?|cents)$/, ETRANGER = /^(\$|£|dollars?|francs?|chf|usd|gbp|dirhams?|dinars?)$/;
 const DUREE = { an: "ans", ans: "ans", annee: "ans", annees: "ans", mois: "mois", semaine: "semaines", semaines: "semaines", jour: "jours", jours: "jours" };
-const COMPTER = /^(fois|comptes?|charges|personnes?|enfants?|litres?|km|kilometres?|kilos?|kg|grammes?|onces?|parts?|actions?|titres?|tokens?|lingots?|pieces?|bitcoins?|btc|ethereums?|ethers?|eth|heures?|h|minutes?|min|lignes?|postes|revenus|depenses|etapes?|livrets|metres?|m2|go|giga|ampoules?)$/;
+const COMPTER = /^(fois|comptes?|charges|personnes?|enfants?|litres?|km|kilometres?|kilos?|kg|grammes?|onces?|parts?|actions?|titres?|tokens?|lingots?|pieces?|bitcoins?|btc|ethereums?|ethers?|eth|heures?|h|minutes?|min|lignes?|postes|revenus|depenses|etapes?|livrets|metres?|m2|go|giga|ampoules?|trimestres?)$/;
 const SECABLE = /^(bitcoins?|btc|ethereums?|ethers?|eth|tokens?)$/, PARTS = /^(parts?|actions?|titres?|onces?|grammes?|lingots?)$/; // « 1,005 bitcoin » n'est pas mille cinq
 const RANG = /^(mois|compte|jour|fois|personne|semaine|etage|arrondissement|enfant|ligne)$/;
 
@@ -102,6 +102,8 @@ export function reperer(texte) {
     // un numéro de téléphone, un code : pas une somme
     if (/^0\d+$/.test(w)) { let j = i + 1; while (/^\d\d$/.test(t(j)) || (/^[.\-]$/.test(t(j)) && /^\d\d$/.test(t(j + 1)))) j++; i = j; continue; }
     if (/^\d{9,}$/.test(w)) { i++; continue; }
+    // « x10 », « 10x », « multiplié par 3 » : un nombre de fois, pas une somme. « 3 x 20 euros » reste une somme.
+    if (chiffre(i) && ((avant === "x" && !chiffre(i - 2)) || (avant === "par" && /^multipli/.test(t(i - 2))) || (t(i + 1) === "x" && colle(i + 1) && !chiffre(i + 2))) && !DEVISE.test(t(i + 1))) { i++; continue; }
     if (/^20\d\d$/.test(w) && /^(en|annee|debut|fin|janv|depuis)$/.test(avant) && !DEVISE.test(t(i + 1))) { i++; continue; }
     // rang : 1er, 2e compte, 13e mois
     if (chiffre(i) && colle(i + 1) && (/^(er|ere|eme|ieme|nd|nde)$/.test(t(i + 1)) || (t(i + 1) === "e" && RANG.test(t(i + 2))))) { i += 2; continue; }

@@ -3,13 +3,14 @@
 //   E.parcours est le parcours réellement ouvert. action : [nom, paramètres], ou null quand il n'y a rien à faire.
 //   silence : jours de calme après « Plus tard ». pages : où la carte peut paraître. dit : l'écran du mois le dit déjà.
 // Un titre ne contient jamais de montant : il sert aussi de notification, lisible par tout le monde sur l'écran verrouillé.
-import { bilan, estimation, somme, depense, estPassee, comptesDe, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, leJour } from "../calculs/budget.js";
+import { bilan, estimation, somme, depense, estPassee, comptesDe, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour } from "../calculs/budget.js";
 import { existant } from "../calculs/patrimoine.js";
 
 const JOUR = 864e5;
 const numero = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / JOUR); // un jour de calendrier, sans heure d'été
 const duJour = (cle) => { const [a, m, j] = cle.split("-").map(Number); return new Date(a, m - 1, j || 1); };
 const moisNom = (cle) => duJour(cle).toLocaleDateString("fr-FR", { month: "long" });
+const de = (L, sujet) => L.find((x) => x.sujet === sujet);
 const accord = (n, s, p = s + "s") => `${n} ${n > 1 ? p : s}`;
 const F0 = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }), F2 = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
 
@@ -65,6 +66,14 @@ export function idees(E, maintenant, { notifs = false } = {}) {
         const quand = x.jour === jour ? "aujourd’hui" : x.jour === jour + 1 ? "demain" : `dans ${x.jour - jour} jours`;
         mettre("trop-juste", 95, { id: `trop-juste-${x.id}-${m.cle}`, humeur: "inquiet", silence: 1, titre: `« ${x.nom} » passe ${quand}, et ton compte sera trop juste`, texte: `Il manquerait ${eur(trou)} sur ${nomCompte(c)} pour ces ${eur(x.montant)}. ${donneur ? `Vire ${eur(trou)} depuis ${nomCompte(donneur)} avec l’appli de ta banque, et c’est réglé.` : "Mieux vaut le voir maintenant : il y a des solutions."}`, ...(donneur ? { action: ["virer", { de: donneur, vers: c, m: trou }], bouton: "C’est viré" } : { action: ["fiche-aide", { v: "dans-le-rouge" }], bouton: "Voir les solutions" }) });
       }
+    }
+    // rien ne presse aujourd'hui, mais l'argent ne tient pas jusqu'au prochain revenu daté
+    const T = !estime && !de(L, "trop-juste") && jusquau(vu(m), { jour: maintenant, b });
+    if (T?.serre && T.revenu) {
+      const x = T.revenu, quel = leJour(T.au), flou = T.sansDate.length ? " en comptant tes charges sans date" : "", c = { id: `tenir-${x.id}-${m.cle}`, humeur: "inquiet", silence: 2 };
+      // Loin de la date, c'est une carte (« tenir »), pas une notification. Tout près, c'est urgent.
+      if (T.reste < 0) mettre(T.jours <= 4 ? "trop-juste" : "tenir", T.jours <= 4 ? 92 : 76, { ...c, titre: `Ça risque de coincer avant « ${x.nom} »`, texte: `Il manquerait ${eur(-T.reste)} avant ${quel}${flou}. Mieux vaut le voir maintenant : il y a des solutions.`, action: ["fiche-aide", { v: "dans-le-rouge" }], bouton: "Voir les solutions" });
+      else mettre("tenir", 74, { ...c, humeur: "content", dit: true, titre: `C’est serré jusqu’à « ${x.nom} »`, texte: `Il te reste ${eur(T.reste)} jusqu’${quel === "le 1er" ? "au 1er" : `au ${T.au}`}${flou}, soit ${eur(T.parJour, true)} par jour. À ce rythme, ça passe.`, action: ["etape", { v: "depenses" }], bouton: "Voir mes dépenses" });
     }
     // un revenu attendu, pas encore coché
     const r = m.revenus.filter((y) => !estPassee(y) && y.montant && y.jour && y.jour <= jour).sort((a, z) => z.montant - a.montant)[0];

@@ -70,7 +70,7 @@ function peindre() {
   poser(document.getElementById("bulles"), bulleVue());
   document.body.classList.toggle("bloque", ouvertes > 0); document.body.classList.toggle("avec-onglets", !!onglets);
   nombres(document.body); apres();
-  const foc = document.querySelector("[data-focus]"); if (foc) { foc.removeAttribute("data-focus"); if (!foc._vu) { foc._vu = true; setTimeout(() => foc.focus({ preventScroll: false }), 220); } }
+  const foc = document.querySelector("[data-focus]"); if (foc) { foc.removeAttribute("data-focus"); if (!foc._vu) { foc._vu = true; setTimeout(() => { const la = document.activeElement; if (!(la?.matches("input,textarea,select") && foc.closest(".feuille")?.contains(la))) foc.focus({ preventScroll: false }); }, 220); } }
   if (cle !== avant) { avant = cle; document.title = `${p.titre?.() || ONGLETS[nav.page]?.[1] || "Bienvenue"} · Mon Cap`; }
 }
 brancher(rendu); abonner(rendre); auChangement(taire);
@@ -89,7 +89,7 @@ document.addEventListener("change", (ev) => { const el = ev.target.closest("[dat
 document.addEventListener("submit", (ev) => { ev.preventDefault(); const el = ev.target.closest("[data-s]"); if (el) faire(el.dataset.s, { ...el.dataset }, el, ev); });
 // En quittant un montant, on le remet au propre ; Entrée passe au champ vide suivant.
 document.addEventListener("focusout", (ev) => { const el = ev.target; if (el.dataset?.euro === undefined) return; const fin = +el.dataset.euro || 0, v = lire(el.value, fin); if (Number.isNaN(v)) { if (/[^•]/.test(el.value)) dire(/^[\d\s.,€-]{10,}$/.test(el.value) && !/[.,]\D*[.,]/.test(el.value) ? "Ce montant est trop grand, je n’ai rien noté." : MAL_LU, { ton: "non" }); setTimeout(rendre, 0); } else if (v !== null) el.value = saisie(el.dataset.pos === undefined ? v : Math.abs(v), fin); });
-document.addEventListener("focusin", (ev) => { entrer(ev.target); if (ev.target.dataset?.euro !== undefined) setTimeout(() => { if (ev.target === document.activeElement) ev.target.select?.(); }, 0); });
+document.addEventListener("focusin", (ev) => { entrer(ev.target); if (ev.target.dataset?.euro === undefined) return; const el = ev.target, v = el.value; el.select?.(); setTimeout(() => { if (el === document.activeElement && el.value === v) el.select?.(); }, 0); }); // tout de suite, puis après le toucher, sauf si l’on écrit déjà
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") return void fermer();
   if (ev.key !== "Enter" || ev.target.tagName !== "INPUT" || ev.target.form) return;

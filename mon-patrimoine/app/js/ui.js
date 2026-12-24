@@ -65,7 +65,32 @@ export const saisie = (c, fin = 0) => (E.reglages.discret && enClair(c, fin) ? P
 
 // --- rapprochement du HTML -------------------------------------------------
 const cle = (n) => (n.nodeType === 1 ? n.getAttribute("data-k") : null);
-const pareil = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && cle(a) === cle(b);
+const QUI = ["data-i", "data-a", "data-v", "data-l", "data-ou"], qui = (n) => QUI.map((k) => n.getAttribute(k) ?? "").join("|");
+// Un champ ne devient jamais un autre champ : le texte tapé dans l'un s'afficherait dans l'autre.
+const pareil = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && cle(a) === cle(b) && (!/^(INPUT|TEXTAREA|SELECT)$/.test(a.nodeName) || qui(a) === qui(b));
+// Le champ où l'on écrit (el), son double dans le nouvel écran (neuf), et tout ce qui les contient : ces morceaux-là se retrouvent toujours, sans jamais bouger.
+let vif = { el: null, neuf: null, A: new Set(), B: new Set() };
+const lignee = (n, haut) => { const L = []; for (let x = n; x && x !== haut; x = x.parentNode) L.push(x); return L; }, chemin = (L) => L.map(cle).filter(Boolean).join(">");
+function viser(racine, t) {
+  vif = { el: null, neuf: null, A: new Set(), B: new Set() }; const el = document.activeElement; if (!el || el === racine || !racine.contains?.(el)) return;
+  const A = lignee(el, racine), ou = chemin(A), memes = (r) => [...r.querySelectorAll(el.nodeName)].filter((x) => qui(x) === qui(el) && chemin(lignee(x, r)) === ou), L = memes(t), neuf = L[memes(racine).indexOf(el)] || L[0] || null;
+  vif = { el, neuf, A: new Set(A), B: new Set(neuf ? lignee(neuf, t) : []) };
+}
+const poids = (a, b) => (!pareil(a, b) ? 0 : vif.neuf && vif.A.has(a) !== vif.B.has(b) ? 0.5 : vif.neuf && vif.A.has(a) ? 1e6 : a.nodeType !== 1 ? (a.data === b.data ? 3 : 1) : qui(a) === qui(b) && (a.getAttribute("class") || "").split(" ")[0] === (b.getAttribute("class") || "").split(" ")[0] ? 3 : 1);
+// Quel ancien morceau devient quel nouveau : par sa clé, sinon dans l'ordre et au plus ressemblant. Un bandeau qui apparaît ne décale donc plus ce qui le suit.
+function apparier(A, B) {
+  const R = B.map(() => null), cles = new Map(); for (const n of A) if (cle(n)) cles.set(cle(n), n);
+  B.forEach((n, i) => { const x = cles.get(cle(n)); if (x && pareil(x, n)) { R[i] = x; cles.delete(cle(n)); } });
+  let U = A.filter((n) => !cle(n)), V = B.flatMap((n, i) => (cle(n) ? [] : [i])), d = 0, f = 0; const max = Math.min(U.length, V.length);
+  while (d < max && poids(U[d], B[V[d]]) >= 3) { R[V[d]] = U[d]; d++; }
+  while (f < max - d && poids(U.at(-1 - f), B[V.at(-1 - f)]) >= 3) { R[V.at(-1 - f)] = U.at(-1 - f); f++; }
+  U = U.slice(d, U.length - f); V = V.slice(d, V.length - f); const n = U.length, m = V.length; if (!n || !m) return R;
+  if (n * m > 2e5) { let j = 0; for (const i of V) { while (j < n && !poids(U[j], B[i])) j++; if (j < n) R[i] = U[j++]; } return R; } // très longue liste sans clé : au premier qui va
+  const T = Array.from({ length: n + 1 }, () => new Float64Array(m + 1)), P = U.map((x) => V.map((i) => poids(x, B[i])));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i][j] = Math.max(T[i + 1][j], T[i][j + 1], P[i][j] ? T[i + 1][j + 1] + P[i][j] : 0);
+  for (let i = 0, j = 0; i < n && j < m; ) { if (P[i][j] && T[i][j] === T[i + 1][j + 1] + P[i][j]) R[V[j++]] = U[i++]; else if (T[i][j] === T[i + 1][j]) i++; else j++; }
+  return R;
+}
 function noeud(a, b) {
   if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
   for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !(name === "open" && a.nodeName === "DETAILS") && name !== "data-pret") a.removeAttribute(name);
@@ -82,20 +107,28 @@ function noeud(a, b) {
   if (a.nodeName === "SELECT") { const o = [...a.options].find((x) => x.hasAttribute("selected")); if (o) a.value = o.value; }
 }
 function enfants(a, b) {
-  const cles = new Map();
-  for (const n of a.childNodes) { const k = cle(n); if (k) cles.set(k, n); }
+  const A = [...a.childNodes], B = [...b.childNodes], R = apparier(A, B), gardes = new Set(R);
+  for (const n of A) if (!gardes.has(n)) n.remove();
   let i = a.firstChild;
-  for (const nb of [...b.childNodes]) {
-    const k = cle(nb), cible = k ? cles.get(k) : i && !cle(i) ? i : null;
-    if (cible && pareil(cible, nb)) { if (cible === i) i = i.nextSibling; else a.insertBefore(cible, i); noeud(cible, nb); }
-    else a.insertBefore(nb, i);
-  }
-  while (i) { const n = i.nextSibling; i.remove(); i = n; }
+  B.forEach((nb, k) => {
+    const n = R[k]; if (!n) return void a.insertBefore(nb, i);
+    // Déplacer un champ lui fait perdre le clavier : ce qui le contient reste en place, ce sont les autres qui bougent.
+    if (n !== i && vif.A.has(n)) while (i !== n) { const s = i.nextSibling; a.append(i); i = s; }
+    if (n === i) i = i.nextSibling; else a.insertBefore(n, i);
+    noeud(n, nb);
+  });
+}
+// L'écran a tellement changé que le champ a dû être refait : la main, le texte et le curseur passent au nouveau.
+function reprendre() {
+  const { el, neuf } = vif; vif = { el: null, neuf: null, A: new Set(), B: new Set() }; if (!el || document.activeElement === el) return;
+  const x = el.isConnected ? el : neuf?.isConnected ? neuf : null; if (!x) return; const ecrit = "value" in el && x.nodeName !== "BUTTON", D = el.selectionStart, F = el.selectionEnd, poserCurseur = () => { try { if (ecrit && document.activeElement === x) x.setSelectionRange(D, F); } catch { /* ce champ n'a pas de curseur */ } };
+  if (x !== el && ecrit) { x.value = el.value; for (const k of ["_faux", "_depart", "_ecrit", "_vu"]) if (el[k] !== undefined) x[k] = el[k]; if (el._faux) marquer(x, true); }
+  x.focus?.({ preventScroll: true }); poserCurseur(); setTimeout(poserCurseur, 0); // entrer dans un montant le sélectionne : la frappe suivante l'effacerait
 }
 export function poser(racine, html) {
   const t = document.createElement("template"); t.innerHTML = html;
   const w = document.createTreeWalker(t.content, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode; if (n.parentNode.nodeName !== "TEXTAREA") { const v = typo(n.data); if (v !== n.data) n.data = v; } }
-  enfants(racine, t.content);
+  viser(racine, t.content); enfants(racine, t.content); reprendre();
 }
 
 // --- place : rien ne se coupe -------------------------------------------------
@@ -234,7 +267,7 @@ export const texte = (i, valeur, { ph = "", max = 40, d = {}, type = "text", aut
 export const montant = (i, c, { d = {}, ph = "0", focus, gros = false, fin = 0, nom = "Montant en euros" } = {}) => `<span class="euro ${gros ? "gros" : ""}"><input inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="${h(nom)}" placeholder="${h(ph)}" value="${h(saisie(c, fin))}" maxlength="24"${data({ i, focus, euro: fin || true, vrai: E.reglages.discret ? enClair(c, fin) : null, ...d })}><b>€</b></span>`;
 export const inter = (a, on, etiquette, { aide = "", d = {} } = {}) => `<button type="button" class="inter" role="switch" aria-checked="${!!on}"${data({ a, ...d })}><span><b>${etiquette}</b>${aide ? `<small>${aide}</small>` : ""}</span><i></i></button>`;
 export const segments = (a, choix, actif, { d = {}, nom = "" } = {}) => `<div class="segments" role="radiogroup" aria-label="${h(nom)}">${choix.map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === actif}"${data({ a, o: v, ...d })}>${t}</button>`).join("")}</div>`;
-export const barre = (part, { cl = "", nom = "" } = {}) => `<span class="barre ${cl}" role="img" aria-label="${h(nom)}"><i style="width:${Math.max(0, Math.min(100, part)).toFixed(1)}%"></i></span>`;
+export const barre = (part, { cl = "", nom = "" } = {}) => `<span class="barre ${cl}" ${nom ? `role="img" aria-label="${h(nom)}"` : 'aria-hidden="true"'}><i style="width:${Math.max(0, Math.min(100, part)).toFixed(1)}%"></i></span>`;
 export const mention = (t = "Repères pédagogiques, pas un conseil personnalisé. Un placement peut perdre de la valeur.") => `<p class="mention">${ico("info", 16)}<span>${t}</span></p>`;
 // Pépite reste joignable depuis une feuille : elle s'ouvre par-dessus, la saisie attend dessous.
 const PIECE = `<span class="f-pep"><button data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 32 })}</button><span class="micro-ouvert" role="img" aria-label="Micro ouvert, dis Hey Pépite">${ico("mic", 12)}</span></span>`;

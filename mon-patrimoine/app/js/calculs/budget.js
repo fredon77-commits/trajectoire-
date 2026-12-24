@@ -37,6 +37,21 @@ export function mettrePart(d, c, v) {
   if (comptesDe(d).length < 2) return { ...d, budget: v };
   const parts = { ...partsDe(d), [c]: v || 0 }; return { ...d, parts, budget: somme(Object.values(parts)) };
 }
+// Ce qui reste à dépenser dans un poste, ou depuis un de ses comptes. null : pas encore dit. Même partage que « sorties », plus bas.
+const faitDe = (d) => { const F = {}; for (const o of d.ops || []) { const c = o.compte ?? d.compte; F[c] = (F[c] || 0) + (o.montant || 0); } return F; };
+const restes = (d) => { const L = comptesDe(d), P = partsDe(d), F = faitDe(d), R = repartir(Math.max(0, (d.budget || 0) - depense(d)), L.map((c) => Math.max(0, P[c] - (F[c] || 0)))); return Object.fromEntries(L.map((c, i) => [c, R[i]])); };
+export const resteDe = (d, c) => (d.budget === null || d.budget === undefined ? null : c ? restes(d)[c] ?? 0 : Math.max(0, d.budget - depense(d)));
+// La personne dit ce qu'elle va encore dépenser : le budget du mois, c'est ce reste plus ce qui est déjà noté. Avec c, seul le reste de ce compte change.
+export function mettreReste(d, v, c) {
+  if (v === null && !c) return mettreBudget(d, null);
+  const L = comptesDe(d), F = faitDe(d), A = restes(d), poids = L.map((x) => A[x]), R = c ? L.map((x) => (x === c ? v || 0 : A[x])) : repartir(v, somme(poids) ? poids : L.map((x) => Math.max(0, d.parts?.[x] || 0))), budget = Math.max(0, depense(d) + somme(R));
+  return L.length < 2 ? { ...d, budget } : { ...d, budget, parts: Object.fromEntries(L.map((x, i) => [x, Math.max(0, (F[x] || 0) + R[i])])) };
+}
+// Changer les comptes d'un poste en cours de mois : c'est le reste qui se partage, pas ce qui est déjà payé.
+export function partagerReste(d, liste) {
+  const z = mettreComptes(d, liste); if (comptesDe(z).length < 2 || !d.ops?.length || d.budget === null) return z;
+  const P = partsDe(mettreComptes({ ...d, budget: resteDe(d), parts: restes(d), ops: [] }, liste)), F = faitDe(d); return { ...z, parts: Object.fromEntries(comptesDe(z).map((c) => [c, Math.max(0, (F[c] || 0) + P[c])])) };
+}
 // Le poste gagne un compte sans que les parts des autres bougent.
 export const ajouterCompte = (d, c) => { const L = comptesDe(d); return L.includes(c) ? d : { ...d, compte: L[0], comptes: [...L, c], parts: { ...partsDe(d), [c]: 0 } }; };
 // Ce qui sortira encore du poste, compte par compte. Le reste du poste entier va aux comptes qui n'ont pas utilisé leur part, selon ce qui leur manque.
@@ -170,9 +185,47 @@ export const joursRestants = (cle, jour = new Date()) => {
   if (cleMois(jour) !== cle) return cleMois(jour) < cle ? dernier : 0;
   return dernier - jour.getDate() + 1;
 };
+// Le mois (AAAA-MM) d'une date de dépense, ou null si elle n'existe pas ou n'est pas encore passée. auj : AAAA-MM-JJ.
+export function moisDeDate(date, auj) {
+  const [, a, m, j] = /^([12]\d{3})-(\d\d)-(\d\d)$/.exec(date || "") || []; if (!a || +a < 1900 || date > auj) return null;
+  const d = new Date(+a, +m - 1, +j); return d.getMonth() === +m - 1 && d.getDate() === +j ? `${a}-${m}` : null;
+}
+// Note une dépense dans un autre mois que celui affiché : même poste (par numéro, sinon par nom), créé s'il manque. Ce que le solde de ce mois-là contient déjà n'est pas compté deux fois. Rend le mois changé.
+export function noterAilleurs(mois, poste, op, fini = false) {
+  const { inclus, compte, ...o } = op, C = new Set(mois.comptes.map((c) => c.id)), L = comptesDe(poste).filter((c) => C.has(c)), la = mois.depenses.find((d) => d.id === poste.id) || mois.depenses.find((d) => nomPlat(d.nom) === nomPlat(poste.nom));
+  const { ops, unefois, ...x } = poste, d = la || { ...mettreComptes(x, L.length ? L : [mois.comptes[0]?.id ?? null]), ops: [], budget: mois.genere ? 0 : null }, qui = compte && C.has(compte) ? compte : d.compte, le = mois.comptes.find((c) => c.id === qui)?.soldeLe;
+  const y = { ...o, ...(qui !== d.compte || comptesDe(d).length > 1 ? { compte: qui } : {}), ...(le && (le > o.date || (fini && le === o.date)) ? { inclus: true } : {}) }, plein = { ...d, ops: [...(d.ops || []), y] };
+  return { ...mois, depenses: la ? mois.depenses.map((z) => (z === la ? plein : z)) : [...mois.depenses, plein] };
+}
+export const finDuMois = (cle) => { const [a, m] = cle.split("-").map(Number); return `${cle}-${new Date(a, m, 0).getDate()}`; };
+// Un mois fini est sûr quand ses soldes ont été recopiés à la fin, et que tout ce qui devait passer est passé. Sinon son reste n'est qu'un calcul.
+export const finSure = (mois) => mois.comptes.length > 0 && mois.comptes.every((c) => Number.isFinite(c.solde) && !c.estime && c.soldeLe >= finDuMois(mois.cle)) && [...mois.charges, ...mois.revenus].every((x) => estPassee(x) || !x.montant);
+// Ce qui était prévu et n'a jamais été noté. Une fois le mois fini, le bilan le compte comme jamais dépensé.
+export const pasNote = (mois) => somme(mois.depenses, (d) => Math.max(0, (d.budget || 0) - depense(d)));
 export const parJour = (b, cle, jour) => { const j = joursRestants(cle, jour); return j ? Math.floor(Math.min(b.resteBudgets, Math.max(0, b.sansDepenser ?? b.resteBudgets)) / j) : 0; };
 // Dans le rouge : ce qu'on peut encore dépenser par jour sans finir sous zéro, à l'euro inférieur.
 export const tenable = (b, cle, jour) => { const j = joursRestants(cle, jour); return j ? Math.max(0, euros(b.sansDepenser / j)) : 0; };
+// Tenir jusqu'au prochain revenu : ce qu'il y a vraiment sur les comptes, jour après jour, sans l'argent dont l'arrivée n'est pas sûre.
+//   jusquau(mois, { jour, au, b }) : jour, aujourd'hui (Date). au, le jour du mois visé (28) ; sans lui, tout ce qui reste du mois. b, le bilan déjà calculé, facultatif.
+//   Rend null si on ne peut rien dire : mois passé, solde manquant, au déjà passé ou hors du mois. Sinon le moment le plus serré d'ici là :
+//   { au, revenu, jours, reste, parJour, prevu, tient, serre, sansDate, attendus }
+//     au : le jour visé. revenu : la ligne qui arrive ce jour-là ({ id, nom, montant, jour… }), null si c'est la fin du mois ou un jour demandé sans revenu.
+//     jours : jours à tenir, aujourd'hui compris, la veille de au si un revenu y arrive. reste : ce qu'on peut dépenser d'ici là, charges payées (négatif : il manque). parJour : ce reste par jour, jamais négatif.
+//     prevu : la part des budgets à dépenser d'ici là, au même rythme chaque jour. tient : le reste suffit pour ces dépenses, à chaque étape. serre : plus serré que le montant par jour de la fin de mois.
+//     sansDate : charges sans jour connu, comptées comme si elles partaient demain. attendus : revenus sans jour, ou en retard, pas comptés. Aucune date n'est devinée.
+export function jusquau(mois, { jour = new Date(), au = null, b = bilan(mois) } = {}) {
+  const futur = mois.cle > cleMois(jour), n = joursRestants(mois.cle, jour); if (!n || !mois.comptes.length || mois.comptes.some((c) => !Number.isFinite(c.solde))) return null;
+  const j = futur ? 1 : jour.getDate(), dernier = j + n - 1; if (au !== null && !(Number.isInteger(au) && au >= j && au <= dernier)) return null;
+  const le = (x) => (x.jour ? Math.min(x.jour, dernier) : 0); // le 31 d'un mois de 30 jours, c'est le 30
+  const R = mois.revenus.filter((r) => !estPassee(r) && r.montant > 0), C = mois.charges.filter((c) => !estPassee(c) && c.montant > 0), sur = R.filter((r) => le(r) > j || (futur && r.jour)), attendus = R.filter((r) => !sur.includes(r));
+  const ici = b.soldes + somme(mois.revenus.filter((r) => r.etat === "passe"), (r) => r.montant) - somme(mois.charges.filter((c) => c.etat === "passe"), (c) => c.montant) - somme(mois.depenses, (d) => depense(d) - dejaSorti(d)) - b.aSortir;
+  // La veille de chaque revenu est un creux. Entre deux revenus, l'argent ne fait que descendre.
+  const bout = au === null ? dernier : au > j && sur.some((r) => le(r) === au) ? au - 1 : au, K = [...new Set([...sur.map((r) => le(r) - 1).filter((k) => k >= j && k < bout), bout])].sort((x, y) => x - y);
+  const L = K.map((k) => { const jours = k - j + 1, reste = ici + somme(sur.filter((r) => le(r) <= k), (r) => r.montant) - somme(C.filter((c) => le(c) <= k), (c) => c.montant); return { k, jours, reste, prevu: Math.round((b.resteBudgets * jours) / n) }; });
+  const x = L.find((y) => y.reste < 0) || L.reduce((m, y) => (y.reste / y.jours < m.reste / m.jours ? y : m)), revenu = sur.filter((r) => le(r) === x.k + 1).sort((p, q) => q.montant - p.montant)[0] || null, parJourIci = Math.max(0, Math.floor(x.reste / x.jours));
+  const fin = b.finApres < 0 ? tenable(b, mois.cle, jour) : parJour(b, mois.cle, jour);
+  return { au: revenu ? x.k + 1 : x.k, revenu, jours: x.jours, reste: x.reste, parJour: parJourIci, prevu: x.prevu, tient: L.every((y) => y.reste >= y.prevu), serre: x.reste < 0 ? b.sansDepenser >= 0 : euros(parJourIci) < euros(fin), sansDate: C.filter((c) => !c.jour), attendus };
+}
 // Revenus attendus qui auraient déjà dû arriver ce mois-ci.
 export const enRetard = (mois, jour = new Date()) => (mois.cle === cleMois(jour) ? somme(mois.revenus.filter((r) => !estPassee(r) && (!r.jour || r.jour <= jour.getDate())), (r) => r.montant) : 0);
 // Un montant très loin de l'habitude mérite une question, jamais un blocage. repere en euros, avant en centimes.
@@ -318,6 +371,20 @@ export function manquePour(etape, mois) {
   if (n) return `${n} ${nom}${n > 1 ? "s" : ""} sans montant`;
   const c = etape === "revenus" ? liste.filter((r) => !r.etat).length : 0;
   return c ? `${c} revenu${c > 1 ? "s" : ""} à confirmer` : "";
+}
+
+// Un mois commencé en cours de route : on demande ce qui reste à dépenser, pas le mois entier.
+export const entame = (mois, jour = new Date()) => !mois.genere && mois.cle === cleMois(jour) && jour.getDate() > 8;
+// Les étapes remplies mais pas encore validées : tout y est, il ne manque que l'accord de la personne.
+// Une étape vide n'en fait pas partie : « aucune charge » est une réponse à donner soi-même. Sans les comptes, rien. doute(etape) : une question attend, l'étape est à ouvrir.
+export function etapesRemplies(mois, parcours, doute = () => false) {
+  const L = etapesDe(parcours).filter((e) => !mois.etapes[e] && !manquePour(e, mois) && (e === "matelas" || mois[e].length > 0) && !doute(e));
+  return (mois.etapes.comptes && !manquePour("comptes", mois)) || L.includes("comptes") ? L : [];
+}
+// Passe ces étapes au vert. Des dépenses validées en cours de mois ne valent que pour la fin du mois (partiel).
+export function validerEtapes(mois, liste, jour = new Date()) {
+  const { partiel, ...m } = mois, dep = liste.includes("depenses") && !mois.genere, part = dep ? entame(mois, jour) : partiel;
+  return { ...m, etapes: { ...mois.etapes, ...Object.fromEntries(liste.map((e) => [e, 1])) }, ...(part ? { partiel: true } : {}) };
 }
 
 // Météo du mois : la même information que le montant, en un coup d'œil.

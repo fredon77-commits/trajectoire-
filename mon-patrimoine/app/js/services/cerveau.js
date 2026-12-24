@@ -16,6 +16,7 @@ import { montants, abime, completer, rienQue, redis } from "../pepite/nombres.js
 import { repondre, contexte as chiffres } from "./assistant.js";
 import { caractere } from "./caractere.js";
 import { detresse, intime } from "./moderation.js";
+import { classer } from "./classer.js";
 import { appel, enLigne } from "./api.js";
 import * as IA_EN_LIGNE from "./ia.js";
 import { greffon } from "./natif.js";
@@ -25,6 +26,22 @@ export const SUR = 0.75;
 const ARNAQUES = new Set(["code-par-sms", "carte-volee", "argent-facile", "reperer-arnaque"]), IA = 0.6, DELAI = 5000;
 const FORME = `Réponds seulement par ce JSON : {"actions":[{"nom":"ligne-mettre","args":[{"champ":"nom","valeur":"Loyer"},{"champ":"montant","valeur":"600"}]}],"reste":""}`;
 const QUESTION = /\?|^\s*(?:pourquoi|comment|est[- ]ce|combien|quand|quoi|c.est quoi|je (?:peux|dois))\b/i;
+// Une phrase qui interroge, avec les fautes de tous les jours ; et la demande polie, qui est un ordre (« tu peux noter 12 euros ? »).
+const INTERROGE = /\?|\b(?:comment|coment|koman|combien|cmb|pourquoi|pk|quel\w*|kel\w*|quoi|koi|kwa|quand|qui|est[- ]ce|esque?|eske|(?:ou|et) (?:pas?|non)|faut|normal|vrai|savoir|possible|dois|risque|vaut|mieux)\b|\bou\b|(?:^|\s)où(?=\s|$)|[a-zé]-(?:t-)?(?:ils?|elles?|on|je|nous|vous)\b/i;
+const POLI = /^\s*(?:(?:est[- ]ce que|dis|hey|ok) )?(?:pépite,? )?(?:tu (?:me |peux|pourrais)|(?:peux|pourrais)[- ]tu|j(?:e |')(?:veux|voudrais|aimerais|dois)|il faudrait|(?:il )?faut que tu)(?!.*\b(?:savoir|expliqu\w*|dire|donner|parler|aider|comprendre)\b)/i;
+const NAVIGUE = /^(?:aller|reglage|mois-|annuler|versement)/, LIT = /^(?:lire|simuler)$/;
+/** « le livret A sera à combien en août ? », « jusqu'à 2 mois de loyer, c'est normal ? » : des mots d'action dans une question sur la vie. Le classeur les reconnaît, et rien n'est noté. */
+function pasUnOrdre(dit, r) {
+  const k = classer(dit), ecart = k.acte - Math.max(k.inconnu, k.fiches[0].score), demande = INTERROGE.test(dit) && !POLI.test(dit), tous = (re) => r.actions.length > 0 && r.actions.every((a) => re.test(a.nom));
+  if (tous(/^simuler$/) && Object.values(r.actions[0].args).filter((x) => typeof x === "number").length > 1) return ecart < -1.6; // une somme et une durée : un calcul demandé
+  if (r.actions[0]?.args.quoi === "plafond" && !/\b(?:revenus?|ressources?|salaires?|gagn\w*|deuxi[eè]me|ouvrir|autre|apr[eè]s|quoi|o[uù])\b/i.test(dit)) return ecart < -1.4; // son livret, sa place restante
+  // « navigo 88,80 », « j'ai dépensé combien en essence » : court, et tout y est
+  const mots = dit.trim().split(/\s+/).length, x = r.actions[0]?.args || {}, m = E.mois[E.courant];
+  if (!demande && mots <= 6 && r.sur === 1 && r.actions.length && r.actions.every((a) => /^(?:ligne-mettre|depense-noter)$/.test(a.nom) && a.args.montant)) return ecart < -1.2;
+  if (tous(LIT) && mots <= 8 && r.sur >= SUR && (x.quoi === "matelas" || (/^(?:depense|charges)$/.test(x.quoi) && x.nom && m && trouverLignes(x.nom, m).length))) return ecart < -0.9;
+  if (r.rien) return ecart < (demande ? 0 : -0.3); if (tous(NAVIGUE)) return demande && ecart < -0.3; if (tous(LIT)) return ecart < (demande ? (r.sur >= SUR ? -0.4 : 0) : -0.8);
+  return ecart < (demande ? 0.1 : r.sur >= SUR && !POLI.test(dit) ? -0.8 : -0.4);
+}
 const EXEMPLES = { budget: ["J’ai payé 42 euros de courses", "Remplis mes charges fixes"], epargne: ["Mets mon loyer à 600 et ma box à 25", "Combien il me reste ce mois-ci ?"], patrimoine: ["Mon livret A est à 3 200 euros", "J’ai payé 42 euros de courses"] };
 const vide = (o = {}) => ({ actions: [], question: null, reste: "", sur: 0, refus: [], reponse: null, exemples: [], niveau: 1, ...o });
 
@@ -105,8 +122,9 @@ export async function demanderPlan(phrase, contexte = {}) {
   if (su.hors === "partie" && su.finance && su.finance !== dit) { const p = await demanderPlan(su.finance, contexte); return p.reponse ? vide({ reponse: su, sur: 1 }) : { ...p, apres: su.apres || null }; }
   // Un nombre abîmé ne se devine pas : on le fait redire, et la phrase reprend avec le bon.
   const casse = abime(dit); if (casse) return vide({ sur: 1, question: { texte: `${redis(casse)} C’est combien exactement ?`, champ: "nombre", attend: null, choix: [], trou: casse, sans: "C’est combien exactement ?" } });
-  const { rien, ...r } = comprendre(dit, { E, ...contexte, element: vu.element, verbe: vu.verbe }), agit = r.actions.length > 0, net = agit && r.sur >= SUR;
+  const lu = comprendre(dit, { E, ...contexte, element: vu.element, verbe: vu.verbe }), faux = (lu.rien || lu.actions.length || lu.question) && pasUnOrdre(dit, lu), { rien, ...r } = faux ? { actions: [], question: null, reste: "", sur: 0 } : lu, agit = r.actions.length > 0, net = agit && r.sur >= SUR;
   if ((intime(dit) || su.secours || su.appui) && !net) return vide({ reponse: su, sur: 1 }); if (r.reste && agit && intime(r.reste)) return vide({ reponse: repondre(r.reste), sur: 1 });
+  if (faux && lu.actions.length && lu.reste && intime(lu.reste) && !su.sur && !su.perso) return vide({ reponse: { ...su, appui: true }, sur: 1 });
   if (rien) return vide({ sur: 1, reponse: QUESTION.test(dit) && (su.sur || su.perso) ? su : { texte: "D’accord, je ne note rien." } });
   if (agit || r.question) {
     if (!net && r.sur < 0.5 && (su.sur || su.perso)) return vide({ reponse: su, sur: 1 });

@@ -1,0 +1,736 @@
+# calcul-patrimoine
+si je vends tout et que je paie mes dettes il me reste quoi, c'est ça le patrimoine ?
+j'ai 8000 d'épargne et 5000 de crédit voiture, je vaux combien
+on enlève les emprunts quand on additionne ses biens ?
+comment mesurer si je m'enrichis au fil des années
+faut il être riche pour avoir un patrimoine
+ce que je possède moins ce que je dois
+je veux savoir où j'en suis financièrement, tout compris
+ma voiture et mes meubles entrent dans le total ?
+le chiffre patrimoine net il représente quoi
+additionner mes livrets, ma maison et retirer mon prêt
+je loue et j'ai juste un livret, j'ai quand même un patrimoine
+pourquoi mon total est négatif alors que j'ai une maison
+# ajouter-bien
+je viens d'ouvrir un ldds, à quel endroit je l'enregistre dans l'appli
+mon épargne n'est pas comptée, comment je la rentre
+j'ai acheté des bitcoins, je les inscris où
+où est ce que je tape la valeur de mon appartement
+je voudrais que ma maison apparaisse dans mon total
+rentrer mes pièces d'or dans l'application
+enregistrer un nouveau compte titres
+mon fils m'a installé mon cap et je cherche comment inscrire mon logement
+mettre mon assurance vie dans la liste de ce que je possède
+on fait comment pour saisir un prêt immobilier
+je ne connais pas le prix exact de ma maison, je mets quoi quand je l'ajoute
+la case pour ajouter ce qu'on a
+# actualiser-prix
+mes placements affichent encore la valeur du mois dernier
+mon bitcoin a doublé et l'appli montre l'ancien prix
+changer la valeur d'une action sans toucher aux autres
+tous les combien faut il rafraîchir les cours
+mettre à jour la valeur de mon pea
+je regarde mes actions dix fois par jour, est ce que c'est bien
+la valeur de mon etf n'est plus bonne, je la modifie comment
+le prix affiché ne correspond pas à celui de mon courtier
+corriger la valeur de ma crypto
+les prix se mettent à jour seuls ou je dois le faire
+remettre le bon cours sur mes placements
+# par-quoi-commencer
+je n'ai plus de crédit et ma réserve est prête, quelle est la suite
+j'ai eu une augmentation de 100 euros, je voudrais qu'elle serve à mon avenir
+quel est le bon ordre avant de se lancer dans les placements
+je débute complètement, montrez moi le chemin étape par étape
+j'ai un petit découvert et 150 euros libres, je place ou je comble
+mettre de l'argent pour dans quinze ans, je pars sur quoi
+je peux dégager 200 par mois, j'en fais quoi en premier
+jamais rien placé de ma vie et j'ai 45 ans, première étape
+c'est quoi le b a ba quand on veut faire fructifier son argent
+dans quel ordre on fait les choses, livret, crédit, bourse
+j'ai 50 euros qui traînent tous les mois et envie de les placer
+je voudrais faire travailler un peu d'argent chaque mois mais je sais pas démarrer
+# diversifier
+j'ai tout mis chez la même entreprise, c'est grave ?
+à quoi bon avoir un livret, des actions et de l'immobilier en même temps
+si une société s'écroule je perds quelle part de mon argent
+le proverbe des oeufs, ça veut dire quoi pour mes sous
+j'ai que des actions de mon employeur
+répartir entre plusieurs pays et plusieurs secteurs, ça protège de quoi
+toutes mes économies sont dans mon appartement, est ce risqué
+c'est quoi un portefeuille équilibré
+combien d'entreprises différentes pour être tranquille
+pourquoi ne pas tout miser sur le meilleur placement
+étaler ses placements pour dormir tranquille
+j'ai vingt pour cent dans une seule valeur, trop ?
+# quel-risque
+je panique dès que ça bouge, je suis fait pour la bourse ?
+mon mari est joueur et moi prudente, comment trouver notre niveau
+j'ai quinze ans devant moi et une réserve, je peux viser plus dynamique ?
+quel profil je suis, prudent ou offensif
+quelles questions se poser avant de choisir un placement qui bouge
+supporter de voir son argent baisser de 30 %, comment savoir si j'en suis capable
+j'ai besoin de l'argent dans deux ans, quel niveau de risque
+je n'en dors plus depuis que j'ai placé, j'ai peut être visé trop haut
+jusqu'où aller sans me mettre en danger avec mes économies
+plutôt tranquille ou plutôt aventurier avec mes placements
+est ce qu'à 60 ans il faut réduire le risque
+# residence-principale
+mon toit est ce qu'il rentre dans le calcul du patrimoine
+les maisons du coin partent à 2800 le mètre, je mets ça pour la mienne ?
+j'ai seulement ma maison et rien sur les comptes, ça m'aide en quoi
+la maison où j'habite doit elle être comptée
+tout mon argent est dans les murs, c'est un problème ?
+à combien j'évalue mon logement dans l'appli
+propriétaire mais sans liquidités
+ma maison vaut 200000 et je dois encore 120000, on compte quoi
+compter son logement comme une richesse alors qu'on y vit
+est ce que je peux me nourrir avec les murs de ma maison
+# donner-aux-enfants
+je voudrais aider ma fille à acheter, combien je lui verse sans qu'elle paie de droits
+mamie veut faire un virement de 20000 à son petit fils, faut il le dire aux impôts
+à quel rythme peut on redonner sans taxe à ses enfants
+100000 par parent et par enfant, c'est toujours vrai ?
+un cadeau de noël de 500 euros à mon fils ça se déclare ?
+transmettre de mon vivant plutôt qu'après ma mort
+j'ai donné 40000 à mon aîné il y a huit ans, je peux recommencer
+mon père m'aide pour l'apport, quels papiers remplir
+don familial de somme d'argent, le plafond
+aider mes gosses financièrement sans que le fisc s'en mêle
+# assurance-vie-deces
+mon papa vient de mourir, il avait un contrat d'assurance vie pour nous, on paie quoi
+je voudrais que ma femme touche mon assurance vie sans impôt
+152 500 par personne, ça marche comment
+j'ai 73 ans, si je verse maintenant ça change quoi pour mes héritiers
+l'abattement de 30500 est il pour chacun ou pour tous
+désigner mon neveu comme bénéficiaire
+est ce que l'assurance vie passe en dehors de la succession
+que touchent mes enfants sur mon contrat quand je ne serai plus là
+clause bénéficiaire, comment la rédiger
+mettre mon partenaire à l'abri après ma mort grâce au contrat
+versements faits avant 70 ans, les héritiers paient combien
+# reperer-arnaque
+un conseiller très gentil au téléphone propose 9 % garantis
+comment vérifier que la société de placement existe vraiment
+un monsieur sur whatsapp veut m'apprendre à investir et promet zéro risque
+ils sont pressés que je vire l'argent avant ce soir
+une vidéo de célébrité qui vante une plateforme de placement
+je veux récupérer mon placement et on me demande de payer des taxes d'abord
+on m'a parlé d'investir dans des places de parking avec un rendement énorme
+quels sont les signaux qui doivent m'alerter avant de placer mes économies
+ma tante a confié 15000 à un site inconnu, comment contrôler
+trop beau pour être vrai ce placement à 12 %
+la liste noire de l'amf, on la trouve où
+# cest-quoi-etf
+acheter un petit morceau de centaines d'entreprises d'un seul coup, ça s'appelle comment
+ces fonds qui recopient un indice, ça marche comment
+un tracker monde c'est quoi au juste
+mes collègues parlent tous d'etf, j'y comprends rien
+est ce que l'etf est moins cher qu'un fonds de banque
+e t f, ça veut dire quoi ces lettres
+quand j'achète un etf je possède quoi
+fonds indiciel, expliquez comme à un enfant
+c'est une action ou un fonds un etf
+pourquoi tout le monde conseille un etf world
+# pea-ou-assurance-vie
+l'assureur me pousse vers son contrat et mon ami vers le plan en actions
+je veux des actions et aussi une partie garantie, quelle enveloppe
+faut il vraiment choisir entre les deux ou je peux avoir un pea et une assurance vie
+pour transmettre à mes enfants je prends lequel, pea ou contrat d'assurance
+cinq ans d'un côté huit ans de l'autre, lequel ouvrir
+entre le plan d'épargne en actions et le contrat chez l'assureur je sais pas trancher
+j'ai un pea, ça vaut le coup d'ouvrir une av en plus
+100 euros par mois, je les mets dans l'av ou dans le pea
+av vs pea pour un débutant
+# pea-ou-compte-titres
+je veux acheter des actions américaines, quel compte prendre
+où loger des obligations ou des fonds du monde entier
+quelle enveloppe si je veux pouvoir tout reprendre dans deux ans
+cto ou pea pour débuter
+j'ai atteint les 150000, je vais vers quoi
+avantages du compte titres par rapport au plan en actions
+acheter tesla dans un pea c'est possible ?
+la différence d'impôt entre un cto et un pea
+mon courtier me demande de choisir entre deux comptes pour la bourse
+j'hésite entre l'enveloppe fiscale et le compte ordinaire pour mes actions
+# retirer-du-pea
+4 ans et 8 mois que j'ai ouvert mon plan, je patiente ou je retire
+si je sors de l'argent à trois ans, mon plan se ferme ?
+ouvrir un pea avec dix euros pour prendre date
+combien l'état me prend si je vide mon plan en actions après sept ans
+j'ai ouvert en 2023 et j'ai besoin de cash, je perds combien
+peut on se servir de son pea comme d'un livret
+après cinq ans je peux retirer sans tout fermer ?
+faire un retrait partiel sur mon plan d'épargne en actions
+mes actions sont bloquées combien d'années dans le pea
+récupérer ma mise avant les cinq ans, quelle conséquence
+# cest-quoi-dca
+acheter la même somme tous les mois sans regarder le prix, c'est quoi cette méthode
+quand ça baisse j'ai plus de parts pour mon argent, c'est le principe ?
+investir petit à petit plutôt que tout d'un coup
+j'ai 10000, je les place en une fois ou en dix mois
+versement programmé en bourse, à quoi ça sert
+lisser mon prix d'achat
+ma banque propose un plan d'investissement mensuel automatique
+c'est quoi l'intérêt d'acheter chaque mois au lieu d'attendre le bon moment
+dollar cost averaging
+méthode des achats réguliers
+# rendement-bourse
+un collègue dit qu'il fait 25 % par an, c'est crédible ?
+quel chiffre raisonnable mettre dans une simulation sur vingt ans
+la bourse donne combien par an environ, sur la durée
+100 euros investis en 2000 ça ferait combien
+on parle de 7 %, c'est avant ou après la hausse des prix
+qu'est ce qu'un gain normal avec des actions
+en moyenne les actions rapportent quoi
+sur trente ans, qu'est ce qu'on peut espérer
+est ce que je peux compter sur 10 % tous les ans
+performance historique des marchés
+# bourse-qui-baisse
+j'ai perdu 2000 euros en une semaine sur mes actions, je sors ?
+tout dégringole et j'ai la trouille, je fais quoi de mes parts
+si je vends maintenant est ce que je rate la remontée
+mon etf est à moins 18 %, je garde
+je veux retirer avant que ça plonge encore plus
+krach, je coupe tout ou je serre les dents
+la chute me rend malade, vendre ou attendre
+mes titres sont au plus bas, c'est le moment d'en racheter ?
+continuer mes achats mensuels alors que tout s'écroule
+mon pea a fondu de moitié, je panique
+mon portefeuille est dans le rouge depuis trois mois
+# poids-des-frais
+0,2 ou 1,8 % par an, ça change quoi au bout de vingt ans
+mon contrat prend 1 % de gestion, est ce beaucoup
+les petits pourcentages prélevés tous les ans font ils mal à la longue
+comment voir combien mon placement me coûte
+le fonds de ma banque est il trop cher
+frais d'entrée, frais de gestion, lesquels pèsent le plus
+je paie 2 % par an sur mon assurance vie
+sur trente ans les frais mangent quelle part de mes gains
+droits de garde sur mes actions, faut il fuir
+comparer deux fonds par leurs frais
+# changer-de-banque-pea
+si j'emmène mon plan ailleurs je garde sa date d'ouverture ?
+mon banquier affirme que je vais perdre mes années si je pars
+fermer et rouvrir dans une autre banque, mauvaise idée pour un pea ?
+j'ai quinze lignes, combien ils peuvent me facturer pour laisser partir mon plan
+transfert de pea trop long, c'est normal
+passer mon pea de la banque postale à un courtier en ligne
+ma nouvelle banque peut elle récupérer mon pea
+déplacer mon plan d'actions sans remettre le compteur à zéro
+frais de transfert d'un pea
+# combien-pour-investir
+avec 15 euros par mois la bourse a t elle un sens
+je suis étudiant et j'ai très peu, je peux acheter des actions quand même ?
+1 euro de frais pour un achat de 20 euros, c'est trop ?
+le ticket d'entrée minimum pour la bourse
+est ce que les actions sont réservées aux riches
+je n'ai rien sur un livret, est ce idiot de commencer les actions
+acheter 30 par mois ou 90 par trimestre à cause des frais
+une seule action coûte 500 euros, je fais comment avec 50
+quelle somme pour débuter en bourse
+petit budget et envie d'investir
+# flat-tax
+31,4 % c'est composé de quoi
+l'état prend presque un tiers de mes gains, c'est normal ?
+j'ai gagné 1000 euros en vendant des actions sur mon compte titres, il m'en reste combien
+le pfu ça veut dire quoi
+prélèvement forfaitaire sur mes dividendes, à combien
+12,8 plus 18,6, à quoi ça correspond
+la taxe unique sur les plus values
+est ce qu'on paie la taxe sur tout ce qu'on vend ou seulement sur le gain
+combien d'impôt sur les intérêts d'un compte épargne classique
+pourquoi c'est passé de 30 à 31,4
+# flat-tax-ou-bareme
+je ne paie pas d'impôt sur le revenu, dois je demander le barème pour mes dividendes
+cocher 2op ça sert à quoi
+ma tranche est à 11, la taxe unique est elle une erreur
+ma tranche est à 30, y a t il un intérêt à renoncer au prélèvement forfaitaire
+l'abattement de 40 % sur les dividendes, comment l'avoir
+quelle option fiscale quand on gagne le smic et qu'on a des plus values
+choisir l'imposition classique pour mes gains de bourse
+passer mes dividendes à l'impôt normal plutôt qu'au forfait
+je coche ou pas la case sur ma feuille
+# tranches-impot
+si je passe la tranche du dessus, tous mes revenus sont taxés plus fort ?
+ma femme reprend un travail, on va être assommés d'impôts ?
+mon chef m'augmente mais j'ai peur de changer de palier
+je gagne 24000 imposables, à quel taux on me taxe
+c'est quoi le taux marginal
+11 % puis 30 %, comment ça se découpe
+refuser des heures sup pour ne pas payer plus d'impôts, malin ?
+gagner plus et finir avec moins, c'est possible ?
+le barème progressif expliqué simplement
+être à 30 % veut dire que je donne 30 % de tout ?
+# livrets-et-impots
+j'ai 74 ans et un livret a, est ce que le fisc va me réclamer quelque chose
+2,5 % brut sur un livret boosté, ça fait combien dans ma poche
+où mettre mes économies sans que l'état se serve
+csg sur le ldds, oui ou non
+l'épargne sans aucun prélèvement
+mes intérêts du livret a, je les écris sur ma déclaration ?
+ma banque me propose un livret maison, il est imposé ?
+le lep est il exonéré
+intérêts d'un compte sur livret, combien de taxe
+lesquels de mes livrets sont exonérés
+# impot-assurance-vie
+j'ai besoin de cash et j'ai que mon assurance vie, le fisc prendra combien
+contrat de 2021, si je sors 3000 je suis taxé comment
+mieux vaut attendre les huit ans avant de retirer ?
+on est mariés, l'abattement passe à 9200 ?
+rachat partiel, combien la conseillère va retenir
+je retire 5000 dont 800 de gains, je paie sur quoi
+on taxe ma mise ou seulement ce que j'ai gagné dans l'assurance vie
+fiscalité après huit ans de contrat
+le retrait de mon av va me coûter combien
+7,5 % après huit ans, c'est ça ?
+# pertes-en-bourse
+j'ai tout bradé à moins 40 %, ça peut au moins réduire mes impôts ?
+moins value de 900 euros, est ce que je la déclare
+j'ai des gains et des pertes la même année, ça se compense ?
+combien d'années je peux garder une perte en réserve
+vendre mes lignes perdantes avant fin décembre pour payer moins
+mes titres cédés avec un résultat négatif, aux impôts ça donne quoi
+effacer mes plus values avec mes moins values
+j'ai perdu de l'argent sur mes etf en compte titres et aucun gain en face
+les pertes dans mon pea sont elles déductibles
+on s'est plantés en bourse, on récupère quelque chose fiscalement ?
+# impot-sur-or
+combien d'années garder mes napoléons avant de vendre sans taxe
+j'ai hérité de louis d'or et pas de facture
+taxe forfaitaire sur les métaux précieux
+je revends un lingotin, l'état prend combien
+vendre les bijoux en or de ma grand mère, c'est taxé ?
+11,5 % de quoi quand on vend de l'or
+l'imposition d'une pièce de 20 francs revendue
+après 22 ans on ne paie plus rien sur l'or ?
+le fisc et mes pièces en or
+# combien-emprunter
+la banque nous a refusé, on est à 38 % d'endettement
+mon crédit auto est il compté quand je demande un prêt pour la maison
+avec 2500 à deux, quel prêt espérer
+y a t il une limite fixe ou c'est au bon vouloir de la banque
+35 % de quoi exactement, avec l'assurance ?
+la durée maximum d'un prêt immobilier
+on gagne 3200, quelle mensualité maximum
+est ce que mon salaire suffit pour acheter un appartement
+ma capacité d'emprunt pour un premier achat
+je suis au smic, un prêt immobilier est il possible
+# frais-de-notaire
+en plus du prix d'achat il faut ajouter combien pour le notaire
+une maison à 180000 dans l'ancien, quel supplément
+différence dans le neuf et dans l'ancien pour les frais d'achat
+les droits de mutation c'est quel pourcentage
+pourquoi le notaire coûte aussi cher
+est ce que la banque finance les frais de notaire
+budget total pour un pavillon des années 80 à 150000
+primo accédant et frais de notaire
+7 ou 8 % en plus du prix de vente
+# louer-ou-acheter
+loyer 750 ou mensualité de 950 pour le même logement, je compare comment
+je bouge tous les trois ans pour mon travail, acheter a un sens ?
+mes parents répètent que payer un loyer c'est jeter l'argent
+au bout de combien d'années acheter devient intéressant
+être locataire et placer la différence
+j'hésite à devenir propriétaire
+est ce une bêtise de rester en location toute sa vie
+acheter mon premier appartement ou continuer à louer
+# cest-quoi-scpi
+mon beau frère touche des loyers de bureaux qu'il n'a jamais vus
+investir dans la pierre sans gérer de locataire
+on m'a vanté la pierre papier au téléphone, expliquez moi
+s c p i, ça veut dire quoi
+je peux toucher des loyers avec 1000 euros ?
+acheter des parts d'immeubles avec plein d'autres gens
+les frais d'entrée d'une scpi sont ils élevés
+est ce que mon argent est bloqué dans une scpi
+pierre papier risques
+# crowdfunding-immobilier
+une pub annonce 11 % sur deux ans en prêtant à un promoteur
+prêter de l'argent pour construire des immeubles
+mon projet de financement participatif a six mois de retard
+le promoteur a fait faillite, je perds ma mise ?
+vérifier que le site où je prête pour des programmes immobiliers est en règle
+prêter à un promoteur, quel danger
+dix pour cent par an sur des appartements en construction, piège ?
+financement participatif dans la pierre
+# vide-ou-meuble
+je laisse les meubles à mon locataire, l'impôt est moins lourd ?
+acheter un lit et une table avant de louer, ça vaut le coup fiscalement ?
+je loue un studio nu, quelle partie des loyers n'est pas imposée
+micro foncier 30 % ou micro bic 50 %
+abattement sur les loyers d'un appartement équipé
+mes loyers sont imposés à combien si c'est meublé
+statut lmnp, c'est quoi l'avantage
+louer nu ou équipé, lequel choisir
+# impot-vente-maison
+on a acheté 150000 et on revend 230000 la maison où on vit, une taxe ?
+notre résidence secondaire a 26 ans, que reste t il à payer
+au bout de combien d'années ne paie t on plus rien sur un appartement loué
+vendre l'appart où j'habite avec mon copain, garder de l'argent pour le fisc ?
+plus value immobilière sur un studio locatif
+j'ai hérité de la maison de mes parents et je la vends
+exonération pour la résidence principale à la vente
+19 % plus les prélèvements sociaux sur la plus value
+je cède ma maison de vacances
+# rembourser-pret-avance
+j'ai un héritage et je voudrais solder mon prêt maison, la banque me pénalise ?
+la banque réclame des indemnités parce qu'on finit de payer plus tôt
+le plafond des pénalités de remboursement anticipé
+je vends pour acheter plus grand, on me fait payer pour clôturer l'ancien prêt
+rembourser dix mille euros d'un coup sur mon prêt immobilier
+ira de combien
+réduire la durée ou la mensualité quand je rembourse en partie
+finir de payer ma maison avant l'heure
+# impot-crypto
+j'ai fait un petit bénéfice sur l'ether, je donne combien à l'état
+échanger mon bitcoin contre du solana, c'est imposé ?
+à partir de quelle somme vendue les cryptos sont taxées
+quelles preuves garder de mes achats de crypto
+j'ai revendu 280 euros de jetons dans l'année, rien à payer ?
+le formulaire 2086
+fiscalité du bitcoin quand je reviens en euros
+j'ai converti en stablecoin, faut il déclarer
+mes gains en cryptomonnaies et les impôts
+# compte-crypto-etranger
+j'ai binance, dois je le signaler aux impôts même sans avoir vendu
+oubli de déclaration d'un compte coinbase, quelle amende
+mon portefeuille sur kraken est vide, je le déclare quand même ?
+où écrire mon compte bybit sur ma déclaration
+formulaire 3916 bis
+ouvert un compte de cryptomonnaies à malte, que faire au printemps
+le fisc découvre mes bitcoins chez un courtier irlandais
+mon ado a un compte sur un site de bitcoin anglais, il y a un papier à remplir ?
+# plateforme-crypto-fiable
+le site se dit régulé, comment en avoir le coeur net
+mon neveu m'a mis une appli pour acheter de l'ethereum, est elle en règle
+la liste des prestataires crypto autorisés
+une boîte de cryptomonnaies m'appelle et dit être agréée
+agrément mica psan, où vérifier
+est ce que bitpanda a le droit d'exercer en france
+où acheter du bitcoin sans se faire avoir
+contrôler le sérieux d'un site de crypto
+# combien-en-crypto
+j'ai la moitié de mon épargne en solana, on me dit que c'est de la folie
+je veux tout mettre sur le bitcoin
+quel pourcentage maximum dans les monnaies virtuelles
+mon fonds d'urgence en bitcoin, bonne idée ?
+mon pote a mis son salaire entier dans les cryptos, où est la limite raisonnable
+cinq pour cent en crypto c'est trop ?
+si ça tombe à zéro je perds quoi
+une petite dose de bitcoin dans mon épargne
+# cles-privees
+la phrase de 12 mots, je la note où
+je laisse mes ethereum sur le site ou je les prends chez moi
+not your keys not your coins
+la plateforme ferme, mes cryptos disparaissent ?
+j'ai perdu ma phrase secrète, c'est fichu ?
+un portefeuille physique vaut il le coup
+qui détient vraiment mes bitcoins si je les laisse sur l'appli
+se protéger d'un piratage de plateforme
+# stablecoin
+mon cousin garde des dollars numériques, c'est quoi
+usdt et usdc c'est comme avoir des euros ?
+le dai est il aussi sûr qu'un livret
+sortir du bitcoin sans revenir en euros le temps que ça se calme
+une crypto qui ne bouge pas de prix
+est ce qu'un stablecoin peut s'effondrer
+la crypto collée au dollar
+# age-de-depart
+je suis né en 1968, je pars quand
+ça vaut le coup d'attendre 67 ans si j'ai pas tous mes trimestres
+combien de trimestres pour quelqu'un né en 1975
+62, 63 ou 64 ans pour moi
+j'ai eu des trous dans ma carrière, je devrai travailler jusqu'à quand
+l'âge légal après la suspension de la réforme
+il me manque des trimestres pour partir
+quand est ce que je peux arrêter de travailler
+# montant-retraite
+j'ai travaillé dans le privé puis à la mairie, où voir tous mes droits
+simuler ma pension
+je toucherai quoi quand j'arrêterai de bosser
+info retraite, c'est quel site
+mon relevé de carrière a des erreurs
+combien je vais avoir par mois une fois à la retraite
+faire une estimation de ma retraite en ligne
+j'ai changé dix fois de boulot, comment savoir ma future pension
+# cest-quoi-per
+un placement pour mes vieux jours qui baisse mes impôts maintenant
+le banquier insiste pour son produit retraite déductible
+mettre de côté pour quand je serai vieux et alléger la note du fisc
+plan épargne retraite, comment ça fonctionne
+je ne paie pas d'impôt, le per a un intérêt ?
+déduire mes versements retraite de mes revenus
+c'est quoi l'arnaque du per
+à la sortie du per je suis taxé ?
+# debloquer-per
+mon argent est coincé jusqu'à la fin de ma carrière ou il y a des exceptions
+sortir mon per pour acheter ma maison
+j'ai besoin de l'argent placé pour ma retraite, comment le reprendre maintenant
+fin de droits au chômage, je peux casser mon per ?
+mettre mon matelas de sécurité dans un per, prudent ?
+les cas de déblocage anticipé
+invalide, est ce que je récupère mon per
+mon conseiller ne m'avait pas dit que le per était bloqué
+# per-ou-assurance-vie
+pour mes vieux jours, avantage fiscal immédiat ou argent disponible
+j'ai peur de bloquer mes sous, y a plus souple que le per
+déduction tout de suite ou gains moins taxés après huit ans
+pour la retraite je prends quoi, per ou av
+je ne suis pas imposable, assurance vie plutôt que per ?
+garder la main sur mon argent tout en préparant ma retraite
+comparer le per et l'assurance vie
+# commencer-tot
+je viens de signer mon premier cdi, dois je déjà penser à mes vieux jours
+pourquoi le temps compte plus que la somme quand on épargne
+50 euros par mois dès 25 ans
+j'ai 28 ans et la retraite me paraît loin
+commencer à 25 ou à 40, quelle différence au final
+les intérêts composés
+j'ai 48 ans, est ce trop tard pour s'y mettre
+épargner jeune pour la retraite
+# ou-sont-mes-donnees
+qui peut voir les chiffres que je tape
+c'est sûr votre truc ?
+mon mari a peur que notre patrimoine soit envoyé quelque part
+est ce que vous revendez mes informations
+l'assistante envoie quoi de moi sur internet
+mes montants quittent ils mon téléphone
+vous êtes conformes au rgpd ?
+quelqu'un chez vous peut lire mon budget ?
+où sont stockés mes comptes
+je me méfie des applis avec mes chiffres personnels
+# commencer-appli
+je viens d'installer, je tape où en premier
+je n'ai pas toutes mes factures sous la main, je peux commencer quand même
+prise en main rapide
+par où on commence avec cette application
+expliquez moi comment remplir mon premier mois
+mode d'emploi pour débutant
+j'ai ouvert mon cap et je suis perdue devant l'écran
+mon premier budget, les étapes
+je suis pas douée avec le téléphone, guidez moi pour démarrer
+# corriger-depense
+une ligne n'a rien à faire dans mes restos, je l'enlève comment
+j'ai tapé 500 au lieu de 50
+j'avais prévu 300 de courses et je veux passer à 350
+j'ai mis un achat dans la mauvaise catégorie
+supprimer juste l'achat de samedi
+le prix que j'ai écrit est faux, je le change où
+changer le montant de mon loyer
+modifier une dépense déjà notée
+j'ai saisi deux fois le même plein d'essence
+# annuler
+mince j'ai fait une bêtise dans mon mois
+revenir en arrière dans l'appli
+j'ai effacé une ligne sans le vouloir
+pépite a noté n'importe quoi, comment je défais
+oups, je voulais pas faire ça
+combien de temps j'ai pour revenir sur une action
+il y a un bouton retour après une suppression
+récupérer ce que je viens de supprimer
+# voir-depenses
+on a mis combien dans les vêtements, ça se regarde à quel endroit
+le détail de mes courses jour par jour
+où est la liste de ce qui est sorti ce mois ci
+retrouver la date d'un achat que j'avais inscrit
+j'ai claqué combien en restaurant, ça s'affiche où
+voir ce que j'ai dépensé en mars
+total de mes loisirs du mois
+la répartition de mes dépenses par catégorie
+combien il me reste pour l'essence, où je regarde
+# cacher-montants
+j'ai appuyé sur un petit dessin en haut et tous les nombres ont disparu
+je suis dans le train et je veux pas qu'on voie mes chiffres
+des points à la place de mes montants
+flouter mes sous à l'écran
+faire réapparaître les chiffres
+l'icône en forme d'oeil
+masquer mon solde devant mes amis
+je ne vois plus aucun montant
+# verrou
+mes enfants ouvrent mon appli, je veux la bloquer
+mon compagnon fouille, il faut que ce soit fermé à clé
+je me souviens plus de ce que j'avais mis pour entrer
+combien de chiffres pour bloquer l'ouverture
+mettre un code secret sur mon cap
+empêcher les autres d'entrer dans l'application
+code oublié, comment je rentre dans mon cap
+désactiver le code à l'ouverture
+# historique-pepite
+tu gardes une trace de nos échanges ?
+revoir mes anciennes questions
+j'ai fermé pendant notre discussion, on peut reprendre
+les deux bulles en haut à droite, c'est quoi
+retrouver ce que tu m'avais répondu la semaine dernière
+effacer notre discussion
+où sont passés nos messages
+tu te souviens de ce que j'ai demandé hier
+# tout-effacer
+comment on vide l'appli
+j'ai tout saisi de travers depuis janvier, je veux repartir de zéro
+si je supprime tous mes mois je peux les récupérer ?
+remettre l'application à neuf
+faire disparaître toutes mes informations
+je vends mon téléphone et je veux enlever toutes mes données de mon cap
+bouton pour tout remettre à zéro
+recommencer mon budget depuis le début
+# vraie-personne
+je préfère parler à un humain plutôt qu'à la pépite
+j'ai eu une réponse automatique, comment avoir quelqu'un
+quel mot taper pour éviter le robot
+est ce que quelqu'un lit vraiment mes messages
+un être humain peut il me rappeler
+je voudrais une dame ou un monsieur, pas une machine
+le support répond à côté, je veux une personne
+avoir quelqu'un de l'équipe en direct
+# appli-gratuite
+je n'ai pas un rond, je peux utiliser l'application quand même ?
+il faut sortir la carte bleue à un moment ?
+vous allez me débiter sans prévenir ?
+sur les trois parcours lequel est payant
+la partie gratuite s'arrête un jour ?
+c'est payant votre truc ?
+petite retraite, je peux rester sans abonnement
+y a t il des frais cachés dans mon cap
+je paie quelque chose si je garde juste le budget
+# sauvegarder
+j'ai peur de tout perdre si mon téléphone tombe dans l'eau
+mettre mon budget dans mon drive
+je change de téléphone, comment emmener mes comptes
+restaurer efface ce que j'ai tapé depuis ?
+faire une copie de mes données
+j'ai un nouvel iphone et mon budget est resté sur l'ancien
+télécharger le fichier de sauvegarde
+remettre mes données après avoir réinstallé
+# changer-de-parcours
+je n'ai plus de découvert, je voudrais passer à l'étape suivante
+c'est trop compliqué, je veux revenir à la formule simple
+essayer le deuxième parcours et revenir au premier si ça me plaît pas
+si j'en choisis un autre je perds ce que j'ai saisi ?
+passer du budget au patrimoine
+je me suis trompé de parcours au départ
+changer de formule sans tout ressaisir
+où choisir un autre parcours
+# contenu-abonnement
+quelle différence entre la version gratuite et la version payante
+l'onglet patrimoine est fermé avec un cadenas
+suivre mes plus values, faut il payer
+qu'est ce que j'ai de plus en m'abonnant
+le plan d'achats mensuel est réservé aux abonnés ?
+le prix de la version complète et ce qu'il y a dedans
+ça vaut le coup de prendre la version payante ?
+déverrouiller toutes les fonctions
+# resilier
+j'ai enlevé l'appli mais je suis encore prélevée
+ma mère a pris la version payante sans faire attention, comment arrêter
+faut il envoyer un courrier recommandé pour vous quitter
+arrêter de payer mon cap
+je ne veux plus de l'abonnement
+si j'arrête de payer est ce que je perds mes données
+stopper le prélèvement mensuel de l'application
+mettre fin à mon abonnement avant le renouvellement
+# mode-demo
+je vois les comptes de quelqu'un que je connais pas sur mon écran
+je voudrais voir l'intérieur avant de payer
+essayer avec de faux chiffres
+les chiffres affichés ne sont pas les miens
+comment sortir de la démonstration
+tester l'application sans rentrer mes vraies données
+qui est cette personne dans la démo
+retrouver mon vrai budget après la démo
+# synchro-bancaire
+mes paiements par carte vont ils apparaître tout seuls
+je paie en magasin et rien ne change dans l'appli
+dois je vous donner le mot de passe de ma banque
+mon ancienne application récupérait mes comptes automatiquement, et vous ?
+relier mon compte bancaire
+l'appli voit mon solde en direct ?
+connecter mon compte crédit agricole
+c'est obligé de tout taper à la main ?
+# importer-releve
+le pdf que ma banque m'envoie, je peux le charger pour que ça se remplisse
+il me demande d'indiquer les colonnes et je suis perdue
+le fichier de ma banque est il envoyé quelque part quand je le charge
+fichier csv, où le mettre
+télécharger mes opérations depuis le site de ma banque puis les mettre ici
+j'ai chargé deux fois le même relevé
+rentrer trois mois d'opérations d'un seul coup
+quel format de fichier acceptez vous
+# qui-est-pepite
+tu es un robot ou une vraie personne ?
+le petit bonhomme jaune en haut, il sert à quoi
+je peux me fier à toi pour une grosse décision ?
+tu parles toute seule ou seulement quand on te cause
+tu sais faire quoi au juste
+c'est une intelligence artificielle derrière ?
+présente toi
+est ce que tu peux te tromper
+# moderation-communaute
+un membre m'a insultée dans le groupe, que risque t il
+au bout de combien d'avertissements on se fait exclure
+si j'écris que je vais très mal, vous me bloquez ?
+les messages sont ils lus avant d'être publiés
+signaler quelqu'un qui fait de la pub pour un placement
+propos racistes dans les discussions, vous réagissez ?
+mon message n'est pas passé dans la communauté
+les règles à respecter dans le salon
+# conseil-ou-repartition
+les pourcentages affichés, je dois les suivre à la lettre ?
+c'est un exemple ou une recommandation
+tu peux me fabriquer un placement sur mesure
+qui peut me donner un avis personnalisé sur ma situation
+pourquoi vous refusez de me dire quoi acheter
+je peux choisir autre chose que ce que montre votre tableau
+la répartition tient elle compte de ma vie personnelle
+dis moi le nom de l'action à acheter avec mes 100 euros
+# chiffres-a-jour
+j'ai lu un autre taux sur internet pour le même livret, qui a raison
+vos pourcentages, vous les inventez pas ?
+à quel moment de l'année les taux des livrets changent
+vos barèmes sont ils ceux de cette année
+la loi change tout le temps, vous suivez ?
+de quand datent vos informations
+je peux me fier aux chiffres affichés avant de signer
+une donnée a l'air périmée
+où est écrite la date de vérification d'un montant
+# nous-contacter
+quand j'appuie sur générer l'application se ferme, je le signale où
+quelqu'un prétend être du support mon cap et veut mon code
+faut il vous envoyer mon numéro de carte pour être aidé
+votre adresse mail
+j'ai une idée d'amélioration à proposer
+j'ai trouvé un bug, je l'écris à qui
+combien de temps avant une réponse du support
+écrire au service client de mon cap
+# taxe-fonciere
+c'est quoi la taxe foncière
+qui doit payer la taxe foncière
+taxe foncière définition
+je suis locataire, est ce que je paie la taxe foncière
+c koi la taxe fonciere
+taxe fonciere sa sert a quoi
+je viens d'acheter un appartement, quand est ce que je paie la taxe foncière
+j'ai vendu ma maison en mars, qui paie la taxe foncière cette année
+comment est calculée la taxe foncière
+pourquoi ma taxe foncière a augmenté
+pourquoi ma taxe foncière est plus chère que celle de mon frère dans une autre ville
+à quoi correspond la valeur locative cadastrale
+la taxe foncière c'est pour le propriétaire ou le locataire
+mon propriétaire veut me faire payer la taxe foncière
+peut on payer la taxe foncière chaque mois
+où trouver mon avis de taxe foncière
+est ce que je peux être exonéré de taxe foncière
+taxe foncière pour un garage
+taxe foncière sur un terrain
+les impôts locaux du propriétaire
+je loue mon appartement, c'est moi ou mon locataire qui paie la taxe foncière
+taxe fonciere combien a peu pres
+ca se passe comment la taxe foncière la première année
+on a reçu un papier des impôts pour la maison en septembre, c'est quoi
+l'impôt qu'on paie quand on a une maison
+c'est qui qui fixe le taux de la taxe foncière
+difference entre taxe d'habitation et taxe fonciere
+je suis propriétaire depuis peu, quels impôts chaque année
+ma mère a 78 ans, elle doit encore payer la taxe foncière ?
+taxe foncière payable en plusieurs fois
+la commune a voté une hausse de la taxe foncière

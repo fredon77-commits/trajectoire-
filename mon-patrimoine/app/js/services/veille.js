@@ -26,10 +26,21 @@ const VIDER = [
   [/\b(?:ne|n|vraiment|tellement|juste|simplement|franchement|totalement|completement|carrement|absolument|clairement|honnetement|encore|deja|toujours|quand meme|un peu|en fait|du coup|de toute (?:facon|maniere)|bientot|tres|trop(?= (?:cher|mal|seule?|triste|peur|marre|fatiguee?))|si(?= (?:mal|seule?|triste|fatiguee?))|bien(?= (?:mieux|que je)))\b/g, " "],
   [/\b(?:enterement|enterrements|enterement|anterrement)\b/g, "enterrement"], [/\b(?:obseque|obsecs?|obseqes)\b/g, "obseques"], [/\bpapy\b/g, "papi"], [/\bmamy\b/g, "mamie"], [/\b(?:testamment|testement)\b/g, "testament"], [/\b(?:avan|avent)\b/g, "avant"], [/\bapre\b/g, "apres"],
   [/\b(?:rentr|arriv|trouv|cach|tap|frapp|ferm|vid|donn|laiss)ai\b/g, (m) => m.slice(0, -2) + "e"], [/ +/g, " "],
+  // « est-ce que 600 euros de loyer c'est trop ? » : on parle du prix. « je dois 600 euros, c'est trop » reste entendu.
+  [/^(?!.*\b(?:je|j|me|m|moi|nous|dois|doit|dettes?|huissiers?|surendett\w*|marre|vie|peine|mal|trop (?:lourd|dur|pour))\b)(.*\b(?:\d+|est ce que?)\b.*)\bc est trop(?= ?(?:,|$))/, "$1"],
 ];
 // Les images de tous les jours, qui parlent de mort, de peur ou de colère sans y penser.
 const RIEN = "(?:ca|chez|etre|exister|porter|tenir|sourire|souffrir|lutter|devoir|vie|situation|souffrance|solitude|douleur|famille|maison|angoisse|honte|corps|tete|existence|cauchemar|enfer|coups?|cris|violence|peur|moi|lui|elle|eux|tout|rien|vivre)";
+/** Les images de l'argent : « jeter l'argent par la fenêtre », « un coup dur », « sauter une échéance ». detresse() les retire aussi. */
+export const ARGENT = [
+  /\bjet\w* (?:\w+ ){0,3}(?:argent|sous|fric|thunes?|euros?|epargne|economies|salaire|paie|paye) (?:\w+ ){0,2}par (?:la|les) fenetres?\b/g, /(?<=\b(?:argent|sous|fric|thunes?|euros?|economies|epargne)\b.{0,40}\bc est )(?:les?|l) (?:jeter|jete) par (?:la|les) fenetres?\b/g,
+  /\b(?:pour|contre|en cas de|face aux?) (?:les |des |un |gros )?coups? durs?\b/g, /\bsaut\w* (?:une?|deux|trois|quatre|des|mes|les|\d+|plusieurs) (?:echeances?|mensualites?|loyers?|paiements?|prelevements?)\b/g,
+  /\b(?:argent|sous|fric|billets?|euros?|paie|paye) (?:\w+ )?(?:me |m )?brul\w* (?:les|dans les) (?:doigts|mains|poches)\b/g, /\blaiss\w* tout (?:sur|dans) (?:le |la |l |mon |ma |un |une )?(?:livrets?|comptes?|pea|assurance vie|contrat|ldds?|lep|pel)\b/g,
+  /\bmarre d ?etre (?:toujours |encore |tout le temps )?(?:a (?:moins )?\d+|a decouvert|en negatif|dans le (?:rouge|negatif))\b/g,
+  /\b(?:pour|comment) me forcer a (?:(?:en|y|moins|plus) )?(?:epargner|economiser|mettre|garder|noter|depenser)\b/g,
+];
 const IMAGES = [
+  ...ARGENT,
   /\b(?:suis|etais) mort\w* (?:apres|a cause) (?:le|la|du|de la|mon|ma|cette|ce) (?:sport|seance|journee|semaine|course|rando\w*|entrainement|match|fete|soiree|boulot|travail)\b/g, /\b(?:quitt|chang)\w* (?:ma|de|la) banque sans qu\w* (?:elle|ils?|on) (?:me |m )?(?:prenne|facture|fasse payer|preleve)\w*/g,
   /\b(?:failli|manque|cru|envie de) (?:\w+ )?(?:mourir|m evanouir|tomber|crever|pleurer) (?:de rire |de peur )?(?:en|quand j ai) (?:voyant|vu|lisant|lu|ouvrant|ouvert|recevant|recu|regardant)\b/g, /\ba bout de patience\b/g, /\b(?:me |se )?(?:noie|noye|noyee|croule|perds|perdue?) (?:dans|sous) (?:la |les |le |l |mes |toute la |toutes les )*(?:paperasse|papiers|chiffres|menus?|factures|formulaires|mails?|courriers?|appli|abonnements?|options?)\b/g,
   /\b(?:donne|donner|verse|verser|legue|leguer) (?:tout |tous |mon |mes |de l |argent |regulierement )*(?:a|aux?) (?:la |une |l |des )?(?:croix rouge|associations?|assos?|restos? du coeur|telethon|unicef|spa|refuge|eglise|secours populaire|fondation|ong|emmaus)\b/g, /\b(?:(?:resili|ferm|sold|arret|chang|regl|vid|clotur)\w*\b.{0,50})?\bavant (?:de |mon |le |un |notre )(?:demenager|demenagement|changer|renouveler|la rentree|vacances|conge\w*)\b/g,

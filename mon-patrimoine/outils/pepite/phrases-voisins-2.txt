@@ -1,0 +1,610 @@
+# cest-quoi-etf
+explique moi les etf simplement
+un panier d'actions en un seul achat
+que contient un etf monde
+tracker ou etf c'est pareil ?
+un fonds qui suit un indice
+! etf distribuant ou capitalisant
+! le meilleur etf monde
+! tracker pour retrouver mes clés
+! mon etf va être fusionné
+# pea-ou-assurance-vie
+par lequel commencer, pea ou assurance vie
+plan en actions ou contrat d'assurance
+avantages comparés du pea et de l'assurance vie
+je peux avoir les deux enveloppes ?
+lequel est le plus souple entre l'av et le pea
+! passer mon assurance vie en pea
+! assurance vie luxembourgeoise
+! assurance vie ou scpi
+! quelle assurance vie choisir
+# pea-ou-compte-titres
+compte titres ou pea pour des actions
+le cto est il plus taxé que le pea
+où acheter des actions hors europe
+plafond du pea atteint, que faire
+quelle enveloppe choisir pour la bourse
+! pea pour mon fils de 10 ans
+! pea pme avantages
+! compte titres joint
+! transférer un compte titres
+# retirer-du-pea
+sortir l'argent de mon pea avant cinq ans
+combien d'impôts sur un retrait de pea après cinq ans
+mon pea sera t il fermé si je retire
+prendre date avec un pea
+récupérer une partie de mon pea
+! je quitte la france, que devient mon pea
+! mon pea est bloqué par un bug de la banque
+! retirer du liquide
+! clôturer le pea d'une personne décédée
+# cest-quoi-dca
+investir tous les mois le même montant
+faut il entrer en une fois ou par étapes
+l'investissement programmé
+acheter régulièrement plutôt que chercher le bon moment
+dca bourse explication
+! ordre à cours limité
+! mon virement programmé a échoué
+! dcc sur un paiement par carte
+! dca ou lump sum, chiffres exacts depuis 1990
+# rendement-bourse
+combien on gagne en moyenne en bourse
+rendement annuel moyen des actions
+quel gain espérer sur vingt ans
+la bourse rapporte plus que le livret ?
+ce que rapportent vraiment les actions
+! combien fera la bourse en 2027
+! rendement de l'or
+! le cac 40 aujourd'hui
+! montant de la bourse d'étude
+# bourse-qui-baisse
+les marchés chutent, dois je vendre
+mes actions fondent, garder ou partir
+j'ai peur de tout perdre en bourse
+faut il attendre que ça remonte
+la baisse va durer combien de temps, je vends ?
+! pourquoi le cac baisse ce matin
+! gagner quand la bourse baisse
+! le prix des appartements baisse
+! baisse de ma bourse d'étude
+# poids-des-frais
+1 % de frais, c'est grave ?
+frais annuels d'un fonds, quel effet à long terme
+mon contrat me coûte cher en frais
+comment comparer les frais de deux placements
+les frais grignotent mes gains
+! tarif de courtage de ma banque
+! frais kilométriques
+! frais de dossier d'un prêt
+! frais de port
+# changer-de-banque-pea
+transférer mon pea sans perdre la date
+combien coûte un transfert de pea
+changer de courtier et garder mon plan
+ma banque peut elle refuser de transférer mon pea
+l'ancienneté du pea est elle conservée
+! transférer une assurance vie ailleurs
+! transférer un pel ou un livret
+! meilleure banque pour le pea
+! changer de banque pour mon compte courant
+# combien-pour-investir
+investir avec très peu d'argent
+commencer la bourse avec 20 euros
+faut il être riche pour acheter des actions
+minimum pour un etf
+acheter une fraction d'action
+! minimum pour une scpi
+! âge minimum pour investir
+! capital pour vivre de la bourse
+! combien investir dans mon commerce
+# flat-tax
+quel impôt sur mes gains en bourse
+le prélèvement unique, combien
+taxe sur les dividendes en france
+pourquoi 31,4 et plus 30
+que prend l'état sur une plus value
+! flat tax en italie
+! flat tax l'an prochain
+! dividendes d'une sasu, cotisations
+! louer un flat à londres
+# flat-tax-ou-bareme
+option barème pour mes dividendes, intéressant ?
+la case 2op
+non imposable, je choisis quoi pour mes plus values
+pfu ou barème progressif
+quand vaut il mieux refuser la flat tax
+! corriger ma déclaration après avoir coché 2op
+! quelle case pour les frais de garde
+! quelle case pour mes heures sup
+! barème kilométrique
+# tranches-impot
+est ce que je perds de l'argent en changeant de tranche
+comment marche le barème par tranches
+mon augmentation va t elle être mangée par l'impôt
+tmi c'est quoi
+taux moyen et taux marginal
+! combien de parts avec trois enfants
+! mon taux de prélèvement à la source a changé
+! tranche horaire heures creuses
+! tranches d'imposition en suisse
+# livrets-et-impots
+le livret a est il imposable
+faut il déclarer le ldds
+livret bancaire taxé à combien
+quels livrets sans impôt
+intérêts du lep et impôts
+! meilleur livret bancaire du moment
+! impôt sur un compte à terme en allemagne
+! mon livret d'accueil au travail
+! dates de versement des intérêts en 1995
+# impot-assurance-vie
+impôt sur un rachat d'assurance vie
+retirer 2000 euros de mon assurance vie, combien de taxes
+abattement de 4600 euros
+assurance vie de moins de huit ans, quelle taxe
+que paie t on quand on sort de l'assurance vie
+! assurance vie de 1982, quel régime
+! contrat de capitalisation et impôt
+! assurance de prêt remboursée
+! assurance vie d'une entreprise
+# pertes-en-bourse
+déduire mes moins values
+j'ai perdu en bourse, que dire aux impôts
+reporter une perte sur les années suivantes
+compenser gains et pertes
+vendre à perte est il utile
+! déduire mes pertes au poker
+! pertes sur une vente de voiture
+! perte de bagages
+! j'ai perdu mes identifiants de courtier
+# impot-sur-or
+taxe sur la vente d'un lingot
+vendre des pièces d'or, quel impôt
+facture d'achat d'or, à quoi elle sert
+impôt sur les bijoux vendus
+combien prend l'état quand on vend son or
+! prix de l'once d'or aujourd'hui
+! où acheter de l'or
+! or blanc ou or jaune pour une alliance
+! vendre de l'argent métal en suisse
+# combien-emprunter
+capacité d'emprunt avec 2800 euros par mois
+le taux d'endettement maximum
+combien la banque va me prêter pour une maison
+35 % d'endettement c'est la limite ?
+durée maximale d'un prêt maison
+! taux immobilier du moment
+! emprunter à mes parents sans papier
+! délai de réponse pour un prêt immobilier
+! prêt immobilier et maladie
+# frais-de-notaire
+frais de notaire dans l'ancien
+quel pourcentage pour le notaire
+frais d'acquisition d'une maison
+notaire neuf ou ancien
+faut il prévoir les frais de notaire en plus
+! frais de notaire pour une donation
+! tarif d'un testament chez le notaire
+! notaire gratuit pour un conseil
+! frais d'agence
+# louer-ou-acheter
+rester locataire ou devenir propriétaire
+acheter est il toujours gagnant
+quand acheter plutôt que louer
+le loyer c'est de l'argent perdu ?
+acheter si je pars dans trois ans
+! louer ou acheter une voiture
+! acheter pour louer à des étudiants
+! loyer moyen à bordeaux
+! louer du matériel de chantier
+# cest-quoi-scpi
+investir dans des bureaux à plusieurs
+fonctionnement d'une scpi
+parts de scpi, avantages et risques
+une scpi c'est liquide ?
+gagner des loyers sans être propriétaire
+! la meilleure scpi
+! scpi à crédit
+! déclarer mes revenus de scpi
+! créer une sci avec ma sœur
+# crowdfunding-immobilier
+prêter à des promoteurs immobiliers
+financement participatif immobilier, risques
+retard de remboursement sur un projet immobilier
+rendement de 10 % dans la construction
+crowdfunding dans l'immobilier avis
+! quelle plateforme de crowdfunding choisir
+! lancer une cagnotte
+! déclarer les intérêts du crowdfunding
+! financer un film
+# vide-ou-meuble
+louer meublé pour payer moins d'impôt
+abattement en location vide
+micro foncier ou lmnp
+impôt sur les loyers
+je loue une chambre avec les meubles, quelle taxe
+! liste des meubles d'un logement meublé
+! dépôt de garantie en meublé
+! impôt sur un gîte classé
+! louer un meuble ancien
+# impot-vente-maison
+taxe quand on vend sa maison
+plus value sur une résidence secondaire
+vendre un appartement qu'on loue, impôt
+exonéré pour la résidence principale ?
+au bout de 22 ou 30 ans on paie quoi
+! diagnostics avant une vente
+! commission de l'agence
+! vendre une maison en espagne
+! annuler une vente de maison
+# rembourser-pret-avance
+solder mon prêt immobilier par anticipation
+indemnités de remboursement anticipé
+rembourser une partie de mon crédit maison
+la banque peut elle facturer un remboursement avant la fin
+finir mon prêt maison plus tôt
+! rembourser un crédit conso avant la fin
+! demander une avance sur salaire
+! suspendre mon prêt
+! changer d'assurance de prêt
+# impot-crypto
+déclarer mes ventes de bitcoin
+seuil de 305 euros
+taxe sur les gains crypto
+échanger des cryptos entre elles, imposé ?
+combien d'impôt sur 1000 euros de plus value en bitcoin
+! impôt sur les nft
+! crypto et impôt en belgique
+! staking et déclaration
+! offrir des cryptos à mon fils
+# compte-crypto-etranger
+déclarer mon compte binance
+compte sur une plateforme étrangère de crypto
+amende pour non déclaration d'un compte crypto
+coinbase et impôts, quel formulaire
+faut il déclarer un compte crypto vide
+! déclarer un compte bancaire allemand
+! ma clé ledger est elle à déclarer
+! régulariser cinq ans d'oublis
+! vivre à dubaï avec mes cryptos
+# plateforme-crypto-fiable
+vérifier qu'une plateforme crypto est agréée
+site de bitcoin sérieux ou pas
+plateforme enregistrée à l'amf
+où vérifier l'agrément d'un site de crypto
+acheter des cryptos en sécurité
+! plateforme crypto la moins chère
+! mon retrait est bloqué chez ma plateforme
+! plateforme crypto au sénégal
+! plateforme de streaming
+# combien-en-crypto
+quelle proportion de crypto dans mon épargne
+mettre 10 % en bitcoin
+je peux tout miser sur les cryptos ?
+ne pas dépasser combien en crypto
+crypto et épargne de sécurité
+! quelle crypto choisir
+! le bitcoin en 2030
+! combien de bitcoins existent
+! part des français qui ont des cryptos
+# cles-privees
+garder ses cryptos soi même
+portefeuille matériel ou plateforme
+phrase de récupération perdue
+mes bitcoins sont ils à moi sur la plateforme
+où stocker mes cryptos
+! ledger ou trezor
+! mot de passe de ma plateforme oublié
+! double des clés de voiture
+! clé usb cassée
+# stablecoin
+crypto stable, c'est quoi
+usdc explication
+un stablecoin est il garanti
+garder des dollars en crypto
+tether et risques
+! usdt ou usdc
+! être payé en stablecoin
+! le cours du dollar
+! stable pour chevaux
+# age-de-depart
+à quel âge puis je partir
+né en 1966, retraite quand
+combien de trimestres il me faut
+retraite à taux plein à quel âge
+partir plus tôt avec une décote
+! carrière longue
+! retraite en belgique
+! racheter mes trimestres d'études
+! âge légal pour conduire
+# montant-retraite
+estimer ma pension
+combien je toucherai à la retraite
+où voir mes trimestres et mes points
+simulateur de retraite officiel
+vérifier mon relevé de carrière
+! pension de réversion après un décès
+! minimum vieillesse
+! hausse des pensions l'an prochain
+! retraite d'un proche à l'étranger
+# cest-quoi-per
+le per, à quoi ça sert
+avantage fiscal du plan épargne retraite
+per intéressant ou pas
+verser sur un per pour payer moins d'impôts
+défauts du per
+! per le moins cher
+! abondement de mon employeur
+! per et décès
+! per pour mes enfants
+# debloquer-per
+sortir du per avant la retraite
+utiliser mon per pour acheter ma résidence principale
+per bloqué jusqu'à quand
+cas de déblocage du per
+récupérer l'argent de mon per
+! débloquer mon pee
+! per et divorce
+! délai pour recevoir l'argent du per
+! compte facebook bloqué
+# per-ou-assurance-vie
+per ou assurance vie pour la retraite
+quelle enveloppe pour mes vieux jours
+av ou per quand on est peu imposé
+épargne retraite bloquée ou disponible
+comparer per et assurance vie
+! per ou immobilier
+! transférer mon assurance vie dans un per
+! madelin ou per
+! mutuelle senior
+# commencer-tot
+à quel âge commencer à préparer sa retraite
+j'ai 24 ans, la retraite c'est loin
+effet du temps sur l'épargne
+commencer petit mais tôt
+trop jeune pour épargner pour la retraite
+! épargne moyenne à 30 ans
+! commencer à travailler à 15 ans
+! se lever tôt
+! partir à l'étranger à 30 ans et la retraite
+# ou-sont-mes-donnees
+mes informations restent elles privées
+où vont les chiffres que j'écris
+est ce que pépite envoie mes montants
+confidentialité de l'application
+vous stockez mes données où
+! mes données chez ma banque
+! la communauté est hébergée où
+! récupérer mes données facebook
+! plus de données mobiles sur mon forfait
+# commencer-appli
+comment utiliser l'application
+première utilisation, je fais quoi
+aide moi à démarrer mon budget
+je découvre l'appli, par où aller
+remplir mon premier mois
+! faire démarrer mon mois le 25
+! installer l'appli sur mon ordinateur
+! commencer un régime
+! démarrer ma voiture en panne
+# corriger-depense
+modifier un montant que j'ai noté
+changer une dépense de catégorie
+enlever un achat noté par erreur
+j'ai mis le mauvais prix
+augmenter le budget prévu pour les courses
+! partager une dépense en deux catégories
+! corriger ma déclaration de revenus
+! corriger une faute dans mon pseudo
+! corriger les devoirs de mon fils
+# annuler
+défaire la dernière action
+j'ai supprimé par erreur
+retour en arrière possible ?
+annuler ce que pépite vient de noter
+j'ai tout cassé, au secours je veux revenir en arrière
+! annuler un virement bancaire
+! annuler un crédit
+! annuler un achat en ligne
+! annuler mon permis
+# voir-depenses
+voir la liste de mes achats
+où sont mes dépenses du mois
+détail par catégorie
+afficher les dépenses de la semaine
+combien j'ai mis en essence, je vois ça où
+! comparer mes dépenses aux autres
+! recevoir mes dépenses par mail
+! mes dépenses de santé
+! dépense énergétique d'une maison
+# cacher-montants
+masquer les chiffres à l'écran
+les montants ont disparu
+le bouton de l'œil
+montrer à nouveau mes montants
+des petits points remplacent mes chiffres
+! cacher un compte précis
+! cacher l'application sur mon téléphone
+! cacher mes revenus aux impôts
+! cache pot
+# verrou
+protéger l'appli par un code
+code d'ouverture oublié
+enlever le code de l'appli
+verrouiller mon cap
+empêcher mes enfants d'ouvrir l'application
+! ouvrir avec le visage ou le doigt
+! code pin de ma carte sim
+! verrouiller mon ordinateur
+! serrure cassée
+# historique-pepite
+relire mes échanges avec toi
+où sont nos anciennes conversations
+supprimer une conversation avec pépite
+tu gardes mes questions ?
+reprendre la discussion d'hier
+! partager notre conversation
+! retrouver un message de la communauté
+! historique de navigation
+! historique de mes virements
+# tout-effacer
+remise à zéro complète
+effacer toutes mes données de l'appli
+recommencer depuis le début
+supprimer mon budget entier
+tout supprimer avant de donner mon téléphone
+! supprimer mon profil de la communauté
+! effacer mes dettes
+! effacer mon casier judiciaire
+! supprimer mon compte bancaire
+# vraie-personne
+je veux un humain
+parler à quelqu'un de l'équipe
+le mot humain dans le mail
+y a t il quelqu'un derrière
+marre des robots
+! venir vous voir sur place
+! joindre un conseiller de ma banque
+! parler à un avocat
+! combien êtes vous
+# appli-gratuite
+combien coûte l'appli
+l'application est elle gratuite pour toujours
+dois je payer pour le budget
+gratuit ou payant
+vais je être débité
+! tarif étudiant
+! existe t il sur iphone
+! carte bancaire gratuite
+! essai gratuit de netflix
+# sauvegarder
+garder une copie de mon budget
+changer de téléphone sans perdre mes données
+restaurer mon fichier de sauvegarde
+mon téléphone est cassé, mes comptes sont perdus ?
+exporter mes données
+! sauvegarde automatique chaque soir
+! synchroniser mon téléphone et ma tablette
+! sauvegarder mes photos
+! sauver mon mariage
+# changer-de-parcours
+passer du parcours budget à patrimoine
+changer de parcours sans perdre mes chiffres
+revenir au parcours simple
+quel parcours pour moi si j'ai des placements
+où se trouve le choix du parcours
+! deux parcours à la fois
+! changer la langue
+! parcours de santé
+! changer de travail
+# contenu-abonnement
+que débloque la version payante
+abonnement, il y a quoi dedans
+gratuit et payant, quelle différence
+pourquoi il y a un cadenas
+est ce que l'abonnement vaut son prix
+! abonnement remboursable ?
+! partager l'abonnement en famille
+! date de renouvellement
+! abonnement de train
+# resilier
+arrêter mon abonnement
+me désabonner de mon cap
+comment stopper le paiement chaque mois
+je suis encore débité après avoir supprimé l'appli
+résiliation de mon cap
+! mettre l'abonnement en pause
+! résilier par l'app store
+! résilier ma box
+! résilier mon bail
+# mode-demo
+essayer l'appli avec des exemples
+ces chiffres ne sont pas à moi
+quitter le mode démo
+voir à quoi ça ressemble avant de m'abonner
+données fictives
+! démo de trading
+! garder mes saisies de la démo
+! démo sur ordinateur
+! la démo d'un jeu
+# synchro-bancaire
+connecter ma banque
+mes dépenses arrivent elles automatiquement
+l'appli lit elle mes comptes
+faut il donner mes identifiants bancaires
+pourquoi mon achat n'apparaît pas tout seul
+! date d'arrivée de la connexion bancaire
+! synchroniser ma montre
+! ma banque ne répond plus
+! connexion internet lente
+# importer-releve
+charger un relevé de compte
+importer un fichier csv
+mon relevé en pdf fonctionne ?
+où prendre le fichier chez ma banque
+des doublons après l'import
+! photographier un ticket
+! importer depuis une autre application
+! demander un relevé papier à ma banque
+! importer une moto
+# qui-est-pepite
+t'es qui toi
+es tu une ia
+à quoi tu sers
+puis je te faire confiance
+la bulle en haut c'est quoi
+! quel âge as tu
+! change de nom
+! pépite d'or trouvée dans une rivière
+! chicken nuggets recette
+# moderation-communaute
+signaler un message choquant
+qui surveille la communauté
+être banni du groupe
+quelqu'un m'embête dans le salon
+que se passe t il si j'écris un gros mot
+! créer un salon privé
+! changer mon avatar
+! être modérateur
+! modérer ma consommation
+# conseil-ou-repartition
+pourquoi tu ne donnes pas de conseil
+ces pourcentages sont ils faits pour moi
+répartition type, ça veut dire quoi
+dis moi exactement quoi faire de mon argent
+un conseiller agréé, où en trouver
+! répartition exacte à 55 ans
+! répartition des biens dans un divorce
+! conseil en image
+! conseil de discipline
+# chiffres-a-jour
+vos taux sont ils récents
+date de mise à jour des chiffres
+le taux affiché est faux
+les plafonds sont ils ceux de 2026
+à quelle fréquence vérifiez vous les chiffres
+! taux du livret a l'été prochain
+! taux de change
+! taux immobiliers de la semaine
+! nouvelle version de l'appli
+# nous-contacter
+adresse pour vous écrire
+signaler un problème dans l'appli
+le support mon cap
+l'application plante, à qui le dire
+envoyer une suggestion
+! vous êtes sur instagram ?
+! contacter un membre
+! contacter la caf
+! contacter mon opérateur
+# taxe-fonciere
+qui paie la taxe foncière quand on vend
+taxe foncière et location
+la taxe du propriétaire
+pourquoi la taxe foncière grimpe chaque année
+l'impôt foncier de ma maison
+! taxe d'habitation d'une résidence secondaire
+! taxe de séjour
+! taxe d'aménagement pour un abri de jardin
+! revenus fonciers, où les déclarer

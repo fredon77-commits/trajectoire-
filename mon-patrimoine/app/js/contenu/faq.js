@@ -206,6 +206,11 @@ export const FAQ = [
     r: "Deux possibilités. Sans facture, tu paies 11,5 % du prix de vente, même si tu as perdu de l’argent : 230 € pour une vente à 2 000 €. Avec une facture qui prouve la date et le prix d’achat, tu peux choisir l’impôt sur le gain, qui baisse avec le temps et disparaît après 22 ans.\n\nGarde donc la facture et l’emballage scellé, c’est ce qui te laisse le choix.",
     mots: ["or", "piece", "lingot", "napoleon", "metaux", "bijoux"], source: ECO + "impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/vente-dobjets-precieux-quelle", verifie: V },
 
+  // Le principe seulement, sans montant ni taux : le chiffre de chacun est sur son avis d'impôt.
+  { id: "taxe-fonciere", theme: "fiscalite", q: "C’est quoi la taxe foncière, et qui la paie ?",
+    r: "C’est un impôt local, payé chaque année par la personne propriétaire du logement au premier janvier, même si elle le loue. Une personne locataire ne la paie pas. Le montant part de la valeur cadastrale du logement et de taux votés par les collectivités : il change donc d’une commune à l’autre.\n\nTon montant exact, les cas d’exonération et les façons de payer sont sur impots.gouv.fr, dans ton espace particulier.",
+    mots: ["taxe fonciere", "la fonciere", "impot local", "impots locaux", "impot foncier", "avis de taxe fonciere", "valeur cadastrale", "cadastre", "payer la taxe fonciere", "exoneration taxe fonciere", "taxe proprietaire"] },
+
   // ---------------------------------------------------------------- immobilier
   { id: "combien-emprunter", theme: "immobilier", q: "Combien puis-je emprunter pour acheter ?",
     r: "Les banques visent des mensualités de 35 % de tes revenus au plus, assurance comprise, sur 25 ans maximum. Avec 3 000 € par mois à deux, cela donne 1 050 € de mensualité, tous crédits confondus. Un crédit auto de 200 € réduit donc d’autant ce que tu peux emprunter. Les banques gardent une petite marge pour s’écarter de cette règle.",
@@ -274,7 +279,7 @@ export const FAQ = [
 
   // ---------------------------------------------------------------- appli
   { id: "ou-sont-mes-donnees", theme: "appli", q: "Mes données sont-elles en sécurité ?",
-    r: "Oui, elles restent sur ton téléphone. Tes comptes, tes dépenses et ton patrimoine ne partent sur aucun serveur, nous ne pouvons pas les voir, et rien n’est jamais vendu. Trois choses seulement passent par internet : la communauté, la vérification de ton abonnement et l’assistante en ligne, qui ne reçoit que ce que tu lui écris ou acceptes de joindre.\n\nEn contrepartie, c’est à toi de faire une sauvegarde : si tu perds ton téléphone sans copie, nous ne pourrons rien récupérer.",
+    r: "Oui, elles restent sur ton téléphone. Tes comptes, tes dépenses et tous tes chiffres ne partent sur aucun serveur, nous ne pouvons pas les voir, et rien n’est jamais vendu. Trois choses seulement passent par internet : la communauté, la vérification de ton abonnement et l’assistante en ligne, qui ne reçoit que ce que tu lui écris ou acceptes de joindre.\n\nEn contrepartie, c’est à toi de faire une sauvegarde : si tu perds ton téléphone sans copie, nous ne pourrons rien récupérer.",
     mots: ["donnees", "confidentialite", "vie privee", "serveur", "securite", "rgpd", "ou sont mes donnees", "vendre mes donnees", "vendez mes infos", "informations en securite", "infos personnelles", "pirate", "espionner", "qui voit mes comptes", "stockees"] },
   { id: "commencer-appli", theme: "appli", q: "Je commence par quoi dans l’appli ?",
     r: "Par ce que tu as sous les yeux : le solde de ton compte aujourd’hui. Suis ensuite les étapes dans l’ordre : tes charges fixes, tes dépenses du quotidien, puis tes revenus. À la fin, touche Générer et tu vois ce qu’il te reste pour finir le mois.\n\nPas besoin d’être précis au centime : mets des montants à peu près justes, tu corrigeras en route.",

@@ -89,7 +89,7 @@ agir({
     if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" });
     const inscrit = enLigne() && E.salon.compte;
     const vider = repartir;
-    confirmer({ titre: "Tout effacer ?", texte: `Tes mois, ton patrimoine, tes réglages et tes conversations avec Pépite seront supprimés de ce téléphone${inscrit ? ", et ton profil du salon avec ses messages" : ""}. C’est définitif.${E.abo.source === "play" ? " Ton abonnement Google Play continue : annule-le dans Google Play si tu n’en veux plus." : ""}`, oui: "Tout effacer" }, async () => {
+    confirmer({ titre: "Tout effacer ?", texte: `${parcours() === "patrimoine" ? "Tes mois, ton patrimoine" : "Tout ce que tu as noté"}, tes réglages et tes conversations avec Pépite seront supprimés de ce téléphone${inscrit ? ", et ton profil du salon avec ses messages" : ""}. C’est définitif.${E.abo.source === "play" ? " Ton abonnement Google Play continue : annule-le dans Google Play si tu n’en veux plus." : ""}`, oui: "Tout effacer" }, async () => {
       if (inscrit) try { await salon.partir(); } catch (x) { if (!["supprime", "non-connecte"].includes(x.code)) return setTimeout(() => confirmer({ titre: "Le salon ne répond pas", texte: `Ton profil du salon n’a pas pu être supprimé. Réessaie avec du réseau. Si tu effaces quand même, écris à ${CONFIG.mail} pour qu’on le supprime.`, oui: "Effacer quand même" }, vider), 260); }
       vider();
     });

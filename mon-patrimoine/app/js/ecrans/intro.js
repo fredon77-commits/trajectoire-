@@ -47,7 +47,7 @@ export const etat = (ok, non = "À renseigner", oui = "OK") => `<span class="eta
 
 export function intro() {
   const p = pages[V.n]();
-  return `<section class="intro" data-k="intro${V.n}"><div class="i-points" aria-label="Étape ${V.n + 1} sur ${pages.length + 1}">${[...pages, 0].map((_, i) => `<i class="${i <= V.n ? "on" : ""}"></i>`).join("")}</div>
+  return `<section class="intro" data-k="intro${V.n}"><div class="i-points" role="img" aria-label="Étape ${V.n + 1} sur ${pages.length + 1}">${[...pages, 0].map((_, i) => `<i class="${i <= V.n ? "on" : ""}"></i>`).join("")}</div>
   <div class="i-haut">${p.haut}</div><div class="i-bas"><h1>${p.titre}</h1><div class="i-texte">${p.texte}</div>
   ${bouton(p.attend || p.bouton, "intro-suite", { cl: p.attend ? "creux" : "plein", off: !!p.attend })}${V.n ? `<button class="lien" data-a="intro-avant">Revenir</button>` : ""}</div></section>`;
 }

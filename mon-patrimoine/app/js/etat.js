@@ -1,4 +1,4 @@
-import { cleMois, decaler, moisVide, bilan, estimation, partsDe, secours } from "./calculs/budget.js";
+import { cleMois, decaler, moisVide, bilan, estimation, jusquau, partsDe, secours } from "./calculs/budget.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions } from "./calculs/mouvements.js";
 import { assainir, defaire } from "./calculs/surete.js";
@@ -81,8 +81,12 @@ let stock = null;
 try { stock = Coffre.etagere(window.localStorage); stock.getItem(CLE); } catch { stock = null; }
 export const memoire = () => !!stock;
 
-// À l'ouverture : le mois en cours s'il existe, sinon le dernier préparé. Un mois passé qu'on relisait hier ne s'impose pas.
+// Un mois commencé : généré, une étape validée, un solde ou une dépense notés. Des lignes reprises du mois d'avant ne suffisent pas.
+export const commence = (m) => !!m && (!!m.genere || Object.values(m.etapes || {}).some(Boolean) || !!m.comptes?.some((c) => Number.isFinite(c.solde)) || !!m.depenses?.some((d) => d.ops?.length));
+// À l'ouverture : le mois en cours tant qu'il n'est pas fini, même si le suivant est prêt. Pas commencé, il laisse la place à celui qu'on préparait.
+// Un mois passé qu'on relisait hier ne s'impose pas.
 export function moisDOuverture(e, reel = cleMois()) {
+  if (commence(e.mois[reel])) return reel;
   if (e.mois[e.courant] && e.courant >= reel) return e.courant;
   return e.mois[reel] ? reel : Object.keys(e.mois).sort().pop() || null;
 }
@@ -136,12 +140,14 @@ export const photo = () => {
 // Raccourcis de lecture
 export const M = () => E.mois[E.courant];
 // Un mois passé est fini : seul ce qui a été noté compte. Sauf s'il a été rempli après coup, ses budgets disent alors ce qui a été dépensé.
-const fini = (m) => m.cle < cleMois() && !(m.genere && cleMois(new Date(m.genere)) > m.cle);
+export const moisFini = (m) => m.cle < cleMois() && !(m.genere && cleMois(new Date(m.genere)) > m.cle);
 // Le bilan d'un mois tel que l'appli le montre partout. Ni matelas ni épargne gelée dans le parcours Budget.
-const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null, gel: null } : m, { fini: fini(m), personnes: E.personnes, partage: E.reglages.partage }];
+const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null, gel: null } : m, { fini: moisFini(m), personnes: E.personnes, partage: E.reglages.partage }];
 export const bilanDe = (m) => bilan(...vu(m));
 export const estimationDe = (m) => estimation(...vu(m));
 export const B = () => bilanDe(M());
+// Est-ce qu'on tient jusqu'au prochain revenu, ou jusqu'au jour « au » ? Voir jusquau dans calculs/budget.js.
+export const jusquauDe = (m = M(), au = null) => jusquau(m, { au, b: bilanDe(m) });
 export const premium = () => enDemo() || (E.abo.actif && (!E.abo.expire || Date.parse(E.abo.expire) > Date.now() - 3 * 864e5));
 export const parcours = () => (E.parcours === "patrimoine" && !premium() ? "epargne" : E.parcours);
 export const compteNom = (cid, m = M()) => { const c = m.comptes.find((x) => x.id === cid); if (!c) return "Compte"; const p = E.personnes.find((x) => x.id === c.personne); return E.personnes.length > 1 && p ? `${p.nom} · ${c.nom}` : c.nom; };

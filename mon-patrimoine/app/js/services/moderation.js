@@ -6,7 +6,7 @@
 // On préfère laisser passer un cas douteux (le second avis du serveur le relira) plutôt que
 // de punir quelqu'un qui raconte une arnaque ou qui râle contre la bourse.
 
-import { peser, SEUIL } from "./veille.js";
+import { ARGENT, peser, SEUIL } from "./veille.js";
 
 /* ------------------------------------------------------------------ */
 /* 1. Les règles, affichées telles quelles aux membres                 */
@@ -571,12 +571,12 @@ export function veiller(texte) {
 const EXCLAMER = /\b(?:failli|manque|cru) (?:mourir|crever|m evanouir) (?:en|quand j ai) (?:voyant|vu|lisant|lu|ouvrant|ouvert|recevant|recu|regardant)\b|\b(?:suis |etre )?a bout de patience\b/g;
 /** 2 : la personne parle de mourir ou de se faire du mal. 1 : elle a l'air d'aller très mal, ou elle subit des violences. 0 : rien de tel. Au-dessus de 0, aucune action. */
 export function detresse(texte) {
-  const formes = preparer(texte).variantes.map((v) => parler(v).replace(EXCLAMER, " ").replace(/ +/g, " "));
+  const formes = preparer(texte).variantes.map((v) => ARGENT.reduce((t, re) => t.replace(re, " "), parler(v).replace(EXCLAMER, " ").replace(/ +/g, " ")).replace(/ +/g, " "));
   return formes.some(passage) ? 2 : violence(texte) || formes.some((t) => score(t) >= 2) || formes.some((t) => DOUTE.some((re) => re.test(t))) || veiller(texte).signe ? 1 : 0;
 }
 
 // Des mots de tous les jours : si la phrase en contient un, elle parle d'argent, de l'appli ou d'une démarche.
-const COURANTS = /\d|€|\b(?:argent|sous|thunes?|fric|euros?|budgets?|mois|semaines?|annee|pay\w+|paie|salaires?|revenus?|primes?|loyers?|charges?|factures?|depens\w+|courses|prix|cher|chere|cout\w*|achat\w*|achet\w+|vend\w*|abonnements?|assurances?|mutuelle|impots?|taxes?|caf|rsa|apl|aides?|allocations?|droits?|chomage|retraite|travail|boulot|banqu\w+|comptes?|decouverts?|cartes?|virements?|prelevements?|cheques?|credits?|prets?|dettes?|huissiers?|epargn\w*|livrets?|placements?|placer|places|invest\w+|bourse|actions?|crypto\w*|bitcoins?|patrimoine|maison|voiture|appart\w*|logement|vacances|noel|cadeaux?|appli\w*|application|telephone|ecran|bouton|menu|profils?|messages?|sujets?|salon|groupes?|codes?|mot de passe|email|mail|donnees|import\w*|relev\w+|objectifs?|projets?|economi\w+|ruin\w*|gagn\w+|calcul\w*|taux|frais|pension|divorc\w+|heritage|succession|enveloppes?|pepite|bonjour|merci)\b/u;
+const COURANTS = /\d|€|\b(?:argent|sous|thunes?|fric|euros?|budgets?|mois|semaines?|annee|pay\w+|paie|salaires?|revenus?|primes?|loyers?|charges?|factures?|depens\w+|courses|prix|cher|chere|cout\w*|achat\w*|achet\w+|vend\w*|abonnements?|assurances?|mutuelle|impots?|taxes?|caf|rsa|apl|aides?|allocations?|droits?|chomage|retraite|travail|boulot|banqu\w+|comptes?|decouverts?|cartes?|virements?|prelevements?|cheques?|credits?|prets?|dettes?|huissiers?|epargn\w*|livrets?|placements?|placer|places|dividendes?|interets?|coupons?|etfs?|scpi|pea|ldds?|lep|pel|remboursements?|bourse|invest\w+|actions?|crypto\w*|bitcoins?|patrimoine|maison|voiture|appart\w*|logement|vacances|noel|cadeaux?|appli\w*|application|telephone|ecran|bouton|menu|profils?|messages?|sujets?|salon|groupes?|codes?|mot de passe|email|mail|donnees|import\w*|relev\w+|objectifs?|projets?|economi\w+|ruin\w*|gagn\w+|calcul\w*|taux|frais|pension|divorc\w+|heritage|succession|enveloppes?|pepite|bonjour|merci)\b/u;
 /** Une phrase personnelle qui ne parle de rien de concret. Si Pépite ne la comprend pas, elle donne aussi le 3114 : aucune liste ne reconnaît toutes les façons d'aller mal. */
 export function intime(texte) { const t = parler(preparer(texte).variantes[0]); return t.split(" ").length >= 2 && JE.test(t) && !COURANTS.test(t); }
 
