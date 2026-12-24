@@ -46,6 +46,7 @@ const pages = [
 export const etat = (ok, non = "À renseigner", oui = "OK") => `<span class="etat ${ok ? "ok" : ""}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg><em>${ok ? oui : non}</em></span>`;
 
 export function intro() {
+  if (V.repris === undefined) { V.repris = true; V.n = Math.min(E.vus.visite || 0, pages.length - 1); } // appli fermée au milieu : on reprend à la même page
   const p = pages[V.n]();
   return `<section class="intro" data-k="intro${V.n}"><div class="i-points" role="img" aria-label="Étape ${V.n + 1} sur ${pages.length + 1}">${[...pages, 0].map((_, i) => `<i class="${i <= V.n ? "on" : ""}"></i>`).join("")}</div>
   <div class="i-haut">${p.haut}</div><div class="i-bas"><h1>${p.titre}</h1><div class="i-texte">${p.texte}</div>
@@ -82,7 +83,7 @@ agir({
   "intro-suite": (d, el) => {
     const p = pages[V.n](); if (p.attend) { el.animate([{ transform: "scale(1)" }, { transform: "scale(.97)" }, { transform: "scale(1)" }], 180); return; }
     if (V.n === pages.length - 1) { maj(() => { E.intro = true; }); return aller("choix"); }
-    V.n++; rendre();
+    V.n++; maj(() => { E.vus.visite = V.n; });
   },
   "intro-avant": () => { V.n = Math.max(0, V.n - 1); rendre(); },
   "intro-essai": (d, el) => { if (V.essais[d.v]) return; V.essais[d.v] = 1; vibrer(); pluie(7, el.querySelector(".etat")); rendre(); },

@@ -1,6 +1,7 @@
 import { E, M, B, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe, jusquauDe, enDemo, copieAProposer, moisDOuverture, moisFini } from "../etat.js";
 import { etapesDe, moisSuivant, moisModele, nouvellePhoto, deviner, decaler, depense, parJour, tenable, enRetard, joursRestants, meteo, cleMois, estPassee, marquer, comptesDe, partsDe, virer, devirer, manquePour, parDate, leJour, somme, geler, degeler, finSure, finDuMois, pasNote, moisDeDate, noterAilleurs } from "../calculs/budget.js";
 import { h, ico, eur, agir, bouton, aller, rendre, pluie, vibrer, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, barre, calme, pluriel, dateCourte, confirmer, nav } from "../ui.js";
+import { annoncer, recentrer } from "../gestes.js";
 import { pepite, meteoDessin } from "../pepite.js";
 import { FAQ } from "../contenu/faq.js";
 import { INFO, estOk, toutVert, resume, surprise, ligneNeuve, auPasse, avancement, remplies, reprendreBandeau } from "./etapes.js";
@@ -203,7 +204,7 @@ function garderOp(el, cle) {
     accorderLies(E, cle, neuf.id);
   });
   vibrer(); if (!O.op) pluie(8, el); fermer("op"); if (ailleurs) return dire(`Dépense comptée en ${moisNom(cle)}`, { annuler: r });
-  if (!O.op || O.de === x.id || !proposerRegle(neuf, x)) dire(O.op ? "Dépense modifiée" : O.montant < 0 ? "Remboursement noté" : phraseSeuil(x, neuf) || "Dépense notée");
+  if (!O.op || O.de === x.id || !proposerRegle(neuf, x)) dire(O.op ? (O.op.montant === O.montant ? "Dépense modifiée" : E.reglages.discret ? "Montant modifié" : `Dépense modifiée : ${eur(O.montant)} au lieu de ${eur(O.op.montant)}`) : O.montant < 0 ? "Remboursement noté" : phraseSeuil(x, neuf) || "Dépense notée", { annuler: r });
 }
 function envFeuille(v) {
   const m = M(), d = m.depenses.find((x) => x.id === v); if (!d) return feuille("Poste supprimé", "");
@@ -247,6 +248,7 @@ const versMois = (cle) => { fermer("historique"); fermer("preparer"); maj(() => 
 const preparer = (cle) => ouvrir("preparer", () => (E.mois[cle] ? feuille("Mois prêt", "") : preparerFeuille(cle)), { petite: true });
 const oter = (cle) => { const r = photo(); maj(() => { delete E.mois[cle]; E.courant = E.mois[moisReel()] ? moisReel() : moisModele(Object.keys(E.mois), cle); E.serie.mois = E.serie.mois.filter((k) => k !== cle); }); aller("mois", {}, { racine: true }); dire(`${cap(moisNom(cle, { annee: true }))} supprimé`, { annuler: r }); };
 const gelerIci = (v, mot) => { const r = photo(); vibrer(); maj(() => { E.mois[E.courant] = v ? geler(M(), v) : degeler(M()); }); dire(mot, { annuler: r }); };
+const trouverPoste = (v) => M().depenses.find((x) => x.id === v)?.nom || "dépense";
 const op = (d) => M().depenses.find((x) => x.id === d.e)?.ops.find((o) => o.id === d.v);
 // Ce que Pépite sait de la feuille ouverte, et la remise à jour quand elle a changé la ligne entre-temps.
 const SUR_MIS = { sur: () => ({ ligne: V.neuf ? null : V.x.id, liste: "versements" }), relire: () => { if (V.neuf) return; const y = M().versements.find((z) => z.id === V.x.id); if (!y) return void fermer("mis"); V.x = { ...y }; } };
@@ -257,7 +259,7 @@ agir({
   generer: (d, el) => {
     const m = M(); if (!toutVert(m)) { secouer(el); const e = etapesDe(parcours()).find((x) => !estOk(x, m)); return dire(`Il reste « ${INFO[e].nom} »`, { ton: "non" }); }
     vibrer([20, 60, 20, 60, 40]);
-    scene(m, () => { maj(() => { m.genere ??= Date.now(); if (!E.serie.mois.includes(m.cle)) E.serie.mois.push(m.cle); }); scrollTo({ top: 0, behavior: "instant" }); const b = B(); if (b.fin >= 0) setTimeout(() => pluie(30), 260); vibrer(30); });
+    scene(m, () => { maj(() => { m.genere ??= Date.now(); if (!E.serie.mois.includes(m.cle)) E.serie.mois.push(m.cle); }); scrollTo({ top: 0, behavior: "instant" }); const b = B(); if (b.fin >= 0) setTimeout(() => pluie(30), 260); vibrer(30); setTimeout(() => { recentrer({ force: true }); annoncer(`Fin ${moisNom(m.cle)}, il te ${b.finApres < 0 ? "manquera" : "restera"} ${eur(Math.abs(b.finApres))}`); }, 60); });
   },
   "mois-cle": (d) => maj(() => { const m = M(); if (d.v === m.cle) return; delete E.mois[m.cle]; m.cle = d.v; E.mois[d.v] = m; E.courant = d.v; }),
   "nouveau-mois": (d) => {
@@ -314,7 +316,7 @@ agir({
     garderOp(el, ici);
   },
   "op-ranger": (d, el) => { const k = moisDeDate(O.date, auj()); fermer("op-mois"); if (d.v === E.courant && !O.op) O.garde = `${E.courant} ${k}`; garderOp(el, d.v); }, // la réponse vaut pour les prochaines dépenses du même genre, jusqu'à la fermeture
-  "op-suppr": (d) => { const r = photo(); fermer("op"); maj(() => { const x = M().depenses.find((y) => y.id === d.e); x.ops = x.ops.filter((y) => y.id !== d.v); accorderLies(E, E.courant, d.v); }); dire("Dépense supprimée", { annuler: r }); },
+  "op-suppr": (d) => { const r = photo(), o = op(d); fermer("op"); maj(() => { const x = M().depenses.find((y) => y.id === d.e); x.ops = x.ops.filter((y) => y.id !== d.v); accorderLies(E, E.courant, d.v); }); dire(o ? `Supprimé : ${o.note || trouverPoste(d.e)}, ${eur(o.montant)}` : "Dépense supprimée", { annuler: r }); },
   // soldes
   soldes: () => { if (sansMois()) return; const m = M(); soldes = Object.fromEntries(m.comptes.map((c) => [c.id, c.estime || (moisFini(m) && !(c.soldeLe >= finDuMois(m.cle))) ? null : c.solde])); dits = {}; ouvrir("soldes", soldesFeuille); },
   "solde-neuf": (d, el) => { const v = lire(el.value); mauvais(el, v); soldes[d.v] = v; rendre(); },

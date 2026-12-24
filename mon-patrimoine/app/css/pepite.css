@@ -20,7 +20,7 @@ body.bloque .piece-or > i { animation: none; }
 .idee > .pepite { align-self: start; margin-top: 4px; } .idee b { display: block; font: 700 18px/1.2 Gabarito, sans-serif; text-wrap: balance; overflow-wrap: anywhere; } .idee p { margin-top: 4px; color: var(--doux); font-size: 15px; overflow-wrap: anywhere; }
 .idee.courte { display: flex; gap: 0; border-radius: 20px; } .i-corps { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0 10px 12px; text-align: left; } .i-corps .pepite { flex: none; } .i-corps b { font-size: 17px; } .i-corps small { display: block; margin-top: 2px; font-size: 15px; font-weight: 600; color: var(--bleu-t); } .i-tard { flex: none; align-self: stretch; width: 46px; display: grid; place-items: center; color: var(--doux); }
 .idee-pied { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; } .idee-pied .btn { flex: 1 1 auto; } .idee-pied .btn.creux { flex: 0 1 auto; background: transparent; }
-.idee-non { grid-column: 1 / -1; justify-self: center; margin: -8px 0 -10px; min-height: 44px; font-size: 14px; color: var(--doux); }
+.idee-non { grid-column: 1 / -1; justify-self: start; padding-left: 0; margin: -8px 0 -10px; min-height: 44px; font-size: 14px; color: var(--doux); }
 
 .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

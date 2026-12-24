@@ -1,5 +1,6 @@
 import { E, abonner, auChangement, enDemo, parcours, premium, moisNom } from "./etat.js";
-import { h, ico, bouton, poser, nombres, nav, brancher, rendre, faire, connue, bulleVue, fermer, lire, saisie, dire, taire, entrer, saisir, bloquee, MAL_LU, traverse, apres, arriere } from "./ui.js";
+import { h, ico, bouton, poser, nombres, nav, brancher, rendre, faire, connue, bulleVue, fermer, lire, saisie, dire, taire, entrer, saisir, bloquee, MAL_LU, traverse, apres, arriere, saisieEnCours, secouer } from "./ui.js";
+import { rebond, recentrer } from "./gestes.js";
 import { pepite } from "./pepite.js";
 import { intro, choix } from "./ecrans/intro.js";
 import { mois } from "./ecrans/mois.js";
@@ -46,7 +47,7 @@ function tete(p, onglets) {
   const sous = nav.pile.length > 0 || (p.titre && p.titre());
   return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : `<span class="marque"><img src="img/logo.svg" alt="" width="34" height="34"><b>Mon Cap</b></span>`}<span class="h-droite">${E.parcours && nav.page !== "recherche" ? `<button class="rond nu" data-a="chercher" aria-label="Rechercher">${ico("search", 21)}</button>` : ""}<span class="micro-ouvert" role="img" aria-label="Micro ouvert, dis Hey Pépite">${ico("mic", 15)}</span><button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}</button>${onglets ? "" : `<button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button>`}</span></header>`;
 }
-let avant = "";
+let avant = null;
 // Si un écran casse, on le dit et on laisse une sortie : jamais de page blanche.
 function rendu() {
   if (!ouvert()) return; // verrouillée, l'appli ne dessine rien et Pépite se tait
@@ -71,7 +72,9 @@ function peindre() {
   document.body.classList.toggle("bloque", ouvertes > 0); document.body.classList.toggle("avec-onglets", !!onglets);
   nombres(document.body); apres();
   const foc = document.querySelector("[data-focus]"); if (foc) { foc.removeAttribute("data-focus"); if (!foc._vu) { foc._vu = true; setTimeout(() => { const la = document.activeElement; if (!(la?.matches("input,textarea,select") && foc.closest(".feuille")?.contains(la))) foc.focus({ preventScroll: false }); }, 220); } }
-  if (cle !== avant) { avant = cle; document.title = `${p.titre?.() || ONGLETS[nav.page]?.[1] || "Bienvenue"} · Mon Cap`; }
+  // Nouvel écran : le titre de la page le dit, et le curseur du lecteur d'écran s'y pose. La visite change de page sans changer d'adresse.
+  const h1 = document.querySelector("#app h1"), ecran = cle + (p.nu || nav.page === "etape" ? h1?.textContent : "");
+  if (ecran !== avant) { const premier = avant === null; avant = ecran; document.title = `${h1?.textContent || p.titre?.() || ONGLETS[nav.page]?.[1] || "Bienvenue"} · Mon Cap`; if (!premier && !ouvertes && !foc) recentrer({ force: true }); }
 }
 brancher(rendu); abonner(rendre); auChangement(taire);
 
@@ -79,7 +82,8 @@ brancher(rendu); abonner(rendre); auChangement(taire);
 document.addEventListener("click", (ev) => {
   const el = ev.target.closest("[data-a]"); if (!el || el.disabled) return;
   if (el.tagName !== "A") ev.preventDefault();
-  if (ev.isTrusted && traverse(el)) return;
+  if (ev.isTrusted && (traverse(el) || rebond(el, ev))) return;
+  if (el.classList.contains("rideau") && saisieEnCours()) return garder(el.closest(".voile"));
   if (!connue(el.dataset.a)) return console.warn("action inconnue", el.dataset.a);
   if (bloquee(el)) return;
   faire(el.dataset.a, { ...el.dataset }, el, ev);
@@ -96,11 +100,12 @@ document.addEventListener("keydown", (ev) => {
   const zone = ev.target.closest(".feuille") || document.getElementById("app"), L = [...zone.querySelectorAll("input[data-euro]")], s = L.slice(L.indexOf(ev.target) + 1).find((x) => !x.value); ev.preventDefault();
   if (s) s.focus(); else { ev.target.blur(); if (ev.target.closest(".feuille")) zone.querySelector(".f-pied .btn")?.click(); }
 });
+const garder = (f) => { secouer(f.querySelector(".feuille") || f); dire("Je garde ce que tu as écrit. Pour fermer sans enregistrer, touche la croix."); };
 // Glisser une feuille vers le bas pour la fermer.
 let prise = null;
 document.addEventListener("pointerdown", (ev) => { const t = ev.target.closest(".poignee, .f-tete, .chat-tete"); if (!t || ev.target.closest("button")) return; prise = { y: ev.clientY, f: t.closest(".feuille"), d: 0 }; });
 document.addEventListener("pointermove", (ev) => { if (!prise) return; prise.d = Math.max(0, ev.clientY - prise.y); prise.f.style.transform = `translateY(${prise.d}px)`; prise.f.style.transition = "none"; });
-for (const n of ["pointerup", "pointercancel"]) document.addEventListener(n, () => { if (!prise) return; const { f, d } = prise; prise = null; f.style.transition = ""; f.style.transform = ""; if (d > 90) fermer(); });
+for (const n of ["pointerup", "pointercancel"]) document.addEventListener(n, () => { if (!prise) return; const { f, d } = prise; prise = null; f.style.transition = ""; f.style.transform = ""; if (d > 90) { if (saisieEnCours()) garder(f); else fermer(); } });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", rendre);
 
 quandOuvert(() => { nav.page = E.parcours ? "mois" : E.intro ? "choix" : "intro"; nav.sens = "fond"; }); // données chiffrées : on attend le mot de passe pour savoir où aller

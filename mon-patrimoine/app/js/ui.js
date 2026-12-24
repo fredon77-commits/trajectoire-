@@ -2,6 +2,7 @@
 import { ico } from "./icones.js";
 import { E } from "./etat.js";
 import { pepite } from "./pepite.js";
+import { recentrer, versAnnuler, surAnnuler } from "./gestes.js";
 
 export { ico };
 export const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -223,11 +224,14 @@ export const bulleVue = () => bulles.filter((b) => !attend(b)).map((b) => `<div 
 export const taire = () => { bulles = []; };
 // « Annuler » reste 8 secondes, même si un autre message arrive entre-temps.
 export function dire(texte, { annuler, ton } = {}) {
-  const b = { texte, annuler, ton, t: ++nb }; bulles = annuler ? [b] : [...bulles.filter((x) => x.annuler), b];
-  const finir = () => { if (bulles.includes(b) && annuler && attend(b)) return void setTimeout(finir, 4000); bulles = bulles.filter((x) => x !== b); rendre(); };
-  setTimeout(finir, annuler ? 8000 : Math.max(3200, texte.length * 70)); rendre(); setTimeout(placerBulle, 340);
+  const b = { texte, annuler, ton, t: ++nb, avant: annuler ? bulles.find((x) => x.annuler) : null }; bulles = annuler ? [b] : [...bulles.filter((x) => x.annuler), b]; montrer(b);
 }
-agir({ "bulle-annuler": () => { const f = bulles.find((b) => b.annuler)?.annuler; taire(); f?.(); rendre(); } });
+function montrer(b) {
+  const finir = () => { if (bulles.includes(b) && b.annuler && (attend(b) || surAnnuler())) return void setTimeout(finir, 4000); bulles = bulles.filter((x) => x !== b); rendre(); };
+  setTimeout(finir, b.annuler ? 8000 : Math.max(3200, b.texte.length * 70)); rendre(); setTimeout(placerBulle, 340); if (b.annuler) setTimeout(versAnnuler, 30);
+}
+// Deux suppressions coup sur coup : après avoir rendu la dernière, « Annuler » propose de rendre celle d'avant.
+agir({ "bulle-annuler": () => { const b = bulles.find((x) => x.annuler); taire(); b?.annuler(); if (b?.avant) { b.avant.t = ++nb; bulles = [b.avant]; montrer(b.avant); } else { rendre(); setTimeout(recentrer, 30); } } });
 // La bulle se pose là où elle ne cache aucun bouton : au-dessus de la barre du bas, sinon un peu plus haut, sinon sous la tête (ou au-dessus de la feuille ouverte).
 function placerBulle() {
   const z = document.getElementById("bulles"), k = z?.firstElementChild?.dataset.k; if (!k) return; const H = z.offsetHeight; if (z._k !== k) { z._k = k; z._y = NaN; }
@@ -271,6 +275,11 @@ export const barre = (part, { cl = "", nom = "" } = {}) => `<span class="barre $
 export const mention = (t = "Repères pédagogiques, pas un conseil personnalisé. Un placement peut perdre de la valeur.") => `<p class="mention">${ico("info", 16)}<span>${t}</span></p>`;
 // Pépite reste joignable depuis une feuille : elle s'ouvre par-dessus, la saisie attend dessous.
 const PIECE = `<span class="f-pep"><button data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 32 })}</button><span class="micro-ouvert" role="img" aria-label="Micro ouvert, dis Hey Pépite">${ico("mic", 12)}</span></span>`;
+/** Une saisie en cours dans la feuille du dessus, avec un bouton pour l'enregistrer : un doigt à côté ne doit pas la jeter. */
+export function saisieEnCours() {
+  const f = ouvertes().pop(); if (!f?.touchee) return false; const v = document.querySelector(`.voile[data-k="${CSS.escape(f.cle)}"]`);
+  return !!v?.querySelector(".f-pied .btn.plein, .f-pied .btn.danger") && [...v.querySelectorAll("input:not([type=range]), textarea")].some((e) => e.value && e.isConnected);
+}
 /** Ce que la personne regarde : la page, et l'élément de la feuille la plus haute qui en connaît un. */
 export function ouvertSur() {
   const c = { page: N.page, actif: N.page === "actif" ? N.p.v : null, ligne: null, liste: null, enveloppe: null, portefeuille: N.page === "portefeuille" ? N.p.v : null };
@@ -294,10 +303,14 @@ export function apres() {
 }
 addEventListener("resize", () => { tenir([...document.querySelectorAll(AJUSTES)]); placerBulle(); }); document.addEventListener("scrollend", placerBulle, true);
 document.addEventListener("focusin", ({ target: e }) => { if (e.dataset?.vrai !== undefined && e.value === POINTS) e.value = e.dataset.vrai; });
+document.addEventListener("input", ({ target: e }) => { const v = e.closest?.(".voile"), f = v && N.feuilles.find((x) => x.cle === v.dataset.k); if (f) f.touchee = true; });
 document.addEventListener("input", ({ target: e }) => { if (e.dataset?.euro === undefined) return; if (E.reglages.discret) e.dataset.vrai = e.value; if (e.matches(AJUSTES)) tenir([e]); });
 
 // Confirmation maison : la boîte native est refusée dans certains lecteurs.
-export function confirmer({ titre, texte: t, oui = "Supprimer", ton = "danger" }, suite) {
-  ouvrir("confirmer", () => feuille(h(titre), `<p class="doux">${h(t)}</p>`, { pied: bouton(h(oui), "confirmer-oui", { cl: ton }) + bouton("Annuler", "fermer", { cl: "creux" }) }), { petite: true });
-  actions["confirmer-oui"] = () => { fermer("confirmer"); suite(); };
+// coche : pour ce qui ne se rattrape pas, une case à cocher avant. Deux appuis au même endroit ne peuvent plus suffire.
+export function confirmer({ titre, texte: t, oui = "Supprimer", ton = "danger", coche = "" }, suite) {
+  let vu = !coche;
+  ouvrir("confirmer", () => feuille(h(titre), `<p class="doux">${h(t)}</p>${coche ? inter("confirmer-coche", vu, h(coche)) : ""}`, { pied: bouton(h(oui), "confirmer-oui", { cl: vu ? ton : "creux", off: !vu }) + bouton("Annuler", "fermer", { cl: "creux" }) }), { petite: true });
+  actions["confirmer-coche"] = () => { vu = !vu; vibrer(8); rendre(); };
+  actions["confirmer-oui"] = (d, el) => { if (!vu) return secouer(el?.closest(".feuille")?.querySelector(".inter")); fermer("confirmer"); suite(); };
 }

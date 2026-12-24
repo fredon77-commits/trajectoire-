@@ -13,9 +13,9 @@ export const aDemander = () => (E.intro && !accorde()) || V.proteger;
 /** Une ligne pour la page Plus : quelle version a été acceptée, et quand. */
 export const ligneAccord = () => { const a = vraies().accord; return a ? `Conditions version ${h(a.version)} acceptées le ${jourLocal(a.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.` : ""; };
 const POINTS = [
-  ["target", "C’est toi qui décides", RISQUE],
   ["info", "Des repères, pas un conseil personnalisé", "Mon Cap n’est ni une banque, ni un conseiller en investissements financiers, ni un conseiller fiscal."],
   ["sparkles", "Pépite est un programme", "Elle peut se tromper. Vérifie avant une décision importante."],
+  ["target", "C’est toi qui décides", RISQUE],
 ];
 export function accord() {
   if (V.proteger) return accueilProteger(finir);
