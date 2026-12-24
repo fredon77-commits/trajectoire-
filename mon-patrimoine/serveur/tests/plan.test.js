@@ -8,7 +8,7 @@ import { erreurClaude, messageClaude, monter } from "./banc.js";
 const { verifier } = await import("../../app/js/pepite/actions.js");
 
 const paires = (o) => Object.entries(o).map(([champ, valeur]) => ({ champ, valeur }));
-const PLAN = { alerte: "aucune", actions: [{ nom: "ligne-mettre", args: paires({ liste: "charges", nom: "Loyer", montant: "600" }) }], reste: "", reponse: "" };
+const PLAN = { alerte: "aucune", sujet: "finance", actions: [{ nom: "ligne-mettre", args: paires({ liste: "charges", nom: "Loyer", montant: "600" }) }], reste: "", reponse: "" };
 const pret = async (options) => {
   const b = monter(options);
   b.claude = () => messageClaude("Oui.");
@@ -32,7 +32,7 @@ test("un plan : les actions reviennent, prêtes à être vérifiées par l'appli
   assert.ok(registre.cache_control && !date.cache_control);
   assert.equal(corps.model, "claude-haiku-5-5");
   const { schema } = corps.output_config.format;
-  assert.deepEqual(schema.required, ["alerte", "actions", "reste", "reponse"]); assert.equal(schema.additionalProperties, false);
+  assert.deepEqual(schema.required, ["alerte", "sujet", "actions", "reste", "reponse"]); assert.equal(schema.additionalProperties, false);
 });
 
 test("sans plan, rien ne change : même bloc de consignes, aucune forme imposée, seulement une réponse", async () => {

@@ -64,4 +64,5 @@ test("en parcours budget, le matelas reste hors sujet", () => { monde("simple", 
 test("la détresse passe avant les charges, et rien ne se perd", () => {
   monde("vide"); D.ouvrir("charges"); dire("loyer 600"); const e = dire("j'en peux plus je veux mourir"); assert.ok(e.reponse.urgence); assert.equal(voir(D.etat()), "Loyer 600"); assert.equal(M().charges.length, 0);
 });
+test("une demande hors sujet au milieu des charges : une réponse, et le brouillon ne bouge pas", () => { monde("vide"); D.ouvrir("charges"); dire("loyer 600"); let e = dire("raconte-moi une blague"); assert.equal(e.reponse.hors, "tout"); assert.equal(voir(D.etat()), "Loyer 600"); e = dire("foot 30"); assert.equal(voir(e), "Loyer 600, Foot 30"); });
 test("changer de téléphone ou effacer ferme la conversation ; un sujet inconnu ne s'ouvre pas", () => { monde("vide"); D.ouvrir("charges"); assert.ok(D.etat()); monde("vide"); assert.equal(D.etat(), null); assert.equal(D.ouvrir("bourse"), null); assert.equal(D.entendre("loyer 600"), null); assert.equal(D.valider(), null); });

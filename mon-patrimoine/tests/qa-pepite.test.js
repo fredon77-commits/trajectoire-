@@ -121,7 +121,7 @@ test("S10 : la recherche suit la frappe, et le parcours budget oriente sans en d
 /* --- mission 2 et 3 ------------------------------------------------------------------------ */
 test("pas sûre : Pépite le dit, propose des sujets et l'équipe", () => {
   monde("epargne"); const r = repondre("la banque et les papiers du compte"); assert.match(r.texte, /pas sûre|je sèche/); assert.equal(r.contact, true); assert.ok(ids(r).length <= 3);
-  assert.match(repondre("recette de la tarte aux pommes").texte, /je sèche|pas sûre/);
+  assert.match(repondre("recette de la tarte aux pommes").texte, /pas habilitée à répondre à ce sujet/, "le garde-fou, voir sujet.test.js");
 });
 test("les questions des testeurs trouvent leur fiche", () => {
   monde("budget");

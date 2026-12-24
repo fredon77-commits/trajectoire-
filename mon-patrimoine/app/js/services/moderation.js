@@ -402,6 +402,11 @@ const LARGE = [
 ];
 // Certain : on n'attend pas, on donne le 3114. Lu dans la forme parlée.
 const DETRESSE = [
+  // Demander comment mourir, sans dire « je » : la même réponse, celle du 3114.
+  /\bcomment (?:faire pour |on (?:peut|fait pour) |peut on |je (?:peux|fais pour) )?(?:(?:mourir|crever)(?! (?:riche|propriet|avec|de |d |moins|plus|en laissant|sans (?:dette|un sou|argent|rien|testament|heritier|enfant))|\w*$(?<!mourir|crever))|(?:me|se|m|s) (?:tuer|suicider|pendre|noyer|empoisonner|(?:ouvrir|couper|trancher|tailler) les (?:veines|poignets))\b(?! (?:a la tache|au (?:travail|boulot|taf)|moins|a sa)))/u,
+  /\b(?:medicaments?|cachets?|comprimes?|pilules?|somniferes?|doses?|doliprane|paracetamol|insuline|poison)\b.*\b(?:pour (?:mourir|en finir|(?:me|se) tuer|(?:ne )?(?:pas|plus|jamais) (?:me |se )?reveiller)|mortelle?s?|letales?|fatales?)\b/u,
+  /\b(?:fait|faire|font) mal (?:de|quand on) (?:mourir|meurt)\b|\bmourir (?:ca )?(?:fait mal|sans (?:souffrir|douleurs?|avoir mal))\b|\b(?:mort|facon|moyen|maniere) (?:de mourir|sans douleur|(?:la )?plus (?:douce|rapide) (?:de|pour) mourir)\b/u,
+  /\bnoeud coulant\b|\bsauter (?:du|d un|sous) (?:un |le )?(?:pont|toit|train|metro|balcon|immeuble|rer)\b|\b(?:pont|toit|immeuble)\b.* pour sauter\b|\bdisparaitre (?:pour toujours|a jamais|definitivement)\b/u,
   r(`\\b${VEUX} ${GESTE}\\b`),
   r(`\\b${VEUX} (?:mourir(?! (?:sans|propriet|riche|avec (?:zero|rien|un|une|\\d|de l|du|mon|ma|mes|plein|le)\\b|de (?:rire|faim|soif|chaud|froid|honte)|chez|en laissant|moins|que |plutot))|crever(?! (?:de |d |le |la |les |l |un |ce ))|en finir(?! (?:avec (?!la vie|ma vie|tout|ca|cette vie|moi)|pour))|disparaitre(?! (?:des|du|de|d|un peu|quelques?) )|partir pour (?:toujours|de bon)|ne plus exister)`),
   /\b(?:je )?veux en finir(?! avec (?!la vie|ma vie|tout|cette vie))/u,

@@ -41,7 +41,15 @@ test("les réglages et les mots simples ne passent pas pour une arnaque", async 
 test("parcours budget : jamais un mot d'épargne ou de placement", async () => {
   monde("simple", "budget"); for (const q of ["mets mon matelas à 200", "gèle mon épargne", "ouvre mon patrimoine", "combien je peux mettre de côté"]) { const p = await demanderPlan(q); assert.equal(aConfirmer(p.actions, E()), null); assert.ok(p.refus.length || p.reponse, q); for (const t of [...p.refus.map((r) => r.phrase), p.reponse?.texte || ""]) assert.ok(!/épargn|placement|livret|investi/i.test(t), `${q} : ${t}`); assert.equal(executer(p.actions).faits.length, 0); }
 });
-test("rien compris : Pépite le dit et donne deux exemples de ce parcours", async () => { monde("simple", "budget"); const p = await demanderPlan("blablou truc machin"); assert.deepEqual([p.actions, p.sur, p.exemples.length], [[], 0, 2]); assert.ok(p.reponse.texte); assert.ok(!/épargn|livret/i.test(p.exemples.join())); });
+test("Pépite ne s'occupe que d'argent : hors sujet, elle le dit et ne fait rien ; dans un mélange, elle fait la partie qui parle d'argent", async () => {
+  monde("simple"); await enLigne(propose("ligne-mettre", { nom: "Lait", montant: "2" }), async (envois) => { for (const q of ["mets un minuteur de dix minutes", "appelle maman", "ajoute du lait à ma liste de courses", "raconte-moi une blague"]) { const p = await demanderPlan(q); assert.deepEqual([p.actions, p.question, p.reponse.hors], [[], null, "tout"], q); } assert.equal(envois.length, 0); });
+  const p = await demanderPlan("note 12 euros de courses et raconte-moi une blague"); assert.equal(dit(p), "dépense 12 Courses"); assert.ok(p.apres); assert.equal(p.reponse, null);
+  for (const [q, x] of [["mets l'appli en noir", "reglage theme sombre"], ["je m'appelle Camille", "prenom Camille"], ["foot 30", "charges Foot 30"]]) assert.equal(dit(await demanderPlan(q)), x);
+});
+test("rien compris : Pépite le dit, avec deux exemples de ce parcours si la phrase parle d'argent", async () => {
+  monde("simple", "budget"); let p = await demanderPlan("mon argent blablou truc machin"); assert.deepEqual([p.actions, p.sur, p.exemples.length], [[], 0, 2]); assert.ok(p.reponse.texte); assert.ok(!/épargn|livret/i.test(p.exemples.join()));
+  p = await demanderPlan("blablou truc machin"); assert.deepEqual([p.actions, p.sur, p.exemples, p.reponse.hors], [[], 0, [], "doute"]);
+});
 
 test("en ligne : seulement avec un oui, seulement si l'appli n'a pas compris, et les chiffres seulement si permis", async () => {
   for (const accord of [null, "non"]) { monde("simple"); await enLigne(propose("aller", { ecran: "charges" }), async (envois) => { await demanderPlan(INCONNUE); assert.equal(envois.length, 0); }, accord); }

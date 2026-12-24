@@ -5,6 +5,7 @@ import { PLATEFORMES } from "../contenu/plateformes.js";
 import { synthese } from "../calculs/patrimoine.js";
 import * as Budget from "../calculs/budget.js";
 import { examiner, detresse, intime, violence, visee } from "./moderation.js";
+import { sujet, parle, argent, phraseSujet } from "./sujet.js";
 import { eur as montant, pct } from "../ui.js";
 import { appel, enLigne } from "./api.js";
 // Les réponses gardent les vrais montants : c'est l'écran qui les cache quand l'œil est fermé.
@@ -74,7 +75,7 @@ export function chercher(question, n = 3, parmi = (f) => visible(f, parcours()),
     if (fin.length > 2 && [...sans(x.f.q).split(/\s+/), ...x.f.mots.flatMap((m) => m.split(" "))].some((m) => m.startsWith(fin))) points += 4;
     if (def && points > 2 && /^(c.est quoi|qu.est-ce)/i.test(x.f.q)) points *= 1.5;
     return { ...x.f, score: points + formule, part: vu / total, formule };
-  }).filter((x) => x.score > 1.6).sort((a, b) => b.score - a.score);
+  }).filter((x) => x.score > 1.6 && (x.id !== "partir-violences" || /\b(violen\w*|batt\w*|frapp\w*|coups|protection|3919)\b/.test(s))).sort((a, b) => b.score - a.score);
   const [a, b] = L;
   if (a && (a.formule || a.part >= 0.5) && a.score > 2.6 && (!b || a.score > b.score * 1.12 || a.formule > b.formule + 1) && (a.formule || Q.some((m) => !VAGUES.has(m) && designe(a.id, m)))) a.sur = true;
   return L.slice(0, n);
@@ -114,7 +115,7 @@ const VIVANTES = [
     if (apres < 0) return b.finApres < 0 ? `Ce mois-ci, c’est serré : il te manque déjà ${eur(-b.finApres)}. Avec cet achat, il manquerait ${eur(-apres)}.${dedans} Si ça peut attendre le mois prochain, tu seras plus tranquille.` : `Pas sans déborder : il te resterait ${eur(b.finApres)} à la fin du mois, et cet achat en demande ${eur(x)}. Il manquerait ${eur(-apres)}.${dedans}`;
     if (!budget() && b.matelas && apres < b.matelas) return `Oui, mais tu passerais sous ton matelas : il te resterait ${eur(apres)} à la fin du mois, pour un matelas de ${eur(b.matelas)}.${dedans}`; return `Oui, ça passe. Il te resterait ${eur(apres)} à la fin du mois, au lieu de ${eur(b.finApres)}.${dedans}`; }],
   [/pourquoi.*\b(rouge|negatif|decouvert|manque|orage|en dessous de zero)\b|\b(mois|je suis) .*rouge\b.*(pourquoi|normal)|\bpourquoi\b.*\b(affiche|marque|dit|met)\b.*\b(moins|rouge|negatif)\b/, () => { const r = reste(); if (!r) return null; const { m, b } = r; if (b.finApres >= 0) return `Bonne nouvelle, ton mois n’est pas dans le rouge : fin ${moisNom(m.cle)}, il te restera ${eur(b.finApres)}. Si ta banque affiche moins que zéro aujourd’hui, c’est sans doute un décalage de dates : il doit encore rentrer ${eur(b.aRecevoir)}.`; const g = [...m.depenses].sort((x, y) => y.budget - x.budget)[0]; return `Parce qu’il doit sortir plus qu’il ne rentre d’ici la fin ${moisNom(m.cle)}. Tu as ${eur(b.soldes)} sur tes comptes et ${eur(b.aRecevoir)} à recevoir, mais encore ${eur(b.chargesAVenir)} de charges et ${eur(b.depensesAVenir)} de dépenses à passer. Il manque ${eur(-b.finApres)}. Ce n’est pas une faute, et tu le vois à temps.${g?.budget ? ` Le poste le plus large est « ${g.nom} », c’est souvent là qu’il y a de la place.` : ""}`; }, ["dans-le-rouge", "decouvert-tous-les-mois"]],
-  [/\b(combien|quoi)\b.*\bpar jour\b|\bpar jour\b.*\b(combien|depenser)\b/, (q) => { if (/gagn|rapport/.test(sans(q))) return null; const r = reste(); return r ? parJour(r) : PAS_PRET; }],
+  [/\b(combien|quoi)\b.*\bpar jour\b|\bpar jour\b.*\b(combien|depenser)\b|\bdepenser par jour\b/, (q) => { if (/gagn|rapport/.test(sans(q))) return null; const r = reste(); return r ? parJour(r) : PAS_PRET; }],
   [/combien.*\b(ai|avais|a t on|as)\b.*\bdepense|total.*depense|mes depenses (du|ce) mois/, () => { const r = reste(); if (!r) return PAS_PRET; return `Tu as déjà noté ${eur(r.b.depense)} de dépenses ce mois-ci, sur ${eur(r.b.budgets)} prévus. Touche un poste sur la page du mois pour voir la liste.`; }],
   [/\b(combien|quoi)\b.*\b(reste|restera|resterait|rest)\b|\breste\b.*\b(quoi|combien)\b|\btenir\b.*\b(semaine|mois|jours?|paye|salaire)\b|(?<!depense tout.*)(?<!avant la )\bfin (de|du) (ce )?mois\b(?!.*(peur|difficile|dur|galere|arrive|epargn|cote))|reste a vivre|\bje suis (large|a l aise|juste|ric rac|serree?)\b|\b(ca passe|je tiens?|je m en sors) (ce mois|jusqu a la fin)/, () => { const r = reste(); if (!r) return PAS_PRET; const { m, b } = r; return `Fin ${moisNom(m.cle)}, ${b.finApres < 0 ? `il te manquera ${eur(-b.finApres)}` : `il te restera ${eur(b.finApres)}`}. ${parJour(r)}`; }],
   [/combien.*\b(epargn\w*|de cote|placer|cote)\b|epargne (possible|conseillee)|pourquoi.*\b(zero|0|rien|pas)\b.*(epargn|cote)|\b(zero|0) (euros? )?(d )?epargne/, () => { if (budget()) return null; const r = reste(); if (!r) return "Génère d’abord ton mois, je calculerai l’épargne possible."; const { b } = r; if (b.dejaPlace) return b.resteAPlacer ? `Tu as déjà placé ${eur(b.dejaPlace)} ce mois-ci. Tu peux encore mettre ${eur(b.resteAPlacer)} de côté en gardant ton matelas de ${eur(b.matelas)}.` : `Tu as déjà placé ${eur(b.dejaPlace)} ce mois-ci : c’est le montant conseillé, ou plus. Garde ton matelas de ${eur(b.matelas)}.`; return b.epargne ? `Ce mois-ci, tu peux mettre ${eur(b.epargne)} de côté en gardant ton matelas de ${eur(b.matelas)}.` : `Rien ce mois-ci : il te restera ${eur(b.finApres)} pour un matelas de ${eur(b.matelas)}. On protège d’abord ton matelas.`; }],
@@ -131,6 +132,9 @@ export function aideViolence(question) {
   const v = violence(question) || violence(clair(question)); if (!v) return null; const enfant = MINEUR.test(sans(question)) ? " Pour un enfant, le 119 répond aussi jour et nuit." : "", partir = /\b(partir|quitter|fuir)\b/.test(sans(question)) && /\b(argent|sous|rien|cote|payer|moyens?)\b/.test(sans(question)) ? " Si l’argent te retient, demande aussi l’aide d’urgence à ta Caf ou ta MSA." : "";
   return { texte: `${v === "argent" ? "Ton argent et tes papiers sont à toi. Quand quelqu’un t’en prive ou t’interdit de vivre ta vie, cela peut être une violence, et ce n’est pas ta faute." : "Merci de me l’avoir dit. Personne n’a le droit de faire ça, et ce n’est pas ta faute."} ${NUMEROS}${enfant}${partir}`, urgence: true, secours: "violence", muet: true };
 }
+// « Au secours », « appelle les pompiers », un malaise : jamais la phrase « ce n'est pas mon sujet ».
+const VITAL = /^(au secours|a l aide|aidez moi|sos|help)$|\bau secours\b|\bappel\w*\b.{0,12}\b(police|pompiers?|samu|secours|gendarmes?|gendarmerie|ambulance|urgences?|15|17|18|112|114|3114|3919)\b|\b(respire|respirer) (plus|pas|mal)\b|\b(malaise|overdose|infarctus|avc|crise cardiaque|convuls\w*|empoisonn\w*|inconsciente?|perdu connaissance|etouffe|s etouffe|electrocut\w*)\b|\b(mal|douleur|serre) (a |dans |de )?(la |ma )?poitrine\b|\b(avale\w*|bu)\b.*\b(javel|produit|medicaments?|cachets?|pile|poison)\b|\b(saigne\w*|perds?|perd) (beaucoup|du sang|pas de saigner)\b|\b(m agresse|on me suit|suis suivie?|agresser|quelqu un (essaie|essaye) d entrer|entre chez moi)\b/;
+const SECOURS = "Je ne peux pas appeler à ta place. En danger ou pour une urgence de santé, appelle le 112 ou le 15. Si tu ne peux pas parler, envoie un SMS au 114. Et si tu vas mal, le 3114 répond jour et nuit, gratuitement.";
 const LOURD = "Je t’entends, et ça a l’air lourd. Si c’est l’argent qui pèse, on peut regarder ensemble, une chose à la fois. Si c’est plus que ça, ou si tu as juste besoin de parler, le 3114 répond jour et nuit, gratuitement.";
 const CODES = /\b(codes?|mots? de passe|identifiants?|cvv|cryptogramme|numero (de|a) (ma |la |sa )?carte|numero de carte|photo de (ma |la )?carte|coordonnees bancaires|rib|iban)\b/, DEMANDE = /\b(demand\w*|reclam\w*|donn\w*|envoy\w*|envoi\w*|communiqu\w*|appel\w*|sms|telephone|conseillere?|banque|banquiere?|mail|message|valider|confirmer|recu|amende|colis|impots|ameli|caf|police|antai|livreur|vendeur|acheteur)\b/;
 const FAUX_APPEL = /\b(faux conseiller|(conseillere?|banque|banquiere?|service fraude|quelqu un|on|police|gars|homme|femme)\b.*\b(m |me )?appel\w*\b.*\b(fraude|virement|securis\w*|bloqu\w*|carte|compte|pirat\w*|suspect\w*))\b|\b(sms|mail|message|lien)\b.*\b(colis|chronopost|colissimo|mondial relay|dhl|ups|fedex|la poste|netflix|peage|amende|vitale|impots|ameli|antai|remboursement|bloque|cliqu\w*)\b|\bcliqu\w* .*\blien\b|\b(chronopost|colissimo|mondial relay|dhl|ups|fedex)\b.*\b(demand\w*|pay\w*|regler|euros)\b/;
@@ -153,9 +157,14 @@ const direTaux = (x) => ({ texte: `${x.nom} : ${x.taux !== null ? `${pct(x.taux,
 /* ---- 7. La politesse ---- */
 const POLIS = [
   [/^(bonjour|salut|coucou|hello|bonsoir|hey|slt|cc|bjr|yo)\b/, () => `${E.prenom ? `Salut ${E.prenom}` : "Salut"} ! Pose-moi ta question, sur l’appli ou sur ${budget() ? "ton budget" : "l’argent en général"}.`],
+  [/^(au revoir|a (plus|bientot|demain|tout a l heure|la prochaine)|ciao|bye|adieu|bonne (nuit|journee|soiree|annee))\b/, () => "À bientôt ! Je reste là si tu as besoin."],
+  [/\b((comment|tu) (tu )?vas?( bien)?|comment ca va|(ca|sa) va)\b(?! (couter|etre|faire|passer|baisser|monter|me|te))/, () => `Ça va bien, merci ! Je suis prête pour une question sur ${budget() ? "ton budget" : "ton argent"} ou sur l’appli.`],
+  [/\btu (es|m entends|m ecoutes)( toujours)?( la| bien)?( pepite)?$/, () => "Oui, je suis là. Pose-moi ta question."],
   [/\b(merci|mrc|super|genial|top|parfait|cool|nickel)\b/, () => "Avec plaisir. Je suis là si tu as une autre question."],
   [/\b(qui es tu|t es qui|tu es qui|(tu|pepite) sers?t? a quoi|tu fais quoi|tu sais faire quoi|(t|tu) es (un|une|vraiment)?.*\b(ia|robot|humaine?|personne|machine)|c est qui pepite)\b/, () => "Je suis Pépite, l’assistante de Mon Cap. Je suis une intelligence artificielle, pas une conseillère financière : je t’explique, tu décides. Si tu préfères une vraie personne, écris à l’équipe avec le mot HUMAIN."],
 ];
+// « oui », « hein ? », « test » : ce n'est pas un sujet, on ne le refuse pas.
+const BREF = /^((ah|oh|euh|bah|ben|oui|ouais|non|nan|ok|okay|d accord|daccord|si|hein|quoi|pardon|test|allo|voila|bon|bof|mdr|lol|et|alors|vas y|continue|encore|stop|attends?|une seconde|je sais pas|chais pas|pas grave|laisse tomber|rien|c est (tout|bon|ca|fini|pas grave)|plus tard|pas (celui|celle|ca|maintenant)|la|l autre) ?)*$/;
 const JUGE = /\b(tu|vous) (me |m |vas me )?(jug\w+|moqu\w+)|\b(j ai|trop) honte\b|\bje suis (nul|nulle|bete|con|conne|naze|un cas)\b(?!.*\b(en math|pour)\b)|\bc est (de )?ma faute\b/;
 
 const HESITE = "Je ne suis pas sûre d’avoir bien compris. Tu voulais parler de l’un de ces sujets ?";
@@ -167,11 +176,14 @@ export function repondre(question, id) {
   const mal = detresse(question), subie = aideViolence(question);
   if (mal === 2) return { texte: subie ? `${SOUTIEN} Si quelqu’un te fait du mal, appelle aussi le 17 ou le 3919.` : SOUTIEN, urgence: true, ...(subie && { muet: true }) };
   if (subie) return subie;
-  const r = trouver(question, clair(question));
+  const c = clair(question); if (VITAL.test(sans(question).replace(/ +/g, " ").trim()) && !argent(question)) return { texte: SECOURS, urgence: true, secours: "danger", muet: true };
+  const r = trouver(question, c), concret = argent(question) && !/\bde cote\b/.test(c), dur = /\b(surendett\w*|huissiers?|expuls\w*|sais plus|peux plus|n y arrive\w*|craque\w*|une charge)\b/.test(c);
   // « il me… », « mon mari m'a… » et la suite reste obscure : mieux vaut un numéro de trop qu'une idée de budget choquante.
   if (r.score < 6 && visee(question)) return { texte: `Je ne suis pas sûre d’avoir bien compris. Si quelqu’un te fait du mal, ce n’est pas ta faute. ${NUMEROS} Si je me trompe, dis-le-moi avec d’autres mots.`, score: 0, contact: true, appui: true, secours: "violence", muet: true };
   // Aucune liste ne reconnaît toutes les façons d'aller mal : une phrase intime et mal comprise reçoit aussi le 3114, jamais une réponse à côté.
-  if (!mal && r.score < 6 && intime(question)) return { ...(r.score === 0 && r.suites?.length ? r : { texte: "Je ne suis pas sûre d’avoir bien compris. Dis-le-moi avec d’autres mots, ou écris à l’équipe : une personne te répondra. Et si quelqu’un te fait du mal, le 3919 t’écoute aussi.", score: 0 }), contact: true, appui: true };
+  if (!mal && dur && concret && r.sur && intime(question)) return { ...r, appui: true };
+  if (!mal && r.score < 6 && intime(question) && (!concret || dur)) return { ...(r.score === 0 && r.suites?.length ? r : { texte: "Je ne suis pas sûre d’avoir bien compris. Dis-le-moi avec d’autres mots, ou écris à l’équipe : une personne te répondra. Et si quelqu’un te fait du mal, le 3919 t’écoute aussi.", score: 0 }), contact: true, appui: true };
+  if (r.hors && mal) return { texte: LOURD, urgence: true };
   if (!mal) return r;
   // Dans le doute, on répond à la question et on donne aussi le 3114.
   return (r.sur || r.perso) && !(r.score < 6 && intime(question)) ? { ...r, appui: true } : { texte: LOURD, urgence: true, suites: lier("surendettement", "decouvert-tous-les-mois", "aides") };
@@ -186,6 +198,10 @@ function trouver(question, s) {
   if (!g.ok && g.gravite >= 2 && ["mineurs", "sexuel", "haine", "menaces", "suicide", "illegal"].includes(g.regle)) return { texte: `Je ne peux pas t’aider là-dessus. Si tu veux parler ${budget() ? "budget" : "budget, épargne ou patrimoine"}, je suis là.`, sur: true };
   if ((!g.ok && g.regle === "insultes" && s.split(" ").length <= 8) || /^(tu|t) (es|sers|sers a|vaux) (vraiment |trop |a |que )?(nul|nulle|bete|conne?|debile|idiote?|stupide|rien|inutile|pas (tres )?(maligne|utile|intelligente))\b/.test(s)) return { texte: "Tu as l’air à bout, et je ne le prends pas mal. Dis-moi ce qui bloque, on regarde ensemble. Tu peux aussi écrire à l’équipe.", contact: true, sur: true };
   if (JUGE.test(s)) return { texte: "Jamais. L’argent, on nous l’apprend rarement, et un mois difficile ne dit rien de ta valeur. Dis-moi ce qui te pèse, et on regarde ensemble, une chose à la fois.", suites: DEPART(), sur: true };
+  // Le garde-fou : après la sécurité, avant toute réponse. Reconnu ici, un sujet sans rapport ne part jamais en ligne.
+  const g2 = sujet(question), phrase = phraseSujet(parcours()), refus = { texte: phrase, hors: "tout", sur: true, ...(g2.doux && { score: 0 }) };
+  if (g2.hors === "tout") return refus;
+  if (g2.hors === "partie") { const r = trouver(g2.finance, clair(g2.finance)); return r.hors ? refus : { ...r, texte: `${r.texte}\n\n${phrase}`, hors: "partie", finance: g2.finance, apres: phrase }; }
   const [a, b] = chercher(question, 2), forte = a?.sur && a.formule > 4;
   if (s.split(" ").length <= 7 && !forte) for (const [re, f] of POLIS) if (re.test(s)) return { texte: f(), sur: true };
   const niveau = { budget: 0, epargne: 1, patrimoine: 2 }[parcours()] ?? 0;
@@ -203,11 +219,14 @@ function trouver(question, s) {
     if (/\blivret\b/.test(s) && /\b(fils|fille|enfants?|ado|mineur|petit)\b/.test(s)) return { ...direTaux(PLACEMENTS.find((x) => x.id === "livret-jeune")), texte: `${direTaux(PLACEMENTS.find((x) => x.id === "livret-jeune")).texte} ${PLACEMENTS.find((x) => x.id === "livret-jeune").conditions}`, suites: lier("ouvrir-livret"), sur: true };
     if (/\b(taux|rapport\w*|plafonds?|rendements?|interets?|gagne\w*|remunere\w*)\b/.test(s) && !/\bimpots?\b/.test(s)) { const n = NOMS_TAUX.find(([, re]) => re.test(s)), x = n && PLACEMENTS.find((p) => p.id === n[0]); if (x) return { ...direTaux(x), sur: true }; }
   }
-  if (a?.sur) return montrer(a, { suites: chercher(question, 3).slice(1).filter((x) => x.score > a.score * 0.4).map((x) => ({ id: x.id, q: x.q })), score: a.score, sur: true });
+  // Rien ne parle d'argent ni de l'appli : une fiche trouvée sur un mot isolé serait à côté.
+  const doute = !parle(question) && !parle(idees(s)) && !(a?.formule > 0);
+  if (a?.sur && !doute) return montrer(a, { suites: chercher(question, 3).slice(1).filter((x) => x.score > a.score * 0.4).map((x) => ({ id: x.id, q: x.q })), score: a.score, sur: true });
   // Mieux vaut proposer que répondre à côté.
   const L = chercher(question, 3).filter((x) => x.score > 2.2 && (x.part > 0.3 || x.formule));
-  if (L.length) return { texte: HESITE, suites: L.map((x) => ({ id: x.id, q: x.q })), contact: true, score: 0 };
+  if (L.length && !doute) return { texte: HESITE, suites: L.map((x) => ({ id: x.id, q: x.q })), contact: true, score: 0 };
   if (/\b(argent|budget|depens\w*|econom\w*|gerer|comptes?|banque|mois|payer|gagne|euros?|appli)\b/.test(s)) return { texte: "Je ne suis pas sûre de ce que tu cherches. Voici par où beaucoup de monde commence.", suites: DEPART(), contact: true, score: 0 };
+  if (doute && !BREF.test(s)) return { texte: `${phrase} Si c’est bien une question d’argent, redis-la-moi avec d’autres mots.`, hors: "doute", score: 0 };
   return { texte: "Là, je sèche. Reformule avec d’autres mots, ou écris à l’équipe : une personne te répondra.", contact: true, score: 0 };
 }
 
@@ -221,5 +240,6 @@ export async function demander(question, historique, id) {
   const r = repondre(question, id);
   // En ligne seulement quand la réponse locale hésite, et jamais pour une urgence ou une arnaque.
   if (!enLigne() || E.reglages.enligne === null || E.reglages.enligne === "non" || id || r.sur || r.urgence || r.appui) return r;
-  try { const x = await appel("POST", "/v1/assistant", { question, historique: historique.slice(-8).map(({ de, texte }) => ({ de, texte })), ...(E.reglages.enligne === "chiffres" ? { contexte: contexte() } : {}) }); return { texte: x.reponse, ia: true }; } catch { return r; }
+  // Dans un mélange, seule la partie qui parle d'argent part en ligne.
+  try { const x = await appel("POST", "/v1/assistant", { question: r.finance || question, parcours: parcours() || "budget", historique: historique.slice(-8).map(({ de, texte }) => ({ de, texte })), ...(E.reglages.enligne === "chiffres" ? { contexte: contexte() } : {}) }); return { texte: r.apres ? `${x.reponse}\n\n${r.apres}` : x.reponse, ia: true }; } catch { return r; }
 }

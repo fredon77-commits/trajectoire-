@@ -175,6 +175,7 @@ function reprendre(P, r) {
 }
 function suivre(r) {
   if (r.reponse) { if (repondGrave(r.reponse)) return; const perdue = r.exemples?.length > 0; return repond({ ...r.reponse, ...(perdue ? { essais: r.exemples, humeur: "inquiet" } : {}) }); }
+  if (r.apres) C.fil.push({ de: "pepite", texte: r.apres }); // un mélange : l'argent est noté, l'autre sujet reçoit la phrase de sujet.js
   if (r.question?.attend) return lire(guider(r.question.attend));
   if (r.question) { C.demande = r; return repond({ texte: r.question.texte, choix: r.question.choix, mien: true }); }
   if (!r.actions?.length) return repond({ texte: "Je n’ai pas bien compris, et je préfère ne rien faire au hasard.", essais: r.exemples || [], humeur: "inquiet" });
