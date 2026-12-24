@@ -67,6 +67,8 @@ function retenir(p, c, verbe) {
 /** Une conversation neuve, ou un autre jeu de données : plus rien en tête. */
 export const oublier = () => { dernier = null; };
 
+/** Le nom de ce qu'une action touche, pour en parler : « Cantine », « Coiffeur ». */
+export const nomDe = (a) => { const p = a && ACTIONS[a.nom]?.preparer(a.args || {}, E); return (p?.ok && p.nom) || a?.args?.note || a?.args?.nom || a?.args?.poste || a?.args?.cherche || a?.args?.compte || ""; };
 // Regarde le plan de près : la première question à poser, ce qui est impossible. Chaque choix porte la suite du plan.
 const memeArgent = (q, c, a) => (q.champ === "argent" && c.args?.argent && a.nom === "actif-mouvement" && !a.args.argent ? { ...a, args: { ...a.args, argent: c.args.argent } } : a); // « sur mon compte » vaut pour tout ce qu'on vient de dire
 function tendre(p) {
@@ -76,6 +78,12 @@ function tendre(p) {
 }
 /** La personne a touché un choix. */
 export function choisir(p, valeur) { const c = p.question?.choix?.[valeur]; return c ? tendre({ ...p, actions: c.suite, question: null }) : p; }
+/** Des actions changées à la main (une ligne corrigée, retirée, ajoutée) : la question qu'elles posent revient avant de noter, jamais après. */
+export const relire = (p) => tendre(vide({ sur: 1, ...p, question: null }));
+/** Ce qui attendait une réponse, plus une demande nouvelle : un seul plan, où la question garde ses choix. */
+export function joindre(p, r) {
+  const n = p.actions.length, q = r.question; return q ? { ...r, actions: [...p.actions, ...r.actions], question: { ...q, ...(q.i === undefined ? {} : { i: q.i + n }), choix: q.choix.map((c) => ({ ...c, suite: [...p.actions, ...(c.suite || [])] })) } } : relire({ ...r, actions: [...p.actions, ...r.actions] });
+}
 /** Elle a répondu à la question avec ses mots : « 42 euros », « sur le compte joint », « non ». Si elle parle d'autre chose, on repart de sa nouvelle phrase. */
 export async function suivre(p, phrase, contexte = {}) {
   const q = p.question; if (detresse(phrase) > 0 || !q || q.attend) return demanderPlan(phrase, contexte);
@@ -84,7 +92,10 @@ export async function suivre(p, phrase, contexte = {}) {
   const somme = p.actions[q.i]?.args?.montant; if (q.champ === "nom" && !q.choix.length && somme && !reponse(phrase) && !montants(phrase).length) return demanderPlan(`${phrase} ${somme / 100} euros`, contexte); // « mets 50 », « pour les courses »
   const c = trancher({ ...q, choix: q.choix.map((x) => ({ ...x, args: x.suite?.[q.i]?.args })) }, phrase, E, null, contexte.maintenant);
   if (c?.suite) return tendre({ ...p, actions: c.suite, question: null }); if (c?.args && q.i !== undefined) return tendre({ ...p, question: null, actions: p.actions.map((a, k) => (k === q.i ? { ...a, args: { ...a.args, ...c.args } } : a)) });
-  const r = reponse(phrase); if (r === "non" || r === "annuler") return vide({ sur: 1, reponse: { texte: "D’accord, je ne note rien." } }); return r ? p : demanderPlan(phrase, contexte);
+  // « Non », « c'est tout » : la ligne en question est laissée de côté, les autres restent. « Annule » : tout s'en va.
+  const r = reponse(phrase), autres = q.i === undefined ? p.actions : p.actions.filter((_, k) => k !== q.i), quoi = q.i === undefined ? null : nomDe(p.actions[q.i]);
+  if (r === "annuler" || (r && r !== "oui" && !autres.length)) return vide({ sur: 1, reponse: { texte: "D’accord, je ne note rien." } }); if (r && r !== "oui") return relire({ ...p, actions: autres, mot: quoi ? `Je laisse « ${quoi} » de côté.` : "Je laisse ça de côté." });
+  return r ? p : { ...(await demanderPlan(phrase, contexte)), ailleurs: true };
 }
 
 // Une IA peut inventer. On ne garde que les sommes réellement dites, et tout passe par le récapitulatif.
@@ -113,8 +124,9 @@ async function ligne(phrase, historique = []) {
 
 export async function demanderPlan(phrase, contexte = {}) {
   const dit = String(phrase ?? "").trim(); if (!dit) return vide({ exemples: exemples() });
+  // « j'ai commandé une pizza, 14 euros » raconte une dépense, « commande une pizza » est une demande hors sujet.
   // La détresse puis les arnaques passent avant tout : une réponse, jamais une action, jamais le serveur.
-  const su = repondre(dit); if (detresse(dit) > 0 || su.urgence || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
+  const su = repondre(dit.replace(/(?<!\p{L})(j['’]ai|on\s+a)\s+(?:command|r[ée]serv)(?:[ée]e?s?|er)\s+(?=[^?]*(?:\d|euros?|€))/giu, "$1 payé ")); if (detresse(dit) > 0 || su.urgence || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
   // Une envie d'investir, une peur, « contredis-moi » : elle donne son avis, avec les chiffres de la personne.
   const avis = caractere(dit, su); if (avis) return vide({ reponse: avis, sur: 1 });
   // « Fais-moi un bilan », « où j'en suis ? » : ses chiffres, jamais une autre lecture.
@@ -130,7 +142,7 @@ export async function demanderPlan(phrase, contexte = {}) {
   const lu = comprendre(dit, { E, ...contexte, element: vu.element, verbe: vu.verbe }), faux = (lu.rien || lu.actions.length || lu.question) && !lu.famille && pasUnOrdre(dit, lu), { rien, ...r } = faux ? { actions: [], question: null, reste: "", sur: 0 } : lu, agit = r.actions.length > 0, net = agit && r.sur >= SUR;
   if ((intime(dit) || su.secours || su.appui) && !net) return vide({ reponse: su, sur: 1 }); if (r.reste && agit && intime(r.reste)) return vide({ reponse: repondre(r.reste), sur: 1 });
   if (faux && lu.actions.length && lu.reste && intime(lu.reste) && !su.sur && !su.perso) return vide({ reponse: { ...su, appui: true }, sur: 1 });
-  if (rien) return vide({ sur: 1, reponse: QUESTION.test(dit) && (su.sur || su.perso) ? su : { texte: "D’accord, je ne note rien." } });
+  if (rien) return vide({ sur: 1, reponse: QUESTION.test(dit) && (su.sur || su.perso) ? su : { texte: "D’accord, je ne note rien." }, ...(QUESTION.test(dit) && (su.sur || su.perso) ? {} : { rien: true }) });
   if (agit || r.question) {
     if (!net && r.sur < 0.5 && (su.sur || su.perso)) return vide({ reponse: su, sur: 1 });
     const q = r.question; return retenir(tendre(vide({ actions: r.actions, reste: r.reste, sur: r.sur, question: q && { texte: q.texte, champ: "choix", attend: q.attend || null, choix: (q.choix || []).map((c, i) => ({ texte: c.texte, valeur: i, suite: [...r.actions, ...(c.actions || [])] })) } })), contexte, r.verbe);

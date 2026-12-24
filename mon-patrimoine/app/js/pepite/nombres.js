@@ -122,15 +122,17 @@ export function reperer(texte) {
     let decimales = x.decimales, autre = x.autre ?? null, devise = false;
     if ((fin === "virgule" || (fin === "," && colle(j) && colle(j + 1))) && x.entier) { let k = j + 1, zero = 0; while (UNITES.get(t(k)) === 0 || t(k) === "0") { zero++; k++; } const y = lire(k); if (y && y.entier && y.v < 100) { const s = "0".repeat(zero) + y.v; v += +`0.${s}`; j = y.j; decimales = true; } else if (zero) j = k; if (t(j) === "%" || (t(j) === "pour" && /^(cents?|100)$/.test(t(j + 1)))) { i = poser("taux", i, t(j) === "%" ? j + 1 : j + 2, { valeur: v }); continue; } }
     if (CENTIMES.test(t(j)) && x.entier && v < 100 && !(x.lettres && t(j) === "cents")) { i = poser("montant", i, j + 1, { centimes: v, devise: true, moins: false, environ: false, autre: null }); continue; }
-    if (ETRANGER.test(t(j))) { i = poser("nombre", i, j + 1, { valeur: v, unite: "etranger" }); continue; }
+    if (ETRANGER.test(t(j)) || (/^livres?$/.test(t(j)) && t(j + 1) === "sterling")) { i = poser("nombre", i, j + 1, { valeur: v, unite: "etranger" }); continue; }
     const e = t(j) === "e" && !colle(j) && T[j + 1] && colle(j + 1) && /^['’]$/.test(t(j + 1));
     if (DEVISE.test(t(j)) && !e) {
       devise = true; j++; const et = t(j) === "et" ? j + 1 : j, z = decimales ? null : lire(et), y = decimales ? null : z?.entier && z.v < 100 && CENTIMES.test(t(z.j)) ? z : petits(et), demi = t(j) === "et" && /^demie?$/.test(t(j + 1));
       if (demi) { v += 0.5; j += 2; }
       // 41 euros 50 ; « 3 euros 5 » reste lisible de deux façons
       else if (y && (CENTIMES.test(t(y.j)) || (et === j && !unite(y.j) && !(y.lettres && y.seul && y.v < 10)))) { v += y.v / 100; j = CENTIMES.test(t(y.j)) ? y.j + 1 : y.j; }
+      // « 18 euros 5 de pain » : 18,05 ou 18,50, l'appli demande ; le 5 n'est jamais la somme d'après
+      else if (!decimales && x.entier) { const k = lire(j); if (k?.entier && k.v >= 1 && k.v <= 9 && k.j === j + 1 && /^(?:|de|d|du|en|au|aux|a|à|chez|pour|hier|ce|et|,|\.)$/.test(t(k.j))) { autre = v + k.v / 10; v += k.v / 100; j = k.j; } }
     } else if (DUREE[t(j)] && x.entier) { i = poser("duree", i, j + 1, { valeur: v, unite: DUREE[t(j)] }); continue; }
-    else if (COMPTER.test(t(j)) && !(t(j) === "charges" && x.v > 40)) { i = poser("nombre", i, j + 1, { valeur: v, unite: t(j) }); continue; }
+    else if (COMPTER.test(t(j)) && !(/^(?:comptes?|charges|revenus|depenses|postes|livrets|personnes?|enfants?)$/.test(t(j)) && x.v > 40)) { i = poser("nombre", i, j + 1, { valeur: v, unite: t(j) }); continue; }
     else if (x.entier && !x.k && !autre) { // 25 99, « vingt-cinq quatre-vingt-dix-neuf » : euros puis centimes
       if (x.seul && x.lettres && (x.v === 1 || (w === "neuf" && lire(j)?.v >= 100))) { i = j; continue; } // un, une, un ordinateur neuf
       const y = petits(j), suite = y && !CENTIMES.test(t(y.j)) && !(unite(y.j) && !DEVISE.test(t(y.j))) && !petits(y.j);

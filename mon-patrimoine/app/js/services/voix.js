@@ -26,11 +26,13 @@ const etat = (oui) => { if (oui === parle) return; parle = oui; globalThis.docum
 
 /* --- ce qui s'entend n'est pas ce qui s'écrit --- */
 const LETTRES = /\b(PEA|LEP|CTO|DCA|ETF|LDDS|SCPI|OPCI|PEL|CEL|CSG|CRDS|PFU|TMI|IFU|KYC|RIB|BNP|LCL)\b/g;
+// « 162,01 € » : « 162 euros 1 » s'entend « 162 euros un ». Sous dix centimes, et sans euro devant, le mot se dit.
+const centimes = (e, c) => { const mot = `${c} centime${c > 1 ? "s" : ""}`; if (!+e && c) return mot; return `${e} euro${+e > 1 ? "s" : ""}${!c ? "" : c < 10 ? ` et ${mot}` : ` ${c}`}`; };
 /** Le texte tel qu'il doit être lu : « 1 234,50 € par mois, 1,7 % » devient « 1234 euros 50 par mois, 1,7 pour cent ». */
 export const prononcer = (texte) => String(texte ?? "").replace(/[*_#`]/g, "").replace(/\s*\n+\s*- /g, ". ").replace(/^- /, "").replace(/\s*\n+\s*/g, ". ").replace(/•{2,}(?:[\s\u00a0\u202f]*€)?/g, "un montant caché")
-  .replace(/(?<!\d)\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, (n) => n.replace(/\D/g, "")).replace(/(\d+),(\d{2})[\s\u00a0\u202f]*€/g, (_, e, c) => `${e} euro${+e > 1 ? "s" : ""}${+c ? ` ${+c}` : ""}`).replace(/(\d+(?:,\d)?)[\s\u00a0\u202f]*€/g, (_, e) => `${e} euro${parseFloat(e.replace(",", ".")) >= 2 ? "s" : ""}`).replace(/€/g, "euros")
+  .replace(/(?<!\d)\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, (n) => n.replace(/\D/g, "")).replace(/(\d+),(\d{2})[\s\u00a0\u202f]*€/g, (_, e, c) => centimes(e, +c)).replace(/(\d+(?:,\d)?)[\s\u00a0\u202f]*€/g, (_, e) => `${e} euro${parseFloat(e.replace(",", ".")) >= 2 ? "s" : ""}`).replace(/€/g, "euros")
   .replace(/[\s\u00a0\u202f]*%/g, " pour cent").replace(/[\u2212–](?=\d)/g, "moins ").replace(/\+(?=\d)/g, "plus ").replace(/\s*\/ ?mois\b/g, " par mois").replace(/\s*\/ ?an\b/g, " par an").replace(/https?:\/\/(?:www\.)?([^\s/]+)\S*/g, "$1").replace(LETTRES, (m) => m.split("").join(" "))
-  .replace(/[«»"]/g, "").replace(/[\u00a0\u202f]/g, " ").replace(/([.!?…:])\s*\.(?=\s|$)/g, "$1").replace(/ {2,}/g, " ").trim();
+  .replace(/[«»"]/g, "").replace(/[\u00a0\u202f]/g, " ").replace(/ +(?=[,.](?:\s|$))/g, "").replace(/([.!?…:])\s*\.(?=\s|$)/g, "$1").replace(/ {2,}/g, " ").trim();
 /** Coupé en phrases : chacune a son intonation, et les longues lectures ne se bloquent pas. */
 export function phrases(texte) {
   const L = prononcer(texte).slice(0, 1500).split(/(?<=[.!?…])\s+(?=[A-ZÀ-Ý0-9])/).filter((x) => /[\p{L}\d]/u.test(x)), R = [];

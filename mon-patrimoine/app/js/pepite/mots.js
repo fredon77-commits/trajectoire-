@@ -51,7 +51,7 @@ charges|*École/graduation-cap|ecole,ecole privee,frais scolarite,scolarite,inte
 charges|*Dons/heart|don,dons,association,parrainage
 charges|*Surendettement/landmark|surendettement,plan surendettement,huissier,echeancier
 depenses|Courses|courses,course,alimentation,alimentaire,nourriture,bouffe,supermarche,manger,epicerie,pain,baguette,croissants,marche,boucherie,boucher,primeur,legumes,fruits,viande,fromage,poisson,courses alimentaires,faire courses,courses alimentation
-depenses|Restaurant|restaurant,restaurants,resto,restos,restau,restaus,sorties resto,fast food,repas,repas midi,midi,restauration
+depenses|Restaurant|restaurant,restaurants,resto,restos,restau,restaus,sorties resto,fast food,macdo,mcdo,mac do,mc do,macdonald,mcdonald,mcdonalds,mcdonald s,burger king,kfc,kebab,pizzeria,snack,repas,repas midi,midi,restauration
 depenses|Essence|essence,carburant,gasoil,gazole,diesel,plein,pleins,plein essence,sans plomb,recharge voiture
 depenses|Transport|transport,transports,bus,metro,train,trains,taxi,taxis,uber,tram,ticket bus,tickets metro
 depenses|Santé|sante,pharmacie,medecin,medecins,docteur,medicaments,medicament,dentiste,kine,osteo,soins

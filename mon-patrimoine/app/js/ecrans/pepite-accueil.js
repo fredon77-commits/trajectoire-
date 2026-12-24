@@ -28,7 +28,7 @@ agir({
     const x = trouver(d.v); if (!x) return rendre();
     vibrer(); if (!x.action) { calmer(x); return pluie(18, el); }
     if (x.sujet !== "etapes") calmer(x);
-    faire(x.action[0], { ...x.action[1] }, el);
+    faire(x.action[0], { ...x.action[1], ...(x.action[0] === "pepite" && x.action[1]?.sujet ? { micro: 1 } : {}) }, el); // « Je te dicte » : le micro s'ouvre dans ce toucher
   },
   "idee-tard": (d) => { const x = trouver(d.v); if (!x) return rendre(); vibrer(8); const r = photo(); calmer(x); dire(x.silence > 1 ? `D’accord, je t’en reparle dans ${x.silence} jours` : "D’accord, à demain", { annuler: r }); },
   "idee-non": (d) => { const x = trouver(d.v); if (!x) return rendre(); vibrer(8); const r = photo(); maj(() => { E.vus.pepite = plusJamais(E.vus.pepite, x); }); dire("Compris, je ne t’en parle plus", { annuler: r }); },

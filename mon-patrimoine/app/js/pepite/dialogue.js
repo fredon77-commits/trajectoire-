@@ -5,9 +5,11 @@
 // entendre(phrase, { provisoire }) : ce que la personne vient de dire         -> etat(), plus fini et fait à la fin
 //   provisoire : la phrase n'est pas terminée. On montre ce que ça donnerait, sans rien garder.
 // choisir(valeur) : elle a touché un choix de la question. valider() = « oui ». annuler() = on oublie tout.
-// etat() : null, ou { sujet, lignes:[{ id, liste, nom, icone, montant, jour, compte, change: neuf|modifie|retire, avant }], total, question:{ texte, choix:[{ texte, valeur }] }|null, pret, dit }
+// etat() : null, ou { sujet, lignes:[{ id, liste, nom, icone, montant, jour, compte, change: neuf|modifie|retire, avant }], total, question:{ texte, choix:[{ texte, valeur }] }|null, pret, dit, oral }
+//   dit : ce qui s'écrit ; oral : la même chose à voix haute, chaque ligne lue.
+// finir() : « c'est tout », dit pour elle : ce qui manque encore à l'étape est demandé, sinon le récapitulatif vient.
 import * as Etat from "../etat.js";
-import { comprendre, rectifie, reponse, avantFin, DEMANDE } from "./comprendre.js";
+import { comprendre, rectifie, reponse, patience, avantFin, DEMANDE } from "./comprendre.js";
 import { ACTIONS, executer, trouverComptes, TITRE } from "./actions.js";
 import { montants, reperer, abime, completer, rienQue, redis } from "./nombres.js";
 import { nu, reconnaitre } from "./mots.js";
@@ -27,18 +29,23 @@ Etat.auChangement(() => { D = null; });
 export function ouvrir(sujet) {
   if (!DEMANDE[sujet] || !Etat.M()) return null;
   if (sujet === "matelas") { const p = ACTIONS.matelas.preparer({}, Etat.E); if (p.hors) return { ...vide(sujet), dit: p.phrase, fini: true, fait: null, ecran: p.ecran }; }
-  D = { sujet, B: copie({ ...Etat.E, histo: [], serie: { mois: [] } }), base: copie(Etat.M()), soldes: {}, attente: null, file: [], compte: null, sans: [], comptes: [], rappel: false, oubli: null, pret: false, dit: DEMANDE[sujet], passe: [] }; return etat();
+  D = { sujet, B: copie({ ...Etat.E, histo: [], serie: { mois: [] } }), base: copie(Etat.M()), soldes: {}, attente: null, file: [], compte: null, sans: [], comptes: [], rappel: false, oubli: null, pret: false, dit: DEMANDE[sujet], redit: "", oral: null, relu: false, laisses: [], fin: false, etats: false, unParUn: false, seule: null, passe: [] }; return etat();
 }
 const vide = (sujet) => ({ sujet, lignes: [], total: 0, question: null, pret: false, dit: "" });
 
 // Ce qui se voit d'une ligne : le reste (une dépense déjà comptée, par exemple) ne la fait pas passer pour changée.
+const LETTRES = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
+/** Des lignes à dire à voix haute : chacune, jusqu'à cinq ; le reste est à l'écran, et elle le dit. */
+export const aVoix = (L, max = 5) => { const n = L.length - max; return n > 0 ? `${L.slice(0, max).join(". ")}, et ${n === 1 ? "une autre" : `${LETTRES[n] || n} autres`}, regarde l’écran` : L.join(". "); };
+/** « Loyer », « Internet » et 3 autres : ce dont on parle, sans tout réciter. */
+export const citees = (N) => (N.length > 4 ? `${N.slice(0, 3).map((n) => `« ${n} »`).join(", ")} et ${N.length - 3} autres` : N.map((n) => `« ${n} »`).join(", ").replace(/, (?=[^,]*$)/, " et "));
 const signe = (l, x) => JSON.stringify([x.nom, cote(l, x), x.jour ?? null, x.etat ?? null, !!x.unefois, comptesDe(x)]);
 // --- ce qui a changé entre les vraies données et le brouillon -------------------------------------------------------------------
 const cote = (l, x) => (l === "depenses" ? x.budget : x.montant);
 function lignes() {
   const m = mois(), a = D.base, L = [];
   for (const l of LISTES) {
-    for (const x of m[l]) { const y = a[l].find((z) => z.id === x.id); if (y && signe(l, y) === signe(l, x)) continue; L.push({ id: x.id, liste: l, nom: x.nom, icone: x.icone, montant: cote(l, x), jour: x.jour ?? null, compte: D.sans.includes(x.id) ? null : comptesDe(x)[0] ?? null, change: y ? "modifie" : "neuf", ...(y ? { avant: cote(l, y) } : {}) }); }
+    for (const x of m[l]) { const y = a[l].find((z) => z.id === x.id); if (y && (signe(l, y) === signe(l, x) || (D.sujet === "comptes" && l === "depenses" && x.budget === null && y.budget === null && x.nom === y.nom))) continue; /* un premier compte joint reprend les postes encore vides : ce n'est pas une ligne dite */ L.push({ id: x.id, liste: l, nom: x.nom, icone: x.icone, montant: cote(l, x), jour: x.jour ?? null, compte: D.sans.includes(x.id) ? null : comptesDe(x)[0] ?? null, change: y ? "modifie" : "neuf", ...(y ? { avant: cote(l, y) } : {}) }); }
     for (const y of a[l]) if (!m[l].some((z) => z.id === y.id)) L.push({ id: y.id, liste: l, nom: y.nom, icone: y.icone, montant: cote(l, y), jour: y.jour ?? null, compte: null, change: "retire" });
   }
   for (const c of m.comptes) { const y = a.comptes.find((z) => z.id === c.id); if (!y || D.soldes[c.id]) L.push({ id: c.id, liste: "comptes", nom: Etat.compteNom(c.id, m), icone: "wallet", montant: c.solde, jour: null, compte: c.id, change: y ? "modifie" : "neuf", ...(y ? { avant: y.solde } : {}) }); }
@@ -50,7 +57,7 @@ function plan() {
   for (const p of D.B.personnes) if (!Etat.E.personnes.some((q) => q.id === p.id) && !p.commun) F.push({ nom: "personne-ajouter", args: { prenom: p.nom } });
   for (const l of lignes()) {
     if (l.liste === "matelas") F.push({ nom: "matelas", args: { montant: l.montant } });
-    else if (l.liste === "comptes") { const c = m.comptes.find((x) => x.id === l.id), p = D.B.personnes.find((x) => x.id === c.personne); F.push(l.change === "neuf" ? { nom: "compte-ajouter", args: { nom: c.nom, montant: c.solde, ...(p?.commun ? { commun: true } : { personne: Etat.E.personnes.some((q) => q.id === p?.id) ? p.id : p?.nom }) } } : { nom: "solde", args: D.soldes[l.id] }); }
+    else if (l.liste === "comptes") { const c = m.comptes.find((x) => x.id === l.id), p = D.B.personnes.find((x) => x.id === c.personne); const y = a.comptes.find((z) => z.id === l.id); if (y && y.nom !== c.nom) F.push({ nom: "compte-renommer", args: { compte: y.id, nouveau: c.nom } }); F.push(l.change === "neuf" ? { nom: "compte-ajouter", args: { nom: c.nom, montant: c.solde, ...(p?.commun ? { commun: true } : { personne: Etat.E.personnes.some((q) => q.id === p?.id) ? p.id : p?.nom }) } } : { nom: "solde", args: D.soldes[l.id] }); }
     else if (l.change === "retire") F.push({ nom: "ligne-supprimer", args: { id: l.id, nom: l.nom, liste: l.liste, ranger: "garder" } });
     else { const x = m[l.liste].find((z) => z.id === l.id), y = a[l.liste].find((z) => z.id === l.id), C = comptesDe(x), neuf = !y, ligne = l.liste !== "depenses"; const ici = (c) => (a.comptes.some((z) => z.id === c) ? c : m.comptes.find((z) => z.id === c)?.nom);
       if (y && y.nom !== x.nom) F.push({ nom: "ligne-renommer", args: { id: x.id, liste: l.liste, nom: y.nom, nouveau: x.nom } });
@@ -61,7 +68,7 @@ function plan() {
 
 export function etat() {
   if (!D) return null; const L = lignes(), vus = L.filter((l) => l.change !== "retire" && l.liste === D.sujet), q = D.attente?.question || (D.pret && D.oubli && { texte: "Il manque peut-être une ligne.", champ: "oubli", choix: [{ texte: D.oubli[1] }] });
-  return { sujet: D.sujet, lignes: L, total: somme(vus, (l) => l.montant), question: q ? { texte: q.texte, champ: q.champ, choix: q.choix.map((c, i) => ({ texte: c.texte, valeur: i })) } : null, pret: D.pret, dit: D.dit };
+  return { sujet: D.sujet, lignes: L, total: somme(vus, (l) => l.montant), question: q ? { texte: q.texte, champ: q.champ, choix: q.choix.map((c, i) => ({ texte: c.texte, valeur: i })) } : null, pret: D.pret, dit: D.dit, oral: D.oral?.dit === D.dit ? D.oral.texte : D.dit };
 }
 
 const nomme = (a) => nu([a.args?.note, a.args?.nom, a.args?.cherche].filter((x) => typeof x === "string").join(" ")), somme0 = (a) => (Number.isFinite(a.args?.montant) ? Math.abs(a.args.montant) : null);
@@ -77,6 +84,14 @@ function reposer(q, phrase) {
   while (d < court - 1 && L.every((y) => pareil(y[d], L[0][d]))) d++; while (f < court - d - 1 && L.every((y) => pareil(y.at(-1 - f), L[0].at(-1 - f)))) f++; const milieu = L.map((y) => y.slice(d, y.length - f)), M = milieu.map((y) => rectifier(y, phrase, x)), avant = L[0].slice(0, d), apres = f ? L[0].slice(-f) : [];
   if (M.some((y) => !y)) { const autre = x.nom && (rectifier(avant, phrase, x) || null); if (!autre) return null; return { suite: [...autre, porte(q.texte, q.choix, milieu), ...apres] }; }
   const k = M[0].findIndex((a, i) => a !== milieu[0][i]), vieux = somme0(milieu[0][k]); return { suite: [...avant, porte(redit(q.texte, vieux, x.montant), q.choix.map((c) => ({ ...c, texte: redit(c.texte, vieux, x.montant) })), M), ...apres] };
+}
+/** Une question qui attend, remise parmi les actions : elle reviendra avec ce qui la suit. Sans suite possible, il ne reste que les autres lignes. */
+export const porter = (p) => { const q = p.question, L = (q?.choix || []).map((c) => c.suite?.slice(p.actions.length)); return !q || q.i !== undefined || !L.length || !L.every((x) => x?.length) ? p.actions : [...p.actions, porte(q.texte, q.choix, L)]; };
+/** « Enlève la box », « sans la box », « pas la box » pendant un récapitulatif : la ligne nommée s'en va, les autres restent. { actions, otees }, ou null. */
+export function retirer(actions, phrase) {
+  if (montants(phrase).length) return null; const s = nu(phrase), x = /^(?:(?:non|euh|ah|oups|pardon|finalement|en fait|mais|bon|oui mais|ok mais) )*(?:(?:enleve|retire|oublie|laisse(?: tomber)?|supprime|vire|ote|barre|efface|saute|passe|annule|sans|pas|sauf|on enleve|on retire|tu peux (?:enlever|retirer|supprimer|oublier)|il faut (?:enlever|retirer)|note pas|ne note pas|mets? pas) )(?:de |d |pas )?(?:(?:le|la|les|l|mon|ma|mes|du|des|celle|celui|ligne|la ligne|de la|de l|cette|ce) )*([a-z0-9][a-z0-9 ]*?)(?: (?:stp|merci|s il te plait|de la liste|du coup|finalement|alors))*$/.exec(s) || /^(?:(?:non|euh|finalement|en fait) )*(?:le |la |les |l |mon |ma |mes )?([a-z][a-z ]*?) (?:non|pas ca|tu (?:l )?enleves?|tu oublies?|c est pas la peine|on oublie|laisse tomber)$/.exec(s);
+  if (!x || /^(?:tout|ca|rien|celle la|celui la)$/.test(x[1])) return null; const sorte = reconnaitre(x[1])?.nom, vise = actions.filter((a) => { const n = nomme(a); return n && (` ${n} `.includes(` ${x[1]} `) || ` ${x[1]} `.includes(` ${n} `) || (sorte && nu(reconnaitre(n)?.nom || "") === nu(sorte))); }); if (!vise.length) return null;
+  return { actions: actions.filter((a) => !vise.includes(a)), otees: vise };
 }
 const porte = (texte, choix, L) => ({ nom: L[0][0].nom, args: { ...L[0][0].args, attend: { texte, choix: choix.map((c, i) => ({ texte: c.texte, actions: L[i] })) } } });
 /** Ce que la personne répond à une question, dit avec ses mots : le choix visé, une somme, ou null si elle parle d'autre chose. */
@@ -121,23 +136,62 @@ function essayer(a) {
 const trouve = (c) => (mois().comptes.some((x) => x.id === c) ? c : trouverComptes(c, mois(), D.B)[0]?.id);
 function avancer(file, mots = []) {
   const faits = []; D.file = [];
-  while (file.length) { const a = file.shift(), r = essayer(a); if (r === true) faits.push(D.dernier); else if (r === false) { D.file = file; break; } else mots.push(r); }
+  while (file.length) { const a = file.shift(), r = essayer(a); if (r === true) { if (faits.at(-1) !== D.dernier) faits.push(D.dernier); } else if (r === false) { D.file = file; break; } else mots.push(r); }
   D.compris = !mots.length; if (D.attente) D.dit = [...mots, D.attente.question.texte].join(" "); return { faits, mots };
 }
 const bouts = () => { const e = etat(), n = e.lignes.filter((l) => l.change !== "retire" && l.liste === D.sujet), r = e.lignes.filter((l) => l.change === "retire"), autres = e.lignes.length - n.length - r.length; return { faits: D.sujet === "matelas" ? `matelas de ${eur(mois().matelas)}` : [n.length && `${pluriel(n.length, ...MOTS[D.sujet])}, ${eur(e.total)}`, autres && pluriel(autres, "autre ligne", "autres lignes")].filter(Boolean).join(", "), retires: r.map((l) => `« ${l.nom} »`).join(", ") }; };
 const resume = () => { const { faits, retires } = bouts(); return faits ? `${faits[0].toUpperCase()}${faits.slice(1)}${retires ? `, et je supprime ${retires}` : ""}. Je note ?` : `Je supprime ${retires} ?`; };
 const note = ({ faits, retires }) => (faits ? `C’est noté : ${faits}${retires ? `. J’ai supprimé ${retires}` : ""}.` : `C’est fait, j’ai supprimé ${retires}.`);
-function conclure() {
-  if (!lignes().length) { D.dit = `Je n’ai encore rien. Dis-moi par exemple « ${EXEMPLE[D.sujet]} ».`; return etat(); }
+// Une ligne telle qu'elle se dit : « Loyer, 600 € », « Salaire, 1 800 €, déjà arrivé ».
+const arrivee = (l) => { const x = l.liste === "revenus" && mois().revenus.find((y) => y.id === l.id); return x?.etat ? (estPassee(x) ? "déjà arrivé" : "à venir") : ""; };
+const enMots = () => lignes().map((l) => (l.change === "retire" ? `J’enlève ${l.nom}` : [l.nom, l.montant === null ? "sans montant" : eur(l.montant), arrivee(l)].filter(Boolean).join(", ")));
+// deja : ce qui vient d'être compris. La liste entière se lit une fois ; après une correction, seule la ligne changée se redit.
+function relireAvant(dit, L, mots, deja) {
+  const seule = L.length === 1 && / Je note \?$/.test(dit) && !/^J’enlève/.test(L[0]), neuf = !D.relu; D.pret = D.relu = true; D.fin = false; D.redit = dit; D.dit = [mots, deja, dit].filter(Boolean).join(" ");
+  if (neuf) D.oral = { dit: D.dit, texte: [mots, L.length && `${aVoix(L)}.`, seule ? "Je note ?" : dit].filter(Boolean).join(" ") }; return etat();
+}
+
+// --- ce qui manque à l'étape : elle le nomme et le demande, au lieu de rester bloquée ---------------------------------------------------
+const absent = (v) => v === null || v === undefined;
+function sansMontant() {
+  const m = mois(), s = D.sujet, L = s === "matelas" ? (absent(m.matelas) ? [{ id: "matelas", nom: "Matelas" }] : []) : s === "comptes" ? m.comptes.filter((c) => absent(c.solde)).map((c) => ({ id: c.id, nom: Etat.compteNom(c.id, m) })) : m[s].filter((x) => absent(cote(s, x)));
+  return L.filter((x) => !D.laisses.includes(x.id));
+}
+const poser0 = (x, montant) => (D.sujet === "matelas" ? { nom: "matelas", args: { montant } } : D.sujet === "comptes" ? { nom: "solde", args: { compte: x.id, montant } } : { nom: "ligne-mettre", args: { liste: D.sujet, id: x.id, nom: x.nom, ...(montant === undefined ? {} : { montant, sur: true }) } });
+function demanderVide(V, mots) {
+  const x = V[0], combien = D.sujet === "comptes" ? `Combien il y a sur « ${x.nom} » ?` : `Combien pour « ${x.nom} » ?`;
+  demande(poser0(x), { texte: combien, champ: "montant", choix: [] }); D.attente.vide = x.id; D.pret = false; D.dit = [mots, !D.fin && V.length > 1 && `Il me manque ${V.length} ${D.sujet === "comptes" ? "soldes" : "montants"} : ${citees(V.map((y) => y.nom))}.`, combien].filter(Boolean).join(" "); D.fin = true; return etat();
+}
+const demanderZero = (V) => { demande({ nom: "zero", args: {} }, { texte: D.sujet === "matelas" ? "Je note 0 €, sans matelas ?" : `Je mets 0 € à ${citees(V.map((x) => x.nom))} ?`, champ: "zero", choix: [{ texte: "Oui, 0 €", args: { zero: true } }, { texte: "Non, plus tard", args: { zero: false } }] }); D.dit = D.attente.question.texte; return etat(); };
+function demanderArrivee(L, mots) {
+  const R = D.unParUn ? L.slice(0, 1) : L, n = R.length; D.etats = D.fin = true; D.pret = false;
+  demande({ nom: "etats", args: {} }, { champ: "etat", texte: `${citees(R.map((r) => r.nom))}, c’est déjà arrivé sur ton compte ?`, choix: [{ texte: n > 1 ? "Oui, tout est arrivé" : "Oui, déjà arrivé", args: { passee: true } }, { texte: "Pas encore", args: { passee: false } }, ...(n > 1 ? [{ texte: "Un par un", args: { passee: null } }] : [])] }); D.attente.ids = R.map((r) => r.id); D.dit = [mots, D.attente.question.texte].filter(Boolean).join(" "); return etat();
+}
+// Rien n'a changé dans l'étape : elle est relue et se valide, ou elle dit pourquoi elle ne peut pas l'être.
+function sansChangement(mots, deja) {
+  const m = mois(), s = D.sujet, L = s === "comptes" ? m.comptes.map((c) => ({ nom: Etat.compteNom(c.id, m), montant: c.solde })) : s === "matelas" ? [{ nom: "Matelas", montant: m.matelas }] : m[s].map((x) => ({ nom: x.nom, montant: cote(s, x) })), manque = manquePour(s, m), finir = (dit) => { const e = vide(s); D = null; return { ...e, fini: true, fait: null, passe: !manque, dit: [mots, dit].filter(Boolean).join(" ") }; };
+  if (manque) return finir(`Je n’ai rien noté. Il reste à faire : ${manque[0].toLowerCase()}${manque.slice(1)}. On y revient quand tu veux.`);
+  const total = s === "matelas" ? `un matelas de ${eur(m.matelas)}` : `${pluriel(L.length, ...MOTS[s])}, ${eur(somme(L, (x) => x.montant))}`; if (Etat.M().etapes[s]) return finir(L.length ? `Rien n’a changé : ${total}.` : "Rien n’a changé.");
+  if (!L.length) return relireAvant(`Tu n’as ${s === "revenus" ? "aucun revenu" : s === "charges" ? "aucune charge" : "aucune dépense prévue"} ce mois-ci, c’est bien ça ?`, [], mots);
+  return relireAvant(`Tu as ${total}. C’est bon ?`, s === "matelas" ? [] : L.map((x) => `${x.nom}, ${eur(x.montant)}`), mots, deja);
+}
+export const finir = () => (D && !D.attente ? conclure() : etat());
+function conclure(mots = "", deja = "") {
+  const V = sansMontant(), avant = [mots, deja].filter(Boolean).join(" "); if (V.length) return D.sujet === "matelas" ? demanderZero(V) : demanderVide(V, avant);
+  if (D.sujet === "revenus" && (D.etats || !lignes().length)) {
+    const R = mois().revenus.filter((r) => !r.etat && !D.laisses.includes(r.id)); if (R.length) return demanderArrivee(R, avant);
+    if (D.etats && !D.prov && lignes().length && lignes().every((l) => l.change === "modifie" && l.avant === l.montant && l.liste === "revenus")) { D.pret = true; return valider(); } // elle vient de répondre à cette question-là : pas de second oui
+  }
+  if (!lignes().length) return sansChangement(mots, deja);
   D.sans = D.sans.filter((i) => LISTES.some((l) => mois()[l].some((x) => x.id === i)));
-  if (D.sans.length) { const n = D.sans.length, x = LISTES.flatMap((l) => mois()[l]).find((y) => y.id === D.sans[0]), rev = D.sujet === "revenus"; demande({ nom: "tous", args: {} }, { champ: "compte", choix: D.comptes, texte: n === 1 ? `« ${x.nom} », ça ${rev ? "arrive sur" : "part de"} quel compte ?` : `Ces ${n} ${rev ? "revenus arrivent sur" : "lignes partent de"} quel compte ?` }); D.pret = false; D.dit = D.attente.question.texte; return etat(); }
+  if (D.sans.length) { const n = D.sans.length, x = LISTES.flatMap((l) => mois()[l]).find((y) => y.id === D.sans[0]), rev = D.sujet === "revenus"; demande({ nom: "tous", args: {} }, { champ: "compte", choix: D.comptes, texte: n === 1 ? `« ${x.nom} », ça ${rev ? "arrive sur" : "part de"} quel compte ?` : `Ces ${n} ${rev ? "revenus arrivent sur" : "lignes partent de"} quel compte ?` }); D.pret = false; D.dit = [avant, D.attente.question.texte].filter(Boolean).join(" "); return etat(); }
   if (!D.rappel) { D.rappel = true; const l = D.sujet === "charges" ? "charges" : "depenses", la = [...mois()[l], ...D.base[l]].flatMap((x) => { const r = reconnaitre(x.nom, D.sujet); return [r?.sorte, r?.parent, x.nom]; }), o = (RAPPEL[D.sujet] || []).find(([n, , L]) => !(L || [n]).some((y) => la.includes(y))); D.oubli = o || null; }
-  D.pret = true; D.dit = resume(); return etat();
+  return relireAvant(resume(), enMots(), mots, deja);
 }
 export function valider() {
-  if (!D) return null; if (D.attente) return etat(); if (D.sans.length) return conclure(); const P = plan(), sujet = D.sujet, e = etat(), phrase = note(bouts()); if (!P.length) return conclure();
-  if (!Etat.M().etapes[sujet]) P.push({ nom: "etape-valider", args: { etape: sujet } }); const fait = executer(P); D = null; fait.rates = fait.rates.filter((r) => r.nom !== "etape-valider"); const etape = fait.faits.some((f) => f.nom === "etape-valider"); fait.faits = fait.faits.filter((f) => f.nom !== "etape-valider"); fait.etape = etape ? sujet : null;
-  const manque = etape || Etat.M().etapes[sujet] ? null : manquePour(sujet, Etat.M()); return { ...e, question: null, pret: false, fini: true, fait, dit: fait.faits.length ? `${fait.rates.length ? `Noté en partie. Je n’ai pas pu noter : ${fait.rates.map((r) => r.phrase).join(" ")}` : phrase}${manque ? ` Il reste à faire : ${manque[0].toLowerCase()}${manque.slice(1)}.` : ""}` : "Je n’ai rien pu noter." };
+  if (!D) return null; if (D.attente) return etat(); if (D.sans.length) return conclure(); const P = plan(), sujet = D.sujet, e = etat(), seule = !P.length, phrase = seule ? `C’est validé : ${TITRE[sujet]}.` : D.etats ? `C’est noté : ${lignes().map((l) => `${l.nom}, ${arrivee(l)}`).join(". ")}.` : note(bouts()); if (seule && !D.pret) return conclure();
+  if (!Etat.M().etapes[sujet]) P.push({ nom: "etape-valider", args: { etape: sujet } }); const fait = executer(P), bloque = fait.rates.find((r) => r.nom === "etape-valider")?.phrase; D = null; fait.rates = fait.rates.filter((r) => r.nom !== "etape-valider"); const etape = fait.faits.some((f) => f.nom === "etape-valider"); fait.faits = fait.faits.filter((f) => f.nom !== "etape-valider"); fait.etape = etape ? sujet : null;
+  const manque = etape || Etat.M().etapes[sujet] ? null : manquePour(sujet, Etat.M()); return { ...e, question: null, pret: false, fini: true, fait, oral: "", dit: seule ? (etape ? phrase : bloque || "Je n’ai rien pu valider.") : fait.faits.length ? `${fait.rates.length ? `Noté en partie. Je n’ai pas pu noter : ${fait.rates.map((r) => r.phrase).join(" ")}` : phrase}${manque ? ` Il reste à faire : ${manque[0].toLowerCase()}${manque.slice(1)}.` : !etape && bloque ? ` ${/comptes/.test(bloque) ? "Pour valider l’étape, il me faut d’abord tes comptes." : bloque}` : ""}` : "Je n’ai rien pu noter." };
 }
 export function annuler() { if (!D) return null; const e = vide(D.sujet); D = null; return { ...e, fini: true, fait: null, dit: "D’accord, je n’ai rien noté." }; }
 export function choisir(i) {
@@ -145,20 +199,31 @@ export function choisir(i) {
   const c = D?.attente?.question.choix[i]; return c ? prendre(c) : etat();
 }
 function prendre(c) {
-  const { a } = D.attente, file = D.file; D.attente = null;
+  const { a, ids = [] } = D.attente, file = D.file; D.attente = null;
   if (a.nom === "tous") { D.compte = c.args.compte; for (const l of LISTES) mois()[l] = mois()[l].map((x) => (D.sans.includes(x.id) ? mettreComptes(x, [D.compte]) : x)); D.sans = []; return conclure(); }
+  if (a.nom === "zero") { const V = sansMontant(); if (!c.args?.zero) { D.laisses.push(...V.map((x) => x.id)); return conclure("D’accord, plus tard."); } for (const x of V) essayer(poser0(x, 0)); if (D.sujet !== "matelas" || D.prov) return conclure(); D.pret = true; return valider(); }
+  if (a.nom === "etats") { if (c.args?.passee === null) { D.unParUn = true; return conclure(); } for (const i of ids) { const x = mois().revenus.find((r) => r.id === i); if (x) essayer({ nom: "ligne-mettre", args: { liste: "revenus", id: i, nom: x.nom, passee: c.args.passee } }); } return conclure(); }
   if (c.args?.montant === null) { demande(a, { texte: `Alors, combien pour « ${a.args.nom} » ?`, champ: "montant", choix: [] }); D.file = file; D.dit = D.attente.question.texte; return etat(); }
   if (c.args?.compte) { D.compte = c.args.compte; } return suite([...(c.actions || [{ ...a, args: { ...a.args, ...c.args } }]), ...file]);
 }
 const cap = (L) => (L.length > 3 ? pluriel(L.length, "ligne") : L.join(", "));
-function suite(file, mots = []) { const { faits } = avancer(file, mots); if (!D.attente) { if (D.sujet === "matelas" && mois().matelas !== D.base.matelas) { D.pret = true; D.dit = resume(); } else D.dit = [...mots, faits.length ? `${dire(faits)}. Ensuite ?` : mots.length ? "" : "Ensuite ?"].filter(Boolean).join(" "); } return etat(); }
-const dire = (faits) => { const L = [...lignes().filter((l) => l.change !== "retire"), ...LISTES.flatMap((l) => mois()[l].map((x) => ({ nom: x.nom, montant: cote(l, x) })))]; return cap(faits.map((n) => { const l = L.find((x) => nu(x.nom) === nu(n)); return l ? `${n} ${eur(l.montant)}` : `${n}, c’est enlevé`; })); };
+function suite(file, mots = []) {
+  const { faits } = avancer(file, mots); if (D.attente) return etat(); const F = dire(faits); if (D.fin) return conclure(mots.join(" "), F.length ? `${F.length > 3 ? aVoix(F) : cap(F)}.` : "");
+  if (D.sujet === "matelas" && mois().matelas !== D.base.matelas) return relireAvant(resume(), []);
+  D.dit = [...mots, faits.length ? `${cap(F)}. Ensuite ?` : mots.length ? "" : "Ensuite ?"].filter(Boolean).join(" "); if (F.length > 3) D.oral = { dit: D.dit, texte: [...mots, `${aVoix(F)}. Ensuite ?`].join(" ") }; return etat();
+}
+const dire = (faits) => { const L = [...lignes().filter((l) => l.change !== "retire"), ...LISTES.flatMap((l) => mois()[l].map((x) => ({ nom: x.nom, montant: cote(l, x) })))]; return faits.map((n) => { const l = L.find((x) => nu(x.nom) === nu(n)); return l ? `${n} ${eur(l.montant)}` : `${n}, c’est enlevé`; }); };
 
+const DEMANDEUR = /\?|^\s*(?:c.est quoi|qu.est[- ]ce|pourquoi|comment|est[- ]ce|combien|quel)/i;
+const PLUSTARD = /^(?:(?:euh|bah|ben|non|oui) )*(?:(?:je|j) )?(?:(?:ne |n )?(?:sais|ai) (?:pas|plus)(?: encore| du tout)?|aucune idee|plus tard|passe|on verra(?: plus tard| ca| apres)?|laisse(?: (?:le|la|ca))?(?: de cote)?|pas (?:tout de suite|maintenant|encore)|apres|suivante?)$/, SEULE = /^(?:(?:euh|ben|bah|oui|non|c est|il y a|y a|j ai|j en ai pour|j en mets?|mets?|environ|a peu pres|dans les|disons|pour|ca|plutot|bon|alors|de|la|dessus|ce|mois|ci|par|je|prevois|compte) ?)*$/;
+const AUCUN = /^(?:(?:bah|ben|non|bon|la|je crois que) )*(?:(?:je|j|on|il|y|nous) (?:n )?(?:y )?(?:en )?(?:ai|a|avons) )?(?:pas|aucune?s?|zero|0|rien|plus)(?: (?:(?:de|d|du|des|une?|seule?) )*(?:charges?|revenus?|depenses?|comptes?|salaires?|rentrees?|matelas))?(?: (?:fixes?|prevue?s?|d argent))?(?: (?:ce mois(?: ci)?|du tout|pour l instant|pour le moment|en ce moment|a (?:noter|declarer|payer)))*$/;
 export function entendre(phrase, { provisoire = false, maintenant } = {}) {
-  if (!D) return null; if (provisoire) { const garde = D; D = { ...copie({ ...garde, attente: null }), attente: garde.attente && { ...garde.attente } }; try { return { ...pas(phrase, maintenant, true), provisoire: true }; } finally { D = garde; } }
+  if (!D) return null; if (patience(phrase) && !(D.attente?.vide && PLUSTARD.test(nu(phrase)))) return { ...etat(), ...(provisoire ? { provisoire: true } : {}) }; // « attends », « hum » : rien ne bouge
+  if (provisoire) { const garde = D; D = { ...copie({ ...garde, attente: null }), prov: true, attente: garde.attente && { ...garde.attente } }; try { return { ...pas(phrase, maintenant, true), provisoire: true }; } finally { D = garde; } }
   const avant = { ...copie({ ...D, passe: [], attente: null }), attente: D.attente }, passe = D.passe, r = pas(phrase, maintenant, false); if (D && r) D.passe = [...passe, avant].slice(-20); return r;
 }
 function pas(phrase, maintenant, provisoire) {
+  const garder = { pret: D.pret, oubli: D.oubli, attente: D.attente, file: D.file }, remettre = () => Object.assign(D, garder), encore = () => D.attente?.question.texte || (D.pret ? D.redit || D.dit : ""); // une phrase à côté ne fait rien perdre de ce qui attendait
   const debut = avantFin(phrase); if (debut && detresse(phrase) === 0) { const e = pas(debut, maintenant, provisoire); return !D || D.attente || D.pret || provisoire || e.reponse || !D.compris ? e : conclure(); } // « box 25 et c'est tout »
   // La détresse passe avant tout, même au milieu des charges.
   if (detresse(phrase) > 0) return { ...etat(), reponse: repondre(phrase) }; const rep = reponse(phrase), q = D.attente?.question, M = montants(phrase);
@@ -167,28 +232,36 @@ function pas(phrase, maintenant, provisoire) {
   const casse = abime(phrase); if (casse) { if (provisoire) return etat(); if (!rienQue(casse)) D.trou = casse; D.dit = `${redis(casse)} ${rienQue(casse) && q ? q.texte : "C’est combien exactement ?"}`; return etat(); } if (!provisoire) D.trou = null;
   if (!M.length && !provisoire && !rep) { const x = repondre(phrase); if (x.hors === "tout") return { ...etat(), reponse: x }; } // « mets un minuteur » : ce n'est pas une charge
   if (rep === "annuler") { if (provisoire) return etat(); if (/^annule\w*$/.test(nu(phrase)) && lignes().length && D.passe.length) { const x = D.passe.at(-1), reste = D.passe.slice(0, -1); D = { ...x, passe: reste }; D.pret = false; D.dit = "J’enlève ce que tu viens de dire. Ensuite ?"; const e = etat(); D.passe = reste.slice(0, -1); return e; } return annuler(); }
+  if (D.attente?.vide && !provisoire) { // une ligne de l'étape est encore sans montant
+    const s = nu(phrase), x = sansMontant().find((y) => y.id === D.attente.vide), a = D.attente.a, montant = M.length === 1 && !M[0].autre && SEULE.test(nu(phrase.slice(0, M[0].debut) + " " + phrase.slice(M[0].fin))) ? (M[0].moins ? -M[0].centimes : M[0].centimes) : null, passer = PLUSTARD.test(s) || (D.sujet === "comptes" && rep), zero = rep === "non" || /^(?:aucune?|zero|nada|que dalle|0|j en ai pas|je n en ai pas|y en a pas|pas de .*|pas besoin)$/.test(s);
+    if (x && montant !== null && (montant >= 0 || D.sujet === "comptes")) { D.attente = null; return suite([{ ...a, args: { ...a.args, montant } }, ...D.file.splice(0)]); }
+    if (x && passer) { D.attente = null; D.laisses.push(x.id); return conclure(`Je laisse « ${x.nom} » de côté.`); } if (x && (zero || (rep && D.sujet === "matelas"))) { D.attente = null; return suite([poser0(x, 0)]); } if (x && rep) return demanderZero(sansMontant());
+  }
   if (q) {
     const c = trancher(q, phrase, D.B, D.sujet, maintenant); if (c) { const e = prendre(c); return rep === "tout" && !D.attente ? conclure() : e; }
     // Sans réponse, la question est posée une seconde fois, puis la ligne est laissée de côté : jamais de boucle.
     if (rep && D.attente.a.nom === "tous") { if (!D.attente.relance) { D.attente.relance = true; D.dit = q.texte; return etat(); } const ici = q.choix[0]; prendre(ici); D.dit = `Je mets ça sur « ${ici.texte} », tu pourras changer. ${D.dit}`; return etat(); }
-    const nom = D.attente.a.args.nom || D.attente.a.args.compte; if (rep) { if (nom && !D.attente.relance) { D.attente.relance = true; D.dit = q.texte; return etat(); } D.attente = null; if (D.file.length) return suite(D.file, nom ? [`Je laisse « ${nom} » de côté.`] : []); if (rep !== "non") return conclure(); D.dit = "D’accord. Ensuite ?"; return etat(); }
+    const nom = D.attente.a.args.nom || D.attente.a.args.compte, seche = !nom && q.champ === "choix"; if (rep) { if ((nom || seche) && !D.attente.relance) { D.attente.relance = true; D.dit = q.texte; return etat(); } D.attente = null; if (D.file.length) return suite(D.file, nom ? [`Je laisse « ${nom} » de côté.`] : seche ? ["Je laisse ça de côté."] : []); if (rep !== "non") return conclure(seche ? "Je laisse ça de côté." : ""); D.dit = "D’accord. Ensuite ?"; return etat(); }
   }
-  if (D.pret && rep === "oui") return provisoire ? etat() : valider(); if (D.pret && rep === "non") { D.pret = false; D.dit = "D’accord. Dis-moi ce qu’il faut changer."; return etat(); }
-  if (rep === "tout" || (rep === "oui" && lignes().length)) return provisoire ? etat() : conclure(); if (rep) { D.dit = lignes().length ? "D’accord. Dis-moi ce qu’il faut changer, ou « c’est tout »." : DEMANDE[D.sujet]; return etat(); }
-  const etaitPret = D.pret; D.pret = false; D.compris = false; D.oubli = null; const r = comprendre(phrase, { E: D.B, dialogue: D.sujet, maintenant }), garde = D.attente, file = D.file;
+  if (!provisoire && !D.pret && !rep && !lignes().length && AUCUN.test(nu(phrase)) && !/^(?:pas|plus)$/.test(nu(phrase))) { const L = LISTES.includes(D.sujet) ? mois()[D.sujet].filter((x) => D.sujet !== "depenses" || x.budget) : []; if (!L.length) return conclure(); D.dit = `J’ai déjà ${citees(L.map((x) => x.nom))}. Dis-moi ce que j’enlève, par exemple « enlève ${L[0].nom.toLowerCase()} ».`; return etat(); } // « je n'ai pas de revenu ce mois-ci » : l'étape est vide, et elle le demande
+  if (D.pret && (rep === "oui" || rep === "tout")) return provisoire ? etat() : valider(); if (D.pret && rep === "non") { D.pret = false; D.fin = lignes().length > 0; D.dit = lignes().length || mois()[D.sujet]?.length ? "D’accord. Dis-moi ce qu’il faut changer." : `D’accord. Dis-moi par exemple « ${EXEMPLE[D.sujet]} ».`; return etat(); }
+  if (rep === "oui" && !provisoire && lignes().length && /^(?:(?:ok|oui|c est bon|vas y) )*(?:tu peux )?valide/.test(nu(phrase))) { const e = conclure(); return D?.pret ? valider() : e; } // « valide tout » : chaque ligne vient d'être redite, il n'y a rien à redemander
+  if (rep === "tout" || (rep === "oui" && (lignes().length || D.sujet === "comptes" || mois()[D.sujet]?.length)) || (rep === "non" && !lignes().length)) return provisoire ? etat() : conclure(); if (rep) { D.dit = lignes().length ? "D’accord. Dis-moi ce qu’il faut changer, ou « c’est tout »." : DEMANDE[D.sujet]; return etat(); }
+  D.pret = false; D.compris = false; D.oubli = null; const finAvant = D.fin; if (garder.pret && lignes().length) D.fin = true; const seule = D.seule; D.seule = null; const r = comprendre(phrase, { E: D.B, dialogue: D.sujet, maintenant }), garde = D.attente, file = D.file;
   const ICI = new Set(["ligne-mettre", "ligne-supprimer", "ligne-renommer", "ligne-passee", "solde", "compte-ajouter", "compte-renommer", "personne-ajouter", "matelas"]), A = r.actions.filter((a) => ICI.has(a.nom)), autres = r.actions.filter((a) => !ICI.has(a.nom));
+  if (seule && !M.length && A.length === 1 && A[0].nom === "ligne-mettre" && absent(A[0].args.montant)) A[0] = { ...A[0], args: { ...A[0].args, montant: seule } }; // « 40 » puis « la cantine »
   // « 650 » tout seul après une ligne : une correction si elle dit non, sinon on demande
   if (!A.length && !autres.length && !r.question && M.length === 1) {
     if (D.sujet === "matelas") return suite([{ nom: "matelas", args: { montant: M[0].centimes, autre: M[0].autre } }]); if (D.sujet === "comptes" && mois().comptes.length === 1) return suite([{ nom: "solde", args: { montant: M[0].moins ? -M[0].centimes : M[0].centimes, autre: M[0].autre } }]);
     if (/\b(?:non|pardon|plutot|enfin|c est|oups|trompe|euh)\b/.test(nu(phrase)) && D.dernier && LISTES.includes(D.sujet)) { const l = lignes().find((x) => nu(x.nom) === nu(D.dernier)); if (l) return suite([{ nom: "ligne-mettre", args: { id: l.id, liste: l.liste, nom: l.nom, montant: M[0].centimes, autre: M[0].autre } }]); }
-    D.dit = `${eur(M[0].centimes)}, c’est pour quoi ?`; D.pret = false; return etat();
+    D.seule = M[0].centimes; D.dit = `${eur(M[0].centimes)}, c’est pour quoi ?`; return etat();
   }
   if (!A.length && r.question && !r.question.attend) { D.attente = { a: { nom: "ligne-mettre", args: {} }, question: { champ: "choix", ...r.question } }; D.dit = r.question.texte; return etat(); }
   if (!A.length && r.question?.attend) { if (r.question.attend !== D.sujet && !provisoire && !lignes().length) return ouvrir(r.question.attend); D.dit = r.question.attend === D.sujet ? DEMANDE[D.sujet] : `On finit d’abord ${TITRE[D.sujet] || "ça"} ? Dis « c’est tout » quand tu as fini.`; return etat(); }
-  if (!A.length && autres.length) { D.pret = etaitPret; const a = autres[0]; if (ACTIONS[a.nom].risque === "lire") { D.dit = ACTIONS[a.nom].preparer(a.args, Etat.E).phrase; return etat(); } D.dit = `Une chose à la fois : on finit d’abord ${TITRE[D.sujet] || "ça"}. Dis « c’est tout » quand tu as fini.`; return etat(); }
-  if (!A.length) { D.attente = garde; D.file = file; if (!detresse(phrase) && intime(phrase)) { const x = repondre(phrase); if (x.appui || x.urgence) return { ...etat(), reponse: x }; } D.dit = `Je n’ai pas compris${phrase.trim() ? ` « ${phrase.trim().slice(0, 60)} »` : ""}. Dis-moi par exemple « ${EXEMPLE[D.sujet]} ».`; return etat(); }
+  if (!A.length && autres.length) { remettre(); D.fin = finAvant; const a = autres[0]; if (ACTIONS[a.nom].risque === "lire") { const lu = ACTIONS[a.nom].preparer(a.args, Etat.E); D.dit = [(typeof lu.phrase === "function" ? lu.phrase() : lu.phrase) || lu.question?.texte, encore()].filter(Boolean).join(" "); return etat(); } D.dit = `Une chose à la fois : on finit d’abord ${TITRE[D.sujet] || "ça"}. Dis « c’est tout » quand tu as fini.`; return etat(); }
+  if (!A.length) { remettre(); D.fin = finAvant; const x = repondre(phrase); if (!detresse(phrase) && intime(phrase) && (x.appui || x.urgence)) return { ...etat(), reponse: x }; if (!provisoire && DEMANDEUR.test(phrase) && (x.sur || x.perso)) return { ...etat(), reponse: x }; D.dit = `Je n’ai pas compris${phrase.trim() ? ` « ${phrase.trim().slice(0, 60)} »` : ""}. ${encore() || `Dis-moi par exemple « ${EXEMPLE[D.sujet]} ».`}`; return etat(); }
   if (garde) { // elle continue sans répondre : sa question revient après
     const meme = A.find((a) => a.nom === garde.a.nom && a.args.nom && nu(a.args.nom) === nu(garde.a.args.nom)); D.attente = null; const attente = meme || !(garde.a.args.nom || garde.a.args.id || garde.a.args.compte) ? [] : [garde.a]; return suite([...A, ...attente, ...file], r.reste ? [`Je n’ai pas compris « ${r.reste} ».`] : []);
   }
-  D.attente = null; const e = suite(A, [r.reste && `Je n’ai pas compris « ${r.reste.slice(0, 60)} ».`, autres.length && "Le reste, on le verra après."].filter(Boolean)); if (r.question && !D.attente) { D.attente = { a: { nom: "ligne-mettre", args: {} }, question: { champ: "choix", ...r.question } }; D.dit = r.question.texte; return etat(); } return e;
+  D.attente = null; const e = suite(A, [r.note, r.reste && `Je n’ai pas compris « ${r.reste.slice(0, 60)} ».`, autres.length && "Le reste, on le verra après."].filter(Boolean)); if (r.question && !D.attente) { D.attente = { a: { nom: "ligne-mettre", args: {} }, question: { champ: "choix", ...r.question } }; D.dit = r.question.texte; return etat(); } return e;
 }
