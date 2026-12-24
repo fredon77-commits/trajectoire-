@@ -1,4 +1,4 @@
-import { E, M, maj, photo, id, moisNom, deMois, moisReel, parcours, compteNom, estimationDe } from "../etat.js";
+import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, estimationDe } from "../etat.js";
 import { manquePour, etapesDe, somme, depense, estPassee, marquer, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, estimer } from "../calculs/budget.js";
 import { h, ico, eur, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel } from "../ui.js";
 import { parle } from "../pepite.js";
@@ -35,9 +35,11 @@ const postes = (m) => [...m.depenses.filter((d) => !d.fin), ...m.depenses.filter
 // Un mois commencé en cours de route : on demande ce qui reste à dépenser, pas le mois entier.
 const entame = (m) => !m.genere && m.cle === moisReel() && new Date().getDate() > 8;
 const dernierJour = (cle) => { const [a, x] = cle.split("-").map(Number); return new Date(a, x, 0).getDate(); };
+// Un mois déjà passé se raconte au passé.
+export const auPasse = (m, e) => ({ comptes: `Combien il y avait sur chaque compte au début du mois ? Regarde ton relevé ${deMois(m.cle)}.`, charges: "Tout ce qui est parti tout seul ce mois-là.", depenses: `Combien tu as dépensé ce mois-là ? Une estimation suffit.`, revenus: "Tout ce qui est rentré ce mois-là." })[e];
 function bulle(m, e) {
   const repris = m.reprise && !m.etapes[e];
-  if (m.apres && !m.genere && e !== "matelas") return { comptes: `Combien il y avait sur chaque compte au début du mois ? Regarde ton relevé ${deMois(m.cle)}.`, charges: "Tout ce qui est parti tout seul ce mois-là.", depenses: `Combien tu as dépensé ce mois-là ? Une estimation suffit.`, revenus: "Tout ce qui est rentré ce mois-là." }[e];
+  if (m.apres && !m.genere && e !== "matelas") return auPasse(m, e);
   if (e === "comptes" && m.cle > moisReel() && !m.genere) return `Tes soldes du début ${deMois(m.cle)} ? Si tu ne les connais pas encore, pars d’une estimation.`;
   if (e === "depenses" && entame(m)) return `Combien tu penses encore dépenser d’ici le ${dernierJour(m.cle)} ? Ce que tu as déjà payé est déjà sorti de ton solde.`;
   if (e === "depenses" && repris && E.mois[m.reprise]?.partiel) return `Tes montants ${deMois(m.reprise)} étaient pour une fin de mois. Cette fois, mets-les pour le mois entier.`;
@@ -158,7 +160,7 @@ function matelas(m) {
   <div class="centre">${montant("matelas", m.matelas, { gros: true, ph: "0", nom: "Matelas de fin de mois" })}</div>
   <input type="range" min="0" max="${haut}" step="1000" value="${v}" data-i="matelas-curseur" aria-label="Matelas de fin de mois" style="--p:${(v / haut) * 100}%">
   <div class="puces centre">${[10000, 20000, 30000, 50000].map((x) => `<button class="puce ${m.matelas === x ? "on" : ""}" data-a="matelas-mettre" data-v="${x}">${eur(x, { clair: true })}</button>`).join("")}</div></div>
-  <p class="vide-texte">${m.matelas === null ? "Choisis un montant. 200 € est un bon point de départ." : m.matelas === 0 ? "Sans matelas, le moindre imprévu te met à découvert. À toi de voir." : `Ton but : finir le mois avec au moins <b>${eur(m.matelas, { clair: true })}</b>. Je te dirai ce que tu peux mettre de côté au-dessus.`}</p>`;
+  <p class="vide-texte">${m.matelas === null ? "Choisis un montant. 200 € est un bon point de départ." : m.matelas === 0 ? "Sans matelas, le moindre imprévu te met à découvert. À toi de voir." : `Ton but : finir le mois avec au moins <b>${eur(m.matelas)}</b>. Je te dirai ce que tu peux mettre de côté au-dessus.`}</p>`;
 }
 
 // --- fiche d'une ligne ----------------------------------------------------------
@@ -224,7 +226,7 @@ agir({
       S.valide = false; if (nav.page !== "etape" || nav.p.v !== ici) return;
       const suite = !m.genere && etapesDe(parcours()).find((x) => !estOk(x));
       if (suite) { nav.p = { v: suite }; nav.sens = "avant"; rendre(); scrollTo({ top: 0, behavior: "instant" }); } else retour() || aller("mois", {}, { racine: true });
-    }, calme() ? 250 : 900);
+    }, calme() ? 250 : 450);
   },
   "personne-nom": (d, el) => maj(() => { E.personnes.find((p) => p.id === d.v).nom = el.value.slice(0, 24); }),
   "personne-plus": () => maj(() => { const p = id(); E.personnes.push({ id: p, nom: "", couleur: (E.personnes.length % 6) + 1 }); M().comptes.push(compteNeuf(p, "Compte courant")); setTimeout(() => [...document.querySelectorAll(".personne .p-tete input")].pop()?.focus(), 60); }),
@@ -234,7 +236,7 @@ agir({
   "compte-moins": (d) => { const L = M().comptes.filter((c) => c.personne === d.v); if (L.length < 2) return; const vide = L.filter((c) => c.solde === null).pop(); if (vide) return maj(() => sansCompte(vide.id)); ouvrir("compte-suppr", () => feuille("Quel compte supprimer ?", `<div class="liste-liens">${L.map((c) => bouton(h(c.nom || "Compte"), "compte-suppr", { cl: "creux", icone: "trash-2", d: { v: c.id } })).join("")}</div><p class="aide">Ses lignes passent sur tes autres comptes.</p>`)); },
   "compte-suppr": (d) => { const c = M().comptes.find((x) => x.id === d.v); if (!c) return; if (M().comptes.length < 2) return dire("Garde au moins un compte.", { ton: "non" }); const r = photo(); fermer("compte-suppr"); maj(() => sansCompte(c.id)); dire(`${c.nom || "Compte"} supprimé`, { annuler: r }); },
   "compte-nom": (d, el) => maj(() => { trouver("comptes", d.v).nom = el.value.slice(0, 30); }),
-  "compte-solde": (d, el) => lu(el, (v) => maj(() => { const c = trouver("comptes", d.v); if (c.solde !== v) delete c.estime; c.solde = v; })),
+  "compte-solde": (d, el) => lu(el, (v) => maj(() => { const c = trouver("comptes", d.v); if (c.solde !== v) delete c.estime; c.solde = v; if (v === null || M().apres) delete c.soldeLe; else c.soldeLe = auj(); })),
   estimer: () => { const m = M(), r = photo(); vibrer(); maj(() => { E.mois[m.cle] = estimer(m, estimationDe(E.mois[decaler(m.cle, -1)])); }); dire("Soldes estimés", { annuler: r }); },
   "compte-signe": (d) => maj(() => { const c = trouver("comptes", d.v); if (c.solde) c.solde = -c.solde; else dire("Écris d’abord le montant du découvert."); }),
   volet: (d) => { if (d.v === compteActif() && !S.plie) S.plie = true; else deplier(d.v); rendre(); },

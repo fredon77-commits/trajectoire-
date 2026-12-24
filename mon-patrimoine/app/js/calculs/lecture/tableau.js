@@ -141,7 +141,7 @@ function* lire1(brut, ctx) {
     if (Number.isInteger(choix.etat) && garde(choix.etat)) P.etat = choix.etat; // en attente ou annulé : écarté même si la personne ne montre pas cette colonne
     for (const k of ["date", "montant", "debit", "credit", "sens", "solde", "devise", "frais", "compte", "type", "categorie", "mcc"]) if (choix[k] !== undefined && garde(choix[k])) P[k] = choix[k];
     const prop = ctx.proposition || {}; if (choix.montant !== undefined && choix.montant !== null && choix.montant !== prop.montant) P.debit = P.credit = null; else if ((choix.debit ?? prop.debit) !== prop.debit || (choix.credit ?? prop.credit) !== prop.credit) P.montant = null;
-    if (Array.isArray(choix.libelle) ? choix.libelle.length : Number.isInteger(choix.libelle)) P.libelle = [choix.libelle].flat().filter((c) => garde(c) && c !== null); for (const k of ["inverse", "decimale", "centimes", "annee", "fraisInclus"]) if (choix[k] !== undefined && choix[k] !== null) P[k] = choix[k];
+    if (Array.isArray(choix.libelle) ? choix.libelle.length : Number.isInteger(choix.libelle)) P.libelle = [choix.libelle].flat().filter((c) => garde(c) && c !== null); for (const k of ["inverse", "decimale", "centimes", "annee", "fraisInclus", "premier"]) if (choix[k] !== undefined && choix[k] !== null) P[k] = choix[k];
     P.ordre = ORDRES.includes(choix.ordre) ? choix.ordre : P.ordre; if (choix.ordreSur || (prop.ordre && choix.ordre && choix.ordre !== prop.ordre)) P.ordreSur = true;
   }
   const lignes = []; for (let r = tete + 1; r < T.length; r++) lignes.push(r);
@@ -251,6 +251,12 @@ function* lire1(brut, ctx) {
   Object.assign(P, { montant: I.montant, debit: I.debit, credit: I.credit, sens: I.sens, frais: I.frais, inverse: I.inverse });
   let deuxCotes = 0; for (const o of L) { const v = valeur(o.r, I); if (v === "memo") { exclus.memo++; o.non = true; continue; } if (v === null) { rejets.push(o.r); o.non = true; continue; } o.v = v; if (I.montant === null && O.montants(I.debit ?? -1)?.[o.r]?.v && O.montants(I.credit ?? -1)?.[o.r]?.v) deuxCotes++; o.s = P.solde !== null ? O.montants(P.solde)[o.r]?.v ?? null : null; } yield;
 
+  // Montants sans signe avec un solde par ligne : l'écart entre deux soldes donne le sens de chacun, sauf du tout premier.
+  let premierFlou = null; { const A = L.filter((o) => !o.non); if (I.montant !== null && I.sens === null && P.solde !== null && G.size === 1 && A.length > 1 && !(preuve && !I.inverse) && A.every((o) => o.s !== null && o.v && O.montants(I.montant)[o.r].v > 0 && !/^\s*\+/.test(T[o.r][I.montant]))) {
+    const a = A[0].date, z = A.at(-1).date, B = [...(a <= z ? [A] : []), ...(a >= z ? [[...A].reverse()] : [])].find((X) => X.every((o, i) => !i || Math.abs(o.s - X[i - 1].s) === Math.abs(o.v)));
+    if (B) { for (let i = 1; i < B.length; i++) B[i].v = B[i].s - B[i - 1].s; preuve ||= { I, S: P.solde }; colonnesSures = true; const o = B[0], m = Math.abs(o.v), dep = bornes.find((b) => b.type === "ouverture")?.v; if (dep === o.s - m) o.v = m; else if (dep === o.s + m) o.v = -m; else if (P.premier) o.v = P.premier * m; else { o.v = -m; premierFlou = o; } }
+  } }
+
   // Montants sans signe, rangés sous « Deposits » et « Withdrawals » : c'est la rubrique qui donne le sens.
   let sSigne = !!preuve; { const A = L.filter((o) => !o.non); if (!preuve && I.montant !== null && I.sens === null && !(choix?.inverse && !ctx.proposition?.inverse) && A.length && A.every((o) => o.rubrique) && new Set(A.map((o) => o.rubrique)).size === 2 && (A.every((o) => o.v > 0) || A.every((o) => o.v < 0))) { for (const o of A) o.v = Math.abs(o.v) * o.rubrique; sSigne = true; } }
 
@@ -280,6 +286,7 @@ function* lire1(brut, ctx) {
     const doute = !sSigne && (marques ? false : !neg ? !(mal === 0 && bien === ops.length) : pos ? (mal > bien && mal >= 2) || (!bien && pos > 3 * neg && ops.length >= 8) : mal > bien && mal >= 2);
     if (doute) { const o = ops.find((x) => SORT.test(cle(lab(x)))) || ops[0], envers = !neg ? true : mal > bien; P.inverse = null; if (envers && !I.inverse) for (const x of ops) x.v = -x.v; demander("signe", `${neg ? "Je ne suis pas sûre du sens des montants." : "Dans ce fichier, les montants n'ont pas de signe."} « ${lab(o).slice(0, 40)}, ${fr(o.v)} » : l'argent est sorti ou entré ?`, [{ texte: "Sorti de mon compte", valeur: { inverse: (O.montants(I.montant)[o.r].v > 0) } }, { texte: "Entré sur mon compte", valeur: { inverse: !(O.montants(I.montant)[o.r].v > 0) } }]); }
   }
+  if (premierFlou) { const o = premierFlou; if (ENTRE.test(cle(lab(o))) && !SORT.test(cle(lab(o)))) o.v = Math.abs(o.v); P.premier = null; demander("signe", `Les montants n'ont pas de signe. Le solde donne le sens de chacun, sauf du premier : « ${lab(o).slice(0, 40)}, ${fr(o.v)} ». L'argent est sorti ou entré ?`, [{ texte: "Sorti de mon compte", valeur: { premier: -1 } }, { texte: "Entré sur mon compte", valeur: { premier: 1 } }]); }
   const fraisVus = I.frais !== null && ops.some((o) => O.montants(I.frais)[o.r]?.v); if (fraisVus && !preuve && !prouve && (choix?.fraisInclus ?? null) === null) demander("frais", "Il y a des frais dans une colonne à part. Ils sont déjà comptés dans le montant ?", [{ texte: "Oui, déjà comptés", valeur: { fraisInclus: true } }, { texte: "Non, à ajouter", valeur: { fraisInclus: false } }]);
   if (I.montant !== null && P.centimes === undefined && dv && !SANS_CENTIMES.has(dv) && ops.length >= (ctx.format === "json" ? 3 : 8) && ops.every((o) => { const m = O.montants(I.montant)[o.r]; return m && !m.dec && !/[ .,']/.test(T[o.r][I.montant].replace(/^\D+|\D+$/g, "")) && Math.abs(m.v) >= 1e5 * (ctx.format === "json" ? 0.1 : 1); })) { const o = ops[0], x = Math.abs(o.v); P.centimes = null; demander("centimes", `« ${T[o.r][I.montant]} », ça fait combien ?`, [{ texte: fr(x), valeur: { centimes: false } }, { texte: fr(x / 100), valeur: { centimes: true } }]); }
   const k = P.centimes === true ? 0.01 : 1;
@@ -299,7 +306,7 @@ function* lire1(brut, ctx) {
     nus.forEach((r, i) => { const v = valeur(r, I), D2 = dates.filter((o) => o.r > r && o.r < (nus[i + 1] ?? Infinity)); if (typeof v === "number" && D2.length && Math.abs(D2.reduce((t, o) => t + o.v, 0)) === Math.abs(v)) { bons.push(r); if (D2.length > 1) large = true; } });
     if (bons.length) sousTotaux = { lignes: bons, toutes: bons.length === nus.length, large };
   }
-  return { sousTotaux, comptes: sortie, devise, verifie, sur, tableau: sur < SEUIL || ctx.montrer ? carte(P, questions) : null, avis, erreur: null, appris };
+  return { sousTotaux, titres: tete, ...((supposee || (flou && maDevise)) && { deviseSupposee: true }), comptes: sortie, devise, verifie, sur, tableau: sur < SEUIL || ctx.montrer ? carte(P, questions) : null, avis, erreur: null, appris };
 }
 // Déroule la lecture d'un trait, ou en laissant l'écran respirer toutes les 12 ms.
 export function derouler(g) { for (;;) { const x = g.next(); if (x.done) return x.value; } }

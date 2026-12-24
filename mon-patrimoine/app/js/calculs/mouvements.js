@@ -1,0 +1,200 @@
+// Achats, ventes, revenus et frais d'un actif. Fonctions pures : elles rendent un nouvel actif, l'ancien ne bouge pas.
+// Un mouvement : { id, d: "AAAA-MM-JJ" ou null si inconnue, t: "achat" | "vente" | "revenu" | "frais", q, prix, montant } (centimes, prix à l'unité avec décimales).
+//   Pour une ligne sans parts (livret, contrat, maison), seul montant compte : achat = versement, vente = retrait.
+//   initial : l'achat de départ, repris des champs quantite, prixAchat ou cout. dv : ce que le mouvement a changé à la valeur du jour.
+import { somme } from "./budget.js";
+import { CLASSES } from "../contenu/classes.js";
+
+const PAR_ID = Object.fromEntries(CLASSES.map((c) => [c.id, c]));
+export const classeDe = (a) => PAR_ID[a.classe] || PAR_ID.autre;
+const JOUR = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, TYPES = ["achat", "vente", "revenu", "frais"], net = (q) => (Math.abs(q) < 1e-9 ? 0 : +q.toFixed(10));
+export const jourDe = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), eur = (c) => (c / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 ? 2 : 0 }), qte = (q) => q.toLocaleString("fr-FR", { maximumFractionDigits: 8 });
+
+export const aParts = (a) => a.quantite > 0 || !!a.ops?.some((o) => o.q > 0);
+// L'argent versé entre-t-il dans la valeur ? Oui pour un livret ou un contrat, non pour une maison ou un objet : leur valeur s'estime.
+const entre = (a) => { const c = classeDe(a); return !aParts(a) && c.financier && !c.dette; };
+// Les intérêts restent-ils dedans ? Ils sont alors déjà dans la valeur, on ne les compte pas une deuxième fois.
+export const interetsDedans = (a) => { const c = classeDe(a); return !aParts(a) && (c.contrat || /^garanti/.test(c.nature || "")); };
+
+const montantDe = (o) => nb(o.montant) ?? (nb(o.q) !== null && nb(o.prix) !== null ? Math.round(o.q * o.prix) : null);
+const RANG = { achat: 0, revenu: 1, frais: 1, vente: 2 };
+const ranger = (ops) => ops.map((o, i) => [o, i]).sort(([a, i], [b, j]) => (b.initial ? 1 : 0) - (a.initial ? 1 : 0) || ((a.d || "") < (b.d || "") ? -1 : (a.d || "") > (b.d || "") ? 1 : 0) || RANG[a.t] - RANG[b.t] || i - j).map(([o]) => o);
+
+// Les mouvements d'une ligne. Sans aucun mouvement noté, ses champs actuels comptent comme un seul achat.
+export function opsDe(a) {
+  if (a.ops?.length) return ranger(a.ops);
+  if (classeDe(a).dette || !(a.quantite > 0 || a.valeur || a.cout)) return [];
+  const q = a.quantite > 0 ? a.quantite : null;
+  return [{ id: "depart", d: a.depuis || null, t: "achat", q, prix: q ? nb(a.prixAchat) : null, montant: q ? (nb(a.prixAchat) ? Math.round(q * a.prixAchat) : null) : nb(a.cout) || null, initial: true }];
+}
+
+// Déroule les mouvements au prix de revient moyen pondéré. Tout est en centimes entiers : latent + encaissé tombe juste.
+export function derouler(ops, parts) {
+  let q = 0, cout = 0, encaisse = 0, revenus = 0, frais = 0, mise = 0, recupere = 0, flou = false, flouPris = false, erreur = null, depuis = null;
+  for (const o of ranger(ops)) {
+    const m = montantDe(o);
+    if (o.t === "revenu") { revenus += m || 0; continue; } if (o.t === "frais") { frais += m || 0; continue; }
+    if (o.t === "achat") {
+      if (o.d && (!depuis || o.d < depuis)) depuis = o.d; if (m === null) { flou = true; flouPris ||= true; } else { cout += m; mise += m; } if (parts) q = net(q + (o.q || 0)); continue;
+    }
+    recupere += m || 0;
+    if (!parts) { cout -= m || 0; continue; }
+    if (net(o.q - q) > 0) { erreur ??= { q, o }; }
+    const part = net(q - o.q) <= 0 ? cout : Math.round((cout * o.q) / q);
+    if (flou) flouPris = "vendu"; else encaisse += (m || 0) - part;
+    cout -= part; q = Math.max(0, net(q - o.q)); if (!q) { cout = 0; flou = false; }
+  }
+  return { q, cout: flou ? null : cout, encaisse: flouPris === "vendu" ? null : encaisse, revenus, frais, mise: flouPris ? null : mise, recupere, depuis: opsSansDate(ops) ? null : depuis, erreur };
+}
+const opsSansDate = (ops) => ops.some((o) => o.t === "achat" && !o.d);
+
+// Tout ce qu'on sait d'une ligne. null : inconnu. latent = gain des parts gardées, encaisse = gain déjà pris, total = tout compris.
+export function etatDe(a) {
+  const parts = aParts(a), ops = opsDe(a), r = derouler(ops, parts), c = classeDe(a), seul = !a.ops?.length;
+  const q = parts ? (seul ? a.quantite : r.q) : null, pru = parts ? (seul ? nb(a.prixAchat) || null : r.cout !== null && r.q ? r.cout / r.q : null) : null, prix = parts ? nb(a.prix) : null, sansPrix = parts && q > 0 && prix === null;
+  const valeur = !parts ? a.valeur || 0 : prix !== null || pru ? Math.round(q * (prix ?? pru)) : a.valeur || 0;
+  let { cout, encaisse } = r;
+  if (!parts && cout !== null) { if (!a.valeur && r.recupere) { encaisse = r.recupere - r.mise; cout = 0; } else { encaisse = Math.max(0, -cout); cout = Math.max(0, cout); } }
+  if (c.dette) cout = encaisse = null;
+  const latent = cout === null || sansPrix || (!cout && !valeur && !r.mise) ? null : valeur - cout, autres = (interetsDedans(a) ? 0 : r.revenus) - (parts ? r.frais : 0);
+  const total = latent === null || encaisse === null ? null : latent + encaisse + autres;
+  return { parts, q, pru, prix, sansPrix, valeur, cout, latent, latentPct: latent !== null && cout ? (latent / cout) * 100 : null, encaisse, revenus: r.revenus, frais: r.frais, total, totalPct: total !== null && r.mise ? (total / r.mise) * 100 : null, mise: r.mise, recupere: r.recupere, depuis: r.depuis, ops };
+}
+
+// --- écrire ------------------------------------------------------------------------------------------
+const poser = (a, x) => { const r = { ...a }; for (const k in x) if (x[k] !== null || k in a) r[k] = x[k]; return r; };
+const refus = (champ, erreur) => ({ ok: false, champ, erreur });
+// Réaligne quantité, prix de revient et coût sur les mouvements. Il ne reste que l'achat de départ : on revient aux champs simples.
+function aligner(a, ops) {
+  const parts = aParts({ ...a, ops });
+  if (ops.length === 1 && ops[0].initial) { const o = ops[0], { ops: _, ...r } = a; return poser(r, parts ? { quantite: o.q, prixAchat: o.prix, depuis: o.d } : { cout: o.montant, depuis: o.d }); }
+  const r = derouler(ops, parts); return poser({ ...a, ops: ranger(ops) }, parts ? { quantite: r.q, prixAchat: r.cout !== null && r.q ? r.cout / r.q : null } : { cout: r.cout === null ? null : Math.max(0, r.cout) });
+}
+const valide = (a, ops) => { const { erreur } = derouler(ops, aParts({ ...a, ops })); return erreur ? refus("q", erreur.q ? `Tu avais ${qte(erreur.q)} ${erreur.q > 1 ? "parts" : "part"} à cette date : impossible d’en vendre ${qte(erreur.o.q)}.` : "Tu n’avais aucune part à cette date : note d’abord l’achat.") : null; };
+
+// prix : false quand le prix du mouvement n'apprend rien (versement coché au prix déjà connu).
+export function ajouterOp(a, op, { jour = jourDe(), prix: noterPrix = true, base } = {}) {
+  const depart = base || opsDe(a), parts = aParts(a) || (!depart.length && op.q > 0), o = { id: String(op.id), d: op.d || null, t: op.t, q: parts && ["achat", "vente"].includes(op.t) ? nb(op.q) : null, prix: null, montant: nb(op.montant), ...(op.initial ? { initial: true } : {}) };
+  if (!TYPES.includes(o.t)) return refus("t", "Choisis un achat, une vente, un revenu ou des frais.");
+  if (o.d ? !JOUR.test(o.d) || o.d > jour : !o.initial) return refus("d", o.d ? "Cette date n’est pas encore passée, ou elle n’existe pas." : "Il manque la date.");
+  if (o.q !== null || (parts && !["revenu", "frais"].includes(o.t))) {
+    if (!(o.q > 0)) return refus("q", "Il manque la quantité."); o.prix = nb(op.prix);
+    if (o.prix === null && o.montant !== null) o.prix = o.montant / o.q; if (o.montant === null && o.prix !== null) o.montant = Math.round(o.q * o.prix);
+    if (o.montant === null && !o.initial) return refus("prix", "Il manque le prix ou le montant.");
+    if (o.prix < 0) return refus("prix", "Un prix négatif ne se note pas ici.");
+  }
+  if (o.montant !== null) o.montant = Math.round(o.montant);
+  if (o.montant < 0 || (!parts && !(o.montant > 0) && !o.initial) || o.montant > 1e11) return refus("montant", o.montant < 0 ? "Un montant négatif ne se note pas ici." : o.montant ? "Ce montant est trop grand." : "Il manque le montant.");
+  const ops = [...depart, o], non = valide(a, ops); if (non) return non;
+  // Un mouvement plus récent que la dernière mise à jour change aussi la valeur du jour. Un vieux mouvement complète seulement l'histoire.
+  let r = { ...a }; const recent = o.d && o.d >= (a.maj || (depart.length ? jour : o.d));
+  if (parts) { if (noterPrix && recent && o.prix && ["achat", "vente"].includes(o.t) && (o.prix !== a.prix || o.d !== a.maj)) { o.av = { prix: a.prix ?? null, maj: a.maj ?? null }; r.prix = o.prix; r.maj = o.d; } }
+  else if (recent && !o.initial) {
+    const v = a.valeur || 0, dv = !v && o.t === "achat" ? o.montant : o.t === "vente" ? (entre(a) ? -o.montant : -v) : entre(a) && o.t === "achat" ? o.montant : o.t === "revenu" && interetsDedans(a) ? o.montant : o.t === "frais" && entre(a) ? -Math.min(v, o.montant) : 0;
+    if (v + dv < 0) return refus("montant", `Il n’y a que ${eur(v)} sur cette ligne.`);
+    if (dv) { o.dv = dv; r.valeur = v + dv; }
+  }
+  r = aligner(r, ops); return { ok: true, a: o.av ? suivre(r, o.d) : r };
+}
+export function retirerOp(a, idOp, { suite = false } = {}) {
+  const ops = opsDe(a), o = ops.find((x) => x.id === idOp); if (!o) return refus("id", "Ce mouvement n’existe plus.");
+  const reste = ops.filter((x) => x !== o), non = suite ? null : valide({ ...a, quantite: aParts(a) ? 1 : null }, reste); if (non) return refus("q", "Des ventes viennent après ce mouvement : modifie-les ou retire-les d’abord.");
+  const r = { ...a }; if (o.dv) r.valeur = Math.max(0, (a.valeur || 0) - o.dv);
+  if (o.av && a.prix === o.prix && a.maj === o.d) { r.prix = o.av.prix; if (o.av.maj) r.maj = o.av.maj; else delete r.maj; if (r.suivi) r.suivi = r.suivi.filter(([d, v]) => d !== o.d || v !== o.prix); if (r.suivi && !r.suivi.length) delete r.suivi; }
+  if (!reste.length) return { ok: true, a: poser({ ...r, ops: [] }, aParts(a) ? { quantite: 0, prixAchat: null } : { cout: null }) };
+  return { ok: true, a: aligner(r, reste) };
+}
+export function modifierOp(a, idOp, op, o = {}) {
+  const avant = opsDe(a).find((x) => x.id === idOp); if (!avant) return refus("id", "Ce mouvement n’existe plus.");
+  const { dv, av, ...garde } = avant, neuf = { ...garde, ...op, id: idOp }; if (avant.initial) neuf.initial = true;
+  if (neuf.initial) { // l'achat de départ se corrige sur place : la valeur du jour ne bouge pas
+    const parts = aParts(a), q = nb(neuf.q), prix = nb(neuf.prix), montant = parts ? (prix !== null ? Math.round(q * prix) : nb(neuf.montant)) : nb(neuf.montant);
+    if (parts && !(q > 0)) return refus("q", "Il manque la quantité."); if (prix < 0 || montant < 0) return refus("montant", "Un montant négatif ne se note pas ici.");
+    if (neuf.d && (!JOUR.test(neuf.d) || neuf.d > (o.jour || jourDe()))) return refus("d", "Cette date n’est pas encore passée, ou elle n’existe pas.");
+    const ops = opsDe(a).map((x) => (x.id === idOp ? { ...x, d: neuf.d || null, q: parts ? q : null, prix: parts ? prix ?? (montant !== null ? montant / q : null) : null, montant } : x)), non = valide(a, ops); return non || { ok: true, a: aligner(a, ops) };
+  }
+  const sans = retirerOp(a, idOp, { suite: true }).a, base = opsDe(a).filter((x) => x.id !== idOp); return ajouterOp(base.length || !aParts(a) ? { ...sans, ops: base } : sans, neuf, { ...o, base });
+}
+// Quantité, prix, montant : deux suffisent, le troisième se calcule. dernier : les deux champs que la personne vient de toucher.
+export function completerOp({ q = null, prix = null, montant = null }, dernier = []) {
+  const a = (k) => dernier.includes(k), libre = ["montant", "prix", "q"].find((k) => !a(k)) || "montant", x = { q: nb(q), prix: nb(prix), montant: nb(montant) };
+  if (libre === "montant" && x.q !== null && x.prix !== null) x.montant = Math.round(x.q * x.prix);
+  if (libre === "prix" && x.q > 0 && x.montant !== null) x.prix = +(x.montant / x.q).toFixed(8);
+  if (libre === "q" && x.prix > 0 && x.montant !== null) x.q = net(x.montant / x.prix);
+  return x;
+}
+
+// --- la valeur du jour ------------------------------------------------------------------------------------
+const valeurSuivie = (a) => (aParts(a) ? nb(a.prix) : nb(a.valeur));
+// Un prix (ou une valeur) vu aujourd'hui. Les mouvements d'avant sont désormais compris dedans.
+export function valoriser(a, v, jour = jourDe()) {
+  const r = { ...a, maj: jour }; if (aParts(a)) r.prix = v; else r.valeur = Math.round(v);
+  if (r.ops) r.ops = r.ops.map(({ dv, av, ...o }) => o);
+  return suivre(r, jour);
+}
+// Une photo par jour au plus. Chaque jour pendant six semaines, puis chaque semaine pendant un an, puis chaque mois.
+export function suivre(a, jour = jourDe()) {
+  const v = valeurSuivie(a), L = a.suivi || [], der = L[L.length - 1]; if (v === null || classeDe(a).dette || (aParts(a) && !(etatDe(a).q > 0))) return a;
+  if (der && der[1] === v && !(a.maj > der[0])) return a;
+  jour = der ? (a.maj > der[0] ? a.maj : jour) : a.maj || jour; // le jour où ce prix a été vu, pas celui où on ouvre l'appli
+  const t = Date.parse(jour), seau = (d) => { const j = (t - Date.parse(d)) / 864e5; return j <= 45 ? d : j <= 400 ? `s${Math.floor(Date.parse(d) / (7 * 864e5))}` : d.slice(0, 7); }, vus = new Set(), P = [...L.filter(([d]) => d < jour), [jour, v]];
+  const suivi = P.filter(([d], i) => { const s = seau(d); if (i && i < P.length - 1 && vus.has(s)) return false; vus.add(s); return true; });
+  return { ...a, maj: jour, suivi };
+}
+// Quelqu'un a écrit la quantité ou le prix d'achat sans passer par un mouvement (import, ancienne fiche) : on ajoute la correction qui manque.
+export function accorder(a, jour = jourDe()) {
+  if (!a.ops?.length) return a;
+  const parts = aParts(a), r = derouler(a.ops, parts); if (!parts) return a;
+  if ((a.quantite === null || a.quantite === undefined) && a.valeur) { const { ops, ...x } = a; return x; } // la ligne est repassée en montant global
+  const ecart = net((a.quantite || 0) - r.q); if (!ecart) return a;
+  const pru = r.q && r.cout !== null ? r.cout / r.q : null, prix = nb(a.prix) ?? pru, id = `cor${jour}${a.ops.length}`;
+  if (ecart < 0) return aligner(a, [...a.ops, { id, d: jour, t: "vente", q: -ecart, prix: pru ?? prix, montant: Math.round(-ecart * (pru ?? prix ?? 0)), auto: true }]);
+  const m = nb(a.prixAchat) && r.cout !== null ? Math.max(0, Math.round(a.quantite * a.prixAchat) - r.cout) : prix === null ? null : Math.round(ecart * prix);
+  return aligner(a, [...a.ops, { id, d: jour, t: "achat", q: ecart, prix: m === null ? null : m / ecart, montant: m, auto: true }]);
+}
+export function dater(a, d) { if (a.ops?.length) { const i = a.ops.find((o) => o.initial); return i ? aligner(a, a.ops.map((o) => (o === i ? { ...o, d: d || null } : o))) : a; } return { ...a, depuis: d || null }; }
+
+// Relit les champs facultatifs d'une sauvegarde. Ce qui est abîmé disparaît, le reste de la ligne ne bouge pas.
+const lisible = (d) => typeof d === "string" && JOUR.test(d);
+export function relireActif(a) {
+  const r = { ...a }, vus = new Set();
+  if ("ops" in r) {
+    r.ops = (Array.isArray(r.ops) ? r.ops : []).filter((o) => o && TYPES.includes(o.t) && (lisible(o.d) || o.initial)).map((o, i) => {
+      let id = String(o.id ?? `op${i}`); while (vus.has(id)) id += "b"; vus.add(id);
+      return { ...o, id, d: lisible(o.d) ? o.d : null, q: nb(o.q) > 0 ? o.q : null, prix: nb(o.prix) >= 0 ? nb(o.prix) : null, montant: nb(o.montant) >= 0 && nb(o.montant) !== null ? Math.round(o.montant) : null };
+    });
+    if (!r.ops.length && !(Array.isArray(a.ops) && !a.ops.length)) delete r.ops;
+  }
+  if ("suivi" in r) { r.suivi = (Array.isArray(r.suivi) ? r.suivi : []).filter((x) => Array.isArray(x) && lisible(x[0]) && nb(x[1]) !== null).map(([d, v]) => [d, v]).sort((x, y) => (x[0] < y[0] ? -1 : 1)); if (!r.suivi.length) delete r.suivi; }
+  if ("ref" in r && !(r.ref && ["isin", "crypto", "metal"].includes(r.ref.type) && typeof r.ref.code === "string" && r.ref.code)) delete r.ref;
+  for (const k of ["maj", "depuis"]) if (k in r && !lisible(r[k])) delete r[k];
+  return r;
+}
+
+// La valeur d'une ligne sans parts change : de l'argent ajouté, ou un vrai gain ? "demander" quand on ne peut pas le savoir.
+export function verserOuGagner(a, v, jour = jourDe(), taux = null) {
+  const c = classeDe(a), avant = a.valeur || 0, dif = v - avant; if (!dif || aParts(a) || !entre(a)) return "gain";
+  if (!avant) return "versement";
+  const ans = a.maj ? Math.max(0, (Date.parse(jour) - Date.parse(a.maj)) / 31557e6) : null;
+  if (c.nature === "garanti") return dif > 0 && !["compte-courant", "especes", "especes-titres"].includes(c.id) && ans !== null && dif <= avant * ((taux ?? 3) / 100) * Math.max(ans, 1 / 12) * 1.3 ? "gain" : "versement"; // un livret ne monte que de ses intérêts
+  if (c.nature === "garanti-assureur") return dif > 0 && ans !== null && dif <= avant * 0.045 * Math.max(ans, 1 / 12) ? "gain" : "demander";
+  return "demander";
+}
+// quoi : "versement" ou "gain". idOp : l'identifiant du mouvement à créer.
+export function changerValeur(a, v, quoi, idOp, jour = jourDe()) {
+  const dif = Math.round(v) - (a.valeur || 0); if (!dif) return { ok: true, a: valoriser(a, v, jour) };
+  const op = quoi === "versement" ? { t: dif > 0 ? "achat" : "vente", montant: Math.abs(dif) } : classeDe(a).nature === "garanti" && dif > 0 ? { t: "revenu", montant: dif } : null;
+  if (!op || aParts(a)) return { ok: true, a: valoriser(a, v, jour) };
+  const r = ajouterOp({ ...a, maj: a.maj && a.maj <= jour ? a.maj : jour }, { ...op, id: idOp, d: jour }, { jour }); return r.ok ? { ok: true, a: suivre({ ...r.a, maj: jour }, jour) } : r;
+}
+
+// --- les portefeuilles : une enveloppe, chez quelqu'un, pour une personne ----------------------------------------
+const plat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const ENV = { pea: "pea", "pea-pme": "pea", cto: "cto", "assurance-vie": "assurance-vie", capitalisation: "assurance-vie", "assurance-vie-lux": "assurance-vie", per: "per" }, ENV_GROUPE = { disponible: "livret", crypto: "crypto", metaux: "metaux", projets: "crowdfunding", immobilier: "immobilier", objets: "objets", retraite: "retraite" };
+export const enveloppeDe = (a) => (classeDe(a).groupe === "disponible" ? "livret" : a.enveloppe || ENV[a.classe] || ENV_GROUPE[classeDe(a).groupe] || "autre");
+export const clePortefeuille = (a, premier = "") => `${enveloppeDe(a)}|${plat(a.plateforme)}|${a.qui || premier || ""}`;
+const dedans = (E, cle) => (a) => !classeDe(a).dette && clePortefeuille(a, E.personnes?.[0]?.id) === cle;
+export function renommerPortefeuille(E, cle, { enveloppe, plateforme, qui }) { E.actifs.filter(dedans(E, cle)).forEach((a) => { if (enveloppe && classeDe(a).groupe !== "disponible") a.enveloppe = enveloppe; if (plateforme !== undefined) a.plateforme = String(plateforme).trim(); if (qui) a.qui = qui; }); }
+export function supprimerPortefeuille(E, cle) { const ici = dedans(E, cle), n = E.actifs.length; E.actifs = E.actifs.filter((a) => !ici(a)); return n - E.actifs.length; }
+export const valeurDe = (L) => somme(L, (a) => etatDe(a).valeur);

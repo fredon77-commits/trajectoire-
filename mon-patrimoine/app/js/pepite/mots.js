@@ -21,7 +21,7 @@ charges|Assurance logement|assurance habitation,assurance maison,assurance logem
 charges|Assurance auto|assurance auto,assurance voiture,assurance vehicule,assurance bagnole,assurance automobile
 charges|*Assurance moto|assurance moto,assurance scooter
 charges|*Assurance|assurance,assurances,assurance telephone,assurance animaux,assurance chien,assurance chat,assurance scolaire,assurance emprunteur,prevoyance
-charges|Mutuelle|mutuelle,mutuelles,complementaire sante,mutuelle sante,complementaire
+charges|Mutuelle|mutuelle,mutuel,mutuele,mutuelles,complementaire sante,mutuelle sante,complementaire
 charges|Crédit auto|credit auto,credit voiture,credit bagnole,pret voiture,pret auto,loa,lld,leasing,leasing voiture,mensualite voiture,location voiture,credit moto
 charges|Crédit conso|credit conso,credit consommation,credit renouvelable,pret perso,pret personnel,pret conso,credit perso
 charges|*Crédit|credit,credits,pret,emprunt,prets,pret etudiant,credit etudiant,credit travaux,pret travaux
@@ -30,8 +30,8 @@ charges|*Navigo|navigo,pass navigo,passe navigo
 charges|Streaming|streaming
 charges|*Netflix/tv|netflix,spotify,disney,disney plus,canal,canal plus,prime video,amazon prime,prime amazon,deezer,youtube,youtube premium,apple music,apple tv,icloud,hbo,hbo max,paramount,molotov,ocs,crunchyroll,qobuz,audible,twitch,tele,television,abonnement tele
 charges|*Abonnement/refresh-cw|abonnement,abonnements,xbox,game pass,playstation,ps plus,playstation plus,nintendo,chatgpt,adobe,office,microsoft,google one,dropbox,journal,abonnement journal,abonnement presse,alarme,telesurveillance,abonnement jeu,abonnement jeux
-charges|*EDF/zap|edf,engie,total energies,totalenergies,ekwateur,octopus,ilek,vattenfall,eni,fioul,granules,bois chauffage
-charges|*Veolia/droplets|veolia,suez,saur
+charges|*EDF/zap//Électricité, gaz|edf,engie,total energies,totalenergies,ekwateur,octopus,ilek,vattenfall,eni,fioul,granules,bois chauffage
+charges|*Veolia/droplets//Eau|veolia,suez,saur
 charges|*Orange/smartphone|orange,sfr,free,bouygues,bouygues telecom,sosh,red,red sfr,b you,prixtel,la poste mobile,livebox,freebox,bbox,nrj mobile,free mobile
 charges|*MAIF/shield|maif,macif,maaf,matmut,axa,allianz,groupama,gmf,mma,direct assurance,luko,lovys
 charges|Garde d’enfant|garde enfant,garde enfants,garde,garde petit,garde petite
@@ -50,7 +50,7 @@ charges|*Maison de retraite/house|maison retraite,ehpad
 charges|*École/graduation-cap|ecole,ecole privee,frais scolarite,scolarite,internat,etudes
 charges|*Dons/heart|don,dons,association,parrainage
 charges|*Surendettement/landmark|surendettement,plan surendettement,huissier,echeancier
-depenses|Courses|courses,course,alimentation,alimentaire,nourriture,bouffe,supermarche,manger,epicerie,courses alimentaires,faire courses,courses alimentation
+depenses|Courses|courses,course,alimentation,alimentaire,nourriture,bouffe,supermarche,manger,epicerie,pain,baguette,croissants,marche,boucherie,boucher,primeur,legumes,fruits,viande,fromage,poisson,courses alimentaires,faire courses,courses alimentation
 depenses|Restaurant|restaurant,restaurants,resto,restos,restau,restaus,sorties resto,fast food,repas,repas midi,midi,restauration
 depenses|Essence|essence,carburant,gasoil,gazole,diesel,plein,pleins,plein essence,sans plomb,recharge voiture
 depenses|Transport|transport,transports,bus,metro,train,trains,taxi,taxis,uber,tram,ticket bus,tickets metro
@@ -65,7 +65,7 @@ depenses|Cadeaux|cadeaux,cadeau
 depenses|*Noël/gift|noel,cadeaux noel,anniversaire,anniversaires,mariage,fetes
 depenses|Vacances|vacances,voyage,voyages,week end,week ends,weekend
 depenses|Tabac|tabac,cigarettes,cigarette,clopes,vape,vapoteuse
-depenses|Café, bar|cafe,cafes,bar,bars,apero,aperos,cafe bar
+depenses|Café, bar|cafe,cafes,verre,verres,biere,bieres,coca,boissons,bar,bars,apero,aperos,cafe bar
 depenses|Voiture|voiture,bagnole,entretien voiture,reparation voiture,reparations voiture,garagiste,garage,pneus,controle technique
 depenses|*Péage, parking/car|peage,peages,peage parking,parkings
 depenses|Culture|culture,livres,livre,librairie
@@ -96,8 +96,8 @@ const DEFAUT = { charges: "receipt", depenses: "tag", revenus: "banknote" };
 export const UNEFOIS = new Set(["Prime", "Remboursement", "Vente d’occasion"]);
 const MOTS = new Map(); // écriture serrée -> [{ liste, nom, icone, garde }]
 for (const l of TABLE.trim().split("\n")) {
-  const [liste, brut, alias] = l.split("|"), garde = brut.startsWith("*"), [nom, icone, unefois] = brut.replace("*", "").split("/");
-  const x = { liste, nom, garde, icone: icone || ICONES[`${liste}|${nom}`] || { "Téléphone, internet": "smartphone", "Assurance moto": "shield", Assurance: "shield", Crédit: "landmark", Navigo: "train-front", "Autres dépenses": "package" }[nom] || DEFAUT[liste], unefois: !!unefois || UNEFOIS.has(nom) };
+  const [liste, brut, alias] = l.split("|"), garde = brut.startsWith("*"), [nom, icone, unefois, parent] = brut.replace("*", "").split("/");
+  const x = { liste, nom, garde, icone: icone || ICONES[`${liste}|${nom}`] || { "Téléphone, internet": "smartphone", "Assurance moto": "shield", Assurance: "shield", Crédit: "landmark", Navigo: "train-front", "Autres dépenses": "package" }[nom] || DEFAUT[liste], unefois: !!unefois || UNEFOIS.has(nom), parent: parent || null };
   for (const a of [nu(nom), ...alias.split(",")]) { const k = serrer(a); if (!garde || a !== nu(nom) || alias.split(",").includes(a)) (MOTS.get(k) ?? MOTS.set(k, []).get(k)).push(x); }
 }
 const VAGUES = new Map([["pension", ["charges", "revenus"]], ["pension alimentaire", ["charges", "revenus"]]]);
@@ -112,7 +112,7 @@ const tolere = (k) => (k.length >= 9 ? 2 : k.length >= 5 ? 1 : 0);
 export const proche = (a, b) => a === b || (a[0] === b[0] && ecart(a, b, tolere(b)) <= tolere(b));
 
 // « facture d'électricité », « mon abonnement internet » : ces mots n'apprennent rien si le reste est connu.
-const HABITS = /^(facture|factures|abonnement|abonnements|mensualite|mensualites|prelevement|prelevements|cotisation|budget|depenses?|charges?|frais|paiement|truc|histoire)$/;
+const HABITS = /^(facture|factures|abonnement|abonnements|mensualite|mensualites|prelevement|prelevements|cotisation|budget|depenses?|charges?|frais|paiement|truc|histoire)$/, DEBUT = /^(factures?|abonnements?|mensualités?|mensualites?|prélèvements?|prelevements?|cotisation|budget|paiement) (?=\S)/i;
 /**
  * De quoi parle ce bout de phrase ? -> { liste, nom, icone, unefois, exact, sorte } ou null.
  * nom : le nom à afficher ; sorte : la famille (sert à retrouver une ligne déjà là) ; exact : le texte ne disait rien d'autre.
@@ -120,11 +120,11 @@ const HABITS = /^(facture|factures|abonnement|abonnements|mensualite|mensualites
 export function reconnaitre(texte, liste = null) {
   const k = serrer(texte); if (!k) return null;
   const ok = (L) => { const M = (L || []).filter((x) => !liste || x.liste === liste); return M.length ? M[0] : null; };
-  const rendre = (x, exact) => ({ liste: x.liste, nom: x.garde || !exact ? propre(texte) : x.nom, icone: x.icone, unefois: x.unefois, exact, sorte: x.nom, garde: x.garde });
+  const rendre = (x, exact, faute = false) => { const nom = x.garde || !exact ? propre(exact ? propre(texte).replace(DEBUT, "") : texte) : x.nom; return { liste: x.liste, nom, icone: x.icone, unefois: x.unefois, exact, faute, sorte: x.garde || !exact ? nu(nom) : x.nom, parent: exact ? x.parent : null }; };
   if (VAGUES.has(k)) return liste && liste !== "depenses" ? { liste, nom: liste === "charges" ? "Pension versée" : "Pension reçue", icone: "users", exact: true, sorte: liste === "charges" ? "Pension versée" : "Pension reçue" } : { vague: VAGUES.get(k), nom: "Pension", icone: "users", exact: true };
   let x = ok(MOTS.get(k)); if (x) return rendre(x, true);
   const L = k.split(" "), court = L.filter((m) => !HABITS.test(m)).join(" "); if (court && court !== k && (x = ok(MOTS.get(court)))) return rendre(x, true);
-  for (const [a, y] of MOTS) if (a.length >= 5 && (x = ok(y)) && proche(court || k, a)) return rendre(x, true);
+  for (const [a, y] of MOTS) if (a.length >= 5 && (x = ok(y)) && proche(court || k, a)) return rendre(x, true, true);
   // Un mot connu au milieu d'autres : « assurance habitation du studio ». On garde ce que la personne a dit.
   let mieux = null; for (let i = 0; i < L.length; i++) for (let j = L.length; j > i; j--) { const m = L.slice(i, j).join(" "); if (m.length > 2 && (x = ok(MOTS.get(m))) && (!mieux || j - i > mieux.n || (j - i === mieux.n && i < mieux.i))) mieux = { x, n: j - i, i }; }
   return mieux && L.length <= 6 ? rendre(mieux.x, false) : null;

@@ -5,6 +5,8 @@ import { CONFIG } from "../config.js";
 import { PARCOURS } from "./intro.js";
 import * as Rappels from "../services/rappels.js";
 import * as Voix from "../services/voix.js";
+import * as Oreille from "../services/oreille.js";
+import { niveau } from "./pepite-accueil.js";
 import { enregistrer as fichier, lireFichier } from "../services/fichiers.js";
 import { bilan, depense, decaler } from "../calculs/budget.js";
 import { mesurer, classeDe } from "../calculs/patrimoine.js";
@@ -22,6 +24,15 @@ export function medailles() {
   if (parcours() === "patrimoine") L.push(["circle-check-big", "Check-list bouclée", "Tous tes versements d’un mois", Object.values(E.mois).some((m) => m.plan?.lignes.length && m.plan.lignes.every((l) => l.fait))]);
   return { suite, L };
 }
+const PRESENCE = { discrete: "Elle attend que tu l’appelles.", normale: "Une idée par jour, quand elle sert vraiment.", presente: "Elle te propose tout ce qui peut t’aider, sujet par sujet." };
+function reglagesPepite() {
+  const n = niveau(), O = Oreille.etat(), app = Rappels.possible(), coupees = Object.keys(E.vus.pepite?.non || {}).length, ligne = E.reglages.voixEnLigne;
+  return `<h3>Pépite</h3><div class="carte reglages"><div class="champ"><span class="et">Sa présence</span>${segments("pep-niveau", [["discrete", "Discrète"], ["normale", "Normale"], ["presente", "Très présente"]], n, { nom: "Présence de Pépite" })}<small>${PRESENCE[n]}</small></div>
+  ${Voix.parlePossible() ? inter("voix", E.reglages.voix, "Elle me répond à voix haute") : ""}${O.hey ? inter("pep-hey", E.reglages.hey, "L’appeler avec « Hey Pépite »", { aide: "Le micro reste ouvert tant que Mon Cap est à l’écran, jamais en arrière-plan." }) : ""}${ligne ? inter("pep-ligne-voix", ligne !== "non", "M’écouter avec un service en ligne", { aide: "Celui de ton téléphone ou de ton navigateur. Sans lui, écris-moi ou garde ta voix sur ton téléphone." }) : ""}
+  ${inter("pep-prevenir", app && E.reglages.notifs && n !== "discrete", "Me prévenir au bon moment", { aide: !app ? "Disponible dans l’appli Android" : n === "discrete" ? "Seulement si elle n’est pas « Discrète »" : "Une notification, jamais de montant dedans" })}${inter("rappel", E.reglages.rappel, "Me rappeler chaque mois", { aide: app ? (E.reglages.rappel ? `Le ${E.reglages.rappel} à 18 h 30` : "Le jour où ta paye arrive") : "Disponible dans l’appli Android" })}
+  ${enLigne() ? `<div class="champ"><span class="et">Pépite en ligne</span>${segments("chat-accord", [["non", "Non"], ["question", "Ma question"], ["chiffres", "Avec mes chiffres"]], E.reglages.enligne || "non", { nom: "Pépite en ligne" })}<small>Quand elle ne sait pas, elle peut demander à une IA en ligne.</small></div>` : ""}
+  ${O.francais === "telechargeable" ? bouton("Garder ma voix sur mon téléphone", "pep-francais", { cl: "creux", icone: "download" }) : ""}${coupees ? bouton(`Réentendre les idées coupées (${coupees})`, "pep-reentendre", { cl: "creux", icone: "lightbulb" }) : ""}</div>`;
+}
 export function plus() {
   const p = PARCOURS.find((x) => x.id === parcours()), { suite, L } = medailles(), eu = L.filter((x) => x[3]).length;
   return `<section class="page-plus"><div class="p-haut">${pepite({ t: 70, humeur: "content" })}<div><h1>${E.prenom ? h(E.prenom) : "Plus"}</h1><small>Parcours « ${p?.nom || ""} »${suite > 1 ? ` · ${suite} mois d’affilée` : ""}</small></div></div>
@@ -31,9 +42,8 @@ export function plus() {
   <div class="carte rangs">${rang("circle-question-mark", 1, "Questions fréquentes", parcours() === "budget" ? "Budget et appli" : "Budget, impôts, bourse, appli", "aller", 'data-v="aide"')}${rang("mail", 5, "Nous écrire", CONFIG.mail, "contact")}</div>
   <div class="carte rangs">${rang("signpost", 4, "Changer de parcours", p?.nom || "", "aller", 'data-v="choix"')}${parcours() !== "budget" || premium() ? rang("crown", 7, "Mon abonnement", E.abo.actif && premium() ? (E.abo.source === "simulation" ? "Simulation en cours" : "Actif") : "Parcours complet", "aller", 'data-v="abonnement"') : ""}${premium() ? rang("file-up", 2, "Importer un relevé", "CSV, OFX ou QIF", "importer", 'data-v="releve"') : ""}${rang("calendar-days", 3, "Mes mois", "Revoir ou préparer un mois", "historique")}</div>
   <h3>Réglages</h3><div class="carte reglages">${champ("Mon prénom", texte("prenom", E.prenom, { ph: "Ton prénom", max: 24, auto: "given-name" }))}<div class="champ"><span class="et">Apparence</span>${segments("theme", [["auto", "Auto"], ["clair", "Clair"], ["sombre", "Sombre"]], E.reglages.theme, { nom: "Apparence" })}</div>
-  ${inter("discret", E.reglages.discret, "Cacher mes montants", { aide: "Pratique dans le bus. L’œil en haut fait pareil." })}${inter("vibre", E.reglages.vibre, "Petites vibrations")}${Voix.parlePossible() ? inter("voix", E.reglages.voix, "Pépite me répond à voix haute") : ""}
-  ${enLigne() ? `<div class="champ"><span class="et">Pépite en ligne</span>${segments("chat-accord", [["non", "Non"], ["question", "Ma question"], ["chiffres", "Avec mes chiffres"]], E.reglages.enligne || "non", { nom: "Pépite en ligne" })}<small>Quand elle ne sait pas, elle peut demander à une IA en ligne.</small></div>` : ""}
-  ${inter("rappel", E.reglages.rappel, "Me rappeler chaque mois", { aide: Rappels.possible() ? (E.reglages.rappel ? `Le ${E.reglages.rappel} à 18 h 30` : "Le jour où ta paye arrive") : "Disponible dans l’appli Android" })}</div>
+  ${inter("discret", E.reglages.discret, "Cacher mes montants", { aide: "Pratique dans le bus. L’œil en haut fait pareil." })}${inter("vibre", E.reglages.vibre, "Petites vibrations")}</div>
+  ${reglagesPepite()}
   ${Verrou.possible() ? `<h3>Protéger</h3><div class="carte reglages">${inter("verrou-regler", Verrou.actif(), "Verrouiller Mon Cap", { aide: Verrou.actif() ? "Code demandé à l’ouverture" : "Un code à 4 chiffres, contre les regards" })}</div>` : ""}
   <h3>Mes données</h3>${enDemo() ? `<p class="aide">${ico("info", 16)} Quitte la démo pour sauvegarder, restaurer ou effacer tes vraies données.</p>` : `<div class="carte rangs">${rang("download", 3, "Sauvegarder mes données", E.sauvegarde ? `Dernière sauvegarde le ${dateCourte(E.sauvegarde)}` : "Un fichier à garder en lieu sûr", "sauver")}${rang("upload", 1, "Restaurer une sauvegarde", "", "restaurer")}${premium() ? rang("sheet", 2, "Exporter en tableau", "Mois et patrimoine, au format CSV", "exporter") : ""}${rang("trash-2", 8, "Tout effacer", "", "effacer")}</div>`}
   <div class="liens">${legal("confidentialite")}${legal("conditions")}${legal("regles-communaute")}</div><p class="petites-lignes">Mon Cap ${CONFIG.version}. Icônes Lucide, polices Gabarito et Figtree.</p></section>`;
@@ -44,14 +54,19 @@ const e = (c) => (c === null || c === undefined ? "" : (c / 100).toFixed(2).repl
 const aSauver = () => { const v = vraies(), { abo, ...x } = v; return { ...x, salon: { ...v.salon, jeton: null, ...(enLigne() ? { compte: null } : {}) } }; };
 const sauvegarder = async () => { try { await fichier(`mon-cap-${auj()}.json`, JSON.stringify(aSauver(), null, 1)); maj(() => { vraies().sauvegarde = Date.now(); }); dire("Sauvegarde prête"); } catch (x) { if (!/cancel|annul|abort/i.test(String(x?.message))) dire("La sauvegarde n’a pas pu être créée ici.", { ton: "non" }); } };
 // Mettre une sauvegarde à la place de tout, ou repartir de zéro. L'abonnement Google Play, lui, reste au téléphone.
-export function remettre(x) { x.abo = E.abo; x.reglages.rappel = E.reglages.rappel; if (enLigne() || E.salon.compte) x.salon = E.salon; remplacer(x); maj(); aller(x.parcours ? "mois" : "choix", {}, { racine: true }); dire("Données restaurées"); }
-export function repartir() { const abo = E.abo.source === "play" ? E.abo : null, x = neuf(); if (abo) x.abo = abo; Rappels.retirer().catch(() => {}); Verrou.retirer(); remplacer(x); maj(); aller("intro", {}, { racine: true }); }
+export function remettre(x) { x.abo = E.abo; x.reglages.rappel = E.reglages.rappel; x.reglages.notifs = E.reglages.notifs; if (enLigne() || E.salon.compte) x.salon = E.salon; remplacer(x); maj(); aller(x.parcours ? "mois" : "choix", {}, { racine: true }); dire("Données restaurées"); }
+export function repartir() { const abo = E.abo.source === "play" ? E.abo : null, x = neuf(); if (abo) x.abo = abo; Rappels.retirer().catch(() => {}); Rappels.couper().catch(() => {}); Verrou.retirer(); remplacer(x); maj(); aller("intro", {}, { racine: true }); }
 let jour = 1;
 agir({
   medailles: () => ouvrir("medailles", () => feuille("Mes médailles", `<div class="m-grille">${medailles().L.map(([i, t, s, ok]) => `<div class="${ok ? "on" : ""}"><i>${ico(i, 30)}</i><b>${t}</b><small>${s}</small></div>`).join("")}</div>`)),
   theme: (d) => maj(() => { E.reglages.theme = d.o; }), discret: () => { vibrer(8); maj(() => { E.reglages.discret = !E.reglages.discret; }); }, vibre: () => { maj(() => { E.reglages.vibre = !E.reglages.vibre; }); vibrer(); },
   rappel: () => { if (!Rappels.possible()) return dire("Les rappels arrivent avec l’appli Android.", { ton: "non" }); if (E.reglages.rappel) return Rappels.retirer().then(() => dire("Rappel retiré")); jour = 1; ouvrir("rappel", () => feuille("Me rappeler chaque mois", `<p class="doux">Ta paye arrive quel jour, en général ?</p><div class="jours">${Array.from({ length: 28 }, (_, i) => `<button class="${jour === i + 1 ? "on" : ""}" data-a="rappel-jour" data-v="${i + 1}">${i + 1}</button>`).join("")}</div>`, { pied: bouton("Activer le rappel", "rappel-ok", { icone: "bell" }) })); },
   "rappel-jour": (d) => { jour = +d.v; rendre(); }, "rappel-ok": async () => { let ok = false; try { ok = await Rappels.poser(jour); } catch { /* refusé */ } fermer("rappel"); dire(ok ? `Rappel le ${jour} de chaque mois` : "Autorise les notifications dans les réglages du téléphone.", ok ? {} : { ton: "non" }); },
+  "pep-niveau": (d) => { vibrer(8); maj(() => { E.reglages.pepite = d.o; }); },
+  "pep-prevenir": async () => { if (!Rappels.possible()) return dire("Les notifications arrivent avec l’appli Android.", { ton: "non" }); if (niveau() === "discrete") return dire("Passe d’abord Pépite sur « Normale »."); if (E.reglages.notifs) return Rappels.couper(); const ok = await Rappels.autoriser().catch(() => false); dire(ok ? "Promis, je te préviens" : "Autorise les notifications dans les réglages du téléphone.", ok ? {} : { ton: "non" }); },
+  "pep-hey": async () => { if (E.reglages.hey) return maj(() => { E.reglages.hey = false; }); if ((await Oreille.autoriser({ encore: true })) !== true) return dire("Autorise le micro dans les réglages du téléphone.", { ton: "non" }); maj(() => { E.reglages.hey = true; }); dire("Dis « Hey Pépite » pour essayer"); },
+  "pep-ligne-voix": () => { Oreille.accepter(E.reglages.voixEnLigne === "non"); rendre(); }, "pep-francais": async () => dire((await Oreille.telecharger()) ? "Le français se télécharge" : "Le téléchargement n’a pas démarré.", {}),
+  "pep-reentendre": () => { maj(() => { E.vus.pepite = { ...E.vus.pepite, non: {} }; }); dire("Elle reparlera de tout"); },
   sauver: sauvegarder,
   restaurer: () => { if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" }); const i = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" }); i.onchange = async () => { const f = i.files?.[0]; if (!f) return; let x; try { x = relire(await lireFichier(f)); } catch { return dire("Ce fichier n’est pas une sauvegarde Mon Cap.", { ton: "non" }); } confirmer({ titre: "Restaurer cette sauvegarde ?", texte: `Elle contient ${Object.keys(x.mois).length} mois et ${x.actifs.length} lignes de patrimoine. Elle remplace tout ce qui est dans l’appli.`, oui: "Restaurer", ton: "plein" }, () => remettre(x)); }; i.click(); },
   exporter: async () => {

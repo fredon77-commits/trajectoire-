@@ -122,10 +122,10 @@ export function reperer(texte) {
     if (ETRANGER.test(t(j))) { i = poser("nombre", i, j + 1, { valeur: v, unite: "etranger" }); continue; }
     const e = t(j) === "e" && !colle(j) && T[j + 1] && colle(j + 1) && /^['’]$/.test(t(j + 1));
     if (DEVISE.test(t(j)) && !e) {
-      devise = true; j++; const et = t(j) === "et" ? j + 1 : j, y = decimales ? null : petits(et), demi = t(j) === "et" && /^demie?$/.test(t(j + 1));
+      devise = true; j++; const et = t(j) === "et" ? j + 1 : j, z = decimales ? null : lire(et), y = decimales ? null : z?.entier && z.v < 100 && CENTIMES.test(t(z.j)) ? z : petits(et), demi = t(j) === "et" && /^demie?$/.test(t(j + 1));
       if (demi) { v += 0.5; j += 2; }
       // 41 euros 50 ; « 3 euros 5 » reste lisible de deux façons
-      else if (y && (CENTIMES.test(t(y.j)) || (et === j && !unite(y.j) && !(y.lettres && y.seul && y.v < 10) && !(y.v < 10 && chiffre(j) && false)))) { v += y.v / 100; j = CENTIMES.test(t(y.j)) ? y.j + 1 : y.j; }
+      else if (y && (CENTIMES.test(t(y.j)) || (et === j && !unite(y.j) && !(y.lettres && y.seul && y.v < 10)))) { v += y.v / 100; j = CENTIMES.test(t(y.j)) ? y.j + 1 : y.j; }
     } else if (DUREE[t(j)] && x.entier) { i = poser("duree", i, j + 1, { valeur: v, unite: DUREE[t(j)] }); continue; }
     else if (COMPTER.test(t(j)) && !(t(j) === "charges" && x.v > 40)) { i = poser("nombre", i, j + 1, { valeur: v, unite: t(j) }); continue; }
     else if (x.entier && !x.k && !autre) { // 25 99, « vingt-cinq quatre-vingt-dix-neuf » : euros puis centimes

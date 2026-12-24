@@ -125,3 +125,13 @@ test("20 : l'estimation suit un compte passé sous zéro sans changer le total",
 test("20 : un mois rempli après coup compte ses budgets comme dépensés", () => {
   const m = { ...deux(), cle: "2020-03" }; Etat.E.parcours = "budget"; assert.equal(Etat.bilanDe({ ...m, genere: new Date(2020, 2, 10).getTime() }).fin, 200000, "généré pendant le mois, rien de noté"); assert.equal(Etat.bilanDe({ ...m, genere: new Date(2026, 11, 23).getTime() }).fin, 120000, "généré bien après : 800 € dépensés");
 });
+test("la date d'un solde saisi ne passe pas au mois suivant", () => {
+  const n = Bu.moisSuivant({ ...moisVide("2026-12"), comptes: [{ id: "a", nom: "A", solde: 5000, soldeLe: "2026-12-20" }] }, "2027-01"); assert.deepEqual(n.comptes, [{ id: "a", nom: "A", solde: null }]);
+});
+test("deviner : plusieurs lignes qui expliquent l'écart au centime sont toutes proposées", () => {
+  const m = { ...moisVide("2026-12"), genere: 1, comptes: [{ id: "a", solde: 18250 }, { id: "b", solde: 173800 }], revenus: [{ id: "s", montant: 210000, compte: "a", etat: "avenir" }], charges: [{ id: "l", montant: 95000, compte: "b", etat: "avenir" }, { id: "e", montant: 8740, compte: "b", etat: "avenir" }, { id: "t", montant: 1599, compte: "a", etat: "avenir" }], versements: [{ id: "v", montant: 40000 }] }, d = (a, b) => [...deviner(m, { a, b }, new Date(2026, 11, 20))].sort();
+  assert.deepEqual(d(18250 + 210000 - 1599 - 40000, 173800 - 95000 - 8740), ["e", "l", "s", "t"]);        // paye, téléphone et 400 € mis de côté d'un côté, loyer et électricité de l'autre
+  assert.deepEqual(d(18250, 173800), []); assert.deepEqual(d(18250 + 210000 - 1599 - 5000, 173800), ["s"]);      // 50 € jamais notés : la paye seule reste probable
+  const plein = { ...m, comptes: [{ id: "a", solde: 10000 }], charges: [{ id: "g", montant: 130000, compte: "a", etat: "avenir" }], versements: [] };
+  assert.deepEqual([...deviner(plein, { a: 90000 }, new Date(2026, 11, 20))].sort(), ["g", "s"]);              // 2 100 arrivés et 1 300 partis : la hausse de 800 ne cache pas la paye
+});

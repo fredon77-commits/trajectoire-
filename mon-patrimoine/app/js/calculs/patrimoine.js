@@ -1,21 +1,16 @@
 import { somme } from "./budget.js";
 import { CLASSES } from "../contenu/classes.js";
 import { PLACEMENTS } from "../contenu/taux.js";
+import { classeDe, etatDe, ajouterOp, retirerOp, jourDe, suivre, accorder } from "./mouvements.js";
 
 const PAR_ID = Object.fromEntries(CLASSES.map((c) => [c.id, c]));
-export const classeDe = (a) => PAR_ID[a.classe] || PAR_ID.autre;
+export { classeDe };
 
-// Un actif se renseigne de deux façons : une valeur globale, ou une quantité avec un prix.
+// Un actif se renseigne de trois façons : une valeur globale, une quantité avec un prix, ou ses achats et ses ventes.
 // Le prix actuel est facultatif : à défaut on compte au prix d'achat, et on n'annonce aucune plus-value.
-export function mesurer(a) {
-  const q = a.quantite, connu = q > 0 && a.prix !== null && a.prix !== undefined, sansPrix = q > 0 && !connu, prix = connu ? a.prix : a.prixAchat;
-  const valeur = q > 0 && (connu || a.prixAchat) ? Math.round(q * prix) : a.valeur || 0;
-  const cout = q > 0 && a.prixAchat ? Math.round(q * a.prixAchat) : a.cout || null;
-  const gain = cout === null || sansPrix || classeDe(a).dette ? null : valeur - cout;
-  return { valeur, cout, gain, pct: gain === null || !cout ? null : (gain / cout) * 100, sansPrix };
-}
+export function mesurer(a) { const e = etatDe(a); return { ...e, gain: e.latent, pct: e.latentPct }; }
 // La fiche garde les deux saisies en mémoire, mais une seule compte.
-export const enMode = (a, mode) => (mode === "quantite" ? { ...a, valeur: null, cout: null } : { ...a, quantite: null, prix: null, prixAchat: null });
+export const enMode = (a, mode) => (mode === "quantite" ? { ...a, ops: null, valeur: null, cout: null } : { ...a, ops: null, quantite: null, prix: null, prixAchat: null });
 export const quantite = (q) => (q === null || q === undefined ? "" : q.toLocaleString("fr-FR", { maximumFractionDigits: 8, useGrouping: false }));
 
 // Pourcentages entiers qui font bien 100 au total : les plus gros restes prennent l'arrondi.
@@ -64,6 +59,9 @@ export function constats(s, depensesMois) {
   return L;
 }
 
+const remplacer = (a, x) => { for (const k in a) if (!(k in x)) delete a[k]; return Object.assign(a, x); };
+// Le prix ou la valeur de chaque ligne ce jour-là, pour ses performances. Une ligne qui n'a pas bougé garde sa date.
+export function photographier(actifs, jour) { for (const a of actifs) { const x = suivre(accorder(a, jour), jour); if (x !== a) remplacer(a, x); } }
 // Une photo par jour au plus, pour tracer la courbe.
 export function archiver(historique, s, jour) {
   const point = { d: jour, net: s.net, brut: s.brut };
@@ -122,7 +120,7 @@ export function destination(l, actifs, cibles = {}) {
 }
 
 // Coche ou décoche : le versement est noté dans le mois et, si voulu, dans le patrimoine. cible : l'id de la ligne, null pour en créer une.
-export function cocherLigne(E, m, l, { cible, id }) {
+export function cocherLigne(E, m, l, { cible, id, jour = jourDe() }) {
   l.fait = !l.fait;
   if (!l.fait) return decocher(E, m, l);
   m.versements.push({ id: l.id, montant: l.montant });
@@ -136,10 +134,10 @@ export function cocherLigne(E, m, l, { cible, id }) {
   l.actif = a.id; E.cibles = { ...E.cibles, [cleSupport(l.nom)]: a.id };
   const prix = a.prix || a.prixAchat;
   if (classeDe(a).dette) { l.avant = { valeur: a.valeur }; a.valeur = Math.max(0, (a.valeur || 0) - l.montant); l.apres = { valeur: a.valeur }; }
-  else if (a.quantite > 0 && prix) {
-    l.parts = l.montant / prix; const c = a.prixAchat ? a.quantite * a.prixAchat + l.montant : null;
-    l.avant = { quantite: a.quantite, prixAchat: a.prixAchat ?? null }; a.quantite = +(a.quantite + l.parts).toFixed(10); if (c) a.prixAchat = c / a.quantite; l.apres = { quantite: a.quantite, prixAchat: a.prixAchat ?? null };
-  } else { a.valeur = (a.valeur || 0) + l.montant; if (a.cout !== null && a.cout !== undefined) a.cout += l.montant; }
+  else { // un achat daté : la performance ne prendra jamais ce versement pour un gain
+    const r = ajouterOp(a, { id: `v${l.id}`, d: jour, t: "achat", q: a.quantite > 0 && prix ? l.montant / prix : null, prix: a.quantite > 0 && prix ? prix : null, montant: l.montant }, { jour, prix: false });
+    if (r.ok) remplacer(a, r.a); else if (!(a.quantite > 0)) a.valeur = (a.valeur || 0) + l.montant;
+  }
   // L'argent sort du compte courant : s'il est aussi dans le patrimoine, il ne doit pas y rester.
   const compte = E.puiser === false ? null : comptes(E.actifs, a.id).sort((x, y) => y.valeur - x.valeur)[0];
   if (compte) { l.pris = { id: compte.id, montant: Math.min(compte.valeur, l.montant) }; compte.valeur -= l.pris.montant; }
@@ -149,7 +147,9 @@ function decocher(E, m, l) {
   m.versements = m.versements.filter((v) => v.id !== l.id);
   const a = E.actifs.find((x) => x.id === l.actif), pareil = (k) => (a[k] ?? null) === (l.apres?.[k] ?? null);
   if (a) {
-    if (classeDe(a).dette) a.valeur = l.avant && pareil("valeur") ? l.avant.valeur : (a.valeur || 0) + l.montant;
+    const r = a.ops?.some((o) => o.id === `v${l.id}`) && retirerOp(a, `v${l.id}`);
+    if (r) { if (r.ok) remplacer(a, r.a); } // sinon des ventes ont suivi : l'achat reste, il se corrige dans la fiche
+    else if (classeDe(a).dette) a.valeur = l.avant && pareil("valeur") ? l.avant.valeur : (a.valeur || 0) + l.montant;
     else if (l.parts && l.apres && pareil("quantite") && pareil("prixAchat")) Object.assign(a, l.avant); // rien n'a bougé depuis : retour exact
     else if (l.parts) { const q = +(a.quantite - l.parts).toFixed(10); if (a.prixAchat && l.avant?.prixAchat) a.prixAchat = q > 0 ? Math.max(0, (a.quantite * a.prixAchat - l.montant) / q) : l.avant.prixAchat; a.quantite = Math.max(0, q); }
     else { a.valeur = Math.max(0, (a.valeur || 0) - l.montant); if (a.cout) a.cout = Math.max(0, a.cout - l.montant); }

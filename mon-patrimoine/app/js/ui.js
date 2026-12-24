@@ -81,7 +81,7 @@ export function poser(racine, html) {
 
 // --- place : rien ne se coupe -------------------------------------------------
 // Un grand montant trop long pour sa place rapetisse (--r, lu par app.css) ; les autres passent sous leur nom, par le CSS seul.
-const AJUSTES = ".tres-gros, .gros:not(.euro), .euro.gros input, .onglets";
+const AJUSTES = ".tres-gros, .gros:not(.euro), .euro.gros input, .onglets, .h-titre";
 const place = (e) => { if (!e.matches(".onglets")) return [e.clientWidth, e.scrollWidth]; let p = [1, 1]; for (const x of e.querySelectorAll("span")) if (x.scrollWidth * p[0] > x.clientWidth * p[1]) p = [x.clientWidth, x.scrollWidth]; return p; };
 export function tenir(L) {
   for (const e of L) { e.style.removeProperty("--r"); let r = 1; for (let i = 0; i < 4; i++) { const [a, b] = place(e); if (!a || b <= a) break; r *= Math.min(0.98, (a - 1) / b); e.style.setProperty("--r", r.toFixed(3)); } }
@@ -176,7 +176,7 @@ agir({ "bulle-annuler": () => { const f = bulles.find((b) => b.annuler)?.annuler
 function placerBulle() {
   const z = document.getElementById("bulles"), H = z.offsetHeight, k = z.firstElementChild?.dataset.k; if (!k) return; if (z._k !== k) { z._k = k; z._y = NaN; }
   const f = [...document.querySelectorAll(".voile:not(.sort) .feuille")].pop(), zone = f || document.getElementById("app"), R = (e) => e.getBoundingClientRect();
-  const bas = Math.min(innerHeight, ...[...zone.querySelectorAll(f ? ".f-pied, .chat-saisie" : ".onglets, .collant > :first-child, .repondre")].map((e) => R(e).top).filter((y) => y > innerHeight / 3)) - H - 10;
+  const bas = Math.min(innerHeight, ...[...zone.querySelectorAll(f ? ".f-pied, .chat-saisie" : ".onglets, .onglets *, .collant > :first-child, .repondre")].map((e) => R(e).top).filter((y) => y > innerHeight / 3)) - H - 10;
   const tete = f ? R(f).top - H - 10 : (zone.querySelector(".haut") ? R(zone.querySelector(".haut")).bottom : 0) + 8;
   const C = [...zone.querySelectorAll("button, a[href], input, select, textarea, summary")].map(R).filter((b) => b.width && b.bottom > 0 && b.top < innerHeight);
   const caches = (y) => C.filter((b) => b.top < y + H && b.bottom > y).length;

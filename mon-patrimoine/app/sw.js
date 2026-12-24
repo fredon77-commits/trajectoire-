@@ -1,10 +1,11 @@
 // Hors ligne : tout le code est gardé sur l'appareil. Changer VERSION à chaque mise en ligne.
 // app/lib (lecteur de PDF, 1,8 Mo) n'est pas dans la liste : il est gardé au premier PDF ouvert. tests/import-lecture.test.js vérifie la liste.
 const VERSION = "moncap-1.0.0";
-const F = ["./", "index.html", "manifest.webmanifest", "css/app.css", "fonts/gabarito.woff2", "fonts/figtree.woff2", "img/logo.svg", "img/icone-192.png", ...["confidentialite", "conditions", "regles-communaute", "supprimer-mon-compte"].map((x) => `legal/${x}.html`),
-  ...["config", "demo", "essai", "etat", "icones", "main", "pepite", "ui", "calculs/budget", "calculs/import", "calculs/patrimoine", "calculs/repartition", "calculs/simulations", "calculs/surete", "contenu/classes", "contenu/faq", "contenu/plateformes", "contenu/taux",
-    "ecrans/abonnement", "ecrans/aide", "ecrans/chat", "ecrans/communaute", "ecrans/etapes", "ecrans/graphes", "ecrans/importer", "ecrans/intro", "ecrans/legal", "ecrans/mois", "ecrans/patrimoine", "ecrans/placer", "ecrans/plan", "ecrans/plus", "ecrans/simuler",
-    "services/achats", "services/api", "services/assistant", "services/fichiers", "services/moderation", "services/natif", "services/rappels", "services/voix"].map((x) => `js/${x}.js`)];
+const F = ["./", "index.html", "manifest.webmanifest", "css/app.css", "css/pepite.css", "fonts/gabarito.woff2", "fonts/figtree.woff2", "img/logo.svg", "img/icone-192.png", ...["confidentialite", "conditions", "regles-communaute", "supprimer-mon-compte"].map((x) => `legal/${x}.html`),
+  ...["config", "demo", "essai", "etat", "icones", "main", "pepite", "ui", "pepite/idees", "calculs/budget", "calculs/classement", "calculs/import", "calculs/mouvements", "calculs/patrimoine", "calculs/repartition", "calculs/simulations", "calculs/surete", "contenu/classes", "contenu/faq", "contenu/marchands", "contenu/plateformes", "contenu/taux",
+    ...["balises", "banques", "classeur", "csv", "mots", "nombres", "pdf", "portefeuille", "structures", "tableau", "texte"].map((x) => `calculs/lecture/${x}`),
+    "ecrans/abonnement", "ecrans/aide", "ecrans/chat", "ecrans/communaute", "ecrans/etapes", "ecrans/graphes", "ecrans/importer", "ecrans/intro", "ecrans/legal", "ecrans/mois", "ecrans/patrimoine", "ecrans/pepite-accueil", "ecrans/placer", "ecrans/plan", "ecrans/plus", "ecrans/simuler", "ecrans/verrou",
+    "services/achats", "services/api", "services/assistant", "services/fichiers", "services/moderation", "services/natif", "services/oreille", "services/rappels", "services/verrou", "services/voix"].map((x) => `js/${x}.js`)];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(F)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((L) => Promise.all(L.filter((k) => /^(mp|moncap)-/.test(k) && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {

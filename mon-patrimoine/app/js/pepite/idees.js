@@ -26,7 +26,7 @@ export function idees(E, maintenant, { notifs = false } = {}) {
   if (!p || !ici) return L;
   const eur = (c, rond) => (E.reglages?.discret ? "•••\u00a0€" : (rond || c % 100 === 0 ? F0 : F2).format((rond ? Math.floor(c / 100) * 100 : c) / 100));
   const mettre = (sujet, poids, x) => L.push({ id: `${sujet}-${ici.cle}`, sujet, poids, humeur: "content", action: null, silence: 7, pages: ["mois"], dit: false, ...x });
-  const options = (fini) => ({ fini, personnes: E.personnes || [], partage: E.reglages?.partage }), vu = (m) => (p === "budget" ? { ...m, matelas: null } : m);
+  const options = (fini) => ({ fini, personnes: E.personnes || [], partage: E.reglages?.partage }), vu = (m) => (p === "budget" ? { ...m, matelas: null, gel: null } : m);
 
   // --- le mois se prépare : la première étape encore rouge, et Pépite la remplit à la voix
   if (!ici.genere && !ici.apres && ici.cle >= reel) {
@@ -50,13 +50,13 @@ export function idees(E, maintenant, { notifs = false } = {}) {
   const m = ici.cle === reel && ici.genere ? ici : null, b = m && bilan(vu(m), options(false));
   if (m) {
     const compte = (x) => (m.comptes.some((c) => c.id === x) ? x : m.comptes[0]?.id), nomCompte = (c) => { const x = m.comptes.find((y) => y.id === c), q = (E.personnes || []).find((y) => y.id === x?.personne); return `« ${(E.personnes || []).length > 1 && q ? `${q.nom} · ` : ""}${x?.nom || "Compte"} »`; };
-    const finMois = jour + joursRestants(m.cle, maintenant) - 1, rouge = b.finApres < 0, reste = (d) => (d.budget || 0) - depense(d), estime = m.comptes.some((c) => c.estime);
+    const finMois = jour + joursRestants(m.cle, maintenant) - 1, rouge = b.finApres + (b.gelReste || 0) < 0, reste = (d) => (d.budget || 0) - depense(d), estime = m.comptes.some((c) => c.estime);
     const genere = new Date(m.genere), debut = cleMois(genere) === m.cle ? genere.getDate() : 1;
 
     // une charge passe bientôt et le compte sera trop juste
     if (!estime) {
-      // Solde d'aujourd'hui : le même calcul que la fin de mois, avec seulement ce qui est déjà passé.
-      const auj = estimation({ ...m, charges: m.charges.filter(estPassee), revenus: m.revenus.filter(estPassee) }, options(true));
+      // Solde d'aujourd'hui : le même calcul que la fin de mois, avec seulement ce qui est déjà passé. Une épargne gelée n'est pas encore partie.
+      const { gel, ...sans } = m, auj = estimation({ ...sans, charges: m.charges.filter(estPassee), revenus: m.revenus.filter(estPassee) }, options(true));
       const sort = (c, j) => somme(m.charges.filter((x) => !estPassee(x) && x.jour && x.jour <= j && compte(x.compte) === c), (x) => x.montant), rentre = (c, j) => somme(m.revenus.filter((x) => !estPassee(x) && x.jour > jour && x.jour <= j && compte(x.compte) === c), (x) => x.montant);
       const x = m.charges.filter((y) => !estPassee(y) && y.montant && y.jour >= jour && y.jour <= jour + 3).sort((a, z) => a.jour - z.jour || z.montant - a.montant).find((y) => { const c = compte(y.compte); return auj[c] + rentre(c, y.jour) - sort(c, y.jour) < 0; });
       if (x) {
@@ -69,7 +69,7 @@ export function idees(E, maintenant, { notifs = false } = {}) {
     // un revenu attendu, pas encore coché
     const r = m.revenus.filter((y) => !estPassee(y) && y.montant && y.jour && y.jour <= jour).sort((a, z) => z.montant - a.montant)[0];
     if (r) mettre("retard", 78, { id: `retard-${r.id}-${m.cle}`, silence: 2, titre: `« ${r.nom} » est arrivé ?`, texte: r.jour === jour ? "C’est aujourd’hui que tu l’attendais. Dis-moi oui, et je le coche." : `Tu l’attendais ${leJour(r.jour)}. Dis-moi oui, et je le coche.`, action: ["passer", { l: "revenus", v: r.id }], bouton: "Oui, il est là" });
-    if (rouge) mettre("rouge", 70, { humeur: "inquiet", dit: true, silence: 2, titre: "Ce mois-ci coince un peu, on regarde ?", texte: `Il manquerait ${eur(-b.finApres)} fin ${moisNom(m.cle)}. On a encore le temps de changer ça.`, action: ["aller", { v: "mois", racine: 1 }], bouton: "On regarde" });
+    if (rouge) mettre("rouge", 70, { humeur: "inquiet", dit: true, silence: 2, titre: "Ce mois-ci coince un peu, on regarde ?", texte: `Il manquerait ${eur(-b.finApres - (b.gelReste || 0))} fin ${moisNom(m.cle)}. On a encore le temps de changer ça.`, action: ["aller", { v: "mois", racine: 1 }], bouton: "On regarde" });
     // des charges dont le jour est passé
     const C = m.charges.filter((y) => !estPassee(y) && y.montant && y.jour && y.jour < jour);
     if (C.length) mettre("charges-passees", 58, { silence: 3, titre: C.length > 1 ? `${C.length} charges ont dû passer` : `« ${C[0].nom} » est passé ?`, texte: C.length > 1 ? `${C.slice(0, 3).map((y) => y.nom).join(", ")}${C.length > 3 ? "…" : ""} Je les coche pour toi ?` : `C’était prévu ${leJour(C[0].jour)}. Je coche la ligne pour toi ?`, action: ["pep-passees", { v: C.map((y) => y.id).join(" ") }], bouton: C.length > 1 ? "Oui, coche-les" : "Oui, coche-la" });
@@ -83,10 +83,10 @@ export function idees(E, maintenant, { notifs = false } = {}) {
       const part = (jour - debut + 1) / (finMois - debut + 1), V = m.depenses.filter((d) => d.budget >= 3000 && !d.unefois && (d.ops || []).length > 1 && reste(d) > 0 && depense(d) / d.budget >= 0.5 && depense(d) / d.budget >= part + 0.25).sort((a, z) => depense(z) / z.budget - depense(a) / a.budget)[0];
       if (V && jour - debut >= 2) { const x = parJour({ resteBudgets: reste(V) }, m.cle, maintenant); mettre("vite", 62, { id: `vite-${V.id}-${m.cle}`, titre: `« ${V.nom} » file un peu vite`, texte: `${eur(depense(V))} sur ${eur(V.budget)}, et on est ${leJour(jour)}. ${x >= 100 ? `Vise ${eur(x, true)} par jour et ça passe.` : `Il reste ${eur(reste(V))} jusqu’au ${finMois}.`}`, action: ["env", { v: V.id }], bouton: "Voir le poste" }); }
       // le matelas est entamé (jamais dans le parcours Budget)
-      if (p !== "budget" && b.matelas > 0 && b.finApres < b.matelas) { const trou = b.matelas - b.finApres, ok = gros && reste(gros) >= trou; mettre("matelas", 60, { titre: "Ton matelas est un peu entamé", texte: `Il te restera ${eur(b.finApres)}, pour un matelas de ${eur(b.matelas)}. ${ok ? `J’enlève ${eur(trou)} à « ${gros.nom} » pour le remettre d’aplomb ?` : "On regarde quelle dépense peut attendre ?"}`, ...(ok ? { action: ["pep-alleger", { v: gros.id, n: trou }], bouton: "Oui, fais-le" } : { action: ["etape", { v: "depenses" }], bouton: "On regarde" }) }); }
+      if (p !== "budget" && !b.gel && b.matelas > 0 && b.finApres < b.matelas) { const trou = b.matelas - b.finApres, ok = gros && reste(gros) >= trou; mettre("matelas", 60, { titre: "Ton matelas est un peu entamé", texte: `Il te restera ${eur(b.finApres)}, pour un matelas de ${eur(b.matelas)}. ${ok ? `J’enlève ${eur(trou)} à « ${gros.nom} » pour le remettre d’aplomb ?` : "On regarde quelle dépense peut attendre ?"}`, ...(ok ? { action: ["pep-alleger", { v: gros.id, n: trou }], bouton: "Oui, fais-le" } : { action: ["etape", { v: "depenses" }], bouton: "On regarde" }) }); }
       // le mois finit mieux que le précédent
       const av = E.mois[decaler(m.cle, -1)], y = av?.genere && bilan(vu(av), options(!(cleMois(new Date(av.genere)) > av.cle)));
-      if (y && jour >= 15 && b.finApres - y.finApres >= 2000) mettre("bravo", 34, { humeur: "fete", silence: 60, titre: "Ce mois finit mieux que le dernier", texte: `Il te restera ${eur(b.finApres)} fin ${moisNom(m.cle)}, contre ${eur(y.finApres)} le mois d’avant. Bien joué.`, bouton: "Merci Pépite" });
+      if (y && !b.gel && jour >= 15 && b.finApres - y.finApres >= 2000) mettre("bravo", 34, { humeur: "fete", silence: 60, titre: "Ce mois finit mieux que le dernier", texte: `Il te restera ${eur(b.finApres)} fin ${moisNom(m.cle)}, contre ${eur(y.finApres)} le mois d’avant. Bien joué.`, bouton: "Merci Pépite" });
     }
     // une charge a augmenté depuis le mois dernier
     const avant = E.mois[m.reprise] || E.mois[decaler(m.cle, -1)], H = avant && avant !== m && m.charges.map((x) => ({ x, y: avant.charges.find((z) => z.id === x.id) || avant.charges.find((z) => z.nom === x.nom) })).filter(({ x, y }) => y?.montant && x.montant - y.montant >= 100 && x.montant < y.montant * 2).sort((a, z) => z.x.montant - z.y.montant - (a.x.montant - a.y.montant))[0];
@@ -97,7 +97,7 @@ export function idees(E, maintenant, { notifs = false } = {}) {
       if (depuis >= 5) mettre("oubli", 42, { silence: 4, titre: "Raconte-moi tes dernières dépenses", texte: `${D ? `La dernière que j’ai date du ${duJour(D).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.` : "Je n’en ai encore aucune."} « 42 euros de courses, 12 au café » : je range tout.`, action: ["pepite", { amorce: "depense" }], bouton: "Je te raconte" });
     }
     // tout est rentré : le bon moment pour mettre de côté
-    if (p !== "budget" && !rouge && b.resteAPlacer >= 1000 && b.parMois && m.revenus.length && m.revenus.every(estPassee) && !m.plan?.valide) mettre("epargne", 52, { silence: 5, titre: "C’est le bon moment pour mettre de côté", texte: `Tes revenus sont là. En gardant ton matelas de ${eur(b.matelas)}, tu peux mettre ${eur(b.resteAPlacer)} à l’abri.`, action: p === "patrimoine" ? ["vers-plan", {}] : ["mis-neuf", {}], bouton: p === "patrimoine" ? "On répartit" : "C’est fait, note-le" });
+    if (p !== "budget" && !rouge && !b.gelManque && b.resteAPlacer >= 1000 && b.parMois && m.revenus.length && m.revenus.every(estPassee) && !m.plan?.valide) mettre("epargne", 52, { silence: 5, titre: "C’est le bon moment pour mettre de côté", texte: `Tes revenus sont là. En gardant ton matelas de ${eur(b.matelas)}, tu peux mettre ${eur(b.resteAPlacer)} à l’abri.`, action: p === "patrimoine" ? ["vers-plan", {}] : ["mis-neuf", {}], bouton: p === "patrimoine" ? "On répartit" : "C’est fait, note-le" });
     // versements décidés, pas encore cochés
     const P = p === "patrimoine" && m.plan?.valide ? m.plan.lignes.filter((l) => !l.fait) : [];
     if (P.length && jour >= 8) mettre("versement", 55, { silence: 4, pages: ["mois", "patrimoine"], titre: P.length > 1 ? `${P.length} versements t’attendent` : "Un versement t’attend", texte: `${eur(somme(P, (l) => l.montant))} à placer comme tu l’as décidé. Coche au fur et à mesure.`, action: ["aller", { v: "plan" }], bouton: "Voir ma liste" });

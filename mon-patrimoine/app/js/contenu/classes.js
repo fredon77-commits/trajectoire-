@@ -12,6 +12,8 @@ export const GROUPES = [
   { id: "dettes", nom: "Crédits et dettes", phrase: "Ce qu’il reste à rembourser", icone: "receipt", serie: 0 },
 ];
 
+// nature, pour les conseils : garanti (le montant ne baisse pas), garanti-assureur, variable, peu-liquide (long à revendre), usage (on s'en sert).
+// contrat : un montant global dont on ne connaît pas le contenu.
 const c = (groupe, dispo, risque, liste, extra = {}) => liste.map(([id, nom, icone, plus = {}]) => ({ id, nom, groupe, icone, dispo, risque, financier: true, saisie: "valeur", ...extra, ...plus }));
 
 export const CLASSES = [
@@ -19,38 +21,38 @@ export const CLASSES = [
     ["compte-courant", "Compte courant", "wallet"], ["livret-a", "Livret A", "piggy-bank", { taux: "livret-a" }], ["ldds", "LDDS", "leaf", { taux: "ldds" }],
     ["lep", "LEP", "heart", { taux: "lep" }], ["livret-jeune", "Livret Jeune", "graduation-cap", { taux: "livret-jeune" }], ["livret-bancaire", "Livret bancaire", "landmark"],
     ["cel", "CEL", "house-plus", { taux: "cel" }], ["especes", "Espèces", "banknote"], ["compte-a-terme", "Compte à terme", "calendar-clock", { dispo: "annees" }], ["neobanque", "Cagnotte ou néobanque", "smartphone"],
-  ]),
+  ], { nature: "garanti" }),
   ...c("assurance", "jours", 1, [
-    ["fonds-euros", "Fonds euros", "umbrella"], ["unites-de-compte", "Unités de compte", "layers", { risque: 3 }], ["assurance-vie", "Assurance vie (contrat entier)", "shield", { risque: 2 }],
-    ["capitalisation", "Contrat de capitalisation", "file-text", { risque: 2 }], ["pel", "PEL", "house-plus", { dispo: "annees", taux: "pel" }], ["assurance-vie-lux", "Assurance vie luxembourgeoise", "globe", { risque: 2 }], ["structure", "Produit structuré", "blocks", { risque: 4 }],
-  ]),
+    ["fonds-euros", "Fonds euros", "umbrella", { nature: "garanti-assureur" }], ["unites-de-compte", "Unités de compte", "layers", { risque: 3 }], ["assurance-vie", "Assurance vie (contrat entier)", "shield", { risque: 2, contrat: true }],
+    ["capitalisation", "Contrat de capitalisation", "file-text", { risque: 2, contrat: true }], ["pel", "PEL", "house-plus", { dispo: "annees", taux: "pel", nature: "garanti" }], ["assurance-vie-lux", "Assurance vie luxembourgeoise", "globe", { risque: 2, contrat: true }], ["structure", "Produit structuré", "blocks", { risque: 4 }],
+  ], { nature: "variable" }),
   ...c("bourse", "jours", 4, [
     ["etf", "ETF (tracker)", "chart-line", { saisie: "quantite" }], ["action", "Action", "chart-column", { saisie: "quantite", risque: 5 }], ["fonds", "Fonds ou SICAV", "chart-pie", { saisie: "quantite", risque: 3 }],
-    ["obligations", "Obligations", "scroll-text", { risque: 2 }], ["monetaire", "Fonds monétaire", "droplets", { risque: 1 }], ["pea", "PEA (montant global)", "folder"], ["pea-pme", "PEA-PME (montant global)", "folder", { risque: 5 }],
-    ["cto", "Compte-titres (montant global)", "folder-open"], ["especes-titres", "Espèces en attente", "banknote", { risque: 1 }], ["siic", "Foncière cotée (SIIC)", "building-2", { saisie: "quantite" }], ["derives", "Options, turbos, CFD", "zap", { risque: 5 }],
-  ]),
+    ["obligations", "Obligations", "scroll-text", { risque: 2 }], ["monetaire", "Fonds monétaire", "droplets", { risque: 1 }], ["pea", "PEA (montant global)", "folder", { contrat: true }], ["pea-pme", "PEA-PME (montant global)", "folder", { risque: 5, contrat: true }],
+    ["cto", "Compte-titres (montant global)", "folder-open", { contrat: true }], ["especes-titres", "Espèces en attente", "banknote", { risque: 1, nature: "garanti" }], ["siic", "Foncière cotée (SIIC)", "building-2", { saisie: "quantite" }], ["derives", "Options, turbos, CFD", "zap", { risque: 5 }],
+  ], { nature: "variable" }),
   ...c("metaux", "jours", 3, [
     ["or", "Or physique", "gem", { saisie: "quantite", unite: "pièces ou grammes" }], ["or-papier", "Or papier (ETC)", "file-text", { saisie: "quantite" }], ["argent", "Argent métal", "medal", { saisie: "quantite", risque: 4 }], ["platine", "Platine, palladium", "diamond", { saisie: "quantite", risque: 4 }],
-  ]),
+  ], { nature: "variable" }),
   ...c("projets", "annees", 5, [
     ["crowdfunding-immo", "Crowdfunding immobilier", "building"], ["crowdlending", "Prêt à des entreprises", "hand-coins"], ["crowdequity", "Parts de start-up", "rocket"], ["parts-societe", "Parts de ma société", "briefcase", { risque: 4 }],
     ["compte-courant-associe", "Compte courant d’associé", "handshake", { risque: 4 }], ["private-equity", "Capital-investissement (FCPR, FCPI)", "trending-up"], ["stock-options", "Actions gratuites, BSPCE", "award"], ["pret-proche", "Prêt à un proche", "users", { risque: 3 }],
-  ]),
+  ], { nature: "peu-liquide" }),
   ...c("immobilier", "annees", 3, [
     ["residence", "Résidence principale", "house", { financier: false }], ["secondaire", "Résidence secondaire", "tent-tree", { financier: false }], ["locatif", "Appartement ou maison en location", "key-round", { financier: false }],
     ["parking", "Parking, box, cave", "car", { financier: false }], ["terrain", "Terrain", "land-plot", { financier: false }], ["foret", "Forêt, vigne, terres", "trees", { financier: false }], ["commerce", "Local commercial", "store", { financier: false }],
     ["scpi", "SCPI", "building-2"], ["sci", "Parts de SCI", "users", { financier: false }], ["opci", "OPCI", "layers"], ["nue-propriete", "Nue-propriété, usufruit", "scissors", { financier: false }], ["viager", "Viager", "hourglass", { financier: false }], ["fractionne", "Immobilier fractionné", "blocks"],
-  ]),
+  ], { nature: "peu-liquide" }),
   ...c("retraite", "annees", 3, [
     ["per", "PER individuel", "palmtree"], ["per-entreprise", "PER d’entreprise", "briefcase"], ["pee", "PEE", "gift"], ["perco", "PERCO", "sunset"], ["madelin", "Madelin, PERP", "file-text"], ["prefon", "Autre contrat retraite", "archive"],
-  ]),
+  ], { nature: "variable", contrat: true }),
   ...c("crypto", "immediate", 5, [
     ["bitcoin", "Bitcoin", "bitcoin", { saisie: "quantite" }], ["ethereum", "Ethereum", "diamond", { saisie: "quantite" }], ["stablecoin", "Stablecoin", "circle-dollar-sign", { saisie: "quantite", risque: 3 }], ["altcoin", "Autre crypto", "coins", { saisie: "quantite" }], ["staking", "Staking", "lock", { saisie: "quantite" }], ["nft", "NFT", "image"],
-  ]),
+  ], { nature: "variable" }),
   ...c("objets", "annees", 0, [
     ["voiture", "Voiture", "car"], ["moto", "Moto, scooter, vélo", "bike"], ["bateau", "Bateau, camping-car", "sailboat"], ["montre", "Montre", "watch"], ["bijoux", "Bijoux", "gem"], ["art", "Œuvre d’art", "palette"], ["vin", "Vins et spiritueux", "wine"],
     ["mode", "Sac, basket, mode", "shopping-bag"], ["collection", "Cartes, jouets, collection", "sparkles"], ["musique", "Instrument de musique", "music"], ["meubles", "Meubles, antiquités", "armchair"], ["materiel", "Matériel, outillage", "wrench"], ["droits", "Droits d’auteur, brevet, site web", "copyright"], ["creance", "On me doit de l’argent", "hand-coins"], ["autre", "Autre bien", "package"],
-  ], { financier: false }),
+  ], { financier: false, nature: "usage" }),
   ...c("dettes", null, 0, [
     ["credit-immo", "Crédit immobilier", "house"], ["credit-conso", "Crédit conso", "credit-card"], ["credit-auto", "Crédit auto, LOA", "car"], ["credit-etudiant", "Prêt étudiant", "graduation-cap"], ["revolving", "Crédit renouvelable", "refresh-cw"], ["decouvert", "Découvert", "wallet"], ["pret-familial", "Prêt familial", "users"], ["impots-dus", "Impôts à payer", "landmark"], ["autre-dette", "Autre dette", "receipt"],
   ], { dette: true, financier: false }),

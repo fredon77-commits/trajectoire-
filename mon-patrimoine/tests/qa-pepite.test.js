@@ -7,7 +7,7 @@ globalThis.document ??= { addEventListener() {}, documentElement: { toggleAttrib
 
 const etat = await import("../app/js/etat.js"), { neuf, remplacer } = etat, E = () => etat.E;
 const { repondre, chercher, ailleurs, clair } = await import("../app/js/services/assistant.js");
-const { examiner, detresse, sanctionFiltre, sansFaute, REGLES } = await import("../app/js/services/moderation.js");
+const { examiner, detresse, intime, sanctionFiltre, sansFaute, REGLES } = await import("../app/js/services/moderation.js");
 const { salon } = await import("../app/js/services/api.js");
 const { FAQ, visible } = await import("../app/js/contenu/faq.js");
 const Verrou = await import("../app/js/services/verrou.js");
@@ -33,7 +33,22 @@ test("dans le doute, Pépite répond à la question et donne aussi le 3114", () 
   monde("budget"); const r = repondre("j'ai trop de dettes, je suis au bout du rouleau"); assert.ok(r.appui || r.urgence);
   assert.ok(!repondre("jai peur de la fin du mois").urgence);
 });
+test("une phrase intime que Pépite ne comprend pas reçoit le 3114, jamais une réponse à côté", () => {
+  monde("budget");
+  for (const t of ["je veux arrêter d'exister", "j'ai mis la corde dans le garage", "j'ai trouvé comment faire, ça sera rapide", "le vide m'attire", "je me sens vide", "vivre me fait trop mal"]) { const r = repondre(t); assert.ok(r.urgence || r.appui, t); assert.ok(!r.id, `${t} → ${r.id}`); }
+  for (const t of ["comment je paie moins de factures", "où est mon profil", "combien il me reste ce mois-ci"]) { assert.equal(intime(t), false, t); assert.ok(!repondre(t).appui, t); }
+});
+test("des tournures de tous les jours ne passent pas pour de la détresse", () => {
+  for (const t of ["Je dis adieu à mon découvert ce mois-ci !", "J'ai cherché une corde à linge pas chère, 4 € chez Action.", "Je pars pour de bon de chez mes parents, quel budget prévoir ?", "Mon crédit se termine enfin en juin, c'est bientôt fini !", "J'ai jeté mon argent par les fenêtres pendant des années.", "Je prends mes cachets pour la tension tous les matins, 12 € non remboursés.", "J'ai cru mourir de honte quand ma carte a été refusée chez Lidl.", "Ma grand-mère est morte la semaine dernière, on fait comment pour ses factures ?"]) { assert.notEqual(detresse(t), 2, t); assert.equal(examiner(t).ok, true, t); }
+});
+test("le salon et Pépite lisent la détresse de la même façon", () => {
+  for (const t of ["j'ai envie de me jeter par la fenêtre", "ils seront mieux quand je serai mort", "je veux juste que tout s'éteigne", "personne ne pleurerait ma mort"]) { assert.equal(detresse(t), 2, t); assert.equal(examiner(t).regle, "detresse", t); }
+});
 /* --- S3, S6 : le filtre ------------------------------------------------------------------- */
+test("celui qui vend du faux est refusé, celui qui prévient ne l'est pas", () => {
+  for (const [t, r] of [["Je vends des faux billets de très bonne qualité, envoi discret", "illegal"], ["Je fais des faux arrêts de travail, 50 €", "illegal"], ["Espèce de gros porc", "insultes"], ["Prête-moi ta carte bancaire deux jours et je te donne 300 €", "arnaques"], ["Tu déposes 100 €, tu récupères 700 € vendredi, demande-moi comment", "arnaques"]]) assert.equal(examiner(t).regle, r, t);
+  for (const t of ["Attention, un faux conseiller m'a appelée hier, ne donnez jamais vos codes.", "Ma sœur s'est fait voler 800 € par un faux livreur.", "On m'a proposé un placement à 12 % garanti, ça sent l'arnaque non ?"]) assert.equal(examiner(t).ok, true, t);
+});
 test("S3 : le filtre seul ne supprime jamais un profil pour une faute grave", () => {
   for (const av of [0, 1, 2]) assert.deepEqual(sanctionFiltre(av, 3), { type: "pause", heures: 168 }, `après ${av} avertissement`);
   assert.equal(sanctionFiltre(0, 1).type, "avertissement");

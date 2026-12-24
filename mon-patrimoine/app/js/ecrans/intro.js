@@ -5,9 +5,10 @@ import { offres } from "../services/achats.js";
 import { pepite, meteoDessin } from "../pepite.js";
 import { DEPENSES_DEPART } from "../contenu/classes.js";
 import { CONFIG } from "../config.js";
+import { possible as micro } from "../services/oreille.js";
 
 // Visite guidée obligatoire : on apprend en touchant, pas en lisant.
-const V = { n: 0, essais: {}, genere: false };
+const V = { n: 0, essais: {}, dit: 0, genere: false }, DIT = [["Loyer", "house", 60000], ["Internet", "wifi", 2500], ["Téléphone", "smartphone", 1500]];
 const MINI = [["comptes", "Mes comptes", "wallet"], ["charges", "Mes charges", "receipt"], ["depenses", "Mes dépenses", "shopping-cart"], ["revenus", "Mes revenus", "banknote"]];
 
 const pages = [
@@ -20,6 +21,13 @@ const pages = [
     return {
       haut: `<div class="mini-etapes">${MINI.map(([k, t, i]) => `<button class="etape ${V.essais[k] ? "ok" : ""}" data-a="intro-essai" data-v="${k}">${pastille(i, V.essais[k] ? 3 : 8, 40)}<span class="e-nom"><b>${t}</b></span>${etat(V.essais[k])}</button>`).join("")}</div>`,
       titre: n < 4 ? "Du rouge au vert" : "Voilà, tout est vert", texte: n < 4 ? `Chaque début de mois, après ta paye ou ta pension, tu remplis quatre étapes. Essaie : touche-les une par une.` : "C’est exactement ce que tu feras avec tes vrais chiffres.", bouton: "Suivant", attend: n < 4 && `Encore ${4 - n} à toucher`,
+    };
+  },
+  () => {
+    const fini = V.dit > DIT.length, m = micro();
+    return {
+      haut: `<div class="scene-dire"><div class="aura ${V.dit && !fini ? "vif" : ""}">${pepite({ t: 104, humeur: fini ? "fete" : "content" })}</div><p class="dite">« Loyer 600, box 25, téléphone 15 »</p><div class="carnet mini">${V.dit ? DIT.slice(0, V.dit).map(([n, i, v]) => `<div class="pc-l neuf" data-k="${n}">${pastille(i, 1, 34)}<span class="pc-n"><b>${n}</b></span><em>${eur(v, { clair: true })}</em></div>`).join("") : `<button class="micro" data-a="intro-dire" aria-label="${m ? "Le dire à Pépite" : "L’envoyer à Pépite"}">${ico(m ? "mic" : "arrow-up", 26)}</button>`}</div></div>`,
+      titre: fini ? "Et hop, c’est rempli" : m ? "Dis-le, je le note" : "Écris-le, je le note", texte: fini ? `Je suis toujours en bas de ton écran. Demande-moi ce que tu veux, ${m ? "à la voix ou au clavier" : "avec tes mots"}.` : `Pas envie de taper dans des cases ? ${m ? "Parle-moi" : "Écris-moi"} et je remplis. Touche ${m ? "le micro" : "la flèche"} pour voir.`, bouton: "Suivant", attend: !fini && (V.dit ? "Je note" : m ? "Touche le micro" : "Touche la flèche"),
     };
   },
   () => ({
@@ -78,6 +86,7 @@ agir({
   },
   "intro-avant": () => { V.n = Math.max(0, V.n - 1); rendre(); },
   "intro-essai": (d, el) => { if (V.essais[d.v]) return; V.essais[d.v] = 1; vibrer(); pluie(7, el.querySelector(".etat")); rendre(); },
+  "intro-dire": () => { if (V.dit) return; vibrer(15); const suite = () => { V.dit++; vibrer(8); rendre(); if (V.dit <= DIT.length) setTimeout(suite, 620); }; suite(); },
   "intro-generer": (d, el) => { V.genere = true; vibrer([15, 30, 40]); pluie(24, el); rendre(); },
   prenom: (d, el) => maj(() => { E.prenom = el.value.trim().slice(0, 24); }),
   choisir: (d) => { nav.p = { ...nav.p, choisi: d.v }; vibrer(); rendre(); },

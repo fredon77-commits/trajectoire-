@@ -5,7 +5,8 @@ import { bilan, moisSuivant, nouvellePhoto, manquePour, virements, joursRestants
 import { mesurer, synthese, constats, archiver } from "../app/js/calculs/patrimoine.js";
 import { projection, objectif, revenu, credit, inflation, equilibrer, capitaliser, gainPlafonne } from "../app/js/calculs/simulations.js";
 import { profil, repartir, partager, ajuster, ecart, TYPES, QUESTIONS } from "../app/js/calculs/repartition.js";
-import { releve, portefeuille, argent, jour, ranger, dejaNotees, soldeDuMois, appliquerReleve } from "../app/js/calculs/import.js";
+import { releve, portefeuille, argent, jour } from "../app/js/calculs/import.js";
+import { classer, dejaNotees, soldeDuMois, appliquerReleve } from "../app/js/calculs/classement.js";
 import { assainir, defaire } from "../app/js/calculs/surete.js";
 import { FAQ, visible } from "../app/js/contenu/faq.js";
 
@@ -191,4 +192,4 @@ test("relevé OFX et QIF", () => {
 });
 test("fichiers vides ou absurdes : un message, jamais un plantage", () => { for (const t of ["", "\n\n", "bonjour", "a;b;c\n1;2;3", "{\"x\":1}", "Date;Montant\nfoo;bar", "\u0000\u0001"]) { const r = releve(t); assert.equal(r.ops.length, 0); assert.ok(r.erreur); assert.ok(portefeuille(t).erreur); } });
 test("portefeuille d'un courtier", () => { const p = portefeuille("Nom;Code ISIN;Quantité;PRU;Cours;Valorisation\nETF Monde;FR0011869353;12;30,5;35,25;423\nVide;;0;;;\n"); assert.deepEqual(p.lignes, [{ nom: "ETF Monde", quantite: 12, prix: 3525, prixAchat: 3050 }]); });
-test("rangement automatique des dépenses", () => { const P = [{ id: "1", nom: "Courses" }, { id: "2", nom: "Restaurant" }, { id: "3", nom: "Essence" }, { id: "4", nom: "Transport" }, { id: "9", nom: "Autres dépenses", fin: true }]; for (const [t, i] of [["CB LIDL 1234", "1"], ["UBER EATS PARIS", "2"], ["UBER TRIP", "4"], ["TOTALENERGIES A6", "3"], ["SNCF CONNECT", "4"], ["PLOMBIER DUPONT", "9"]]) assert.equal(ranger(t, P), i, t); });
+test("rangement automatique des dépenses", () => { const P = [{ id: "1", nom: "Courses" }, { id: "2", nom: "Restaurant" }, { id: "3", nom: "Essence" }, { id: "4", nom: "Transport" }, { id: "9", nom: "Autres dépenses", fin: true }]; for (const [t, i] of [["CB LIDL 1234", "1"], ["UBER EATS PARIS", "2"], ["UBER TRIP", "4"], ["TOTALENERGIES A6", "3"], ["SNCF CONNECT", "4"], ["PLOMBIER DUPONT", "Maison"]]) assert.equal(classer([{ id: "o", date: "2026-12-05", montant: -1000, libelle: t }], { postes: P })[0].poste, i, t); });

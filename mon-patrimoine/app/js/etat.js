@@ -1,5 +1,6 @@
 import { cleMois, decaler, moisVide, bilan, estimation, partsDe, secours } from "./calculs/budget.js";
-import { synthese, archiver } from "./calculs/patrimoine.js";
+import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
+import { relireActif } from "./calculs/mouvements.js";
 import { assainir, defaire } from "./calculs/surete.js";
 import { exemple } from "./demo.js";
 
@@ -62,12 +63,14 @@ export function relire(brut) {
   if (!e.mois[e.courant]) e.courant = Object.keys(e.mois).sort().pop() || null;
   if (e.parcours && !e.courant) { e.courant = cleMois(); e.mois[e.courant] = moisVide(e.courant); }
   const reelOuNul = (n) => (typeof n === "number" && Number.isFinite(n) ? n : null);
-  e.actifs = e.actifs.filter((a) => a && a.classe).map((a) => { const r = { ...a, id: String(a.id ?? id()) }; for (const k of ["valeur", "cout", "quantite", "prix", "prixAchat", "mensualite", "taux"]) if (k in r) r[k] = reelOuNul(r[k]); return r; });
+  e.actifs = e.actifs.filter((a) => a && a.classe).map((a) => { const r = { ...a, id: String(a.id ?? id()) }; for (const k of ["valeur", "cout", "quantite", "prix", "prixAchat", "mensualite", "taux"]) if (k in r) r[k] = reelOuNul(r[k]); return relireActif(r); });
   for (const k of ["personnes", "objectifs", "histo"]) e[k] = (Array.isArray(e[k]) ? e[k] : []).filter((o) => o && typeof o === "object");
   e.personnes = e.personnes.map((p) => ({ ...p, id: String(p.id ?? id()), couleur: nombre(p.couleur) || 1 }));
   e.objectifs = e.objectifs.map((o) => ({ ...o, id: String(o.id ?? id()), cible: nombre(o.cible) || 0, deja: nombre(o.deja) || 0 }));
   if (!(e.profil?.niveau >= 1 && e.profil.niveau <= 5)) e.profil = null; else e.profil.niveau = Math.round(e.profil.niveau);
   e.histo = e.histo.filter((o) => /^\d{4}-\d\d-\d\d$/.test(o.d) && Number.isFinite(o.net));
+  // Une ligne d'avant les dates de prix : son prix a été vu au plus tard le jour de la dernière photo du patrimoine.
+  const vue = e.histo.at(-1)?.d; if (vue) for (const a of e.actifs) if (!a.maj && !a.suivi) a.maj = vue;
   return e;
 }
 
@@ -139,4 +142,4 @@ export const moisAPreparer = () => { const j = new Date(); return j.getDate() >=
 // Changer de téléphone sans copie fait tout perdre : on le rappelle une fois le premier mois généré, puis une fois par mois au plus.
 const instant = (x) => (typeof x === "number" ? x : Date.parse(x) || 0);
 export const copieAProposer = (e, jour = new Date()) => Object.values(e.mois).some((m) => m.genere) && jour.getTime() - Math.max(instant(e.sauvegarde), instant(e.vus.copie)) >= 30 * 864e5;
-export function noterPatrimoine() { const s = synthese(E.actifs); if (E.actifs.length || E.histo.length) E.histo = archiver(E.histo, s, auj()); return s; }
+export function noterPatrimoine() { photographier(E.actifs, auj()); const s = synthese(E.actifs); if (E.actifs.length || E.histo.length) E.histo = archiver(E.histo, s, auj()); return s; }

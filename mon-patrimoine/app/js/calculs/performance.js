@@ -13,8 +13,120 @@
 //   g : gain hors versements, ou null. p : en % de l'argent engagé sur la période, ou null.
 //   depuis : "AAAA-MM-JJ", vrai début du calcul (null si la date d'achat manque). complet : toute la période, pour toutes les lignes.
 //   serie : [{ t, v, g }], v = valeur des lignes suivies à cet instant, g = gain depuis le début. Vide s'il y a moins de deux points.
-//   raison : null, "cours" (pas de prix assez ancien), "date" (date d'achat inconnue), "mise" (prix d'achat inconnu), "partiel" (certaines lignes manquent), "vide".
+//   raison : null, "cours" (pas de prix assez ancien), "recent" (tout a été acheté pendant la période : depuis = premier achat), "date" (date d'achat inconnue), "mise" (prix d'achat inconnu), "partiel" (certaines lignes manquent), "vide".
 //   part : 0 à 1, valeur des lignes comptées sur la valeur totale. manquent : [id] des lignes laissées de côté.
 // serieCours(position, cle, maintenant) -> { serie: [{ t, v }], pru, ops: [{ t, prix, type, q, montant }], depuis, complet, raison } : le prix d'une part, pour la courbe de la fiche.
 // portefeuilles(positions) -> [{ cle, enveloppe, plateforme, qui, nom, valeur, part, positions }], du plus gros au plus petit.
 // bouclier(positions) -> { mise, recupere, part } : la part de la mise déjà récupérée par des ventes, 0 à 100, ou null.
+import { classeDe, etatDe, enveloppeDe, clePortefeuille, interetsDedans, jourDe } from "./mouvements.js";
+import { somme } from "./budget.js";
+
+export const PERIODES = [["1j", "1 J", 1], ["7j", "7 J", 7], ["1m", "1 M"], ["1a", "1 A"], ["5a", "5 A"], ["10a", "10 A"], ["achat", "Achat"]];
+// Le prix du départ peut avoir quelques jours de plus que la période : un week-end, puis une mise à jour à la main de temps en temps.
+const TOLERE = { "1j": 4, "7j": 4, "1m": 8, "1a": 31, "5a": 92, "10a": 92 }, SANS_GAIN = ["compte-courant", "especes", "especes-titres", "neobanque"];
+const ms = (d) => Date.parse(`${d}T12:00:00`), ecart = (a, b) => Math.round((ms(b) - ms(a)) / 864e5);
+export function debutDe(cle, maintenant = Date.now()) {
+  const d = new Date(maintenant), jour = d.getDate();
+  if (cle === "1j" || cle === "7j") d.setDate(jour - (cle === "1j" ? 1 : 7));
+  else { const n = { "1m": 1, "1a": 12, "5a": 60, "10a": 120 }[cle]; if (!n) return null; d.setDate(1); d.setMonth(d.getMonth() - n); d.setDate(Math.min(jour, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+  return jourDe(d.getTime());
+}
+export const cleRef = (r) => (r?.code ? `${r.type}:${String(r.code).toUpperCase()}` : null);
+
+// Tous les prix (ou valeurs) connus, un par jour : cours du marché, puis mises à jour à la main, puis prix payés.
+function pointsDe(a, parts, histo) {
+  const J = new Map(), poser = (d, v) => { if (d && Number.isFinite(v) && v >= 0) J.set(d, v); };
+  if (parts) for (const o of a.ops || []) if (["achat", "vente"].includes(o.t) && !o.auto && o.prix > 0) poser(o.d, o.prix);
+  if (parts && !a.ops?.length && a.depuis && a.prixAchat) poser(a.depuis, a.prixAchat);
+  for (const [d, v] of histo || []) poser(d, v); for (const [d, v] of a.suivi || []) poser(d, v);
+  if (a.maj) poser(a.maj, parts ? a.prix : a.valeur);
+  return [...J].sort((x, y) => (x[0] < y[0] ? -1 : 1));
+}
+
+export function positions(E, { qui = "tous", vue = "tout", cours = null } = {}) {
+  const premier = E.personnes?.[0]?.id || "";
+  return E.actifs.flatMap((brut) => {
+    const c = classeDe(brut), crypto = c.groupe === "crypto"; if (c.dette || (qui !== "tous" && (brut.qui || premier) !== qui)) return [];
+    if (vue !== "biens" && !c.financier) return []; if (vue === "crypto" && !crypto) return []; if (vue === "sans-crypto" && crypto) return [];
+    const m = cours?.[cleRef(brut.ref)], frais = m?.p > 0 && m.d >= (brut.maj || ""), a = frais ? { ...brut, prix: m.p, maj: m.d } : brut, e = etatDe(a), points = pointsDe(a, e.parts, e.parts ? m?.histo : null);
+    return [{ id: a.id, a: brut, c, nom: a.nom || c.nom, nature: c.nature, groupe: c.groupe, qui: a.qui || premier, portefeuille: clePortefeuille(a, premier), parts: e.parts, valeur: e.valeur, quantite: e.q, prix: e.prix, prixJour: a.maj || (e.prix !== null || !e.parts ? points.at(-1)?.[0] : null) || null, pru: e.pru, cout: e.cout, latent: e.latent, latentPct: e.latentPct, encaisse: e.encaisse, revenus: e.revenus, frais: e.frais, total: e.total, totalPct: e.totalPct, mise: e.mise, recupere: e.recupere, depuis: e.depuis, ops: e.ops, points }];
+  });
+}
+
+// L'argent entré (+) ou sorti (-) d'une ligne ce jour-là. Un versement n'est jamais un gain.
+const flux = (p) => p.ops.filter((o) => ["achat", "vente"].includes(o.t)).map((o) => ({ d: o.d, m: o.montant === null ? null : o.t === "achat" ? o.montant : -o.montant }));
+const hors = (p) => (interetsDedans(p.a) ? [] : p.ops.filter((o) => o.t === "revenu" || (o.t === "frais" && p.parts)).map((o) => ({ d: o.d, m: o.t === "revenu" ? o.montant || 0 : -(o.montant || 0) })));
+const avant = (d, jour) => !d || d <= jour;
+const parQuantite = (p, jour) => (p.ops.length === 1 && p.ops[0].initial ? (avant(p.ops[0].d, jour) ? p.quantite : 0) : Math.max(0, somme(p.ops.filter((o) => o.q && avant(o.d, jour)), (o) => (o.t === "achat" ? o.q : o.t === "vente" ? -o.q : 0))));
+function valeurA(p, jour, fin) {
+  if (jour >= fin) return p.valeur;
+  const i = p.points.findLastIndex(([d]) => d <= jour); if (i < 0) return p.parts ? 0 : somme(flux(p).filter((f) => f.d && f.d <= jour), (f) => f.m || 0);
+  const [d, v] = p.points[i]; return p.parts ? Math.round(parQuantite(p, jour) * v) : Math.max(0, v + somme(flux(p).filter((f) => f.d && f.d > d && f.d <= jour), (f) => f.m || 0));
+}
+// Le gain accumulé entre deux jours, le premier non compris. Un livret garanti ne gagne que ses intérêts notés : tout autre écart est un versement.
+function gainEntre(p, de, a, fin) {
+  if (p.nature === "garanti") return somme(p.ops.filter((o) => o.t === "revenu" && o.d > de && o.d <= a), (o) => o.montant || 0);
+  const entre = (f) => f.d && f.d > de && f.d <= a; return valeurA(p, a, fin) - valeurA(p, de, fin) - somme(flux(p).filter(entre), (f) => f.m || 0) + somme(hors(p).filter(entre), (f) => f.m);
+}
+// À partir de quel jour sait-on suivre cette ligne sur la période ? null : on ne sait pas.
+function departDe(p, debut, tolere, fin) {
+  const dernier = p.points.at(-1)?.[0], premier = p.depuis, vendue = p.parts && !p.quantite; if (!dernier && !vendue) return null;
+  if (premier && premier > debut) return dernier > premier || vendue ? { d: debut, neuf: premier } : ecart(premier, fin) <= 7 ? { d: debut, neuf: premier, fige: true } : null;
+  const i = p.points.findLastIndex(([d]) => d <= debut), ici = i >= 0 && ecart(p.points[i][0], debut) <= tolere ? debut : p.points[i + 1]?.[0];
+  return ici && (dernier > ici || (vendue && p.ops.some((o) => o.d > ici))) ? { d: ici } : null;
+}
+const eclaircir = (L, n = 140) => (L.length <= n ? L : L.filter((_, i) => i === L.length - 1 || i % Math.ceil(L.length / (n - 1)) === 0));
+const RIEN = { g: null, p: null, depuis: null, complet: false, serie: [], part: 0, manquent: [], base: null };
+
+export function periode(L, cle, maintenant = Date.now()) {
+  const suivis = L.filter((p) => !SANS_GAIN.includes(p.c.id)), T = somme(suivis, (p) => p.valeur), fin = jourDe(maintenant), poids = (X) => (T ? somme(X, (p) => p.valeur) / T : X.length ? 1 : 0);
+  if (!suivis.length) return { ...RIEN, raison: "vide" };
+  const rien = (raison) => ({ ...RIEN, raison, manquent: suivis.map((p) => p.id) });
+  const rendre = (dedans, debut, o) => {
+    const manquent = suivis.filter((p) => !dedans.includes(p) && (p.valeur || p.ops.some((x) => x.d > (debut || "")))), g = o.g ?? somme(dedans, (p) => (o.fige?.has(p) ? 0 : gainEntre(p, debut, fin, fin)));
+    // Au dénominateur, le plus gros montant engagé pendant la période : un arbitrage ne le gonfle pas, un retrait ne fait pas exploser le résultat.
+    let base = o.base;
+    if (base === undefined) {
+      const J = {}; for (const p of dedans) for (const f of flux(p)) if (f.d > debut && f.d <= fin) J[f.d] = (J[f.d] || 0) + (f.m || 0);
+      let c = somme(dedans, (p) => valeurA(p, debut, fin)); base = c; for (const d of Object.keys(J).sort()) base = Math.max(base, (c += J[d]));
+    }
+    return { g, p: base > 0 ? (g / base) * 100 : null, depuis: o.depuis, complet: !manquent.length && !o.raison, serie: tracer(dedans, o.trace || debut, fin, maintenant, !!o.achat, o.fige), raison: manquent.length && o.raison !== "cours" ? "partiel" : o.raison || null, part: poids(dedans), manquent: manquent.map((p) => p.id), base };
+  };
+  if (cle === "achat") {
+    const dedans = suivis.filter((p) => p.total !== null && p.mise); if (!dedans.length) return rien(suivis.some((p) => p.mise && p.parts && p.prix === null) ? "cours" : "mise");
+    const dates = dedans.map((p) => p.depuis), depuis = dates.every(Boolean) ? dates.sort()[0] : null;
+    // Sans date d'achat, la courbe part du premier jour où toutes les lignes sont suivies, avec le gain déjà fait à ce moment-là.
+    const trace = depuis || dedans.map((p) => p.depuis || p.points[0]?.[0] || fin).sort().at(-1);
+    return rendre(dedans, trace, { achat: true, g: somme(dedans, (p) => p.total), base: somme(dedans, (p) => p.mise), depuis, trace, raison: depuis ? null : "date" });
+  }
+  const debut = debutDe(cle, maintenant), D = suivis.map((p) => ({ p, x: departDe(p, debut, TOLERE[cle], fin) })).filter((o) => o.x); if (!D.length) return rien("cours");
+  const clairs = D.filter(({ p, x }) => !flux(p).some((f) => f.m === null && f.d > x.d)); if (!clairs.length) return rien("mise");
+  // On part le plus loin possible, tant que la moitié de l'argent est suivie depuis ce jour-là.
+  const jours = [...new Set(clairs.map((o) => o.x.d))].sort(), s = jours.find((d) => poids(clairs.filter((o) => o.x.d <= d).map((o) => o.p)) >= 0.5) || jours.at(-1), pris = clairs.filter((o) => o.x.d <= s);
+  if (pris.every((o) => o.x.fige)) return rien("cours");
+  const neufs = pris.every((o) => o.x.neuf) ? pris.map((o) => o.x.neuf).sort()[0] : null;
+  return rendre(pris.map((o) => o.p), s, { depuis: neufs || s, trace: neufs || s, raison: s > debut ? "cours" : neufs ? "recent" : null, fige: new Set(pris.filter((o) => o.x.fige).map((o) => o.p)) });
+}
+// achat : la courbe se cale sur le gain total connu aujourd'hui.
+function tracer(L, debut, fin, maintenant, achat, fige) {
+  const J = eclaircir([...new Set([debut, ...L.flatMap((p) => [...p.points.map(([d]) => d), ...p.ops.map((o) => o.d)]), fin].filter((d) => d && d >= debut && d <= fin))].sort()); if (J.length < 2) return [];
+  const G = J.map((d) => somme(L, (p) => (fige?.has(p) ? 0 : gainEntre(p, debut, d, fin)))), cale = achat ? somme(L, (p) => p.total) - G.at(-1) : 0;
+  return J.map((d, i) => ({ t: d === fin ? maintenant : ms(d), v: somme(L, (p) => valeurA(p, d, fin)), g: G[i] + cale }));
+}
+
+export function serieCours(p, cle, maintenant = Date.now()) {
+  const fin = jourDe(maintenant), vide = { serie: [], pru: p.pru, ops: [], depuis: null, complet: false, raison: "cours" }; if (!p.parts || !p.points.length) return vide;
+  const debut = cle === "achat" ? p.depuis || p.points[0][0] : debutDe(cle, maintenant), i = p.points.findLastIndex(([d]) => d <= debut), proche = i >= 0 && ecart(p.points[i][0], debut) <= (TOLERE[cle] ?? 0);
+  const L = p.points.slice(proche ? i : i + 1); if (L.length < 2) return vide;
+  const depuis = proche ? debut : L[0][0], serie = eclaircir(L.map(([d, v], k) => ({ t: ms(proche && !k ? debut : d), v }))), achat = cle === "achat";
+  const ops = p.ops.filter((o) => o.d >= depuis && o.d <= fin && o.prix > 0 && ["achat", "vente"].includes(o.t) && !o.auto).map((o) => ({ t: ms(o.d), prix: o.prix, type: o.t, q: o.q, montant: o.montant }));
+  return { serie, pru: p.pru, ops, depuis, complet: achat ? !!p.depuis : proche, raison: achat ? (p.depuis ? null : "date") : proche ? null : p.depuis > debut ? "recent" : "cours" };
+}
+
+const NOMS = { pea: "PEA", cto: "Compte-titres", "assurance-vie": "Assurance vie", per: "PER", livret: "Livrets et comptes", crypto: "Crypto", crowdfunding: "Financement participatif", scpi: "SCPI", metaux: "Métaux précieux", immobilier: "Immobilier", retraite: "Épargne retraite et salariale", objets: "Objets", autre: "Autres placements" };
+export function portefeuilles(L) {
+  const T = somme(L, (p) => p.valeur), G = {};
+  for (const p of L) { const e = enveloppeDe(p.a); (G[p.portefeuille] ??= { cle: p.portefeuille, enveloppe: e, plateforme: p.a.plateforme || "", qui: p.qui, nom: NOMS[e] || NOMS.autre, valeur: 0, part: 0, positions: [] }).positions.push(p); G[p.portefeuille].valeur += p.valeur; }
+  return Object.values(G).map((g) => ({ ...g, part: T ? (g.valeur / T) * 100 : 0 })).sort((a, b) => b.valeur - a.valeur);
+}
+export function bouclier(L) { const X = L.filter((p) => p.parts && p.mise), mise = somme(X, (p) => p.mise), recupere = somme(X, (p) => p.recupere); return { mise, recupere, part: mise ? Math.min(100, (recupere / mise) * 100) : null }; }

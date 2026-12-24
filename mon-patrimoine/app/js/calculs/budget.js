@@ -187,7 +187,7 @@ export const moisVide = (cle) => ({ cle, comptes: [], charges: [], depenses: [],
 export function moisSuivant(p, cle) {
   return {
     ...moisVide(cle),
-    comptes: p.comptes.map(({ estime, neuf, ...c }) => ({ ...c, solde: null })),
+    comptes: p.comptes.map(({ estime, neuf, soldeLe, ...c }) => ({ ...c, solde: null })),
     charges: p.charges.filter((c) => !c.unefois).map(({ dedans, ...c }) => ({ ...c, etat: "avenir" })),
     depenses: p.depenses.filter((d) => !d.unefois).map((d) => ({ ...d, ops: [] })),
     revenus: p.revenus.filter((r) => !r.unefois).map(({ dedans, ...r }) => ({ ...r, etat: null })),
@@ -216,6 +216,12 @@ export function nouvellePhoto(mois, soldes, passes = []) {
     virementsFaits: (mois.virementsFaits || []).map((v) => ({ ...v, inclus: true })),
   };
 }
+// Les lignes, en plus petit nombre, dont la somme fait exactement ce total. null si aucune, ou s'il y a trop de lignes pour que ce soit un indice.
+function combinaison(L, total) {
+  if (L.length > 12) return null; let mieux = null, n = Infinity;
+  for (let k = 0; k < 1 << L.length; k++) { let t = 0, c = 0; for (let i = 0; i < L.length; i++) if ((k >> i) & 1) { t += L[i].montant; c++; } if (t === total && c < n) { n = c; mieux = k; } }
+  return mieux === null ? null : L.filter((_, i) => (mieux >> i) & 1);
+}
 // Ce que la hausse ou la baisse d'un solde laisse deviner : une paye arrivée, un loyer parti. Une proposition, jamais une décision.
 export function deviner(mois, soldes, jour = new Date()) {
   const L = new Set(), seul = mois.comptes.length < 2, ceJour = mois.cle === cleMois(jour) ? jour.getDate() : 0;
@@ -224,6 +230,9 @@ export function deviner(mois, soldes, jour = new Date()) {
     const ici = (x) => seul || x.compte === c.id, fait = (l) => somme(mois[l].filter((x) => ici(x) && x.etat === "passe"), (x) => x.montant), attente = (l) => mois[l].filter((x) => ici(x) && !estPassee(x) && x.montant > 0).sort((a, b) => b.montant - a.montant);
     // Écart entre le solde recopié et celui qu'on attendait d'après ce qui est coché et noté.
     let ecart = soldes[c.id] - c.solde - fait("revenus") + fait("charges") + somme(mois.depenses.flatMap((d) => d.ops.filter((o) => !o.inclus && (seul || (o.compte ?? d.compte) === c.id))), (o) => o.montant) + (seul ? somme(mois.versements.filter((v) => !v.inclus), (v) => v.montant) : 0);
+    // Quelques lignes expliquent l'écart au centime : c'est presque sûrement elles.
+    const juste = combinaison([...attente("revenus"), ...attente("charges").map((x) => ({ ...x, montant: -x.montant })), ...(seul ? [] : mois.versements.filter((v) => !v.inclus && v.montant > 0).map((v) => ({ id: null, montant: -v.montant })))], ecart);
+    if (juste) { juste.forEach((x) => x.id !== null && L.add(x.id)); continue; }
     for (const r of attente("revenus")) if (ecart >= r.montant / 2) { L.add(r.id); ecart -= r.montant; }
     for (const x of attente("charges")) if (Math.abs(ecart + x.montant) <= 100 || (x.jour && x.jour <= ceJour && ecart <= -x.montant * 0.9)) { L.add(x.id); ecart += x.montant; }
   }

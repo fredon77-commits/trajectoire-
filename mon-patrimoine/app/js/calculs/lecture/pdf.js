@@ -4,9 +4,9 @@ import { roles, ligneSolde } from "./mots.js";
 class Refus extends Error {}
 let lib = null;
 async function charger() { if (!lib) { const m = await import("../../../lib/pdf.js"); m.GlobalWorkerOptions.workerSrc = new URL("../../../lib/pdf.worker.js", import.meta.url).href; lib = m; } return lib; }
-const PAGES = 200, DUREE = 60000;
-export async function lirePdf(octets, { motDePasse } = {}) {
-  const L = await charger(), fin = Date.now() + DUREE, tache = L.getDocument({ data: octets.slice(), password: motDePasse, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, enableXfa: false, useWorkerFetch: false, isOffscreenCanvasSupported: false, isImageDecoderSupported: false, stopAtErrors: false, verbosity: 0 });
+const PAGES = 200, DUREE = 30000;
+export async function lirePdf(octets, { motDePasse, titres } = {}) {
+  const L = await charger(), fin = Date.now() + DUREE, ouvrier = new L.PDFWorker({ verbosity: 0 }), tache = L.getDocument({ worker: ouvrier, data: octets.slice(), password: motDePasse, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, enableXfa: false, useWorkerFetch: false, isOffscreenCanvasSupported: false, isImageDecoderSupported: false, stopAtErrors: false, verbosity: 0 });
   const borner = (p) => { let t; return Promise.race([p, new Promise((_, non) => { t = setTimeout(() => non(new Refus("Ce PDF est trop long à lire. Prends plutôt un export CSV ou OFX.")), Math.max(1, fin - Date.now())); })]).finally(() => clearTimeout(t)); };
   try {
     let doc; try { doc = await borner(tache.promise); } catch (e) {
@@ -21,8 +21,8 @@ export async function lirePdf(octets, { motDePasse } = {}) {
       n += M.length; if (n > 400000) throw new Refus("Ce PDF est trop long à lire. Prends plutôt un export CSV ou OFX."); pages.push(M); page.cleanup();
     }
     if (n < 15) throw new Refus("Ce PDF est une image, sans texte à lire. Télécharge le relevé d'origine depuis le site de ta banque, ou prends un export CSV ou OFX.");
-    return enTableau(pages);
-  } catch (e) { throw Object.assign(e, { format: "pdf" }); } finally { tache.destroy().catch(() => {}); }
+    return titres ? enGrille(pages, titres) : enTableau(pages);
+  } catch (e) { throw Object.assign(e, { format: "pdf" }); } finally { tache.destroy().catch(() => {}); ouvrier.destroy(); } // coupe net un fichier piégé qui tournerait sans fin
 }
 
 // Textes posés sur la page → lignes de cellules { x, x1, s }
@@ -48,6 +48,18 @@ function titresDe(L) { // la ligne de titres de la page, complétée par sa vois
   }
   C.sort((a, b) => a.x - b.x);
   return { C, haut, bas, signe };
+}
+// Portefeuille : chaque cellule va sous le titre qu'elle recouvre le mieux. Une ligne de texte seule complète la précédente (ISIN sous le nom).
+function enGrille(pages, reconnait) {
+  const T = []; let cols = null, entete = "";
+  for (const M of pages) for (const l of enLignes(M)) {
+    if (reconnait(l.C.map((c) => c.s))) { cols = l.C; T.push(l.C.map((c) => c.s)); continue; } if (!cols) { T.push([joindre(l)]); entete += joindre(l) + "\n"; continue; }
+    const r = cols.map(() => ""); for (const c of l.C) { let bon = 0, note = -1e9; cols.forEach((t, i) => { const commun = Math.min(t.x1, c.x1) - Math.max(t.x, c.x), n = commun > 0 ? 1000 + commun : -Math.min(Math.abs(t.x1 - c.x1), Math.abs(t.x - c.x)); if (n > note) { note = n; bon = i; } }); r[bon] = r[bon] ? `${r[bon]} ${c.s}` : c.s; }
+    const p = T.at(-1), seul = l.C.length === 1 && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(l.C[0].s); if (seul && p?.length === cols.length) p[r.findIndex(Boolean)] += ` ${l.C[0].s}`; else T.push(r);
+  }
+  const seule = (l) => l && cols && l.length === cols.length && l.filter(Boolean).length === 1 ? l.findIndex(Boolean) : -1; // nom écrit au-dessus de ses chiffres
+  for (let i = T.length - 2; i >= 0; i--) { const j = seule(T[i]); if (j >= 0 && !/\d[.,]\d{2}/.test(T[i][j]) && seule(T[i + 1]) < 0 && T[i + 1].length === cols.length && (!T[i + 1][j] || /^ ?[A-Z]{2}[A-Z0-9]{9}\d$/.test(T[i + 1][j]))) { T[i + 1][j] = `${T[i][j]} ${T[i + 1][j]}`.trim(); T.splice(i, 1); } }
+  return { lignes: T, entete, dates: [] };
 }
 const joindre = (l) => l.C.map((c) => c.s).join(" "), ENTIER = /^[-+]?\s?(?:\d{1,3}(?:[ .,'\u2019]\d{3})+|\d{1,7})\s?-?$/;
 export function enTableau(pages) {

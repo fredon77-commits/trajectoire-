@@ -4,7 +4,7 @@ import { PLACEMENTS } from "../contenu/taux.js";
 import { PLATEFORMES } from "../contenu/plateformes.js";
 import { synthese } from "../calculs/patrimoine.js";
 import * as Budget from "../calculs/budget.js";
-import { examiner, detresse } from "./moderation.js";
+import { examiner, detresse, intime } from "./moderation.js";
 import { eur as montant, pct } from "../ui.js";
 import { appel, enLigne } from "./api.js";
 // Les réponses gardent les vrais montants : c'est l'écran qui les cache quand l'œil est fermé.
@@ -160,9 +160,11 @@ export function repondre(question, id) {
   const mal = detresse(question);
   if (mal === 2) return { texte: SOUTIEN, urgence: true };
   const r = trouver(question, clair(question));
+  // Aucune liste ne reconnaît toutes les façons d'aller mal : une phrase intime et mal comprise reçoit aussi le 3114, jamais une réponse à côté.
+  if (!mal && r.score < 6 && intime(question)) return { ...(r.score === 0 ? r : { texte: "Je ne suis pas sûre d’avoir bien compris. Dis-le-moi avec d’autres mots, ou écris à l’équipe : une personne te répondra.", score: 0 }), contact: true, appui: true };
   if (!mal) return r;
   // Dans le doute, on répond à la question et on donne aussi le 3114.
-  return r.sur || r.perso ? { ...r, appui: true } : { texte: LOURD, urgence: true, suites: lier("surendettement", "decouvert-tous-les-mois", "aides") };
+  return (r.sur || r.perso) && !(r.score < 6 && intime(question)) ? { ...r, appui: true } : { texte: LOURD, urgence: true, suites: lier("surendettement", "decouvert-tous-les-mois", "aides") };
 }
 const voisines = (f) => chercher(f.q, 3).filter((x) => x.id !== f.id && x.score > 4).slice(0, 2).map((x) => ({ id: x.id, q: x.q }));
 function trouver(question, s) {

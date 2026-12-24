@@ -77,6 +77,10 @@ test("matelas entamé : alléger le bon poste le remet exactement", () => {
   const E = etat({ comptes: [{ id: "a", personne: "p", nom: "C", solde: 30000 }], depenses: [poste("l", "Loisirs", 18000)] }), x = de(idees(E, le(10)), "matelas");
   assert.deepEqual(x.action, ["pep-alleger", { v: "l", n: 8000 }]); const m = E.mois[CLE]; assert.equal(bilan({ ...m, depenses: [mettreBudget(m.depenses[0], 10000)] }).finApres, m.matelas);
 });
+test("épargne gelée : elle n'est pas encore partie du compte, et l'écran gère déjà le manque", () => {
+  const E = etat({ gel: 60000, revenus: [paye], charges: [charge("l", "Loyer", 60000, 11)] }), L = idees(E, le(10)); assert.equal(de(L, "trop-juste"), undefined); assert.equal(de(L, "rouge"), undefined);
+  const F = etat({ gel: 100000, revenus: [paye], charges: [charge("l", "Loyer", 60000, 28)] }), K = idees(F, le(10)); assert.ok(bilan(F.mois[CLE]).gelManque > 0); for (const s of ["rouge", "matelas", "epargne"]) assert.equal(de(K, s), undefined, s);
+});
 test("parcours Budget : jamais un mot d'épargne, de matelas ni de placement", () => {
   const cas = [etat({ genere: null, etapes: {} }), etat({ genere: null, etapes: { comptes: 1, charges: 1, depenses: 1, revenus: 1 }, matelas: null }), etat({ revenus: [paye], comptes: [{ id: "a", personne: "p", nom: "C", solde: 15000 }], depenses: [poste("c", "Courses", 14000, [[12000, 3], [2500, 5]])] }), etat({ revenus: [paye] }, { actifs: [{ id: "x", classe: "livret-a", valeur: 2295000 }], histo: [{ d: "2026-01-01", net: 1 }] })];
   for (const E of cas) for (let j = 1; j <= 31; j++) for (const x of idees({ ...E, parcours: "budget" }, le(j), { notifs: true })) assert.doesNotMatch(`${x.titre} ${x.texte} ${x.bouton}`, /[ée]pargn|matelas|livret|plac[eé]|mettre de c[ôo]t[ée]|patrimoine|versement/i);
