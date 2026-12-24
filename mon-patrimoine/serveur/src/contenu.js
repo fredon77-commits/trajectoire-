@@ -13,6 +13,12 @@ function lignePlacement(p) {
   return `- ${p.nom} : ${p.phrase} ${taux}. Plafond : ${p.plafond ? `${p.plafond} €` : "aucun ou à vérifier"}. ${p.impot ?? ""} ${p.conditions ?? ""}`;
 }
 
+/** Les taux, et seulement les fiches utiles à une question : pour la page d'essai, où chaque lecture compte dans le forfait de la personne. */
+export async function savoirPour(ids) {
+  const [{ PLACEMENTS, FISCAL, VERIFIE }, { FAQ }] = await Promise.all([import("../../app/js/contenu/taux.js"), import("../../app/js/contenu/faq.js")]);
+  return `# Taux et règles, vérifiés le ${VERIFIE}\n${PLACEMENTS.map(lignePlacement).join("\n")}\n${Object.entries(FISCAL).map(ligneFiscale).filter(Boolean).join("\n")}\n\n# Fiches de l'application\n${FAQ.filter((f) => ids.includes(f.id)).map((f) => `## ${f.q}\n${f.r}`).join("\n")}`;
+}
+
 let savoir; // préparé une fois par machine
 
 /** Texte de référence de Pépite. Si un fichier manque, elle le sait et renvoie vers les sites officiels. */

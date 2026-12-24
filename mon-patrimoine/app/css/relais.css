@@ -1,0 +1,25 @@
+/* Importer avec mon IA : les quatre étapes, les petits pas à cocher, la question, le contrôle. Couleurs : celles d'app.css. */
+
+/* les quatre étapes */
+.re-pas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: relative; } .re-pas li { position: relative; min-width: 0; } .re-pas li + li::before { content: ""; position: absolute; top: 21px; left: calc(-50% + 20px); right: calc(50% + 20px); height: 3px; border-radius: 3px; background: var(--trait); } .re-pas li.ok + li::before { background: var(--vert); }
+.re-pas li > * { display: grid; justify-items: center; gap: 4px; width: 100%; min-height: 62px; padding: 6px 0; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.2; color: var(--doux); } .re-pas li > * > span { max-width: 100%; overflow-wrap: anywhere; }
+.re-pas i, .re-coche i { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; font: 700 15px Gabarito, sans-serif; background: var(--creux); color: var(--doux); transition: background .2s, color .2s; } .re-pas .ici i { background: var(--bleu); color: #fff; box-shadow: 0 0 0 4px var(--bleu-f); } .re-pas .ici > * { color: var(--encre); } .re-pas .ok i, .re-coche.ok i { background: var(--vert); color: #fff; animation: pose .35s var(--rebond); }
+
+/* 1. quelle IA */
+.re-choix { display: grid; gap: 10px; } .re-choix .carte { width: 100%; padding: 14px; } .re-choix .on { box-shadow: var(--ombre), inset 0 0 0 3px var(--bleu); } .page-relais .constat.info > .i { color: var(--bleu-t); }
+
+/* 2. relier : les petits pas */
+.re-liste { display: grid; padding: 4px 14px; } .re-coche { display: grid; gap: 4px; padding: 4px 0; } .re-coche + .re-coche { border-top: 1px solid var(--trait); } .re-coche > button { display: flex; gap: 14px; align-items: flex-start; width: 100%; min-height: 60px; padding: 10px 0; } .re-coche b, .re-coche small { display: block; } .re-coche b { font-weight: 600; line-height: 1.3; } .re-coche small { margin-top: 2px; } .re-coche button > span { flex: 1; min-width: 0; overflow-wrap: break-word; } .re-coche.ok b { color: var(--vert-t); } .re-coche > .btn { margin: 0 0 12px 46px; width: auto; }
+.re-adresse { padding: 10px; } .page-relais .faq .adresse { color: var(--encre); font-size: 14.5px; } .page-relais .adresse span { font-weight: 600; }
+
+/* 3. la question */
+.re-duo { display: grid; gap: 10px; } .re-fait { background: var(--vert-f); color: var(--vert-t); } .re-question { margin: 0; padding: 12px; max-height: 300px; overflow: auto; border-radius: 14px; background: var(--creux); color: var(--encre); font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; } .page-relais .faq summary::-webkit-details-marker { display: none; }
+
+/* 4. la réponse */
+.re-texte { width: 100%; resize: vertical; min-height: 110px; max-height: 320px; padding: 12px 14px; font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; } .re-texte::placeholder { font-family: Figtree, sans-serif; font-size: 15px; color: var(--pale); }
+.re-essai { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; background: var(--bleu-f); box-shadow: none; } .re-essai > .i { color: var(--bleu-t); } .re-essai > span { flex: 1; min-width: 0; } .re-essai b, .re-essai small { display: block; } .re-suite { display: grid; gap: 8px; margin-top: 10px; }
+
+/* le contrôle */
+.re-controle { display: grid; gap: 2px; border: 2px solid var(--trait); } .re-controle.ok { border-color: var(--vert); } .re-controle.alerte { border-color: var(--orange); } .re-verdict { display: flex; align-items: center; gap: 10px; padding-bottom: 6px; font: 700 18px/1.2 Gabarito, sans-serif; } .ok > .re-verdict .i { color: var(--vert-t); } .alerte > .re-verdict .i { color: var(--orange-t); } .info > .re-verdict .i { color: var(--bleu-t); }
+.re-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: 2px 10px; min-height: 50px; padding: 6px 0; border-top: 1px solid var(--trait); } .re-ligne b { font-weight: 600; } .re-ligne > b { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; } .re-ligne small { display: block; } .re-ligne.ok .i { color: var(--vert-t); } .re-ligne.non .i { color: var(--orange-t); } .re-controle .aide { padding-top: 8px; border-top: 1px solid var(--trait); } .re-controle .lien { margin-bottom: -8px; }
+.re-membres { display: grid; gap: 14px; } .re-membres > b { font: 700 18px/1.2 Gabarito, sans-serif; } .re-membres .puce { background: var(--creux); box-shadow: none; } .re-membres .puce.on { background: var(--bleu); }

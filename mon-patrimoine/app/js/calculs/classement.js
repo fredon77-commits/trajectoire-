@@ -245,7 +245,7 @@ const adapter = (o, c) => { const plus = o.montant > 0; if (plus && (c.genre ===
 export const corriger = (ops, cible, choix, { toutes = true } = {}) => ops.map((o) => { if (o.id !== cible.id && !(toutes && o.cle === cible.cle && o.nature === cible.nature)) return o; const x = adapter(o, choix); return x ? { ...o, ...x, sur: true, raison: "Rangé par toi", cat: choix.nom ? categorieDe(choix.nom, choix.genre) : null, main: true } : o; });
 export function retenir(appris, op, choix) {
   if (!op.apprenable || !op.cle) return appris; const { [op.cle]: _, ...M } = appris?.marchands || {}, L = Object.entries(M);
-  return { formats: {}, ...appris, marchands: { ...(L.length > 2999 ? Object.fromEntries(L.slice(-2999)) : M), [op.cle]: { genre: choix.genre, ...(choix.nom ? { nom: choix.nom } : {}), ...(choix.icone ? { icone: choix.icone } : {}) } } };
+  return { formats: {}, ...appris, marchands: { ...(L.length > 2999 ? Object.fromEntries(L.slice(-2999)) : M), [op.cle]: { genre: choix.genre, ...(op.nom ? { titre: String(op.nom).slice(0, 40) } : {}), ...(choix.nom ? { nom: choix.nom } : {}), ...(choix.icone ? { icone: choix.icone } : {}) } } };
 }
 
 // --- ne rien doubler ------------------------------------------------------------------------------------------
@@ -255,7 +255,7 @@ export function signer(ops) { const n = new Map(); return ops.map((o) => { const
 export function dejaNotees(ops, depenses) {
   const libres = depenses.flatMap((d) => (d.ops || []).filter((o) => !o.sig)), paires = new Map();
   for (const o of ops) {
-    if (o.montant >= 0) continue;
+    if (!o.montant) continue; // un crédit retrouve un remboursement noté à la main
     const x = libres.filter((y) => y.montant === -o.montant && jours(y.date, o.date) <= 3).sort((a, b) => jours(a.date, o.date) - jours(b.date, o.date))[0];
     if (x) { paires.set(o.id, x.id); libres.splice(libres.indexOf(x), 1); }
   }

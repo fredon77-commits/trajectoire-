@@ -1,12 +1,21 @@
 import { E, maj } from "../etat.js";
 import { greffon, natif } from "./natif.js";
-// La voix de Pépite : une voix française du téléphone, claire et posée. Rien n'est envoyé en ligne :
+// La voix de Pépite : une seule, à elle. Vive, chaude, un peu rétro ; plus douce quand le sujet est lourd.
+// Elle s'appuie sur la voix française du téléphone, réglée phrase par phrase. Rien n'est envoyé en ligne :
 // dans un navigateur, les voix qui font lire le texte par un serveur (localService faux) sont écartées.
+//
+//   dire(texte, { ton })   ton : "vive" (d'habitude) | "douce" (peine, peur, urgence) | "fete" (c'est noté, bravo)
+//   taire()                la coupe net ; basculer() : lire ou non les réponses à voix haute
+//   brancher(source)       une autre voix, pour la page d'essai : { parler(phrases) -> Promise<bool>, taire(), exclusive }
+//                          exclusive : elle ne peut pas parler tant que le micro est ouvert
 const TTS = () => greffon("TextToSpeech");
-let voix = null, distantes = false;
+const TONS = { vive: { rate: 1.06, pitch: 1.24 }, douce: { rate: 0.95, pitch: 1.08 }, fete: { rate: 1.1, pitch: 1.32 } };
+let voix = null, distantes = false, source = null;
 const choisir = () => { try { const T = speechSynthesis.getVoices().filter((v) => /^fr/i.test(v.lang)), L = T.filter((v) => v.localService !== false); distantes = T.length > 0 && !L.length; const f = (r) => L.find((v) => r.test(v.name)); voix = f(/am[ée]lie|audrey|aurelie|denise|vivienne|marie|c[ée]line|julie|hortense|google fran/i) || L.find((v) => /fr[-_]FR/i.test(v.lang)) || L[0] || null; } catch { voix = null; } };
 if (globalThis.speechSynthesis) { choisir(); try { speechSynthesis.addEventListener("voiceschanged", choisir); } catch { /* ancien */ } }
-export const parlePossible = () => natif() ? !!TTS() : !!globalThis.speechSynthesis && !distantes;
+export const brancher = (s) => { source = s; };
+export const parlePossible = () => !!source || (natif() ? !!TTS() : !!globalThis.speechSynthesis && !distantes);
+export const exclusive = () => !!source?.exclusive;
 let tour = 0, parle = false, couper = null;
 const suiveurs = new Set();
 /** Est-ce que Pépite parle, là, maintenant ? */
@@ -14,18 +23,37 @@ export const enTrainDeParler = () => parle;
 /** Prévient quand Pépite commence (true) et finit (false) de parler. L'oreille s'en sert pour ne pas l'écouter, elle. */
 export const surVoix = (f) => { suiveurs.add(f); return () => suiveurs.delete(f); };
 const etat = (oui) => { if (oui === parle) return; parle = oui; globalThis.document?.documentElement?.toggleAttribute?.("data-parle", oui); suiveurs.forEach((f) => { try { f(oui); } catch { /* l'écran n'est plus là */ } }); };
-/** Lit un texte à voix haute. Rend true quand la lecture est allée au bout, false si elle a été coupée ou impossible. */
-export async function dire(texte) {
-  taire(); const moi = ++tour, t = String(texte ?? "").replace(/[*_#]/g, "").replace(/\n- /g, ". ").replace(/€/g, " euros").slice(0, 1500); if (!t.trim() || !parlePossible()) return false;
-  etat(true); const coupee = new Promise((ok) => { couper = () => ok(false); });
-  const lue = natif() ? TTS().speak({ text: t, lang: "fr-FR", rate: 1.02, pitch: 1.18, volume: 1, category: "playback" }).then(() => true, () => false) : new Promise((ok) => {
-    const u = new SpeechSynthesisUtterance(t); u.lang = "fr-FR"; if (voix) u.voice = voix; u.rate = 1.03; u.pitch = 1.18; const finir = (x) => { clearInterval(voir); ok(x); }; u.onend = () => finir(true); u.onerror = () => finir(false);
-    const voir = setInterval(() => { if (moi !== tour || !(speechSynthesis.speaking || speechSynthesis.pending)) finir(false); }, 1200); // certains navigateurs ne préviennent jamais de la fin
-    speechSynthesis.speak(u);
-  });
-  const fini = await Promise.race([lue, coupee]).catch(() => false);
-  if (moi === tour) etat(false);
-  return fini && moi === tour;
+
+/* --- ce qui s'entend n'est pas ce qui s'écrit --- */
+const LETTRES = /\b(PEA|LEP|CTO|DCA|ETF|LDDS|SCPI|OPCI|PEL|CEL|CSG|CRDS|PFU|TMI|IFU|KYC|RIB|BNP|LCL)\b/g;
+/** Le texte tel qu'il doit être lu : « 1 234,50 € par mois, 1,7 % » devient « 1234 euros 50 par mois, 1,7 pour cent ». */
+export const prononcer = (texte) => String(texte ?? "").replace(/[*_#`]/g, "").replace(/\s*\n+\s*- /g, ". ").replace(/^- /, "").replace(/\s*\n+\s*/g, ". ").replace(/•{2,}(?:[\s\u00a0\u202f]*€)?/g, "un montant caché")
+  .replace(/(?<!\d)\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, (n) => n.replace(/\D/g, "")).replace(/(\d+),(\d{2})[\s\u00a0\u202f]*€/g, (_, e, c) => `${e} euro${+e > 1 ? "s" : ""}${+c ? ` ${+c}` : ""}`).replace(/(\d+(?:,\d)?)[\s\u00a0\u202f]*€/g, (_, e) => `${e} euro${parseFloat(e.replace(",", ".")) >= 2 ? "s" : ""}`).replace(/€/g, "euros")
+  .replace(/[\s\u00a0\u202f]*%/g, " pour cent").replace(/[\u2212–](?=\d)/g, "moins ").replace(/\+(?=\d)/g, "plus ").replace(/\s*\/ ?mois\b/g, " par mois").replace(/\s*\/ ?an\b/g, " par an").replace(/https?:\/\/(?:www\.)?([^\s/]+)\S*/g, "$1").replace(LETTRES, (m) => m.split("").join(" "))
+  .replace(/[«»"]/g, "").replace(/[\u00a0\u202f]/g, " ").replace(/([.!?…:])\s*\.(?=\s|$)/g, "$1").replace(/ {2,}/g, " ").trim();
+/** Coupé en phrases : chacune a son intonation, et les longues lectures ne se bloquent pas. */
+export function phrases(texte) {
+  const L = prononcer(texte).slice(0, 1500).split(/(?<=[.!?…])\s+(?=[A-ZÀ-Ý0-9])/).filter((x) => /[\p{L}\d]/u.test(x)), R = [];
+  for (const p of L) { if (p.length <= 220) { R.push(p); continue; } let c = ""; for (const b of p.split(/(?<=[,;:])\s+/)) { if (c && (c + b).length > 200) { R.push(c); c = ""; } c += (c ? " " : "") + b; } if (c) R.push(c); }
+  return R;
 }
-export function taire() { tour++; const c = couper; couper = null; c?.(); etat(false); try { if (natif()) TTS()?.stop?.()?.catch?.(() => {}); else globalThis.speechSynthesis?.cancel(); } catch { /* rien à couper */ } }
+// Une question monte, une exclamation pétille, une phrase pleine de chiffres se pose.
+export const jeu = (p, ton = "vive") => { const T = TONS[ton] || TONS.vive, doux = ton === "douce"; return { rate: +(T.rate + (/\d.*\d.*\d/.test(p) ? -0.08 : !doux && /!$/.test(p) ? 0.04 : 0)).toFixed(2), pitch: +(T.pitch + (/\?$/.test(p) ? 0.06 : !doux && /!$/.test(p) ? 0.08 : 0)).toFixed(2) }; };
+
+const surTelephone = async (L, ton, suite) => { for (const p of L) { if (!suite()) return false; await TTS().speak({ text: p, lang: "fr-FR", ...jeu(p, ton), volume: 1, category: "playback" }); } return true; };
+const surNavigateur = (L, ton, suite) => new Promise((ok) => {
+  const finir = (x) => { clearInterval(voir); ok(x); };
+  const voir = setInterval(() => { if (!suite() || !(speechSynthesis.speaking || speechSynthesis.pending)) finir(false); }, 1200); // certains navigateurs ne préviennent jamais de la fin
+  L.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p); u.lang = "fr-FR"; if (voix) u.voice = voix; Object.assign(u, jeu(p, ton)); u.onerror = () => finir(false); if (i === L.length - 1) u.onend = () => finir(true); speechSynthesis.speak(u); });
+});
+/** Lit un texte à voix haute. Rend true quand la lecture est allée au bout, false si elle a été coupée ou impossible. */
+export async function dire(texte, { ton = "vive" } = {}) {
+  taire(); const moi = ++tour, suite = () => moi === tour, L = phrases(texte); if (!L.length || !parlePossible() || globalThis.document?.documentElement?.hasAttribute?.("data-verrou")) return false; // verrouillée, elle ne lit rien
+  etat(true); const coupee = new Promise((ok) => { couper = () => ok(false); });
+  let lue; try { lue = source ? source.parler(L.map((p) => ({ texte: p, ...jeu(p, ton) })), suite) : natif() ? surTelephone(L, ton, suite) : surNavigateur(L, ton, suite); } catch { lue = false; } // tout de suite : certains navigateurs ne parlent que dans le toucher
+  const fini = await Promise.race([lue, coupee]).catch(() => false);
+  if (suite()) etat(false);
+  return !!fini && suite();
+}
+export function taire() { tour++; const c = couper; couper = null; c?.(); etat(false); try { if (source) source.taire?.(); else if (natif()) TTS()?.stop?.()?.catch?.(() => {}); else globalThis.speechSynthesis?.cancel(); } catch { /* rien à couper */ } }
 export const basculer = () => { maj(() => { E.reglages.voix = !E.reglages.voix; }); if (!E.reglages.voix) taire(); };

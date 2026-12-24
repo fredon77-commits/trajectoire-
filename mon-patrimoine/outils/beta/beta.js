@@ -9,6 +9,8 @@ import { poserLignes } from "../../app/js/ecrans/importer-lignes.js";
 import { appel, raison, rafraichir, horsClaude } from "./pont.js";
 import { comptes, lignes, enveloppe, suivis, arreter } from "./finary.js";
 import { brancherCryptos, actualiser } from "./crypto.js";
+import { brancherVoix } from "./voix.js";
+import { brancherIA } from "./ia.js";
 
 const QUOTIDIEN = 6 * 36e5, CINQ = 5 * 6e4, F = { etape: "", erreur: "" }, K = { erreur: "", lu: null, enCours: false, inconnus: [], faits: 0 };
 const quand = (t) => { const d = new Date(t), j = jourDe(t); return `${j === auj() ? "aujourd’hui" : `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`; };
@@ -82,7 +84,7 @@ const feuilleCours = () => feuille("Cours des cryptos", `${K.erreur ? alerte("Le
 agir({ cours: () => ouvrir("cours", feuilleCours), "ck-lire": () => { K.erreur = ""; lireCryptos(true); } });
 
 // --- brancher -------------------------------------------------------------------------------------------
-brancherCryptos();
+brancherCryptos(); Promise.all([brancherVoix(), brancherIA()]).then((L) => { if (L.some(Boolean)) rendre(); });
 sources.push(
   { id: "finary", icone: "landmark", nom: "Finary", action: "finary", detail: () => { const m = reglages(); return F.erreur && m ? F.erreur : F.etape === "attente" ? "Lecture en cours…" : !m ? "Relier mes comptes, en lecture seule" : [`Lu ${quand(m.lu)}`, m.nouvelles && `${m.nouvelles} à vérifier`, m.soucis?.length && `${pluriel(m.soucis.length, "compte")} à reconnecter`].filter(Boolean).join(" · "); } },
   { id: "cours", icone: "refresh-cw", nom: "Cours des cryptos", action: "cours", detail: () => (!cryptos().length ? null : K.enCours ? "Lecture en cours…" : K.erreur || (K.lu ? `Lus ${quand(K.lu)}` : enDemo() ? "Pas dans la démo" : "Pas encore lus")) },

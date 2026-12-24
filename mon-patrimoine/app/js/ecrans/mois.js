@@ -8,6 +8,10 @@ import { etat } from "./intro.js";
 import { riche, source } from "./aide.js";
 import { planResume } from "./plan.js";
 import { cartePepite } from "./pepite-accueil.js";
+import { carteAbos } from "./mes-abos.js";
+import { boutonRembourse, motRembourse } from "./remboursement.js"; import { accorderLies } from "../calculs/rembourser.js";
+import { proposerRegle } from "./mes-regles.js";
+import { carteAlertes, couleurPoste, ligneSeuil, phraseSeuil } from "./alertes-budget.js";
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -71,8 +75,10 @@ function tableau(m) {
   <div class="gestes">${[["op-neuve", "plus", "Noter une dépense"], ["importer", "file-up", "Importer un relevé"], ...(fini ? [] : [["soldes", "refresh-cw", "Mettre à jour mes soldes"]])].map(([a, i, x], k) => `<button class="${k ? "" : "fort"}" data-a="${a}">${ico(i, 24)}<span>${x}</span></button>`).join("")}</div>
   ${p === "budget" ? "" : epargne(m, b, fini)}
   ${p === "patrimoine" ? planResume(m, b) : ""}
+  ${carteAlertes(m)}
   <div class="titre-bloc"><h2>Mes dépenses</h2><span>${eur(b.depense, { rond: true })} sur ${eur(b.budgets, { rond: true })}</span></div>
   <div class="carte liste">${m.depenses.map((d) => enveloppe(d)).join("") || `<p class="vide-texte">Aucun poste de dépense.</p>`}<div class="ajouts"><button class="ajout" data-a="ligne-neuve" data-l="depenses">${ico("plus", 18)} Ajouter un poste</button><button class="ajout" data-a="categories">${ico("layers", 18)} Gérer</button></div></div>
+  ${carteAbos()}
   ${fini ? "" : avenir(m)}
   ${m.comptes.length > 1 ? parCompte(m, b, fini) : ""}
   ${!enDemo() && copieAProposer(E) ? `<div class="carte constat copie">${ico("shield-check", 24)}<div><b>Garde une copie de tes chiffres</b><p>Ils sont seulement sur ce téléphone. Avec une copie, tu retrouves tout si tu en changes.</p>${bouton("Faire une copie", "copie-voir", { cl: "creux", large: false, icone: "download" })}</div><button class="rond sobre" data-a="copie-non" aria-label="Plus tard">${ico("x", 18)}</button></div>` : ""}
@@ -94,7 +100,7 @@ function coince(m, b) {
 
 const enveloppe = (d) => {
   const x = depense(d), r = (d.budget || 0) - x, part = d.budget ? (x / d.budget) * 100 : x > 0 ? 100 : 0;
-  return `<button class="env ${r < 0 ? "trop" : ""}" data-k="${d.id}" data-a="env" data-v="${d.id}">${pastille(d.icone || "tag", r < 0 ? 8 : 2, 40)}<span class="env-c"><span><b>${h(d.nom)}</b><em>${r < 0 ? `${eur(-r)} de trop` : `reste ${eur(r)}`}</em></span>${barre(part, { cl: r < 0 ? "rouge" : part > 80 ? "orange" : "", nom: `${Math.round(part)} % utilisé` })}</span></button>`;
+  return `<button class="env ${r < 0 ? "trop" : ""}" data-k="${d.id}" data-a="env" data-v="${d.id}">${pastille(d.icone || "tag", r < 0 ? 8 : 2, 40)}<span class="env-c"><span><b>${h(d.nom)}</b><em>${r < 0 ? `${eur(-r)} de trop` : `reste ${eur(r)}`}</em></span>${barre(part, { cl: couleurPoste(d), nom: `${Math.round(part)} % utilisé` })}</span></button>`;
 };
 
 // Ce qui est mis de côté dans le mois. Les versements cochés dans la répartition se gèrent là-bas.
@@ -163,14 +169,14 @@ function opFeuille() {
   const m = M(), d = m.depenses.find((x) => x.id === O.env), P = payeurs(d), v = O.montant || 0, reste = d && (d.budget || 0) - depense(d) + (O.op && O.de === d.id ? O.op.montant : 0) - v;
   return feuille(O.op ? "Modifier la dépense" : "Noter une dépense", `${montant("op-montant", net(O.montant), { gros: true, focus: !O.op })}${v < 0 ? `<p class="aide">${ico("refresh-cw", 16)} Remboursement : ces ${eur(-v)} reviennent dans ton poste.</p>` : ""}<div class="champ"><span class="et">Dans quel poste ?</span><div class="puces">${m.depenses.map((x) => `<button class="puce ${x.id === O.env ? "on" : ""}" data-a="op-env" data-v="${x.id}" aria-pressed="${x.id === O.env}">${ico(x.icone || "tag", 18)}${h(x.nom)}</button>`).join("")}</div></div>
   ${P.length > 1 ? `<div class="champ"><span class="et">Quel compte a payé ?</span><div class="puces">${P.map((c) => `<button class="puce ${c === O.compte ? "on" : ""}" data-a="op-compte" data-v="${c}" aria-pressed="${c === O.compte}">${h(compteNom(c, m))}</button>`).join("")}</div></div>` : ""}
-  ${champ("Note", texte("op-note", O.note, { ph: "Facultatif", max: 40 }))}${O.op ? champ("Date", texte("op-date", O.date, { type: "date" })) : ""}${d ? `<p class="aide">${reste < 0 ? `« ${h(d.nom)} » dépassera de ${eur(-reste)}.` : `Il restera ${eur(reste)} dans « ${h(d.nom)} ».`}</p>` : ""}${m.cle === moisReel() ? "" : `<p class="aide">${ico("info", 16)} Comptée dans ton mois ${deMois(m.cle)}, celui qui est affiché.</p>`}`, { pied: bouton("Enregistrer", "op-ok", { icone: "check" }) + (O.op ? bouton("Supprimer", "op-suppr", { cl: "creux rouge", icone: "trash-2", d: { v: O.op.id, e: O.de } }) : "") });
+  ${champ("Note", texte("op-note", O.note, { ph: "Facultatif", max: 40 }))}${O.op ? champ("Date", texte("op-date", O.date, { type: "date" })) : ""}${d ? `<p class="aide">${reste < 0 ? `« ${h(d.nom)} » dépassera de ${eur(-reste)}.` : `Il restera ${eur(reste)} dans « ${h(d.nom)} ».`}</p>` : ""}${m.cle === moisReel() ? "" : `<p class="aide">${ico("info", 16)} Comptée dans ton mois ${deMois(m.cle)}, celui qui est affiché.</p>`}`, { pied: bouton("Enregistrer", "op-ok", { icone: "check" }) + boutonRembourse(O.op) + (O.op ? bouton("Supprimer", "op-suppr", { cl: "creux rouge", icone: "trash-2", d: { v: O.op.id, e: O.de } }) : "") });
 }
 function envFeuille(v) {
   const m = M(), d = m.depenses.find((x) => x.id === v); if (!d) return feuille("Poste supprimé", "");
   const x = depense(d), r = (d.budget || 0) - x, P = partsDe(d), C = comptesDe(d), qui = (o) => o.compte ?? d.compte;
-  return feuille(h(d.nom), `<div class="env-grand"><b class="gros ${r < 0 ? "moins" : ""}">${eur(r)}</b><span>${r < 0 ? "au-dessus du budget" : "encore disponibles"}</span>${barre(d.budget ? (x / d.budget) * 100 : 100, { cl: r < 0 ? "rouge" : "" })}<small>${x < 0 ? `${eur(-x)} remboursés` : `${eur(x)} dépensés`} sur ${eur(d.budget || 0)}</small></div>
+  return feuille(h(d.nom), `<div class="env-grand"><b class="gros ${r < 0 ? "moins" : ""}">${eur(r)}</b><span>${r < 0 ? "au-dessus du budget" : "encore disponibles"}</span>${barre(d.budget ? (x / d.budget) * 100 : 100, { cl: couleurPoste(d) })}<small>${x < 0 ? `${eur(-x)} remboursés` : `${eur(x)} dépensés`} sur ${eur(d.budget || 0)}</small></div>${ligneSeuil(d)}
   ${C.length > 1 ? `<div class="liste">${C.map((c) => `<div class="ligne-info"><span>${h(compteNom(c, m))}</span><b>${eur(somme(d.ops.filter((o) => qui(o) === c), (o) => o.montant))} sur ${eur(P[c])}</b></div>`).join("")}</div>` : ""}
-  ${(d.ops || []).length ? `<div class="liste">${[...d.ops].reverse().map((o) => `<div class="ligne-info" data-k="${o.id}"><button class="l-op" data-a="op-ouvrir" data-v="${o.id}" data-e="${d.id}"><span>${h(o.note || d.nom)}<small>${[dateCourte(o.date), o.montant < 0 ? "remboursé" : "", C.length > 1 || (o.compte && o.compte !== d.compte) ? h(compteNom(qui(o), m)) : ""].filter(Boolean).join(" · ")}</small></span><b class="${o.montant < 0 ? "plus" : ""}">${o.montant < 0 ? eur(-o.montant, { signe: true }) : eur(o.montant)}</b></button><button class="rond sobre" data-a="op-suppr" data-v="${o.id}" data-e="${d.id}" aria-label="Supprimer cette dépense">${ico("x", 18)}</button></div>`).join("")}</div><p class="aide">Touche une dépense pour la modifier.</p>` : `<p class="vide-texte">Aucune dépense notée ici.</p>`}`,
+  ${(d.ops || []).length ? `<div class="liste">${[...d.ops].reverse().map((o) => `<div class="ligne-info" data-k="${o.id}"><button class="l-op" data-a="op-ouvrir" data-v="${o.id}" data-e="${d.id}"><span>${h(o.note || d.nom)}<small>${[dateCourte(o.date), motRembourse(o), C.length > 1 || (o.compte && o.compte !== d.compte) ? h(compteNom(qui(o), m)) : ""].filter(Boolean).join(" · ")}</small></span><b class="${o.montant < 0 ? "plus" : ""}">${o.montant < 0 ? eur(-o.montant, { signe: true }) : eur(o.montant)}</b></button><button class="rond sobre" data-a="op-suppr" data-v="${o.id}" data-e="${d.id}" aria-label="Supprimer cette dépense">${ico("x", 18)}</button></div>`).join("")}</div><p class="aide">Touche une dépense pour la modifier.</p>` : `<p class="vide-texte">Aucune dépense notée ici.</p>`}`,
   { pied: bouton("Noter une dépense", "op-neuve", { icone: "plus", d: { v: d.id } }) + bouton("Modifier ce poste", "ligne-ouvrir", { cl: "creux", d: { l: "depenses", v: d.id }, icone: "pencil" }) });
 }
 
@@ -268,10 +274,11 @@ agir({
     maj(() => {
       const avant = O.op && M().depenses.find((y) => y.id === O.de);
       if (avant === x) x.ops = x.ops.map((y) => (y.id === neuf.id ? neuf : y)); else { if (avant) avant.ops = avant.ops.filter((y) => y.id !== neuf.id); (x.ops ??= []).push(neuf); }
+      accorderLies(E, E.courant, neuf.id);
     });
-    vibrer(); if (!O.op) pluie(8, el); fermer("op"); dire(O.op ? "Dépense modifiée" : O.montant < 0 ? "Remboursement noté" : "Dépense notée");
+    vibrer(); if (!O.op) pluie(8, el); fermer("op"); if (!O.op || O.de === x.id || !proposerRegle(neuf, x)) dire(O.op ? "Dépense modifiée" : O.montant < 0 ? "Remboursement noté" : phraseSeuil(x, neuf) || "Dépense notée");
   },
-  "op-suppr": (d) => { const r = photo(); fermer("op"); maj(() => { const x = M().depenses.find((y) => y.id === d.e); x.ops = x.ops.filter((y) => y.id !== d.v); }); dire("Dépense supprimée", { annuler: r }); },
+  "op-suppr": (d) => { const r = photo(); fermer("op"); maj(() => { const x = M().depenses.find((y) => y.id === d.e); x.ops = x.ops.filter((y) => y.id !== d.v); accorderLies(E, E.courant, d.v); }); dire("Dépense supprimée", { annuler: r }); },
   // soldes
   soldes: () => { if (sansMois()) return; soldes = Object.fromEntries(M().comptes.map((c) => [c.id, c.estime ? null : c.solde])); dits = {}; ouvrir("soldes", soldesFeuille); },
   "solde-neuf": (d, el) => { const v = lire(el.value); mauvais(el, v); soldes[d.v] = v; rendre(); },

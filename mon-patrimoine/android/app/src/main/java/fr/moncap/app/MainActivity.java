@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         if (getResources().getConfiguration().smallestScreenWidthDp < 600) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         registerPlugin(Oreille.class);
         registerPlugin(CerveauLocal.class);
+        registerPlugin(Protection.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Même fond que la page, clair ou sombre : pas d’éclair blanc au lancement.

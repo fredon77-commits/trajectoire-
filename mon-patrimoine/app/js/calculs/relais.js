@@ -12,6 +12,7 @@
 //     Une case vide veut dire que Finary n'a pas la valeur : elle n'excuse pas un écart.
 //   cas, si ok : "lue", "coupee" (il manque la fin), "incomplete" (l'IA a sauté des lignes). Sinon : "vide", "trop-long", "question", "connecteur", "refus", "coupee", "rien" (Finary sans ligne) ou "hors-sujet", avec erreur, la phrase à montrer.
 //   douteuses : les numéros des lignes à regarder de près. noms : les prénoms du foyer, à effacer si l'IA les écrit.
+// demandeRelais(phrase) -> vrai si on demande à Pépite cet import.
 // exemple({ jour }) -> une réponse inventée, pour le mode démo.
 //
 // Le texte collé est une donnée, jamais une consigne : rien n'est exécuté, aucun lien, aucune balise, aucun IBAN ni numéro n'est gardé.
@@ -19,6 +20,11 @@ import { classeDuNom } from "./patrimoine.js";
 import { jourDe, classeDe } from "./mouvements.js";
 import { devinerClasse } from "./rapprocher.js";
 import { deviseDe, normal, iso } from "./lecture/nombres.js";
+
+// « Connecte Finary », « mets à jour mon patrimoine avec Claude » : la phrase, sans accents ni majuscules, demande cet import. Pépite ouvre alors l'écran.
+const AUTRE_IA = "(?:claude|chat ?gpt|gpt|(?:mon |une |l |ton )?(?:ia|intelligence artificielle))", GESTES = "(?:(?:re)?connect\\w*|reli\\w*|branch\\w*|synchro\\w*|import\\w*|(?:re)?mets?|mettre|actualis\\w*|recuper\\w*|rapatri\\w*)";
+const RELAIS = [new RegExp(`\\b${GESTES}\\b.*\\bfinary\\b`), new RegExp(`\\b(?:import\\w*|(?:mets?|mettre|remets?) a jour|actualis\\w*|synchro\\w*|recuper\\w*)\\b.*\\b(?:avec|via|par|depuis|grace a) ${AUTRE_IA}\\b`), new RegExp(`\\b(?:(?:re)?connect\\w*|reli\\w*|branch\\w*)\\b(?: (?:toi|moi|mon cap|l appli\\w*|cette appli\\w*|mon appli\\w*|a|avec|mon|patrimoine))* ${AUTRE_IA}\\b`)];
+export const demandeRelais = (s) => !/\d|\b(?:releves?|banques?|depenses?|charges?|soldes?|budget|deconnect\w*)\b/.test(s) && RELAIS.some((r) => r.test(s));
 
 export const TAILLE_MAX = 200000, ABSENT = "FINARY NON RELIE";
 const LIGNES_MAX = 1000, COLONNES = ["type", "nom", "code", "compte", "enveloppe", "etablissement", "quantite", "prix", "prix_achat", "valeur", "monnaie", "taux"], EXEMPLE = "Banque Exemple";
@@ -211,6 +217,8 @@ function decouper(t) {
       const C = couper(l, c.sep), N = c.R.length, avant = c.rangs.at(-1), n = avant ? avant.C.length + C.length - 1 : 0;
       // Une ligne coupée en deux par la copie : la suite se recolle si elle ne peut pas être une ligne à elle seule.
       if (avant && dernier === i - 1 && c.sep !== "|" && n <= N && C.length < N - 2 && (!typeDe(C[0]) || n >= N - 1)) { const a = avant.C.pop(), b = C.shift(); avant.C.push(`${a}${/[\d.,]$/.test(a) && /^[\d.,]/.test(b) ? "" : " "}${b}`.trim(), ...C); dernier = i; continue; }
+      // Coupée puis reprise en entier après « continue » : seule la ligne entière compte.
+      if (avant && avant.C.length < Math.min(C.length, N) && avant.C.length > 1 && avant.C.every((x, j) => (j < avant.C.length - 1 ? x === C[j] : C[j].startsWith(x)))) c.rangs.pop();
       if (C.length >= 2 && (c.format || C.length >= Math.max(2, N - 2)) && (c.sep !== "," || (C.length >= N - 1 && C.some(chiffre)))) { if (c.rangs.length < LIGNES_MAX) c.rangs.push({ C, i }); else c.trop = true; dernier = i; continue; }
     }
     if (l.length < 160) titre = cellule(l.replace(/^#+\s*/, ""));

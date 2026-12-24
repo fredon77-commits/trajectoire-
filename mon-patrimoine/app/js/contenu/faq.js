@@ -82,7 +82,7 @@ export const FAQ = [
     mots: ["argent facile", "gagner de l argent vite", "gagner par jour", "gagner par semaine", "me propose", "inconnu", "preter mon compte", "avancer de l argent", "arnaque", "arnaquer", "escroc", "insta", "telegram", "whatsapp", "c est serieux", "trop beau"] },
   { id: "code-par-sms", theme: "budget", q: "Ma banque me demande un code, c’est vrai ?",
     r: "Non. Ta banque ne te demandera jamais un code, un mot de passe ou un numéro de carte, ni par téléphone, ni par SMS, ni par mail. Raccroche, ne clique sur rien, puis appelle toi-même le numéro écrit au dos de ta carte.\n\nSi tu as déjà donné un code, appelle vite ta banque pour faire opposition et change ton mot de passe. Tu n’as pas à avoir honte : ces arnaques piègent tout le monde.",
-    mots: ["code", "code sms", "mot de passe", "conseiller au telephone", "faux conseiller", "appel de ma banque", "arnaque", "opposition", "numero de carte", "carte vitale", "colis", "phishing", "lien recu"] },
+    mots: ["code", "code sms", "mot de passe", "mot de passe de la banque", "oublie mon mot de passe de la banque", "changer mon code de carte", "conseiller au telephone", "faux conseiller", "appel de ma banque", "arnaque", "opposition", "numero de carte", "carte vitale", "colis", "phishing", "lien recu"] },
 
   // ---------------------------------------------------------------- epargne
   { id: "epargne-de-secours", theme: "epargne", q: "Combien garder de côté pour les coups durs ?",
@@ -291,9 +291,9 @@ export const FAQ = [
   { id: "cacher-montants", theme: "appli", q: "Comment cacher mes montants ?",
     r: "Touche l’œil en haut de l’écran : tous les montants se cachent, touche-le encore pour les revoir. Le même réglage est dans Plus, « Cacher mes montants ». C’est pratique dans le bus ou en caisse.",
     mots: ["cacher", "cacher les montants", "masquer", "oeil", "discret", "dans le metro", "regarde mon ecran", "flouter"] },
-  { id: "verrou", theme: "appli", q: "Comment mettre un code à l’ouverture de l’appli ?",
-    r: "Dans Plus, touche « Verrouiller Mon Cap » et choisis 4 chiffres. Le code est demandé à l’ouverture, et après 2 minutes hors de l’appli. C’est une protection contre les regards, pas un coffre-fort : garde aussi un bon verrouillage sur ton téléphone.\n\nNous ne connaissons pas ton code. Si tu l’oublies, tu pourras restaurer une sauvegarde ou repartir de zéro.",
-    mots: ["verrouiller", "verrou", "code secret", "code pin", "code appli", "mot de passe appli", "empreinte", "proteger l appli", "code oublie", "oublie mon code"] },
+  { id: "verrou", theme: "appli", q: "Comment protéger l’ouverture de l’appli ?",
+    r: "Dans Plus, touche « Protéger mon appli ». Choisis un mot de passe, qui chiffre aussi tes données sur ce téléphone, ou un code à 4 chiffres, qui protège seulement des regards. Tu peux ajouter une double authentification, et ton empreinte dans l’appli Android.\n\nNous ne connaissons ni l’un ni l’autre : en cas d’oubli, nous ne pouvons pas te les redonner. Un code de secours ouvre l’appli, si tu les as gardés. Sinon, restaure une sauvegarde ou repars de zéro.",
+    mots: ["verrouiller", "verrou", "code secret", "code pin", "code appli", "mot de passe appli", "empreinte", "proteger l appli", "code oublie", "oublie mon code", "mot de passe oublie", "oublie mon mot de passe", "mettre un mot de passe", "mettre mon empreinte", "changer mon code", "double authentification", "code de secours", "codes de secours"] },
   { id: "historique-pepite", theme: "appli", q: "Où retrouver mes conversations avec Pépite ?",
     r: "Ouvre Pépite et touche les deux bulles en haut à droite. Tes 40 dernières conversations sont là : touche-en une pour la relire et la continuer, ou la corbeille pour la supprimer.\n\nElles restent sur ton téléphone et ne sont pas dans ta sauvegarde. Un échange sur un moment difficile n’est jamais gardé.",
     mots: ["historique pepite", "conversations", "retrouver la conversation", "relire pepite", "anciens messages", "ce que j ai dit a pepite", "effacer la conversation"] },

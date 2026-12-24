@@ -6,6 +6,7 @@
 import { CONFIG } from "../config.js";
 import { cleRef } from "../calculs/performance.js";
 import { jourDe } from "../calculs/mouvements.js";
+import { etagere, suivre } from "./coffre.js";
 
 const CLE = "mon-patrimoine:cours", FRAIS = 15 * 6e4, JOUR = /^\d{4}-\d\d-\d\d$/, MAX = 400;
 // Le serveur de l'appli : éteint tant que son adresse et la liste des cours qu'il sait donner sont vides (config.js).
@@ -15,17 +16,18 @@ let fournisseurs = [serveur], cache = null, plainte = () => {};
 export const sources = [], surErreur = (f) => { plainte = f; };
 export const brancher = (f) => { fournisseurs = [f, ...fournisseurs.filter((x) => x.nom !== f.nom)]; return () => { fournisseurs = fournisseurs.filter((x) => x !== f); }; };
 
+const LS = () => etagere(localStorage); suivre(() => { cache = null; });
 const prixOk = (x) => x && Number.isFinite(x.p) && x.p > 0 && JOUR.test(x.d) && x.d <= jourDe(), points = (L) => (Array.isArray(L) ? L : []).filter((x) => Array.isArray(x) && JOUR.test(x[0]) && Number.isFinite(x[1]) && x[1] > 0).map(([d, v]) => [d, v]);
 function memoire() {
   if (cache) return cache; cache = {};
-  try { for (const [k, x] of Object.entries(JSON.parse(localStorage.getItem(CLE)) || {})) if (prixOk(x)) cache[k] = { p: x.p, d: x.d, vu: +x.vu || 0, source: String(x.source || ""), histo: points(x.histo) }; } catch { /* pas de mémoire : on repart de zéro */ }
+  try { for (const [k, x] of Object.entries(JSON.parse(LS().getItem(CLE)) || {})) if (prixOk(x)) cache[k] = { p: x.p, d: x.d, vu: +x.vu || 0, source: String(x.source || ""), histo: points(x.histo) }; } catch { /* pas de mémoire : on repart de zéro */ }
   return cache;
 }
-const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(cache)); } catch { /* plein : le cache reste en mémoire vive */ } };
+const garder = () => { try { LS().setItem(CLE, JSON.stringify(cache)); } catch { /* plein : le cache reste en mémoire vive */ } };
 const pour = (r) => (cleRef(r) ? fournisseurs.find((f) => f.possible(r)) : null);
 export const possible = (r) => !!pour(r);
 export const instantane = () => memoire();
-export const oublier = () => { cache = {}; try { localStorage.removeItem(CLE); } catch { /* rien à effacer */ } };
+export const oublier = () => { cache = {}; try { LS().removeItem(CLE); } catch { /* rien à effacer */ } };
 
 // Les 60 derniers points restent tous, les plus anciens s'espacent.
 const fondre = (A = [], B = []) => { const T = [...new Map([...A, ...B])].sort((a, b) => (a[0] < b[0] ? -1 : 1)), pas = Math.ceil(T.length / MAX); return T.filter((_, i) => i % pas === 0 || i >= T.length - 60); };

@@ -64,6 +64,7 @@ Un mail envoyé au support part de la messagerie de la personne, pas de l’appl
 |---|---|---|
 | `RECORD_AUDIO` (micro) | Remplir son budget en parlant à Pépite | Au premier appui sur le micro. Refus possible, le clavier fait tout |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Salon, Pépite en ligne, abonnement. La deuxième vient des bibliothèques de Google | Jamais, Android les donne d’office |
+| `USE_BIOMETRIC`, `USE_FINGERPRINT` | Ouvrir l’appli avec son empreinte ou son visage, si la personne l’active. Android vérifie, l’appli ne reçoit aucune donnée biométrique | Jamais, Android les donne d’office |
 | `BIND_SERVICE` d’AICore | Parler à l’IA du téléphone, si la personne l’active | Jamais |
 
 Pas de service en arrière-plan : le micro ne sert que lorsque l’appli est à l’écran. Il n’y a donc aucune déclaration « service de premier plan » à remplir pour lui.

@@ -55,7 +55,7 @@ nav a{display:inline-block;padding:.6rem 0}
 
 <h2>Ce qui reste sur ton téléphone</h2>
 <p>Tes comptes, tes charges, tes dépenses, tes revenus, tes placements, tes crédits, ton profil de risque, tes réglages et les relevés que tu importes. L’appli les lit et les calcule sur place.</p>
-<p>Si tu crées une sauvegarde, tu obtiens un fichier. Tu choisis où le ranger, et tu es seul à l’avoir. Il contient tes chiffres : garde-le en lieu sûr. Si tu effaces l’appli sans sauvegarde, tes données sont perdues et nous ne pouvons pas les retrouver.</p>
+<p>Si tu crées une sauvegarde, tu obtiens un fichier. Tu choisis où le ranger, et tu es seul à l’avoir. Il contient tes chiffres et il n’est pas chiffré, même si tu as mis un mot de passe. Garde-le en lieu sûr. Si tu effaces l’appli sans sauvegarde, tes données sont perdues et nous ne pouvons pas les retrouver.</p>
 <p>La voix de Pépite est celle de ton téléphone. Les rappels aussi sont gérés par ton téléphone.</p>
 
 <h2>Quand tu parles à Pépite</h2>
@@ -68,7 +68,7 @@ nav a{display:inline-block;padding:.6rem 0}
 <p>« Hey Pépite » est éteint au départ. Si tu l’actives, le micro reste ouvert tant que Mon Cap est à l’écran, une pastille te le montre, et l’écoute se fait entièrement sur ton téléphone.</p>
 <p>Si ton téléphone a sa propre IA et que tu acceptes qu’elle aide Pépite, ta phrase est traitée sur ton téléphone. L’outil de Google qui la fait marcher (ML Kit) envoie à Google des mesures techniques : modèle du téléphone, identifiant d’installation, durée des réponses. Ni ta phrase, ni tes chiffres. Cette aide est éteinte au départ.</p>
 <p>Tes conversations écrites avec Pépite se gardent sur ton téléphone, pour que tu puisses les relire : les 40 dernières, dans son écran, en touchant les deux bulles en haut. Elles ne sont ni envoyées, ni mises dans ta sauvegarde. Les échanges sur un moment difficile ne sont jamais gardés, et un numéro de carte ou un IBAN y est masqué. Tu peux en supprimer une, ou toutes les effacer, quand tu veux.</p>
-<p>Dans la version à essayer sur internet, c’est ton navigateur, ou Claude si la page est ouverte dans claude.ai, qui transforme ta voix en texte, en ligne.</p>
+<p>Dans la version à essayer sur internet, c’est ton navigateur, ou Claude si la page est ouverte dans claude.ai, qui transforme ta voix en texte, en ligne. La voix de Pépite y est aussi lue par Claude, qui reçoit donc le texte de ses réponses à voix haute.</p>
 
 <h2>Ce qui passe par internet</h2>
 
@@ -100,6 +100,10 @@ nav a{display:inline-block;padding:.6rem 0}
   <dd>Parce que tu donnes ton accord, que tu peux retirer à tout moment.</dd>
 </dl>
 <p>N’écris pas de nom, de numéro de compte ni de code dans tes questions.</p>
+
+<h3>Ta propre intelligence artificielle, si tu en as une</h3>
+<p>« Demander à mon IA » et « Importer avec mon IA » préparent un texte que tu copies toi-même dans Claude, ChatGPT ou une autre. Rien ne part tout seul. Ce que tu y colles est reçu par ce service, avec ses propres règles, et nous n’en voyons rien. La question préparée ne contient tes chiffres que si tu le demandes. La réponse que tu recolles est lue sur ton téléphone : le texte n’est pas gardé, seulement les lignes que tu valides.</p>
+<p>Dans la version à essayer sur internet, ouverte dans claude.ai, les réponses en ligne passent par ton propre compte Claude, après ton accord.</p>
 
 <h3>L’abonnement, si tu en prends un</h3>
 <dl>
@@ -145,7 +149,14 @@ nav a{display:inline-block;padding:.6rem 0}
 
 <h2>La sécurité</h2>
 <p>Les échanges avec le serveur sont chiffrés. Aucune adresse IP et aucun jeton n’y sont gardés en clair. Protège aussi ton téléphone par un code : tes chiffres s’y trouvent.</p>
-<p>Tu peux ajouter un code à 4 chiffres à l’ouverture de l’appli, dans l’onglet Plus. Il protège des regards, ce n’est pas un coffre-fort. Il reste sur ton téléphone sous une forme brouillée, nous ne le connaissons pas, et il n’est pas dans tes sauvegardes.</p>
+<p>Tu peux protéger l’ouverture de l’appli, dans l’onglet Plus. C’est facultatif, et tout se passe sur ton téléphone. Rien de ce qui suit ne nous est envoyé, et rien n’est dans tes sauvegardes.</p>
+<ul>
+  <li><strong>Un mot de passe.</strong> Il chiffre aussi tes données et tes conversations avec Pépite sur ce téléphone. Il n’est écrit nulle part.</li>
+  <li><strong>Un code à 4 chiffres.</strong> Il protège des regards, ce n’est pas un coffre-fort. Il est gardé sous une forme brouillée, et tes données ne sont pas chiffrées.</li>
+  <li><strong>Ton empreinte ou ton visage</strong>, dans l’appli Android. C’est Android qui vérifie. L’appli ne voit jamais ton empreinte, elle reçoit seulement la réponse.</li>
+  <li><strong>La double authentification.</strong> Un code à 6 chiffres en plus, donné par une appli de ton choix. La clé est gardée chiffrée sur ton téléphone.</li>
+</ul>
+<p>Si tu oublies ton mot de passe ou ton code, nous ne pouvons pas te le redonner. Il te reste tes codes de secours, une sauvegarde, ou tout effacer.</p>
 
 <h2>Si cette page change</h2>
 <p>Nous changeons la date en haut de page. Pour un changement important, l’appli te prévient avant qu’il s’applique.</p>

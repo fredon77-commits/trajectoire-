@@ -146,6 +146,7 @@ function garder() {
   try { if (n && !garde) { history.pushState({ mp: 1 }, ""); garde = true; } else if (!n && garde && !muet) { muet = true; history.back(); } } catch { /* bac à sable */ }
 }
 export function arriere() {
+  if (document.documentElement.hasAttribute("data-verrou")) return false; // verrouillée : rien ne bouge dessous
   if (ouvertes().length) return fermer();
   const b = bouRetour(); if (!b) return retour();
   faire(b.dataset.a, { ...b.dataset }, b); return true;

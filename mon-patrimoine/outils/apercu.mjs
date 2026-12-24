@@ -7,7 +7,9 @@ cpSync(app, sortie, { recursive: true });
 for (const f of ["sw.js", "manifest.webmanifest"]) rmSync(join(sortie, f), { force: true });
 // La bêta privée lit Finary et CoinGecko : ces fichiers viennent de outils/beta et n'existent nulle part dans app/. Capacités à déclarer dans la page : DECLARATION, dans outils/beta/pont.js.
 const beta = new URL("beta/", import.meta.url).pathname; mkdirSync(join(sortie, "js/beta"), { recursive: true });
-for (const f of readdirSync(beta)) writeFileSync(join(sortie, "js/beta", f), readFileSync(join(beta, f), "utf8").replaceAll('"../../app/js/', '"../'));
+for (const f of readdirSync(beta)) writeFileSync(join(sortie, "js/beta", f), readFileSync(join(beta, f), "utf8").replaceAll('"../../app/js/', '"../').replaceAll('"../../serveur/src/', '"./'));
+// L'IA connectée de la bêta suit les consignes du serveur : les trois mêmes fichiers, sans rien d'autre du serveur.
+for (const f of ["consignes.js", "contenu.js", "outils.js"]) writeFileSync(join(sortie, "js/beta", f), readFileSync(new URL(`../serveur/src/${f}`, import.meta.url), "utf8").replaceAll('"../../app/js/', '"../'));
 const ix = join(sortie, "index.html");
 writeFileSync(ix, readFileSync(ix, "utf8")
   .replace("<title>Mon Cap</title>", `<title>Mon Cap, version bêta</title>\n<meta name="claude:search" content="Application française de budget et de patrimoine, pensée pour le téléphone, en version d'essai. On choisit entre budget seul, budget avec épargne, ou patrimoine complet, on remplit ses étapes du rouge au vert, puis on génère son reste de fin de mois. Simulateurs, foire aux questions, salon et assistante Pépite, une pépite d'or. Autres noms : appli budget, reste à vivre, suivi de patrimoine, Mon Cap.">`)

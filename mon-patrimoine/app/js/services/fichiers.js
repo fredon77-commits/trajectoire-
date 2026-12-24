@@ -11,6 +11,8 @@ export async function enregistrer(nom, contenu, type = "application/json") {
   }
   const u = URL.createObjectURL(new Blob([contenu], { type })), a = Object.assign(document.createElement("a"), { href: u, download: nom }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return "fichier";
 }
+/** Sur Android, un fichier partagé passe par le cache, en clair. On l'efface au lancement suivant : l'appli qui l'a reçu a eu le temps de le lire. */
+export async function menage() { const F = greffon("Filesystem"); if (!natif() || !F) return; const { files = [] } = await F.readdir({ path: "", directory: "CACHE" }); for (const f of files) if (/^mon-cap-/.test(f.name)) await F.deleteFile({ path: f.name, directory: "CACHE" }).catch(() => {}); }
 export const lireFichier = async (f) => { const b = new Uint8Array(await f.arrayBuffer()); try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("windows-1252").decode(b); } };
 export async function copier(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch { /* repli */ }

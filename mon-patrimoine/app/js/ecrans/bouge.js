@@ -41,7 +41,7 @@ agir({
 // --- un geste au doigt ------------------------------------------------------------------------------------------
 // Tout passe par simuler() : ce qui manque se demande, ce qui surprend se vérifie, puis la carte dit ce qui a bougé.
 export const essai = (geste) => simuler(E, geste, { jour: auj(), id, cours: instantane() });
-const DOUTES = ["doublon", "prix-loin", "plafond", "global-et-detail"];
+const DOUTES = ["doublon", "prix-loin", "plafond", "pea-jeune", "global-et-detail"];
 const MANQUE = { actif: () => "Je ne trouve plus cette ligne.", montant: () => "Il manque le montant.", quantite: () => "Il manque la quantité.", prix: () => "Il manque le prix.", argent: () => "Dis-moi quel compte bouge, ou « Je ne sais pas ».", solde: (s) => `Il manque le vrai solde de « ${s.compte?.nom || "ce compte"} ».`, recu: () => "Combien en as-tu reçu ?", contre: () => "Contre quelle crypto ?", quoi: () => "Dis-moi d’où vient la différence.", taux: () => "Il manque le taux, ou ce qu’il reste à payer.", depasse: (s) => `C’est plus que ce que tu as${typeof s.possede === "number" ? ` : ${s.enEuros ? eur(s.possede) : parts(s.possede)}` : ""}.` };
 export const pourquoi = (s) => s.refus || MANQUE[s.manque[0]]?.(s) || "Il manque une information.";
 export const avecDoute = (D, suite) => (D.length ? confirmer({ titre: "Je vérifie avec toi", texte: D.join(" "), oui: "Oui, c’est bien ça", ton: "plein" }, suite) : suite());

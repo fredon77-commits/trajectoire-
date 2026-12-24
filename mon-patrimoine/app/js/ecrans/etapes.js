@@ -2,7 +2,7 @@ import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteN
 import { manquePour, etapesDe, somme, depense, estPassee, marquer, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, estimer } from "../calculs/budget.js";
 import { rebaser, h, ico, eur, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel } from "../ui.js";
 import { parle } from "../pepite.js";
-import { IDEES } from "../contenu/classes.js";
+import { IDEES, nomIcone } from "../contenu/classes.js";
 
 export const INFO = {
   comptes: { nom: "Mes comptes", icone: "wallet", teinte: 1, phrase: "Combien il y a sur chaque compte courant, là, maintenant ? Regarde ta banque et recopie." },
@@ -146,7 +146,7 @@ const ajoutFeuille = (l, ou) => { const m = M(); return feuille(`Ajouter ${UN[l]
 
 // --- catégories ---------------------------------------------------------------------
 const ICONES = [...new Set([...IDEES.depenses, ...IDEES.charges].map((x) => x[1]).concat("package", "tag", "coffee", "book-open", "music", "dumbbell", "wine", "wrench", "store", "bike", "graduation-cap"))];
-const choisirIcone = (a, actuelle, v) => `<div class="choix-ico rail" role="group" aria-label="Choisir une icône">${ICONES.map((i) => `<button class="${i === actuelle ? "on" : ""}" data-a="${a}" data-o="${i}"${v ? ` data-v="${v}"` : ""} aria-pressed="${i === actuelle}" aria-label="Icône ${i}">${ico(i, 22)}</button>`).join("")}</div>`;
+const choisirIcone = (a, actuelle, v) => `<div class="choix-ico rail" role="group" aria-label="Choisir une icône">${ICONES.map((i) => `<button class="${i === actuelle ? "on" : ""}" data-a="${a}" data-o="${i}"${v ? ` data-v="${v}"` : ""} aria-pressed="${i === actuelle}" aria-label="${nomIcone(i)}">${ico(i, 22)}</button>`).join("")}</div>`;
 const K = { icone: null };
 function catsFeuille() {
   const m = M(), L = postes(m), fixe = secours(m), n = L.filter((d) => d !== fixe).length;

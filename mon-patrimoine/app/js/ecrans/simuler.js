@@ -1,3 +1,4 @@
+import { nomIcone } from "../contenu/classes.js";
 import { E, M, B, maj, photo, id, auChangement } from "../etat.js";
 import { synthese, pocheDe, partsTexte } from "../calculs/patrimoine.js";
 import { somme } from "../calculs/budget.js";
@@ -111,7 +112,7 @@ const ICO = ["plane", "house", "car", "graduation-cap", "baby", "heart", "gift",
 function objectifs() {
   return `<div class="titre-bloc"><h2>Mes projets</h2><span>${E.objectifs.length || ""}</span></div>${E.objectifs.map((o) => { const p = o.cible ? (o.deja / o.cible) * 100 : 0; return `<button class="carte projet ${p >= 100 ? "ok" : ""}" data-k="${o.id}" data-a="projet" data-v="${o.id}">${pastille(o.icone, p >= 100 ? 3 : 4, 46)}<span><b>${h(o.nom)}</b>${barre(p, { cl: "vert" })}<small>${eur(o.deja, { rond: true })} sur ${eur(o.cible, { rond: true })}${p >= 100 ? " · c’est gagné" : ""}</small></span></button>`; }).join("")}${bouton("Ajouter un projet", "projet-neuf", { cl: "creux", icone: "plus" })}`;
 }
-const projetFeuille = () => feuille(F.neuf ? "Nouveau projet" : "Mon projet", `${champ("Nom du projet", texte("pr-nom", F.o.nom, { ph: "Voyage, voiture, études…", max: 40, focus: F.neuf }))}<div class="choix-ico">${ICO.map((i) => `<button class="${F.o.icone === i ? "on" : ""}" data-a="pr-ico" data-v="${i}" aria-label="Icône ${i}">${ico(i, 22)}</button>`).join("")}</div>${champ("Il me faut", montant("pr-cible", F.o.cible))}${champ("J’ai déjà mis de côté", montant("pr-deja", F.o.deja))}`, { pied: bouton(F.neuf ? "Ajouter" : "Enregistrer", "pr-ok") + (F.neuf ? "" : bouton("Supprimer", "pr-suppr", { cl: "creux rouge", icone: "trash-2" })) });
+const projetFeuille = () => feuille(F.neuf ? "Nouveau projet" : "Mon projet", `${champ("Nom du projet", texte("pr-nom", F.o.nom, { ph: "Voyage, voiture, études…", max: 40, focus: F.neuf }))}<div class="choix-ico">${ICO.map((i) => `<button class="${F.o.icone === i ? "on" : ""}" data-a="pr-ico" data-v="${i}" aria-label="${nomIcone(i)}">${ico(i, 22)}</button>`).join("")}</div>${champ("Il me faut", montant("pr-cible", F.o.cible))}${champ("J’ai déjà mis de côté", montant("pr-deja", F.o.deja))}`, { pied: bouton(F.neuf ? "Ajouter" : "Enregistrer", "pr-ok") + (F.neuf ? "" : bouton("Supprimer", "pr-suppr", { cl: "creux rouge", icone: "trash-2" })) });
 
 const taper = (o, k, v) => { S.tape[o] = { ...S.tape[o], [k]: v }; };
 const retenir = (d, x) => borner(d.u === "ans" ? Math.round(x) : x, { min: +d.min, max: d.u === "€" ? 1e8 : d.u === "ans" ? +d.max : 30, unite: d.u });

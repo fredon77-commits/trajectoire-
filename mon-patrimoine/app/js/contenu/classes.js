@@ -71,3 +71,6 @@ export const IDEES = {
   revenus: [["Salaire", "banknote", 10000], ["Prime", "sparkles"], ["CAF", "baby", 2500], ["Chômage", "briefcase", 7000], ["Retraite", "palmtree", 8000], ["Pension reçue", "users", 5000], ["Loyer perçu", "key-round", 10000], ["Activité indépendante", "store"], ["Bourse d’études", "graduation-cap", 1500], ["Remboursement", "refresh-cw"], ["Vente d’occasion", "shopping-bag"]],
 };
 export const DEPENSES_DEPART = [["Courses", "shopping-cart"], ["Restaurant", "utensils"], ["Essence", "fuel"], ["Transport", "train-front"], ["Autres dépenses", "package"]];
+// Le nom français d'une icône, pour le lecteur d'écran.
+const NOMS_ICONES = { ...Object.fromEntries([...IDEES.charges, ...IDEES.depenses].reverse().map(([n, i]) => [i, n])), package: "Autre", tag: "Étiquette", music: "Musique", dumbbell: "Sport", wine: "Sorties", store: "Boutique", bike: "Vélo", "graduation-cap": "Études", house: "Maison", heart: "Cœur", laptop: "Ordinateur", sailboat: "Bateau", umbrella: "Parapluie", gift: "Cadeau", car: "Voiture", baby: "Enfant", plane: "Voyage" };
+export const nomIcone = (i) => NOMS_ICONES[i] || "Icône";

@@ -11,6 +11,7 @@ import { nu, serrer, reconnaitre, propre, bien, abriter } from "./mots.js";
 import { trouverComptes, trouverLignes, trouverActifs, cleDuMois } from "./actions.js";
 import { plafondDeClasse } from "../calculs/plafonds.js";
 import { classeDe, aParts } from "../calculs/mouvements.js";
+import { demandeRelais } from "../calculs/relais.js";
 
 // --- le texte : deux copies de même longueur, l'une telle quelle, l'autre sans accents ni majuscules ----------------
 const fixe = (s) => [...s].map((c) => (c.length > 1 ? "  " : /['’`\-_/"«»()!]/.test(c) ? " " : (sans(c)[0] ?? " "))).join("");
@@ -401,6 +402,7 @@ const CONNUS = new RegExp(`^(?:${VERBE}|x[a-z]\\d+x|${PASSE}|combien|reste\\w*|g
 const args = (L) => L.flatMap((a) => Object.values(a.args || {}).flat()).filter((x) => typeof x === "string").join(" ");
 export function comprendre(phrase, contexte = {}) {
   phrase = redire(avantFin(phrase) ?? phrase); const E = contexte.E, maintenant = contexte.maintenant ? new Date(contexte.maintenant) : new Date(), rien = (o = {}) => ({ actions: [], question: null, reste: String(phrase ?? "").trim(), sur: 0, ...o }); if (!E || !String(phrase ?? "").trim()) return rien();
+  if (demandeRelais(nu(phrase))) return { actions: [A("aller", { ecran: "relais" })], question: null, reste: "", sur: 1 };
   const { t, rep: R } = jetons(E.personnes.reduce((s, p) => (p.commun || !p.nom ? s : s.replace(new RegExp(`^\\s*${p.nom.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}\\s+a\\s+(?:vir[ée]|transf[ée]r[ée]|envoy[ée])\\s+(\\d.*?)\\s+(?:sur|vers)\\s+`, "iu"), `j'ai viré $1 du compte de ${p.nom} vers `).replace(new RegExp(`^\\s*${p.nom.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}\\s+a\\s+(\\d.*?)\\s+sur\\s+son\\s+compte\\s*$`, "iu"), `il y a $1 sur le compte de ${p.nom}`)), phrase), E.actifs.map((x) => x.nom)); if (!E.mois[E.courant]) return rien(); for (const re of POLI) oter(t, re); for (let k = 0; k < 3; k++) oter(t, DEBUT); if (vide(t)) return rien();
   t.s = t.s.replace(/\b(ma|la|une|de|sa)(\s+)paye\b/g, "$1$2paie"); // la paye, pas « payer »
   const X = { R, E, maintenant, liste: LIGNES.has(contexte.dialogue) ? contexte.dialogue : null, sujet: contexte.dialogue || null, corrige: /(?<!\p{L})(?:en fait|finalement|pardon|erreur|je me suis tromp|correction|non,? (?:c|j))/iu.test(phrase), element: contexte.element || null, verbe: contexte.verbe || null, demande: /\?\s*$|\b(?:est|sont|suis)[- ](?:il|elle|ils|je)\b/i.test(String(phrase)) }, verbe0 = X.verbe;

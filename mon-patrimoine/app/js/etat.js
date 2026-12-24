@@ -3,13 +3,14 @@ import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions } from "./calculs/mouvements.js";
 import { assainir, defaire } from "./calculs/surete.js";
 import { exemple } from "./demo.js";
+import * as Coffre from "./services/coffre.js";
 
 const CLE = "mon-patrimoine", VERSION = 1;
 export const id = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 export const auj = (d = new Date()) => `${cleMois(d)}-${String(d.getDate()).padStart(2, "0")}`;
 
 export const neuf = () => ({
-  v: VERSION, parcours: null, intro: false, prenom: "",
+  v: VERSION, parcours: null, intro: false, prenom: "", accord: null,
   personnes: [], mois: {}, courant: null,
   profil: null, reponses: {}, actifs: [], histo: [], objectifs: [], majAuto: true,
   reglages: { theme: "auto", discret: false, voix: false, vibre: true, rappel: null, enligne: null },
@@ -34,6 +35,7 @@ export function relire(brut) {
   for (const k of ["reglages", "abo", "serie", "salon", "vus", "reponses"]) if (!objet(e[k])) e[k] = base[k];
   if (!Array.isArray(e.serie.mois)) e.serie.mois = []; if (!objet(e.serie.medailles)) e.serie.medailles = {}; if (!Array.isArray(e.salon.bloques)) e.salon.bloques = [];
   if (!["auto", "clair", "sombre"].includes(e.reglages.theme)) e.reglages.theme = "auto"; if (typeof e.prenom !== "string") e.prenom = "";
+  if (!objet(e.accord) || typeof e.accord.version !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.accord.date)) e.accord = null; // l'accord sur les conditions : abîmé, on le redemande
   if ("cessions" in e) e.cessions = relireCessions(e.cessions);
   if (objet(e.appris)) e.appris = { marchands: objet(e.appris.marchands) ? e.appris.marchands : {}, formats: objet(e.appris.formats) ? e.appris.formats : {} }; else delete e.appris;
   const nombre = (n) => (typeof n === "number" && Number.isFinite(n) ? Math.round(n) : null);
@@ -76,7 +78,7 @@ export function relire(brut) {
 }
 
 let stock = null;
-try { stock = window.localStorage; stock.getItem(CLE); } catch { stock = null; }
+try { stock = Coffre.etagere(window.localStorage); stock.getItem(CLE); } catch { stock = null; }
 export const memoire = () => !!stock;
 
 // À l'ouverture : le mois en cours s'il existe, sinon le dernier préparé. Un mois passé qu'on relisait hier ne s'impose pas.
@@ -107,14 +109,16 @@ export function remplacer(x) { reel = null; E = x; E.courant = moisDOuverture(E)
 
 let attente = 0, sujets = new Set(), souci = false;
 export const abonner = (f) => sujets.add(f);
-export const stockagePlein = () => souci;
+export const stockagePlein = () => souci || Coffre.deborde();
 export function enregistrer(tout_de_suite) {
   clearTimeout(attente);
   const ecrire = () => { if (reel) partager(E, reel); try { stock?.setItem(CLE, JSON.stringify(reel || E)); souci = false; } catch { souci = true; } };
-  if (tout_de_suite) ecrire(); else attente = setTimeout(ecrire, 120);
+  if (tout_de_suite || Coffre.chiffre()) ecrire(); else attente = setTimeout(ecrire, 120);
 }
 addEventListener("pagehide", () => enregistrer(true));
 document.addEventListener("visibilitychange", () => document.hidden && enregistrer(true));
+// Avec un mot de passe, les données n'arrivent qu'une fois le coffre ouvert.
+Coffre.suivre((quoi) => { if (quoi === "ouvert") { reel = null; E = charger(); basculer(); } });
 
 let enPhoto = [];
 export function maj(f) { const r = f?.(E); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }

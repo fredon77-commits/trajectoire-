@@ -7,6 +7,7 @@ import { CONFIG } from "../config.js";
 import { h, ico, eur, agir, faire, bouton, aller, rendre, nav, dire, vibrer, secouer, pluie, dateCourte, pluriel, segments, inter, pastille, ouvrir, fermer, feuille, nombre } from "../ui.js";
 import { parle } from "../pepite.js";
 import { apercuLignes, poserLignes, lignesLues, viderLignes } from "./importer-lignes.js";
+import { entreeRelais } from "./relais.js";
 
 // Importer un ou plusieurs relevés : lire, ranger tout seul, montrer le résumé, puis remplir le mois d'un seul geste.
 // Le fichier est lu sur le téléphone. Rien n'est écrit avant le dernier bouton.
@@ -38,7 +39,7 @@ function choisir(t) {
   ${S.erreur ? alerte("alerte", "triangle-alert", "Fichier non reconnu", h(S.erreur)) : ""}${S.erreurs.map(rate).join("")}
   <label class="depot">${ico("file-up", 40)}<b>${R ? "Choisir mon relevé" : "Choisir le fichier"}</b><small>${R ? "CSV, Excel, PDF, OFX, QIF… un ou plusieurs fichiers" : "CSV, Excel ou PDF"}</small><input type="file" ${R ? "multiple" : ""} data-c="imp-fichier" aria-label="${R ? "Choisir mon relevé" : "Choisir le fichier"}"></label>
   ${R ? `<button class="lien" data-a="imp-aide">Où trouver mon relevé ?</button>` : note("sheet", "Tu tiens ton propre tableau ? Une ligne par placement, avec ces titres de colonnes : Nom, ISIN, Quantité, Prix d’achat, Prix actuel.")}${note("lock", "Le fichier est lu sur ton téléphone. Il n’est envoyé nulle part.")}
-  ${R && (n || f) ? `<div class="carte imp-appris">${ico("lightbulb", 20)}<span>${n ? `Je connais ${pluriel(n, "commerçant")} grâce à toi.` : "Je me souviens des colonnes de ta banque."}</span><button class="lien" data-a="imp-oublier">Oublier</button></div>` : ""}`;
+  ${R && (n || f) ? `<div class="carte imp-appris">${ico("lightbulb", 20)}<span>${n ? `Je connais ${pluriel(n, "commerçant")} grâce à toi.` : "Je me souviens des colonnes de ta banque."}</span>${n ? `<button class="lien" data-a="regles">Voir</button>` : `<button class="lien" data-a="imp-oublier">Oublier</button>`}</div>` : ""}${R ? "" : entreeRelais()}`;
 }
 const attente = () => `${parle(`Je lis ${h(S.nom || "ton fichier")}…`, { humeur: "pense" })}<div class="imp-attente" role="status">${ico("loader-circle", 40)}<p class="doux">Quelques secondes, tout se passe sur ton téléphone.</p></div><button class="lien" data-a="imp-autre">Arrêter</button>`;
 const motDePasse = () => `${parle("Ce fichier est protégé. Ta banque te donne souvent le mot de passe dans son message, ou c’est ta date de naissance.", { humeur: "pense" })}
@@ -221,7 +222,7 @@ function feuilleRanger() {
     ${plus ? bloc("Un revenu", [...lignes("revenus", "revenu"), ...["Salaire", "Aides et allocations", "Autre rentrée"].filter((x) => !m.revenus.some((r) => plat(r.nom) === plat(x))).map((x) => puce(x, { genre: "revenu", nom: x }))]) : ""}
     ${bloc(plus ? "Un remboursement de" : "Une dépense", [...m.depenses.map((d) => puce(d.nom, plus ? { genre: "remboursement", nom: d.nom } : choixPoste(d), estDep && actuel === d.nom, d.icone)), ...(S.plusDe ? extra.map((c) => puce(c.nom, { genre: "depense", nom: c.nom, icone: c.icone }, false, c.icone)) : extra.length ? [`<button class="puce" data-a="imp-plus-de">${ico("plus", 16)}Nouveau poste</button>`] : [])])}
     ${plus ? "" : bloc("Une charge fixe", [...lignes("charges", "charge"), ...(m.charges.some((c) => plat(c.nom) === plat(o.nom)) ? [] : [puce(`Nouvelle : ${o.nom}`, { genre: "charge", nom: o.nom })])])}
-    ${bloc("Autre chose", [puce(plus ? "Entre mes comptes" : interne(), { genre: parcours() === "budget" || plus ? "virement-interne" : "epargne" }, ["virement-interne", "epargne"].includes(o.genre) && o.sur), puce("Ne pas compter", { genre: "a-ignorer" }, o.genre === "a-ignorer")])}${o.apprenable ? note("lightbulb", "Je m’en souviendrai la prochaine fois.") : note("info", "Je ne retiens jamais le nom d’une personne.")}`, { sous: `${dateCourte(o.date)} · ${eur(o.montant, { signe: true })}${o.sur ? ` · ${h(o.raison)}` : ""}` });
+    ${bloc("Autre chose", [puce(plus ? "Entre mes comptes" : interne(), { genre: parcours() === "budget" || plus ? "virement-interne" : "epargne" }, ["virement-interne", "epargne"].includes(o.genre) && o.sur), puce("Ne pas compter", { genre: "a-ignorer" }, o.genre === "a-ignorer")])}${o.apprenable ? inter("imp-regle", S.regle, "Ranger toujours comme ça", { aide: "Aux prochains imports aussi" }) : note("info", "Je ne retiens jamais le nom d’une personne.")}`, { sous: `${dateCourte(o.date)} · ${eur(o.montant, { signe: true })}${o.sur ? ` · ${h(o.raison)}` : ""}` });
 }
 
 // --- aide --------------------------------------------------------------------------------------------------------------------------
@@ -268,14 +269,14 @@ agir({
   "imp-sens": (d) => { const I = new Set(d.v.split(",")); for (const s of S.sources) s.ops = s.ops.map((o) => (I.has(o.id) ? { ...o, montant: -o.montant } : o)); S.corr = S.corr.filter((c) => !I.has(c.op.id)); vibrer(); redire(); },
   "imp-attend": (d, el) => { secouer(el); dire(S.groupes.some((g) => !g.compte) ? "Dis-moi d’abord quel compte c’est." : monnaieADire() ? "Dis-moi d’abord la monnaie." : "Il me manque le taux.", { ton: "non" }); },
   "imp-mois": (d, el) => { S.mois = el.value; S.plus.delete(el.value); redire(); }, "imp-plus": (d) => { if (!S.plus.delete(d.v)) S.plus.add(d.v); redire(); }, "imp-prevue": (d) => { if (!S.refus.delete(d.v)) S.refus.add(d.v); redire(); }, "imp-tout-voir": () => { S.toutVoir = true; rendre(); },
-  "imp-ranger": (d) => { S.op = d.v; S.toutes = true; S.plusDe = false; ouvrir("imp-ranger", feuilleRanger); }, "imp-toutes": () => { S.toutes = !S.toutes; rendre(); }, "imp-plus-de": () => { S.plusDe = true; rendre(); },
+  "imp-ranger": (d) => { S.op = d.v; S.toutes = S.regle = true; S.plusDe = false; ouvrir("imp-ranger", feuilleRanger); }, "imp-toutes": () => { S.toutes = S.regle = !S.toutes; rendre(); }, "imp-regle": () => { S.regle = !S.regle; rendre(); }, "imp-plus-de": () => { S.plusDe = true; rendre(); },
   "imp-dire": (d) => {
     const f = d.v === "f", op = tous().find((o) => o.id === (f ? S.op : d.v)), p = offre.get(d.v)?.[+d.i2]; if (!op || !p) return; if (f) fermer("imp-ranger");
-    S.corr.push({ op, choix: p.c, toutes: f ? S.toutes : true }); vibrer(); oublierCalcul(); if (!doutes().length) pluie(18); rendre();
+    S.corr.push({ op, choix: p.c, toutes: f ? S.toutes : true, regle: f ? S.regle : true }); vibrer(); oublierCalcul(); if (!doutes().length) pluie(18); rendre();
   },
   "imp-ok": (d, el) => {
     if (enSuspens() || el?.getAttribute("aria-disabled") === "true") return secouer(el); const K = choisis(), R = K.map((k) => calculer(k)), n = R.reduce((t, x) => t + x.ops.length, 0), but = S.mois, r = photo(), seul = Object.keys(E.mois).length === 1 && M() && vierge(M()) && !K.includes(E.courant) ? E.courant : null;
-    let appris = E.appris || { marchands: {}, formats: {} }; for (const c of S.corr) if (c.toutes) appris = retenir(appris, c.op, c.choix); if (Object.keys(S.formats).length) appris = { ...appris, formats: { ...appris.formats, ...S.formats } };
+    let appris = E.appris || { marchands: {}, formats: {} }; for (const c of S.corr) if (c.regle) appris = retenir(appris, c.op, c.choix); if (Object.keys(S.formats).length) appris = { ...appris, formats: { ...appris.formats, ...S.formats } };
     maj(() => {
       for (const x of R) { const m = structuredClone(x.mois); for (const g of actifs()) { const c = m.comptes.find((y) => y.id === compteDe(g)), s = g.sources[0]; if (c && s.fin4) c.fin4 = s.fin4; if (c && s.banque) c.banque = s.banque; } if (!m.genere && m.cle < auj().slice(0, 7) && etapesDe(parcours()).every((e) => m.etapes[e] && !manquePour(e, m))) m.genere = Date.now(); E.mois[m.cle] = m; }
       if (seul) delete E.mois[seul]; E.courant = but; if (Object.keys(appris.marchands).length || Object.keys(appris.formats).length) E.appris = appris; if (!premium()) E.vus.imports = (E.vus.imports || 0) + 1;

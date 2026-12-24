@@ -14,23 +14,29 @@ import { recherche } from "./ecrans/recherche.js";
 import { simuler } from "./ecrans/simuler.js";
 import { abonnement } from "./ecrans/abonnement.js";
 import { importer, importPermis } from "./ecrans/importer.js";
+import { relais, avant as relaisAvant } from "./ecrans/relais.js";
 import { communaute } from "./ecrans/communaute.js";
 import { aide } from "./ecrans/aide.js";
 import { plus } from "./ecrans/plus.js";
+import { proteger } from "./ecrans/connexion.js";
 import "./ecrans/chat.js";
 import { barreDuBas } from "./ecrans/pepite-accueil.js";
 import { programmer } from "./services/rappels.js";
 import { suivre, veille, surRaccourci } from "./services/oreille.js";
+import { accord, aDemander } from "./ecrans/accord.js";
 import { ouvert } from "./ecrans/verrou.js";
+import { quandOuvert } from "./services/coffre.js";
 import { greffon } from "./services/natif.js";
+import { PAGES_PLUS } from "./ecrans/pages-plus.js";
+import { menage } from "./services/fichiers.js";
 let barresPosees = "DEFAULT", themePose = false; // sur « Auto », on ne touche jamais au thème choisi par le téléphone ou la page hôte
 import { restaurer, simulation } from "./services/achats.js";
 
 const PAGES = {
-  intro: { vue: intro, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 },
+  intro: { vue: intro, nu: true }, accord: { vue: accord, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 },
   profil: { vue: profil, niveau: 2, titre: () => "Mon profil", retour: () => !nav.p.resultat && "quiz-avant" }, plan: { vue: plan, niveau: 2, titre: () => "Mon épargne" }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
   actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, fiscal: { vue: fiscal, niveau: 2, titre: () => "Patrimoine" }, recherche: { vue: recherche, titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
-  simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.p.o ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 },
+  simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.p.o ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, relais: { vue: relais, niveau: 2, titre: () => "Import", retour: relaisAvant }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 }, proteger: { vue: proteger, titre: () => "Protéger" }, ...PAGES_PLUS,
 };
 const ONGLETS = { mois: ["calendar-days", "Mois"], placer: ["sprout", "Placer"], patrimoine: ["gem", "Patrimoine"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
 const PAR_PARCOURS = { budget: ["mois", "communaute", "plus"], epargne: ["mois", "placer", "communaute", "plus"], patrimoine: ["mois", "patrimoine", "simuler", "communaute", "plus"] };
@@ -51,12 +57,13 @@ function rendu() {
 }
 function peindre() {
   let p = PAGES[nav.page] || PAGES.mois; const pc = parcours();
-  if (!E.parcours && !["intro", "choix", "abonnement"].includes(nav.page)) { nav.page = E.intro ? "choix" : "intro"; nav.pile = []; p = PAGES[nav.page]; }
+  if (aDemander()) p = PAGES.accord;
+  else if (!E.parcours && !["intro", "choix", "abonnement"].includes(nav.page)) { nav.page = E.intro ? "choix" : "intro"; nav.pile = []; p = PAGES[nav.page]; }
   else if (E.parcours && (p.niveau || 0) > NIVEAU[pc]) { nav.page = p.niveau === 2 && pc === "epargne" && !premium() ? "abonnement" : "mois"; nav.p = {}; p = PAGES[nav.page]; }
   else if (E.parcours && p.payant?.()) { nav.page = "abonnement"; nav.p = {}; p = PAGES.abonnement; }
   const r = document.documentElement; const t = { clair: "light", sombre: "dark" }[E.reglages.theme]; if (t) { r.dataset.theme = t; themePose = true; } else if (themePose) { delete r.dataset.theme; themePose = false; }
   const barres = { clair: "LIGHT", sombre: "DARK" }[E.reglages.theme] || "DEFAULT"; if (barres !== barresPosees) { barresPosees = barres; greffon("SystemBars")?.setStyle?.({ style: barres })?.catch?.(() => {}); }
-  const cle = `${nav.page}:${JSON.stringify(nav.p.v ?? "")}${nav.p.g ?? ""}${nav.p.s ?? ""}${nav.p.o ?? ""}`, onglets = !p.nu && E.parcours && nav.pile.length === 0 && p.onglet && !p.titre?.(), L = PAR_PARCOURS[pc] || [];
+  const cle = p === PAGES.accord ? "accord" : `${nav.page}:${JSON.stringify(nav.p.v ?? "")}${nav.p.g ?? ""}${nav.p.s ?? ""}${nav.p.o ?? ""}`, onglets = !p.nu && E.parcours && nav.pile.length === 0 && p.onglet && !p.titre?.(), L = PAR_PARCOURS[pc] || [];
   const ouvertes = nav.feuilles.filter((f) => !f.sort).length;
   poser(document.getElementById("app"), `${enDemo() ? `<div class="demo-bande"><span>${ico("play", 16)} Démo, chiffres inventés</span><button data-a="demo-quitter">Quitter</button></div>` : ""}${p.nu ? "" : tete(p, onglets)}<main class="${nav.sens}" data-k="${h(cle)}">${p.vue()}</main>${onglets ? barreDuBas(L, nav.page, ONGLETS) : ""}`);
   poser(document.getElementById("feuilles"), nav.feuilles.map((f, i) => `<div class="voile ${f.sort ? "sort" : ""}" data-k="${f.cle}" ${i < nav.feuilles.length - 1 && !f.sort && nav.feuilles.slice(i + 1).some((x) => !x.sort) ? "inert" : ""}><button class="rideau" data-a="fermer" tabindex="-1" aria-label="Fermer"></button><section class="feuille ${f.petite ? "petite" : ""} ${f.chat ? "grande" : ""}" role="dialog" aria-modal="true" aria-labelledby="t-${f.cle}"><i class="poignee"></i>${f.vue().replace("<h2", `<h2 id="t-${f.cle}" tabindex="-1"`)}</section></div>`).join(""));
@@ -96,12 +103,12 @@ document.addEventListener("pointermove", (ev) => { if (!prise) return; prise.d =
 for (const n of ["pointerup", "pointercancel"]) document.addEventListener(n, () => { if (!prise) return; const { f, d } = prise; prise = null; f.style.transition = ""; f.style.transform = ""; if (d > 90) fermer(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", rendre);
 
-nav.page = E.parcours ? "mois" : E.intro ? "choix" : "intro"; nav.sens = "fond";
+quandOuvert(() => { nav.page = E.parcours ? "mois" : E.intro ? "choix" : "intro"; nav.sens = "fond"; }); // données chiffrées : on attend le mot de passe pour savoir où aller
 rendu();
 document.documentElement.setAttribute("data-pret", "");
 const App = globalThis.Capacitor?.Plugins?.App;
-if (!simulation()) { restaurer().catch(() => {}); App?.addListener?.("resume", () => restaurer().catch(() => {})); }
-suivre(rendre); veille({ appel: () => faire("pepite", { ecoute: "1" }, document.body) }); surRaccourci(() => faire("pepite", { ecoute: "1" }, document.body)); programmer().catch(() => {});
+if (!simulation()) { quandOuvert(() => restaurer().catch(() => {})); App?.addListener?.("resume", () => restaurer().catch(() => {})); }
+suivre(rendre); veille({ appel: () => faire("pepite", { ecoute: "1" }, document.body) }); surRaccourci(() => faire("pepite", { ecoute: "1" }, document.body)); quandOuvert(() => programmer().catch(() => {})); menage().catch(() => {});
 App?.addListener?.("backButton", () => { if (!arriere()) App.minimizeApp?.(); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !globalThis.Capacitor?.isNativePlatform?.() && !/claude/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
 navigator.storage?.persist?.().catch?.(() => {});

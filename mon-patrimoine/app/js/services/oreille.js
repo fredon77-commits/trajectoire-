@@ -12,7 +12,7 @@
 //   surRaccourci(f)                     l'appli vient d'être ouverte par « Parler à Pépite »
 import { E, maj, abonner } from "../etat.js";
 import { greffon, natif } from "./natif.js";
-import { surVoix, enTrainDeParler, taire } from "./voix.js";
+import { surVoix, enTrainDeParler, taire, exclusive } from "./voix.js";
 
 const SILENCE = 10000, ECHO = 350, page = globalThis.document;
 const S = { pret: false, permis: "ademander", francais: "inconnu", ecoute: false, veille: false };
@@ -209,7 +209,7 @@ export const arreter = async ({ jeter = false } = {}) => { if (T) await terminer
 // Pépite ne s'écoute pas parler : micro fermé pendant sa voix, rouvert juste après.
 surVoix((oui) => {
   const t = T; if (!t) return ajuster();
-  if (oui) { clearTimeout(t.reprise); clearTimeout(t.horloge); t.brouillon = ""; if (t.m?.geste) { t.sourd = true; return; } if (!t.pause) { t.pause = true; t.tour++; fermer(t, true); S.ecoute = false; dire(); } } else t.reprise = setTimeout(() => { if (T !== t) return; if (t.sourd) { t.sourd = false; return compter(t); } if (t.pause) { t.pause = false; ouvrir(t); } }, ECHO);
+  if (oui) { clearTimeout(t.reprise); clearTimeout(t.horloge); t.brouillon = ""; if (t.m?.geste && !exclusive()) { t.sourd = true; return; } if (!t.pause) { t.pause = true; t.tour++; fermer(t, true); S.ecoute = false; dire(); } } else t.reprise = setTimeout(() => { if (T !== t) return; if (t.sourd) { t.sourd = false; return compter(t); } if (t.pause) { t.pause = false; ouvrir(t); } }, ECHO);
 });
 
 /* --- « Hey Pépite » : seulement appli ouverte à l'écran, déverrouillée, et si la personne l'a voulu --- */

@@ -14,8 +14,10 @@ import { ACTIONS, examiner, verifier, decrire, trouverActifs, trouverLignes } fr
 import { citer } from "../pepite/placements.js";
 import { montants, abime, completer, rienQue, redis } from "../pepite/nombres.js";
 import { repondre, contexte as chiffres } from "./assistant.js";
+import { caractere } from "./caractere.js";
 import { detresse, intime } from "./moderation.js";
 import { appel, enLigne } from "./api.js";
+import * as IA_EN_LIGNE from "./ia.js";
 import { greffon } from "./natif.js";
 
 export const SUR = 0.75;
@@ -80,7 +82,8 @@ async function telephone(phrase) {
   } catch { return null; } finally { clearTimeout(t); }
 }
 async function ligne(phrase, historique = []) {
-  const accord = E.reglages.enligne; if (!enLigne() || !["question", "chiffres"].includes(accord)) return null;
+  const accord = E.reglages.enligne; if (!IA_EN_LIGNE.accordee()) return null;
+  if (!enLigne()) try { const r = await IA_EN_LIGNE.demander(phrase, historique); return r && vide({ reponse: { ...r, ia: true }, niveau: 3 }); } catch { return null; }
   const m = E.mois[E.courant], noms = m && ["comptes", "charges", "depenses", "revenus"].map((l) => `${l} : ${m[l].map((x) => x.nom).join(", ")}`).join("\n");
   try {
     const x = await appel("POST", "/v1/assistant", { question: phrase, plan: parcours() || "budget", historique: historique.slice(-8).map(({ de, texte }) => ({ de, texte })), ...(accord === "chiffres" ? { contexte: [chiffres(), noms].filter(Boolean).join("\n").slice(0, 2000) } : {}) });
@@ -93,6 +96,8 @@ export async function demanderPlan(phrase, contexte = {}) {
   const dit = String(phrase ?? "").trim(); if (!dit) return vide({ exemples: exemples() });
   // La détresse puis les arnaques passent avant tout : une réponse, jamais une action, jamais le serveur.
   const su = repondre(dit); if (detresse(dit) > 0 || su.urgence || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
+  // Une envie d'investir, une peur, « contredis-moi » : elle donne son avis, avec les chiffres de la personne.
+  const avis = caractere(dit, su); if (avis) return vide({ reponse: avis, sur: 1 });
   // Pépite ne parle que d'argent (sujet.js, par repondre) : hors sujet, elle le dit et ne fait rien. Dans un mélange, elle fait la partie qui parle d'argent, puis le dit (apres).
   const vu = sujetDe(contexte, dit); if (su.hors === "tout" && !reprise(dit, vu.element, E)) return vide({ reponse: su, sur: 1 });
   // « et mon ETF Monde ? » après « combien vaut mon Bitcoin ? » : la même question

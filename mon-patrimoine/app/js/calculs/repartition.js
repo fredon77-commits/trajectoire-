@@ -174,7 +174,7 @@ export function ciblesDuPlan(plan) {
 }
 
 // --- frais : comparés au vrai montant de la ligne --------------------------------------------------------------
-const GENRES = { "fonds-euros": "euros", scpi: "scpi", opci: "scpi", or: "or", "or-papier": "or", argent: "argent", etf: "etf", obligations: "etf", "unites-de-compte": "etf", action: "action", bitcoin: "bitcoin", ethereum: "crypto", altcoin: "crypto" };
+export const GENRES = { "fonds-euros": "euros", scpi: "scpi", opci: "scpi", or: "or", "or-papier": "or", argent: "argent", etf: "etf", obligations: "etf", "unites-de-compte": "etf", action: "action", bitcoin: "bitcoin", ethereum: "crypto", altcoin: "crypto" };
 const GENRE_ENV = { pea: "etf", cto: "etf", "assurance-vie": "etf", per: "etf", crypto: "crypto", metaux: "or", scpi: "scpi" };
 function cout(tarif, m) {
   const t = [tarif].flat().find((x) => x && m <= (x.jusqua ?? Infinity)); if (!t) return null;

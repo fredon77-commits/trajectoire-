@@ -2,13 +2,19 @@ import { bouge } from "./bouge.js";
 import { E, M, maj, parcours, compteNom, auChangement, enDemo, id as neufId } from "../etat.js";
 import { leJour, manquePour, estPassee } from "../calculs/budget.js";
 import { enLigne, salon } from "../services/api.js";
+import * as IA from "../services/ia.js";
+import { demanderAMonIA } from "./mon-ia.js";
 import * as Cerveau from "../services/cerveau.js";
 import { repondre } from "../services/assistant.js";
 import * as Oreille from "../services/oreille.js";
 import * as Voix from "../services/voix.js";
 import * as Fils from "../services/conversations.js";
 import * as Dialogue from "../pepite/dialogue.js";
-import { ACTIONS, aConfirmer, executer } from "../pepite/actions.js";
+import { ACTIONS, aConfirmer, executer, trouverActifs } from "../pepite/actions.js";
+import { classeDe, enPlacement } from "../calculs/mouvements.js";
+import { classeDuNom } from "../calculs/patrimoine.js";
+import { CLASSES } from "../contenu/classes.js";
+import { RISQUE } from "../contenu/risque.js";
 import { montants } from "../pepite/nombres.js";
 import { nu } from "../pepite/mots.js";
 import { reponse } from "../pepite/comprendre.js";
@@ -23,7 +29,7 @@ import { INFO, toutVert } from "./etapes.js";
 import { mesIdees, carteIdee } from "./pepite-accueil.js";
 
 // L'écran de Pépite : on lui parle ou on lui écrit, elle répond et remplit l'appli. Rien ne s'enregistre sans passer par pepite/actions.js.
-const C = { fil: [], file: [], attente: false, tour: 0, ecoute: false, partiel: "", dit: "", provisoire: null, plan: null, demande: null, accord: false, erreur: "", humeur: "" };
+const C = { fil: [], file: [], attente: false, tour: 0, ecoute: false, partiel: "", dit: "", provisoire: null, plan: null, demande: null, accord: false, erreur: "", humeur: "", direct: null, frappe: null, brouillon: "" };
 const IDEES = { budget: ["Combien il me reste ?", "Comment ajouter un compte ?", ["Comment réduire mes courses ?", "reduire-courses"], ["C’est quoi une charge fixe ?", "charge-ou-depense"]], epargne: ["Combien je peux mettre de côté ?", "Livret A ou LDDS ?", "C’est quoi le matelas ?", ["Où placer 100 € par mois ?", "par-quoi-commencer"]], patrimoine: ["Combien vaut mon patrimoine ?", ["C’est quoi un ETF ?", "cest-quoi-etf"], ["PEA ou compte-titres ?", "pea-ou-compte-titres"], ["Comment sont taxés mes gains ?", "flat-tax"]] };
 // Une suggestion touchée mène à sa fiche par son identifiant, jamais par une nouvelle recherche.
 const puce = (s) => { const [q, id] = Array.isArray(s) ? s : [s.q ?? s, s.id]; return `<button class="puce" data-a="chat-idee" data-v="${h(q)}"${id ? ` data-id="${h(id)}"` : ""}>${h(q)}</button>`; };
@@ -61,34 +67,59 @@ function carnet(D) {
   <div class="pc-liste">${n ? D.lignes.map((l, k) => ligne(l, k, true)).join("") : `<div class="pc-vide" data-k="vide" aria-hidden="true"><i></i><i></i><i></i></div>`}</div>${choix(D.question?.choix, "pep-choix-d")}${n && C.mefie ? RELIS : ""}
   ${n ? `<div class="pc-pied">${bouton("Je note", "pep-noter", { icone: "check" })}${bouton("Corriger", "pep-corriger", { cl: "creux" })}</div>` : ""}<button class="lien" data-a="pep-lacher">Laisser tomber</button></section>`;
 }
+// Acter un achat ou un versement sur un placement qui peut baisser : la mention suit toujours, dans le récapitulatif comme après.
+const risque_ = `<p class="pep-risque">${ico("shield", 16)}<span>${RISQUE}</span></p>`;
+const engage = (A) => (A || []).some(({ nom, args: a = {} }) => { if (!["actif-mouvement", "actif-mettre"].includes(nom) || ["vente", "revenu", "frais"].includes(a.sens)) return false; const x = trouverActifs(a, E)[0], c = x ? classeDe(x) : CLASSES.find((k) => k.id === (a.classe || classeDuNom(a.nom || ""))); return !!c && !c.dette && enPlacement(c) && !/^garanti/.test(c.nature || ""); });
 const RELIS = `<p class="pc-reste">${ico("info", 16)} Vérifie bien les montants, je t’entends moins bien sans Internet.</p>`;
 // Ce qui se relit avant de noter est aussi écrit dans le détail (actions.js) : ici il a sa propre ligne, sous la ligne concernée. Le reste informe.
 const aRelire = (l, a) => !!l.detail?.includes(a.texte), sansAlertes = (l) => (l.alertes?.length ? { ...l, detail: l.alertes.reduce((d, a) => d.replace(a.texte, ""), l.detail || "").replace(/[\s.]+$/, "") } : l);
 const alertes = (l) => (l.alertes || []).map((a) => `<p class="aide ${aRelire(l, a) ? "alerte" : ""} pc-al">${ico(aRelire(l, a) ? "triangle-alert" : "info", 16)}<span>${h(cacher(a.texte))}</span></p>`).join("");
 const titreDe = (P) => (P.lignes.length === 1 && P.titre === P.lignes[0].nom ? "C’est bien ça ?" : P.titre); // une seule ligne : son nom est déjà juste dessous
-const recap = (P) => `<section class="carnet recap ${P.danger ? "danger" : ""}" data-k="recap"><div class="pc-tete"><b>${h(titreDe(P))}</b></div><div class="pc-liste">${P.lignes.map((l, i) => ligne(sansAlertes(l), i) + alertes(l)).join("")}</div>${P.reste ? `<p class="pc-reste">${ico("info", 16)} Pas compris : « ${h(cacherDit(P.reste))} »</p>` : ""}${P.mefie ? RELIS : ""}<div class="pc-pied">${bouton(h(P.oui || "Je note"), "pep-oui", { cl: P.danger ? "danger" : "plein", icone: P.danger ? "trash-2" : "check" })}${bouton(P.danger ? "On garde" : "Corriger", "pep-non", { cl: "creux" })}</div></section>`;
-const note = (m, i) => `<div class="fait-carte ${m.defait ? "defait" : ""}" data-k="m${i}"><b class="f-c-titre">${m.defait ? "Annulé, tout est comme avant" : m.faits.length > 1 ? `C’est noté, ${m.faits.length} lignes` : "C’est noté"}</b>${m.faits.map((f, k) => `<div class="f-c-l" data-k="${k}">${ico(m.defait ? "x" : "check", 18)}<span>${h(cacher(f.phrase))}${f.avant && !m.lignes?.length && !f.phrase.includes(f.avant) ? `<small>avant : ${h(cacher(f.avant))}</small>` : ""}</span></div>`).join("")}${!m.defait && m.lignes?.length ? bouge(m.lignes, `p${i}`) : ""}${m.defait ? "" : (m.infos || []).map((t) => `<p class="aide pc-al">${ico("info", 16)}<span>${h(cacher(t))}</span></p>`).join("")}${!m.defait && m.annuler ? `<button class="lien" data-a="pep-defaire" data-n="${i}">${ico("undo-2", 17)} Annuler</button>` : ""}</div>${m.suite && !m.defait && i === C.fil.length - 1 && !dictee() ? `<div class="bot" data-k="s${i}"><p>${h(m.suite.texte)}</p>${bouton(h(m.suite.bouton), "pep-suite", { d: { n: i }, large: false, icone: "arrow-right" })}</div>` : ""}`;
+const recap = (P) => `<section class="carnet recap ${P.danger ? "danger" : ""}" data-k="recap"><div class="pc-tete"><b>${h(titreDe(P))}</b></div><div class="pc-liste">${P.lignes.map((l, i) => ligne(sansAlertes(l), i) + alertes(l)).join("")}</div>${P.reste ? `<p class="pc-reste">${ico("info", 16)} Pas compris : « ${h(cacherDit(P.reste))} »</p>` : ""}${P.mefie ? RELIS : ""}${P.engage ? risque_ : ""}<div class="pc-pied">${bouton(h(P.oui || "Je note"), "pep-oui", { cl: P.danger ? "danger" : "plein", icone: P.danger ? "trash-2" : "check" })}${bouton(P.danger ? "On garde" : "Corriger", "pep-non", { cl: "creux" })}</div></section>`;
+const note = (m, i) => `<div class="fait-carte ${m.defait ? "defait" : ""}" data-k="m${i}"><b class="f-c-titre">${m.defait ? "Annulé, tout est comme avant" : m.faits.length > 1 ? `C’est noté, ${m.faits.length} lignes` : "C’est noté"}</b>${m.faits.map((f, k) => `<div class="f-c-l" data-k="${k}">${ico(m.defait ? "x" : "check", 18)}<span>${h(cacher(f.phrase))}${f.avant && !m.lignes?.length && !f.phrase.includes(f.avant) ? `<small>avant : ${h(cacher(f.avant))}</small>` : ""}</span></div>`).join("")}${!m.defait && m.lignes?.length ? bouge(m.lignes, `p${i}`) : ""}${m.defait ? "" : (m.infos || []).map((t) => `<p class="aide pc-al">${ico("info", 16)}<span>${h(cacher(t))}</span></p>`).join("")}${m.risque && !m.defait ? risque_ : ""}${!m.defait && m.annuler ? `<button class="lien" data-a="pep-defaire" data-n="${i}">${ico("undo-2", 17)} Annuler</button>` : ""}</div>${m.suite && !m.defait && i === C.fil.length - 1 && !dictee() ? `<div class="bot" data-k="s${i}"><p>${h(m.suite.texte)}</p>${bouton(h(m.suite.bouton), "pep-suite", { d: { n: i }, large: false, icone: "arrow-right" })}</div>` : ""}`;
+const venueDeLIA = (m) => `<p class="aide pep-ia">${ico("sparkles", 16)}<span>Réponse d’une IA en ligne, à vérifier.</span></p>${m.sources?.length ? `<ul class="pep-sources">${m.sources.map((s) => `<li><a href="${h(s.url)}" target="_blank" rel="noopener">${h(s.titre)}</a></li>`).join("")}</ul>` : ""}`;
 function bulle(m, i) {
   if (m.de === "moi") return `<div class="toi" data-k="m${i}"><p>${h(discret(m))}</p></div>`; if (m.faits) return note(m, i);
   const seule = m.urgence || m.appui, dernier = i === C.fil.length - 1; // à côté d'une urgence, ni relance, ni idée
-  return `<div class="bot" data-k="m${i}">${riche(discret(m))}${m.source ? source(m) : ""}${pied(m)}${m.action && !m.urgence ? bouton(m.action[2], "chat-action", { d: { n: i }, large: false, icone: "arrow-right" }) : ""}${dernier ? choix(m.choix, "pep-choix") : ""}${m.suites?.length && !m.urgence ? `<div class="suites">${m.suites.map(puce).join("")}</div>` : ""}${m.essais?.length && !seule ? `<small>Tu peux me dire :</small><div class="suites">${m.essais.map((x) => `<button class="puce" data-a="pep-essai" data-v="${h(x)}">${h(x)}</button>`).join("")}</div>` : ""}${m.contact ? (m.score === 0 && !seule && C.fil[i - 1]?.de === "moi" ? `<a class="btn creux" href="${h(support(C.fil[i - 1].texte))}" target="_blank" rel="noopener">${ico("mail", 20)}<span>Envoyer ma question au support</span></a>` : bouton("Écrire au support", "contact", { cl: "creux", large: false, icone: "mail" })) : ""}${m.texte.length > 60 || m.ia ? `<span class="bot-pied">${Voix.parlePossible() && !m.muet ? `<button data-a="chat-lire" data-n="${i}" aria-label="Écouter">${ico("volume-2", 16)} Écouter</button>` : ""}${m.ia && enLigne() ? `<button data-a="chat-signaler" data-n="${i}">${ico("flag", 16)} Signaler</button>` : ""}</span>` : ""}${!seule && (m.lien || estRefus(m.texte)) ? besoinDeParler() : ""}</div>`;
+  return `<div class="bot" data-k="m${i}">${riche(discret(m))}${m.source ? source(m) : ""}${m.ia ? venueDeLIA(m) : ""}${m.risque ? risque_ : ""}${pied(m)}${m.action && !m.urgence ? bouton(m.action[2], "chat-action", { d: { n: i }, large: false, icone: "arrow-right" }) : ""}${dernier ? choix(m.choix, "pep-choix") : ""}${m.suites?.length && !m.urgence ? `<div class="suites">${m.suites.map(puce).join("")}</div>` : ""}${m.essais?.length && !seule ? `<small>Tu peux me dire :</small><div class="suites">${m.essais.map((x) => `<button class="puce" data-a="pep-essai" data-v="${h(x)}">${h(x)}</button>`).join("")}</div>` : ""}${m.contact ? (m.score === 0 && !seule && C.fil[i - 1]?.de === "moi" ? `<a class="btn creux" href="${h(support(C.fil[i - 1].texte))}" target="_blank" rel="noopener">${ico("mail", 20)}<span>Envoyer ma question au support</span></a><button class="btn creux" data-a="pep-mon-ia" data-n="${i}">${ico("sparkles", 20)}<span>Demander à mon IA</span></button>` : bouton("Écrire au support", "contact", { cl: "creux", large: false, icone: "mail" })) : ""}${m.texte.length > 60 || m.ia ? `<span class="bot-pied">${Voix.parlePossible() && !m.muet ? `<button data-a="chat-lire" data-n="${i}" aria-label="Écouter">${ico("volume-2", 16)} Écouter</button>` : ""}${m.ia && enLigne() ? `<button data-a="chat-signaler" data-n="${i}">${ico("flag", 16)} Signaler</button>` : ""}</span>` : ""}${!seule && (m.lien || estRefus(m.texte)) ? besoinDeParler() : ""}</div>`;
+}
+
+/* --- le champ : écrire, dicter un message, ou lui parler --- */
+function saisie(D) {
+  const micro = Oreille.possible(), f = C.frappe;
+  return `${C.erreur ? `<p class="aide pep-erreur" data-k="erreur" role="status">${ico("info", 16)}<span>${h(C.erreur)}</span></p>` : ""}<form class="chat-saisie" data-k="saisie" data-s="chat-envoi"><span class="champ-pep ${f ? "vif" : ""}"><input class="saisie" placeholder="${f ? "Je t’écoute, parle" : D?.lignes.length ? "Dis-moi ce qui change" : "Écris-moi"}" maxlength="400" autocomplete="off" enterkeyhint="send" aria-label="Ton message pour Pépite" name="q" data-i="chat-frappe" value="${h(C.brouillon)}">${micro ? `<button type="button" class="dicter" data-a="pep-dicter" aria-pressed="${!!f}" aria-label="${f ? "Arrêter la dictée" : "Dicter mon message"}">${ico(f ? "square" : "mic", f ? 18 : 22)}</button>` : ""}</span>${!C.direct && (micro || Voix.parlePossible()) ? `<button type="button" class="micro" data-a="pep-parler" aria-label="Parler avec Pépite">${ico("audio-lines", 27)}</button>` : ""}<button class="rond plein envoyer" aria-label="Envoyer">${ico("arrow-up", 24)}</button></form>`;
+}
+const accordMicro = () => (C.accord ? `<div class="bot" data-k="accord"><p>${h(Oreille.etat().avertir || "")}</p>${bouton("D’accord, écoute-moi", "pep-accord", { d: { v: 1 }, icone: "mic" })}${bouton("Non, je préfère écrire", "pep-accord", { d: { v: "" }, cl: "creux" })}</div>` : "");
+
+/* --- « Parler avec Pépite » : plein écran, elle écoute, elle répond à voix haute, elle écoute encore --- */
+const temps = () => (C.attente ? "pense" : Voix.enTrainDeParler() ? "parle" : C.ecoute ? "ecoute" : !Oreille.possible() ? "ecrit" : C.direct?.muet ? "muet" : "touche");
+const TEMPS = { pense: "Je réfléchis", parle: "Je te réponds", ecoute: "Je t’écoute", ecrit: "Écris-moi, je te réponds à voix haute", muet: "Micro coupé", touche: "Touche-moi pour me parler" };
+function direct() {
+  const t = temps(), D = dictee() && (C.provisoire || dictee()), n = C.fil.length, q = Math.max(C.fil.findLastIndex((m) => m.de === "moi"), n - 4, 0), micro = Oreille.possible();
+  return `<div class="chat pep direct d-${t} ${t === "ecoute" ? "a-lecoute" : ""}"><div class="chat-tete"><button class="rond nu" data-a="pep-raccrocher" aria-label="Revenir aux messages">${ico("chevron-down", 24)}</button><div><h2>Pépite</h2><small>IA, sur ton téléphone</small></div><button class="rond nu" data-a="conv-voir" aria-label="Nos conversations">${ico("messages-square", 22)}</button></div>
+  <button class="dir-scene" data-k="scene" data-a="pep-toucher" aria-label="${t === "parle" ? "Interrompre Pépite" : t === "ecoute" ? "Pépite t’écoute" : "Parler à Pépite"}"><span class="aura" style="--n:${C.volume || 0.1}">${onde("g")}${pepite({ t: 190, humeur: t === "pense" ? "pense" : C.humeur || "content", cl: "bavarde" })}${onde("d")}</span></button>
+  <p class="dir-temps" role="status" data-k="temps">${TEMPS[t]}${t === "parle" ? "<small>Touche-moi pour m’interrompre</small>" : ""}</p>
+  <div class="chat-fil" data-k="fil">${n ? C.fil.slice(q).map((m, i) => bulle(m, q + i)).join("") : C.partiel || C.accord ? "" : `<div class="accueil" data-k="accueil"><h3>${E.prenom ? `${h(E.prenom)}, dis-moi tout` : "Dis-moi tout"}</h3><p>« J’ai payé 42 euros de courses », « Combien il me reste ? », « Contredis-moi »</p></div>`}${C.partiel ? `<div class="toi" data-k="partiel"><p>${h(cacherDit(C.partiel))}</p></div>` : ""}${accordMicro()}${D && C.dit ? `<div class="bot" data-k="dit"><p>${h(cacher(C.dit))}</p></div>` : ""}${D ? carnet(D) : C.plan ? recap(C.plan) : ""}</div>
+  ${C.direct.clavier || !micro ? saisie(D) : C.erreur ? `<p class="aide pep-erreur" data-k="erreur" role="status">${ico("info", 16)}<span>${h(C.erreur)}</span></p>` : ""}
+  <div class="dir-gestes">${micro ? `<button class="rond" data-a="pep-micro" aria-pressed="${!C.ecoute}" aria-label="${C.ecoute ? "Couper le micro" : "Rouvrir le micro"}">${ico(C.ecoute ? "mic" : "mic-off", 24)}</button>` : "<span></span>"}<button class="stop" data-a="pep-raccrocher" aria-label="Finir la conversation">${ico("x", 28)}</button>${micro ? `<button class="rond" data-a="pep-ecrire" aria-pressed="${!!C.direct.clavier}" aria-label="Écrire au clavier">${ico("keyboard", 24)}</button>` : "<span></span>"}</div></div>`;
 }
 
 const onde = (c) => `<span class="onde ${c}" aria-hidden="true">${[8, 14, 22, 30, 20, 26].map((x, i) => `<i style="--h:${x};--i:${i}"></i>`).join("")}</span>`;
 function vue() {
-  const D = dictee() && (C.provisoire || dictee()), vide = !C.fil.length && !D && !C.plan && !C.accord && !C.attente, micro = Oreille.possible(), O = Oreille.etat();
+  if (C.direct) return direct();
+  const D = dictee() && (C.provisoire || dictee()), vide = !C.fil.length && !D && !C.plan && !C.accord && !C.attente, micro = Oreille.possible();
   const x = vide && !C.ecoute && ouvertes(mesIdees(), E.vus.pepite).find((y) => y.sujet !== "etapes"), attend = C.partiel ? "" : D?.lignes.length ? "Je t’écoute, continue" : "Je t’écoute";
   const ex = exemples().map((y) => `<button class="ex" data-a="pep-essai" data-v="${h(y[0])}">${pastille(y[1], y[2], 38)}<span>${h(y[0])}</span></button>`).join("");
   return `<div class="chat pep ${C.ecoute ? "a-lecoute" : ""} ${vide ? "vide" : ""}"><div class="chat-tete"><button class="rond nu" data-a="fermer" aria-label="Fermer">${ico("chevron-down", 24)}</button><div><h2>Pépite</h2><span class="micro-ouvert" role="img" aria-label="Micro ouvert, dis Hey Pépite">${ico("mic", 13)}</span><small>${enLigne() && !["non", null].includes(E.reglages.enligne) ? "IA, sur ton téléphone et en ligne" : "IA, sur ton téléphone"}</small></div><button class="rond nu" data-a="conv-voir" aria-label="Nos conversations">${ico("messages-square", 22)}</button>${Voix.parlePossible() ? `<button class="rond nu" data-a="voix" aria-pressed="${E.reglages.voix}" aria-label="${E.reglages.voix ? "Couper la voix" : "Lire les réponses à voix haute"}">${ico(E.reglages.voix ? "volume-2" : "volume-x", 22)}</button>` : ""}</div>
   <div class="pep-scene" data-k="scene"><div class="aura" style="--n:${C.volume || 0.1}">${onde("g")}${pepite({ t: 168, humeur: C.attente ? "pense" : grave() ? "inquiet" : C.humeur || "content", cl: "bavarde" })}${onde("d")}</div></div>
-  <div class="chat-fil">${vide ? `<div class="accueil"><h3>${E.prenom ? `Salut ${h(E.prenom)}, on` : "On"} fait quoi ?</h3><p>${micro ? "Parle-moi ou écris-moi" : "Écris-moi ce que tu veux"} : je remplis l’appli pour toi.</p></div>
+  <div class="chat-fil">${vide ? `<div class="accueil"><h3>${E.prenom ? `Salut ${h(E.prenom)}, on` : "On"} fait quoi ?</h3><p>${micro ? "Parle-moi ou écris-moi" : "Écris-moi ce que tu veux"} : je remplis l’appli pour toi.</p>${!C.ecoute && (micro || Voix.parlePossible()) ? bouton("Parler avec Pépite", "pep-parler", { icone: "audio-lines", cl: "soleil" }) : ""}</div>
     ${x ? carteIdee(x) : ""}${ex ? `<div class="exemples"><small>Tu peux me dire</small>${ex}</div>` : ""}${C.ecoute ? "" : `<div class="exemples"><small>Ou me demander</small><div class="puces">${IDEES[parcours() || "budget"].map(puce).join("")}</div></div>`}` : ""}
-  ${C.fil.map(bulle).join("")}${C.accord ? `<div class="bot" data-k="accord"><p>${h(O.avertir || "")}</p>${bouton("D’accord, écoute-moi", "pep-accord", { d: { v: 1 }, icone: "mic" })}${bouton("Non, je préfère écrire", "pep-accord", { d: { v: "" }, cl: "creux" })}</div>` : ""}
+  ${C.fil.map(bulle).join("")}${accordMicro()}
   ${D && C.dit ? `<div class="bot" data-k="dit"><p>${h(cacher(C.dit))}</p></div>` : ""}${D ? carnet(D) : C.plan ? recap(C.plan) : ""}${C.pause && Dialogue.etat()?.lignes.length && !C.attente ? `<button class="lien pep-reprise" data-k="reprise" data-a="pep-reprendre">Reprendre ma saisie, quand tu veux</button>` : ""}
   ${C.attente ? `<div class="bot ecrit" data-k="attente"><i></i><i></i><i></i></div>` : ""}</div><p class="lu" role="status" data-k="lu">${h(C.annonce || "")}</p>
-  ${enLigne() && E.reglages.enligne === null && !vide && !D && !C.plan && !C.accord && !C.ecoute && !grave() ? `<div class="carte accord"><b>Me laisser chercher en ligne ?</b><p>Quand je ne sais pas, je peux demander à une IA en ligne. Ta question part alors sur internet, tes chiffres seulement si tu le veux. Il faut un profil du salon : il sert à limiter les abus.</p>${segments("chat-accord", [["non", "Non"], ["question", "Ma question"], ["chiffres", "Avec mes chiffres"]], null, { nom: "Autorisation" })}</div>` : ""}
+  ${IA.possible() && E.reglages.enligne === null && !vide && !D && !C.plan && !C.accord && !C.ecoute && !grave() ? `<div class="carte accord"><b>Me laisser chercher en ligne ?</b><p>Quand je ne sais pas, je peux demander à ${h(IA.nom())}. Ta question part alors sur internet, tes totaux seulement si tu le veux.${enLigne() ? " Il faut un profil du salon : il sert à limiter les abus." : ""}</p>${segments("chat-accord", [["non", "Non"], ["question", "Ma question"], ["chiffres", "Avec mes chiffres"]], null, { nom: "Autorisation" })}</div>` : ""}
   ${cible()}${C.ecoute ? `<div class="pep-bas" data-k="ecoute"><p class="entendu ${C.partiel ? "vif" : ""}">${h(cacherDit(C.partiel)) || attend}</p><div class="pep-gestes"><button class="rond" data-a="pep-clavier" aria-label="Écrire au clavier">${ico("keyboard", 22)}</button><button class="stop" data-a="pep-stop" aria-label="Arrêter l’écoute">${ico("square", 22)}</button><span class="micro-dit"><i></i>Micro ouvert</span></div></div>`
-    : `${C.erreur ? `<p class="aide pep-erreur" data-k="erreur" role="status">${ico("info", 16)}<span>${h(C.erreur)}</span></p>` : ""}<form class="chat-saisie" data-k="saisie" data-s="chat-envoi"><input class="saisie" placeholder="${D?.lignes.length ? "Dis-moi ce qui change" : "Écris-moi"}" maxlength="400" autocomplete="off" enterkeyhint="send" aria-label="Ton message pour Pépite" name="q">${micro ? `<button type="button" class="micro" data-a="pep-ecouter" aria-label="Parler à Pépite">${ico("mic", 25)}</button>` : ""}<button class="rond plein envoyer" aria-label="Envoyer">${ico("arrow-up", 24)}</button></form>`}</div>`;
+    : saisie(D)}</div>`;
 }
 // Ce que la personne regardait en appelant Pépite : « j'en ai vendu 30 € », « passe-la à 25 » parlent de ça. Écrit au-dessus du champ, et ça s'enlève.
 function vise() {
@@ -102,7 +133,7 @@ const cible = () => { const n = vise(); return n ? `<div class="pep-vise" data-k
 const ouverte = () => !!document.querySelector('.voile[data-k="pepite"]:not(.sort)');
 const bas = () => requestAnimationFrame(() => { const f = document.querySelector(".pep:not(.vide) .chat-fil"); f?.scrollTo({ top: f.scrollHeight, behavior: calme() ? "instant" : "smooth" }); });
 const haut = () => requestAnimationFrame(() => { const f = document.querySelector(".pep .chat-fil"), b = f && [...f.querySelectorAll(".bot")].at(-1); if (b) f.scrollTo({ top: f.scrollTop + b.getBoundingClientRect().top - f.getBoundingClientRect().top - 12, behavior: calme() ? "instant" : "smooth" }); }); // une réponse grave se lit depuis son début
-const champ = (t = "", vise) => setTimeout(() => { const i = document.querySelector(".chat-saisie input"); if (!i) return; i.value = t; i.focus({ preventScroll: true }); const c = vise && t.match(vise); i.setSelectionRange(c ? c.index : t.length, c ? c.index + c[0].length : t.length); }, 60);
+const champ = (t = "", vise) => setTimeout(() => { C.brouillon = t; const i = document.querySelector(".chat-saisie input"); if (!i) return; i.value = t; i.focus({ preventScroll: true }); const c = vise && t.match(vise); i.setSelectionRange(c ? c.index : t.length, c ? c.index + c[0].length : t.length); }, 60);
 
 /* --- l'historique : chaque conversation se garde sur ce téléphone (services/conversations.js), jamais pendant la démo --- */
 let aGarder = 0; // tant que la réponse n'est pas là, rien ne se garde : la phrase est peut-être un appel à l'aide
@@ -122,29 +153,57 @@ function historique() {
 }
 
 /* --- parler et écouter --- */
-const lire = (t, muet) => { C.annonce = t; if (E.reglages.voix && t && !muet && ouverte()) Voix.dire(t); }; // muet : la personne n'est peut-être pas seule
+// En conversation, une longue réponse s'écoute mal : elle en dit l'essentiel, le reste est écrit.
+const enBref = (t) => { if (t.length <= 380) return t; let r = ""; for (const p of t.split(/(?<=[.!?…])\s+|\n+/)) { const x = p.replace(/^- /, ""); if (r && (r + x).length > 320) break; r += (r ? " " : "") + x; } return `${r} Le reste est écrit, juste là.`; };
+const tonDe = (m) => m.ton || (m.urgence || m.appui || m.humeur === "inquiet" ? "douce" : m.humeur === "fete" ? "fete" : "vive");
+const lire = (t, muet, ton) => { C.annonce = t; if ((E.reglages.voix || C.direct) && t && !muet && ouverte()) Voix.dire(C.direct ? enBref(t) : t, { ton }); }; // muet : la personne n'est peut-être pas seule
 function repond(m) {
   ajoute({ de: "pepite", ...m }); if (C.fil.length > 60) (C.tete ??= []).push(...C.fil.splice(0, 20));
   if (m.humeur) { C.humeur = m.humeur; clearTimeout(C.calmer); C.calmer = setTimeout(() => { C.humeur = ""; rendre(); }, 2600); }
-  lire(m.faits ? cacher(m.dit || `C’est noté : ${m.faits.map((f) => f.phrase).join(". ")}`) : discret({ de: "pepite", ...m }), m.muet); rendre(); (m.urgence || m.appui ? haut : bas)();
+  const oral = m.faits ? cacher(m.dit || `C’est noté : ${m.faits.map((f) => f.phrase).join(". ")}`) : discret({ de: "pepite", ...m }), rappel = m.risque && C.direct && !C.direct.rappel; if (rappel) C.direct.rappel = true;
+  lire(`${oral}${C.direct && m.choix?.length ? ` ${m.choix.map((c) => c.texte ?? c).join(", ou ")} ?` : ""}${rappel ? " Et souviens-toi : un placement peut baisser, et c’est toi qui décides." : ""}`, m.muet, tonDe(m)); rendre(); (m.urgence || m.appui ? haut : bas)();
 }
 const silence = () => { C.ecoute = false; C.volume = 0; C.partiel = ""; C.provisoire = null; };
 // À appeler dans le toucher : le téléphone demande alors l'autorisation, une seule fois.
 function ecouter({ appel = false, suite = false, encore = false } = {}) {
   if (!Oreille.possible()) return champ(); const e = Oreille.etat();
-  if (e.avertir) { C.accord = true; rendre(); return bas(); }
+  if (e.avertir) { C.accord = "parler"; rendre(); return bas(); }
   if (e.permis === "non" && !encore) return Oreille.autoriser({ encore: true }).then(() => ecouter({ encore: true })); // la personne redemande le micro : on repose la question
-  if (!suite) vibrer(15); Object.assign(C, { ecoute: true, partiel: "", erreur: "", accord: false }); const tour = (C.oreille = (C.oreille || 0) + 1), moi = (f) => (...a) => { if (tour === C.oreille) f(...a); };
+  finDictee(); if (!suite) vibrer(15); if (C.direct) Object.assign(C.direct, { muet: false }); Object.assign(C, { ecoute: true, partiel: "", erreur: "", accord: false }); const tour = (C.oreille = (C.oreille || 0) + 1), moi = (f) => (...a) => { if (tour === C.oreille) f(...a); };
   Oreille.ecouter({
-    continu: true, ...(appel ? { silence: 6000 } : suite ? { silence: 8000 } : {}), niveau: moi((n) => { C.volume = Math.max(0.1, Math.min(1, n)).toFixed(2); document.querySelector(".aura")?.style.setProperty("--n", C.volume); }),
+    continu: true, ...(C.direct ? { silence: appel ? 7000 : 15000 } : appel ? { silence: 6000 } : suite ? { silence: 8000 } : {}), niveau: moi((n) => { C.volume = Math.max(0.1, Math.min(1, n)).toFixed(2); document.querySelector(".aura")?.style.setProperty("--n", C.volume); }),
     partiel: moi((t) => { C.partiel = t; C.provisoire = t && dictee() ? Dialogue.entendre(t, { provisoire: true }) : null; rendre(); if (t) bas(); }),
-    phrase: moi((t) => { C.partiel = ""; C.provisoire = null; C.entendu = true; traiter(t, null, Oreille.etat().secours); }),
+    phrase: moi((t) => { if (C.direct) C.direct.vide = 0; C.partiel = ""; C.provisoire = null; C.entendu = true; traiter(t, null, Oreille.etat().secours); }),
     // Appelée par erreur, sans un mot derrière : elle se referme sans bruit.
-    fin: moi((r) => { silence(); if (appel && r === "silence" && !C.entendu && !C.fil.length) return fermer("pepite"); rendre();
+    fin: moi((r) => { silence(); if (appel && r === "silence" && !C.entendu && !C.fil.length) return fermer("pepite"); rendre(); if (C.direct) return silenceDirect(r);
       if (r === "cest-tout" && (dictee() || C.plan) && Oreille.etat().permis === "oui") setTimeout(() => { if (ouverte() && !C.ecoute) ecouter({ suite: true }); }, 0); }), // « Je note ? » attend encore un oui
-    erreur: moi((code, t) => { silence(); if (!suite) C.erreur = t || "Je ne t’entends pas. Tu peux m’écrire."; rendre(); }),
+    erreur: moi((code, t) => { silence(); if (C.direct) C.erreur = ["refus", "absent", "occupe"].includes(code) ? t : ""; else if (!suite) C.erreur = t || "Je ne t’entends pas. Tu peux m’écrire."; rendre(); }),
   }); C.entendu = false; rendre(); bas();
 }
+// Personne ne parle : elle demande une fois, puis elle laisse la main, micro fermé.
+function silenceDirect(raison) {
+  if (raison === "cest-tout") return void Voix.dire("À tout de suite !", { ton: "fete" });
+  if (raison !== "silence" || C.attente || C.direct.muet) return;
+  const encore = C.direct.vide === 0; C.direct.vide = 1; if (!encore) return void Voix.dire("Je te laisse. Touche-moi quand tu veux.", { ton: "douce" });
+  Voix.dire("Tu es toujours là ?").then((fini) => { if (fini && C.direct && !C.ecoute && !C.direct.muet && ouverte()) ecouter({ suite: true }); });
+}
+function converser({ appel = false } = {}) {
+  finDictee(); C.direct = { vide: 0, muet: false, clavier: false, rappel: false }; C.erreur = ""; rendre(); bas();
+  if (Oreille.possible()) return ecouter({ appel }); lire(`${E.prenom ? `${E.prenom}, je` : "Je"} t’écoute. Écris-moi, je te réponds à voix haute.`);
+}
+const raccrocher = () => { if (!C.direct) return; C.direct = null; stop(true); C.erreur = ""; rendre(); bas(); };
+
+/* --- dicter : la voix devient du texte dans le champ, et rien ne part tout seul --- */
+const poser = (t) => { C.brouillon = t.slice(0, 400); const i = document.querySelector(".chat-saisie input"); if (i) i.value = C.brouillon; };
+function finDictee() { if (!C.frappe) return; C.frappe = null; Oreille.arreter({ jeter: true }); }
+function dicter() {
+  if (C.frappe) { Oreille.arreter(); return; } if (!Oreille.possible()) return champ(); const e = Oreille.etat(); if (e.avertir) { C.accord = "dicter"; rendre(); return bas(); }
+  if (e.permis === "non") return Oreille.autoriser({ encore: true }).then((ok) => ok && dicter());
+  Voix.taire(); if (C.ecoute) { silence(); C.oreille++; } vibrer(15); const moi = C.frappe = { debut: C.brouillon.trim() }, tout = (x) => [moi.debut, x].filter(Boolean).join(" "); C.erreur = "";
+  const fini = () => { if (C.frappe !== moi) return; C.frappe = null; poser(moi.debut); rendre(); champ(moi.debut); };
+  Oreille.ecouter({ continu: true, silence: 6000, partiel: (t) => { if (C.frappe === moi) poser(tout(t)); }, phrase: (t) => { if (C.frappe !== moi) return; const x = t.replace(/[\s,.]*(?:et )?c.est tout[\s.!]*$/i, ""); moi.debut = tout(x); poser(moi.debut); }, fin: fini, erreur: (c, t) => { if (C.frappe === moi) C.erreur = t || ""; } }); rendre();
+}
+Voix.surVoix(() => { if (C.direct) rendre(); });
 const stop = (jeter) => { Voix.taire(); if (!C.ecoute) return; silence(); if (jeter) C.oreille++; Oreille.arreter({ jeter: !!jeter }); rendre(); };
 
 /* --- comprendre, montrer, faire --- */
@@ -161,7 +220,7 @@ function noter(r, dit) {
   const relues = !!C.plan;
   Object.assign(C, { dit: "", plan: null, demande: null, provisoire: null }); const F = r?.faits || [], notes = F.filter((f) => !LIRE.has(risque(f)) && f.nom !== "annuler"), dites = F.filter((f) => !notes.includes(f));
   if (F.some((f) => f.nom === "annuler")) { const m = C.fil.findLast((x) => x.annuler && !x.defait); if (m) { m.defait = true; garder(); } }
-  if (notes.length) { vibrer([15, 40, 25]); repond({ faits: notes, annuler: r.annuler, lignes: r.lignes || null, infos: relues ? [] : [...new Set(notes.flatMap((f) => (f.alertes || []).map((a) => a.texte)))], dit, suite: suite(), humeur: "fete" }); if (notes.length > 2) pluie(16, document.querySelector(".aura")); }
+  if (notes.length) { vibrer([15, 40, 25]); repond({ faits: notes, annuler: r.annuler, lignes: r.lignes || null, risque: C.engage, infos: relues ? [] : [...new Set(notes.flatMap((f) => (f.alertes || []).map((a) => a.texte)))], dit, suite: suite(), humeur: "fete" }); if (notes.length > 2) pluie(16, document.querySelector(".aura")); }
   const mots = dites.map((f) => f.phrase).join(" "), ratee = r?.rates?.length; if (ratee) repond({ texte: r.rates.map((x) => x.phrase).join(" "), mien: true, humeur: "inquiet", action: r.ecran ? versEcran(r.ecran) : null });
   if (r?.ecran && F.some((f) => risque(f) === "ouvrir")) { if (mots) dire(cacher(mots)); return ailleurs(...r.ecran); } // elle ouvre l'écran, la personne fait le geste
   if (mots) repond({ texte: mots, mien: true });
@@ -173,7 +232,7 @@ function guider(sujet) {
 const lacher = () => { Dialogue.annuler(); Object.assign(C, { pause: false, plan: null, demande: null, dit: "", provisoire: null }); repond({ texte: "D’accord, je ne touche à rien." }); };
 // Elle passe avant tout : micro coupé, phrases en attente oubliées, rien d'autre à l'écran.
 function repondGrave(x) {
-  if (!x.urgence && !x.appui) return false; if (x.urgence || x.muet) stop(true); Voix.taire(); C.file = []; C.pause = !!Dialogue.etat(); C.provisoire = null;
+  if (!x.urgence && !x.appui) return false; if (x.urgence || x.muet || C.direct) stop(true); C.direct = null; Voix.taire(); C.file = []; C.pause = !!Dialogue.etat(); C.provisoire = null;
   repond({ ...x, humeur: "inquiet" }); return true;
 }
 // Ce que rend le dialogue : la suite de la dictée, la fin, ou une réponse qui passe avant tout.
@@ -212,9 +271,10 @@ function suivre(r) {
   if (r.reponse) { if (repondGrave(r.reponse)) return; const perdue = r.exemples?.length > 0; return repond({ ...r.reponse, ...(perdue ? { essais: r.exemples, humeur: "inquiet" } : {}) }); }
   if (r.apres) { ajoute({ de: "pepite", texte: r.apres, mien: true, ...(r.niveau === 3 ? { ia: true } : {}) }); r = { ...r, apres: null }; } // un mélange : l'argent est noté, l'autre sujet reçoit la phrase de sujet.js
   if (r.question?.attend) return lire(guider(r.question.attend));
+  C.engage = engage(r.actions);
   if (r.question) { C.demande = r; return repond({ texte: r.question.texte, choix: r.question.choix, mien: true }); }
   if (!r.actions?.length) return repond({ texte: "Je n’ai pas bien compris, et je préfère ne rien faire au hasard.", essais: r.exemples || [], humeur: "inquiet" });
-  const c = aConfirmer(r.actions, E, { doute: C.mefie || r.sur < Cerveau.SUR }); if (c) { C.plan = { ...c, actions: r.actions, reste: r.reste, mefie: C.mefie }; rendre(); bas(); return lire(cacher(titreDe(c) === c.titre && !c.lignes.some((l) => l.alertes?.length) ? c.titre : `${c.titre}, ${c.lignes[0].apres ?? ""}. ${c.lignes.flatMap((l) => (l.alertes || []).filter((a) => aRelire(l, a)).map((a) => `${a.texte} `)).join("")}C’est bien ça ?`)); }
+  const c = aConfirmer(r.actions, E, { doute: C.mefie || r.sur < Cerveau.SUR }); if (c) { C.plan = { ...c, actions: r.actions, reste: r.reste, mefie: C.mefie, engage: C.engage }; rendre(); bas(); return lire(cacher(titreDe(c) === c.titre && !c.lignes.some((l) => l.alertes?.length) ? c.titre : `${c.titre}, ${c.lignes[0].apres ?? ""}. ${c.lignes.flatMap((l) => (l.alertes || []).filter((a) => aRelire(l, a)).map((a) => `${a.texte} `)).join("")}C’est bien ça ?`)); }
   const f = executer(r.actions); noter(f); if (r.reste && ouverte() && !f.rates.length && f.faits.some((x) => !LIRE.has(risque(x)))) repond({ texte: `Je n’ai pas compris « ${r.reste} ». Tu peux me le redire autrement ?`, mien: true });
 }
 
@@ -222,8 +282,9 @@ agir({
   // sujet : une étape à remplir ensemble ; amorce : le début d'une phrase ; ecoute : raccourci du téléphone ou « Hey Pépite ».
   pepite: (d = {}) => {
     vibrer(8); C.erreur = ""; reprendreFil(); if (d.sujet && Dialogue.etat()?.sujet === d.sujet) C.pause = false; else if (d.sujet) guider(d.sujet);
-    if (!ouverte()) { C.sur = ouvertSur(); ouvrir("pepite", vue, { chat: true, auRevoir: () => { stop(true); relire(); C.accord = false; if (C.plan || dictee()?.lignes.length) dire("Pas encore noté. Je garde tout, reviens me voir."); } }); }
-    const e = Oreille.etat(); if (Oreille.possible() && !e.avertir && (d.ecoute || (e.permis === "oui" && !d.amorce))) return ecouter({ appel: !!d.ecoute });
+    if (!ouverte()) { C.sur = ouvertSur(); ouvrir("pepite", vue, { chat: true, auRevoir: () => { C.direct = null; finDictee(); stop(true); relire(); C.accord = false; if (C.plan || dictee()?.lignes.length) dire("Pas encore noté. Je garde tout, reviens me voir."); } }); }
+    if (d.ecoute) return converser({ appel: true });
+    const e = Oreille.etat(); if (Oreille.possible() && !e.avertir && e.permis === "oui" && !d.amorce) return ecouter();
     if (d.sujet) lire(cacher(C.dit)); rendre(); bas(); if (d.amorce === "depense") champ("J’ai payé 42 € de courses", /42/);
   },
   "conv-voir": () => { stop(true); ouvrir("pepite-fils", historique); },
@@ -233,9 +294,13 @@ agir({
   "conv-vider": () => confirmer({ titre: "Effacer nos conversations ?", texte: "Elles disparaissent de ce téléphone, c’est définitif. Tes chiffres, eux, ne bougent pas.", oui: "Tout effacer" }, () => { Fils.oublier(); poserFil(null); fermer("pepite-fils"); dire("Conversations effacées"); }),
   voix: () => { Voix.basculer(); if (E.reglages.voix) Voix.dire("D’accord, je te parle."); },
   "pep-oublier": () => { C.sur = { page: C.sur?.page }; rendre(); },
+  "pep-parler": () => converser(), "pep-raccrocher": raccrocher, "pep-dicter": dicter, "chat-frappe": (d, el) => { C.brouillon = el.value; },
+  "pep-toucher": () => { if (C.attente) return; if (Voix.enTrainDeParler()) { Voix.taire(); if (C.ecoute && !Voix.exclusive()) return rendre(); } else if (C.ecoute) return; if (!Oreille.possible()) return champ(); ecouter({ suite: true }); },
+  "pep-micro": () => { if (!C.ecoute) return ecouter({ suite: true }); C.direct.muet = true; silence(); C.oreille++; Oreille.arreter({ jeter: true }); rendre(); },
+  "pep-ecrire": () => { C.direct.clavier = !C.direct.clavier; rendre(); if (C.direct.clavier) champ(C.brouillon); },
   "pep-ecouter": () => ecouter(), "pep-stop": () => stop(), "pep-clavier": () => { C.accord = false; stop(); rendre(); champ(); },
-  "pep-accord": (d) => { Oreille.accepter(!!d.v); C.accord = false; if (d.v || (Oreille.possible() && !Oreille.etat().avertir)) return ecouter(); rendre(); champ(); },
-  "chat-envoi": (d, el) => { const i = el.elements.q, q = i.value; i.value = ""; traiter(q); }, "chat-idee": (d) => { stop(true); traiter(d.v, d.id); },
+  "pep-accord": (d) => { const quoi = C.accord; Oreille.accepter(!!d.v); C.accord = false; if (d.v || (Oreille.possible() && !Oreille.etat().avertir)) return quoi === "dicter" ? dicter() : ecouter(); if (C.direct) C.direct.clavier = true; rendre(); champ(); },
+  "chat-envoi": (d, el) => { finDictee(); const i = el.elements.q, q = i.value; i.value = C.brouillon = ""; traiter(q); }, "chat-idee": (d) => { stop(true); traiter(d.v, d.id); },
   "pep-essai": (d) => { stop(true); if (!/\d/.test(d.v)) return traiter(d.v); champ(d.v, /\d[\d ]*/); }, // un montant d'exemple se complète, il ne part jamais tout seul
   "pep-choix": (d) => { const p = C.demande, c = p?.question.choix[+d.n]; if (!c) return; C.demande = null; ajoute({ de: "moi", texte: c.texte }); suivre(Cerveau.choisir(p, c.valeur)); }, "pep-choix-d": (d) => avancer(Dialogue.choisir(+d.n)),
   "pep-reprendre": () => { C.pause = false; rendre(); bas(); }, "pep-noter": () => { if (dictee()?.lignes.length) avancer(Dialogue.valider()); }, "pep-lacher": lacher,
@@ -246,7 +311,7 @@ agir({
   "pep-suite": (d) => { const [nom, p] = C.fil[+d.n].suite.action; if (nom === "pepite") return lire(guider(p.sujet)); ailleurs(nom, p); },
   "chat-lire": (d) => Voix.dire(discret(C.fil[+d.n])),
   "chat-action": (d) => { const [nom, p] = C.fil[+d.n].action; fermer("pepite"); setTimeout(() => { if (E.parcours) return faire(nom, p, document.body); dire("Choisis d’abord ton parcours."); aller("choix", {}, { racine: true }); }, 60); },
-  "chat-accord": (d) => { const f = () => maj(() => { E.reglages.enligne = d.o; }); if (d.o === "non" || besoin(f)) f(); },
+  "chat-accord": (d) => { const f = () => maj(() => { E.reglages.enligne = d.o; }); if (d.o === "non" || !enLigne() || besoin(f)) f(); }, "pep-mon-ia": (d) => demanderAMonIA(C.fil[+d.n - 1]?.texte || ""),
   "chat-signaler": async (d) => { try { await salon.signaler({ type: "assistant", id: "reponse", raison: "Réponse signalée", extrait: C.fil[+d.n].texte.slice(0, 500) }); dire("Merci, c’est signalé"); } catch (e) { dire(e.message, { ton: "non" }); } },
 });
 
