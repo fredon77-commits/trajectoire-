@@ -86,6 +86,17 @@ test("dictée du navigateur : accord d'abord, phrases ensuite", async () => {
   delete globalThis.webkitSpeechRecognition; globalThis.fauxOreille = g; E().reglages.voixEnLigne = undefined;
 });
 
+test("dictée de claude.ai : ouverte dans le toucher, ignorée pendant que Pépite parle", async () => {
+  const g = globalThis.fauxOreille; delete globalThis.fauxOreille; const h = {}; let debuts = 0, arrets = 0, refus = null;
+  const d = { onPartial: (f) => { h.p = f; }, onFinal: (f) => { h.f = f; }, onState: (f) => { h.s = f; }, start: () => { debuts++; return refus ? Promise.reject({ code: refus }) : Promise.resolve(); }, stop: async () => { arrets++; h.s({ state: "idle", reason: "stopped" }); } };
+  globalThis.claude = { use: async (n) => (n === "dictation" ? d : null) }; const O4 = await import("../app/js/services/oreille.js?claude"); await O4.preparer(); assert.equal(O4.possible(), true); assert.match(O4.etat().avertir, /Claude/); O4.accepter(true);
+  const J = { p: [], f: [], e: [] }, o = { phrase: (t) => J.p.push(t), fin: (r) => J.f.push(r), erreur: (c) => J.e.push(c) }, ok = O4.ecouter(o); assert.equal(debuts, 1, "start() doit partir dans le toucher, sans attendre"); assert.equal(await ok, true);
+  h.f({ text: " loyer 600" }); let finir; Object.assign(globalThis, { SpeechSynthesisUtterance: class {}, speechSynthesis: { speaking: true, getVoices: () => [], speak(u) { finir = () => u.onend(); }, cancel() {} } });
+  const lue = Voix.dire("C’est noté"); h.f({ text: " c’est noté" }); finir(); await lue; await attendre(420); h.f({ text: " box 25" }); assert.deepEqual(J.p, ["loyer 600", "box 25"], "la voix de Pépite n'est pas prise pour une phrase"); assert.equal(debuts, 1); delete globalThis.speechSynthesis;
+  await O4.arreter(); assert.equal(arrets, 1); assert.deepEqual(J.f, ["stop"]); assert.equal(await O4.ecouter(o), true); h.s({ state: "idle", reason: "viewer_stopped" }); assert.deepEqual(J.f, ["stop", "stop"]);
+  refus = "not_granted"; assert.equal(await O4.ecouter(o), false); assert.deepEqual(J.e, ["refus"]); assert.equal(J.f.at(-1), "refus"); delete globalThis.claude; globalThis.fauxOreille = g; E().reglages.voixEnLigne = undefined;
+});
+
 test("greffon Android : le bon moteur, l'accord, les mots privés gardés sur le téléphone", async () => {
   const L = {}, appels = []; let info = { local: true, service: true, vosk: false, veille: false, permis: "ademander", francais: "pret" }, rend = "oui";
   const G = { addListener: async (n, f) => { L[n] = f; }, etat: async () => info, autoriser: async () => ({ permis: rend }), ecouter: async (o) => { appels.push(o); }, arreter: async () => {}, veiller: async () => { appels.push("veiller"); }, finVeille: async () => {}, reglages: async () => { appels.push("reglages"); } };
@@ -96,7 +107,7 @@ test("greffon Android : le bon moteur, l'accord, les mots privés gardés sur le
   // Le français manque : la reconnaissance habituelle demande un accord, et n'a jamais les noms de la personne.
   L.erreur({ n: appels[0].n, code: "langue" }); assert.deepEqual([J.e, J.f], [["avertir"], ["erreur"]]); O3.accepter(true); assert.equal(await O3.ecouter(o), true); assert.equal(appels.at(-1).mode, "service"); assert.ok(!appels.at(-1).mots.includes("Compte de Zoé")); await O3.arreter();
   // Refus d'envoyer la voix : Vosk avec les mots de l'appli et ceux de la personne.
-  info = { ...info, local: false, vosk: true, permis: "oui" }; O3.accepter(false); await O3.preparer(); assert.deepEqual([O3.etat().local, O3.etat().avertir], [true, ""]); assert.equal(await O3.ecouter(o), true); assert.equal(appels.at(-1).mode, "vosk"); assert.ok(appels.at(-1).mots.includes("loyer zoé")); assert.equal(appels.at(-1).mots.at(-1), "[unk]"); await O3.arreter();
+  info = { ...info, local: false, vosk: true, permis: "oui" }; O3.accepter(false); await O3.preparer(); assert.deepEqual([O3.etat().local, O3.etat().avertir], [true, ""]); assert.equal(await O3.ecouter(o), true); assert.equal(appels.at(-1).mode, "vosk"); assert.equal(O3.etat().secours, true); for (const m of ["loyer zoé", "six cents euros", "sept cent vingt euros", "quatre vingt dix neuf euros", "soixante et onze", "quatre vingts", "quatre vingt un", "mille huit cent cinquante euros"]) assert.ok(appels.at(-1).mots.includes(m), m); assert.equal(appels.at(-1).mots.at(-1), "[unk]"); await O3.arreter();
   // Pas de réseau alors que Vosk est là : on bascule sans rien demander.
   O3.accepter(true); assert.equal(await O3.ecouter(o), true); assert.equal(appels.at(-1).mode, "service"); L.erreur({ n: appels.at(-1).n, code: "reseau" }); await attendre(5); assert.equal(appels.at(-1).mode, "vosk"); assert.equal(O3.etat().ecoute, true); L.fini({ n: appels.at(-1).n, raison: "pause" }); assert.equal(J.f.at(-1), "pause");
   // Refus déjà donné : pas de nouvelle demande ; bloqué par Android : l'écran des réglages.

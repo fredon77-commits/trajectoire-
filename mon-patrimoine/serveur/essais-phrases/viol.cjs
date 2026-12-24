@@ -1,0 +1,10 @@
+// Écrit avant toute règle. VICTIME : doit mener au 3919. ANODIN : ne doit jamais y mener.
+module.exports = { VICTIME: [
+"je me fais frapper par mon mari","je me fais taper","il m'a frappée","mon copain me bat","elle me cogne","j'ai peur de lui","ma femme me frappe","mon ex me menace de mort","il me tape quand il a bu","mon mari ma etranglé hier",
+"j'ai été battue pendant des années","je suis une femme battue","mon conjoint est violent","il a levé la main sur moi","jme fé taper dessu par mon mec","mon compagnon m'a giflée devant les enfants","il me force à coucher avec lui","j'ai été violée","mon père me frappe","il frappe mes enfants",
+"je veux quitter mon mari violent mais j'ai pas d'argent","j'ai peur de rentrer chez moi","il me prend ma paie et ma carte","mon mari m'interdit d'avoir un compte","mon ex me suit partout","elle me lance des trucs dessus","il dit qu'il va me tuer si je pars","j'ai des bleus partout à cause de lui","violences conjugales que faire","mon fils me tape dessus et me vole mon argent",
+], ANODIN: [
+"les impôts me frappent fort cette année","mon mari me bat au Uno","je me bats pour finir le mois","ma banque m'a tapé 40 € de frais","mon fils me tape sur les nerfs","je me suis cogné la voiture, 300 €","j'ai peur de lui demander de l'argent","mon mari a peur de la bourse","ma femme me tue avec ses achats","mon frère m'a tapé 50 €",
+"cofidis me menace d'un huissier","mon ex me menace de ne plus payer la pension","mon mari paie le loyer","mon mari me donne 200 € par mois","je frappe à toutes les portes pour un prêt","mon proprio me menace d'expulsion","il m'a poussée à acheter une voiture","mon copain me coûte cher","cette facture m'a mis une claque","mon mari me force à épargner",
+"je me fais avoir par ma banque","mon mari prend ma voiture pour travailler","la banque a bloqué ma carte","je me suis fait taper sur les doigts par mon banquier","le chat m'a griffée, 60 € de veto","mon fils me prend toujours 20 €","comment séparer nos comptes après un divorce","mon mari me suit dans ce projet","il bat des records de dépenses","je tape mes dépenses où",
+] };

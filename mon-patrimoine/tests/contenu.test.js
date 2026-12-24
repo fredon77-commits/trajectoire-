@@ -11,15 +11,17 @@ const uniques = (l, nom) => assert.equal(new Set(ids(l)).size, l.length, `ids en
 const texte = (x, ou) => assert.ok(typeof x === "string" && x.trim() === x && x.length > 1, `texte vide ou mal coupé : ${ou}`);
 const slug = (x) => assert.match(x, /^[a-z0-9]+(-[a-z0-9]+)*$/, `id mal formé : ${x}`);
 
-function source(x, ou) {
+// VERIFIE date les taux ; une fiche de la FAQ peut avoir été contrôlée après, jamais au-delà de FAQ_VERIFIEE
+const FAQ_VERIFIEE = "2026-12-24";
+function source(x, ou, fin = VERIFIE) {
   assert.match(x.source ?? "", /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/?\S*$/, `source absente ou invalide : ${ou}`);
-  date(x.verifie, ou);
+  date(x.verifie, ou, fin);
 }
-function date(d, ou) {
+function date(d, ou, fin = VERIFIE) {
   assert.match(d ?? "", /^\d{4}-\d{2}-\d{2}$/, `date absente : ${ou}`);
   const t = new Date(d + "T00:00:00Z");
   assert.ok(!Number.isNaN(+t) && t.toISOString().slice(0, 10) === d, `date impossible : ${ou}`);
-  assert.ok(d >= "2026-01-01" && d <= VERIFIE, `date hors période : ${ou}`);
+  assert.ok(d >= "2026-01-01" && d <= fin, `date hors période : ${ou}`);
 }
 
 // Tout ce qui s'affiche passe par ici : typographie, pas d'emoji, pas de tiret long.
@@ -122,7 +124,7 @@ test("faq : aucun chiffre de marché ou de fiscalité sans source", () => {
   const exemples = new Set(["charge-ou-depense", "reste-fin-de-mois", "revenus-irreguliers", "budget-a-deux", "grosses-depenses", "epargner-sans-y-penser",
     "calcul-patrimoine", "diversifier", "quel-risque", "cest-quoi-dca", "poids-des-frais", "combien-en-crypto", "commencer-tot"]);
   for (const f of FAQ) {
-    if (f.source || f.verifie) source(f, f.id);
+    if (f.source || f.verifie) source(f, f.id, FAQ_VERIFIEE);
     if (/\d ?[%€]/.test(f.r) && !exemples.has(f.id)) assert.ok(f.source, `chiffre sans source : ${f.id}`);
   }
   for (const id of exemples) assert.ok(ids(FAQ).includes(id), `exemple disparu : ${id}`);

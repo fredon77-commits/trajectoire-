@@ -1,6 +1,6 @@
 import { cleMois, decaler, moisVide, bilan, estimation, partsDe, secours } from "./calculs/budget.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
-import { relireActif } from "./calculs/mouvements.js";
+import { relireActif, relireCessions } from "./calculs/mouvements.js";
 import { assainir, defaire } from "./calculs/surete.js";
 import { exemple } from "./demo.js";
 
@@ -34,6 +34,7 @@ export function relire(brut) {
   for (const k of ["reglages", "abo", "serie", "salon", "vus", "reponses"]) if (!objet(e[k])) e[k] = base[k];
   if (!Array.isArray(e.serie.mois)) e.serie.mois = []; if (!objet(e.serie.medailles)) e.serie.medailles = {}; if (!Array.isArray(e.salon.bloques)) e.salon.bloques = [];
   if (!["auto", "clair", "sombre"].includes(e.reglages.theme)) e.reglages.theme = "auto"; if (typeof e.prenom !== "string") e.prenom = "";
+  if ("cessions" in e) e.cessions = relireCessions(e.cessions);
   if (objet(e.appris)) e.appris = { marchands: objet(e.appris.marchands) ? e.appris.marchands : {}, formats: objet(e.appris.formats) ? e.appris.formats : {} }; else delete e.appris;
   const nombre = (n) => (typeof n === "number" && Number.isFinite(n) ? Math.round(n) : null);
   for (const k of Object.keys(e.mois)) {

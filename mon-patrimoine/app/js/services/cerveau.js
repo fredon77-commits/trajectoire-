@@ -60,6 +60,7 @@ async function ligne(phrase, historique = []) {
   const m = E.mois[E.courant], noms = m && ["comptes", "charges", "depenses", "revenus"].map((l) => `${l} : ${m[l].map((x) => x.nom).join(", ")}`).join("\n");
   try {
     const x = await appel("POST", "/v1/assistant", { question: phrase, plan: parcours() || "budget", historique: historique.slice(-8).map(({ de, texte }) => ({ de, texte })), ...(accord === "chiffres" ? { contexte: [chiffres(), noms].filter(Boolean).join("\n").slice(0, 2000) } : {}) });
+    if (x?.alerte && x.reponse) return vide({ reponse: { texte: x.reponse, ia: true, urgence: true, ...(x.alerte === "violences" && { secours: "violence", muet: true }) }, niveau: 3 });
     const actions = relireIA(x, phrase); if (actions.length) return vide({ actions, sur: IA, niveau: 3 }); return x?.reponse ? vide({ reponse: { texte: x.reponse, ia: true }, niveau: 3 }) : null;
   } catch { return null; }
 }
@@ -69,7 +70,7 @@ export async function demanderPlan(phrase, contexte = {}) {
   // La détresse puis les arnaques passent avant tout : une réponse, jamais une action, jamais le serveur.
   const su = repondre(dit); if (detresse(dit) > 0 || su.urgence || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
   const { rien, ...r } = comprendre(dit, { E, ...contexte }), agit = r.actions.length > 0, net = agit && r.sur >= SUR;
-  if (intime(dit) && !net) return vide({ reponse: su, sur: 1 }); if (r.reste && agit && intime(r.reste)) return vide({ reponse: repondre(r.reste), sur: 1 });
+  if ((intime(dit) || su.secours) && !net) return vide({ reponse: su, sur: 1 }); if (r.reste && agit && intime(r.reste)) return vide({ reponse: repondre(r.reste), sur: 1 });
   if (rien) return vide({ sur: 1, reponse: QUESTION.test(dit) && (su.sur || su.perso) ? su : { texte: "D’accord, je ne note rien." } });
   if (agit || r.question) {
     if (!net && r.sur < 0.5 && (su.sur || su.perso)) return vide({ reponse: su, sur: 1 });

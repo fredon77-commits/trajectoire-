@@ -9,6 +9,7 @@ import { profil, plan } from "./ecrans/plan.js";
 import { patrimoine, ajouter, actualiser } from "./ecrans/patrimoine.js";
 import { actif } from "./ecrans/actif.js";
 import { portefeuille } from "./ecrans/portefeuille.js";
+import { fiscal } from "./ecrans/fiscal.js";
 import { recherche } from "./ecrans/recherche.js";
 import { simuler } from "./ecrans/simuler.js";
 import { abonnement } from "./ecrans/abonnement.js";
@@ -28,7 +29,7 @@ import { restaurer, simulation } from "./services/achats.js";
 const PAGES = {
   intro: { vue: intro, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 },
   profil: { vue: profil, niveau: 2, titre: () => "Mon profil", retour: () => !nav.p.resultat && "quiz-avant" }, plan: { vue: plan, niveau: 2, titre: () => "Mon épargne" }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
-  actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, recherche: { vue: recherche, titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
+  actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, fiscal: { vue: fiscal, niveau: 2, titre: () => "Patrimoine" }, recherche: { vue: recherche, titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
   simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.p.o ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 },
 };
 const ONGLETS = { mois: ["calendar-days", "Mois"], placer: ["sprout", "Placer"], patrimoine: ["gem", "Patrimoine"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };

@@ -51,6 +51,10 @@ test("en ligne : seulement avec un oui, seulement si l'appli n'a pas compris, et
   });
   await enLigne({ reponse: "Bonjour.", actions: [] }, async (envois) => { const p = await demanderPlan(INCONNUE); assert.deepEqual(p.reponse, { texte: "Bonjour.", ia: true }); assert.match(envois[0].corps.contexte, /charges : Loyer, Internet/); assert.ok(envois[0].corps.contexte.length <= 2000); }, "chiffres");
 });
+test("le serveur signale une alerte : aucune action, et rien n'est lu à voix haute s'il s'agit de violences", async () => {
+  monde("simple"); await enLigne({ ...propose("ligne-supprimer", { nom: "Loyer" }), reponse: "Le 3919 t’écoute.", alerte: "violences" }, async () => { const p = await demanderPlan(INCONNUE); assert.deepEqual([p.actions, p.reponse.urgence, p.reponse.muet, p.reponse.secours], [[], true, true, "violence"]); });
+  await enLigne({ ...propose("ligne-supprimer", { nom: "Loyer" }), reponse: "Le 3114 t’écoute.", alerte: "detresse" }, async () => { const p = await demanderPlan(INCONNUE); assert.deepEqual([p.actions, p.reponse.urgence, p.reponse.muet], [[], true, undefined]); });
+});
 test("ce qu'une IA invente est jeté : somme jamais dite, action ou champ inconnus", async () => {
   monde("simple"); for (const x of [propose("ligne-mettre", { liste: "charges", nom: "Forfait", montant: "390" }), propose("effacer-tout", {}), propose("ligne-mettre", { nom: "Forfait", montant: "39", id: "c1" }), propose("matelas", { montant: "5000" }), { actions: "oui" }, null, [], { actions: [{ nom: "annuler", args: [] }] }]) await enLigne(x, async () => { const p = await demanderPlan(INCONNUE); assert.deepEqual(p.actions, [], JSON.stringify(x)); assert.ok(p.reponse); });
   await enLigne(() => { throw new Error("coupé"); }, async () => { const p = await demanderPlan(INCONNUE); assert.deepEqual([p.actions, p.niveau], [[], 1]); });

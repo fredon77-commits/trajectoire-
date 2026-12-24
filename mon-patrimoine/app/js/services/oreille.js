@@ -6,8 +6,9 @@
 //     fin(raison), toujours une seule fois : "stop" | "silence" | "cest-tout" | "phrase" (si continu: false) | "pause" (appli quittée, appel) | "refus" | "erreur"
 //     erreur(code, texte) : "avertir" (accord à demander, voir etat().avertir) | "refus" | "absent" | "reseau" | "occupe" | "panne"
 //   arreter({ jeter })                  attend les derniers mots, sauf si jeter
+//   etat().secours                     vrai si seul Vosk écoute : il se trompe parfois sur les sommes (« six cents » entendu « cent »), tout doit être relu avant d'être noté
 //   accepter(true | false)              la réponse à etat().avertir ; false = seulement ce qui reste sur le téléphone
-//   veille({ appel }) / veille(null)    « Hey Pépite », si E.reglages.hey, appli ouverte et déverrouillée
+//   veille({ appel }) / veille(null)    « Hey Pépite », si E.reglages.hey, appli ouverte, déverrouillée, pastille visible
 //   surRaccourci(f)                     l'appli vient d'être ouverte par « Parler à Pépite »
 import { E, maj, abonner } from "../etat.js";
 import { greffon, natif } from "./natif.js";
@@ -27,11 +28,14 @@ export const sansAppel = (t) => String(t ?? "").trim().replace(/^(?:h?[eé]y?|eh
 /* --- les mots que la personne va sûrement dire : ils aident le téléphone à bien entendre --- */
 const MOTS = "Pépite,mes charges fixes,mes revenus du mois,mes dépenses prévues,mon loyer,ma box,mon téléphone,mon électricité,mon assurance,ma mutuelle,mon crédit,mon abonnement,mes impôts,les courses,le restaurant,l'essence,mon salaire,ma prime,mes allocations,le compte joint,mon compte courant,mon livret,mon matelas,virement,euros,centimes,combien il me reste,ajoute,enlève,remplace,annule,c'est tout,oui,non".split(",");
 const DITS = "remplis moi mes charges fixes|remplis mes revenus du mois|remplis mes dépenses attendues|remplis mes dépenses prévues|ajoute une charge|ajoute une dépense|ajoute un revenu|ajoute un compte|mets mon loyer à|mets ma box à|change le montant|enlève la box|supprime l'électricité|non c'est|combien il me reste ce mois ci|combien j'ai dépensé en courses|qu'est ce qui passe encore cette semaine|j'ai payé|j'ai reçu mon salaire|sur le compte joint|sur mon compte courant|le livret a|loyer|box|internet|téléphone|électricité|gaz|eau|assurance voiture|assurance habitation|mutuelle|crédit|impôts|cantine|transport|courses|restaurant|essence|santé|vêtements|loisirs|cadeaux|épargne|salaire|prime|allocations|aide au logement|pension|chômage|retraite|remboursement|euros|euro|centimes|virgule|et|le premier|le|du mois|oui|non|annule|c'est tout|c'est bon|montre moi|ouvre|génère mon mois|un virement|valide";
-const NOMBRES = "zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize vingt trente quarante cinquante soixante cent cents mille";
+const UN = "zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf".split(" "), DIX = ["", "", "vingt", "trente", "quarante", "cinquante", "soixante", "soixante", "quatre vingt", "quatre vingt"];
+const petit = (n) => { if (n < 20) return UN[n]; const d = Math.floor(n / 10), r = n - 10 * d + (d === 7 || d === 9 ? 10 : 0); return `${DIX[d]}${r ? `${(r === 1 || r === 11) && d < 8 ? " et " : " "}${UN[r]}` : d === 8 ? "s" : ""}`; };
+/** Les montants comme on les dit : sans eux, Vosk perd les centaines (« six cents » devient « cents »). */
+const SOMMES = () => { const L = []; for (let n = 0; n < 100; n++) L.push(petit(n), `${petit(n)} euros`, `virgule ${petit(n)}`, `cent ${petit(n)} euros`, `mille ${petit(n)} euros`); for (let c = 1; c < 10; c++) { const d = c > 1 ? `${UN[c]} cent` : "cent"; L.push(`${d}${c > 1 ? "s" : ""} euros`, `mille ${d}${c > 1 ? "s" : ""} euros`, `${UN[c]} mille euros`); for (let n = 5; n < 100; n += 5) L.push(`${d} ${petit(n)} euros`, `mille ${d} ${petit(n)} euros`); } return L; };
 /** Les noms choisis par la personne. Donnés seulement à un moteur qui reste sur le téléphone. */
 const miens = () => { const m = E.mois?.[E.courant]; return m ? [...new Set([m.comptes, m.charges, m.depenses, m.revenus].flatMap((L) => (L || []).map((x) => x?.nom)).concat((E.personnes || []).map((p) => p?.nom)).filter((n) => typeof n === "string" && n.trim()).map((n) => n.trim().slice(0, 40)))].slice(0, 80) : []; };
 const indices = (local) => [...(local ? miens() : []), ...MOTS].slice(0, 100);
-export const grammaire = () => [...new Set([...DITS.split("|"), ...NOMBRES.split(" ").flatMap((n) => [n, `${n} euros`]), ...miens()].map((x) => x.toLowerCase().replace(/[^\p{L}\d' ]+/gu, " ").replace(/\s+/g, " ").trim()).filter(Boolean)), "[unk]"];
+export const grammaire = () => [...new Set([...DITS.split("|"), ...SOMMES(), ...miens()].map((x) => x.toLowerCase().replace(/’/g, "'").replace(/[^\p{L}' ]+/gu, " ").replace(/\s+/g, " ").trim()).filter(Boolean)), "[unk]"];
 
 const TEXTES = {
   refus: "Le micro est fermé pour Mon Cap. Tu peux l’ouvrir dans les réglages de ton téléphone, ou taper ta demande.",
@@ -131,7 +135,7 @@ function dire() {
 }
 export const possible = () => !!moteur();
 const avertir = () => { const m = moteur(); return m && !m.local && AVERTIR[m.nom] && !accordDe(m.nom) ? AVERTIR[m.nom] : ""; };
-export const etat = () => ({ pret: S.pret, possible: possible(), ecoute: S.ecoute, veille: S.veille, permis: S.permis, local: !!moteur()?.local, avertir: avertir(), hey: !!(natif() ? I.veille : globalThis.fauxOreille?.veiller), francais: S.francais });
+export const etat = () => ({ pret: S.pret, possible: possible(), ecoute: S.ecoute, veille: S.veille, permis: S.permis, local: !!moteur()?.local, secours: natif() && mode() === "vosk", avertir: avertir(), hey: !!(natif() ? I.veille : globalThis.fauxOreille?.veiller), francais: S.francais });
 export const permis = async () => { if (!S.pret) await vu; return S.permis; };
 /** Réponse à la phrase d'avertissement. Non : seul un moteur qui reste sur le téléphone pourra servir. */
 export function accepter(oui) { const m = moteur(); maj(() => { E.reglages.voixEnLigne = oui ? m?.nom ?? null : "non"; }); dire(); return etat(); }
@@ -210,14 +214,16 @@ surVoix((oui) => {
 
 /* --- « Hey Pépite » : seulement appli ouverte à l'écran, déverrouillée, et si la personne l'a voulu --- */
 const verrouille = () => !!page?.getElementById?.("verrou");
+// Le micro de la veille ne reste jamais ouvert sans que la pastille soit visible : rien sous une feuille, rien sur les écrans sans en-tête.
+const pastilleCachee = () => !!page?.querySelector && (!page.querySelector(".micro-ouvert") || !!page.querySelector("#feuilles .feuille"));
 const guet = () => (natif() ? { veiller: () => O().veiller(), finir: () => O().finVeille() } : globalThis.fauxOreille);
 function endormir() { S.veille = false; dire(); return Promise.resolve(guet()?.finir?.()).catch(() => {}); }
 let enCours = false;
 async function ajuster() {
-  if (enCours) return; const voulue = !!(V?.appel && E.reglages.hey && etat().hey && S.permis === "oui" && !T && !enTrainDeParler() && !sorti && !verrouille());
+  if (enCours) return; const voulue = !!(V?.appel && E.reglages.hey && etat().hey && S.permis === "oui" && !T && !enTrainDeParler() && !sorti && !verrouille() && !pastilleCachee());
   if (voulue === S.veille) return;
   if (!voulue) return endormir();
-  enCours = true; try { await fermeture; if (!T) { await guet().veiller(appele); S.veille = true; } } catch { S.veille = false; } enCours = false; dire(); if (T || sorti || verrouille()) ajuster();
+  enCours = true; try { await fermeture; if (!T) { await guet().veiller(appele); S.veille = true; } } catch { S.veille = false; } enCours = false; dire(); if (T || sorti || verrouille() || pastilleCachee()) ajuster();
 }
 function appele() { S.veille = false; dire(); if (V?.appel && !T && !sorti && !verrouille()) rappel(V, "appel"); setTimeout(ajuster, 800); }
 /** Dit quoi faire quand on entend « Hey Pépite ». Le micro ne s'ouvre que si le réglage est actif et le micro déjà permis. */
@@ -231,7 +237,7 @@ export function surRaccourci(f) {
 if (page?.addEventListener) {
   // Appli quittée : tout s'arrête. Au retour, on relit l'autorisation, qui a pu changer dans les réglages du téléphone.
   page.addEventListener("visibilitychange", () => { sorti = page.hidden; if (sorti) { if (T) { const t = T; if (!t.pause) fermer(t, true); clore(t, "pause"); } if (S.veille) endormir(); } else { vu = preparer(); } });
-  if (globalThis.MutationObserver && page.documentElement) new MutationObserver(() => { if (V) ajuster(); }).observe(page.body || page.documentElement, { childList: true });
+  if (globalThis.MutationObserver) { const oeil = new MutationObserver(() => { if (V) ajuster(); }); for (const z of [page.body, page.getElementById("app"), page.getElementById("feuilles")]) if (z) oeil.observe(z, { childList: true }); }
 }
 abonner?.(() => ajuster()); // le réglage « Hey Pépite » vient de changer
 if (page) vu = preparer();

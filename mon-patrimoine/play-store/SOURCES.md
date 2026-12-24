@@ -115,13 +115,14 @@ Critères : frais d’abord, puis largeur de l’offre. Aucun lien rémunéré. 
 
 ## 5. Questions fréquentes
 
-99 questions, dont 49 avec source et date dans `faq.js`. Les autres sont des explications ou des exemples de calcul. Sources propres à la FAQ :
+100 questions, dont 50 avec source et date dans `faq.js`. Les autres sont des explications ou des exemples de calcul. Sources propres à la FAQ :
 
 | Question | Source | Vérifié le |
 |---|---|---|
 | Je suis à découvert tous les mois, par où commencer ? | https://solidarites.gouv.fr/point-conseil-budget-pcb | 23/12/2026 |
 | Ma banque me demande des justificatifs pour un découvert, c’est normal ? | https://www.service-public.gouv.fr/particuliers/actualites/A18569 | 23/12/2026 |
 | Je n’arrive plus à rembourser mes crédits, que faire ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/dossier-surendettement | 23/12/2026 |
+| Je veux quitter un conjoint violent, sans argent : qui peut m’aider ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F12544 | 24/12/2026 |
 | Combien garder de côté pour les coups durs ? | https://www.mesquestionsdargent.fr/epargne-et-placements/pourquoi-epargner/lepargne-de-precaution-indispensable-pour-les-imprevus | 23/12/2026 |
 | Mon Livret A est plein, je fais quoi ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F2365 | 23/12/2026 |
 | Comment repérer une arnaque au placement ? | https://protectepargne.amf-france.org/s-informer/faq | 23/12/2026 |
@@ -138,8 +139,22 @@ Critères : frais d’abord, puis largeur de l’offre. Aucun lien rémunéré. 
 | Comment résilier mon abonnement ? | https://support.google.com/googleplay/answer/7018481?hl=fr&co=GENIE.Platform%3DAndroid | 23/12/2026 |
 | Pourquoi « répartition type » et pas « conseil » ? | https://www.amf-france.org/sites/institutionnel/files/private/2024-02/doc-2008-23_vf4_3.pdf | 23/12/2026 |
 
+### Numéros d’aide donnés par Pépite et le salon
+
+Contrôlés le 24/12/2026 sur des extraits de recherche, sans ouvrir les pages.
+
+| Numéro | Ce que dit l’application | Source |
+|---|---|---|
+| 3919 | Femmes victimes de violences, jour et nuit, gratuit et anonyme. Ce n’est pas un numéro d’urgence | https://www.service-public.gouv.fr/particuliers/vosdroits/F12544 |
+| 114 | Urgence par SMS, gratuit, jour et nuit | https://info.urgence114.fr/actualites/ et https://www.service-public.gouv.fr/particuliers/vosdroits/F33954 |
+| 119 | Enfants en danger, gratuit, jour et nuit | https://www.allo119.gouv.fr/ |
+| 116 006 | Toutes les victimes, gratuit, tous les jours de 9 h à 20 h | France Victimes, adresse exacte à noter |
+
+La page « Contact » de arretonslesviolences.gouv.fr donne encore d’anciens horaires réduits pour le 3919 : service-public.gouv.fr retenu. Le 17, le 15, le 112 et le 3114 ne sont pas dans ce contrôle.
+
 ## 6. Ce que je n’ai pas pu confirmer
 
+- **Aide d’urgence Caf ou MSA (violences conjugales)** : les pages officielles ne donnent pas le même montant. L’application n’en donne aucun.
 - **Livret A en février 2027** : ni le taux, ni le montant exact du nouveau plafond, ni le décret.
 - **Lois de finances et de financement de la Sécurité sociale pour 2027** : adoptées le 18/12/2026, mais le Conseil constitutionnel n’avait pas rendu sa décision. Elles peuvent changer dès janvier le barème de l’impôt (+2,2 % annoncé), les dons d’argent (70 000 € évoqués), l’amortissement en location meublée et le report des pertes en crypto. Rien de tout cela n’est dans l’application.
 - **PER** : le plafond de 37 680 € vaut pour les versements de 2026. Une fiche affiche 38 448 €, sans doute pour 2027. L’avis d’impôt fait foi.

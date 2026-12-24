@@ -6,7 +6,7 @@ import { finCredit, gainsVentes } from "../calculs/fiche.js";
 import { somme } from "../calculs/budget.js";
 import { CLASSES } from "../contenu/classes.js";
 import { placement } from "./placer.js";
-import { h, ico, eur, pct, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, lire, nombre, dire, secouer, ouvrir, fermer, feuille, champ, pastille, pluriel, segments, confirmer, barre } from "../ui.js";
+import { h, ico, eur, pct, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, lire, nombre, dire, secouer, ouvrir, fermer, feuille, champ, pastille, pluriel, segments, inter, confirmer, barre } from "../ui.js";
 import { envNom } from "./plan.js";
 import { evolution, trajet, sens, prixUnite } from "./graphes.js";
 import { G, V, enParts, prixDe, lignes, position, periode, portefeuilles, cle, quand, enBref, gain, pc, pourquoiVide, barrePeriodes, periodesVues, enLettres, prenom } from "./periodes.js";
@@ -53,6 +53,7 @@ function ficheBien(a, c) {
   ${p.recupere ? fait("Mise déjà récupérée", `${eur(p.recupere)}${p.mise ? ` (${pct(Math.round((p.recupere / p.mise) * 100))})` : ""}`, "Ce que tes ventes ont déjà remis sur ton compte.") : ""}
   ${c.financier && total && !soldee ? fait("Part de mes placements", pct((p.valeur / total) * 100), "Le poids de cette ligne dans tous tes placements, sans les logements ni les objets.") : ""}</div>`}
   ${pf ? `<button class="carte vers-pf" data-a="portefeuille" data-v="${h(pf.cle)}">${pastille("folder", g.serie, 44)}<span><b>${h(pf.nom)}</b><small>${h([pf.plateforme !== pf.nom ? pf.plateforme : "", pluriel(pf.positions.length, "ligne")].filter(Boolean).join(" · "))}</small></span><b>${eur(pf.valeur, { rond: true })}</b>${ico("chevron-right", 20)}</button>` : ""}
+  ${c.groupe === "crypto" ? `<button class="carte vers-pf" data-a="fiscal">${pastille("landmark", g.serie, 44)}<span><b>Ventes crypto et impôt</b><small>Le compteur de l’année</small></span>${ico("chevron-right", 20)}</button>` : ""}
   ${journal(a, p, ops)}`;
 }
 const geste = (t, icone, action, a, sous = "", op) => `<button data-a="${action}" data-v="${h(a.id)}"${op ? ` data-t="${op}"` : ""}>${ico(icone, 20)}<span>${t}${sous ? `<small>${sous}</small>` : ""}</span>${ico("chevron-right", 18)}</button>`;
@@ -80,13 +81,18 @@ function journal(a, p, ops) {
   return `<div class="titre-bloc"><h2>${m.titre}</h2><span>${ops.length ? pluriel(ops.length, "mouvement") : ""}</span></div>${L.length ? `<div class="carte liste journal">${vus.map((o) => { const x = gains[o.id]; return `<button class="actif" data-k="${h(o.id)}" data-a="mv-voir" data-v="${h(a.id)}" data-op="${h(o.id)}"><i class="jo ${o.t}">${ico(ICONE[o.t], 18)}</i><span><b>${N[o.t]}</b><small>${o.d ? enBref(o.d) : "date à compléter"}${o.q && o.prix ? ` · ${qte(o.q)} × ${prixUnite(o.prix)}` : ""}</small></span><span class="a-v"><b>${o.montant === null ? "prix ?" : eur(o.t === "frais" || (o.t === "vente" && !p.parts) ? -o.montant : o.montant)}</b>${x !== undefined && x !== null ? `<small class="${sens(x)}">${eur(x, { signe: true })}</small>` : ""}</span></button>`; }).join("")}</div>${L.length > 6 ? bouton(S.ops ? "Réduire" : `Voir les ${L.length} mouvements`, "mv-tous", { cl: "creux" }) : ""}` : `<p class="aide">${p.parts ? "Note tes achats et tes ventes : je calcule ton prix moyen et ton gain tout seul." : "Rien de noté pour l’instant."}</p>`}`;
 }
 
+// Une vente de crypto : contre quoi ? C'est ce qui décide si elle compte dans le seuil de l'année.
+const CONTRE_QUOI = [["euros", "Des euros"], ["paiement", "Un achat payé avec"], ["echange", "Une autre crypto"], ["non", "Simple transfert"]];
+const contreQuoi = () => !O.crypto || !["achat", "vente"].includes(O.t) || O.initial ? "" : O.t === "achat" ? inter("mv-recu", O.contre === "echange", "Reçu contre une autre crypto", { aide: "Ce n’est pas de l’argent nouveau" })
+  : `<div class="champ"><span class="et">Contre quoi ?</span><div class="puces">${CONTRE_QUOI.map(([v, t]) => `<button class="puce ${O.contre === v ? "on" : ""}" data-a="mv-contre" data-v="${v}" aria-pressed="${O.contre === v}">${t}</button>`).join("")}</div><small>${!O.contre ? "Dis-le-moi pour savoir si elle compte dans tes ventes de l’année." : O.contre === "euros" || O.contre === "paiement" ? "Compte dans tes ventes crypto de l’année." : "Ne compte pas dans tes ventes crypto de l’année."}</small></div>`;
+
 // --- noter un mouvement ------------------------------------------------------------------------------------------
 const O = {};
 function ouvrirOp(a, t, o) {
   const parts = aParts(a), libre = parts && ["achat", "vente"].includes(t);
-  Object.assign(O, { v: a.id, t, id: o?.id || null, initial: !!o?.initial, d: o ? o.d : auj(), q: o?.q ?? null, prix: o ? o.prix ?? null : libre ? a.prix ?? null : null, montant: o?.montant ?? null, dernier: o ? ["q", "prix"] : ["prix"], tq: o?.q ? quantite(o.q) : "", parts, libre }); ouvrir("mv", feuilleOp);
+  Object.assign(O, { v: a.id, t, id: o?.id || null, initial: !!o?.initial, d: o ? o.d : auj(), q: o?.q ?? null, prix: o ? o.prix ?? null : libre ? a.prix ?? null : null, montant: o?.montant ?? null, dernier: o ? ["q", "prix"] : ["prix"], tq: o?.q ? quantite(o.q) : "", parts, libre, crypto: classeDe(a).groupe === "crypto", contre: o?.contre || (t === "vente" && !o?.auto && !(o && a.classe === "nft") ? "euros" : null) }); ouvrir("mv", feuilleOp);
 }
-const brouillon = () => ({ d: O.d || null, t: O.t, q: O.libre ? O.q : null, prix: O.libre ? O.prix : null, montant: O.montant });
+const brouillon = () => ({ d: O.d || null, t: O.t, q: O.libre ? O.q : null, prix: O.libre ? O.prix : null, montant: O.montant, ...(O.crypto && ["achat", "vente"].includes(O.t) ? { contre: O.contre || undefined } : {}) });
 const essayer = () => { const a = trouver(O.v); return O.id ? modifierOp(a, O.id, brouillon()) : ajouterOp(a, { id: id(), ...brouillon() }); };
 function apercu(a) {
   if (O.montant === null || (O.libre && !(O.q > 0))) return ""; const r = essayer(); if (!r.ok) return `<p class="aide alerte">${ico("triangle-alert", 16)} ${h(r.erreur)}</p>`;
@@ -98,7 +104,7 @@ function feuilleOp() {
   const a = trouver(O.v); if (!a) return feuille("Mouvement", ""); const m = mots(a), titres = { achat: m.achat, vente: m.vente, revenu: m.revenu, frais: "Frais payés" };
   return feuille(O.id ? `${NOMS(a)[O.t]}${O.d ? ` du ${enLettres(O.d)}` : ""}` : titres[O.t], `${champ("Quand ?", `<input class="saisie ac-date" type="date" max="${auj()}" value="${O.d || ""}" data-i="mv-d">`, O.initial && !O.d ? "Avec la date, je peux calculer ton gain sur chaque période." : "")}
   ${O.libre ? `${champ(enParts(classeDe(a)) ? "Combien de parts ?" : "Combien ?", `<span class="euro nu"><input inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${h(O.tq)}" placeholder="0" data-i="mv-q" ${O.id ? "" : "data-focus"}></span>`)}${O.t === "vente" && !O.id && a.quantite > 0 ? `<div class="puces"><button class="puce ${O.q === a.quantite ? "on" : ""}" data-a="mv-tout">Tout vendre (${qte(a.quantite)})</button><button class="puce" data-a="mv-moitie">La moitié</button></div>` : ""}<div class="deux">${champ(prixDe(classeDe(a)), montant("mv-prix", O.prix, { fin: 8, nom: prixDe(classeDe(a)) }))}${champ("Montant total", montant("mv-montant", O.montant, { nom: "Montant total" }))}</div><p class="aide">Deux suffisent, je calcule le troisième.${O.t === "achat" ? " Compte les frais dans le montant si tu veux un gain exact." : ""}</p>` : champ("Combien ?", montant("mv-montant", O.montant, { gros: true, focus: !O.id }))}
-  ${apercu(a)}`, { pied: bouton(O.id ? "Enregistrer" : "C’est noté", "mv-ok") + (O.id ? bouton("Supprimer ce mouvement", "mv-suppr", { cl: "creux rouge", icone: "trash-2" }) : "") });
+  ${contreQuoi()}${apercu(a)}`, { pied: bouton(O.id ? "Enregistrer" : "C’est noté", "mv-ok") + (O.id ? bouton("Supprimer ce mouvement", "mv-suppr", { cl: "creux rouge", icone: "trash-2" }) : "") });
 }
 const poser = (a) => maj(() => { const i = E.actifs.findIndex((x) => x.id === a.id); if (i < 0) E.actifs.push(a); else E.actifs[i] = a; noterPatrimoine(); });
 const toucher = (k, v) => { O[k] = v; O.dernier = [...O.dernier.filter((x) => x !== k), k].slice(-2); const x = completerOp({ q: O.q, prix: O.prix, montant: O.montant }, O.dernier); if (O.dernier.length > 1) { for (const n of ["q", "prix", "montant"]) if (!O.dernier.includes(n) && x[n] !== null) { O[n] = x[n]; if (n === "q") O.tq = quantite(x.q); } } rendre(); };
@@ -154,6 +160,7 @@ agir({
   "actif-suppr": (d) => { const a = trouver(d.v); if (!a) return; confirmer({ titre: `Supprimer ${a.nom} ?`, texte: a.ops?.length ? `Cette ligne et ses ${a.ops.length} mouvements disparaissent de ton patrimoine.` : "Cette ligne disparaît de ton patrimoine." }, () => { const r = photo(); maj(() => { E.actifs = E.actifs.filter((x) => x.id !== a.id); noterPatrimoine(); }); retour() || aller("patrimoine", {}, { racine: true }); dire(`C’est supprimé : ${a.nom}`, { annuler: r }); }); },
   mouvement: (d) => { const a = trouver(d.v); if (a) ouvrirOp(a, d.t); },
   "mv-voir": (d) => { const a = trouver(d.v), o = a && opsDe(a).find((x) => x.id === d.op); if (o) ouvrirOp(a, o.t, o); },
+  "mv-contre": (d) => { O.contre = d.v; rendre(); }, "mv-recu": () => { O.contre = O.contre === "echange" ? null : "echange"; rendre(); },
   "mv-d": (d, el) => { O.d = el.value || null; rendre(); },
   "mv-q": (d, el) => { const v = nombre(el.value); el.closest(".euro")?.classList.toggle("faux", Number.isNaN(v) || v < 0); if (!Number.isNaN(v)) { O.tq = el.value; toucher("q", v === null ? null : Math.min(1e12, v)); } },
   "mv-prix": (d, el) => num(el, (v) => toucher("prix", v), 8), "mv-montant": (d, el) => num(el, (v) => (O.libre ? toucher("montant", v) : ((O.montant = v), rendre()))),

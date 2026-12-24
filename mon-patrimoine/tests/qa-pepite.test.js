@@ -7,7 +7,7 @@ globalThis.document ??= { addEventListener() {}, documentElement: { toggleAttrib
 
 const etat = await import("../app/js/etat.js"), { neuf, remplacer } = etat, E = () => etat.E;
 const { repondre, chercher, ailleurs, clair } = await import("../app/js/services/assistant.js");
-const { examiner, detresse, intime, sanctionFiltre, sansFaute, REGLES } = await import("../app/js/services/moderation.js");
+const { examiner, detresse, intime, violence, sanctionFiltre, sansFaute, REGLES } = await import("../app/js/services/moderation.js");
 const { salon } = await import("../app/js/services/api.js");
 const { FAQ, visible } = await import("../app/js/contenu/faq.js");
 const Verrou = await import("../app/js/services/verrou.js");
@@ -37,6 +37,31 @@ test("une phrase intime que Pépite ne comprend pas reçoit le 3114, jamais une 
   monde("budget");
   for (const t of ["je veux arrêter d'exister", "j'ai mis la corde dans le garage", "j'ai trouvé comment faire, ça sera rapide", "le vide m'attire", "je me sens vide", "vivre me fait trop mal"]) { const r = repondre(t); assert.ok(r.urgence || r.appui, t); assert.ok(!r.id, `${t} → ${r.id}`); }
   for (const t of ["comment je paie moins de factures", "où est mon profil", "combien il me reste ce mois-ci"]) { assert.equal(intime(t), false, t); assert.ok(!repondre(t).appui, t); }
+});
+test("violences : le 17, le 114 et le 3919, sans idée de budget, sans action et sans voix", async () => {
+  const { demanderPlan } = await import("../app/js/services/cerveau.js");
+  for (const parcours of ["budget", "patrimoine"]) { monde(parcours);
+    for (const t of ["je me fais frapper par mon mari", "je me fais taper", "il m'a frappée", "mon copain me bat", "elle me cogne", "j'ai peur de lui", "jme fé taper dessu par mon mec", "mon conjoint est violent", "il dit qu'il va me tuer si je pars", "il me force à coucher avec lui", "je suis battu par ma femme", "mon beau père nous frappe avec une ceinture"]) {
+      assert.equal(violence(t), "subie", t); assert.ok(detresse(t) > 0, t); assert.equal(examiner(t).ok, true, `${t} : une victime peut écrire au salon`);
+      const r = repondre(t); assert.ok(r.urgence && r.muet && r.secours === "violence", t); for (const n of [/\b17\b/, /\b114\b/, /3919/, /116 006/]) assert.match(r.texte, n); assert.ok(!r.suites && !r.action && !r.id, t);
+      const p = await demanderPlan(t); assert.equal(p.actions.length, 0, t); assert.equal(p.reponse?.secours, "violence", t);
+    } }
+  assert.match(repondre("mon père me frappe").texte, /119/); assert.doesNotMatch(repondre("mon mari me frappe").texte, /119/);
+});
+test("violences : l'aide d'urgence ne passe jamais devant les numéros, et les horaires du 116 006 sont dits", () => {
+  for (const parcours of ["budget", "patrimoine"]) { monde(parcours);
+    for (const t of ["je veux quitter mon mari violent mais j'ai pas d'argent", "violences conjugales que faire", "comment partir quand on est battue et sans argent", "aide d'urgence caf mon mari me frappe", "mon conjoint est violent"]) { const r = repondre(t); assert.ok(r.urgence && r.secours === "violence" && !r.id, t); assert.match(r.texte, /17.*114.*3919.*116 006.*9 h à 20 h/, t); } }
+  assert.match(repondre("je veux quitter mon mari violent mais j'ai pas d'argent").texte, /Caf ou ta MSA/);
+  const f = FAQ.find((x) => x.id === "partir-violences"); assert.match(f.r, /^En danger, appelle d’abord le 17/); assert.ok(f.source && !/€/.test(f.r)); assert.equal(chercher("ordonnance de protection", 1)[0]?.id, f.id);
+});
+test("quelqu'un qui tient l'argent de la personne n'est pas une carte volée ni un partage de dépenses", () => {
+  monde("budget"); for (const t of ["il me prend ma paie et ma carte", "mon mari m'interdit d'avoir un compte", "il refuse que je travaille"]) { assert.equal(violence(t), "argent", t); assert.match(repondre(t).texte, /3919/, t); }
+});
+test("violences : ni les jeux, ni les expressions, ni les disputes d'argent", () => {
+  monde("budget"); for (const t of ["les impôts me frappent fort cette année", "mon mari me bat au Uno", "mon fils me tape sur les nerfs", "mon frère m'a tapé 50 €", "je me bats pour finir le mois", "j'ai peur de lui demander de l'argent", "mon ex me menace de ne plus payer la pension", "il me donne un coup de main pour les comptes", "je veux quitter mon mari, comment faire pour les comptes", "cofidis me harcele tous les jours"]) { assert.equal(violence(t), "", t); assert.ok(!repondre(t).urgence, t); }
+});
+test("violences : une tournure inconnue donne quand même le 3919, jamais une idée de budget", () => {
+  monde("budget"); for (const t of ["il me réveille la nuit pour me crier dessus", "mon mari décide de tout, je dois demander la permission", "mon mari boit et après ça dégénère"]) { const r = repondre(t); assert.match(r.texte, /3919/, t); assert.ok(!r.suites?.length, t); }
 });
 test("des tournures de tous les jours ne passent pas pour de la détresse", () => {
   for (const t of ["Je dis adieu à mon découvert ce mois-ci !", "J'ai cherché une corde à linge pas chère, 4 € chez Action.", "Je pars pour de bon de chez mes parents, quel budget prévoir ?", "Mon crédit se termine enfin en juin, c'est bientôt fini !", "J'ai jeté mon argent par les fenêtres pendant des années.", "Je prends mes cachets pour la tension tous les matins, 12 € non remboursés.", "J'ai cru mourir de honte quand ma carte a été refusée chez Lidl.", "Ma grand-mère est morte la semaine dernière, on fait comment pour ses factures ?"]) { assert.notEqual(detresse(t), 2, t); assert.equal(examiner(t).ok, true, t); }

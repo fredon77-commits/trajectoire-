@@ -125,11 +125,11 @@ const VIVANTES = [
 /* ---- 5. Ce qui passe avant tout : une vie, puis un compte en banque ---- */
 const SOUTIEN = "Merci de me l’avoir dit. Ce que tu traverses a l’air très dur, et tu n’as pas à le porter sans aide. Au 3114, quelqu’un répond jour et nuit, gratuitement et en toute confidentialité. En danger immédiat, appelle le 15 ou le 112.";
 // Les violences ont leurs propres numéros. Jamais lu à voix haute : la personne n'est peut-être pas seule.
-const NUMEROS = "En danger maintenant, appelle le 17, ou envoie un SMS au 114 si tu ne peux pas parler. Le 3919 écoute les femmes victimes de violences, jour et nuit, gratuitement et anonymement. Le 116 006 écoute toutes les victimes, gratuitement.";
+const NUMEROS = "En danger maintenant, appelle le 17, ou envoie un SMS au 114 si tu ne peux pas parler. Le 3919 écoute les femmes victimes de violences, jour et nuit, gratuitement et anonymement. Le 116 006 écoute toutes les victimes, gratuitement, tous les jours de 9 h à 20 h.";
 const MINEUR = /\b(mon|ma) (beau |belle )?(pere|mere)\b|\bmes parents\b|\b(mes|nos|les) (enfants?|petits?|fils|filles?|gosses?)\b|\b(frappe|tape|bat|gifle|touche|viole|cogne)\w* (sur )?(mon|ma|notre) (fils|fille|enfant|bebe|petite?)\b/;
 export function aideViolence(question) {
-  const v = violence(question) || violence(clair(question)); if (!v) return null; const enfant = MINEUR.test(sans(question)) ? " Pour un enfant, le 119 répond aussi jour et nuit." : "";
-  return { texte: `${v === "argent" ? "Ton argent et tes papiers sont à toi. Quand quelqu’un t’en prive ou t’interdit de vivre ta vie, cela peut être une violence, et ce n’est pas ta faute." : "Merci de me l’avoir dit. Personne n’a le droit de faire ça, et ce n’est pas ta faute."} ${NUMEROS}${enfant}`, urgence: true, secours: "violence", muet: true };
+  const v = violence(question) || violence(clair(question)); if (!v) return null; const enfant = MINEUR.test(sans(question)) ? " Pour un enfant, le 119 répond aussi jour et nuit." : "", partir = /\b(partir|quitter|fuir)\b/.test(sans(question)) && /\b(argent|sous|rien|cote|payer|moyens?)\b/.test(sans(question)) ? " Si l’argent te retient, demande aussi l’aide d’urgence à ta Caf ou ta MSA." : "";
+  return { texte: `${v === "argent" ? "Ton argent et tes papiers sont à toi. Quand quelqu’un t’en prive ou t’interdit de vivre ta vie, cela peut être une violence, et ce n’est pas ta faute." : "Merci de me l’avoir dit. Personne n’a le droit de faire ça, et ce n’est pas ta faute."} ${NUMEROS}${enfant}${partir}`, urgence: true, secours: "violence", muet: true };
 }
 const LOURD = "Je t’entends, et ça a l’air lourd. Si c’est l’argent qui pèse, on peut regarder ensemble, une chose à la fois. Si c’est plus que ça, ou si tu as juste besoin de parler, le 3114 répond jour et nuit, gratuitement.";
 const CODES = /\b(codes?|mots? de passe|identifiants?|cvv|cryptogramme|numero (de|a) (ma |la |sa )?carte|numero de carte|photo de (ma |la )?carte|coordonnees bancaires|rib|iban)\b/, DEMANDE = /\b(demand\w*|reclam\w*|donn\w*|envoy\w*|envoi\w*|communiqu\w*|appel\w*|sms|telephone|conseillere?|banque|banquiere?|mail|message|valider|confirmer|recu|amende|colis|impots|ameli|caf|police|antai|livreur|vendeur|acheteur)\b/;
@@ -220,6 +220,6 @@ export function contexte() {
 export async function demander(question, historique, id) {
   const r = repondre(question, id);
   // En ligne seulement quand la réponse locale hésite, et jamais pour une urgence ou une arnaque.
-  if (!enLigne() || E.reglages.enligne === null || E.reglages.enligne === "non" || id || r.sur || r.urgence) return r;
+  if (!enLigne() || E.reglages.enligne === null || E.reglages.enligne === "non" || id || r.sur || r.urgence || r.appui) return r;
   try { const x = await appel("POST", "/v1/assistant", { question, historique: historique.slice(-8).map(({ de, texte }) => ({ de, texte })), ...(E.reglages.enligne === "chiffres" ? { contexte: contexte() } : {}) }); return { texte: x.reponse, ia: true }; } catch { return r; }
 }

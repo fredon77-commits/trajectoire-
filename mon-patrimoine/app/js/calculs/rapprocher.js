@@ -1,4 +1,4 @@
-// Ajoute au patrimoine des lignes lues ailleurs (relevé de courtier, tableau, Finary), avec un aperçu et sans jamais créer de doublon.
+// Ajoute au patrimoine des lignes lues ailleurs (relevé de courtier, tableau, service relié), avec un aperçu et sans jamais créer de doublon.
 //
 // Une ligne lue : celle de lirePortefeuille (import.js) { nom, isin, symbole, quantite, prix, prixAchat, valeur, cout, devise }, et, si on les connaît, { date, classe, enveloppe, plateforme, taux, ops, lien }.
 // rapprocher(lignes, actifs, { enveloppe, plateforme, qui, premier, date }) -> [{ ligne, etat, actif, choix, classe, change, motif, demander }], sans rien modifier.
@@ -53,8 +53,8 @@ export function integrer(E, choisis, { jour = jourDe(), id }) {
     }
     const avant = E.actifs[i]; let a = { ...avant, ...(ref && !avant.ref ? { ref } : {}), ...(lien ? { lien } : {}), ...(l.plateforme && !avant.plateforme ? { plateforme: l.plateforme } : {}) }; const vu = avant.lien?.vu || {}, main = (k) => lien && nb(vu[k]) !== null && nb(avant[k]) !== null && Math.abs(vu[k] - avant[k]) > Math.abs(vu[k]) * 1e-6;
     if (parts && (aParts(avant) || (!avant.ops && !classeDe(avant).dette))) {
-      const deFinary = !avant.ops || avant.ops.every((o) => o.lu), q = main("quantite") ? avant.quantite : l.quantite, pa = main("prixAchat") ? avant.prixAchat : nb(l.prixAchat) ?? avant.prixAchat ?? null;
-      if (!aParts(avant)) a = { ...a, valeur: null, cout: null, quantite: q, prixAchat: pa }; else if (ops && deFinary && !main("quantite") && !main("prixAchat")) { const r = derouler(ops, true); a = { ...a, ops, quantite: r.q, prixAchat: r.cout !== null && r.q ? r.cout / r.q : pa }; } else if (avant.ops) a = accorder({ ...a, quantite: q, prixAchat: pa }, d); else a = { ...a, quantite: q, prixAchat: pa };
+      const deLa = !avant.ops || avant.ops.every((o) => o.lu), q = main("quantite") ? avant.quantite : l.quantite, pa = main("prixAchat") ? avant.prixAchat : nb(l.prixAchat) ?? avant.prixAchat ?? null;
+      if (!aParts(avant)) a = { ...a, valeur: null, cout: null, quantite: q, prixAchat: pa }; else if (ops && deLa && !main("quantite") && !main("prixAchat")) { const r = derouler(ops, true); a = { ...a, ops, quantite: r.q, prixAchat: r.cout !== null && r.q ? r.cout / r.q : pa }; } else if (avant.ops) a = accorder({ ...a, quantite: q, prixAchat: pa }, d); else a = { ...a, quantite: q, prixAchat: pa };
       const prix = nb(l.prix) ?? (l.valeur ? l.valeur / l.quantite : null);
       if (prix !== null) { if (!avant.maj || d >= avant.maj || a.prix === null || a.prix === undefined) a = valoriser(a, prix, d); else if (!a.suivi?.some(([j]) => j === d)) a.suivi = [...(a.suivi || []), [d, prix]].sort((m, n) => (m[0] < n[0] ? -1 : 1)); } // un relevé plus ancien complète l'historique, sans écraser le prix du jour
     } else if (!parts && nb(l.valeur) !== null && !aParts(avant)) {

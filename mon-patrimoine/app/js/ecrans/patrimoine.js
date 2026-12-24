@@ -9,6 +9,7 @@ import { h, ico, eur, pct, agir, faire, bouton, aller, rendre, pluie, vibrer, na
 import { pepite, parle, meteoDessin } from "../pepite.js";
 import { empile, trajet, mosaique, anneau, sens } from "./graphes.js";
 import { planResume, ACC, depensesMois } from "./plan.js";
+import { fiscalResume } from "./fiscal.js";
 import { G, V, PERIODES, prixDe, lignes, periode, portefeuilles, bouclier, cle, quand, gain, pc, pourquoiVide, barrePeriodes, periodesVues, ligneActif, ligneDette, vendue, petit, prenom, quiVu } from "./periodes.js";
 import { ouvrirNeuf } from "./actif.js";
 import { cartePepite, ideePour } from "./pepite-accueil.js";
@@ -47,7 +48,7 @@ export function patrimoine() {
   ${tete(L, { s, T, B, c, choix })}
   ${cartePepite("patrimoine")}<div class="duo">${bouton("Ajouter", "actif-ajouter", { icone: "plus" })}${bouton("Actualiser", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
   ${C.length ? `<div class="titre-bloc"><h2>À remarquer</h2></div><div class="conseils ${C.length > 1 ? "plusieurs" : ""}">${C.map(conseil).join("")}</div>` : ""}
-  ${argent(V.vue === "tout" ? B : L, V.vue === "tout" ? s : { dettes: [], dette: 0 }, c)}${L.length ? ranges(L, c) + actifs(L, c) + meteo(L, c) + parade(L) : ""}
+  ${argent(V.vue === "tout" ? B : L, V.vue === "tout" ? s : { dettes: [], dette: 0 }, c)}${L.length ? ranges(L, c) + actifs(L, c) + meteo(L, c) + parade(L) : ""}${fiscalResume(V.vue)}
   ${m ? planResume(m, dm) || bouton(m.plan ? "Reprendre ma répartition" : "Répartir une somme", "vers-plan", { cl: "creux", icone: "chart-pie" }) : ""}${blocProfil()}
   ${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}</section>`;
 }

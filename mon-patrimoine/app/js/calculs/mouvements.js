@@ -1,6 +1,7 @@
 // Achats, ventes, revenus et frais d'un actif. Fonctions pures : elles rendent un nouvel actif, l'ancien ne bouge pas.
 // Un mouvement : { id, d: "AAAA-MM-JJ" ou null si inconnue, t: "achat" | "vente" | "revenu" | "frais", q, prix, montant } (centimes, prix à l'unité avec décimales).
 //   Pour une ligne sans parts (livret, contrat, maison), seul montant compte : achat = versement, vente = retrait.
+//   contre (crypto, facultatif) : une vente "echange" (contre une autre crypto), "paiement" (un achat payé en crypto) ou "non" (ni l'un ni l'autre) ; un achat "echange" (reçu contre une autre crypto). Absent : en euros. globale : la valeur de toutes les cryptos juste avant la vente. Voir fiscal-crypto.js.
 //   initial : l'achat de départ, repris des champs quantite, prixAchat ou cout. dv : ce que le mouvement a changé à la valeur du jour.
 import { somme } from "./budget.js";
 import { CLASSES } from "../contenu/classes.js";
@@ -18,6 +19,7 @@ const entre = (a) => { const c = classeDe(a); return !aParts(a) && c.financier &
 export const interetsDedans = (a) => { const c = classeDe(a); return !aParts(a) && (c.contrat || /^garanti/.test(c.nature || "")); };
 
 const montantDe = (o) => nb(o.montant) ?? (nb(o.q) !== null && nb(o.prix) !== null ? Math.round(o.q * o.prix) : null);
+const contreValide = (o) => (o.t === "vente" ? ["euros", "echange", "paiement", "non"] : o.t === "achat" ? ["echange"] : []).includes(o.contre);
 const RANG = { achat: 0, revenu: 1, frais: 1, vente: 2 };
 const ranger = (ops) => ops.map((o, i) => [o, i]).sort(([a, i], [b, j]) => (b.initial ? 1 : 0) - (a.initial ? 1 : 0) || ((a.d || "") < (b.d || "") ? -1 : (a.d || "") > (b.d || "") ? 1 : 0) || RANG[a.t] - RANG[b.t] || i - j).map(([o]) => o);
 
@@ -75,7 +77,7 @@ const valide = (a, ops) => { const { erreur } = derouler(ops, aParts({ ...a, ops
 
 // prix : false quand le prix du mouvement n'apprend rien (versement coché au prix déjà connu).
 export function ajouterOp(a, op, { jour = jourDe(), prix: noterPrix = true, base } = {}) {
-  const depart = base || opsDe(a), parts = aParts(a) || (!depart.length && op.q > 0), o = { id: String(op.id), d: op.d || null, t: op.t, q: parts && ["achat", "vente"].includes(op.t) ? nb(op.q) : null, prix: null, montant: nb(op.montant), ...(op.initial ? { initial: true } : {}) };
+  const depart = base || opsDe(a), parts = aParts(a) || (!depart.length && op.q > 0), o = { id: String(op.id), d: op.d || null, t: op.t, q: parts && ["achat", "vente"].includes(op.t) ? nb(op.q) : null, prix: null, montant: nb(op.montant), ...(op.initial ? { initial: true } : {}), ...(contreValide(op) ? { contre: op.contre } : {}), ...(op.t === "vente" && nb(op.globale) > 0 ? { globale: Math.round(op.globale) } : {}) };
   if (!TYPES.includes(o.t)) return refus("t", "Choisis un achat, une vente, un revenu ou des frais.");
   if (o.d ? !JOUR.test(o.d) || o.d > jour : !o.initial) return refus("d", o.d ? "Cette date n’est pas encore passée, ou elle n’existe pas." : "Il manque la date.");
   if (o.q !== null || (parts && !["revenu", "frais"].includes(o.t))) {
@@ -162,6 +164,7 @@ export function relireActif(a) {
   if ("ops" in r) {
     r.ops = (Array.isArray(r.ops) ? r.ops : []).filter((o) => o && TYPES.includes(o.t) && (lisible(o.d) || o.initial)).map((o, i) => {
       let id = String(o.id ?? `op${i}`); while (vus.has(id)) id += "b"; vus.add(id);
+      const { contre, globale, ...o1 } = o; o = { ...o1, ...(contreValide(o) ? { contre } : {}), ...(o.t === "vente" && nb(globale) > 0 ? { globale: Math.round(globale) } : {}) };
       return { ...o, id, d: lisible(o.d) ? o.d : null, q: nb(o.q) > 0 ? o.q : null, prix: nb(o.prix) >= 0 ? nb(o.prix) : null, montant: nb(o.montant) >= 0 && nb(o.montant) !== null ? Math.round(o.montant) : null };
     });
     if (!r.ops.length && !(Array.isArray(a.ops) && !a.ops.length)) delete r.ops;
@@ -171,6 +174,14 @@ export function relireActif(a) {
   if ("lien" in r && !(r.lien && typeof r.lien.source === "string" && typeof r.lien.id === "string")) delete r.lien;
   for (const k of ["maj", "depuis"]) if (k in r && !lisible(r[k])) delete r[k];
   return r;
+}
+
+// Les ventes et paiements en crypto notés à la main (fiscal-crypto.js). Ce qui est abîmé disparaît.
+export function relireCessions(L) {
+  return (Array.isArray(L) ? L : []).filter((c) => c && typeof c === "object" && c.id !== undefined).map((c) => {
+    const d = lisible(c.d) ? c.d : null, statut = ["prevu", "verif"].includes(c.statut) ? c.statut : d ? "fait" : "verif", t = (x, n) => (typeof x === "string" ? x.trim().slice(0, n) : "");
+    return { id: String(c.id), d, annee: d ? +d.slice(0, 4) : Number.isInteger(c.annee) ? c.annee : null, contre: ["euros", "paiement", "echange"].includes(c.contre) ? c.contre : "euros", montant: nb(c.montant) > 0 ? Math.round(c.montant) : null, statut, nom: t(c.nom, 60), plateforme: t(c.plateforme, 40), ...(typeof c.qui === "string" && c.qui ? { qui: c.qui } : {}) };
+  });
 }
 
 // La valeur d'une ligne sans parts change : de l'argent ajouté, ou un vrai gain ? "demander" quand on ne peut pas le savoir.
