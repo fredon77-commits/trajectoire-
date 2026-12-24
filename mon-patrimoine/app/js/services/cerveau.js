@@ -12,6 +12,7 @@ import { comprendre, reponse, reprise } from "../pepite/comprendre.js";
 import { trancher } from "../pepite/dialogue.js";
 import { ACTIONS, examiner, verifier, decrire, trouverActifs, trouverLignes } from "../pepite/actions.js";
 import { citer } from "../pepite/placements.js";
+import { bilan, sansBilan } from "../pepite/bilan.js";
 import { montants, abime, completer, rienQue, redis } from "../pepite/nombres.js";
 import { repondre, contexte as chiffres } from "./assistant.js";
 import { caractere } from "./caractere.js";
@@ -116,6 +117,9 @@ export async function demanderPlan(phrase, contexte = {}) {
   const su = repondre(dit); if (detresse(dit) > 0 || su.urgence || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
   // Une envie d'investir, une peur, « contredis-moi » : elle donne son avis, avec les chiffres de la personne.
   const avis = caractere(dit, su); if (avis) return vide({ reponse: avis, sur: 1 });
+  // « Fais-moi un bilan », « où j'en suis ? » : ses chiffres, jamais une autre lecture.
+  const point = bilan(dit, E); if (point) return vide({ reponse: point, sur: 1 });
+  const ajout = sansBilan(dit); if (ajout) { const p = await demanderPlan(ajout, contexte); return p.actions?.length ? { ...p, apres: "Une fois que c’est noté, redemande-moi ton bilan : il sera à jour." } : p; }
   // Pépite ne parle que d'argent (sujet.js, par repondre) : hors sujet, elle le dit et ne fait rien. Dans un mélange, elle fait la partie qui parle d'argent, puis le dit (apres).
   const vu = sujetDe(contexte, dit); if (su.hors === "tout" && !reprise(dit, vu.element, E)) return vide({ reponse: su, sur: 1 });
   // « et mon ETF Monde ? » après « combien vaut mon Bitcoin ? » : la même question

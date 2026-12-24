@@ -197,6 +197,8 @@ const HESITE = "Je ne suis pas sûre d’avoir bien compris. Tu voulais parler d
 const DEPART = () => (budget() ? lier("commencer-appli", "reste-fin-de-mois", "decouvert-tous-les-mois") : lier("commencer-appli", "par-quoi-commencer", "epargne-de-secours"));
 
 const tarif = () => { const A = CONFIG.abonnement, m = eur(Math.round(A.mensuel.prix * 100)), n = eur(Math.round(A.annuel.prix * 100)); return `Le budget et l’épargne sont gratuits. ${budget() ? "" : `Le parcours patrimoine demande un abonnement : ${m} par mois ou ${n} par an. `}Et moi, je suis incluse partout.`; };
+const PAS_COMPRIS = "Je n’ai pas compris. Redis-le-moi autrement, avec deux ou trois mots.";
+const ORDRE = /^(?:(?:hey|ok|dis|pepite|alors|bon|et|tu peux|peux tu|est ce que tu peux|je veux que tu|j aimerais que tu) )*(?:me |m |nous )?(?:re)?(?:fai[st]|faire|fasses?|donner?|donnes|montrer?|resumer?|expliquer?|calculer?|preparer?|afficher?|analyser?|comparer?|lister?|classer?|trier?|detailler?|sortir?|sors|envoyer?|recapituler?)\b(?!.*\b(?:mal|peur|honte|souffr\w*|mourir|vivre|disparaitre|dormir|taire|pleur\w*|force\w*|frapp\w*)\b)/;
 /** La réponse trouvée dans le téléphone. `id` : une fiche précise, quand la personne a touché une suggestion. */
 export function repondre(question, id) {
   if (id && fiche(id)) { const f = fiche(id); return montrer(f, { suites: voisines(f) }); }
@@ -219,6 +221,8 @@ export function repondre(question, id) {
   // Une expression de tous les jours (« je me noie dans la paperasse ») : ni numéro ni phrase de refus, on redemande simplement, avec le lien discret.
   if (!mal && !leger && v.image && !v.trouble && !v.faible && !v.peine && r.score < 6 && (r.hors === "doute" ? raconte(question) : !r.hors) && !dur) return r.score === 0 && r.suites?.length && !r.hors ? { ...r, lien: true } : { texte: "Je ne suis pas sûre d’avoir bien compris. Dis-le-moi avec d’autres mots, ou écris à l’équipe : une personne te répondra.", score: 0, contact: true, lien: true };
   // Aucune liste ne reconnaît toutes les façons d'aller mal : une phrase où la personne se raconte, et que Pépite ne comprend pas, reçoit aussi les numéros, jamais une réponse à côté.
+  // « Fais-moi un tableau », « résume tout » : un ordre qu'elle ne comprend pas, sans un mot de peine. Elle le dit, et ne donne aucun numéro.
+  if (!mal && !v.peine && !v.faible && !v.trouble && !dur && r.score < 6 && ORDRE.test(sans(question).replace(/^ +/, ""))) return r.score === 0 && r.suites?.length ? r : r.hors ? r : { texte: PAS_COMPRIS, score: 0, contact: true };
   if (!mal && dur && concret && sait && intime(question)) return { ...r, appui: true };
   if (!mal && !leger && r.score < 6 && (r.hors === "doute" ? raconte(question) : intime(question)) && (!concret || dur)) return { ...(r.score === 0 && r.suites?.length ? r : { texte: PERDUE, score: 0 }), contact: true, appui: true };
   // Une réponse peu sûre et un mot qui inquiète : les numéros d'abord, la réponse ensuite.

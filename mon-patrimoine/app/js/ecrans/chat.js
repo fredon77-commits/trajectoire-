@@ -50,7 +50,7 @@ const REMPLIR = { comptes: ["Remplis mes comptes", "wallet", 1], charges: ["Remp
 function exemples() {
   const m = M(), p = parcours(); if (!m) return [];
   if (!m.genere) { const L = Object.keys(REMPLIR).filter((e) => (e !== "matelas" || p !== "budget") && (!m.etapes[e] || manquePour(e, m))).map((e) => REMPLIR[e]); return [...L.slice(0, 2), ...(L.length ? [["Mets mon loyer à 600 € et ma box à 25 €", "house", 4]] : []), ["Qu’est-ce qu’il me manque ?", "circle-question-mark", 1]]; }
-  return [["J’ai payé 42 € de courses", "shopping-cart", 2], ["Qu’est-ce qui passe encore cette semaine ?", "calendar-days", 7], ...(m.revenus.some((r) => !estPassee(r)) ? [["Mon salaire est arrivé", "banknote", 3]] : []), p === "patrimoine" ? ["Combien vaut mon patrimoine ?", "gem", 4] : p === "epargne" ? ["J’ai mis 50 € de côté", "piggy-bank", 3] : ["Passe ma box à 25 €", "wifi", 1]].slice(0, 4);
+  return [["Fais-moi un bilan", "chart-pie", 4], ["J’ai payé 42 € de courses", "shopping-cart", 2], m.revenus.some((r) => !estPassee(r)) ? ["Mon salaire est arrivé", "banknote", 3] : ["Qu’est-ce qui passe encore cette semaine ?", "calendar-days", 7], p === "patrimoine" ? ["Combien vaut mon patrimoine ?", "gem", 4] : p === "epargne" ? ["J’ai mis 50 € de côté", "piggy-bank", 3] : ["Passe ma box à 25 €", "wifi", 1]].slice(0, 4);
 }
 
 /* --- ce qui se remplit : la même carte pendant la dictée et pour un récapitulatif --- */
@@ -162,7 +162,7 @@ function repond(m) {
   ajoute({ de: "pepite", ...m }); if (C.fil.length > 60) (C.tete ??= []).push(...C.fil.splice(0, 20));
   if (m.humeur) { C.humeur = m.humeur; clearTimeout(C.calmer); C.calmer = setTimeout(() => { C.humeur = ""; rendre(); }, 2600); }
   const oral = m.faits ? cacher(m.dit || `C’est noté : ${m.faits.map((f) => f.phrase).join(". ")}`) : discret({ de: "pepite", ...m }), rappel = m.risque && C.direct && !C.direct.rappel; if (rappel) C.direct.rappel = true;
-  lire(`${oral}${C.direct && m.choix?.length ? ` ${m.choix.map((c) => c.texte ?? c).join(", ou ")} ?` : ""}${rappel ? " Et souviens-toi : un placement peut baisser, et c’est toi qui décides." : ""}`, m.muet, tonDe(m)); rendre(); (m.urgence || m.appui ? haut : bas)();
+  lire(`${oral}${C.direct && m.choix?.length ? ` ${m.choix.map((c) => c.texte ?? c).join(", ou ")} ?` : ""}${rappel ? " Et souviens-toi : un placement peut baisser, et c’est toi qui décides." : ""}`, m.muet, tonDe(m)); rendre(); (m.urgence || m.appui || m.bilan ? haut : bas)();
 }
 const silence = () => { C.ecoute = false; C.volume = 0; C.partiel = ""; C.provisoire = null; };
 // À appeler dans le toucher : le téléphone demande alors l'autorisation, une seule fois.
