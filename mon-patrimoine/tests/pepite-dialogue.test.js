@@ -31,14 +31,19 @@ test("ce qu'on dit s'affiche en direct sans rien garder", () => {
   monde("vide"); D.ouvrir("charges"); dire("loyer 600"); const e = D.entendre("box vingt", { provisoire: true }); assert.equal(voir(e), "Loyer 600, Internet 20"); assert.ok(e.provisoire); assert.equal(voir(D.etat()), "Loyer 600");
   D.entendre("c'est tout", { provisoire: true }); assert.ok(!D.etat().pret); dire("c'est tout"); D.entendre("oui", { provisoire: true }); assert.equal(M().charges.length, 0, "un oui provisoire ne note rien"); assert.ok(D.etat().pret);
 });
-test("un compte ambigu : une question, puis le même compte pour la suite", () => {
-  monde("couple"); D.ouvrir("charges"); let e = dire("mutuelle 40"); assert.match(e.dit, /quel compte/); assert.equal(e.question.choix.length, 3); assert.equal(e.lignes.length, 0);
-  e = dire("sur le compte joint"); assert.deepEqual([e.lignes[0].nom, e.lignes[0].compte], ["Mutuelle", "cj"]); e = dire("eau 30"); assert.equal(e.lignes[1].compte, "cj");
-  e = dire("c'est tout", "oui"); assert.deepEqual(M().charges.slice(-2).map((x) => [x.nom, x.montant, x.compte]), [["Mutuelle", 4000, "cj"], ["Eau", 3000, "cj"]]);
+test("plusieurs comptes : toutes les lignes sont gardées, et le compte se demande une seule fois, à la fin", () => {
+  monde("couple"); M().charges = []; D.ouvrir("charges"); let e = dire("loyer 600, box 25", "l'électricité 80 euros le 12"); assert.equal(voir(e), "Loyer 600, Internet 25, Électricité, gaz 80 j12"); assert.equal(e.question, null); assert.deepEqual(e.lignes.map((l) => l.compte), [null, null, null], "le compte n'est pas encore connu, et ça se voit");
+  e = dire("c'est tout"); assert.equal(e.dit, "Ces 3 lignes partent de quel compte ?"); assert.equal(e.question.choix.length, 3); assert.ok(!e.pret); assert.equal(D.valider().pret, false, "pas de oui tant que le compte manque");
+  e = dire("sur le compte joint"); assert.equal(propres(e.dit), "3 charges, 705 €. Je note ?"); assert.ok(e.lignes.every((l) => l.compte === "cj")); dire("oui"); assert.deepEqual(M().charges.map((x) => [x.nom, x.montant, x.compte]), [["Loyer", 60000, "cj"], ["Internet", 2500, "cj"], ["Électricité, gaz", 8000, "cj"]]);
+});
+test("un compte dit pour une ligne vaut pour elle, le reste se demande, un toucher suffit", () => {
+  monde("couple"); D.ouvrir("charges"); let e = dire("mutuelle 40", "cantine 30", "la mutuelle sur le compte de Noa"); assert.deepEqual(e.lignes.map((l) => l.compte), ["cn", null]);
+  e = dire("c'est tout"); assert.equal(e.dit, "« Cantine », ça part de quel compte ?"); e = D.choisir(2); assert.ok(e.pret); assert.deepEqual(e.lignes.map((l) => l.compte), ["cn", "cj"]);
+  e = dire("ah et l'eau 30"); assert.equal(e.lignes[2].compte, "cj", "le compte choisi sert aussi pour la suite");
 });
 test("une question sans réponse ne tourne jamais en boucle", () => {
-  monde("couple"); D.ouvrir("charges"); let e = dire("mutuelle 40", "c'est tout"); assert.match(e.dit, /quel compte/); e = dire("c'est tout"); assert.equal(D.etat().question, null); assert.equal(e.lignes.length, 0);
-  monde("couple"); D.ouvrir("charges"); e = dire("mutuelle 40", "eau 30 sur le compte joint"); assert.equal(voir(e), "Eau 30"); assert.match(e.dit, /Mutuelle/, "la question revient après");
+  monde("couple"); D.ouvrir("charges"); let e = dire("mutuelle 40", "c'est tout"); assert.match(e.dit, /quel compte/); e = dire("c'est tout"); assert.match(e.dit, /quel compte/); e = dire("c'est tout"); assert.ok(e.pret); assert.match(e.dit, /^Je mets ça sur « Alix · Compte courant », tu pourras changer\./, "le choix fait à sa place est dit");
+  monde("vide"); D.ouvrir("charges"); e = dire("box 2500", "eau 30"); assert.equal(voir(e), "Eau 30"); assert.match(e.dit, /Internet/, "la question revient après"); e = dire("c'est tout", "c'est tout"); assert.ok(!/bien ça/.test(e.dit)); assert.equal(voir(D.etat()), "Eau 30");
 });
 test("un montant étonnant se confirme, et « non » laisse corriger", () => {
   monde("vide"); D.ouvrir("charges"); let e = dire("box 2500"); assert.deepEqual(e.question.choix.map((c) => propres(c.texte)), ["Oui, 2 500 €", "Non, 25 €", "Non, je corrige"]); assert.equal(e.lignes.length, 0);

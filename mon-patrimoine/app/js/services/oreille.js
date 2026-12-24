@@ -15,7 +15,7 @@ import { greffon, natif } from "./natif.js";
 import { surVoix, enTrainDeParler, taire } from "./voix.js";
 
 const SILENCE = 10000, ECHO = 350, page = globalThis.document;
-const S = { pret: false, permis: "ademander", local: false, francais: "inconnu", ecoute: false, veille: false };
+const S = { pret: false, permis: "ademander", francais: "inconnu", ecoute: false, veille: false };
 let I = {}, V = null, T = null, sorti = false, fermeture = null, vu = Promise.resolve(); // I : ce que le téléphone sait faire ; V : la veille ; T : l'écoute en cours ; vu : fin du dernier preparer()
 
 /* --- ce qui se lit dans une phrase, sans micro (testé dans tests/oreille.test.js) --- */

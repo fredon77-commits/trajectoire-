@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process"; import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"; import { tmpdir } from "node:os"; import { dirname, join } from "node:path"; import { fileURLToPath } from "node:url";
+const M = new Map(); globalThis.localStorage = { getItem: (k) => M.get(k) ?? null, setItem: (k, v) => M.set(k, String(v)), removeItem: (k) => M.delete(k) };
+const { appel, raison, perdu, ouvrirPont, DECLARATION } = await import("../outils/beta/pont.js"), { actualiser, brancherCryptos, attendreHistorique } = await import("../outils/beta/crypto.js"), Cours = await import("../app/js/services/cours.js"), { positions, periode } = await import("../app/js/calculs/performance.js"), { jourDe } = await import("../app/js/calculs/mouvements.js");
+const base = fileURLToPath(new URL("..", import.meta.url)), lister = (d) => readdirSync(d, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name)), TEXTE = /\.(js|mjs|html|css|json|webmanifest|txt|xml|java|gradle|properties|svg)$/;
+
+test("l'appli publiée ne contient ni Finary, ni CoinGecko, ni pont vers les connecteurs", () => {
+  for (const d of ["app", "android/app/src"]) for (const f of lister(join(base, d))) { if (!TEXTE.test(f) || /\/app\/lib\//.test(f)) continue; const t = readFileSync(f, "utf8"); assert.ok(!/finary|coingecko|use\(["']mcp["']\)|callTool|js\/beta/i.test(t), f); }
+  assert.equal(JSON.parse(readFileSync(join(base, "capacitor.config.json"), "utf8")).webDir, "app"); assert.deepEqual(Cours.sources, []);
+});
+test("la bêta, elle, les contient, et tous ses fichiers se retrouvent", () => {
+  const d = mkdtempSync(join(tmpdir(), "beta-")); try {
+    execFileSync("node", [join(base, "outils/apercu.mjs"), d]); assert.match(readFileSync(join(d, "index.html"), "utf8"), /js\/main\.js"><\/script>\n<script type="module" src="js\/beta\/beta\.js">/);
+    for (const f of readdirSync(join(d, "js/beta"))) for (const [, chemin] of readFileSync(join(d, "js/beta", f), "utf8").matchAll(/from "([^"]+)"/g)) { assert.ok(!chemin.includes("app/js"), chemin); assert.ok(existsSync(join(dirname(join(d, "js/beta", f)), chemin)), `${f} : ${chemin}`); }
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+// Un faux Claude : réponses inventées, à la forme des outils.
+let rep = {}; const appels = [], faux = { callTool: async (s, o, e) => { appels.push([s, o, e]); const r = rep[o]; if (typeof r === "function") return r(e); if (r instanceof Error) throw r; return { payload: r }; } }, err = (code, x = {}) => Object.assign(new Error(code), { code, ...x });
+test("le pont : hors de Claude, refus, session expirée, connecteur absent, réponse en texte, nouvel essai", async () => {
+  await assert.rejects(appel("Finary", "accounts"), (e) => /ouverte dans Claude/.test(raison(e, "Finary")) && perdu(e)); globalThis.claude = { use: async () => null }; await assert.rejects(appel("Finary", "accounts"), (e) => /claude\.ai/.test(raison(e, "Finary")));
+  globalThis.claude = { use: async (n) => (n === "mcp" ? faux : null) }; assert.ok(await ouvrirPont());
+  for (const [s, o] of [["Finary", "record_investment_transactions"], ["Finary", "prepare_edit_transactions"], ["CoinGecko", "send_feedback"], ["Gmail", "accounts"]]) await assert.rejects(appel(s, o), (e) => e.code === "interdit"); assert.equal(appels.length, 0, "rien n'est parti");
+  for (const [c, r] of [["needs_reauth", /a expiré/], ["server_not_connected", /pas relié/], ["not_granted", /pas encore le droit/], ["cancelled", /pas encore le droit/], ["blocked_by_policy", /bloque/], ["tool_error", /ne répond pas/]]) { rep.accounts = err(c); await assert.rejects(appel("Finary", "accounts"), (e) => r.test(raison(e, "Finary"))); }
+  let n = 0; rep.accounts = () => { if (n++ < 2) throw err("tool_error", { retryable: true, retryAfterMs: 1 }); return { payload: "bonjour", content: [{ type: "text", text: "Voici" }, { type: "text", text: '{"data":[1]}' }] }; }; assert.deepEqual(await appel("Finary", "accounts"), { data: [1] }); assert.equal(n, 3);
+  rep.accounts = { rien: 1 }; await assert.rejects(appel("Finary", "accounts"), (e) => /pas compris/.test(raison(e, "Finary"))); assert.deepEqual(DECLARATION.mcp.servers.map((s) => s.server), ["CoinGecko", "Finary"]);
+});
+const JOUR = jourDe(), ilya = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return jourDe(d.getTime()); }, A = (x) => ({ id: "b", classe: "bitcoin", nom: "Bitcoin", quantite: 2, prix: 100, prixAchat: 90, maj: ilya(3), depuis: ilya(400), ...x });
+test("les cours : dollars convertis en euros, quantités intactes, un an d'historique", async () => {
+  brancherCryptos(); const E = { personnes: [], actifs: [A(), A({ id: "z", classe: "altcoin", nom: "Zorglub", ref: { type: "crypto", code: "ZRG" }, prix: 5 }), A({ id: "k", classe: "altcoin", nom: "Jeton Kappa", ref: { type: "crypto", code: "KPA" }, prix: 5 }), A({ id: "s", classe: "altcoin", nom: "Sans symbole", prix: 7 }), { id: "l", classe: "livret-a", valeur: 5 }] };
+  rep["get-coin-markets"] = (e) => { assert.ok(e.ids.length <= 20); return { payload: { coins: [{ id: "euro-coin", name: "EURC", currentPrice: 1.25, sparkline7d: Array(168).fill(1.25) }, { id: "bitcoin", name: "Bitcoin", currentPrice: "50000", sparkline7d: Array(168).fill(40000) }, { id: "zorglub", name: "Autre chose", currentPrice: 3 }, { id: "jeton-kappa", name: "Jeton Kappa", currentPrice: 2.5 }].filter((c) => e.ids.includes(c.id)) } }; };
+  rep["get-coin-market-chart"] = (e) => ({ payload: { startTs: Date.now() - 365 * 864e5, endTs: Date.now(), prices: Array.from({ length: 120 }, (_, i) => (e.id === "euro-coin" ? 1.25 : 25000 + i * 100)) } });
+  const r = await actualiser(() => E, (f) => f()); assert.deepEqual([r.faits, r.inconnus, r.erreur], [2, ["Zorglub", "Sans symbole"], null]); assert.deepEqual([E.actifs[0].prix, E.actifs[0].quantite, E.actifs[0].prixAchat, E.actifs[0].maj, E.actifs[0].ref.code], [4000000, 2, 90, JOUR, "BTC"]); assert.deepEqual([E.actifs[1].prix, E.actifs[2].prix, E.actifs[3].prix], [5, 200, 7]);
+  await attendreHistorique(); const P = positions({ ...E, actifs: [E.actifs[0]] }, { cours: Cours.instantane() }); assert.equal(periode(P, "7j").g, 2 * (4000000 - 3200000)); const an = periode(P, "1a"); assert.equal(an.g, 2 * (4000000 - 2000000)); assert.equal(an.complet, true);
+  appels.length = 0; await actualiser(() => E, () => assert.fail("rien n’a changé")); await attendreHistorique(); assert.deepEqual(appels, [], "ni un prix récent, ni un inconnu, ni l'historique complet ne sont redemandés");
+});
+test("sans le cours de l'euro ou sans accès : aucun prix écrit, une raison claire", async () => {
+  const E = { personnes: [], actifs: [A()] }, non = () => assert.fail("rien à écrire"); rep["get-coin-markets"] = { coins: [{ id: "bitcoin", name: "Bitcoin", currentPrice: 50000 }] }; let r = await actualiser(() => E, non, { force: true, historique: false }); assert.ok(r.erreur); assert.equal(r.faits, 0); assert.equal(E.actifs[0].prix, 100);
+  rep["get-coin-markets"] = err("needs_reauth"); r = await actualiser(() => E, non, { force: true }); assert.match(raison(r.erreur, "CoinGecko"), /CoinGecko a expiré/); assert.equal(E.actifs[0].prix, 100); delete globalThis.claude;
+});

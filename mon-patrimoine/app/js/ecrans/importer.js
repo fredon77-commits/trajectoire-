@@ -22,9 +22,9 @@ const note = (icone, t) => `<p class="aide">${ico(icone, 16)} ${t}</p>`, alerte 
 const devisePropre = (m, d) => { try { return new Intl.NumberFormat("fr-FR", { style: "currency", currency: d, currencyDisplay: "narrowSymbol" }).format(m / 100); } catch { return `${(m / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${d}`; } };
 
 export function importer() {
-  const complet = parcours() === "patrimoine", t = complet && nav.p.v === "portefeuille" ? "portefeuille" : "releve";
+  const complet = parcours() === "patrimoine", t = complet && nav.p.v === "portefeuille" ? "portefeuille" : "releve", etape = t === "portefeuille" && lignesLues() ? "apercu" : S.etape;
   const corps = t === "portefeuille" ? (lignesLues() ? apercuLignes() : { lecture: attente, mdp: motDePasse }[S.etape]?.() || choisir(t)) : ({ lecture: attente, mdp: motDePasse, question, colonnes, apercu }[S.etape] || (() => choisir(t)))();
-  return `<section class="page-importer" data-k="imp-${t}-${S.etape}"><h1>${{ lecture: t === "releve" ? "Je lis ton relevé" : "Je lis ton fichier", mdp: "Un mot de passe ?", question: "Une petite question", colonnes: "Montre-moi les colonnes", apercu: t === "releve" ? "Ton relevé" : "Ton portefeuille" }[S.etape] || "Importer"}</h1>${!complet || S.etape !== "choix" ? "" : segments("imp-type", [["releve", "Un relevé de compte"], ["portefeuille", "Un portefeuille"]], t, { nom: "Type de fichier" })}${corps}</section>`;
+  return `<section class="page-importer" data-k="imp-${t}-${etape}"><h1>${{ lecture: t === "releve" ? "Je lis ton relevé" : "Je lis ton fichier", mdp: "Un mot de passe ?", question: "Une petite question", colonnes: "Montre-moi les colonnes", apercu: t === "releve" ? "Ton relevé" : "Ton portefeuille" }[etape] || "Importer"}</h1>${!complet || etape !== "choix" ? "" : segments("imp-type", [["releve", "Un relevé de compte"], ["portefeuille", "Un portefeuille"]], t, { nom: "Type de fichier" })}${corps}</section>`;
 }
 
 // --- choisir ---------------------------------------------------------------------------------------------
@@ -236,7 +236,7 @@ const feuilleDevise = () => feuille("Dans quelle monnaie ?", `<div class="puces"
 async function lireTitres() {
   const j = jeton, f = S.titres; S.nom = f.name; S.erreur = ""; S.etape = "lecture"; rendre(); await new Promise((ok) => setTimeout(ok, 60)); if (j !== jeton) return; let r;
   try { r = await Lecture.lirePortefeuille(new Uint8Array(await f.arrayBuffer()), f.name, S.mdp ? { motDePasse: S.mdp } : {}); } catch { r = { erreur: "Je n’arrive pas à lire ce fichier. Télécharge-le à nouveau, ou essaie un autre format." }; } if (j !== jeton) return;
-  if (r.motDePasse) { S.cours = r; S.etape = "mdp"; } else if (r.ok && (r.lignes.length || r.liquidites > 0)) { poserLignes(r, f.name); S.etape = "apercu"; } else { S.etape = "choix"; S.erreur = r.erreur || "Je ne trouve aucun placement dans ce fichier."; } rendre();
+  if (r.motDePasse) { S.cours = r; S.etape = "mdp"; } else if (r.ok && (r.lignes.length || r.liquidites > 0)) { poserLignes(r, f.name); } else { S.etape = "choix"; S.erreur = r.erreur || "Je ne trouve aucun placement dans ce fichier."; } rendre();
 }
 
 const redire = () => { oublierCalcul(); rendre(); };

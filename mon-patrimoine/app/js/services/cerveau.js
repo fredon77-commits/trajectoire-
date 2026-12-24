@@ -69,6 +69,9 @@ export async function demanderPlan(phrase, contexte = {}) {
   const dit = String(phrase ?? "").trim(); if (!dit) return vide({ exemples: exemples() });
   // La détresse puis les arnaques passent avant tout : une réponse, jamais une action, jamais le serveur.
   const su = repondre(dit); if (detresse(dit) > 0 || su.urgence || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
+  // Pépite ne parle que d'argent (sujet.js, par repondre) : hors sujet, elle le dit et ne fait rien. Dans un mélange, elle fait la partie qui parle d'argent, puis le dit (apres).
+  if (su.hors === "tout") return vide({ reponse: su, sur: 1 });
+  if (su.hors === "partie" && su.finance && su.finance !== dit) { const p = await demanderPlan(su.finance, contexte); return p.reponse ? vide({ reponse: su, sur: 1 }) : { ...p, apres: su.apres || null }; }
   const { rien, ...r } = comprendre(dit, { E, ...contexte }), agit = r.actions.length > 0, net = agit && r.sur >= SUR;
   if ((intime(dit) || su.secours) && !net) return vide({ reponse: su, sur: 1 }); if (r.reste && agit && intime(r.reste)) return vide({ reponse: repondre(r.reste), sur: 1 });
   if (rien) return vide({ sur: 1, reponse: QUESTION.test(dit) && (su.sur || su.perso) ? su : { texte: "D’accord, je ne note rien." } });
@@ -77,6 +80,6 @@ export async function demanderPlan(phrase, contexte = {}) {
     const q = r.question; return tendre(vide({ actions: r.actions, reste: r.reste, sur: r.sur, question: q && { texte: q.texte, champ: "choix", attend: q.attend || null, choix: (q.choix || []).map((c, i) => ({ texte: c.texte, valeur: i, suite: [...r.actions, ...(c.actions || [])] })) } }));
   }
   if (su.sur || su.perso) return vide({ reponse: su, sur: 1 });
-  return (await telephone(dit)) || (await ligne(dit, contexte.historique)) || vide({ reponse: su, reste: dit, exemples: exemples() });
+  return (await telephone(dit)) || (await ligne(dit, contexte.historique)) || vide({ reponse: su, reste: dit, exemples: su.hors === "doute" ? [] : exemples() });
 }
 const exemples = () => EXEMPLES[parcours() || "budget"];

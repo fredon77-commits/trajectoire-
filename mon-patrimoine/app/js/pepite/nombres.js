@@ -107,7 +107,7 @@ export function reperer(texte) {
     // « le 12 80 euros » : le jour d'abord, la somme ensuite
     if (/^(le|au|du|chaque|les)$/.test(avant) && t(i - 2) !== "-") {
       const x = chiffre(i) && /^\d{1,2}$/.test(w) ? { v: +w, j: i + 1 } : UNITES.has(w) || DIZAINES.has(w) ? dizaine(i) : null, u = x && t(x.j), rang = x && chiffre(i) && u === "e" && colle(x.j);
-      if (x && x.v >= 1 && x.v <= 31 && !DEVISE.test(u) && !CENT.test(u) && !MILLE.test(u) && u !== "%" && u !== "k" && u !== "," && !(u === "pour" && CENT.test(t(x.j + 1))) && !COMPTER.test(u) && !rang && !(DUREE[u] && u !== "mois")) {
+      if (x && x.v >= 1 && x.v <= 31 && !DEVISE.test(u) && !CENT.test(u) && !MILLE.test(u) && u !== "%" && u !== "k" && (u !== "," || !colle(x.j + 1)) && !(u === "pour" && CENT.test(t(x.j + 1))) && !COMPTER.test(u) && !rang && !(DUREE[u] && u !== "mois") && !(u === "mois" && avant === "les" && t(i - 2) === "tous")) { // « tous les deux mois » est un rythme
         const m = MOIS.indexOf(u); let j = m < 0 ? x.j : x.j + 1; const an = m >= 0 && /^20\d\d$/.test(t(j)); if (an) j++; if (m < 0 && /^(du|de|le|chaque)$/.test(u) && /^(mois|chaque)$/.test(t(j + 1))) j += t(j + 1) === "mois" ? 2 : 1;
         i = poser("jour", i, j, { jour: x.v, ...(m < 0 ? {} : { mois: m + 1 }), ...(an ? { annee: +t(j - 1) } : {}) }); continue;
       }

@@ -224,7 +224,7 @@ public class Oreille extends Plugin {
                 case SpeechRecognizer.ERROR_NO_MATCH: case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
                     if (e.continu) reprendre(e, 50, false); else couper("silence"); break;
                 case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: rater(e, "refus"); break;
-                case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED: case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE: rater(e, e.mode.equals("local") ? "langue" : "absent"); break;
+                case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED: case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE: if (e.mode.equals("local")) { francais = "absent"; rater(e, "langue"); } else rater(e, "absent"); break;
                 case SpeechRecognizer.ERROR_NETWORK: case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: rater(e, "reseau"); break;
                 default: // moteur occupé, coupé ou en panne : quelques essais, puis on le dit
                     if (++e.rates <= ESSAIS) reprendre(e, 250 * e.rates, true);

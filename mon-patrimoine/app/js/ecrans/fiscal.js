@@ -21,10 +21,11 @@ export function fiscalResume(vue) {
 }
 
 const phrase = (c) => c.etat === "depasse" ? `<b>${eur(-c.reste)} au-dessus du seuil.</b> Le gain de toutes les ventes de l’année est taxé, pas seulement ce qui dépasse.`
+  : c.annee < +auj().slice(0, 4) ? `<b>${c.total ? "Sous le seuil." : "Aucune vente comptée."}</b> Rien n’est taxé pour ${c.annee}.`
   : !c.reste ? `<b>Pile au seuil.</b> Rien n’est taxé, mais la moindre vente en plus fait passer au-dessus.`
   : c.total ? `<b>Encore ${eur(c.reste)}</b> avant le seuil de ${seuil(c)}. Tant que tu es en dessous, rien n’est taxé.` : `Aucune vente comptée. Jusqu’à ${seuil(c)} de ventes dans l’année, rien n’est taxé.`;
 const sous = (x) => [x.d ? enBref(x.d) : x.annee ? String(x.annee) : "date à préciser", CONTRE[x.contre], x.plateforme].filter(Boolean).join(" · ");
-const etatDe = (x) => (x.statut === "verif" ? '<small class="fc-verif">à vérifier</small>' : x.statut === "prevu" ? "<small>prévu</small>" : x.compte ? "<small>compte</small>" : "<small>ne compte pas</small>");
+const etatDe = (x) => (x.statut === "verif" ? '<small class="fc-verif">à vérifier</small>' : `<small>${x.statut === "prevu" ? "prévue" : x.compte ? "comptée" : "pas comptée"}</small>`);
 const ligne = (x) => `<button class="actif" data-k="${h(x.id)}" data-a="fc-voir" data-v="${h(x.id)}"><span><b>${h(x.nom || CONTRE[x.contre])}</b><small>${h(sous(x))}</small></span><span class="a-v"><b>${x.montant === null ? "montant ?" : eur(x.montant)}</b>${etatDe(x)}</span></button>`;
 
 // Ce qu'il manque pour estimer, avec le geste qui le complète. Jamais un chiffre à la place d'une information absente.

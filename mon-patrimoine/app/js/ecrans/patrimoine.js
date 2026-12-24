@@ -2,6 +2,7 @@ import { E, M, maj, photo, id, auj, bilanDe, noterPatrimoine } from "../etat.js"
 import { synthese, mesurer, classeDe, partsTexte } from "../calculs/patrimoine.js";
 import { valoriser, changerValeur, verserOuGagner, aParts } from "../calculs/mouvements.js";
 import { constats, noterConstat } from "../calculs/constats.js";
+import { sources } from "../services/cours.js";
 import { somme } from "../calculs/budget.js";
 import { PROFILS } from "../calculs/repartition.js";
 import { GROUPES, CLASSES } from "../contenu/classes.js";
@@ -50,11 +51,13 @@ export function patrimoine() {
   ${C.length ? `<div class="titre-bloc"><h2>À remarquer</h2></div><div class="conseils ${C.length > 1 ? "plusieurs" : ""}">${C.map(conseil).join("")}</div>` : ""}
   ${argent(V.vue === "tout" ? B : L, V.vue === "tout" ? s : { dettes: [], dette: 0 }, c)}${L.length ? ranges(L, c) + actifs(L, c) + meteo(L, c) + parade(L) : ""}${fiscalResume(V.vue)}
   ${m ? planResume(m, dm) || bouton(m.plan ? "Reprendre ma répartition" : "Répartir une somme", "vers-plan", { cl: "creux", icone: "chart-pie" }) : ""}${blocProfil()}
-  ${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}</section>`;
+  ${lectures()}${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}</section>`;
 }
+// Des lectures de plus, branchées par la version d'essai privée. Rien dans l'appli publiée.
+const lectures = () => sources.map((x) => [x, x.detail()]).filter(([, t]) => t !== null).map(([x, t]) => `<button class="carte vers-pf" data-k="so-${x.id}" data-a="${x.action}">${pastille(x.icone, 3, 44)}<span><b>${h(x.nom)}</b><small>${h(t)}</small></span>${ico("chevron-right", 20)}</button>`).join("");
 const debut = () => `<section class="page-patrimoine"><div class="etat-vide">${pepite({ t: 132, humeur: "content", cl: "flotte" })}<h1>Ton patrimoine commence ici</h1><p class="doux">Une seule ligne suffit pour démarrer. Par quoi tu commences ?</p></div>
   <div class="grille-familles">${[["disponible", "Un livret ou un compte"], ["bourse", "Des actions, un ETF"], ["crypto", "De la crypto"], ["immobilier", "Un logement"]].map(([g, t]) => `<button class="famille" data-a="aller" data-v="ajouter" data-g="${g}">${pastille(G[g].icone, G[g].serie, 52)}<b>${t}</b></button>`).join("")}</div>
-  ${bouton("Chercher par son nom", "chercher", { icone: "search", d: { v: "ajout" } })}${bouton("Voir toutes les familles", "actif-ajouter", { cl: "creux", icone: "plus" })}${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}${blocProfil()}</section>`;
+  ${bouton("Chercher par son nom", "chercher", { icone: "search", d: { v: "ajout" } })}${bouton("Voir toutes les familles", "actif-ajouter", { cl: "creux", icone: "plus" })}${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}${lectures()}${blocProfil()}</section>`;
 const blocProfil = () => {
   const p = E.profil && PROFILS[E.profil.niveau - 1];
   return `<button class="carte profil-ligne" data-a="vers-profil">${pepite({ t: 54, humeur: "clin", acc: p ? ACC[p.niveau] : "" })}<span><b>${p ? `${p.nom} · ${p.mot}` : "Quel investisseur es-tu ?"}</b><small>${p ? "Voir ma répartition type" : "7 questions pour trouver ton rythme"}</small></span>${ico("chevron-right", 20)}</button>`;

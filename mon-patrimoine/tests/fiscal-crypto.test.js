@@ -39,6 +39,9 @@ test("il manque une donnée : on dit laquelle, aucun chiffre", () => {
   assert.deepEqual(m(E([], [btc([{ id: "i", d: "2025-01-01", t: "achat", q: 1, prix: null, montant: null, initial: true }, v])])), ["cout"]); assert.deepEqual(m(E([C(1000, { d: "2025-04-01" })], [btc([achat("2025-01-01", 1, 100000), v])])), ["suivi"]); assert.deepEqual(m(E([C(40000)])), ["suivi"]);
   assert.ok(m(E([], [btc([achat("2025-01-01", 1, 100000), v]), { id: "e", classe: "ethereum", nom: "Ether", quantite: 1, prix: 1000, prixAchat: 900 }])).includes("date")); assert.ok(m(E([], [btc([achat("2025-01-01", 1, 100000), v]), { id: "e", classe: "ethereum", qui: "p2", nom: "Ether", quantite: 1, prix: 1000, prixAchat: 900, depuis: "2025-01-01", suivi: [["2026-03-01", 1000]] }], [{ id: "p1" }, { id: "p2" }])).includes("plusieurs"));
 });
+test("deux cessions notées le même jour sont citées toutes les deux", () => {
+  const r = cpt(E([C(4250, { nom: "Restaurant" }), C(30000, { nom: "Solana" })])); assert.equal(r.etat, "depasse"); assert.deepEqual(r.estimation.manque.map((x) => x.nom), ["Restaurant", "Solana"]);
+});
 test("un échange suivi : ce qui est reçu n'est pas un nouvel achat en euros", () => {
   const eth = (x) => ({ id: "e", classe: "ethereum", nom: "Ether", quantite: 1, prix: 60000, maj: JOUR, suivi: [["2026-03-01", 60000]], ops: [achat("2026-02-01", 1, 50000, x)] }), b = btc([achat("2025-01-01", 1, 100000), vente("2026-02-01", 0.5, 50000, { contre: "echange" }), vente("2026-03-01", 0.5, 60000)]);
   assert.deepEqual(cpt(E([], [b, eth()])).estimation.manque.map((x) => x.quoi), ["echange"]); const x = cpt(E([], [b, eth({ contre: "echange" })])).estimation; assert.deepEqual(x.detail.map((d) => [d.globale, d.acquisition, d.gain]), [[120000, 50000, 10000]]);

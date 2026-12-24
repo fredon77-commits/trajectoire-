@@ -30,6 +30,13 @@ motDePasse=…
 alias=moncap
 ```
 
+## « Hey Pépite » : le modèle vocal
+
+Le réveil à la voix a besoin d’un modèle français de 42 Mo, gardé hors du dépôt. Sans lui, l’appli se fabrique et marche, et le réglage « Hey Pépite » reste caché. Pour l’ajouter, avant les commandes ci-dessous :
+
+1. Télécharger `vosk-model-small-fr-0.22.zip` sur https://alphacephei.com/vosk/models (licence Apache 2.0).
+2. `node outils/modele-voix.mjs vosk-model-small-fr-0.22.zip` : le script vérifie l’empreinte du fichier, puis le range dans `android/app/modele-voix/`.
+
 ## Les commandes
 
 Il faut Node 24, Java 21 et les outils Android (plateforme 37, build-tools 37).

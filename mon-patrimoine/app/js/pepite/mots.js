@@ -32,7 +32,7 @@ charges|*Netflix/tv|netflix,spotify,disney,disney plus,canal,canal plus,prime vi
 charges|*Abonnement/refresh-cw|abonnement,abonnements,xbox,game pass,playstation,ps plus,playstation plus,nintendo,chatgpt,adobe,office,microsoft,google one,dropbox,journal,abonnement journal,abonnement presse,alarme,telesurveillance,abonnement jeu,abonnement jeux
 charges|*EDF/zap//Électricité, gaz|edf,engie,total energies,totalenergies,ekwateur,octopus,ilek,vattenfall,eni,fioul,granules,bois chauffage
 charges|*Veolia/droplets//Eau|veolia,suez,saur
-charges|*Orange/smartphone|orange,sfr,free,bouygues,bouygues telecom,sosh,red,red sfr,b you,prixtel,la poste mobile,livebox,freebox,bbox,nrj mobile,free mobile
+charges|*Orange/smartphone//Internet|orange,sfr,free,bouygues,bouygues telecom,sosh,red,red sfr,b you,prixtel,la poste mobile,livebox,freebox,bbox,nrj mobile,free mobile
 charges|*MAIF/shield|maif,macif,maaf,matmut,axa,allianz,groupama,gmf,mma,direct assurance,luko,lovys
 charges|Garde d’enfant|garde enfant,garde enfants,garde,garde petit,garde petite
 charges|*Crèche/baby|creche,nounou,nourrice,assistante maternelle,garderie,baby sitter,babysitter,baby sitting,centre aere,centre loisirs,periscolaire

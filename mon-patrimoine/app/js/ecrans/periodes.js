@@ -2,6 +2,7 @@
 import { E, maj } from "../etat.js";
 import { positions, periode as calculer, bouclier, portefeuilles } from "../calculs/performance.js";
 import { classeDe, quantite } from "../calculs/patrimoine.js";
+import { instantane } from "../services/cours.js";
 import { GROUPES } from "../contenu/classes.js";
 import { h, eur, pct, data, pastille, agir, jourLocal, vibrer } from "../ui.js";
 import { sens } from "./graphes.js";
@@ -18,8 +19,8 @@ export function periode(L, c) {
   if (!garde) { garde = new Map(); queueMicrotask(() => { garde = null; }); }
   const k = c + L.map((p) => { if (!numeros.has(p.a)) numeros.set(p.a, ++nb); return numeros.get(p.a); }).join(); if (!garde.has(k)) garde.set(k, calculer(L, c)); return garde.get(k);
 }
-export const lignes = (vue = V.vue, qui = quiVu()) => positions(E, { qui, vue });
-export const position = (id) => positions(E, { qui: "tous", vue: "biens" }).find((p) => p.id === id);
+export const lignes = (vue = V.vue, qui = quiVu()) => positions(E, { qui, vue, cours: instantane() });
+export const position = (id) => positions(E, { qui: "tous", vue: "biens", cours: instantane() }).find((p) => p.id === id);
 // Première visite : 1 mois si on a de quoi, sinon depuis l'achat. Ensuite, le dernier choix de la personne.
 export const cle = (L) => { const c = E.reglages.periode; return PERIODES.some((p) => p[0] === c) ? c : ((r) => r.g !== null && (r.complet || r.part >= 0.5))(periode(L, "1m")) ? "1m" : "achat"; };
 

@@ -2,7 +2,7 @@
 //
 // appeler(outil, entrée) : ce que rend pont("Finary") de pont.js. Trois outils de lecture, aucun autre ne passe.
 // comptes(appeler) -> { comptes: [{ id, nom, type, banque, devise, valeur, taux, lu, souci }], avis }
-// lignes(appeler, comptesChoisis, { mouvements = true }) -> { lignes, avis } : à donner à rapprocher() puis integrer() (calculs/rapprocher.js).
+// lignes(appeler, comptesChoisis, { mouvements = true }) -> { lignes, avis, lus } : lus = les comptes lus en entier. À donner à rapprocher() puis integrer() (calculs/rapprocher.js).
 // suivis(E) -> les actifs reliés. arreter(E, garder) : à appeler dans maj(). garder : true laisse les lignes, false les enlève.
 import { classeDuNom } from "../../app/js/calculs/patrimoine.js";
 import { perdu } from "./pont.js";
@@ -28,7 +28,7 @@ function classeLigne(type, a, c) {
 async function toutesLesLignes(appeler, c, avis) {
   const L = [], I = [], vus = new Set();
   for (let offset = 0, tour = 0; tour < 20; tour++) { const r = await appeler("holdings", { account_id: c.id, limit: 200, offset }), D = r?.data || []; for (const h of D) if (!vus.has(h.id)) { vus.add(h.id); L.push(h); } I.push(...(r?.included || [])); offset += D.length; if (!r?.meta?.has_more || !D.length) return { L, I }; }
-  avis.push(`${c.nom} : toutes les lignes n’ont pas pu être lues.`); return { L, I };
+  avis.push(`${c.nom} : toutes les lignes n’ont pas pu être lues.`); return { L, I, coupe: true };
 }
 // Les achats, ventes et dividendes, par ligne. Rien si la lecture n'est pas complète.
 async function mouvementsDe(appeler, c) {
@@ -45,21 +45,22 @@ async function mouvementsDe(appeler, c) {
   return null;
 }
 export async function lignes(appeler, choisis, { mouvements = true } = {}) {
-  const R = [], avis = [];
+  const R = [], avis = [], lus = [];
   for (const c of choisis) {
-    const commun = { plateforme: c.banque || "", enveloppe: c.enveloppe ?? enveloppe(c), date: c.lu || null }, rouge = c.type === "checking" && c.valeur < 0, compte = (x = {}) => R.push({ ...commun, nom: c.nom, isin: null, symbole: null, quantite: null, prix: null, prixAchat: null, valeur: c.valeur === null ? null : rouge ? 0 : Math.abs(c.valeur), cout: null, devise: c.valeur === null ? c.devise : "EUR", taux: c.taux, classe: classeCompte(c), lien: { source: "finary", id: `c:${c.id}`, compte: c.id }, ...x });
+    const commun = { plateforme: c.banque || "", enveloppe: c.enveloppe ?? enveloppe(c), date: c.lu || null, ...(c.qui ? { qui: c.qui } : {}) }, rouge = c.type === "checking" && c.valeur < 0, compte = (x = {}) => R.push({ ...commun, nom: c.nom, isin: null, symbole: null, quantite: null, prix: null, prixAchat: null, valeur: c.valeur === null ? null : rouge ? 0 : Math.abs(c.valeur), cout: null, devise: c.valeur === null ? c.devise : "EUR", taux: c.taux, classe: classeCompte(c), lien: { source: "finary", id: `c:${c.id}`, compte: c.id }, ...x });
+    const avantLui = R.length; lus.push(c.id);
     try {
       if (!AVEC_LIGNES.includes(c.type)) { compte(); if (rouge) compte({ nom: `Découvert ${c.nom}`, classe: "decouvert", enveloppe: null, valeur: -c.valeur, taux: null, lien: { source: "finary", id: `d:${c.id}`, compte: c.id } }); continue; } // un compte dans le rouge est une dette, jamais un montant négatif
-      const { L, I } = await toutesLesLignes(appeler, c, avis); if (!L.length) { compte(); continue; }
+      const { L, I, coupe } = await toutesLesLignes(appeler, c, avis); if (coupe) lus.pop(); if (!L.length) { if (c.valeur) compte(); continue; } // un compte vidé n'ajoute pas une ligne à 0 €
       let M = null; if (mouvements && c.type === "investment") try { M = await mouvementsDe(appeler, c); } catch (e) { if (perdu(e)) throw e; avis.push(`${c.nom} : les achats et les ventes n’ont pas pu être lus. Les quantités et les prix, si.`); }
       for (const h of L) {
         const a = { ...relie(h, I), ...Object.fromEntries(Object.entries(h.attributes || {}).filter(([, v]) => v !== null && v !== undefined)) }, q = PARTS.includes(h.type) ? nombre(a.quantity) : null, parts = q > 0, valeur = total(a.current_value), prix = unite(a.current_price), i = String(a.holding_id || h.id), O = M?.[a.holding_id];
         if (PARTS.includes(h.type) && q === 0) continue; if (h.type === "fiat-holdings" && !(valeur > 0)) continue;
         R.push({ ...commun, nom: mot(a.name) || (h.type === "fiat-holdings" ? `Espèces ${c.nom}` : c.nom), isin: mot(a.isin).toUpperCase() || null, symbole: mot(a.symbol).toUpperCase() || null, quantite: parts ? q : null, prix: parts ? prix ?? (valeur !== null ? valeur / q : null) : null, prixAchat: parts ? unite(a.buying_price) ?? (total(a.cost_basis) !== null ? total(a.cost_basis) / q : null) : null, valeur, cout: total(a.cost_basis) ?? (parts ? null : total(a.invested)), devise: a.currency || c.devise, classe: classeLigne(h.type, a, c), ops: parts && O?.length && !O.trou ? [...O] : null, lien: { source: "finary", id: i, compte: c.id, ...(h.type === "crypto-holdings" ? { crypto: true } : {}) } });
       }
-    } catch (e) { if (perdu(e)) throw e; avis.push(`${c.nom} n’a pas pu être lu. Rien n’a été changé pour ce compte.`); }
+    } catch (e) { if (perdu(e)) throw e; R.length = avantLui; if (lus.at(-1) === c.id) lus.pop(); avis.push(`${c.nom} n’a pas pu être lu. Rien n’a été changé pour ce compte.`); }
   }
-  return { lignes: R, avis };
+  return { lignes: R, avis, lus };
 }
 export const suivis = (E) => E.actifs.filter((a) => a.lien?.source === "finary");
 export function arreter(E, garder = true) { if (!garder) E.actifs = E.actifs.filter((a) => a.lien?.source !== "finary"); else for (const a of suivis(E)) delete a.lien; }

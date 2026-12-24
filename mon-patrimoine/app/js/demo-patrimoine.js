@@ -30,7 +30,7 @@ export function patrimoineExemple(e, id, jour = new Date()) {
     parts("action", "Action Santé Exemple", sante, [[520, "achat", 14], [240, "achat", 8], [160, "revenu", null, 1900]], { enveloppe: "cto", plateforme: courtier }),
     parts("fonds", "Fonds climat", climat, [[700, "achat", 40], [210, "achat", 15]], { enveloppe: "assurance-vie", plateforme: "Assureur Exemple" }),
     ligne("scpi", "SCPI diversifiée", { valeur: 300000, cout: 300000, depuis: iso(il_y_a(800)), suivi: suivi(() => 300000, 800), enveloppe: "scpi" }),
-    parts("bitcoin", "Bitcoin", bitcoin, [[900, "achat", 0.012], [610, "achat", 0.006], [130, "vente", 0.008]], { enveloppe: "crypto", plateforme: "Plateforme Exemple" }),
+    parts("bitcoin", "Bitcoin", bitcoin, [[900, "achat", 0.012], [610, "achat", 0.006], [130, "vente", 0.005]], { enveloppe: "crypto", plateforme: "Plateforme Exemple" }),
     parts("ethereum", "Ethereum", ether, [[420, "achat", 0.09]], { enveloppe: "crypto", plateforme: "Plateforme Exemple" }),
     ligne("voiture", "Voiture", { valeur: 750000, cout: 1190000, depuis: iso(il_y_a(1000)), suivi: [[iso(il_y_a(1000)), 1190000], [iso(il_y_a(640)), 960000], [iso(il_y_a(300)), 830000], [maj, 750000]] }),
     ligne("credit-auto", "Crédit auto", { valeur: 310000, mensualite: 14500, taux: 4.2, plateforme: banque }),

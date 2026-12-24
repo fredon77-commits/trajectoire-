@@ -41,7 +41,7 @@ export function compteur(E, { annee, qui = null, jour = jourDe(), cours = null }
 // Méthode officielle : gain = prix de cession − prix total d'acquisition × prix de cession ÷ valeur de toutes les cryptos à ce moment. Chaque vente use sa part du prix d'acquisition, les suivantes partent du reste.
 const RANG = { achat: 0, vente: 1 };
 function estimer(E, annee, T, { qui, cours }) {
-  const manque = [], dire = (quoi, a, d = null) => { const x = { quoi, actif: a?.id ?? null, nom: a?.nom || "", d }; if (!manque.some((y) => y.quoi === x.quoi && y.actif === x.actif && y.d === x.d)) manque.push(x); };
+  const manque = [], dire = (quoi, a, d = null) => { const x = { quoi, actif: a?.id ?? null, nom: a?.nom || "", d }; if (!manque.some((y) => y.quoi === x.quoi && y.actif === x.actif && y.nom === x.nom && y.d === x.d)) manque.push(x); };
   const P = positions(E, { vue: "crypto", qui: qui || "tous", cours }), comptees = T.filter((c) => c.compte && c.annee <= annee), fin = comptees.map((c) => c.d).sort().at(-1), debut = comptees.map((c) => c.d).sort()[0];
   if (new Set(P.map((p) => p.qui)).size > 1) dire("plusieurs"); for (const c of T.filter((x) => x.source === "main" && x.statut !== "prevu" && (!x.d || x.d <= fin))) dire("suivi", { id: null, nom: c.nom }, c.d); if (P.some((p) => p.a.classe === "nft" && (p.valeur || p.ops.length))) dire("nft");
   const L = [];

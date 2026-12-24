@@ -1,9 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { porte, comptes, lignes, suivis, arreter } from "../app/js/services/finary.js";
+import { comptes, lignes, suivis, arreter } from "../outils/beta/finary.js";
 import { rapprocher, integrer } from "../app/js/calculs/rapprocher.js";
 import { etatDe, relireActif } from "../app/js/calculs/mouvements.js";
-import { CONFIG } from "../app/js/config.js";
 // Toutes les réponses sont inventées, à la forme des trois outils de lecture.
 const JOUR = "2026-12-24", acc = (id, name, account_type, x = {}) => ({ id, attributes: { name, account_type, currency: "EUR", full_value_eur: 1000, balance: null, annual_yield_percent: null, ...x }, relationships: { institution_connection: { data: { id: "i1", type: "institution_connections" } } } });
 const COMPTES = { data: [acc("c1", "PEA Alpha", "investment"), acc("c2", "Livret A", "saving", { full_value_eur: "5000.50", annual_yield_percent: "1.7" }), acc("c3", "Prêt immobilier", "loan", { full_value_eur: 90000 }), acc("c4", "Portefeuille crypto", "crypto"), acc("c5", "Compte étranger", "checking", { currency: "USD", full_value_eur: null, balance: 40 })], included: [{ id: "i1", type: "institution_connections", attributes: { name: "Banque A" } }], sync_warnings: [{ account_ids: ["c4"], institution_name: "Bourse B", reason: "expired", last_successful_sync_at: "2026-11-02T10:00:00Z" }] };
@@ -13,9 +12,9 @@ const op = (id, transaction_type, date, quantity, unit_price, x = {}) => ({ id, 
 const faux = (ops = OPS) => async (outil, e) => { if (outil === "accounts") return COMPTES; if (outil === "holdings") { const P = LIGNES[e.account_id] || [[]], i = P.findIndex((_, n) => P.slice(0, n).flat().length === e.offset); return { data: P[i] || [], included: [], meta: { has_more: i < P.length - 1 } }; } const i = +(e.cursor || 0); return { transactions: ops[i], next_cursor: i < ops.length - 1 ? String(i + 1) : null, complete: i === ops.length - 1 }; };
 let k = 0; const id = () => `n${k++}`, lire = async (ops) => { const f = faux(ops), c = await comptes(f); return lignes(f, c.comptes); }, ajouter = (E, L, jour = JOUR) => integrer(E, rapprocher(L, E.actifs, { premier: "p1" }).map((r) => ({ ligne: r.ligne, actif: r.actif, classe: r.classe })), { jour, id }), neuf = () => ({ personnes: [], actifs: [] });
 
-test("éteint dans l'appli publiée, et seulement en lecture sur la page d'essai", async () => {
-  assert.equal(CONFIG.finary, false); globalThis.claude = { use: async () => ({ callTool: async (s, o) => ({ payload: JSON.stringify({ s, o }) }) }) }; assert.equal(await porte(), null);
-  CONFIG.finary = true; const a = await porte(); assert.deepEqual(await a("accounts"), { s: "Finary", o: "accounts" }); await assert.rejects(a("record_investment_transactions"), /lecture seule/); await assert.rejects(a("create_goal")); globalThis.claude.use = async () => null; assert.equal(await porte(), null); CONFIG.finary = false; delete globalThis.claude;
+test("un compte dans le rouge devient un découvert, un crédit reste positif, un accès perdu arrête tout", async () => {
+  const f = async (o) => { if (o === "accounts") return { data: [acc("r", "Compte A", "checking", { full_value_eur: -50.5 }), acc("p", "Prêt", "loan", { full_value_eur: -900 })] }; throw Object.assign(new Error("x"), { code: "needs_reauth" }); }, { lignes: L, lus } = await lignes(f, (await comptes(f)).comptes);
+  assert.deepEqual(L.map((l) => [l.lien.id, l.classe, l.valeur]), [["c:r", "compte-courant", 0], ["d:r", "decouvert", 5050], ["c:p", "autre-dette", 90000]]); assert.deepEqual(lus, ["r", "p"]); await assert.rejects(lignes(f, [{ id: "i", type: "investment", nom: "PEA" }]), (e) => e.code === "needs_reauth");
 });
 test("les comptes : montants en texte, inconnu jamais zéro, synchronisation en panne signalée", async () => {
   const { comptes: C, avis } = await comptes(faux()); assert.deepEqual([C[1].valeur, C[1].taux, C[1].banque], [500050, 1.7, "Banque A"]); assert.equal(C[4].valeur, null); assert.ok(C[3].souci); assert.match(avis[0], /Bourse B .*02\/11\/2026/); assert.deepEqual((await comptes(async () => ({}))).comptes, []);
