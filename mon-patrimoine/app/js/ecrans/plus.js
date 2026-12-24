@@ -15,6 +15,7 @@ import { legal } from "./legal.js";
 import { enLigne, salon } from "../services/api.js";
 import * as Verrou from "../services/verrou.js";
 import "./verrou.js";
+import * as Fils from "../services/conversations.js";
 
 const rang = (icone, teinte, titre, sous, a, d = "") => `<button class="rang" data-a="${a}" ${d}>${pastille(icone, teinte, 40)}<span><b>${titre}</b>${sous ? `<small>${sous}</small>` : ""}</span>${ico("chevron-right", 18)}</button>`;
 
@@ -57,7 +58,7 @@ const aSauver = () => { const v = vraies(), { abo, ...x } = v; return { ...x, sa
 const sauvegarder = async () => { try { await fichier(`mon-cap-${auj()}.json`, JSON.stringify(aSauver(), null, 1)); maj(() => { vraies().sauvegarde = Date.now(); }); dire("Sauvegarde prête"); } catch (x) { if (!/cancel|annul|abort/i.test(String(x?.message))) dire("La sauvegarde n’a pas pu être créée ici.", { ton: "non" }); } };
 // Mettre une sauvegarde à la place de tout, ou repartir de zéro. L'abonnement Google Play, lui, reste au téléphone.
 export function remettre(x) { x.abo = E.abo; x.reglages.rappel = E.reglages.rappel; x.reglages.notifs = E.reglages.notifs; if (enLigne() || E.salon.compte) x.salon = E.salon; remplacer(x); maj(); aller(x.parcours ? "mois" : "choix", {}, { racine: true }); dire("Données restaurées"); }
-export function repartir() { const abo = E.abo.source === "play" ? E.abo : null, x = neuf(); if (abo) x.abo = abo; Rappels.retirer().catch(() => {}); Rappels.couper().catch(() => {}); Verrou.retirer(); remplacer(x); maj(); aller("intro", {}, { racine: true }); }
+export function repartir() { const abo = E.abo.source === "play" ? E.abo : null, x = neuf(); if (abo) x.abo = abo; Rappels.retirer().catch(() => {}); Rappels.couper().catch(() => {}); Verrou.retirer(); Fils.oublier(); remplacer(x); maj(); aller("intro", {}, { racine: true }); }
 let jour = 1;
 agir({
   medailles: () => ouvrir("medailles", () => feuille("Mes médailles", `<div class="m-grille">${medailles().L.map(([i, t, s, ok]) => `<div class="${ok ? "on" : ""}"><i>${ico(i, 30)}</i><b>${t}</b><small>${s}</small></div>`).join("")}</div>`)),
@@ -85,7 +86,7 @@ agir({
     if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" });
     const inscrit = enLigne() && E.salon.compte;
     const vider = repartir;
-    confirmer({ titre: "Tout effacer ?", texte: `Tes mois, ton patrimoine et tes réglages seront supprimés de ce téléphone${inscrit ? ", et ton profil du salon avec ses messages" : ""}. C’est définitif.${E.abo.source === "play" ? " Ton abonnement Google Play continue : annule-le dans Google Play si tu n’en veux plus." : ""}`, oui: "Tout effacer" }, async () => {
+    confirmer({ titre: "Tout effacer ?", texte: `Tes mois, ton patrimoine, tes réglages et tes conversations avec Pépite seront supprimés de ce téléphone${inscrit ? ", et ton profil du salon avec ses messages" : ""}. C’est définitif.${E.abo.source === "play" ? " Ton abonnement Google Play continue : annule-le dans Google Play si tu n’en veux plus." : ""}`, oui: "Tout effacer" }, async () => {
       if (inscrit) try { await salon.partir(); } catch (x) { if (!["supprime", "non-connecte"].includes(x.code)) return setTimeout(() => confirmer({ titre: "Le salon ne répond pas", texte: `Ton profil du salon n’a pas pu être supprimé. Réessaie avec du réseau. Si tu effaces quand même, écris à ${CONFIG.mail} pour qu’on le supprime.`, oui: "Effacer quand même" }, vider), 260); }
       vider();
     });

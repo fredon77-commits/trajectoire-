@@ -4,20 +4,21 @@ import { h, ico, pct, agir, bouton, aller, retour, rendre, vibrer, nav, texte, d
 import { ENVELOPPES } from "../contenu/classes.js";
 import { trajet, sens } from "./graphes.js";
 import { envPossibles } from "./actif.js";
-import { G, lignes, periode, portefeuilles, cle, quand, gain, pourquoiVide, barrePeriodes, periodesVues, ligneActif, prenom } from "./periodes.js";
+import { G, lignes, periode, portefeuilles, cle, quand, gain, pourquoiVide, barrePeriodes, periodesVues, ligneActif, prenom, vieuxPrix } from "./periodes.js";
 
 const tous = () => portefeuilles(lignes("biens", "tous"));
 const trouver = (v) => tous().find((x) => x.cle === v);
+const TRI = { v: "gros" };
 // Un portefeuille : une enveloppe, chez quelqu'un, pour une personne.
 export function portefeuille() {
   const x = trouver(nav.p.v); if (!x) return `<section class="page-actif"><div class="etat-vide">${ico("folder-open", 40)}<h1>Ce portefeuille est vide</h1><p class="doux">Il n’a plus aucune ligne.</p></div>${bouton("Voir mon patrimoine", "aller", { d: { v: "patrimoine", racine: 1 } })}</section>`;
-  const k = cle(x.positions), r = periode(x.positions, k), a = k === "achat" ? null : periode(x.positions, "achat"), g = G[x.positions[0].groupe], P = lignes("tout", "tous"), T = P.reduce((t, p) => t + p.valeur, 0), financier = x.positions.every((p) => p.c.financier);
+  const k = cle(x.positions), r = periode(x.positions, k), a = k === "achat" ? null : periode(x.positions, "achat"), g = G[x.positions[0].groupe], P = lignes("tout", "tous"), T = P.reduce((t, p) => t + p.valeur, 0), financier = x.positions.every((p) => P.some((y) => y.id === p.id)), sans = x.positions.filter((p) => p.inconnue).length, tri = TRI.v, R = x.positions.map((p) => ({ p, r: periode([p], k) })), calme = (y) => (y.r.p === null || y.p.nature === "garanti" ? 1 : 0), gros = (m, n) => n.p.valeur - m.p.valeur; R.sort(tri === "mieux" ? (m, n) => calme(m) - calme(n) || n.r.p - m.r.p || gros(m, n) : tri === "moins" ? (m, n) => calme(m) - calme(n) || m.r.p - n.r.p || gros(m, n) : gros);
   const courbe = trajet(r.serie, { ton: sens(r.g), cle: `pf-${x.cle}-${k}`, nom: x.nom, haut: 160 });
   return `<section class="page-actif"><div class="ac-tete">${pastille("folder", g.serie, 52)}<div><h1>${h(x.nom)}</h1><small>${h([x.plateforme && x.plateforme !== x.nom ? x.plateforme : "", prenom(x.qui), pluriel(x.positions.length, "ligne")].filter(Boolean).join(" · "))}</small></div></div>
-  <div class="carte ac-valeur" data-suivi><div class="ac-total"><small>Valeur aujourd’hui</small><b class="tres-gros" data-n="${x.valeur}"></b><p class="ac-per">${r.g === null ? `<span>${pourquoiVide(r)}</span>` : `<b class="${sens(r.g)}">${gain(r)}</b> <span>${quand(r, k)}${r.raison === "partiel" ? `, sur ${Math.max(1, Math.min(99, Math.round(r.part * 100)))} % du portefeuille` : ""}</span>`}</p>${a && a.g !== null ? `<p class="ac-per petit"><span>Depuis l’achat :</span> <b class="${sens(a.g)}">${gain(a)}</b></p>` : ""}</div><div class="s-lu" data-libre="lu"></div>
+  <div class="carte ac-valeur" data-suivi><div class="ac-total"><small>${x.positions.some(vieuxPrix) ? "Valeur, aux derniers prix connus" : "Valeur aujourd’hui"}</small><b class="tres-gros" data-n="${x.valeur}"></b><p class="ac-per">${r.g === null ? `<span>${pourquoiVide(r)}</span>` : `<b class="${sens(r.g)}">${gain(r)}</b> <span>${quand(r, k)}${r.manquent?.length ? `, sur ${Math.max(1, Math.min(99, Math.round(r.part * 100)))} % du portefeuille` : ""}</span>`}</p>${sans ? `<p class="ac-per petit fc-verif">${pluriel(sans, "ligne sans prix, pas comptée", "lignes sans prix, pas comptées")}</p>` : ""}${a && a.g !== null ? `<p class="ac-per petit"><span>Depuis l’achat :</span> <b class="${sens(a.g)}">${gain(a)}</b></p>` : ""}</div><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>
   <div class="ac-courbe">${courbe || `<div class="ac-vide"><p>${ico("chart-line", 18)}<span>La courbe se dessine à chaque prix que tu notes.</span></p></div>`}${barrePeriodes(k, periodesVues(x.positions))}</div></div>
   <div class="duo">${bouton("Ajouter ici", "rech-pf", { icone: "plus", d: { v: x.cle } })}${bouton("Actualiser", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
-  <div class="titre-bloc"><h2>Dedans</h2>${financier && T ? `<span>${pct((x.valeur / T) * 100)} de tes placements</span>` : ""}</div><div class="carte liste">${[...x.positions].sort((a, b) => b.valeur - a.valeur).map((p) => ligneActif(p, k, { sous: false })).join("")}</div>
+  <div class="titre-bloc"><h2>Dedans</h2>${financier && T ? `<span>${pct((x.valeur / T) * 100)} de tes placements</span>` : ""}</div>${x.positions.length > 3 ? `<div class="puces glisse" role="radiogroup" aria-label="Trier">${[["gros", "Plus gros"], ["mieux", "Meilleurs"], ["moins", "Moins bons"]].map(([v, t]) => `<button class="puce ${tri === v ? "on" : ""}" role="radio" aria-checked="${tri === v}" data-a="pf-tri" data-v="${v}">${t}</button>`).join("")}</div>` : ""}<div class="carte liste">${R.map(({ p }) => ligneActif(p, k, { sous: false })).join("")}</div>
   <div class="duo">${bouton("Modifier", "pf-modifier", { cl: "creux", icone: "pencil", d: { v: x.cle } })}${bouton("Tout supprimer", "pf-suppr", { cl: "creux rouge", icone: "trash-2", d: { v: x.cle } })}</div></section>`;
 }
 const F = {};
@@ -28,8 +29,9 @@ const fiche = () => {
   ${E.personnes.length > 1 ? `<div class="champ"><span class="et">À qui ?</span><div class="puces">${E.personnes.map((p) => `<button class="puce ${F.qui === p.id ? "on" : ""}" data-a="pf-qui" data-v="${p.id}">${h(p.nom || "Sans nom")}</button>`).join("")}</div></div>` : ""}<p class="aide">${ico("info", 16)} Pour déplacer une seule ligne, ouvre-la puis touche « Modifier ».</p>`, { pied: bouton("Enregistrer", "pf-ok") });
 };
 agir({
+  "pf-tri": (d) => { TRI.v = d.v; vibrer(6); rendre(); },
   portefeuille: (d) => aller("portefeuille", { v: d.v }),
-  "pf-modifier": (d) => { const x = trouver(d.v); Object.assign(F, { v: x.cle, plateforme: x.plateforme || "", enveloppe: x.positions[0].a.enveloppe || x.enveloppe, avant: x.positions[0].a.enveloppe || x.enveloppe, qui: x.qui }); ouvrir("pf", fiche); },
+  "pf-modifier": (d) => { const x = trouver(d.v); Object.assign(F, { v: x.cle, plateforme: x.plateforme || "", enveloppe: x.positions[0].a.enveloppe || x.enveloppe, avant: x.positions[0].a.enveloppe || x.enveloppe, qui: x.qui }); ouvrir("pf", fiche, { sur: () => ({ portefeuille: F.v }) }); },
   "pf-nom": (d, el) => { F.plateforme = el.value; }, "pf-env": (d) => { F.enveloppe = d.v; rendre(); }, "pf-qui": (d) => { F.qui = d.v; rendre(); },
   "pf-ok": () => {
     const x = trouver(F.v), un = x.positions[0].id, r = photo(); maj(() => { renommerPortefeuille(E, F.v, { ...(F.enveloppe !== F.avant ? { enveloppe: F.enveloppe } : {}), plateforme: F.plateforme.trim(), qui: E.personnes.length > 1 ? F.qui : undefined }); noterPatrimoine(); });

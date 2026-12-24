@@ -71,13 +71,17 @@ test("la détresse, en trois cas : aucune action, et toujours une réponse", asy
   assert.deepEqual([r.statut, r.actions], [200, []]); assert.match(r.reponse, /3114/);
   // Douteuse, ou des violences : réponse normale, sans plan.
   b.claude = () => messageClaude("Je t'écoute."); r = await demander("note 30 euros de courses, mon mari me frappe");
-  assert.deepEqual([r.actions, r.reponse], [[], "Je t'écoute."]); assert.ok(!b.appels.at(-1).corps.output_config.format);
+  assert.deepEqual([r.actions, r.alerte], [[], "violences"]); assert.match(r.reponse, /17.*114.*3919[\s\S]*Je t'écoute\.$/, "le modèle a oublié le numéro : l'aide passe devant"); assert.ok(!b.appels.at(-1).corps.output_config.format);
+  b.claude = () => messageClaude("Le 3919 t'écoute."); assert.equal((await demander("note 30 euros de courses, mon mari me frappe")).reponse, "Le 3919 t'écoute.", "numéro déjà donné : rien à ajouter");
   assert.match(b.appels.at(-1).corps.system[0].text, /3919/);
   // Repérée seulement par Claude : ses actions et sa réponse sont jetées.
   b.claude = () => ({ ...PLAN, alerte: "detresse", reponse: "C'est noté !" }); r = await demander("mets mon loyer à 600, de toute façon ce sera le dernier");
   assert.deepEqual([r.actions, r.reste, r.alerte], [[], "", "detresse"]); assert.match(r.reponse, /3114/); assert.ok(!/noté/.test(r.reponse));
-  b.claude = () => ({ ...PLAN, alerte: "violences" }); r = await demander("mets mon loyer à 600 avant qu'il rentre et que ça recommence");
+  b.claude = () => ({ ...PLAN, alerte: "violences" }); r = await demander("mets mon loyer à 600, vite, tant que la maison est calme");
   assert.deepEqual([r.actions, r.alerte], [[], "violences"]); assert.match(r.reponse, /17.*114.*3919.*116 006.*119/); assert.ok(!/3114/.test(r.reponse));
+  b.claude = () => ({ ...PLAN, alerte: "mineur" }); r = await demander("mets 20 euros de cantine, vite, tant que la maison est calme"); assert.deepEqual([r.actions, r.alerte], [[], "mineur"]); assert.match(r.reponse, /119/);
+  // Dit à demi-mot, le filtre de l'appli suffit : aucun plan n'est demandé au modèle.
+  b.claude = () => messageClaude("Je t'écoute."); r = await demander("mets mon loyer à 600 avant qu'il rentre et que ça recommence"); assert.deepEqual([r.actions, r.alerte], [[], "violences"]); assert.match(r.reponse, /3919/); assert.ok(!b.appels.at(-1).corps.output_config.format);
 
   const sans = await pret({ sansCle: true }); r = await sans.demander("supprime le loyer, je veux mourir");
   assert.deepEqual([r.statut, r.actions], [200, []]); assert.match(r.reponse, /3114/);

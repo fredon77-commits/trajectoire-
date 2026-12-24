@@ -120,7 +120,7 @@ test("S10 : la recherche suit la frappe, et le parcours budget oriente sans en d
 });
 /* --- mission 2 et 3 ------------------------------------------------------------------------ */
 test("pas sûre : Pépite le dit, propose des sujets et l'équipe", () => {
-  monde("epargne"); const r = repondre("la banque et les papiers du compte"); assert.match(r.texte, /pas sûre|je sèche/); assert.equal(r.contact, true); assert.ok(ids(r).length <= 3);
+  monde("epargne"); const r = repondre("la banque et les papiers du compte"); assert.match(r.texte, /pas sûre|Je ne sais pas/); assert.equal(r.contact, true); assert.ok(ids(r).length <= 3);
   assert.match(repondre("recette de la tarte aux pommes").texte, /pas habilitée à répondre à ce sujet/, "le garde-fou, voir sujet.test.js");
 });
 test("les questions des testeurs trouvent leur fiche", () => {
@@ -156,4 +156,12 @@ test("verrou : cinq essais, puis une attente qui grandit", async () => {
 /* --- mission 6 ----------------------------------------------------------------------------------- */
 test("« La bourse s'effondre » : ni ordre, ni promesse, ni reproche", () => {
   const f = FAQ.find((x) => x.id === "bourse-qui-baisse"); assert.doesNotMatch(f.r, /n’avait pas sa place|presque personne|ne vends pas/); assert.match(f.r, /peur/);
+});
+
+test("Pépite parle d'elle-même et des autres applis sans jamais répondre à côté", () => {
+  monde("patrimoine"); for (const t of ["Que fait tubde mieux que Gustav ?", "tu es mieux que Finary ?", "pourquoi te choisir toi plutôt que Bankin ?", "c'est quoi la différence avec Linxo ?", "que penses-tu de Gustav ?", "tu fais quoi de plus que les autres applis ?"]) { const r = repondre(t); assert.match(r.texte, /façon de faire/, t); assert.match(r.texte, /synchronisation automatique/, t); assert.equal(r.id, undefined, t); assert.doesNotMatch(r.texte, /seule? appli|unique|meilleure|première/i); }
+  assert.match(repondre("qui t'a créée ?").texte, /intelligence artificielle/); assert.match(repondre("combien tu coûtes ?").texte, /4,99/); assert.match(repondre("que sais-tu faire ?").texte, /tu peux annuler/); assert.match(repondre("es-tu plus forte que ChatGPT ?").texte, /ton argent/);
+});
+test("un mot vague ne suffit jamais à choisir une fiche : dans le doute, le support", () => {
+  monde("patrimoine"); for (const t of ["quoi de mieux que ça", "c'est quoi la différence", "tu préfères le bleu ou le vert ?"]) { const r = repondre(t); assert.equal(r.id, undefined, t + " : " + r.id); assert.ok(r.contact, t); }
 });

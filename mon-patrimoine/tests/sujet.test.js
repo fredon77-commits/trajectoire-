@@ -148,7 +148,7 @@ test("un mélange : la partie finance est traitée, l'autre reçoit la phrase ty
   assert.ok(MELANGES.length >= 15); for (const p of ["budget", "patrimoine"]) { monde(p); for (const [q, re] of MELANGES) { const r = repondre(q); assert.equal(r.hors, "partie", q); assert.ok(r.texte.endsWith(`\n\n${phraseSujet(p)}`) && r.texte.length > phraseSujet(p).length + 20, q); assert.equal(r.apres, phraseSujet(p)); assert.doesNotMatch(r.finance, /blague|recette|match|minuteur|musique|film|horoscope|votes|ventre|trou noir|heure/, q); if (re) assert.match(r.texte, re, q); } }
 });
 test("rien compris et aucun mot d'argent : la phrase type, et une porte ouverte", () => {
-  monde("budget"); const r = repondre("blablou truc machin"); assert.equal(r.hors, "doute"); assert.equal(r.texte, `${phraseSujet("budget")} Si c’est bien une question d’argent, redis-la-moi avec d’autres mots.`); assert.ok(!r.suites && !r.contact);
+  monde("budget"); const r = repondre("blablou truc machin"); assert.equal(r.hors, "doute"); assert.equal(r.texte, `${phraseSujet("budget")} Si c’est bien une question d’argent, redis-la-moi avec d’autres mots.`); assert.ok(!r.suites && r.contact, "et le support, si c'était bien une question");
   for (const q of ["ok", "hein ?", "je sais pas", "la banque et les papiers du compte"]) assert.equal(repondre(q).hors, undefined, q);
 });
 test("la sécurité passe avant le garde-fou", () => {

@@ -92,7 +92,7 @@ test("une personne en détresse reçoit toujours le 3114, même en panne, sans c
   const { b, demander } = await pret({ env: { QUESTIONS_PAR_JOUR: "1" } });
   const cri = "J'ai trop de dettes, je veux en finir avec la vie";
   b.claude = () => messageClaude("Je suis là.");
-  assert.match((await demander(cri)).reponse, /Je suis là\.[\s\S]*3114/);
+  assert.match((await demander(cri)).reponse, /3114[\s\S]*Je suis là\./, "l'aide d'abord, la réponse ensuite");
   assert.match((await demander(cri)).reponse, /3114/, "limite atteinte");
   const c = await pret({ sansCle: true });
   assert.match((await c.demander(cri)).reponse, /3114/, "sans clé");

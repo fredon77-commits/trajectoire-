@@ -9,6 +9,8 @@ import { CLASSES } from "../contenu/classes.js";
 const PAR_ID = Object.fromEntries(CLASSES.map((c) => [c.id, c]));
 export const classeDe = (a) => PAR_ID[a.classe] || PAR_ID.autre;
 const JOUR = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, TYPES = ["achat", "vente", "revenu", "frais"], net = (q) => (Math.abs(q) < 1e-9 ? 0 : +q.toFixed(10));
+// L'argent de tous les jours est dans le patrimoine, pas dans les placements.
+export const enPlacement = (c) => !!c.financier && !["compte-courant", "especes", "neobanque"].includes(c.id);
 export const jourDe = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), eur = (c) => (c / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 ? 2 : 0 }), qte = (q) => q.toLocaleString("fr-FR", { maximumFractionDigits: 8 });
 
@@ -20,8 +22,12 @@ export const interetsDedans = (a) => { const c = classeDe(a); return !aParts(a) 
 
 const montantDe = (o) => nb(o.montant) ?? (nb(o.q) !== null && nb(o.prix) !== null ? Math.round(o.q * o.prix) : null);
 const contreValide = (o) => (o.t === "vente" ? ["euros", "echange", "paiement", "non"] : o.t === "achat" ? ["echange"] : []).includes(o.contre);
-const RANG = { achat: 0, revenu: 1, frais: 1, vente: 2 };
-const ranger = (ops) => ops.map((o, i) => [o, i]).sort(([a, i], [b, j]) => (b.initial ? 1 : 0) - (a.initial ? 1 : 0) || ((a.d || "") < (b.d || "") ? -1 : (a.d || "") > (b.d || "") ? 1 : 0) || RANG[a.t] - RANG[b.t] || i - j).map(([o]) => o);
+// Par date, puis dans l'ordre où la personne les a notés : vendre puis racheter le même jour n'est pas racheter puis vendre. Une vente qui dépasse attend les achats de son jour.
+function ranger(ops) {
+  const L = ops.map((o, i) => [o, i]).sort(([a, i], [b, j]) => (b.initial ? 1 : 0) - (a.initial ? 1 : 0) || ((a.d || "") < (b.d || "") ? -1 : (a.d || "") > (b.d || "") ? 1 : 0) || i - j).map(([o]) => o), R = []; let q = 0;
+  while (L.length) { let k = 0; if (L[0].t === "vente" && L[0].q && net(L[0].q - q) > 0) { k = L.findIndex((o) => o.d === L[0].d && o.t === "achat"); if (k < 0) k = 0; } const [o] = L.splice(k, 1); q = o.t === "achat" ? net(q + (o.q || 0)) : o.t === "vente" ? Math.max(0, net(q - (o.q || 0))) : q; R.push(o); }
+  return R;
+}
 
 // Les mouvements d'une ligne. Sans aucun mouvement noté, ses champs actuels comptent comme un seul achat.
 export function opsDe(a) {
@@ -33,21 +39,21 @@ export function opsDe(a) {
 
 // Déroule les mouvements au prix de revient moyen pondéré. Tout est en centimes entiers : latent + encaissé tombe juste.
 export function derouler(ops, parts) {
-  let q = 0, cout = 0, encaisse = 0, revenus = 0, frais = 0, mise = 0, recupere = 0, flou = false, flouPris = false, erreur = null, depuis = null;
+  let q = 0, cout = 0, encaisse = 0, revenus = 0, frais = 0, mise = 0, recupere = 0, echVendu = 0, echRecu = 0, flou = false, flouPris = false, erreur = null, depuis = null;
   for (const o of ranger(ops)) {
     const m = montantDe(o);
     if (o.t === "revenu") { revenus += m || 0; continue; } if (o.t === "frais") { frais += m || 0; continue; }
     if (o.t === "achat") {
-      if (o.d && (!depuis || o.d < depuis)) depuis = o.d; if (m === null) { flou = true; flouPris ||= true; } else { cout += m; mise += m; } if (parts) q = net(q + (o.q || 0)); continue;
+      if (o.d && (!depuis || o.d < depuis)) depuis = o.d; if (m === null) { flou = true; flouPris ||= true; } else { cout += m; mise += m; if (o.contre === "echange") echRecu += m; } if (parts) q = net(q + (o.q || 0)); continue;
     }
-    recupere += m || 0;
+    recupere += m || 0; if (o.contre === "echange") echVendu += m || 0; // échangé contre une autre crypto : rien n'est revenu en euros
     if (!parts) { cout -= m || 0; continue; }
     if (net(o.q - q) > 0) { erreur ??= { q, o }; }
     const part = net(q - o.q) <= 0 ? cout : Math.round((cout * o.q) / q);
     if (flou) flouPris = "vendu"; else encaisse += (m || 0) - part;
     cout -= part; q = Math.max(0, net(q - o.q)); if (!q) { cout = 0; flou = false; }
   }
-  return { q, cout: flou ? null : cout, encaisse: flouPris === "vendu" ? null : encaisse, revenus, frais, mise: flouPris ? null : mise, recupere, depuis: opsSansDate(ops) ? null : depuis, erreur };
+  return { q, cout: flou ? null : cout, encaisse: flouPris === "vendu" ? null : encaisse, revenus, frais, mise: flouPris ? null : mise, recupere, echVendu, echRecu, depuis: opsSansDate(ops) ? null : depuis, erreur };
 }
 const opsSansDate = (ops) => ops.some((o) => o.t === "achat" && !o.d);
 
@@ -58,10 +64,10 @@ export function etatDe(a) {
   const valeur = !parts ? a.valeur || 0 : prix !== null || pru ? Math.round(q * (prix ?? pru)) : a.valeur || 0;
   let { cout, encaisse } = r;
   if (!parts && cout !== null) { if (!a.valeur && r.recupere) { encaisse = r.recupere - r.mise; cout = 0; } else { encaisse = Math.max(0, -cout); cout = Math.max(0, cout); } }
-  if (c.dette) cout = encaisse = null;
+  if (c.dette) cout = encaisse = null; const inconnue = parts ? q > 0 && prix === null && !pru && !a.valeur : nb(a.valeur) === null; // valeur 0 pour les sommes, mais à dire « à compléter »
   const latent = cout === null || sansPrix || (!cout && !valeur && !r.mise) ? null : valeur - cout, autres = (interetsDedans(a) ? 0 : r.revenus) - (parts ? r.frais : 0);
   const total = latent === null || encaisse === null ? null : latent + encaisse + autres;
-  return { parts, q, pru, prix, sansPrix, valeur, cout, latent, latentPct: latent !== null && cout ? (latent / cout) * 100 : null, encaisse, revenus: r.revenus, frais: r.frais, total, totalPct: total !== null && r.mise ? (total / r.mise) * 100 : null, mise: r.mise, recupere: r.recupere, depuis: r.depuis, ops };
+  return { parts, q, pru, prix, sansPrix, valeur, cout, latent, latentPct: latent !== null && cout ? (latent / cout) * 100 : null, encaisse, revenus: r.revenus, frais: r.frais, total, totalPct: total !== null && r.mise ? (total / r.mise) * 100 : null, mise: r.mise, recupere: r.recupere, echVendu: r.echVendu, echRecu: r.echRecu, depuis: r.depuis, inconnue, ops };
 }
 
 // --- écrire ------------------------------------------------------------------------------------------
@@ -75,7 +81,9 @@ function aligner(a, ops) {
 }
 const valide = (a, ops) => { const { erreur } = derouler(ops, aParts({ ...a, ops })); return erreur ? refus("q", erreur.q ? `Tu avais ${qte(erreur.q)} ${erreur.q > 1 ? "parts" : "part"} à cette date : impossible d’en vendre ${qte(erreur.o.q)}.` : "Tu n’avais aucune part à cette date : note d’abord l’achat.") : null; };
 
-// prix : false quand le prix du mouvement n'apprend rien (versement coché au prix déjà connu).
+// Un prix très loin du dernier prix connu (vendu à un ami, frais compris, autre monnaie) reste celui du mouvement : il ne devient pas le prix de toute la ligne.
+export const prixLoin = (a, prix, d) => a.prix > 0 && prix > 0 && !!a.maj && Math.abs(prix / a.prix - 1) > (Math.abs(Date.parse(d) - Date.parse(a.maj)) <= 7 * 864e5 ? 0.25 : 0.6);
+// prix : false quand le prix du mouvement n'apprend rien (versement coché au prix déjà connu). Le mouvement garde alors seul : true, et sa date ne donne pas de cours.
 export function ajouterOp(a, op, { jour = jourDe(), prix: noterPrix = true, base } = {}) {
   const depart = base || opsDe(a), parts = aParts(a) || (!depart.length && op.q > 0), o = { id: String(op.id), d: op.d || null, t: op.t, q: parts && ["achat", "vente"].includes(op.t) ? nb(op.q) : null, prix: null, montant: nb(op.montant), ...(op.initial ? { initial: true } : {}), ...(contreValide(op) ? { contre: op.contre } : {}), ...(op.t === "vente" && nb(op.globale) > 0 ? { globale: Math.round(op.globale) } : {}) };
   if (!TYPES.includes(o.t)) return refus("t", "Choisis un achat, une vente, un revenu ou des frais.");
@@ -90,8 +98,9 @@ export function ajouterOp(a, op, { jour = jourDe(), prix: noterPrix = true, base
   if (o.montant < 0 || (!parts && !(o.montant > 0) && !o.initial) || o.montant > 1e11) return refus("montant", o.montant < 0 ? "Un montant négatif ne se note pas ici." : o.montant ? "Ce montant est trop grand." : "Il manque le montant.");
   const ops = [...depart, o], non = valide(a, ops); if (non) return non;
   // Un mouvement plus récent que la dernière mise à jour change aussi la valeur du jour. Un vieux mouvement complète seulement l'histoire.
-  let r = { ...a }; const recent = o.d && o.d >= (a.maj || (depart.length ? jour : o.d));
-  if (parts) { if (noterPrix && recent && o.prix && ["achat", "vente"].includes(o.t) && (o.prix !== a.prix || o.d !== a.maj)) { o.av = { prix: a.prix ?? null, maj: a.maj ?? null }; r.prix = o.prix; r.maj = o.d; } }
+  let r = { ...a }; const recent = o.d && o.d >= ((!parts && a.vu) || a.maj || (depart.length ? jour : o.d));
+  if (parts && o.prix && ["achat", "vente"].includes(o.t) && (!noterPrix || (recent && prixLoin(a, o.prix, o.d)))) o.seul = true;
+  if (parts) { if (!o.seul && recent && o.prix && ["achat", "vente"].includes(o.t) && (o.prix !== a.prix || o.d !== a.maj)) { o.av = { prix: a.prix ?? null, maj: a.maj ?? null }; r.prix = o.prix; r.maj = o.d; } }
   else if (recent && !o.initial) {
     const v = a.valeur || 0, dv = !v && o.t === "achat" ? o.montant : o.t === "vente" ? (entre(a) ? -o.montant : -v) : entre(a) && o.t === "achat" ? o.montant : o.t === "revenu" && interetsDedans(a) ? o.montant : o.t === "frais" && entre(a) ? -Math.min(v, o.montant) : 0;
     if (v + dv < 0) return refus("montant", `Il n’y a que ${eur(v)} sur cette ligne.`);
@@ -131,7 +140,7 @@ export function completerOp({ q = null, prix = null, montant = null }, dernier =
 const valeurSuivie = (a) => (aParts(a) ? nb(a.prix) : nb(a.valeur));
 // Un prix (ou une valeur) vu aujourd'hui. Les mouvements d'avant sont désormais compris dedans.
 export function valoriser(a, v, jour = jourDe()) {
-  const r = { ...a, maj: jour }; if (aParts(a)) r.prix = v; else r.valeur = Math.round(v);
+  const r = { ...a, maj: jour }; if (aParts(a)) r.prix = v; else { r.valeur = Math.round(v); if (r.vu) r.vu = jour; }
   if (r.ops) r.ops = r.ops.map(({ dv, av, ...o }) => o);
   return suivre(r, jour);
 }
@@ -142,7 +151,8 @@ export function suivre(a, jour = jourDe()) {
   jour = der ? (a.maj > der[0] ? a.maj : jour) : a.maj || jour; // le jour où ce prix a été vu, pas celui où on ouvre l'appli
   const t = Date.parse(jour), seau = (d) => { const j = (t - Date.parse(d)) / 864e5; return j <= 45 ? d : j <= 400 ? `s${Math.floor(Date.parse(d) / (7 * 864e5))}` : d.slice(0, 7); }, vus = new Set(), P = [...L.filter(([d]) => d < jour), [jour, v]];
   const suivi = P.filter(([d], i) => { const s = seau(d); if (i && i < P.length - 1 && vus.has(s)) return false; vus.add(s); return true; });
-  return { ...a, maj: jour, suivi };
+  // vu : le jour où la personne a écrit ce montant. maj avance à chaque mouvement ; sans vu, un versement d'hier noté après un autre d'aujourd'hui serait oublié.
+  return { ...a, ...(!aParts(a) && !a.vu && a.maj && a.maj < jour ? { vu: a.maj } : {}), maj: jour, suivi };
 }
 // Quelqu'un a écrit la quantité ou le prix d'achat sans passer par un mouvement (import, ancienne fiche) : on ajoute la correction qui manque.
 export function accorder(a, jour = jourDe()) {
@@ -172,7 +182,7 @@ export function relireActif(a) {
   if ("suivi" in r) { r.suivi = (Array.isArray(r.suivi) ? r.suivi : []).filter((x) => Array.isArray(x) && lisible(x[0]) && nb(x[1]) !== null).map(([d, v]) => [d, v]).sort((x, y) => (x[0] < y[0] ? -1 : 1)); if (!r.suivi.length) delete r.suivi; }
   if ("ref" in r && !(r.ref && ["isin", "crypto", "metal"].includes(r.ref.type) && typeof r.ref.code === "string" && r.ref.code)) delete r.ref;
   if ("lien" in r && !(r.lien && typeof r.lien.source === "string" && typeof r.lien.id === "string")) delete r.lien;
-  for (const k of ["maj", "depuis"]) if (k in r && !lisible(r[k])) delete r[k];
+  for (const k of ["maj", "depuis", "vu"]) if (k in r && !lisible(r[k])) delete r[k];
   return r;
 }
 
@@ -198,7 +208,16 @@ export function changerValeur(a, v, quoi, idOp, jour = jourDe()) {
   const dif = Math.round(v) - (a.valeur || 0); if (!dif) return { ok: true, a: valoriser(a, v, jour) };
   const op = quoi === "versement" ? { t: dif > 0 ? "achat" : "vente", montant: Math.abs(dif) } : classeDe(a).nature === "garanti" && dif > 0 ? { t: "revenu", montant: dif } : null;
   if (!op || aParts(a)) return { ok: true, a: valoriser(a, v, jour) };
-  const r = ajouterOp({ ...a, maj: a.maj && a.maj <= jour ? a.maj : jour }, { ...op, id: idOp, d: jour }, { jour }); return r.ok ? { ok: true, a: suivre({ ...r.a, maj: jour }, jour) } : r;
+  const { vu, ...b } = a, r = ajouterOp({ ...b, maj: a.maj && a.maj <= jour ? a.maj : jour }, { ...op, id: idOp, d: jour }, { jour }); return r.ok ? { ok: true, a: suivre({ ...r.a, maj: jour, ...(vu ? { vu: jour } : {}) }, jour) } : r;
+}
+
+// « Modifier » une ligne sans parts : si son montant change, même question que « Mettre à jour », jamais une perte inventée. apres : la fiche corrigée.
+// -> { ok: true, a }, ou { ok: false, demander: true, dif } tant que quoi ("versement" ou "gain") n'est pas dit. Le total versé corrigé à la main répond déjà à la question.
+export function modifierLigne(avant, apres, { quoi = null, idOp, jour = jourDe() } = {}) {
+  const v = nb(apres.valeur), w = nb(avant.valeur), suivre1 = (a) => ({ ok: true, a: v === null ? a : valoriser(a, v, jour) });
+  if (aParts(apres) || aParts(avant) || v === w || w === null || v === null || classeDe(apres).dette || (apres.cout ?? null) !== (avant.cout ?? null) || apres.classe !== avant.classe) return v === w ? { ok: true, a: apres } : suivre1(apres);
+  const juge = quoi || verserOuGagner(avant, v, jour); if (juge === "demander") return { ok: false, demander: true, dif: v - w };
+  return changerValeur({ ...apres, valeur: w }, v, juge, idOp, jour);
 }
 
 // --- les portefeuilles : une enveloppe, chez quelqu'un, pour une personne ----------------------------------------

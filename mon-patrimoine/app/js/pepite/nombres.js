@@ -17,7 +17,8 @@ const GROS = table("10:dizaine dizaines; 15:quinzaine; 20:vingtaine; 30:trentain
 const CENT = /^(cents?|cen)$/, MILLE = /^(milles?|mil)$/, MILLION = /^millions?$/;
 const DEVISE = /^(€|euros?|eur|eurs|euro|balles?|e|ros|roros?)$/, CENTIMES = /^(centimes?|cts?|cents)$/, ETRANGER = /^(\$|£|dollars?|francs?|chf|usd|gbp|dirhams?|dinars?)$/;
 const DUREE = { an: "ans", ans: "ans", annee: "ans", annees: "ans", mois: "mois", semaine: "semaines", semaines: "semaines", jour: "jours", jours: "jours" };
-const COMPTER = /^(fois|comptes?|charges|personnes?|enfants?|litres?|km|kilometres?|kilos?|kg|grammes?|onces?|parts?|pieces?|bitcoins?|btc|ethereums?|eth|heures?|h|minutes?|min|lignes?|postes|revenus|depenses|etapes?|livrets|metres?|m2|go|giga|ampoules?)$/;
+const COMPTER = /^(fois|comptes?|charges|personnes?|enfants?|litres?|km|kilometres?|kilos?|kg|grammes?|onces?|parts?|actions?|titres?|tokens?|lingots?|pieces?|bitcoins?|btc|ethereums?|ethers?|eth|heures?|h|minutes?|min|lignes?|postes|revenus|depenses|etapes?|livrets|metres?|m2|go|giga|ampoules?)$/;
+const SECABLE = /^(bitcoins?|btc|ethereums?|ethers?|eth|tokens?)$/, PARTS = /^(parts?|actions?|titres?|onces?|grammes?|lingots?)$/; // « 1,005 bitcoin » n'est pas mille cinq
 const RANG = /^(mois|compte|jour|fois|personne|semaine|etage|arrondissement|enfant|ligne)$/;
 
 function decouper(texte) {
@@ -35,7 +36,7 @@ export function reperer(texte) {
     const groupes = () => { while (/^\d{1,3}$/.test(s.replace(/ /g, "").slice(-3)) && /^\d{1,3}( \d{3})*$/.test(s) && /^\d{3}(,\d{1,2})?$/.test(t(j)) && s !== "0") { s += ` ${t(j)}`; j++; } };
     const seul = /^\d+$/.test(s); if (seul && s.length <= 3) groupes();
     const large = /^\d{3} /.test(s); s = s.replace(/ /g, "");
-    let v; if (/[.,]\d{3}$/.test(s) && /^\d{1,3}([.,]\d{3})+$/.test(s)) v = +s.replace(/[.,]/g, "");
+    let v; if (/^[1-9]\d{0,2}([.,]\d{3})+$/.test(s) && !(/^\d+[.,]\d+$/.test(s) && (SECABLE.test(t(j)) || (s.includes(",") && PARTS.test(t(j)))))) v = +s.replace(/[.,]/g, "");
     else if (/^\d{1,3}(\.\d{3})+,\d+$/.test(s)) v = +s.replace(/\./g, "").replace(",", "."); else if (/^\d+([.,]\d+)?$/.test(s)) v = +s.replace(",", "."); else return null;
     return { v, j, entier: !/[.,]/.test(s) || Number.isInteger(v), decimales: /[.,]\d{1,2}$/.test(s), brut: s, large };
   }
@@ -64,7 +65,7 @@ export function reperer(texte) {
   }
   function enLettres(i) {
     let x = MILLE.test(t(i)) ? { v: 1, j: i } : centaine(i); if (!x) return null; let v = x.v, j = x.j, autre = null, doute = x.autre; const k = saute(j);
-    if (MILLION.test(t(k))) { v *= 1e6; j = k + 1; if (t(j) === "d" || t(j) === "de") j = j; }
+    if (MILLION.test(t(k))) { v *= 1e6; j = k + 1; }
     else if (MILLE.test(t(k))) {
       v *= 1000; j = k + 1; doute = null; const y = saute(j), z = chiffre(y) && /^\d{1,3}$/.test(t(y)) ? { v: +t(y), j: y + 1 } : centaine(y);
       if (z && !(z.v === 1 && t(y) === "une")) { if (z.j === y + 1 && z.v >= 2 && z.v <= 9 && !chiffre(y)) { autre = v + z.v; v += z.v * 100; } else v += z.v; j = z.j; } // « deux mille cinq » : 2 500 à l'oral, 2 005 peut-être
@@ -134,10 +135,40 @@ export function reperer(texte) {
       if (suite && y.v >= 10 && v < 100000) { if (x.doute) autre = Math.round((x.doute[0] + 0.2) * 100) / 100; v += y.v / 100; j = y.j; if (DEVISE.test(t(j))) { devise = true; j++; } }
     }
     let de = i, moins = false; if (/^[-−]$/.test(avant) && colle(i) && (i < 2 || !colle(i - 1))) { moins = true; de = i - 1; } else if (avant === "moins" && !/^(au|le|du|de)$/.test(t(i - 2))) { moins = true; de = i - 1; }
-    i = poser("montant", de, j, { centimes: Math.round(v * 100), devise, moins, environ: /^(environ|vers|presque|approximativement)$/.test(avant), autre: autre === null ? x.large && !devise ? Math.round(+x.brut.slice(-3) * 100) : null : Math.round(autre * 100) });
+    i = poser("montant", de, j, { centimes: Math.round(v * 100), devise, moins, environ: /^(environ|vers|presque|approximativement)$/.test(avant), autre: autre === null ? x.large && !devise ? Math.round(+x.brut.slice(-3) * 100) : null : Math.round(autre * 100), ...(Math.abs(v * 100 - Math.round(v * 100)) > 1e-7 ? { valeur: v } : {}) }); // « 0,0015 » : une quantité, trop fine pour des centimes
   }
   return R;
 }
 
 /** Les sommes seulement, en centimes, avec leur place dans la phrase. */
 export const montants = (texte) => reperer(texte).filter((x) => x.type === "montant");
+
+// --- un nombre abîmé : « 12..5 », « 7 00 », « 70O », « ,50 ». Jamais deviné : on le fait redire. -----------------------------------------
+const EUROS = "(?=\\s*(?:€|euros?(?!\\p{L})))", BLANC = "[ \\u00a0\\u202f]";
+const JUSTE = [/^\d+(?:[.,]\d+)?$/, /^[1-9]\d{0,2}([.,])\d{3}(?:\1\d{3})*$/, /^[1-9]\d{0,2}(?:\.\d{3})+,\d{1,2}$/, /^\d{1,2}\.\d{1,2}\.(?:\d\d|\d{4})$/, /^0\d(?:\.\d\d)+$/]; // 12,50 ; 1.200 ; 1.200,50 ; une date ; un téléphone
+const COLLES = [new RegExp(`\\d+(?:[.,]\\d+)?[-−–+_*'’;:]+(?:\\d+(?:[.,]\\d+)?)?${EUROS}`, "giu"), /(?<![\p{L}\d.,])\d+(?:[.,]\d+)?o[o\d]*(?![\p{L}\d])/giu, /(?<![\p{L}\d.,])o[.,]\d+/giu];
+/** Le premier nombre qu'on ne peut pas lire sans deviner : { texte, avant, apres }, ou null. */
+export function abime(texte) {
+  const s = String(texte ?? ""), L = [], garder = (i, t) => L.push({ i, t });
+  for (const m of s.matchAll(/[.,]*\d[\d.,]*/g)) {
+    const euros = new RegExp(`^${EUROS}`, "iu").test(s.slice(m.index + m[0].length)), fin = /[.,]*$/.exec(m[0])[0], tete = /^[.,]*/.exec(m[0])[0], coeur = m[0].slice(tete.length, m[0].length - fin.length);
+    if (tete && (m.index === 0 || /\s/.test(s[m.index - 1]))) garder(m.index, tete + coeur); else if (!JUSTE.some((re) => re.test(coeur)) || (fin.length > 1 && euros) || (euros && /[.,]\d{4,}$/.test(coeur) && !/(?:^|\s)(?:[àa]|cours|prix|d[eu]|vau[tx]|valent)\s+$/i.test(s.slice(0, m.index)))) garder(m.index + tete.length, fin.length > 1 && euros ? coeur + fin : coeur);
+  }
+  for (const m of s.matchAll(new RegExp(`(?<![\\p{L}\\d.,/-])\\d[\\d.,]*(?:${BLANC}\\d[\\d.,]*)+`, "gu"))) { // « 7 00 », « 0 002 », « 1 2000 »
+    const G = m[0].replace(/[.,]+$/, "").split(/\s/); if (/(?:^|\s)(?:le|du|au|les)\s+$/i.test(s.slice(0, m.index)) || (/^0\d$/.test(G[0]) && G.every((g) => /^\d\d$/.test(g)))) continue;
+    if (G.slice(1).some((g) => /^0\d?$/.test(g)) || G[0] === "0" || (/^\d{1,3}$/.test(G[0]) && /^\d{4,}$/.test(G[1]))) garder(m.index, m[0].replace(/[.,]+$/, ""));
+  }
+  for (const re of COLLES) for (const m of s.matchAll(re)) garder(m.index, m[0].trimEnd());
+  const x = L.sort((a, b) => a.i - b.i || b.t.length - a.t.length)[0]; return x ? { texte: x.t, avant: s.slice(0, x.i), apres: s.slice(x.i + x.t.length) } : null;
+}
+const BOUCHE = /^(?:c|est|ete|etait|non|oui|euh|pardon|plutot|alors|en|fait|je|j|ai|voulais|veux|dire|dit|dis|disais|d|accord|exactement|juste|euros?|eur)$/;
+/** « 12,50 », dit après la question : la phrase d'avant, avec ce nombre à la place. null si la personne parle d'autre chose. */
+export function completer(n, reponse) {
+  const L = abime(reponse) ? [] : reperer(reponse).filter((x) => ["montant", "nombre", "taux"].includes(x.type)); if (L.length !== 1) return null; const x = L[0], autour = sans(`${reponse.slice(0, x.debut)} ${reponse.slice(x.fin)}`);
+  if (autour.split(/[^a-z0-9]+/).some((w) => w && !BOUCHE.test(w))) return null;
+  const mot = (t) => (DEVISE.test(t) ? "€" : t), suite = mot(sans(/^\s*(€|\p{L}+|%)/u.exec(n.apres)?.[1] ?? "")), bout = /\s*(€|\p{L}+|%)$/u.exec(x.texte), dit = bout && suite && mot(sans(bout[1])) === suite && /\S/.test(x.texte.slice(0, bout.index)) ? x.texte.slice(0, bout.index) : x.texte;
+  return `${n.avant}${dit}${n.apres}`;
+}
+/** « 12..6 » et rien d'autre : la question d'avant reste ouverte. */
+export const rienQue = (n) => !sans(`${n.avant} ${n.apres}`).split(/[^a-z0-9]+/).some((w) => w && !BOUCHE.test(w));
+export const redis = (n) => `Je ne suis pas sûre d’avoir bien lu « ${n.texte} ».`;

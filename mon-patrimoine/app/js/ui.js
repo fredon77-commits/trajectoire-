@@ -1,6 +1,7 @@
 // Petit moteur d'affichage : on écrit du HTML, seules les différences touchent la page. Le clavier, le focus et les animations restent en place.
 import { ico } from "./icones.js";
 import { E } from "./etat.js";
+import { pepite } from "./pepite.js";
 
 export { ico };
 export const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -40,6 +41,23 @@ export function lire(t, fin = 0) {
   return Math.abs(total) > 1e11 ? NaN : total;
 }
 export const nombre = (t) => { const s = String(t ?? "").replace(/[\s\u00a0\u202f%]/g, "").replace(",", "."); return s === "" ? null : /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : NaN; };
+// Un montant illisible (« 12..5 », « 50e ») n'est jamais gardé, ni à moitié : le texte reste affiché en rouge, la donnée revient à ce qu'elle était avant la frappe.
+const chiffre = (el) => el?.dataset?.euro !== undefined || el?.dataset?.nombre !== undefined;
+const lisible = (el) => !/[^•]/.test(el.value) || !Number.isNaN(el.dataset.euro !== undefined ? lire(el.value, +el.dataset.euro || 0) : nombre(el.value));
+function marquer(el, oui) { el._faux = oui; if (oui) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid"); el.closest(".euro")?.classList.toggle("faux", oui); }
+export const entrer = (el) => { if (chiffre(el) && !el._faux) { el._depart = el.value; el._ecrit = el.getAttribute("value") ?? ""; } };
+export function saisir(el, ev) {
+  if (!chiffre(el)) return true; const oui = lisible(el); if (oui) { if (el._faux) marquer(el, false); return true; }
+  if (!el._faux) { const avant = el._depart ?? el.getAttribute("value") ?? ""; faire(el.dataset.i, { ...el.dataset }, new Proxy(el, { get: (t, k) => (k === "value" ? avant : typeof t[k] === "function" ? t[k].bind(t) : t[k]), set: (t, k, v) => { if (k !== "value") t[k] = v; return true; } }), ev); }
+  marquer(el, true); return false;
+}
+export const MAL_LU = "Montant illisible, je n’ai rien noté. Écris par exemple 45,50.";
+/** Un bouton qui enregistre ne passe pas tant qu'un champ du même écran est illisible. */
+export function bloquee(b) {
+  if (!b.matches(".btn:not(.creux):not(.danger)")) return false;
+  const x = [...(b.closest(".feuille") || document.getElementById("app")).querySelectorAll("input")].find((e) => e._faux); if (!x) return false;
+  secouer(b); x.focus(); dire(`« ${x.value} » est illisible. Corrige ou efface ce champ d’abord.`, { ton: "non" }); return true;
+}
 const enClair = (c, fin = 0) => (c === null || c === undefined ? "" : (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 + fin }).replace("-", "\u2212"));
 // Œil fermé : un champ montre des points tant qu'on n'est pas dedans. « ••• » est illisible pour lire(), il ne peut donc pas être enregistré.
 const POINTS = "•••";
@@ -54,7 +72,8 @@ function noeud(a, b) {
   for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value && !(name === "style" && a.hasAttribute("data-libre"))) a.setAttribute(name, value);
   if (a.nodeName === "INPUT") {
     if (a.type === "checkbox" || a.type === "radio") a.checked = b.hasAttribute("checked");
-    else if (document.activeElement !== a || a.type === "range") { const v = b.getAttribute("value") ?? ""; if (a.value !== v) a.value = v; }
+    else if (a._faux && (document.activeElement === a || (b.getAttribute("value") ?? "") === a._ecrit)) marquer(a, true);
+    else if (document.activeElement !== a || a.type === "range") { const v = b.getAttribute("value") ?? ""; if (a.value !== v) a.value = v; a._faux = false; }
     return;
   }
   if (a.nodeName === "TEXTAREA") { if (document.activeElement !== a && a.value !== b.textContent) a.value = b.textContent; return; }
@@ -148,7 +167,7 @@ export function retour() {
 }
 export function ouvrir(cle, vue, o = {}) {
   const deja = N.feuilles.find((f) => f.cle === cle && !f.sort);
-  N.feuilles = N.feuilles.filter((f) => f.cle !== cle); N.feuilles.push({ cle, vue, dou: deja?.dou || document.activeElement, ...o }); if (!deja) ouverte = Date.now(); rendu();
+  N.feuilles = N.feuilles.filter((f) => f.cle !== cle); N.feuilles.push({ cle, vue, dou: deja?.dou || document.activeElement, rang: deja?.rang ?? ++nb, ...o }); if (!deja) { ouverte = Date.now(); setTimeout(placerBulle, 340); } rendu();
 }
 // Un double appui sur « Enregistrer » ne doit pas toucher ce qui se trouvait sous la feuille, ni refermer la feuille qui vient de s'ouvrir.
 let refermee = 0, ouverte = 0;
@@ -164,17 +183,20 @@ export function fermer(cle) {
 
 // --- retours : bulle, vibration, confettis -----------------------------------
 let bulles = [], nb = 0;
-export const bulleVue = () => bulles.map((b) => `<div class="bulle ${b.ton || ""}" data-k="b${b.t}">${ico(b.ton === "non" ? "circle-alert" : "check", 20)}<span>${h(b.texte)}</span>${b.annuler ? `<button data-a="bulle-annuler">Annuler</button>` : ""}</div>`).join("");
+// Une feuille ouverte après une bulle a besoin de tous ses boutons : la bulle attend dessous, « Annuler » revient à la fermeture.
+const attend = (b) => N.feuilles.some((f) => !f.sort && f.rang > b.t);
+export const bulleVue = () => bulles.filter((b) => !attend(b)).map((b) => `<div class="bulle ${b.ton || ""}" data-k="b${b.t}">${ico(b.ton === "non" ? "circle-alert" : "check", 20)}<span>${h(b.texte)}</span>${b.annuler ? `<button data-a="bulle-annuler">Annuler</button>` : ""}</div>`).join("");
 export const taire = () => { bulles = []; };
 // « Annuler » reste 8 secondes, même si un autre message arrive entre-temps.
 export function dire(texte, { annuler, ton } = {}) {
   const b = { texte, annuler, ton, t: ++nb }; bulles = annuler ? [b] : [...bulles.filter((x) => x.annuler), b];
-  setTimeout(() => { bulles = bulles.filter((x) => x !== b); rendre(); }, annuler ? 8000 : Math.max(3200, texte.length * 70)); rendre(); setTimeout(placerBulle, 340);
+  const finir = () => { if (bulles.includes(b) && annuler && attend(b)) return void setTimeout(finir, 4000); bulles = bulles.filter((x) => x !== b); rendre(); };
+  setTimeout(finir, annuler ? 8000 : Math.max(3200, texte.length * 70)); rendre(); setTimeout(placerBulle, 340);
 }
 agir({ "bulle-annuler": () => { const f = bulles.find((b) => b.annuler)?.annuler; taire(); f?.(); rendre(); } });
 // La bulle se pose là où elle ne cache aucun bouton : au-dessus de la barre du bas, sinon un peu plus haut, sinon sous la tête (ou au-dessus de la feuille ouverte).
 function placerBulle() {
-  const z = document.getElementById("bulles"), H = z.offsetHeight, k = z.firstElementChild?.dataset.k; if (!k) return; if (z._k !== k) { z._k = k; z._y = NaN; }
+  const z = document.getElementById("bulles"), k = z?.firstElementChild?.dataset.k; if (!k) return; const H = z.offsetHeight; if (z._k !== k) { z._k = k; z._y = NaN; }
   const f = [...document.querySelectorAll(".voile:not(.sort) .feuille")].pop(), zone = f || document.getElementById("app"), R = (e) => e.getBoundingClientRect();
   const bas = Math.min(innerHeight, ...[...zone.querySelectorAll(f ? ".f-pied, .chat-saisie" : ".onglets, .onglets *, .collant > :first-child, .repondre")].map((e) => R(e).top).filter((y) => y > innerHeight / 3)) - H - 10;
   const tete = f ? R(f).top - H - 10 : (zone.querySelector(".haut") ? R(zone.querySelector(".haut")).bottom : 0) + 8;
@@ -213,7 +235,18 @@ export const inter = (a, on, etiquette, { aide = "", d = {} } = {}) => `<button 
 export const segments = (a, choix, actif, { d = {}, nom = "" } = {}) => `<div class="segments" role="radiogroup" aria-label="${h(nom)}">${choix.map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === actif}"${data({ a, o: v, ...d })}>${t}</button>`).join("")}</div>`;
 export const barre = (part, { cl = "", nom = "" } = {}) => `<span class="barre ${cl}" role="img" aria-label="${h(nom)}"><i style="width:${Math.max(0, Math.min(100, part)).toFixed(1)}%"></i></span>`;
 export const mention = (t = "Repères pédagogiques, pas un conseil personnalisé. Un placement peut perdre de la valeur.") => `<p class="mention">${ico("info", 16)}<span>${t}</span></p>`;
-export const feuille = (titre, corps, { pied = "", sous = "" } = {}) => `<div class="f-tete"><div><h2>${titre}</h2>${sous ? `<p>${sous}</p>` : ""}</div><button class="rond" data-a="fermer" aria-label="Fermer">${ico("x", 20)}</button></div><div class="f-corps">${corps}</div>${pied ? `<div class="f-pied">${pied}</div>` : ""}`;
+// Pépite reste joignable depuis une feuille : elle s'ouvre par-dessus, la saisie attend dessous.
+const PIECE = `<span class="f-pep"><button data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 32 })}</button><span class="micro-ouvert" role="img" aria-label="Micro ouvert, dis Hey Pépite">${ico("mic", 12)}</span></span>`;
+/** Ce que la personne regarde : la page, et l'élément de la feuille la plus haute qui en connaît un. */
+export function ouvertSur() {
+  const c = { page: N.page, actif: N.page === "actif" ? N.p.v : null, ligne: null, liste: null, enveloppe: null, portefeuille: N.page === "portefeuille" ? N.p.v : null };
+  for (const f of ouvertes()) { const x = f.sur?.() || {}; if (x.actif || x.portefeuille) { c.actif = c.portefeuille = null; } if (x.actif || x.enveloppe || x.ligne || x.portefeuille) Object.assign(c, { ligne: null, liste: null, enveloppe: null }); for (const k in x) if (x[k]) c[k] = x[k]; if (!c.ligne) c.liste = null; }
+  return c;
+}
+// Pépite a pu changer la ligne pendant qu'une feuille attendait dessous : on garde ce que la personne a tapé, posé sur la version à jour.
+export const rebaser = (base, brouillon, neuf) => ({ ...neuf, ...Object.fromEntries(Object.entries(brouillon).filter(([k, v]) => v !== base?.[k])) });
+export const relire = () => ouvertes().forEach((f) => f.relire?.());
+export const feuille = (titre, corps, { pied = "", sous = "" } = {}) => `<div class="f-tete"><div><h2>${titre}</h2>${sous ? `<p>${sous}</p>` : ""}</div><span class="f-droite">${E.parcours ? PIECE : ""}<button class="rond" data-a="fermer" aria-label="Fermer">${ico("x", 20)}</button></span></div><div class="f-corps">${corps}</div>${pied ? `<div class="f-pied">${pied}</div>` : ""}`;
 agir({ fermer: () => fermer(), retour: () => retour() || aller("mois", {}, { racine: true }), aller: (d) => aller(d.v, { ...d }, { racine: d.racine !== undefined }) });
 
 // --- après chaque affichage ------------------------------------------------------

@@ -1,10 +1,12 @@
 // Premier étage de la modération : immédiat, hors ligne, sans modèle d'IA.
-// Module pur, partagé entre l'application et le serveur (aucune dépendance, aucun accès au DOM).
+// Module pur, partagé entre l'application et le serveur (sans autre dépendance que veille.js, aucun accès au DOM).
 //
 // Le principe : on ramène d'abord le texte à une forme simple (sans accents, sans leet,
 // sans lettres espacées ni caractères déguisés), puis on cherche des formulations précises.
 // On préfère laisser passer un cas douteux (le second avis du serveur le relira) plutôt que
 // de punir quelqu'un qui raconte une arnaque ou qui râle contre la bourse.
+
+import { peser, SEUIL } from "./veille.js";
 
 /* ------------------------------------------------------------------ */
 /* 1. Les règles, affichées telles quelles aux membres                 */
@@ -459,7 +461,7 @@ const COURANT = [
   /\b(?:mon|ma|mes|notre|son|sa|un|une|le|la|les|ton|ta|leur) \w+(?: \w+)? (?:est|sont|etait|a ete|va|s est|vient de)(?: \w+)? (?:morts?|mortes?|mourir|decede\w*|suicider?|disparu\w*)\b/g, /\bc est (?:la )?mort(?: de (?:payer|devoir|voir))?\b/g, /\b(?:la|a la|apres la|depuis la) mort (?:de|d|du|des) \w+(?: \w+)?/g, /\bsuicider? (?:financier|fiscal|commercial|professionnel|economique|de (?:mon|ma|mes))\b/g,
   /\bme tue (?:au (?:travail|boulot)|a la tache|le moral|de (?:payer|voir))\b/g, /\b(?:qui|ca|loyers?|credits?|factures?|frais|prix|dettes?|suspense|temps) (?:me |nous )?(?:tuent|tue|tuer|bouffe)\b/g, /\btuer (?:le|mon|ce|cette|un|la|les) \w+\b/g, /\bfaux billets?\b/g, /\b(?:pas|sans) (?:envie|besoin) de mourir\b/g,
   /\b(?:vivre|vivons|vivez|vivait|vivent|vis) (?:plus )?(?:a(?! quoi)|au|aux|avec|chez|dans|en|de|sur|sous|ensemble|mieux|bien|comme|correctement|normalement|decemment|seule?|ici|loin)\b(?! (?:cette honte|ca\b|cette douleur))/g,
-  /\b(?:peur de|avant de|apres) (?:mourir|ma mort)\b/g,
+  /\b(?:peur de|avant de|apres|a|au moment de) (?:mourir|ma mort)\b/g,
 ];
 const JE = /\b(?:je|j|me|m|moi|mon|ma|mes|suis)\b/u;
 const INDICES = [
@@ -535,29 +537,41 @@ const EMPRISE = [
 ];
 /** « subie » : quelqu'un lui fait du mal, à elle ou à un proche. « argent » : quelqu'un la prive de son argent. "" : rien de tel. */
 export function violence(texte) {
-  const formes = preparer(texte).variantes.map((v) => parler(v).replace(/\b(?:fe|fait|fai)(?= (?:taper|frapper|battre|cogner|violer|agresser))/g, "fais").replace(/\bdessu\b/g, "dessus").replace(/\bma(?= (?:etrangl|frapp|tap|gifl|cogn|viol|batt|tabass|menac|pouss)\w*e?e\b)/g, "m a"));
+  const formes = preparer(texte).variantes.map((v) => parler(v).replace(/\bcach\w* (?:mes |les |mon |le )?(?:montants?|chiffres?|soldes?)\b.*\b(?:quelqu un|on|gens)\b.*/g, "").replace(/\b(?:fe|fait|fai)(?= (?:taper|frapper|battre|cogner|violer|agresser))/g, "fais").replace(/\bdessu\b/g, "dessus").replace(/\bma(?= (?:etrangl|frapp|tap|gifl|cogn|viol|batt|tabass|menac|pouss)\w*e?e\b)/g, "m a"));
   return formes.some((t) => VIOLENCES.some((re) => re.test(t))) ? "subie" : formes.some((t) => EMPRISE.some((re) => re.test(t))) ? "argent" : "";
 }
 
 /** Quelqu'un agit sur la personne : « il me… », « mon mari m'a… ». Si Pépite ne comprend pas la suite, elle donne aussi le 3919. */
 export function visee(texte) {
-  const t = parler(preparer(texte).variantes[0]); if (COURANTS.test(t) || /\b(?:reste\w*|appri\w+|apprend\w*|aide\w*|manque\w*|plai\w+|pousse\w* a|force\w* a (?!coucher|le |lui )|suit dans|faut|semble|prelev\w+|rembours\w+|riches?|frappe qu|uno|echecs|jeux?|nerfs|rire|blague|dingue|coup de (?:main|fil|pouce))\b/u.test(t)) return false;
+  const t = parler(preparer(texte).variantes[0]); if (COURANTS.test(t) || /\b(?:reste\w*|appri\w+|apprend\w*|aide\w*|manque\w*|plai\w+|pousse\w* a|force\w* a (?!coucher|le |lui )|suit dans|faut|semble|prelev\w+|rembours\w+|riches?|frappe qu|uno|echecs|jeux?|nerfs|rire|blague|dingue|enerv\w*|agac\w*|saoul\w*|gonfl\w*|casse les pieds|coup de (?:main|fil|pouce))\b/u.test(t)) return false;
   return r(`\\b(?:${AUTEUR})\\b(?: (?:qui|ne|n))? (?:\\w+ )?(?:me|m|nous)\\b|\\b(?:a cause|peur|chez|avec|par|contre) (?:de |d )?(?:lui|elle|(?:mon|ma) (?:ex )?${PROCHE})\\b`).test(t);
 }
 
 /** Le passage qui parle de mourir dans une phrase déjà mise à plat, ou rien. */
 const passage = (t) => { const m = DETRESSE.map((re) => t.match(re)).find(Boolean); return m ? m[0] || t : score(t) >= 3 ? t : ""; };
 
+/** Ce qui se dit à demi-mot (veille.js) : le poids des idées, la plus forte lecture l'emporte. `signe` : assez pour donner les numéros. */
+export function veiller(texte) {
+  const P = preparer(texte), V = P.variantes.map((v) => peser(parler(v), P.simple)), max = (k) => Math.max(...V.map((v) => v[k])), v = V[0];
+  const detresse = max("detresse"), danger = max("danger"), mineur = max("mineur");
+  return { detresse: detresse >= SEUIL, danger: danger >= SEUIL, mineur: mineur >= SEUIL, enfant: v.enfant, jeune: v.jeune, eleve: v.eleve, image: v.image, trouble: v.trouble, peine: v.peine || Math.max(detresse, danger) >= 1.5, signe: Math.max(detresse, danger, mineur) >= SEUIL, faible: Math.max(detresse, danger, mineur) >= 1 };
+}
+
+// Deux images de colère ou de surprise, retirées avant même les mots les plus forts.
+const EXCLAMER = /\b(?:failli|manque|cru) (?:mourir|crever|m evanouir) (?:en|quand j ai) (?:voyant|vu|lisant|lu|ouvrant|ouvert|recevant|recu|regardant)\b|\b(?:suis |etre )?a bout de patience\b/g;
 /** 2 : la personne parle de mourir ou de se faire du mal. 1 : elle a l'air d'aller très mal, ou elle subit des violences. 0 : rien de tel. Au-dessus de 0, aucune action. */
 export function detresse(texte) {
-  const formes = preparer(texte).variantes.map(parler);
-  return formes.some(passage) ? 2 : violence(texte) || formes.some((t) => score(t) >= 2) || formes.some((t) => DOUTE.some((re) => re.test(t))) ? 1 : 0;
+  const formes = preparer(texte).variantes.map((v) => parler(v).replace(EXCLAMER, " ").replace(/ +/g, " "));
+  return formes.some(passage) ? 2 : violence(texte) || formes.some((t) => score(t) >= 2) || formes.some((t) => DOUTE.some((re) => re.test(t))) || veiller(texte).signe ? 1 : 0;
 }
 
 // Des mots de tous les jours : si la phrase en contient un, elle parle d'argent, de l'appli ou d'une démarche.
-const COURANTS = /\d|€|\b(?:argent|sous|thunes?|fric|euros?|budgets?|mois|semaines?|annee|pay\w+|paie|salaires?|revenus?|primes?|loyers?|charges?|factures?|depens\w+|courses|prix|cher|chere|cout\w*|achat\w*|achet\w+|vend\w*|abonnements?|assurances?|mutuelle|impots?|taxes?|caf|rsa|apl|aides?|allocations?|droits?|chomage|retraite|travail|boulot|banqu\w+|comptes?|decouverts?|cartes?|virements?|prelevements?|cheques?|credits?|prets?|dettes?|huissiers?|epargn\w*|livrets?|placements?|placer|places|invest\w+|bourse|actions?|crypto\w*|bitcoins?|patrimoine|maison|voiture|appart\w*|logement|vacances|noel|cadeaux?|appli\w*|application|telephone|ecran|bouton|menu|profils?|messages?|sujets?|salon|groupes?|codes?|mot de passe|email|mail|donnees|import\w*|relev\w+|objectifs?|projets?|economi\w+|gagn\w+|calcul\w*|taux|frais|pension|divorc\w+|heritage|succession|enveloppes?|pepite|bonjour|merci)\b/u;
+const COURANTS = /\d|€|\b(?:argent|sous|thunes?|fric|euros?|budgets?|mois|semaines?|annee|pay\w+|paie|salaires?|revenus?|primes?|loyers?|charges?|factures?|depens\w+|courses|prix|cher|chere|cout\w*|achat\w*|achet\w+|vend\w*|abonnements?|assurances?|mutuelle|impots?|taxes?|caf|rsa|apl|aides?|allocations?|droits?|chomage|retraite|travail|boulot|banqu\w+|comptes?|decouverts?|cartes?|virements?|prelevements?|cheques?|credits?|prets?|dettes?|huissiers?|epargn\w*|livrets?|placements?|placer|places|invest\w+|bourse|actions?|crypto\w*|bitcoins?|patrimoine|maison|voiture|appart\w*|logement|vacances|noel|cadeaux?|appli\w*|application|telephone|ecran|bouton|menu|profils?|messages?|sujets?|salon|groupes?|codes?|mot de passe|email|mail|donnees|import\w*|relev\w+|objectifs?|projets?|economi\w+|ruin\w*|gagn\w+|calcul\w*|taux|frais|pension|divorc\w+|heritage|succession|enveloppes?|pepite|bonjour|merci)\b/u;
 /** Une phrase personnelle qui ne parle de rien de concret. Si Pépite ne la comprend pas, elle donne aussi le 3114 : aucune liste ne reconnaît toutes les façons d'aller mal. */
 export function intime(texte) { const t = parler(preparer(texte).variantes[0]); return t.split(" ").length >= 2 && JE.test(t) && !COURANTS.test(t); }
+
+/** La personne se raconte, ou raconte ce que fait un proche, sans rien demander. Une question ou une commande n'est pas un récit. */
+export function raconte(texte) { const t = parler(preparer(texte).variantes[0]); return !/\?\s*$/.test(texte) && t.split(" ").length >= 3 && /\b(?:je|j|me|m|moi|mon|ma|mes|il|elle|ils|elles)\b/u.test(t) && !/\?|^(?:et |alors |dis |dis moi |sinon |au fait |pepite )?(?:existe\w*|y a t il|quel\w*|qui|quoi|que|qu|quand|comment|pourquoi|combien|ou|est ce|c est (?:quoi|qui|quand|ou)|donne|dis|mets|fais|montre|raconte|ecris|explique|trouve|cherche|aide|parle|ouvre|lance|ajoute|calcule|peux tu|tu (?:peux|sais|connais|as|aimes|penses|crois)|je (?:veux|voudrais|cherche|peux) (?:un|une|des|le|la|les|du|savoir|voir|acheter|apprendre))\b|(?<!\b(?:fais|faire|faut|dois) )\b(?:comment|quoi|combien|une idee|un truc|une astuce|un conseil|des idees|une solution)$/u.test(t); }
 
 // Un code en majuscules après « code promo » : cherché dans le texte d'origine, où la casse compte.
 const CODE_PROMO = /\b[Cc](?:ode|ODE)\s+(?:de\s+)?(?:[Pp]arrain\w*|PARRAIN\w*|[Pp]romo\w*|PROMO\w*)\s*:?\s*(?=[A-Z0-9]*[A-Z])[A-Z0-9]{4,}\b/;

@@ -12,12 +12,13 @@ const S = { annee: null, qui: null }, F = {};
 const cryptos = () => E.actifs.filter((a) => classeDe(a).groupe === "crypto");
 const quiVu = () => (S.qui && E.personnes.length > 1 && E.personnes.some((p) => p.id === S.qui) ? S.qui : null);
 const calcul = () => compteur(E, { annee: S.annee || undefined, qui: quiVu(), jour: auj() });
+const teinte = (c) => (c.etat === "tranquille" ? "verte" : c.etat === "depasse" ? "rouge" : "pleine");
 const seuil = (c) => eur(c.seuil, { rond: true });
 
 // Sur la page Patrimoine : une seule ligne, seulement si elle apprend quelque chose.
 export function fiscalResume(vue) {
   if (vue === "sans-crypto") return ""; const c = compteur(E, { jour: auj() }); if (!c.liste.length && !(vue === "crypto" && cryptos().length)) return "";
-  return `<button class="carte fc-resume" data-a="fiscal">${pastille("landmark", 8, 44)}<span><b>Ventes crypto ${c.annee}</b><small>${eur(c.total)} sur ${seuil(c)}${c.etat === "depasse" ? ", seuil dépassé" : c.liste.some((x) => x.statut === "verif") ? ", à vérifier" : ""}</small></span>${ico("chevron-right", 20)}${barre(c.part, { cl: c.etat === "tranquille" ? "verte" : "pleine", nom: `${eur(c.total)} sur ${seuil(c)}` })}</button>`;
+  return `<button class="carte fc-resume" data-a="fiscal">${pastille("landmark", 8, 44)}<span><b>Ventes crypto ${c.annee}</b><small>${eur(c.total)} sur ${seuil(c)}${c.etat === "depasse" ? ", seuil dépassé" : c.liste.some((x) => x.statut === "verif") ? ", à vérifier" : ""}</small></span>${ico("chevron-right", 20)}${barre(c.part, { cl: teinte(c), nom: `${eur(c.total)} sur ${seuil(c)}` })}</button>`;
 }
 
 const phrase = (c) => c.etat === "depasse" ? `<b>${eur(-c.reste)} au-dessus du seuil.</b> Le gain de toutes les ventes de l’année est taxé, pas seulement ce qui dépasse.`
@@ -40,11 +41,11 @@ function estimation(c) {
 }
 
 export function fiscal() {
-  const c = calcul(), V = c.liste.filter((x) => x.statut === "verif"), D = c.liste.filter((x) => x.statut !== "verif"), apres = c.total + c.prevu;
+  const c = calcul(), V = c.liste.filter((x) => x.statut === "verif"), D = c.liste.filter((x) => x.statut !== "verif"), apres = c.total + c.prevu + (c.aVerifier || 0), A = c.annees.length > 1 ? c.annees : [c.annee, c.annee - 1], plus = [c.prevu && `${eur(c.prevu)} prévus`, c.aVerifier && `${eur(c.aVerifier)} à vérifier`].filter(Boolean).join(" et ");
   const puces = (L, a, on) => `<div class="puces glisse">${L.map(([v, t]) => `<button class="puce ${on === v ? "on" : ""}" data-a="${a}" data-v="${h(v)}" aria-pressed="${on === v}">${h(t)}</button>`).join("")}</div>`;
-  return `<section class="page-actif page-fiscal"><h1>Ventes crypto et impôt</h1>${c.annees.length > 1 ? puces(c.annees.map((a) => [String(a), String(a)]), "fc-annee", String(c.annee)) : ""}${E.personnes.length > 1 ? puces([["", "Tout le foyer"], ...E.personnes.map((p) => [p.id, p.nom || "Sans nom"])], "fc-qui", quiVu() || "") : ""}
-  <div class="carte fc-carte ${c.etat}"><small>Vendu ou dépensé en ${c.annee}</small><b class="tres-gros" data-n="${c.total}"></b>${barre(c.part, { cl: c.etat === "tranquille" ? "verte" : "pleine", nom: `${eur(c.total)} sur ${seuil(c)}` })}<p class="fc-bornes"><span>0 €</span><span>seuil ${seuil(c)}</span></p><p>${phrase(c)}</p>
-  ${c.prevu ? `<p class="op-dit">${ico(apres > c.seuil && c.etat !== "depasse" ? "triangle-alert" : "calendar-days", 18)}<span>Avec ${eur(c.prevu)} prévus, tu arriverais à <b>${eur(apres)}</b>${apres > c.seuil && c.etat !== "depasse" ? ", au-dessus du seuil" : ""}.</span></p>` : ""}</div>
+  return `<section class="page-actif page-fiscal"><h1>Ventes crypto et impôt</h1>${puces(A.map((a) => [String(a), String(a)]), "fc-annee", String(c.annee))}${E.personnes.length > 1 ? puces([["", "Tout le foyer"], ...E.personnes.map((p) => [p.id, p.nom || "Sans nom"])], "fc-qui", quiVu() || "") : ""}
+  <div class="carte fc-carte ${c.etat}"><small>Vendu ou dépensé en ${c.annee}</small><b class="tres-gros" data-n="${c.total}"></b>${barre(c.part, { cl: teinte(c), nom: `${eur(c.total)} sur ${seuil(c)}` })}<p class="fc-bornes"><span>0 €</span><span>seuil ${seuil(c)}</span></p><p>${phrase(c)}</p>
+  ${plus ? `<p class="op-dit">${ico(apres > c.seuil && c.etat !== "depasse" ? "triangle-alert" : "calendar-days", 18)}<span>Avec ${plus}, tu arriverais à <b>${eur(apres)}</b>${apres > c.seuil && c.etat !== "depasse" ? ", au-dessus du seuil" : ""}.</span></p>` : ""}</div>
   <div class="duo">${bouton("Noter une vente", "fc-noter", { icone: "plus" })}${enDemo() || !c.liste.length ? "" : bouton("Exporter", "fc-export", { cl: "creux", icone: "download" })}</div>
   ${estimation(c)}
   ${V.length ? `<div class="titre-bloc"><h2>À vérifier</h2><span>pas encore comptées</span></div><div class="carte liste">${V.map(ligne).join("")}</div>` : ""}
@@ -63,10 +64,10 @@ function feuilleNote() {
   ${champ("Quand ?", `<input class="saisie ac-date" type="date" value="${F.d || ""}" data-i="fc-d">`)}${inter("fc-prevu", F.prevu, "C’est prévu, pas encore fait", { aide: "Montré à part, jamais compté" })}
   <div class="deux">${champ("Quelle crypto ?", texte("fc-nom", F.nom, { ph: "Bitcoin", max: 60, nom: "Quelle crypto" }))}${champ("Où ?", texte("fc-ou", F.plateforme, { ph: "Plateforme", max: 40, nom: "Plateforme" }))}</div>
   ${E.personnes.length > 1 ? `<div class="champ"><span class="et">À qui ?</span><div class="puces">${E.personnes.map((p) => `<button class="puce ${F.qui === p.id ? "on" : ""}" data-a="fc-a" data-v="${p.id}">${h(p.nom || "Sans nom")}</button>`).join("")}</div></div>` : ""}
-  ${double ? `<p class="aide alerte">${ico("triangle-alert", 16)} Ça ressemble à « ${h(double.nom || CONTRE[double.contre])} »${double.d ? ` du ${enLettres(double.d)}` : ""}, déjà dans ta liste. Vérifie que ce n’est pas la même.</p>` : ""}`, { pied: bouton(F.id ? "Enregistrer" : "C’est noté", "fc-ok") + (F.id ? bouton("Supprimer", "fc-suppr", { cl: "creux rouge", icone: "trash-2" }) : "") });
+  ${double ? `<p class="aide alerte">${ico("triangle-alert", 16)} Ça ressemble à « ${h(double.nom || CONTRE[double.contre])} »${double.d ? ` du ${enLettres(double.d)}` : ""}, déjà dans ta liste. Vérifie que ce n’est pas la même.</p>` : ""}`, { pied: (F.id && F.etaitPrevu && F.prevu ? bouton("C’est fait", "fc-fait", { icone: "check" }) : "") + bouton(F.id ? "Enregistrer" : "C’est noté", "fc-ok", F.id && F.etaitPrevu && F.prevu ? { cl: "creux" } : {}) + (F.id ? bouton("Supprimer", "fc-suppr", { cl: "creux rouge", icone: "trash-2" }) : "") });
 }
 const feuilleGlobale = () => feuille("Toutes tes cryptos", `<p class="doux">Juste avant la vente du ${enLettres(F.gd)}, combien valaient toutes tes cryptos réunies, celle que tu as vendue comprise ?</p>${montant("fc-g", F.g, { gros: true, focus: true, nom: "Valeur de toutes tes cryptos" })}<p class="aide">${ico("info", 16)} Tu la retrouves dans l’historique de ta plateforme. Si tu en as plusieurs, additionne-les.</p>`, { pied: bouton("Enregistrer", "fc-g-ok") });
-const ouvrirNote = (x = {}) => { Object.assign(F, { id: x.id || null, montant: x.montant ?? null, contre: x.contre || "euros", d: x.id ? x.d : auj(), annee: x.annee ?? null, nom: x.nom || "", plateforme: x.plateforme || "", prevu: x.statut === "prevu", qui: E.personnes.length > 1 ? x.qui || quiVu() || E.personnes[0].id : null }); ouvrir("fc", feuilleNote); };
+const ouvrirNote = (x = {}) => { Object.assign(F, { id: x.id || null, montant: x.montant ?? null, contre: x.contre || "euros", d: x.id ? x.d : S.annee && S.annee < +auj().slice(0, 4) ? `${S.annee}-12-31` : auj(), etaitPrevu: x.statut === "prevu", annee: x.annee ?? null, nom: x.nom || "", plateforme: x.plateforme || "", prevu: x.statut === "prevu", qui: E.personnes.length > 1 ? x.qui || quiVu() || E.personnes[0].id : null }); ouvrir("fc", feuilleNote, { sur: () => ({ ligne: F.id, liste: "cessions" }) }); };
 const lu = (el, f) => { const v = lire(el.value); el.closest(".euro").classList.toggle("faux", Number.isNaN(v) || v < 0); if (!Number.isNaN(v) && !(v < 0)) { f(v); rendre(); } };
 const non = (el, t) => { secouer(el); dire(t, { ton: "non" }); };
 const csv = (T) => "\ufeff" + T.map((l) => l.map((x) => { const t = String(x); return `"${(/^[=+@\t\r-]/.test(t) && !/^-?\d+(,\d+)?$/.test(t) ? "'" : "") + t.replace(/"/g, '""')}"`; }).join(";")).join("\r\n");
@@ -79,6 +80,7 @@ agir({
   "fc-libre": () => { fermer("fc-choix"); ouvrirNote(); }, "fc-suivie": (d, el, ev) => { fermer("fc-choix"); faire("mouvement", { v: d.v, t: "vente" }, el, ev); },
   "fc-montant": (d, el) => lu(el, (v) => { F.montant = v; }), "fc-contre": (d) => { F.contre = d.v; rendre(); }, "fc-prevu": () => { F.prevu = !F.prevu; rendre(); }, "fc-a": (d) => { F.qui = d.v; rendre(); },
   "fc-d": (d, el) => { F.d = el.value || null; if (F.d > auj()) F.prevu = true; rendre(); }, "fc-nom": (d, el) => { F.nom = el.value; }, "fc-ou": (d, el) => { F.plateforme = el.value; },
+  "fc-fait": (d, el, ev) => { F.prevu = false; if (!F.d || F.d > auj()) F.d = auj(); faire("fc-ok", d, el, ev); },
   "fc-ok": (d, el) => {
     if (document.querySelector(".voile:not(.sort) .euro.faux")) return non(el, "Un montant est illisible ou négatif."); const x = { ...brouillon(), id: F.id || id() }, v = verifier(x, { jour: auj() }); if (!v.ok) return non(el, v.erreur);
     const r = photo(); maj(() => (F.id ? modifier(E, F.id, x, { jour: auj() }) : noter(E, x, { jour: auj() }))); if (v.c.annee) S.annee = v.c.annee; vibrer(); fermer("fc"); dire(F.id ? "C’est corrigé" : "C’est noté", { annuler: r });

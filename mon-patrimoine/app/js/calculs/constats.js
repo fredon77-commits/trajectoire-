@@ -4,10 +4,10 @@
 //   eur : la fonction eur de ui.js, pour que le mode discret masque aussi ces montants.
 //   { id, regle, ton: "ok" | "info" | "alerte", titre, texte, pourquoi, action: { texte, a, d } | null, sur: [id des actifs concernés] }
 //   titre, texte et pourquoi sont du texte simple : à passer par h(). action s'affiche avec bouton(action.texte, action.a, { d: action.d }).
-//   Actions possibles : "actif" {v}, "actualiser", "actif-prix" {v}, "actif-date" {v}, "vers-plan", "portefeuille" {v: clé}, "aller" {v: page, o}, "actif-classe" {v: classe}.
+//   Actions possibles : "actif" {v}, "actualiser", "actif-prix" {v}, "actif-achat" {v}, "actif-date" {v}, "vers-plan", "portefeuille" {v: clé}, "aller" {v: page, o}, "actif-classe" {v: classe}.
 // noterConstat(E, id, jour) : « C'est noté », le conseil se repose trois mois. À appeler dans maj().
-import { positions } from "./performance.js";
-import { classeDe, jourDe } from "./mouvements.js";
+import { positions, portefeuilles } from "./performance.js";
+import { classeDe, enPlacement, jourDe } from "./mouvements.js";
 import { somme } from "./budget.js";
 import { PLACEMENTS, FISCAL } from "../contenu/taux.js";
 
@@ -31,7 +31,7 @@ function lourde({ c }) {
 }
 
 export function constats(E, { depensesMois = 0, jour = jourDe(), tous = false, eur = euros } = {}) {
-  const biens = positions(E, { vue: "biens" }).filter((p) => p.valeur > 0), brut = somme(biens, (p) => p.valeur), place = biens.filter((p) => p.c.financier), financier = somme(place, (p) => p.valeur), dettes = E.actifs.filter((a) => classeDe(a).dette && a.valeur > 0), L = [];
+  const lignes = positions(E, { vue: "biens" }), biens = lignes.filter((p) => p.valeur > 0), brut = somme(biens, (p) => p.valeur), place = biens.filter((p) => enPlacement(p.c)), financier = somme(place, (p) => p.valeur), dettes = E.actifs.filter((a) => classeDe(a).dette && a.valeur > 0), L = [];
   const dire = (regle, poids, ton, titre, texte, pourquoi, action = null, sur = [], cible = "") => L.push({ id: (cible ? `${regle}:${cible}` : regle).slice(0, 64), regle, ton, titre, texte, pourquoi, action, sur, poids }), voir = (id, texte = "Voir la ligne") => ({ texte, a: "actif", d: { v: id } }), ids = (X) => X.map((p) => p.id);
 
   // Les dettes chères, avant toute idée de placement
@@ -49,10 +49,16 @@ export function constats(E, { depensesMois = 0, jour = jourDe(), tous = false, e
     else dire("secours", 95, "alerte", "Épargne de secours légère", `Tu as de quoi tenir ${mois < 1 ? "moins d’un mois" : `environ ${Math.floor(mois)} mois`} sans revenu. Le repère courant est de 3 à 6 mois.`, pourquoi, { texte: "Voir mon plan du mois", a: "vers-plan", d: {} });
   }
 
+  // Un contrat noté en un seul montant, et ses lignes en plus : le même argent compte deux fois.
+  for (const pf of portefeuilles(biens)) {
+    const G = pf.positions.filter((p) => p.c.contrat && !p.parts), D = pf.positions.filter((p) => !p.c.contrat && p.c.id !== "especes-titres" && ["bourse", "assurance"].includes(p.groupe)); if (!G.length || !D.length || !["pea", "cto", "assurance-vie", "per"].includes(pf.enveloppe)) continue;
+    dire("compte-double", 97, "alerte", "Le même argent compté deux fois ?", `${G[0].nom} est noté en un seul montant, ${eur(G[0].valeur)}, et ${D.length > 1 ? `${D.length} de ses lignes sont notées` : `${D[0].nom} est noté`} à part. Si c’est le même argent, ton total est trop haut.`, "Garde l’un ou l’autre : le montant global est plus simple, le détail montre ce que chaque placement gagne. Si ce sont deux contrats différents, note une banque ou un courtier différent.", voir(G[0].id, "Voir le montant global"), ids([...G, ...D]), G[0].id);
+  }
+
   // Une ligne qui pèse lourd. La même entreprise dans deux enveloppes compte ensemble.
   const memes = {}; for (const p of biens) (memes[p.a.ref?.code || `${p.c.id}|${plat(p.nom)}`] ??= []).push(p);
   if (biens.length > 1) for (const G of Object.values(memes)) {
-    const r = lourde(G[0]), fin = G[0].c.financier, base = fin ? financier : brut, part = base ? (somme(G, (p) => p.valeur) / base) * 100 : 0;
+    const r = lourde(G[0]), fin = enPlacement(G[0].c), base = fin ? financier : brut, part = base ? (somme(G, (p) => p.valeur) / base) * 100 : 0;
     if (r && part > r.seuil) dire("ligne-lourde", 80 + part / 20, G[0].groupe === "immobilier" ? "info" : "alerte", r.titre, `${G[0].nom} représente ${pc(part)} de ${fin ? "tes placements" : "tes biens"}. ${r.suite}`, r.pourquoi, voir(G[0].id), ids(G), G[0].id);
   }
   const crypto = place.filter((p) => p.groupe === "crypto").sort((a, b) => b.valeur - a.valeur), partCrypto = financier ? (somme(crypto, (p) => p.valeur) / financier) * 100 : 0;
@@ -92,12 +98,14 @@ export function constats(E, { depensesMois = 0, jour = jourDe(), tous = false, e
   // Ce qui manque pour que les chiffres soient justes
   const noms = (X) => (X.length > 1 ? `${X.length} lignes` : X[0].nom), suivies = biens.filter((p) => p.parts || (p.nature === "variable" && p.c.financier));
   const sansPrix = suivies.filter((p) => p.parts && p.prix === null), vieux = suivies.filter((p) => p.prixJour && !sansPrix.includes(p) && age(p.prixJour, jour) > 35), sansCout = suivies.filter((p) => p.cout === null), sansDate = suivies.filter((p) => p.cout !== null && p.parts && !p.depuis);
+  const inconnues = lignes.filter((p) => p.inconnue && p.parts);
+  if (inconnues.length) dire("prix-inconnu", 62, "info", "Il manque un prix", `${noms(inconnues)} : sans aucun prix, ${inconnues.length > 1 ? "ces lignes ne comptent" : "cette ligne ne compte"} pas dans ton total.`, "Je préfère ne rien compter que d’inventer une valeur. Le prix du jour suffit.", { texte: "Ajouter le prix", a: "actif-prix", d: { v: inconnues[0].id } }, ids(inconnues));
   if (sansPrix.length) dire("prix-manquant", 60, "info", "Il manque un prix", `${noms(sansPrix)} : sans le prix du jour, ${sansPrix.length > 1 ? "elles sont comptées" : "la ligne est comptée"} au prix d’achat.`, "Avec le prix du jour, tu vois la vraie valeur et la plus ou moins-value.", { texte: "Ajouter le prix", a: "actif-prix", d: { v: sansPrix[0].id } }, ids(sansPrix));
   if (vieux.length) {
     const j = Math.max(...vieux.map((p) => age(p.prixJour, jour))), n = vieux.length > 1;
-    dire("prix-anciens", 55, "info", n ? "Des prix datent un peu" : "Un prix date un peu", `${noms(vieux)} : prix vu${n ? "s" : ""} pour la dernière fois il y a ${j < 60 ? `${j} jours` : `${Math.floor(j / 30.4)} mois`}${n ? " pour le plus ancien" : ""}.`, "Une mise à jour par mois suffit pour suivre tes performances. Tout se fait sur un seul écran.", { texte: "Mettre à jour mes prix", a: "actualiser", d: {} }, ids(vieux));
+    dire("prix-anciens", 55, "info", n ? "Des prix datent un peu" : "Un prix date un peu", `${noms(vieux)} : prix vu${n ? "s" : ""} pour la dernière fois il y a ${j < 60 ? `${j} jours` : `${Math.round(j / 30.4)} mois`}${n ? " pour le plus ancien" : ""}.`, "Une mise à jour par mois suffit pour suivre tes performances. Tout se fait sur un seul écran.", { texte: "Mettre à jour mes prix", a: "actualiser", d: {} }, ids(vieux));
   }
-  if (sansCout.length) dire("achat-manquant", 32, "info", "Il manque un prix d’achat", `${noms(sansCout)} : sans ${sansCout.length > 1 ? "leur" : "son"} prix d’achat, impossible de dire ce que tu gagnes.`, "Tu le trouves sur ton relevé, souvent sous le nom « prix de revient » ou « PRU ».", { texte: "Compléter", a: "actif-prix", d: { v: sansCout[0].id } }, ids(sansCout));
+  if (sansCout.length) dire("achat-manquant", 32, "info", "Il manque un prix d’achat", `${noms(sansCout)} : sans ${sansCout.length > 1 ? "leur" : "son"} prix d’achat, impossible de dire ce que tu gagnes.`, "Tu le trouves sur ton relevé, souvent sous le nom « prix de revient » ou « PRU ».", { texte: "Compléter", a: "actif-achat", d: { v: sansCout[0].id } }, ids(sansCout));
   if (sansDate.length) dire("date-manquante", 30, "info", "Il manque une date d’achat", `${noms(sansDate)} : avec la date, la performance « depuis l’achat » sait d’où partir.`, "Une date approximative suffit, le mois et l’année par exemple.", { texte: "Ajouter la date", a: "actif-date", d: { v: sansDate[0].id } }, ids(sansDate));
 
   // Vue d'ensemble

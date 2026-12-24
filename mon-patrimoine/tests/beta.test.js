@@ -5,8 +5,9 @@ const M = new Map(); globalThis.localStorage = { getItem: (k) => M.get(k) ?? nul
 const { appel, raison, perdu, ouvrirPont, DECLARATION } = await import("../outils/beta/pont.js"), { actualiser, brancherCryptos, attendreHistorique } = await import("../outils/beta/crypto.js"), Cours = await import("../app/js/services/cours.js"), { positions, periode } = await import("../app/js/calculs/performance.js"), { jourDe } = await import("../app/js/calculs/mouvements.js");
 const base = fileURLToPath(new URL("..", import.meta.url)), lister = (d) => readdirSync(d, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name)), TEXTE = /\.(js|mjs|html|css|json|webmanifest|txt|xml|java|gradle|properties|svg)$/;
 
-test("l'appli publiée ne contient ni Finary, ni CoinGecko, ni pont vers les connecteurs", () => {
-  for (const d of ["app", "android/app/src"]) for (const f of lister(join(base, d))) { if (!TEXTE.test(f) || /\/app\/lib\//.test(f)) continue; const t = readFileSync(f, "utf8"); assert.ok(!/finary|coingecko|use\(["']mcp["']\)|callTool|js\/beta/i.test(t), f); }
+// Finary : la personne copie elle-même la réponse de son IA (relais.js). L'appli, elle, ne s'y connecte jamais.
+test("l'appli publiée ne se connecte ni à Finary, ni à CoinGecko, ni aux connecteurs", () => {
+  for (const d of ["app", "android/app/src"]) for (const f of lister(join(base, d))) { if (!TEXTE.test(f) || /\/app\/lib\//.test(f)) continue; const t = readFileSync(f, "utf8"), permis = /(?:services\/soi|(?:calculs|ecrans)\/relais)\.js$/.test(f); assert.ok(permis || !/finary/i.test(t), f); assert.ok(!/coingecko|(?:fetch|appel|XMLHttpRequest|WebSocket)\([^)\n]*finary|use\(["']mcp["']\)|callTool|js\/beta/i.test(t), f); }
   assert.equal(JSON.parse(readFileSync(join(base, "capacitor.config.json"), "utf8")).webDir, "app"); assert.deepEqual(Cours.sources, []);
 });
 test("la bêta, elle, les contient, et tous ses fichiers se retrouvent", () => {

@@ -9,7 +9,7 @@
 import * as Etat from "../etat.js";
 import { comprendre, reponse, avantFin, DEMANDE } from "./comprendre.js";
 import { ACTIONS, executer, trouverComptes, TITRE } from "./actions.js";
-import { montants } from "./nombres.js";
+import { montants, reperer, abime, completer, rienQue, redis } from "./nombres.js";
 import { nu, reconnaitre } from "./mots.js";
 import { somme, comptesDe, mettreComptes, estPassee, manquePour } from "../calculs/budget.js";
 import { eur, pluriel } from "../ui.js";
@@ -71,7 +71,11 @@ export function trancher(q, phrase, E, sujet, maintenant) {
   if (oui && (rep === "oui" || /^oui\b/.test(s))) return oui;
   if (refus && !M[0]?.centimes && (rep === "non" || rep === "tout" || /^(?:non|pas de|j en ai pas|je n en ai pas|aucun|zero|rien)\b/.test(s))) return refus;
   if (["montant", "sur"].includes(q.champ) && M.length === 1 && comprendre(phrase, { E, dialogue: sujet, maintenant }).actions.every((a) => a.nom === "ligne-mettre" && !a.args.nom)) return { args: { montant: M[0].moins ? -M[0].centimes : M[0].centimes, autre: M[0].autre ?? null } };
-  if (["compte", "de", "vers"].includes(q.champ)) { const vise = (id) => q.choix.find((x) => Object.values(x.args || {}).includes(id)), C = trouverComptes(phrase, E.mois[E.courant], E).filter((c) => vise(c.id)); if (C.length === 1) return vise(C[0].id); }
+  // « À quel prix ? » « 162 » ; « Combien de parts ? » « deux et demie » : une somme seule, ou un nombre
+  if (["prix", "solde", "reste", "quantite"].includes(q.champ) && M.length < 2) { const n = reperer(phrase).filter((x) => ["nombre", "montant", "taux"].includes(x.type)); if (n.length === 1 && !/\b(?:payer?|achete|depense|vendu)\b/.test(s)) { const x = n[0], v = x.type === "montant" ? x.valeur ?? x.centimes / 100 : x.valeur; if (q.champ === "quantite") return x.type === "taux" ? { args: { part: v } } : x.devise ? { args: { montant: x.centimes } } : { args: { quantite: v } }; if (x.type === "montant") return { args: { [q.champ]: x.centimes } }; } if (q.champ === "quantite" && /^(?:une?|une seule)(?: part| action)?$/.test(s)) return { args: { quantite: 1 } }; if (q.champ === "quantite" && /\bmoitie\b/.test(s)) return { args: { part: 50 } }; if (q.champ === "quantite" && /^(?:tout|toutes?|tous|la totalite|j ai tout (?:vendu|liquide))$/.test(s)) return { args: { part: 100 } }; }
+  // « il est resté là-bas », « c'est arrivé sur mon compte » ; « ma mensualité », « en plus »
+  if (q.champ === "argent") { const C = q.choix.filter((c) => c.args?.argent && !["courtier", "rien"].includes(c.args.argent)); if (/\b(?:courtier|plateforme|reste|restes|la bas|dessus|broker|appli)\b/.test(s) && !/\bcompte (?:courant|joint|bancaire|perso)\b/.test(s)) return q.choix.find((c) => c.args?.argent === "courtier") || null; if (/\b(?:sais pas|aucune idee|peu importe)\b/.test(s)) return q.choix.find((c) => c.args?.argent === "rien") || null; if (C.length === 1 && /\b(?:compte|banque|vire|arrive)\b/.test(s)) return C[0]; }
+  if (["compte", "de", "vers", "argent"].includes(q.champ)) { const vise = (id) => q.choix.find((x) => Object.values(x.args || {}).includes(id)), C = trouverComptes(phrase, E.mois[E.courant], E).filter((c) => vise(c.id)); if (C.length === 1) return vise(C[0].id); }
   // « c'était au restaurant » contient le choix, « joint » en est un morceau. « pas le restaurant » n'est pas un oui.
   const mieux = q.choix.filter((c) => { const n = nu(c.texte); return (s.length > 2 && ` ${n} `.includes(` ${s} `)) || (n.length > 2 && !/\b(?:pas|non|sauf|ni)\b/.test(s) && ` ${s} `.includes(` ${n} `)); }); return mieux.length === 1 ? mieux[0] : null;
 }
@@ -134,6 +138,9 @@ function pas(phrase, maintenant, provisoire) {
   const debut = avantFin(phrase); if (debut && detresse(phrase) === 0) { const e = pas(debut, maintenant, provisoire); return !D || D.attente || D.pret || provisoire || e.reponse || !D.compris ? e : conclure(); } // « box 25 et c'est tout »
   // La détresse passe avant tout, même au milieu des charges.
   if (detresse(phrase) > 0) return { ...etat(), reponse: repondre(phrase) }; const rep = reponse(phrase), q = D.attente?.question, M = montants(phrase);
+  // Un nombre abîmé : on le fait redire, puis la phrase reprend avec le bon.
+  if (D.trou && !provisoire) { const x = completer(D.trou, phrase); if (x) { D.trou = null; return pas(x, maintenant, provisoire); } }
+  const casse = abime(phrase); if (casse) { if (provisoire) return etat(); if (!rienQue(casse)) D.trou = casse; D.dit = `${redis(casse)} ${rienQue(casse) && q ? q.texte : "C’est combien exactement ?"}`; return etat(); } if (!provisoire) D.trou = null;
   if (!M.length && !provisoire && !rep) { const x = repondre(phrase); if (x.hors === "tout") return { ...etat(), reponse: x }; } // « mets un minuteur » : ce n'est pas une charge
   if (rep === "annuler") { if (provisoire) return etat(); if (/^annule\w*$/.test(nu(phrase)) && lignes().length && D.passe.length) { const x = D.passe.at(-1), reste = D.passe.slice(0, -1); D = { ...x, passe: reste }; D.pret = false; D.dit = "J’enlève ce que tu viens de dire. Ensuite ?"; const e = etat(); D.passe = reste.slice(0, -1); return e; } return annuler(); }
   if (q) {

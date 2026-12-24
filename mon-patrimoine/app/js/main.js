@@ -1,5 +1,5 @@
 import { E, abonner, auChangement, enDemo, parcours, premium, moisNom } from "./etat.js";
-import { h, ico, bouton, poser, nombres, nav, brancher, rendre, faire, connue, bulleVue, fermer, lire, saisie, dire, taire, traverse, apres, arriere } from "./ui.js";
+import { h, ico, bouton, poser, nombres, nav, brancher, rendre, faire, connue, bulleVue, fermer, lire, saisie, dire, taire, entrer, saisir, bloquee, MAL_LU, traverse, apres, arriere } from "./ui.js";
 import { pepite } from "./pepite.js";
 import { intro, choix } from "./ecrans/intro.js";
 import { mois } from "./ecrans/mois.js";
@@ -74,14 +74,15 @@ document.addEventListener("click", (ev) => {
   if (el.tagName !== "A") ev.preventDefault();
   if (ev.isTrusted && traverse(el)) return;
   if (!connue(el.dataset.a)) return console.warn("action inconnue", el.dataset.a);
+  if (bloquee(el)) return;
   faire(el.dataset.a, { ...el.dataset }, el, ev);
 });
-document.addEventListener("input", (ev) => { const el = ev.target.closest("[data-i]"); if (el && connue(el.dataset.i)) { if (el.type === "range") el.style.setProperty("--p", `${((el.value - el.min) / (el.max - el.min || 1)) * 100}%`); faire(el.dataset.i, { ...el.dataset }, el, ev); } });
+document.addEventListener("input", (ev) => { const el = ev.target.closest("[data-i]"); if (el && connue(el.dataset.i)) { if (el.type === "range") el.style.setProperty("--p", `${((el.value - el.min) / (el.max - el.min || 1)) * 100}%`); if (saisir(el, ev)) faire(el.dataset.i, { ...el.dataset }, el, ev); } });
 document.addEventListener("change", (ev) => { const el = ev.target.closest("[data-c]"); if (el) faire(el.dataset.c, { ...el.dataset }, el, ev); });
 document.addEventListener("submit", (ev) => { ev.preventDefault(); const el = ev.target.closest("[data-s]"); if (el) faire(el.dataset.s, { ...el.dataset }, el, ev); });
 // En quittant un montant, on le remet au propre ; Entrée passe au champ vide suivant.
-document.addEventListener("focusout", (ev) => { const el = ev.target; if (el.dataset?.euro === undefined) return; const fin = +el.dataset.euro || 0, v = lire(el.value, fin); if (Number.isNaN(v)) { if (/[^•]/.test(el.value)) dire(/^[\d\s.,€-]{10,}$/.test(el.value) ? "Ce montant est trop grand." : "Montant illisible. Écris par exemple 45,50.", { ton: "non" }); el.closest(".euro").classList.remove("faux"); setTimeout(rendre, 0); } else if (v !== null) el.value = saisie(el.dataset.pos === undefined ? v : Math.abs(v), fin); });
-document.addEventListener("focusin", (ev) => { if (ev.target.dataset?.euro !== undefined) setTimeout(() => { if (ev.target === document.activeElement) ev.target.select?.(); }, 0); });
+document.addEventListener("focusout", (ev) => { const el = ev.target; if (el.dataset?.euro === undefined) return; const fin = +el.dataset.euro || 0, v = lire(el.value, fin); if (Number.isNaN(v)) { if (/[^•]/.test(el.value)) dire(/^[\d\s.,€-]{10,}$/.test(el.value) && !/[.,]\D*[.,]/.test(el.value) ? "Ce montant est trop grand, je n’ai rien noté." : MAL_LU, { ton: "non" }); setTimeout(rendre, 0); } else if (v !== null) el.value = saisie(el.dataset.pos === undefined ? v : Math.abs(v), fin); });
+document.addEventListener("focusin", (ev) => { entrer(ev.target); if (ev.target.dataset?.euro !== undefined) setTimeout(() => { if (ev.target === document.activeElement) ev.target.select?.(); }, 0); });
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") return void fermer();
   if (ev.key !== "Enter" || ev.target.tagName !== "INPUT" || ev.target.form) return;

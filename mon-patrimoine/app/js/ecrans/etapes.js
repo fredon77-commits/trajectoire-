@@ -1,6 +1,6 @@
 import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, estimationDe } from "../etat.js";
 import { manquePour, etapesDe, somme, depense, estPassee, marquer, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, estimer } from "../calculs/budget.js";
-import { h, ico, eur, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel } from "../ui.js";
+import { rebaser, h, ico, eur, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel } from "../ui.js";
 import { parle } from "../pepite.js";
 import { IDEES } from "../contenu/classes.js";
 
@@ -176,8 +176,12 @@ function ligneFeuille() {
   ${inter("f-unefois", x.unefois, "Seulement ce mois-ci", { aide: `Je ne ${la} reprendrai pas le mois prochain.` })}`,
   { pied: bouton(neuve ? "Ajouter" : "Enregistrer", "f-ok", { d: {} }) + (neuve || x.fin ? "" : bouton("Supprimer", "f-suppr", { cl: "creux rouge", icone: "trash-2" })) });
 }
-export function ligneNeuve(l, ou) { fermer("ajout"); Object.assign(F, { l, neuve: true, jour: "", ico: l === "depenses", choisie: false, base: null, x: ligneVide(l, { nom: "", icone: { charges: "receipt", depenses: "tag", revenus: "banknote" }[l] }, ou) }); ouvrir("ligne", ligneFeuille); }
-export function ligneOuvrir(l, v) { const x = M()[l].find((y) => y.id === v); if (!x) return; Object.assign(F, { l, neuve: false, jour: x.jour ?? "", ico: false, base: null, x: { ...x } }); ouvrir("ligne", ligneFeuille); }
+const SUR = {
+  sur: () => ({ ligne: F.neuve ? null : F.x.id, liste: F.l }),
+  relire: () => { if (F.neuve) return; const y = M()[F.l].find((z) => z.id === F.x.id); if (!y) return void fermer("ligne"); if (String(F.jour) === String(F.source.jour ?? "")) F.jour = y.jour ?? ""; F.x = rebaser(F.source, F.x, y); F.source = { ...y }; F.base = null; },
+};
+export function ligneNeuve(l, ou) { fermer("ajout"); Object.assign(F, { l, neuve: true, jour: "", ico: l === "depenses", choisie: false, base: null, x: ligneVide(l, { nom: "", icone: { charges: "receipt", depenses: "tag", revenus: "banknote" }[l] }, ou) }); ouvrir("ligne", ligneFeuille, SUR); }
+export function ligneOuvrir(l, v) { const x = M()[l].find((y) => y.id === v); if (!x) return; Object.assign(F, { l, neuve: false, jour: x.jour ?? "", ico: false, base: null, x: { ...x }, source: { ...x } }); ouvrir("ligne", ligneFeuille, SUR); }
 // Supprimer un poste vaut aussi pour les mois suivants, et ses dépenses notées ne disparaissent pas sans prévenir.
 export function ligneSuppr(l, v, quoi, vers) {
   const m = M(), x = m[l].find((y) => y.id === v); if (!x) return;

@@ -207,6 +207,9 @@ const preparer = (cle) => ouvrir("preparer", () => (E.mois[cle] ? feuille("Mois 
 const oter = (cle) => { const r = photo(); maj(() => { delete E.mois[cle]; E.courant = E.mois[moisReel()] ? moisReel() : moisModele(Object.keys(E.mois), cle); E.serie.mois = E.serie.mois.filter((k) => k !== cle); }); aller("mois", {}, { racine: true }); dire(`${cap(moisNom(cle, { annee: true }))} supprimé`, { annuler: r }); };
 const gelerIci = (v, mot) => { const r = photo(); vibrer(); maj(() => { E.mois[E.courant] = v ? geler(M(), v) : degeler(M()); }); dire(mot, { annuler: r }); };
 const op = (d) => M().depenses.find((x) => x.id === d.e)?.ops.find((o) => o.id === d.v);
+// Ce que Pépite sait de la feuille ouverte, et la remise à jour quand elle a changé la ligne entre-temps.
+const SUR_MIS = { sur: () => ({ ligne: V.neuf ? null : V.x.id, liste: "versements" }), relire: () => { if (V.neuf) return; const y = M().versements.find((z) => z.id === V.x.id); if (!y) return void fermer("mis"); V.x = { ...y }; } };
+const SUR_OP = { sur: () => ({ enveloppe: O.env, ligne: O.op?.id, liste: "ops" }), relire: () => { if (!O.op) return; const p = M().depenses.find((x) => x.ops?.some((o) => o.id === O.op.id)), y = p?.ops.find((o) => o.id === O.op.id); if (!y) return void fermer("op"); if (O.montant === O.op.montant) O.montant = y.montant; if (O.note === (O.op.note || "")) O.note = y.note || ""; if (O.env === O.de) O.env = p.id; O.de = p.id; O.op = y; } };
 const mauvais = (el, v) => el.closest(".euro").classList.toggle("faux", Number.isNaN(v)), net = (v) => (Number.isNaN(v) ? null : v);
 
 agir({
@@ -240,8 +243,8 @@ agir({
   virer: (d, el) => { const r = photo(); vibrer(); pluie(8, el); maj(() => { E.mois[E.courant] = virer(M(), { de: d.de, vers: d.vers, montant: +d.m }, id()); }); dire("Virement noté, tes soldes suivent", { annuler: r }); },
   devirer: (d) => maj(() => { E.mois[E.courant] = devirer(M(), d.v); }),
   // argent mis de côté
-  "mis-neuf": () => { Object.assign(V, { neuf: true, x: { id: id(), montant: B().resteAPlacer || null, inclus: false, date: auj() } }); ouvrir("mis", misFeuille); },
-  "mis-ouvrir": (d) => { const x = M().versements.find((y) => y.id === d.v); if (x) { Object.assign(V, { neuf: false, x: { ...x } }); ouvrir("mis", misFeuille); } },
+  "mis-neuf": () => { Object.assign(V, { neuf: true, x: { id: id(), montant: B().resteAPlacer || null, inclus: false, date: auj() } }); ouvrir("mis", misFeuille, SUR_MIS); },
+  "mis-ouvrir": (d) => { const x = M().versements.find((y) => y.id === d.v); if (x) { Object.assign(V, { neuf: false, x: { ...x } }); ouvrir("mis", misFeuille, SUR_MIS); } },
   "mis-montant": (d, el) => { const v = lire(el.value); mauvais(el, v); V.x.montant = v === null ? null : Math.abs(v); },
   "mis-inclus": () => { V.x.inclus = !V.x.inclus; rendre(); },
   "mis-ok": (d, el) => { if (!V.x.montant) { secouer(el); return dire("Mets un montant.", { ton: "non" }); } maj(() => { const m = M(), { inclus, ...y } = V.x, x = inclus ? { ...y, inclus } : y; m.versements = V.neuf ? [...m.versements, x] : m.versements.map((z) => (z.id === x.id ? x : z)); }); vibrer(); if (V.neuf) pluie(14, el); fermer("mis"); dire(V.neuf ? "C’est noté, bien joué" : "C’est modifié"); },
@@ -252,9 +255,9 @@ agir({
   degeler: () => gelerIci(null, "Épargne dégelée"),
   "mis-suppr": (d) => { const r = photo(); maj(() => { const m = M(); m.versements = m.versements.filter((x) => x.id !== d.v); }); dire("Supprimé", { annuler: r }); },
   // dépenses notées
-  env: (d) => ouvrir("env", () => envFeuille(d.v)),
-  "op-neuve": (d) => { if (sansMois()) return; const m = M(); if (!m.depenses.length) return ligneNeuve("depenses"); const env = d.v || (m.depenses.length === 1 ? m.depenses[0].id : null); Object.assign(O, { env, montant: null, note: "", op: null, de: null }); O.compte = dernierPayeur(m.depenses.find((x) => x.id === env)); fermer("env"); ouvrir("op", opFeuille); },
-  "op-ouvrir": (d) => { const o = op(d); if (!o) return; Object.assign(O, { env: d.e, de: d.e, op: o, montant: o.montant, note: o.note || "", date: o.date || auj(), compte: o.compte ?? M().depenses.find((x) => x.id === d.e).compte }); fermer("env"); ouvrir("op", opFeuille); },
+  env: (d) => ouvrir("env", () => envFeuille(d.v), { sur: () => ({ enveloppe: d.v }) }),
+  "op-neuve": (d) => { if (sansMois()) return; const m = M(); if (!m.depenses.length) return ligneNeuve("depenses"); const env = d.v || (m.depenses.length === 1 ? m.depenses[0].id : null); Object.assign(O, { env, montant: null, note: "", op: null, de: null }); O.compte = dernierPayeur(m.depenses.find((x) => x.id === env)); fermer("env"); ouvrir("op", opFeuille, SUR_OP); },
+  "op-ouvrir": (d) => { const o = op(d); if (!o) return; Object.assign(O, { env: d.e, de: d.e, op: o, montant: o.montant, note: o.note || "", date: o.date || auj(), compte: o.compte ?? M().depenses.find((x) => x.id === d.e).compte }); fermer("env"); ouvrir("op", opFeuille, SUR_OP); },
   "op-montant": (d, el) => { const v = lire(el.value); mauvais(el, v); O.montant = v; rendre(); },
   "op-env": (d) => { O.env = d.v; const x = M().depenses.find((y) => y.id === d.v); if (!payeurs(x).includes(O.compte)) O.compte = dernierPayeur(x); vibrer(8); rendre(); },
   "op-compte": (d) => { O.compte = d.v; vibrer(8); rendre(); },

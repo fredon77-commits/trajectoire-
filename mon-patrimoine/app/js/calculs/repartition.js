@@ -1,6 +1,7 @@
 // Profil de risque et répartition type. Ce sont des repères pédagogiques par profil, pas une recommandation personnelle.
 import { somme } from "./budget.js";
-import { pocheDe, classeSupport } from "./patrimoine.js";
+import { pocheDe, classeSupport, classeDuNom } from "./patrimoine.js";
+import { plafondDeClasse } from "./plafonds.js";
 export const QUESTIONS = [
   { id: "but", q: "Cet argent, c’est pour quand ?", aide: "L’horizon compte plus que tout le reste.", r: [["Moins de 2 ans", 0], ["2 à 5 ans", 1], ["5 à 10 ans", 3], ["Plus de 10 ans", 4]] },
   { id: "secours", q: "Ta voiture lâche demain. Tu as de quoi payer ?", aide: "Une réserve évite de vendre au pire moment.", r: [["Non, pas du tout", 0], ["Un mois de dépenses", 1], ["Trois mois de dépenses", 3], ["Six mois ou plus", 4]] },
@@ -91,10 +92,11 @@ export function adapter(p, x = null) {
   }
   // Les livrets : pleins, ou déjà assez garnis pour les coups durs.
   const libres = X.places.filter((l) => l.reste >= MINI), pleins = X.places.filter((l) => l.reste < MINI), bloque = {};
-  let livret = { reste: X.places.length ? somme(libres, (l) => l.reste) : Infinity };
+  let livret = { reste: X.places.length ? somme(libres, (l) => l.reste) : Infinity, libres, tous: !pleins.length };
   if (pleins.length && !libres.length) bloque.livret = "Tes livrets sont pleins : je n’y renvoie rien.";
-  else if (pleins.length) livret = { reste: libres[0].reste, support: libres[0].nom + (libres[0].de ? ` de ${libres[0].de}` : ""), classe: libres[0].classe, qui: libres[0].qui };
+  else if (pleins.length) livret = { ...livret, support: libres[0].nom + (libres[0].de ? ` de ${libres[0].de}` : ""), classe: libres[0].classe, qui: libres[0].qui };
   if (secoursFait && !p.court) bloque.livret ??= `Tu as déjà environ ${Math.floor(X.secours)} mois de dépenses disponibles : je n’en remets pas sur les livrets.`;
+  const pea = X.pea ?? Infinity; if (pea < MINI && !p.court) bloque.actions = "Ton PEA a atteint son plafond de versements : je n’y renvoie rien.";
   // Une famille déjà très présente n'est pas renforcée : plus de 40 % du patrimoine, et nettement plus que dans la répartition type.
   for (const [k, part] of Object.entries(X.parts)) {
     const vise = somme(Object.entries(type).filter(([t]) => FAMILLE(t) === k), ([, v]) => v);
@@ -107,33 +109,56 @@ export function adapter(p, x = null) {
   }
   if (poids.livret && livret.support) notes.push(`${pleins[0].nom}${pleins[0].de ? ` de ${pleins[0].de}` : ""} plein : la part livret va au ${livret.support}.`);
   if (p.dettes) { for (const k in poids) poids[k] /= 2; poids.dette = 50; notes.push("Tu as dit qu’un crédit pèse : la moitié sert d’abord à le rembourser."); }
-  return { poids, notes, livret, refuge: refuge || "euros", dettes: X.dettes || Infinity };
+  return { poids, notes, livret, pea, refuge: refuge || "euros", dettes: X.dettes || Infinity };
 }
 
-export function repartir(montant, p, x = null) {
-  const A = adapter(p, x), faire = (poids) => tasser(montant, Object.entries(poids).filter(([, v]) => v > 0).map(([k, v]) => ({ id: k, ...POCHES[k], ...(k === "livret" && A.livret.support ? { support: A.livret.support, classe: A.livret.classe, qui: A.livret.qui } : {}), poids: v })));
-  const L = faire(A.poids), max = { livret: A.livret.reste, dette: A.dettes };
-  // Un livret presque plein ou un crédit presque fini ne prend que ce qui y rentre, le reste rejoint la poche calme.
-  let trop = 0; for (const l of L) if (l.montant > max[l.id]) { trop += l.montant - max[l.id]; l.montant = max[l.id]; }
+// Un livret presque plein, un PEA presque au plafond ou un crédit presque fini ne prend que ce qui y rentre. Le surplus va à la poche calme, sinon à la plus calme qui a de la place.
+function borner(L, A, montant) {
+  const max = { livret: A.livret.reste, dette: A.dettes, ...(A.pea < Infinity ? { monde: A.pea, emergents: A.pea } : {}) }; let trop = 0; const couper = (l, m) => { trop += l.montant - m; l.montant = m; l.borne = true; };
+  for (const l of L) if (l.montant > max[l.id]) couper(l, max[l.id]);
+  const B = L.filter((l) => ["monde", "emergents"].includes(l.id)), S = somme(B, (l) => l.montant); if (S > A.pea) partager(A.pea, B.map((l, i) => ({ i, poids: l.montant }))).forEach(({ i, montant: m }) => couper(B[i], m)); // un seul PEA pour les deux
   if (!trop) return L;
-  const cible = L.find((l) => l.id === A.refuge && l.montant < (max[l.id] ?? Infinity)) || L.find((l) => !(l.id in max));
-  if (cible) cible.montant += trop; else L.push({ id: "euros", ...POCHES.euros, poids: (trop / montant) * 100, montant: trop });
-  const petite = L.find((l) => l.montant < MINI); if (petite && L.length > 1) { const autre = L.filter((l) => l !== petite && !(l.id in max))[0]; if (autre) { autre.montant += petite.montant; L.splice(L.indexOf(petite), 1); } }
+  const calme = (X) => [...X].sort((a, b) => a.risque - b.risque)[0], ouverte = (l) => !(l.id in max), cible = L.find((l) => l.id === A.refuge && ouverte(l)) || calme(L.filter((l) => ouverte(l) && l.risque < 4));
+  if (cible) cible.montant += trop; else { const livret = L.find((l) => l.id === "livret"), mis = livret ? Math.min(trop, A.livret.reste - livret.montant) : 0; if (mis > 0) livret.montant += mis; if (trop > mis) L.push({ id: "euros", ...POCHES.euros, montant: trop - mis }); }
+  for (let petite; L.length > 1 && (petite = L.find((l) => l.montant < MINI)); ) { const autre = calme(L.filter((l) => l !== petite && ouverte(l))); if (!autre) break; autre.montant += petite.montant; L.splice(L.indexOf(petite), 1); }
   return L.map((l) => ({ ...l, poids: (l.montant / montant) * 100 }));
 }
+// Un versement sur livret ne dépasse jamais la place de CE livret : un seul livret s'il suffit, sinon le suivant prend la suite.
+function loger(L, A, montant) {
+  const { libres, support, tous } = A.livret; if (!libres?.length) return L;
+  return L.flatMap((l) => {
+    if (l.id !== "livret" || (tous && libres.every((x) => x.reste >= l.montant))) return [l];
+    const sur = (x, m) => ({ ...l, support: x.nom + (x.de ? ` de ${x.de}` : ""), classe: x.classe, qui: x.qui, montant: m, poids: (m / montant) * 100, ...(m === x.reste ? { pourquoi: "Juste la place qui reste avant le plafond." } : {}) }), seul = libres.find((x) => x.reste >= l.montant); if (seul) return [sur(seul, l.montant)];
+    let r = l.montant; const R = []; for (const x of libres) { if (!r) break; let m = Math.min(r, x.reste); if (r - m > 0 && r - m < MINI && m >= 2 * MINI) m = r - MINI; R.push(sur(x, m)); r -= m; } return R;
+  });
+}
+const propre = ({ borne, ...l }) => (borne && l.enveloppe === "pea" ? { ...l, pourquoi: `${l.pourquoi} Juste ce que ton PEA peut encore recevoir.` } : l);
+const brute = (montant, A) => borner(tasser(montant, Object.entries(A.poids).filter(([, v]) => v > 0).map(([k, v]) => ({ id: k, ...POCHES[k], poids: v }))), A, montant);
+export function repartir(montant, p, x = null) { const A = adapter(p, x); return loger(brute(montant, A), A, montant).map(propre); }
 
 // Quand une partie est déjà versée : on vise la même répartition sur le total, sans refaire ce qui est fait.
 export function completer(total, p, faits, x = null) {
   const reste = total - somme(faits, (l) => l.montant); if (reste <= 0) return [];
   const fait = {}; for (const l of faits) fait[l.poche] = (fait[l.poche] || 0) + l.montant;
-  const L = repartir(total, p, x).map((l) => ({ ...l, poids: ((l.montant - (fait[l.id] || 0)) / total) * 100 })).filter((l) => l.poids > 0);
-  return L.length ? tasser(reste, L) : repartir(reste, p, x);
+  const A = adapter(p, x), L = brute(total, A).map((l) => ({ ...l, poids: ((l.montant - (fait[l.id] || 0)) / total) * 100 })).filter((l) => l.poids > 0);
+  return L.length ? loger(borner(tasser(reste, L), A, reste), A, reste).map(propre) : repartir(reste, p, x);
 }
 
 export const ecart = (plan) => plan.montant - plan.lignes.reduce((t, l) => t + (l.montant || 0), 0);
 
+// Ce qu'une ligne du plan peut encore recevoir, d'après existant(). Un nom qui cite plusieurs livrets vaut pour celui qui a le plus de place.
+export function placeLigne(l, x) {
+  if (!x || l.poche === "dette") return Infinity; if (l.enveloppe === "pea") return x.pea ?? Infinity; if (l.enveloppe !== "livret") return Infinity;
+  const c = classeSupport(l), P = (x.places || []).filter((y) => (/ ou /.test(l.nom) && !classeDuNom(l.nom)) || y.classe === c).filter((y) => !l.qui || !y.qui || y.qui === l.qui); return P.length ? Math.max(...P.map((y) => y.reste)) : plafondDeClasse(c)?.max ?? Infinity;
+}
 // Tombe juste sans toucher aux lignes fixées à la main ni à celles déjà faites. Une ligne trop petite reste là, à 0 €.
-export function ajuster(plan) {
+// x : existant(), pour ne jamais dépasser un plafond. Ce qui ne rentre nulle part reste à répartir : voir ecart().
+export function ajuster(plan, x = null) {
+  if (x) {
+    const q = ajuster(plan), pea = somme(plan.lignes.filter((l) => l.enveloppe === "pea" && l.fixe && !l.fait), (l) => l.montant); let dejaPea = 0;
+    const trop = q.lignes.filter((l) => !l.fixe && !l.fait).map((l) => { const m = l.enveloppe === "pea" ? Math.max(0, placeLigne(l, x) - pea - dejaPea) : placeLigne(l, x), r = { l, m }; if (l.enveloppe === "pea") dejaPea += Math.min(m, l.montant); return r; }).filter(({ l, m }) => l.montant > m); if (!trop.length) return q;
+    const T = new Map(trop.map(({ l, m }) => [l.id, m])), r = ajuster({ ...plan, lignes: plan.lignes.map((l) => (T.has(l.id) ? { ...l, montant: T.get(l.id), fixe: true } : l)) }, x); return { ...r, lignes: r.lignes.map((l) => (T.has(l.id) ? { ...l, fixe: false } : l)) };
+  }
   const libres = plan.lignes.filter((l) => !l.fixe && !l.fait), pris = plan.lignes.filter((l) => l.fixe || l.fait).reduce((t, l) => t + l.montant, 0);
   const reste = plan.montant - pris;
   if (!libres.length || reste < 0) return plan;

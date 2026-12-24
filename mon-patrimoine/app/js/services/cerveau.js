@@ -8,10 +8,11 @@
 //   exemples  deux phrases à proposer quand rien n'est compris
 //   niveau    1 dans l'appli, 2 l'IA du téléphone, 3 l'IA en ligne (seulement si la personne a dit oui)
 import { E, parcours } from "../etat.js";
-import { comprendre, reponse } from "../pepite/comprendre.js";
+import { comprendre, reponse, reprise } from "../pepite/comprendre.js";
 import { trancher } from "../pepite/dialogue.js";
-import { ACTIONS, examiner, verifier, decrire } from "../pepite/actions.js";
-import { montants } from "../pepite/nombres.js";
+import { ACTIONS, examiner, verifier, decrire, trouverActifs, trouverLignes } from "../pepite/actions.js";
+import { citer } from "../pepite/placements.js";
+import { montants, abime, completer, rienQue, redis } from "../pepite/nombres.js";
 import { repondre, contexte as chiffres } from "./assistant.js";
 import { detresse, intime } from "./moderation.js";
 import { appel, enLigne } from "./api.js";
@@ -25,10 +26,31 @@ const QUESTION = /\?|^\s*(?:pourquoi|comment|est[- ]ce|combien|quand|quoi|c.est 
 const EXEMPLES = { budget: ["J’ai payé 42 euros de courses", "Remplis mes charges fixes"], epargne: ["Mets mon loyer à 600 et ma box à 25", "Combien il me reste ce mois-ci ?"], patrimoine: ["Mon livret A est à 3 200 euros", "J’ai payé 42 euros de courses"] };
 const vide = (o = {}) => ({ actions: [], question: null, reste: "", sur: 0, refus: [], reponse: null, exemples: [], niveau: 1, ...o });
 
+// Ce dont on parle : ce qui est ouvert sous Pépite, ou ce qu'on vient de toucher. « Passe-la à 25 », « j'en ai vendu une ».
+let dernier = null; const TOUR = 6e5, LIGNES = ["charges", "depenses", "revenus"];
+const ouvert = (c) => (c.actif ? { type: "actif", id: c.actif } : c.ligne && (c.liste ? LIGNES.includes(c.liste) : LIGNES.some((l) => E.mois[E.courant]?.[l].some((x) => x.id === c.ligne))) ? { type: "ligne", id: c.ligne } : c.enveloppe ? { type: "ligne", id: c.enveloppe } : c.portefeuille ? { type: "portefeuille", id: c.portefeuille } : null), marque = (x) => (x ? `${x.type} ${x.id}` : "");
+function sujetDe(c, phrase) {
+  const o = ouvert(c), d = dernier && dernier.vu === marque(o) && Date.now() - dernier.quand < TOUR ? dernier : null;
+  return { element: d?.element || o, verbe: d && /^\s*(?:et|puis|aussi|ensuite)\s/i.test(phrase) ? d.verbe : null, lire: d?.lire || null };
+}
+// Une seule chose touchée : c'est d'elle qu'on reparlera. Plusieurs : « passe-la à 25 » ne dirait plus laquelle.
+function retenir(p, c, verbe) {
+  const m = E.mois[E.courant], L = p.actions.map(({ nom, args: a }) => {
+    if (/^actif-|^portefeuille-/.test(nom) || (nom === "lire" && ["patrimoine", "gain", "impot", "bouclier"].includes(a.quoi) && (a.id || a.nom))) { if (a.portefeuille && !a.id) return { type: "portefeuille", id: a.portefeuille }; const T = trouverActifs(a, E); return T.length === 1 ? { type: "actif", id: T[0].id, par: nom, sens: a.sens, garde: !!(a.quantite || a.part || (a.corrige && dernier?.element?.garde)) } : a.nom && !T.length && nom === "actif-mettre" ? { type: "actif", nom: a.nom, par: nom } : null; }
+    if (/^ligne-/.test(nom)) { const T = m && !a.id ? trouverLignes(a.nouveau || a.nom || "", m, a.liste ? [a.liste] : undefined) : []; return a.id ? { type: "ligne", id: a.id, par: nom } : T.length === 1 ? { type: "ligne", id: T[0].x.id, par: nom } : a.nom && !T.length ? { type: "ligne", nom: a.nouveau || a.nom, par: nom } : null; }
+    return /^depense-(?:noter|corriger)$/.test(nom) ? { type: "depense", par: nom } : nom === "epargne-noter" ? { type: "epargne", par: nom } : null;
+  });
+  const q = p.actions.length === 1 && p.actions[0].nom === "lire" && ["patrimoine", "gain", "impot", "bouclier"].includes(p.actions[0].args.quoi) ? { quoi: p.actions[0].args.quoi, periode: p.actions[0].args.periode } : null;
+  if (L.length) dernier = { lire: q, element: new Set(L.map((x) => x && `${x.type} ${x.id ?? x.nom}`)).size === 1 ? L[0] : null, verbe, vu: marque(ouvert(c)), quand: Date.now() }; return p;
+}
+/** Une conversation neuve, ou un autre jeu de données : plus rien en tête. */
+export const oublier = () => { dernier = null; };
+
 // Regarde le plan de près : la première question à poser, ce qui est impossible. Chaque choix porte la suite du plan.
+const memeArgent = (q, c, a) => (q.champ === "argent" && c.args?.argent && a.nom === "actif-mouvement" && !a.args.argent ? { ...a, args: { ...a.args, argent: c.args.argent } } : a); // « sur mon compte » vaut pour tout ce qu'on vient de dire
 function tendre(p) {
   if (!p.actions.length) return p; const { question: q, refus } = examiner(p.actions, E);
-  const choix = q && q.choix.map((c, i) => ({ texte: c.texte, valeur: i, suite: p.actions.flatMap((a, k) => (k !== q.i ? [a] : c.actions || [{ ...a, args: { ...a.args, ...c.args } }])) }));
+  const choix = q && q.choix.map((c, i) => ({ texte: c.texte, valeur: i, suite: p.actions.flatMap((a, k) => (k !== q.i ? [memeArgent(q, c, a)] : c.actions || [{ ...a, args: { ...a.args, ...c.args } }])) }));
   return { ...p, refus, question: q ? { texte: q.texte, champ: q.champ, choix, i: q.i } : p.question };
 }
 /** La personne a touché un choix. */
@@ -36,6 +58,8 @@ export function choisir(p, valeur) { const c = p.question?.choix?.[valeur]; retu
 /** Elle a répondu à la question avec ses mots : « 42 euros », « sur le compte joint », « non ». Si elle parle d'autre chose, on repart de sa nouvelle phrase. */
 export async function suivre(p, phrase, contexte = {}) {
   const q = p.question; if (detresse(phrase) > 0 || !q || q.attend) return demanderPlan(phrase, contexte);
+  if (q.champ === "nombre") { const x = completer(q.trou, phrase); if (x) return demanderPlan(x, contexte); }
+  const casse = abime(phrase); if (casse) return rienQue(casse) ? { ...p, question: { ...q, texte: `${redis(casse)} ${q.sans || q.texte}`, sans: q.sans || q.texte } } : demanderPlan(phrase, contexte);
   const somme = p.actions[q.i]?.args?.montant; if (q.champ === "nom" && !q.choix.length && somme && !reponse(phrase) && !montants(phrase).length) return demanderPlan(`${phrase} ${somme / 100} euros`, contexte); // « mets 50 », « pour les courses »
   const c = trancher({ ...q, choix: q.choix.map((x) => ({ ...x, args: x.suite?.[q.i]?.args })) }, phrase, E, null, contexte.maintenant);
   if (c?.suite) return tendre({ ...p, actions: c.suite, question: null }); if (c?.args && q.i !== undefined) return tendre({ ...p, question: null, actions: p.actions.map((a, k) => (k === q.i ? { ...a, args: { ...a.args, ...c.args } } : a)) });
@@ -60,8 +84,8 @@ async function ligne(phrase, historique = []) {
   const m = E.mois[E.courant], noms = m && ["comptes", "charges", "depenses", "revenus"].map((l) => `${l} : ${m[l].map((x) => x.nom).join(", ")}`).join("\n");
   try {
     const x = await appel("POST", "/v1/assistant", { question: phrase, plan: parcours() || "budget", historique: historique.slice(-8).map(({ de, texte }) => ({ de, texte })), ...(accord === "chiffres" ? { contexte: [chiffres(), noms].filter(Boolean).join("\n").slice(0, 2000) } : {}) });
-    if (x?.alerte && x.reponse) return vide({ reponse: { texte: x.reponse, ia: true, urgence: true, ...(x.alerte === "violences" && { secours: "violence", muet: true }) }, niveau: 3 });
-    const actions = relireIA(x, phrase); if (actions.length) return vide({ actions, sur: IA, niveau: 3 }); return x?.reponse ? vide({ reponse: { texte: x.reponse, ia: true }, niveau: 3 }) : null;
+    if (x?.alerte && x.reponse) return vide({ reponse: { texte: x.reponse, ia: true, urgence: true, ...(x.alerte === "violences" && { secours: "violence", muet: true }), ...(x.alerte === "mineur" && { secours: "enfant", muet: true }) }, niveau: 3 });
+    const actions = relireIA(x, phrase); if (actions.length) return vide({ actions, sur: IA, niveau: 3, ...(x.reponse ? { apres: x.reponse } : {}) }); return x?.reponse ? vide({ reponse: { texte: x.reponse, ia: true }, niveau: 3 }) : null;
   } catch { return null; }
 }
 
@@ -70,14 +94,18 @@ export async function demanderPlan(phrase, contexte = {}) {
   // La détresse puis les arnaques passent avant tout : une réponse, jamais une action, jamais le serveur.
   const su = repondre(dit); if (detresse(dit) > 0 || su.urgence || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
   // Pépite ne parle que d'argent (sujet.js, par repondre) : hors sujet, elle le dit et ne fait rien. Dans un mélange, elle fait la partie qui parle d'argent, puis le dit (apres).
-  if (su.hors === "tout") return vide({ reponse: su, sur: 1 });
+  const vu = sujetDe(contexte, dit); if (su.hors === "tout" && !reprise(dit, vu.element, E)) return vide({ reponse: su, sur: 1 });
+  // « et mon ETF Monde ? » après « combien vaut mon Bitcoin ? » : la même question
+  const autre = vu.lire && /^\s*(?:et|pareil)\s/i.test(dit) && !montants(dit).length && dit.split(/\s+/).length < 8 && citer(dit, E); if (autre && autre.L.length && !autre.reste) return retenir(tendre(vide({ sur: 1, actions: [{ nom: "lire", args: { ...vu.lire, ...(autre.L.length === 1 ? { id: autre.L[0].id, nom: autre.L[0].nom } : { ids: autre.L.map((x) => x.id), nom: autre.nom }) } }] })), contexte, null);
   if (su.hors === "partie" && su.finance && su.finance !== dit) { const p = await demanderPlan(su.finance, contexte); return p.reponse ? vide({ reponse: su, sur: 1 }) : { ...p, apres: su.apres || null }; }
-  const { rien, ...r } = comprendre(dit, { E, ...contexte }), agit = r.actions.length > 0, net = agit && r.sur >= SUR;
-  if ((intime(dit) || su.secours) && !net) return vide({ reponse: su, sur: 1 }); if (r.reste && agit && intime(r.reste)) return vide({ reponse: repondre(r.reste), sur: 1 });
+  // Un nombre abîmé ne se devine pas : on le fait redire, et la phrase reprend avec le bon.
+  const casse = abime(dit); if (casse) return vide({ sur: 1, question: { texte: `${redis(casse)} C’est combien exactement ?`, champ: "nombre", attend: null, choix: [], trou: casse, sans: "C’est combien exactement ?" } });
+  const { rien, ...r } = comprendre(dit, { E, ...contexte, element: vu.element, verbe: vu.verbe }), agit = r.actions.length > 0, net = agit && r.sur >= SUR;
+  if ((intime(dit) || su.secours || su.appui) && !net) return vide({ reponse: su, sur: 1 }); if (r.reste && agit && intime(r.reste)) return vide({ reponse: repondre(r.reste), sur: 1 });
   if (rien) return vide({ sur: 1, reponse: QUESTION.test(dit) && (su.sur || su.perso) ? su : { texte: "D’accord, je ne note rien." } });
   if (agit || r.question) {
     if (!net && r.sur < 0.5 && (su.sur || su.perso)) return vide({ reponse: su, sur: 1 });
-    const q = r.question; return tendre(vide({ actions: r.actions, reste: r.reste, sur: r.sur, question: q && { texte: q.texte, champ: "choix", attend: q.attend || null, choix: (q.choix || []).map((c, i) => ({ texte: c.texte, valeur: i, suite: [...r.actions, ...(c.actions || [])] })) } }));
+    const q = r.question; return retenir(tendre(vide({ actions: r.actions, reste: r.reste, sur: r.sur, question: q && { texte: q.texte, champ: "choix", attend: q.attend || null, choix: (q.choix || []).map((c, i) => ({ texte: c.texte, valeur: i, suite: [...r.actions, ...(c.actions || [])] })) } })), contexte, r.verbe);
   }
   if (su.sur || su.perso) return vide({ reponse: su, sur: 1 });
   return (await telephone(dit)) || (await ligne(dit, contexte.historique)) || vide({ reponse: su, reste: dit, exemples: su.hors === "doute" ? [] : exemples() });

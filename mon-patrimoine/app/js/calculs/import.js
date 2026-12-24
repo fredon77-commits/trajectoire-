@@ -6,6 +6,7 @@ import { lireOfx, lireCamt, lireMt940, lireCfonb, tableQif, tableJson } from "./
 import { tableaux } from "./lecture/balises.js";
 import { banqueDe, deviseBanque } from "./lecture/banques.js";
 import { lireTablePortefeuille, estTitrePortefeuille } from "./lecture/portefeuille.js";
+import { roles } from "./lecture/mots.js";
 export function argent(t) {
   let s = String(t ?? "").replace(/[\s\u00a0\u202f€"]/g, "").replace(/EUR/i, "").replace(/\u2212/g, "-");
   if (!s) return null;
@@ -47,7 +48,7 @@ export async function lireReleve(octets, nom = "", options = {}) {
 const clair = (message, plus = {}) => Object.assign(new Error(message), { clair: true, ...plus }), souffler = () => new Promise((r) => setTimeout(r));
 async function ouvrir(b, nom, o, niveau) {
   const s = String.fromCharCode(...b.subarray(0, 1024)), debut = s.trimStart(), commence = (...x) => x.every((v, i) => b[i] === v);
-  if (s.includes("%PDF-")) { const { lirePdf } = await import("./lecture/pdf.js"); const x = await lirePdf(b, { motDePasse: o.motDePasse, titres: o.portefeuille && estTitrePortefeuille }); return tabler(x.lignes, { format: "pdf", nom, banque: banqueDe({ nom, texte: x.entete }), dates: x.dates }, o); }
+  if (s.includes("%PDF-")) { const { lirePdf } = await import("./lecture/pdf.js"); const x = await lirePdf(b, { motDePasse: o.motDePasse, titres: o.portefeuille && estTitrePortefeuille }); const ctx = { format: "pdf", nom, banque: banqueDe({ nom, texte: x.entete }), dates: x.dates }, r = await tabler(x.lignes, ctx, o), bis = o.portefeuille || (r.ok && r.verifie !== false && r.sur >= 0.8) ? null : x.autre?.(); return bis ? mieux(r, await tabler(bis.lignes, { ...ctx, avis: bis.avis }, o)) : r; }
   if (commence(0xff, 0xd8, 0xff) || commence(0x89, 0x50, 0x4e, 0x47) || s.startsWith("GIF8") || /^RIFF.{4}WEBP/s.test(s) || /^.{4}ftyp(heic|heix|mif1|avif)/s.test(s) || commence(0x49, 0x49, 0x2a) || commence(0x4d, 0x4d, 0x00, 0x2a)) throw clair(IMAGE);
   if (commence(0x50, 0x4b, 3, 4)) return archive(b, nom, o, niveau);
   if (commence(0xd0, 0xcf, 0x11, 0xe0) || (b[0] === 9 && (b[1] === 8 || b[1] === 4 || b[1] === 2 || b[1] === 0) && b[2] < 32 && b[3] === 0)) { const { lireXls } = await import("./lecture/classeur.js"); return feuilles(lireXls(b), "xls", nom, o); }
@@ -67,6 +68,9 @@ async function ouvrir(b, nom, o, niveau) {
   if (/^\s*<\?xml|^\s*<\w/.test(bout)) throw clair(RIEN);
   const C = separer(t); await souffler(); return tabler(C.lignes, { format: "csv", nom, sep: C.sep }, o);
 }
+// Deux lectures du même PDF : le solde tranche, puis la certitude, puis le nombre d'opérations lues.
+const nOps = (r) => r.comptes.reduce((n, c) => n + c.ops.length, 0), valeur = (r) => (!r.ok ? -1 : (r.verifie === true ? 4 : r.verifie === false ? 0 : 2) + r.sur);
+const mieux = (a, b) => (!b.ok ? a : !a.ok ? b : valeur(b) > valeur(a) + 0.05 && (b.verifie === true || nOps(b) >= nOps(a)) ? b : Math.abs(valeur(b) - valeur(a)) <= 0.05 && nOps(b) > nOps(a) ? b : a);
 async function tabler(lignes, ctx, { formats = {}, montrer = false, aujourdhui, portefeuille: enPortefeuille } = {}) { // aujourdhui : pour les essais
   const T = nettoyer(lignes); await souffler(); if (enPortefeuille) return lireTablePortefeuille(T, { ...ctx, banque: ctx.banque || banqueDe({ nom: ctx.nom }), aujourdhui }); const r = await deroulerEnDouceur(lireTableau(T, { ...ctx, formats, montrer, aujourdhui, propre: true })), tete = r.titres ?? 12;
   return rendre(r, { format: ctx.format, banque: ctx.banque || banqueDe({ nom: ctx.nom, texte: T.slice(0, Math.min(12, Math.max(0, tete))).filter((l) => !l.some((c) => jour(c))).map((l) => l.join(" ")).join(" ") }) });
@@ -92,6 +96,12 @@ export function lireAvecColonnes(tableau, choix = {}) {
   if (!tableau?.lignes?.length) return { ...VIDE, erreur: "Ce fichier est vide." };
   const c = { ...tableau.proposition, ...choix }; try { return rendre(derouler(lireTableau(tableau.lignes, { propre: true, format: tableau.format, nom: tableau.nom, banque: tableau.banque, langue: tableau.langue, dates: tableau.dates, choix: c, proposition: tableau.proposition })), { format: tableau.format, banque: tableau.banque }); }
   catch { return { ...VIDE, format: tableau.format, tableau, erreur: "Je n'arrive pas à lire ce fichier avec ces colonnes." }; }
+}
+
+// La forme d'un relevé non reconnu, pour le support : titres de colonnes gardés, chaque lettre devient « a » et chaque chiffre « 9 ». Ni nom, ni montant, ni numéro.
+export function forme(lignes, { max = 1200 } = {}) {
+  const voiler = (c) => { const s = String(c ?? "").trim(); if (!s) return ""; const r = roles(s)[0]; if (r?.note >= 200 && !/\d/.test(s)) return s; return s.replace(/\d/g, "9").replace(/\p{Lu}/gu, "A").replace(/[\p{Ll}\p{Lo}]/gu, "a").replace(/([aA])\1{5,}/g, "$1$1$1$1$1").slice(0, 40); };
+  const L = (lignes || []).slice(0, 60).map((l) => l.map(voiler).join(" | ").replace(/[ |]+$/, "")).filter(Boolean); let t = "", vu = ""; for (const l of L) { if (l === vu) continue; vu = l; if (t.length + l.length > max) break; t += `${l}\n`; } return t.trim();
 }
 
 // Ancien écran d'import : même moteur, forme courte. Un doute devient une erreur, jamais un chiffre au hasard.

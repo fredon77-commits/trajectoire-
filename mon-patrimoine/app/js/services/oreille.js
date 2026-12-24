@@ -214,8 +214,8 @@ surVoix((oui) => {
 
 /* --- « Hey Pépite » : seulement appli ouverte à l'écran, déverrouillée, et si la personne l'a voulu --- */
 const verrouille = () => !!page?.getElementById?.("verrou");
-// Le micro de la veille ne reste jamais ouvert sans que la pastille soit visible : rien sous une feuille, rien sur les écrans sans en-tête.
-const pastilleCachee = () => !!page?.querySelector && (!page.querySelector(".micro-ouvert") || !!page.querySelector("#feuilles .feuille"));
+// Le micro de la veille ne reste jamais ouvert sans que la pastille soit visible : une feuille ouverte doit avoir la sienne, un écran sans en-tête n'en a pas.
+const pastilleCachee = () => { if (!page?.querySelector) return false; const F = [...(page.querySelectorAll?.("#feuilles .feuille") || [])].filter((f) => !f.closest(".sort")); return !(F.length ? F[F.length - 1] : page).querySelector(".micro-ouvert"); };
 const guet = () => (natif() ? { veiller: () => O().veiller(), finir: () => O().finVeille() } : globalThis.fauxOreille);
 function endormir() { S.veille = false; dire(); return Promise.resolve(guet()?.finir?.()).catch(() => {}); }
 let enCours = false;

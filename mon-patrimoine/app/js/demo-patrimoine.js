@@ -32,7 +32,7 @@ export function patrimoineExemple(e, id, jour = new Date()) {
     ligne("scpi", "SCPI diversifiée", { valeur: 300000, cout: 300000, depuis: iso(il_y_a(800)), suivi: suivi(() => 300000, 800), enveloppe: "scpi" }),
     parts("bitcoin", "Bitcoin", bitcoin, [[900, "achat", 0.012], [610, "achat", 0.006], [130, "vente", 0.005]], { enveloppe: "crypto", plateforme: "Plateforme Exemple" }),
     parts("ethereum", "Ethereum", ether, [[420, "achat", 0.09]], { enveloppe: "crypto", plateforme: "Plateforme Exemple" }),
-    ligne("voiture", "Voiture", { valeur: 750000, cout: 1190000, depuis: iso(il_y_a(1000)), suivi: [[iso(il_y_a(1000)), 1190000], [iso(il_y_a(640)), 960000], [iso(il_y_a(300)), 830000], [maj, 750000]] }),
+    ligne("voiture", "Voiture", { valeur: 750000, cout: 1190000, depuis: iso(il_y_a(1000)), suivi: [[iso(il_y_a(1000)), 1190000], [iso(il_y_a(640)), 960000], [iso(il_y_a(300)), 830000], [iso(il_y_a(220)), 810000], [iso(il_y_a(150)), 790000], [iso(il_y_a(90)), 775000], [iso(il_y_a(45)), 760000], [iso(il_y_a(12)), 752000], [maj, 750000]] }),
     ligne("credit-auto", "Crédit auto", { valeur: 310000, mensualite: 14500, taux: 4.2, plateforme: banque }),
   ];
   // La photo du patrimoine net, reconstruite à partir des mêmes achats et des mêmes prix.

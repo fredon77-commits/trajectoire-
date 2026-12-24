@@ -8,6 +8,11 @@ export function finCredit(reste, mensualite, taux, jour = new Date()) {
   const n = t ? -Math.log(1 - (reste * t) / mensualite) / Math.log(1 + t) : reste / mensualite, mois = Math.max(1, Math.ceil(n - 1e-9));
   return { mois, interets: taux === null || taux === undefined ? null : Math.max(0, Math.round(n * mensualite - reste)), fin: new Date(jour.getFullYear(), jour.getMonth() + mois, 1), jamais: false };
 }
+// Une mensualité paie d'abord les intérêts, puis l'assurance si on la connaît. Seul le reste rembourse le capital. null : taux inconnu.
+export function partCapital(reste, mensualite, taux, assurance = 0) {
+  if (typeof taux !== "number" || !(reste > 0) || !(mensualite > 0)) return null;
+  const interets = Math.round((reste * taux) / 1200), capital = Math.min(reste, Math.max(0, mensualite - interets - (assurance || 0))); return { interets, capital, reste: reste - capital };
+}
 // Le gain pris par chaque vente : { id de la vente : centimes, ou null si le prix d'achat manque }.
 export function gainsVentes(ops, parts) {
   const R = {}; if (!parts) return R; let avant = 0;

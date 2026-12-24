@@ -53,7 +53,7 @@ test("crypto, dettes chères, endettement, une seule plateforme, variété", () 
 });
 test("ce qui manque : prix du jour, prix ancien, prix d'achat, date, frais", () => {
   const p = { classe: "etf", quantite: 2, prix: 5000, prixAchat: 4000, depuis: "2025-01-01" }, r = (x, n) => regle(tous(E({ ...p, ...x })), n); assert.deepEqual(tous(E(p)), []);
-  assert.equal(r({ prix: null }, "prix-manquant").action.a, "actif-prix"); assert.equal(r({ maj: "2026-11-01" }, "prix-anciens").action.a, "actualiser"); assert.match(r({ maj: "2026-08-01" }, "prix-anciens").texte, /4 mois/); assert.equal(r({ prixAchat: null }, "achat-manquant").action.d.v, "a0"); assert.equal(r({ depuis: undefined }, "date-manquante").action.a, "actif-date");
+  assert.equal(r({ prix: null }, "prix-manquant").action.a, "actif-prix"); assert.equal(r({ maj: "2026-11-01" }, "prix-anciens").action.a, "actualiser"); assert.match(r({ maj: "2026-08-01" }, "prix-anciens").texte, /5 mois/); assert.equal(r({ prixAchat: null }, "achat-manquant").action.d.v, "a0"); assert.equal(r({ depuis: undefined }, "date-manquante").action.a, "actif-date");
   assert.equal(regle(tous(E({ classe: "livret-a", valeur: 100, maj: "2025-01-01" })), "prix-anciens"), undefined, "un livret n'a pas de prix à rafraîchir");
   assert.ok(regle(tous(E({ classe: "assurance-vie", valeur: eu(5000), cout: eu(5000), ops: [{ id: "d", d: "2024-01-01", t: "achat", montant: eu(5000) }, { id: "f", d: "2026-06-01", t: "frais", montant: eu(100) }] })), "frais"));
 });

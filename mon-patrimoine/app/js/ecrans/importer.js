@@ -27,12 +27,15 @@ export function importer() {
   return `<section class="page-importer" data-k="imp-${t}-${etape}"><h1>${{ lecture: t === "releve" ? "Je lis ton relevé" : "Je lis ton fichier", mdp: "Un mot de passe ?", question: "Une petite question", colonnes: "Montre-moi les colonnes", apercu: t === "releve" ? "Ton relevé" : "Ton portefeuille" }[etape] || "Importer"}</h1>${!complet || etape !== "choix" ? "" : segments("imp-type", [["releve", "Un relevé de compte"], ["portefeuille", "Un portefeuille"]], t, { nom: "Type de fichier" })}${corps}</section>`;
 }
 
+// Un fichier raté n'est jamais une impasse : montrer les colonnes, ou écrire au support avec la forme du fichier, sans aucune donnée.
+const rate = (e, i) => { const T = e.tableau?.lignes?.length > 1 ? e.tableau : null, f = T ? Lecture.forme(T.lignes) : ""; return alerte("alerte", "triangle-alert", h(e.nom), h(e.texte), `<div class="imp-rate">${T ? bouton("Montrer les colonnes", "imp-montrer", { d: { v: i }, cl: "creux", icone: "sheet" }) : ""}<a class="btn creux" href="${h(`mailto:${CONFIG.mail}?subject=${encodeURIComponent("Mon Cap : un relevé que l’appli ne lit pas")}&body=${encodeURIComponent(`Bonjour,\n\nMon relevé n’est pas reconnu.\nMa banque : (à remplir)\nMessage : ${e.texte}${f ? `\n\nVoici sa forme, sans mes chiffres ni mon nom :\n${f}` : ""}`)}`)}" target="_blank" rel="noopener">${ico("mail", 20)}<span>Écrire au support</span></a></div>${f ? "<small>Le mail montre seulement la forme du relevé : chaque lettre devient « a », chaque chiffre « 9 ».</small>" : ""}`); };
+
 // --- choisir ---------------------------------------------------------------------------------------------
 // Pas d'attribut accept : le sélecteur d'Android griserait les fichiers dont il ne connaît pas l'extension (OFX, QIF, 940…).
 function choisir(t) {
   const n = Object.keys(E.appris?.marchands || {}).length, f = Object.keys(E.appris?.formats || {}).length, R = t === "releve";
   return `${parle(R ? "Donne-moi le relevé de ta banque. Je range tout, et tu vérifies juste ce dont je doute." : "Chez ton courtier ou ta plateforme, ouvre ton portefeuille et cherche « Exporter ». Un tableau CSV ou Excel marche le mieux, un PDF peut aller aussi.")}
-  ${S.erreur ? alerte("alerte", "triangle-alert", "Fichier non reconnu", h(S.erreur)) : ""}${S.erreurs.map((e) => alerte("alerte", "triangle-alert", h(e.nom), h(e.texte))).join("")}
+  ${S.erreur ? alerte("alerte", "triangle-alert", "Fichier non reconnu", h(S.erreur)) : ""}${S.erreurs.map(rate).join("")}
   <label class="depot">${ico("file-up", 40)}<b>${R ? "Choisir mon relevé" : "Choisir le fichier"}</b><small>${R ? "CSV, Excel, PDF, OFX, QIF… un ou plusieurs fichiers" : "CSV, Excel ou PDF"}</small><input type="file" ${R ? "multiple" : ""} data-c="imp-fichier" aria-label="${R ? "Choisir mon relevé" : "Choisir le fichier"}"></label>
   ${R ? `<button class="lien" data-a="imp-aide">Où trouver mon relevé ?</button>` : note("sheet", "Tu tiens ton propre tableau ? Une ligne par placement, avec ces titres de colonnes : Nom, ISIN, Quantité, Prix d’achat, Prix actuel.")}${note("lock", "Le fichier est lu sur ton téléphone. Il n’est envoyé nulle part.")}
   ${R && (n || f) ? `<div class="carte imp-appris">${ico("lightbulb", 20)}<span>${n ? `Je connais ${pluriel(n, "commerçant")} grâce à toi.` : "Je me souviens des colonnes de ta banque."}</span><button class="lien" data-a="imp-oublier">Oublier</button></div>` : ""}`;
@@ -84,7 +87,7 @@ function traiter(r) {
 }
 function prendre(r) {
   const C = (r.comptes || []).filter((c) => c.ops.length || Number.isFinite(c.soldeFin)); S.mdp = "";
-  if (!r.ok || !C.length) S.erreurs.push({ nom: S.nom, texte: r.erreur || "Je n’ai trouvé aucune opération dans ce fichier." });
+  if (!r.ok || !C.length) S.erreurs.push({ nom: S.nom, texte: r.erreur || "Je n’ai trouvé aucune opération dans ce fichier.", tableau: r.tableau || null, banque: r.banque });
   // Une monnaie devinée d’après la banque, ou un signe « $ » sans pays : on demande avant de compter.
   const avis = r.avis || [], flou = avis.some((a) => /signe de monnaie/.test(a)), sens = avis.some((a) => SANS_SENS.test(a)), O = C.flatMap((c) => c.ops), retenu = !sens && r.verifie !== true && O.length > 1 && Object.values({ ...E.appris?.formats, ...S.formats }).some((f) => f.sansSens) && O.every((o) => o.montant < 0 === O[0].montant < 0);
   for (const c of C) S.sources.push({ id: id(), aDire: !!r.deviseSupposee || (flou && !(c.devise || r.devise)), sansSens: sens || retenu, fichier: S.nom, banque: r.banque, nom: c.nom, fin4: c.fin4, devise: c.devise || r.devise || null, soldeDebut: c.soldeDebut ?? null, soldeFin: c.soldeFin ?? null, dateSolde: c.dateSolde || null, verifie: r.verifie, avis: [...avis.filter((a) => !/ne dit pas [ls]a monnaie|signe de monnaie/.test(a)), ...(retenu ? [`Comme la dernière fois, j’ai compté toutes les lignes comme des ${O[0].montant < 0 ? "sorties : vérifie les rentrées" : "rentrées : vérifie les sorties"}.`] : [])], tableau: r.tableau || null, ops: signer(c.ops.map((o) => ({ ...o, id: id() }))) });
@@ -149,7 +152,7 @@ const nomPoste = (o, m) => ({ charge: m.charges, revenu: m.revenus }[o.genre] ||
 const icone = (o, m) => m.depenses.find((x) => x.id === o.poste)?.icone || Object.values(CATEGORIES).find((c) => c.nom === o.poste)?.icone || "tag";
 function apercu() {
   const attend = enSuspens();
-  return `${S.erreurs.map((e) => alerte("alerte", "triangle-alert", h(e.nom), h(e.texte))).join("")}${attend ? `${parle(S.groupes.length > 1 ? `J’ai trouvé ${pluriel(S.groupes.length, "compte")}. Dis-moi où les ranger.` : "Encore une petite question.", { humeur: "pense" })}${demandes()}<div class="collant">${bouton("Continuer", "imp-attend", { off: true })}<button class="lien" data-a="imp-autre">Choisir un autre fichier</button></div>` : !actifs().length ? `${parle("Tu as tout écarté. Choisis au moins un compte à importer.", { humeur: "pense" })}${demandes()}<button class="lien" data-a="imp-autre">Choisir un autre fichier</button>` : resultat()}`;
+  return `${S.erreurs.map(rate).join("")}${attend ? `${parle(S.groupes.length > 1 ? `J’ai trouvé ${pluriel(S.groupes.length, "compte")}. Dis-moi où les ranger.` : "Encore une petite question.", { humeur: "pense" })}${demandes()}<div class="collant">${bouton("Continuer", "imp-attend", { off: true })}<button class="lien" data-a="imp-autre">Choisir un autre fichier</button></div>` : !actifs().length ? `${parle("Tu as tout écarté. Choisis au moins un compte à importer.", { humeur: "pense" })}${demandes()}<button class="lien" data-a="imp-autre">Choisir un autre fichier</button>` : resultat()}`;
 }
 // Ce que le fichier ne dit pas : à quel compte il correspond, et le taux d'une autre monnaie.
 function demandes() {
@@ -257,6 +260,7 @@ agir({
   "imp-col": (d) => { const i = +d.v, r = S.cols.role || rolesDe(i)[0]; if (!r) return dire("Choisis d’abord en haut ce que tu montres."); vibrer(); for (const k of Object.keys(ROLES)) if (k === "libelle") S.cols.libelle = S.cols.libelle.filter((x) => x !== i); else if (S.cols[k] === i) S.cols[k] = null; if (r === "libelle") S.cols.libelle = [i]; else S.cols[r] = i; S.cols.role = manqueCol()[0] || null; rendre(); },
   "imp-col-ok": (d, el) => { const c = choixColonnes(), r = manqueCol().length ? null : reprendre(c); if (!r?.ok) return secouer(el); prendre({ ...r, banque: r.banque ?? S.cours.banque, tableau: r.tableau || S.cours.tableau }); lireSuite(); },
   "imp-relire": (d) => { const s = S.sources.find((x) => x.id === d.g); S.nom = s.fichier; S.cours = { tableau: s.tableau, banque: s.banque }; S.sources = S.sources.filter((x) => x.fichier !== s.fichier); S.file = [{ name: s.fichier }]; ouvrirColonnes(); rendre(); },
+  "imp-montrer": (d) => { const e = S.erreurs[+d.v]; if (!e?.tableau) return; S.nom = e.nom; S.cours = { tableau: e.tableau, banque: e.banque }; S.erreurs.splice(+d.v, 1); S.file = [{ name: e.nom }]; ouvrirColonnes(); rendre(); },
   "imp-compte": (d) => { const g = S.groupes.find((x) => x.id === d.g); g.compte = d.v; g.personne = d.p; vibrer(); redire(); },
   "imp-taux": (d, el) => { S.taux[d.v] = el.value; redire(); }, "imp-devise": (d) => { S.gd = d.g; ouvrir("imp-devise", feuilleDevise, { petite: true }); },
   "imp-devise-ok": (d) => { fixerMonnaie(S.groupes.find((g) => g.id === S.gd), d.v); fermer("imp-devise"); redire(); }, "imp-devise-oui": (d) => { fixerMonnaie(S.groupes.find((g) => g.id === d.g)); vibrer(); redire(); },

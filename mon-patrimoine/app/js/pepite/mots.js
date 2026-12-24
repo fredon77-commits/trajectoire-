@@ -145,3 +145,16 @@ const BIENS = [["livret-a", /\blivret a\b/], ["ldds", /\bldds?\b|developpement d
   ["livret-bancaire", /\blivrets?\b/], ["residence", /\bresidence principale\b|\b(ma|notre) maison\b|\b(mon|notre) (appart|appartement)\b/], ["locatif", /\b(appart|appartement|studio|maison) (en location|loue|locatif)\b/], ["secondaire", /\bresidence secondaire\b/], ["terrain", /\bterrain\b/], ["voiture", /\bvoiture\b/], ["moto", /\bmoto\b|\bscooter\b/], ["bijoux", /\bbijoux?\b/], ["montre", /\bmontres?\b/], ["credit-immo", /\b(credit|pret|emprunt) (immobilier|immo|maison)\b/], ["especes", /\bespeces\b|\bliquide\b/], ["crowdfunding-immo", /\bcrowdfunding\b/]];
 /** La classe d'actif nommée, ou null. */
 export function bien(texte) { const s = nu(texte), x = BIENS.find(([, r]) => r.test(s)); const c = x && CLASSES.find((y) => y.id === x[0]); return c ? { classe: c.id, nom: c.nom, icone: c.icone, ou: s.search(x[1]) } : null; }
+
+// --- les noms à chiffres : « S&P 500 » n'est pas 500 euros -------------------------------------------------------------------------------
+// Chaque indice s'écrit d'un seul mot, comme un nom : sp500, cac40, nasdaq.
+const INDICES = [[/\bs ?(?:et|n)? ?p ?500\b/g, "sp500", "S&P 500"], [/\bcac ?40\b/g, "cac40", "CAC 40"], [/\bnasdaq ?100\b/g, "nasdaq"], [/\b(?:euro ?)?stoxx(?: europe)? ?50\b/g, "stoxx50", "Euro Stoxx 50"], [/\bstoxx(?: europe)? ?600\b/g, "stoxx600", "Stoxx 600"], [/\bsbf ?120\b/g, "sbf120", "SBF 120"], [/\bdax ?40\b/g, "dax"], [/\bftse ?100\b/g, "ftse"], [/\brussell ?2000\b/g, "russell"], [/\bnikkei ?225\b/g, "nikkei"], [/\bair liquide\b/g, "airliquide", "Air Liquide"], [/\btotal ?energies?\b/g, "totalenergies", "TotalEnergies"], [/\b(?:msci )?world\b/g, "monde"]];
+/** Une phrase déjà passée par nu(), où chaque titre connu tient en un mot. */
+export const souder = (s) => INDICES.reduce((x, [r, y]) => x.replace(r, y), s);
+export const decouper = (mot) => INDICES.find(([, y]) => y === mot)?.[2] ?? null;
+const CHIFFRES = /s\s?(?:&|et|n)?\s?p\s?500|cac\s?40|nasdaq[ -]?100|stoxx(?: europe)?\s?(?:50|600)|sbf\s?120|dax\s?40|ftse\s?100|russell\s?2000|nikkei\s?225/giu;
+/** La même phrase, de la même longueur, où les chiffres d'un nom de titre ne se lisent plus comme une somme. noms : ceux de la personne. */
+export function abriter(phrase, noms = []) {
+  const cache = (x) => x.replace(/\d/g, "z"); let p = phrase.replace(new RegExp(`(?<![\\p{L}\\d])(?:${CHIFFRES.source})(?!\\d)`, "giu"), cache);
+  for (const n of noms) if (/\d/.test(n) && /\p{L}{2}/u.test(n)) p = p.replace(new RegExp(`(?<![\\p{L}\\d])${n.trim().replace(/[.*+?^${}()|[\]\\/]/g, "\\$&").replace(/\s+/g, "\\s+")}(?!\\d)`, "giu"), cache); return p;
+}

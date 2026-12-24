@@ -1,0 +1,62 @@
+import { E, maj, photo, id, auj, noterPatrimoine } from "../etat.js";
+import { simuler } from "../calculs/effets.js";
+import * as Voix from "../services/voix.js";
+import { instantane } from "../services/cours.js";
+import { h, ico, eur, pct, agir, bouton, champ, montant, rendre, ouvrir, fermer, feuille, confirmer, vibrer, secouer, dire } from "../ui.js";
+
+// « Ce qui a bougé » : la même carte à la voix et au doigt. Les chiffres viennent de calculs/effets.js, jamais d'ici.
+const VUES = 5, S = { tout: {}, f: null };
+const parts = (q) => (E.reglages.discret ? "•••" : q.toLocaleString("fr-FR", { maximumFractionDigits: 8 }).replace("-", "\u2212"));
+const lu = (v, unite, o) => (v === null || v === undefined ? "" : unite === "parts" ? parts(v) : unite === "pct" ? (E.reglages.discret ? "•••" : pct(v, { d: 2 })) : unite === "eur" || !unite ? eur(v, o) : String(v));
+const SIGNES = ["encaisse", "gain"], meme = (l) => l.avant !== null && l.avant !== undefined && l.avant === l.apres;
+const ton = (l) => (SIGNES.includes(l.cle) && l.apres ? (l.apres > 0 ? "plus" : "moins") : "");
+function ligne(l) {
+  const o = SIGNES.includes(l.cle) ? { signe: true } : {}, nom = `<span><b>${h(l.nom)}</b>${l.estime ? `<em>estimation</em>` : ""}${l.note ? `<small>${h(l.note)}</small>` : ""}</span>`;
+  if (l.apres === null || l.apres === undefined) return `<li data-k="b-${h(l.cle)}">${nom}<span class="bo-v doux">à compléter</span></li>`;
+  return `<li data-k="b-${h(l.cle)}">${nom}<span class="bo-v">${meme(l) ? `<b>${lu(l.apres, l.unite, o)}</b><small>ne change pas</small>` : `${l.avant === null || l.avant === undefined ? "" : `<s>${lu(l.avant, l.unite, o)}</s><i>${ico("arrow-right", 15)}<span class="lu">devient</span></i>`}<b class="${ton(l)}">${lu(l.apres, l.unite, o)}</b>`}</span></li>`;
+}
+/** Les lignes avant, après. cle sépare deux cartes ouvertes en même temps (une par message de Pépite). */
+export function bouge(lignes, cle = "f") {
+  const tout = S.tout[cle], L = tout ? lignes : lignes.slice(0, VUES); if (!lignes.length) return "";
+  return `<div class="bouge"><ul>${L.map(ligne).join("")}</ul>${lignes.length > VUES ? `<button class="lien" data-a="bouge-tout" data-v="${h(cle)}" aria-expanded="${!!tout}">${tout ? "Voir moins" : `Voir tout (${lignes.length})`}</button>` : ""}</div>`;
+}
+/** Une seule phrase, pour la voix : ce qui compte le plus, dans l'ordre de la carte. */
+export function phrase(titre, lignes) {
+  const D = lignes.filter((l) => l.apres !== null && l.apres !== undefined && !meme(l)).slice(0, 3).map((l) => (l.cle === "encaisse" ? `${lu(Math.abs(l.apres - (l.avant || 0)), "eur")} de ${l.apres >= (l.avant || 0) ? "gain" : "perte"}` : l.cle === "impot" ? `impôt estimé à ${lu(l.apres, l.unite)}` : `${l.nom.toLowerCase()} ${l.avant === null || l.avant === undefined ? "à" : `passe à`} ${lu(l.apres, l.unite)}`));
+  return `${titre.replace(/[.!]?$/, "")}${D.length ? ` : ${D.length > 1 ? `${D.slice(0, -1).join(", ")} et ${D.at(-1)}` : D[0]}` : ""}.`;
+}
+const vue = () => {
+  const { titre, lignes, notes = [] } = S.f, dite = phrase(titre, lignes);
+  return feuille("Ce qui a bougé", `<p class="bo-dit">${ico("check", 18)}<span>${h(titre)}</span></p>${notes.map((t) => `<p class="op-dit">${ico("info", 18)}<span>${h(t)}</span></p>`).join("")}${bouge(lignes)}<p class="lu" role="status">${h(dite)}</p>${Voix.parlePossible() ? `<button class="lien bo-voix" data-a="bouge-lire">${ico("volume-2", 18)} Écouter</button>` : ""}`,
+    { pied: `<div class="duo">${bouton("Annuler", "bouge-annuler", { cl: "creux", icone: "undo-2" })}${bouton("C’est bon", "fermer")}</div>` });
+};
+/** Montre la carte après un geste au doigt. annuler : le retour en arrière donné par photo(). */
+export function montrer(f) { S.f = { ...f }; S.tout.f = false; ouvrir("bouge", vue, { petite: true, auRevoir: () => Voix.taire() }); }
+agir({
+  "bouge-tout": (d) => { S.tout[d.v] = !S.tout[d.v]; rendre(); },
+  "bouge-lire": () => Voix.dire(phrase(S.f.titre, S.f.lignes)),
+  "bouge-annuler": () => { const f = S.f?.annuler; S.f.annuler = null; f?.(); fermer("bouge"); },
+});
+
+// --- un geste au doigt ------------------------------------------------------------------------------------------
+// Tout passe par simuler() : ce qui manque se demande, ce qui surprend se vérifie, puis la carte dit ce qui a bougé.
+export const essai = (geste) => simuler(E, geste, { jour: auj(), id, cours: instantane() });
+const DOUTES = ["doublon", "prix-loin", "plafond", "global-et-detail"];
+const MANQUE = { actif: () => "Je ne trouve plus cette ligne.", montant: () => "Il manque le montant.", quantite: () => "Il manque la quantité.", prix: () => "Il manque le prix.", argent: () => "Dis-moi quel compte bouge, ou « Je ne sais pas ».", solde: (s) => `Il manque le vrai solde de « ${s.compte?.nom || "ce compte"} ».`, recu: () => "Combien en as-tu reçu ?", contre: () => "Contre quelle crypto ?", quoi: () => "Dis-moi d’où vient la différence.", taux: () => "Il manque le taux, ou ce qu’il reste à payer.", depasse: (s) => `C’est plus que ce que tu as${typeof s.possede === "number" ? ` : ${s.enEuros ? eur(s.possede) : parts(s.possede)}` : ""}.` };
+export const pourquoi = (s) => s.refus || MANQUE[s.manque[0]]?.(s) || "Il manque une information.";
+export const avecDoute = (D, suite) => (D.length ? confirmer({ titre: "Je vérifie avec toi", texte: D.join(" "), oui: "Oui, c’est bien ça", ton: "plein" }, suite) : suite());
+export const refuser = (el, texte) => { if (el) secouer(el); dire(texte, { ton: "non" }); };
+/** Enregistre un geste déjà simulé. titre : ce qui vient d'être fait. fin(s) : fermer la feuille, fêter. carte : false pour un simple message. */
+export function passer(el, s, { titre, fin, carte = true, doutes = [] }) {
+  if (!s.ok) return refuser(el, pourquoi(s)); const vu = s.alertes.filter((a) => DOUTES.includes(a.cle)), notes = s.alertes.filter((a) => !DOUTES.includes(a.cle)).map((a) => a.texte);
+  avecDoute([...vu.map((a) => a.texte), ...doutes], () => {
+    const annuler = photo(); maj(() => { s.appliquer(E); noterPatrimoine(); }); vibrer([12, 30, 20]); fin?.(s);
+    if (carte && s.lignes.length) montrer({ titre, lignes: s.lignes, notes, annuler }); else dire(titre, { annuler });
+  });
+}
+// D'où vient l'argent, où il va : le choix probable est coché, un doigt suffit pour en changer.
+export function champArgent(s, sens, { solde = null, choisi = null } = {}) {
+  if (!s.argents.length) return ""; const on = choisi ?? s.argent ?? null, L = [...s.argents, { id: "rien", nom: "Je ne sais pas", solde: null }], court = s.manque[0] === "solde";
+  return `<div class="champ argent" data-k="argent"><span class="et">${sens > 0 ? "Où est allé l’argent ?" : "D’où vient l’argent ?"}</span><div class="puces" role="radiogroup" aria-label="${sens > 0 ? "Où est allé l’argent" : "D’où vient l’argent"}">${L.map((x) => `<button type="button" class="puce ${on === x.id ? "on" : ""}" role="radio" aria-checked="${on === x.id}" data-a="arg-choix" data-v="${h(x.id)}">${h(x.nom)}</button>`).join("")}</div>${on === "rien" ? "<small>Je note l’opération, sans toucher à tes comptes.</small>" : ""}</div>
+  ${court ? champ(`Le vrai solde de « ${h(s.compte?.nom || "ce compte")} » avant cette opération`, montant("arg-solde", solde, { nom: "Solde du compte" }), `Je n’y vois que ${eur(s.possede || 0)}.`) : ""}`;
+}

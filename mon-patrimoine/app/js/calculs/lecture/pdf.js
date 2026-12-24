@@ -1,6 +1,7 @@
 // Relevés PDF : on retrouve les lignes et les colonnes par la position des textes. pdf.js (Mozilla, Apache 2.0) n'est chargé qu'au premier PDF.
-import { morceaux, montant, selon } from "./nombres.js";
+import { morceaux, selon, moisDe } from "./nombres.js";
 import { roles, ligneSolde } from "./mots.js";
+import { AN, dater, enBlocs, estMontant, recouper } from "./blocs.js";
 class Refus extends Error {}
 let lib = null;
 async function charger() { if (!lib) { const m = await import("../../../lib/pdf.js"); m.GlobalWorkerOptions.workerSrc = new URL("../../../lib/pdf.worker.js", import.meta.url).href; lib = m; } return lib; }
@@ -26,15 +27,18 @@ export async function lirePdf(octets, { motDePasse, titres } = {}) {
 }
 
 // Textes posés sur la page → lignes de cellules { x, x1, s }
-export function enLignes(M) {
+export function enLignes(M, brut = false) {
   const T = [...M].sort((a, b) => a.y - b.y || a.x - b.x), L = []; for (const m of T) { const l = L.at(-1); if (l && m.y - l.y <= Math.max(2, 0.32 * Math.min(m.h, l.h))) { l.M.push(m); l.h = Math.max(l.h, m.h); } else L.push({ y: m.y, h: m.h, M: [m] }); }
   for (const l of L) {
-    l.M.sort((a, b) => a.x - b.x); l.C = []; for (const m of l.M) { const c = l.C.at(-1), e = c ? m.x - c.x1 : 0; if (c && e < 0.75 * m.h && !(e > 0.35 * m.h && ((estMontant(c.s) && (estMontant(m.s) || morceaux(m.s))) || (morceaux(c.s) && !/^\s*\d{2,4}\s*$/.test(m.s))))) { c.s += (e > 0.12 * m.h && !/\s$/.test(c.s) && !/^\s/.test(m.s) ? " " : "") + m.s; c.x1 = Math.max(c.x1, m.x1); } else l.C.push({ x: m.x, x1: m.x1, s: m.s }); }
-    for (const c of l.C) c.s = c.s.replace(/\s+/g, " ").trim().replace(/^((?:[-+] ?)?\d[\d .,']*[.,]\d{2}) ?\*+$/, "$1"); // « 4,14 * » : renvoi vers une note l.C = l.C.filter((c) => c.s).flatMap(detacher); delete l.M;
+    l.M.sort((a, b) => a.x - b.x); l.M = souder(l.M); l.C = []; for (const [i, m] of l.M.entries()) { const c = l.C.at(-1), e = c ? m.x - c.x1 : 0, deux = c && ((AN.test(c.s.trim()) && AN.test(m.s.trim())) || (/^\d{1,2}$/.test(m.s.trim()) && moisDe(l.M[i + 1]?.s.trim() || "") && !!morceaux(c.s))); // deux dates côte à côte : opération et valeur
+      if (c && !deux && e < 0.75 * m.h && !(e > 0.35 * m.h && ((estMontant(c.s) && (estMontant(m.s) || morceaux(m.s))) || (morceaux(c.s) && !/^\s*\d{2,4}\s*$/.test(m.s))))) { c.s += (e > 0.12 * m.h && !/\s$/.test(c.s) && !/^\s/.test(m.s) ? " " : "") + m.s; c.x1 = Math.max(c.x1, m.x1); c.I.push(m); } else l.C.push({ x: m.x, x1: m.x1, s: m.s, I: [m] }); }
+    for (const c of l.C) c.s = c.s.replace(/\s+/g, " ").trim().replace(/^((?:[-+] ?)?\d[\d .,']*[.,]\d{2}) ?\*+$/, "$1"); // « 4,14 * » : renvoi vers une note
+    l.C = l.C.filter((c) => c.s); if (!brut) l.C = l.C.flatMap(detacher); delete l.M;
   }
   return L.filter((l) => l.C.length);
 }
-const estMontant = (s) => /[.,]\d{2,3}\D{0,6}$/.test(s) && s.length < 30 && !!montant(s) && !morceaux(s)?.iso && !/^\d{2}\.\d{2}\.\d{2,4}$/.test(s.trim());
+// « 1 » « 468,88 » « € » : un seul nombre, coupé en morceaux par le PDF.
+function souder(M) { const R = []; for (const m of M) { const p = R.at(-1), e = p ? m.x - p.x1 : 99, colle = p && e > -1 && e < 0.72 * m.h && ((/^[-+\u2212]?\s?\d{1,3}(?:[ .\u202f\u00a0]\d{3})*\s*$/.test(p.s) && /^\s*\d{3}(?:[ .\u202f\u00a0]\d{3})*(?:[.,]\d{2}\D{0,5}|\s*)$/.test(m.s)) || (/^[-+\u2212]$/.test(p.s.trim()) && e < 0.4 * m.h && estMontant(m.s.trim())) || (/^\s*(?:\p{Sc}|EUR)\s*$/u.test(m.s) && estMontant(p.s.trim()) && !/\p{Sc}|EUR/u.test(p.s))); if (colle) R[R.length - 1] = { ...p, x1: m.x1, s: `${p.s}${e > 0.12 * m.h && !/\s$/.test(p.s) && !/^\s/.test(m.s) ? " " : ""}${m.s}` }; else R.push(m); } return R; }
 // « 01.12 03.12 CARTE X » : les dates collées au libellé deviennent des cellules.
 function detacher(c) { const R = []; let s = c.s, x = c.x; const pas = (c.x1 - c.x) / Math.max(1, s.length); for (let i = 0; i < 2; i++) { const m = /^(\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?|\d{4}-\d{2}-\d{2})\s+(?=\S)/.exec(s); if (!m || !morceaux(m[1]) || /^\d{1,3}(?:[.,]\d{3})*[.,]\d{2}$/.test(s)) break; R.push({ x, x1: x + pas * m[1].length, s: m[1] }); x += pas * m[0].length; s = s.slice(m[0].length); } R.push({ x, x1: c.x1, s }); return R; }
 
@@ -63,7 +67,7 @@ function enGrille(pages, reconnait) {
 }
 const joindre = (l) => l.C.map((c) => c.s).join(" "), ENTIER = /^[-+]?\s?(?:\d{1,3}(?:[ .,'\u2019]\d{3})+|\d{1,7})\s?-?$/;
 export function enTableau(pages) {
-  const P = pages.map(enLignes), T = [], dates = [], dehors = (l) => T.push([...(modele ? cols.map(() => "") : []), joindre(l)]); let modele = null, entete = "";
+  const P = recouper(pages.map((M) => enLignes(M, true))).map((L) => { for (const l of L) l.C = l.C.flatMap(detacher); return dater(L); }), T = [], dates = [], dehors = (l) => T.push([...(modele ? cols.map(() => "") : []), joindre(l)]); let modele = null, entete = "";
   const tetes = P.map(titresDe), premier = tetes.findIndex(Boolean); if (premier >= 0) modele = tetes[premier].C; const droites = []; let cols;
   // Monnaie sans centimes : les nombres entiers comptent, s'ils sont sous un titre de montant.
   const zones = (modele || []).filter((c) => NUM.has(roles(c.s)[0]?.role)), sous = (c) => ENTIER.test(c.s) && zones.some((z) => c.x < z.x1 + 4 && c.x1 > z.x - 4); let ent = 0, vir = 0; P.forEach((L, i) => L.forEach((l, k) => { if (!tetes[i] || k > tetes[i].bas) for (const c of l.C) estMontant(c.s) ? vir++ : sous(c) && ent++; }));
@@ -103,5 +107,5 @@ export function enTableau(pages) {
     });
   });
   for (const l of T) if (!dat.some((c) => l[c] && l.length > 1)) for (const m of l.join(" ").match(/\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}(?:er|\.)? \p{L}{3,10}\.? \d{4}|\p{L}{3,10}\.? \d{1,2},? \d{4}/gu) || []) { const d = morceaux(m), a = d && (d.iso || selon(d, "jma")); if (a) dates.push(a); }
-  return { lignes: T, entete, dates };
+  return { lignes: T, entete, dates, autre: () => { const b = enBlocs(P); return b && { ...b, dates }; } }; // autre : la deuxième lecture, faite seulement si la première laisse un doute
 }

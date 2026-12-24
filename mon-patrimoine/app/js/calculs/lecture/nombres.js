@@ -52,14 +52,14 @@ const MOIS = [
   "jan janv ene ian ιαν янв sty led tammi oca يناير جانفي gen", "feb fev febr fevr φεβ фев lut uno helmi sub فبراير فيفري", "mar mars marz maart mrt marc μαρ мар bre maalis مارس marzo marco martie", "apr avr abr απρ апр kwi dub huhti nis أبريل ابريل أفريل افريل", "may mai mag maj mei μαι мая май kve touko مايو ماي", "jun juin giu iun cze cervn cerven kesa haz ιουν июн يونيو جوان",
   "jul juil lug iul lip cervenec cervence heina tem ιουλ июл يوليو يوليوز جويلية", "aug aou aout ago sie srp elo agu αυγ авг أغسطس اغسطس أوت غشت", "sep sept set wrz zar syys eyl σεπ сен سبتمبر شتنبر szept", "oct okt ott out paz rij loka eki οκτ окт أكتوبر اكتوبر", "nov noi lis marras kas νοε ноя نوفمبر نونبر", "dec dez dic des gru pro joulu ara δεκ дек ديسمبر دجنبر",
 ].map((l) => l.split(" ").map((x) => sansAccents(x)));
-const moisDe = (mot) => { const w = sansAccents(mot); let bon = 0, long = 0; MOIS.forEach((L, i) => L.forEach((x) => { if (x.length > long && w.startsWith(x)) { long = x.length; bon = i + 1; } })); return bon; };
+export const moisDe = (mot) => { const w = sansAccents(mot); let bon = 0, long = 0; MOIS.forEach((L, i) => L.forEach((x) => { if (x.length > long && w.startsWith(x)) { long = x.length; bon = i + 1; } })); return bon; };
 export const iso = (a, m, j) => { a = +a; m = +m; j = +j; if (a > 2450 && a < 2650) a -= 543; if (a < 1950 || a > 2150 || m < 1 || m > 12 || j < 1 || j > 31) return null; const d = new Date(Date.UTC(a, m - 1, j)); return d.getUTCMonth() === m - 1 ? `${a}-${String(m).padStart(2, "0")}-${String(j).padStart(2, "0")}` : null; };
 const HEURE = /^[T\s,.-]{0,3}(?:(?:a|at|um|om|kl\.?|a las)\s)?(?:\d{1,2}[:h.]\d{2}(?:[:.m]\d{2}s?)?(?:[.,]\d{1,9})?)?\s?(?:[ap]\.?m\.?)?\s?(?:z|utc|gmt|cet|cest|est|edt|pst|pdt|bst|ist|jst)?\s?(?:[+-]\d{2}:?\d{2})?$/i;
 const an = (x) => (x.length === 2 ? "20" + x : x);
 // → { iso } sûre, { p: [a, b, c], court } dans un ordre à trouver, { jm: [j, m] } ou { p: [a, b] } sans année, ou null
 export function morceaux(t) {
   let s = normal(t).slice(0, 40), m; if (!s || !/\d/.test(s)) return null;
-  s = s.replace(/^(\p{L}{2,12})\.?,?\s+(?=\d)/u, (x, w) => (moisDe(w) && !/^\p{L}+\.?,?\s+\d{1,2}[-/.]\d/u.test(s) ? x : "")); // « lun. 22/12 »
+  s = s.replace(/^(\p{L}{2,12})\.?,?\s+(?=\d)/u, (x, w) => (moisDe(w) && !/^\p{L}+\.?,?\s+\d{1,2}[-/.]\d/u.test(s) && !moisDe(/^\p{L}+\.?,?\s+\d{1,2}(?:er)?\.?\s+(\p{L}{3,})/u.exec(s)?.[1] || "") ? x : "")); // « lun. 22/12 », et « mar. 24 nov. » : un mardi, pas mars
   if ((m = s.match(/^(\d{4})[-/. ]\s?(\d{1,2})[-/. ]\s?(\d{1,2})\.?(?!\d)(.*)$/)) && HEURE.test(m[4])) { const i = iso(m[1], m[2], m[3]); return i && { iso: i }; }
   if ((m = s.match(/^(\d{1,2})\s?[-/. ']\s?(\d{1,2})\s?[-/. ']{1,2}\s?(\d{4}|\d{2}|(?<=')\d)(?!\d)(.*)$/)) && HEURE.test(m[4])) return { p: [m[1], m[2], m[3].length === 1 ? "0" + m[3] : m[3]], court: m[3].length < 4 };
   if ((m = s.match(/^(\d{8})(?!\d)(.*)$/)) && HEURE.test(m[2]) || (m = s.match(/^((?:19|20)\d{6})(\d{4,6})(?:[.[].*)?$/))) { const x = m[1], i = /^(19|20)/.test(x) && iso(x.slice(0, 4), x.slice(4, 6), x.slice(6)); return i ? { iso: i } : { p: [x.slice(0, 2), x.slice(2, 4), x.slice(4)], court: false }; }

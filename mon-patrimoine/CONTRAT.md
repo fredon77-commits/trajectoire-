@@ -86,6 +86,37 @@ export const FAQ = [{ id, theme, q, r, mots: ["synonymes", "sans accents"], sour
 // r : 2 à 6 phrases, texte simple ; paragraphes séparés par \n\n ; listes par "\n- "
 ```
 
+## Effets en chaîne (`app/js/calculs/effets.js`)
+
+Une vente, un achat ou un versement change plusieurs choses à la fois. Une seule fonction les fait toutes, à la voix comme au doigt. Pure : ni écran, ni `localStorage`, `E` n'est jamais modifié par `simuler`.
+
+`simuler(E, geste, { jour, id, cours }) -> { ok, manque, refus, alertes, lignes, operation, suppose, facultatif, argent, argents, dernierPrix, possede, appliquer(E) }`
+
+- `geste` : `{ type, actif, montant, quantite, part, prix, date, contre, argent }`. Montants en centimes, `prix` en centimes par part, `part` de 0 à 1, `date` "AAAA-MM-JJ" (aujourd'hui si absente). Donner seulement ce que la personne a dit : quantité et prix se calculent ici.
+- `type` : `vente`, `achat`, `echange`, `revenu`, `frais`, `versement`, `retrait`, `prix`, `credit`, et pour revenir sur un mouvement noté : `supprimer` et `corriger` (`{ actif, op, …champs changés }`) : l'argent et le mois suivent aussi.
+- `actif` : l'id d'une ligne, ou une ligne à créer `{ classe, nom, enveloppe, plateforme, qui, ref }` (achat, versement). À la place, `portefeuille` (la clé de `clePortefeuille`) pour verser ou retirer sur les espèces d'un PEA ou d'un compte-titres.
+- `contre` : pour un `echange`, la ligne reçue (id ou ligne à créer), avec `recu` (quantité reçue) si elle est connue. Pour une vente de crypto : `"paiement"` si elle a servi à payer un achat.
+- `argent` : `"courtier"` (il reste sur le compte de la plateforme), l'id d'un compte (patrimoine ou mois), ou `"rien"` (la personne ne sait pas : l'opération est notée, aucun compte ne bouge).
+- Champs en plus, selon la question posée : `solde` (le vrai solde du compte, juste avant), `quoi` (`"versement"` ou `"gain"`), `ouverture`, `verse`, `foyer` (1 ou 2), `tranche` (0, 11, 30, 41, 45), `taux`, `assurance`, `reste` (nouveau reste dû), `anticipe`, `note`.
+
+Réponse :
+- `ok` : vrai si le geste peut être enregistré. Sinon `manque` (ce qu'il faut demander, dans l'ordre) ou `refus` (une phrase toute prête). `manque` peut contenir : `actif`, `montant`, `quantite`, `prix`, `depasse`, `argent`, `solde`, `recu`, `contre`, `quoi`, `taux`.
+- `dernierPrix` : `{ prix, jour }` quand un prix existe mais est trop vieux pour servir seul (plus de 7 jours, 2 pour une crypto). `possede` : ce qu'il y a sur la ligne, avec `depasse`. `argents` : `[{ id, nom, solde }]`, les réponses possibles à `argent`. `argent` : celle qui est retenue (`"courtier"`, un id, `"rien"`), ou null si aucun argent ne bouge.
+- `suppose` : ce qui a été choisi sans demander (`"argent"`). À montrer, et à laisser changer.
+- `operation` : `{ type, q, prix, montant, gain, prixDu, date }`. `prixDu` : date du dernier prix noté s'il a servi, sinon null.
+- `alertes` : `[{ cle, texte, place }]`, phrases prêtes. `place` (centimes) : ce qui rentre encore, seulement pour `plafond`. Clés : `doublon`, `prix-loin`, `plafond`, `pea-jeune`, `deja-compte`, `ancien`, `sans-compte`, `credit-fini`, `global-et-detail`.
+- `facultatif` : questions qui ne servent qu'à calculer l'impôt (`ouverture`, `verse`, `foyer`, `tranche`). Jamais bloquantes.
+- `lignes` : `[{ cle, nom, avant, apres, ecart, unite, note, estime }]`, de la plus utile à la moins utile. `unite` : `"eur"` (centimes), `"parts"`, `"pct"`. `avant` null : la ligne n'existait pas. `avant` et `apres` null : je ne peux pas le calculer, `note` dit ce qu'il manque. `estime` : écrire « estimation ». Clés : `quantite`, `encaisse`, `bouclier`, `argent`, `impot`, `seuil`, `net`, `valeur`, `gain`, `finMois`, `epargne`, `revenus`, `du`, `place`, `abattement`, `economie`.
+- `appliquer(E)` : refait le geste sur le vrai état, d'un bloc. À appeler dans `maj()`, avec `photo()` juste avant et `noterPatrimoine()` juste après. Rend `{ actif, op }`.
+
+`comparer(E, f, { jour }) -> { lignes, appliquer }` : la même carte avant, après, pour n'importe quel geste du mois. `f(E)` fait le changement (ajouter une charge, changer un salaire, noter une dépense).
+
+Mémoire facultative : `E.contrats = [{ id, enveloppe, plateforme, qui, vente, achat, ouverture, verse, foyer, retraits }]`. `vente` et `achat` : où va et d'où vient l'argent de ce portefeuille, pour ne le demander qu'une fois. Une clé `pea|banque|p1` ne survivrait pas à une sauvegarde : d'où une liste.
+
+Budget (`calculs/budget.js`) : `ajouterSuite`, `changerSuite`, `arreterSuite` font suivre une charge, un budget ou un revenu dans les mois déjà préparés. `planRepris(E.mois, cle)` rend le plan d'épargne à reprendre pour un mois qui n'en a pas.
+
+Plafonds (`calculs/plafonds.js`, `calculs/patrimoine.js`, `calculs/repartition.js`) : `repartir`, `completer` et `ajuster(plan, existant(…))` ne dépassent jamais la place d'un livret ni les versements restants d'un PEA. `cocherLigne(E, m, l, { cible, id, montant, sur, eur })` rend `{ ok: true }`, ou `{ ok: false, place, max, nom, texte }` sans rien changer : montrer `texte`, puis rappeler avec `montant: place` ou `sur: true` (la personne l'a vraiment versé). `refusPlafond` pose la même question sans rien écrire. `versePea` : le total versé s'il est noté (`E.contrats`), sinon le coût des lignes, donc une estimation.
+
 ## Modération (`app/js/services/moderation.js`)
 
 Module pur, partagé entre l'appli et le serveur, sans dépendance ni accès au DOM.
