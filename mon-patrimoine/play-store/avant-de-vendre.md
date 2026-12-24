@@ -26,6 +26,26 @@ C’est pour cela que l’appli s’arrête à des répartitions **types** par p
 
 **C’est ton plus gros risque, à faire valider.** Le questionnaire de risque, suivi d’une répartition, de supports et de plateformes à cocher, ressemble de près à un conseil. Demande à un avocat en droit financier de regarder les écrans, pas seulement les textes. La répartition tient maintenant compte de ce que la personne possède déjà (un livret plein, trop d’actions) : c’est plus utile, mais plus personnel, donc plus proche d’un conseil. Montre-lui ce point en premier. Et si l’appli classe des plateformes, elle doit dire selon quels critères, et si elle est payée pour cela : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049571125
 
+### Ce que les conditions peuvent faire pour toi, et ce qu’elles ne peuvent pas
+
+Tu as demandé une protection totale. Les conditions disent maintenant clairement que Mon Cap, son fondateur et son équipe ne sont responsables ni des gains ni des pertes, et la personne coche une case avant d’utiliser l’appli. C’est une vraie protection : elle prouve que chacun a été prévenu et qu’il décide seul.
+
+Mais face à un particulier, **aucune phrase ne peut t’exonérer de tes propres fautes** : une clause qui supprime le droit à réparation du client fait partie des clauses interdites, et elle est réputée ne pas exister (https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/clauses-abusives-12-clauses-interdites-et-10-clauses-dont-il-faut-demontrer-la-legitimite). Un tribunal a déjà écarté des clauses de ce genre chez Apple : https://www.actu-juridique.fr/informatique/ufc-que-choisir-c-apple-le-juge-entre-equilibre-contractuel-et-conformite-au-rgpd/. C’est pour cela que l’article 8 dit d’abord ce dont tu réponds, puis ce dont tu ne réponds pas.
+
+Ce qui te protège vraiment, en plus des conditions : une assurance (point 8), une société plutôt qu’une activité en nom propre (à voir avec le comptable), et la relecture d’un avocat. J’ai lu ces règles par extraits de recherche, pas dans le texte officiel.
+
+L’accord est noté sur le téléphone de la personne, pas chez toi : l’appli n’a pas de compte. Demande à l’avocat si cette preuve suffit, ou s’il faut l’enregistrer aussi au moment de l’abonnement.
+
+### Pépite et la loi européenne sur l’IA
+
+Depuis le 2 août 2026, une personne doit savoir qu’elle parle à une intelligence artificielle : https://www.goodwinlaw.com/en/insights/publications/2026/08/alerts-technology-dpc-eu-ai-act-transparency-obligations-now-in-force. L’écran d’accord, les conditions et Pépite elle-même le disent.
+
+### Les cours et la synchronisation
+
+- **Les cours** : une licence est nécessaire pour afficher des cours de bourse dans une appli payante. Dans la version publique, la personne saisit ou importe ses prix. **À décider** quand tu auras des abonnés.
+- **Les banques** : la synchronisation directe passe par un prestataire agréé, avec un contrat et un coût par utilisateur.
+- **Finary** : « Importer avec mon IA » ne se connecte pas à Finary. La personne pose elle-même la question à son IA, qui lit son compte avec l’accès qu’elle lui a donné. Avant la mise en ligne, écris à Finary pour leur accord sur cet usage et sur la mention de leur nom.
+
 ## 4. La communauté
 
 En publiant les messages des autres, tu deviens hébergeur au sens du règlement européen DSA. Il te faut un point de contact, des règles claires, un moyen de signaler, une explication pour chaque sanction, et l’alerte des autorités si une vie est menacée : https://www.arcom.fr/espace-professionnel/reglement-sur-les-services-numeriques-ou-dsa-obligations-et-services-concernes. Les très petites structures échappent à une partie des règles des plateformes : https://eur-lex.europa.eu/eli/reg/2022/2065/oj?locale=fr

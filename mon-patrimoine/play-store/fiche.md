@@ -55,7 +55,15 @@ Tes comptes, tes dépenses et tes placements ne sont pas envoyés chez nous. Seu
 
 Pépite remplit l’appli pour toi
 
-Dis-lui ou écris-lui « Remplis mes charges fixes : loyer 600 €, box 25 € ». Pépite te montre ce qu’elle a compris, tu valides, c’est noté. Elle te signale aussi ce qui mérite un coup d’œil, et tu peux couper ses idées. C’est une intelligence artificielle : elle peut se tromper, et elle répond seulement sur l’argent et sur l’appli. Tes chiffres ne quittent ton téléphone que si tu acceptes.
+Dis-lui ou écris-lui « Remplis mes charges fixes : loyer 600 €, box 25 € ». Pépite te montre ce qu’elle a compris, tu valides, c’est noté. Tu peux aussi lui parler, comme au téléphone. Elle n’hésite pas à te contredire si une idée te met en danger. Elle te signale aussi ce qui mérite un coup d’œil, et tu peux couper ses idées. C’est une intelligence artificielle : elle peut se tromper, et elle répond seulement sur l’argent et sur l’appli. Tes chiffres ne quittent ton téléphone que si tu acceptes.
+
+Un œil sur tes dépenses
+
+L’appli repère tes abonnements et tes frais bancaires, suit tes remboursements et te prévient quand un budget s’épuise, si tu le souhaites.
+
+À l’abri
+
+Mot de passe, code, empreinte ou double authentification : tu choisis. Avec un mot de passe, tes données sont chiffrées sur ton téléphone.
 
 Une communauté, avec des règles
 
@@ -136,7 +144,8 @@ Première version de Mon Cap.
 Calcule ton reste de fin de mois en quelques étapes.
 Choisis ton matelas et découvre combien tu peux mettre de côté.
 Réunis tout ton patrimoine, avec un mode démo pour essayer.
-Pose tes questions à Pépite ou à la communauté.
+Parle à Pépite, pose tes questions à la communauté.
+Protège ton appli par mot de passe ou empreinte.
 
 Un souci, une idée ? Écris-nous : contactmonpatrimoine1@gmail.com
 ```
