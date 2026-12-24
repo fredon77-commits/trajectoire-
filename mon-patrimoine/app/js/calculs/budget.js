@@ -82,12 +82,15 @@ export function bilan(mois, { fini = false, personnes = [], partage = "revenus" 
       - somme(S, (x) => x[c.id]),
   }));
   // Conseil du mois entier : il ne bouge pas quand on coche, ni quand on met ses soldes à jour.
-  const possible = Math.max(0, Math.floor((fin + sorti - matelas) / 100) * 100), dejaPlace = sorti + aSortir, finApres = fin - aSortir;
+  const conseil = Math.max(0, Math.floor((fin + sorti - matelas) / 100) * 100), dejaPlace = sorti + aSortir;
+  // Une épargne gelée remplace le conseil et sort tout de suite du reste. Ce qui est vraiment mis de côté s'en déduit.
+  const gel = mois.gel > 0 ? mois.gel : 0, gelReste = Math.max(0, gel - dejaPlace), possible = gel || conseil, finApres = fin - aSortir - gelReste, gelManque = gelReste ? Math.max(0, -finApres) : 0;
   // Dans ce conseil, ce que le mois dégage vraiment. Le reste était déjà sur les comptes : on ne peut pas le remettre chaque mois.
   const degage = somme(revenus, (r) => r.montant) - somme(charges, (c) => c.montant) - somme(depenses, (d) => (fini ? depense(d) : Math.max(d.budget || 0, depense(d))));
   const parMois = Math.min(possible, Math.max(0, Math.floor(degage / 100) * 100));
   const resteBudgets = fini ? 0 : somme(depenses, (d) => Math.max(0, (d.budget || 0) - depense(d))), faits = mois.virementsFaits || [];
-  const proposes = virements(parCompte, partage, faits);
+  const proposes = virements(parCompte, partage, faits), cote = mettreDeCote(parCompte, proposes, aSortir + gelReste);
+  for (const c of parCompte) c.apres = c.fin - cote[c.id];
   return {
     soldes, aRecevoir, chargesAVenir, depensesAVenir, fin, matelas, parCompte,
     revenus: somme(revenus, (r) => r.montant),
@@ -98,13 +101,20 @@ export function bilan(mois, { fini = false, personnes = [], partage = "revenus" 
     sansDepenser: finApres + resteBudgets,        // ce qu'il resterait sans plus rien dépenser
     virements: proposes,
     partageUtile: proposes.length > 0 && JSON.stringify(virements(parCompte, "revenus", faits)) !== JSON.stringify(virements(parCompte, "moitie", faits)),
-    epargne: possible,                            // conseillée pour le mois, matelas gardé
+    epargne: possible, conseil,                   // la somme gelée, sinon celle conseillée pour le mois, matelas gardé
+    gel, gelReste, gelManque, gelPossible: gelManque && gel - gelManque > dejaPlace ? euros(gel - gelManque) : 0,
     parMois, dejaLa: possible - parMois,
     dejaPlace, aSortir, resteAPlacer: Math.max(0, possible - dejaPlace),
     finApres,                                     // ce qu'il restera vraiment, versements cochés compris
   };
 }
 
+// L'argent mis de côté, ou gelé, sort du compte le plus rempli, une fois couverts les comptes à découvert.
+function mettreDeCote(parCompte, liste, total) {
+  const R = Object.fromEntries(parCompte.map((c) => [c.id, c.fin])), P = Object.fromEntries(parCompte.map((c) => [c.id, 0])); for (const v of liste) { R[v.de] -= v.montant; R[v.vers] += v.montant; }
+  const L = Object.keys(R).sort((x, y) => R[y] - R[x]); for (const c of L) { const x = Math.min(total, Math.max(0, R[c])); P[c] = x; total -= x; }
+  if (L.length) P[L[0]] += total; return P;
+}
 // Virements entre comptes pour qu'aucun ne finisse le mois sous zéro, à l'euro et en peu de gestes.
 // Chacun couvre d'abord ses propres comptes. Ce qui manque encore est partagé entre ceux qui ont de quoi, selon leurs revenus
 // ou à parts égales, et le compte commun ne donne qu'en dernier. Si tout ne suffit pas, on ne propose rien : vider les comptes n'aiderait pas.
@@ -146,6 +156,10 @@ export function devirer(mois, id) {
   return { ...mois, comptes: deplacer(mois, v.de, v.vers, -v.montant), virementsFaits: mois.virementsFaits.filter((x) => x !== v) };
 }
 
+// Geler une somme pour le mois : elle sort du reste tout de suite (voir bilan). Un montant qui n'a pas de sens ne change rien.
+export const degeler = ({ gel, ...mois }) => mois;
+export const geler = (mois, montant) => (Number.isFinite(montant) && Math.round(montant) > 0 ? { ...mois, gel: Math.round(montant) } : mois);
+
 export const cleMois = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 export const decaler = (cle, n) => { const [a, m] = cle.split("-").map(Number); return cleMois(new Date(a, m - 1 + n, 1)); };
 export const joursRestants = (cle, jour = new Date()) => {
@@ -153,7 +167,7 @@ export const joursRestants = (cle, jour = new Date()) => {
   if (cleMois(jour) !== cle) return cleMois(jour) < cle ? dernier : 0;
   return dernier - jour.getDate() + 1;
 };
-export const parJour = (b, cle, jour) => { const j = joursRestants(cle, jour); return j ? Math.floor(b.resteBudgets / j) : 0; };
+export const parJour = (b, cle, jour) => { const j = joursRestants(cle, jour); return j ? Math.floor(Math.min(b.resteBudgets, Math.max(0, b.sansDepenser ?? b.resteBudgets)) / j) : 0; };
 // Dans le rouge : ce qu'on peut encore dépenser par jour sans finir sous zéro, à l'euro inférieur.
 export const tenable = (b, cle, jour) => { const j = joursRestants(cle, jour); return j ? Math.max(0, euros(b.sansDepenser / j)) : 0; };
 // Revenus attendus qui auraient déjà dû arriver ce mois-ci.
@@ -183,12 +197,8 @@ export function moisSuivant(p, cle) {
 
 // Le mois dont un nouveau mois reprend les lignes : le plus proche avant lui, sinon le premier après.
 export const moisModele = (cles, cle) => { const L = [...cles].sort(); return L.filter((k) => k < cle).pop() ?? L.find((k) => k > cle) ?? null; };
-// Ce qu'il restera sur chaque compte à la fin du mois. L'argent mis de côté sort du compte le plus rempli.
-export function estimation(mois, options) {
-  const b = bilan(mois, options), R = Object.fromEntries(b.parCompte.map((c) => [c.id, c.fin])), L = Object.keys(R).sort((x, y) => R[y] - R[x]); let reste = b.aSortir;
-  for (const c of L) { const x = Math.min(reste, Math.max(0, R[c])); R[c] -= x; reste -= x; }
-  if (L.length) R[L[0]] -= reste; return R;
-}
+// Ce qu'il restera sur chaque compte à la fin du mois.
+export const estimation = (mois, options) => Object.fromEntries(bilan(mois, options).parCompte.map((c) => [c.id, c.apres]));
 // Préparer un mois à venir sans attendre les vrais soldes. Ce qui reste fin février ne contient pas encore la paye de mars.
 export const estimer = (mois, montants) => ({ ...mois, comptes: mois.comptes.map((c) => (c.id in montants ? { ...c, solde: montants[c.id], estime: true } : c)), revenus: mois.revenus.map((r) => (r.etat ? r : { ...r, etat: "avenir" })) });
 

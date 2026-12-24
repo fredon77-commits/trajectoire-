@@ -16,7 +16,7 @@ export const propre = (s) => String(s ?? "").replace(/[\s\u00a0\u202f]+/g, " ").
 const dec = (nom, b, o = {}) => { try { return new TextDecoder(nom, o).decode(b); } catch { return null; } };
 // Lettres attendues dans chaque encodage. On garde celui qui donne le texte le plus plausible.
 const ESSAIS = [
-  ["windows-1252", /[éèêëàâäçîïôöùûüœñáíóúãõåæøßÉÈÀÇÊÔÖÜÄÅØÆÑŒ€’«»°–]/g], ["windows-1250", /[ąćęłńóśźżčďěňřšťůžýáíéőűúăâîşţöüäßŁŚŻŹĆČŘŠŽÝÁÍ€]/g],
+  ["windows-1252", /(?<![A-Za-z])£(?![A-Za-z])|[éèêëàâäçîïôöùûüœñáíóúãõåæøßÉÈÀÇÊÔÖÜÄÅØÆÑŒ€’«»°–]/g], ["windows-1250", /[ąćęłńóśźżčďěňřšťůžýáíéőűúăâîşţöüäßŚŻŹĆČŘŠŽÝÁÍ€]|Ł(?![\d\s)"])/g],
   ["windows-1251", /[а-яёіїєґ№]/g], ["windows-1253", /[α-ωάέήίόύώ]/g], ["windows-1254", /[ğışçöüİŞ€]/g], ["windows-1255", /[א-ת]/g], ["windows-1256", /[ء-ي]/g], ["macintosh", /[éèêàâçîôùûüöäñÉ€’]/g],
   ["shift_jis", /[ぁ-んァ-ヶー一-龥]/g, 1], ["euc-jp", /[ぁ-んァ-ヶー一-龥]/g, 1], ["gb18030", /[一-龥]/g, 1], ["big5", /[一-龥]/g, 1], ["euc-kr", /[가-힣]/g, 1],
 ];

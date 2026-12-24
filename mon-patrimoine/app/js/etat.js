@@ -56,7 +56,7 @@ export function relire(brut) {
     const s = secours(m); if (s && !s.fin) s.fin = true;
     if (!m.etapes || typeof m.etapes !== "object") m.etapes = {};
     if (!m.plan || !Array.isArray(m.plan.lignes)) m.plan = null; else m.plan.lignes = m.plan.lignes.filter((l) => l && typeof l === "object").map((l) => ({ ...l, id: String(l.id ?? id()), montant: nombre(l.montant) || 0 }));
-    m.matelas = nombre(m.matelas);
+    m.matelas = nombre(m.matelas); m.gel = nombre(m.gel); if (!(m.gel > 0 && m.gel <= 1e11)) delete m.gel;
   }
   if (!["budget", "epargne", "patrimoine", null].includes(e.parcours)) e.parcours = null;
   if (!e.mois[e.courant]) e.courant = Object.keys(e.mois).sort().pop() || null;
@@ -124,8 +124,8 @@ export const photo = () => {
 export const M = () => E.mois[E.courant];
 // Un mois passé est fini : seul ce qui a été noté compte. Sauf s'il a été rempli après coup, ses budgets disent alors ce qui a été dépensé.
 const fini = (m) => m.cle < cleMois() && !(m.genere && cleMois(new Date(m.genere)) > m.cle);
-// Le bilan d'un mois tel que l'appli le montre partout. Pas de matelas dans le parcours Budget.
-const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null } : m, { fini: fini(m), personnes: E.personnes, partage: E.reglages.partage }];
+// Le bilan d'un mois tel que l'appli le montre partout. Ni matelas ni épargne gelée dans le parcours Budget.
+const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null, gel: null } : m, { fini: fini(m), personnes: E.personnes, partage: E.reglages.partage }];
 export const bilanDe = (m) => bilan(...vu(m));
 export const estimationDe = (m) => estimation(...vu(m));
 export const B = () => bilanDe(M());

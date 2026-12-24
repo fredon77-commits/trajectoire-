@@ -47,3 +47,9 @@ cd android
 1. Monter `versionCode` (1, 2, 3…) et `versionName` dans `android/app/build.gradle`, et `version` dans `app/js/config.js`.
 2. Changer `VERSION` dans `app/sw.js`.
 3. Lancer `npm test`, puis les commandes ci-dessus.
+
+## Le contrôle avant d’envoyer à Google
+
+1. Lancer `npm run publier:controle` : il donne la liste de ce qui manque (textes à compléter, abonnement simulé, serveur vide, salon en mode essai, version pas montée).
+2. Tant qu’il affiche une croix, ne rien envoyer à Google.
+3. Une fois la version en ligne, lancer `npm run publier:controle -- publiee` : il retient son numéro pour la fois suivante.

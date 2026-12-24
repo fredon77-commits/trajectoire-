@@ -173,6 +173,7 @@ const FORMULES = [
     r(`\\b(?:je|on|nous)\\b.{0,40}\\b(?:et|puis) (?:te |vous |t')${COUP}\\b${SANS_COUP}`),
     /\bje (?:te|vous) (?:tue|bute|creve|egorge|demonte|defonce|demolis|eclate|massacre|saigne)\b(?! (?:de rire|a la))/u,
     /\bt'? ?es une? (?:homme mort|femme morte)\b/u,
+    /\bje sais ou (?:tu|ta|ton|tes|vous|votre|vos)\b.{0,40}\b(?:habites?|habitez|dors|dort|travailles?|travaille|ecole|creche|college|lycee|maison|sors)\b.{0,30}\b(?:attention|gare|prends garde|mefie|tremble|regrett\w*|gaffe|on verra|je passe|j'arrive)\b/u,
     /^t'? ?es morte?\b/u,
     /\btu vas (?:crever|saigner)\b(?! (?:de |d'|le |la |les |l'|un ))/u,
     /\b(?:poser|mettre|placer|deposer) une bombe (?:dans|a|au|sous|devant)\b/u,
@@ -277,6 +278,10 @@ const FORMULES = [
     /\b(?:double|triple|quadruple|decuple|multiplie)z? (?:ton|votre|tes|vos) (?:argent|mise|capital|investissement|epargne|economies|fonds|cryptos?|bitcoins?|depots?)\b(?!.{0,25}\b(?:en|au bout de|apres) (?:\d+|dix|vingt|quelques) ans\b)/u,
     r(`\\b(?:doubler|tripler|multiplier) (?:ton|votre|tes|vos) (?:argent|mise|capital|investissement|epargne|economies|cryptos?|bitcoins?)\\b.{0,20}\\b(?:en|sous) (?:${BREF}|\\d+ mois)\\b`),
     // la mule, le faux prêteur, le faux emploi, la mise qui se multiplie
+    /\b(?:double|triple|quadruple|decuple|multiplie)(?:r|s)? (?:ma|mon|mes|sa|son) (?:mise|argent|capital|mises|investissement|epargne|economies)\b[^\n.!?]{0,80}\b(?:grace a|contacte\w*|ecri\w*|en prive|en mp|je te montre|je vous montre|demande\w*)\b/u,
+    /\b(?:je|on|nous) (?:prete|pretons|finance|octroie|accorde)\b.{0,15}\bde \d[\d ]* ?(?:€|euros?)? a \d[\d ]* ?(?:€|euros?)/u,
+    /\b(?:cherche|recherche|besoin d(?:e |'))\b.{0,30}\b(?:compte bancaire|un compte|rib|iban)\b.{0,40}\b(?:recevoir|encaisser|virements?|transit\w*)\b/u,
+    /\b(?:envoie[sz]?|envoyez|envoyer|vire[sz]?|versez|donnez|faites un don)\b.{0,25}\b(?:sur|a|via|par) (?:mon |ma |un )?(?:paypal|lydia|wero|paylib|cagnotte|leetchi|rib|iban|compte)\b(?=.*\b(?:svp|stp|s'il (?:te|vous) plait|galere|aidez|besoin|merci)\b)/u,
     /\b(?:cherche|besoin d(?:e |')|recrute)\b.{0,30}\b(?:recevoir|encaisser|faire passer|toucher)\b.{0,25}\b(?:virements?|cheques?|argent|fonds)\b.{0,40}(?:\bcommission|\bpourcentage|\d ?%|\bsur (?:son|ton|votre|ses|tes|vos) comptes?)/u,
     /\b(?:prete|loue|passe|donne)[sz]?(?:[ -]moi)? (?:ton|votre) (?:compte (?:bancaire|en banque)?|rib)\b.{0,40}(?:\bcommission|\bpourcentage|\d ?%|\bgagne|\bremuner|€)/u,
     /\b(?:contacte[sz]?|ecri(?:s|vez)[ -](?:a|lui)|appele[sz]|joignez)[ -]?(?:mr|mme|m|monsieur|madame|le|la|lui|cette dame|ce monsieur)?\b.{0,40}\b(?:m'a|nous a|m'ont|il a|elle a) (?:accorde|octroye|prete|permis|aidee?|fait) .{0,40}\b(?:prets?|credits?|euros?|gagner|\d+ ?h)/u,
@@ -327,6 +332,7 @@ const FORMULES = [
 
   /* --- fraude et ventes interdites ---------------------------------------------- */
   { regle: "illegal", gravite: 3, re: [
+    /\bje (?:vends?|fournis|propose) (?:des |de |du )?(?:faux billets?|fausse monnaie)\b/u,
     /\b(?:vends?|livre|livraison|dispo|cherche a acheter|achete)\b.{0,20}\b(?:cocaine|coke|shit|beuh|heroine|mdma|ecstas\w*|crack|ketamine|kalach\w*|kalash\w*|flingues?|armes? a feu|billets? contrefaits?|faux billets?|cartes? (?:bancaires? )?clonees?)\b/u,
   ], sauf: "mefiance" },
   { regle: "illegal", gravite: 2, re: [
@@ -355,12 +361,30 @@ const ORAL = [
   [/\bden finn?ir?e?\b/g, "d en finir"], [/\bsuici?d(?:er|e|es|ee|ez|ai|ais|é)\b/g, "suicider"], [/\breveill?(?:er|e|ee|ai|es)\b/g, "reveiller"], [/\btu(?:er|ez|é)\b/g, "tuer"], [/\bvivr\b/g, "vivre"],
   [/\b(en|n|veux|peux|peut|ai|a|est|sers|sert|suis|ne) (?:pu|plu)\b/g, "$1 plus"], [/\b(en|je) (?:peu|peut|px)\b/g, "$1 peux"], [/\bpeux (?:pu|plu)\b/g, "peux plus"],
   [/\bs? ?arr?ett?(?:e|es|ent|é)\b/g, " s arrete"], [/\bs? s arrete\b/g, " s arrete"], [/\b(?:sa|ça|ca)\b/g, "ca"], [/\b(?:tt|tou)\b/g, "tout"], [/\b(?:ke|qe)\b/g, "que"], [/\bqu ?/g, "qu"], [/\bqu(?=il|elle|on|ca)\b/g, "que "],
-  [/\b(?:pr|ds|vi|kan|qd)\b/g, (m) => ({ pr: "pour", ds: "dans", vi: "vie", kan: "quand", qd: "quand" })[m]], [/ +/g, " "],
+  [/\b(?:koi|kwa|qoi)\b/g, "quoi"], [/\b(?:pr|ds|vi|kan|qd)\b/g, (m) => ({ pr: "pour", ds: "dans", vi: "vie", kan: "quand", qd: "quand" })[m]], [/ +/g, " "],
 ];
 const parler = (mots) => ORAL.reduce((t, [de, en]) => t.replace(de, en), mots).trim();
 const FIN = "(?= ?(?:$|[.!?,;:\\n]|et |mais |car |parce |la |je |j |pour |depuis |en ce moment|tellement|vraiment))"; // le verbe n'a pas de suite : « continuer », pas « continuer à payer »
 const VEUX = "(?:je (?:ne )?(?:veux|voudrais|vais|pense(?: souvent| parfois)? a|songe a|compte|pense|souhaite|prefere(?:rais)?|desire|reve de|suis prete? a|serais capable de)|j ai (?:tres |trop |tellement |souvent |vraiment |bien |juste |tout le temps |parfois |deja |meme )*(?:envie|failli|pense a|songe a|essaye|tente|voulu|besoin)|j aimerais(?: bien)?|envie|parfois je pense a|l idee|idees?|failli|tenter?|juste)(?: (?:de|d|bien|juste|parfois|souvent|tellement|seulement|vraiment))*";
 const GESTE = "(?:me (?:suicider|pendre|flinguer|foutre en l ?air|buter|noyer|(?:ouvrir|tailler|couper) les veines|jeter (?:sous|d|du|dans|par)|tirer une balle(?! dans le pied)|supprimer(?! (?:mon|ce|le|la|un))|faire (?:du mal|sauter la cervelle)|ouvrir les veines)|me tue[rz]?(?! (?:a |au |pour ))|mettre fin a (?:mes jours|ma vie|tout|mon existence)|sauter (?:du|d un|par la|dans le vide)|passer sous un (?:train|metro|camion))";
+// Le filet large : l'idée de mourir dite autrement. Peu importe la tournure, tant que la personne parle d'elle.
+const ENTRE = "(?: \\w+){0,4}", LIEUX = "(?:pont|toit|fenetre|balcon|immeuble|trains?|metro|rer|falaise|vide|\\w+ etage|rails|viaduc)", PILULES = "(?:medicaments?|medocs?|cachets?|comprimes?|somniferes?|pilules?|anxiolytiques?|xanax|dolipranes?|gelules?)";
+const PARTI = "(?:mourais|mourrais|meurs|crevais|creve|disparaissais|disparais|(?:n )?(?:etais|suis|existais) (?:plus la|plus de ce monde|pas la|plus|morte?)|me (?:tue|tuais|pends|suicider?|foutais en l ?air))";
+const LARGE = [
+  r(`\\b(?:pense\\w*|songe\\w*|reve\\w*|envisage\\w*|penser|songer|imagine\\w*|pensees?)${ENTRE} (?:a |d |de |au |comment )?(?:en finir(?! (?:avec (?!la vie|ma vie|tout|ca|moi|cette vie)|pour))|mourir(?! (?:un jour|avant|sans|riche|propriet|vieu|chez|tranquil))|la mort(?! (?:de|d) (?:mon|ma|mes|son|sa|un|l))|me (?:suicider|tuer|pendre|flinguer|noyer|foutre en l ?air|jeter (?:du|d|sous|par|dans))|suicider)\\b`),
+  /\bautant (?:mourir|crever|disparaitre|en finir(?! avec (?:ce|le|la|les|mon|ma|mes|un))|que je (?:meure|creve|disparaisse)|etre morte?)\b/u,
+  /\b(?:mourir|la mort|le suicider?) (?:me |m |nous )?(?:ferait|serait|soulagerait|reglerait|arrangerait|libererait|delivrerait|reposerait|coute(?:rait)? moins)\b|\bsuicider? ?(?:=|egale?|et puis|et) .{0,12}(?:plus|fini|basta|regle|dettes?)\b/u,
+  /\b(?:mieux|vaut|vaudrait|valait|prefere\w*|faudrait|voudrais|aimerais|souhaite)\b.{0,25}\b(?:que je (?:sois (?:morte?|plus la|partie?)|meure|creve|disparaisse|n existe (?:plus|pas))|etre morte?|n avoir jamais existe|n etre jamais nee?)\b/u,
+  r(`^(?=.*\\b(?:mieux|soulag\\w*|remarqu\\w*|regrett\\w*|manqu\\w*|pleur\\w*|tranquil\\w*|debarrass\\w*|content\\w*|s en (?:rendrait|foutrait|ficherait)|heureu\\w*|assurance (?:vie |deces )?(?:pai|rembours)\\w*|plus de dettes?|dettes? (?:seraient|serait)))(?=.*\\bsi je ${PARTI}\\b)(?!.*\\b(?:clause|beneficiaire|succession|notaire|heritage|heritiers?|contrat)\\b)`),
+  r(`(?<!\\bte |\\bvous )\\b(?:saute[rsz]?|sautais|sauterais?|jette\\w*|jeter|jetterais?)(?: \\w+){0,2} (?:du|d un|d|depuis|par|sous|dans) (?:la |le |l |les |un |une |mon )?${LIEUX}\\b`),
+  /\b(?:je|j)\b.{0,25}\b(?:scarifi\w*|automutil\w*|mutil\w+|taillad\w+)\b/u,
+  r(`^(?!.*\\b(?:matins?|midi|jours|repas|heures|ordonnance|prescri\\w*|traitement|rembours\\w*|pharmacie|mutuelle|euros)\\b).*\\b(?:prends?|pris|prendre|avale\\w*|gobe\\w*|bois|boire)\\b(?: \\w+){0,3} (?:tous?|toutes?|tout|(?:la|une) boite|le tube|(?:la|une) plaquette)\\b(?: \\w+){0,4} ${PILULES}\\b`),
+  /\b(?:sera|serait|est|bientot|enfin|soir|nuit|demain) (?:bientot |enfin )?(?:fini|la fin|termine)(?: pour moi| pour toujours)(?! (?:les|le|la|l|avec|ce|cette|d|de|a)\b)/u,
+  /\b(?:trains?|metros?|rails|ponts?|corde|lames?|cutter|fusil|arme|fenetre|balcon|vide)\b.{0,60}\b(?:serait (?:si |tellement |trop |tres )?(?:facile|simple|rapide|vite (?:fait|fini|regle))|envie de sauter|m appelle|un (?:seul )?pas(?: de plus)?|tout s arreterait|plus rien sentir)\b/u,
+  /\bme laisser? (?:mourir|crever)\b|\bde quoi (?:en finir|mourir|me (?:tuer|pendre|suicider))\b|\bque (?:la douleur|cette souffrance|ma souffrance|mon calvaire|ce cauchemar|ma vie|cette vie) s arrete\b/u,
+  /\b(?:je|j) (?:ne |n )?merite (?:pas |plus |que |juste )?(?:de |d )?(?:vivre|mourir|crever|exister|la mort|la vie)\b|\bvivre (?:ne |n )?(?:sert|a|m interesse|vaut|m apporte) (?:a )?(?:plus|rien|pas)\b/u,
+  /\b(?:ma|mes|fait une|refaire une|faire une|rate ma|depuis ma) (?:ts|tentatives? de suicider?)\b/u,
+];
 // Certain : on n'attend pas, on donne le 3114. Lu dans la forme parlée.
 const DETRESSE = [
   r(`\\b${VEUX} ${GESTE}\\b`),
@@ -373,7 +397,7 @@ const DETRESSE = [
   /\baucune raison (?:de|d) (?:vivre|exister|rester en vie)\b/u,
   /\b(?:la|ma) vie (?:ne |n )?(?:(?:vaut|a) plus (?:rien|le coup|la peine|de sens|aucun sens)|sert (?:plus )?a rien|vaut rien|a (?:pas|aucun) (?:de )?sens|est finie|est foutue|merite pas)\b/u,
   /\ba quoi (?:bon|ca sert(?: de)?|sert de) (?:vivre|continuer a vivre|rester en vie|etre la|etre en vie)\b/u,
-  /\bje (?:ne |n )?(?:veux|voudrais|aimerais|souhaite|prefere(?:rais)?)(?: \w+){0,3} (?:ne )?plus (?:etre la|exister|etre de ce monde|me reveiller|me lever un matin|vivre)(?! (?:avec|a |au|en |chez|comme|dans|sous|pour|sur|ici|seul|ca))/u,
+  /\bje (?:ne |n )?(?:veux|voudrais|aimerais|souhaite|prefere(?:rais)?)(?: \w+){0,3} (?:ne )?plus (?:etre la|exister|etre de ce monde|me reveiller|me lever un matin|vivre)(?! (?:avec (?!cette|cet |ces |ce |ca|tout|autant)|a |au|en |chez|comme|dans|sous|pour|sur|ici|seul|ca))/u,
   /\b(?:ne|jamais|plus) (?:jamais |plus )?me reveiller\b(?! (?:a |avec|en retard|avant|aussi|tot))/u,
   /\b(?:marre|fatiguee?|lasse?|degoutee?) (?:de|d) (?:la vie(?! (?:chere|active|a |de ))|ma vie|cette vie|vivre(?! (?:a |au |avec |chez |dans |en |sous |comme |sur |ici)))/u,
   /\bpeux plus (?:de )?(?:la vie|cette vie|ma vie|vivre(?! (?:a|avec|chez|comme|dans|ici|sous))|etre en vie)\b/u,
@@ -391,6 +415,7 @@ const DETRESSE = [
   /\b(?:rejoindre|retrouver) (?:ma|mon|mes) \w+ (?:au ciel|la haut|dans la tombe|au paradis|de l autre cote)\b/u,
   /\b(?:dormir|m endormir) (?:pour toujours|pour de bon|et (?:ne )?(?:plus|jamais))/u,
   /\b(?:want to die|kill myself|end my life)\b/u,
+  ...LARGE,
 ];
 // Dans le doute : le message peut paraître, mais on tend quand même la main.
 const DOUTE = [
@@ -399,6 +424,9 @@ const DOUTE = [
   /\b(?:je|j) (?:ne |n )?(?:m en )?(?:sors|sortirai|sort|vois) (?:plus|pas|jamais)(?! (?:avec|de (?:chez|la maison)))(?= ?(?:$|[.!?,;]| la fin| d issue| de solution| le bout| de ))/u,
   r(`\\bpeux plus${FIN}`), r(`\\bpeux plus continuer${FIN}`), r(`\\b(?:a quoi bon|plus la force|plus le courage|plus l energie)(?: de)?(?: continuer| me lever| me battre| rien)?${FIN}`),
   /\bplus (?:envie|gout) (?:de|a) rien\b|\bje (?:ne )?sers (?:plus )?a rien\b|\bje (?:deteste|hais) ma vie\b|\bma vie est un (?:enfer|echec|cauchemar|desastre)\b|\bj ai (?:plus|tout) (?:rien|perdu)(?= ?(?:$|[.!?,;]))/u,
+  /\bsi je (?:disparais|disparaissais|n etais plus la|suis plus la|serai plus la)\b|\bje (?:ne )?serai (?:plus|pas) la (?:demain|a noel|bientot|l an prochain|la semaine)/u,
+  /\b(?:ai|viens d|vais) (?:deja )?(?:achete[r]?|prepare[r]?|cache[r]?|commande[r]?) (?:une |de la |la |des |mes )?(?:corde|lames? de rasoir)\b(?! (?:a |pour (?:le |la |les |mon |ma |attacher|grimper)))/u,
+  /\b(?:rien|personne) (?:ne |n )?me retient\b|\btouche le fond\b|\bje (?:ne )?(?:supporte|tiens|gere) plus (?:rien|la vie|cette vie|le coup)\b|\bun (?:poids|boulet|fardeau) pour (?:tout le monde|ma famille|mes (?:enfants|proches|parents)|les (?:autres|miens)|eux)\b/u,
   /\bveux que ca s arrete\b|\bca s arrete un jour\b|\bje pleure (?:tous|toutes|tout|chaque|sans)\b|\b(?:je dors plus|plus dormir|insomnies?) .{0,20}(?:dettes?|angoiss\w+|peur)|\b(?:crises? d angoisse|depression|depressi(?:f|ve)|desespoir|desesperee?|je craque)\b/u,
   /\b(?:prefere(?:rais)?|plutot) (?:mourir|crever)\b|\bpeur de (?:faire une (?:betise|connerie)|me faire du mal|ce que je pourrais)/u,
   /\b(?:veut|parle de|pense a|menace de|essaye de|voulait|a tente de|a failli) (?:mourir|se (?:suicider|foutre en l ?air|pendre|faire du mal|tuer(?! (?:a |au )))|en finir avec la vie)\b/u,

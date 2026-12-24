@@ -2,7 +2,6 @@
   "appId": "fr.moncap.app",
   "appName": "Mon Cap",
   "webDir": "app",
-  "backgroundColor": "#F4F5FDFF",
   "loggingBehavior": "debug",
   "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
   "server": { "androidScheme": "https" },

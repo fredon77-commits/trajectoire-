@@ -75,7 +75,7 @@ test("S9 : Pépite ne refuse pas une question innocente", () => {
 test("S10 : la recherche suit la frappe, et le parcours budget oriente sans en dire plus", () => {
   monde("budget"); for (const [q, x] of [["decouv", "decouvert-tous-les-mois"], ["sauveg", "sauvegarder"], ["loy", "loyer-impaye"]]) assert.ok(chercher(q, 12, undefined, true).some((f) => f.id === x), q);
   for (const q of ["épargne", "LEP", "livret A", "comment investir"]) assert.ok(ailleurs(q), q); assert.ok(!ailleurs("loyer")); assert.ok(chercher("CAF", 12, undefined, true).some((f) => f.id === "aides"));
-  assert.deepEqual(FAQ.filter((f) => visible(f, "budget") && /épargn|placement|invest|Livret|bourse/i.test(f.q + f.r)).map((f) => f.id), [], "aucune fiche visible en budget ne parle d'épargne");
+  assert.deepEqual(FAQ.filter((f) => visible(f, "budget") && /épargn|placement|\binvest|\blivret|\bbourse/i.test(f.q + f.r)).map((f) => f.id), [], "aucune fiche visible en budget ne parle d'épargne");
   monde("epargne"); assert.ok(!ailleurs("épargne"));
 });
 /* --- mission 2 et 3 ------------------------------------------------------------------------ */

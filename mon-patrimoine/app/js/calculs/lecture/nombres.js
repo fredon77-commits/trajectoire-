@@ -54,7 +54,7 @@ const MOIS = [
 ].map((l) => l.split(" ").map((x) => sansAccents(x)));
 const moisDe = (mot) => { const w = sansAccents(mot); let bon = 0, long = 0; MOIS.forEach((L, i) => L.forEach((x) => { if (x.length > long && w.startsWith(x)) { long = x.length; bon = i + 1; } })); return bon; };
 export const iso = (a, m, j) => { a = +a; m = +m; j = +j; if (a > 2450 && a < 2650) a -= 543; if (a < 1950 || a > 2150 || m < 1 || m > 12 || j < 1 || j > 31) return null; const d = new Date(Date.UTC(a, m - 1, j)); return d.getUTCMonth() === m - 1 ? `${a}-${String(m).padStart(2, "0")}-${String(j).padStart(2, "0")}` : null; };
-const HEURE = /^[T\s,.]{0,3}(?:(?:a|at|um|om|kl\.?|a las)\s)?(?:\d{1,2}[:h.]\d{2}(?:[:.m]\d{2}s?)?(?:[.,]\d{1,9})?)?\s?(?:[ap]\.?m\.?)?\s?(?:z|utc|gmt|cet|cest|est|edt|pst|pdt|bst|ist|jst)?\s?(?:[+-]\d{2}:?\d{2})?$/i;
+const HEURE = /^[T\s,.-]{0,3}(?:(?:a|at|um|om|kl\.?|a las)\s)?(?:\d{1,2}[:h.]\d{2}(?:[:.m]\d{2}s?)?(?:[.,]\d{1,9})?)?\s?(?:[ap]\.?m\.?)?\s?(?:z|utc|gmt|cet|cest|est|edt|pst|pdt|bst|ist|jst)?\s?(?:[+-]\d{2}:?\d{2})?$/i;
 const an = (x) => (x.length === 2 ? "20" + x : x);
 // → { iso } sûre, { p: [a, b, c], court } dans un ordre à trouver, { jm: [j, m] } ou { p: [a, b] } sans année, ou null
 export function morceaux(t) {

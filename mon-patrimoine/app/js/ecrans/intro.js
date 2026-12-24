@@ -1,6 +1,7 @@
 import { E, maj, entrerDemo, id, M, moisAPreparer, premium } from "../etat.js";
 import { moisVide } from "../calculs/budget.js";
-import { h, ico, agir, bouton, aller, rendre, pluie, vibrer, nav, texte, pastille } from "../ui.js";
+import { h, ico, agir, bouton, aller, rendre, pluie, vibrer, nav, texte, pastille, eur } from "../ui.js";
+import { offres } from "../services/achats.js";
 import { pepite, meteoDessin } from "../pepite.js";
 import { DEPENSES_DEPART } from "../contenu/classes.js";
 import { CONFIG } from "../config.js";
@@ -11,14 +12,14 @@ const MINI = [["comptes", "Mes comptes", "wallet"], ["charges", "Mes charges", "
 
 const pages = [
   () => ({
-    haut: `<div class="scene-accueil">${pepite({ t: 176, humeur: "clin", cl: "flotte" })}<i class="p1"></i><i class="p2"></i><i class="p3"></i></div>`,
-    titre: "Salut, moi c’est Pépite", texte: "Je t’aide à savoir ce qu’il te restera à la fin du mois. Une minute de visite et on y va.", bouton: "C’est parti",
+    haut: `<div class="scene-accueil"><img class="a-logo" src="img/logo.svg" alt="" width="40" height="40">${pepite({ t: 176, humeur: "clin", cl: "flotte" })}<i class="p1"></i><i class="p2"></i><i class="p3"></i></div>`,
+    titre: "Bienvenue dans Mon Cap", texte: "Moi, c’est Pépite. Je t’aide à savoir ce qu’il te restera à la fin du mois. Une minute de visite et on y va.", bouton: "C’est parti",
   }),
   () => {
     const n = MINI.filter(([k]) => V.essais[k]).length;
     return {
       haut: `<div class="mini-etapes">${MINI.map(([k, t, i]) => `<button class="etape ${V.essais[k] ? "ok" : ""}" data-a="intro-essai" data-v="${k}">${pastille(i, V.essais[k] ? 3 : 8, 40)}<span class="e-nom"><b>${t}</b></span>${etat(V.essais[k])}</button>`).join("")}</div>`,
-      titre: n < 4 ? "Du rouge au vert" : "Voilà, tout est vert", texte: n < 4 ? `Chaque début de mois, après ta paye, tu remplis quatre étapes. Essaie : touche-les une par une.` : "C’est exactement ce que tu feras avec tes vrais chiffres.", bouton: "Suivant", attend: n < 4 && `Encore ${4 - n} à toucher`,
+      titre: n < 4 ? "Du rouge au vert" : "Voilà, tout est vert", texte: n < 4 ? `Chaque début de mois, après ta paye ou ta pension, tu remplis quatre étapes. Essaie : touche-les une par une.` : "C’est exactement ce que tu feras avec tes vrais chiffres.", bouton: "Suivant", attend: n < 4 && `Encore ${4 - n} à toucher`,
     };
   },
   () => ({
@@ -46,13 +47,13 @@ export function intro() {
 export const PARCOURS = [
   { id: "budget", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Comptes, charges, dépenses, revenus", "Un reste de fin de mois clair"], prix: "Gratuit", teinte: 1 },
   { id: "epargne", nom: "Budget et épargne", icone: "piggy-bank", phrase: "Je veux aussi savoir combien je peux mettre de côté.", points: ["Tout « Mon budget »", "Un matelas de fin de mois à toi", "L’épargne possible et où la placer"], prix: "Gratuit", teinte: 3 },
-  { id: "patrimoine", nom: "Tout mon patrimoine", icone: "gem", phrase: "Je veux suivre et faire grandir tout ce que je possède.", points: ["Tout « Budget et épargne »", "Onglets Patrimoine et Simuler", "Profil, répartition et check-list du mois", "Import de tes relevés"], prix: "Abonnement", teinte: 4 },
+  { id: "patrimoine", nom: "Tout mon patrimoine", icone: "gem", phrase: "Je veux suivre et faire grandir tout ce que je possède.", points: ["Tout « Budget et épargne »", "Onglets Patrimoine et Simuler", "Profil, répartition et check-list du mois", "Import de tes relevés"], prix: "Abonnement", abo: true, teinte: 4 },
 ];
 
 export function choix() {
   const c = nav.p.choisi ?? E.parcours;
   return `<section class="choix"><div class="i-points">${[...pages, 0].map(() => `<i class="on"></i>`).join("")}</div><h1>${E.prenom ? `${h(E.prenom)}, tu` : "Tu"} veux faire quoi ?</h1><p class="doux">Tu pourras changer quand tu veux, sans rien perdre.</p>
-  <div class="cartes-choix">${PARCOURS.map((p) => `<button class="carte-choix t${p.teinte} ${c === p.id ? "on" : ""}" data-a="choisir" data-v="${p.id}" aria-pressed="${c === p.id}">${pastille(p.icone, p.teinte, 52)}<span class="cc-t"><b>${p.nom}</b><span>${p.phrase}</span><ul>${p.points.map((x) => `<li>${ico("check", 16)}${x}</li>`).join("")}</ul></span><em class="prix ${p.id === "patrimoine" ? "abo" : ""}">${p.prix}</em></button>`).join("")}</div>
+  <div class="cartes-choix">${PARCOURS.map((p) => `<button class="carte-choix t${p.teinte} ${c === p.id ? "on" : ""}" data-a="choisir" data-v="${p.id}" aria-pressed="${c === p.id}">${pastille(p.icone, p.teinte, 52)}<span class="cc-t"><b>${p.nom}</b><span>${p.phrase}</span><ul>${p.points.map((x) => `<li>${ico("check", 16)}${x}</li>`).join("")}</ul></span><em class="prix ${p.abo ? "abo" : ""}">${p.abo ? `${prixMensuel()} par mois` : p.prix}</em></button>`).join("")}</div>
   <div class="collant">${bouton(c ? (c === "patrimoine" ? "Découvrir le parcours complet" : "Commencer") : "Choisis un parcours", "valider-choix", { off: !c })}</div></section>`;
 }
 
@@ -72,7 +73,7 @@ export function demarrer(parcours) {
 agir({
   "intro-suite": (d, el) => {
     const p = pages[V.n](); if (p.attend) { el.animate([{ transform: "scale(1)" }, { transform: "scale(.97)" }, { transform: "scale(1)" }], 180); return; }
-    if (V.n === pages.length - 1) return aller("choix");
+    if (V.n === pages.length - 1) { maj(() => { E.intro = true; }); return aller("choix"); }
     V.n++; rendre();
   },
   "intro-avant": () => { V.n = Math.max(0, V.n - 1); rendre(); },
@@ -87,4 +88,5 @@ agir({
   },
   "lancer-demo": () => { entrerDemo(); maj(); aller("mois", {}, { racine: true }); pluie(20); },
 });
-export const prixMensuel = () => CONFIG.abonnement.mensuel.prix;
+// Le prix de Google Play dès qu'il est connu, sinon celui des réglages.
+export const prixMensuel = () => offres.mensuel?.texte || eur(Math.round(CONFIG.abonnement.mensuel.prix * 100), { clair: true });

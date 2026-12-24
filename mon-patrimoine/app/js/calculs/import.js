@@ -77,8 +77,8 @@ async function ouvrir(b, nom, o, niveau) {
   if (/^\s*<\?xml|^\s*<\w/.test(bout)) throw clair(RIEN);
   const C = separer(t); await souffler(); return tabler(C.lignes, { format: "csv", nom, sep: C.sep }, o);
 }
-async function tabler(lignes, ctx, { formats = {}, montrer = false } = {}) {
-  const T = nettoyer(lignes); await souffler(); const r = await deroulerEnDouceur(lireTableau(T, { ...ctx, formats, montrer, propre: true })), tete = r.tableau?.proposition?.tete ?? 12;
+async function tabler(lignes, ctx, { formats = {}, montrer = false, aujourdhui } = {}) { // aujourdhui : pour les essais
+  const T = nettoyer(lignes); await souffler(); const r = await deroulerEnDouceur(lireTableau(T, { ...ctx, formats, montrer, aujourdhui, propre: true })), tete = r.tableau?.proposition?.tete ?? 12;
   return rendre(r, { format: ctx.format, banque: ctx.banque || banqueDe({ nom: ctx.nom, texte: T.slice(0, Math.min(12, Math.max(0, tete))).filter((l) => !l.some((c) => jour(c))).map((l) => l.join(" ")).join(" ") }) });
 }
 // Plusieurs feuilles ou plusieurs fichiers : chacun est lu à part, rien n'est compté deux fois.

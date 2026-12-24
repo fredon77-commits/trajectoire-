@@ -4,5 +4,6 @@
     <color name="colorPrimaryDark">#1F27B8</color>
     <color name="colorAccent">#2A3BEB</color>
     <color name="mp_bleu">#1F27B8</color>
+    <!-- mp_bleu : fond du lancement ; mp_page : fond des pages, le même que dans app.css -->
     <color name="mp_page">#F4F5FD</color>
 </resources>

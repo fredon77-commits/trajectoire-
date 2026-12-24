@@ -102,6 +102,7 @@ test("un mois français ordinaire : 60 opérations, quelques lignes à vérifier
 
 test("rubrique de la banque, code commerçant, et lignes déjà dans le mois", () => {
   assert.equal(un("XYZW 12", -30, { categorie: "Alimentation" }).poste, "Courses"); assert.equal(un("XYZW 12", -30, { mcc: "5411" }).poste, "Courses"); assert.equal(un("XYZW", -30).sur, false);
+  assert.equal(un("TESCO STORES 3297", -30, { categorie: "SHOPPING" }).poste, "Courses"); assert.equal(un("SALARY EXAMPLE LTD", 1900, { categorie: "Groceries" }).poste, "Salaire"); // une rubrique vague ou à contresens ne l'emporte pas
   const m = { charges: [{ id: "c1", nom: "Loyer", montant: E(700), etat: "avenir", compte: "a" }, { id: "c2", nom: "Prêt voiture", montant: E(212.3), etat: "avenir", compte: "a" }], revenus: [{ id: "r1", nom: "Ma paye", montant: E(2000), etat: null, compte: "a" }] };
   assert.deepEqual(["genre", "poste", "sur"].map((k) => un("PRLV FONCIA LOYER", -745, {}, m)[k]), ["charge", "c1", true]);
   assert.deepEqual(["genre", "poste", "sur"].map((k) => un("PRLV SEPA ZORGLUB 99", -212.3, {}, m)[k]), ["charge", "c2", true]); // même montant exact
@@ -230,3 +231,28 @@ test("cinq mille opérations se rangent vite", () => {
 });
 
 test("les noms bizarres ne cassent rien", () => { for (const t of ["", "   ", "<img src=x onerror=1>", "__proto__", "constructor", "💸💸", "1234", "CB*", "/DE /MOTIF", "a".repeat(5000)]) for (const m of [-5, 5, 0]) { const o = un(t, m); assert.ok(o.nom.length <= 60 && o.genre); assert.match(o.cle, /^[\w.:-]{1,64}$/); } });
+
+test("règles générales : forme de société, « & », assureur et son objet, amendes et timbres", () => {
+  const m = { depenses: [["c", "Courses"], ["t", "Transport"], ["v", "Vêtements"], ["b", "Beauté"], ["a", "Autres dépenses"]].map(([id, nom]) => ({ id, nom, budget: 0, ops: [] })), charges: [], revenus: [], comptes: [{ id: "k", nom: "Compte courant" }] };
+  const un = (libelle, plus = {}) => classer([{ id: "x", date: "2026-11-15", montant: -4200, libelle, ...plus }], { postes: plus.postes ?? m.depenses, charges: plus.charges ?? [], comptes: m.comptes })[0];
+  const place = (l, p) => { const r = un(l, p); return [r.genre, r.poste, r.sur]; };
+  // Le mot seul et le nom d'une société ne disent pas la même chose.
+  assert.deepEqual(place("METRO ETS 2233"), ["depense", "c", true]); assert.deepEqual(place("CB METRO SAS LILLE"), ["depense", "c", true]);
+  assert.deepEqual(place("CB METRO PARIS 12/11"), ["depense", "t", true]);
+  assert.deepEqual(place("TIM SPA"), ["charge", "Téléphone", true]); assert.deepEqual(place("CB SPA DES LYS"), ["depense", "b", true]);
+  assert.equal(un("CB ROSSINI SPA").sur, false); // institut ou société italienne : on demande
+  for (const l of ["MARKS&SPENCER", "MARKS & SPENCER", "CB MARKS AND SPENCER", "MARKS ET SPENCER", "MARKS SPENCER PARIS"]) assert.deepEqual(place(l), ["depense", "v", true], l);
+  for (const l of ["PRLV SWISSLIFE PREVOYANCE SANTE", "PRLV SEPA AXA COMPLEMENTAIRE SANTE", "PRLV SEPA MAIF SANTE"]) assert.deepEqual(place(l), ["charge", "Mutuelle", true], l);
+  assert.deepEqual(place("PRLV SEPA MAIF AUTO"), ["charge", "Assurance auto", true]); assert.deepEqual(place("PRLV SEPA AXA HABITATION"), ["charge", "Assurance logement", true]); assert.deepEqual(place("PRLV SEPA MAIF"), ["charge", "Assurance", true]);
+  for (const l of ["CB TIMBRE FISCAL DEMATERIALISE", "CB AMENDE.GOUV 12/11/26", "CB ANTAI PARIS"]) assert.deepEqual(place(l), ["charge", "Impôts", true], l);
+  // Une amende n'est pas l'impôt du mois, et ne revient pas le mois d'après.
+  const impot = [{ id: "i", nom: "Impôts", montant: 9000, compte: "k", etat: "avenir" }]; assert.notEqual(un("CB AMENDE.GOUV", { charges: impot }).poste, "i"); assert.equal(un("PRLV DGFIP IMPOT", { charges: impot }).poste, "i");
+  const apres = appliquerReleve({ ...moisVide("2026-11"), comptes: m.comptes }, { ops: [un("CB AMENDE.GOUV"), { ...un("PRLV DGFIP IMPOT"), id: "y" }], compte: "k" });
+  assert.deepEqual(apres.charges.map((c) => !!c.unefois), [true, false]);
+  // « Platba kartou » : le mot carte l'emporte dans le type donné par la banque.
+  assert.equal(un("ALBERT", { type: "Platba kartou" }).nature, "carte"); assert.equal(un("ALBERT", { type: "Platba" }).nature, "virement");
+});
+
+test("un virement vers son livret ne garde pas le nom de la personne", () => {
+  const r = un("VIR SEPA LIVRET A MME FICTIVE ZOE EPARGNE", -150); assert.equal(r.genre, "epargne"); assert.equal(r.nom, "Livret A");
+});

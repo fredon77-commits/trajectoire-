@@ -30,7 +30,7 @@ export function enLignes(M) {
   const T = [...M].sort((a, b) => a.y - b.y || a.x - b.x), L = []; for (const m of T) { const l = L.at(-1); if (l && m.y - l.y <= Math.max(2, 0.32 * Math.min(m.h, l.h))) { l.M.push(m); l.h = Math.max(l.h, m.h); } else L.push({ y: m.y, h: m.h, M: [m] }); }
   for (const l of L) {
     l.M.sort((a, b) => a.x - b.x); l.C = []; for (const m of l.M) { const c = l.C.at(-1), e = c ? m.x - c.x1 : 0; if (c && e < 0.75 * m.h && !(e > 0.35 * m.h && ((estMontant(c.s) && (estMontant(m.s) || morceaux(m.s))) || (morceaux(c.s) && !/^\s*\d{2,4}\s*$/.test(m.s))))) { c.s += (e > 0.12 * m.h && !/\s$/.test(c.s) && !/^\s/.test(m.s) ? " " : "") + m.s; c.x1 = Math.max(c.x1, m.x1); } else l.C.push({ x: m.x, x1: m.x1, s: m.s }); }
-    for (const c of l.C) c.s = c.s.replace(/\s+/g, " ").trim(); l.C = l.C.filter((c) => c.s).flatMap(detacher); delete l.M;
+    for (const c of l.C) c.s = c.s.replace(/\s+/g, " ").trim().replace(/^((?:[-+] ?)?\d[\d .,']*[.,]\d{2}) ?\*+$/, "$1"); // « 4,14 * » : renvoi vers une note l.C = l.C.filter((c) => c.s).flatMap(detacher); delete l.M;
   }
   return L.filter((l) => l.C.length);
 }
@@ -41,19 +41,23 @@ function detacher(c) { const R = []; let s = c.s, x = c.x; const pas = (c.x1 - c
 const NUM = new Set(["m", "-", "+", "s", "n", "f"]);
 function titresDe(L) { // la ligne de titres de la page, complétée par sa voisine (« Date » au-dessus de « valeur »)
   let bon = -1, note = 0; L.forEach((l, i) => { if (l.C.length < 2 || l.C.length > 14 || l.C.some((c) => estMontant(c.s) || morceaux(c.s)?.iso)) return; const R = l.C.map((c) => roles(c.s)[0]).filter((r) => r && r.note >= 60).map((r) => r.role), S = new Set(R); if (!(S.has("d") || S.has("v")) || !["m", "-", "+", "n"].some((k) => S.has(k))) { if (!(S.has("-") && S.has("+") && S.size > 2)) return; } if (S.size > note) { note = S.size; bon = i; } });
-  if (bon < 0) return null; const C = L[bon].C.map((c) => ({ ...c })); let bas = bon, haut = bon;
+  if (bon < 0) return null; const signe = joindre(L[bon]), C = L[bon].C.map((c) => ({ ...c })); let bas = bon, haut = bon;
   for (const pas of [-1, 1]) for (let k = bon + pas; L[k] && Math.abs(L[k].y - L[bon].y) < 1.8 * Math.max(L[k].h, L[bon].h); k += pas) {
     const l = L[k]; if (l.C.some((c) => /\d{2}/.test(c.s) || c.s.length > 30 || ligneSolde(c.s))) break; const A = l.C.map((c) => C.find((t) => c.x < t.x1 + 3 && c.x1 > t.x - 3) || (roles(c.s)[0]?.note > 100 ? "neuve" : null)); if (A.some((a) => !a)) break;
     l.C.forEach((c, i) => { const t = A[i]; if (t === "neuve") return C.push({ ...c }); t.s = pas < 0 ? `${c.s} ${t.s}` : `${t.s} ${c.s}`; t.x = Math.min(t.x, c.x); t.x1 = Math.max(t.x1, c.x1); }); if (pas > 0) bas = k; else haut = k;
   }
   C.sort((a, b) => a.x - b.x);
-  return { C, haut, bas };
+  return { C, haut, bas, signe };
 }
+const joindre = (l) => l.C.map((c) => c.s).join(" "), ENTIER = /^[-+]?\s?(?:\d{1,3}(?:[ .,'\u2019]\d{3})+|\d{1,7})\s?-?$/;
 export function enTableau(pages) {
-  const P = pages.map(enLignes), T = [], dates = [], joindre = (l) => l.C.map((c) => c.s).join(" "), dehors = (l) => T.push([...(modele ? cols.map(() => "") : []), joindre(l)]); let modele = null, entete = "";
+  const P = pages.map(enLignes), T = [], dates = [], dehors = (l) => T.push([...(modele ? cols.map(() => "") : []), joindre(l)]); let modele = null, entete = "";
   const tetes = P.map(titresDe), premier = tetes.findIndex(Boolean); if (premier >= 0) modele = tetes[premier].C; const droites = []; let cols;
+  // Monnaie sans centimes : les nombres entiers comptent, s'ils sont sous un titre de montant.
+  const zones = (modele || []).filter((c) => NUM.has(roles(c.s)[0]?.role)), sous = (c) => ENTIER.test(c.s) && zones.some((z) => c.x < z.x1 + 4 && c.x1 > z.x - 4); let ent = 0, vir = 0; P.forEach((L, i) => L.forEach((l, k) => { if (!tetes[i] || k > tetes[i].bas) for (const c of l.C) estMontant(c.s) ? vir++ : sous(c) && ent++; }));
+  const nombre = ent > 3 * vir ? (c) => estMontant(c.s) || sous(c) : (c) => estMontant(c.s);
   // Colonnes de montants : les nombres d'une même colonne finissent au même endroit.
-  P.forEach((L, i) => { const t = tetes[i]; L.forEach((l, k) => { if (t && k <= t.bas) return; for (const c of l.C) if (estMontant(c.s)) { const g = droites.find((d) => Math.abs(d.x1 - c.x1) < 4); if (g) { g.x1 += (c.x1 - g.x1) / ++g.n; g.x = Math.min(g.x, c.x); } else droites.push({ x: c.x, x1: c.x1, n: 1 }); } }); });
+  P.forEach((L, i) => { const t = tetes[i]; L.forEach((l, k) => { if (t && k <= t.bas) return; for (const c of l.C) if (nombre(c)) { const g = droites.find((d) => Math.abs(d.x1 - c.x1) < 4); if (g) { g.x1 += (c.x1 - g.x1) / ++g.n; g.x = Math.min(g.x, c.x); } else droites.push({ x: c.x, x1: c.x1, n: 1 }); } }); });
   if (modele) {
     cols = modele.map((c) => ({ ...c, role: roles(c.s)[0]?.role || "?" })).sort((a, b) => a.x - b.x); const N = cols.filter((c) => NUM.has(c.role));
     for (const d of droites) { let bon = null, note = -1e9; for (const c of N) { const commun = Math.min(d.x1, c.x1) - Math.max(d.x, c.x), n = commun > 0 ? 1000 - Math.abs(d.x1 - c.x1) : -Math.min(Math.abs(d.x1 - c.x1), Math.abs(d.x1 - (c.x + c.x1) / 2)); if (n > note) { note = n; bon = c; } } d.col = note > -45 ? cols.indexOf(bon) : -1; }
@@ -63,26 +67,29 @@ export function enTableau(pages) {
   const dat = cols.map((c, i) => ("dv".includes(c.role) ? i : -1)).filter((i) => i >= 0), txt = cols.map((c, i) => (!NUM.has(c.role) && !"dv".includes(c.role) ? i : -1)).filter((i) => i >= 0), xLib = txt.length ? Math.min(...txt.map((i) => cols[i].x)) : 0;
   P.forEach((L, i) => {
     const t = tetes[i], depuis = t ? t.bas + 1 : 0; let avant = null, xSuite = null;
-    if (t) { for (const l of L.slice(0, t.haut)) { if (i === premier) T.push([joindre(l)]); else dehors(l); if (i === premier) entete += joindre(l) + "\n"; } T.push(cols.map((c) => c.s)); } else if (i === 0 && !modele) entete = L.slice(0, 15).map(joindre).join("\n");
+    if (t) { for (const l of L.slice(0, t.haut)) { if (i === premier) T.push(l.C.map((c) => c.s)); else dehors(l); if (i === premier) entete += joindre(l) + "\n"; } T.push(cols.map((c) => c.s)); } else if (i === 0 && !modele) entete = L.slice(0, 15).map(joindre).join("\n");
     const X = L.slice(depuis).map((l) => {
+      if (t && joindre(l) === t.signe) return { l, titres: true }; // un autre tableau sur la même page
       const r = cols.map(() => ""), poser = (c, s) => { r[c] = r[c] ? `${r[c]} ${s}` : s; }; let k = 0, nb = 0, xl = null;
       for (const c of l.C) {
-        if (estMontant(c.s)) { const d = droites.find((x) => Math.abs(x.x1 - c.x1) < 4.5); if (d && d.col >= 0 && !r[d.col]) { r[d.col] = c.s; nb++; continue; } }
+        if (nombre(c)) { const d = droites.find((x) => Math.abs(x.x1 - c.x1) < 4.5); if (d && d.col >= 0 && !r[d.col]) { r[d.col] = c.s; nb++; continue; } }
         if (k < Math.max(1, dat.length) && dat.length && morceaux(c.s) && (c.x < xLib + 60 || (modele && dat.some((x) => Math.abs(cols[x].x - c.x) < 25)))) { const j = modele ? dat.filter((x) => !r[x]).sort((a, b) => Math.abs(cols[a].x - c.x) - Math.abs(cols[b].x - c.x))[0] : k ? 1 : 0; if (j !== undefined && !(modele && Math.min(Math.abs(cols[j].x - c.x), Math.abs(cols[j].x1 - c.x1)) > 40)) { poser(j, c.s); k++; continue; } }
         const j = modele ? txt.filter((x) => cols[x].x <= c.x + 12).at(-1) ?? txt[0] : 1; if (j !== undefined) { xl ??= c.x; poser(j, c.s); }
       }
       return { l, r, op: k > 0 || nb > 0, date: k > 0, xl };
     });
     const colTxt = (x) => (modele ? txt.filter((c) => cols[c].x <= x + 12).at(-1) ?? txt[0] : 1), suite = (l) => { const s = cols.map(() => ""); s[colTxt(l.C[0].x)] = joindre(l); return s; }; let enTete = [];
+    // Des lignes de texte entre le titre et la première opération : dans ce relevé, le libellé commence au-dessus de sa ligne de montant.
+    const p = X.findIndex((o) => o.op && o.date), dessus = p > 0 && !X[p - 1].op && !X[p - 1].titres && X[p].l.y - X[p - 1].l.y < 1.6 * X[p - 1].l.h && !ligneSolde(X[p - 1].l.C[0].s);
     X.forEach((o, j) => {
-      const l = o.l; if (o.op) { if (enTete.length) { const c = colTxt(enTete[0].C[0].x); o.r[c] = [...enTete.map(joindre), o.r[c]].filter(Boolean).join(" "); enTete = []; } T.push(o.r); avant = l; xSuite = o.date ? o.xl ?? (modele && txt.length ? xLib : null) : xSuite; return; }
+      const l = o.l; if (o.titres) { T.push(cols.map((c) => c.s)); avant = null; xSuite = null; return; } if (o.op) { if (enTete.length) { const c = colTxt(enTete[0].C[0].x); o.r[c] = [...enTete.map(joindre), o.r[c]].filter(Boolean).join(" "); enTete = []; } T.push(o.r); avant = l; xSuite = o.date ? o.xl ?? (modele && txt.length ? xLib : null) : xSuite; return; }
       // Texte seul : il va avec l'opération la plus proche, au-dessus ou au-dessous. Le reste est hors tableau.
       const suivant = X[j + 1], bas = suivant?.op && suivant.date ? suivant.l.y - l.y : Infinity, haut = avant ? l.y - avant.y : Infinity, h = l.h, dedans = (!modele || txt.length > 0) && l.C.length < 4 && !ligneSolde(l.C[0].s) && l.C[0].x >= xLib - 6 && (xSuite === null || l.C[0].x < xSuite + 60);
-      if (dedans && bas < haut * 0.9 && bas < 1.6 * h) { enTete.push(l); return; }
+      if (dedans && bas < haut * 0.9 && bas < 1.6 * h && (dessus || suivant.xl === null)) { enTete.push(l); return; }
       if (dedans && xSuite !== null && haut < 2.2 * h && l.C[0].x > xSuite - 6) { T.push(suite(l)); avant = l; return; }
       dehors(l); avant = null; xSuite = null;
     });
   });
-  for (const l of T) if (!dat.some((c) => l[c] && l.length > 1)) for (const m of l.join(" ").match(/\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}(?:er|\.)? \p{L}{3,10}\.? \d{4}/gu) || []) { const d = morceaux(m), a = d && (d.iso || selon(d, "jma")); if (a) dates.push(a); }
+  for (const l of T) if (!dat.some((c) => l[c] && l.length > 1)) for (const m of l.join(" ").match(/\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}(?:er|\.)? \p{L}{3,10}\.? \d{4}|\p{L}{3,10}\.? \d{1,2},? \d{4}/gu) || []) { const d = morceaux(m), a = d && (d.iso || selon(d, "jma")); if (a) dates.push(a); }
   return { lignes: T, entete, dates };
 }

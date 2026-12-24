@@ -85,7 +85,7 @@ function choixSomme(m, b, p) {
 }
 
 function edition(m, b) {
-  const p = m.plan, e = ecart(p), P = PROFILS[(p.niveau || 1) - 1], d = dispo(m, b), enTout = b.finApres + b.dejaPlace, rien = p.montant <= 0 || !p.lignes.some((l) => l.montant > 0), N = pourcents(p.lignes.map((l) => l.montant), p.montant), prog = programmes(p);
+  const p = m.plan, e = ecart(p), P = PROFILS[(p.niveau || 1) - 1], d = dispo(m, b), enTout = b.finApres + b.dejaPlace + (b.gelReste || 0), rien = p.montant <= 0 || !p.lignes.some((l) => l.montant > 0), N = pourcents(p.lignes.map((l) => l.montant), p.montant), prog = programmes(p);
   return `<h1>Ma répartition</h1>${ancien(p)}${parle(`Voilà une idée pour un profil <b>${P.mot.toLowerCase()}</b>. Tout se change : le support, la plateforme, le montant. C’est toi qui décides.`, { acc: ACC[p.niveau] })}
   <div class="carte somme-plan"><div><small>À répartir</small>${montant("plan-montant", p.montant, { nom: "Montant à répartir" })}</div><div class="${e ? "faux" : "juste"}"><small>Total réparti</small><b>${eur(p.montant - e)}</b></div></div>${choixSomme(m, b, p)}
   ${m.genere && p.montant > Math.max(0, enTout) ? `<div class="carte constat conseil-rouge">${ico("triangle-alert", 22)}<div><b>Tu n’as pas cette somme sur tes comptes</b><p>À la fin du mois, il te restera ${eur(Math.max(0, enTout), { rond: true })} en tout. Garde ce montant seulement si l’argent vient d’ailleurs.</p>${d.total ? bouton(`Revenir à ${eur(d.total)}`, "plan-choix", { large: false, cl: "creux", d: { r: rythmeDe(d).rythme, v: d.total } }) : ""}</div></div>` : m.genere && b.epargne && p.montant > d.total ? `<p class="aide alerte">${ico("triangle-alert", 16)} C’est ${eur(p.montant - d.total)} de plus que ton épargne conseillée : ton matelas sera entamé.</p>` : ""}
