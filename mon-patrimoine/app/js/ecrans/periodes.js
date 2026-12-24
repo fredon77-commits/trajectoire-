@@ -1,17 +1,23 @@
 // Ce que les écrans du patrimoine partagent : la période choisie, les positions du moment, et les mêmes mots partout.
 import { E, maj } from "../etat.js";
-import { positions, periode, bouclier, portefeuilles } from "../calculs/performance.js";
+import { positions, periode as calculer, bouclier, portefeuilles } from "../calculs/performance.js";
 import { classeDe, quantite } from "../calculs/patrimoine.js";
 import { GROUPES } from "../contenu/classes.js";
-import { h, ico, eur, pct, data, pastille, agir, jourLocal, vibrer } from "../ui.js";
-import { sens, trajet, jourBref } from "./graphes.js";
+import { h, eur, pct, data, pastille, agir, jourLocal, vibrer } from "../ui.js";
+import { sens } from "./graphes.js";
 import { envNom } from "./plan.js";
 
-export { positions, periode, bouclier, portefeuilles };
+export { bouclier, portefeuilles };
 export const G = Object.fromEntries(GROUPES.map((g) => [g.id, g]));
 export const PERIODES = [["1j", "1 J", "aujourd’hui", "1 jour"], ["7j", "7 J", "en 7 jours", "7 jours"], ["1m", "1 M", "en 1 mois", "1 mois"], ["1a", "1 A", "en 1 an", "1 an"], ["5a", "5 A", "en 5 ans", "5 ans"], ["10a", "10 A", "en 10 ans", "10 ans"], ["achat", "Achat", "depuis l’achat", "Depuis l’achat"]];
 export const V = { qui: "tous", vue: "tout" };
 export const quiVu = () => { if (V.qui !== "tous" && !E.personnes.some((p) => p.id === V.qui)) V.qui = "tous"; return V.qui; }; // une personne supprimée ne filtre plus rien
+// Un même calcul sert souvent plusieurs fois dans un dessin : on le garde jusqu'à la fin de ce dessin, jamais plus.
+const numeros = new WeakMap(); let garde = null, nb = 0;
+export function periode(L, c) {
+  if (!garde) { garde = new Map(); queueMicrotask(() => { garde = null; }); }
+  const k = c + L.map((p) => { if (!numeros.has(p.a)) numeros.set(p.a, ++nb); return numeros.get(p.a); }).join(); if (!garde.has(k)) garde.set(k, calculer(L, c)); return garde.get(k);
+}
 export const lignes = (vue = V.vue, qui = quiVu()) => positions(E, { qui, vue });
 export const position = (id) => positions(E, { qui: "tous", vue: "biens" }).find((p) => p.id === id);
 // Première visite : 1 mois si on a de quoi, sinon depuis l'achat. Ensuite, le dernier choix de la personne.
@@ -41,4 +47,3 @@ export const ligneActif = (p, c, { sous = true } = {}) => {
   return `<button class="actif" data-k="${h(p.id)}"${data({ a: "actif", v: p.id })}>${pastille(p.c.icone, G[p.groupe].serie, 40)}<span><b>${h(p.nom)}</b>${t ? `<small>${h(t)}</small>` : ""}</span><span class="a-v"><b>${vendue(p) ? "Vendu" : eur(p.valeur, { rond: p.valeur >= 1000000 })}</b>${vendue(p) ? (p.total === null ? "" : `<small class="${sens(p.total)}">${eur(p.total, { signe: true })}</small>`) : (p.nature === "variable" || p.latent !== null) && !(p.nature === "usage" && r.g === null) ? petit(r, p) : ""}</span></button>`;
 };
 export const ligneDette = (l) => `<button class="actif" data-k="${h(l.a.id)}"${data({ a: "actif", v: l.a.id })}>${pastille(l.c.icone, G[l.c.groupe].serie, 40)}<span><b>${h(l.a.nom)}</b><small>${h([l.a.mensualite ? `${eur(l.a.mensualite)} par mois` : l.c.nom !== l.a.nom ? l.c.nom : "", l.a.plateforme, V.qui === "tous" ? prenom(l.a.qui) : ""].filter(Boolean).join(" · "))}</small></span><span class="a-v"><b>${eur(-l.valeur, { rond: l.valeur >= 1000000 })}</b></span></button>`;
-export { sens, trajet, jourBref };

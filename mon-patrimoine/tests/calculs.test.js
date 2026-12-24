@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bilan, moisSuivant, nouvellePhoto, manquePour, virements, joursRestants, parJour, decaler, meteo, moisVide, resteASortir, depense } from "../app/js/calculs/budget.js";
-import { mesurer, synthese, constats, archiver } from "../app/js/calculs/patrimoine.js";
+import { constats } from "../app/js/calculs/constats.js";
+import { mesurer, synthese, archiver } from "../app/js/calculs/patrimoine.js";
 import { projection, objectif, revenu, credit, inflation, equilibrer, capitaliser, gainPlafonne } from "../app/js/calculs/simulations.js";
 import { profil, repartir, partager, ajuster, ecart, TYPES, QUESTIONS } from "../app/js/calculs/repartition.js";
 import { releve, portefeuille, argent, jour } from "../app/js/calculs/import.js";
@@ -125,7 +126,7 @@ test("plus-value : quantité × prix, montant global, dettes à part", () => {
   const x = mesurer({ classe: "etf", quantite: 1500, prix: 587.42, prixAchat: 512.5 }); assert.equal(x.valeur, 881130); assert.equal(x.cout, 768750); assert.equal(x.gain, 112380); proche(x.pct, 14.6185, 0.001);
   const s = synthese([{ classe: "etf", quantite: 1500, prix: 587.42, prixAchat: 512.5 }, { classe: "livret-a", valeur: 100000 }, { classe: "credit-immo", valeur: 50000 }, { classe: "or", valeur: 90000, cout: 100000 }]);
   assert.equal(s.brut, 1071130); assert.equal(s.dette, 50000); assert.equal(s.net, 1021130); assert.equal(s.gain, 112380 - 10000); proche(s.pct, (102380 / 868750) * 100, 1e-9); proche(s.parGroupe.reduce((t, g) => t + g.part, 0), 100, 1e-9);
-  assert.equal(synthese([]).net, 0); assert.equal(synthese([]).gain, null); assert.deepEqual(constats(synthese([]), 1), []);
+  assert.equal(synthese([]).net, 0); assert.equal(synthese([]).gain, null); assert.deepEqual(constats({ personnes: [], actifs: [] }, { depensesMois: 1 }), []);
 });
 test("historique : un point par jour, trié, borné", () => { let H = []; for (const d of ["2026-02-01", "2026-01-01", "2026-02-01"]) H = archiver(H, { net: H.length, brut: 1 }, d); assert.deepEqual(H.map((x) => x.d), ["2026-01-01", "2026-02-01"]); });
 

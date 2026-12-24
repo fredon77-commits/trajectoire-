@@ -60,6 +60,9 @@ test("depuis l'achat : date ou prix manquants, chacun sa raison", () => {
   const r = per(pos(etf({ depuis: undefined })), "achat"); assert.equal(r.g, 50000); assert.equal(r.depuis, null); assert.equal(r.raison, "date"); assert.equal(r.serie.at(-1).g, 50000);
   assert.equal(per(pos(etf({ prixAchat: null })), "achat").raison, "mise"); assert.equal(per(pos(etf({ prix: null, maj: undefined, suivi: undefined })), "achat").raison, "cours"); assert.equal(per([], "1m").raison, "vide"); assert.equal(per(pos({ id: "c", classe: "compte-courant", valeur: 5000, suivi: [[il(30), 1], [JOUR, 5000]] }), "1m").raison, "vide");
 });
+test("depuis l'achat : une petite ligne sans date ne fait pas disparaître la courbe", () => {
+  const P = pos(etf(), { id: "z", classe: "action", quantite: 3, prix: 2000, prixAchat: 1500, maj: JOUR }), r = per(P, "achat"); assert.equal(r.g, 51500); assert.equal(r.raison, "date"); assert.ok(r.serie.length > 3); assert.equal(r.serie[0].t, new Date(2024, 4, 2, 12).getTime()); assert.equal(r.serie[0].g, 0); assert.equal(r.serie.at(-2).g, 47000); assert.equal(r.serie.at(-1).g, 51500); assert.equal(r.serie.at(-1).v, 136000);
+});
 test("la courbe : temps croissant, commence à zéro gain, finit sur le gain annoncé", () => {
   const a = suite(etf(), [{ id: "1", d: il(15), t: "achat", q: 3, prix: 12300 }]), P = pos(a, etf({ id: "b", quantite: 4 }));
   for (const [c] of PERIODES) { const r = per(P, c); if (!r.serie.length) { assert.equal(r.g, null); continue; } assert.ok(r.serie.every((x, i) => !i || x.t > r.serie[i - 1].t), c); assert.equal(r.serie.at(-1).g, r.g, c); assert.equal(r.serie.at(-1).v, P[0].valeur + P[1].valeur); if (c !== "achat") assert.equal(r.serie[0].g, 0); }

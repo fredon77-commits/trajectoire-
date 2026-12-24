@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { E, M, CLE, monde, propres } from "./pepite-aide.js";
-const { ACTIONS, executer, aConfirmer, examiner, verifier, schema, ECRANS } = await import("../app/js/pepite/actions.js");
+const { ACTIONS, executer, aConfirmer, examiner, verifier, schema, decrire, ECRANS } = await import("../app/js/pepite/actions.js");
 const { decaler, comptesDe } = await import("../app/js/calculs/budget.js"), { B, maj, auj } = await import("../app/js/etat.js");
 
 const prep = (nom, args = {}) => ACTIONS[nom].preparer(args, E()), fais = (nom, args = {}) => executer([{ nom, args }]), dit = (r) => propres((r.faits[0] || r.rates[0]).phrase), ligne = (l, nom) => M()[l].find((x) => x.nom === nom);
@@ -71,7 +71,7 @@ test("geler et dégeler l'épargne, avec la phrase de l'écran", () => {
 });
 test("en parcours budget, rien sur l'épargne ni les placements", () => {
   monde("simple", "budget"); for (const [n, a] of [["matelas", { montant: 100 }], ["epargne-noter", { montant: 100 }], ["epargne-geler", { montant: 100 }], ["actif-mettre", { nom: "livret A", montant: 100 }], ["simuler", { outil: "projection" }], ["lire", { quoi: "patrimoine" }], ["aller", { ecran: "placer" }]]) { const p = prep(n, a); assert.ok(!p.ok && p.hors, n); assert.doesNotMatch(p.phrase, /épargne|placement|livret|investi/i, n); }
-  assert.ok(!schema("budget").properties.actions.items.anyOf.some((x) => ["actif-mettre", "matelas", "epargne-geler"].includes(x.properties.nom.const)));
+  const noms = schema("budget").properties.actions.items.properties.nom.enum; assert.ok(noms.length > 15); for (const x of ["actif-mettre", "matelas", "epargne-geler"]) { assert.ok(!noms.includes(x)); assert.ok(!decrire("budget").includes(x)); } assert.ok(!/épargn|placement|patrimoine|investi/i.test(decrire("budget")), "rien sur l'épargne dans le parcours budget");
 });
 test("le patrimoine : ajouter, mettre à jour, acheter, vendre, cocher", () => {
   monde("riche"); fais("actif-mettre", { nom: "LDDS", montant: 50000 }); assert.equal(E().actifs.at(-1).classe, "ldds"); fais("actif-mettre", { nom: "livret A", montant: 350000 }); const a = E().actifs[0]; assert.equal(a.valeur, 350000);
@@ -99,5 +99,10 @@ test("une IA ne peut rien glisser hors du registre", () => {
   for (const x of [null, 3, "x", [], {}, { actions: "a" }, "{\"actions\":[", { actions: [null, 1, { nom: "constructor", args: {} }, { nom: "toString" }, { nom: "__proto__" }, { nom: "effacer-tout", args: {} }, { nom: "annuler", args: {} }] }]) assert.deepEqual(verifier(x), []);
   for (const args of [{ nom: "x", montant: -5 }, { nom: "x", montant: "600" }, { nom: "x", montant: Infinity }, { nom: "x", montant: 1e15 }, { nom: "x", liste: "autre" }, { nom: "x", jour: 45 }, { nom: "" }, { montant: 5 }, { nom: {} }]) assert.deepEqual(V([{ nom: "ligne-mettre", args }]), [], JSON.stringify(args));
   assert.equal(V([{ nom: "ligne-mettre", args: { nom: `A${"b".repeat(500)}\u202e\n`, montant: 1 } }])[0].args.nom.length, 60); assert.equal(V(Array(99).fill({ nom: "epargne-degeler", args: {} })).length, 30); monde("simple"); assert.ok(aConfirmer(V([{ nom: "ligne-mettre", args: { liste: "charges", nom: "Eau", montant: 30 } }]), E()), "un plan d'IA est toujours relu");
-  const s = JSON.stringify(schema("patrimoine")); assert.ok(!s.includes("undefined")); for (const a of schema("patrimoine").properties.actions.items.anyOf) assert.deepEqual(Object.keys(a.properties.args.properties), Object.keys(ACTIONS[a.properties.nom.const].champs));
+  // les champs par paires, comme les rend une IA
+  const P = (...L) => V([{ nom: "ligne-mettre", args: L.map(([champ, valeur]) => ({ champ, valeur })) }]); assert.deepEqual(P(["liste", "charges"], ["nom", "Loyer"], ["montant", "600,50 €"], ["jour", "5"], ["passee", "oui"], ["compte", ""]), [{ nom: "ligne-mettre", args: { liste: "charges", nom: "Loyer", montant: 60050, jour: 5, passee: true }, ia: true }]);
+  for (const L of [[["nom", "x"], ["montant", "six cents"]], [["nom", "x"], ["montant", "1e9"]], [["nom", "x"], ["montant", "-5"]], [["nom", "x"], ["nom", "y"]], [["nom", "x"], ["id", "c1"]], [["nom", "x"], ["passee", "peut-être"]], [["montant", "5"]], [["__proto__", "x"], ["nom", "x"]]]) assert.deepEqual(P(...L), [], JSON.stringify(L));
+  // tout ce qui est dans le registre est décrit, rien d'autre
+  const s = schema("patrimoine"), t = decrire("patrimoine"), o = s.properties.actions.items.properties; assert.ok(!(JSON.stringify(s) + t).includes("undefined")); assert.deepEqual(new Set(o.nom.enum), new Set(Object.keys(ACTIONS).filter((n) => n !== "annuler")));
+  for (const nom of o.nom.enum) for (const k in ACTIONS[nom].champs) { assert.ok(o.args.items.properties.champ.enum.includes(k)); assert.ok(t.includes(`- ${nom} :`)); }
 });

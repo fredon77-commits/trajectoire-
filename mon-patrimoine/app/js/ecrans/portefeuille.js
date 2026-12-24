@@ -1,6 +1,6 @@
 import { E, maj, photo, noterPatrimoine } from "../etat.js";
 import { renommerPortefeuille, supprimerPortefeuille, clePortefeuille } from "../calculs/mouvements.js";
-import { h, ico, eur, pct, agir, bouton, aller, retour, rendre, vibrer, nav, texte, dire, ouvrir, fermer, feuille, champ, pastille, pluriel, confirmer } from "../ui.js";
+import { h, ico, pct, agir, bouton, aller, retour, rendre, vibrer, nav, texte, dire, ouvrir, fermer, feuille, champ, pastille, pluriel, confirmer } from "../ui.js";
 import { ENVELOPPES } from "../contenu/classes.js";
 import { trajet, sens } from "./graphes.js";
 import { envPossibles } from "./actif.js";

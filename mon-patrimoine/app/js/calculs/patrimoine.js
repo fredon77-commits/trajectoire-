@@ -41,24 +41,6 @@ export function synthese(actifs) {
   };
 }
 
-// Points d'attention : des constats, jamais des ordres d'achat ou de vente.
-export function constats(s, depensesMois) {
-  const L = [];
-  if (!s.brut) return L;
-  const mois = depensesMois ? s.disponible / depensesMois : null;
-  if (mois !== null) L.push(mois < 3
-    ? { ton: "alerte", titre: "Épargne de secours légère", texte: `Tu as de quoi tenir ${mois < 1 ? "moins d’un mois" : `environ ${Math.floor(mois)} mois`} sans revenu. Le repère courant est de 3 à 6 mois.` }
-    : { ton: "ok", titre: "Épargne de secours en place", texte: `Environ ${Math.floor(mois)} mois de dépenses disponibles tout de suite.` });
-  const gros = [...s.lignes].filter((l) => !l.c.dette).sort((a, b) => b.valeur - a.valeur)[0];
-  const part = gros ? (gros.valeur / s.brut) * 100 : 0;
-  if (part > 50 && s.lignes.length > 1) L.push({ ton: "alerte", titre: "Une ligne pèse lourd", texte: `${gros.a.nom} représente ${part < 100 ? Math.min(99, Math.round(part)) : 100} % de tes biens. Si elle baisse, tout baisse.` });
-  const crypto = s.parGroupe.find((g) => g.id === "crypto");
-  if (crypto && s.financier && crypto.valeur / s.financier > 0.1) L.push({ ton: "alerte", titre: "Beaucoup de crypto", texte: `${Math.round((crypto.valeur / s.financier) * 100)} % de ton capital financier est en crypto, l’un des placements qui bougent le plus.` });
-  if (s.dette && s.brut) { const e = (s.dette / s.brut) * 100; if (e > 60) L.push({ ton: "alerte", titre: "Endettement élevé", texte: `Tes crédits représentent ${Math.round(e)} % de tes biens.` }); }
-  if (s.parGroupe.length >= 4 && part < 40) L.push({ ton: "ok", titre: "Bonne variété", texte: `Ton patrimoine est réparti sur ${s.parGroupe.length} familles différentes.` });
-  return L;
-}
-
 const remplacer = (a, x) => { for (const k in a) if (!(k in x)) delete a[k]; return Object.assign(a, x); };
 // Le prix ou la valeur de chaque ligne ce jour-là, pour ses performances. Une ligne qui n'a pas bougé garde sa date.
 export function photographier(actifs, jour) { for (const a of actifs) { const x = suivre(accorder(a, jour), jour); if (x !== a) remplacer(a, x); } }

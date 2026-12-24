@@ -97,13 +97,14 @@ export function periode(L, cle, maintenant = Date.now()) {
       const J = {}; for (const p of dedans) for (const f of flux(p)) if (f.d > debut && f.d <= fin) J[f.d] = (J[f.d] || 0) + (f.m || 0);
       let c = somme(dedans, (p) => valeurA(p, debut, fin)); base = c; for (const d of Object.keys(J).sort()) base = Math.max(base, (c += J[d]));
     }
-    return { g, p: base > 0 ? (g / base) * 100 : null, depuis: o.depuis, complet: !manquent.length && !o.raison, serie: tracer(dedans, o.trace || debut, fin, maintenant, !!o.achat, o.fige), raison: manquent.length && o.raison !== "cours" ? "partiel" : o.raison || null, part: poids(dedans), manquent: manquent.map((p) => p.id), base };
+    let courbe; // calculée seulement si quelqu'un la dessine
+    return { g, p: base > 0 ? (g / base) * 100 : null, depuis: o.depuis, complet: !manquent.length && !o.raison, get serie() { return (courbe ??= tracer(dedans, o.trace || debut, fin, maintenant, !!o.achat, o.fige)); }, raison: manquent.length && o.raison !== "cours" ? "partiel" : o.raison || null, part: poids(dedans), manquent: manquent.map((p) => p.id), base };
   };
   if (cle === "achat") {
     const dedans = suivis.filter((p) => totalDe(p) !== null && miseDe(p)); if (muets && !somme(dedans, totalDe)) return rien("interets"); if (!muets && !dedans.some((p) => !garanti(p))) return rien(suivis.some((p) => p.mise && p.parts && p.prix === null) ? "cours" : "mise");
     const dates = dedans.filter((p) => muets || p.depuis || !garanti(p)).map((p) => p.depuis), depuis = dates.every(Boolean) ? dates.sort()[0] : null;
-    // Sans date d'achat, la courbe part du premier jour où toutes les lignes sont suivies, avec le gain déjà fait à ce moment-là.
-    const trace = depuis || dedans.filter((p) => muets || !garanti(p)).map((p) => p.depuis || p.points[0]?.[0] || fin).sort().at(-1);
+    // Une ligne sans date entre dans la courbe au premier prix connu, avec le gain déjà fait. On part du premier achat daté, ou du jour où la moitié de l'argent est suivie.
+    const V = dedans.filter((p) => muets || !garanti(p)), jours = [...new Set(V.map(entree))].sort(), trace = depuis || jours.find((d) => 2 * somme(V.filter((p) => p.depuis || entree(p) <= d), (p) => p.valeur) >= somme(V, (p) => p.valeur)) || jours[0] || fin;
     return rendre(dedans, trace, { achat: true, g: somme(dedans, totalDe), base: somme(dedans, miseDe), depuis, trace, raison: depuis ? null : "date" });
   }
   const debut = debutDe(cle, maintenant), D = suivis.map((p) => ({ p, x: departDe(p, debut, TOLERE[cle], fin) })).filter((o) => o.x); if (muets && !suivis.some((p) => p.ops.some((o) => o.t === "revenu" && o.d > debut))) return rien("interets"); if (!muets && !D.some((o) => !garanti(o.p))) return rien("cours");
@@ -114,11 +115,12 @@ export function periode(L, cle, maintenant = Date.now()) {
   const neufs = P.every((o) => o.x.neuf) ? P.map((o) => o.x.neuf).sort()[0] : null;
   return rendre(pris.map((o) => o.p), s, { depuis: neufs || s, trace: neufs || s, raison: s > debut ? "cours" : neufs ? "recent" : null, fige: new Set(pris.filter((o) => o.x.fige).map((o) => o.p)) });
 }
-// achat : la courbe se cale sur le gain total connu aujourd'hui.
+// achat : chaque ligne se cale sur son gain total d'aujourd'hui, et vaut zéro avant d'entrer dans la courbe.
+const entree = (p) => p.depuis || p.points[0]?.[0] || jourDe();
 function tracer(L, debut, fin, maintenant, achat, fige) {
   const J = eclaircir([...new Set([debut, ...L.flatMap((p) => [...p.points.map(([d]) => d), ...p.ops.map((o) => o.d)]), fin].filter((d) => d && d >= debut && d <= fin))].sort()); if (J.length < 2) return [];
-  const G = J.map((d) => somme(L, (p) => (fige?.has(p) ? 0 : gainEntre(p, debut, d, fin)))), cale = achat ? somme(L, totalDe) - G.at(-1) : 0;
-  return J.map((d, i) => ({ t: d === fin ? maintenant : ms(d), v: somme(L, (p) => valeurA(p, d, fin)), g: G[i] + cale }));
+  const dedans = (p, d) => !achat || (garanti(p) && !p.depuis) || entree(p) <= d, gain = (p, d) => (fige?.has(p) ? 0 : achat ? totalDe(p) - gainEntre(p, d, fin, fin) : gainEntre(p, debut, d, fin));
+  return J.map((d) => { const X = L.filter((p) => dedans(p, d)); return { t: d === fin ? maintenant : ms(d), v: somme(X, (p) => valeurA(p, d, fin)), g: somme(X, (p) => gain(p, d)) }; });
 }
 
 export function serieCours(p, cle, maintenant = Date.now()) {

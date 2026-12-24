@@ -11,8 +11,8 @@ import java.util.regex.Pattern;
  */
 final class Reveil {
     /** « Hé » n'y est pas : il sonne comme « hey », et la confiance se partagerait entre les deux. Les autres mots attirent ce qui n'est pas un appel. */
-    static final String GRAMMAIRE = "[\"hey pépite\",\"dis pépite\",\"pépite\",\"pépites\",\"petite\",\"philippe\",\"[unk]\"]";
-    private static final double APPEL = 0.6, NOM = 0.9, COLLE = 0.16, AVANT = 0.45, APRES = 0.07;
+    static final String GRAMMAIRE = "[\"hey pépite\",\"dis pépite\",\"pépite\",\"pépites\",\"petite\",\"philippe\",\"répète\",\"[unk]\"]";
+    private static final double APPEL = 0.6, NOM = 0.8, COLLE = 0.16, AVANT = 0.45, APRES = 0.07;
     private static final Pattern MOT = Pattern.compile("\\{[^{}]*\"conf\"\\s*:\\s*([0-9.eE+-]+)[^{}]*\"end\"\\s*:\\s*([0-9.eE+-]+)[^{}]*\"start\"\\s*:\\s*([0-9.eE+-]+)[^{}]*\"word\"\\s*:\\s*\"([^\"]*)\"[^{}]*\\}");
 
     private static final class Mot { double sur, debut, fin; String mot; }

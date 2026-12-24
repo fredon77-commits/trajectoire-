@@ -4,8 +4,8 @@
 // ouvrir(sujet) : comptes | charges | depenses | revenus | matelas            -> etat()
 // entendre(phrase, { provisoire }) : ce que la personne vient de dire         -> etat(), plus fini et fait à la fin
 //   provisoire : la phrase n'est pas terminée. On montre ce que ça donnerait, sans rien garder.
-// choisir(i) : elle a touché le choix numéro i de la question. valider() = « oui ». annuler() = on oublie tout.
-// etat() : null, ou { sujet, lignes:[{ id, liste, nom, icone, montant, jour, compte, change: neuf|modifie|retire, avant }], total, question:{ texte, choix:[{texte}] }|null, pret, dit }
+// choisir(valeur) : elle a touché un choix de la question. valider() = « oui ». annuler() = on oublie tout.
+// etat() : null, ou { sujet, lignes:[{ id, liste, nom, icone, montant, jour, compte, change: neuf|modifie|retire, avant }], total, question:{ texte, choix:[{ texte, valeur }] }|null, pret, dit }
 import * as Etat from "../etat.js";
 import { comprendre, reponse, DEMANDE } from "./comprendre.js";
 import { ACTIONS, executer, trouverComptes, TITRE } from "./actions.js";
@@ -59,7 +59,18 @@ function plan() {
 
 export function etat() {
   if (!D) return null; const L = lignes(), vus = L.filter((l) => l.change !== "retire" && l.liste === D.sujet), q = D.attente?.question;
-  return { sujet: D.sujet, lignes: L, total: somme(vus, (l) => l.montant), question: q ? { texte: q.texte, champ: q.champ, choix: q.choix.map((c) => ({ texte: c.texte, valeur: c.texte })) } : null, pret: D.pret, dit: D.dit };
+  return { sujet: D.sujet, lignes: L, total: somme(vus, (l) => l.montant), question: q ? { texte: q.texte, champ: q.champ, choix: q.choix.map((c, i) => ({ texte: c.texte, valeur: i })) } : null, pret: D.pret, dit: D.dit };
+}
+
+/** Ce que la personne répond à une question, dit avec ses mots : le choix visé, une somme, ou null si elle parle d'autre chose. */
+export function trancher(q, phrase, E, sujet, maintenant) {
+  const s = nu(phrase), rep = reponse(phrase), M = montants(phrase), exact = q.choix.find((c) => nu(c.texte) === s); if (exact) return exact;
+  const oui = q.choix.find((c) => /^oui/i.test(c.texte)), refus = q.choix.find((c) => /^(?:non|pas encore)/i.test(c.texte));
+  if (oui && (rep === "oui" || /^oui\b/.test(s))) return oui;
+  if (refus && !M[0]?.centimes && (rep === "non" || rep === "tout" || /^(?:non|pas de|j en ai pas|je n en ai pas|aucun|zero|rien)\b/.test(s))) return refus;
+  if (q.champ === "montant" && M.length === 1 && !comprendre(phrase, { E, dialogue: sujet, maintenant }).actions.length) return { args: { montant: M[0].moins ? -M[0].centimes : M[0].centimes, autre: M[0].autre ?? null } };
+  if (["compte", "de", "vers"].includes(q.champ)) { const vise = (id) => q.choix.find((x) => Object.values(x.args || {}).includes(id)), C = trouverComptes(phrase, E.mois[E.courant], E).filter((c) => vise(c.id)); if (C.length === 1) return vise(C[0].id); }
+  const mieux = q.choix.filter((c) => s.length > 2 && ` ${nu(c.texte)} `.includes(` ${s} `)); return mieux.length === 1 ? mieux[0] : null;
 }
 
 // --- avancer d'un pas --------------------------------------------------------------------------------------------------------------------
@@ -109,18 +120,15 @@ function pas(phrase, maintenant, provisoire) {
   if (detresse(phrase) > 0) return { ...etat(), reponse: repondre(phrase) }; const rep = reponse(phrase), q = D.attente?.question, M = montants(phrase);
   if (rep === "annuler") { if (provisoire) return etat(); if (/^annule\w*$/.test(nu(phrase)) && lignes().length && D.passe.length) { const x = D.passe.at(-1), reste = D.passe.slice(0, -1); D = { ...x, passe: reste }; D.pret = false; D.dit = "J’enlève ce que tu viens de dire. Ensuite ?"; const e = etat(); D.passe = reste.slice(0, -1); return e; } return annuler(); }
   if (q) {
-    const s = nu(phrase), i = q.choix.findIndex((c) => nu(c.texte) === s), oui = q.choix.findIndex((c) => /^oui/i.test(c.texte)), refus = q.choix.findIndex((c) => /^(?:non|pas encore)/i.test(c.texte)); if (i >= 0) return prendre(q.choix[i]);
-    if ((rep === "oui" || /^oui\b/.test(s)) && oui >= 0) return prendre(q.choix[oui]); if ((rep === "non" || (rep === "tout" && refus >= 0) || /^(?:non|pas de|j en ai pas|je n en ai pas|aucun|zero|rien)\b/.test(s)) && refus >= 0 && !(M.length && M[0].centimes)) return prendre(q.choix[refus]);
-    if (q.champ === "montant" && M.length === 1 && comprendre(phrase, { E: D.B, dialogue: D.sujet, maintenant }).actions.length === 0) return prendre({ args: { montant: M[0].moins ? -M[0].centimes : M[0].centimes, autre: M[0].autre ?? null } });
-    if (["compte", "de", "vers"].includes(q.champ)) { const C = trouverComptes(phrase, mois(), D.B).filter((c) => q.choix.some((x) => Object.values(x.args || {}).includes(c.id))); if (C.length === 1) return prendre(q.choix.find((x) => Object.values(x.args || {}).includes(C[0].id))); }
-    const mieux = q.choix.filter((c) => s.length > 2 && ` ${nu(c.texte)} `.includes(` ${s} `)); if (mieux.length === 1) return prendre(mieux[0]);
+    const c = trancher(q, phrase, D.B, D.sujet, maintenant); if (c) return prendre(c);
+    if (rep === "oui" && q.choix.some((x) => x.stop)) { D.dit = `Combien pour « ${D.attente.a.args.nom} » ?`; return etat(); }
     // elle a dit autre chose : la question attend, sauf un rappel qui n'a plus lieu d'être
     if (q.choix.some((c) => c.stop)) { D.attente = null; if (rep) return conclure(); } else if (rep) { D.dit = q.texte; return etat(); }
   }
   if (D.pret && rep === "oui") return provisoire ? etat() : valider(); if (D.pret && rep === "non") { D.pret = false; D.dit = "D’accord. Dis-moi ce qu’il faut changer."; return etat(); }
   if (rep === "tout" || (rep === "oui" && lignes().length)) return provisoire ? etat() : conclure(); if (rep) { D.dit = lignes().length ? "D’accord. Dis-moi ce qu’il faut changer, ou « c’est tout »." : DEMANDE[D.sujet]; return etat(); }
   const etaitPret = D.pret; D.pret = false; const r = comprendre(phrase, { E: D.B, dialogue: D.sujet, maintenant }), garde = D.attente, file = D.file;
-  const ICI = new Set(["ligne-mettre", "ligne-supprimer", "ligne-renommer", "ligne-passee", "solde", "compte-ajouter", "compte-renommer", "personne-ajouter", "matelas", ...(garde ? [] : [])]), A = r.actions.filter((a) => ICI.has(a.nom)), autres = r.actions.filter((a) => !ICI.has(a.nom));
+  const ICI = new Set(["ligne-mettre", "ligne-supprimer", "ligne-renommer", "ligne-passee", "solde", "compte-ajouter", "compte-renommer", "personne-ajouter", "matelas"]), A = r.actions.filter((a) => ICI.has(a.nom)), autres = r.actions.filter((a) => !ICI.has(a.nom));
   // « 650 » tout seul après une ligne : une correction si elle dit non, sinon on demande
   if (!A.length && !autres.length && !r.question && M.length === 1) {
     if (D.sujet === "matelas") return suite([{ nom: "matelas", args: { montant: M[0].centimes, autre: M[0].autre } }]); if (D.sujet === "comptes" && mois().comptes.length === 1) return suite([{ nom: "solde", args: { montant: M[0].moins ? -M[0].centimes : M[0].centimes, autre: M[0].autre } }]);
@@ -129,10 +137,10 @@ function pas(phrase, maintenant, provisoire) {
   }
   if (!A.length && r.question && !r.question.attend) { D.attente = { a: { nom: "ligne-mettre", args: {} }, question: { champ: "choix", ...r.question } }; D.dit = r.question.texte; return etat(); }
   if (!A.length && r.question?.attend) { if (r.question.attend !== D.sujet && !provisoire && !lignes().length) return ouvrir(r.question.attend); D.dit = r.question.attend === D.sujet ? DEMANDE[D.sujet] : `On finit d’abord ${TITRE[D.sujet] || "ça"} ? Dis « c’est tout » quand tu as fini.`; return etat(); }
-  if (!A.length && autres.length) { D.pret = etaitPret; const a = autres[0]; if (ACTIONS[a.nom].risque === "lire") { D.dit = ACTIONS[a.nom].preparer(a.args, Etat.E).phrase; return etat(); } D.dit = `Je m’en occupe après. On finit d’abord ${TITRE[D.sujet] || "ça"}.`; return { ...etat(), autre: autres }; }
+  if (!A.length && autres.length) { D.pret = etaitPret; const a = autres[0]; if (ACTIONS[a.nom].risque === "lire") { D.dit = ACTIONS[a.nom].preparer(a.args, Etat.E).phrase; return etat(); } D.dit = `Une chose à la fois : on finit d’abord ${TITRE[D.sujet] || "ça"}. Dis « c’est tout » quand tu as fini.`; return etat(); }
   if (!A.length) { D.attente = garde; D.file = file; if (!detresse(phrase) && intime(phrase)) { const x = repondre(phrase); if (x.appui || x.urgence) return { ...etat(), reponse: x }; } D.dit = `Je n’ai pas compris${phrase.trim() ? ` « ${phrase.trim().slice(0, 60)} »` : ""}. Dis-moi par exemple « ${EXEMPLE[D.sujet]} ».`; return etat(); }
   if (garde && !garde.question.choix.some((c) => c.stop)) { // elle continue sans répondre : sa question revient après
     const meme = A.find((a) => a.nom === garde.a.nom && a.args.nom && nu(a.args.nom) === nu(garde.a.args.nom)); D.attente = null; const attente = meme ? [] : [garde.a]; return suite([...A, ...attente, ...file], r.reste ? [`Je n’ai pas compris « ${r.reste} ».`] : []);
   }
-  if (r.question) A.length && (D.suivante = r.question); D.attente = null; const e = suite(A, r.reste ? [`Je n’ai pas compris « ${r.reste.slice(0, 60)} ».`] : []); if (r.question && !D.attente) { D.attente = { a: { nom: "ligne-mettre", args: {} }, question: { champ: "choix", ...r.question } }; D.dit = r.question.texte; return etat(); } return e;
+  D.attente = null; const e = suite(A, [r.reste && `Je n’ai pas compris « ${r.reste.slice(0, 60)} ».`, autres.length && "Le reste, on le verra après."].filter(Boolean)); if (r.question && !D.attente) { D.attente = { a: { nom: "ligne-mettre", args: {} }, question: { champ: "choix", ...r.question } }; D.dit = r.question.texte; return etat(); } return e;
 }

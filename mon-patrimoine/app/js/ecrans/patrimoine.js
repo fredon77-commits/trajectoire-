@@ -1,5 +1,5 @@
 import { E, M, maj, photo, id, auj, bilanDe, noterPatrimoine } from "../etat.js";
-import { synthese, mesurer, quantite, classeDe, partsTexte } from "../calculs/patrimoine.js";
+import { synthese, mesurer, classeDe, partsTexte } from "../calculs/patrimoine.js";
 import { valoriser, changerValeur, verserOuGagner, aParts } from "../calculs/mouvements.js";
 import { constats, noterConstat } from "../calculs/constats.js";
 import { somme } from "../calculs/budget.js";
@@ -7,9 +7,9 @@ import { PROFILS } from "../calculs/repartition.js";
 import { GROUPES, CLASSES } from "../contenu/classes.js";
 import { h, ico, eur, pct, agir, faire, bouton, aller, rendre, pluie, vibrer, nav, montant, lire, saisie, dire, secouer, ouvrir, fermer, feuille, pastille, pluriel, jourLocal, barre, mention } from "../ui.js";
 import { pepite, parle, meteoDessin } from "../pepite.js";
-import { empile, evolution, trajet, mosaique, anneau, sens } from "./graphes.js";
+import { empile, trajet, mosaique, anneau, sens } from "./graphes.js";
 import { planResume, ACC, depensesMois } from "./plan.js";
-import { G, V, PERIODES, lignes, periode, portefeuilles, bouclier, cle, quand, gain, pc, pourquoiVide, barrePeriodes, periodesVues, ligneActif, ligneDette, vendue, petit, prenom, quiVu, enLettres } from "./periodes.js";
+import { G, V, PERIODES, lignes, periode, portefeuilles, bouclier, cle, quand, gain, pc, pourquoiVide, barrePeriodes, periodesVues, ligneActif, ligneDette, vendue, petit, prenom, quiVu } from "./periodes.js";
 import { ouvrirNeuf } from "./actif.js";
 import { cartePepite, ideePour } from "./pepite-accueil.js";
 
@@ -29,7 +29,7 @@ function tete(L, X) {
   const vide = choix === "net" && !foyer ? "La courbe du patrimoine net suit tout le foyer." : choix === "net" ? "Ta courbe commence aujourd’hui. Elle se dessine à chaque mise à jour." : r.raison === "mise" ? "Ajoute tes prix d’achat pour savoir ce que tu as gagné." : r.raison === "interets" ? "Un livret ne baisse pas. Note tes intérêts reçus pour voir ce qu’il te rapporte." : r.raison === "date" ? "Ajoute tes dates d’achat et la courbe se dessine." : "Pas encore de cours ici. Mets tes prix à jour et la courbe se dessine.";
   const net = choix === "net", courbe = net && !foyer ? "" : trajet(r.serie, { ton: net ? "nul" : sens(r.g), cle: `${choix}-${V.vue}-${V.qui}-${c}`, nom: VUES[choix][0] });
   return `<div class="carte-net p-tete" data-suivi><button class="p-total" data-a="pat-total"><small>${V.vue === "crypto" ? "Ma crypto" : V.vue === "sans-crypto" ? "Mes placements sans crypto" : VUES[choix][0]}${ico("info", 16)}</small><b class="tres-gros" data-n="${T[choix]}" data-rond></b></button>
-  <div class="p-gain">${r.g === null ? `<span>${net ? "" : pourquoiVide(r)}</span>` : net ? `<b>${eur(r.g, { signe: true, rond: Math.abs(r.g) >= 100000 })}</b> <span>${c === "achat" ? "depuis le début du suivi" : r.complet ? quand({ g: 0, complet: true }, c) : "depuis le début du suivi"}, versements compris</span>` : `<b class="${sens(r.g)}">${gain(r)}</b> <span>${quand(r, c)}${r.raison === "partiel" ? `, sur <button class="p-lien" data-a="pat-manque">${Math.max(1, Math.min(99, Math.round(r.part * 100)))} % de tes placements</button>` : ""}</span>`}</div>
+  <div class="p-gain">${r.g === null ? `<span>${net ? "" : pourquoiVide(r)}</span>` : net ? `<b>${eur(r.g, { signe: true, rond: Math.abs(r.g) >= 100000 })}</b> <span>${c === "achat" ? "depuis le début du suivi" : r.complet ? quand({ g: 0, complet: true }, c) : "depuis le début du suivi"}, versements compris</span>` : `<b class="${sens(r.g)}">${gain(r)}</b> <span>${L.every((p) => p.nature === "garanti") ? `d’intérêts ${c === "achat" ? "depuis le début" : quand(r, c)}` : quand(r, c)}${r.raison === "partiel" ? `, sur <button class="p-lien" data-a="pat-manque">${Math.max(1, Math.min(99, Math.round(r.part * 100)))} % de tes placements</button>` : ""}</span>`}</div>
   ${a && a.g !== null ? `<div class="p-achat">Depuis l’achat : <b class="${sens(a.g)}">${gain(a)}</b></div>` : ""}<div class="s-lu" data-libre="lu"></div>
   ${courbe || `<p class="p-vide">${ico("chart-line", 18)}<span>${vide}</span></p>`}${barrePeriodes(c, net ? PERIODES.map((x) => x[0]).filter((x) => foyer && netVu(s.net, x).g !== null) : periodesVues(choix === "biens" ? X.B : L))}
   ${seul ? "" : `<div class="p-vues" role="radiogroup" aria-label="Montant affiché">${Object.keys(T).map((k) => `<button role="radio" aria-checked="${k === choix}" data-a="pat-vue-total" data-v="${k}"><small>${VUES[k][0]}</small><b>${eur(T[k], { rond: true })}</b></button>`).join("")}</div>`}</div>`;
@@ -70,7 +70,7 @@ const feuilleConseil = (c) => feuille(h(c.titre), `<div class="co-tete ${c.ton}"
 // --- où est l'argent ----------------------------------------------------------------------------------------
 function argent(B, s, c) {
   const F = new Map(); for (const p of B) F.set(p.groupe, [...(F.get(p.groupe) || []), p]);
-  const L = [...F].map(([g, P]) => ({ g, P, v: somme(P, (p) => p.valeur) })).sort((a, b) => b.v - a.v), T = somme(L, (x) => x.v), parts = partsTexte(L.map((x) => x.v), T); if (!L.length && !s.dettes.length) return "";
+  const L = [...F].map(([g, P]) => ({ g, P, v: somme(P, (p) => p.valeur) })).sort((a, b) => b.v - a.v), T = somme(L, (x) => x.v), parts = partsTexte(L.map((x) => x.v), T); if (!s.dettes.length && (!L.length || (L.length === 1 && B.every((p) => p.c.financier)))) return ""; // une seule famille : la liste des actifs suffit
   const rang = (g, nom, serie, v, part, corps) => { const o = !!S.ouvert[g]; return `<div class="f-rang ${o ? "on" : ""}" data-k="f-${g}"><button data-a="pat-plier" data-v="${g}" aria-expanded="${o}"><i class="s${serie}"></i><span>${nom}</span><b>${eur(v, { rond: Math.abs(v) >= 1000000 })}<small>${part}</small></b>${ico("chevron-down", 18)}</button>${o ? `<div class="liste">${corps()}</div>` : ""}</div>`; };
   return `<div class="titre-bloc"><h2>Où est l’argent</h2></div><div class="carte familles">${T ? `<div class="empile" role="img" aria-label="${h(L.map((x, i) => `${G[x.g].nom} ${parts[i]}`).join(", "))}">${L.filter((x) => x.v > 0).map((x) => `<i class="s${G[x.g].serie}" style="flex-grow:${((x.v / T) * 100).toFixed(2)}"></i>`).join("")}</div>` : ""}
   ${L.map((x, i) => rang(x.g, G[x.g].nom, G[x.g].serie, x.v, parts[i], () => [...x.P].sort((a, b) => b.valeur - a.valeur).map((p) => ligneActif(p, c)).join(""))).join("")}
@@ -86,13 +86,13 @@ function ranges(L, c) {
 // --- actifs : chercher et trier -------------------------------------------------------------------------------
 const TRIS = [["gros", "Plus gros"], ["mieux", "Meilleurs"], ["moins", "Moins bons"], ["gain", "Gain en €"]];
 function actifs(L, c) {
-  const vendus = L.filter(vendue); L = L.filter((p) => !vendue(p)); if (L.length < 3 && !vendus.length) return "";
+  const vendus = L.filter(vendue); L = L.filter((p) => !vendue(p)); if (!L.length && !vendus.length) return "";
   const q = plat(S.q.trim()), R = L.filter((p) => !q || plat(`${p.nom} ${p.a.plateforme || ""} ${p.c.nom} ${p.a.ref?.code || ""}`).includes(q)).map((p) => ({ p, r: periode([p], c) })), fin = (x) => (x === null ? -Infinity : x);
   R.sort({ gros: (a, b) => b.p.valeur - a.p.valeur, mieux: (a, b) => fin(b.r.p) - fin(a.r.p), moins: (a, b) => (a.r.p ?? Infinity) - (b.r.p ?? Infinity), gain: (a, b) => fin(b.r.g) - fin(a.r.g) }[S.tri]);
   const vus = S.tous || q ? R : R.slice(0, 6);
-  return `<div class="titre-bloc"><h2>Actifs</h2><span>${pluriel(L.length, "ligne")}</span></div><div class="p-outils"><label class="recherche">${ico("search", 20)}<input type="search" placeholder="Chercher dans mes actifs" aria-label="Chercher dans mes actifs" value="${h(S.q)}" data-i="pat-q" autocomplete="off" enterkeyhint="search"></label>
-  <div class="puces glisse" role="radiogroup" aria-label="Trier">${TRIS.map(([v, t]) => `<button class="puce ${S.tri === v ? "on" : ""}" role="radio" aria-checked="${S.tri === v}" data-a="pat-tri" data-v="${v}">${t}</button>`).join("")}</div></div>
-  ${R.length ? `<div class="carte liste">${vus.map((x) => ligneActif(x.p, c)).join("")}</div>` : `<div class="carte rien"><p class="doux">Rien à ce nom chez toi.</p>${bouton("Le chercher pour l’ajouter", "chercher", { cl: "creux", icone: "search", d: { v: "ajout", q: S.q } })}</div>`}${!q && R.length > 6 ? bouton(S.tous ? "Réduire" : `Voir mes ${R.length} actifs`, "pat-tous", { cl: "creux" }) : ""}${vendus.length && !q ? `<details class="carte vendus" data-k="vendus"><summary><b>Déjà vendus</b><small>${pluriel(vendus.length, "ligne")}</small>${ico("chevron-down", 18)}</summary><div class="liste">${vendus.map((p) => ligneActif(p, c)).join("")}</div></details>` : ""}`;
+  return `<div class="titre-bloc"><h2>Actifs</h2><span>${pluriel(L.length, "ligne")}</span></div>${L.length < 3 ? "" : `<div class="p-outils"><label class="recherche">${ico("search", 20)}<input type="search" placeholder="Chercher dans mes actifs" aria-label="Chercher dans mes actifs" value="${h(S.q)}" data-i="pat-q" autocomplete="off" enterkeyhint="search"></label>
+  <div class="puces glisse" role="radiogroup" aria-label="Trier">${TRIS.map(([v, t]) => `<button class="puce ${S.tri === v ? "on" : ""}" role="radio" aria-checked="${S.tri === v}" data-a="pat-tri" data-v="${v}">${t}</button>`).join("")}</div></div>`}
+  ${R.length ? `<div class="carte liste">${vus.map((x) => ligneActif(x.p, c)).join("")}</div>` : !L.length ? "" : `<div class="carte rien"><p class="doux">Rien à ce nom chez toi.</p>${bouton("Le chercher pour l’ajouter", "chercher", { cl: "creux", icone: "search", d: { v: "ajout", q: S.q } })}</div>`}${!q && R.length > 6 ? bouton(S.tous ? "Réduire" : `Voir mes ${R.length} actifs`, "pat-tous", { cl: "creux" }) : ""}${vendus.length && !q ? `<details class="carte vendus" data-k="vendus"><summary><b>Déjà vendus</b><small>${pluriel(vendus.length, "ligne")}</small>${ico("chevron-down", 18)}</summary><div class="liste">${vendus.map((p) => ligneActif(p, c)).join("")}</div></details>` : ""}`;
 }
 
 // --- météo --------------------------------------------------------------------------------------------------
@@ -108,7 +108,7 @@ function meteo(L, c) {
 function parade(L) {
   const Q = L.filter((p) => p.nature === "variable" && p.mise > 0), b = bouclier(Q); if (!Q.length || b.part === null) return "";
   const p = Math.round(b.part);
-  return `<div class="titre-bloc"><h2>Bouclier</h2></div><button class="carte bouclier" data-a="pat-bouclier">${anneau(b.part, { texte: b.recupere ? `${p} %` : ico("shield", 30) })}<span><b>${b.recupere ? `${eur(b.recupere, { rond: true })} déjà récupérés` : "Rien récupéré pour l’instant"}</b><small>${b.recupere ? `sur ${eur(b.mise, { rond: true })} mis dans des placements qui bougent. ${b.part >= 100 ? "Toute ta mise est revenue : le reste, c’est du gain." : "Cette part-là est à l’abri des baisses."}` : "Quand tu vends une partie d’un placement, ce que tu encaisses est à l’abri des baisses."}</small></span>${ico("chevron-right", 20)}</button>`;
+  return `<div class="titre-bloc"><h2>Bouclier</h2></div><button class="carte bouclier" data-a="pat-bouclier">${anneau(b.part, { texte: b.recupere ? `${p} %` : ico("shield", 30) })}<span><b>${b.recupere ? `${eur(b.recupere, { rond: true })} déjà récupérés` : "Rien récupéré pour l’instant"}</b><small>${b.recupere ? `sur ${eur(b.mise, { rond: true })} mis dans des placements qui bougent. ${b.part >= 100 ? "Toute ta mise est revenue : le reste, c’est du gain." : "Cette part-là est déjà revenue sur tes comptes."}` : "Quand tu vends une partie d’un placement, ce que tu encaisses est à l’abri des baisses."}</small></span>${ico("chevron-right", 20)}</button>`;
 }
 const feuilleBouclier = () => {
   const L = lignes().filter((p) => p.nature === "variable" && p.mise > 0).map((p) => ({ p, b: bouclier([p]) })).sort((a, b) => (b.b.part || 0) - (a.b.part || 0));
@@ -117,7 +117,7 @@ const feuilleBouclier = () => {
 
 const feuilleTotal = () => {
   const s = synthese(E.actifs.filter((a) => V.qui === "tous" || (a.qui || E.personnes[0]?.id) === V.qui)), P = somme(lignes("tout"), (p) => p.valeur), T = somme(lignes("biens"), (p) => p.valeur), rang = (t, v, sous = "", cl = "") => `<div class="calcul ${cl}"><span><b>${t}</b>${sous ? `<small>${sous}</small>` : ""}</span><em>${v}</em></div>`;
-  return feuille("D’où vient ce total ?", `${rang("Mes placements", eur(P), "Livrets, assurance vie, bourse, crypto…")}${T !== P ? rang("Logements et objets", eur(T - P, { signe: true }), "Ce que tu pourrais revendre, à la valeur que tu as notée") : ""}${rang("Tous mes biens", eur(T), "", "fort")}${s.dette ? rang("Ce que je dois", eur(-s.dette), pluriel(s.dettes.length, "crédit ou dette", "crédits et dettes")) : ""}${rang("Patrimoine net", eur(T - s.dette), "Ce qu’il resterait si tu vendais tout et remboursais tout", "fort")}<p class="aide">${ico("info", 16)} Une ligne sans prix à jour compte à son dernier prix connu. Touche « Actualiser » pour tout revoir d’un coup.</p>`, { pied: bouton("Actualiser mes valeurs", "actualiser", { icone: "refresh-cw" }) });
+  return feuille("D’où vient ce total ?", `${rang("Mes placements", eur(P), "Livrets, assurance vie, bourse, crypto…")}${T !== P ? rang("Logements et objets", eur(T - P, { signe: true }), "Ce que tu pourrais revendre, à la valeur que tu as notée") : ""}${rang("Tous mes biens", eur(T), "", "fort")}${s.dette ? rang("Ce que je dois", eur(-s.dette), pluriel(s.dettes.length, "crédit ou dette", "crédits et dettes")) : ""}${rang("Patrimoine net", eur(T - s.dette), "Ce qu’il resterait si tu vendais tout et remboursais tout", "fort")}<p class="aide">${ico("info", 16)} Une ligne sans prix à jour compte à son dernier prix connu. Touche « Actualiser » pour tout revoir d’un coup.</p><p class="aide">${ico("chart-line", 16)} Une marche dans la courbe, c’est de l’argent ajouté ou retiré, pas un gain ni une perte.</p>`, { pied: bouton("Actualiser mes valeurs", "actualiser", { icone: "refresh-cw" }) });
 };
 // Les lignes laissées de côté dans le gain, et ce qu'il leur manque.
 const feuilleManque = () => {

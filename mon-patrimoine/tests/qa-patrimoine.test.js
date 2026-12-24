@@ -1,7 +1,8 @@
 // Défauts trouvés par les testeurs (partie patrimoine). Chaque test échouait avant la correction.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mesurer, enMode, synthese, constats, pourcents, partsTexte, quantite, existant, pocheDe, classeDuNom, destination, cocherLigne, cleSupport } from "../app/js/calculs/patrimoine.js";
+import { mesurer, enMode, synthese, pourcents, partsTexte, quantite, existant, pocheDe, classeDuNom, destination, cocherLigne, cleSupport } from "../app/js/calculs/patrimoine.js";
+import { constats } from "../app/js/calculs/constats.js";
 import { profil, repartir, adapter, completer, ajuster, ecart, fraisLigne, moinsCheres, ciblesDuPlan, TYPES, QUESTIONS } from "../app/js/calculs/repartition.js";
 import { borner, effort, creditsConnus, credit } from "../app/js/calculs/simulations.js";
 import { PLATEFORMES } from "../app/js/contenu/plateformes.js";
@@ -26,8 +27,8 @@ test("prix actuel et prix d'achat facultatifs : on compte au prix d'achat, sans 
   assert.equal(mesurer({ classe: "etf", quantite: 10, prix: null, prixAchat: null }).valeur, 0); assert.equal(mesurer({ classe: "etf", quantite: 10, prix: 5000 }).sansPrix, false);
 });
 test("D4 : la crypto n'est pas une épargne de secours", () => {
-  const s = synthese([{ classe: "bitcoin", quantite: 1, prix: 8000000 }, { classe: "livret-a", valeur: 100000 }, { classe: "compte-a-terme", valeur: 500000 }]);
-  assert.equal(s.disponible, 100000); assert.equal(constats(s, 100000)[0].ton, "alerte");
+  const actifs = [{ id: "b", classe: "bitcoin", quantite: 1, prix: 8000000 }, { id: "l", classe: "livret-a", valeur: 100000 }, { id: "t", classe: "compte-a-terme", valeur: 500000 }], c = constats({ personnes: [], actifs }, { depensesMois: 100000 })[0];
+  assert.equal(synthese(actifs).disponible, 100000); assert.deepEqual([c.regle, c.ton], ["secours", "alerte"]);
 });
 test("D14 : les pourcentages font 100, et une petite part n'est pas « 0 % »", () => {
   assert.deepEqual(pourcents([1, 1, 1]), [34, 33, 33]);
