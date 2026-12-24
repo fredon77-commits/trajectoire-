@@ -42,7 +42,7 @@ test("un compte dit pour une ligne vaut pour elle, le reste se demande, un touch
   e = dire("ah et l'eau 30"); assert.equal(e.lignes[2].compte, "cj", "le compte choisi sert aussi pour la suite");
 });
 test("une question sans réponse ne tourne jamais en boucle", () => {
-  monde("couple"); D.ouvrir("charges"); let e = dire("mutuelle 40", "c'est tout"); assert.match(e.dit, /quel compte/); e = dire("c'est tout"); assert.match(e.dit, /quel compte/); e = dire("c'est tout"); assert.ok(e.pret); assert.match(e.dit, /^Je mets ça sur « Alix · Compte courant », tu pourras changer\./, "le choix fait à sa place est dit");
+  monde("couple"); D.ouvrir("charges"); let e = dire("mutuelle 40", "c'est tout"); assert.match(e.dit, /quel compte/); D.entendre("oui", { provisoire: true }); e = dire("oui"); assert.match(e.dit, /quel compte/, "ce qui est provisoire ne compte pas comme une réponse"); e = dire("c'est tout"); assert.ok(e.pret); assert.match(e.dit, /^Je mets ça sur « Alix · Compte courant », tu pourras changer\./, "le choix fait à sa place est dit");
   monde("vide"); D.ouvrir("charges"); e = dire("box 2500", "eau 30"); assert.equal(voir(e), "Eau 30"); assert.match(e.dit, /Internet/, "la question revient après"); e = dire("c'est tout", "c'est tout"); assert.ok(!/bien ça/.test(e.dit)); assert.equal(voir(D.etat()), "Eau 30");
 });
 test("un montant étonnant se confirme, et « non » laisse corriger", () => {

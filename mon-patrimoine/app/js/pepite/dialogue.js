@@ -127,7 +127,7 @@ function suite(file, mots = []) { const { faits } = avancer(file, mots); if (!D.
 const dire = (faits) => { const L = [...lignes().filter((l) => l.change !== "retire"), ...LISTES.flatMap((l) => mois()[l].map((x) => ({ nom: x.nom, montant: cote(l, x) })))]; return cap(faits.map((n) => { const l = L.find((x) => nu(x.nom) === nu(n)); return l ? `${n} ${eur(l.montant)}` : `${n}, c’est enlevé`; })); };
 
 export function entendre(phrase, { provisoire = false, maintenant } = {}) {
-  if (!D) return null; if (provisoire) { const garde = D; D = { ...copie({ ...garde, attente: null }), attente: garde.attente }; try { return { ...pas(phrase, maintenant, true), provisoire: true }; } finally { D = garde; } }
+  if (!D) return null; if (provisoire) { const garde = D; D = { ...copie({ ...garde, attente: null }), attente: garde.attente && { ...garde.attente } }; try { return { ...pas(phrase, maintenant, true), provisoire: true }; } finally { D = garde; } }
   const avant = { ...copie({ ...D, passe: [], attente: null }), attente: D.attente }, passe = D.passe, r = pas(phrase, maintenant, false); if (D && r) D.passe = [...passe, avant].slice(-20); return r;
 }
 function pas(phrase, maintenant, provisoire) {
