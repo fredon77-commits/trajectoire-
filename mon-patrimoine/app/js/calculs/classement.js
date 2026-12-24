@@ -1,7 +1,7 @@
 // Ranger un relevé : nettoyer les libellés, trouver la place de chaque opération, remplir le mois. Rien n'est envoyé.
 // Règle d'or : sans indice, « à vérifier ». Jamais de rangement au hasard, jamais une opération comptée deux fois.
 import { CATEGORIES, ENSEIGNES, MOTS, MCC, RUBRIQUES, SOCIETE, PRENOMS } from "../contenu/marchands.js";
-import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours } from "./budget.js";
+import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estRepris } from "./budget.js";
 
 // --- mots ---------------------------------------------------------------------------------------------
 const PLIS = { ł: "l", ø: "o", æ: "ae", œ: "oe", ß: "ss", ı: "i", đ: "d", ð: "d", þ: "th" };
@@ -48,17 +48,23 @@ const NATURES = [
   ["cheque", /(?:^| )(?:cheques?|chq|check|cheque emis|scheck|assegno)(?= |$)/],
   ["prelevement", /(?:^| )(?:prlvt?|prelevements?|prelevt|prelev|direct debit|dd|sdd|lastschrift|basislastschrift|einzug|domiciliation|recibo|adeudo|addebito|incasso|debito direto|polecenie zaplaty|inkaso|autogiro|debit order|echeance|ech|directdebit)(?= |$)/],
   ["virement", /(?:^| )(?:vir|virt|vrt|virements?|transfers?|transfert|xfer|zelle|venmo|interac|faster payment|fps|bacs|bgc|standing order|ordre permanent|dauerauftrag|uberweisung|ueberweisung|gutschrift|transferencia|transf|bizum|pix|bonifico|giroconto|overboeking|przelew|prevod|platba|atutalas|overforing|overforsel|tilisiirto|havale|eft|wero|paylib|lydia|twint|swish|directdep|sepa credit|credit transfer)(?= |$)|^(?:to|from|vers|sent to|received from|payment from|payment to|sent from) |перевод|تحويل|حوالة|转账|汇款|振込/],
-  ["carte", /(?:^| )(?:cartes?|cb|card|pos|tpe|psc|visa|mastercard|contactless|sans contact|kartenzahlung|girocard|karte|kreditkarte|compra|tarjeta|tarj|pagamento pos|pagamento carta|betaalautomaat|bea|pinbetaling|platnosc karta|karta|kartou|bankkort|kortkop|korttiosto|achat|purchase|checkcard|point of sale|card payment|apple pay|google pay)(?= |$)|оплата|покупка|شراء|消费|カード/],
+  ["carte", /(?:^| )(?:cartes?|cb|card|pos|tpe|psc|visa|mastercard|contactless|sans contact|kartenzahlung|girocard|karte|kreditkarte|compra|tarjeta|tarj|pagamento pos|pagamento carta|betaalautomaat|bea|pinbetaling|platnosc karta|karta|kartou|bankkort|kortkop|korttiosto|achat|purchase|checkcard|point of sale|card payment|(?:apple|google|samsung|garmin|fitbit|huawei|xiaomi|swatch|wechat|amazon|amzn|shop) ?pay|kauf dienstleistung|einkauf)(?= |$)|оплата|покупка|شراء|消费|カード/],
 ];
 function natureDe(o, t) {
   const type = plat(String(o.type ?? "").replace(/[_-]/g, " ")); for (const n of ["retrait", "carte"]) if (NATURES.find((x) => x[0] === n)[1].test(type)) return n; // « Platba kartou » : une carte, pas un virement
-  for (const s of [type, t]) { let r = null; for (const [n, x] of NATURES) { const i = s.search(x); if (i >= 0 && (!r || i < r.i)) r = { n, i }; } if (r) return r.n; }
+  for (const s of [type, t, plat(o.detail)]) { let r = null; for (const [n, x] of NATURES) { const i = s.search(x); if (i >= 0 && (!r || i < r.i)) r = { n, i }; } if (r) return r.n; }
   return null;
 }
 
 // --- nettoyer un libellé --------------------------------------------------------------------------------
 const L = (s) => new Set(s.split(" "));
-const AVANT = L("avoir refund rimborso reembolso erstattung carte cartes cb card paiement paiements paiemt achat achats facture fact par psc sc sans contact visa mastercard mc electron debit credit purchase pos tpe internet prlv prlvt prelevement prelevements prelevt prelev sepa europeen direct core b2b vir virt vrt virement virements inst instantane instant emis emise recu recus recue web mobile permanent echeance ech avis operation op transaction trans checkcard contactless payment payments online recurring withdrawal standing order faster bill dd sdd kartenzahlung lastschrift basislastschrift folgelastschrift uberweisung gutschrift dauerauftrag girocard karte compra compras tarjeta tarj pago pagos recibo adeudo transferencia transf bizum favor pagamento pagamenti carta addebito diretto bonifico betaalautomaat bea incasso overboeking ideal pin platnosc karta przelew zakup prevod platba nakup kortkop wero paylib en votre faveur ordre logitel wise vers from to sent received xfer ach pos num numero n no");
+// Un moyen de paiement n'est pas le commerçant. « ACHAT APPLE PAY CARREFOUR » est chez Carrefour, « PAYPAL *SPOTIFY » chez Spotify : on lit le nom derrière.
+// PORTEFEUILLES : le téléphone ou la montre qui a payé. RELAIS : l'encaisseur, suivi d'une étoile. MIXTES : servent en magasin comme entre particuliers.
+const PORTEFEUILLES = /(?<![\p{L}\d])(?:apple|google|samsung|garmin|fitbit|huawei|xiaomi|swatch|wechat|amazon|amzn|shop)[ .-]?pay(?![\p{L}\d])\s*[*:]?/giu;
+const RELAIS = /\b(?:PAYPAL|PP|SQ|TST|SUMUP|ZETTLE|IZETTLE|STRIPE|SP|CKO|WLY|KLARNA|ALMA|ADYEN|MOLLIE|PAYPLUG|WORLDPAY|MYPOS|VIVA(?: WALLET)?|DOJO|NYX|SMP|LYF|EB|FS|DLO|PADDLE(?:\.NET)?)\s?[*_]\s*(\S.*)$/i;
+const MIXTES = /^(?:twint|wero|bizum|swish|mobilepay|vipps|payconiq|bancontact|satispay|lydia|paylib)(?= |$)/;
+const sansPortefeuille = (s) => String(s ?? "").replace(PORTEFEUILLES, " ").replace(/\s+/g, " ").trim();
+const AVANT = L("avoir refund rimborso reembolso erstattung carte cartes cb card paiement paiements paiemt achat achats facture fact par psc sc sans contact visa mastercard mc electron debit credit purchase pos tpe internet prlv prlvt prelevement prelevements prelevt prelev sepa europeen direct core b2b vir virt vrt virement virements inst instantane instant emis emise recu recus recue web mobile permanent echeance ech avis operation op transaction trans checkcard contactless payment payments online recurring withdrawal standing order faster bill dd sdd kartenzahlung lastschrift basislastschrift folgelastschrift uberweisung gutschrift dauerauftrag girocard karte compra compras tarjeta tarj pago pagos recibo adeudo transferencia transf bizum favor pagamento pagamenti carta addebito diretto bonifico betaalautomaat bea incasso overboeking ideal pin platnosc karta przelew zakup prevod platba nakup kortkop wero paylib en votre faveur ordre logitel wise vers from to sent received xfer ach pos num numero n no kauf dienstleistung einkauf karten vom nr belastung ebanking twint swish vipps mobilepay payconiq bancontact satispay"), avant = (x) => { const m = plat(x).split(" ").filter(Boolean); return m.length > 0 && m.every((y) => AVANT.has(y)); };
 const LIAISON = L("de du des d a au pour le par en con a via of at the from to von an bei da do"), PETITS = L("de du des d la le les l et a au aux en sur sous of the and und der die das van von del della di da do y e");
 const FORMES = L("sarl sas sasu eurl sa ste societe ets selarl snc m mme mr mrs mlle ms"), CIVIL = /(?:^| )(?:m|mr|mme|mlle|monsieur|madame|mrs|ms|miss|herr|frau|sr|sra|sig|sigra)(?= |$)/;
 const MOTIFS = L("salaire salaires paie paye loyer allocations allocation prestations remboursement cotisation echeance facture abonnement gehalt miete lohn salary rent wages nomina alquiler stipendio affitto salaris huur");
@@ -66,21 +72,21 @@ const VILLES = L("paris lyon marseille toulouse nice nantes montpellier strasbou
 const PAYS = L("fr fra france gb gbr uk us usa de deu es esp it ita nl nld be bel ch che lu lux pt prt ie irl pl pol ma mar sn ci dz tn ca can lt ltu ee est");
 const REF = /^(?:x+\d{3,}.*|\d{3,}|\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?|\d{1,2}[/.-]20\d\d|\d{1,2}[h:]\d{2}(?::\d{2})?|\d+[.,]\d{2}(?:eur|€)?|eur|[a-z]{0,4}\d[a-z\d]{5,}|[a-z]+\d{3,}[a-z\d]*|n°?\d*|#\S*)$/i;
 const FIN = /\s(?:CB\s?\*+\d*|CARTE\s+(?:N°?\s*|NUMERO\s*)?[X*\d]{4,}(?=\s|$).*|(?:REF|REFERENCE|MANDAT|MDT|ICS|RUM|IBAN|BIC|ID|MOTIF|LIB|REFDO|REFBEN|CPT|COMPTE|NUMERO CLIENT|ECH|BQ)\s*[:.\s]\s*\S.*)$/i;
-const CARTE_DEVANT = /^(.{0,40}?)\b(?:CB|CARTE)\s+(?:N°?\s*|NUMERO\s*)?(?=[X*]|\d{4,}[X*\s])[X*\d]{4,}\s+(?=.*\p{L}{3})(.+)$/iu;
+const CARTE_DEVANT = /^(.{0,48}?)\b(?:CB|CARTE|KARTEN?)\s+(?:N°?\s*|NR\.?\s*|NUMERO\s*)?(?=[X*]|\d{4,}[X*\s])[X*\d]{4,}\s+(?=.*\p{L}{3})(.+)$/iu;
 const QUI = /(?:\/\s*(?:DE|BEN|POUR)\s|\b(?:DE|POUR|BENEFICIAIRE|BENEF|FROM|NAAM|NAME|AUFTRAGGEBER|EMPFANGER|ORDINANTE|BENEFICIARIO)\s*:)\s*(.+?)(?=\s*(?:\/\s*(?:MOTIF|REF\w*|LIB|ID|INSTR|BEN|DE)\b|\b(?:MOTIF|REF|REFERENCE|ID|ICS|RUM|MANDAT|IBAN|BIC|LIB|DATE|PROVENANCE|BQ|CPT|OMSCHRIJVING|MACHTIGING|KENMERK|VERWENDUNGSZWECK|CONCEPTO|CAUSALE)\s*[:/\s]|$))/i;
 const beau = (mots) => mots.map((m, i) => (/[\p{Ll}]/u.test(m) ? m : i && PETITS.has(m.toLowerCase()) ? m.toLowerCase() : m.length < 6 && !/[AEIOUY]/i.test(m) ? m : m.toLowerCase().replace(/(^|[-'’.])(\p{L})/gu, (x, a, b) => a + b.toUpperCase()))).join(" ");
 
 // « CARTE 12/12 CARREFOUR CITY 75011 PARIS CB*1234 » devient « Carrefour City ». entete : texte où chercher l'enseigne, sans la ville ni les références.
 export function nettoyer(libelle) {
-  let s = String(libelle ?? "").replace(/\s+/g, " ").trim(); const q = s.match(QUI)?.[1], intermediaire = s.match(/\b(?:PAYPAL|PP|SQ|TST|SUMUP|ZETTLE|IZETTLE|STRIPE|SP|CKO|WLY)\s?[*_]\s*(\S.*)$/i);
+  let s = sansPortefeuille(libelle); const q = s.match(QUI)?.[1], intermediaire = s.match(RELAIS);
   if (q) s = q; else if (intermediaire) s = intermediaire[1];
   // « PAIEMENT PAR CARTE X1234 LA TABLE DU PORT 01/01 » : ici le commerçant vient après le numéro de carte, pas avant.
-  const apres = s.match(CARTE_DEVANT); if (apres && apres[1].split(" ").every((x) => !x || AVANT.has(plat(x)) || REF.test(x))) s = apres[2];
+  const apres = s.match(CARTE_DEVANT); if (apres && apres[1].split(" ").every((x) => !plat(x) || avant(x) || REF.test(x))) s = apres[2];
   s = s.replace(FIN, " ").replace(FIN, " ").trim();
   let m = s.split(/[\s|;]+/).filter(Boolean);
   const zip = m.findIndex((x, i) => i > 0 && /^(?:\d{5}|[A-Z]-?\d{4,5})$/.test(x) && m.slice(0, i).some((y) => /\p{L}{3}/u.test(y) && !AVANT.has(plat(y))));
   if (zip > 0) m = m.slice(0, zip);
-  let retire = false; while (m.length) { const x = plat(m[0]); if (!x || REF.test(m[0]) || (AVANT.has(x) && !(m.length === 1 && !retire)) || (retire && LIAISON.has(x) && m.length > 1)) { m.shift(); retire = true; } else break; }
+  let retire = false; while (m.length) { const x = plat(m[0]); if (!x || REF.test(m[0]) || (avant(x) && !(m.length === 1 && !retire)) || (retire && LIAISON.has(x) && m.length > 1)) { m.shift(); retire = true; } else break; }
   m = m.filter((x) => !REF.test(x) && !/^[*xX]+\d*$/.test(x)).map((x) => x.replace(/^[^\p{L}\p{N}(]+|[^\p{L}\p{N}).+!]+$/gu, "")).filter(Boolean);
   if (m.length > 1 && FORMES.has(plat(m[0]))) while (m.length > 1 && (FORMES.has(plat(m[0])) || LIAISON.has(plat(m[0])))) m.shift();
   for (;;) { const n = m.length, x = plat(m[n - 1]); if (n > 1 && (/^\d{1,2}$/.test(x) ? VILLES.has(plat(m[n - 2])) : (VILLES.has(x) && !LIAISON.has(plat(m[n - 2])) && !["la", "les"].includes(plat(m[n - 2]))) || PAYS.has(x) || /^\d{2}\p{L}{3,}$/u.test(x))) m.pop(); else break; }
@@ -95,10 +101,10 @@ const estPrenom = (t) => t.split(" ").some((m) => prenoms.has(m));
 
 // Tout ce qu'on sait d'une opération sans regarder le mois.
 export function analyser(o) {
-  const t = plat(o.libelle), nom = nettoyer(o.libelle), n = plat(nom), nature = natureDe(o, t), motif = plat(String(o.libelle).match(/(?:\/\s*MOTIF\s|\bMOTIF\s*:|\bOMSCHRIJVING\s*:|\bVERWENDUNGSZWECK\s*:?)\s*(.+?)(?=\s*(?:\/\s*REF|\bREF\b|$))/i)?.[1] ?? "");
+  const t = plat(sansPortefeuille(o.libelle)), nom = nettoyer(o.libelle), n = plat(nom), nature = natureDe(o, plat(o.libelle)), dit = plat(`${o.detail ?? ""} ${o.type ?? ""}`), motif = plat(String(o.libelle).match(/(?:\/\s*MOTIF\s|\bMOTIF\s*:|\bOMSCHRIJVING\s*:|\bVERWENDUNGSZWECK\s*:?)\s*(.+?)(?=\s*(?:\/\s*REF|\bREF\b|$))/i)?.[1] ?? "");
   const societe = estSociete(n) || JURIDIQUE.test(t), lettres = n.split(" ").filter((m) => /^\p{L}+$/u.test(m)), courant = nature !== "carte" && nature !== "prelevement" && !COLLE.test(n);
   const personne = courant && lettres.length > 0 && !societe && (nature === "virement" || nature === "cheque" ? true : (CIVIL.test(t) || (lettres.length === 2 || lettres.length === 3) && prenoms.has(lettres[0])));
-  return { t, n, nom, nature, motif, personne, societe, suite: n.replace(/(?: \d+)+$/, "") };
+  return { t, n, nom, nature, motif, dit, personne, societe, mixte: MIXTES.test(t), suite: n.replace(/(?: \d+)+$/, "") };
 }
 
 // --- classer ---------------------------------------------------------------------------------------------
@@ -114,15 +120,20 @@ export function categorieDe(nom, genre) {
 }
 // Un assureur vend de tout : le mot à côté de son nom dit quoi.
 const ASSURE = [["mutuelle", /(?:^| )(?:sante|complementaire|health|gesundheit\S*|kranken\S*|salud|salute|saude|zdrow\S*)(?= |$)/], ["assurance-auto", /(?:^| )(?:auto|automobile|vehicule|voiture|moto|car|kfz|motor|coche)(?= |$)/], ["assurance-logement", /(?:^| )(?:habitation|logement|maison|mrh|home|hausrat|hogar|casa)(?= |$)/]];
+const GROSSE = 30000; // 300 € : au-dessus, un remboursement d'achat est assez rare pour poser la question, et une petite paye assez courante
 const GENERIQUE = /^(?:(?:mon|ma|le|notre|compte|compter|courant|courants|commun|joint|perso|personnel|principal|cheque|cheques|banque|\d+)(?: |$))+$/;
 
-export function classer(ops, { postes = [], charges = [], revenus = [], comptes = [], appris = {}, personnes = [] } = {}) {
+export function classer(ops, { postes = [], charges = [], revenus = [], comptes = [], appris = {}, personnes = [], titulaires = [] } = {}) {
   const R = ops.map((o) => ({ ...analyser(o), o })), retenus = appris?.marchands || {};
   const parCat = new Map(), noms = postes.filter((p) => !p.fin).map((p) => ({ id: p.id, t: plat(p.nom) })).filter((p) => p.t.length > 3 && !categorieDe(p.t, "depense"));
   for (const p of postes) { const c = p.fin ? "autres" : categorieDe(p.nom, "depense"); if (c && !parCat.has(c)) parCat.set(c, p.id); }
   const posteDe = (cat) => { if (parCat.has(cat)) return parCat.get(cat); const c = CATEGORIES[cat]; for (const p of (c.parent || "").split(" ")) if (p && parCat.has(p)) return parCat.get(p); return cat === "cafe" || cat === "culture" ? CATEGORIES[c.parent].nom : cat === "parking" ? CATEGORIES.transport.nom : c.nom; };
   const C = charges.map((x) => ({ x, t: plat(x.nom), cat: categorieDe(x.nom, "charge") })), V = revenus.map((x) => ({ x, t: plat(x.nom), cat: categorieDe(x.nom, "revenu") })), pris = new Set(), prendre = (id, o) => pris.add(`${id}|${o.date.slice(0, 7)}`);
-  const miens = comptes.map((c) => ({ id: c.id, t: plat(c.nom) })).filter((c) => c.t.length > 3 && !GENERIQUE.test(c.t)), prenomsMaison = personnes.filter((p) => !p?.commun).map((p) => plat(p?.nom ?? p)).filter((p) => p.length > 2 && p !== "moi");
+  const miens = comptes.map((c) => ({ id: c.id, t: plat(c.nom) })).filter((c) => c.t.length > 3 && !GENERIQUE.test(c.t)), prenomsMaison = [...new Set(personnes.filter((p) => !p?.commun).map((p) => plat(p?.nom ?? p)))].filter((p) => p.length > 2 && p !== "moi");
+  // Le nom du titulaire : celui écrit en tête du relevé (titulaires), ou celui qu'on a donné au compte. Tous ses mots doivent y être, dans n'importe quel ordre.
+  const complets = [...titulaires, ...comptes.map((c) => c.nom)].map((x) => plat(x).split(" ").filter((m) => m.length > 1 && !FORMES.has(m))).filter((L) => L.length > 1 && !GENERIQUE.test(L.join(" ")));
+  // Un virement vers soi, ou vers quelqu'un du foyer. Un paiement par carte « Chez Yann » n'en est pas un. On propose, on ne décide pas : un ami peut avoir le même prénom.
+  const chezMoi = (r) => !["carte", "prelevement", "retrait", "cheque"].includes(r.nature) && (prenomsMaison.some((p) => contient(r.t, p)) || complets.some((L) => L.every((m) => contient(r.t, m)))), entreNous = prenomsMaison.length > 1 ? "Entre vos comptes ?" : "Entre tes comptes ?";
 
   // Même somme, sens contraire, sur deux comptes à la maison : un virement interne, pas une dépense ni un revenu.
   const jumelles = new Set(), candidats = new Map();
@@ -134,6 +145,9 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
   R.forEach((r) => { const k = `${r.suite}|${Math.sign(r.o.montant)}`; if (r.suite) (suivis.get(k) ?? suivis.set(k, []).get(k)).push(r.o); });
   const revient = (r) => { const S = suivis.get(`${r.suite}|${Math.sign(r.o.montant)}`) || [], v = Math.abs(r.o.montant), marge = r.o.montant > 0 ? 0.15 : 0.02; return new Set(S.filter((o) => Math.abs(Math.abs(o.montant) - v) <= v * marge).map((o) => o.date.slice(0, 7))).size; };
 
+  // Une rentrée importante, ou qui revient chaque mois, peut être une paye, même versée par une boutique : jamais un remboursement sûr.
+  const grosse = (r) => r.o.montant >= GROSSE || revient(r) > 1;
+
   // L'enseigne ou le mot qui parle le plus. Dans un virement à une personne, son nom n'est jamais lu comme une boutique.
   const indice = (r) => {
     const plus = r.o.montant > 0, vir = r.nature === "virement" || r.nature === "cheque", nu = r.nature === null;
@@ -144,12 +158,14 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
       if ((e.cat === "epargne" || e.cat === "interne") && r.nature === "carte" && !e.nom) return false;
       if (!plus && (g === "revenu" || g === "remboursement")) return false;
       if (plus && (g === "retrait" || e.cat === "frais" || e.cat === "pension-versee" || (e.cat === "loyer" && !e.nom))) return false;
-      if (vir && r.personne && dansNom && g === "depense") return false;
+      if (vir && r.personne && dansNom && g === "depense" && !(r.mixte && !estPrenom(e.mots[0]) && !CIVIL.test(r.t))) return false; // « TWINT Boulangerie Pouly » est une boutique, « TWINT Paul » une personne
       return true;
     };
     const s = chercher(index(), r.t, (e, nb) => SPECIAUX.has(e.cat) && ok(false)(e, nb) && (e.cat !== "retrait" || r.nature === "retrait"));
     if (s?.cat === "interne") { const p = chercher(index(), r.t, (e, nb) => e.cat === "epargne" && !e.faible && ok(false)(e, nb)); if (p) return p; } // « virement interne vers Livret A »
-    let q = null; if (plus) { q = chercher(index(), r.t, (e, nb) => ["revenu", "remboursement", "virement-interne", "epargne"].includes(CATEGORIES[e.cat].genre) && ok(true)(e, nb)); if (q && !q.faible && q.cat !== "rembourse") return q; }
+    let q = null; if (plus) { q = chercher(index(), r.t, (e, nb) => ["revenu", "remboursement", "virement-interne", "epargne"].includes(CATEGORIES[e.cat].genre) && ok(true)(e, nb)); if (q && !q.faible && q.cat !== "rembourse") return q;
+      // « Lohn », « Salaire »… écrit dans une autre colonne du relevé : c'est la banque qui le dit, le nom de l'employeur ne compte plus.
+      const d = !q && r.dit && chercher(index(), r.dit, (e) => CATEGORIES[e.cat].genre === "revenu" && !e.faible && !e.nom); if (d) return d; }
     if (s && !s.faible && s.cat !== "rembourse" && (s.i <= 2 || s.cat !== "frais")) return s;
     const j = chercher(index(), r.t, (e, nb) => e.sorte === "s" && ok(true)(e, nb)); if (j) return j; // le nom nettoyé n'a plus sa forme de société
     const a = r.n && chercher(index(), r.n, ok(true)); if (a && !a.faible) return a;
@@ -186,7 +202,7 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
     let k = cle, su = null; if (apprenable) for (;;) { if (Object.hasOwn(retenus, k)) { su = retenus[k]; break; } const j = k.lastIndexOf("-"); if (j < 6 || marque) break; k = k.slice(0, j); }
     if (su) {
       const v = typeof su === "string" ? { genre: null, nom: su } : su, liste = v.genre === "charge" ? charges : v.genre === "revenu" ? revenus : postes, x = [...liste, ...(v.genre ? [] : charges)].find((y) => y.id === v.nom || plat(y.nom) === plat(v.nom));
-      let genre = GENRES.has(v.genre) ? v.genre : charges.includes(x) ? "charge" : "depense"; if (plus && (genre === "depense" || genre === "charge")) genre = "remboursement"; if (!plus && (genre === "revenu" || genre === "remboursement")) genre = null;
+      let genre = GENRES.has(v.genre) ? v.genre : charges.includes(x) ? "charge" : "depense"; if (plus && (genre === "depense" || genre === "charge")) genre = r.nature === "carte" || !grosse(r) ? "remboursement" : null; if (!plus && (genre === "revenu" || genre === "remboursement")) genre = null;
       if (genre) { if (x && genre !== "depense" && genre !== "remboursement") prendre(x.id, o); return rendre(genre, genre.startsWith("virement") || genre === "epargne" || genre === "a-ignorer" ? null : x?.id ?? v.nom ?? null, true, "Tu me l’as appris", categorieDe(v.nom ?? "", genre === "remboursement" ? "depense" : genre)); }
     }
     // 2. Entre ses propres comptes.
@@ -203,23 +219,23 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
     else if (e) { cat = e.cat; sur = fort; raison = e.nom || "Mot reconnu"; }
     if (r.nature === "retrait" && !plus && cat !== "frais") { cat = "retrait"; sur = true; raison = "Retrait d’espèces"; }
     // Un virement à une boutique est rare : on propose, on ne décide pas.
-    if (r.nature === "virement" && !plus && cat && CATEGORIES[cat].genre === "depense" && e?.nom) sur = false;
-    const g = cat && CATEGORIES[cat].genre;
+    if (r.nature === "virement" && !plus && cat && CATEGORIES[cat].genre === "depense" && e?.nom && !r.mixte) sur = false;
+    let g = cat && CATEGORIES[cat].genre;
 
     if (!plus) {
       if (g === "virement-interne") return rendre(g, null, sur, "Entre tes comptes", cat);
       if (g === "epargne") return rendre(g, null, sur, "Vers un autre de tes comptes", cat);
       // 4. Une ligne du mois l'attend déjà.
-      const l = (sur || !cat) && g !== "retrait" ? ligneProche(r, sur ? cat : null, C) : null;
-      if (l && (g !== "depense" || l.lien === 4 || (l.lien && l.exact))) { prendre(l.l.x.id, o); return rendre("charge", l.l.x.id, l.sur, l.lien ? `Ta charge « ${l.l.x.nom} »` : `Même montant que « ${l.l.x.nom} »`, l.l.cat); }
+      const maison = !(cat && sur) && chezMoi(r), l = (sur || !cat) && g !== "retrait" ? ligneProche(r, sur ? cat : null, C) : null;
+      if (l && (l.lien || !maison) && (g !== "depense" || l.lien === 4 || (l.lien && l.exact))) { prendre(l.l.x.id, o); return rendre("charge", l.l.x.id, l.sur, l.lien ? `Ta charge « ${l.l.x.nom} »` : `Même montant que « ${l.l.x.nom} »`, l.l.cat); }
       const direct = noms.find((p) => contient(r.t, p.t)); if (direct && r.nature !== "virement") return rendre("depense", direct.id, true, "Porte le nom de ton poste");
       if (g === "retrait") return rendre("retrait", parCat.get("retrait") ?? CATEGORIES.retrait.nom, true, raison, cat);
       if (g === "charge" && sur) return rendre("charge", CATEGORIES[cat].nom, true, raison, cat);
       if (g === "depense" && sur) return rendre("depense", posteDe(cat), true, raison, cat);
-      const n = revient(r);
+      const n = revient(r); if (maison) return rendre("virement-interne", null, false, entreNous);
       if (!cat && n > 1 && !r.personne) return rendre("charge", nom, r.nature === "prelevement" || n > 2, "Revient chaque mois au même montant");
       if (r.nature === "prelevement") return rendre("charge", cat && g === "charge" ? CATEGORIES[cat].nom : nom, false, "Prélèvement que je ne connais pas", cat);
-      if (r.nature === "virement") { const maison = prenomsMaison.some((p) => contient(r.t, p)); return rendre(maison ? "virement-interne" : "depense", cat && g === "depense" ? posteDe(cat) : null, false, maison ? "Entre vos comptes ?" : n > 1 ? "Virement qui revient chaque mois" : r.personne ? "Virement à une personne" : "Virement", cat); }
+      if (r.nature === "virement") return rendre("depense", cat && g === "depense" ? posteDe(cat) : null, false, n > 1 ? "Virement qui revient chaque mois" : r.personne ? "Virement à une personne" : "Virement", cat);
       if (r.nature === "cheque") return rendre("depense", null, false, "Toi seul sais pour quoi");
       return rendre(g === "charge" ? "charge" : "depense", !cat ? null : g === "charge" ? CATEGORIES[cat].nom : posteDe(cat), false, cat ? "Je ne suis pas sûre" : "Commerçant inconnu", cat);
     }
@@ -228,14 +244,14 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
     if (g === "virement-interne") return rendre(g, null, sur, "Entre tes comptes", cat);
     if (g === "epargne") return rendre(g, null, sur, "Depuis un autre de tes comptes", cat);
     if (cat === "rembourse-sante" || cat === "mutuelle") { if (o.montant >= 60000) return rendre("revenu", CATEGORIES.aides.nom, false, "Remboursement ou indemnités ?", "aides"); return rendre("remboursement", posteDe("sante"), true, "Remboursement de santé", "sante"); }
-    const rend = r.nature === "carte" || chercher(index(), r.t, (x) => x.cat === "rembourse");
+    const rend = r.nature === "carte" || chercher(index(), r.t, (x) => x.cat === "rembourse"), doute = grosse(r), pourquoi = o.montant >= GROSSE ? "Un gros remboursement ?" : "Un remboursement, chaque mois ?";
+    if (doute && !rend && (g === "depense" || g === "charge")) g = cat = null; // le nom d'une boutique ne dit pas que c'est un achat rendu : c'est peut-être l'employeur
     const l = !rend && (g === "revenu" || !cat) ? ligneProche(r, sur && g === "revenu" ? cat : null, V) : null;
-    if (l && (l.lien || l.exact)) { prendre(l.l.x.id, o); return rendre("revenu", l.l.x.id, l.sur, l.lien ? `Ton revenu « ${l.l.x.nom} »` : `Même montant que « ${l.l.x.nom} »`, l.l.cat); }
+    if (l && (l.lien || (l.exact && !chezMoi(r)))) { prendre(l.l.x.id, o); return rendre("revenu", l.l.x.id, l.sur, l.lien ? `Ton revenu « ${l.l.x.nom} »` : `Même montant que « ${l.l.x.nom} »`, l.l.cat); }
     if (g === "revenu" && sur && !(cat === "retraite" && e?.faible)) return rendre("revenu", CATEGORIES[cat].nom, true, raison, cat);
-    if (g === "depense" && (rend || (r.nature !== "virement" && r.nature !== "cheque") || o.montant < 50000)) return rendre("remboursement", posteDe(cat), sur || !!rend, "Remboursement d’un achat", cat);
-    if (g === "charge" && (rend || o.montant < 50000)) return rendre("remboursement", null, true, "Remboursement", "rembourse");
-    if (rend) return rendre("remboursement", null, true, "Remboursement", "rembourse");
-    if (prenomsMaison.some((p) => contient(r.t, p))) return rendre("virement-interne", null, false, "Entre vos comptes ?");
+    if (g === "depense" && (rend || (r.nature !== "virement" && r.nature !== "cheque") || o.montant < 50000)) return rendre("remboursement", posteDe(cat), (sur || !!rend) && !doute, doute ? pourquoi : "Remboursement d’un achat", cat);
+    if (rend || g === "charge") return rendre("remboursement", null, !doute, doute ? pourquoi : "Remboursement", "rembourse");
+    if (chezMoi(r)) return rendre("virement-interne", null, false, entreNous);
     // Une société qui verse chaque mois une somme proche : une paye. Une seule fois, on demande.
     if (!r.personne && r.nature !== "carte" && o.montant >= 60000) { const s = revenus.length ? V.find((x) => x.cat === "salaire" && !pris.has(`${x.x.id}|${o.date.slice(0, 7)}`) && Math.abs((x.x.montant || 0) - o.montant) <= (x.x.montant || 0) * 0.15) : null; if (s) { prendre(s.x.id, o); return rendre("revenu", s.x.id, true, `Ton revenu « ${s.x.nom} »`, "salaire"); } return rendre("revenu", CATEGORIES.salaire.nom, revient(r) > 1, revient(r) > 1 ? "Versé chaque mois par la même société" : "Une paye ?", "salaire"); }
     return rendre("revenu", CATEGORIES.rentree.nom, false, r.personne ? "Reçu d’une personne" : "Rentrée d’argent", "rentree");
@@ -333,10 +349,15 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
     if (d && sorti >= o.montant) { (ranger.get(d.id) ?? ranger.set(d.id, []).get(d.id)).push(o); ligneDe.set(o.id, d.id); } else aPart.push(o);
   }
   const dansPoste = new Set(aPart.map((o) => o.id)), charges = lignes("charges", "charge", -1, nomCharge, { icone: "receipt", unefois: (o) => o.cat === "impots" && o.nature === "carte" });
-  // Une rentrée jamais expliquée est notée « Autre rentrée », pour ce mois seulement.
-  neuves.forEach((o) => { if (o.montant > 0 && (dansPoste.has(o.id) || (!o.sur && !refus.has(o.genre)) || (!o.sur && refus.has(o.genre)))) o.remplace = { ...o, genre: "revenu", sur: true, cat: null, poste: dansPoste.has(o.id) ? "Remboursement" : "Autre rentrée" }; });
+  // Une rentrée jamais expliquée est notée « Autre rentrée », pour ce mois seulement. Un virement qui semble venir d'un autre compte à soi n'en est pas une : comme pour la sortie, il ne compte pas.
+  neuves.forEach((o) => { if (o.montant > 0 && (dansPoste.has(o.id) || (!o.sur && o.genre !== "virement-interne"))) o.remplace = { ...o, genre: "revenu", sur: true, cat: null, poste: dansPoste.has(o.id) ? "Remboursement" : "Autre rentrée" }; });
   const garde = neuves.map((o) => o.remplace || o); neuves.forEach((o) => { delete o.remplace; }); neuves.splice(0, neuves.length, ...garde);
   const revenus = lignes("revenus", "revenu", 1, (o) => o.poste || "Autre rentrée", { icone: "banknote", unefois: (o) => Object.values(CATEGORIES).some((c) => c.nom === o.poste && c.unefois) });
+  // Un virement venu d'un livret remplit le compte, sans être un gain : marqué « repris », il ne gonfle pas l'épargne conseillée (budget.js). Noté à la main avant, il n'est pas doublé.
+  if (epargne) for (const o of rangees("epargne")) if (o.montant > 0) {
+    const pris = new Set([...ligneDe.values(), ...[...traces.values()].map((t) => t.ligne)]), i = revenus.findIndex((r) => estRepris(r) && r.montant === o.montant && ici(r) && !pris.has(r.id)), x = i >= 0 ? { ...revenus[i], repris: true, etat: revenus[i].etat === "inclus" ? "inclus" : etat } : { id: `p-${o.id}`, nom: `Repris : ${o.nom}`.slice(0, 40), icone: "piggy-bank", montant: o.montant, etat, compte: ou, jour: +o.date.slice(8), unefois: true, repris: true };
+    if (i >= 0) revenus[i] = x; else revenus.push(x); ligneDe.set(o.id, x.id);
+  }
   const importees = new Set(), sigs = new Set(dedans.map((o) => o.sig).filter(Boolean));
   depenses = depenses.map((d) => { const L = ranger.get(d.id) || []; if (!L.length) return d; L.forEach((o) => importees.add(o.id)); return { ...(L.some((o) => o.genre) ? rattacher(d, seul ? null : compte) : d), ops: [...(d.ops || []), ...L.map((o) => ({ id: o.id, montant: -o.montant, note: String(o.note || o.nom || o.libelle).slice(0, 40), date: o.date, sig: o.sig, ...(o.genre && !seul ? { compte } : {}), ...(dansSolde && o.genre ? { inclus: true } : {}) }))] }; });
   // Une dépense notée à la main et retrouvée prend la signature du relevé : elle ne sera plus proposée.

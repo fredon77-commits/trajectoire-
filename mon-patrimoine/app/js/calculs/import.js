@@ -26,7 +26,8 @@ const ok = (a, m, j) => { const M = +m, J = +j, d = new Date(Date.UTC(+a, M - 1,
 
 // --- lecture universelle ----------------------------------------------------------------------------
 // lireReleve(octets, nom, { formats, motDePasse, montrer }) → Promise de
-// { ok, format, banque, devise, comptes: [{ cle, nom, fin4, devise, ops: [{ date, libelle, montant, categorie?, type?, mcc? }], soldeDebut, soldeFin, dateSolde }],
+// { ok, format, banque, devise, comptes: [{ cle, nom, fin4, devise, titulaire?, ops: [{ date, libelle, montant, categorie?, type?, mcc?, detail? }], soldeDebut, soldeFin, dateSolde }],
+//   detail : le texte des autres colonnes, jamais dans le nom (« Lohn Dezember »). titulaire : le nom écrit en tête du fichier.
 //   verifie: true|false|null, sur: 0..1, tableau, avis: [phrases à montrer], erreur, motDePasse?: "demande"|"faux", deviseSupposee?: true }
 // - devise null : le fichier ne la dit pas. deviseSupposee : la monnaie est déduite de la langue, du signe $ ou de la banque, à faire confirmer.
 // - montant et soldes : centimes signés (centièmes de l'unité, même pour une monnaie sans centimes), dans la monnaie du compte.

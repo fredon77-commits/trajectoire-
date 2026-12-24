@@ -3,7 +3,7 @@
 //   E.parcours est le parcours réellement ouvert. action : [nom, paramètres], ou null quand il n'y a rien à faire.
 //   silence : jours de calme après « Plus tard ». pages : où la carte peut paraître. dit : l'écran du mois le dit déjà.
 // Un titre ne contient jamais de montant : il sert aussi de notification, lisible par tout le monde sur l'écran verrouillé.
-import { bilan, estimation, somme, depense, estPassee, comptesDe, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour } from "../calculs/budget.js";
+import { bilan, aVirer, somme, depense, estPassee, comptesDe, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour } from "../calculs/budget.js";
 import { existant } from "../calculs/patrimoine.js";
 
 const JOUR = 864e5;
@@ -56,15 +56,11 @@ export function idees(E, maintenant, { notifs = false } = {}) {
 
     // une charge passe bientôt et le compte sera trop juste
     if (!estime) {
-      // Solde d'aujourd'hui : le même calcul que la fin de mois, avec seulement ce qui est déjà passé. Une épargne gelée n'est pas encore partie.
-      const { gel, ...sans } = m, auj = estimation({ ...sans, charges: m.charges.filter(estPassee), revenus: m.revenus.filter(estPassee) }, options(true));
-      const sort = (c, j) => somme(m.charges.filter((x) => !estPassee(x) && x.jour && x.jour <= j && compte(x.compte) === c), (x) => x.montant), rentre = (c, j) => somme(m.revenus.filter((x) => !estPassee(x) && x.jour > jour && x.jour <= j && compte(x.compte) === c), (x) => x.montant);
-      const x = m.charges.filter((y) => !estPassee(y) && y.montant && y.jour >= jour && y.jour <= jour + 3).sort((a, z) => a.jour - z.jour || z.montant - a.montant).find((y) => { const c = compte(y.compte); return auj[c] + rentre(c, y.jour) - sort(c, y.jour) < 0; });
+      const V = aVirer(m, { jour: maintenant, options: options(false), b }), x = V.charge;
       if (x) {
-        const c = compte(x.compte), trou = Math.ceil((sort(c, x.jour) - auj[c] - rentre(c, x.jour)) / 100) * 100, qui = (y) => m.comptes.find((z) => z.id === y).personne, fin = Object.fromEntries(b.parCompte.map((y) => [y.id, y.fin])), commun = (y) => (b.parCompte.find((z) => z.id === y).commun ? 1 : 0);
-        const libre = (y) => Math.min(auj[y] - sort(y, Math.min(finMois, x.jour + 3)), fin[y]), donneur = m.comptes.map((y) => y.id).filter((y) => y !== c && libre(y) >= trou).sort((a, z) => (qui(z) === qui(c)) - (qui(a) === qui(c)) || commun(a) - commun(z) || libre(z) - libre(a))[0];
-        const quand = x.jour === jour ? "aujourd’hui" : x.jour === jour + 1 ? "demain" : `dans ${x.jour - jour} jours`;
-        mettre("trop-juste", 95, { id: `trop-juste-${x.id}-${m.cle}`, humeur: "inquiet", silence: 1, titre: `« ${x.nom} » passe ${quand}, et ton compte sera trop juste`, texte: `Il manquerait ${eur(trou)} sur ${nomCompte(c)} pour ces ${eur(x.montant)}. ${donneur ? `Vire ${eur(trou)} depuis ${nomCompte(donneur)} avec l’appli de ta banque, et c’est réglé.` : "Mieux vaut le voir maintenant : il y a des solutions."}`, ...(donneur ? { action: ["virer", { de: donneur, vers: c, m: trou }], bouton: "C’est viré" } : { action: ["fiche-aide", { v: "dans-le-rouge" }], bouton: "Voir les solutions" }) });
+        const quand = x.jour === jour ? "aujourd’hui" : x.jour === jour + 1 ? "demain" : `dans ${x.jour - jour} jours`, W = V.maintenant, total = somme(W, (v) => v.montant), ou = nomCompte(V.compte);
+        const vire = `Vire ${W.map((v) => `${eur(v.montant)} depuis ${nomCompte(v.de)}`).join(", puis ")} avec l’appli de ta banque`, T0 = !W.length && m.comptes.length === 1 ? jusquau(vu(m), { jour: maintenant, b }) : null, texte = T0?.revenu && T0.reste < 0 ? `${ou} n’a pas assez pour ces ${eur(x.montant)}. Avant ${leJour(T0.au)}, il te manquerait ${eur(-T0.reste)}. Mieux vaut le voir maintenant : il y a des solutions.` : !W.length ? `Il manquerait ${eur(V.trou)} sur ${ou} pour ces ${eur(x.montant)}. Mieux vaut le voir maintenant : il y a des solutions.` : total <= V.trou ? `Il manquerait ${eur(V.trou)} sur ${ou} pour ces ${eur(x.montant)}. ${vire}, et c’est réglé.` : `${ou} n’a pas assez pour ces ${eur(x.montant)}. ${vire} : ${V.liste.some((v) => v.tard) ? "ça suffit pour l’instant." : "ça couvre aussi la suite du mois."}`;
+        mettre("trop-juste", 95, { id: `trop-juste-${x.id}-${m.cle}`, humeur: "inquiet", silence: 1, titre: `« ${x.nom} » passe ${quand}, et ton compte sera trop juste`, texte, ...(W.length ? { action: ["virer", { de: W[0].de, vers: W[0].vers, m: W[0].montant }], bouton: "C’est viré" } : { action: ["fiche-aide", { v: "solutions", pour: x.id }], bouton: "Voir les solutions" }) });
       }
     }
     // rien ne presse aujourd'hui, mais l'argent ne tient pas jusqu'au prochain revenu daté
@@ -72,7 +68,7 @@ export function idees(E, maintenant, { notifs = false } = {}) {
     if (T?.serre && T.revenu) {
       const x = T.revenu, quel = leJour(T.au), flou = T.sansDate.length ? " en comptant tes charges sans date" : "", c = { id: `tenir-${x.id}-${m.cle}`, humeur: "inquiet", silence: 2 };
       // Loin de la date, c'est une carte (« tenir »), pas une notification. Tout près, c'est urgent.
-      if (T.reste < 0) mettre(T.jours <= 4 ? "trop-juste" : "tenir", T.jours <= 4 ? 92 : 76, { ...c, titre: `Ça risque de coincer avant « ${x.nom} »`, texte: `Il manquerait ${eur(-T.reste)} avant ${quel}${flou}. Mieux vaut le voir maintenant : il y a des solutions.`, action: ["fiche-aide", { v: "dans-le-rouge" }], bouton: "Voir les solutions" });
+      if (T.reste < 0) mettre(T.premier.jours <= 4 ? "trop-juste" : "tenir", T.premier.jours <= 4 ? 92 : 76, { ...c, titre: `Ça risque de coincer avant « ${x.nom} »`, texte: `Il manquerait ${eur(-T.reste)} avant ${quel}${flou}. Mieux vaut le voir maintenant : il y a des solutions.`, action: ["fiche-aide", { v: "solutions" }], bouton: "Voir les solutions" });
       else mettre("tenir", 74, { ...c, humeur: "content", dit: true, titre: `C’est serré jusqu’à « ${x.nom} »`, texte: `Il te reste ${eur(T.reste)} jusqu’${quel === "le 1er" ? "au 1er" : `au ${T.au}`}${flou}, soit ${eur(T.parJour, true)} par jour. À ce rythme, ça passe.`, action: ["etape", { v: "depenses" }], bouton: "Voir mes dépenses" });
     }
     // un revenu attendu, pas encore coché

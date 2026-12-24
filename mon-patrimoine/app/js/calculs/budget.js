@@ -74,6 +74,8 @@ export function marquer(mois, x, passee) {
   return { ...r, etat: "avenir", ...(mois.genere && (dedans || x.etat === "inclus") ? { dedans: true } : {}) };
 }
 
+// Un revenu pris sur l'épargne : marqué (repris), ou reconnu à son nom quand la personne l'a écrit elle-même (« Repris de mon livret »). Des intérêts de livret restent un vrai revenu.
+export const estRepris = (r) => !!r.repris || /\b(repris|reprise|pris|pioche|retrait|retire|sorti|depuis|vir|virement)\b.*\b(livrets?|epargne(?! salariale)|ldds?|lep|pel|cel|assurance vie)\b/.test(nomPlat(r.nom));
 // Options : fini (mois terminé), personnes (pour reconnaître le compte commun), partage ("revenus" ou "moitie").
 export function bilan(mois, { fini = false, personnes = [], partage = "revenus" } = {}) {
   const { comptes = [], charges = [], depenses = [], revenus = [], versements = [] } = mois;
@@ -82,8 +84,11 @@ export function bilan(mois, { fini = false, personnes = [], partage = "revenus" 
   const chargesAVenir = somme(charges.filter((c) => c.etat !== "inclus"), (c) => c.montant);
   const depensesAVenir = somme(depenses, (d) => resteASortir(d, fini));
   // Un versement coché quitte le compte. Après une mise à jour des soldes, il n'y est déjà plus.
-  // Un revenu repris (r.repris) vient de l'épargne elle-même : il remplit le compte, sans gonfler l'épargne conseillée ni ce que le mois dégage.
-  const repris = somme(revenus.filter((r) => r.repris), (r) => r.montant);
+  // Un revenu repris vient de l'épargne elle-même : il remplit le compte, sans gonfler l'épargne conseillée ni ce que le mois dégage.
+  const repris = somme(revenus.filter(estRepris), (r) => r.montant), rentre = somme(revenus, (r) => r.montant) - repris;
+  // Ce qu'un mois comme celui-ci coûte, sans ce qui n'arrive qu'une fois. Quand il rentre moins de la moitié de ce coût, c'est un mois creux : ce qui reste est une réserve.
+  // On garde alors de quoi passer un autre mois pareil avant de conseiller une épargne.
+  const coute = somme(charges.filter((c) => !c.unefois), (c) => c.montant) + somme(depenses.filter((d) => !d.unefois), (d) => d.budget || depense(d)), creux = rentre <= 0 || rentre * 2 < coute, garde = creux ? Math.max(0, coute - rentre) : 0;
   const sorti = somme(versements.filter((v) => v.inclus), (v) => v.montant), aSortir = somme(versements.filter((v) => !v.inclus), (v) => v.montant);
   const fin = soldes + aRecevoir - chargesAVenir - depensesAVenir;
   const matelas = mois.matelas ?? 0;
@@ -92,16 +97,18 @@ export function bilan(mois, { fini = false, personnes = [], partage = "revenus" 
   const connus = new Set(comptes.map((c) => c.id)), ou = (c) => (connus.has(c) ? c : comptes[0]?.id), S = depenses.map((d) => sorties(d, fini, ou));
   const parCompte = comptes.map((c) => ({
     id: c.id, nom: c.nom, personne: c.personne, commun: communs.has(c.personne),
-    revenus: somme(revenus.filter((r) => !r.repris && ou(r.compte) === c.id), (r) => r.montant),
+    revenus: somme(revenus.filter((r) => !estRepris(r) && ou(r.compte) === c.id), (r) => r.montant),
     fin: (c.solde || 0)
       + somme(revenus.filter((r) => ou(r.compte) === c.id && r.etat !== "inclus"), (r) => r.montant)
       - somme(charges.filter((x) => ou(x.compte) === c.id && x.etat !== "inclus"), (x) => x.montant)
       - somme(S, (x) => x[c.id]),
   }));
   // Conseil du mois entier : il ne bouge pas quand on coche, ni quand on met ses soldes à jour.
-  const conseil = Math.max(0, Math.floor((fin + sorti - matelas - repris) / 100) * 100), dejaPlace = sorti + aSortir;
+  const conseil = Math.max(0, Math.floor((fin + sorti - matelas - repris - garde) / 100) * 100), dejaPlace = sorti + aSortir;
   // Une épargne gelée remplace le conseil et sort tout de suite du reste. Ce qui est vraiment mis de côté s'en déduit.
   const gel = mois.gel > 0 ? mois.gel : 0, gelReste = Math.max(0, gel - dejaPlace), possible = gel || conseil, finApres = fin - aSortir - gelReste, gelManque = gelReste ? Math.max(0, -finApres) : 0;
+  // Réduire le gel rend d'abord son matelas à la personne. Si c'est impossible (sansMatelas), l'écran le dit.
+  const reduit = (manque) => (manque && gel - manque > dejaPlace ? euros(gel - manque) : 0), gelTrou = gelReste ? Math.max(0, matelas - finApres) : 0, gelPossible = reduit(gelTrou) || reduit(gelManque);
   // Dans ce conseil, ce que le mois dégage vraiment. Le reste était déjà sur les comptes : on ne peut pas le remettre chaque mois.
   const degage = somme(revenus, (r) => r.montant) - repris - somme(charges, (c) => c.montant) - somme(depenses, (d) => (fini ? depense(d) : Math.max(d.budget || 0, depense(d))));
   const parMois = Math.min(possible, Math.max(0, Math.floor(degage / 100) * 100));
@@ -119,7 +126,8 @@ export function bilan(mois, { fini = false, personnes = [], partage = "revenus" 
     virements: proposes,
     partageUtile: proposes.length > 0 && JSON.stringify(virements(parCompte, "revenus", faits)) !== JSON.stringify(virements(parCompte, "moitie", faits)),
     epargne: possible, conseil,                   // la somme gelée, sinon celle conseillée pour le mois, matelas gardé
-    gel, gelReste, gelManque, gelPossible: gelManque && gel - gelManque > dejaPlace ? euros(gel - gelManque) : 0,
+    gel, gelReste, gelManque, gelPossible, sansMatelas: !!gelPossible && !reduit(gelTrou),
+    repris, rentre, coute, garde, creux,          // creux : rien ou presque ne rentre ce mois-ci
     parMois, dejaLa: possible - parMois,
     dejaPlace, aSortir, resteAPlacer: Math.max(0, possible - dejaPlace),
     finApres,                                     // ce qu'il restera vraiment, versements cochés compris
@@ -150,6 +158,22 @@ export function virements(parCompte, partage = "revenus", faits = []) {
   couvrir(C.filter((c) => c.commun), C);
   for (const m of creux(C)) for (const p of plein(C)) if (m.fin < 0) prendre(p, m, Math.min(p.fin, -m.fin)); // les derniers centimes
   return liste;
+}
+// Une charge des trois prochains jours met son compte à découvert : ce qu'il faut virer maintenant, et ce qu'il restera à virer dans le mois. Le bandeau et la carte des virements montrent ainsi les mêmes montants.
+//   aVirer(mois, { jour, options, b }) rend { charge, compte, trou, maintenant, liste }. charge : la première charge qui coince, ou null. trou : ce qui manque ce jour-là, à l'euro au-dessus.
+//   maintenant : les virements à faire tout de suite, vide si aucun compte ne peut aider. liste : tous ceux du mois, { de, vers, montant, tard } ; tard, l'argent qui n'est pas encore là.
+export function aVirer(mois, { jour = new Date(), options = {}, b = bilan(mois, options) } = {}) {
+  const rien = { charge: null, compte: null, trou: 0, maintenant: [], liste: b.virements }, C = mois.comptes; if (mois.cle !== cleMois(jour) || C.some((c) => c.estime || !Number.isFinite(c.solde))) return rien;
+  const j = jour.getDate(), bout = j + joursRestants(mois.cle, jour) - 1, ou = (x) => (C.some((c) => c.id === x) ? x : C[0]?.id), { gel, ...sans } = mois;
+  // Le solde d'aujourd'hui : le même calcul que la fin de mois, avec seulement ce qui est déjà passé. Une épargne gelée n'est pas encore partie.
+  const ici = estimation({ ...sans, charges: mois.charges.filter(estPassee), revenus: mois.revenus.filter(estPassee) }, { ...options, fini: true });
+  const sort = (c, k) => somme(mois.charges.filter((x) => !estPassee(x) && x.jour && x.jour <= k && ou(x.compte) === c), (x) => x.montant), entre = (c, k) => somme(mois.revenus.filter((x) => !estPassee(x) && x.jour > j && x.jour <= k && ou(x.compte) === c), (x) => x.montant), avec = (c, k) => ici[c] + entre(c, k) - sort(c, k);
+  const x = mois.charges.filter((y) => !estPassee(y) && y.montant && y.jour >= j && y.jour <= j + 3).sort((a, z) => a.jour - z.jour || z.montant - a.montant).find((y) => avec(ou(y.compte), y.jour) < 0); if (!x) return rien;
+  const c = ou(x.compte), trou = Math.ceil(-avec(c, x.jour) / 100) * 100, V = b.virements.filter((v) => v.vers === c), prevu = somme(V, (v) => v.montant), P = Object.fromEntries(b.parCompte.map((y) => [y.id, y])), qui = (y) => C.find((z) => z.id === y).personne, du = (y) => V.find((v) => v.de === y)?.montant || 0;
+  const libre = (y) => Math.min(ici[y] - sort(y, Math.min(bout, x.jour + 3)), P[y].fin), L = C.map((y) => y.id).filter((y) => y !== c && libre(y) >= trou).sort((a, z) => du(z) - du(a) || (qui(z) === qui(c)) - (qui(a) === qui(c)) || !!P[a].commun - !!P[z].commun || libre(z) - libre(a));
+  const tout = V.length && prevu >= trou && V.every((v) => libre(v.de) >= v.montant), maintenant = tout ? V : L.length ? [{ de: L[0], vers: c, montant: Math.max(trou, Math.min(du(L[0]), euros(libre(L[0])))) }] : [];
+  if (!maintenant.length) return { ...rien, charge: x, compte: c, trou };
+  const suite = bilan(maintenant.reduce((m, v) => virer(m, v, "x"), mois), options).virements; return { charge: x, compte: c, trou, maintenant, liste: [...maintenant, ...suite.map((v) => (v.vers === c ? { ...v, tard: true } : v))] };
 }
 // Coupe un besoin entre des personnes, sans dépasser ce que chacune a. Ce qui est déjà donné compte dans sa part.
 function parts(besoin, gens) {
@@ -212,6 +236,7 @@ export const tenable = (b, cle, jour) => { const j = joursRestants(cle, jour); r
 //     au : le jour visé. revenu : la ligne qui arrive ce jour-là ({ id, nom, montant, jour… }), null si c'est la fin du mois ou un jour demandé sans revenu.
 //     jours : jours à tenir, aujourd'hui compris, la veille de au si un revenu y arrive. reste : ce qu'on peut dépenser d'ici là, charges payées (négatif : il manque). parJour : ce reste par jour, jamais négatif.
 //     prevu : la part des budgets à dépenser d'ici là, au même rythme chaque jour. tient : le reste suffit pour ces dépenses, à chaque étape. serre : plus serré que le montant par jour de la fin de mois.
+//     premier : le premier moment sous zéro ({ jours, reste }), ou null. Le moment rendu est le plus creux, avant que l'argent qui rentre ne remette vraiment le compte au-dessus de zéro : une petite rentrée ne le cache pas.
 //     sansDate : charges sans jour connu, comptées comme si elles partaient demain. attendus : revenus sans jour, ou en retard, pas comptés. Aucune date n'est devinée.
 export function jusquau(mois, { jour = new Date(), au = null, b = bilan(mois) } = {}) {
   const futur = mois.cle > cleMois(jour), n = joursRestants(mois.cle, jour); if (!n || !mois.comptes.length || mois.comptes.some((c) => !Number.isFinite(c.solde))) return null;
@@ -221,10 +246,11 @@ export function jusquau(mois, { jour = new Date(), au = null, b = bilan(mois) } 
   const ici = b.soldes + somme(mois.revenus.filter((r) => r.etat === "passe"), (r) => r.montant) - somme(mois.charges.filter((c) => c.etat === "passe"), (c) => c.montant) - somme(mois.depenses, (d) => depense(d) - dejaSorti(d)) - b.aSortir;
   // La veille de chaque revenu est un creux. Entre deux revenus, l'argent ne fait que descendre.
   const bout = au === null ? dernier : au > j && sur.some((r) => le(r) === au) ? au - 1 : au, K = [...new Set([...sur.map((r) => le(r) - 1).filter((k) => k >= j && k < bout), bout])].sort((x, y) => x - y);
-  const L = K.map((k) => { const jours = k - j + 1, reste = ici + somme(sur.filter((r) => le(r) <= k), (r) => r.montant) - somme(C.filter((c) => le(c) <= k), (c) => c.montant); return { k, jours, reste, prevu: Math.round((b.resteBudgets * jours) / n) }; });
-  const x = L.find((y) => y.reste < 0) || L.reduce((m, y) => (y.reste / y.jours < m.reste / m.jours ? y : m)), revenu = sur.filter((r) => le(r) === x.k + 1).sort((p, q) => q.montant - p.montant)[0] || null, parJourIci = Math.max(0, Math.floor(x.reste / x.jours));
+  const leSoir = (k) => ici + somme(sur.filter((r) => le(r) <= k), (r) => r.montant) - somme(C.filter((c) => le(c) <= k), (c) => c.montant), L = K.map((k) => { const jours = k - j + 1, reste = leSoir(k); return { k, jours, reste, prevu: Math.round((b.resteBudgets * jours) / n) }; });
+  const p = L.findIndex((y) => y.reste < 0), remonte = p < 0 ? -1 : L.findIndex((y, i) => i > p && leSoir(L[i - 1].k + 1) >= 0), creux = p < 0 ? null : L.slice(p, remonte < 0 ? L.length : remonte).reduce((m, y) => (y.reste < m.reste ? y : m));
+  const x = creux || L.reduce((m, y) => (y.reste / y.jours < m.reste / m.jours ? y : m)), revenu = sur.filter((r) => le(r) === x.k + 1).sort((p, q) => q.montant - p.montant)[0] || null, parJourIci = Math.max(0, Math.floor(x.reste / x.jours));
   const fin = b.finApres < 0 ? tenable(b, mois.cle, jour) : parJour(b, mois.cle, jour);
-  return { au: revenu ? x.k + 1 : x.k, revenu, jours: x.jours, reste: x.reste, parJour: parJourIci, prevu: x.prevu, tient: L.every((y) => y.reste >= y.prevu), serre: x.reste < 0 ? b.sansDepenser >= 0 : euros(parJourIci) < euros(fin), sansDate: C.filter((c) => !c.jour), attendus };
+  return { au: revenu ? x.k + 1 : x.k, revenu, jours: x.jours, reste: x.reste, parJour: parJourIci, prevu: x.prevu, tient: L.every((y) => y.reste >= y.prevu), serre: x.reste < 0 ? b.sansDepenser >= 0 : euros(parJourIci) < euros(fin), premier: p < 0 ? null : { jours: L[p].jours, reste: L[p].reste }, sansDate: C.filter((c) => !c.jour), attendus };
 }
 // Revenus attendus qui auraient déjà dû arriver ce mois-ci.
 export const enRetard = (mois, jour = new Date()) => (mois.cle === cleMois(jour) ? somme(mois.revenus.filter((r) => !estPassee(r) && (!r.jour || r.jour <= jour.getDate())), (r) => r.montant) : 0);
@@ -263,6 +289,12 @@ export function moisSuivant(p, cle) {
     matelas: p.matelas,
     plan: reporterPlan(p.plan, p.cle, cle),
   };
+}
+
+// L'épargne gelée le mois d'avant et pas encore mise de côté : elle est toujours sur le compte, on propose de la garder. { cle, montant }, ou null si ce mois a déjà répondu (gel, gelVu).
+export function gelDAvant(tous, mois) {
+  if (mois.gel > 0 || mois.gelVu) return null; const cle = tous[mois.reprise] ? mois.reprise : decaler(mois.cle, -1), p = cle < mois.cle ? tous[cle] : null, montant = p?.gel > 0 ? p.gel - somme(p.versements, (v) => v.montant) : 0;
+  return montant >= 100 ? { cle, montant } : null;
 }
 
 // Le mois dont un nouveau mois reprend les lignes : le plus proche avant lui, sinon le premier après.
@@ -388,4 +420,4 @@ export function validerEtapes(mois, liste, jour = new Date()) {
 }
 
 // Météo du mois : la même information que le montant, en un coup d'œil.
-export const meteo = (b) => (b.finApres < 0 ? "orage" : b.finApres < Math.max(b.matelas, 5000) ? "nuage" : "soleil");
+export const meteo = (b) => (b.finApres < 0 ? "orage" : b.finApres < Math.max(b.matelas, 5000) || b.creux ? "nuage" : "soleil"); // sans rien ou presque qui rentre, jamais « beau temps »

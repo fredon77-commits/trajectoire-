@@ -2,7 +2,7 @@ import { E, enDemo, premium, quitterDemo } from "../etat.js";
 import { legal } from "./legal.js";
 import { CONFIG } from "../config.js";
 import { CLASSES } from "../contenu/classes.js";
-import { ico, agir, bouton, rendre, dire, pluie, pastille, vibrer } from "../ui.js";
+import { ico, agir, bouton, rendre, dire, pluie, pastille, vibrer, nav, faire } from "../ui.js";
 import { pepite } from "../pepite.js";
 import * as Achats from "../services/achats.js";
 import { demarrer } from "./intro.js";
@@ -17,7 +17,7 @@ export function abonnement() {
   if (!S.charge && !Achats.simulation()) { S.charge = true; Achats.chargerOffres().then(rendre).catch(() => { S.charge = false; }); }
   if (E.abo.actif && !enDemo() && premium()) return actif();
   const eco = Math.round((1 - valeur("annuel") / (valeur("mensuel") * 12)) * 100), par = S.base === "annuel" ? "par an" : "par mois";
-  return `<section class="page-abo"><div class="abo-haut">${pepite({ t: 72, humeur: "fete", cl: "flotte" })}<h1>Tout mon patrimoine</h1><p>Le parcours complet, pour suivre tout ce que tu possèdes. Résiliable à tout moment.</p></div>
+  return `<section class="page-abo"><div class="abo-haut">${pepite({ t: 72, humeur: "fete", cl: "flotte" })}<h1>Tout mon patrimoine</h1><p>Le parcours complet, pour suivre tout ce que tu possèdes. Résiliable à tout moment.</p>${voulu() ? `<p class="aide">L’import des relevés en fait partie. Il s’ouvrira juste après.</p>` : ""}</div>
   ${E.abo.source && !premium() ? `<div class="carte constat alerte">${ico("info", 22)}<div><b>Ton abonnement a pris fin</b><p>Tes chiffres sont gardés. Reprends quand tu veux, ou touche « J’ai déjà un abonnement » si tu viens de payer.</p></div></div>` : ""}
   <div class="offres" role="radiogroup" aria-label="Durée de l’abonnement">
   <button class="offre ${S.base === "annuel" ? "on" : ""}" role="radio" aria-checked="${S.base === "annuel"}" data-a="abo-base" data-v="annuel">${eco > 0 ? `<em>${eco} % d’économie</em>` : ""}<b>Un an</b><span class="gros">${prix("annuel")}</span><small>soit ${f(valeur("annuel") / 12)} par mois</small></button>
@@ -30,15 +30,18 @@ export function abonnement() {
   <div class="liens"><button class="lien" data-a="abo-restaurer">J’ai déjà un abonnement</button>${legal("conditions")}${legal("confidentialite")}</div>
   <div class="collant">${bouton(S.cours ? "Un instant…" : `${Achats.simulation() ? "Simuler" : "S’abonner"} : ${prix(S.base)} ${par}`, "abo-acheter", { off: S.cours, icone: "lock-open" })}</div></section>`;
 }
+// La personne venait pour importer un relevé : une fois abonnée, on l'y emmène.
+const voulu = () => (nav.p.suite === "importer" ? { v: nav.p.quoi || "releve" } : null);
+const ouvrir = (veut) => { demarrer("patrimoine"); if (veut) faire("importer", veut); };
 const actif = () => `<section class="page-abo"><div class="abo-haut">${pepite({ t: 112, humeur: "fete" })}<h1>Ton abonnement est actif</h1><p>${E.abo.source === "simulation" ? "C’est une simulation : aucun paiement n’a eu lieu." : `Formule ${E.abo.base === "annuel" ? "à l’année" : "au mois"}.`}${E.abo.expire ? ` Prochaine échéance le ${new Date(E.abo.expire).toLocaleDateString("fr-FR")}.` : ""}</p></div>${E.parcours !== "patrimoine" ? bouton("Ouvrir le parcours complet", "abo-ouvrir", { icone: "arrow-right" }) : bouton("Voir mon patrimoine", "aller", { d: { v: "patrimoine", racine: 1 }, icone: "gem" })}${E.abo.source === "simulation" ? bouton("Arrêter la simulation", "abo-fin", { cl: "creux" }) : bouton("Gérer ou annuler", "abo-gerer", { cl: "creux", icone: "external-link" })}</section>`;
 
 agir({
   "abo-base": (d) => { S.base = d.v; vibrer(8); rendre(); },
   "abo-acheter": async (d, el) => {
-    if (S.cours) return; S.cours = true; rendre();
+    if (S.cours) return; const veut = voulu(); S.cours = true; rendre();
     let r; try { r = await Achats.acheter(S.base); } catch { r = { ok: false, message: "L’achat n’a pas abouti. Réessaie." }; } S.cours = false; rendre();
-    if (r.ok) { vibrer([20, 40, 30]); quitterDemo(); demarrer("patrimoine"); pluie(44); dire(Achats.simulation() ? "Abonnement simulé, tout est ouvert" : "Bienvenue ! Tout est ouvert"); } else if (r.message) dire(r.message, { ton: "non" });
+    if (r.ok) { vibrer([20, 40, 30]); quitterDemo(); ouvrir(veut); pluie(44); dire(Achats.simulation() ? "Abonnement simulé, tout est ouvert" : "Bienvenue ! Tout est ouvert"); } else if (r.message) dire(r.message, { ton: "non" });
   },
   "abo-restaurer": async () => { if (Achats.simulation()) return dire("Disponible dans l’appli Android, avec ton compte Google.", { ton: "non" }); try { dire((await Achats.restaurer()) ? "Abonnement retrouvé" : "Aucun abonnement en cours sur ce compte Google.", {}); rendre(); } catch { dire("Google Play ne répond pas. Réessaie plus tard.", { ton: "non" }); } },
-  "abo-ouvrir": () => demarrer("patrimoine"), "abo-gerer": () => Achats.gerer(), "abo-fin": () => { Achats.finSimulation(); dire("Simulation arrêtée"); },
+  "abo-ouvrir": () => ouvrir(voulu()), "abo-gerer": () => Achats.gerer(), "abo-fin": () => { Achats.finSimulation(); dire("Simulation arrêtée"); },
 });

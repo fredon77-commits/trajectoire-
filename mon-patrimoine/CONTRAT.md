@@ -117,6 +117,15 @@ Budget (`calculs/budget.js`) : `ajouterSuite`, `changerSuite`, `arreterSuite` fo
 
 Plafonds (`calculs/plafonds.js`, `calculs/patrimoine.js`, `calculs/repartition.js`) : `repartir`, `completer` et `ajuster(plan, existant(…))` ne dépassent jamais la place d'un livret ni les versements restants d'un PEA. `cocherLigne(E, m, l, { cible, id, montant, sur, eur })` rend `{ ok: true }`, ou `{ ok: false, place, max, nom, texte }` sans rien changer : montrer `texte`, puis rappeler avec `montant: place` ou `sur: true` (la personne l'a vraiment versé). `refusPlafond` pose la même question sans rien écrire. `versePea` : le total versé s'il est noté (`E.contrats`), sinon le coût des lignes, donc une estimation.
 
+**Un mois du budget** (`calculs/budget.js`)
+- `bilan(m)` rend aussi `rentre` (ce qui rentre, sans l'argent repris d'un livret), `coute` (ce qui revient tous les mois), `creux` (rien ne rentre, ou moins de la moitié de ce que le mois coûte) et `garde` (ce qu'il manquerait à un autre mois pareil, retiré du conseil d'épargne). `gelPossible` garde d'abord le matelas ; `sansMatelas` est vrai quand ce n'est plus possible.
+- `estRepris(revenu)` : de l'argent revenu d'un livret (`repris: true`, ou le nom le dit). Il compte dans le compte, jamais dans l'épargne conseillée.
+- `jusquau(m)` : le creux le plus profond avant la rentrée qui remet vraiment le compte au-dessus de zéro. `premier` est la première date où il passe dessous (pour dire si ça presse).
+- `aVirer(m, { jour, options, b })` rend `{ charge, compte, trou, maintenant, liste }`. Seule source des montants de virement : Pépite et « Compte par compte » lisent la même.
+- `gelDAvant(E.mois, m)` : la somme gelée le mois d'avant, ou `null` si ce mois a déjà répondu (`gelVu`).
+
+**Lire un relevé** (`calculs/lecture`, `calculs/classement.js`) : une opération peut porter `detail` (le texte des autres colonnes), un compte `titulaire`. `classer(ops, { personnes, titulaires })` : un crédit gros, régulier ou qui parle de paye n'est jamais un remboursement sûr, et un virement au nom du titulaire propose « Entre mes comptes ». `E.vus.taux = { CHF: { v, d } }` : dernier taux de change utilisé et sa date.
+
 ## Ce qui manque, l'impôt de l'année, un bien loué, le tableau
 
 **Compléter.** Une ligne d'effet peut porter `completer: { actif, op, quoi, annee?, qui? }`. `quoi` : `ouverture`, `verse`, `foyer`, `tranche` (une enveloppe), `cout` (prix d'achat), `charges` (loyers d'une année), `ventes` (page de l'impôt). `bouge.js` en fait un bouton « à compléter », `ecrans/completer.js` ouvre la feuille. Sans `completer`, un montant vide se dit « pas calculé » : la règle n'est pas dans `contenu/taux.js`, rien ne la remplace. `simuler` rend aussi `geste`, pour rejouer l'opération avec l'information en plus.

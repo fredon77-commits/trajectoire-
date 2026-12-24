@@ -133,6 +133,15 @@ export function etape() {
 // Une fois le mois généré, un solde se change par « Mettre à jour mes soldes » : ce qui est déjà passé n'est pas compté deux fois.
 const fige = (c, m) => m.genere && c.solde !== null && !(Date.now() - c.neuf < 6e5); // un compte tout juste ajouté reste modifiable ici dix minutes
 const ligneCompte = (c, m, seul) => `<div class="ligne compte ${c.solde === null ? "vide" : ""} ${c.estime ? "estime" : ""}" data-k="${c.id}">${texte("compte-nom", c.nom, { ph: "Nom du compte", max: 30, d: { v: c.id } })}${seul ? `<button class="rond sobre" data-a="compte-suppr" data-v="${c.id}" aria-label="Supprimer ${h(c.nom)}">${ico("trash-2", 18)}</button>` : ""}${fige(c, m) ? `<button class="solde-fige" data-a="soldes" aria-label="Mettre à jour le solde de ${h(c.nom)}">${eur(c.solde)}${ico("refresh-cw", 16)}</button>` : `<button class="signe ${c.solde < 0 ? "on" : ""}" data-a="compte-signe" data-v="${c.id}" aria-label="Compte à découvert" aria-pressed="${c.solde < 0}">${ico("diff", 18)}</button>${montant("compte-solde", c.solde, { d: { v: c.id }, ph: "Solde", nom: `Solde de ${c.nom}` })}`}${c.estime ? `<small class="etiq">estimation</small>` : ""}</div>`;
+// Deux comptes d'une même personne ne portent jamais le même nom, sinon on ne sait plus lequel choisir ailleurs.
+export function nomDeCompte(personne, nom, sauf) {
+  const pris = new Set(M().comptes.filter((c) => c.personne === personne && c.id !== sauf).map((c) => sans(c.nom).trim())); if (!pris.has(sans(nom).trim())) return nom;
+  const base = nom.trim().replace(/ \d+$/, "").slice(0, 26); let n = 2; while (pris.has(sans(`${base} ${n}`))) n++; return `${base} ${n}`;
+}
+document.addEventListener("focusout", ({ target: el }) => {
+  if (el.dataset?.i !== "compte-nom" || !el.isConnected) return; const c = M()?.comptes.find((x) => x.id === el.dataset.v), nom = c?.nom.trim() && nomDeCompte(c.personne, c.nom, c.id);
+  if (nom && nom !== c.nom) { maj(() => { c.nom = nom; }); dire(`Tu as déjà un compte de ce nom : j’appelle celui-ci « ${nom} ».`); }
+});
 const compteNeuf = (personne, nom) => ({ id: id(), personne, nom, solde: null, ...(M().genere ? { neuf: Date.now() } : {}) });
 // Un mois à venir peut partir de ce qu'il restera à la fin du mois d'avant. L'étiquette reste tant que les vrais soldes ne sont pas saisis.
 function depart(m) {
@@ -319,7 +328,7 @@ agir({
   "personne-plus": () => maj(() => { const p = id(); E.personnes.push({ id: p, nom: "", couleur: (E.personnes.length % 6) + 1 }); M().comptes.push(compteNeuf(p, "Compte courant")); setTimeout(() => [...document.querySelectorAll(".personne .p-tete input")].pop()?.focus(), 60); }),
   "commun-plus": () => maj(() => { const p = id(); const c = compteNeuf(p, "Compte joint"), m = M(); E.personnes.push({ id: p, nom: "Commun", couleur: 5, commun: true }); m.comptes.push(c); m.depenses = m.depenses.map((d) => (d.budget === null && !d.ops?.length ? mettreComptes(d, [c.id]) : d)); }),
   "personne-suppr": (d) => { const r = photo(), p = E.personnes.find((x) => x.id === d.v); maj(() => { E.personnes = E.personnes.filter((x) => x.id !== d.v); E.actifs.forEach((a) => { if (a.qui === d.v) delete a.qui; }); for (const m of Object.values(E.mois)) if (m === M() || !m.genere) E.mois[m.cle] = retirerComptes(m, m.comptes.filter((c) => c.personne === d.v).map((c) => c.id)); }); dire(`Supprimé : ${p.nom || "cette personne"}, lignes déplacées`, { annuler: r }); },
-  "compte-plus": (d) => maj(() => { const n = M().comptes.filter((c) => c.personne === d.v).length; if (n < 12) M().comptes.push(compteNeuf(d.v, `Compte ${n + 1}`)); }),
+  "compte-plus": (d) => maj(() => { const n = M().comptes.filter((c) => c.personne === d.v).length; if (n < 12) M().comptes.push(compteNeuf(d.v, nomDeCompte(d.v, `Compte ${n + 1}`))); }),
   "compte-moins": (d) => { const L = M().comptes.filter((c) => c.personne === d.v); if (L.length < 2) return; const vide = L.filter((c) => c.solde === null).pop(); if (vide) return maj(() => sansCompte(vide.id)); ouvrir("compte-suppr", () => feuille("Quel compte supprimer ?", `<div class="liste-liens">${L.map((c) => bouton(h(c.nom || "Compte"), "compte-suppr", { cl: "creux", icone: "trash-2", d: { v: c.id } })).join("")}</div><p class="aide">Ses lignes passent sur tes autres comptes.</p>`)); },
   "compte-suppr": (d) => { const c = M().comptes.find((x) => x.id === d.v); if (!c) return; if (M().comptes.length < 2) return dire("Garde au moins un compte.", { ton: "non" }); const r = photo(); fermer("compte-suppr"); maj(() => sansCompte(c.id)); dire(`Supprimé : ${c.nom || "ce compte"}`, { annuler: r }); },
   "compte-nom": (d, el) => maj(() => { trouver("comptes", d.v).nom = el.value.slice(0, 30); }),

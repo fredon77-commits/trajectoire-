@@ -3,6 +3,7 @@ import { E, M, maj, photo, parcours } from "../etat.js";
 import { regles, aProposer, autresLignes, apprendre, changer, oublier, deplacer } from "../calculs/regles.js";
 import { accorderLies } from "../calculs/rembourser.js";
 import { plat } from "../calculs/classement.js";
+import { importPermis } from "./importer.js";
 import { h, ico, eur, agir, aller, bouton, pastille, feuille, ouvrir, fermer, dire, vibrer, rendre, inter, pluriel, confirmer } from "../ui.js";
 
 const V = { q: "", cle: null, prop: null, tout: false };
@@ -11,7 +12,7 @@ const mot = (r) => { const t = r.genre === "epargne" && parcours() !== "budget" 
 
 export function mesRegles() {
   const L = regles(E), q = plat(V.q), X = q ? L.filter((r) => plat(`${r.titre} ${r.nom || ""}`).includes(q)) : L, vues = V.tout ? X : X.slice(0, 60);
-  if (!L.length) return `<section class="page-regles"><h1>Mes règles</h1><div class="etat-vide">${pastille("tag", 2, 72)}<h2>Aucune règle pour l’instant</h2><p class="doux">Après un import, change le poste d’une ligne. Je te proposerai de la ranger toujours comme ça.</p>${bouton("Importer un relevé", "importer", { icone: "file-up" })}</div></section>`;
+  if (!L.length) return `<section class="page-regles"><h1>Mes règles</h1><div class="etat-vide">${pastille("tag", 2, 72)}<h2>Aucune règle pour l’instant</h2><p class="doux">Après un import, change le poste d’une ligne. Je te proposerai de la ranger toujours comme ça.</p>${bouton("Importer un relevé", "importer", { icone: "file-up" })}${importPermis() ? "" : `<p class="aide">L’import fait partie de l’abonnement.</p>`}</div></section>`;
   return `<section class="page-regles"><h1>Mes règles</h1><p class="doux">${pluriel(L.length, "commerçant")} rangé${L.length > 1 ? "s" : ""} comme tu l’as dit, à chaque import.</p>
   ${L.length > 8 ? `<label class="recherche">${ico("search", 20)}<input type="search" placeholder="Chercher un commerçant" aria-label="Chercher un commerçant" value="${h(V.q)}" data-i="regle-q"></label>` : ""}
   ${X.length ? `<div class="carte liste sv-regles">${vues.map((r) => `<div class="ligne-info" data-k="${h(r.cle)}">${pastille(r.genre === "depense" && r.icone ? r.icone : GENRE[r.genre][0], GENRE[r.genre][1], 40)}<button class="l-op" data-a="regle" data-v="${h(r.cle)}"><span>${h(r.titre)}<small>${h(mot(r))}</small></span></button><button class="rond sobre" data-a="regle-suppr" data-v="${h(r.cle)}" aria-label="Supprimer la règle ${h(r.titre)}">${ico("x", 18)}</button></div>`).join("")}</div>${vues.length < X.length ? bouton(`Voir les ${X.length} règles`, "regle-tout", { cl: "creux" }) : ""}` : `<p class="vide-texte">Rien à ce nom.</p>`}

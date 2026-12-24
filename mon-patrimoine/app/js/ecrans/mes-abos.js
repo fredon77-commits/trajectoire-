@@ -2,6 +2,7 @@
 import { E, maj, photo, id, auj, moisNom, deMois, auChangement } from "../etat.js";
 import { decaler } from "../calculs/budget.js";
 import { reperer, decider, rythmer, oublier, resilier } from "../calculs/abonnements.js";
+import { importPermis } from "./importer.js";
 import { h, ico, eur, agir, bouton, pastille, segments, feuille, ouvrir, fermer, dire, vibrer, pluie, pluriel, dateCourte, barre, faire, rendre } from "../ui.js";
 
 const V = { ouvert: undefined };
@@ -34,7 +35,7 @@ export function mesAbos() {
   ${r.doutes.length ? `<div class="titre-bloc"><h2>C’en est un ?</h2><span>pas encore dans le total</span></div>${rangs(r.doutes)}` : ""}
   ${r.arretes.length ? `<div class="titre-bloc"><h2>Arrêtés</h2><span>${eur(gain)} de moins par mois</span></div><div class="carte sv-liste">${r.arretes.map(arrete).join("")}</div>` : ""}
   ${r.non.length ? `<details class="carte sv-non"><summary>${ico("eye-off", 18)}<b>${pluriel(r.non.length, "ligne")} hors de la liste</b>${ico("chevron-down", 18)}</summary>${r.non.map((x) => `<div class="ligne-info" data-k="${h(x.cle)}"><span>${h(x.nom)}</span><button class="lien" data-a="abo-oublier" data-v="${h(x.cle)}">Remettre</button></div>`).join("")}</details>` : ""}
-  <div class="duo">${bouton("En ajouter un", "ligne-neuve", { icone: "plus", cl: "creux", d: { l: "charges" } })}${bouton("Importer un relevé", "importer", { icone: "file-up", cl: "creux" })}</div>
+  <div class="duo">${bouton("En ajouter un", "ligne-neuve", { icone: "plus", cl: "creux", d: { l: "charges" } })}${bouton("Importer un relevé", "importer", { icone: "file-up", cl: "creux" })}</div>${importPermis() ? "" : `<p class="aide">${ico("info", 16)} L’import d’un relevé fait partie de l’abonnement à l’appli.</p>`}
   <p class="aide">${ico("info", 16)} Je me fie aux noms et aux montants qui reviennent. Tu as toujours le dernier mot.</p></section>`;
 }
 
