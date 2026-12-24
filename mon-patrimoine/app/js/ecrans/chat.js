@@ -44,10 +44,11 @@ function exemples() {
 }
 
 /* --- ce qui se remplit : la même carte pendant la dictée et pour un récapitulatif --- */
+// Pendant la dictée, l'identifiant change à chaque mot : la place de la ligne sert de clé, sinon la liste clignote.
 const ligne = (l, i, vif) => {
   const detail = [leJour(l.jour), l.detail && l.detail !== l.nom ? h(cacher(l.detail)) : M()?.comptes.length > 1 && M().comptes.some((c) => c.id === l.compte) ? h(compteNom(l.compte)) : ""].filter(Boolean).join(", "), nom = `<b>${h(l.nom)}</b>${detail ? `<small>${detail}</small>` : ""}`;
   const avant = typeof l.avant === "number" ? eur(l.avant) : l.avant ? h(cacher(l.avant)) : "", montant = l.apres !== undefined ? (l.apres === null ? "" : h(cacher(l.apres))) : l.montant === null ? "?" : l.montant === undefined ? "" : eur(l.montant);
-  return `<div class="pc-l ${l.change || ""}" data-k="l${h(l.id ?? i)}">${pastille(l.icone || "tag", 1, 38)}${vif ? `<button class="pc-n" data-a="pep-ligne" data-v="${h(l.nom)}" aria-label="Corriger ${h(l.nom)}">${nom}</button>` : `<span class="pc-n">${nom}</span>`}<em>${avant ? `<s><span class="lu">avant </span>${avant}</s>` : ""}<span>${montant}</span></em>${vif ? `<button class="pc-x" data-a="pep-oter" data-v="${h(l.nom)}" aria-label="Retirer ${h(l.nom)}">${ico("x", 18)}</button>` : ""}</div>`;
+  return `<div class="pc-l ${l.change || ""}" data-k="l${h(vif ? i : l.id ?? i)}">${pastille(l.icone || "tag", 1, 38)}${vif ? `<button class="pc-n" data-a="pep-ligne" data-v="${h(l.nom)}" aria-label="Corriger ${h(l.nom)}">${nom}</button>` : `<span class="pc-n">${nom}</span>`}<em>${avant ? `<s><span class="lu">avant </span>${avant}</s>` : ""}<span>${montant}</span></em>${vif ? `<button class="pc-x" data-a="pep-oter" data-v="${h(l.nom)}" aria-label="Retirer ${h(l.nom)}">${ico("x", 18)}</button>` : ""}</div>`;
 };
 const choix = (L, a) => (L?.length ? `<div class="suites">${L.map((c, i) => `<button class="puce" data-a="${a}" data-n="${i}">${h(cacher(c.texte ?? c))}</button>`).join("")}</div>` : "");
 function carnet(D) {

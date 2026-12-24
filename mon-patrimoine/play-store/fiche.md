@@ -38,7 +38,7 @@ Tu notes tes comptes, tes charges fixes, tes dépenses prévues et tes revenus d
 Tu choisis le matelas que tu veux garder à la fin du mois. L’appli calcule combien tu peux mettre de côté sans te mettre dans le rouge, et t’explique où le ranger.
 
 3. Tout mon patrimoine
-Livrets, assurance vie, PEA, compte titres, PER, SCPI, crowdfunding, crypto, immobilier, crédits : tu réunis tout au même endroit. Tu suis tes plus ou moins values, tu fais des simulations, tu découvres ton profil de risque et une répartition type, et tu coches tes versements programmés chaque mois. Tu peux aussi importer tes relevés.
+Livrets, assurance vie, PEA, compte titres, PER, SCPI, crowdfunding, crypto, immobilier, crédits : tu réunis tout au même endroit. Chaque placement a sa fiche, avec tes achats, tes ventes et ta plus ou moins value. Tu fais des simulations, tu découvres ton profil de risque et une répartition type, et tu coches tes versements programmés chaque mois. Tu peux aussi importer un fichier de ton courtier.
 
 Ce qui est gratuit, ce qui est payant
 
@@ -53,9 +53,9 @@ Tes chiffres restent sur ton téléphone
 
 Tes comptes, tes dépenses et tes placements ne sont pas envoyés chez nous. Seuls la communauté, l’assistante en ligne et la vérification d’un achat passent par internet.
 
-Pépite, seulement si tu l’appelles
+Pépite remplit l’appli pour toi
 
-Pépite est l’assistante de l’appli, une intelligence artificielle. Elle explique un mot, une étape ou un calcul. Elle peut se tromper : une réponse gênante se signale en un geste. Tes chiffres ne lui sont joints que si tu acceptes.
+Dis-lui ou écris-lui « Remplis mes charges fixes : loyer 600 €, box 25 € ». Pépite te montre ce qu’elle a compris, tu valides, c’est noté. Elle te signale aussi ce qui mérite un coup d’œil, et tu peux couper ses idées. C’est une intelligence artificielle : elle peut se tromper, et elle répond seulement sur l’argent et sur l’appli. Tes chiffres ne quittent ton téléphone que si tu acceptes.
 
 Une communauté, avec des règles
 

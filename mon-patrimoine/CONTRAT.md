@@ -126,7 +126,7 @@ JSON, préfixe `/v1`, jeton `Authorization: Bearer`. Erreurs : `{ erreur: { code
 
 Codes d'erreur : `modere` (422, avec `regle, motif, gravite, sanction`), `pause` (403, `jusqua`), `supprime` (403), `limite` (429, `attendre` en secondes), `non-connecte` (401), `invalide` (400), `introuvable` (404), `indisponible` (503).
 
-L'assistante s'appelle **Pépite** : une pépite d'or à facettes, chaleureuse, simple, honnête, au féminin. Le logo, lui, ne porte aucun visage. Elle n'intervient que si on l'appelle.
+L'assistante s'appelle **Pépite** : une pépite d'or à facettes, chaleureuse, simple, honnête, au féminin. Le logo, lui, ne porte aucun visage. Elle répond quand on l'appelle, et propose une idée à la fois, que la personne peut repousser ou couper. Elle répond seulement à la finance et à l'usage de l'appli : tout autre sujet reçoit la phrase type. La sécurité (détresse, violences, arnaques) passe toujours avant.
 
 ## Contact
 
