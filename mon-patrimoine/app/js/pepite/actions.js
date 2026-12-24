@@ -187,12 +187,12 @@ function preparerSolde(a, E) {
 
 // --- étapes et mois ------------------------------------------------------------------------------------------------------------
 const etapeOk = (e, m) => !!m.etapes[e] && !Budget.manquePour(e, m), entame = (m) => !m.genere && m.cle === moisReel() && new Date().getDate() > 8;
-/** « 2027-01 » depuis un numéro de mois : le plus proche du mois affiché, vers l'avant de préférence. */
-export function cleDuMois(n, annee, E) { if (annee) return `${annee}-${String(n).padStart(2, "0")}`; const L = [-11, 12].flatMap((x) => Array.from({ length: x < 0 ? 11 : 12 }, (_, i) => Budget.decaler(moisReel(), x < 0 ? -i - 1 : i))).filter((c) => +c.slice(5) === n); return L.find((c) => E.mois[c]) || L.find((c) => c >= moisReel()) || L[0]; }
+/** « 2027-01 » depuis un numéro de mois : celui qui existe déjà le plus près, sinon le prochain, ou le plus proche si on veut juste regarder. */
+export function cleDuMois(n, annee, E, regarder = false) { if (annee) return `${annee}-${String(n).padStart(2, "0")}`; const ici = moisReel(), L = Array.from({ length: 12 }, (_, i) => i).flatMap((i) => (i ? [i, -i] : [0])).map((i) => [i, Budget.decaler(ici, i)]).filter(([, c]) => +c.slice(5) === n); return (L.find(([, c]) => E.mois[c]) || (regarder ? L[0] : L.find(([i]) => i >= 0)) || L[0])[1]; }
 const quelMois = (a, E) => (a.mois === "suivant" ? Budget.decaler(E.courant, 1) : a.mois === "precedent" ? Budget.decaler(E.courant, -1) : a.mois === "actuel" ? moisReel() : a.mois);
 
 // --- patrimoine ----------------------------------------------------------------------------------------------------------------
-function trouverActifs(a, E) {
+export function trouverActifs(a, E) {
   if (a.id) return E.actifs.filter((x) => x.id === a.id); const s = serrer(a.nom), b = a.classe || bien(a.nom)?.classe, exact = E.actifs.filter((x) => s && (nu(x.nom) === nu(a.nom) || serrer(x.nom) === s)); if (exact.length) return exact;
   const mots = s.split(" ").filter(Boolean), R = E.actifs.filter((x) => { const L = nu(`${x.nom} ${x.plateforme || ""}`).split(" "); return mots.length && mots.every((w) => L.includes(w)); }); return R.length ? R : b ? E.actifs.filter((x) => x.classe === b) : [];
 }

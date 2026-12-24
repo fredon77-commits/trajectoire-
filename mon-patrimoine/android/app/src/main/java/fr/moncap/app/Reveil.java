@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
  */
 final class Reveil {
     /** Des mots voisins, là pour attirer ce qui n'est pas un appel. */
-    static final String GRAMMAIRE = "[\"hé pépite\",\"hey pépite\",\"dis pépite\",\"pépite\",\"les pépites\",\"des pépites\",\"aux pépites\",\"une pépite\",\"dit pépite\",\"et petite\",\"petite\",\"petit\",\"pépé\",\"appétit\",\"philippe\",\"dis moi\",\"dis papa\",\"[unk]\"]";
+    static final String GRAMMAIRE = "[\"hé pépite\",\"hey pépite\",\"dis pépite\",\"pépite\",\"les pépites\",\"des pépites\",\"aux pépites\",\"une pépite\",\"et petite\",\"petite\",\"petit\",\"pépé\",\"appétit\",\"philippe\",\"dis moi\",\"dis papa\",\"[unk]\"]";
     private static final double APPEL = 0.6, NOM = 0.85, COLLE = 0.16, AVANT = 0.45, APRES = 0.07;
     private static final Pattern MOT = Pattern.compile("\\{[^{}]*\"conf\"\\s*:\\s*([0-9.eE+-]+)[^{}]*\"end\"\\s*:\\s*([0-9.eE+-]+)[^{}]*\"start\"\\s*:\\s*([0-9.eE+-]+)[^{}]*\"word\"\\s*:\\s*\"([^\"]*)\"[^{}]*\\}");
 

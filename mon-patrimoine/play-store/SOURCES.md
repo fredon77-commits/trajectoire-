@@ -115,7 +115,7 @@ Critères : frais d’abord, puis largeur de l’offre. Aucun lien rémunéré. 
 
 ## 5. Questions fréquentes
 
-75 questions, dont 47 avec source et date dans `faq.js`. Les autres sont des explications ou des exemples de calcul. Sources propres à la FAQ :
+99 questions, dont 49 avec source et date dans `faq.js`. Les autres sont des explications ou des exemples de calcul. Sources propres à la FAQ :
 
 | Question | Source | Vérifié le |
 |---|---|---|

@@ -2,12 +2,14 @@
 
 /* la pièce, posée au centre de la barre ; les onglets se partagent la place à gauche et à droite */
 .onglets.avec-pepite { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); }
-.onglets .cote { display: flex; min-width: 0; }
+.onglets .cote { display: flex; min-width: 0; } .cote button { flex: 1 1 auto; padding: 0 2px; }
+@media (max-width: 400px) { .onglets.avec-pepite { grid-template-columns: minmax(0, 1fr) 66px minmax(0, 1fr); padding-inline: 4px; } .cote .i { width: 36px; } }
+@media (max-width: 340px) { .onglets.avec-pepite { grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1fr); padding-inline: 2px; } .cote .i { width: 30px; } }
 .piece-or { position: relative; align-self: end; height: 90px !important; margin-top: -34px; display: grid !important; justify-items: center; align-content: end !important; overflow: visible; color: var(--or-t) !important; }
 .piece-or > i { position: absolute; left: 50%; top: -1px; width: 62px; height: 62px; margin-left: -31px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #FFFBEC 0 34%, #FFE7A6 72%); box-shadow: 0 0 0 3px #EDB23A, 0 0 0 7px var(--fond), 0 8px 14px 2px rgb(138 91 0 / .22); transition: transform .25s var(--rebond); }
 .piece-or > i::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1.500px rgb(201 131 18 / .35); }
 .piece-or:active > i { transform: scale(.9) translateY(2px); }
-.piece-or span { padding-bottom: 5px; }
+.piece-or span { position: relative; z-index: 1; padding-bottom: 3px; }
 .piece-or[data-dit] > i::before { content: ""; position: absolute; z-index: 1; right: 0; top: 2px; width: 15px; height: 15px; border-radius: 50%; background: var(--rouge); border: 3px solid var(--fond); }
 body.bloque .piece-or > i { animation: none; }
 
@@ -16,6 +18,7 @@ body.bloque .piece-or > i { animation: none; }
 /* la carte : une idée, un geste */
 .idee { position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px 14px; align-items: center; background: linear-gradient(180deg, var(--or-f), var(--carte) 130%); box-shadow: inset 0 0 0 1.500px color-mix(in srgb, var(--or) 55%, transparent), var(--ombre); animation: entre .32s var(--file); }
 .idee > .pepite { align-self: start; margin-top: 4px; } .idee b { display: block; font: 700 18px/1.2 Gabarito, sans-serif; text-wrap: balance; overflow-wrap: anywhere; } .idee p { margin-top: 4px; color: var(--doux); font-size: 15px; overflow-wrap: anywhere; }
+.idee.courte { display: flex; gap: 0; border-radius: 20px; } .i-corps { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0 10px 12px; text-align: left; } .i-corps .pepite { flex: none; } .i-corps b { font-size: 17px; } .i-corps small { display: block; margin-top: 2px; font-size: 15px; font-weight: 600; color: var(--bleu-t); } .i-tard { flex: none; align-self: stretch; width: 46px; display: grid; place-items: center; color: var(--doux); }
 .idee-pied { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; } .idee-pied .btn { flex: 1 1 auto; } .idee-pied .btn.creux { flex: 0 1 auto; background: transparent; }
 .idee-non { grid-column: 1 / -1; justify-self: center; margin: -8px 0 -10px; min-height: 44px; font-size: 14px; color: var(--doux); }
 
@@ -23,7 +26,7 @@ body.bloque .piece-or > i { animation: none; }
 
 /* son écran : elle est là, en grand, puis elle laisse la place à la conversation */
 .voile[data-k="pepite"] .feuille { height: 100dvh; max-height: 100dvh; border-radius: 0; padding-top: var(--haut); background: linear-gradient(180deg, var(--or-f), var(--fond) 340px); } .voile[data-k="pepite"] .poignee { display: none; }
-.pep .chat-tete { padding: 8px; border: 0; text-align: center; } .pep .chat-tete h2 { font-size: 19px; line-height: 1.1; } .pep .chat-tete small { color: var(--doux); font-size: 13px; } .pep .chat-tete .rond { flex: none; width: 48px; height: 48px; }
+.pep .chat-tete { padding: 8px; border: 0; text-align: center; } .pep .chat-tete h2 { font-size: 19px; line-height: 1.1; } .pep .chat-tete small { display: block; color: var(--doux); font-size: 14px; line-height: 1.2; } .pep .chat-tete .rond { flex: none; width: 48px; height: 48px; }
 .pep-scene { flex: none; height: 96px; display: grid; place-items: center; transition: height .45s var(--file); } .pep.vide .pep-scene { height: 206px; }
 .aura { --n: .1; position: relative; display: grid; place-items: center; width: 150px; height: 100%; } .aura .pepite { position: relative; width: 84px; height: 84px; transition: width .45s var(--file), height .45s var(--file); } .pep.vide .aura .pepite { width: 158px; height: 158px; }
 .aura::before, .aura::after { content: ""; position: absolute; width: 92px; height: 92px; border-radius: 50%; background: var(--or); opacity: .16; transition: transform .12s linear, width .45s var(--file), height .45s var(--file); } .pep.vide .aura::before, .pep.vide .aura::after { width: 160px; height: 160px; }
@@ -42,13 +45,13 @@ body.bloque .piece-or > i { animation: none; }
 .pep-bas { padding: 10px 16px calc(14px + var(--sec)); display: grid; gap: 12px; animation: entre .25s var(--file); } .entendu { min-height: 30px; max-height: 5.2em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font: 600 19px/1.28 Gabarito, sans-serif; color: var(--doux); overflow-wrap: anywhere; } .entendu.vif { color: var(--encre); font-size: 22px; }
 .pep-gestes { display: grid; grid-template-columns: 1fr 72px 1fr; align-items: center; } .pep-gestes .rond { justify-self: start; width: 52px; height: 52px; background: var(--carte); box-shadow: var(--ombre); }
 .stop { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--rouge); color: #fff; box-shadow: 0 0 0 7px var(--rouge-f); } .stop svg { fill: currentColor; } .stop:active { transform: scale(.93); }
-.micro-dit { justify-self: end; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--doux); text-align: right; } .micro-dit i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--rouge); animation: palpite 1.4s infinite; } @keyframes palpite { 50% { opacity: .25; } }
+.micro-dit { justify-self: end; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--doux); } .micro-dit i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--rouge); animation: palpite 1.4s infinite; } @keyframes palpite { 50% { opacity: .25; } }
 .pep-erreur { display: flex; gap: 8px; align-items: flex-start; margin: 0 16px; padding: 10px 14px; border-radius: 16px; background: var(--creux); font-size: 14.500px; } .pep-erreur svg { flex: none; margin-top: 2px; }
 
 /* le carnet : ce qu'elle a compris, avec les montants, avant d'enregistrer */
 .carnet { background: var(--carte); border-radius: 24px; padding: 14px; box-shadow: 0 0 0 2px var(--or), 0 14px 30px -18px var(--or); display: grid; gap: 10px; animation: entre .3s var(--file); } .carnet.pret { box-shadow: 0 0 0 2px var(--vert), 0 14px 30px -18px var(--vert); } .carnet.recap { box-shadow: 0 0 0 2px var(--bleu), var(--ombre); } .carnet.danger { box-shadow: 0 0 0 2px var(--rouge), var(--ombre); }
 .pc-tete { display: flex; align-items: center; gap: 10px; } .pc-tete b { flex: 1; min-width: 0; font: 700 18px/1.15 Gabarito, sans-serif; } .pc-tete em { font: 700 21px/1 Gabarito, sans-serif; white-space: nowrap; }
-.pc-liste { display: grid; } .pc-l { display: flex; align-items: center; gap: 10px; min-height: 54px; border-top: 1px solid var(--trait); animation: pep-pose .42s var(--rebond); } .pc-liste > .pc-l:first-child { border-top: 0; } .pc-n { flex: 1; min-width: 0; min-height: 48px; display: grid; align-content: center; text-align: left; } .pc-n b { font-weight: 600; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; } .pc-n small { color: var(--doux); font-size: 13.500px; }
+.pc-liste { display: grid; } .pc-l { display: flex; align-items: center; gap: 10px; min-height: 54px; border-top: 1px solid var(--trait); animation: pep-pose .42s var(--rebond); } .pc-liste > .pc-l:first-child { border-top: 0; } .pc-n { flex: 1; min-width: 0; min-height: 48px; display: grid; align-content: center; text-align: left; } .pc-n b { font-weight: 600; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; } .pc-n small { color: var(--doux); font-size: 14px; line-height: 1.2; }
 .pc-l em { flex: none; max-width: 52%; font: 700 17px/1.15 Gabarito, sans-serif; text-align: right; } .pc-l em s { display: block; font-size: 14px; font-weight: 500; color: var(--doux); } .pc-l.modifie em span:last-child { padding: 3px 8px; margin-right: -8px; border-radius: 10px; background: var(--or-f); color: var(--or-t); } .pc-l.retire { opacity: .5; } .pc-l.retire b, .pc-l.retire em { text-decoration: line-through; }
 .pc-x { flex: none; width: 44px; height: 48px; margin-right: -10px; display: grid; place-items: center; color: var(--doux); }
 .pc-vide { display: grid; gap: 10px; padding: 6px 0; } .pc-vide i { height: 38px; border-radius: 14px; background: var(--creux); } .pc-vide i:nth-child(2) { opacity: .65; } .pc-vide i:nth-child(3) { opacity: .35; }
@@ -65,4 +68,4 @@ body.bloque .piece-or > i { animation: none; }
 
 /* sa scène, dans la visite */
 .scene-dire { display: grid; justify-items: center; gap: 10px; width: 100%; } .scene-dire .aura { width: 110px; height: 110px; } .scene-dire .aura .pepite { width: 96px; height: 96px; } .scene-dire .aura::before, .scene-dire .aura::after { width: 104px; height: 104px; } .scene-dire .vif { --n: .7; } .scene-dire .vif::before { transform: scale(1.2); opacity: .28; } .scene-dire .vif::after { transform: scale(1.45); }
-.dite { font: 600 18px/1.3 Gabarito, sans-serif; text-align: center; text-wrap: balance; } .carnet.mini { width: 100%; min-height: 196px; gap: 0; align-content: center; padding: 8px 14px; } .carnet.mini .micro { justify-self: center; width: 76px; height: 76px; }
+.dite { font: 600 18px/1.3 Gabarito, sans-serif; text-align: center; text-wrap: balance; } .carnet.mini { width: 100%; min-height: 196px; gap: 0; align-content: center; padding: 8px 14px; } .carnet.mini .pc-l:first-child { border-top: 0; } .carnet.mini .micro { justify-self: center; width: 76px; height: 76px; }

@@ -86,7 +86,7 @@ function coince(m, b) {
   const piste = (i, titre, sous, a, d) => `<button class="piste" data-a="${a}"${Object.entries(d).map(([k, v]) => ` data-${k}="${h(v)}"`).join("")}>${ico(i, 20)}<span><b>${titre}</b>${sous ? `<small>${sous}</small>` : ""}</span>${ico("chevron-right", 18)}</button>`;
   return `<div class="carte coince"><b>Ça coince ce mois-ci, on regarde ensemble</b><p class="doux">Il manque ${eur(-b.finApres - b.gelReste)}${b.gelReste ? ", sans compter ton épargne gelée" : ""}. Le chiffre bouge dès que tu changes quelque chose.</p>
   ${drole ? piste("search", `Vérifier « ${h(drole.nom)} »`, `${eur(l === "depenses" ? drole.budget : drole.montant)}, c’est bien ça ?`, "ligne-ouvrir", { l, v: drole.id }) : ""}
-  ${gros && reste(gros) > 0 ? piste(gros.icone || "tag", `Alléger « ${h(gros.nom)} »`, `encore ${eur(reste(gros))} prévus`, "ligne-ouvrir", { l: "depenses", v: gros.id }) : ""}
+  ${gros && gros !== drole && reste(gros) > 0 ? piste(gros.icone || "tag", `Alléger « ${h(gros.nom)} »`, `encore ${eur(reste(gros))} prévus`, "ligne-ouvrir", { l: "depenses", v: gros.id }) : ""}
   ${C.length ? piste("receipt", "Voir mes charges à venir", `${pluriel(C.length, "charge")}, ${eur(somme(C, (c) => c.montant))}. L’une peut attendre ?`, "etape", { v: "charges" }) : ""}
   ${piste("banknote", "Ajouter un revenu oublié", "", "ligne-neuve", { l: "revenus" })}
   ${piste("circle-question-mark", "Si je finis à découvert, je fais quoi ?", "", "fiche-aide", { v: "decouvert-tous-les-mois" })}</div>`;

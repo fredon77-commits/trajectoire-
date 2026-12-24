@@ -95,7 +95,7 @@ export function examiner(texte, { type = "message" } = {})
 export const REGLES = [{ id, titre, texte }];   // affichées telles quelles aux membres
 export function sanction(avertissements, gravite) // → { type: "avertissement"|"pause"|"suppression", heures? }
 ```
-Gravité 3 (menaces, haine, exploitation, incitation au suicide, contenu illégal) : profil supprimé tout de suite.
+Gravité 3 (menaces, haine, exploitation, incitation au suicide, contenu illégal) : pause de 7 jours, puis profil supprimé une fois la faute confirmée par la relecture de Claude. Une personne en détresse n'est jamais sanctionnée.
 Gravité 1 et 2 : avertissement, puis pause de 24 h, puis 7 jours, puis suppression du profil.
 Les refus sont expliqués, et contestables par mail auprès d'un humain.
 
@@ -109,7 +109,8 @@ JSON, préfixe `/v1`, jeton `Authorization: Bearer`. Erreurs : `{ erreur: { code
 | `POST /v1/compte` | `{ pseudo, avatar, majeur: true, regles: true }` | `{ compte: {id, pseudo, avatar}, jeton }` |
 | `GET /v1/compte` | | `{ compte: {id,pseudo,avatar,avertissements,pauseJusqua} }` |
 | `DELETE /v1/compte` | | `{ ok }` efface profil et messages |
-| `GET /v1/groupes` | | `{ groupes: [{id,nom,sujet,couleur,officiel,membres,sujets,dernier}] }` |
+| `GET /v1/groupes` | | `{ groupes: [{id,nom,sujet,couleur,officiel,membres,sujets,dernier,aMoi}] }` |
+| `DELETE /v1/groupes/:id` | | supprime son propre groupe |
 | `POST /v1/groupes` | `{ nom, sujet, couleur }` | `{ groupe, attente }` |
 | `GET /v1/groupes/:id/sujets?avant=` | | `{ sujets: [{id,groupe,titre,texte,auteur:{id,pseudo,avatar},date,reponses,mercis,merci}], suite }` |
 | `POST /v1/groupes/:id/sujets` | `{ titre, texte }` | `{ sujet, attente }` |

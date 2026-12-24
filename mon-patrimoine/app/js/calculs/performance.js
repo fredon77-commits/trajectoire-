@@ -13,7 +13,7 @@
 //   g : gain hors versements, ou null. p : en % de l'argent engagé sur la période, ou null.
 //   depuis : "AAAA-MM-JJ", vrai début du calcul (null si la date d'achat manque). complet : toute la période, pour toutes les lignes.
 //   serie : [{ t, v, g }], v = valeur des lignes suivies à cet instant, g = gain depuis le début. Vide s'il y a moins de deux points.
-//   raison : null, "cours" (pas de prix assez ancien), "recent" (tout a été acheté pendant la période : depuis = premier achat), "date" (date d'achat inconnue), "mise" (prix d'achat inconnu), "partiel" (certaines lignes manquent), "vide".
+//   raison : null, "cours" (pas de prix assez ancien), "recent" (tout a été acheté pendant la période : depuis = premier achat), "date" (date d'achat inconnue), "mise" (prix d'achat inconnu), "partiel" (certaines lignes manquent), "interets" (que des livrets, sans intérêts notés), "vide".
 //   part : 0 à 1, valeur des lignes comptées sur la valeur totale. manquent : [id] des lignes laissées de côté.
 // serieCours(position, cle, maintenant) -> { serie: [{ t, v }], pru, ops: [{ t, prix, type, q, montant }], depuis, complet, raison } : le prix d'une part, pour la courbe de la fiche.
 // portefeuilles(positions) -> [{ cle, enveloppe, plateforme, qui, nom, valeur, part, positions }], du plus gros au plus petit.
@@ -60,7 +60,9 @@ const avant = (d, jour) => !d || d <= jour;
 const parQuantite = (p, jour) => (p.ops.length === 1 && p.ops[0].initial ? (avant(p.ops[0].d, jour) ? p.quantite : 0) : Math.max(0, somme(p.ops.filter((o) => o.q && avant(o.d, jour)), (o) => (o.t === "achat" ? o.q : o.t === "vente" ? -o.q : 0))));
 function valeurA(p, jour, fin) {
   if (jour >= fin) return p.valeur;
-  const i = p.points.findLastIndex(([d]) => d <= jour); if (i < 0) return p.parts ? 0 : somme(flux(p).filter((f) => f.d && f.d <= jour), (f) => f.m || 0);
+  const i = p.points.findLastIndex(([d]) => d <= jour);
+  if (i < 0 && garanti(p) && !(p.depuis > jour)) { const [d, v] = p.points[0] || [fin, p.valeur]; return Math.max(0, v - somme(p.ops.filter((o) => o.d > jour && o.d <= d && o.t !== "frais"), (o) => (o.t === "vente" ? -1 : 1) * (o.montant || 0))); }
+  if (i < 0) return p.parts ? 0 : somme(flux(p).filter((f) => f.d && f.d <= jour), (f) => f.m || 0);
   const [d, v] = p.points[i]; return p.parts ? Math.round(parQuantite(p, jour) * v) : Math.max(0, v + somme(flux(p).filter((f) => f.d && f.d > d && f.d <= jour), (f) => f.m || 0));
 }
 // Le gain accumulé entre deux jours, le premier non compris. Un livret garanti ne gagne que ses intérêts notés : tout autre écart est un versement.
@@ -68,8 +70,12 @@ function gainEntre(p, de, a, fin) {
   if (p.nature === "garanti") return somme(p.ops.filter((o) => o.t === "revenu" && o.d > de && o.d <= a), (o) => o.montant || 0);
   const entre = (f) => f.d && f.d > de && f.d <= a; return valeurA(p, a, fin) - valeurA(p, de, fin) - somme(flux(p).filter(entre), (f) => f.m || 0) + somme(hors(p).filter(entre), (f) => f.m);
 }
+// Un livret garanti est toujours connu : il ne bouge que par des versements et des intérêts. Sans montant de départ, son gain est la somme des intérêts notés.
+const garanti = (p) => p.nature === "garanti", interets = (p) => somme(p.ops.filter((o) => o.t === "revenu"), (o) => o.montant || 0);
+const totalDe = (p) => (garanti(p) ? p.total ?? interets(p) : p.total), miseDe = (p) => (garanti(p) ? p.mise ?? Math.max(0, p.valeur - interets(p)) : p.mise);
 // À partir de quel jour sait-on suivre cette ligne sur la période ? null : on ne sait pas.
 function departDe(p, debut, tolere, fin) {
+  if (garanti(p)) return p.depuis > debut ? { d: debut, neuf: p.depuis } : { d: debut };
   const dernier = p.points.at(-1)?.[0], premier = p.depuis, vendue = p.parts && !p.quantite; if (!dernier && !vendue) return null;
   if (premier && premier > debut) return dernier > premier || vendue ? { d: debut, neuf: premier } : ecart(premier, fin) <= 7 ? { d: debut, neuf: premier, fige: true } : null;
   const i = p.points.findLastIndex(([d]) => d <= debut), ici = i >= 0 && ecart(p.points[i][0], debut) <= tolere ? debut : p.points[i + 1]?.[0];
@@ -81,6 +87,7 @@ const RIEN = { g: null, p: null, depuis: null, complet: false, serie: [], part: 
 export function periode(L, cle, maintenant = Date.now()) {
   const suivis = L.filter((p) => !SANS_GAIN.includes(p.c.id)), T = somme(suivis, (p) => p.valeur), fin = jourDe(maintenant), poids = (X) => (T ? somme(X, (p) => p.valeur) / T : X.length ? 1 : 0);
   if (!suivis.length) return { ...RIEN, raison: "vide" };
+  const vifs = suivis.filter((p) => !garanti(p)), muets = !vifs.length;
   const rien = (raison) => ({ ...RIEN, raison, manquent: suivis.map((p) => p.id) });
   const rendre = (dedans, debut, o) => {
     const manquent = suivis.filter((p) => !dedans.includes(p) && (p.valeur || p.ops.some((x) => x.d > (debut || "")))), g = o.g ?? somme(dedans, (p) => (o.fige?.has(p) ? 0 : gainEntre(p, debut, fin, fin)));
@@ -93,24 +100,24 @@ export function periode(L, cle, maintenant = Date.now()) {
     return { g, p: base > 0 ? (g / base) * 100 : null, depuis: o.depuis, complet: !manquent.length && !o.raison, serie: tracer(dedans, o.trace || debut, fin, maintenant, !!o.achat, o.fige), raison: manquent.length && o.raison !== "cours" ? "partiel" : o.raison || null, part: poids(dedans), manquent: manquent.map((p) => p.id), base };
   };
   if (cle === "achat") {
-    const dedans = suivis.filter((p) => p.total !== null && p.mise); if (!dedans.length) return rien(suivis.some((p) => p.mise && p.parts && p.prix === null) ? "cours" : "mise");
-    const dates = dedans.map((p) => p.depuis), depuis = dates.every(Boolean) ? dates.sort()[0] : null;
+    const dedans = suivis.filter((p) => totalDe(p) !== null && miseDe(p)); if (muets && !somme(dedans, totalDe)) return rien("interets"); if (!muets && !dedans.some((p) => !garanti(p))) return rien(suivis.some((p) => p.mise && p.parts && p.prix === null) ? "cours" : "mise");
+    const dates = dedans.filter((p) => muets || p.depuis || !garanti(p)).map((p) => p.depuis), depuis = dates.every(Boolean) ? dates.sort()[0] : null;
     // Sans date d'achat, la courbe part du premier jour où toutes les lignes sont suivies, avec le gain déjà fait à ce moment-là.
-    const trace = depuis || dedans.map((p) => p.depuis || p.points[0]?.[0] || fin).sort().at(-1);
-    return rendre(dedans, trace, { achat: true, g: somme(dedans, (p) => p.total), base: somme(dedans, (p) => p.mise), depuis, trace, raison: depuis ? null : "date" });
+    const trace = depuis || dedans.filter((p) => muets || !garanti(p)).map((p) => p.depuis || p.points[0]?.[0] || fin).sort().at(-1);
+    return rendre(dedans, trace, { achat: true, g: somme(dedans, totalDe), base: somme(dedans, miseDe), depuis, trace, raison: depuis ? null : "date" });
   }
-  const debut = debutDe(cle, maintenant), D = suivis.map((p) => ({ p, x: departDe(p, debut, TOLERE[cle], fin) })).filter((o) => o.x); if (!D.length) return rien("cours");
-  const clairs = D.filter(({ p, x }) => !flux(p).some((f) => f.m === null && f.d > x.d)); if (!clairs.length) return rien("mise");
-  // On part le plus loin possible, tant que la moitié de l'argent est suivie depuis ce jour-là.
-  const jours = [...new Set(clairs.map((o) => o.x.d))].sort(), s = jours.find((d) => poids(clairs.filter((o) => o.x.d <= d).map((o) => o.p)) >= 0.5) || jours.at(-1), pris = clairs.filter((o) => o.x.d <= s);
-  if (pris.every((o) => o.x.fige)) return rien("cours");
-  const neufs = pris.every((o) => o.x.neuf) ? pris.map((o) => o.x.neuf).sort()[0] : null;
+  const debut = debutDe(cle, maintenant), D = suivis.map((p) => ({ p, x: departDe(p, debut, TOLERE[cle], fin) })).filter((o) => o.x); if (muets && !suivis.some((p) => p.ops.some((o) => o.t === "revenu" && o.d > debut))) return rien("interets"); if (!muets && !D.some((o) => !garanti(o.p))) return rien("cours");
+  const clairs = D.filter(({ p, x }) => !flux(p).some((f) => f.m === null && f.d > x.d)); if (!clairs.some((o) => muets || !garanti(o.p))) return rien("mise");
+  // On part le plus loin possible, tant que la moitié de l'argent est suivie depuis ce jour-là. Les livrets ne comptent pas : ils cacheraient une ligne qui manque.
+  const C = clairs.filter((o) => muets || !garanti(o.p)), TV = somme(muets ? suivis : vifs, (p) => p.valeur), jours = [...new Set(C.map((o) => o.x.d))].sort(), s = jours.find((d) => somme(C.filter((o) => o.x.d <= d), (o) => o.p.valeur) >= TV / 2) || jours.at(-1), pris = clairs.filter((o) => o.x.d <= s);
+  const P = pris.filter((o) => muets || !garanti(o.p)); if (P.every((o) => o.x.fige)) return rien("cours");
+  const neufs = P.every((o) => o.x.neuf) ? P.map((o) => o.x.neuf).sort()[0] : null;
   return rendre(pris.map((o) => o.p), s, { depuis: neufs || s, trace: neufs || s, raison: s > debut ? "cours" : neufs ? "recent" : null, fige: new Set(pris.filter((o) => o.x.fige).map((o) => o.p)) });
 }
 // achat : la courbe se cale sur le gain total connu aujourd'hui.
 function tracer(L, debut, fin, maintenant, achat, fige) {
   const J = eclaircir([...new Set([debut, ...L.flatMap((p) => [...p.points.map(([d]) => d), ...p.ops.map((o) => o.d)]), fin].filter((d) => d && d >= debut && d <= fin))].sort()); if (J.length < 2) return [];
-  const G = J.map((d) => somme(L, (p) => (fige?.has(p) ? 0 : gainEntre(p, debut, d, fin)))), cale = achat ? somme(L, (p) => p.total) - G.at(-1) : 0;
+  const G = J.map((d) => somme(L, (p) => (fige?.has(p) ? 0 : gainEntre(p, debut, d, fin)))), cale = achat ? somme(L, totalDe) - G.at(-1) : 0;
   return J.map((d, i) => ({ t: d === fin ? maintenant : ms(d), v: somme(L, (p) => valeurA(p, d, fin)), g: G[i] + cale }));
 }
 

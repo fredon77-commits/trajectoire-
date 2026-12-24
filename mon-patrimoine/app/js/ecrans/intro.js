@@ -27,7 +27,7 @@ const pages = [
     const fini = V.dit > DIT.length, m = micro();
     return {
       haut: `<div class="scene-dire"><div class="aura ${V.dit && !fini ? "vif" : ""}">${pepite({ t: 104, humeur: fini ? "fete" : "content" })}</div><p class="dite">« Loyer 600, box 25, téléphone 15 »</p><div class="carnet mini">${V.dit ? DIT.slice(0, V.dit).map(([n, i, v]) => `<div class="pc-l neuf" data-k="${n}">${pastille(i, 1, 34)}<span class="pc-n"><b>${n}</b></span><em>${eur(v, { clair: true })}</em></div>`).join("") : `<button class="micro" data-a="intro-dire" aria-label="${m ? "Le dire à Pépite" : "L’envoyer à Pépite"}">${ico(m ? "mic" : "arrow-up", 26)}</button>`}</div></div>`,
-      titre: fini ? "Et hop, c’est rempli" : m ? "Dis-le, je le note" : "Écris-le, je le note", texte: fini ? `Je suis toujours en bas de ton écran. Demande-moi ce que tu veux, ${m ? "à la voix ou au clavier" : "avec tes mots"}.` : `Pas envie de taper dans des cases ? ${m ? "Parle-moi" : "Écris-moi"} et je remplis. Touche ${m ? "le micro" : "la flèche"} pour voir.`, bouton: "Suivant", attend: !fini && (V.dit ? "Je note" : m ? "Touche le micro" : "Touche la flèche"),
+      titre: fini ? "Et hop, c’est rempli" : m ? "Dis-le, je le note" : "Écris-le, je le note", texte: fini ? `Je suis toujours en bas de ton écran. Demande-moi ce que tu veux, ${m ? "à la voix ou au clavier" : "avec tes mots"}.` : `Pas envie de taper dans des cases ? Tu ${m ? "parles" : "écris"}, je remplis. Touche ${m ? "le micro" : "la flèche"} pour voir.`, bouton: "Suivant", attend: !fini && (V.dit ? "Je note" : m ? "Touche le micro" : "Touche la flèche"),
     };
   },
   () => ({

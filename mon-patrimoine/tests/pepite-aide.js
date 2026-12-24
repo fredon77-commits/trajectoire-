@@ -25,3 +25,17 @@ export function monde(quoi = "simple", parcours = quoi === "riche" ? "patrimoine
   }
   x.mois = { [CLE]: m }; etat.remplacer(x); etat.E.courant = CLE; return etat.E;
 }
+
+// Un plan en une ligne courte, une fois passé par le registre : « charges Loyer 600 j5 », « dépense 42 Courses », « ?compte » pour une question.
+const registre = await import("../app/js/pepite/actions.js"), { comprendre } = await import("../app/js/pepite/comprendre.js");
+const COURT = { "actif-mettre": (a, p) => `${p.nom} ${a.quantite ?? p.montant / 100}`, "actif-mouvement": (a, p) => `${a.sens} ${p.nom} ${[a.quantite, a.montant && a.montant / 100].filter(Boolean).join(" ")}`, solde: (a, p) => `${p.nom} ${p.montant / 100}`, "compte-ajouter": (a, p) => [p.nom, p.montant && p.montant / 100].filter(Boolean).join(" "), "depense-corriger": (a) => [a.montant && a.montant / 100, a.poste].filter(Boolean).join(" "), "depense-supprimer": (a) => [a.cherche, a.somme && a.somme / 100].filter(Boolean).join(" "), "virement-noter": (a, p) => `${p.montant / 100} ${p.detail}`,
+  simuler: (a) => [a.outil, ...["capital", "versement", "montant", "cible"].filter((k) => a[k]).map((k) => `${k} ${a[k] / 100}`), a.annees && `${a.annees} ans`, a.taux !== undefined && `${a.taux} %`].filter(Boolean).join(" "), "versement-cocher": (a, p) => p.nom, "epargne-geler": (a, p) => p.montant / 100, "epargne-noter": (a, p) => p.montant / 100, matelas: (a, p) => p.montant / 100, "ligne-renommer": (a, p) => `${p.avant} > ${p.apres}`, "compte-renommer": (a, p) => `${p.avant} > ${p.apres}`, "personne-renommer": (a, p) => `${p.avant} > ${p.apres}`, "personne-ajouter": (a, p) => p.nom, prenom: (a, p) => p.nom, "ligne-supprimer": (a, p) => p.nom, "compte-supprimer": (a, p) => p.nom, "actif-supprimer": (a, p) => p.nom, "actif-fiche": (a, p) => p.nom, "ligne-passee": (a, p) => `${p.nom} ${a.passee === false ? "non" : "oui"}`, "lignes-passees": (a) => `${a.liste} ${a.passee === false ? "non" : "oui"}` };
+export function court({ nom, args }) {
+  if (!Object.hasOwn(registre.ACTIONS, nom)) return `INCONNUE ${nom}`; const p = registre.ACTIONS[nom].preparer(args, etat.E), compte = args.compte && (M().comptes.find((c) => c.id === args.compte)?.id ?? args.compte);
+  if (!p.ok) return p.hors ? "hors parcours" : p.question ? `?${p.question.champ}` : `non ${nom}`;
+  const plus = [args.jour && `j${args.jour}`, compte && nom !== "solde" && `@${compte}`, args.passee === true && nom === "ligne-mettre" && "passé", args.passee === false && nom === "ligne-mettre" && "à venir", args.unefois && "une fois"].filter(Boolean).map((x) => ` ${x}`).join("");
+  if (nom === "ligne-mettre") return `${p.liste} ${p.nom} ${p.montant === null ? "" : p.montant / 100}`.trim() + plus; if (nom === "depense-noter") return `dépense ${p.montant / 100} ${p.detail}${p.nom === p.detail ? "" : ` (${p.nom})`}${args.date && args.date !== etat.auj() ? " avant" : ""}${plus}`;
+  return `${nom} ${COURT[nom]?.(args, p) ?? Object.values(args).join(" ")}`.trim() + (["compte-ajouter"].includes(nom) ? "" : plus);
+}
+/** Ce que Pépite comprend, en une ligne. Une phrase non comprise donne « rien ». */
+export function lu(phrase, o = {}) { const r = comprendre(phrase, { E: etat.E, maintenant: new Date(), ...o }); const L = r.actions.map(court); if (r.question) L.push(`?${r.question.attend || ""}`); return { ...r, dit: L.join(" + ") || "rien" }; }

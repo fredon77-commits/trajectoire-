@@ -1,0 +1,720 @@
+b	Bitcoin		BTC
+h	Ethereum		ETH
+s	Tether		USDT
+c	BinanceCoin		BNB
+c	Solana		SOL
+s	USDCoin		USDC
+c	XRP		XRP
+c	Dogecoin		DOGE
+c	Cardano		ADA
+c	TRON		TRX
+c	Avalanche		AVAX
+c	Chainlink		LINK
+c	Gram (prev. Toncoin)		GRAM TON
+c	Polkadot		DOT
+c	Litecoin		LTC
+c	BitcoinCash		BCH
+c	Stellar		XLM
+c	Cosmos Hub		ATOM
+c	Uniswap		UNI
+c	Aave		AAVE
+c	NEAR Protocol		NEAR
+c	Sui		SUI
+c	Hyperliquid		HYPE
+c	PAX Gold		PAXG
+s	EURC		EURC
+c	0G		0G
+c	0x		ZRX
+c	1INCH		1INCH
+c	3Jane USD3		USD3
+c	A7A5		A7A5
+c	AB		AB
+c	ABBCCoin		ABBC
+c	ADI		ADI
+c	AI Analysis Token		AIAT
+c	AI Rig Complex		ARC
+c	AINFT		NFT
+c	AIOZ Network		AIOZ
+c	ALEO		ALEO
+c	APES		APES
+c	APEX		AP3X
+c	ARIA NETWORK		ARIAX
+c	AUSD		AUSD
+c	AWE Network		AWE
+c	AXEL		AXEL
+c	Abey		ABEY
+c	Achain		ACT
+c	Acurast		ACU
+c	AdEx		ADX
+c	AdvancedInternetBlocks		AIB
+c	Aegis YUSD		YUSD
+c	Aerodrome Finance		AERO
+c	Aeternity		AE
+c	Aethir		ATH
+c	Aion		AION
+c	Akash Network		AKT
+c	Akedo		AKE
+c	AlchemyPay		ACH
+c	Algorand		ALGO
+c	Alias		ALIAS
+c	AllUnity CHF		CHFAU
+c	Allora		ALLO
+c	Alloy Tether		AUSDT
+c	Alpha Bulgaria Warrants		ALFW
+c	AltLayer		ALT
+c	Amp		AMP
+c	Amp		AMP1
+c	Ankr		ANKR
+c	Anonymous Cat		ZCAT
+c	Anvil		ANVL
+c	Ape and Pepe		APEPE
+c	ApeCoin		APE
+c	ApolloCurrency		APL
+c	Aptos		APT
+c	Aragon		ANT
+c	Arbitrum		ARB
+c	Arcium		ARX
+c	Ardor		ARDR
+c	Aria.AI		ARIA
+c	Arkham		ARKM
+c	Artificial Inu		AI
+c	Arweave		AR
+c	Astar		ASTR
+c	Aster		ASTER
+c	AtariToken		ATRI
+c	Augur		REP
+c	Avant USD		AVUSD
+c	Axelar		AXL
+c	Axie Infinity		AXS
+c	Axis USD		USDX
+c	AxyCoin		AXYC
+c	Aztec		AZTEC
+c	BCGame Coin		BC
+c	BFUSD		BFUSD
+c	BIM		BIM
+c	BNB Attestation Service		BAS
+c	BOOK OF MEME		BOME
+c	BRLA Digital BRLA		BRLA
+c	BTSE Token		BTSE
+c	BUILDon		B
+s	BUSD		BUSD
+c	Baby Doge Coin		BABYDOGE
+c	Babylon		BABY
+c	Backpack		BP
+c	BaerChain		BRC
+c	Banana For Scale		BANANAS31
+c	Bancor		BNT
+c	BandProtocol		BAND
+c	BasicAttentionToken		BAT
+c	Beam		BEAM
+c	Bedrock		BR
+c	BeethovenX sFTMX		SFTMX
+c	Beldex		BDX
+c	Berachain		BERA
+c	Bio Protocol		BIO
+c	BitShares		BTS
+c	BitTorrent		BTT
+c	BitTorrent		BTT1
+c	Bitcoin2		BTC2
+c	BitcoinAtom		BCA
+c	BitcoinGold		BTG
+c	BitcoinPoS		BPS
+c	BitcoinSV		BSV
+c	Bitcore		BTX
+c	Bitget Token		BGB
+c	Bitget Wrapped BTC		BGBTC
+c	Bittensor		TAO
+c	Bitway		BTW
+c	BlackCoin		BLK
+c	BlackRock Daily Reinvestment Stablecoin Reserve Vehicle		BRSRV
+c	BlockStamp		BST
+c	Blockchain Capital		BCAP
+c	Blocknet		BLOCK
+c	Blur		BLUR
+c	Bonk		BONK
+c	Brazilian Digital		BRZ
+c	Brett		BRETT
+c	Bytecoin		BCN
+c	Bytom		BTM
+c	CASH		CASH
+c	COINDEPO		COINDEPO
+c	COTI		COTI
+c	CUTcoin		CUT
+c	Canton		CC
+c	Cap		CAP
+c	Cap USD		CUSD
+c	Capybobo		PYBOBO
+c	Cash Cat		CASHCAT
+c	CasinoCoin		CSC
+c	Celestia		TIA
+c	Celo		CELO
+c	Celsius		CEL
+c	Centrifuge		CFG
+c	ChainOpera AI		COAI
+c	Chainflip		FLIP
+c	Cheems Token		CHEEMS
+c	Chiliz		CHZ
+c	Chutes		SN64
+c	Circle USYC		USYC
+c	Civic		CVC
+c	CoW Protocol		COW
+c	Collector Crypt		CARDS
+c	Comedian		BAN
+c	Compound		COMP
+c	CompoundCoin		COMP1
+c	Concordium		CCD
+c	Conflux		CFX
+c	Constellation		DAG
+c	Convex Finance		CVX
+c	Cortex		CX
+c	Cosmos		ATOM1
+c	Counterparty		XCP
+c	CreditTagChain		CTC
+c	Creditcoin		CTC1
+c	Crown BRLV		BRLV
+c	Crust		CRU
+c	CryptocomCoin		CRO
+c	Cryptonex		CNX
+c	CurveDAOToken		CRV
+c	CyberMiles		CMT1
+c	Cygnus Finance Global USD		CGUSD
+c	DAPPOS		DOS
+c	DGrid AI		DGAI
+c	DODO		DODO
+c	DOLA		DOLA
+c	DUSK		DUSK
+s	Dai		DAI
+c	Dash		DASH
+c	Data Network		DATA
+c	DeFiChain		DFI
+c	DeXe		DEXE
+c	Decentraland		MANA
+c	Decred		DCR
+c	DeepBook		DEEP
+c	Derive		DRV
+c	DeviantCoin		DEV
+c	Diamond		DMD
+c	Diem		DIEM
+c	DigiByte		DGB
+c	Dimecoin		DIME
+c	Dog (Bitcoin)		DOG
+c	Doge Pepe		DOPE
+c	Dolphin		POD
+c	DoubleZero		2Z
+c	ECOMI		OMI
+c	EDCBlockchain		EDC
+c	EFFORCE		WOZX
+c	EOS		EOS
+c	ETHGas		GWEI
+s	EUR CoinVertible		EURCV
+c	EVAA Protocol		EVAA
+c	EXOD		EXOD
+c	EfficientFrontier		SN53
+c	EigenCloud (prev. EigenLayer)		EIGEN
+c	Einsteinium		EMC2
+c	Elastos		ELA
+c	Electroneum		ETN
+c	Elrond		EGLD
+c	Energy Substantiation WTI Crude Oil		WTIC
+c	EnergyWebToken		EWT
+c	EnjinCoin		ENJ
+c	Escoin		ELG
+c	Espresso		ESP
+c	Ethena		ENA
+s	Ethena USDe		USDE
+c	Ether.fi		ETHFI
+c	Ethereum Name Service		ENS
+c	EthereumClassic		ETC
+c	Extended		XTEN
+c	FIBOS		FO
+c	FIGHT		FIGHT
+c	FIOProtocol		FIO
+c	FLOKI		FLOKI
+c	FOLKS		FOLKS
+c	FONQ		FONQ
+c	Factom		FCT
+c	FairCoin		FAIR
+c	Falcon Finance		FF
+c	Falcon USD		USDF
+c	Fartcoin		FARTCOIN
+c	FastX Network Token		FXNW
+c	Felix feUSD		FEUSD
+c	Fetch		FET
+c	Fidelity Digital Dollar		FIDD
+c	FilecoinFutures		FIL
+c	Firo		FIRO
+s	First Digital USD		FDUSD
+c	Flare		FLR
+c	Flash		FLASH
+c	Flow		FLOW
+c	Fluid		FLUID
+c	Flying Tulip		FT
+c	Four		FORM
+c	Frankencoin		ZCHF
+c	Frax USD		FRXUSD
+c	Fren Pet		FP
+c	FunFair		FUN
+c	GAL (migrated to Gravity - G)		GAL
+c	GALA		GALA
+c	GEKKO		GEKKO
+c	GHO		GHO
+c	GHOST		GHOST1
+c	GHOSTPRISM		GHOST
+c	GMX		GMX
+c	GOHOME		GOHOME
+s	GUSD		GUSD
+c	GameCredits		GAME
+c	Gas		GAS
+c	Gate		GT
+c	GenLayer		GEN
+c	Genius		GENIUS
+c	Geodnet		GEOD
+c	Global Dollar		USDG
+c	Gnosis		GNO
+c	GoChain		GO
+c	GoMining Token		GOMINING
+c	GoPlus Security		GPS
+c	Goldfish Gold		GGBR
+c	Golem		GLM
+c	Grass		GRASS
+c	GridCoin		GRC
+c	HTMLCOIN		HTML
+c	HTX DAO		HTX
+c	Handshake		HNS
+c	Harmony		ONE2
+c	Hastra AUTO		AUTO
+c	HederaHashgraph		HBAR
+c	Helium		HNT
+c	Hermez Network		HEZ
+c	HeyElsa		ELSA
+c	Hive		HIVE
+c	Holo		HOT
+c	Holoworld		HOLO
+c	Hood Sword Inu		HOODINU
+c	Horizen		ZEN
+c	Huma Finance		HUMA
+c	Humanity		H
+c	Hydration		HDX
+c	ICON		ICX
+c	IOST		IOST
+c	IOTA		IOTA
+c	IRISnet		IRIS
+c	Immutable		IMX
+c	Impossible Cloud Network Token		ICNT
+c	InfiniFi USD		IUSD
+c	Infinity Ground		AIN
+c	Initia		INIT
+c	Injective		INJ
+c	Internet Computer		ICP
+c	InternetNodeToken		INT
+c	IoTeX		IOTX
+c	Irys		IRYS
+c	JPY Coin		JPYC
+c	JPYSC		JPYSC
+c	JUST		JST
+c	Janction		JCT
+c	JasmyCoin		JASMY
+c	Jelly-My-Jelly		JELLYJELLY
+c	Jito		JTO
+c	JupUSD		JUPUSD
+c	Jupiter		JUP
+c	KAITO		KAITO
+c	KOGE		KOGE
+c	Kadena		KDA
+c	Kaia		KAIA
+c	Kamino		KMNO
+c	Kaspa		KAS
+c	Kava		KAVA
+c	KiiChain		KII
+c	Kinesis Gold		KAU
+c	Kinesis Silver		KAG
+c	Kinetiq		KNTQ
+c	Kite		KITE
+c	Komodo		KMD
+c	KuCoin		KCS
+c	Kusama		KSM
+c	KyberNetwork		KNC
+c	LCX		LCX
+c	LEO Token		LEO
+c	LOBO•THE•WOLF•PUP		LOBO
+c	LayerZero		ZRO
+s	Legacy Frax Dollar		FRAX
+c	Lido DAO		LDO
+c	Lido EarnUSD		EARNUSD
+c	Lighter		LIT
+c	Linea		LINEA
+c	Lisk		LSK
+c	Lista DAO		LISTA
+c	Lista USD		LISUSD
+c	Livepeer		LPT
+c	Loki		LOKI
+c	Lombard		BARD
+c	Loopring		LRC
+c	Lynx		LYNX
+c	MBG By Multibank Group		MBG
+c	MEET48		IDOL
+c	MEME HORSE		MHORSE
+c	MEMETOON		MEME
+c	MIRCOIN		MIR
+c	MX		MX
+c	Magma Finance		MAGMA
+c	Maker		MKR
+c	Manadia		UMXM
+c	Mango		MNGO
+c	Mantle		MNT
+c	Maple Finance		SYRUP
+c	MarsCoin		MARSCOIN
+c	Marscat Token		MCAT
+c	Mask Network		MASK
+c	MaticNetwork		MATIC
+c	MatrixAINetwork		MAN
+c	Matrixdock Gold		XAUM
+c	MediBlocQRC20		MED
+c	MegaETH		MEGA
+c	Melania Meme		MELANIA
+c	Melon		MLN
+c	MemeCore		M
+c	Merlin Chain		MERL
+c	MetaMask USD		MUSD
+c	Metacoin		MTC2
+c	Metadium		META
+c	Metal Blockchain		METAL
+c	MetaverseDualchainNetworkArchitecture		DNA1
+c	Meteora		MET
+c	Metronome Synth USD		MSUSD
+c	MicroBitcoin		MBC
+c	Midas		MIDAS
+c	Midas Fasanara Global		MGLOBAL
+c	Midas Fasanara Global Open		MGLO
+c	Midas mTBILL		MTBILL
+c	Midnight		NIGHT
+c	MimbleWimbleCoin		MWC
+c	Mina Protocol		MINA
+c	MindWaveDAO		NILA
+c	MirrorProtocol		MIR1
+c	MobileGo		MGO
+c	Momentum		MMT
+c	MonaCoin		MONA
+c	Monad		MON
+c	Monero		XMR
+c	Moolah		MOOLAH
+c	Mooncoin		MOON
+c	Morpho		MORPHO
+c	Mubarak		MUBARAK
+c	NA Capital-as-a-Service SSTN		PC0016245
+c	NEM		XEM
+c	NEO		NEO
+c	NEXO		NEXO
+c	NKYC Token		NKYC
+c	NOXO		NOXO
+c	NPCoin		NPC
+c	NUMA-X		CRX
+c	Nano		XNO
+c	NavCoin		NAV
+c	NerveNetwork		NVT
+c	NervosNetwork		CKB
+c	Nesa		NES
+c	Nest BlackOpal LiquidStone II Vault		NOPAL
+c	Nexpace		NXPC
+c	Nexus		NEX
+c	Nexus Mutual		NXM
+c	Nimiq		NIM
+c	NoLimitCoin		NLC2
+c	Nockchain		NOCK
+c	Noon USN		USN
+c	Nosana		NOS
+c	Notcoin		NOT
+c	NovaChargeX Coin		NCX
+c	NuCypher		NU
+c	Numeraire		NMR
+c	ODUWA		OWC
+c	OKB		OKB
+c	OKZOO		AIOT
+c	ONEchain		ONE
+c	ORDI		ORDI
+c	ORE		ORE
+c	OTOCASH		OTO
+c	Oasis		ROSE
+c	Observer		OBSR
+c	Obyte		GBYTE
+c	Official Trump		TRUMP
+c	Olympus		OHM
+c	OmiseGO		OMG
+c	OnRe Tokenized Reinsurance		ONYC
+c	Ondo		ONDO
+c	Ondo High Growth Powered by BlackRock		BLKGRWON
+c	Ondo Magnificent 7 and Crypto Portfolio		MAG7XON
+c	Ondo U.S. Dollar Token		USDON
+c	Ondo US Dollar Yield		USDY
+c	Ondori		RSTR
+c	Ontology		ONT
+c	Onyxcoin		XCN
+c	Opcode		OPCODE
+c	Open Campus		EDU
+c	Open USD		OUSD
+c	OpenEden		EDEN
+c	OpenGradient		OPG
+c	OpenLedger		OPEN
+c	Optimism		OP
+c	Orbio.so		ORBIO
+c	Orca		ORCA
+c	Orchid		OXT
+c	OriginTrail		TRAC
+c	Ouroboros		OURO
+c	Ozapay		OZA
+c	Ozone Chain		OZO
+c	PACGlobal		PAC
+c	PCHAIN		PI
+c	PIVX		PIVX
+c	POL (ex-MATIC)		POL
+c	PancakeSwap		CAKE
+c	Particl		PART
+s	PayPal USD		PYUSD
+c	Peanut the Squirrel		PNUT
+c	Pearl		PEARL
+c	Pearl		PRL
+c	Peercoin		PPC
+c	Pendle		PENDLE
+c	Pentagon Chain		PC
+c	Pepe		PEPE
+c	PhalaNetwork		PHA
+c	Pharos		PROS
+c	Pieverse		PIEVERSE
+c	PirateChain		ARRR
+c	Plasma		XPL
+c	Pleasing Gold		PGOLD
+c	Plume		PLUME
+c	Polis		POLIS
+c	Polymesh		POLYX
+c	Pons		PONS
+c	Popcat		POPCAT
+c	Populous		PPT
+c	Power Protocol		POWER
+c	Precious Metals USD		PMUSD
+c	Predict.fun		PREDICT
+c	Prize Protocol		PRIZE
+c	ProjectPai		PAI
+c	Prom		PROM
+c	Provenance Blockchain		HASH
+c	Pudgy Penguins		PENGU
+c	Pump.fun		PUMP
+c	Purr		PURR
+c	Pyth Network		PYTH
+c	Qtum		QTUM
+c	Quack AI		Q
+c	Quant		QNT
+c	QuantumResistantLedger		QRL
+c	Qubic		QUBIC
+c	RE		RE
+c	RSKSmartBitcoin		RBTC
+c	Railgun		RAIL
+c	Rain		RAIN
+c	Ravencoin		RVN
+c	Raydium		RAY
+c	Re Protocol reUSD		REUSD
+c	RedStone		RED
+c	ReddCoin		RDD
+c	Render		RENDER
+c	Reserve Rights		RSR
+s	Ripple USD		RLUSD
+c	Ritual		RITUAL
+c	River		RIVER
+c	Rnt		RNT
+c	Rollbit Coin		RLB
+c	Ronin		RON
+c	Rootstock Infrastructure Framework		RIF
+c	SALT		SALT
+c	SOON		SOON
+c	SPACE ID		ID
+c	SPX6900		SPX
+c	SSV Network		SSV
+c	STONK		STONK
+c	Safe		SAFE
+c	SafePal		SFP
+c	SaluS		SLS
+c	Sanctum		SANC
+c	Saturn Dollar		USDAT
+c	ScPrime		SCP
+c	Score		SN44
+c	Securitize		SECZ
+c	Seeker		SKR
+c	Sei		SEI
+c	Sentient		SENT
+c	Serum		SRM
+c	ShareX		SHARE
+c	Shiba Inu		SHIB
+c	Shuffle		SHFL
+c	Siacoin		SC
+c	SkyAI		SKYAI
+c	Skycoin		SKY
+c	SmartCash		SMART
+c	Snek		SNEK
+c	Snowbank		SB
+c	SoFiUSD		SOFID
+c	SoSoValue		SOSO
+c	Solstice		SLX
+c	Sonic		S
+c	Space and Time		SXT
+c	Spacecoin		SPACE
+c	Spark		SPK
+c	Sparkpoint		SRK
+c	Sphere		SPHR
+c	Splendor		SPLD
+c	Stacks		STX
+c	StandX DUSD		DUSD
+c	Starknet		STRK
+c	Status		SNT
+c	Steem		STEEM
+c	SteemDollars		SBD
+c	StorX		SRX
+c	Storj		STORJ
+c	StraitsX XUSD		XUSD
+c	Stratis		STRAX
+c	Stronghold		SHX
+c	Sun Token		SUN
+c	Super Iguana		SI
+c	SuperVerse		SUPER
+c	Sushi		SUSHI
+c	SwissBorg		BORG
+c	Swop		SWOP
+c	SynthetixNetworkToken		SNX
+c	Syscoin		SYS
+c	TAGGER		TAG
+c	THORChain		RUNE
+c	Targon		SN4
+c	Tellor Tributes		TRB
+c	TempleDAO		TEMPLE
+c	Terra		LUNA1
+c	Terra Luna Classic		LUNC
+c	Tether Gold		XAUT
+c	Tezos		XTZ
+c	The Black Bull		ANSEM
+c	The Graph		GRT
+c	The Sandbox		SAND
+c	TheGraph		GRT2
+c	Theta Network		THETA
+c	ThetaFuel		TFUEL
+c	Threshold Network		T
+c	ThunderToken		TT
+c	TokenPocket Token		TPT
+c	Tori trUSD		TRUSD
+c	Toshi		TOSHI
+c	Tradable APAC Diversified Finance Provider SSTN		PC0000033
+c	Tradable Eu/LatAm PoS Financing SSTL		PC0000049
+c	Tradable LatAm BNPL SSTN		PC0000027
+c	Tradable LatAm Fintech SSTN		PC0000097
+c	Tradable LatAm Middle-Market Lender SSTL		PC0000085
+c	Tradable LatAm Residential SSTL		PC0000089
+c	Tradable NA Legal Receivables SSL		PC0000081
+c	Tradable NA Post-Settlement Legal Financing Receivables		PC0000101
+c	Tradable NA Rent Financing Platform SSTN		PC0000031
+c	Tradable NA Third Party Online Merchant SSTN		PC0000015
+c	Tradable North America PoS Lender SSTN		PC0000019
+c	Tradable Singapore Fintech SSL		PC0000023
+c	Tradable Singapore Fintech SSL		PC0000077
+c	Travalacom		AVA
+c	TrueChain		TRUE
+s	TrueUSD		TUSD
+c	TrustWalletToken		TWT
+c	Turbo		TURBO
+c	USAT		USAT
+c	USD.AI		CHIP
+s	USD1		USD1
+s	USDD		USDD
+c	USDGO		USDGO
+s	USDS		USDS
+c	USDa		USDA
+c	USDai		USDAI
+c	USDsui		USDSUI
+c	USDtb		USDTB
+c	USDu		USDU
+c	USTBL		USTBL
+c	USX		USX
+c	Ultima		ULTIMA
+c	Unibase		UB
+c	UnifAI Network		UAI
+c	Unipoly		UNP
+c	Unitas		UP
+c	United Stables		U
+c	Unity USD		UUSD
+c	UnityWallet Token		UNT
+c	Unobtanium		UNO
+c	Useless Coin		USELESS
+c	Usual USD		USD0
+c	VINchain		VIN
+c	VSystems		VSYS
+c	Validity		VAL1
+c	Vanta Network		VANTA
+c	Vaulta		A
+c	VeChain		VET
+c	VeThorToken		VTHO
+c	Velas		VLX
+c	Velo		VELO
+c	Velvet		VELVET
+c	Venice Token		VVV
+c	Venom		VENOM
+c	Venus		XVS
+c	Veranta		AVNT
+c	Verasity		VRA
+c	Verge		XVG
+c	Verified Emeralds		VEREM
+c	Veritaseum		VERI
+c	Vexanium		VEX
+c	Virtuals Protocol		VIRTUAL
+c	Vision		VSN
+c	VoyagerToken		VGX
+c	WAX		WAXP
+c	WEMIX		WEMIX
+c	WINkLink		WIN
+c	Walrus		WAL
+c	Wanchain		WAN
+c	Waves		WAVES
+c	WhiteBIT Coin		WBT
+c	WhiteCoin		XWC
+c	Wings		WINGS
+c	Wintermute USDC Select		ARMUSDCS
+c	World Liberty Financial		WLFI
+c	Worldcoin		WLD
+c	Wormhole		W
+c	WrappedM by M0		WM
+c	XPIN Network		XPIN
+c	XPR Network		XPR
+c	XYO Network		XYO
+c	XinFinNetwork		XDC
+c	YEPCOIN		YEP
+c	YLDS		YLDS
+c	YZY		YZY
+c	Yellow		YELLOW
+c	ZIG Finance		ZIG
+c	ZKsync		ZK
+c	Zama		ZAMA
+c	Zano		ZANO
+c	Zcash		ZEC
+c	Zebec Network		ZBCN
+c	Zenon		ZNN
+c	ZetaChain		ZETA
+c	Zilliqa		ZIL
+c	Zynecoin		ZYN
+c	aelf		ELF
+c	affine		SN120
+c	apxUSD		APXUSD
+c	apyUSD		APYUSD
+c	coco		COCO
+c	crvUSD		CRVUSD
+c	dYdX		DYDX
+c	deBridge		DBR
+c	district0x		DNT
+c	dogwifhat		WIF
+c	eBTC		EBTC
+c	eCash		XEC
+c	edgeX		EDGE
+c	f(x) Protocol fxUSD		FXUSD
+c	f(x) USD Saving		FXSAVE
+c	iExecRLC		RLC
+c	io.net		IO
+c	lium		SN51
+c	o1.exchange		O
+c	pathUSD		PATHUSD
+c	peaq		PEAQ
+c	yearnfinance		YFI
+c	​​Stable		STABLE
