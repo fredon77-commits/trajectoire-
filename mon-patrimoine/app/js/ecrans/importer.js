@@ -85,10 +85,14 @@ function traiter(r) {
 function prendre(r) {
   const C = (r.comptes || []).filter((c) => c.ops.length || Number.isFinite(c.soldeFin)); S.mdp = "";
   if (!r.ok || !C.length) S.erreurs.push({ nom: S.nom, texte: r.erreur || "Je n’ai trouvé aucune opération dans ce fichier." });
-  for (const c of C) S.sources.push({ id: id(), fichier: S.nom, banque: r.banque, nom: c.nom, fin4: c.fin4, devise: c.devise || r.devise || null, soldeDebut: c.soldeDebut ?? null, soldeFin: c.soldeFin ?? null, dateSolde: c.dateSolde || null, verifie: r.verifie, avis: r.avis || [], tableau: r.tableau || null, ops: signer(c.ops.map((o) => ({ ...o, id: id() }))) });
+  // Une monnaie devinée d’après la banque, ou un signe « $ » sans pays : on demande avant de compter.
+  const avis = r.avis || [], flou = avis.some((a) => /signe de monnaie/.test(a)), sens = avis.some((a) => SANS_SENS.test(a)), O = C.flatMap((c) => c.ops), retenu = !sens && r.verifie !== true && O.length > 1 && Object.values({ ...E.appris?.formats, ...S.formats }).some((f) => f.sansSens) && O.every((o) => o.montant < 0 === O[0].montant < 0);
+  for (const c of C) S.sources.push({ id: id(), aDire: !!r.deviseSupposee || (flou && !(c.devise || r.devise)), sansSens: sens || retenu, fichier: S.nom, banque: r.banque, nom: c.nom, fin4: c.fin4, devise: c.devise || r.devise || null, soldeDebut: c.soldeDebut ?? null, soldeFin: c.soldeFin ?? null, dateSolde: c.dateSolde || null, verifie: r.verifie, avis: [...avis.filter((a) => !/ne dit pas [ls]a monnaie|signe de monnaie/.test(a)), ...(retenu ? [`Comme la dernière fois, j’ai compté toutes les lignes comme des ${O[0].montant < 0 ? "sorties : vérifie les rentrées" : "rentrées : vérifie les sorties"}.`] : [])], tableau: r.tableau || null, ops: signer(c.ops.map((o) => ({ ...o, id: id() }))) });
   S.file.shift(); S.cours = null;
 }
-const reprendre = (choix) => { const T = S.cours.tableau, r = Lecture.lireAvecColonnes(T, choix); if (r.ok && T.empreinte) S.formats[T.empreinte] = choix; return r; };
+// Ce qui vaut pour la banque est retenu. Le sens de la première ligne et l’année ne valent que pour ce fichier.
+const SANS_SENS = /ne dit si l'argent entre ou sort/;
+const reprendre = (choix) => { const T = S.cours.tableau, r = Lecture.lireAvecColonnes(T, choix), { premier, annee, ...garde } = choix; if (r.ok && T.empreinte) S.formats[T.empreinte] = { ...garde, ...(r.avis.some((a) => SANS_SENS.test(a)) ? { sansSens: true } : {}) }; return r; };
 
 // --- comptes et mois ----------------------------------------------------------------------------------------------
 const dates = (g) => g.sources.flatMap((s) => s.ops.map((o) => o.date)).sort(), ici = () => M()?.comptes || [];
@@ -102,9 +106,12 @@ function finir() {
   S.mois = K.includes(k) || prepare ? k : K[0] || k; S.etape = "apercu";
 }
 const moisLus = () => [...new Set(S.sources.flatMap((s) => s.ops.map((o) => o.date.slice(0, 7))))].sort().reverse();
-const nomNeuf = (g) => { const s = g.sources[0]; return (s.nom && s.nom !== "Compte" ? s.nom : s.banque || "Nouveau compte").slice(0, 30); }, monnaies = () => [...new Set(S.groupes.filter((g) => g.compte !== "non").flatMap((g) => g.sources.map((s) => s.devise)).filter((d) => d && d !== "EUR"))];
+const nomNeuf = (g) => { const s = g.sources[0]; return (s.nom && s.nom !== "Compte" ? s.nom : s.banque || "Nouveau compte").slice(0, 30); }, monnaies = () => [...new Set(S.groupes.filter((g) => g.compte !== "non").flatMap((g) => g.sources.filter((s) => !s.aDire).map((s) => s.devise)).filter((d) => d && d !== "EUR"))];
+const monnaieADire = () => S.groupes.some((g) => g.compte !== "non" && g.sources.some((s) => s.aDire)), sansSens = (o) => S.sources.some((s) => s.sansSens && s.ops.some((x) => x.id === o.id));
+// La réponse vaut pour tout le fichier, même s’il contient plusieurs comptes.
+const fixerMonnaie = (g, d) => { const F = new Map(g.sources.map((s) => [s.fichier, s.devise])); for (const s of S.sources) if (F.has(s.fichier) && (g.sources.includes(s) || (s.aDire && s.devise === F.get(s.fichier)))) { if (d) s.devise = d; s.aDire = false; } };
 const taux = (d) => { if (!d || d === "EUR") return 1; const t = nombre(S.taux[d]); return t > 0 && t < 1e4 ? t : null; };
-const enSuspens = () => S.groupes.some((g) => !g.compte) || monnaies().some((d) => !taux(d)), actifs = () => S.groupes.filter((g) => g.compte && g.compte !== "non");
+const enSuspens = () => S.groupes.some((g) => !g.compte) || monnaieADire() || monnaies().some((d) => !taux(d)), actifs = () => S.groupes.filter((g) => g.compte && g.compte !== "non");
 function baseDe(k) {
   let m = E.mois[k] || moisNeuf(E.mois, k);
   for (const g of actifs()) { const c = m.comptes.find((x) => x.id === (g.compte === "neuf" ? g.id : g.compte)); if (!c) { const vrai = Object.values(E.mois).flatMap((x) => x.comptes).find((x) => x.id === g.compte); m = { ...m, comptes: [...m.comptes, { id: g.compte === "neuf" ? g.id : g.compte, nom: vrai?.nom || nomNeuf(g), solde: null, personne: vrai?.personne ?? g.personne ?? E.personnes[0]?.id }] }; } }
@@ -153,7 +160,8 @@ function demandes() {
     return `<div class="carte imp-source" data-k="s-${g.id}"><div class="ligne-info"><span><b>${h(qui)}</b><small>${pluriel(g.sources.reduce((t, x) => t + x.ops.length, 0), "opération")}${D.length ? `, du ${dateCourte(D[0])} au ${dateCourte(D[D.length - 1])}` : ""}</small></span></div>
     ${okk ? `<p class="note-ok">${ico("circle-check", 18)} Vérifié : le compte tombe juste</p>` : ko ? `<p class="aide alerte">${ico("triangle-alert", 16)} Il manque peut-être une ligne : les montants ne tombent pas juste avec le solde.</p>` : ""}${avis.map((a) => note("info", h(a))).join("")}
     ${plusieurs ? `<div><p class="et">${g.compte ? "Compte" : "C’est quel compte ?"}</p><div class="puces">${C.map((c) => puce(c.id, h(compteNom(c.id)))).join("")}${E.personnes.length > 1 ? E.personnes.map((p) => puce("neuf", `Nouveau, ${h(p.nom || "sans nom")}`, p.id)).join("") : puce("neuf", "Nouveau compte")}${puce("non", "Ne pas importer")}</div></div>` : ""}
-    ${s.devise ? "" : `<button class="imp-monnaie" data-a="imp-devise" data-g="${g.id}">${ico("coins", 18)}<span>Le fichier ne dit pas sa monnaie. Je compte en <b>euros</b>.</span><u>Changer</u></button>`}${ko && s.tableau ? `<button class="lien" data-a="imp-relire" data-g="${s.id}">Revoir les colonnes</button>` : ""}</div>`;
+    ${(() => { const x = g.compte !== "non" && g.sources.find((y) => y.aDire); return x ? `<div><p class="et">${x.devise ? `Le fichier ne dit pas sa monnaie. Je pense à : ${h(nomDevise(x.devise))} (${h(x.devise)}). C’est bien ça ?` : "Le signe de monnaie du fichier sert à plusieurs pays. C’est laquelle ?"}</p><div class="puces">${x.devise ? `<button class="puce" data-a="imp-devise-oui" data-g="${g.id}">${ico("check", 16)}Oui, ${h(nomDevise(x.devise))}</button>` : ""}<button class="puce" data-a="imp-devise" data-g="${g.id}">${x.devise ? "Non, une autre" : "Choisir la monnaie"}</button></div></div>` : ""; })()}
+    ${s.devise || s.aDire ? "" : `<button class="imp-monnaie" data-a="imp-devise" data-g="${g.id}">${ico("coins", 18)}<span>Le fichier ne dit pas sa monnaie. Je compte en <b>euros</b>.</span><u>Changer</u></button>`}${ko && s.tableau ? `<button class="lien" data-a="imp-relire" data-g="${s.id}">Revoir les colonnes</button>` : ""}</div>`;
   }).join("") + monnaies().map((d) => `<label class="carte champ" data-k="t-${h(d)}"><span class="et">Ce relevé n’est pas en euros (${h(nomDevise(d))}). Combien vaut 1 ${h(d)} en euros ?</span><input class="saisie" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="Exemple : 1,15" value="${h(S.taux[d] || "")}" data-i="imp-taux" data-v="${h(d)}"><small>Regarde le taux du jour chez ta banque. Je garde le montant d’origine en note.</small></label>`).join("");
 }
 const nomDevise = (d) => { try { return new Intl.DisplayNames("fr", { type: "currency" }).of(d); } catch { return d; } };
@@ -180,7 +188,7 @@ function resultat() {
   ${x.deja ? note("check-check", `${pluriel(x.deja, "opération")} déjà dans ton mois : je ne ${x.deja > 1 ? "les" : "la"} compte pas deux fois.`) : ""}
   ${x.prevues.length ? `<div class="titre-bloc"><h2>Encore à venir ?</h2><span>vu le mois d’avant</span></div><div class="carte liste">${x.prevues.map((p) => inter("imp-prevue", !p.refusee, h(p.ligne.nom), { aide: `${eur(p.ligne.montant)}, vers le ${p.ligne.jour}`, d: { v: p.ligne.id } })).join("")}</div>` : ""}
   ${autres.length ? `<div class="titre-bloc"><h2>Les autres mois du fichier</h2></div><div class="carte liste">${autres.map((k) => inter("imp-plus", S.plus.has(k), `Remplir aussi ${h(nomMois(k))}`, { aide: `${pluriel(S.sources.reduce((t, s) => t + s.ops.filter((o) => o.date.startsWith(k)).length, 0), "opération")}${E.mois[k] ? "" : ", mois à créer"}`, d: { v: k } })).join("")}</div>` : ""}
-  ${soldes.map((r) => `<div class="total"><span>${m.comptes.length > 1 ? h(compteNom(r.compte, m)) : "Solde"} au ${dateCourte(r.date)}</span><b>${eur(r.solde)}</b></div>`).join("")}${sans.length ? note("info", "Ce relevé ne donne pas ton solde. Je te le demande juste après.") : ""}
+  ${soldes.map((r) => `<div class="total"><span>${m.comptes.length > 1 ? h(compteNom(r.compte, m)) : "Solde"} au ${dateCourte(r.date)}</span><b>${eur(r.solde)}</b></div>`).join("")}${sans.length && U.length ? note("info", "Ce relevé ne donne pas ton solde. Je te le demande juste après.") : ""}
   <div class="collant">${!U.length && !soldes.length ? bouton("Revenir à mon mois", "aller", { d: { v: "mois", racine: 1 } }) : bouton(!U.length ? "Mettre mon solde à jour" : `Remplir ${S.plus.size ? pluriel(S.plus.size + 1, "mois", "mois") : h(nomMois(S.mois))}`, "imp-ok", { icone: "check" })}<button class="lien" data-a="imp-autre">Choisir un autre fichier</button></div>`;
 }
 
@@ -194,9 +202,10 @@ function propositions(o, m) {
   for (const d of P) if (L.length < 3 && !L.some((x) => x.c.nom === d.nom)) L.push({ t: d.nom, c: choixPoste(d) }); return L;
 }
 let offre = new Map();
+const puceSens = (L) => `<button class="puce" data-a="imp-sens" data-v="${L.map((o) => o.id).join(",")}">${ico("arrow-left-right", 16)}${L[0].montant < 0 ? "Argent reçu" : "Argent sorti"}</button>`;
 function doute(L) {
   const o = L[0], m = calculer(choisis().find((k) => o.date.startsWith(k))).mois, P = propositions(o, m); offre.set(o.id, P);
-  return `<div class="carte imp-doute" data-k="q-${o.id}"><div class="ligne-info"><span><b>${h(o.nom)}</b><small>${L.length > 1 ? pluriel(L.length, "ligne") : dateCourte(o.date)} · ${h(o.raison)}</small></span><b>${eur(somme(L, (x) => x.montant), { signe: true })}</b></div><div class="puces">${P.map((p, i) => `<button class="puce" data-a="imp-dire" data-v="${o.id}" data-i2="${i}">${h(p.t)}</button>`).join("")}<button class="puce" data-a="imp-ranger" data-v="${o.id}">Autre…</button></div></div>`;
+  return `<div class="carte imp-doute" data-k="q-${o.id}"><div class="ligne-info"><span><b>${h(o.nom)}</b><small>${L.length > 1 ? pluriel(L.length, "ligne") : dateCourte(o.date)} · ${h(o.raison)}</small></span><b>${eur(somme(L, (x) => x.montant), { signe: true })}</b></div><div class="puces">${sansSens(o) ? puceSens(L) : ""}${P.map((p, i) => `<button class="puce" data-a="imp-dire" data-v="${o.id}" data-i2="${i}">${h(p.t)}</button>`).join("")}<button class="puce" data-a="imp-ranger" data-v="${o.id}">Autre…</button></div></div>`;
 }
 function feuilleRanger() {
   const o = tous().find((x) => x.id === S.op); if (!o) return feuille("Ranger", "");
@@ -205,6 +214,7 @@ function feuilleRanger() {
   const connus = new Set(m.depenses.map((d) => plat(d.nom))), extra = plus ? [] : Object.values(CATEGORIES).filter((c) => c.genre === "depense" && !c.parent && !connus.has(plat(c.nom)) && c.nom !== "Autres dépenses");
   const lignes = (l, genre) => m[l].map((x) => puce(x.nom, { genre, nom: x.nom }, o.genre === genre && actuel === x.nom));
   return feuille(h(o.nom), `<p class="doux imp-brut">${h(o.libelle)}</p>${n > 1 ? inter("imp-toutes", S.toutes, `Les ${n} lignes « ${h(o.nom)} »`, { aide: "Sinon, seulement celle-ci" }) : ""}
+    ${sansSens(o) ? `<div><p class="et">Le fichier ne dit pas le sens : compté en ${plus ? "rentrée" : "sortie"}</p><div class="puces">${puceSens([o])}</div></div>` : ""}
     ${plus ? bloc("Un revenu", [...lignes("revenus", "revenu"), ...["Salaire", "Aides et allocations", "Autre rentrée"].filter((x) => !m.revenus.some((r) => plat(r.nom) === plat(x))).map((x) => puce(x, { genre: "revenu", nom: x }))]) : ""}
     ${bloc(plus ? "Un remboursement de" : "Une dépense", [...m.depenses.map((d) => puce(d.nom, plus ? { genre: "remboursement", nom: d.nom } : choixPoste(d), estDep && actuel === d.nom, d.icone)), ...(S.plusDe ? extra.map((c) => puce(c.nom, { genre: "depense", nom: c.nom, icone: c.icone }, false, c.icone)) : extra.length ? [`<button class="puce" data-a="imp-plus-de">${ico("plus", 16)}Nouveau poste</button>`] : [])])}
     ${plus ? "" : bloc("Une charge fixe", [...lignes("charges", "charge"), ...(m.charges.some((c) => plat(c.nom) === plat(o.nom)) ? [] : [puce(`Nouvelle : ${o.nom}`, { genre: "charge", nom: o.nom })])])}
@@ -219,7 +229,7 @@ const AIDES = [
   ["Rien de tout ça ?", "Écris à ta banque : « Je voudrais mes opérations en CSV ou en OFX ». Presque toutes savent le faire."],
 ];
 const feuilleAide = () => feuille("Où trouver mon relevé ?", `<div class="liste-aide">${AIDES.map(([t, x]) => `<details class="carte imp-groupe" data-k="${h(t)}"><summary><span><b>${t}</b></span>${ico("chevron-down", 18)}</summary><p class="doux">${x}</p></details>`).join("")}</div>${note("info", "Les mots changent d’une banque à l’autre. Un mois entier suffit ; deux ou trois mois m’aident à deviner ce qui revient.")}${note("info", "Le fichier arrive en général dans « Téléchargements ».")}`);
-const DEVISES = ["EUR", "GBP", "USD", "CHF", "CAD", "MAD", "DZD", "TND", "XOF", "XAF", "PLN", "RON", "TRY", "AUD", "JPY"];
+const DEVISES = "EUR GBP USD CHF CAD MAD DZD TND XOF XAF PLN RON TRY AUD JPY SEK NOK DKK CZK HUF UAH EGP ZAR INR CNY HKD SGD THB VND IDR NZD BRL MXN CLP COP ARS PEN AED SAR ILS XPF HTG MGA MUR CDF".split(" ");
 const feuilleDevise = () => feuille("Dans quelle monnaie ?", `<div class="puces">${DEVISES.map((d) => `<button class="puce" data-a="imp-devise-ok" data-v="${d}">${h(cap(nomDevise(d)))}</button>`).join("")}</div>`);
 
 // --- portefeuille --------------------------------------------------------------------------------------------------------------------
@@ -245,8 +255,10 @@ agir({
   "imp-relire": (d) => { const s = S.sources.find((x) => x.id === d.g); S.nom = s.fichier; S.cours = { tableau: s.tableau, banque: s.banque }; S.sources = S.sources.filter((x) => x.fichier !== s.fichier); S.file = [{ name: s.fichier }]; ouvrirColonnes(); rendre(); },
   "imp-compte": (d) => { const g = S.groupes.find((x) => x.id === d.g); g.compte = d.v; g.personne = d.p; vibrer(); redire(); },
   "imp-taux": (d, el) => { S.taux[d.v] = el.value; redire(); }, "imp-devise": (d) => { S.gd = d.g; ouvrir("imp-devise", feuilleDevise, { petite: true }); },
-  "imp-devise-ok": (d) => { S.groupes.find((g) => g.id === S.gd).sources.forEach((s) => { s.devise = d.v; }); fermer("imp-devise"); redire(); },
-  "imp-attend": (d, el) => { secouer(el); dire(S.groupes.some((g) => !g.compte) ? "Dis-moi d’abord quel compte c’est." : "Il me manque le taux.", { ton: "non" }); },
+  "imp-devise-ok": (d) => { fixerMonnaie(S.groupes.find((g) => g.id === S.gd), d.v); fermer("imp-devise"); redire(); }, "imp-devise-oui": (d) => { fixerMonnaie(S.groupes.find((g) => g.id === d.g)); vibrer(); redire(); },
+  // Fichier sans signe : la personne dit qu’une ligne va dans l’autre sens. La signature ne change pas, un réimport la reconnaît.
+  "imp-sens": (d) => { const I = new Set(d.v.split(",")); for (const s of S.sources) s.ops = s.ops.map((o) => (I.has(o.id) ? { ...o, montant: -o.montant } : o)); S.corr = S.corr.filter((c) => !I.has(c.op.id)); vibrer(); redire(); },
+  "imp-attend": (d, el) => { secouer(el); dire(S.groupes.some((g) => !g.compte) ? "Dis-moi d’abord quel compte c’est." : monnaieADire() ? "Dis-moi d’abord la monnaie." : "Il me manque le taux.", { ton: "non" }); },
   "imp-mois": (d, el) => { S.mois = el.value; S.plus.delete(el.value); redire(); }, "imp-plus": (d) => { if (!S.plus.delete(d.v)) S.plus.add(d.v); redire(); }, "imp-prevue": (d) => { if (!S.refus.delete(d.v)) S.refus.add(d.v); redire(); }, "imp-tout-voir": () => { S.toutVoir = true; rendre(); },
   "imp-ranger": (d) => { S.op = d.v; S.toutes = true; S.plusDe = false; ouvrir("imp-ranger", feuilleRanger); }, "imp-toutes": () => { S.toutes = !S.toutes; rendre(); }, "imp-plus-de": () => { S.plusDe = true; rendre(); },
   "imp-dire": (d) => {

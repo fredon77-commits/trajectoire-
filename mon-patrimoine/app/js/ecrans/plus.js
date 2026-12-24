@@ -1,4 +1,4 @@
-import { E, maj, neuf, relire, remplacer, enDemo, vraies, quitterDemo, premium, parcours, auj, memoire, stockagePlein, compteNom } from "../etat.js";
+import { E, maj, neuf, relire, remplacer, enDemo, vraies, quitterDemo, premium, parcours, auj, memoire, stockagePlein, compteNom, bilanDe } from "../etat.js";
 import { h, ico, agir, bouton, aller, rendre, dire, vibrer, ouvrir, fermer, feuille, champ, inter, segments, confirmer, pastille, texte, dateCourte } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { CONFIG } from "../config.js";
@@ -8,7 +8,7 @@ import * as Voix from "../services/voix.js";
 import * as Oreille from "../services/oreille.js";
 import { niveau } from "./pepite-accueil.js";
 import { enregistrer as fichier, lireFichier } from "../services/fichiers.js";
-import { bilan, depense, decaler } from "../calculs/budget.js";
+import { decaler, partsDe } from "../calculs/budget.js";
 import { mesurer, classeDe } from "../calculs/patrimoine.js";
 import { legal } from "./legal.js";
 import { enLigne, salon } from "../services/api.js";
@@ -19,7 +19,7 @@ const rang = (icone, teinte, titre, sous, a, d = "") => `<button class="rang" da
 
 export function medailles() {
   const S = [...E.serie.mois].sort(); let suite = 0; for (let k = S[S.length - 1]; k && S.includes(k); k = decaler(k, -1)) suite++;
-  const gen = Object.values(E.mois).filter((m) => m.genere), ops = Object.values(E.mois).flatMap((m) => m.depenses.flatMap((d) => d.ops || [])), jours = new Set(ops.map((o) => o.date)).size, verts = gen.filter((m) => bilan(m).fin >= 0).length;
+  const gen = Object.values(E.mois).filter((m) => m.genere), ops = Object.values(E.mois).flatMap((m) => m.depenses.flatMap((d) => d.ops || [])), jours = new Set(ops.map((o) => o.date)).size, verts = gen.filter((m) => bilanDe(m).fin >= 0).length;
   const L = [["flag", "Premier mois", "Générer ton premier mois", gen.length >= 1], ["flame", "Trois d’affilée", `Trois mois de suite${suite && suite < 3 ? ` · ${suite}/3` : ""}`, suite >= 3], ["notebook-pen", "Carnet tenu", `Noter tes dépenses 10 jours${jours < 10 ? ` · ${jours}/10` : ""}`, jours >= 10], ["sun", "Dans le vert", `Trois mois qui finissent bien${verts < 3 ? ` · ${verts}/3` : ""}`, verts >= 3], ["trophy", "Une année entière", `Douze mois suivis${gen.length < 12 ? ` · ${gen.length}/12` : ""}`, gen.length >= 12]];
   if (parcours() === "patrimoine") L.push(["circle-check-big", "Check-list bouclée", "Tous tes versements d’un mois", Object.values(E.mois).some((m) => m.plan?.lignes.length && m.plan.lignes.every((l) => l.fait))]);
   return { suite, L };
@@ -46,7 +46,7 @@ export function plus() {
   ${reglagesPepite()}
   ${Verrou.possible() ? `<h3>Protéger</h3><div class="carte reglages">${inter("verrou-regler", Verrou.actif(), "Verrouiller Mon Cap", { aide: Verrou.actif() ? "Code demandé à l’ouverture" : "Un code à 4 chiffres, contre les regards" })}</div>` : ""}
   <h3>Mes données</h3>${enDemo() ? `<p class="aide">${ico("info", 16)} Quitte la démo pour sauvegarder, restaurer ou effacer tes vraies données.</p>` : `<div class="carte rangs">${rang("download", 3, "Sauvegarder mes données", E.sauvegarde ? `Dernière sauvegarde le ${dateCourte(E.sauvegarde)}` : "Un fichier à garder en lieu sûr", "sauver")}${rang("upload", 1, "Restaurer une sauvegarde", "", "restaurer")}${premium() ? rang("sheet", 2, "Exporter en tableau", "Mois et patrimoine, au format CSV", "exporter") : ""}${rang("trash-2", 8, "Tout effacer", "", "effacer")}</div>`}
-  <div class="liens">${legal("confidentialite")}${legal("conditions")}${legal("regles-communaute")}</div><p class="petites-lignes">Mon Cap ${CONFIG.version}. Icônes Lucide, polices Gabarito et Figtree.</p></section>`;
+  <div class="liens">${legal("confidentialite")}${legal("conditions")}${legal("regles-communaute")}${legal("sources")}</div><p class="petites-lignes">Mon Cap ${CONFIG.version}. Icônes Lucide, polices Gabarito et Figtree.</p></section>`;
 }
 const csv = (L) => "\ufeff" + L.map((l) => l.map((x) => { const s = String(x ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : /^[=+@]/.test(s) ? `'${s}` : s; }).join(";")).join("\r\n");
 const e = (c) => (c === null || c === undefined ? "" : (c / 100).toFixed(2).replace(".", ","));
@@ -70,7 +70,7 @@ agir({
   sauver: sauvegarder,
   restaurer: () => { if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" }); const i = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" }); i.onchange = async () => { const f = i.files?.[0]; if (!f) return; let x; try { x = relire(await lireFichier(f)); } catch { return dire("Ce fichier n’est pas une sauvegarde Mon Cap.", { ton: "non" }); } confirmer({ titre: "Restaurer cette sauvegarde ?", texte: `Elle contient ${Object.keys(x.mois).length} mois et ${x.actifs.length} lignes de patrimoine. Elle remplace tout ce qui est dans l’appli.`, oui: "Restaurer", ton: "plein" }, () => remettre(x)); }; i.click(); },
   exporter: async () => {
-    const L = [["Mois", "Type", "Nom", "Prévu", "Réel", "Compte"]]; for (const m of Object.values(E.mois).sort((a, b) => (a.cle < b.cle ? -1 : 1))) { const n = (c) => compteNom(c, m); m.comptes.forEach((c) => L.push([m.cle, "Solde", n(c.id), e(c.solde), "", ""])); m.revenus.forEach((r) => L.push([m.cle, "Revenu", r.nom, e(r.montant), "", n(r.compte)])); m.charges.forEach((r) => L.push([m.cle, "Charge", r.nom, e(r.montant), "", n(r.compte)])); m.depenses.forEach((d) => L.push([m.cle, "Dépense", d.nom, e(d.budget), e(depense(d)), n(d.compte)])); if (m.genere) L.push([m.cle, "Reste de fin de mois", "", e(bilan(m).finApres), "", ""]); }
+    const L = [["Mois", "Type", "Nom", "Prévu", "Réel", "Compte"]]; for (const m of Object.values(E.mois).sort((a, b) => (a.cle < b.cle ? -1 : 1))) { const n = (c) => compteNom(c, m); m.comptes.forEach((c) => L.push([m.cle, "Solde", n(c.id), e(c.solde), "", ""])); m.revenus.forEach((r) => L.push([m.cle, "Revenu", r.nom, e(r.montant), "", n(r.compte)])); m.charges.forEach((r) => L.push([m.cle, "Charge", r.nom, e(r.montant), "", n(r.compte)])); m.depenses.forEach((d) => { const P = partsDe(d), R = {}; (d.ops || []).forEach((o) => { const c = o.compte ?? d.compte; R[c] = (R[c] || 0) + (o.montant || 0); }); new Set([...Object.keys(P), ...Object.keys(R)]).forEach((c) => L.push([m.cle, "Dépense", d.nom, e(P[c] || 0), e(R[c] || 0), n(c)])); }); if (m.genere) L.push([m.cle, "Reste de fin de mois", "", e(bilanDe(m).finApres), "", ""]); }
     L.push([], ["Patrimoine", "Classe", "Nom", "Valeur", "Coût", "Plateforme"]); E.actifs.forEach((a) => { const x = mesurer(a); L.push(["", classeDe(a).nom, a.nom, e(classeDe(a).dette ? -x.valeur : x.valeur), e(x.cout), a.plateforme]); });
     try { await fichier(`mon-cap-${auj()}.csv`, csv(L), "text/csv;charset=utf-8"); dire("Tableau prêt"); } catch { dire("L’export n’a pas pu être créé ici.", { ton: "non" }); }
   },

@@ -16,7 +16,7 @@ const pourquoi = () => {
   const c = conseil(), b = M()?.genere && B(), ex = `Voici un exemple avec ${eur(10000, { clair: true })}.`;
   if (S.montant !== null) return c && c !== S.montant ? `<button class="lien" data-a="placer-conseil">Revenir à ${eur(c)}</button>` : "";
   if (c) return `<p class="aide centre">${b.gel && S.rythme === "une" ? "C’est ton épargne gelée ce mois-ci." : S.rythme === "mois" ? "C’est ce que ton mois dégage, selon tes chiffres." : "C’est ton épargne conseillée ce mois-ci."}</p>`;
-  return `<p class="aide">${ico("info", 16)} ${!b ? "Génère ton mois pour connaître ton montant." : S.rythme === "mois" ? "Pour l’instant, ton mois ne dégage rien en plus." : b.dejaPlace ? "Tu as déjà mis de côté tout ce qui était prévu, bravo." : "Ce mois-ci, il n’y a rien à placer : ton matelas passe d’abord."} ${ex}</p>`;
+  return `<p class="aide">${ico("info", 16)} ${!b ? "Génère ton mois pour connaître ton montant." : S.rythme === "mois" ? "Pour l’instant, ton mois ne dégage rien en plus." : b.dejaPlace ? "Tu as déjà mis de côté tout ce qui était prévu, bravo." : b.finApres < 0 ? "Ce mois-ci, il n’y a rien à placer : on remet d’abord le mois à l’équilibre." : "Ce mois-ci, il n’y a rien à placer : ton matelas passe d’abord."} ${ex}</p>`;
 };
 const DISPO = { immediate: "Disponible tout de suite", jours: "Quelques jours pour le récupérer", annees: "Bloqué ou lent à récupérer" };
 export const risque = (n) => `<span class="risque" role="img" aria-label="Risque ${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on r" + n : ""}"></i>`).join("")}</span>`;

@@ -69,3 +69,4 @@ body.bloque .piece-or > i { animation: none; }
 /* sa scène, dans la visite */
 .scene-dire { display: grid; justify-items: center; gap: 10px; width: 100%; } .scene-dire .aura { width: 110px; height: 110px; } .scene-dire .aura .pepite { width: 96px; height: 96px; } .scene-dire .aura::before, .scene-dire .aura::after { width: 104px; height: 104px; } .scene-dire .vif { --n: .7; } .scene-dire .vif::before { transform: scale(1.2); opacity: .28; } .scene-dire .vif::after { transform: scale(1.45); }
 .dite { font: 600 18px/1.3 Gabarito, sans-serif; text-align: center; text-wrap: balance; } .carnet.mini { width: 100%; min-height: 196px; gap: 0; align-content: center; padding: 8px 14px; } .carnet.mini .pc-l:first-child { border-top: 0; } .carnet.mini .micro { justify-self: center; width: 76px; height: 76px; }
+.pc-reste { display: flex; gap: 7px; font-size: 14.500px; color: var(--doux); } .pc-reste svg { flex: none; margin-top: 2px; }

@@ -1,5 +1,6 @@
 // Fabrique les listes de la recherche d'actifs, dans app/donnees/ : node outils/catalogue.mjs <dossier>
 // <dossier> contient equities.bz2, etfs.bz2 et cryptos.bz2, à prendre dans le dossier « compression » de https://github.com/JerBouma/FinanceDatabase (licence MIT).
+// Une ligne : type et notoriété (« p0 »), nom, ISIN, symboles, séparés par des tabulations.
 // À refaire de temps en temps. Aucun cours là-dedans : seulement des noms, des codes et des places.
 // Retirés exprès : les codes CUSIP, et les ISIN américains et canadiens qui les contiennent (codes sous licence payante).
 import { execFileSync } from "node:child_process"; import { writeFileSync, mkdirSync } from "node:fs"; import { join } from "node:path"; import { fileURLToPath } from "node:url"; import { gzipSync } from "node:zlib";
@@ -30,7 +31,7 @@ function titres(f, etf) {
     const isin = valide(x.isin) ? x.isin : "", nom = net(x.name), cle = isin || `${nom.toLowerCase()}|${USA.includes(x.mic) ? "us" : x.symbol}`, g = G.get(cle);
     // Une entreprise américaine garde son symbole américain, même si elle est aussi cotée en Europe.
     const rang = interdit(isin) ? (USA.includes(x.mic) ? r - 100 : r) : r, t = TAILLES.indexOf(x.market_cap), un = { nom, isin, sym: x.symbol, rang, taille: t < 0 ? 9 : t, pays: x.country || "", us: USA.includes(x.mic), dev: x.currency, groupe: `${x.category_group} ${x.category}` };
-    if (!g) G.set(cle, { ...un, syms: [x.symbol] }); else { const syms = [...new Set([...g.syms, x.symbol])]; G.set(cle, { ...(rang < g.rang ? un : g), taille: Math.min(g.taille, un.taille), syms }); }
+    if (!g) G.set(cle, { ...un, syms: [x.symbol], places: 1, eur: x.currency === "EUR" }); else { const syms = [...new Set([...g.syms, x.symbol])]; G.set(cle, { ...(rang < g.rang ? un : g), taille: Math.min(g.taille, un.taille), syms, places: g.places + 1, eur: g.eur || x.currency === "EUR" }); }
   }
   // code du type : a action, p action d'une entreprise de l'Espace économique européen, e ETF, o or papier, l produit à levier ou inversé, r obligations, m monétaire
   const type = (g) => {
@@ -39,16 +40,16 @@ function titres(f, etf) {
     if (/\b(physical(ly)?|xetra|euwax)[ -](swiss )?gold\b|\bgold (bullion|etc)\b|^wisdomtree gold$/i.test(n)) return "o";
     return /money market|overnight|€str|\bestr\b|eonia/i.test(`${n} ${g.groupe}`) ? "m" : /fixed income|bond/i.test(g.groupe) ? "r" : "e";
   };
-  const L = [...G.values()].map((g) => ({ ...g, us: g.rang < 0 || g.rang >= EUROPE.length, t: type(g) }));
-  // Les plus connus d'abord : la recherche garde cet ordre à égalité.
-  L.sort((a, b) => (etf ? (a.dev === "EUR" ? 0 : 1) - (b.dev === "EUR" ? 0 : 1) || a.rang - b.rang || a.nom.length - b.nom.length : a.taille - b.taille || a.rang - b.rang) || (a.nom < b.nom ? -1 : 1));
+  // Notoriété, de 0 (très connu) à 9 : la taille pour une entreprise, le nombre de places où il est coté pour un ETF. Les produits à levier passent toujours en dernier.
+  const connu = (g) => (g.t === "l" ? 9 : etf ? (g.us ? 7 : Math.max(0, Math.min(8, 7 - g.places - (/\bPEA\b/.test(g.nom) ? 3 : 0) - (g.eur ? 1 : 0) + (g.isin ? 0 : 3)))) : [0, 1, 3, 5, 7, 8][g.taille] ?? 8);
+  const L = [...G.values()].map((g) => { const x = { ...g, us: g.rang < 0 || g.rang >= EUROPE.length }; x.t = type(x); return { ...x, connu: connu(x) }; }).sort((a, b) => a.connu - b.connu || a.rang - b.rang || a.nom.length - b.nom.length || (a.nom < b.nom ? -1 : 1));
   // Le symbole affiché d'abord, puis deux autres au plus.
-  const texte = (g) => [g.t, g.nom, interdit(g.isin) ? "" : g.isin, [g.sym, ...g.syms.filter((s) => s !== g.sym)].slice(0, 3).join(" ")].join("\t"); return { europe: L.filter((g) => !g.us).map(texte), usa: L.filter((g) => g.us).map(texte) };
+  const texte = (g) => [g.t + g.connu, g.nom, interdit(g.isin) ? "" : g.isin, [g.sym, ...g.syms.filter((s) => s !== g.sym)].slice(0, 3).join(" ")].join("\t"); return { europe: L.filter((g) => !g.us).map(texte), usa: L.filter((g) => g.us).map(texte) };
 }
 const STABLES = new Set("USDT USDC DAI EURC EURT EURS USDE FDUSD PYUSD TUSD USDP GUSD USDD FRAX LUSD USDS BUSD RLUSD USD1 EURI EURCV".split(" ")), ALIAS = { GRAM: "TON" }, CONNUES = "BTC ETH USDT BNB SOL USDC XRP DOGE ADA TRX AVAX LINK GRAM DOT LTC BCH XLM ATOM UNI AAVE NEAR SUI HYPE PAXG EURC".split(" ");
 function cryptos() {
   const G = new Map(); for (const x of lire("cryptos.bz2")) if (x.cryptocurrency && (!G.has(x.cryptocurrency) || x.currency === "EUR")) G.set(x.cryptocurrency, net(x.name.replace(new RegExp(`\\s+${x.currency}$`), "")));
-  const r = (s) => { const i = CONNUES.indexOf(s); return i < 0 ? 99 : i; }; return [...G].sort(([a, n], [b, m]) => r(a) - r(b) || (n < m ? -1 : 1)).map(([s, n]) => [s === "BTC" ? "b" : s === "ETH" ? "h" : STABLES.has(s) ? "s" : "c", n, "", ALIAS[s] ? `${s} ${ALIAS[s]}` : s].join("\t"));
+  const r = (s) => { const i = CONNUES.indexOf(s); return i < 0 ? 99 : i; }; return [...G].sort(([a, n], [b, m]) => r(a) - r(b) || (n < m ? -1 : 1)).map(([s, n]) => [(s === "BTC" ? "b" : s === "ETH" ? "h" : STABLES.has(s) ? "s" : "c") + (r(s) < 9 ? 0 : r(s) < 99 ? 1 : 6), n, "", ALIAS[s] ? `${s} ${ALIAS[s]}` : s].join("\t"));
 }
 const a = titres("equities.bz2", false), e = titres("etfs.bz2", true), F = { cryptos: cryptos(), "etf-europe": e.europe, "actions-europe": a.europe, "actions-usa": a.usa, "etf-usa": e.usa };
 mkdirSync(sortie, { recursive: true });

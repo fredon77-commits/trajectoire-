@@ -1,5 +1,6 @@
 import { cleMois, moisVide } from "./calculs/budget.js";
 import { profil } from "./calculs/repartition.js";
+import { patrimoineExemple } from "./demo-patrimoine.js";
 // Un foyer inventé, pour essayer le parcours complet. Aucune donnée réelle.
 export function exemple(e, id) {
   const cle = cleMois(), jour = new Date();
@@ -20,18 +21,7 @@ export function exemple(e, id) {
   // Un profil équilibré, comme ses placements : livrets, fonds euros, actions, un peu de SCPI.
   e.reponses = { but: 3, secours: 3, chute: 3, revenus: 3, savoir: 3, choix: 1, dettes: 2 };
   e.profil = { ...profil(e.reponses), date: Date.now() };
-  const A = (classe, nom, x) => ({ id: id(), classe, nom, enveloppe: null, plateforme: "", ...x });
-  e.actifs = [
-    A("livret-a", "Livret A", { valeur: 620000 }), A("ldds", "LDDS", { valeur: 180000 }),
-    A("fonds-euros", "Fonds euros", { valeur: 540000, cout: 500000, enveloppe: "assurance-vie" }),
-    A("etf", "ETF Monde", { quantite: 1420, prix: 612, prixAchat: 498, enveloppe: "pea" }),
-    A("etf", "ETF marchés émergents", { quantite: 60, prix: 2480, prixAchat: 2610, enveloppe: "pea" }),
-    A("scpi", "SCPI diversifiée", { valeur: 300000, cout: 300000 }), A("bitcoin", "Bitcoin", { valeur: 84000, cout: 61000, enveloppe: "crypto" }),
-    A("voiture", "Voiture", { valeur: 750000 }), A("credit-auto", "Crédit auto", { valeur: 310000, mensualite: 14500 }),
-  ];
-  // Courbe d'exemple : une progression régulière avec quelques creux.
-  const fin = 620000 + 180000 + 540000 + 869040 + 148800 + 300000 + 84000 + 750000 - 310000;
-  e.histo = Array.from({ length: 13 }, (_, i) => { const d = new Date(jour.getFullYear(), jour.getMonth() - 12 + i, 1), n = Math.round(fin * (0.74 + (i / 12) * 0.25 + [0, .01, .02, 0, -.02, -.01, .01, .02, .015, 0, -.015, .005, 0][i])); return { d: `${cleMois(d)}-01`, net: n, brut: n + 310000 }; });
+  patrimoineExemple(e, id, jour);
   e.objectifs = [{ id: id(), nom: "Voyage au Japon", icone: "plane", cible: 350000, deja: 120000 }];
   return e;
 }

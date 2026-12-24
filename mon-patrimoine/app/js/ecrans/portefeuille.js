@@ -1,0 +1,39 @@
+import { E, maj, photo, noterPatrimoine } from "../etat.js";
+import { renommerPortefeuille, supprimerPortefeuille, clePortefeuille } from "../calculs/mouvements.js";
+import { h, ico, eur, pct, agir, bouton, aller, retour, rendre, vibrer, nav, texte, dire, ouvrir, fermer, feuille, champ, pastille, pluriel, confirmer } from "../ui.js";
+import { ENVELOPPES } from "../contenu/classes.js";
+import { trajet, sens } from "./graphes.js";
+import { envPossibles } from "./actif.js";
+import { G, lignes, periode, portefeuilles, cle, quand, gain, pourquoiVide, barrePeriodes, periodesVues, ligneActif, prenom } from "./periodes.js";
+
+const tous = () => portefeuilles(lignes("biens", "tous"));
+const trouver = (v) => tous().find((x) => x.cle === v);
+// Un portefeuille : une enveloppe, chez quelqu'un, pour une personne.
+export function portefeuille() {
+  const x = trouver(nav.p.v); if (!x) return `<section class="page-actif"><div class="etat-vide">${ico("folder-open", 40)}<h1>Ce portefeuille est vide</h1><p class="doux">Il n’a plus aucune ligne.</p></div>${bouton("Voir mon patrimoine", "aller", { d: { v: "patrimoine", racine: 1 } })}</section>`;
+  const k = cle(x.positions), r = periode(x.positions, k), a = k === "achat" ? null : periode(x.positions, "achat"), g = G[x.positions[0].groupe], P = lignes("tout", "tous"), T = P.reduce((t, p) => t + p.valeur, 0), financier = x.positions.every((p) => p.c.financier);
+  const courbe = trajet(r.serie, { ton: sens(r.g), cle: `pf-${x.cle}-${k}`, nom: x.nom, haut: 160 });
+  return `<section class="page-actif"><div class="ac-tete">${pastille("folder", g.serie, 52)}<div><h1>${h(x.nom)}</h1><small>${h([x.plateforme && x.plateforme !== x.nom ? x.plateforme : "", prenom(x.qui), pluriel(x.positions.length, "ligne")].filter(Boolean).join(" · "))}</small></div></div>
+  <div class="carte ac-valeur" data-suivi><div class="ac-total"><small>Valeur aujourd’hui</small><b class="tres-gros" data-n="${x.valeur}"></b><p class="ac-per">${r.g === null ? `<span>${pourquoiVide(r)}</span>` : `<b class="${sens(r.g)}">${gain(r)}</b> <span>${quand(r, k)}${r.raison === "partiel" ? `, sur ${Math.max(1, Math.min(99, Math.round(r.part * 100)))} % du portefeuille` : ""}</span>`}</p>${a && a.g !== null ? `<p class="ac-per petit"><span>Depuis l’achat :</span> <b class="${sens(a.g)}">${gain(a)}</b></p>` : ""}</div><div class="s-lu" data-libre="lu"></div>
+  <div class="ac-courbe">${courbe || `<div class="ac-vide"><p>${ico("chart-line", 18)}<span>La courbe se dessine à chaque prix que tu notes.</span></p></div>`}${barrePeriodes(k, periodesVues(x.positions))}</div></div>
+  <div class="duo">${bouton("Ajouter ici", "rech-pf", { icone: "plus", d: { v: x.cle } })}${bouton("Actualiser", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
+  <div class="titre-bloc"><h2>Dedans</h2>${financier && T ? `<span>${pct((x.valeur / T) * 100)} de tes placements</span>` : ""}</div><div class="carte liste">${[...x.positions].sort((a, b) => b.valeur - a.valeur).map((p) => ligneActif(p, k, { sous: false })).join("")}</div>
+  <div class="duo">${bouton("Modifier", "pf-modifier", { cl: "creux", icone: "pencil", d: { v: x.cle } })}${bouton("Tout supprimer", "pf-suppr", { cl: "creux rouge", icone: "trash-2", d: { v: x.cle } })}</div></section>`;
+}
+const F = {};
+const fiche = () => {
+  const x = trouver(F.v), env = x ? ENVELOPPES.filter((e) => x.positions.every((p) => envPossibles(p.c).includes(e.id))) : [];
+  return feuille("Modifier le portefeuille", `${champ("Banque ou plateforme", texte("pf-nom", F.plateforme, { ph: "Chez qui ?", max: 40 }), "Le nouveau nom s’applique à toutes ses lignes.")}
+  ${env.length > 1 ? `<div class="champ"><span class="et">Quel type ?</span><div class="puces">${env.map((e) => `<button class="puce ${F.enveloppe === e.id ? "on" : ""}" data-a="pf-env" data-v="${e.id}">${e.nom}</button>`).join("")}</div></div>` : ""}
+  ${E.personnes.length > 1 ? `<div class="champ"><span class="et">À qui ?</span><div class="puces">${E.personnes.map((p) => `<button class="puce ${F.qui === p.id ? "on" : ""}" data-a="pf-qui" data-v="${p.id}">${h(p.nom || "Sans nom")}</button>`).join("")}</div></div>` : ""}<p class="aide">${ico("info", 16)} Pour déplacer une seule ligne, ouvre-la puis touche « Modifier ».</p>`, { pied: bouton("Enregistrer", "pf-ok") });
+};
+agir({
+  portefeuille: (d) => aller("portefeuille", { v: d.v }),
+  "pf-modifier": (d) => { const x = trouver(d.v); Object.assign(F, { v: x.cle, plateforme: x.plateforme || "", enveloppe: x.positions[0].a.enveloppe || x.enveloppe, avant: x.positions[0].a.enveloppe || x.enveloppe, qui: x.qui }); ouvrir("pf", fiche); },
+  "pf-nom": (d, el) => { F.plateforme = el.value; }, "pf-env": (d) => { F.enveloppe = d.v; rendre(); }, "pf-qui": (d) => { F.qui = d.v; rendre(); },
+  "pf-ok": () => {
+    const x = trouver(F.v), un = x.positions[0].id, r = photo(); maj(() => { renommerPortefeuille(E, F.v, { ...(F.enveloppe !== F.avant ? { enveloppe: F.enveloppe } : {}), plateforme: F.plateforme.trim(), qui: E.personnes.length > 1 ? F.qui : undefined }); noterPatrimoine(); });
+    const a = E.actifs.find((y) => y.id === un); if (a) nav.p = { ...nav.p, v: clePortefeuille(a, E.personnes[0]?.id) }; vibrer(); fermer("pf"); dire("C’est enregistré", { annuler: r });
+  },
+  "pf-suppr": (d) => { const x = trouver(d.v); confirmer({ titre: `Supprimer ${x.nom} ?`, texte: `${x.positions.length > 1 ? `Ses ${x.positions.length} lignes disparaissent` : "Sa ligne disparaît"} de ton patrimoine : ${x.positions.slice(0, 4).map((p) => p.nom).join(", ")}${x.positions.length > 4 ? "…" : ""}.`, oui: "Tout supprimer" }, () => { const r = photo(); maj(() => { supprimerPortefeuille(E, x.cle); noterPatrimoine(); }); retour() || aller("patrimoine", {}, { racine: true }); dire(`C’est supprimé : ${x.nom}`, { annuler: r }); }); },
+});

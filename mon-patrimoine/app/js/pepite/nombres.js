@@ -133,7 +133,7 @@ export function reperer(texte) {
       const y = petits(j), suite = y && !CENTIMES.test(t(y.j)) && !(unite(y.j) && !DEVISE.test(t(y.j))) && !petits(y.j);
       if (suite && y.v >= 10 && v < 100000) { if (x.doute) autre = Math.round((x.doute[0] + 0.2) * 100) / 100; v += y.v / 100; j = y.j; if (DEVISE.test(t(j))) { devise = true; j++; } }
     }
-    let de = i, moins = false; if (/^[-−]$/.test(avant) && colle(i) && (i < 2 || !colle(i - 1))) { moins = true; de = i - 1; } else if (avant === "moins" && !/^(au|le|du|de|a)$/.test(t(i - 2))) { moins = true; de = i - 1; }
+    let de = i, moins = false; if (/^[-−]$/.test(avant) && colle(i) && (i < 2 || !colle(i - 1))) { moins = true; de = i - 1; } else if (avant === "moins" && !/^(au|le|du|de)$/.test(t(i - 2))) { moins = true; de = i - 1; }
     i = poser("montant", de, j, { centimes: Math.round(v * 100), devise, moins, environ: /^(environ|vers|presque|approximativement)$/.test(avant), autre: autre === null ? x.large && !devise ? Math.round(+x.brut.slice(-3) * 100) : null : Math.round(autre * 100) });
   }
   return R;

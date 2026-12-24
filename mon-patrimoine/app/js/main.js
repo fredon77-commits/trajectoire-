@@ -7,6 +7,9 @@ import { etape } from "./ecrans/etapes.js";
 import { placer } from "./ecrans/placer.js";
 import { profil, plan } from "./ecrans/plan.js";
 import { patrimoine, ajouter, actualiser } from "./ecrans/patrimoine.js";
+import { actif } from "./ecrans/actif.js";
+import { portefeuille } from "./ecrans/portefeuille.js";
+import { recherche } from "./ecrans/recherche.js";
 import { simuler } from "./ecrans/simuler.js";
 import { abonnement } from "./ecrans/abonnement.js";
 import { importer, importPermis } from "./ecrans/importer.js";
@@ -25,6 +28,7 @@ import { restaurer, simulation } from "./services/achats.js";
 const PAGES = {
   intro: { vue: intro, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 },
   profil: { vue: profil, niveau: 2, titre: () => "Mon profil", retour: () => !nav.p.resultat && "quiz-avant" }, plan: { vue: plan, niveau: 2, titre: () => "Mon épargne" }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
+  actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, recherche: { vue: recherche, titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
   simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.p.o ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 },
 };
 const ONGLETS = { mois: ["calendar-days", "Mois"], placer: ["sprout", "Placer"], patrimoine: ["gem", "Patrimoine"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
@@ -33,7 +37,7 @@ const NIVEAU = { budget: 0, epargne: 1, patrimoine: 2 };
 
 function tete(p, onglets) {
   const sous = nav.pile.length > 0 || (p.titre && p.titre());
-  return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : `<span class="marque"><img src="img/logo.svg" alt="" width="34" height="34"><b>Mon Cap</b></span>`}<span class="h-droite"><span class="micro-ouvert" role="img" aria-label="Micro ouvert, dis Hey Pépite">${ico("mic", 15)}</span><button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}</button>${onglets ? "" : `<button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button>`}</span></header>`;
+  return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : `<span class="marque"><img src="img/logo.svg" alt="" width="34" height="34"><b>Mon Cap</b></span>`}<span class="h-droite">${E.parcours && nav.page !== "recherche" ? `<button class="rond nu" data-a="chercher" aria-label="Rechercher">${ico("search", 21)}</button>` : ""}<span class="micro-ouvert" role="img" aria-label="Micro ouvert, dis Hey Pépite">${ico("mic", 15)}</span><button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}</button>${onglets ? "" : `<button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button>`}</span></header>`;
 }
 let avant = "";
 // Si un écran casse, on le dit et on laisse une sortie : jamais de page blanche.

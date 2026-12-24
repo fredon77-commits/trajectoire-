@@ -1,5 +1,5 @@
-import { E, M, B, maj, photo, id, premium, noterPatrimoine, auChangement } from "../etat.js";
-import { bilan, somme } from "../calculs/budget.js";
+import { E, M, B, bilanDe, maj, photo, id, premium, noterPatrimoine, auChangement } from "../etat.js";
+import { somme } from "../calculs/budget.js";
 import { QUESTIONS, PROFILS, profil as calculer, repartir, adapter, completer, partager, ajuster, ecart, moinsCheres, fraisLigne } from "../calculs/repartition.js";
 import { classeDe, classeDuNom, classeSupport, pocheDe, existant, destination, cocherLigne, mesurer, pourcents } from "../calculs/patrimoine.js";
 import { PLATEFORMES } from "../contenu/plateformes.js";
@@ -36,7 +36,7 @@ export { SERIE };
 // --- le plan du mois ----------------------------------------------------------------
 const profilActuel = () => (E.profil ? { ...E.profil, court: E.profil.court ?? E.reponses.but === 0 } : { niveau: 1, secours: true });
 // Les dépenses d'un mois complet : le dernier mois généré, jamais un mois à moitié rempli.
-export const depensesMois = () => { const m = M()?.genere ? M() : Object.values(E.mois).filter((x) => x.genere).sort((x, y) => (x.cle < y.cle ? -1 : 1)).pop(), b = m && bilan(m); return b ? b.charges + b.budgets : 0; };
+export const depensesMois = () => { const m = M()?.genere ? M() : Object.values(E.mois).filter((x) => x.genere).sort((x, y) => (x.cle < y.cle ? -1 : 1)).pop(), b = m && bilanDe(m); return b ? b.charges + b.budgets : 0; };
 const contexte = () => existant(E.actifs, { depensesMois: depensesMois(), personnes: E.personnes });
 export const envNom = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "Autre";
 const unefois = (p) => p?.rythme === "une";

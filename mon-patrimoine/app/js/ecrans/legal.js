@@ -1,6 +1,6 @@
 import { agir, ouvrir, feuille, rendre, bouton, ico } from "../ui.js";
 // Les textes légaux s'ouvrent dans l'appli : même page, sans navigateur, même hors connexion.
-const NOMS = { confidentialite: "Confidentialité", conditions: "Conditions", "regles-communaute": "Règles du salon", "supprimer-mon-compte": "Supprimer mon compte" };
+const NOMS = { confidentialite: "Confidentialité", conditions: "Conditions", "regles-communaute": "Règles du salon", "supprimer-mon-compte": "Supprimer mon compte", sources: "Sources et licences" };
 const pages = {};
 const charger = async (id) => {
   pages[id] = null;

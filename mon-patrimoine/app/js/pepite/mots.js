@@ -24,7 +24,7 @@ charges|*Assurance|assurance,assurances,assurance telephone,assurance animaux,as
 charges|Mutuelle|mutuelle,mutuel,mutuele,mutuelles,complementaire sante,mutuelle sante,complementaire
 charges|Crédit auto|credit auto,credit voiture,credit bagnole,pret voiture,pret auto,loa,lld,leasing,leasing voiture,mensualite voiture,location voiture,credit moto
 charges|Crédit conso|credit conso,credit consommation,credit renouvelable,pret perso,pret personnel,pret conso,credit perso
-charges|*Crédit|credit,credits,pret,emprunt,prets,pret etudiant,credit etudiant,credit travaux,pret travaux
+charges|*Crédit|credit,credits,pret,emprunt,pret etudiant,credit etudiant,credit travaux,pret travaux
 charges|Transports (abonnement)|transports abonnement,abonnement transport,abonnement transports,abonnement bus,abonnement metro,abonnement train,abonnement tram,abonnement sncf,carte transport,carte bus,pass transport
 charges|*Navigo|navigo,pass navigo,passe navigo
 charges|Streaming|streaming
@@ -56,7 +56,7 @@ depenses|Essence|essence,carburant,gasoil,gazole,diesel,plein,pleins,plein essen
 depenses|Transport|transport,transports,bus,metro,train,trains,taxi,taxis,uber,tram,ticket bus,tickets metro
 depenses|Santé|sante,pharmacie,medecin,medecins,docteur,medicaments,medicament,dentiste,kine,osteo,soins
 depenses|Vêtements|vetements,vetement,habits,fringues,chaussures,vetements chaussures,mode,sapes
-depenses|Loisirs|loisirs,loisir,sorties,sortie,cinema,cine,jeux,jeux video,activites
+depenses|Loisirs|sport,piscine,danse,foot,concert,bowling,musee,parc,loisirs,loisir,sorties,sortie,cinema,cine,jeux,jeux video,activites
 depenses|Enfants|enfants,enfant,bebe,couches,petits,gamins,gosses,jouets
 depenses|Animaux|animaux,animal,chien,chat,chats,chiens,veterinaire,veto,croquettes
 depenses|Maison|maison,meubles,deco,decoration,bricolage,travaux,jardin,entretien maison,equipement maison
@@ -67,10 +67,10 @@ depenses|Vacances|vacances,voyage,voyages,week end,week ends,weekend
 depenses|Tabac|tabac,cigarettes,cigarette,clopes,vape,vapoteuse
 depenses|Café, bar|cafe,cafes,verre,verres,biere,bieres,coca,boissons,bar,bars,apero,aperos,cafe bar
 depenses|Voiture|voiture,bagnole,entretien voiture,reparation voiture,reparations voiture,garagiste,garage,pneus,controle technique
-depenses|*Péage, parking/car|peage,peages,peage parking,parkings
+depenses|*Péage, parking/car|peage,peages,peage parking,parkings,parking,stationnement
 depenses|Culture|culture,livres,livre,librairie
 depenses|*Achats en ligne/shopping-bag|achats ligne,shopping,amazon,achats internet,achats
-depenses|*Argent de poche/coins|argent poche,especes,liquide,retrait,retraits
+depenses|*Argent de poche/coins|argent poche,especes,liquide,retrait,retraits,distributeur
 depenses|*Jeux d’argent/coins|jeux argent,loto,pmu,paris sportifs
 depenses|Impôts ponctuels|impots ponctuels
 depenses|Autres dépenses|autres,autres depenses,autre,divers,reste depenses,autres trucs,extras
@@ -81,7 +81,8 @@ revenus|*Treizième mois/sparkles/1|13e mois,13eme mois,treizieme mois,13 mois,p
 revenus|CAF|caf,allocations familiales,allocs,alloc,allocations,allocation,allocation familiale,allocs familiales
 revenus|*APL/baby|apl,rsa,aah,prime activite,aide logement,allocation logement,paje,aeeh,asf,ass,allocation soutien familial,aides,aide
 revenus|Chômage|chomage,france travail,pole emploi,assedic,allocation chomage,indemnites chomage,are
-revenus|Retraite|retraite,retraites,pension retraite,retraite complementaire,agirc arrco,carsat
+revenus|Retraite|retraite,retraites,pension retraite,carsat
+revenus|*Retraite complémentaire/banknote|retraite complementaire,complementaire retraite,complementaire agirc,agirc arrco,agirc,arrco
 revenus|*Pension d’invalidité/heart-pulse|pension invalidite,invalidite,indemnites journalieres,ij,arret maladie,indemnites,reversion,pension reversion,rente
 revenus|Pension reçue|pension recue,pension que je recois,pension alimentaire recue
 revenus|Loyer perçu|loyer percu,loyers percus,loyer recu,loyers recus,loyer encaisse,loyers encaisses,revenu locatif,revenus locatifs,location appartement,loyer locataire,locataire

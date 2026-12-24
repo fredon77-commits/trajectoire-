@@ -33,7 +33,7 @@ const COURT = { "actif-mettre": (a, p) => `${p.nom} ${a.quantite ?? p.montant / 
 export function court({ nom, args }) {
   if (!Object.hasOwn(registre.ACTIONS, nom)) return `INCONNUE ${nom}`; const p = registre.ACTIONS[nom].preparer(args, etat.E), compte = args.compte && (M().comptes.find((c) => c.id === args.compte)?.id ?? args.compte);
   if (!p.ok) return p.hors ? "hors parcours" : p.question ? `?${p.question.champ}` : `non ${nom}`;
-  const plus = [args.jour && `j${args.jour}`, compte && nom !== "solde" && `@${compte}`, args.passee === true && nom === "ligne-mettre" && "passé", args.passee === false && nom === "ligne-mettre" && "à venir", args.unefois && "une fois"].filter(Boolean).map((x) => ` ${x}`).join("");
+  const plus = [args.jour && `j${args.jour}`, compte && !/^(solde|compte-)/.test(nom) && `@${compte}`, args.passee === true && nom === "ligne-mettre" && "passé", args.passee === false && nom === "ligne-mettre" && "à venir", /ce mois-ci seulement/.test(p.detail) && "une fois"].filter(Boolean).map((x) => ` ${x}`).join("");
   if (nom === "ligne-mettre") return `${p.liste} ${p.nom} ${p.montant === null ? "" : p.montant / 100}`.trim() + plus; if (nom === "depense-noter") return `dépense ${p.montant / 100} ${p.detail}${p.nom === p.detail ? "" : ` (${p.nom})`}${args.date && args.date !== etat.auj() ? " avant" : ""}${plus}`;
   return `${nom} ${COURT[nom]?.(args, p) ?? Object.values(args).join(" ")}`.trim() + (["compte-ajouter"].includes(nom) ? "" : plus);
 }

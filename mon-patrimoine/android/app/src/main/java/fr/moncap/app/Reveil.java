@@ -10,9 +10,9 @@ import java.util.regex.Pattern;
  * Le texte seul ne suffit pas : « des pépites de chocolat » ressort parfois en « hey pépite ». Sans rien d'Android, pour être testé à part.
  */
 final class Reveil {
-    /** Des mots voisins, là pour attirer ce qui n'est pas un appel. */
-    static final String GRAMMAIRE = "[\"hé pépite\",\"hey pépite\",\"dis pépite\",\"pépite\",\"les pépites\",\"des pépites\",\"aux pépites\",\"une pépite\",\"et petite\",\"petite\",\"petit\",\"pépé\",\"appétit\",\"philippe\",\"dis moi\",\"dis papa\",\"[unk]\"]";
-    private static final double APPEL = 0.6, NOM = 0.85, COLLE = 0.16, AVANT = 0.45, APRES = 0.07;
+    /** « Hé » n'y est pas : il sonne comme « hey », et la confiance se partagerait entre les deux. Les autres mots attirent ce qui n'est pas un appel. */
+    static final String GRAMMAIRE = "[\"hey pépite\",\"dis pépite\",\"pépite\",\"pépites\",\"petite\",\"philippe\",\"[unk]\"]";
+    private static final double APPEL = 0.6, NOM = 0.9, COLLE = 0.16, AVANT = 0.45, APRES = 0.07;
     private static final Pattern MOT = Pattern.compile("\\{[^{}]*\"conf\"\\s*:\\s*([0-9.eE+-]+)[^{}]*\"end\"\\s*:\\s*([0-9.eE+-]+)[^{}]*\"start\"\\s*:\\s*([0-9.eE+-]+)[^{}]*\"word\"\\s*:\\s*\"([^\"]*)\"[^{}]*\\}");
 
     private static final class Mot { double sur, debut, fin; String mot; }
