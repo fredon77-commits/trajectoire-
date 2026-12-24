@@ -23,6 +23,10 @@ export const position = (id) => positions(E, { qui: "tous", vue: "biens" }).find
 // Première visite : 1 mois si on a de quoi, sinon depuis l'achat. Ensuite, le dernier choix de la personne.
 export const cle = (L) => { const c = E.reglages.periode; return PERIODES.some((p) => p[0] === c) ? c : ((r) => r.g !== null && (r.complet || r.part >= 0.5))(periode(L, "1m")) ? "1m" : "achat"; };
 
+// Une crypto ou une pièce d'or n'est pas une part : on parle alors de prix à l'unité.
+export const enParts = (c) => c.groupe !== "crypto" && !["or", "argent", "platine"].includes(c.id);
+export const prixDe = (c) => (enParts(c) ? "Prix d’une part" : "Prix à l’unité");
+
 export const pc = (p, o = {}) => pct(p, { signe: true, d: Math.abs(p) < 10 ? 2 : 1, ...o });
 export const enLettres = (d) => { const x = jourLocal(d), n = x.getDate(); return `${n === 1 ? "1er" : n} ${x.toLocaleDateString("fr-FR", { month: "long", ...(Date.now() - x > 300 * 864e5 ? { year: "numeric" } : {}) })}`; };
 export const enBref = (d) => { const x = jourLocal(d), n = x.getDate(); return `${n === 1 ? "1er" : n} ${x.toLocaleDateString("fr-FR", { month: "short", ...(Date.now() - x > 300 * 864e5 ? { year: "numeric" } : {}) })}`; };

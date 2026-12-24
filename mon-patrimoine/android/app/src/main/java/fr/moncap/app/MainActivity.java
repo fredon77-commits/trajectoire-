@@ -12,6 +12,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Portrait sur téléphone, libre sur tablette et écran pliant ouvert.
         if (getResources().getConfiguration().smallestScreenWidthDp < 600) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        registerPlugin(Oreille.class);
+        registerPlugin(CerveauLocal.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Même fond que la page, clair ou sombre : pas d’éclair blanc au lancement.

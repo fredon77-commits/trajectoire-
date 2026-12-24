@@ -1,8 +1,8 @@
 import { E, maj, photo, parcours } from "../etat.js";
 import { salon, enLigne } from "../services/api.js";
 import { REGLES, detresse } from "../services/moderation.js";
-import { chercher } from "../services/assistant.js";
-import { appeler3114, riche, source } from "./aide.js";
+import { chercher, aideViolence } from "../services/assistant.js";
+import { appeler3114, numeros, riche, source } from "./aide.js";
 import { h, ico, agir, bouton, aller, retour, rendre, nav, dire, vibrer, pluie, ouvrir, fermer, feuille, champ, texte, secouer, confirmer, pluriel, inter } from "../ui.js";
 import { pepite, parle } from "../pepite.js";
 import { CONFIG } from "../config.js";
@@ -19,7 +19,7 @@ const essai = () => (enLigne() ? "" : `<div class="carte essai">${ico("flask-con
 const montre = (g) => !(parcours() === "budget" && g.officiel && /bourse|livret|scpi|crypto/i.test(g.nom));
 const EN_ATTENTE = "Le modérateur n’a pas encore pu le relire. Il apparaîtra dès que ce sera fait, sans rien faire de ton côté.";
 // Le message est passé, mais la personne a l'air d'aller mal : on tend la main, sans rien bloquer.
-const soutien = (t) => { if (detresse(t) === 1) ouvrir("soutien", () => feuille("Et toi, ça va ?", `<div class="etat-vide petit">${pepite({ t: 96, humeur: "clin" })}<p>Ton message est bien envoyé. Ce que tu décris a l’air lourd à porter.</p><p class="doux">Si un jour c’est trop, le 3114 répond jour et nuit, gratuitement et en toute confidentialité.</p></div>`, { pied: appeler3114() + bouton("Ça va aller, merci", "fermer", { cl: "creux" }) })); };
+const soutien = (t) => { const v = aideViolence(t); if (v) return ouvrir("soutien", () => feuille("Tu n’es pas sans aide", `<div class="etat-vide petit">${pepite({ t: 72, humeur: "inquiet" })}<p>Ton message est bien envoyé.</p><p class="doux">${h(v.texte)}</p></div>`, { pied: numeros(v) + bouton("Fermer", "fermer", { cl: "creux" }) })); if (detresse(t) === 1) ouvrir("soutien", () => feuille("Et toi, ça va ?", `<div class="etat-vide petit">${pepite({ t: 96, humeur: "clin" })}<p>Ton message est bien envoyé. Ce que tu décris a l’air lourd à porter.</p><p class="doux">Si un jour c’est trop, le 3114 répond jour et nuit, gratuitement et en toute confidentialité.</p></div>`, { pied: appeler3114() + bouton("Ça va aller, merci", "fermer", { cl: "creux" }) })); };
 const enAttente = (quoi) => ouvrir("attente", () => feuille(quoi, `<div class="etat-vide petit">${pepite({ t: 96, humeur: "clin" })}<p>${EN_ATTENTE}</p></div>`, { pied: bouton("Compris", "fermer") }));
 // Toujours visible : aucun filtre ne reconnaît toutes les façons d'aller mal.
 const EPAULE = `<p class="mention">${ico("heart", 16)}<span>Un moment trop dur ? Le <a href="tel:3114">3114</a> répond jour et nuit, gratuitement.</span></p>`;

@@ -10,7 +10,7 @@
 import { E, parcours } from "../etat.js";
 import { comprendre, reponse } from "../pepite/comprendre.js";
 import { trancher } from "../pepite/dialogue.js";
-import { ACTIONS, examiner, verifier, schema, decrire } from "../pepite/actions.js";
+import { ACTIONS, examiner, verifier, decrire } from "../pepite/actions.js";
 import { montants } from "../pepite/nombres.js";
 import { repondre, contexte as chiffres } from "./assistant.js";
 import { detresse, intime } from "./moderation.js";
@@ -18,7 +18,10 @@ import { appel, enLigne } from "./api.js";
 import { greffon } from "./natif.js";
 
 export const SUR = 0.75;
-const ARNAQUES = new Set(["code-par-sms", "carte-volee", "argent-facile", "reperer-arnaque"]), IA = 0.6, DELAI = 6000;
+// Reconnues par une règle d'assistant.js, pas par la simple recherche de fiches (qui, elle, donne un score).
+const ARNAQUES = new Set(["code-par-sms", "carte-volee", "argent-facile", "reperer-arnaque"]), IA = 0.6, DELAI = 5000;
+const FORME = `Réponds seulement par ce JSON : {"actions":[{"nom":"ligne-mettre","args":[{"champ":"nom","valeur":"Loyer"},{"champ":"montant","valeur":"600"}]}],"reste":""}`;
+const QUESTION = /\?|^\s*(?:pourquoi|comment|est[- ]ce|combien|quand|quoi|c.est quoi|je (?:peux|dois))\b/i;
 const EXEMPLES = { budget: ["J’ai payé 42 euros de courses", "Remplis mes charges fixes"], epargne: ["Mets mon loyer à 600 et ma box à 25", "Combien il me reste ce mois-ci ?"], patrimoine: ["Mon livret A est à 3 200 euros", "J’ai payé 42 euros de courses"] };
 const vide = (o = {}) => ({ actions: [], question: null, reste: "", sur: 0, refus: [], reponse: null, exemples: [], niveau: 1, ...o });
 
@@ -33,6 +36,7 @@ export function choisir(p, valeur) { const c = p.question?.choix?.[valeur]; retu
 /** Elle a répondu à la question avec ses mots : « 42 euros », « sur le compte joint », « non ». Si elle parle d'autre chose, on repart de sa nouvelle phrase. */
 export async function suivre(p, phrase, contexte = {}) {
   const q = p.question; if (detresse(phrase) > 0 || !q || q.attend) return demanderPlan(phrase, contexte);
+  const somme = p.actions[q.i]?.args?.montant; if (q.champ === "nom" && !q.choix.length && somme && !reponse(phrase) && !montants(phrase).length) return demanderPlan(`${phrase} ${somme / 100} euros`, contexte); // « mets 50 », « pour les courses »
   const c = trancher({ ...q, choix: q.choix.map((x) => ({ ...x, args: x.suite?.[q.i]?.args })) }, phrase, E, null, contexte.maintenant);
   if (c?.suite) return tendre({ ...p, actions: c.suite, question: null }); if (c?.args && q.i !== undefined) return tendre({ ...p, question: null, actions: p.actions.map((a, k) => (k === q.i ? { ...a, args: { ...a.args, ...c.args } } : a)) });
   const r = reponse(phrase); if (r === "non" || r === "annuler") return vide({ sur: 1, reponse: { texte: "D’accord, je ne note rien." } }); return r ? p : demanderPlan(phrase, contexte);
@@ -44,9 +48,10 @@ function relireIA(brut, phrase) {
   return verifier(brut).filter((a) => sommes(a).every((v) => dites.has(v)));
 }
 async function telephone(phrase) {
-  const G = greffon("CerveauLocal"); if (!G) return null; let t;
+  // La phrase reste sur le téléphone, mais l'IA de Google envoie des mesures d'usage : seulement après un oui dans les réglages.
+  const accord = E.reglages.iaTelephone === true, G = accord && greffon("CerveauLocal"); if (!G) return null; let t;
   try {
-    if (!(await G.etat())?.pret) return null; const r = await Promise.race([G.demander({ consigne: decrire(parcours() || "budget"), phrase, schema: JSON.stringify(schema()) }), new Promise((ok) => { t = setTimeout(ok, DELAI); })]);
+    if (!(await G.etat({ accord }))?.pret) return null; const r = await Promise.race([G.demander({ accord, consigne: `${decrire()}\n\n${FORME}`, phrase, delai: DELAI }), new Promise((ok) => { t = setTimeout(ok, DELAI + 1000); })]);
     const actions = relireIA(r?.texte, phrase); return actions.length ? vide({ actions, sur: IA, niveau: 2 }) : null;
   } catch { return null; } finally { clearTimeout(t); }
 }
@@ -62,9 +67,10 @@ async function ligne(phrase, historique = []) {
 export async function demanderPlan(phrase, contexte = {}) {
   const dit = String(phrase ?? "").trim(); if (!dit) return vide({ exemples: exemples() });
   // La détresse puis les arnaques passent avant tout : une réponse, jamais une action, jamais le serveur.
-  const su = repondre(dit); if (detresse(dit) > 0 || su.urgence || (su.sur && ARNAQUES.has(su.id))) return vide({ reponse: su, sur: 1 });
+  const su = repondre(dit); if (detresse(dit) > 0 || su.urgence || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
   const { rien, ...r } = comprendre(dit, { E, ...contexte }), agit = r.actions.length > 0, net = agit && r.sur >= SUR;
-  if (intime(dit) && !net) return vide({ reponse: su, sur: 1 }); if (rien) return vide({ sur: 1, reponse: su.sur || su.perso ? su : { texte: "D’accord, je ne note rien." } });
+  if (intime(dit) && !net) return vide({ reponse: su, sur: 1 }); if (r.reste && agit && intime(r.reste)) return vide({ reponse: repondre(r.reste), sur: 1 });
+  if (rien) return vide({ sur: 1, reponse: QUESTION.test(dit) && (su.sur || su.perso) ? su : { texte: "D’accord, je ne note rien." } });
   if (agit || r.question) {
     if (!net && r.sur < 0.5 && (su.sur || su.perso)) return vide({ reponse: su, sur: 1 });
     const q = r.question; return tendre(vide({ actions: r.actions, reste: r.reste, sur: r.sur, question: q && { texte: q.texte, champ: "choix", attend: q.attend || null, choix: (q.choix || []).map((c, i) => ({ texte: c.texte, valeur: i, suite: [...r.actions, ...(c.actions || [])] })) } }));

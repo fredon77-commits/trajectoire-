@@ -4,7 +4,7 @@ import { PLACEMENTS } from "../contenu/taux.js";
 import { PLATEFORMES } from "../contenu/plateformes.js";
 import { synthese } from "../calculs/patrimoine.js";
 import * as Budget from "../calculs/budget.js";
-import { examiner, detresse, intime } from "./moderation.js";
+import { examiner, detresse, intime, violence, visee } from "./moderation.js";
 import { eur as montant, pct } from "../ui.js";
 import { appel, enLigne } from "./api.js";
 // Les réponses gardent les vrais montants : c'est l'écran qui les cache quand l'œil est fermé.
@@ -124,6 +124,13 @@ const VIVANTES = [
 
 /* ---- 5. Ce qui passe avant tout : une vie, puis un compte en banque ---- */
 const SOUTIEN = "Merci de me l’avoir dit. Ce que tu traverses a l’air très dur, et tu n’as pas à le porter sans aide. Au 3114, quelqu’un répond jour et nuit, gratuitement et en toute confidentialité. En danger immédiat, appelle le 15 ou le 112.";
+// Les violences ont leurs propres numéros. Jamais lu à voix haute : la personne n'est peut-être pas seule.
+const NUMEROS = "En danger maintenant, appelle le 17, ou envoie un SMS au 114 si tu ne peux pas parler. Le 3919 écoute les femmes victimes de violences, jour et nuit, gratuitement et anonymement. Le 116 006 écoute toutes les victimes, gratuitement.";
+const MINEUR = /\b(mon|ma) (beau |belle )?(pere|mere)\b|\bmes parents\b|\b(mes|nos|les) (enfants?|petits?|fils|filles?|gosses?)\b|\b(frappe|tape|bat|gifle|touche|viole|cogne)\w* (sur )?(mon|ma|notre) (fils|fille|enfant|bebe|petite?)\b/;
+export function aideViolence(question) {
+  const v = violence(question) || violence(clair(question)); if (!v) return null; const enfant = MINEUR.test(sans(question)) ? " Pour un enfant, le 119 répond aussi jour et nuit." : "";
+  return { texte: `${v === "argent" ? "Ton argent et tes papiers sont à toi. Quand quelqu’un t’en prive ou t’interdit de vivre ta vie, cela peut être une violence, et ce n’est pas ta faute." : "Merci de me l’avoir dit. Personne n’a le droit de faire ça, et ce n’est pas ta faute."} ${NUMEROS}${enfant}`, urgence: true, secours: "violence", muet: true };
+}
 const LOURD = "Je t’entends, et ça a l’air lourd. Si c’est l’argent qui pèse, on peut regarder ensemble, une chose à la fois. Si c’est plus que ça, ou si tu as juste besoin de parler, le 3114 répond jour et nuit, gratuitement.";
 const CODES = /\b(codes?|mots? de passe|identifiants?|cvv|cryptogramme|numero (de|a) (ma |la |sa )?carte|numero de carte|photo de (ma |la )?carte|coordonnees bancaires|rib|iban)\b/, DEMANDE = /\b(demand\w*|reclam\w*|donn\w*|envoy\w*|envoi\w*|communiqu\w*|appel\w*|sms|telephone|conseillere?|banque|banquiere?|mail|message|valider|confirmer|recu|amende|colis|impots|ameli|caf|police|antai|livreur|vendeur|acheteur)\b/;
 const FAUX_APPEL = /\b(faux conseiller|(conseillere?|banque|banquiere?|service fraude|quelqu un|on|police|gars|homme|femme)\b.*\b(m |me )?appel\w*\b.*\b(fraude|virement|securis\w*|bloqu\w*|carte|compte|pirat\w*|suspect\w*))\b|\b(sms|mail|message|lien)\b.*\b(colis|chronopost|colissimo|mondial relay|dhl|ups|fedex|la poste|netflix|peage|amende|vitale|impots|ameli|antai|remboursement|bloque|cliqu\w*)\b|\bcliqu\w* .*\blien\b|\b(chronopost|colissimo|mondial relay|dhl|ups|fedex)\b.*\b(demand\w*|pay\w*|regler|euros)\b/;
@@ -157,11 +164,14 @@ const DEPART = () => (budget() ? lier("commencer-appli", "reste-fin-de-mois", "d
 /** La réponse trouvée dans le téléphone. `id` : une fiche précise, quand la personne a touché une suggestion. */
 export function repondre(question, id) {
   if (id && fiche(id)) { const f = fiche(id); return montrer(f, { suites: voisines(f) }); }
-  const mal = detresse(question);
-  if (mal === 2) return { texte: SOUTIEN, urgence: true };
+  const mal = detresse(question), subie = aideViolence(question);
+  if (mal === 2) return { texte: subie ? `${SOUTIEN} Si quelqu’un te fait du mal, appelle aussi le 17 ou le 3919.` : SOUTIEN, urgence: true, ...(subie && { muet: true }) };
+  if (subie) return subie;
   const r = trouver(question, clair(question));
+  // « il me… », « mon mari m'a… » et la suite reste obscure : mieux vaut un numéro de trop qu'une idée de budget choquante.
+  if (r.score < 6 && visee(question)) return { texte: `Je ne suis pas sûre d’avoir bien compris. Si quelqu’un te fait du mal, ce n’est pas ta faute. ${NUMEROS} Si je me trompe, dis-le-moi avec d’autres mots.`, score: 0, contact: true, appui: true, secours: "violence", muet: true };
   // Aucune liste ne reconnaît toutes les façons d'aller mal : une phrase intime et mal comprise reçoit aussi le 3114, jamais une réponse à côté.
-  if (!mal && r.score < 6 && intime(question)) return { ...(r.score === 0 ? r : { texte: "Je ne suis pas sûre d’avoir bien compris. Dis-le-moi avec d’autres mots, ou écris à l’équipe : une personne te répondra.", score: 0 }), contact: true, appui: true };
+  if (!mal && r.score < 6 && intime(question)) return { ...(r.score === 0 && r.suites?.length ? r : { texte: "Je ne suis pas sûre d’avoir bien compris. Dis-le-moi avec d’autres mots, ou écris à l’équipe : une personne te répondra. Et si quelqu’un te fait du mal, le 3919 t’écoute aussi.", score: 0 }), contact: true, appui: true };
   if (!mal) return r;
   // Dans le doute, on répond à la question et on donne aussi le 3114.
   return (r.sur || r.perso) && !(r.score < 6 && intime(question)) ? { ...r, appui: true } : { texte: LOURD, urgence: true, suites: lier("surendettement", "decouvert-tous-les-mois", "aides") };

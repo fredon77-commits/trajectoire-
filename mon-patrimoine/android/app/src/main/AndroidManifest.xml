@@ -38,11 +38,27 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- ML Kit (IA du téléphone) ne démarre pas avec l'appli : CerveauLocal le lance seulement si la personne l'a voulu. -->
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:authorities="${applicationId}.mlkitinitprovider"
+            tools:node="remove" />
     </application>
 
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Parler à Pépite. Demandée au premier appui sur le micro, jamais au lancement. Écoute seulement quand l'appli est à l'écran. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Le rappel mensuel n'a pas besoin d'une alarme à la seconde près : on retire cette autorisation sensible. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+
+    <!-- Savoir si le téléphone a une reconnaissance vocale. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 </manifest>

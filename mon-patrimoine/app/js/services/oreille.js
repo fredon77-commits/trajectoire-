@@ -54,6 +54,7 @@ function brancher() {
   const mien = (f) => (d) => { if (vers && d?.n === vers.n) f(vers.r, d); };
   sur("partiel", mien((r, d) => r.partiel(d.texte))); sur("phrase", mien((r, d) => r.phrase(d.texte))); sur("niveau", mien((r, d) => r.niveau(d.v)));
   sur("fini", mien((r, d) => r.fini(d.raison))); sur("erreur", mien((r, d) => r.erreur(d.code)));
+  O().arreter({ jeter: true })?.catch?.(() => {}); // la page vient de se recharger : aucune ancienne écoute ne doit rester ouverte
   sur("appel", () => { S.veille = false; appele(); }); sur("veilleFinie", () => { S.veille = false; dire(); });
 }
 // Sur le téléphone : d'abord la reconnaissance qui reste dessus, puis la reconnaissance habituelle si la personne est d'accord, puis Vosk avec les mots de l'appli.
@@ -138,8 +139,9 @@ export function accepter(oui) { const m = moteur(); maj(() => { E.reglages.voixE
 export async function autoriser({ encore = false } = {}) {
   if (S.permis === "oui") return true; if (S.permis === "non" && !encore) return false;
   if (!natif()) { const f = globalThis.fauxOreille; if (f) S.permis = f.autoriser ? await f.autoriser() : "oui"; dire(); return S.permis === "oui"; }
-  if (I.permis === "bloque") { O().reglages().catch(() => {}); return false; } // Android ne pose plus la question : seul l'écran des réglages peut rouvrir le micro
-  const { permis: p } = await O().autoriser().catch(() => ({})); I.permis = p; S.permis = p === "oui" ? "oui" : "non"; ajuster(); dire(); return p === "oui";
+  const bloque = I.permis === "bloque", { permis: p } = await O().autoriser().catch(() => ({})); I.permis = p; S.permis = p === "oui" ? "oui" : "non";
+  if (bloque && p !== "oui") O().reglages().catch(() => {}); // Android ne pose plus la question : seul l'écran des réglages peut rouvrir le micro
+  ajuster(); dire(); return p === "oui";
 }
 /** Fait venir le français sur le téléphone, pour que la voix n'en sorte plus. Vrai si le téléphone a accepté la demande. */
 export const telecharger = async () => { if (!natif() || S.francais !== "telechargeable") return false; const { ok } = await O().telecharger().catch(() => ({ ok: false })); if (ok) { S.francais = "en-cours"; dire(); } return !!ok; };

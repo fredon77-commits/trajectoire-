@@ -12,6 +12,9 @@ def cle = new Properties()
 def fichierCle = rootProject.file('../keystore.properties')
 if (fichierCle.exists()) fichierCle.withInputStream { cle.load(it) }
 
+// « Hey Pépite » : Vosk et son modèle français (42 Mo) n'entrent dans l'appli que si outils/modele-voix.mjs a posé le modèle, gardé hors du dépôt.
+def modeleVoix = file('modele-voix/modele-fr/am/final.mdl').exists()
+
 android {
     namespace = "fr.moncap.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -20,6 +23,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0.0"
+        if (modeleVoix) ndk { abiFilters "arm64-v8a", "armeabi-v7a", "x86_64" }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -28,6 +32,12 @@ android {
         }
     }
     androidResources { localeFilters = ["fr"] }
+    sourceSets {
+        main {
+            java.srcDirs += modeleVoix ? 'src/vosk/java' : 'src/sansvosk/java'
+            if (modeleVoix) assets.srcDirs += 'modele-voix'
+        }
+    }
     signingConfigs {
         if (fichierCle.exists()) publication {
             storeFile rootProject.file("../" + cle['fichier'])
@@ -53,6 +63,11 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    implementation "com.google.mlkit:genai-prompt:1.0.0"
+    if (modeleVoix) {
+        implementation "com.alphacephei:vosk-android:0.3.75@aar"
+        implementation "net.java.dev.jna:jna:5.18.1@aar"
+    }
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

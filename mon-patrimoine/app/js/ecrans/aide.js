@@ -11,6 +11,8 @@ export const riche = (t) => h(t).split(/\n\n+/).map((b) => { const L = b.split("
 export const source = (f) => (f.source ? `<p class="source">Source : <a href="${h(f.source)}" target="_blank" rel="noopener">${h(new URL(f.source).hostname.replace("www.", ""))}</a>${f.verifie ? `, vérifié le ${dateCourte(f.verifie)}` : ""}</p>` : "");
 // Un appui compose le numéro : dans un moment très dur, rien d'autre à chercher.
 export const appeler3114 = () => `<a class="btn plein large" href="tel:3114">${ico("phone", 20)}<span>Appeler le 3114</span></a>`;
+// Les numéros qui vont avec une réponse grave : `secours` vaut "violence", ou rien pour le 3114.
+export const numeros = (m) => (m?.secours === "violence" ? `<a class="btn plein large" href="tel:3919">${ico("phone", 20)}<span>Appeler le 3919</span></a><a class="btn creux large" href="tel:17">${ico("phone", 20)}<span>Danger : appeler le 17</span></a><a class="btn creux large" href="sms:114">${ico("message-circle", 20)}<span>Écrire au 114</span></a>` : appeler3114());
 // Le parcours budget ne montre que ses propres questions.
 const permises = () => FAQ.filter((f) => visible(f, parcours()));
 const themes = () => THEMES.filter((t) => permises().some((f) => f.theme === t.id));

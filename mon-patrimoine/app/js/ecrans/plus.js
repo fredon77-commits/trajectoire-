@@ -7,6 +7,7 @@ import * as Rappels from "../services/rappels.js";
 import * as Voix from "../services/voix.js";
 import * as Oreille from "../services/oreille.js";
 import { niveau } from "./pepite-accueil.js";
+import { greffon } from "../services/natif.js";
 import { enregistrer as fichier, lireFichier } from "../services/fichiers.js";
 import { decaler, partsDe } from "../calculs/budget.js";
 import { mesurer, classeDe } from "../calculs/patrimoine.js";
@@ -30,6 +31,7 @@ function reglagesPepite() {
   return `<h3>Pépite</h3><div class="carte reglages"><div class="champ"><span class="et">Sa présence</span>${segments("pep-niveau", [["discrete", "Discrète"], ["normale", "Normale"], ["presente", "Très présente"]], n, { nom: "Présence de Pépite" })}<small>${PRESENCE[n]}</small></div>
   ${Voix.parlePossible() ? inter("voix", E.reglages.voix, "Elle me répond à voix haute") : ""}${O.hey ? inter("pep-hey", E.reglages.hey, "L’appeler avec « Hey Pépite »", { aide: "Le micro reste ouvert tant que Mon Cap est à l’écran, jamais en arrière-plan." }) : ""}${ligne ? inter("pep-ligne-voix", ligne !== "non", "M’écouter avec un service en ligne", { aide: "Celui de ton téléphone ou de ton navigateur. Sans lui, écris-moi ou garde ta voix sur ton téléphone." }) : ""}
   ${inter("pep-prevenir", app && E.reglages.notifs && n !== "discrete", "Me prévenir au bon moment", { aide: !app ? "Disponible dans l’appli Android" : n === "discrete" ? "Seulement si elle n’est pas « Discrète »" : "Une notification, jamais de montant dedans" })}${inter("rappel", E.reglages.rappel, "Me rappeler chaque mois", { aide: app ? (E.reglages.rappel ? `Le ${E.reglages.rappel} à 18 h 30` : "Le jour où ta paye arrive") : "Disponible dans l’appli Android" })}
+  ${greffon("CerveauLocal") ? inter("pep-ia", E.reglages.iaTelephone, "M’aider avec l’IA de ton téléphone", { aide: "Quand je ne comprends pas une phrase. Ta phrase reste sur ton téléphone, mais Google reçoit des mesures techniques d’usage." }) : ""}
   ${enLigne() ? `<div class="champ"><span class="et">Pépite en ligne</span>${segments("chat-accord", [["non", "Non"], ["question", "Ma question"], ["chiffres", "Avec mes chiffres"]], E.reglages.enligne || "non", { nom: "Pépite en ligne" })}<small>Quand elle ne sait pas, elle peut demander à une IA en ligne.</small></div>` : ""}
   ${O.francais === "telechargeable" ? bouton("Garder ma voix sur mon téléphone", "pep-francais", { cl: "creux", icone: "download" }) : ""}${coupees ? bouton(`Réentendre les idées coupées (${coupees})`, "pep-reentendre", { cl: "creux", icone: "lightbulb" }) : ""}</div>`;
 }
@@ -66,6 +68,11 @@ agir({
   "pep-prevenir": async () => { if (!Rappels.possible()) return dire("Les notifications arrivent avec l’appli Android.", { ton: "non" }); if (niveau() === "discrete") return dire("Passe d’abord Pépite sur « Normale »."); if (E.reglages.notifs) return Rappels.couper(); const ok = await Rappels.autoriser().catch(() => false); dire(ok ? "Promis, je te préviens" : "Autorise les notifications dans les réglages du téléphone.", ok ? {} : { ton: "non" }); },
   "pep-hey": async () => { if (E.reglages.hey) return maj(() => { E.reglages.hey = false; }); if ((await Oreille.autoriser({ encore: true })) !== true) return dire("Autorise le micro dans les réglages du téléphone.", { ton: "non" }); maj(() => { E.reglages.hey = true; }); dire("Dis « Hey Pépite » pour essayer"); },
   "pep-ligne-voix": () => { Oreille.accepter(E.reglages.voixEnLigne === "non"); rendre(); }, "pep-francais": async () => dire((await Oreille.telecharger()) ? "Le français se télécharge" : "Le téléchargement n’a pas démarré.", {}),
+  "pep-ia": async () => {
+    if (E.reglages.iaTelephone) return maj(() => { E.reglages.iaTelephone = false; }); const G = greffon("CerveauLocal"), e = await G.etat({ accord: true }).catch(() => null);
+    if (e?.etat === "telechargeable") G.telecharger({ accord: true }).catch(() => {}); else if (e?.etat !== "pret") return dire("Ton téléphone n’a pas cette IA.", { ton: "non" });
+    maj(() => { E.reglages.iaTelephone = true; }); dire(e.etat === "pret" ? "C’est activé" : "Elle se télécharge, ça peut prendre un moment");
+  },
   "pep-reentendre": () => { maj(() => { E.vus.pepite = { ...E.vus.pepite, non: {} }; }); dire("Elle reparlera de tout"); },
   sauver: sauvegarder,
   restaurer: () => { if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" }); const i = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" }); i.onchange = async () => { const f = i.files?.[0]; if (!f) return; let x; try { x = relire(await lireFichier(f)); } catch { return dire("Ce fichier n’est pas une sauvegarde Mon Cap.", { ton: "non" }); } confirmer({ titre: "Restaurer cette sauvegarde ?", texte: `Elle contient ${Object.keys(x.mois).length} mois et ${x.actifs.length} lignes de patrimoine. Elle remplace tout ce qui est dans l’appli.`, oui: "Restaurer", ton: "plein" }, () => remettre(x)); }; i.click(); },

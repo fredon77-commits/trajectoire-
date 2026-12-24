@@ -1,4 +1,4 @@
-import { E, M, maj, photo, id, auj, noterPatrimoine, premium, compteNom, moisNom, parcours, auChangement } from "../etat.js";
+import { E, M, maj, photo, id, auj, premium, compteNom, moisNom, parcours, auChangement } from "../etat.js";
 import * as Lecture from "../calculs/import.js";
 import { classer, corriger, retenir, signer, dejaNotees, dejaImportees, soldePour, moisNeuf, remplir, categorieDe, plat } from "../calculs/classement.js";
 import { etapesDe, manquePour, secours, somme } from "../calculs/budget.js";
@@ -6,13 +6,13 @@ import { CATEGORIES } from "../contenu/marchands.js";
 import { CONFIG } from "../config.js";
 import { h, ico, eur, agir, faire, bouton, aller, rendre, nav, dire, vibrer, secouer, pluie, dateCourte, pluriel, segments, inter, pastille, ouvrir, fermer, feuille, nombre } from "../ui.js";
 import { parle } from "../pepite.js";
-import { lireFichier } from "../services/fichiers.js";
+import { apercuLignes, poserLignes, lignesLues, viderLignes } from "./importer-lignes.js";
 
 // Importer un ou plusieurs relevés : lire, ranger tout seul, montrer le résumé, puis remplir le mois d'un seul geste.
 // Le fichier est lu sur le téléphone. Rien n'est écrit avant le dernier bouton.
 const S = {}; let jeton = 0, memo = new Map(); // memo : le calcul de chaque mois, refait à chaque réponse
 const oublierCalcul = () => { memo = new Map(); };
-const vider = () => { jeton++; oublierCalcul(); for (const k in S) delete S[k]; Object.assign(S, { etape: "choix", file: [], sources: [], erreurs: [], corr: [], refus: new Set(), plus: new Set(), taux: {}, formats: {}, mois: null, lignes: null, erreur: "", mdp: "" }); };
+const vider = () => { jeton++; oublierCalcul(); for (const k in S) delete S[k]; Object.assign(S, { etape: "choix", file: [], sources: [], erreurs: [], corr: [], refus: new Set(), plus: new Set(), taux: {}, formats: {}, mois: null, titres: null, erreur: "", mdp: "" }); viderLignes(); };
 vider(); auChangement(vider);
 // Essais offerts sans abonnement : réglable dans config.js.
 export const importPermis = () => premium() || (E.vus.imports || 0) < CONFIG.importsOfferts;
@@ -23,18 +23,18 @@ const devisePropre = (m, d) => { try { return new Intl.NumberFormat("fr-FR", { s
 
 export function importer() {
   const complet = parcours() === "patrimoine", t = complet && nav.p.v === "portefeuille" ? "portefeuille" : "releve";
-  const corps = t === "portefeuille" ? (S.lignes ? apercuLignes() : choisir(t)) : ({ lecture: attente, mdp: motDePasse, question, colonnes, apercu }[S.etape] || (() => choisir(t)))();
-  return `<section class="page-importer" data-k="imp-${t}-${S.etape}"><h1>${{ lecture: "Je lis ton relevé", mdp: "Un mot de passe ?", question: "Une petite question", colonnes: "Montre-moi les colonnes", apercu: "Ton relevé" }[t === "releve" && S.etape] || "Importer"}</h1>${!complet || S.etape !== "choix" ? "" : segments("imp-type", [["releve", "Un relevé de compte"], ["portefeuille", "Un portefeuille"]], t, { nom: "Type de fichier" })}${corps}</section>`;
+  const corps = t === "portefeuille" ? (lignesLues() ? apercuLignes() : { lecture: attente, mdp: motDePasse }[S.etape]?.() || choisir(t)) : ({ lecture: attente, mdp: motDePasse, question, colonnes, apercu }[S.etape] || (() => choisir(t)))();
+  return `<section class="page-importer" data-k="imp-${t}-${S.etape}"><h1>${{ lecture: t === "releve" ? "Je lis ton relevé" : "Je lis ton fichier", mdp: "Un mot de passe ?", question: "Une petite question", colonnes: "Montre-moi les colonnes", apercu: t === "releve" ? "Ton relevé" : "Ton portefeuille" }[S.etape] || "Importer"}</h1>${!complet || S.etape !== "choix" ? "" : segments("imp-type", [["releve", "Un relevé de compte"], ["portefeuille", "Un portefeuille"]], t, { nom: "Type de fichier" })}${corps}</section>`;
 }
 
 // --- choisir ---------------------------------------------------------------------------------------------
 // Pas d'attribut accept : le sélecteur d'Android griserait les fichiers dont il ne connaît pas l'extension (OFX, QIF, 940…).
 function choisir(t) {
   const n = Object.keys(E.appris?.marchands || {}).length, f = Object.keys(E.appris?.formats || {}).length, R = t === "releve";
-  return `${parle(R ? "Donne-moi le relevé de ta banque. Je range tout, et tu vérifies juste ce dont je doute." : "Chez ton courtier, ouvre ton portefeuille et cherche « Exporter ». Prends le format CSV.")}
+  return `${parle(R ? "Donne-moi le relevé de ta banque. Je range tout, et tu vérifies juste ce dont je doute." : "Chez ton courtier ou ta plateforme, ouvre ton portefeuille et cherche « Exporter ». Un tableau CSV ou Excel marche le mieux, un PDF peut aller aussi.")}
   ${S.erreur ? alerte("alerte", "triangle-alert", "Fichier non reconnu", h(S.erreur)) : ""}${S.erreurs.map((e) => alerte("alerte", "triangle-alert", h(e.nom), h(e.texte))).join("")}
-  <label class="depot">${ico("file-up", 40)}<b>${R ? "Choisir mon relevé" : "Choisir le fichier"}</b><small>${R ? "CSV, Excel, PDF, OFX, QIF… un ou plusieurs fichiers" : "CSV"}</small><input type="file" ${R ? "multiple" : ""} data-c="imp-fichier" aria-label="${R ? "Choisir mon relevé" : "Choisir le fichier"}"></label>
-  ${R ? `<button class="lien" data-a="imp-aide">Où trouver mon relevé ?</button>` : ""}${note("lock", "Le fichier est lu sur ton téléphone. Il n’est envoyé nulle part.")}
+  <label class="depot">${ico("file-up", 40)}<b>${R ? "Choisir mon relevé" : "Choisir le fichier"}</b><small>${R ? "CSV, Excel, PDF, OFX, QIF… un ou plusieurs fichiers" : "CSV, Excel ou PDF"}</small><input type="file" ${R ? "multiple" : ""} data-c="imp-fichier" aria-label="${R ? "Choisir mon relevé" : "Choisir le fichier"}"></label>
+  ${R ? `<button class="lien" data-a="imp-aide">Où trouver mon relevé ?</button>` : note("sheet", "Tu tiens ton propre tableau ? Une ligne par placement, avec ces titres de colonnes : Nom, ISIN, Quantité, Prix d’achat, Prix actuel.")}${note("lock", "Le fichier est lu sur ton téléphone. Il n’est envoyé nulle part.")}
   ${R && (n || f) ? `<div class="carte imp-appris">${ico("lightbulb", 20)}<span>${n ? `Je connais ${pluriel(n, "commerçant")} grâce à toi.` : "Je me souviens des colonnes de ta banque."}</span><button class="lien" data-a="imp-oublier">Oublier</button></div>` : ""}`;
 }
 const attente = () => `${parle(`Je lis ${h(S.nom || "ton fichier")}…`, { humeur: "pense" })}<div class="imp-attente" role="status">${ico("loader-circle", 40)}<p class="doux">Quelques secondes, tout se passe sur ton téléphone.</p></div><button class="lien" data-a="imp-autre">Arrêter</button>`;
@@ -232,8 +232,12 @@ const feuilleAide = () => feuille("Où trouver mon relevé ?", `<div class="list
 const DEVISES = "EUR GBP USD CHF CAD MAD DZD TND XOF XAF PLN RON TRY AUD JPY SEK NOK DKK CZK HUF UAH EGP ZAR INR CNY HKD SGD THB VND IDR NZD BRL MXN CLP COP ARS PEN AED SAR ILS XPF HTG MGA MUR CDF".split(" ");
 const feuilleDevise = () => feuille("Dans quelle monnaie ?", `<div class="puces">${DEVISES.map((d) => `<button class="puce" data-a="imp-devise-ok" data-v="${d}">${h(cap(nomDevise(d)))}</button>`).join("")}</div>`);
 
-// --- portefeuille --------------------------------------------------------------------------------------------------------------------
-const apercuLignes = () => `<p class="doux">${h(S.nom)} : ${pluriel(S.lignes.length, "ligne")} trouvée${S.lignes.length > 1 ? "s" : ""}.</p>${segments("imp-env", [["pea", "PEA"], ["cto", "Compte-titres"], ["assurance-vie", "Assurance vie"]], S.env || "pea", { nom: "Portefeuille" })}<div class="carte liste">${S.lignes.map((l) => `<div class="ligne-info"><span>${h(l.nom)}<small>${l.quantite.toLocaleString("fr-FR", { maximumFractionDigits: 6 })} × ${eur(l.prix)}</small></span><b>${eur(l.quantite * l.prix)}</b></div>`).join("")}</div><p class="aide">${ico("info", 16)} Une ligne qui porte le même nom sera mise à jour, pas doublée.</p><div class="collant">${bouton("Ajouter à mon patrimoine", "imp-lignes-ok", { icone: "check" })}<button class="lien" data-a="imp-autre">Choisir un autre fichier</button></div>`;
+// --- portefeuille : la lecture ici, l'aperçu dans importer-lignes.js ---------------------------------------------------------------------
+async function lireTitres() {
+  const j = jeton, f = S.titres; S.nom = f.name; S.erreur = ""; S.etape = "lecture"; rendre(); await new Promise((ok) => setTimeout(ok, 60)); if (j !== jeton) return; let r;
+  try { r = await Lecture.lirePortefeuille(new Uint8Array(await f.arrayBuffer()), f.name, S.mdp ? { motDePasse: S.mdp } : {}); } catch { r = { erreur: "Je n’arrive pas à lire ce fichier. Télécharge-le à nouveau, ou essaie un autre format." }; } if (j !== jeton) return;
+  if (r.motDePasse) { S.cours = r; S.etape = "mdp"; } else if (r.ok && (r.lignes.length || r.liquidites > 0)) { poserLignes(r, f.name); S.etape = "apercu"; } else { S.etape = "choix"; S.erreur = r.erreur || "Je ne trouve aucun placement dans ce fichier."; } rendre();
+}
 
 const redire = () => { oublierCalcul(); rendre(); };
 agir({
@@ -244,9 +248,9 @@ agir({
   "imp-fichier": async (d, el) => {
     const L = [...(el.files || [])]; el.value = ""; if (!L.length) return; const porte = nav.p.v === "portefeuille" && parcours() === "patrimoine"; vider(); oublierCalcul();
     if (!porte) { S.file = L.slice(0, 24); return lireSuite(); }
-    S.nom = L[0].name; if (L[0].size > 8e6) S.erreur = "Ce fichier est trop gros (8 Mo au plus)."; else try { const r = Lecture.portefeuille(await lireFichier(L[0])); S.erreur = r.erreur; S.lignes = r.erreur ? null : r.lignes; } catch { S.erreur = "Je n’arrive pas à lire ce fichier."; } rendre();
+    if (L[0].size > 8e6) { S.erreur = "Ce fichier est trop gros (8 Mo au plus)."; return rendre(); } S.titres = L[0]; return lireTitres();
   },
-  "imp-mdp": (d, el) => { S.mdp = el.value; }, "imp-mdp-ok": (d, el) => (S.mdp ? lireSuite() : secouer(el)),
+  "imp-mdp": (d, el) => { S.mdp = el.value; }, "imp-mdp-ok": (d, el) => (!S.mdp ? secouer(el) : S.titres ? lireTitres() : lireSuite()),
   "imp-repondre": (d) => { const T = S.cours.tableau, r = reprendre({ ...T.proposition, ...poser().choix[+d.v].valeur }); if (r.ok && r.tableau?.questions?.length && r.tableau.questions[0].texte === poser()?.texte) r.tableau = { ...r.tableau, questions: [] }; if (traiter(r)) rendre(); else lireSuite(); },
   "imp-colonnes": () => { ouvrirColonnes(); rendre(); },
   "imp-role": (d) => { S.cols.role = d.v; rendre(); }, "imp-deux": () => { S.cols.deux = !S.cols.deux; S.cols.role = manqueCol()[0] || null; rendre(); }, "imp-ordre": (d) => { S.cols.ordre = d.o; rendre(); }, "imp-inverse": () => { S.cols.inverse = !S.cols.inverse; rendre(); },
@@ -275,11 +279,5 @@ agir({
     const m = E.mois[but], manque = m.comptes.some((c) => c.solde === null), demander = m.genere && R.find((x) => x.mois.cle === but).releves.some((x) => x.solde === null);
     vider(); vibrer(); pluie(26); aller("mois", {}, { racine: true }); dire(K.length > 1 ? `${K.length} mois remplis` : n ? `${cap(moisNom(but))} : ${pluriel(n, "opération")} rangée${n > 1 ? "s" : ""}` : "Solde mis à jour", { annuler: r });
     if (demander) setTimeout(() => faire("soldes"), 350); else if (!m.genere && manque) setTimeout(() => faire("etape", { v: "comptes" }), 350); // sans solde dans le fichier, on le recopie
-  },
-  "imp-env": (d) => { S.env = d.o; rendre(); },
-  "imp-lignes-ok": () => {
-    const r = photo(), n = S.lignes.length, sans = (s) => s.trim().toLowerCase();
-    maj(() => { for (const l of S.lignes) { const a = E.actifs.find((x) => sans(x.nom) === sans(l.nom)); if (a) Object.assign(a, { quantite: l.quantite, prix: l.prix, prixAchat: l.prixAchat ?? a.prixAchat ?? null, valeur: null, cout: null }); else E.actifs.push({ id: id(), classe: /etf|ucits|tracker|amundi|ishares|lyxor|vanguard/i.test(l.nom) ? "etf" : "action", nom: l.nom, quantite: l.quantite, prix: l.prix, prixAchat: l.prixAchat, valeur: null, cout: null, enveloppe: S.env || "pea", plateforme: "" }); } noterPatrimoine(); });
-    vider(); vibrer(); pluie(20); aller("patrimoine", {}, { racine: true }); dire(`${pluriel(n, "ligne")} importée${n > 1 ? "s" : ""}`, { annuler: r });
   },
 });

@@ -100,6 +100,6 @@ test("greffon Android : le bon moteur, l'accord, les mots privés gardés sur le
   // Pas de réseau alors que Vosk est là : on bascule sans rien demander.
   O3.accepter(true); assert.equal(await O3.ecouter(o), true); assert.equal(appels.at(-1).mode, "service"); L.erreur({ n: appels.at(-1).n, code: "reseau" }); await attendre(5); assert.equal(appels.at(-1).mode, "vosk"); assert.equal(O3.etat().ecoute, true); L.fini({ n: appels.at(-1).n, raison: "pause" }); assert.equal(J.f.at(-1), "pause");
   // Refus déjà donné : pas de nouvelle demande ; bloqué par Android : l'écran des réglages.
-  info = { ...info, permis: "refuse" }; await O3.preparer(); const avant = appels.length; assert.equal(await O3.ecouter(o), false); assert.equal(appels.length, avant); info = { ...info, permis: "bloque" }; await O3.preparer(); assert.equal(await O3.autoriser({ encore: true }), false); assert.equal(appels.at(-1), "reglages");
+  info = { ...info, permis: "refuse" }; await O3.preparer(); const avant = appels.length; assert.equal(await O3.ecouter(o), false); assert.equal(appels.length, avant); info = { ...info, permis: "bloque" }; rend = "bloque"; await O3.preparer(); assert.equal(await O3.autoriser({ encore: true }), false); assert.equal(appels.at(-1), "reglages");
   delete globalThis.Capacitor;
 });

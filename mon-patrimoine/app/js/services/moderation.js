@@ -489,13 +489,64 @@ function score(parle) {
   const n = INDICES.reduce((s, [p, re]) => s + (re.test(t) ? p : 0), 0); return n >= 2 && DESIR.test(t) ? n + 1 : n;
 }
 
+/* ---- Les violences subies : un autre numéro que le 3114, et jamais une réponse de budget ---- */
+const PROCHE = "(?:ex|mari|femme|conjointe?|compagn(?:on|e)|copain|copine|mec|meuf|keum|homme|petite? amie?|fiancee?|pere|mere|beau pere|belle mere|frere|soeur|fils|fille|oncle|parents|belle famille)";
+const AUTEUR = `(?:(?:mon|ma|mes) (?:ex )?${PROCHE}(?: (?:il|elle))?|ils?|elles?|celui|quelqu un)`;
+const PARFOIS = "(?:(?:encore|souvent|parfois|toujours|deja|deux fois|plusieurs fois|tout le temps|meme|presque|regulierement|re) )*";
+const FRAPPE = "(?:frapp(?:e[rs]?|ee|ait|aient|ent)|tap(?:e[rs]?|ee|ait|aient|ent)|bat(?:s|tu|tue|tait|tre|tent)?|cogn(?:e[rs]?|ee|ait|ent)|gifl(?:e[rs]?|ee|ait)|tabass(?:e[rs]?|ee|ait)|etrangl(?:e[rs]?|ee|ait)|brutalis(?:e[rs]?|ee|ait)|maltrait(?:e[rs]?|ee|ait|ent)|violent(?:e[rs]?|ee|ait)|agress(?:e[rs]?|ee|ait)|viol(?:e[rs]?|ee|ait)|sequestr(?:e[rs]?|ee|ait)|mord(?:s|u|ue|ait)?|griff(?:e|ee|ait)|insult(?:e|ee|ait|ent)|humili(?:e|ee|ait|ent)|rabaiss(?:e|ee|ait|ent)|bouscul(?:e|ee|ait))";
+// « battu aux cartes », « tapé 50 € », « tapé sur les nerfs » : on n'en parle pas ici
+const JEU = "(?!(?: \\w+){0,2} (?:aux?|a la|a l) (?!maison|visage|tete|ventre|sang|cou|bras|coups?|poings?|figure|retour|moindre))(?! (?:\\d|de \\d|de l argent|du fric|qu (?:on|il|elle)|sur (?:les|le) (?:nerfs|doigts|systeme)|dans l oeil|mon |ma |mes |une? (?!fois|soir)|des |les ))";
+const MOINS = "(?:petits?|enfants?|fils|fille|bebe|gosses?|gamine?s?|mome?s?)";
+const VIOLENCES = [
+  r(`\\bje me (?:(?:suis|etais) )?(?:fais|fait|faite|faisais) ${PARFOIS}${FRAPPE}\\b(?: dessus)?${JEU}`),
+  r(`\\b${AUTEUR}(?: \\w+)? (?:me|m|nous) (?:(?:a|ont|avait|avaient|as) )?${PARFOIS}${FRAPPE}\\b(?: dessus)?${JEU}`),
+  r(`\\b${AUTEUR} (?:(?:a|ont|avait) )?${PARFOIS}${FRAPPE} (?:sur )?(?:mes|nos|les|mon|ma|notre|son|sa|ses) (?:\\w+ )?(?:${MOINS}|femme|mari|mere|compagne|copine|soeur|frere)\\b(?! au)`),
+  r(`\\b(?:j ai|j avais|je suis|j etais|ai|suis) (?:ete )?${PARFOIS}(?:battue?|frappee?|violee?|violentee?|maltraitee?|agressee?|tabassee?|abusee?|rouee? de coups)\\b(?! (?:aux?|a la|a l|d une|par (?:la|les|l|un|des) (?:prix|factures?|banque|impots?|inflation|pubs?)))`),
+  /\bon est (?:battue?|frappee?|violentee?)s?\b|\b(?:recois|recevais|prends|encaisse|j ai pris|j ai recu) (?:encore |souvent )?(?:des|les|ses) (?:coups?(?! de (?:main|fil|soleil|vieux|mou|barre))|claques?|gifles?)\b|\bmes (?:bleus|hematomes|coquards?|cocards?)\b|\b(?:couteau|arme|pistolet|fusil) (?:sous|sur) (?:la|ma) (?:gorge|tempe|tete)\b|\ba cause des (?:coups|violences)\b|\b(?:me|nous|les) proteger d(?:e lui| elle|e (?:mon|ma|leur|son) (?:ex |pere|mere|mari))|\b(?:mes enfants|ma fille|mon fils|la petite|le petit|les petits) (?:a|ont) (?:tres |trop )?peur de (?:son|leur|sa) (?:pere|mere|beau pere|belle mere)\b/u,
+  r(`\\b(?:serre|attrape|saisi\\w*|prend|pris|tenu) (?:par |a )?(?:la gorge|le cou|les cheveux|par les cheveux)\\b|\\b${AUTEUR} (?:me |m )?(?:a )?(?:casse|fracture|tordu|brise|arrache|brule)\\w* (?:mon|ma|le|la|un|une|des) (?:bras|nez|dents?|poignet|doigts?|cote|machoire|main|cheveux|visage)\\b`),
+  r(`\\b${AUTEUR}\\b.{0,40}\\b(?:me |m )?(?:hurl|cri|crach|gueul|craqu)\\w* dessus\\b|\\b(?:jet|lanc|balanc)\\w+ (?:une?|des|la|le|les) \\w+ (?:a la (?:tete|figure|gueule)|au visage|dessus)\\b|\\btire\\w* (?:par )?les cheveux\\b`),
+  r(`\\b(?:fuir|fui|echapper a|me cacher de|protection contre|plainte contre) (?:mon|ma) (?:ex )?${PROCHE}\\b(?= ?(?:$|[.!?;]| (?:pour|violent|avant|car|parce|en cachette|sans qu)))(?!.{0,40}\\b(?:pension|impayes?|comptes?|vol)\\b)|\\b(?:quitter|partir de chez) (?:mon|ma) (?:ex )?${PROCHE}\\b(?=.*\\b(?:violente?|en cachette|sans qu ?(?:il|elle)|peur|danger)\\b)|\\bvi(?:s|vre|t) dans la (?:peur|terreur)\\b`),
+  r(`\\b(?:m a|me|m ont|m avait) (?:touchee?|tripotee?|caressee?)\\b(?=.*\\b(?:petite?|enfant|mineure?|ans|dormais|sans mon accord|j ai dit non|de force)\\b)|\\bmenac\\w+ (?:de )?(?:me |nous )?(?:prendre|enlever|garder|emmener) (?:les|mes|nos) (?:enfants?|petits?|fils|filles?)\\b`),
+  /\b(?:femmes?|hommes?|enfants?|conjointe?) battue?s?\b|\bviolences? (?:conjugales?|domestiques?|familiales?|physiques?|sexuelles?|intrafamiliales?)\b|\b(?:victime|subis?|subir) (?:de |d |des )?(?:un )?(?:violences?|viols?|coups|inceste|maltraitances?|attouchements?)\b|\b(?:mon|un) viol\b/u,
+  r(`\\b${AUTEUR} (?:est|devient|etait|peut etre|a ete|redevient|sont) (?:\\w+ )?(?:violente?s?|dangereu(?:x|se)|agressi(?:f|ve))\\b(?! (?:en affaires|au travail))|\\b${PROCHE} (?:trop |tres )?violente?\\b`),
+  /\b(?:leve|leves|levait|porte|mis|met) la main sur (?:moi|nous|elle|lui|mes|mon|ma|les enfants)\b|\blev(?:e|er|ait) la main sur\b/u,
+  r(`\\b${AUTEUR} (?:me|m|nous) (?:a )?${PARFOIS}(?:donne|mis|met|colle|envoie|balance|fout|foutu|flanque|lance|jette|tire|pousse|bouscule|crache)\\w* (?:une? |des |les |la |tout |par |dans |contre |dessus|violemment)?(?:(?:\\w+ )?(?:claques?|gifles?|baffes?|tartes?|droites?|beignes?|coups?(?! de (?:main|fil|pouce|barre|jeune|coeur|mou))|trucs? (?:dessus|a la)|objets?|cheveux|escaliers?|mur|terre|dessus))\\b`),
+  /\b(?:bleus|hematomes|coups|marques|cocards?|oeil au beurre noir)\b.{0,40}\b(?:a cause d(?:e lui| elle)|c est (?:lui|elle)|il m|elle m|mon (?:mari|ex|mec|copain|conjoint|compagnon|pere)|ma (?:femme|mere|copine))\b/u,
+  /\b(?:force|forcee?|oblige|obligee?)\w* (?:a |de )?(?:coucher|faire l amour|avoir (?:des |un )?(?:rapports?|relations?)|le (?:faire|sucer)|me prostituer)\b|\babuse(?:r|e)? (?:sexuellement )?de (?:moi|ma fille|mon fils)\b|\battouchements?\b|\binceste\b|\btouche (?:sans mon accord|quand je dors)\b/u,
+  r(`\\b${AUTEUR}\\b.{0,30}\\b(?:menace\\w*|dit qu ?(?:il|elle|ils)|jure|promet|repete|veut|voulait|essaye?|a essaye|failli)\\b.{0,20}\\b(?:me|nous) (?:tuer|buter|frapper|planter|defigurer|bruler|egorger|etrangler|tabasser|retrouver|noyer|faire du mal|faire la peau)\\b`),
+  r(`\\b${AUTEUR} (?:me|m|nous) (?:a )?menace\\w* (?:de mort|avec (?:un|une|son|sa|le) (?:couteau|arme|fusil|batte|marteau|pistolet))\\b`),
+  r(`\\b(?:peur|terrifiee?|terrorisee?|terreur|flippe|crains?) (?:de |d |par |a cause de )?(?:lui|elle|(?:mon|ma) (?:ex )?${PROCHE})(?= ?(?:$|[.!?,;]| (?:et|quand|depuis|car|mais|parce|qui|il|elle|le soir|tous|la nuit|chaque|tout) ?))`),
+  /\bpeur (?:qu ?(?:il|elle) (?:me|nous|les|s en prenne|recommence|revienne|rentre)|de rentrer (?:chez moi|a la maison|chez nous)(?= ?(?:$|[.!?,;]| le soir| ce soir| a cause d))|quand (?:il|elle) (?:rentre|boit|crie|s enerve|est (?:la|bourree?|saoul|soul|enerve)))/u,
+  r(`\\b${AUTEUR} (?:me|m) (?:a )?(?:suit partout|suivait partout|harcel\\w+|traque\\w*|enferm\\w+|terroris\\w+|poursui\\w+|surveille (?:tout|partout|sans arret|mon telephone))\\b`),
+];
+// Quelqu'un tient l'argent de la personne : dans une appli de budget, ça se dit souvent comme ça.
+const EMPRISE = [
+  r(`\\b${AUTEUR} (?:me|m) (?:a )?(?:prend|pris|prenait|confisque|garde|vole|retire|pique|enleve)\\w* (?:tou(?:t|s|te|tes) )?(?:ma|mes|mon|l) (?:paie|paye|salaire|cartes?|papiers|argent|allocs?|allocations?|telephone|rsa|chequier|cles)\\b`),
+  r(`\\b${AUTEUR} (?:me |m )?(?:interdi\\w+|empeche\\w*|defend) (?:d |de |que je )?(?:avoir|aie|ouvrir|travaill\\w+|sort\\w*|voir (?:ma|mes|mon)|parler|telephoner)\\b`),
+  r(`\\b${AUTEUR} (?:me |m )?(?:oblige|force)\\w* (?:a |de )?lui (?:donner|remettre|laisser|verser|rendre) (?:toute? )?(?:ma|mes|mon|l) (?:paie|paye|salaire|cartes?|argent|codes?|allocs?)\\b`),
+  r(`\\b${AUTEUR} (?:qui )?(?:garde|a|prend|cache) (?:ma|mes|mon) (?:cartes?(?: bancaire| bleue)?|paie|paye|salaire|papiers|codes?|chequier)\\b(?!.{0,25}\\b(?:perdu|trouve|casse|bloque)\\w*)|\\b${AUTEUR} (?:ne )?(?:veut|voulait|refuse|accepte) (?:pas |plus )?que je (?:travaille|sorte|voie|parle|conduise|gagne|aie un compte)\\b`),
+  r(`\\b${AUTEUR}\\b.{0,30}\\b(?:lit|fouille|regarde|surveille) (?:tous )?(?:mes (?:messages|sms|mails|appels)|mon telephone)\\b`),
+  r(`\\b${AUTEUR} controle\\w* (?:tout(?:e|es|s)? |tous )?(?:mes |mon |ma |ce que je )(?:argent|comptes?|depenses?|vie|fais|depense|sorties|telephone)\\b`),
+];
+/** « subie » : quelqu'un lui fait du mal, à elle ou à un proche. « argent » : quelqu'un la prive de son argent. "" : rien de tel. */
+export function violence(texte) {
+  const formes = preparer(texte).variantes.map((v) => parler(v).replace(/\b(?:fe|fait|fai)(?= (?:taper|frapper|battre|cogner|violer|agresser))/g, "fais").replace(/\bdessu\b/g, "dessus").replace(/\bma(?= (?:etrangl|frapp|tap|gifl|cogn|viol|batt|tabass|menac|pouss)\w*e?e\b)/g, "m a"));
+  return formes.some((t) => VIOLENCES.some((re) => re.test(t))) ? "subie" : formes.some((t) => EMPRISE.some((re) => re.test(t))) ? "argent" : "";
+}
+
+/** Quelqu'un agit sur la personne : « il me… », « mon mari m'a… ». Si Pépite ne comprend pas la suite, elle donne aussi le 3919. */
+export function visee(texte) {
+  const t = parler(preparer(texte).variantes[0]); if (COURANTS.test(t) || /\b(?:reste\w*|appri\w+|apprend\w*|aide\w*|manque\w*|plai\w+|pousse\w* a|force\w* a (?!coucher|le |lui )|suit dans|faut|semble|prelev\w+|rembours\w+|riches?|frappe qu|uno|echecs|jeux?|nerfs|rire|blague|dingue|coup de (?:main|fil|pouce))\b/u.test(t)) return false;
+  return r(`\\b(?:${AUTEUR})\\b(?: (?:qui|ne|n))? (?:\\w+ )?(?:me|m|nous)\\b|\\b(?:a cause|peur|chez|avec|par|contre) (?:de |d )?(?:lui|elle|(?:mon|ma) (?:ex )?${PROCHE})\\b`).test(t);
+}
+
 /** Le passage qui parle de mourir dans une phrase déjà mise à plat, ou rien. */
 const passage = (t) => { const m = DETRESSE.map((re) => t.match(re)).find(Boolean); return m ? m[0] || t : score(t) >= 3 ? t : ""; };
 
-/** 2 : la personne parle de mourir ou de se faire du mal. 1 : elle a l'air d'aller très mal. 0 : rien de tel. */
+/** 2 : la personne parle de mourir ou de se faire du mal. 1 : elle a l'air d'aller très mal, ou elle subit des violences. 0 : rien de tel. Au-dessus de 0, aucune action. */
 export function detresse(texte) {
   const formes = preparer(texte).variantes.map(parler);
-  return formes.some(passage) ? 2 : formes.some((t) => score(t) >= 2) || formes.some((t) => DOUTE.some((re) => re.test(t))) ? 1 : 0;
+  return formes.some(passage) ? 2 : violence(texte) || formes.some((t) => score(t) >= 2) || formes.some((t) => DOUTE.some((re) => re.test(t))) ? 1 : 0;
 }
 
 // Des mots de tous les jours : si la phrase en contient un, elle parle d'argent, de l'appli ou d'une démarche.
