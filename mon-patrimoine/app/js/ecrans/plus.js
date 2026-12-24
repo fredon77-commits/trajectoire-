@@ -10,8 +10,8 @@ import * as Oreille from "../services/oreille.js";
 import { niveau } from "./pepite-accueil.js";
 import { greffon } from "../services/natif.js";
 import { enregistrer as fichier, lireFichier } from "../services/fichiers.js";
-import { decaler, partsDe } from "../calculs/budget.js";
-import { mesurer, classeDe } from "../calculs/patrimoine.js";
+import { decaler } from "../calculs/budget.js";
+import { lignesExport, texteCsv } from "../calculs/tableau-export.js";
 import { legal } from "./legal.js";
 import { enLigne, salon } from "../services/api.js";
 import * as IA from "../services/ia.js";
@@ -54,8 +54,6 @@ export function plus() {
   <h3>Mes données</h3>${enDemo() ? `<p class="aide">${ico("info", 16)} Quitte la démo pour sauvegarder, restaurer ou effacer tes vraies données.</p>` : `<div class="carte rangs">${rang("download", 3, "Sauvegarder mes données", E.sauvegarde ? `Dernière sauvegarde le ${dateCourte(E.sauvegarde)}` : "Un fichier à garder en lieu sûr", "sauver")}${rang("upload", 1, "Restaurer une sauvegarde", "", "restaurer")}${premium() ? rang("sheet", 2, "Exporter en tableau", "Mois et patrimoine, au format CSV", "exporter") : ""}${rang("trash-2", 8, "Tout effacer", "", "effacer")}</div>`}
   <div class="liens">${legal("confidentialite")}${legal("conditions")}${legal("regles-communaute")}${legal("sources")}</div><p class="petites-lignes">${ligneAccord()} Mon Cap ${CONFIG.version}. Icônes Lucide, polices Gabarito et Figtree.</p></section>`;
 }
-const csv = (L) => "\ufeff" + L.map((l) => l.map((x) => { const s = String(x ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : /^[=+@]/.test(s) ? `'${s}` : s; }).join(";")).join("\r\n");
-const e = (c) => (c === null || c === undefined ? "" : (c / 100).toFixed(2).replace(".", ","));
 // Le fichier peut être envoyé n'importe où : il ne contient ni la clé du salon ni l'abonnement. En démo, on sauvegarde les vraies données.
 const aSauver = () => { const v = vraies(), { abo, ...x } = v; return { ...x, salon: { ...v.salon, jeton: null, ...(enLigne() ? { compte: null } : {}) } }; };
 const sauvegarder = async () => { try { await fichier(`mon-cap-${auj()}.json`, JSON.stringify(aSauver(), null, 1)); maj(() => { vraies().sauvegarde = Date.now(); }); dire("Sauvegarde prête"); } catch (x) { if (!/cancel|annul|abort/i.test(String(x?.message))) dire("La sauvegarde n’a pas pu être créée ici.", { ton: "non" }); } };
@@ -81,9 +79,7 @@ agir({
   sauver: sauvegarder,
   restaurer: () => { if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" }); const i = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" }); i.onchange = async () => { const f = i.files?.[0]; if (!f) return; let x; try { x = relire(await lireFichier(f)); } catch { return dire("Ce fichier n’est pas une sauvegarde Mon Cap.", { ton: "non" }); } confirmer({ titre: "Restaurer cette sauvegarde ?", texte: `Elle contient ${Object.keys(x.mois).length} mois et ${x.actifs.length} lignes de patrimoine. Elle remplace tout ce qui est dans l’appli, sauf tes conversations avec Pépite.`, oui: "Restaurer", ton: "plein" }, () => remettre(x)); }; i.click(); },
   exporter: async () => {
-    const L = [["Mois", "Type", "Nom", "Prévu", "Réel", "Compte"]]; for (const m of Object.values(E.mois).sort((a, b) => (a.cle < b.cle ? -1 : 1))) { const n = (c) => compteNom(c, m); m.comptes.forEach((c) => L.push([m.cle, "Solde", n(c.id), e(c.solde), "", ""])); m.revenus.forEach((r) => L.push([m.cle, "Revenu", r.nom, e(r.montant), "", n(r.compte)])); m.charges.forEach((r) => L.push([m.cle, "Charge", r.nom, e(r.montant), "", n(r.compte)])); m.depenses.forEach((d) => { const P = partsDe(d), R = {}; (d.ops || []).forEach((o) => { const c = o.compte ?? d.compte; R[c] = (R[c] || 0) + (o.montant || 0); }); new Set([...Object.keys(P), ...Object.keys(R)]).forEach((c) => L.push([m.cle, "Dépense", d.nom, e(P[c] || 0), e(R[c] || 0), n(c)])); }); if (m.genere) L.push([m.cle, "Reste de fin de mois", "", e(bilanDe(m).finApres), "", ""]); }
-    L.push([], ["Patrimoine", "Classe", "Nom", "Valeur", "Coût", "Plateforme"]); E.actifs.forEach((a) => { const x = mesurer(a); L.push(["", classeDe(a).nom, a.nom, e(classeDe(a).dette ? -x.valeur : x.valeur), e(x.cout), a.plateforme]); });
-    try { await fichier(`mon-cap-${auj()}.csv`, csv(L), "text/csv;charset=utf-8"); dire("Tableau prêt"); } catch { dire("L’export n’a pas pu être créé ici.", { ton: "non" }); }
+    try { await fichier(`mon-cap-${auj()}.csv`, texteCsv(lignesExport({ ...E, parcours: parcours() }, { jour: auj(), compteNom, bilanDe })), "text/csv;charset=utf-8"); dire("Tableau prêt"); } catch { dire("L’export n’a pas pu être créé ici.", { ton: "non" }); }
   },
   effacer: () => {
     if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" });

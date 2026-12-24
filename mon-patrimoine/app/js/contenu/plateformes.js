@@ -8,6 +8,8 @@
 //         env : portefeuilles concernés ; pour : genre de support (etf, action, or, euros, scpi, bitcoin, crypto), absent = tous
 //         achat : ordre ponctuel ; prog : achat programmé confirmé. Un tarif = { jusqua €, fixe €, pct %, mini €, maxi % } ou une liste de paliers
 //         an : % par an sur la somme gardée ; garde : minimum annuel (48 dollars comptés comme 48 €, pour classer seulement)
+// mini    les minimums connus, en euros, tirés des mêmes pages que « bon » et « attention ». Absent = pas connu : l'appli le dit et invite à vérifier.
+//         env, pour : comme pour les frais ; quand : "ouverture" (pour commencer), "programme" (chaque mois), "versement" (chaque fois) ; mot : ce que dit la page de plus
 // selon   mise en garde propre à un portefeuille, quand le texte général parle d'autre chose.
 // Le détail des calculs, des contradictions et des acteurs laissés dehors est dans play-store/SOURCES.md.
 const V = "2026-12-23";
@@ -29,6 +31,7 @@ export const PLATEFORMES = [
     frais: { ordre: "Plan programmé : 0 €. Ordre ponctuel dans un PEA : 0,5 % au plus", garde: "0 €", gestion: "0,59 % par an sur le plan programmé", versement: null }, coutAn: 3.8,
     bon: "Plan automatique dès 10 € par mois, au même endroit que le compte courant.", attention: "Pas de frais d’achat, mais 0,59 % par an tant que tu gardes le plan, et seulement 8 fonds au choix.",
     calcul: [{ env: ["pea"], prog: { fixe: 0, an: 0.59, pour: ["etf"], mot: "avec le plan, 8 fonds au choix" }, achat: { pct: 0.5 } }, { env: ["cto"], prog: { fixe: 0, an: 0.59, pour: ["etf"], mot: "avec le plan, 8 fonds au choix" } }],
+    mini: [{ env: ["pea", "cto"], pour: ["etf"], quand: "programme", euros: 10, mot: "avec le plan programmé" }],
     source: "https://www.boursobank.com/bourse/plan-epargne", verifie: V },
   { id: "xtb", nom: "XTB", enveloppes: ["pea", "cto"],
     frais: { ordre: "0 % jusqu’à 100 000 € par mois, puis 0,2 %", garde: "0 € jusqu’à 250 000 €", gestion: null, versement: null }, coutAn: null,
@@ -42,6 +45,7 @@ export const PLATEFORMES = [
     frais: { ordre: "0,10 % au plus sur les ETF", garde: null, gestion: "0,50 % par an sur les unités de compte, 0,70 % sur le fonds euros", versement: "0 %" }, coutAn: 4.5,
     bon: "Frais de gestion parmi les plus bas et versements programmés sur ETF dès 50 € par mois.", attention: "Les 0,50 % par an s’ajoutent aux frais de chaque ETF : sur 20 ans, cela compte.",
     calcul: [{ env: ["assurance-vie", "per"], pour: ["etf"], achat: { pct: 0.1 }, an: 0.5 }, { env: ["assurance-vie", "per"], pour: ["euros"], achat: { fixe: 0 }, an: 0.7 }, { env: ["assurance-vie", "per"], an: 0.5 }],
+    mini: [{ env: ["assurance-vie"], pour: ["etf"], quand: "programme", euros: 50, mot: "sur les ETF" }],
     source: "https://www.assurancevie.com/nos-contrats/assurance-vie/lucya-cardif/", verifie: V },
   { id: "linxea", nom: "Linxea Spirit 2 et Spirit PER", enveloppes: ["assurance-vie", "per"],
     frais: { ordre: "0,06 % sur les ETF", garde: null, gestion: "0,50 % par an sur les unités de compte, jusqu’à 2 % sur les fonds euros", versement: "0 %" }, coutAn: null,
@@ -77,6 +81,7 @@ export const PLATEFORMES = [
     bon: "Quelqu’un gère à ta place, selon ton profil.", attention: "La gestion déléguée coûte plus cher que de choisir soi-même. Il faut 1 000 € pour l’assurance vie et 5 000 € pour le PEA.",
     calcul: [{ env: ["assurance-vie", "pea", "cto"], pour: ["etf"], achat: { fixe: 0 }, an: 1.6 }, { env: ["per"], pour: ["etf"], achat: { fixe: 0 }, an: 2.2 }],
     selon: { per: "La gestion déléguée coûte plus cher que de choisir soi-même : jusqu’à 2,2 % par an dans le PER." },
+    mini: [{ env: ["assurance-vie"], quand: "ouverture", euros: 1000 }, { env: ["pea"], quand: "ouverture", euros: 5000 }],
     source: "https://www.yomoni.fr/tarifs", verifie: V },
 
   // Crypto : seulement des prestataires présents sur la liste blanche de l'AMF (agrément européen MiCA)
@@ -84,6 +89,7 @@ export const PLATEFORMES = [
     frais: { ordre: "0,99 % sur le bitcoin, 1,49 % sur les autres, 2,49 % sur les plus petites", garde: "0 €", gestion: null, versement: "0 €" }, coutAn: null,
     bon: "Choix large et achat programmé dès 10 €. Agrément autrichien valable en France.", attention: "Les frais sont déjà dans le prix affiché, donc faciles à oublier. Compte à l’étranger à déclarer chaque année.",
     calcul: [{ env: ["crypto"], pour: ["bitcoin"], achat: { pct: 0.99 } }, { env: ["crypto"], achat: { pct: 1.49 } }],
+    mini: [{ env: ["crypto"], quand: "programme", euros: 10 }],
     source: "https://support.bitpanda.com/hc/en-us/articles/360000902525", verifie: V },
   { id: "coinhouse", nom: "Coinhouse", enveloppes: ["crypto"],
     frais: { ordre: "Achat 0,99 % par virement, 1,99 % par carte. Vente 1,29 %", garde: "0 €", gestion: null, versement: "0 €" }, coutAn: null,
@@ -111,11 +117,13 @@ export const PLATEFORMES = [
     frais: { ordre: "0 € pour celui qui prête", garde: null, gestion: null, versement: null }, coutAn: null,
     bon: "Accessible dès 1 €, ce qui permet de répartir sur beaucoup de projets.", attention: "Des projets remboursent avec plus de 6 mois de retard, et une perte totale reste possible. Lis la page des indicateurs avant de prêter.",
     calcul: [{ env: ["crowdfunding"], achat: { fixe: 0 } }],
+    mini: [{ env: ["crowdfunding"], quand: "versement", euros: 1 }],
     source: "https://www.lapremierebrique.fr/indicateurs-de-performance", verifie: V },
   { id: "homunity", nom: "Homunity", enveloppes: ["crowdfunding"],
     frais: { ordre: "0 € pour celui qui prête", garde: null, gestion: null, versement: null }, coutAn: null,
     bon: "Beaucoup de projets financés depuis 2016, donc du recul pour juger.", attention: "Il faut 1 000 € par projet, ce qui rend la répartition difficile. Les retards sont fréquents et la perte totale est possible.",
     calcul: [{ env: ["crowdfunding"], achat: { fixe: 0 } }],
+    mini: [{ env: ["crowdfunding"], quand: "versement", euros: 1000, mot: "par projet" }],
     source: "https://www.homunity.com/faq/risque-et-securite", verifie: V },
 
   // SCPI en direct
@@ -128,6 +136,7 @@ export const PLATEFORMES = [
     frais: { ordre: null, garde: null, gestion: "12,4 % des loyers encaissés", versement: "11,96 % à l’entrée, compris dans le prix de la part" }, coutAn: null,
     bon: "Plan d’épargne dès 50 € par mois une fois la première part achetée.", attention: "Les frais d’entrée mangent environ deux ans de loyers : à garder 8 à 10 ans. La première part coûte 1 135 €. Capital non garanti.",
     calcul: [{ env: ["scpi"], achat: { pct: 11.96 } }],
+    mini: [{ env: ["scpi"], quand: "ouverture", euros: 1135, mot: "le prix de la première part" }, { env: ["scpi"], quand: "programme", euros: 50, mot: "après la première part" }],
     source: "https://www.corum.fr/nos-scpi/corum-origin/frais", verifie: V },
 
   // Or et métaux

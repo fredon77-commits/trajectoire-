@@ -117,6 +117,28 @@ Budget (`calculs/budget.js`) : `ajouterSuite`, `changerSuite`, `arreterSuite` fo
 
 Plafonds (`calculs/plafonds.js`, `calculs/patrimoine.js`, `calculs/repartition.js`) : `repartir`, `completer` et `ajuster(plan, existant(…))` ne dépassent jamais la place d'un livret ni les versements restants d'un PEA. `cocherLigne(E, m, l, { cible, id, montant, sur, eur })` rend `{ ok: true }`, ou `{ ok: false, place, max, nom, texte }` sans rien changer : montrer `texte`, puis rappeler avec `montant: place` ou `sur: true` (la personne l'a vraiment versé). `refusPlafond` pose la même question sans rien écrire. `versePea` : le total versé s'il est noté (`E.contrats`), sinon le coût des lignes, donc une estimation.
 
+## Ce qui manque, l'impôt de l'année, un bien loué, le tableau
+
+**Compléter.** Une ligne d'effet peut porter `completer: { actif, op, quoi, annee?, qui? }`. `quoi` : `ouverture`, `verse`, `foyer`, `tranche` (une enveloppe), `cout` (prix d'achat), `charges` (loyers d'une année), `ventes` (page de l'impôt). `bouge.js` en fait un bouton « à compléter », `ecrans/completer.js` ouvre la feuille. Sans `completer`, un montant vide se dit « pas calculé » : la règle n'est pas dans `contenu/taux.js`, rien ne la remplace. `simuler` rend aussi `geste`, pour rejouer l'opération avec l'information en plus.
+
+Fonctions de `effets.js` (elles modifient `E` : les appeler dans `maj`) :
+- `contratPour(E, { actif | portefeuille })` rend `{ cle, enveloppe, ouverture, verse, foyer, tranche }`, ou `null` si ce n'est ni un PEA, ni une assurance vie, ni un PER.
+- `noterContrat(E, { actif | portefeuille, ouverture, verse, foyer, tranche }, { jour, id })` rend `{ ok, erreur, contrat }`. Une clé absente ne change pas, `null` efface. `verse` en centimes : les versements qui restent, sans les gains.
+- `noterAchat(E, idActif, { cout, date })`, `noterCharges(E, annee, qui, montant)` (gardées dans `E.fiscal.charges = [{ annee, qui, montant }]`), `impotLoyers(E, annee, qui)`.
+- `impotAnnee(E, annee, { qui, jour, cours })` rend `{ annee, titres, crypto, impot, loyers, annees }`. `impot` additionne titres et crypto, et vaut `null` s'il manque une information. Les loyers restent à part. Les retraits de PEA, d'assurance vie et de PER, l'or et les logements n'y sont pas.
+
+Les informations d'une enveloppe suivent son portefeuille quand il change de nom, de banque ou de personne (`suivreContrat`, `mouvements.js`), et partent avec lui.
+
+**Un bien loué.** Champs facultatifs de l'actif : `loyer` et `charges` (centimes par mois), `sansLoyer` (les mois passés, `["2026-12"]`). `calculs/rapporte.js` : `rendementLoyer(a, jour)` rend `{ base, loyers, charges, brut, net, loyersDe, chargesDe, manque }` ; brut = un an de loyers ÷ (achat + travaux), net = la même chose, charges retirées, avant crédit et impôts. `loyersAttendus(actifs, jour)` dit les loyers à confirmer : rien ne s'ajoute sans un geste.
+
+**Frais.** `fraisAPart(a)` : les frais se retirent du gain, sauf quand la valeur les contient déjà (livret, contrat). `fraisOp(o)` : la part de frais d'un achat ou d'une vente. `chiffrerOp` : quantité, prix et total donnés tous les trois, la quantité ne change jamais, l'écart devient des frais.
+
+**Réimport** (`rapprocher.js`). Plus de parts dans le fichier : `mouvement: { t, q, d }` ajoute un achat à la date du fichier, l'histoire d'avant ne bouge pas. **Import par IA** (`relais.js`) : `controle.contredites` liste les lignes où quantité × prix ne donne pas la valeur ; `juste` ne peut alors pas valoir `true`.
+
+**Tableau** (`calculs/tableau-export.js`) : `lignesExport(E, …)`, `texteCsv(lignes)`, `cellule(x)` (une formule reçoit toujours une apostrophe), et `relireExport(octets)` pour relire son propre tableau.
+
+**Minimums** (`contenu/plateformes.js`, champ `mini`) : `minimums(pf, { enveloppe, classe, montant, unefois, ouvert })` rend `{ sur, ailleurs, inconnu }`. Un minimum inconnu se dit, il ne s'invente pas.
+
 ## Modération (`app/js/services/moderation.js`)
 
 Module pur, partagé entre l'appli et le serveur, sans dépendance ni accès au DOM.

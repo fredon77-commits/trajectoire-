@@ -9,18 +9,24 @@ import { h, ico, eur, agir, faire, bouton, aller, retour, rendre, dire, vibrer, 
 import { parle } from "../pepite.js";
 import { envPossibles } from "./actif.js";
 import { envNom } from "./plan.js";
-import { enLettres } from "./periodes.js";
+import { enLettres, enParts } from "./periodes.js";
 
 const P = {}, ENV = ["pea", "cto", "assurance-vie", "per", "crypto", "autre"];
 export const viderLignes = () => { for (const k in P) delete P[k]; };
 export const lignesLues = () => !!P.lu && !P.ailleurs, lignesDe = () => P.lu || null;
 const connaitre = (isin) => (isin && Catalogue.chercher(isin, { max: 1 }).find((x) => x.ref?.code === isin && x.classe)) || null;
 
+const seul = (L) => (new Set(L).size === 1 ? L[0] : null), banqueDe = (L, env) => { const B = L.filter((a) => a.enveloppe === env && a.plateforme?.trim()).map((a) => a.plateforme.trim()); return new Set(B.map((b) => b.toLowerCase())).size === 1 ? B[0] : ""; };
 // o : { fixe: true quand chaque ligne connaît déjà son portefeuille, apres(x, R) : à faire en plus, dans le même geste, absentes(R) -> [actif],
 //   ou : « dans la réponse », ailleurs : vrai si un autre écran que l'import de fichier les montre, sortie : l'action de « Ne rien ajouter » }.
 export function poserLignes(lu, nomFichier, o = {}) {
-  viderLignes(); const t = `${nomFichier} ${lu.banque || ""}`.toLowerCase(), codes = new Set(lu.lignes.map((l) => l.isin).filter(Boolean)), deja = E.actifs.filter((a) => a.ref && codes.has(a.ref.code) && ENV.includes(a.enveloppe)), env = /\bpea\b/.test(t.replace(/_/g, " ")) ? "pea" : /assurance.?vie/.test(t) ? "assurance-vie" : /\bcto\b|compte.?titres?/.test(t) ? "cto" : /crypto|binance|coinbase|kraken|bitpanda/.test(t) ? "crypto" : null;
-  Object.assign(P, { lu, fichier: nomFichier, choix: {}, env: env || (deja.length && new Set(deja.map((a) => a.enveloppe)).size === 1 ? deja[0].enveloppe : null), plateforme: lu.banque || "", qui: E.personnes[0]?.id || null, date: lu.date && lu.date <= auj() ? lu.date : auj(), ...o, ...(o.fixe ? { env: null, plateforme: "" } : {}) });
+  viderLignes();
+  // Le tableau exporté par l'appli : chaque ligne dit déjà son portefeuille et à qui elle est.
+  if (lu.monCap) { o = { fixe: true, ou: "dans ce tableau", ...o }; lu = { ...lu, lignes: lu.lignes.map(({ personne, ...l }) => ({ ...l, qui: E.personnes.find((p) => p.nom === personne)?.id || E.personnes[0]?.id })) }; }
+  const t = `${nomFichier} ${lu.banque || ""}`.toLowerCase(), codes = new Set(lu.lignes.map((l) => l.isin).filter(Boolean)), env = /\bpea\b/.test(t.replace(/_/g, " ")) ? "pea" : /assurance.?vie/.test(t) ? "assurance-vie" : /\bcto\b|compte.?titres?/.test(t) ? "cto" : /crypto|binance|coinbase|kraken|bitpanda/.test(t) ? "crypto" : null;
+  // Les lignes déjà notées disent quel portefeuille c'est, et chez qui.
+  const vus = new Set(rapprocher(lu.lignes, E.actifs, { enveloppe: env, plateforme: lu.banque || "", premier: E.personnes[0]?.id }).map((r) => r.actif)), deja = E.actifs.filter((a) => ENV.includes(a.enveloppe) && (vus.has(a.id) || (a.ref && codes.has(a.ref.code)))), ici = env || seul(deja.map((a) => a.enveloppe));
+  Object.assign(P, { lu, fichier: nomFichier, choix: {}, env: ici, plateforme: lu.banque || banqueDe(deja, ici), deja, ecrite: !!lu.banque, qui: seul(deja.map((a) => a.qui || E.personnes[0]?.id)) || E.personnes[0]?.id || null, date: lu.date && lu.date <= auj() ? lu.date : auj(), ...o, ...(o.fixe ? { env: null, plateforme: "" } : {}) });
   // Le catalogue dit si un code est une action ou un ETF, et donne un nom à une ligne qui n'en a pas.
   if (codes.size) { const moi = lu; Catalogue.ouvrir(() => {}).then(() => { if (P.lu === moi) rendre(); }).catch(() => {}); }
 }
@@ -38,6 +44,7 @@ const vaut = (r) => { const l = r.ligne; return r.etranger ? null : l.quantite >
 const dette = (r) => !!classeDe({ classe: r.classe }).dette;
 const detail = (r) => { const l = r.ligne; return l.quantite > 0 ? `${qte(l.quantite)}${r.etranger || l.prix === null ? "" : ` × ${eur(l.prix)}`}` : ""; };
 const bouge = (r) => { const c = r.change, f = (k, v) => (v === null ? "vide" : k === "quantite" ? qte(v) : eur(v)), N = { quantite: "Quantité", prix: "Prix", prixAchat: "Prix d’achat", valeur: "Valeur" }; return Object.keys(c).map((k) => `${N[k]} : ${f(k, c[k][0])} → ${f(k, c[k][1])}`); };
+const ecartDit = (r) => { const m = r.mouvement, n = m && `${qte(m.q)}${enParts(classeDe({ classe: r.classe })) ? ` part${m.q > 1 ? "s" : ""}` : ""}`; return !m ? "" : m.t === "achat" ? `${n} de plus : je note un achat au ${enLettres(m.d)}. Le premier achat ne bouge pas. Tu pourras changer la date dans la fiche.` : `${n} de moins : je note une vente au ${enLettres(m.d)}, sans gain. Tu pourras mettre son vrai prix dans la fiche.`; };
 const rang = (r, sous) => `<button class="actif" data-k="imp-l${r.i}" data-a="imp-l" data-v="${r.i}"><span><b>${titre(r)}</b>${sous.filter(Boolean).map((t) => `<small>${t}</small>`).join("")}</span><span class="a-v"><b>${vaut(r) === null ? "Prix à noter" : eur(dette(r) ? -vaut(r) : vaut(r))}</b></span></button>`;
 const puce = (r, k, v, t, on = false) => `<button class="puce ${on ? "on" : ""}" aria-pressed="${on}" data-a="imp-l-${k}" data-v="${r.i}" data-o="${h(v)}">${t}</button>`;
 const ou = (a) => [a.enveloppe && envNom(a.enveloppe), a.plateforme, E.personnes.length > 1 && E.personnes.find((p) => p.id === (a.qui || E.personnes[0].id))?.nom].filter(Boolean).join(", ");
@@ -60,13 +67,16 @@ function doute(r) {
 // Les lignes de ce portefeuille que le fichier ne montre plus : on le dit, on n'y touche pas.
 function absentes(R) {
   if (P.fixe) return P.absentes?.(R) || [];
-  if (!P.env || !P.lu.lignes.length) return []; const premier = E.personnes[0]?.id, vus = new Set(R.flatMap((r) => [r.actif, r.a, ...r.choix])), ici = clePortefeuille({ classe: "action", enveloppe: P.env, plateforme: P.plateforme, qui: E.personnes.length > 1 ? P.qui : null }, premier);
-  return E.actifs.filter((a) => a.enveloppe === P.env && aParts(a) && a.quantite > 0 && !vus.has(a.id) && clePortefeuille(a, premier) === ici);
+  if (!P.env || !P.lu.lignes.length) return []; const premier = E.personnes[0]?.id, vus = new Set(R.flatMap((r) => [r.actif, r.a, ...r.choix])), cle = (a) => clePortefeuille(a, premier), qui = E.personnes.length > 1 ? P.qui : null;
+  // Le portefeuille du fichier : celui qu'on a nommé, et ceux des lignes reconnues. Aucune ligne reconnue : rien à comparer.
+  const connues = E.actifs.filter((a) => R.some((r) => r.actif === a.id) && a.enveloppe === P.env), ici = new Set([clePortefeuille({ classe: "action", enveloppe: P.env, plateforme: P.plateforme, qui }, premier), ...connues.map(cle)]);
+  return connues.length || P.plateforme.trim() ? E.actifs.filter((a) => a.enveloppe === P.env && aParts(a) && a.quantite > 0 && !vus.has(a.id) && ici.has(cle(a))) : [];
 }
 export function apercuLignes() {
-  const R = lignes(), D = R.filter((r) => r.doute), garde = R.filter((r) => r.a !== null && r.a !== "non"), neuves = garde.filter((r) => r.a === "neuf"), connues = garde.filter((r) => r.a !== "neuf"), non = R.filter((r) => r.a === "non"), A = absentes(R), sans = garde.filter((r) => vaut(r) === null).length, total = garde.reduce((t, r) => t + (dette(r) ? 0 : vaut(r) || 0), 0), lu = P.lu, info = (t, i = "info") => `<p class="aide">${ico(i, 16)} <span>${t}</span></p>`, perdues = D.filter((r) => r.a === null).length;
+  const R = lignes(), D = R.filter((r) => r.doute), garde = R.filter((r) => r.a !== null && r.a !== "non"), neuves = garde.filter((r) => r.a === "neuf"), connues = garde.filter((r) => r.a !== "neuf"), non = R.filter((r) => r.a === "non"), A = absentes(R), ventes = A.filter((a) => aParts(a)).slice(0, 5), sans = garde.filter((r) => vaut(r) === null).length, total = garde.reduce((t, r) => t + (dette(r) ? 0 : vaut(r) || 0), 0), lu = P.lu, info = (t, i = "info") => `<p class="aide">${ico(i, 16)} <span>${t}</span></p>`, perdues = D.filter((r) => r.a === null).length;
+  const changees = connues.filter((r) => r.a !== r.actif || r.garde || Object.keys(r.change).length), n = neuves.length + changees.length, geste = !garde.length ? "Rien à ajouter" : !n ? "C’est à jour" : !neuves.length ? `Mettre à jour (${n})` : changees.length ? `Ajouter et mettre à jour (${n})` : `Ajouter à mon patrimoine (${n})`;
   const bloc = (t, L, f) => (L.length ? `<div class="titre-bloc"><h2>${t}</h2></div><div class="carte liste">${L.map(f).join("")}</div>` : "");
-  return `${parle(`J’ai trouvé ${pluriel(R.length, "ligne")} dans ${h(P.fichier)}. ${D.length ? `Réponds-moi pour ${D.length > 1 ? `les ${D.length}` : "celle"} à vérifier, le reste est prêt.` : "Regarde, et ajoute tout d’un geste."}`)}
+  return `${parle(`J’ai trouvé ${pluriel(R.length, "ligne")} dans ${h(P.fichier)}. ${D.length ? `Réponds-moi pour ${D.length > 1 ? `les ${D.length}` : "celle"} à vérifier, le reste est prêt.` : garde.length && !n ? "Rien n’a changé depuis la dernière fois." : neuves.length ? "Regarde, et ajoute tout d’un geste." : "Regarde, et mets tout à jour d’un geste."}`)}
   ${lu.avis.map((t) => info(h(t), "triangle-alert")).join("")}${lu.sur < 0.8 ? info("Ce fichier est difficile à lire. Compare bien les montants avec ceux de ton courtier.", "triangle-alert") : ""}
   ${P.fixe ? "" : `<div class="champ"><span class="et">C’est quel portefeuille ?</span><div class="puces">${ENV.map((e) => `<button class="puce ${P.env === e ? "on" : ""}" aria-pressed="${P.env === e}" data-a="imp-env" data-v="${e}">${envNom(e)}</button>`).join("")}</div></div>
   ${E.personnes.length > 1 ? `<div class="champ"><span class="et">À qui ?</span><div class="puces">${E.personnes.map((p) => `<button class="puce ${P.qui === p.id ? "on" : ""}" aria-pressed="${P.qui === p.id}" data-a="imp-l-qui" data-v="${p.id}">${h(p.nom || "Sans nom")}</button>`).join("")}</div></div>` : ""}
@@ -74,12 +84,12 @@ export function apercuLignes() {
   ${lu.date ? "" : info("Le fichier ne dit pas sa date : je prends aujourd’hui. Change-la si tu l’as téléchargé avant.")}${lu.lignes.some((l) => !l.devise) ? info("Le fichier ne dit pas sa monnaie : je compte en euros.") : ""}`}
   ${D.length ? `<div class="titre-bloc"><h2>${D.length} à vérifier</h2></div><div class="imp-doutes">${D.map(doute).join("")}</div>` : ""}
   ${bloc(pluriel(neuves.length, "nouvelle ligne", "nouvelles lignes"), neuves, (r) => rang(r, [[h(classeDe({ classe: r.classe }).nom), detail(r), P.fixe && E.personnes.length > 1 && h(E.personnes.find((p) => p.id === r.ligne.qui)?.nom)].filter(Boolean).join(", "), r.etranger && `Prix en ${h(dv(r.ligne.devise))} : je note la quantité, tu mettras le prix en euros.`]))}
-  ${bloc(`${pluriel(connues.length, "ligne")} déjà chez toi`, connues, (r) => rang(r, r.a !== r.actif ? [`Remplace les chiffres de cette ligne : ${detail(r)}`] : r.garde ? [`Tu en as ${qte(r.garde.quantite)}, ce relevé plus ancien dit ${qte(r.garde.lu)} : je garde ${qte(r.garde.quantite)}.`, ...bouge(r)] : bouge(r).length ? bouge(r) : ["Rien ne change"]))}
+  ${bloc(`${pluriel(connues.length, "ligne")} déjà chez toi`, connues, (r) => rang(r, r.a !== r.actif ? [`Remplace les chiffres de cette ligne : ${detail(r)}`] : r.garde ? [`Tu en as ${qte(r.garde.quantite)}, ce relevé plus ancien dit ${qte(r.garde.lu)} : je garde ${qte(r.garde.quantite)}.`, ...bouge(r)] : bouge(r).length ? [...bouge(r), ecartDit(r)] : ["Rien ne change"]))}
   ${bloc("Pas importées", non, (r) => rang(r, [r.vide ? (r.etranger ? `Montant en ${h(dv(r.ligne.devise))}, sans quantité : à ajouter à la main.` : "Je ne trouve ni quantité, ni montant.") : "Touche pour la remettre"]))}
-  ${A.length ? info(`${A.length > 1 ? "Ces lignes ne sont" : "Cette ligne n’est"} pas ${P.ou || (P.fixe ? `chez ${h(P.fichier)}` : "dans le fichier")} : ${A.slice(0, 5).map((a) => h(a.nom)).join(", ")}${A.length > 5 ? "…" : ""}. Je n’y touche pas. Si tu as vendu, note la vente dans ${A.length > 1 ? "leur" : "sa"} fiche.`) : ""}
+  ${A.length ? info(`${A.length > 1 ? "Ces lignes ne sont" : "Cette ligne n’est"} pas ${P.ou || (P.fixe ? `chez ${h(P.fichier)}` : "dans le fichier")} : ${A.slice(0, 5).map((a) => h(a.nom)).join(", ")}${A.length > 5 ? "…" : ""}. Je n’y touche pas. Si tu as vendu, note la vente${ventes.length ? " ici" : ` dans ${A.length > 1 ? "leur" : "sa"} fiche`}.`) : ""}${ventes.length ? `<div class="puces">${ventes.map((a) => `<button class="puce" data-a="mouvement" data-v="${h(a.id)}" data-t="vente">J’ai vendu ${h(a.nom)}</button>`).join("")}</div>` : ""}
   ${garde.length ? `<div class="carte liste"><div class="ligne-info"><span><b>Total${garde.some(dette) ? " sans les dettes" : ""}</b><small>${sans ? `Sans compter ${pluriel(sans, "ligne")} au prix à noter` : lu.verifie === true && !non.length && !D.length ? P.ailleurs ? "Le même que le total annoncé" : "Le même que celui du fichier" : `Au ${enLettres(P.date)}`}</small></span><b>${eur(total)}</b></div></div>` : ""}
   ${perdues ? info(`${pluriel(perdues, "ligne")} sans réponse : je ne ${perdues > 1 ? "les " : "l’"}ajouterai pas.`) : ""}
-  <div class="collant">${bouton(!P.env && !P.fixe ? "Choisis d’abord le portefeuille" : garde.length ? `Ajouter à mon patrimoine (${garde.length})` : "Rien à ajouter", "imp-lignes-ok", { icone: "check", off: (!P.env && !P.fixe) || !garde.length })}<button class="lien" data-a="${P.fixe ? "imp-l-retour" : "imp-autre"}">${P.fixe ? "Ne rien ajouter" : "Choisir un autre fichier"}</button></div>`;
+  <div class="collant">${bouton(!P.env && !P.fixe ? "Choisis d’abord le portefeuille" : geste, "imp-lignes-ok", { icone: "check", off: (!P.env && !P.fixe) || !garde.length })}<button class="lien" data-a="${P.fixe ? "imp-l-retour" : "imp-autre"}">${P.fixe ? "Ne rien ajouter" : "Choisir un autre fichier"}</button></div>`;
 }
 function feuilleLigne() {
   const r = lignes()[P.f]; if (!r) return ""; const neuve = r.a === "neuf" || r.a === null;
@@ -89,12 +99,13 @@ function feuilleLigne() {
 }
 const choisir = (d, x) => { P.choix[+d.v] = { ...P.choix[+d.v], ...x }; vibrer(6); };
 agir({
-  "imp-env": (d) => { P.env = d.v; vibrer(6); rendre(); }, "imp-l-qui": (d) => { P.qui = d.v; rendre(); }, "imp-pf": (d, el) => { P.plateforme = el.value; }, "imp-l-date": (d, el) => { if (el.value && el.value <= auj()) P.date = el.value; rendre(); },
+  "imp-env": (d) => { P.env = d.v; if (!P.ecrite) P.plateforme = banqueDe(P.deja || [], P.env); vibrer(6); rendre(); }, "imp-l-qui": (d) => { P.qui = d.v; rendre(); }, "imp-pf": (d, el) => { P.plateforme = el.value; P.ecrite = true; }, "imp-l-date": (d, el) => { if (el.value && el.value <= auj()) P.date = el.value; rendre(); },
   "imp-l": (d) => { P.f = +d.v; ouvrir("imp-ligne", feuilleLigne); }, "imp-l-ouvrir": (d) => { P.f = +d.v; ouvrir("imp-ligne", feuilleLigne); }, "imp-l-retour": () => { if (P.sortie) return faire(P.sortie); retour(); viderLignes(); }, "imp-l-fini": () => { fermer(); rendre(); }, "imp-l-nom": (d, el) => { P.choix[+d.v] = { ...P.choix[+d.v], nom: el.value }; },
   "imp-l-classe": (d) => { choisir(d, { classe: d.o }); rendre(); }, "imp-l-famille": (d) => { choisir(d, { famille: d.o }); rendre(); }, "imp-l-quoi": (d) => { choisir(d, { quoi: d.o }); rendre(); }, "imp-l-a": (d) => { choisir(d, { a: d.o || undefined }); fermer(); rendre(); },
   "imp-lignes-ok": () => {
-    if (!P.env && !P.fixe) return dire("Dis-moi d’abord quel portefeuille c’est.", { ton: "non" }); const T = lignes(), R = T.filter((r) => r.a !== null && r.a !== "non"), apres = P.apres; if (!R.length) return; const annuler = photo(); let x;
+    if (!P.env && !P.fixe) return dire("Dis-moi d’abord quel portefeuille c’est.", { ton: "non" }); const T = lignes(), R = T.filter((r) => r.a !== null && r.a !== "non"), apres = P.apres; if (!R.length) return; const change = new Set(R.filter((r) => r.a !== r.actif || Object.keys(r.change).length).map((r) => r.a)), annuler = photo(); let x;
     maj(() => { x = integrer(E, R.map((r) => ({ ligne: r.ligne, actif: r.a === "neuf" ? null : r.a, classe: r.classe, quoi: r.c.quoi })), { jour: auj(), id }); apres?.(x, T); noterPatrimoine(); });
-    viderLignes(); vibrer(); pluie(20); aller("patrimoine", {}, { racine: true }); dire([x.crees.length && `${pluriel(x.crees.length, "ligne")} ajoutée${x.crees.length > 1 ? "s" : ""}`, x.changes.length && `${x.changes.length} mise${x.changes.length > 1 ? "s" : ""} à jour`].filter(Boolean).join(", ") || "Rien n’a changé", { annuler });
+    const n = x.changes.filter((i) => change.has(i)).length;
+    viderLignes(); vibrer(); if (x.crees.length || n) pluie(20); aller("patrimoine", {}, { racine: true }); dire([x.crees.length && `${pluriel(x.crees.length, "ligne")} ajoutée${x.crees.length > 1 ? "s" : ""}`, n && `${n} mise${n > 1 ? "s" : ""} à jour`].filter(Boolean).join(", ") || "C’est à jour, rien n’a changé", { annuler });
   },
 });

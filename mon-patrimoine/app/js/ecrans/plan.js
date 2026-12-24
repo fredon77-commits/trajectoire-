@@ -1,6 +1,6 @@
 import { E, M, B, bilanDe, maj, photo, id, premium, noterPatrimoine, auChangement, moisNom } from "../etat.js";
 import { somme, planRepris } from "../calculs/budget.js";
-import { QUESTIONS, PROFILS, profil as calculer, repartir, adapter, completer, partager, ajuster, ecart, moinsCheres, fraisLigne } from "../calculs/repartition.js";
+import { QUESTIONS, PROFILS, profil as calculer, repartir, adapter, completer, partager, ajuster, ecart, moinsCheres, fraisLigne, minimums } from "../calculs/repartition.js";
 import { classeDe, classeDuNom, classeSupport, pocheDe, existant, destination, cocherLigne, mesurer, pourcents } from "../calculs/patrimoine.js";
 import { PLATEFORMES } from "../contenu/plateformes.js";
 import { ENVELOPPES } from "../contenu/classes.js";
@@ -92,7 +92,7 @@ function edition(m, b) {
   ${p.note?.length ? `<div class="carte frein">${ico("shield-check", 22)}<div><b>Adapté à ta situation</b>${p.note.map((n) => `<p>${h(n)}</p>`).join("")}</div></div>` : ""}
   <div class="liste-cartes">${p.lignes.map((l, i) => carteLigne(l, p, N[i], prog[l.id])).join("")}</div>
   <button class="ajout carte" data-a="plan-ligne-neuve">${ico("plus", 18)} Ajouter un support</button>
-  <details class="pourquoi"><summary>${ico("circle-question-mark", 18)} Pourquoi ces plateformes ?</summary><p>Classées par frais pour le montant de ta ligne, à partir des grilles tarifaires publiques. La règle est la même pour tout le monde, et aucune ne me paie pour être là. Vérifie toujours les frais avant d’ouvrir un compte.</p></details>${mention()}
+  ${miniInconnus(p)}<details class="pourquoi"><summary>${ico("circle-question-mark", 18)} Pourquoi ces plateformes ?</summary><p>Classées par frais pour le montant de ta ligne, à partir des grilles tarifaires publiques. La règle est la même pour tout le monde, et aucune ne me paie pour être là. Vérifie toujours les frais et le minimum demandé avant d’ouvrir un compte.</p></details>${mention()}
   <div class="collant pl-pied">${e ? `<div class="bandeau pl-reste ${e < 0 ? "rouge" : ""}" role="status"><span><b>${e > 0 ? `Il manque ${eur(e)}` : `${eur(-e)} de trop`}</b><small>${eur(p.montant - e)} répartis sur ${eur(p.montant)}</small></span>${bouton("Ajuster", "plan-ajuster", { large: false })}</div>` : ""}${bouton(rien ? "Choisis un montant" : e ? "Le total doit tomber juste" : "Valider mon plan", "plan-valider", { off: rien || !!e, icone: rien || e ? "circle-alert" : "check" })}<button class="lien" data-a="plan-refaire">Repartir de la répartition type</button></div>`;
 }
 // Les frais en une phrase, au montant de la ligne. Jamais de tarif inventé : inconnu se dit « à vérifier ».
@@ -108,13 +108,23 @@ function alerteFrais(l, p, f) {
   return `<p class="aide alerte">${ico("triangle-alert", 16)} ${centimes(f.achat)} sur ${eur(l.montant)}, c’est ${pct(f.part)} : tu peux ${[f.regrouper && "regrouper tes versements", gratuit ? "choisir une plateforme sans frais d’achat" : "comparer avec les autres plateformes"].filter(Boolean).join(" ou ")}.</p>`;
 }
 const fraisDe = (l, p) => { const x = PLATEFORMES.find((y) => y.nom === l.plateforme && y.enveloppes.includes(l.enveloppe)); return x && { x, f: fraisLigne(x, { enveloppe: l.enveloppe, classe: classeSupport(l), montant: l.montant, unefois: unefois(p) }) }; };
+// Les minimums : ceux que je connais, et l'aveu quand je ne les connais pas. Un compte déjà ouvert n'est plus concerné.
+const nomPlat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\(.*\)/, "").trim(), ouvertChez = (l, x) => E.actifs.some((a) => a.enveloppe === l.enveloppe && nomPlat(a.plateforme) === nomPlat(x.nom));
+const miniDe = (l, x, p) => minimums(x, { enveloppe: l.enveloppe, classe: classeSupport(l), montant: l.montant, unefois: unefois(p), ouvert: ouvertChez(l, x) });
+const miniDit = (y) => `${eur(y.euros * 100)}${{ ouverture: " pour commencer", programme: " par mois", versement: "" }[y.quand]}${y.mot ? (y.quand === "ouverture" ? `, ${y.mot}` : ` ${y.mot}`) : ""}`;
+const miniTexte = (m) => (m.sur.length ? `Au moins ${m.sur.map(miniDit).join(", puis ")}.` : m.inconnu ? `Minimum pas connu ici${m.ailleurs.length ? ` pour ce placement (${m.ailleurs.map(miniDit).join(", ")})` : ""} : vérifie-le avant d’ouvrir.` : "");
+function alerteMini(l, x, p) { const b = miniDe(l, x, p).sur.find((y) => y.dessous); return !b || !l.montant ? "" : `<p class="aide alerte">${ico("triangle-alert", 16)} <span>${h(x.nom)} demande au moins ${miniDit(b)}. Avec ${eur(l.montant)}, tu peux ${b.quand === "ouverture" ? "attendre d’avoir cette somme" : unefois(p) ? "mettre plus sur cette ligne" : "regrouper plusieurs mois"} ou choisir une autre plateforme.</span></p>`; }
+// Une seule phrase pour tout le plan, plutôt qu'une par ligne.
+function miniInconnus(p) {
+  const N = [...new Set(p.lignes.filter((l) => l.montant && !l.fait).flatMap((l) => { const y = fraisDe(l, p); return y && miniDe(l, y.x, p).inconnu ? [y.x.nom] : []; }))]; return !N.length ? "" : `<p class="aide">${ico("info", 16)} <span>Certains contrats demandent un minimum pour ouvrir ou pour verser. Je ne le connais pas pour ce plan chez ${N.length > 1 ? `${N.slice(0, -1).map(h).join(", ")} et ${h(N.at(-1))}` : h(N[0])} : vérifie-le avant d’ouvrir, surtout pour une petite somme.</span></p>`;
+}
 function carteLigne(l, p, part, mois) {
   if (l.fait) return `<div class="carte pl-ligne versee" data-k="${l.id}"><button class="pl-tete" data-a="plan-ligne" data-v="${l.id}"><i class="point s${SERIE[l.poche] || 0}"></i><span><b>${h(l.nom)}</b><small>Déjà versé, donc verrouillé</small></span><b>${eur(l.montant)}</b>${ico("lock", 18)}</button></div>`;
   const y = l.montant ? fraisDe(l, p) : null;
   return `<div class="carte pl-ligne" data-k="${l.id}"><button class="pl-tete" data-a="plan-ligne" data-v="${l.id}"><i class="point s${SERIE[l.poche] || 0}"></i><span><b>${h(l.nom || "Support à nommer")}</b><small>${h(ou(l))}</small></span>${ico("pencil", 18)}</button>
   <div class="pas"><button class="rond" data-a="plan-pas" data-v="${l.id}" data-n="-1000" aria-label="Retirer 10 €">${ico("minus", 18)}</button>${montant("plan-ligne-montant", l.montant, { d: { v: l.id }, nom: `Montant pour ${l.nom}` })}<button class="rond" data-a="plan-pas" data-v="${l.id}" data-n="1000" aria-label="Ajouter 10 €">${ico("plus", 18)}</button><em>${l.montant && !part ? "< 1".replace("<", "&lt;") : part} %</em></div>
   ${l.montant ? "" : `<p class="aide">${ico("info", 16)} À 0 €, cette ligne ne sera pas gardée. Sous 10 €, les frais et le suivi n’ont plus de sens.</p>`}${mois ? `<p class="aide">${ico("calendar-days", 16)} Dont <b>${eur(mois)}</b> à programmer chaque mois.</p>` : ""}
-  ${l.pourquoi || y ? `<p class="aide">${h(l.pourquoi || "")}${y ? `${l.pourquoi ? "<br>" : ""}<b>${h(y.x.nom)}</b> : ${fraisTexte(y.f)}` : ""}</p>` : ""}${y ? alerteFrais(l, p, y.f) : ""}</div>`;
+  ${l.pourquoi || y ? `<p class="aide">${h(l.pourquoi || "")}${y ? `${l.pourquoi ? "<br>" : ""}<b>${h(y.x.nom)}</b> : ${fraisTexte(y.f)}` : ""}</p>` : ""}${y ? alerteFrais(l, p, y.f) + alerteMini(l, y.x, p) : ""}</div>`;
 }
 const ou = (l) => (l.poche === "dette" ? l.plateforme || "Auprès de ton organisme de crédit" : `${envNom(l.enveloppe)}${l.plateforme ? ` · ${l.plateforme}` : ""}`);
 
@@ -157,9 +167,9 @@ function ficheLigne() {
   const an = (f) => (!f || f.premiere === null || f.garde ? "" : `<em>${f.premiere ? `≈ ${E.reglages.discret ? "•••" : f.premiere.toLocaleString("fr-FR", { maximumFractionDigits: f.premiere < 100 ? 1 : 0 })} €` : "0 €"} la 1re année</em>`);
   return feuille(F.neuve ? "Nouveau support" : "Ce support", `${champ("Support", texte("pl-nom", l.nom, { ph: "ETF Monde, Livret A…", max: 50, focus: F.neuve }))}
   <div class="champ"><span class="et">Portefeuille</span><div class="puces">${ENVELOPPES.map((e) => `<button class="puce ${l.enveloppe === e.id ? "on" : ""}" data-a="pl-env" data-v="${e.id}">${e.nom}</button>`).join("")}</div></div>
-  ${champ("Montant", montant("pl-montant", l.montant, {}))}${y ? alerteFrais(l, p, y.f) : ""}
+  ${champ("Montant", montant("pl-montant", l.montant, {}))}${y ? alerteFrais(l, p, y.f) + alerteMini(l, y.x, p) : ""}
   ${champ("Plateforme", texte("pl-pf", l.plateforme, { ph: "Où tu fais le versement", max: 40 }))}
-  ${P.length ? `<div class="pf-liste"><small>Les moins chères d’abord, pour ${eur(base.montant)} ${base.unefois ? "en une fois" : "chaque mois"}, d’après leurs tarifs publics. Je ne compte que la première année : des frais en % par an grandissent avec la somme gardée.</small>${P.map((x) => { const f = fraisLigne(x, base); return `<button class="pf ${l.plateforme === x.nom ? "on" : ""}" data-k="${x.id}" data-a="pl-pf-mettre" data-v="${h(x.nom)}"><span><b>${h(x.nom)}</b>${an(f)}</span><small>${fraisTexte(f)}${f?.garde ? ` Garde : ${h(x.frais.garde)}.` : ""}</small><small class="att">${h(x.selon?.[l.enveloppe] ?? x.attention)}</small></button>`; }).join("")}<small>Tarifs relevés le ${dateCourte(P[0].verifie)}, ils peuvent changer.</small></div>` : ""}`, { pied: bouton(F.neuve ? "Ajouter" : "Enregistrer", "pl-ok") + (F.neuve ? "" : bouton("Retirer", "pl-suppr", { cl: "creux rouge", icone: "trash-2" })) });
+  ${P.length ? `<div class="pf-liste"><small>Les moins chères d’abord, pour ${eur(base.montant)} ${base.unefois ? "en une fois" : "chaque mois"}, d’après leurs tarifs publics. Je ne compte que la première année : des frais en % par an grandissent avec la somme gardée.</small>${P.map((x) => { const f = fraisLigne(x, base); return `<button class="pf ${l.plateforme === x.nom ? "on" : ""}" data-k="${x.id}" data-a="pl-pf-mettre" data-v="${h(x.nom)}"><span><b>${h(x.nom)}</b>${an(f)}</span><small>${fraisTexte(f)}${f?.garde ? ` Garde : ${h(x.frais.garde)}.` : ""}</small>${miniTexte(miniDe(l, x, p)) ? `<small>${miniTexte(miniDe(l, x, p))}</small>` : ""}<small class="att">${h(x.selon?.[l.enveloppe] ?? x.attention)}</small></button>`; }).join("")}<small>Tarifs relevés le ${dateCourte(P[0].verifie)}, ils peuvent changer.</small></div>` : ""}`, { pied: bouton(F.neuve ? "Ajouter" : "Enregistrer", "pl-ok") + (F.neuve ? "" : bouton("Retirer", "pl-suppr", { cl: "creux rouge", icone: "trash-2" })) });
 }
 const L = (v) => M().plan.lignes.find((x) => x.id === v);
 // Au-dessus d'un plafond, rien n'est noté : on propose ce qui rentre.

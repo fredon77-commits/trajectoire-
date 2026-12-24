@@ -19,7 +19,7 @@
 // serieCours(position, cle, maintenant) -> { serie: [{ t, v }], g, p (de combien une part a bougé, en centimes et en %), pru, ops: [{ t, prix, type, q, montant }], depuis, complet, raison } : le prix d'une part, pour la courbe de la fiche.
 // portefeuilles(positions) -> [{ cle, enveloppe, plateforme, qui, nom, valeur, part, positions }], du plus gros au plus petit.
 // bouclier(positions) -> { mise, recupere, part, reste, surplus, lignes: [{ p, mise, recupere, part, reste, surplus }] } : la part de la mise déjà récupérée par des ventes, 0 à 100, ou null. Seulement les placements qui bougent, avec des parts.
-import { classeDe, enPlacement, etatDe, enveloppeDe, clePortefeuille, interetsDedans, jourDe } from "./mouvements.js";
+import { classeDe, enPlacement, etatDe, enveloppeDe, clePortefeuille, interetsDedans, fraisAPart, jourDe } from "./mouvements.js";
 import { somme } from "./budget.js";
 
 export const PERIODES = [["1j", "1 J", 1], ["7j", "7 J", 7], ["1m", "1 M"], ["3m", "3 M"], ["an", "Janv."], ["1a", "1 A"], ["5a", "5 A"], ["10a", "10 A"], ["achat", "Achat"]];
@@ -59,7 +59,7 @@ export function positions(E, { qui = "tous", vue = "tout", cours = null } = {}) 
 
 // L'argent entré (+) ou sorti (-) d'une ligne ce jour-là. Un versement n'est jamais un gain.
 const flux = (p) => p.ops.filter((o) => ["achat", "vente"].includes(o.t)).map((o) => ({ d: o.d, m: o.montant === null ? null : o.t === "achat" ? o.montant : -o.montant }));
-const hors = (p) => (interetsDedans(p.a) ? [] : p.ops.filter((o) => o.t === "revenu" || (o.t === "frais" && p.parts)).map((o) => ({ d: o.d, m: o.t === "revenu" ? o.montant || 0 : -(o.montant || 0) })));
+const hors = (p) => (interetsDedans(p.a) ? [] : p.ops.filter((o) => o.t === "revenu" || (o.t === "frais" && fraisAPart(p.a))).map((o) => ({ d: o.d, m: o.t === "revenu" ? o.montant || 0 : -(o.montant || 0) })));
 const avant = (d, jour) => !d || d <= jour;
 const parQuantite = (p, jour) => (p.ops.length === 1 && p.ops[0].initial ? (avant(p.ops[0].d, jour) ? p.quantite : 0) : Math.max(0, somme(p.ops.filter((o) => o.q && avant(o.d, jour)), (o) => (o.t === "achat" ? o.q : o.t === "vente" ? -o.q : 0))));
 function valeurA(p, jour, fin) {

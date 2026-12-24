@@ -189,6 +189,12 @@ export function fraisLigne(pf, { enveloppe, classe, montant, unefois = false }) 
   return { achat, programme: prog !== null, mot: prog !== null ? t.prog.mot || "" : "", sinon: prog !== null ? un : null, an, part, cher: seuil(achat), regrouper: seuil(achat) && (cout(prog !== null ? t.prog : t.achat, m * 2) ?? achat * 2) / (m * 2) < achat / m - 1e-9,
     premiere: achat === null ? null : (unefois ? achat + (an / 100) * m : 12 * achat + (an / 100) * 6.5 * m) + (t.garde || 0) };
 }
+// Les minimums connus d'une plateforme pour cette ligne -> { sur: [{ quand, euros, mot, dessous }], ailleurs: [ceux connus pour un autre support], inconnu }. dessous : la ligne n'y arrive pas.
+// ouvert : la personne y a déjà un compte, le minimum pour commencer ne la concerne plus et elle connaît le reste.
+export function minimums(pf, { enveloppe, classe, montant, unefois = false, ouvert = false }) {
+  const genre = GENRES[classe] || (classe ? null : GENRE_ENV[enveloppe]), L = (pf.mini || []).filter((x) => x.env.includes(enveloppe) && !(ouvert && x.quand === "ouverture")), va = (x) => (!x.pour || x.pour.includes(genre)) && !(unefois && x.quand === "programme");
+  const sur = L.filter(va).map(({ quand, euros, mot = "" }) => ({ quand, euros, mot, dessous: montant > 0 && montant < euros * 100 })); return { sur, ailleurs: L.filter((x) => !va(x)), inconnu: !sur.length && !ouvert };
+}
 // Même règle pour tout le monde : le moins cher d'abord, tarif inconnu à la fin. À égalité, l'achat programmé confirmé passe devant.
 export function moinsCheres(plateformes, { enveloppe, classe = null, montant = 10000, unefois = false }) {
   const L = plateformes.filter((p) => p.enveloppes.includes(enveloppe)).map((p) => ({ p, f: fraisLigne(p, { enveloppe, classe, montant: montant || 10000, unefois }) }));

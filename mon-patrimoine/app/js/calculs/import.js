@@ -7,6 +7,7 @@ import { tableaux } from "./lecture/balises.js";
 import { banqueDe, deviseBanque } from "./lecture/banques.js";
 import { lireTablePortefeuille, estTitrePortefeuille } from "./lecture/portefeuille.js";
 import { roles } from "./lecture/mots.js";
+import { relireExport } from "./tableau-export.js";
 export function argent(t) {
   let s = String(t ?? "").replace(/[\s\u00a0\u202f€"]/g, "").replace(/EUR/i, "").replace(/\u2212/g, "-");
   if (!s) return null;
@@ -115,6 +116,7 @@ export function releve(texte) {
 // lirePortefeuille(octets, nom, { motDePasse }) → Promise de { ok, format, banque, devise, date, lignes: [{ nom, isin, symbole, quantite, prix, prixAchat, valeur, cout, devise }],
 //   liquidites, total, verifie, sur, avis, erreur, motDePasse? }. prix et prixAchat : centimes par unité, avec décimales. valeur et cout : centimes entiers. Ce qui manque vaut null.
 export async function lirePortefeuille(octets, nom = "", options = {}) {
+  const b = octets instanceof Uint8Array ? octets : new Uint8Array(octets), mien = b.length <= TAILLE_MAX ? relireExport(b) : null; if (mien) return mien; // le tableau que l'appli a écrit elle-même
   const r = await lireReleve(octets, nom, { ...options, portefeuille: true }); if (r.lignes) return r;
   return { ok: false, format: r.format, banque: null, devise: null, date: null, lignes: [], liquidites: null, total: null, verifie: null, sur: 0, avis: [], erreur: r.erreur || RIEN, ...(r.motDePasse && { motDePasse: r.motDePasse }) };
 }

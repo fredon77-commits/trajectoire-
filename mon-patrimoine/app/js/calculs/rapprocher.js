@@ -1,17 +1,18 @@
 // Ajoute au patrimoine des lignes lues ailleurs (relevé de courtier, tableau, service relié), avec un aperçu et sans jamais créer de doublon.
 //
-// Une ligne lue : celle de lirePortefeuille (import.js) { nom, isin, symbole, quantite, prix, prixAchat, valeur, cout, devise }, et, si on les connaît, { date, classe, enveloppe, plateforme, taux, ops, lien }.
+// Une ligne lue : celle de lirePortefeuille (import.js) { nom, isin, symbole, quantite, prix, prixAchat, valeur, cout, devise }, et, si on les connaît, { date, classe, enveloppe, plateforme, taux, ops, lien, ref, fiche }. fiche : des champs recopiés tels quels sur une ligne nouvelle (tableau-export.js).
 // rapprocher(lignes, actifs, { enveloppe, plateforme, qui, premier, date }) -> [{ ligne, etat, actif, choix, classe, change, motif, demander }], sans rien modifier.
 //   etat : "connu" (sera mis à jour), "proche" (demander : la même ou une nouvelle ? choix = ids possibles), "nouveau", "a-completer" (motif : "devise", "montant", "nom" ou "type").
 //   classe : le type deviné, ou null. change : { quantite: [avant, après], prix, prixAchat, valeur }, seulement ce qui bouge. demander : vrai si un montant change sans qu'on sache si c'est un versement ou un gain.
 // integrer(E, choisis, { jour, id }) -> { crees, changes, aVerifier } (des ids). choisis : [{ ligne, actif: id ou null pour créer, classe, quoi: "versement" ou "gain" si on le sait }]. À appeler dans maj(), avec photo() pour Annuler, puis noterPatrimoine().
 //   Une quantité lue dans un relevé plus ancien qu'un mouvement noté n'est jamais reprise d'office : rapprocher rend garde = { quantite (la tienne), lu, avait (ce que tu avais ce jour-là) }, integrer laisse la ligne et la met dans aVerifier. forcer: true dans choisis ajoute l'écart à la date du relevé, sans rien retirer.
+//   Une quantité qui change ne réécrit pas l'histoire : le premier achat reste, l'écart devient un achat ou une vente à la date du relevé. rapprocher l'annonce : mouvement = { t: "achat" ou "vente", q, d }.
 //   Ce qui a été renommé, reclassé ou corrigé à la main ne bouge pas.
-import { classeDe, aParts, accorder, ajouterOp, valoriser, changerValeur, verserOuGagner, clePortefeuille, opsDe, derouler, jourDe } from "./mouvements.js";
+import { classeDe, aParts, accorder, ajouterOp, valoriser, changerValeur, verserOuGagner, clePortefeuille, opsDe, derouler, jourDe, relireActif } from "./mouvements.js";
 import { classeDuNom } from "./patrimoine.js";
 
 const plat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), VIDES = new Set("ucits etf acc dist eur usd the sa se nv plc inc de la le les du des of c d".split(" ")), utiles = (s) => plat(s).split(" ").filter((x) => x.length > 1 && !VIDES.has(x));
-const code = (l) => (l.isin || (l.lien?.crypto ? l.symbole : "") || "").toUpperCase(), euro = (l) => !l.devise || l.devise === "EUR", nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+const code = (l) => (l.ref?.code || l.isin || (l.lien?.crypto ? l.symbole : "") || "").toUpperCase(), euro = (l) => !l.devise || l.devise === "EUR", nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), net = (q) => +q.toFixed(10);
 // Un prix dans une autre monnaie n'est jamais enregistré comme des euros.
 const enEuros = (l) => (euro(l) ? l : { ...l, prix: null, prixAchat: null, valeur: null, cout: null, ops: null });
 
@@ -27,7 +28,10 @@ const verseLu = (a, l) => (nb(l.cout) !== null && nb(a.cout) !== null ? l.cout -
 const demander = (a, l, d) => !(l.quantite > 0) && nb(l.valeur) !== null && !aParts(a) && !classeDe(a).dette && !(a.maj && d < a.maj) && verseLu(a, l) === null && verserOuGagner(a, l.valeur, d) === "demander";
 
 // Un relevé plus ancien qu'un mouvement déjà noté ne connaît pas ce mouvement : il n'efface rien. -> null, ou { avait : la quantité ce jour-là, juste : le relevé dit la même chose }.
-const depasse = (a, q, d) => { if (!a.ops?.some((o) => o.d > d && o.q)) return null; const avait = derouler(a.ops.filter((o) => !o.d || o.d <= d), true).q; return { avait, juste: Math.abs(avait - q) <= Math.max(1e-8, q * 1e-6) }; };
+const pareil = (a, b) => Math.abs(a - b) <= Math.max(1e-8, Math.abs(b) * 1e-6);
+const depasse = (a, q, d) => { const ops = opsDe(a); if (!ops.some((o) => o.d > d && o.q) || (!a.ops?.length && pareil(a.quantite, q))) return null; const avait = derouler(ops.filter((o) => !o.d || o.d <= d), true).q; return { avait, juste: pareil(avait, q) }; };
+// Sans date ni prix d'achat, la ligne n'a pas d'histoire à garder : ses chiffres sont simplement remplacés.
+const raconte = (a) => !!a.ops?.length || !!a.depuis || nb(a.prixAchat) !== null;
 
 export function rapprocher(lignes, actifs, { enveloppe = null, plateforme = "", qui = null, premier = null, date = null } = {}) {
   const pris = new Set(), biens = actifs.filter((a) => a && a.classe);
@@ -40,19 +44,25 @@ export function rapprocher(lignes, actifs, { enveloppe = null, plateforme = "", 
     const montant = l.quantite > 0 || nb(l.valeur) !== null, motif = !euro(ligne) ? "devise" : !montant ? "montant" : !n && !sur ? "nom" : !sur && !classe && !choix.length ? "type" : null, change = {};
     if (sur) for (const k of ["quantite", "prix", "prixAchat", "valeur"]) { const v = nb(l[k]), w = nb(sur[k]); if (v !== null && (k !== "valeur" || !(l.quantite > 0)) && v !== w && !(w && Math.abs(v - w) / Math.abs(w) < 1e-6)) change[k] = [w, v]; }
     const vieux = sur && l.quantite > 0 ? depasse(sur, l.quantite, ligne.date || jourDe()) : null, garde = vieux && !vieux.juste ? { quantite: nb(sur.quantite), lu: l.quantite, avait: vieux.avait } : null; if (vieux) { delete change.quantite; delete change.prixAchat; }
-    return { ...(garde ? { garde } : {}), ligne, etat: motif ? "a-completer" : sur ? "connu" : choix.length ? "proche" : "nouveau", actif: sur?.id ?? null, choix, classe: sur?.classe ?? classe, change, motif, demander: !!sur && demander(sur, l, ligne.date || jourDe()) };
+    const histoire = sur && opsSures(l) && (!sur.ops || sur.ops.every((o) => o.lu)), plus = change.quantite && sur.quantite > 0 && !histoire && raconte(sur) ? net(l.quantite - sur.quantite) : 0;
+    return { ...(garde ? { garde } : {}), ...(plus ? { mouvement: { t: plus > 0 ? "achat" : "vente", q: Math.abs(plus), d: ligne.date || jourDe() } } : {}), ligne, etat: motif ? "a-completer" : sur ? "connu" : choix.length ? "proche" : "nouveau", actif: sur?.id ?? null, choix, classe: sur?.classe ?? classe, change, motif, demander: !!sur && demander(sur, l, ligne.date || jourDe()) };
   });
 }
 
 // Les achats et ventes lus ne servent que s'ils retombent sur la quantité détenue : une histoire incomplète donnerait un faux gain.
 const opsSures = (l) => { if (!l.ops?.length || !(l.quantite > 0)) return null; const ops = l.ops[0].d > l.ops.at(-1).d ? [...l.ops].reverse() : l.ops, r = derouler(ops, true); return !r.erreur && Math.abs(r.q - l.quantite) <= Math.max(1e-8, l.quantite * 1e-6) ? ops : null; }; // un relevé commence souvent par le plus récent
+// Des parts en plus ou en moins depuis la dernière fois : un mouvement de l'écart, à la date du relevé. Le prix d'achat moyen du relevé dit ce que les nouvelles parts ont coûté ; s'il manque, on prend le prix du relevé.
+function ecartNote(a, avant, { q, pa, prix, d }) {
+  const ops = avant.ops?.length ? avant.ops : opsDe(avant).map((o) => (o.prix === null && pa !== null ? { ...o, prix: pa, montant: Math.round(o.q * pa) } : o));
+  return { ...accorder({ ...a, ops, quantite: q, prixAchat: pa, prix: prix ?? nb(avant.prix) }, d), prix: avant.prix ?? null };
+}
 export function integrer(E, choisis, { jour = jourDe(), id }) {
   const R = { crees: [], changes: [], aVerifier: [] };
   for (const x of choisis) {
-    const brut = x.ligne, l = enEuros(brut), d = l.date && l.date <= jour ? l.date : jour, parts = l.quantite > 0, c = code(l), ref = c ? { type: l.isin ? "isin" : "crypto", code: c } : null, ops = opsSures(l), lien = l.lien ? { ...l.lien, lu: jour, vu: { quantite: nb(l.quantite), prixAchat: nb(l.prixAchat) } } : null, i = E.actifs.findIndex((a) => a.id === x.actif);
+    const brut = x.ligne, l = enEuros(brut), d = l.date && l.date <= jour ? l.date : jour, parts = l.quantite > 0, c = code(l), ref = l.ref || (c ? { type: l.isin ? "isin" : "crypto", code: c } : null), ops = opsSures(l), lien = l.lien ? { ...l.lien, lu: jour, vu: { quantite: nb(l.quantite), prixAchat: nb(l.prixAchat) } } : null, i = E.actifs.findIndex((a) => a.id === x.actif);
     if (i < 0) {
       if (!parts && nb(l.valeur) === null) continue; const classe = x.classe || devinerClasse(l, l.enveloppe) || "autre", dette = classeDe({ classe }).dette;
-      let a = { id: id(), classe, nom: l.nom || classeDe({ classe }).nom, enveloppe: dette ? null : l.enveloppe || null, plateforme: l.plateforme || "", valeur: parts ? null : Math.round(l.valeur), cout: parts || dette ? null : nb(l.cout), quantite: parts ? l.quantite : null, prix: parts ? nb(l.prix) ?? (l.valeur ? l.valeur / l.quantite : null) : null, prixAchat: parts ? nb(l.prixAchat) : null, ...(brut.qui ? { qui: brut.qui } : {}), ...(nb(l.taux) !== null ? { taux: l.taux } : {}), ...(ref ? { ref } : {}), ...(lien ? { lien } : {}) };
+      let a = { id: id(), classe, nom: l.nom || classeDe({ classe }).nom, enveloppe: dette ? null : l.enveloppe || null, plateforme: l.plateforme || "", valeur: parts ? null : Math.round(l.valeur), cout: parts || dette ? null : nb(l.cout), quantite: parts ? l.quantite : null, prix: parts ? nb(l.prix) ?? (l.valeur ? l.valeur / l.quantite : null) : null, prixAchat: parts ? nb(l.prixAchat) : null, ...(brut.qui ? { qui: brut.qui } : {}), ...(nb(l.taux) !== null ? { taux: l.taux } : {}), ...(ref ? { ref } : {}), ...(lien ? { lien } : {}), ...(l.fiche ? relireActif(l.fiche) : {}) };
       if (!parts || a.prix !== null) a.maj = d; if (ops) { const r = derouler(ops, true); a = { ...a, ops, prixAchat: r.cout !== null && r.q ? r.cout / r.q : a.prixAchat }; }
       E.actifs.push(a); R.crees.push(a.id); continue;
     }
@@ -62,7 +72,7 @@ export function integrer(E, choisis, { jour = jourDe(), id }) {
       const vieux = aParts(avant) ? depasse(avant, l.quantite, d) : null, ecart = vieux && !vieux.juste ? l.quantite - vieux.avait : 0;
       if (ecart && !x.forcer) R.aVerifier.push(avant.id);
       else if (ecart) { const r = ajouterOp(a, { id: id(), d, t: ecart > 0 ? "achat" : "vente", q: Math.abs(ecart), prix: nb(l.prix) ?? avant.prix ?? avant.prixAchat }, { jour, prix: false }); if (r.ok) a = r.a; else R.aVerifier.push(avant.id); }
-      if (!vieux) { if (!aParts(avant)) a = { ...a, valeur: null, cout: null, quantite: q, prixAchat: pa }; else if (ops && deLa && !main("quantite") && !main("prixAchat")) { const r = derouler(ops, true); a = { ...a, ops, quantite: r.q, prixAchat: r.cout !== null && r.q ? r.cout / r.q : pa }; } else if (avant.ops) a = accorder({ ...a, quantite: q, prixAchat: pa }, d); else a = { ...a, quantite: q, prixAchat: pa }; }
+      if (!vieux) { if (!aParts(avant)) a = { ...a, valeur: null, cout: null, quantite: q, prixAchat: pa }; else if (ops && deLa && !main("quantite") && !main("prixAchat")) { const r = derouler(ops, true); a = { ...a, ops, quantite: r.q, prixAchat: r.cout !== null && r.q ? r.cout / r.q : pa }; } else if (raconte(avant) && !pareil(avant.quantite, q)) a = ecartNote(a, avant, { q, pa: main("prixAchat") ? avant.prixAchat : nb(l.prixAchat), prix: nb(l.prix) ?? (l.valeur ? l.valeur / l.quantite : null), d }); else if (avant.ops) a = accorder({ ...a, quantite: q, prixAchat: pa }, d); else a = { ...a, quantite: q, prixAchat: pa }; }
       const prix = nb(l.prix) ?? (l.valeur ? l.valeur / l.quantite : null);
       if (prix !== null) { if (!avant.maj || d >= avant.maj || a.prix === null || a.prix === undefined) a = valoriser(a, prix, d); else if (!a.suivi?.some(([j]) => j === d)) a.suivi = [...(a.suivi || []), [d, prix]].sort((m, n) => (m[0] < n[0] ? -1 : 1)); } // un relevé plus ancien complète l'historique, sans écraser le prix du jour
     } else if (!parts && nb(l.valeur) !== null && !aParts(avant)) {
