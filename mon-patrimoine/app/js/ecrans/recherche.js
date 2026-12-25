@@ -1,4 +1,5 @@
 import { E, M, parcours } from "../etat.js";
+import { texteDe } from "../contenu/faq.js";
 import { chercher, presque, plat as nu, isinValide, etat as etatListe, ouvrir as charger } from "../services/catalogue.js";
 import { chercher as chercherAide } from "../services/assistant.js";
 import { classeDe, mesurer } from "../calculs/patrimoine.js";
@@ -55,7 +56,7 @@ export function recherche() {
   ${mois.length ? bloc("Mon mois", `<div class="carte liste rangs-r">${mois.map(({ l, t, x }) => `<button class="rang-r" data-k="rm-${h(x.id)}" data-a="ligne-ouvrir" data-l="${l}" data-v="${h(x.id)}">${ico({ revenus: "banknote", charges: "receipt", depenses: "wallet" }[l], 20)}<span>${h(x.nom)}<small> ${t}</small></span><b>${eur(l === "depenses" ? x.budget || 0 : x.montant || 0)}</b>${ico("chevron-right", 18)}</button>`).join("")}</div>`) : ""}
   ${ec.length ? bloc(q ? "Dans l’appli" : "Raccourcis", `<div class="carte liste rangs-r">${ec.map(rang).join("")}</div>`) : ""}
   ${trouves.length ? bloc("Ajouter à mon patrimoine", `<div class="carte liste">${(S.plus ? trouves : trouves.slice(0, 6)).map(connu).join("")}</div>${trouves.length > 6 && !S.plus ? bouton("Voir plus de résultats", "rech-plus", { cl: "creux" }) : ""}`) : ""}
-  ${aides.length ? bloc("Réponses", `<div class="faq">${aides.map((f) => `<details data-k="fa-${h(f.id)}"><summary>${h(f.q)}${ico("chevron-down", 18)}</summary><div>${riche(f.r)}${source(f)}</div></details>`).join("")}</div>`) : ""}
+  ${aides.length ? bloc("Réponses", `<div class="faq">${aides.map((f) => `<details data-k="fa-${h(f.id)}"><summary>${h(f.q)}${ico("chevron-down", 18)}</summary><div>${riche(texteDe(f, parcours()))}${source(f)}</div></details>`).join("")}</div>`) : ""}
   ${q && riches && etatListe() === "charge" ? `<p class="aide attente">${ico("loader-circle", 18)} J’ouvre la grande liste des actions et ETF…</p>` : ""}${etatListe() === "partiel" && q && riches ? `<p class="aide">${ico("info", 16)} La grande liste n’a pas pu s’ouvrir en entier. Tu peux quand même créer ta ligne à la main.</p>` : ""}
   ${q && !moi.length && !mois.length && !pf.length && !ec.length && !aides.length && !trouves.length && etatListe() !== "charge" ? `<div class="etat-vide petit"><p class="doux">Rien trouvé pour « ${h(S.q)} ». ${riches ? "Essaie le code ISIN, ou crée la ligne à la main." : "Essaie un seul mot, ou demande à Pépite."}</p>${riches ? "" : bouton("Demander à Pépite", "pepite", { cl: "creux", icone: "message-circle" })}</div>` : ""}
   ${q && riches ? bouton("Je ne le trouve pas, je le crée", "rech-main", { cl: "creux", icone: "pen-line" }) : ""}</section>`;

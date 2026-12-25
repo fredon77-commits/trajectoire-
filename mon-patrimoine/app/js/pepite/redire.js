@@ -5,8 +5,13 @@ const N = "(\\d{1,3}(?:[ \\u00a0\\u202f.]\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1
 const nombre = (x) => parseFloat(x.replace(/[ \u00a0\u202f]|\.(?=\d{3})/g, "").replace(",", ".")), beau = (v) => String(+v.toFixed(2)).replace(".", ","), jour = (j) => +j >= 1 && +j <= 31;
 const PROCHES = "(?:ma|mon|mes|sa|son|ses|leur|un|une)?\\s*(?:m[èe]re|p[èe]re|maman|papa|s(?:œ|oe)ur|fr[èe]re|fils|fille|enfants?|femme|mari|copain|copine|ami\\p{L}*|pote|cousin\\p{L}*|coloc\\p{L}*|voisin\\p{L}*|parents|ex)";
 // « quinze quinze euros » : la dictée répète, ce n'est pas 15,15
-const MOTS = "(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante)", DEUXFOIS = new RegExp(`(?<!\\p{L})(${MOTS})\\s+\\1(?=\\s+(?:euros?|balles|€))`, "giu"), NOMBRE = /j['’ ]?\s*ai\s+dit|dedans/iu;
+const MOTS = "(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante)", DEUXFOIS = new RegExp(`(?<!\\p{L})(${MOTS})\\s+\\1(?=\\s+(?:euros?|balles|€))`, "giu"), ORDRE = /^\s*(?:supprime|efface|enl[èe]ve|retire|annule|vire)[rsz]?\s|^\s*(?:euh|heu|hum|alors|attends?)/iu, NOMBRE = /j['’ ]?\s*ai\s+dit|dedans/iu;
 const REGLES = [
+  // « euh alors attends, mets… » : l'hésitation du début ; « 50 balles dessence » : l'apostrophe oubliée
+  [r("^\\s*(?:(?:euh+|heu+|hum+|bon|alors|attends?|voyons|donc|ok|ben|bah|hein|p[ée]pite|dis)(?!\\p{L})[\\s,.…]*){2,}(?=\\p{L}.*\\d|(?:supprime|efface|enl[èe]ve|retire|annule|vire|mets|note|ajoute)(?!\\p{L}))"), () => ""], [r("(\\p{L})…\\s*"), (x, a) => `${a} `],
+  [r("(?<!\\p{L})d(essence|[ée]lectricit[ée]|internet|[ée]cole|assurances?|abonnements?|[ée]pargne|alcool|outils?|habits?)(?!\\p{L})"), (x, a) => `d’${a}`], [r("(?<!\\p{L})se\\s+(matin|midi|soir|mois|week)(?!\\p{L})"), (x, a) => `ce ${a}`], [r("^\\s*(jai|j['’]?\\s?ai|g|on\\s+a)\\s+(?:mi|m[ée]|mit)\\s+(?=\\d)"), () => "j’ai mis "],
+  // « supprime la dernière dépense, je me suis trompée », « mets mon compte à 847,12, c'est ce que dit la banque » : la raison n'est pas l'ordre
+  [r("\\s*[,;.]\\s*(?:(?:parce\\s+que|car|en\\s+fait|d[ée]sol[ée]e?|pardon|oups)\\s+)?(?:je\\s+me\\s+suis\\s+(?:tromp|plant)[ée]e?|j['’]ai\\s+fait\\s+une\\s+(?:erreur|b[êe]tise)|c['’]?(?:est|[ée]tait)\\s+(?:une\\s+(?:erreur|b[êe]tise)|pas\\s+bon|faux|ce\\s+que\\s+(?:me\\s+)?(?:dit|affiche|marque|indique)\\s+(?:la|ma|l['’]appli\\s+de\\s+la)\\s+banque))\\s*[.!]*$"), () => ""],
   // « …, ne le dites pas à mon fils » : un secret de cadeau, pas un refus
   [r("\\s*[,;.(]\\s*(?:mais\\s+|et\\s+|surtout\\s+)*(?:ne\\s+)?(?:le\\s+|lui\\s+|rien\\s+)*(?:dis|dites|r[ée]p[èe]te[sz]?|parle[sz]?)(?:[\\s-]+(?:le|lui|en))*\\s+(?:pas|rien)\\s+(?:à|a)\\s+[^,;.]*[.!)]*\\s*$"), () => ""],
   // « bascule la mutuelle du 5 au 10 »
@@ -43,5 +48,5 @@ const REGLES = [
 // « soixante-dix-huit euros … le parking dedans, deux euros quarante » : les mêmes sommes, en chiffres
 const chiffrer = (p) => montants(p).reduceRight((t, x) => { const i = t.lastIndexOf(x.texte); return i < 0 ? t : `${t.slice(0, i)}${beau(x.centimes / 100)} euros${t.slice(i + x.texte.length)}`; }, p);
 export function redire(phrase) {
-  let p = String(phrase ?? "").replace(DEUXFOIS, "$1"); if ((!/\d/.test(p) && !NOMBRE.test(p)) || p.length > 200 || /\?\s*$/.test(p)) return null; if (/dedans/i.test(p)) p = chiffrer(p); const d = String(phrase ?? ""); for (const [re, par] of REGLES) p = p.replace(re, par).trim(); return p && p !== d.trim() ? p : null;
+  let p = String(phrase ?? "").replace(DEUXFOIS, "$1"); if ((!/\d/.test(p) && !NOMBRE.test(p) && !ORDRE.test(p)) || p.length > 200 || /\?\s*$/.test(p)) return null; if (/dedans/i.test(p)) p = chiffrer(p); const d = String(phrase ?? ""); for (const [re, par] of REGLES) p = p.replace(re, par).trim(); return p && p !== d.trim() ? p : null;
 }

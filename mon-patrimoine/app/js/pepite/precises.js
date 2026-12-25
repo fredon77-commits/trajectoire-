@@ -8,6 +8,7 @@ import { reperer, sans } from "./nombres.js";
 import { nu, serrer, petit } from "./mots.js";
 import { trouverLignes } from "./actions.js";
 import { vecu } from "./vecu.js";
+import { journee } from "./journee.js";
 
 const eur = (c) => ecrire(c, { clair: true }), dire = (texte, plus = {}) => ({ texte, ...plus }), enListe = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0] || "");
 const plat = (p) => sans(p).replace(/[^a-z0-9%€]+/g, " ").replace(/\s+/g, " ").trim(), jourDit = (j) => (j === 1 ? "1er" : j);
@@ -135,4 +136,4 @@ function detravers(s, E) {
   }
   return null;
 }
-export function precise(phrase, E) { const s = plat(phrase); return vecu(s, phrase, E) || doublons(s, phrase, E) || vendre(s, phrase, E) || tableau(s) || aides(s) || refuse(s, phrase) || detravers(s, E) || lit(s, phrase) || preleve(s, phrase, E) || verse(phrase, E) || loue(phrase, E) || (VRAI.test(s) ? { id: "verifier-une-info" } : null) || dehors(s, E, phrase); }
+export function precise(phrase, E) { const s = plat(phrase); return vecu(s, phrase, E) || journee(s, phrase, E) || doublons(s, phrase, E) || vendre(s, phrase, E) || tableau(s) || aides(s) || refuse(s, phrase) || detravers(s, E) || lit(s, phrase) || preleve(s, phrase, E) || verse(phrase, E) || loue(phrase, E) || (VRAI.test(s) ? { id: "verifier-une-info" } : null) || dehors(s, E, phrase); }

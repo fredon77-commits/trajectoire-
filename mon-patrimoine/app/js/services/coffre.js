@@ -62,6 +62,8 @@ function vider() {
     occupe = false;
   })();
 }
+/** Relit un texte sans ouvrir le coffre : rien n'est gardé, rien ne s'écrit. null si la clé n'est pas la bonne. */
+export async function regarder(brute, k = BASE) { try { return await desceller(await importer(brute), k, disque().getItem(k + EXT)); } catch { return null; } }
 /** Attend que tout soit écrit. */
 export const fini = () => ecrit;
 

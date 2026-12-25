@@ -1,4 +1,5 @@
 import { E, maj, photo, parcours } from "../etat.js";
+import { texteDe } from "../contenu/faq.js";
 import { salon, enLigne } from "../services/api.js";
 import { REGLES, detresse } from "../services/moderation.js";
 import { chercher, aideViolence } from "../services/assistant.js";
@@ -85,7 +86,7 @@ agir({
   "com-groupe-neuf": () => { const f = () => { Object.assign(W, { type: "groupe", couleur: 1, refus: null, envoi: false }); brouillon("groupe"); ouvrir("ecrire", redaction); }; if (besoin(f)) f(); },
   "com-sujet-neuf": (d) => { const f = () => { Object.assign(W, { type: "sujet", g: d.g, refus: null, envoi: false }); brouillon(d.g); ouvrir("ecrire", redaction); }; if (besoin(f)) f(); },
   "com-t": (d, el) => { const avant = W.type === "sujet" && proche()?.id; W.titre = el.value; garder(); if (W.type === "sujet" && proche()?.id !== avant) rendre(); }, "com-x": (d, el) => { W.corps = el.value; garder(); },
-  "com-fiche": (d) => ouvrir("fiche", () => { const f = chercher(W.titre || "", 3).find((x) => x.id === d.v); return feuille(h(f?.q || ""), f ? `${riche(f.r)}${source(f)}` : "", { pied: bouton("Revenir à mon sujet", "fermer") }); }), "com-couleur": (d) => { W.couleur = +d.v; rendre(); },
+  "com-fiche": (d) => ouvrir("fiche", () => { const f = chercher(W.titre || "", 3).find((x) => x.id === d.v); return feuille(h(f?.q || ""), f ? `${riche(texteDe(f, parcours()))}${source(f)}` : "", { pied: bouton("Revenir à mon sujet", "fermer") }); }), "com-couleur": (d) => { W.couleur = +d.v; rendre(); },
   "com-publier": async (d, el) => {
     if (W.envoi) return; if ((W.titre || "").trim().length < 3 || (W.corps || "").trim().length < 3) { secouer(el); return dire("Écris un titre et un message.", { ton: "non" }); }
     W.envoi = true; W.refus = null; rendre();

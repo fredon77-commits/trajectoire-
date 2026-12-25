@@ -1,4 +1,4 @@
-import { FAQ, THEMES, visible } from "../contenu/faq.js";
+import { FAQ, THEMES, visible, texteDe } from "../contenu/faq.js";
 import { chercher, ailleurs } from "../services/assistant.js";
 import { copier } from "../services/fichiers.js";
 import { CONFIG } from "../config.js";
@@ -28,7 +28,7 @@ export function aide() {
   const loin = S.q.trim().length > 1 && ailleurs(S.q);
   return `<section class="page-aide"><h1>Questions fréquentes</h1><label class="recherche">${ico("search", 20)}<input type="search" placeholder="Cherche un mot : ${parcours() === "budget" ? "loyer, courses, découvert" : "loyer, PEA, impôt"}…" value="${h(S.q)}" data-i="faq-q" aria-label="Chercher dans les questions"></label>
   ${S.q.trim().length > 1 ? "" : `<div class="puces glisse">${[[null, "Tout"], ...themes().map((t) => [t.id, t.nom])].map(([v, t]) => `<button class="puce ${S.theme === v ? "on" : ""}" data-a="faq-theme" data-v="${v ?? ""}">${t}</button>`).join("")}</div>`}
-  ${loin ? `<div class="carte constat">${ico("signpost", 22)}<div><b>Ce sujet n’est pas dans ton parcours</b><p>Le tien s’occupe du budget du quotidien.</p>${bouton("Voir les autres parcours", "aller", { cl: "creux", d: { v: "choix" }, large: false })}</div></div>` : ""}<div class="faq">${L.map((f) => `<details data-k="${f.id}"><summary>${h(f.q)}${ico("chevron-down", 18)}</summary><div>${riche(f.r)}${source(f)}</div></details>`).join("") || (loin ? "" : `<div class="etat-vide petit">${pepite({ t: 90, humeur: "pense" })}<p class="doux">Rien trouvé pour « ${h(S.q)} ». Essaie un seul mot, ou demande à Pépite.</p></div>`)}</div>
+  ${loin ? `<div class="carte constat">${ico("signpost", 22)}<div><b>Ce sujet n’est pas dans ton parcours</b><p>Le tien s’occupe du budget du quotidien.</p>${bouton("Voir les autres parcours", "aller", { cl: "creux", d: { v: "choix" }, large: false })}</div></div>` : ""}<div class="faq">${L.map((f) => `<details data-k="${f.id}"><summary>${h(f.q)}${ico("chevron-down", 18)}</summary><div>${riche(texteDe(f, parcours()))}${source(f)}</div></details>`).join("") || (loin ? "" : `<div class="etat-vide petit">${pepite({ t: 90, humeur: "pense" })}<p class="doux">Rien trouvé pour « ${h(S.q)} ». Essaie un seul mot, ou demande à Pépite.</p></div>`)}</div>
   <div class="titre-bloc"><h2>Pas trouvé ?</h2></div><div class="duo">${bouton("Demander à Pépite", "pepite", { icone: "message-circle" })}${bouton("Nous écrire", "contact", { cl: "creux", icone: "mail" })}</div></section>`;
 }
 const infos = () => `\n\n\n---\nAppli ${CONFIG.version}, parcours ${parcours() || "non choisi"}`;

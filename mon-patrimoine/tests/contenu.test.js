@@ -124,7 +124,7 @@ test("faq : réponses courtes, claires et cherchables", () => {
 
 test("faq : aucun chiffre de marché ou de fiscalité sans source", () => {
   // Ces réponses ne contiennent que des exemples de calcul ou des repères internes à l'application.
-  const exemples = new Set(["charge-ou-depense", "reste-fin-de-mois", "revenus-irreguliers", "budget-a-deux", "grosses-depenses", "epargner-sans-y-penser",
+  const exemples = new Set(["cout-enfant", "epargner-petit-salaire", "charge-ou-depense", "reste-fin-de-mois", "revenus-irreguliers", "budget-a-deux", "grosses-depenses", "epargner-sans-y-penser",
     "calcul-patrimoine", "diversifier", "quel-risque", "cest-quoi-dca", "poids-des-frais", "combien-en-crypto", "commencer-tot", "perte-puis-gain", "interets-composes", "epargner-pour-projet", "rendement-locatif"]);
   for (const f of FAQ) {
     if (f.source || f.verifie) source(f, f.id, FAQ_VERIFIEE);

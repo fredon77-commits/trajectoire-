@@ -149,7 +149,7 @@ const FIN = new Date(AN, new Date().getMonth() + 1, 0).getDate(), dire = (quoi, 
 
 test("tenir : le même chiffre que l'accueil, dans le mois comme au-delà", async () => {
   monde("simple", "budget"); M().charges.push({ id: "c9", nom: "Mutuelle", montant: 4600, etat: "avenir", compte: "cc", jour: FIN }); for (const au of [ici, FIN]) { const x = jusquauDe(M(), au), z = tenirJusqua(M(), au, true); assert.equal(z.reste, x.reste, `le calcul du mois prochain retombe sur jusquau (${au})`); assert.equal(z.jours, x.jours); const p = await plan(`est-ce que je tiens jusqu'au ${au} ?`); assert.ok(texte(p).includes(propres(eur(x.reste))), texte(p)); assert.match(texte(p), /charges payées\. Ça tient si tu ne dépasses pas/); }
-  M().comptes[0].solde = 0; assert.match(texte(await plan(`je tiens jusqu'au ${FIN} ?`)), /^Non, pas avec ce qui est noté\. D’ici le \d+, il te manquerait /); M().comptes[0].solde = null; assert.match(dire("tenir", { jour: FIN }), /pas encore généré|solde/i);
+  M().comptes[0].solde = 0; assert.match(texte(await plan(`je tiens jusqu'au ${FIN} ?`)), /^Ça ne passe pas avec ce qui est noté\. D’ici le \d+, il te manquerait /); M().comptes[0].solde = null; assert.match(dire("tenir", { jour: FIN }), /pas encore généré|solde/i);
 });
 test("valide tout : exactement ce que fait le bouton de l'accueil", async () => {
   const prets = [() => {}, () => { M().charges = []; }, () => { M().charges[0].montant = 6000000; }, () => { M().revenus[0].montant = null; }]; for (const f of prets) {

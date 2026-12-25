@@ -115,40 +115,17 @@ Critères : frais d’abord, puis largeur de l’offre. Aucun lien rémunéré. 
 
 ## 5. Questions fréquentes
 
-170 questions, dont 97 avec source et date dans `faq.js`. Les autres sont des explications ou des exemples de calcul. Sources propres à la FAQ :
+349 questions, dont 219 avec source et date dans `faq.js`. Les autres sont des explications, des modes d’emploi ou des exemples de calcul, sans vérification extérieure. Sources propres à la FAQ :
 
 | Question | Source | Vérifié le |
 |---|---|---|
 | Je suis à découvert tous les mois, par où commencer ? | https://solidarites.gouv.fr/point-conseil-budget-pcb | 23/12/2026 |
+| Prendre un crédit pour combler mon découvert, bonne idée ? | https://solidarites.gouv.fr/point-conseil-budget-pcb | 23/12/2026 |
+| Ma banque me prélève des frais, c’est normal ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/compte-frais/les-frais-bancaires | 23/12/2026 |
 | Ma banque me demande des justificatifs pour un découvert, c’est normal ? | https://www.service-public.gouv.fr/particuliers/actualites/A18569 | 23/12/2026 |
 | Je n’arrive plus à rembourser mes crédits, que faire ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/dossier-surendettement | 23/12/2026 |
+| Je ne peux pas payer mon loyer, que faire ? | https://solidarites.gouv.fr/point-conseil-budget-pcb | 23/12/2026 |
 | Je veux quitter un conjoint violent, sans argent : qui peut m’aider ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F12544 | 24/12/2026 |
-| Combien garder de côté pour les coups durs ? | https://www.mesquestionsdargent.fr/epargne-et-placements/pourquoi-epargner/lepargne-de-precaution-indispensable-pour-les-imprevus | 23/12/2026 |
-| Mon Livret A est plein, je fais quoi ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F2365 | 23/12/2026 |
-| Comment repérer une arnaque au placement ? | https://protectepargne.amf-france.org/s-informer/faq | 23/12/2026 |
-| C’est quoi un ETF ? | https://www.lafinancepourtous.com/pratique/placements/produits-de-gestion-collective-opc/trackers/que-sont-les-trackers/ | 23/12/2026 |
-| Puis-je changer de banque sans perdre l’ancienneté de mon PEA ? | https://www.lafinancepourtous.com/2020/02/19/pea-les-frais-de-transaction-de-gestion-et-de-transfert-plafonnes/ | 23/12/2026 |
-| Combien prévoir pour les frais de notaire ? | https://www.carnot.notaires.fr/detailarticle.php?article=match-neuf-ou-ancien | 23/12/2026 |
-| Vaut-il mieux louer ou acheter ? | https://www.carnot.notaires.fr/detailarticle.php?article=match-neuf-ou-ancien | 23/12/2026 |
-| Rembourser mon prêt immobilier en avance, ça coûte combien ? | https://www.economie.gouv.fr/particuliers/emprunter-et-sassurer/rembourser-son-credit-immobilier-avant-le-terme-comment-ca | 23/12/2026 |
-| Mon compte crypto est à l’étranger, je dois le déclarer ? | https://www.impots.gouv.fr/sites/default/files/formulaires/3916/2026/3916_5454.pdf | 23/12/2026 |
-| Comment savoir si une plateforme crypto est autorisée ? | https://www.amf-france.org/fr/espace-epargnants/proteger-son-epargne/listes-blanches | 23/12/2026 |
-| À quel âge pourrai-je partir à la retraite ? | https://www.service-public.gouv.fr/particuliers/actualites/A18825 | 23/12/2026 |
-| Comment connaître le montant de ma future retraite ? | https://www.info-retraite.fr/portail-info/services/mon-estimation-retraite | 23/12/2026 |
-| Puis-je récupérer mon PER avant la retraite ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F36526/0 | 23/12/2026 |
-| Comment résilier mon abonnement ? | https://support.google.com/googleplay/answer/7018481?hl=fr&co=GENIE.Platform%3DAndroid | 23/12/2026 |
-| Pourquoi « répartition type » et pas « conseil » ? | https://www.amf-france.org/sites/institutionnel/files/private/2024-02/doc-2008-23_vf4_3.pdf | 23/12/2026 |
-
-### Numéros d’aide donnés par Pépite et le salon
-
-Contrôlés le 24/12/2026 sur des extraits de recherche, sans ouvrir les pages.
-
-| Numéro | Ce que dit l’application | Source |
-|---|---|---|
-| 3919 | Femmes victimes de violences, jour et nuit, gratuit et anonyme. Ce n’est pas un numéro d’urgence | https://www.service-public.gouv.fr/particuliers/vosdroits/F12544 |
-| 114 | Urgence par SMS, gratuit, jour et nuit | https://info.urgence114.fr/actualites/ et https://www.service-public.gouv.fr/particuliers/vosdroits/F33954 |
-| 119 | Enfants en danger, gratuit, jour et nuit | https://www.allo119.gouv.fr/ |
-| 116 006 | Toutes les victimes, gratuit, tous les jours de 9 h à 20 h | France Victimes, adresse exacte à noter |
 | Comment bien répartir mon argent dans le mois ? | https://www.mesquestionsdargent.fr/budget/cest-quoi-la-regle-des-503020-pour-gerer-son-budget | 24/12/2026 |
 | Le crédit renouvelable, c’est quoi le piège ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F2436 | 24/12/2026 |
 | Regrouper tous mes crédits en un seul, bonne idée ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/credit-regroupement-credits | 24/12/2026 |
@@ -164,6 +141,7 @@ Contrôlés le 24/12/2026 sur des extraits de recherche, sans ouvrir les pages.
 | Mon ex a vidé notre compte joint, que faire ? | https://www.banque-france.fr/fr/foire-aux-questions-comptes-collectifs | 24/12/2026 |
 | Combien de temps dure un dossier de surendettement ? | https://www.banque-france.fr/fr/foire-aux-questions-dossier-de-surendettement | 24/12/2026 |
 | Mon dossier de surendettement est déposé, je fais quoi en attendant ? | https://www.banque-france.fr/fr/foire-aux-questions-dossier-de-surendettement | 24/12/2026 |
+| Mon dossier de surendettement a été refusé, je fais quoi ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F34642 | 24/12/2026 |
 | C’est quoi le reste à vivre ? | https://www.banque-france.fr/system/files/2026-04/Typologie-surendettement-2025.pdf | 24/12/2026 |
 | On a saisi mon compte, que doit-on me laisser ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/compte-frais/solde-bancaire-insaisissable-sbi | 24/12/2026 |
 | Est-ce qu’on peut effacer mes dettes ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F16978 | 24/12/2026 |
@@ -172,14 +150,108 @@ Contrôlés le 24/12/2026 sur des extraits de recherche, sans ouvrir les pages.
 | On me propose un crédit pour rembourser mes dettes, j’accepte ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/credit-regroupement-credits | 24/12/2026 |
 | C’est quoi l’offre pour les clients fragiles ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/compte-frais/le-plafonnement-des-frais-bancaires-et-loffre-clientele-fragile | 24/12/2026 |
 | Je travaille à mon compte, combien garder pour l’Urssaf ? | https://mon-entreprise.urssaf.fr/simulateurs/auto-entrepreneur | 24/12/2026 |
+| Puis-je avoir l’APL si je ne suis pas sur le bail ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F34661 | 25/12/2026 |
+| Le chèque énergie arrive-t-il tout seul ou faut-il le demander ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/comment-beneficier-du-cheque-energie | 25/12/2026 |
+| L’allocation de rentrée scolaire, c’est à partir de quel âge ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F1878 | 25/12/2026 |
+| Quel jour la Caf verse-t-elle les allocations ? | https://www.caf.fr/allocataires/actualites/actualites-nationales/calendrier-2027-mois-par-mois-la-date-des-versements-de-la-caf | 25/12/2026 |
+| La prime à la naissance arrive-t-elle avant ou après l’accouchement ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F2550 | 25/12/2026 |
+| Ai-je droit au RSA avant 25 ans ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F286 | 25/12/2026 |
+| Quand la bourse du Crous est-elle versée ? | https://www.etudiant.gouv.fr/fr/quand-la-bourse-est-elle-versee-2968 | 25/12/2026 |
+| En apprentissage, est-ce qu’on paie des impôts ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F11249 | 25/12/2026 |
+| Combien sont payées les heures sup ? | https://travail-emploi.gouv.fr/les-heures-supplementaires-contreparties | 25/12/2026 |
+| Les heures de nuit sont-elles payées plus ? | https://travail-emploi.gouv.fr/le-travail-de-nuit | 25/12/2026 |
+| En arrêt maladie, est-ce que je touche mon salaire ? | https://www.ameli.fr/assure/remboursements/indemnites-journalieres-maladie-maternite-paternite/indemnites-journalieres-pour-maladie/arret-maladie-salarie | 25/12/2026 |
+| Si je passe à 80 %, je perds combien ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F486 | 25/12/2026 |
+| La prime d’activité, qui y a droit et comment la demander ? | https://www.caf.fr/allocataires/aides-et-demarches/droits-et-prestations/vie-professionnelle/la-prime-d-activite | 25/12/2026 |
+| J’ai plusieurs employeurs, dois-je tout déclarer ? | https://www.impots.gouv.fr/particulier/questions/mes-salaires-ou-mes-pensions-ne-sont-pas-preremplis-que-faire | 25/12/2026 |
+| J’ai fait un petit boulot au noir, qu’est-ce que je risque ? | https://travail-emploi.gouv.fr/les-droits-du-salarie-victime-de-travail-illegal | 25/12/2026 |
+| Faut-il déclarer les paniers repas aux impôts ? | https://www.impots.gouv.fr/particulier/questions/mes-remboursements-de-frais-de-grands-deplacements-et-mes-primes-de-paniers | 25/12/2026 |
+| Où trouver mon quotient familial de la Caf ? | https://www.caf.fr/allocataires/actualites/la-caf-et-vous/comment-obtenir-son-quotient-familial-qf | 25/12/2026 |
+| Peut-on ouvrir un compte bancaire avant 18 ans ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F21035 | 25/12/2026 |
+| J’ai donné de l’argent à mon petit-enfant pour son anniversaire, faut-il le déclarer ? | https://www.impots.gouv.fr/particulier/questions/jai-fait-un-cadeau-loccasion-dun-evenement-particulier-doit-il-etre-declare | 25/12/2026 |
+| Un proche me prête de l’argent, faut-il le déclarer ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/emprunter-et-sassurer/pret-entre-particuliers-quelques-conseils-de-prudence | 25/12/2026 |
+| Dois-je déclarer mes ventes sur Vinted ou Leboncoin ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mon-impot-sur-le-revenu/vente-de-biens-personnels-faut-il-declarer-ces-revenus | 25/12/2026 |
+| Si je paie mon amende vite, est-ce moins cher ? | https://www.amendes.gouv.fr/fr/tai/faq | 25/12/2026 |
+| Prélèvement rejeté, ça veut dire quoi ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/compte-frais/les-frais-bancaires | 25/12/2026 |
+| C’est quoi un prélèvement ? | https://www.banque-france.fr/fr/foire-aux-questions-le-prelevement-sepa | 25/12/2026 |
+| Ai-je le droit de garder beaucoup d’argent liquide chez moi ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F10999 | 25/12/2026 |
+| En garde alternée, qui déclare les enfants aux impôts ? | https://www.impots.gouv.fr/particulier/questions/nous-sommes-separes-comment-declarer-les-enfants-charge | 25/12/2026 |
+| Puis-je déduire de mes impôts la pension versée pour mon enfant ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mon-impot-sur-le-revenu/impot-tout-savoir-sur-la-deduction-des-pensions-alimentaires | 25/12/2026 |
+| Ma nounou, c’est à moi de la déclarer ? | https://www.urssaf.fr/accueil/services/services-particuliers/service-pajemploi.html | 25/12/2026 |
+| Le crédit d’impôt pour la garde d’enfant rembourse-t-il tout ? | https://www.impots.gouv.fr/particulier/questions/je-fais-garder-mon-jeune-enfant-lexterieur-du-domicile-que-puis-je-deduire | 25/12/2026 |
+| Je joue ou je trade trop, qui peut m’aider ? | https://www.joueurs-info-service.fr/Actualites/Joueurs-info-service-change-ses-horaires | 25/12/2026 |
+| On me propose une isolation à 1 € et on veut mon numéro fiscal, c’est une arnaque ? | https://france-renov.gouv.fr/fraudes | 25/12/2026 |
+| On me demande de l’argent d’avance pour un crédit, c’est normal ? | https://www.abe-infoservice.fr/fr/prevention-arnaques/savoir-detecter-une-arnaque/les-faux-produits-proposes/attention-aux-faux-rachats-de-credit | 25/12/2026 |
+| Il me reste presque rien, comment tenir jusqu’à la paye ? | https://code.travail.gouv.fr/information/demande-dacompte-ou-davance-sur-salaire-les-regles-a-savoir | 25/12/2026 |
+| Qui peut m’aider à remplir mes papiers ? | https://www.france-services.gouv.fr/demarches-et-services | 25/12/2026 |
+| Un proche est mort, par quoi commencer pour l’argent ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F16507 | 25/12/2026 |
+| Le compte est bloqué, comment payer les obsèques ? | https://www.justice.fr/fiche/payer-frais-obseques | 25/12/2026 |
+| Quel délai pour déclarer une succession ? | https://www.impots.gouv.fr/particulier/questions/quand-dois-je-deposer-les-declarations-de-revenu-et-de-succession-en-cas-de | 25/12/2026 |
+| Concubins, pacsés, mariés : qui hérite de l’autre ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F904?lang=en | 25/12/2026 |
+| L’Aspa est-elle reprise sur l’héritage de mes enfants ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F16871 | 25/12/2026 |
+| Assurance obsèques, à quoi faire attention ? | https://www.abe-infoservice.fr/fr/assurance/assurance-obseques/quoi-faut-il-faire-attention-avant-de-souscrire-un-contrat-obseques | 25/12/2026 |
+| Gros travaux de copropriété, peut-on étaler ? | https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000025577030 | 25/12/2026 |
+| La taxe d’habitation existe-t-elle encore ? | https://www.impots.gouv.fr/particulier/questions/pourquoi-ai-je-recu-un-avis-de-taxe-dhabitation-payer-alors-que-cette-taxe | 25/12/2026 |
+| Dois-je déclarer mon compte à l’étranger ? | https://www.impots.gouv.fr/particulier/questions/dois-je-declarer-mon-compte-paypal-ou-un-compte-bancaire-ouvert-letranger-et | 25/12/2026 |
+| Puis-je quitter mon assurance ou ma mutuelle quand je veux ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/emprunter-et-sassurer/assurance-habitation-auto-complementaire-sante-comment-resilier-son-contrat | 25/12/2026 |
+| En congé maternité, qui me paie et combien ? | https://www.ameli.fr/assure/remboursements/indemnites-journalieres-maladie-maternite-paternite/indemnites-journalieres-et-prestations-maternite-paternite-adoption/conge-maternite-salariee | 25/12/2026 |
+| Le congé paternité, combien de jours et qui paie ? | https://www.ameli.fr/assure/droits-demarches/famille/maternite-paternite-adoption/conge-paternite-accueil-enfant | 25/12/2026 |
+| Ai-je droit au minimum vieillesse, l’Aspa ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F16871 | 25/12/2026 |
+| L’aide de 500 € au permis pour les apprentis existe-t-elle encore ? | https://www.service-public.gouv.fr/particuliers/actualites/A18840 | 25/12/2026 |
+| J’ai oublié ma déclaration trimestrielle à la Caf, que faire ? | https://www.caf.fr/allocataires/actualites/actualites-nationales/pensez-faire-votre-declaration-trimestrielle | 25/12/2026 |
+| En intérim, ai-je droit à la prime d’activité, et que faire quand la mission s’arrête ? | https://www.francetravail.fr/candidat/mes-droits-aux-aides-et-allocati/lessentiel-a-savoir-sur-lallocat/ai-je-droit-a-lallocation-chomag.html | 25/12/2026 |
+| Si je reprends à temps plein, quelles aides vont baisser ? | https://www.caf.fr/allocataires/aides-et-demarches/ma-situation/vie-professionnelle/je-beneficie-du-rsa-et-j-ai-trouve-du-travail | 25/12/2026 |
+| Quand déclarer mon chiffre d’affaires en micro-entreprise ? | https://www.autoentrepreneur.urssaf.fr/portail/accueil/sinformer-sur-le-statut/lessentiel-du-statut.html | 25/12/2026 |
+| Le Cesu, c’est quoi et comment ça marche ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F13607 | 25/12/2026 |
+| J’ai signé à la maison pour des panneaux solaires ou des travaux, puis-je annuler ? | https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/faq-contrats-conclus-hors-etablissement-et-demarchage-domicile | 25/12/2026 |
+| Comment envoyer de l’argent à l’étranger au meilleur prix ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/virement-international | 25/12/2026 |
+| Est-ce que je peux déposer des espèces à la banque sans problème ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F10999 | 25/12/2026 |
+| À partir de combien de rejets la banque me fiche-t-elle ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/fichiers-incident-bancaire/fichier-incidents-remboursement-credits | 25/12/2026 |
+| Une dette s’efface-t-elle au bout de deux ans si je ne réponds pas ? | https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/delais-de-prescription | 25/12/2026 |
+| Mon enfant me demande une procuration sur mon compte, est-ce une bonne idée ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F1474 | 25/12/2026 |
+| Combien coûte un bébé la première année ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F2552 | 25/12/2026 |
+| Peut-on encore échanger des francs, et combien valent-ils en euros ? | https://www.economie.gouv.fr/dgfip/tableau-des-parites-euro-monnaies-des-douze-pays | 25/12/2026 |
+| Combien garder de côté pour les coups durs ? | https://www.mesquestionsdargent.fr/epargne-et-placements/pourquoi-epargner/lepargne-de-precaution-indispensable-pour-les-imprevus | 23/12/2026 |
+| Mon Livret A est plein, je fais quoi ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F2365 | 23/12/2026 |
+| Est-ce que j’ai droit au LEP ? | https://www.service-public.gouv.fr/particuliers/actualites/A18261 | 23/12/2026 |
+| Est-ce que je perds de l’argent sur mon Livret A ? | https://www.insee.fr/fr/statistiques/9161375 | 23/12/2026 |
+| Dois-je rembourser mon crédit ou investir ? | https://www.service-public.gouv.fr/particuliers/actualites/A18000 | 23/12/2026 |
+| Si ma banque fait faillite, je perds tout ? | https://www.economie.gouv.fr/particuliers/garantie-bancaire-des-depots | 23/12/2026 |
+| C’est quoi un fonds euros ? | https://acpr.banque-france.fr/system/files/2026-06/20260630_AS180_revalorisation_2025.pdf | 23/12/2026 |
+| Ouvrir un PEL en 2026, ça vaut le coup ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/plan-epargne-logement-pel-comment-ca-marche | 23/12/2026 |
 | C’est quoi le Livret A, et combien il rapporte ? | https://www.service-public.gouv.fr/particuliers/actualites/A18000 | 24/12/2026 |
 | C’est quoi le LDDS ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/livret-de-developpement-durable-et-solidaire-ldds-comment-ca-marche | 24/12/2026 |
 | C’est quoi l’inflation ? | https://www.insee.fr/fr/statistiques/9161375 | 24/12/2026 |
 | Comment protéger mon épargne ? | https://www.economie.gouv.fr/particuliers/garantie-bancaire-des-depots | 24/12/2026 |
 | Comment mettre de côté pour mon enfant ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/quels-produits-depargne-pouvez-vous | 24/12/2026 |
 | C’est quoi une assurance vie ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/quelle-est-la-fiscalite-de-lassurance-vie | 24/12/2026 |
+| À 16 ans, mon enfant peut-il retirer l’argent de son Livret A sans moi ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F2365 | 25/12/2026 |
+| Que deviennent les livrets d’une personne décédée ? | https://www.justice.fr/fiche/devient-compte-bancaire-cas-deces | 25/12/2026 |
+| C’est quoi, la règle des quinzaines ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/epargne/livret-a | 25/12/2026 |
+| Qui peut ouvrir un Livret A ? | https://www.justice.fr/fiche/livret | 25/12/2026 |
+| L’argent d’une assurance vie est-il bloqué pendant 8 ans ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/pourquoi-souscrire-un-contrat-dassurance-vie | 25/12/2026 |
+| Le Livret A est-il compatible avec l’islam ? Existe-t-il des placements halal ? | https://www.lafinancepourtous.com/decryptages/finance-et-societe/nouvelles-economies/finance-islamique/origines-et-fondements-de-la-finance-islamique/ | 25/12/2026 |
+| Mon conseiller touche-t-il une commission sur les unités de compte ? | https://www.lafinancepourtous.com/pratique/placements/assurance-vie/quels-sont-les-frais-preleves/ | 25/12/2026 |
+| Combien puis-je donner à mes enfants sans impôt ? | https://www.impots.gouv.fr/particulier/questions/que-puis-je-donner-mes-enfants-petits-enfants-sans-avoir-payer-de-droits | 23/12/2026 |
+| L’assurance vie sert-elle à transmettre ? | https://www.impots.gouv.fr/particulier/questions/je-suis-beneficiaire-dune-assurance-vie-comment-la-declarer | 23/12/2026 |
+| Comment repérer une arnaque au placement ? | https://protectepargne.amf-france.org/s-informer/faq | 23/12/2026 |
 | J’ai hérité ou reçu une grosse somme, je fais quoi ? | https://www.economie.gouv.fr/particuliers/garantie-bancaire-des-depots | 24/12/2026 |
 | Acheter de l’or, bonne idée ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/vente-dobjets-precieux-quelle | 24/12/2026 |
+| Combien d’impôt sur l’héritage d’un parent ? | https://www.economie.gouv.fr/particuliers/preparer-ma-retraite-et-ma-succession/droits-de-succession-que-devez-vous-payer-sur-votre-part | 25/12/2026 |
+| C’est quoi, l’indivision ? | https://www.economie.gouv.fr/particuliers/preparer-ma-retraite-et-ma-succession/succession-quest-ce-que-lindivision | 25/12/2026 |
+| Un héritier peut-il garder la maison sans payer les autres ? | https://www.economie.gouv.fr/particuliers/preparer-ma-retraite-et-ma-succession/succession-quest-ce-que-lindivision | 25/12/2026 |
+| Usufruit et nue-propriété, ça veut dire quoi ? | https://www.economie.gouv.fr/particuliers/preparer-ma-retraite-et-ma-succession/tout-savoir-sur-le-demembrement-de-propriete | 25/12/2026 |
+| L’assurance vie après 70 ans, encore utile ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/quelle-est-la-fiscalite-de-lassurance-vie | 25/12/2026 |
+| Une holding, à quoi ça sert ? | https://bpifrance-creation.fr/sites/default/files/encyclopedie/file/80/0/30.montage_par_holding.99800.pdf | 25/12/2026 |
+| Combien vaut ma petite entreprise ? | https://bpifrance-creation.fr/encyclopedie/reprendre-entreprise-etapes/diagnostiquer-evaluer/evaluation-dentreprise | 25/12/2026 |
+| Puis-je refuser un héritage ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F1199 | 25/12/2026 |
+| C’est quoi un ETF ? | https://www.lafinancepourtous.com/pratique/placements/produits-de-gestion-collective-opc/trackers/que-sont-les-trackers/ | 23/12/2026 |
+| PEA ou assurance vie ? | https://www.impots.gouv.fr/particulier/questions/jai-un-plan-depargne-en-actions-pea-les-retraits-sont-ils-imposables | 23/12/2026 |
+| PEA ou compte-titres ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/comment-fonctionne-le-prelevement-forfaitaire-unique-pfu | 23/12/2026 |
+| Puis-je retirer l’argent de mon PEA quand je veux ? | https://www.impots.gouv.fr/particulier/questions/jai-un-plan-depargne-en-actions-pea-les-retraits-sont-ils-imposables | 23/12/2026 |
+| Combien rapporte la bourse, en vrai ? | https://www.msci.com/documents/10199/255599/msci-world-high-dividend-yield-index-eur-net.pdf | 23/12/2026 |
+| Puis-je changer de banque sans perdre l’ancienneté de mon PEA ? | https://www.lafinancepourtous.com/2020/02/19/pea-les-frais-de-transaction-de-gestion-et-de-transfert-plafonnes/ | 23/12/2026 |
+| Faut-il beaucoup d’argent pour commencer en bourse ? | https://www.boursobank.com/bourse/plan-epargne | 23/12/2026 |
 | C’est risqué, la bourse ? Je peux tout perdre ? | https://www.msci.com/documents/10199/255599/msci-world-high-dividend-yield-index-eur-net.pdf | 24/12/2026 |
 | C’est quoi une action ? | https://www.economie.gouv.fr/facileco/la-bourse-quoi-ca-sert | 24/12/2026 |
 | C’est quoi une obligation ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/placements-quest-ce-quune-obligation | 24/12/2026 |
@@ -189,17 +261,83 @@ Contrôlés le 24/12/2026 sur des extraits de recherche, sans ouvrir les pages.
 | C’est quoi une plus-value ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/comment-fonctionne-le-prelevement-forfaitaire-unique-pfu | 24/12/2026 |
 | Comment choisir une plateforme ou un courtier ? | https://www.amf-france.org/fr/espace-epargnants/proteger-son-epargne/listes-blanches | 24/12/2026 |
 | Peut-on vivre du trading ? | https://www.amf-france.org/sites/institutionnel/files/contenu_simple/rapport_etude_analyse/epargne_prestataire/Etude%20des%20resultats%20des%20investisseurs%20particuliers%20sur%20le%20trading%20de%20CFD%20et%20de%20Forex%20en%20France.pdf | 24/12/2026 |
+| Quel est le plafond du PEA, et que faire s’il est plein ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/quest-ce-que-le-plan-depargne-en-actions-pea | 25/12/2026 |
+| Les ETF synthétiques sont-ils dangereux ? | https://www.amf-france.org/sites/institutionnel/files/contenu_simple/lettre_ou_cahier/risques_tendances/Les%20ETF%20%20caracteristiques,%20etat%20des%20lieux%20et%20analyse%20des%20risques%20-%20Le%20cas%20du%20marche%20francais.pdf | 25/12/2026 |
+| Un fonds ISR, est-ce vraiment responsable ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/label-investissement-socialement-responsable-isr-comment-ca-marche | 25/12/2026 |
+| Effet de levier, peut-on tout perdre ? | https://www.abe-infoservice.fr/fr/epargne/autres-placements-risque/trading-en-ligne-forex-crypto-actifs-produits-derives-sur-crypto-actifs-cfd-de-quoi-parle-t | 25/12/2026 |
+| Faut-il vivre en France pour avoir un PEA ? | https://www.impots.gouv.fr/international-particulier/questions/puis-je-garder-mon-pea-plan-depargne-en-actions | 25/12/2026 |
+| ETF Monde ou S&P 500, quelle différence ? | https://www.msci.com/indexes/index/990100/msci-world-index | 25/12/2026 |
+| Le PEA jeune, c’est pour qui ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F2385 | 25/12/2026 |
+| Ordre au marché ou ordre à cours limité, quelle différence ? | https://www.amf-france.org/fr/espace-epargnants/comprendre-les-marches-financiers/les-ordres-de-bourse/choisir-et-passer-un-ordre-de-bourse-ce-quil-faut-savoir | 25/12/2026 |
+| Vendre à découvert, c’est quoi et qu’est-ce que je risque ? | https://www.lafinancepourtous.com/decryptages/marches-financiers/produits-financiers/vente-a-decouvert/ | 25/12/2026 |
+| ETF capitalisant ou distribuant, que deviennent les dividendes ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/comment-investir-dans-les-etf | 25/12/2026 |
+| Un call ou un put en bourse, comment ça marche ? | https://www.amf-france.org/fr/espace-epargnants/comprendre-les-produits-financiers/produits-complexes/options | 25/12/2026 |
+| Un dividende est-il garanti ? C’est quoi la date de détachement ? | https://www.amf-france.org/fr/le-mediateur-de-lamf/journal-de-bord-du-mediateur/dossiers-du-mois/quelle-date-sapprecie-la-qualite-dactionnaire-permettant-de-beneficier-du-droit-au-dividende-qui-y | 25/12/2026 |
+| Peut-on avoir deux PEA, ou deux LDDS dans un même foyer ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F2385 | 25/12/2026 |
+| C’est quoi la flat tax de 31,4 % ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/comment-fonctionne-le-prelevement-forfaitaire-unique-pfu | 23/12/2026 |
+| Flat tax ou barème, que cocher sur ma déclaration ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/comment-fonctionne-le-prelevement-forfaitaire-unique-pfu | 23/12/2026 |
+| Je change de tranche, je vais tout perdre en impôt ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F1419 | 23/12/2026 |
+| Quels livrets ne sont pas taxés ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/tout-savoir-sur-les-produits-depargne | 23/12/2026 |
+| Combien d’impôt si je retire de mon assurance vie ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/quelle-est-la-fiscalite-de-lassurance-vie | 23/12/2026 |
+| J’ai vendu à perte, est-ce que ça sert à quelque chose ? | https://www.impots.gouv.fr/particulier/questions/j-ai-realise-une-moins-value-mobiliere-comment-est-elle-prise-en-compte | 23/12/2026 |
+| Quel impôt si je revends de l’or ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/vente-dobjets-precieux-quelle | 23/12/2026 |
 | Quand et comment déclarer mes revenus ? | https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mon-impot-sur-le-revenu/impot-sur-le-revenu-le-calendrier-de-la-declaration-en-2026 | 24/12/2026 |
 | C’est quoi le prélèvement à la source ? | https://www.impots.gouv.fr/gerer-mon-prelevement-la-source-1 | 24/12/2026 |
 | Comment payer moins d’impôts, sans tricher ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/beneficier-daides-et-de-reductions-dimpots/particuliers-les-reductions-et-credits-dimpot-auxquels-vous-pouvez-pretendre | 24/12/2026 |
+| Mes dons aux associations font-ils baisser mon impôt ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/beneficier-daides-et-de-reductions-dimpots/dons-aux-associations-quelle-reduction-dimpot-avez-vous-droit | 25/12/2026 |
+| J’ai vendu un bien à l’étranger, la France le taxe-t-elle ? | https://www.impots.gouv.fr/international-particulier/questions/je-vends-un-bien-immobilier-letranger-la-plus-value-est-elle | 25/12/2026 |
+| Impatrié, ai-je droit à moins d’impôt ? | https://www.impots.gouv.fr/sites/default/files/media/1_metier/5_international/EV_part/0_transverse/fiche_technique_impatries_fr.pdf | 25/12/2026 |
+| Frais réels ou abattement de 10 % : que choisir ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F1989 | 25/12/2026 |
+| Se pacser ou se marier, est-ce que ça baisse les impôts ? | https://www.impots.gouv.fr/particulier/je-me-marie-je-me-pacse | 25/12/2026 |
+| Combien puis-je emprunter pour acheter ? | https://www.economie.gouv.fr/hcsf/mesures/mesure-relative-loctroi-de-credits-immobiliers | 23/12/2026 |
+| Combien prévoir pour les frais de notaire ? | https://www.carnot.notaires.fr/detailarticle.php?article=match-neuf-ou-ancien | 23/12/2026 |
+| Vaut-il mieux louer ou acheter ? | https://www.carnot.notaires.fr/detailarticle.php?article=match-neuf-ou-ancien | 23/12/2026 |
+| C’est quoi une SCPI ? | https://www.aspim.fr/content/uploads/2026/02/ASPIM_CP-4T-2025_V4.pdf | 23/12/2026 |
+| Le crowdfunding immobilier à 10 %, c’est sérieux ? | https://www.forvismazars.com/fr/fr/a-propos/communiques-de-presse/communiques-de-presse-2026/cp-mars-2026-barometre-du-crowdfunding-2025 | 23/12/2026 |
+| Louer vide ou meublé, que dit l’impôt ? | https://bofip.impots.gouv.fr/bofip/14765-PGP.html/ACTU-2025-00127 | 23/12/2026 |
+| Je vends mon logement, je paie un impôt sur le gain ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F10864 | 23/12/2026 |
+| Rembourser mon prêt immobilier en avance, ça coûte combien ? | https://www.economie.gouv.fr/particuliers/emprunter-et-sassurer/rembourser-son-credit-immobilier-avant-le-terme-comment-ca | 23/12/2026 |
 | Faut-il un apport pour acheter ? | https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/credit/credit-immobilier | 24/12/2026 |
 | Puis-je changer l’assurance de mon prêt ? | https://www.economie.gouv.fr/particuliers/emprunter-et-sassurer/achat-immobilier-pouvez-vous-changer-dassurance-emprunteur | 24/12/2026 |
+| Le viager, comment ça marche ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/investir-dans-limmobilier/le-viager-comment-ca-marche | 25/12/2026 |
+| Le PTZ, qui y a droit et quand le demander ? | https://www.economie.gouv.fr/particuliers/emprunter-et-sassurer/pret-taux-zero-ptz-tout-ce-quil-faut-savoir | 25/12/2026 |
+| Peut-on emprunter avec un CDI récent ou à l’essai ? | https://www.lesclesdelabanque.com/particulier/lexamen-de-votre-demande-de-credit/ | 25/12/2026 |
+| Mon locataire ne paie plus, que faire ? | https://www.justice.fr/fiche/loyers-impayes-expulsion-locataire | 25/12/2026 |
+| Peut-on encore louer un logement classé F ou G ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/investir-dans-limmobilier/ce-quil-faut-savoir-sur-le-diagnostic-de-performance-energetique-dpe | 25/12/2026 |
+| Location, régime réel ou micro ? | https://www.justice.fr/fiche/impot-revenu-revenus-locatifs-location-non-meublee | 25/12/2026 |
+| Que peut-on faire payer au locataire en plus du loyer ? | https://www.justice.fr/fiche/charges-payer-locataire-charges-locatives-charges-recuperables | 25/12/2026 |
+| Quelle TVA pour des travaux chez un particulier : 5,5, 10 ou 20 % ? | https://www.impots.gouv.fr/professionnel/questions/quel-taux-de-tva-appliquer-pour-les-travaux-realises-dans-les-logements | 25/12/2026 |
+| Renégocier ou faire racheter mon prêt immobilier, ça vaut le coup ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/credit-immobilier-comment-le-renegocier-ou-le-faire-racheter | 25/12/2026 |
+| Comment sont taxées mes cryptos ? | https://www.impots.gouv.fr/particulier/questions/comment-declarer-les-plus-ou-moins-values-sur-cessions-dactifs-numeriques | 23/12/2026 |
+| Mon compte crypto est à l’étranger, je dois le déclarer ? | https://www.impots.gouv.fr/sites/default/files/formulaires/3916/2026/3916_5454.pdf | 23/12/2026 |
+| Comment savoir si une plateforme crypto est autorisée ? | https://www.amf-france.org/fr/espace-epargnants/proteger-son-epargne/listes-blanches | 23/12/2026 |
 | C’est quoi le bitcoin ? | https://www.amf-france.org/sites/institutionnel/files/pdf/59191/fr/Investir_dans_le_bitcoin__prudence_!.pdf | 24/12/2026 |
 | Est-ce que je peux tout perdre en crypto ? | https://www.amf-france.org/sites/institutionnel/files/pdf/59191/fr/Investir_dans_le_bitcoin__prudence_!.pdf | 24/12/2026 |
-
-Les sources du 24/12/2026 ont été lues dans les extraits d’un moteur de recherche : les pages elles-mêmes n’étaient pas ouvrables depuis l’atelier. À relire une fois sur le site avant publication, surtout le solde bancaire insaisissable (651,69 €), les frais des clients fragiles, et les durées du surendettement et du fichier des incidents.
-
-La page « Contact » de arretonslesviolences.gouv.fr donne encore d’anciens horaires réduits pour le 3919 : service-public.gouv.fr retenu. Le 17, le 15, le 112 et le 3114 ne sont pas dans ce contrôle.
+| À quel âge pourrai-je partir à la retraite ? | https://www.service-public.gouv.fr/particuliers/actualites/A18825 | 23/12/2026 |
+| Comment connaître le montant de ma future retraite ? | https://www.info-retraite.fr/portail-info/services/mon-estimation-retraite | 23/12/2026 |
+| Le PER, c’est quoi l’intérêt ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/comment-fonctionne-le-plan-depargne-retraite-individuel | 23/12/2026 |
+| Puis-je récupérer mon PER avant la retraite ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F36526/0 | 23/12/2026 |
+| PER ou assurance vie pour préparer ma retraite ? | https://www.impots.gouv.fr/particulier/epargne-retraite | 23/12/2026 |
+| REER, 401k : que faire d’un plan de retraite étranger ? | https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/rrsps-related-plans/making-withdrawals/tax-rates-on-withdrawals.html | 25/12/2026 |
+| J’ai travaillé dans plusieurs pays d’Europe, et ma retraite ? | https://www.cleiss.fr/particuliers/retraite/reglements.html | 25/12/2026 |
+| Ai-je droit à une pension de réversion après un décès ? | https://www.info-retraite.fr/portail-info/fiches/pension-de-reversion | 25/12/2026 |
+| Pourquoi le montant de ma retraite a-t-il changé ? | https://www.info-retraite.fr/portail-info/fiches/revalorisation | 25/12/2026 |
+| Comment résilier mon abonnement ? | https://support.google.com/googleplay/answer/7018481?hl=fr&co=GENIE.Platform%3DAndroid | 23/12/2026 |
+| Pourquoi « répartition type » et pas « conseil » ? | https://www.amf-france.org/sites/institutionnel/files/private/2024-02/doc-2008-23_vf4_3.pdf | 23/12/2026 |
+| Peut-on mettre des cryptos dans un PEA ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/quest-ce-que-le-plan-depargne-en-actions-pea | 25/12/2026 |
+| Si ma plateforme crypto ferme, je perds tout ? | https://www.amf-france.org/fr/espace-epargnants/actualites-mises-en-garde/entree-en-application-du-reglement-europeen-mica-quelles-consequences-pour-les-detenteurs-de-cryptos | 25/12/2026 |
+| En intérim, les 10 % de fin de mission et de congés sont-ils déjà dans ma paye ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F11221 | 25/12/2026 |
+| Le repas à 1 € au Crous, c’est pour tout le monde ? | https://www.info.gouv.fr/actualite/repas-a-1-euro-une-mesure-etendue-a-tous-les-etudiants | 25/12/2026 |
+| Un euro, ça fait combien de francs CFA ? | https://www.banque-france.fr/fr/banque-de-france/partenariats-afrique-france | 25/12/2026 |
+| J’ai retrouvé une assurance vie d’un proche décédé, est-ce trop tard ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F15269 | 25/12/2026 |
+| Le livret de mon enfant, l’argent est à qui ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F21035 | 25/12/2026 |
+| Mon ancien propriétaire ne me rend pas ma caution, que faire ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F31269 | 25/12/2026 |
+| Avec une rupture conventionnelle, ai-je droit au chômage ? | https://code.travail.gouv.fr/actualite/rupture-conventionnelle-et-chomage-les-nouvelles-durees-dindemnisation-a-partir-du-1er-septembre-2026 | 25/12/2026 |
+| Combien puis-je donner à mes petits-enfants sans impôt ? | https://www.impots.gouv.fr/particulier/questions/que-puis-je-donner-mes-enfants-petits-enfants-sans-avoir-payer-de-droits | 25/12/2026 |
+| Comment étaler le paiement de ma taxe foncière ? | https://www.impots.gouv.fr/particulier/questions/quelles-demarches-effectuer-pour-demander-un-delai-de-paiement | 25/12/2026 |
+| Vaut-il mieux tout investir d’un coup ou petit à petit ? | https://www.morningstar.com.au/insights/personal-finance/251126/dollar-cost-averaging-vs-lump-sum-investing | 25/12/2026 |
+| Quel livret ouvrir pour mon ado ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/livret-jeune-quelles-sont-ses-caracteristiques | 25/12/2026 |
+| Un SMS me demande de payer pour ma carte Vitale, c’est vrai ? | https://www.quechoisir.org/actualite-assurance-maladie-l-arnaque-au-renouvellement-de-la-carte-vitale-fait-des-ravages-n100644/ | 25/12/2026 |
 
 ## 6. Ce que je n’ai pas pu confirmer
 

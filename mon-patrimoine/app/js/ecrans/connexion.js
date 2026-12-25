@@ -105,6 +105,11 @@ async function nouveauCode() {
   if (!(await Code.poser(F.code))) { F.premier = F.code = ""; return faute("Le code n’a pas pu être enregistré ici."); }
   clore("Code enregistré");
 }
+// Des codes copiés ou enregistrés doivent marcher tout de suite : si l'appli se ferme avant le dernier bouton, la personne croit les avoir.
+async function activerCodes() {
+  if (F.gardes) return true; if (!(await Code.garderCodes(F.codes)) || (F.secret && !(await Code.poserDouble(F.secret, F.compteur)))) { faute("Ils n’ont pas pu être enregistrés. Rien n’a changé."); return false; } return (F.gardes = true);
+}
+async function servir() { let ok = F.gardes; if (!ok) await calculer(async () => { ok = await activerCodes(); }); return ok; }
 // Après un nouveau mot de passe, l'empreinte se propose, si le téléphone sait faire.
 async function apresCodes() { if (F.neuf && !Code.empreintePosee() && (await Empreinte.regarder()) === "pret") return etape("empreinte"); clore(F.secret ? "Double authentification activée" : F.neuf ? "Mon Cap est protégé" : "Codes de secours gardés"); }
 async function activerDouble() {
@@ -126,11 +131,11 @@ agir({
   "cx-retirer-oui": () => { if (!Code.retirer()) return faute("La mémoire du téléphone est pleine : tes chiffres ne peuvent pas être réécrits. Rien n’a changé."); clore("Protection retirée"); },
   "cx-chiffre": async (d) => { if (F.calcul || F.code.length > 3 || (F.vue === "prouver" && Code.attente())) return; vibrer(6); F.code += d.v; F.mot = ""; rendre(); if (F.code.length === 4) await calculer(F.vue === "prouver" ? preuve : nouveauCode); },
   "cx-gomme": () => { if (!F.calcul) { F.code = F.code.slice(0, -1); rendre(); } }, "cx-voir": () => { F.voir = !F.voir; rendre(); },
-  "cx-texte": (d, el) => { F.texte = el.value; }, "cx-mdp1": (d, el) => { F.mdp = el.value; rendre(); }, "cx-mdp2": (d, el) => { F.mdp2 = el.value; },
+  "cx-texte": (d, el) => { F.texte = el.value; }, "cx-mdp1": (d, el) => { F.mdp = el.value; F.mot = ""; rendre(); }, "cx-mdp2": (d, el) => { F.mdp2 = el.value; },
   "cx-valider": () => { const f = { prouver: preuve, prouver2: preuve2, mdp: nouveauMdp, double: activerDouble }[F.vue]; if (!f || (F.vue !== "mdp" && !F.texte.trim())) return; const q = file(); if (F.vue === "prouver" && Code.attente(Date.now(), q)) return; calculer(f); },
-  "cx-codes-fichier": async () => { try { await fichier("mon-cap-codes-de-secours.txt", ficheCodes(), "text/plain"); dire("Fichier prêt. Range-le ailleurs que sur ce téléphone."); } catch (x) { if (!/cancel|annul|abort/i.test(String(x?.message))) dire("Le fichier n’a pas pu être créé ici. Recopie tes codes.", { ton: "non" }); } },
-  "cx-codes-copier": async () => dire((await copier(ficheCodes())) ? "Codes copiés. Colle-les en lieu sûr." : "La copie n’a pas marché. Recopie tes codes.", {}),
-  "cx-codes-ok": () => calculer(async () => { if (!(await Code.garderCodes(F.codes)) || (F.secret && !(await Code.poserDouble(F.secret, F.compteur)))) return faute("Ils n’ont pas pu être enregistrés. Rien n’a changé."); F.gardes = true; await apresCodes(); }),
+  "cx-codes-fichier": async () => { try { await fichier("mon-cap-codes-de-secours.txt", ficheCodes(), "text/plain"); if (await servir()) dire("Fichier prêt, et ces codes marchent déjà. Range-le ailleurs que sur ce téléphone."); } catch (x) { if (!/cancel|annul|abort/i.test(String(x?.message))) dire("Le fichier n’a pas pu être créé ici. Recopie tes codes.", { ton: "non" }); } },
+  "cx-codes-copier": async () => { if (!(await copier(ficheCodes()))) return dire("La copie n’a pas marché. Recopie tes codes.", {}); if (await servir()) dire("Codes copiés, et ils marchent déjà. Colle-les en lieu sûr."); },
+  "cx-codes-ok": () => calculer(async () => { if (await activerCodes()) await apresCodes(); }),
   "cx-empreinte-oui": () => calculer(activerEmpreinte), "cx-cle": async () => dire((await copier(F.secret)) ? "Clé copiée" : "Recopie la clé à la main.", {}),
 });
 // Clavier physique, pour le code à 4 chiffres.

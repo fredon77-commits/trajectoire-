@@ -8,7 +8,7 @@ import { lireFichier } from "../services/fichiers.js";
 import { juger } from "../services/motdepasse.js";
 import { h, ico, agir, bouton, rendre, dire, vibrer, poser, secouer } from "../ui.js";
 import { remettre, repartir } from "./plus.js";
-const MOTS = () => [E.prenom, ...E.personnes.map((p) => p.nom)].filter((x) => typeof x === "string" && x.length > 2);
+const MOTS = () => [...S.mots, E.prenom, ...E.personnes.map((p) => p.nom)].filter((x) => typeof x === "string" && x.length > 2);
 // L'écran posé par-dessus l'appli quand elle est verrouillée. Première étape : code, mot de passe ou empreinte. Deuxième, si elle est activée : le code à 6 chiffres.
 // Les réglages sont dans connexion.js, qui reprend les briques ci-dessous.
 
@@ -28,7 +28,7 @@ export const forceVue = (mdp, mots) => { const j = juger(mdp, mots); return `<di
 export const rate = (r, quoi) => (r.attente ? `Trop d’essais. Réessaie dans ${duree(r.attente)}.` : r.deja ? "Ce code a déjà servi. Attends le suivant, il arrive dans moins de 30 secondes." : `${quoi} Encore ${r.reste} essai${r.reste > 1 ? "s" : ""}.`);
 
 /* --- l'écran --- */
-const vide = () => ({ panneau: "cle", code: "", premier: "", texte: "", voir: false, mot: "", info: "", calcul: false, refaire: false, deux: false, passe: 0, pour: "cle", doigtVu: 0, doigt: false, sauvegarde: null });
+const vide = () => ({ panneau: "cle", code: "", premier: "", texte: "", voir: false, mot: "", info: "", calcul: false, refaire: false, deux: false, passe: 0, pour: "cle", doigtVu: 0, doigt: false, sauvegarde: null, mots: [] });
 const S = vide(); let libre = !Code.actif(), parti = null, montre = 0, releve = null;
 const zone = () => document.getElementById("verrou"), mdp = () => Code.genre() === "mdp", aller = (panneau, x = {}) => { Object.assign(S, { panneau, code: "", premier: "", texte: "", voir: false, mot: "", calcul: false }, x); peindre(); compter(); foyer(); };
 const logo = `<img src="img/logo.svg" alt="" width="64" height="64">`, revenir = (v, t = "Revenir") => `<button class="lien" data-a="verrou-panneau" data-v="${v}">${t}</button>`;
@@ -42,7 +42,7 @@ const PANNEAUX = {
   oubli: () => { const n = Code.codesRestants(), d = S.pour === "double", c = mdp(); return `${logo}<h1>${d ? "Plus de code à 6 chiffres ?" : c ? "Mot de passe oublié ?" : "Code oublié ?"}</h1><p class="doux">${d ? "Il est dans ton appli d’authentification, sous le nom Mon Cap. Vérifie aussi que l’heure de ton téléphone est réglée toute seule." : c ? "Ça arrive. Personne ne le connaît, même pas nous, et sans lui tes chiffres restent chiffrés." : "Ça arrive. Personne ne connaît ton code, même pas nous."} Voici ce qui est possible.</p>${S.mot ? mot(S.mot) : ""}${n ? bouton("Utiliser un code de secours", "verrou-panneau", { icone: "key-round", d: { v: "secours" } }) : ""}${bouton("Restaurer une sauvegarde", "verrou-fichier", { cl: n ? "creux" : "plein", icone: "upload" })}${bouton("Effacer et repartir de zéro", "verrou-panneau", { cl: "creux", icone: "trash-2", d: { v: "effacer" } })}${n ? "" : `<p class="doux">Tu n’as pas de code de secours.</p>`}${revenir(S.pour)}`; },
   secours: () => `${logo}<h1>Un code de secours</h1><p class="doux">Un des codes que tu as gardés en réglant Mon Cap. Il ne servira qu’une fois.</p><form class="v-form" data-s="verrou-valider" novalidate>${champCode("verrou-texte", S.texte, { focus: true })}${mot(S.mot)}${valider("Continuer")}</form>${revenir("oubli")}`,
   refaire: () => (mdp()
-    ? `${logo}<h1>Choisis un nouveau mot de passe</h1><form class="v-form" data-s="verrou-valider" novalidate>${nomCache}${champSecret("verrou-texte", S.texte, { nom: "Nouveau mot de passe", auto: "new-password", voir: S.voir, focus: true })}${forceVue(S.texte)}${champSecret("verrou-encore", S.premier, { nom: "Encore une fois", auto: "new-password", voir: S.voir })}${mot(S.mot)}${valider("Enregistrer et ouvrir")}</form>`
+    ? `${logo}<h1>Choisis un nouveau mot de passe</h1><form class="v-form" data-s="verrou-valider" novalidate>${nomCache}${champSecret("verrou-texte", S.texte, { nom: "Nouveau mot de passe", auto: "new-password", voir: S.voir, focus: true })}${forceVue(S.texte, MOTS())}${champSecret("verrou-encore", S.premier, { nom: "Encore une fois", auto: "new-password", voir: S.voir })}${mot(S.mot)}${valider("Enregistrer et ouvrir")}</form>`
     : `${logo}<h1>${S.premier ? "Encore une fois" : "Choisis un nouveau code"}</h1>${pave(S.code, S.mot)}`),
   effacer: () => `${logo}<h1>Tout effacer ?</h1><p class="doux">Tes mois, ton budget, tes conversations avec Pépite et tes réglages seront supprimés de ce téléphone. C’est définitif.${E.abo.source === "play" ? " Ton abonnement Google Play continue." : ""}${enLigne() ? " Un profil du salon reste en ligne : écris-nous si tu veux le supprimer." : ""}</p>${bouton("Oui, tout effacer", "verrou-effacer", { cl: "danger", icone: "trash-2" })}${bouton("Non, revenir", "verrou-panneau", { cl: "creux", d: { v: "oubli" } })}`,
   restaurer: () => `${logo}<h1>Restaurer cette sauvegarde ?</h1><p class="doux">Elle contient ${Object.keys(S.sauvegarde.mois).length} mois. Elle remplace tout ce qui est dans l’appli, efface tes conversations avec Pépite${enLigne() ? ", détache ton profil du salon" : ""} et retire ${mdp() ? "le mot de passe" : "le code"}.</p>${bouton("Restaurer", "verrou-restaurer", { icone: "upload" })}${bouton("Non, revenir", "verrou-panneau", { cl: "creux", d: { v: "oubli" } })}`,
@@ -74,7 +74,7 @@ export const verrouiller = () => { if (!Code.actif()) return; libre = false; mon
 const non = (r, phrase) => { vibrer([30, 40, 30]); Object.assign(S, { code: "", mot: rate(r, phrase), calcul: false }); if (S.panneau !== "cle") { S.texte = ""; const c = zone()?.querySelector("input"); if (c) c.value = ""; } peindre(); secouer(zone()?.querySelector(".v-points, .saisie")); compter(); };
 async function suite() {
   if (Code.doubleDu() && !S.deux) return aller("double", { passe: Date.now(), pour: "double" });
-  if (S.refaire) return aller("refaire", { passe: Date.now() });
+  if (S.refaire) return aller("refaire", { passe: Date.now(), mots: await Code.prenoms() });
   if ((await Code.entrer()) === "abime") return aller("abime"); liberer();
 }
 /** Un seul calcul à la fois : le bouton attend, et l'essai suivant aussi. */
@@ -111,7 +111,7 @@ async function presenter(seule) {
 
 agir({
   "verrou-chiffre": (d) => taper(d.v), "verrou-gomme": gommer, "verrou-doigt": () => presenter(),
-  "verrou-texte": (d, el) => { S.texte = el.value; if (S.panneau === "refaire") peindre(); else if (S.panneau === "double" && !S.calcul && S.texte.replace(/\D/g, "").length === 6 && !Code.attente(Date.now(), "2")) calculer(essayer); },
+  "verrou-texte": (d, el) => { S.texte = el.value; if (S.panneau === "refaire") { S.mot = ""; peindre(); } else if (S.panneau === "double" && !S.calcul && S.texte.replace(/\D/g, "").length === 6 && !Code.attente(Date.now(), "2")) calculer(essayer); },
   "verrou-encore": (d, el) => { S.premier = el.value; }, "verrou-voir": () => { S.voir = !S.voir; peindre(); },
   "verrou-valider": () => { if (S.panneau === "refaire") return calculer(refaire); if (!S.texte || Code.attente(Date.now(), file())) return; calculer(essayer); },
   "verrou-panneau": (d) => { if (S.calcul) return; const v = d.v === "oubli-double" ? "oubli" : d.v; aller(v); },

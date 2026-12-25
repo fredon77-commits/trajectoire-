@@ -65,10 +65,12 @@ export function duPatrimoine(m = M()) {
   }
   const ajouter = (l, L, lignes) => { const { neuves, vides } = relier(L, lignes); R[l].push(...vides, ...neuves.map((x) => ({ x, y: null }))); };
   const D = E.actifs.filter((a) => classeDe(a).dette && a.mensualite > 0 && a.valeur !== 0).map((a) => ({ nom: a.nom, montant: Math.round(a.mensualite), qui: qui(a), icone: classeDe(a).icone, sorte: sorte(sans(`${a.classe} ${a.nom}`)) })); ajouter("charges", D, m.charges.filter((c) => credit(sans(c.nom)) || D.some((x) => sans(x.nom) === sans(c.nom))));
-  const biens = E.actifs.filter((a) => LOUES.includes(a.classe)).map((a) => ({ a, o: (a.ops || []).filter((o) => o.t === "revenu" && o.montant > 0 && recent(o.d)).sort((x, y) => (x.d < y.d ? 1 : -1))[0] })).filter((x) => x.o);
-  ajouter("revenus", biens.map(({ a, o }) => ({ nom: biens.length > 1 ? `Loyer ${a.nom}`.slice(0, 40) : "Loyer perçu", montant: Math.round(o.montant), qui: qui(a), icone: "key-round", le: o.d, sorte: "loyer" })), m.revenus.filter((r) => /loyer/.test(sans(r.nom)) || biens.some(({ a }) => sans(r.nom).includes(sans(a.nom)))));
+  const biens = E.actifs.filter((a) => LOUES.includes(a.classe)).map((a) => ({ a, o: (a.ops || []).filter((o) => o.t === "revenu" && o.montant > 0 && recent(o.d)).sort((x, y) => (x.d < y.d ? 1 : -1))[0] })).filter((x) => x.o || x.a.loyer > 0); // sans loyer noté, celui écrit sur la fiche du bien
+  ajouter("revenus", biens.map(({ a, o }) => ({ nom: biens.length > 1 ? `Loyer ${a.nom}`.slice(0, 40) : "Loyer perçu", montant: Math.round(o ? o.montant : a.loyer), qui: qui(a), icone: "key-round", le: o?.d || null, sorte: "loyer" })), m.revenus.filter((r) => /loyer/.test(sans(r.nom)) || biens.some(({ a }) => sans(r.nom).includes(sans(a.nom)))));
   return R;
 }
+// Un solde recopié aujourd'hui contient déjà ce qui était passé avant : on ne le compte pas une deuxième fois.
+const dejaDedans = (m, compte) => { for (const x of [...m.charges, ...m.revenus]) if (x.compte === compte && x.etat === "passe") x.etat = "inclus"; for (const v of m.versements || []) if (v.compte === compte && !v.inclus && v.date && v.date <= auj()) v.inclus = true; };
 const TITRES = { comptes: ["solde", "soldes"], charges: ["mensualité", "mensualités"], revenus: ["loyer", "loyers"] };
 export function reprendreBandeau(m = M(), l) {
   const R = duPatrimoine(m), K = (l ? [l] : ["comptes", "charges", "revenus"]).filter((k) => R[k]?.length); if (!K.length) return "";
@@ -332,7 +334,7 @@ agir({
   "compte-moins": (d) => { const L = M().comptes.filter((c) => c.personne === d.v); if (L.length < 2) return; const vide = L.filter((c) => c.solde === null).pop(); if (vide) return maj(() => sansCompte(vide.id)); ouvrir("compte-suppr", () => feuille("Quel compte supprimer ?", `<div class="liste-liens">${L.map((c) => bouton(h(c.nom || "Compte"), "compte-suppr", { cl: "creux", icone: "trash-2", d: { v: c.id } })).join("")}</div><p class="aide">Ses lignes passent sur tes autres comptes.</p>`)); },
   "compte-suppr": (d) => { const c = M().comptes.find((x) => x.id === d.v); if (!c) return; if (M().comptes.length < 2) return dire("Garde au moins un compte.", { ton: "non" }); const r = photo(); fermer("compte-suppr"); maj(() => sansCompte(c.id)); dire(`Supprimé : ${c.nom || "ce compte"}`, { annuler: r }); },
   "compte-nom": (d, el) => maj(() => { trouver("comptes", d.v).nom = el.value.slice(0, 30); }),
-  "compte-solde": (d, el) => lu(el, (v) => maj(() => { const c = trouver("comptes", d.v); if (c.solde !== v) delete c.estime; c.solde = v; if (v === null || M().apres) delete c.soldeLe; else c.soldeLe = auj(); })),
+  "compte-solde": (d, el) => lu(el, (v) => maj(() => { const c = trouver("comptes", d.v); if (c.solde !== v) delete c.estime; c.solde = v; if (v === null || M().apres) delete c.soldeLe; else { c.soldeLe = auj(); if (!M().genere) dejaDedans(M(), c.id); } })),
   estimer: () => { const m = M(), r = photo(); vibrer(); maj(() => { E.mois[m.cle] = estimer(m, estimationDe(E.mois[decaler(m.cle, -1)])); }); dire("Soldes estimés", { annuler: r }); },
   "compte-signe": (d) => maj(() => { const c = trouver("comptes", d.v); if (c.solde) c.solde = -c.solde; else dire("Écris d’abord le montant du découvert."); }),
   volet: (d) => { if (d.v === compteActif() && !S.plie) S.plie = true; else deplier(d.v); rendre(); },

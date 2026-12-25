@@ -152,6 +152,8 @@ export async function utiliserCode(code, etape, t = Date.now()) {
 /* --- quand demander, et entrer --- */
 export const delai = () => { const d = lire()?.delai; return DELAIS.includes(d) ? d : 60; };
 export const reglerDelai = (s) => changer({ delai: s });
+/** Après un code de secours, l'appli est encore fermée : les prénoms servent seulement à refuser un nouveau mot de passe trop facile. */
+export async function prenoms() { if (!cle || !Coffre.ferme()) return []; try { const e = JSON.parse(await Coffre.regarder(cle)); return [e?.prenom, ...(e?.personnes || []).map((p) => p?.nom)].filter((x) => typeof x === "string" && x.length > 2); } catch { return []; } }
 /** Les deux étapes sont passées : le coffre s'ouvre s'il était fermé. « ok » ou « abime ». */
 export async function entrer() { const r = !Coffre.ferme() ? "ok" : cle ? await Coffre.ouvrir(cle) : "abime"; if (r !== "abime" && !tenue) cle = null; return r === "abime" ? r : "ok"; }
 /** Un réglage en plusieurs écrans garde la clé jusqu'au bout, même si l'appli se verrouille entre-temps. Puis elle ne traîne pas. */

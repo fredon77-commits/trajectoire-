@@ -179,9 +179,15 @@ function garder() {
   const n = profondeur();
   try { if (n && !garde) { history.pushState({ mp: 1 }, ""); garde = true; } else if (!n && garde && !muet) { muet = true; history.back(); } } catch { /* bac à sable */ }
 }
+// Le retour du téléphone sur une saisie commencée : la première fois on la garde, la deuxième ferme.
+let retenu = 0;
+function retenir() {
+  if (!saisieEnCours() || Date.now() - retenu < 5000) { retenu = 0; return false; }
+  retenu = Date.now(); secouer([...document.querySelectorAll(".voile:not(.sort) .feuille")].pop()); dire("Je garde ce que tu as écrit. Refais retour pour fermer sans enregistrer."); return true;
+}
 export function arriere() {
   if (document.documentElement.hasAttribute("data-verrou")) return false; // verrouillée : rien ne bouge dessous
-  if (ouvertes().length) return fermer();
+  if (ouvertes().length) return retenir() || fermer();
   const b = bouRetour(); if (!b) return retour();
   faire(b.dataset.a, { ...b.dataset }, b); return true;
 }

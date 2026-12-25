@@ -3,7 +3,7 @@ import { etapesDe, moisSuivant, moisModele, nouvellePhoto, deviner, decaler, dep
 import { h, ico, eur, agir, bouton, aller, rendre, pluie, vibrer, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, barre, calme, pluriel, dateCourte, confirmer, nav, faire } from "../ui.js";
 import { annoncer, recentrer } from "../gestes.js";
 import { pepite, meteoDessin } from "../pepite.js";
-import { FAQ } from "../contenu/faq.js";
+import { FAQ, texteDe } from "../contenu/faq.js";
 import { INFO, estOk, toutVert, resume, surprise, ligneNeuve, auPasse, avancement, remplies, validerRemplies, reprendreBandeau } from "./etapes.js";
 import { etat } from "./intro.js";
 import { riche, source } from "./aide.js";
@@ -324,7 +324,7 @@ agir({
   "mois-suppr": () => { const m = M(); if (!m.genere) return oter(m.cle); confirmer({ titre: `Supprimer ${moisNom(m.cle, { annee: true })} ?`, texte: "Ses soldes, ses lignes et ses dépenses notées seront effacés." }, () => oter(m.cle)); },
   "copie-voir": () => { maj(() => { E.vus.copie = Date.now(); }); aller("plus", {}, { racine: true }); setTimeout(() => { const el = document.querySelector('[data-a="sauver"]'); el?.scrollIntoView({ block: "center", behavior: calme() ? "instant" : "smooth" }); el?.focus({ preventScroll: true }); }, 120); },
   "copie-non": () => maj(() => { E.vus.copie = Date.now(); }),
-  "fiche-aide": (d) => d.v === "solutions" ? ouvrir("solutions", () => solutionsFeuille(d.pour)) : ouvrir("fiche-aide", () => { const f = FAQ.find((x) => x.id === d.v); return f ? feuille(h(f.q), `<div class="fiche-r">${riche(f.r)}${source(f)}</div>`) : feuille("Aide", ""); }),
+  "fiche-aide": (d) => d.v === "solutions" ? ouvrir("solutions", () => solutionsFeuille(d.pour)) : ouvrir("fiche-aide", () => { const f = FAQ.find((x) => x.id === d.v); return f ? feuille(h(f.q), `<div class="fiche-r">${riche(texteDe(f, parcours()))}${source(f)}</div>`) : feuille("Aide", ""); }),
   passer: (d) => { vibrer(); maj(() => { const m = M(); m[d.l] = m[d.l].map((x) => (x.id === d.v ? marquer(m, x, !estPassee(x)) : x)); }); },
   partage: (d) => { vibrer(8); maj(() => { E.reglages.partage = d.o; }); },
   virer: (d, el) => { const r = photo(); vibrer(); pluie(8, el); maj(() => { E.mois[E.courant] = virer(M(), { de: d.de, vers: d.vers, montant: +d.m }, id()); }); dire("Virement noté, tes soldes suivent", { annuler: r }); },

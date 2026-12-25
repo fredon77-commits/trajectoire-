@@ -49,6 +49,8 @@ function tete(p, onglets) {
   const sous = nav.pile.length > 0 || (p.titre && p.titre());
   return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : `<span class="marque"><img src="img/logo.svg" alt="" width="34" height="34"><b>Mon Cap</b></span>`}<span class="h-droite">${E.parcours && nav.page !== "recherche" ? `<button class="rond nu" data-a="chercher" aria-label="Rechercher">${ico("search", 21)}</button>` : ""}<span class="micro-ouvert" role="img" aria-label="Micro ouvert, dis Hey Pépite">${ico("mic", 15)}</span><button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}</button>${onglets ? "" : `<button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button>`}</span></header>`;
 }
+// Un onglet sans grand titre visible en a un pour le lecteur d'écran.
+const titrer = (vue, onglets) => (onglets && !vue.includes("<h1") ? `<h1 class="lecteur" data-k="titre-lu">${h(ONGLETS[nav.page]?.[1] || "Mon Cap")}</h1>${vue}` : vue);
 let avant = null;
 // Si un écran casse, on le dit et on laisse une sortie : jamais de page blanche.
 function rendu() {
@@ -59,6 +61,7 @@ function rendu() {
   }
 }
 function peindre() {
+  const titre = document.activeElement?.matches?.("#app h1"); // le salon se redessine quand ses sujets arrivent : le curseur ne doit pas tomber de son titre
   let p = PAGES[nav.page] || PAGES.mois; const pc = parcours();
   if (aDemander()) p = PAGES.accord;
   else if (!E.parcours && !["intro", "choix", "abonnement"].includes(nav.page)) { nav.page = E.intro ? "choix" : "intro"; nav.pile = []; p = PAGES[nav.page]; }
@@ -68,7 +71,7 @@ function peindre() {
   const barres = { clair: "LIGHT", sombre: "DARK" }[E.reglages.theme] || "DEFAULT"; if (barres !== barresPosees) { barresPosees = barres; greffon("SystemBars")?.setStyle?.({ style: barres })?.catch?.(() => {}); }
   const cle = p === PAGES.accord ? "accord" : `${nav.page}:${JSON.stringify(nav.p.v ?? "")}${nav.p.g ?? ""}${nav.p.s ?? ""}${nav.p.o ?? ""}`, onglets = !p.nu && E.parcours && nav.pile.length === 0 && p.onglet && !p.titre?.(), L = PAR_PARCOURS[pc] || [];
   const ouvertes = nav.feuilles.filter((f) => !f.sort).length;
-  poser(document.getElementById("app"), `${enDemo() ? `<div class="demo-bande"><span>${ico("play", 16)} Démo, chiffres inventés</span><button data-a="demo-quitter">Quitter</button></div>` : ""}${p.nu ? "" : tete(p, onglets)}<main class="${nav.sens}" data-k="${h(cle)}">${p.vue()}</main>${onglets ? barreDuBas(L, nav.page, ONGLETS) : ""}`);
+  poser(document.getElementById("app"), `${enDemo() ? `<div class="demo-bande"><span>${ico("play", 16)} Démo, chiffres inventés</span><button data-a="demo-quitter">Quitter</button></div>` : ""}${p.nu ? "" : tete(p, onglets)}<main class="${nav.sens}" data-k="${h(cle)}">${titrer(p.vue(), onglets)}</main>${onglets ? barreDuBas(L, nav.page, ONGLETS) : ""}`);
   poser(document.getElementById("feuilles"), nav.feuilles.map((f, i) => `<div class="voile ${f.sort ? "sort" : ""}" data-k="${f.cle}" ${i < nav.feuilles.length - 1 && !f.sort && nav.feuilles.slice(i + 1).some((x) => !x.sort) ? "inert" : ""}><button class="rideau" data-a="fermer" tabindex="-1" aria-label="Fermer"></button><section class="feuille ${f.petite ? "petite" : ""} ${f.chat ? "grande" : ""}" role="dialog" aria-modal="true" aria-labelledby="t-${f.cle}"><i class="poignee"></i>${f.vue().replace("<h2", `<h2 id="t-${f.cle}" tabindex="-1"`)}</section></div>`).join(""));
   poser(document.getElementById("bulles"), bulleVue());
   document.body.classList.toggle("bloque", ouvertes > 0); document.body.classList.toggle("avec-onglets", !!onglets);
@@ -76,7 +79,7 @@ function peindre() {
   const foc = document.querySelector("[data-focus]"); if (foc) { foc.removeAttribute("data-focus"); if (!foc._vu) { foc._vu = true; setTimeout(() => { const la = document.activeElement; if (!(la?.matches("input,textarea,select") && foc.closest(".feuille")?.contains(la))) foc.focus({ preventScroll: false }); }, 220); } }
   // Nouvel écran : le titre de la page le dit, et le curseur du lecteur d'écran s'y pose. La visite change de page sans changer d'adresse.
   const h1 = document.querySelector("#app h1"), ecran = cle + (p.nu || nav.page === "etape" ? h1?.textContent : "");
-  if (ecran !== avant) { const premier = avant === null; avant = ecran; document.title = `${h1?.textContent || p.titre?.() || ONGLETS[nav.page]?.[1] || "Bienvenue"} · Mon Cap`; if (!premier && !ouvertes && !foc) recentrer({ force: true }); }
+  if (ecran !== avant) { const premier = avant === null; avant = ecran; document.title = `${h1?.textContent || p.titre?.() || ONGLETS[nav.page]?.[1] || "Bienvenue"} · Mon Cap`; if (!premier && !ouvertes && !foc) recentrer({ force: true }); } else if (titre && !ouvertes) recentrer();
 }
 brancher(rendu); abonner(rendre); auChangement(taire);
 
