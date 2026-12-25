@@ -1,5 +1,5 @@
 // Petits calculs purs des écrans du patrimoine : crédit, livret, gain de chaque vente, tracé des graphiques.
-import { derouler } from "./mouvements.js";
+import { derouler, coutVendu } from "./mouvements.js";
 
 // Un crédit remboursé chaque mois : quand il finit et ce qu'il coûtera encore. mois null : on ne sait pas. jamais : la mensualité ne couvre pas les intérêts.
 export function finCredit(reste, mensualite, taux, jour = new Date()) {
@@ -13,9 +13,9 @@ export function partCapital(reste, mensualite, taux, assurance = 0) {
   if (typeof taux !== "number" || !(reste > 0) || !(mensualite > 0)) return null;
   const interets = Math.round((reste * taux) / 1200), capital = Math.min(reste, Math.max(0, mensualite - interets - (assurance || 0))); return { interets, capital, reste: reste - capital };
 }
-// Le gain pris par chaque vente : { id de la vente : centimes, ou null si le prix d'achat manque }.
+// Le gain pris par chaque vente : { id de la vente : centimes, ou null si le prix d'achat manque }. Une ligne suivie en euros n'a de gain que si la personne a dit ce que la part vendue avait coûté.
 export function gainsVentes(ops, parts) {
-  const R = {}; if (!parts) return R; let avant = 0;
+  const R = {}; if (!parts) { for (const o of ops) if (coutVendu(o) !== null) R[o.id] = (o.montant || 0) - coutVendu(o); return R; } let avant = 0;
   ops.forEach((o, i) => { const e = derouler(ops.slice(0, i + 1), parts).encaisse; if (o.t === "vente") R[o.id] = e === null || avant === null ? null : e - avant; avant = e; });
   return R;
 }

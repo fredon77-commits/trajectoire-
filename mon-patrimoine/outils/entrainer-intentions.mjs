@@ -10,7 +10,7 @@ if (!fs.existsSync(SORTIE)) fs.writeFileSync(SORTIE, "export const POIDS = { rar
 const { apprendre, ecrire, logistique, ECRITS, PHRASES } = await import("./entrainer.mjs"), { indices, GENERAL } = await import("../app/js/services/intentions.js"), { POIDS: ANCIENS } = await import("../app/js/contenu/poids-intentions.js");
 const POIDS_PLUS = +(process.env.PLUS || 0.3);
 export const DITES = fs.readdirSync(DOSSIER).filter((f) => f.endsWith(".txt")).sort().flatMap((f) => { let y = null; return fs.readFileSync(new URL(f, DOSSIER), "utf8").split("\n").map((l) => l.trim()).filter(Boolean).flatMap((l) => (l[0] === "#" ? ((y = l.slice(1).trim()), []) : [{ t: l, y, p: 1, f }])); });
-const quart = (t) => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 4; }, PAS = new Set(["action", "chiffres", "inconnu", "detresse", "danger", "mineur"]);
+const quart = (t) => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 4; }, PAS = new Set(["action", "chiffres", "inconnu", "detresse", "danger", "mineur", "urgence"]);
 export const GENERALES = [...ECRITS.map((x) => ({ t: x.t, y: "savoir" })), ...PHRASES.filter((x) => !PAS.has(x.y)).filter((_, i) => i % 4 === 0).map((x) => ({ t: x.t, y: "savoir" })), ...PHRASES.filter((x) => x.y === "inconnu" && !/secu/.test(x.f)).map((x) => ({ t: x.t, y: /hors|vie/.test(x.f) ? "bavardage" : "savoir" }))].map((x) => ({ ...x, p: POIDS_PLUS, plus: true }));
 export const ecrivains = [...new Set(DITES.map((x) => x.f))];
 /** Chaque phrase, jugée par un modèle qui n'a jamais lu son écrivain : { x, S }. */

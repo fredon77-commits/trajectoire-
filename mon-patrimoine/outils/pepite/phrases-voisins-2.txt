@@ -33,7 +33,6 @@ combien d'impôts sur un retrait de pea après cinq ans
 mon pea sera t il fermé si je retire
 prendre date avec un pea
 récupérer une partie de mon pea
-! je quitte la france, que devient mon pea
 ! mon pea est bloqué par un bug de la banque
 ! retirer du liquide
 ! clôturer le pea d'une personne décédée
@@ -43,7 +42,6 @@ faut il entrer en une fois ou par étapes
 l'investissement programmé
 acheter régulièrement plutôt que chercher le bon moment
 dca bourse explication
-! ordre à cours limité
 ! mon virement programmé a échoué
 ! dcc sur un paiement par carte
 ! dca ou lump sum, chiffres exacts depuis 1990
@@ -168,7 +166,6 @@ combien la banque va me prêter pour une maison
 35 % d'endettement c'est la limite ?
 durée maximale d'un prêt maison
 ! taux immobilier du moment
-! emprunter à mes parents sans papier
 ! délai de réponse pour un prêt immobilier
 ! prêt immobilier et maladie
 # frais-de-notaire
@@ -229,7 +226,6 @@ exonéré pour la résidence principale ?
 au bout de 22 ou 30 ans on paie quoi
 ! diagnostics avant une vente
 ! commission de l'agence
-! vendre une maison en espagne
 ! annuler une vente de maison
 # rembourser-pret-avance
 solder mon prêt immobilier par anticipation
@@ -237,7 +233,6 @@ indemnités de remboursement anticipé
 rembourser une partie de mon crédit maison
 la banque peut elle facturer un remboursement avant la fin
 finir mon prêt maison plus tôt
-! rembourser un crédit conso avant la fin
 ! demander une avance sur salaire
 ! suspendre mon prêt
 # impot-crypto
@@ -316,8 +311,6 @@ combien je toucherai à la retraite
 où voir mes trimestres et mes points
 simulateur de retraite officiel
 vérifier mon relevé de carrière
-! pension de réversion après un décès
-! minimum vieillesse
 ! hausse des pensions l'an prochain
 ! retraite d'un proche à l'étranger
 # cest-quoi-per
@@ -597,7 +590,6 @@ l'impôt foncier de ma maison
 ! taxe d'habitation d'une résidence secondaire
 ! taxe de séjour
 ! taxe d'aménagement pour un abri de jardin
-! revenus fonciers, où les déclarer
 
 # effacer-dettes
 effacer mes dettes

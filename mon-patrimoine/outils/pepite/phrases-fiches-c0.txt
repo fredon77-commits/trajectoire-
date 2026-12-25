@@ -120,7 +120,6 @@ on a chacun notre salaire, comment on montre ça
 partage en temps réel avec ma moitié possible ou pas
 inviter quelqu'un dans mon budget
 deux utilisateurs pour un seul abonnement
-! comment partager les dépenses sans se fâcher
 ! on se dispute pour l'argent
 ! partage 40 euros de resto en deux
 ! ouvrir un compte joint à la banque
@@ -147,7 +146,6 @@ confidentiel ou pas ton appli
 mes enfants vont voir combien j'ai
 mon ex connaît mon code de téléphone, il voit l'appli ?
 ! mon mari fouille mon téléphone et me frappe
-! vous vendez mes données à qui
 ! comment cacher une dépense aux impôts
 
 # prix-en-direct
@@ -248,9 +246,6 @@ l'équipe pépite m'a écrit en privé
 votre employé demande mon numéro de carte pour le support
 sms de moncap avec un lien, je clique ?
 un faux conseiller utilise votre nom
-! comment contacter le support
-! je veux parler à une vraie personne
-! ma banque me demande un code
 
 # phrase-secrete
 note ma seed quelque part
@@ -298,9 +293,6 @@ deux budgets différents un pro un perso
 je fais tout sur le même compte pro et perso, c'est grave dans l'appli
 le camion est à l'entreprise, je le mets dans mon patrimoine ?
 faut il noter la tva que je garde de côté
-! combien garder pour l'urssaf
-! combien vaut mon entreprise si je la vends
-! créer une holding pour quoi faire
 
 # mon-cap-disparait
 et si votre boîte coule, mes chiffres ?
@@ -323,7 +315,6 @@ mes comptes sont ils liés à la survie de votre entreprise
 si demain y a plus d'appli je fais comment
 garantie que mes données existent encore dans 10 ans
 et si google supprime votre application
-! si ma banque fait faillite je perds tout
 ! mon employeur a fait faillite
 ! ma boîte va couler
 
@@ -350,7 +341,6 @@ jai changer mon mot de passe et je sai plus
 mot de passe refusé pourtant je l'ai noté
 ! j'ai oublié le code de ma carte bleue
 ! j'ai perdu le mot de passe de ma banque
-! comment mettre un code sur l'appli
 
 # prevoir-avenir
 tu penses que la bourse va s'écrouler l'an prochain
@@ -373,8 +363,6 @@ mes cotisations vont augmenter en 2028 ?
 prédis moi le cac pour noël
 est ce que l'euro va s'effondrer
 je parie avec un collègue sur le btc, donne un chiffre
-! la bourse baisse en ce moment, je fais quoi
-! combien rapporte la bourse en moyenne
 ! combien j'aurai si je mets 100 euros par mois
 
 # verifier-une-info
@@ -398,6 +386,3 @@ info du jour sur les impôts ?
 est ce que l'état peut se servir dans mon compte en cas de crise
 mon voisin affirme que les billets de 50 seront retirés
 ils vont ponctionner les comptes au premier janvier ?
-! est-ce que j'ai droit au lep
-! les taux affichés sont à jour ?
-! on me propose un placement à 10 pour cent, c'est vrai ?

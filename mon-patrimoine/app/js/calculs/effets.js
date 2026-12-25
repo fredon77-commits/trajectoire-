@@ -134,7 +134,7 @@ function noter(C, a, t, x, plus = {}) { // écrit le mouvement sur la ligne
   const { E, g, d, jour } = C, i = C.id(), deja = opsDe(a).some((o) => !o.initial && o.t === t && o.d === d && (x.q ? Math.abs((o.q || 0) - x.q) < 1e-9 : o.montant === x.montant)); if (deja && !g.remplace) C.alertes.push({ cle: "doublon", texte: `Tu as déjà noté la même opération le ${leJour(d)} sur « ${a.nom} ». C’est bien une deuxième ?` });
   const r = ajouterOp(a, { id: i, d, t, q: x.q, prix: x.prix, montant: x.montant, ...plus }, { jour, prix: !x.prixDu }); if (!r.ok) refuser(r.erreur); remplacer(E, r.a.maj ? r.a : { ...r.a, maj: d }); return i;
 }
-const gainPris = (E, a, i) => { const x = trouver(E, a.id); return aParts(x) ? gainsVentes(opsDe(x), true)[i] ?? null : null; };
+const gainPris = (E, a, i) => { const x = trouver(E, a.id); return gainsVentes(opsDe(x), aParts(x))[i] ?? null; };
 const soldeMax = (E, a) => { const p = aParts(a) ? null : plafondDe(a, E.actifs, premier(E)); return p?.sur === "solde" ? p : null; }; // un livret est unique par personne : ses autres lignes comptent
 function enDouble(C, a) {
   const { E } = C, e = enveloppeDe(a), k = cleDe(E, a); if (!["pea", "cto", "assurance-vie", "per"].includes(e) || entier(a) || a.classe === "especes-titres" || !E.actifs.some((x) => x.id !== a.id && entier(x) && x.valeur > 0 && cleDe(E, x) === k)) return;
@@ -145,7 +145,7 @@ function enDouble(C, a) {
 function vente(C) {
   const { E, g } = C, a = ligneDe(C), c = classeDe(a); if (c.dette) refuser("Un crédit ne se vend pas : dis-moi ce que tu as remboursé."); if (!aParts(a) && (c.groupe === "disponible" || a.classe === "especes-titres" || entier(a))) return retrait(C);
   const crypto = c.groupe === "crypto", paye = crypto && g.contre === "paiement", x = chiffrer(C, a, true); C.V.actif = a.id; C.V.paye = paye;
-  const src = paye ? { t: "rien" } : trouverArgent(C, { montant: x.montant, ligne: a, sens: 1 }), i = noter(C, a, "vente", x, { ...(crypto && ["paiement", "non"].includes(g.contre) ? { contre: g.contre } : {}), ...(g.globale ? { globale: g.globale } : {}) }), lie = bouger(C, src, x.montant, { nom: `Vente ${a.nom}`, quoi: "repris" });
+  const src = paye ? { t: "rien" } : trouverArgent(C, { montant: x.montant, ligne: a, sens: 1 }), i = noter(C, a, "vente", x, { ...(crypto && ["paiement", "non"].includes(g.contre) ? { contre: g.contre } : {}), ...(g.globale ? { globale: g.globale } : {}), ...(x.q === null && nb(g.cout) !== null ? { cout: g.cout } : {}) }), lie = bouger(C, src, x.montant, { nom: `Vente ${a.nom}`, quoi: "repris" });
   if (FERMEES.includes(enveloppeDe(a))) { if (["banque", "actif"].includes(src.t)) lie.push(...impotRetrait(C, a, x.montant, x.montant)); } // vendu, et sorti de l'enveloppe d'un coup
   else if (c.groupe === "metaux" && enveloppeDe(a) !== "cto") C.impot = { montant: part(x.montant, FISCAL.metauxTaxe.valeur), note: `Taxe de ${taux(FISCAL.metauxTaxe.valeur)} du prix de vente.` };
   else if (a.classe === "residence") C.impot = { montant: 0, note: "La vente de ta résidence principale n’est pas imposée." };
@@ -193,7 +193,7 @@ function versement(C) {
 function retrait(C) {
   const { E } = C, a = visee(C, false), c = classeDe(a); if (c.dette) refuser("On ne retire pas d’argent d’un crédit."); if (aParts(a) || !c.financier) { C.g.actif = a.id; return vente(C); }
   const x = chiffrer(C, a, true); C.V.actif = a.id; const src = trouverArgent(C, { montant: x.montant, sens: 1, sauf: a.id }), trace = FERMEES.includes(enveloppeDe(a)) ? impotRetrait(C, a, x.montant) : [], quoi = { nom: `Retrait ${a.nom}`, quoi: "repris" }; C.op = enBref(C, x, { type: "retrait" });
-  if (liquide(a)) { a.valeur -= x.montant; bouger(C, src, x.montant, quoi); return; } const i = noter(C, a, "vente", x); C.note = i; lier(C, a, i, [...bouger(C, src, x.montant, quoi), ...trace]);
+  if (liquide(a)) { a.valeur -= x.montant; bouger(C, src, x.montant, quoi); return; } const i = noter(C, a, "vente", x, nb(C.g.cout) !== null ? { cout: C.g.cout } : {}); C.note = i; lier(C, a, i, [...bouger(C, src, x.montant, quoi), ...trace]); C.op.gain = gainPris(E, a, i);
 }
 // Ce que coûte l'argent sorti d'un PEA, d'une assurance vie ou d'un PER. Il faut la date d'ouverture et le total versé : sans eux, aucun chiffre. deja : ce que la vente vient de retirer des lignes.
 function impotRetrait(C, a, m, deja = 0) {
@@ -275,7 +275,7 @@ function corriger(C) {
   const parts = aParts(a), n = ["quantite", "prix", "montant"].filter(dit).length, f0 = Math.max(0, fraisOp(o) || 0), total = (q, prix) => (f0 && nb(q) !== null && nb(prix) !== null ? Math.round(q * prix) + (o.t === "vente" ? -f0 : f0) : null), x = !parts ? { quantite: null, prix: null, montant: g.montant ?? o.montant } : n > 1 ? { quantite: g.quantite, prix: g.prix, montant: g.montant } : dit("montant") ? { quantite: null, prix: o.prix, montant: g.montant } : dit("prix") ? { quantite: o.q, prix: g.prix, montant: total(o.q, g.prix) } : dit("quantite") ? { quantite: g.quantite, prix: o.prix, montant: total(g.quantite, o.prix) } : { quantite: o.q, prix: f0 ? o.prix : null, montant: o.montant };
   const la = L.find((l) => l.t === "actif" || (l.t === "op" && !jumeau)), autre = la && trouver(E, la.id || la.actif), auMois = L.find((l) => l.t === "mois"), compte = auMois && E.mois?.[auMois.cle]?.[auMois.liste].find((y) => y.id === auMois.id)?.compte, argent = autre ? (autre.classe === "especes-titres" && interne(a) && cleDe(E, autre) === cleDe(E, a) ? "courtier" : autre.id) : compte ?? "rien", recue = jumeau && trouver(E, jumeau.actif)?.ops?.find((y) => y.id === jumeau.op);
   const type = jumeau ? "echange" : !parts && classeDe(a).financier && ["achat", "vente"].includes(o.t) ? { achat: "versement", vente: "retrait" }[o.t] : o.t, cree = L.some((l) => l.t === "cree"); if (o.seul && !dit("prix")) C.prixDu = o.d; enlever(C, a.id, o.id); if (cree) C.V.neuve = a.id; else if (recue?.lie?.some((l) => l.t === "cree")) C.V.neuve = jumeau.actif;
-  C.d = g.date || o.d || C.jour; C.g = { ...g, ...x, part: null, type, actif: a.id, remplace: true, argent: g.argent || argent, contre: jumeau ? jumeau.actif : o.contre, globale: o.globale, ...(jumeau ? { recu: g.recu ?? recue?.q } : {}) }; C.V.type = type; C.V.argent = []; GESTES[type](C); C.op.corrige = o.id; if (C.garde) E.actifs = E.actifs.filter((y) => !C.garde.has(y.id) || y.valeur);
+  C.d = g.date || o.d || C.jour; C.g = { ...g, ...x, part: null, type, actif: a.id, remplace: true, argent: g.argent || argent, contre: jumeau ? jumeau.actif : o.contre, globale: o.globale, cout: g.cout ?? o.cout ?? null, ...(jumeau ? { recu: g.recu ?? recue?.q } : {}) }; C.V.type = type; C.V.argent = []; GESTES[type](C); C.op.corrige = o.id; if (C.garde) E.actifs = E.actifs.filter((y) => !C.garde.has(y.id) || y.valeur);
 }
 
 // --- avant, après ------------------------------------------------------------------------------------------------
@@ -345,7 +345,7 @@ function raconter(E0, E1, C) {
   else if (parts) mettre("quantite", a.nom, e0 ? e0.q || 0 : null, e1?.q || 0, { unite: "parts" }); else mettre("valeur", a.nom, val(e0), e1 ? val(e1) : 0);
   if (V.contre) { const b0 = trouver(E0, V.contre), b1 = trouver(E1, V.contre), P = aParts(b1), v = (b) => (P ? etatDe(b).q || 0 : etatDe(b).valeur); mettre("recu", b1.nom, b0 ? v(b0) : null, v(b1), { unite: P ? "parts" : "eur" }); }
   if (vendu && parts && op.type === V.type && V.type !== "supprimer" && op.gain === null) mettre("encaisse", "Gain encaissé", null, null, { fixe: true, note: `${SANS}ton prix d’achat.`, completer: { quoi: ["cout"] } });
-  else if (vendu && parts && e0 && e1) mettre("encaisse", e1.encaisse < e0.encaisse && V.type !== "supprimer" ? "Perte encaissée" : "Gain encaissé", e0.encaisse, e1.encaisse, { note: V.type === "echange" ? "Resté dans la ligne reçue." : "" });
+  else if (vendu && e0 && e1 && (parts || nb(op?.gain) !== null)) mettre("encaisse", e1.encaisse < e0.encaisse && V.type !== "supprimer" ? "Perte encaissée" : "Gain encaissé", e0.encaisse, e1.encaisse, { note: V.type === "echange" ? "Resté dans la ligne reçue." : "" });
   if (parts && e0 && e1 && c.nature === "variable") { const B = (E) => bouclier(positions({ ...E, actifs: E.actifs.filter((x) => x.id === a.id) }, { vue: "biens" })).part, b0 = B(E0), b1 = B(E1); if (b0 !== null && b1 !== null) mettre("bouclier", "Bouclier", net10(b0), net10(b1), { unite: "pct", note: b1 >= 100 ? "Toute ta mise est revenue." : "La part de ta mise déjà récupérée." }); }
   for (const i of new Set(V.argent)) { const x0 = trouver(E0, i), x1 = trouver(E1, i), x = x1 || x0; mettre("argent", x.classe === "especes-titres" && x.plateforme ? `Espèces chez ${x.plateforme}` : x.nom, x0 ? x0.valeur || 0 : null, x1?.valeur || 0); }
   if (!c.dette) mettre("revenus", "Revenus reçus", e0?.revenus ?? 0, e1?.revenus ?? 0);

@@ -4,7 +4,7 @@
 //   compteNom(id, mois) : le nom d'un compte. bilanDe(mois) : pour le reste de fin de mois. Sans eux, ces cases restent vides. Dans « Mon budget », rien sur le patrimoine.
 // texteCsv(lignes) -> le texte du fichier. Une cellule qu'un tableur prendrait pour une formule reçoit une apostrophe devant, même si elle contient « ; » ou un guillemet. Un nombre reste un nombre.
 // relireExport(octets) -> null si ce n'est pas ce tableau, sinon la même forme que lirePortefeuille (import.js), avec monCap: true et, sur chaque ligne, classe, enveloppe, plateforme, personne (son nom), date, ops (ses mouvements) et fiche (ce que rapprocher.js recopie tel quel sur une ligne nouvelle : depuis, loyer, charges, mensualite, emprunte).
-import { classeDe, enveloppeDe, etatDe, fraisOp, opsDe } from "./mouvements.js";
+import { classeDe, coutVendu, enveloppeDe, etatDe, fraisOp, opsDe } from "./mouvements.js";
 import { mesurer } from "./patrimoine.js";
 import { partsDe } from "./budget.js";
 import { CLASSES, ENVELOPPES } from "../contenu/classes.js";
@@ -31,7 +31,7 @@ export function lignesExport(E, { jour, compteNom = () => "", bilanDe = null }) 
       return [n, a.nom, c.nom, envNom(a.enveloppe), a.plateforme || "", qui(a), a.ref?.type === "isin" ? a.ref.code : "", cree(a), e.parts ? nb(e.q) : "", e.parts ? unite(e.pru) : "", e.parts ? unite(e.prix) : "", eur(x.valeur), eur(e.cout), leJour(a.maj), leJour(e.depuis), eur(a.loyer), eur(a.charges)];
     }));
     bloc(DETTES, ["N°", "Nom", "Type", "Reste à payer", "Mensualité", "Taux par an", "Emprunté", "Organisme", "À qui"], A.filter((x) => x.c.dette).map(({ a, n, c }) => [n, a.nom, c.nom, eur(a.valeur), eur(a.mensualite), nb(a.taux), eur(a.emprunte), a.plateforme || "", qui(a)]));
-    bloc(GESTES, ["N°", "Date", "Nom", "Portefeuille", "Mouvement", "Quantité", "Prix", "Montant", "Dont frais", "Contre", "Toutes mes cryptos ce jour-là"], biens.flatMap(({ a, n }) => opsDe(a).filter((o) => o.d || o.q || nb(o.montant) !== null).map((o) => [n, leJour(o.d), a.nom, envNom(a.enveloppe), MOUV[o.t], nb(o.q), unite(o.prix), eur(o.montant), fraisOp(o) > 0 ? eur(fraisOp(o)) : "", CONTRE[o.contre] || "", eur(o.globale)])));
+    bloc(GESTES, ["N°", "Date", "Nom", "Portefeuille", "Mouvement", "Quantité", "Prix", "Montant", "Dont frais", "Contre", "Toutes mes cryptos ce jour-là", "Coût de la part vendue"], biens.flatMap(({ a, n }) => opsDe(a).filter((o) => o.d || o.q || nb(o.montant) !== null).map((o) => [n, leJour(o.d), a.nom, envNom(a.enveloppe), MOUV[o.t], nb(o.q), unite(o.prix), eur(o.montant), fraisOp(o) > 0 ? eur(fraisOp(o)) : "", CONTRE[o.contre] || "", eur(o.globale), eur(coutVendu(o))])));
   }
   const M = Object.values(E.mois || {}).sort((a, b) => (a.cle < b.cle ? -1 : 1)), nom = (c, m) => (c ? compteNom(c, m) : "");
   bloc("Mes dépenses, une par une", ["Mois", "Date", "Poste", "Note", "Montant", "Compte"], M.flatMap((m) => m.depenses.flatMap((d) => (d.ops || []).map((o) => [m.cle, leJour(o.date), d.nom, o.note || "", eur(o.montant), nom(o.compte ?? d.compte, m)]))));
@@ -53,7 +53,7 @@ export function relireExport(octets) {
   const t = decoder(octets), T = decouper(t.replace(/^\ufeff/, ""), t.match(/Mon Cap"?([;,\t])/)[1]), jour = date(T[0][2]);
   // Un bloc : son titre, ses colonnes, ses lignes jusqu'à la prochaine ligne vide. Les colonnes se retrouvent par leur nom, même déplacées.
   const bloc = (titre) => { const i = T.findIndex((l) => cle(l[0]) === cle(titre) && !nu(l[1])); if (i < 0) return []; const C = (T[i + 1] || []).map(cle), R = []; for (const l of T.slice(i + 2)) { if (!l.some((x) => nu(x))) break; R.push((k) => { const c = C.indexOf(cle(k)); return c < 0 ? "" : nu(l[c]); }); } return R; };
-  const OPS = new Map(); bloc(GESTES).forEach((v, i) => { const t = PAR_MOUV[cle(v("Mouvement"))], d = date(v("Date")), contre = PAR_CONTRE[cle(v("Contre"))], n = v("N°"), O = OPS.get(n) || OPS.set(n, []).get(n), globale = cts(v("Toutes mes cryptos ce jour-là")); if (t) O.push({ id: `x${i}`, d, t, q: lu(v("Quantité")), prix: parUnite(v("Prix")), montant: cts(v("Montant")), ...(d ? {} : { initial: true }), ...(contre ? { contre } : {}), ...(globale ? { globale } : {}) }); });
+  const OPS = new Map(); bloc(GESTES).forEach((v, i) => { const t = PAR_MOUV[cle(v("Mouvement"))], d = date(v("Date")), contre = PAR_CONTRE[cle(v("Contre"))], n = v("N°"), O = OPS.get(n) || OPS.set(n, []).get(n), globale = cts(v("Toutes mes cryptos ce jour-là")), cout = cts(v("Coût de la part vendue")); if (t) O.push({ id: `x${i}`, d, t, q: lu(v("Quantité")), prix: parUnite(v("Prix")), montant: cts(v("Montant")), ...(d ? {} : { initial: true }), ...(contre ? { contre } : {}), ...(globale ? { globale } : {}), ...(cout === null ? {} : { cout }) }); });
   const garder = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null)), histoire = (n) => { const O = OPS.get(n) || []; return O.length > 1 && O.filter((o) => !o.d).length < 2 ? O : null; }; // un seul achat : la fiche suffit à le dire
   const commun = (v) => ({ nom: v("Nom").slice(0, 60), classe: PAR_TYPE[cle(v("Type"))] || null, personne: v("À qui") || null, devise: "EUR", date: jour, isin: null, symbole: null, quantite: null, prix: null, prixAchat: null, cout: null, taux: null });
   const lignes = [...bloc(BIENS).map((v) => {

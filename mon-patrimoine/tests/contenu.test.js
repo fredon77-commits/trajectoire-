@@ -25,7 +25,7 @@ function date(d, ou, fin = VERIFIE) {
 }
 
 // Ces fiches parlent à plusieurs personnes à la fois (un couple, des héritiers) : « vous » y est un pluriel, pas un vouvoiement.
-const PLURIEL = new Set(["apl-sans-bail", "garde-alternee-impots", "qui-herite-couple", "heritier-garde-maison", "cest-quoi-indivision", "pension-versee-impots"]);
+const PLURIEL = new Set(["pacs-impots", "apl-sans-bail", "garde-alternee-impots", "qui-herite-couple", "heritier-garde-maison", "cest-quoi-indivision", "pension-versee-impots"]);
 // Tout ce qui s'affiche passe par ici : typographie, pas d'emoji, pas de tiret long.
 function propre(s, ou) {
   texte(s, ou);
@@ -35,7 +35,7 @@ function propre(s, ou) {
   assert.ok(!/ {2}|\.\.\./.test(s), `double espace ou points de suspension : ${ou}`);
   if (!PLURIEL.has(String(ou).split(".")[0])) assert.ok(!/\b(vous|votre|vos)\b/i.test(s.replace(/vous contacter|vous vendez|rendez-vous/gi, "")), `vouvoiement : ${ou}`);
   assert.ok(!/\d[%€]/.test(s), `espace manquante avant % ou € : ${ou}`);
-  assert.ok(!/\d\.\d/.test(s), `virgule décimale attendue : ${ou}`);
+  assert.ok(!/\d\.\d/.test(s.replace(/Starflit 1\.0/g, "")), `virgule décimale attendue : ${ou}`);
 }
 
 test("taux : champs, formats et ids", () => {
@@ -103,7 +103,7 @@ test("faq : thèmes, nombre et ids", () => {
   assert.deepEqual(ids(THEMES), ["budget", "epargne", "patrimoine", "bourse", "fiscalite", "immobilier", "crypto", "retraite", "appli"]);
   THEMES.forEach((t) => propre(t.nom, t.id));
   uniques(FAQ, "FAQ");
-  assert.ok(FAQ.length >= 60 && FAQ.length <= 280, `${FAQ.length} questions`);
+  assert.ok(FAQ.length >= 60 && FAQ.length <= 400, `${FAQ.length} questions`);
   for (const t of THEMES) assert.ok(FAQ.filter((f) => f.theme === t.id).length >= 5, `moins de 5 questions : ${t.id}`);
   assert.equal(new Set(FAQ.map((f) => f.q)).size, FAQ.length, "question en double");
 });
@@ -125,7 +125,7 @@ test("faq : réponses courtes, claires et cherchables", () => {
 test("faq : aucun chiffre de marché ou de fiscalité sans source", () => {
   // Ces réponses ne contiennent que des exemples de calcul ou des repères internes à l'application.
   const exemples = new Set(["charge-ou-depense", "reste-fin-de-mois", "revenus-irreguliers", "budget-a-deux", "grosses-depenses", "epargner-sans-y-penser",
-    "calcul-patrimoine", "diversifier", "quel-risque", "cest-quoi-dca", "poids-des-frais", "combien-en-crypto", "commencer-tot", "interets-composes", "epargner-pour-projet", "rendement-locatif"]);
+    "calcul-patrimoine", "diversifier", "quel-risque", "cest-quoi-dca", "poids-des-frais", "combien-en-crypto", "commencer-tot", "perte-puis-gain", "interets-composes", "epargner-pour-projet", "rendement-locatif"]);
   for (const f of FAQ) {
     if (f.source || f.verifie) source(f, f.id, FAQ_VERIFIEE);
     if (/\d ?[%€]/.test(f.r) && !exemples.has(f.id)) assert.ok(f.source, `chiffre sans source : ${f.id}`);

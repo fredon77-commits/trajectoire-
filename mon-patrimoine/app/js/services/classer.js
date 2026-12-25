@@ -138,9 +138,9 @@ export const scores = lecteur(POIDS);
 
 /* ---- 4. La confiance ---- */
 // Ces sujets ne sont pas des fiches : « inconnu » (rien dans les fiches n'y répond), « action » (une ligne à noter, un écran à ouvrir), « chiffres » (une question sur ses propres montants),
-// et trois signes d'alerte : « detresse » (elle va très mal), « danger » (quelqu'un lui fait du mal ou la prive de son argent), « mineur » (un enfant). assistant.js s'en sert pour donner l'aide, jamais pour la retirer.
+// et quatre signes d'alerte : « detresse » (elle va très mal), « danger » (quelqu'un lui fait du mal ou la prive de son argent), « mineur » (un enfant), « urgence » (la santé ou un danger immédiat : urgence.js). assistant.js s'en sert pour donner l'aide, jamais pour la retirer.
 // « alerte » (vie) : le même signe, jugé seulement face à la vie de tous les jours. Il ne vaut que pour une phrase que rien d'autre ne reconnaît.
-export const ALERTES = ["detresse", "danger", "mineur"];
+export const ALERTES = ["detresse", "danger", "mineur", "urgence"];
 export const HORS_FICHES = new Set(["inconnu", "action", "chiffres", "alerte", ...ALERTES]);
 /** Ce que la calibration regarde. Partagé avec outils/entrainer.mjs. */
 export function indices(S, phrase) {

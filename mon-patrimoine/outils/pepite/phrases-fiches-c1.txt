@@ -57,12 +57,10 @@ chequeenergie.gouv.fr c'est le vrai site ?
 Je souhaiterais savoir de quoi dépend l'attribution du chèque énergie.
 le chèque pour l'élec là, faut faire quoi
 étudiante en studio, est-ce que je peux avoir le chèque qui aide à payer l'énergie
-! je n'arrive pas à payer ma facture edf, ils vont couper ?
 ! comment baisser ma consommation de chauffage
 ! quel fournisseur d'électricité est le moins cher
 ! y a-t-il une aide pour changer ma chaudière
 ! c'est quoi le tarif heures creuses
-! le chèque énergie est-il de combien pour une famille de quatre
 
 # allocation-rentree-scolaire
 mon fils rentre en petite section, j'ai le droit à la prime de rentrée ?
@@ -158,8 +156,6 @@ dis moi pour un bébé qui arrive en juin la caf verse la prime à quel moment
 la caf file un truc quand t'as un gosse nan ?
 ! combien de temps dure le congé maternité
 ! quelle aide pour faire garder mon bébé
-! combien coûte un bébé la première année
-! le congé paternité est-il payé
 ! est-ce qu'il y a une prime pour une adoption
 ! les allocations familiales commencent à partir de combien d'enfants
 
@@ -257,7 +253,6 @@ le fisc va me prendre combien sur mon alternance
 Nous hésitons à garder notre fils apprenti sur notre déclaration : son salaire sera-t-il compté ?
 ! combien gagne un apprenti de 17 ans
 ! comment rompre un contrat d'apprentissage
-! quelle aide pour passer le permis en apprentissage
 ! un stage est-il payé
 ! les jobs d'été sont-ils imposables
 ! mon patron ne me paie pas mes heures en apprentissage
@@ -357,7 +352,6 @@ a qui j'envoie mon arrêt
 ! mon patron peut-il me licencier pendant un arrêt
 ! suis-je payé en cas d'accident du travail
 ! peut-on sortir de chez soi pendant un arrêt maladie
-! combien de temps dure un congé maternité
 ! faut-il déclarer les indemnités journalières aux impôts
 ! comment obtenir une pension d'invalidité
 
@@ -489,7 +483,6 @@ dis pépite j'ai fait des petits boulots pas déclarés cette année et je touch
 ! comment déclarer ma femme de ménage
 ! combien peut-on gagner en plus du chômage
 ! comment devenir auto-entrepreneur
-! mon patron ne m'a pas payé ce mois-ci
 ! peut-on payer un artisan en liquide
 ! quelle est la durée d'une période d'essai
 
@@ -554,7 +547,6 @@ la directrice du périscolaire me réclame un justificatif avec mon quotient
 j'arrive pas a trouver mon attestation sur caf.fr
 ! combien coûte la cantine avec un quotient de 600
 ! combien de parts d'impôt ai-je avec deux enfants
-! à quelles aides ai-je droit avec mon quotient
 ! comment changer mon adresse à la caf
 ! c'est quoi le plafonnement du quotient familial
 ! j'ai oublié mon mot de passe caf
@@ -618,8 +610,6 @@ passé 16 ans la banque demande encore ma signature pour un retrait ?
 belle-mère d'un ado de 16 ans, je découvre qu'il a retiré 500 € de son livret sans rien dire, est-ce légal
 retrait livret ado accord parental jusqua quand
 dis moi pour le livret de mon petit c'est à partir de quel âge qu'il peut prendre les sous sans moi
-! quel est le taux du livret a
-! combien peut-on mettre sur un livret a
 ! quel produit choisir pour mon enfant qui vient de naître
 ! puis-je reprendre l'argent que j'ai donné à mon fils majeur
 ! à 18 ans mon enfant peut-il ouvrir un lep
@@ -655,7 +645,6 @@ un gros cadeau de naissance de 5 000 euros, est ce encore un cadeau
 ! comment donner ma maison à mes enfants
 ! quelle idée de cadeau pour un enfant de 8 ans
 ! combien d'impôts si j'hérite de ma tante
-! comment mettre de côté pour les études de mon petit-fils
 ! puis-je avantager un enfant plus qu'un autre
 
 # pret-entre-proches
@@ -787,7 +776,6 @@ dis moi j'ai reçu un message de la banque qui parle d'un rejet je dois faire qu
 ! je ne reconnais pas un prélèvement sur mon compte
 ! mon virement n'est pas arrivé
 ! ma carte est refusée en magasin
-! c'est quoi des agios
 ! mon chèque a été refusé, je suis interdit bancaire ?
 
 # cest-quoi-prelevement
@@ -816,8 +804,6 @@ si je bloque le prélèvement je dois encore de l'argent ?
 ma grand-mère voit des prélèvements partout sur son relevé et s'inquiète, comment lui expliquer
 donner son iban c'est autoriser à prélever ?
 dis moi c'est quoi quand une entreprise prend l'argent sur mon compte toute seule
-! mon prélèvement a été rejeté, il y a des frais ?
-! c'est quoi le prélèvement à la source
 ! comment faire un virement
 ! c'est quoi un débit différé
 ! ma carte a été piratée
@@ -853,7 +839,6 @@ dis moi j'ai mis de l'argent de côté en billets pendant des années est ce que
 ! le distributeur m'a donné un faux billet
 ! ma banque limite mes retraits, pourquoi
 ! c'est quoi l'euro numérique
-! comment échanger des vieux francs
 ! quel coffre-fort acheter
 
 # garde-alternee-impots
@@ -882,11 +867,9 @@ infirmière et séparée, j'ai les filles la moitié du temps, est-ce que mes im
 mon avocat parle de parts partagées je comprends rien
 faut il un papier du juge pour déclarer un enfant en résidence alternée
 dis moi avec mon ex on fait moitié moitié pour les enfants comment on remplit la déclaration
-! puis-je déduire la pension que je verse
 ! qui touche les allocations familiales en garde alternée
 ! comment demander la garde alternée
 ! qui paie la cantine quand on est séparés
-! mon ex ne paie pas la pension
 ! combien coûte un divorce
 
 # pension-versee-impots
@@ -915,7 +898,6 @@ chauffeur livreur, 1 700 net, 300 de pension pour deux enfants : ça baisse mon 
 la mère ne veut pas déclarer la pension que je verse
 simulateur pour choisir entre garder son enfant à charge ou déduire
 dis moi la pension que je paie pour mes petits est ce que je peux l'enlever de mes revenus
-! mon ex ne me verse plus la pension
 ! comment faire baisser la pension que je paie
 ! comment est calculé le montant d'une pension
 ! jusqu'à quel âge doit-on payer une pension
@@ -981,7 +963,6 @@ caissière avec un bébé en crèche, est-ce que ça vaut la peine de déclarer 
 3 500 € c'est ce que je dépense ou ce que je récupère
 la garderie est déjà aidée par la caf, je peux avoir le crédit d'impôt en plus
 dis moi avec la nounou que je paie toute l'année combien les impôts vont me rendre au maximum
-! comment déclarer ma nounou chaque mois
 ! quel avantage fiscal pour un enfant au collège
 ! combien coûte une place en crèche
 ! le crédit d'impôt vaut-il pour le jardinier
@@ -1047,12 +1028,9 @@ levier x50 j'ai été liquidé trois fois ce mois-ci, je continue quand même
 est ce que c'est gratuit et anonyme la ligne pour les joueurs
 stop aux paris comment faire ce soir pour ne pas craquer
 dis pépite je crois que je joue trop et je sais pas à qui en parler
-! peut-on vivre du trading
 ! quelle est la meilleure appli de paris
 ! les gains au loto sont-ils imposables
 ! comment trader sans perdre d'argent
-! c'est quoi l'effet de levier
-! mes dettes me dépassent, comment les étaler
 
 # isolation-un-euro
 un monsieur m'appelle pour isoler mes combles à 1 euro, c'est vrai ?
@@ -1113,7 +1091,6 @@ mon courtier veut un chèque d'avance qu'il encaissera plus tard
 prêt accepté mais il faut payer un timbre fiscal d'abord, bizarre
 qui prévenir quand un faux courtier a pris mon argent
 dis moi c'est normal qu'on me demande des sous avant de me prêter des sous
-! un rachat de crédits, est-ce une bonne idée
 ! combien prend un courtier en moyenne
 ! quel taux pour un crédit auto
 ! comment sortir du fichage banque de france
@@ -1146,12 +1123,7 @@ comment décaler une facture parce que je suis raide
 quel jour du mois on peut demander un acompte
 j'ai explosé mon budget de noël et il reste dix jours
 dis pépite j'ai plus que quarante euros pour tenir jusqu'à lundi en huit tu m'aides à découper
-! comment éviter d'être à découvert tous les mois
-! je n'ai nulle part où dormir ce soir
-! quel crédit prendre pour finir le mois
 ! comment gagner de l'argent vite ce week-end
-! comment réduire mes courses à l'année
-! mon patron n'a pas versé mon salaire
 
 # aide-papiers
 je comprends rien aux papiers de la caf, qui peut m'aider ?
@@ -1179,7 +1151,6 @@ ma connexion au site des impôts marche pas, y a des gens qui aident en vrai ?
 comprendre un courrier officiel c trop compliqué
 on me renvoie de guichet en guichet, j'aimerais une seule personne qui m'explique
 dis pépite toi tu peux faire mes papiers ou il faut que j'aille voir quelqu'un
-! quelles aides puis-je demander
 ! combien de temps garder mes factures
 ! comment refaire ma carte d'identité
 ! j'ai perdu mon avis d'impôt, où le retrouver

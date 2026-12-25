@@ -1085,10 +1085,8 @@ Est-ce que ma carte marche au Canada et y a-t-il des frais là-bas ?
 Comment faire un chèque de banque pour acheter une voiture d'occasion ?
 Je voudrais fermer mon livret A, comment s'y prendre ?
 Peut-on transférer un livret A d'une banque à une autre ?
-Que devient le livret A d'une personne décédée ?
 Mon PEL a douze ans, dois-je le fermer ou le conserver ?
 Ma mère est sous tutelle, qui signe pour ses placements ?
-Je voudrais faire une procuration à ma fille sur mon compte bancaire, comment faire ?
 Comment sortir mon ex-mari d'un compte joint ?
 Quels documents demander à la banque pour clôturer un compte courant ?
 Combien la banque prend-elle pour tenir un compte inactif ?
@@ -1096,10 +1094,7 @@ J'ai retrouvé un vieux compte oublié, comment savoir où est passé l'argent ?
 Comment savoir si mon père avait souscrit une assurance vie dont je serais bénéficiaire ?
 Quels sont les droits de succession entre frères et sœurs ?
 Est-ce que je peux déshériter un de mes enfants ?
-C'est quoi l'usufruit et la nue-propriété ?
 Comment se passe le partage de la maison en cas de divorce ?
-Le PACS protège-t-il mon compagnon si je décède ?
-Bonjour, comment toucher la pension de réversion de mon mari ?
 Puis-je travailler un peu tout en touchant ma retraite ?
 Combien coûte le rachat de trimestres ?
 Quand sera versée ma retraite complémentaire ce mois-ci ?
@@ -1113,18 +1108,15 @@ Combien la Sécurité sociale rembourse-t-elle pour une couronne dentaire ?
 Mon assurance habitation ne veut pas prendre en charge le dégât des eaux, quel recours ?
 Comment déclarer un accident de voiture à l'assurance ?
 Faut-il assurer un véhicule qui ne roule plus ?
-Est-ce que je dois prendre une garantie obsèques ?
 Combien coûte un enterrement aujourd'hui ?
 L'assurance scolaire est-elle obligatoire pour mon petit-fils ?
 Comment négocier une rupture conventionnelle avec son patron ?
 Mon employeur ne me paye pas mes heures supplémentaires, que dit la loi ?
 Combien de jours de congés payés me reste-t-il si je démissionne ?
 Comment demander une augmentation à mon chef ?
-Je suis en arrêt maladie, combien vais-je toucher ?
 Quel est le montant du smic net aujourd'hui ?
 Comment lire ma fiche de paye, il y a trop de lignes ?
 Mon compte formation peut-il payer le permis de conduire ?
-Combien puis-je augmenter le loyer de mon locataire cette année ?
 Combien de temps de préavis pour quitter un appartement loué ?
 Qui doit payer la réparation du chauffe-eau, le locataire ou le propriétaire ?
 Quels travaux donnent droit à MaPrimeRénov ?
@@ -1162,7 +1154,6 @@ Quel est le cours de l'euro par rapport au dollar aujourd'hui ?
 Combien vaut le bitcoin ce matin ?
 Quel est le cours de l'action Total aujourd'hui ?
 À quelle heure ouvre la bourse de Paris ?
-Où peut-on échanger de vieux billets en francs ?
 J'ai des dollars qui restent d'un voyage, où les changer sans trop de frais ?
 Combien de temps met un virement pour arriver dans une autre banque ?
 J'ai fait un virement au mauvais destinataire, puis-je le récupérer ?
@@ -1182,10 +1173,7 @@ Combien coûte la carte grise d'une petite voiture ?
 Comment vendre des parts de forêt dont j'ai hérité ?
 Que valent les vieux emprunts russes trouvés au grenier ?
 Comment faire estimer les bijoux et tableaux de ma grand-mère ?
-Combien peut-on gagner sur Vinted sans déclarer ?
 Comment adhérer à un club d'investissement près de chez moi ?
-C'est quoi une option d'achat sur action, un call ?
-Comment fonctionne la vente à découvert en bourse ?
 Le private equity est-il ouvert aux particuliers ?
 Comment investir dans une start-up française ?
 Quelle bourse d'études peut obtenir ma petite-fille à l'université ?

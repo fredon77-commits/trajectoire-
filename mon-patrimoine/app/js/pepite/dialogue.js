@@ -13,6 +13,7 @@ import { comprendre, rectifie, reponse, patience, avantFin, DEMANDE } from "./co
 import { ACTIONS, executer, trouverComptes, TITRE } from "./actions.js";
 import { montants, reperer, abime, completer, rienQue, redis } from "./nombres.js";
 import { nu, reconnaitre } from "./mots.js";
+import { repondreTitre } from "./titre.js";
 import { somme, comptesDe, mettreComptes, estPassee, manquePour } from "../calculs/budget.js";
 import { eur, pluriel } from "../ui.js";
 import { detresse, intime } from "../services/moderation.js";
@@ -95,8 +96,10 @@ export function retirer(actions, phrase) {
 }
 const porte = (texte, choix, L) => ({ nom: L[0][0].nom, args: { ...L[0][0].args, attend: { texte, choix: choix.map((c, i) => ({ texte: c.texte, actions: L[i] })) } } });
 /** Ce que la personne répond à une question, dit avec ses mots : le choix visé, une somme, ou null si elle parle d'autre chose. */
+const PORTES = [[/\bpea\b|\bplan d epargne en actions?\b|^(?:le |mon |sur (?:le |mon )?)?ope$/, "pea"], [/\bcto\b|\bcompte (?:de )?titres?\b|\bcompte ordinaire\b/, "cto"], [/\bassurances? vie\b|\bav\b/, "assurance-vie"], [/\bper\b|\bplan d epargne retraite\b/, "per"]];
 export function trancher(q, phrase, E, sujet, maintenant) {
   const s = nu(phrase), rep = reponse(phrase), M = montants(phrase), exact = q.choix.find((c) => nu(c.texte) === s); if (exact) return exact;
+  if (/^t-/.test(q.champ)) { const r = repondreTitre(q, phrase); if (r) return r; } // ajouter une action : titre.js lit la réponse
   const oui = q.choix.find((c) => /^oui/i.test(c.texte)), refus = q.choix.findLast((c) => /^(?:non|pas encore)/i.test(c.texte)); // « Non, je corrige » vient après « Non, 42 € »
   if (oui && (rep === "oui" || /^oui\b/.test(s))) return oui;
   if (refus && !M[0]?.centimes && (rep === "non" || rep === "tout" || /^(?:non|pas de|j en ai pas|je n en ai pas|aucun|zero|rien)\b/.test(s))) return refus;
@@ -111,6 +114,8 @@ export function trancher(q, phrase, E, sujet, maintenant) {
   if (["prix", "solde", "reste", "quantite"].includes(q.champ) && M.length < 2) { const n = reperer(phrase).filter((x) => ["nombre", "montant", "taux"].includes(x.type)); if (n.length === 1 && !/\b(?:payer?|achete|depense|vendu)\b/.test(s)) { const x = n[0], v = x.type === "montant" ? x.valeur ?? x.centimes / 100 : x.valeur; if (q.champ === "quantite") return x.type === "taux" ? { args: { part: v } } : x.devise ? { args: { montant: x.centimes } } : { args: { quantite: v } }; if (x.type === "montant") return { args: { [q.champ]: x.centimes } }; } if (q.champ === "quantite" && /^(?:une?|une seule)(?: part| action)?$/.test(s)) return { args: { quantite: 1 } }; if (q.champ === "quantite" && /\bmoitie\b/.test(s)) return { args: { part: 50 } }; if (q.champ === "quantite" && /^(?:tout|toutes?|tous|la totalite|j ai tout (?:vendu|liquide))$/.test(s)) return { args: { part: 100 } }; }
   // « il est resté là-bas », « c'est arrivé sur mon compte » ; « ma mensualité », « en plus »
   if (q.champ === "argent") { const C = q.choix.filter((c) => c.args?.argent && !["courtier", "rien"].includes(c.args.argent)); if (/\b(?:courtier|plateforme|reste|restes|la bas|dessus|broker|appli)\b/.test(s) && !/\bcompte (?:courant|joint|bancaire|perso)\b/.test(s)) return q.choix.find((c) => c.args?.argent === "courtier") || null; if (/\b(?:sais pas|aucune idee|peu importe)\b/.test(s)) return q.choix.find((c) => c.args?.argent === "rien") || null; if (C.length === 1 && /\b(?:compte|banque|vire|arrive)\b/.test(s)) return C[0]; }
+  // « sur mon compte titres », « cto », « mon PEA Boursorama »
+  if (q.champ === "enveloppe" && !/\?|^(?:c est quoi|qu est ce|pourquoi|comment|combien|quel\w*|difference|je sais pas|aucune idee)/.test(`${s}${/\?/.test(phrase) ? "?" : ""}`)) { const env = PORTES.find(([r]) => r.test(s))?.[1]; if (env) { const L = q.choix.filter((c) => c.args?.enveloppe === env), nom = (c) => nu(c.args.plateforme || ""), M1 = L.filter((c) => nom(c) && ` ${s} `.includes(` ${nom(c)} `)); return M1[0] || L[0] || { args: { enveloppe: env, plateforme: "" } }; } }
   if (["compte", "de", "vers", "argent"].includes(q.champ)) { const vise = (id) => q.choix.find((x) => Object.values(x.args || {}).includes(id)), C = trouverComptes(phrase, E.mois[E.courant], E).filter((c) => vise(c.id)); if (C.length === 1) return vise(C[0].id); }
   // « déjà payé », « c'est prévu », « ça revient tous les mois », « un revenu » : la réponse avec d'autres mots que le bouton
   const SENS = [[/^(?:(?:c est|c etait|oui|tout|deja|les|deux|ils|elles|sont|est) )*(?:paye|fait|depense|regle|achete|passe)\w*$/, /\bdeja (?:paye|faite)\b/], [/^(?:(?:c est|c|juste|seulement|oui|du|de la|une|un|budget) )*(?:prevu|prevision|pas encore paye|je prevois)\w*(?: pour le mois)?$/, /\bprevue?\b/], [/\bcharges?\b|\brevien\w*\b|\btous les mois\b|\bchaque mois\b/, /\breviennent\b|\brevient\b/], [/^(?:(?:c est|un|une|des|mes|mon) )*(?:revenus?|rentree d argent)$/, /\brevenus?\b/], [/\b(?:une par une|ca depend|un par un|pas pareil)\b/, /\bune par une\b/]];

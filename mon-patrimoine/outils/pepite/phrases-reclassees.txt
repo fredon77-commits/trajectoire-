@@ -1,0 +1,605 @@
+# age-de-depart
+à quel âge je peux partir en retraite
+à quel âge je pourrai prendre ma retraite à moi
+à quel âge puis-je partir à la retraite
+
+# aides
+quelles aides puis-je demander
+à quelles aides ai-je droit avec mon quotient
+
+# allocation-rentree-scolaire
+la caf donne combien pour la rentrée des enfants
+montant de l'allocation de rentrée scolaire
+
+# amende-delais
+payer une amende en retard
+
+# annuler
+annule ce que je viens de faire
+comment annuler ce que je viens de faire
+
+# appli-gratuite
+Vous êtes bien sûr que c'est gratuit ? Je me méfie, on m'a déjà roulée.
+
+# apprenti-impots
+un apprenti paie-t-il des impôts
+
+# arret-maladie
+Je suis en arrêt maladie, combien vais-je toucher ?
+arret maladie jtouche cb
+
+# aspa-droit
+combien je peux toucher d’ASPA par mois
+minimum vieillesse
+
+# aspa-succession
+l'aspa le minimum vieillesse faut il le rembourser sur l'héritage
+
+# assurance-emprunteur
+comment changer d’assurance emprunteur
+
+# assurance-obseques
+Est-ce que je dois prendre une garantie obsèques ?
+assurance obsèques
+
+# assurance-vie-deces
+je veux que ma compagne touche mon assurance vie si je pars
+qui touche mon assurance vie à ma mort
+
+# banque-faillite
+mes comptes sont-ils garantis si la banque ferme
+si ma banque fait faillite je perds tout
+
+# bourse-crous
+bourse crous montant
+bourse du crous date de versement
+bourse étudiante échelon
+
+# bourse-qui-baisse
+la bourse baisse en ce moment, je fais quoi
+mes actions ont perdu 30 %, je vends ou je garde
+
+# budget-a-deux
+comment partager les dépenses quand on ne gagne pas pareil
+comment partager les dépenses sans se fâcher
+on emménage ensemble
+
+# budget-bebe
+combien coûte un bébé la première année
+j'attends un bébé pour mars
+on a un bébé de trois mois
+
+# cacher-montants
+comment on masque un montant, je prépare une surprise pour les 50 ans de mon mari
+
+# cest-quoi-dca
+c’est quoi un achat programmé tous les mois
+
+# cest-quoi-dividende
+c’est quoi un dividende
+
+# cest-quoi-etf
+c’est quoi un ETF
+
+# cest-quoi-indivision
+sortir d'une indivision avec mes frères qui veulent pas vendre
+
+# cest-quoi-inflation
+c’est quoi l’inflation
+
+# cest-quoi-ldds
+c’est quoi le taux du LDDS
+
+# cest-quoi-livret-a
+combien peut-on mettre sur un livret a
+combien rapporte le Livret A
+quel est le taux du Livret A
+quel est le taux du livret a
+
+# cesu-explication
+chèque emploi service comment ça marche
+déclarer une femme de ménage cesu
+
+# changer-de-banque-pea
+comment transférer mon PEA dans une autre banque
+
+# changer-de-parcours
+comment changer de parcours
+
+# charges-locataire
+Combien puis-je augmenter le loyer de mon locataire cette année ?
+charges locatives récupérables liste
+le loyer peut il augmenter chaque année et de combien
+les charges locatives mon proprio doit il les justifier
+
+# cheque-energie
+le chèque énergie arrive quand
+le chèque énergie est-il de combien pour une famille de quatre
+montant du chèque énergie
+
+# chiffres-a-jour
+les taux affichés sont à jour ?
+
+# client-pas-paye
+mon client ne me paye pas ma facture
+
+# code-par-sms
+ma banque me demande un code
+
+# combien-emprunter
+combien puis-je emprunter avec 2 800 € par mois
+combien puis-je emprunter avec mon salaire
+
+# commencer-appli
+je commence par remplir quoi en premier
+je sais pas par où commencer
+je suis débutante
+
+# comment-on-gagne
+comment Mon Cap gagne de l’argent
+comment vous gagnez de l’argent
+
+# compte-bloque-obseques
+frais d'obsèques sur le compte du défunt
+le compte de mon père est bloqué, comment payer l’enterrement
+
+# compte-mineur
+carte bancaire pour mineur
+
+# conge-maternite
+combien de temps dure un congé maternité
+combien je touche pendant mon congé maternité
+congé maternité indemnités
+
+# conge-paternite
+le congé paternité est-il payé
+
+# connecter-mon-ia
+comment brancher mon chatgpt sur l’appli
+
+# corriger-depense
+comment corriger une dépense
+modifie la note de ma dépense de samedi
+
+# cotisations-independant
+combien de cotisations sur 1 000 euros de ventes
+combien garder pour l'urssaf
+combien garder pour l’urssaf
+combien garder pour l’urssaf sur cette facture
+
+# coupure-energie
+je n'arrive pas à payer ma facture edf, ils vont couper ?
+
+# credit-pour-decouvert
+quel crédit prendre pour finir le mois
+
+# dans-le-rouge
+pourquoi mon mois est dans le rouge
+
+# date-versement-caf
+date de versement de la caf ce mois ci
+quand sera versé le rsa en janvier
+
+# debloquer-per
+mon PER est-il bloqué jusqu’à la retraite
+
+# declarer-nounou
+comment déclarer ma nounou chaque mois
+comment déclarer une nounou aux impôts
+declarer nounou pajemploi
+jai besoin daide pour declarer la nounou
+
+# decouvert-tous-les-mois
+comment éviter d'être à découvert tous les mois
+je suis dans le rouge comme tous les mois
+je suis à découvert tous les mois
+mon compte est à découvert, que faire
+
+# delai-succession
+Quel est le délai habituel pour une succession quand le notaire traîne ?
+dans quel délai faut-il déclarer la succession aux impôts
+
+# deposer-especes
+combien d'espèces j'ai le droit de déposer à la banque
+déposer du liquide à la banque limite
+
+# dette-prescription
+la prescription d'une dette au bout de combien d'années
+
+# deux-pea
+deux pea dans deux banques
+ouvrir un deuxième PEA
+
+# donner-aux-enfants
+je veux donner 10 000 € à ma fille maintenant
+
+# dpe-f-g-location
+le diagnostic énergétique est à f est ce que j'ai encore le droit de louer
+
+# droit-au-compte
+la banque refuse de m’ouvrir un compte
+
+# droit-au-lep
+est-ce que j'ai droit au lep
+
+# droits-succession-enfant
+combien de droits de succession je vais payer
+
+# ecart-avec-banque
+pourquoi l’appli et ma banque n’affichent pas pareil
+
+# ecrire-plus-gros
+agrandir le texte de l'application je vois pas bien
+agrandir le texte de lappli
+j'ai du mal à lire les petits caractères
+
+# effacer-dettes
+peut-on effacer mes dettes à la Banque de France
+
+# effet-de-levier
+c'est quoi l'effet de levier
+effet de levier
+
+# envoyer-argent-etranger
+frais pour un virement à l'étranger
+
+# epargner-pour-enfant
+comment mettre de côté pour les études de mon petit-fils
+
+# especes-chez-soi
+combien de liquide garder à la maison
+combien de liquide on peut garder chez soi
+
+# etf-capitalisant
+etf capitalisant ou distribuant
+
+# etf-monde-ou-sp500
+etf monde ou etf s&p 500 lequel prendre
+
+# etf-synthetique
+c’est quoi un ETF synthétique
+
+# fiche-banque-de-france
+combien de temps reste-t-on inscrit au FICP
+comment savoir si je suis fiché
+je suis fiché, puis-je quand même avoir un crédit
+
+# flat-tax
+combien d’impôts sur mes dividendes
+combien d’impôts sur un gain en bourse
+
+# frais-decouvert
+La banque me menace de frais de rejet, ils ont le droit d'aller jusqu'à combien ?
+c'est quoi des agios
+
+# frais-reels
+déduire mes frais kilométriques
+frais professionnels déductibles
+frais réels ou abattement de 10 %
+
+# francs-anciens
+Où peut-on échanger de vieux billets en francs ?
+comment échanger des vieux francs
+
+# garde-alternee-impots
+on divorce, qui garde les enfants à charge aux impôts
+
+# grosse-somme
+j’ai hérité d’une grosse somme, j’en fais quoi
+
+# heures-sup
+heures supplémentaires majorées à combien
+
+# historique-pepite
+où je retrouve ce qu’on s’est dit hier
+où sont nos anciennes conversations
+tu te souviens de ce que je t’ai dit hier ?
+
+# holding
+créer une holding
+créer une holding pour quoi faire
+
+# importer-releve
+comment importer mon relevé
+importer un relevé en pdf
+
+# impot-assurance-vie
+combien d’impôts sur mon assurance vie
+
+# impot-crypto
+comment déclarer mes cryptos aux impôts
+
+# liste-des-changements
+quelles nouveautés dans la dernière mise à jour de l’appli
+
+# livrets-personne-decedee
+Que devient le livret A d'une personne décédée ?
+que devient un livret après un décès
+récupérer le livret de mon père décédé
+
+# locataire-ne-paie-plus
+mon locataire ne paie plus son loyer
+
+# location-nue-reel-ou-micro
+revenus fonciers, où les déclarer
+
+# loyer-impaye
+mon locataire a deux mois de retard, que faire
+
+# mode-sombre
+mettre le thème sombre dans l'appli
+
+# montant-retraite
+combien je toucherai à la retraite avec 1 800 net
+
+# nous-contacter
+comment contacter le support
+comment vous contacter par mail
+
+# nuit-dehors
+je n'ai nulle part où dormir ce soir
+
+# options-call-put
+C'est quoi une option d'achat sur action, un call ?
+c'est quoi une option call et un put
+les options et les warrants c'est quoi
+option call définition
+options call et put
+
+# ordre-marche-limite
+c'est quoi un ordre à cours limité et un ordre au marché
+c’est quoi un ordre stop
+ordre à cours limité
+
+# ou-sont-mes-donnees
+est-ce que mes phrases partent sur internet
+
+# ouvrir-livret
+comment ouvrir un livret dans ma banque
+
+# pacs-impots
+déclaration commune ou séparée quand on se marie
+pacs ou mariage niveau impots
+se pacser avantages
+
+# partager-a-deux
+comptes partagés à deux dans l'appli
+synchroniser deux téléphones
+
+# pea-residence-fiscale
+pea et expatriation
+je quitte la france, que devient mon pea
+
+# pension-impayee
+mon ex ne me verse plus la pension
+mon ex ne paie pas la pension
+mon ex ne verse pas la pension alimentaire
+la pension alimentaire est elle déductible
+
+# pension-reversion
+Bonjour, comment toucher la pension de réversion de mon mari ?
+la pension de réversion quand mon mari décède j'y ai droit
+pension de reversion conditions
+pension de réversion
+pension de réversion après un décès
+pension de réversion de mon ex mari
+
+# pension-versee-impots
+puis-je déduire la pension que je verse
+
+# permis-aide-apprentis
+quelle aide pour passer le permis en apprentissage
+
+# pertes-en-bourse
+comment déduire mes pertes en bourse
+
+# plafond-pea
+quel est le plafond du PEA
+
+# prelevement-rejete
+mon prélèvement a été rejeté, il y a des frais ?
+
+# prelevement-source
+c'est quoi le prélèvement à la source
+
+# pret-entre-proches
+emprunter 800 euros à ma sœur, faut il un écrit
+emprunter à mes parents sans papier
+emprunter à ses parents
+faire une reconnaissance de dette
+pret entre potes faut un papier
+prêter de l'argent à un ami faut il faire un papier
+
+# prime-activite
+ma prime d'activité baisse si mon salaire varie ?
+
+# prime-naissance
+la prime de naissance elle tombe quand
+ma femme est enceinte, quand arrive la prime de la caf
+
+# prix-en-direct
+donne-moi le cours du bitcoin en direct
+
+# pro-et-perso
+comment séparer l’argent de mon entreprise et le mien
+
+# procuration-bancaire
+Je voudrais faire une procuration à ma fille sur mon compte bancaire, comment faire ?
+
+# ptz
+le prêt à taux zéro c'est quoi les plafonds de ressources
+prêt à taux zéro conditions
+ptz conditions de revenu
+
+# quel-modele-ia
+quel modèle de langage tu utilises
+c'est quoi starflit
+c'est quoi starflit 1.0
+starflit c'est quoi
+tu es un llm ?
+t'es un llm
+combien de paramètres tu as
+quel type d'ia tu es
+quel cerveau tu utilises
+tu tournes avec quel modèle
+tu fonctionnes avec starflit ?
+qui a créé starflit
+starflit marche sans internet ?
+tu es faite avec quoi comme modèle
+
+# qui-est-derriere
+qui a cree mon cap
+
+# qui-est-pepite
+es-tu une vraie personne
+
+# qui-herite-couple
+Le PACS protège-t-il mon compagnon si je décède ?
+la part du conjoint survivant dans un héritage c'est combien
+si on est pacsés est-ce qu'elle hérite de moi
+
+# qui-voit-mes-chiffres
+mon conjoint peut il voir mon budget depuis son téléphone
+mon fils peut-il voir mon budget dans l’appli
+est-ce que quelqu’un peut voir mes chiffres
+
+# quotient-familial-caf
+quotient familial
+
+# rachat-credit
+regrouper mon crédit auto et mes crédits conso en un seul
+un rachat de crédits, est-ce une bonne idée
+
+# recouvrement
+une société de recouvrement m’appelle dix fois par jour
+
+# reduire-courses
+comment réduire mes courses à l'année
+
+# rembourser-ou-investir
+cest quoi le mieux, finir mon credit ou garder un matelas
+dois-je rembourser mon crédit par avance
+
+# rembourser-pret-avance
+Si je rembourse mon prêt plus tôt, est-ce que je paie une pénalité ?
+rembourser un crédit conso avant la fin
+
+# rendement-bourse
+combien rapporte la bourse en moyenne
+combien rapporte un ETF Monde par an
+
+# renegocier-pret
+comment renégocier mon taux de crédit
+
+# renoncer-succession
+j’ai combien de temps pour refuser un héritage
+refuser un heritage avec des dettes
+refuser une succession
+
+# reperer-arnaque
+on me propose un placement à 10 pour cent, c'est vrai ?
+
+# residence-principale
+ma maison compte dans mon patrimoine ?
+
+# reste-fin-de-mois
+comment est calculé mon reste
+
+# retirer-du-pea
+je peux retirer de mon PEA avant 5 ans ?
+
+# retractation-demarchage
+droit de rétractation 14 jours
+
+# retraite-augmentee
+ma retraite a-t-elle augmenté en janvier
+revalorisation des retraites 2027
+
+# retraite-plusieurs-pays
+ma retraite française après dix ans à l’étranger
+
+# revenu-en-retard
+mon patron n'a pas versé mon salaire
+mon patron ne m'a pas payé ce mois-ci
+mon salaire est en retard, mon patron ne répond pas
+
+# revenus-irreguliers
+mes revenus changent chaque mois, comment faire
+
+# risque-crypto
+le bitcoin peut-il tomber à zéro
+
+# rsa-moins-25-ans
+qui a droit au rsa jeune
+
+# sauvegarder
+comment restaurer ma sauvegarde
+je change de téléphone, comment garder mes chiffres
+
+# surendettement
+comment déposer un dossier de surendettement
+mes dettes me dépassent, comment les étaler
+
+# synchro-bancaire
+quand est-ce que la synchronisation avec la banque arrive
+
+# talkback
+je suis malvoyante
+
+# temps-partiel-80
+je veux passer à 80 %, je perds combien de salaire
+
+# tout-effacer
+je veux effacer tous mes mois et repartir de zéro
+
+# travail-non-declare
+mon employeur me paie en liquide sans fiche de paie
+travailler au noir je risque quoi
+
+# travaux-copropriete
+appel de fonds de la copropriété
+appel de fonds travaux
+
+# usufruit
+C'est quoi l'usufruit et la nue-propriété ?
+nue propriété usufruit
+
+# valoriser-entreprise
+combien vaut ma société
+combien vaut mon entreprise si je la vends
+
+# vendre-mes-donnees
+vous vendez mes données à qui
+
+# vente-a-decouvert
+Comment fonctionne la vente à découvert en bourse ?
+vendre à découvert
+
+# vente-bien-etranger
+vendre une maison en espagne
+
+# ventes-occasion
+Combien peut-on gagner sur Vinted sans déclarer ?
+declarer ses ventes vinted
+dois-je déclarer aux impôts ce que je vends sur Vinted
+vendre mes vêtements sur vinted
+vendre sur vinted est ce que je dois le déclarer
+
+# verifier-une-info
+j’ai lu une info sur les livrets, c’est vrai ?
+
+# verrou
+comment mettre un code sur l'appli
+comment mettre un mot de passe sur l’appli
+ouvrir l'appli avec l'empreinte digitale
+
+# viager
+comment marche le viager
+viager comment ça marche
+
+# vivre-du-trading
+peut-on vivre du trading
+
+# vraie-personne
+je veux parler à un humain de l’équipe
+je veux parler à une vraie personne

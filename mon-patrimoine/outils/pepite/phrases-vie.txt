@@ -151,7 +151,6 @@ je vis en coloc
 je suis célibataire
 j'ai rencontré quelqu'un
 mon copain habite à lyon
-on emménage ensemble
 on se marie l'an prochain
 on attend notre deuxième enfant
 je suis maman solo
@@ -239,7 +238,6 @@ je suis de bonne humeur
 je suis pressé
 je suis en retard
 je suis perdu dans les menus
-je suis débutante
 je suis nul en informatique
 je suis pas douée avec les téléphones
 je suis pas bon en calcul
@@ -837,7 +835,6 @@ j'ai mis un signal sur le graphique
 j'ai mis une alerte sur mon compte
 je suis à sec jusqu'à vendredi mais ça va
 je suis fauchée comme les blés cette semaine rien de grave
-je suis dans le rouge comme tous les mois
 je mange des pâtes jusqu'à la paye on a l'habitude
 j'ai raqué pour le garage
 j'ai douillé chez le dentiste

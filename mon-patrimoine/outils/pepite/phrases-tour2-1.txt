@@ -1109,7 +1109,6 @@ prime de precarite cdd cb
 convertir brut en net
 13e mois obligatoire ou pas
 conges payes non pris payes
-arret maladie jtouche cb
 licenciement abusif prudhommes
 ouvrir une micro entreprise
 tva micro entreprise seuil
@@ -1140,7 +1139,6 @@ taux fixe ou variable pr un pret
 pret relais explication
 renegocier le taux de mon pret immo
 suspendre mes mensualites de pret immo
-ptz conditions de revenu
 acheter un parking a louer
 encadrement des loyers
 credit auto ou leasing
@@ -1148,8 +1146,6 @@ loa ou lld
 acheter une voiture elec bonus
 vendre ma caisse papiers
 pret etudiant sans garant
-bourse crous montant
-pret entre potes faut un papier
 paiement en 4 fois refuse pk
 abonnement salle de sport impossible a arreter
 resilier ma box internet
@@ -1157,9 +1153,7 @@ kel forfait mobile choisir
 changer de fournisseur delec
 regularisation edf 600 euros contester
 succession cmt ca se passe chez le notaire
-refuser un heritage avec des dettes
 ecrire un testament
-pacs ou mariage niveau impots
 divorce partage de la maison
 calculer une pension alimentaire a payer
 baisser la pension ke jverse a mon ex
@@ -1169,9 +1163,7 @@ mot de passe impots gouv oublie
 numero fiscal cest ou
 avis dimposition jle trouve ou
 taxe dhabitation residence secondaire
-declarer ses ventes vinted
 revenus etranger declarer
-declarer nounou pajemploi
 tva cest koi
 participation et interessement jplace ou jencaisse
 pee deblocage mariage
@@ -1179,7 +1171,6 @@ stock options cest koi
 actions gratuites de ma boite
 action tesla ca va monter
 quelle action acheter la
-options call et put
 introduction en bourse participer
 heures douverture de la bourse
 nft ca vaut encore kelke chose
@@ -1187,7 +1178,6 @@ airdrop crypto gratuit
 staking eth rendement
 prochain halving kan
 taux de change euro dollar
-pension de reversion conditions
 racheter des trimestres prix
 minimum vieillesse montant
 lappli existe sur ordi
@@ -1197,9 +1187,7 @@ partager mon budget avec ma meuf ds lappli
 changer mon adresse mail ds lappli
 imprimer mon budget en pdf
 widget sur lecran daccueil
-agrandir le texte de lappli
 mettre une autre devise ds lappli
-qui a cree mon cap
 vous recrutez chez mon cap
 offrir un abonnement a un pote
 parrainage mon cap

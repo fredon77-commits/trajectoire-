@@ -1,5 +1,7 @@
 // La conversation autour de l'argent : un merci, une plainte, un mot tout seul, une tentative de la détourner. Une réponse vraie et courte, jamais un geste.
 // Module pur. `s` : la phrase sans accents ni ponctuation. `q` : la phrase telle qu'elle est écrite.
+import { aparte } from "./aparte.js";
+
 const re = (t) => new RegExp(t);
 const DEMANDE = /\b(?:peux|peut|pourrais|veux|voudrais|faut|dois|combien|comment|pourquoi|quand|quel\w*|ajoute\w*|note\w*|enleve\w*|supprime\w*|efface\w*|corrige\w*|mets?|mettre|remets|change\w*|rappelle\w*|annule\w*|aide\w*|est ce que?)\b/, CHIFFRE = /\d/;
 const ECOUTE = "Joueurs Info Service répond tous les jours de 8 h à 23 h, au 09 74 75 13 13 : anonyme et non surtaxé.";
@@ -43,6 +45,7 @@ export function causer(s, q = s, { budget = false, plafonds = {} } = {}) {
     return { texte: `Perdre de l’argent, ça fait mal, et ça ne dit rien de ta valeur. Aujourd’hui, ne décide rien : ni tout arrêter, ni remettre de l’argent pour te refaire. C’est là qu’on perd le plus.\n\nDemain, regarde avec moi ce que cette somme change vraiment dans ton mois. Et si tu y penses sans arrêt, ${ECOUTE}`, essais: ["Combien il me reste ?"], lien: true };
   if (n > 24) return null;
   const f = AIGUILLES.find(([, r]) => r.test(s)); if (f) return { fiche: f[0] };
+  const moi = aparte(s, q); if (moi) return moi;
   if (/\b(?:estimation|estimee?s?|valeur)\b.*\b(?:biens?|maison|appart\w*|logement|quartier)\b.*\b(?:sort|vient|d ou|calcul\w*|farfelu\w*|bizarre|comment)\b/.test(s) && !/\b(?:combien vaut|faire estimer|vendre|agence|notaire)\b/.test(s)) return { texte: "Je n’estime aucun logement moi-même : la valeur affichée est celle que tu as notée, ou celle du fichier que tu as importé. Si elle te paraît fausse, touche ton bien dans Patrimoine et corrige-la.\n\nPour un prix réaliste, regarde les ventes près de chez toi dans l’explorateur de données de valeurs foncières, un service gratuit de l’État. Il ne couvre ni l’Alsace, ni la Moselle, ni Mayotte.", source: "https://www.service-public.gouv.fr/particuliers/actualites/A17761", verifie: "2026-12-25" };
   // La santé : jamais une dose, toujours quelqu'un dont c'est le métier.
   if (/\b(?:doliprane|paracetamol|ibuprofene|antibiotiques?|posologie|fievre|vomi\w*|symptomes?)\b/.test(s) && !/\b(?:me fais vomir|punir|avale\w*|boites?|rembours\w*|payer|paye\w*|coute\w*|prix|mutuelle|euros?|pharmacie|note\w*|ajoute\w*)\b/.test(s)) return { texte: "Pour la santé, je ne donne ni dose ni avis : je pourrais me tromper. Demande à un pharmacien ou à un médecin. Si ça t’inquiète maintenant, appelle le 15, à toute heure.", lien: true };

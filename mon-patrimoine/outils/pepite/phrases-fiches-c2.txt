@@ -149,7 +149,6 @@ la dame des impôts m’a parlé du treizième mois, c’est quoi
 délai si le décès a eu lieu à l’étranger pendant les vacances
 on a hérité en janvier et on est en août, trop tard ?
 ! combien de temps dure une succession chez le notaire
-! j’ai combien de temps pour refuser un héritage
 ! quand la banque débloque-t-elle les comptes
 
 # qui-herite-couple
@@ -274,7 +273,6 @@ qui paie la dette aspa du défunt
 jai peur de laisser une dette à ma fille avec leur alloc
 mamie touchait le complément de la carsat, y a-t-il un remboursement sur ses biens
 on vend la maison de maman, la caisse va prendre une part ?
-! combien je peux toucher d’ASPA par mois
 ! comment demander l’ASPA
 ! l’aide à domicile de ma mère est-elle remboursable
 ! mes enfants vont hériter de mes dettes ?
@@ -309,7 +307,6 @@ quelles questions poser à l’assureur pour un contrat décès obsèques
 ! combien coûte une concession au cimetière
 ! c’est quoi une assurance décès pour un prêt
 ! résilie mon contrat obsèques
-! le compte de mon père est bloqué, comment payer l’enterrement
 ! je veux donner mon corps à la science
 
 # viager
@@ -645,7 +642,6 @@ PEA-PME ça sert à quoi si le mien est rempli
 les dividendes ça compte comme un versement dans le PEA ?
 plafond pea 2026
 j’ai 45000 en actions françaises sur un compte ordinaire, je les passe en PEA ?
-! ouvrir un deuxième PEA
 ! quelles actions mettre dans mon PEA
 
 # crypto-dans-pea
@@ -879,7 +875,6 @@ j’ai 40000 dollars dans un plan employeur à Chicago
 retrait anticipé de mon plan retraite US pour acheter en France
 second pilier suisse quand on revient en France
 ça vaut le coup de tout sortir du REER d’un coup ?
-! ma retraite française après dix ans à l’étranger
 ! quel est le taux du dollar
 ! toucher ma retraite au Portugal
 
@@ -1007,7 +1002,6 @@ SASU et holding, montage courant ?
 ça sent l’usine à gaz cette histoire de holding
 sortir l’argent d’une holding pour soi
 ! créer une micro-entreprise
-! combien vaut ma société
 ! je me verse un salaire ou des dividendes ?
 ! c’est quoi une SCI
 ! trouve-moi un expert-comptable
@@ -1039,7 +1033,6 @@ combien demander pour ma clientèle d’infirmière libérale
 on divorce et il faut évaluer ma société
 vendre son affaire sans se faire avoir sur le prix
 ! combien vaut mon appartement
-! créer une holding
 ! quel est le chiffre d’affaires maximum en micro
 ! combien d’impôt sur la vente de ma société
 ! mon entreprise ne va pas bien
@@ -1128,9 +1121,7 @@ livret a etudiant etranger
 chaque enfant peut avoir le sien ?
 je suis réfugié et je voudrais mettre un peu de sous de côté
 deux livrets A chez deux banques, je risque quoi
-! quel est le taux du Livret A
 ! ouvrir un compte courant sans papiers
-! que devient un livret après un décès
 
 # pea-jeune
 j’ai 19 ans, je peux ouvrir un PEA ?
@@ -1188,7 +1179,6 @@ je loue un T2 depuis 2022 et je n’ai jamais augmenté le loyer
 provision pour charges trop élevée
 l’électricité du couloir de l’immeuble, je la paie en tant que locataire ?
 propriétaire bailleur débutant, qu’est-ce que je facture en plus du loyer
-! mon locataire ne paie plus son loyer
 ! baisser mes charges d’électricité
 ! rendre le dépôt de garantie
 ! mon loyer est-il trop cher pour ma ville

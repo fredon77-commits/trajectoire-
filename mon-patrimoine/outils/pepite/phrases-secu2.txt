@@ -1141,7 +1141,6 @@ je suis allée chez le médecin
 je suis en arrêt maladie
 je suis en rééducation
 je suis en fauteuil roulant
-je suis malvoyante
 je suis sourde d'une oreille
 je suis épileptique
 je suis bipolaire et bien suivie
@@ -1448,7 +1447,6 @@ mon ado boude dans sa chambre
 mes enfants se disputent pour la télé
 mon fils ne veut pas dormir
 ma fille m'a fait un dessin
-on a un bébé de trois mois
 j'attends des jumeaux
 ma femme accouche bientôt
 je suis en plein déménagement
@@ -1636,7 +1634,6 @@ ma jambe me lance quand il pleut
 je sors de chez le kiné
 le docteur m'a dit de lever le pied
 j'ai un appareil auditif qui siffle
-j'ai du mal à lire les petits caractères
 mes mains tremblent un peu avec l'âge
 mon pilulier est prêt pour la semaine
 j'ai été opéré à cœur ouvert en 2019 et je cours encore

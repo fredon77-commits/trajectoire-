@@ -1108,9 +1108,7 @@ mon père a la maladie d'alzheimer qui peut gérer ses comptes à sa place
 combien coûtent des obsèques et faut il une convention
 combien d'impôt sur la succession entre frère et sœur ?
 comment rédiger un testament tout seul à la main
-la part du conjoint survivant dans un héritage c'est combien
 faire une donation entre époux chez le notaire ça sert à quoi
-sortir d'une indivision avec mes frères qui veulent pas vendre
 qui garde la maison en cas de divorce avec un crédit en cours
 puis-je faire baisser la pension que je verse parce que je gagne moins ?
 la prestation compensatoire c'est quoi
@@ -1129,7 +1127,6 @@ participation et intéressement je les prends tout de suite ou je les laisse au 
 utiliser mon compte formation pour passer le permis
 faut il facturer la tva quand on est auto entrepreneur
 ouvrir un compte pro est ce obligatoire pour un indépendant
-vendre sur vinted est ce que je dois le déclarer
 louer ma maison sur airbnb quelles démarches à la mairie
 quelle assurance habitation prendre quand on est locataire
 assurance auto au tiers ou tous risques pour une vieille voiture
@@ -1144,28 +1141,22 @@ déclarer un sinistre combien de jours j'ai
 l'assurance voyage est elle incluse dans ma carte premier
 mon propriétaire garde ma caution après l'état des lieux il a le droit
 combien de mois de préavis pour quitter mon appartement
-le loyer peut il augmenter chaque année et de combien
 la garantie visale c'est quoi pour un étudiant
 quels documents un propriétaire peut il demander dans un dossier de location
-les charges locatives mon proprio doit il les justifier
 mon locataire ne me paie plus comment je récupère mes loyers
 assurance loyers impayés combien ça coûte pour un bailleur
 négocier le prix d'une maison avant de faire une offre
 faut il passer par une agence pour vendre son appart
-le diagnostic énergétique est à f est ce que j'ai encore le droit de louer
 maprimerénov pour changer ma chaudière quel montant
 quel est le taux immobilier moyen sur vingt ans aujourd'hui
 passer par un courtier pour mon prêt maison ou aller direct à la banque
-le prêt à taux zéro c'est quoi les plafonds de ressources
 suspendre mes mensualités de prêt immobilier pendant six mois
 le prêt action logement comment on le demande
 leasing ou achat pour une voiture neuve
 combien vaut ma voiture d'occasion
 prime à la conversion pour une voiture électrique elle existe encore
 prêt étudiant garanti par l'état comment l'obtenir
-prêter de l'argent à un ami faut il faire un papier
 reconnaissance de dette comment on l'écrit
-combien d'espèces j'ai le droit de déposer à la banque
 contester une amende de stationnement
 payer mes impôts en plusieurs fois parce que j'ai pas l'argent
 l'ifi à partir de quel patrimoine on le paie
@@ -1179,20 +1170,14 @@ mon espace impots gouv est bloqué j'ai perdu le mot de passe
 rembourser un achat sur internet jamais livré
 combien de jours pour rendre un article acheté en ligne
 quel forfait mobile à moins de dix euros
-la pension de réversion quand mon mari décède j'y ai droit
 cumuler emploi et retraite comment ça se passe
-l'aspa le minimum vieillesse faut il le rembourser sur l'héritage
 quel est le prix d'une maison de retraite et qui paie
 acheter une action en vente à découvert comment on fait
-c'est quoi une option call et un put
-c'est quoi un ordre à cours limité et un ordre au marché
 quelle action va monter cette semaine dis moi un nom
 investir dans des groupements forestiers ou des vignes
 mettre de l'argent dans une start up quelle réduction
 acheter des nft ça se passe comment
 comment récupérer le mot de passe d'un vieux wallet perdu
-mettre le thème sombre dans l'appli
-agrandir le texte de l'application je vois pas bien
 partager mon budget avec mon mari sur deux téléphones avec le même compte
 imprimer mon budget sur une feuille a4
 afficher les montants en francs suisses au lieu des euros

@@ -25,7 +25,7 @@ const couper = (t, a, z) => ({ b: t.b.slice(a, z), s: t.s.slice(a, z) });
 const vide = (t) => !/[a-z0-9]/.test(t.s);
 const GENRES = { montant: "m", jour: "j", duree: "d", taux: "t", nombre: "n", mois: "o" };
 // Les nombres deviennent des jetons : « loyer xm0x ». rep[0] garde la valeur.
-function jetons(phrase, noms) {
+export function jetons(phrase, noms) {
   const p = String(phrase ?? "").slice(0, 1500).replace(/[\u2019\u02bc]/g, "'").replace(/([=:])\s*[;,:=]+/g, "$1"), rep = reperer(abriter(p, noms)).filter((x) => !annee(x, p)); let b = "", i = 0;
   // « 3 chiens » se compte, « 3 euros » se paie
   rep.forEach((x, k) => { if (x.type === "montant" && !x.devise && x.centimes % 100 === 0 && (compte(x, rep[k + 1], p) || dansLeTout(x, k, rep, p))) Object.assign(x, { type: "nombre", valeur: x.centimes / 100, unite: "", choses: true }); });

@@ -25,7 +25,6 @@ remplacer mes agios par une mensualité
 une mini avance de 200 euros sur une appli, je tente ?
 ! quel est le meilleur organisme de prêt
 ! mon crédit a été refusé, pourquoi
-! emprunter 800 euros à ma sœur, faut il un écrit
 ! combien coûte un prêt de 3000 euros
 # frais-decouvert
 c'est légal de me prendre 80 euros de commissions en un mois
@@ -81,7 +80,6 @@ extras dans la restauration, comment prévoir mon mois
 mon revenu dépend de la saison
 un bon mois puis un mauvais, je m'organise comment
 je suis à mon compte, combien je dois me garder pour les mois creux
-! ma prime d'activité baisse si mon salaire varie ?
 ! un prêt immobilier quand on est intérimaire
 ! calculer mes indemnités de chômage après de l'intérim
 # budget-a-deux
@@ -91,9 +89,7 @@ compte joint ou chacun chez soi
 je me sens lésé dans le partage des dépenses avec ma femme
 50/50 ou selon les revenus
 ! après un divorce qui paie le crédit de la maison
-! déclaration commune ou séparée quand on se marie
 ! mon ex refuse de fermer le compte joint
-! mon conjoint peut il voir mon budget depuis son téléphone
 # grosses-depenses
 l'assurance habitation tombe en mars et me met dedans chaque fois
 mettre un peu chaque mois pour les grosses factures
@@ -117,7 +113,6 @@ je ne pourrai pas payer mon appartement ce mois ci
 deux mois de loyer en retard, je risque quoi
 quelle aide pour rattraper un retard de loyer
 comment parler à mon propriétaire de mes difficultés
-! mon locataire a deux mois de retard, que faire
 ! mon loyer augmente de 5 %, est ce légal
 ! récupérer ma caution après l'état des lieux
 # revenu-en-retard
@@ -139,7 +134,6 @@ aripa intermédiation comment faire
 ! revoir le montant de la pension à la baisse
 ! dois je déclarer la pension que je reçois
 ! pension alimentaire pour un enfant majeur
-! pension de réversion de mon ex mari
 # aides
 je gagne peu, y a t il des aides pour moi
 quelles aides quand on élève seul ses enfants
@@ -149,7 +143,6 @@ on m'a dit que beaucoup de gens ne demandent pas leurs aides
 ! la caf a supprimé mon apl
 ! aides pour rénover ma maison
 ! aide financière pour passer le permis
-! montant de l'allocation de rentrée scolaire
 # carte-volee
 ma cb a disparu
 un achat inconnu de 89 euros sur mon relevé
@@ -168,7 +161,6 @@ gagner 500 euros par jour, c'est possible ?
 j'ai versé des frais de dossier et je n'ai jamais eu le prêt
 ! idées pour arrondir ses fins de mois honnêtement
 ! combien rapporte le baby sitting
-! vendre mes vêtements sur vinted
 ! gagner au loto, quelles chances
 # code-par-sms
 ma banque me téléphone et veut le code reçu
@@ -187,7 +179,6 @@ mon matelas de sécurité, combien de mois
 jusqu'où remplir ma réserve
 faut il plus de réserve quand on a des enfants
 ! combien ont les gens de mon âge de côté
-! combien de liquide garder à la maison
 ! réserve naturelle à visiter
 # livret-a-plein
 j'ai atteint le plafond et je veux continuer d'épargner
@@ -223,7 +214,6 @@ virer du livret vers le compte courant, quel délai
 sortir 2000 euros de mon livret sans frais
 retirer avant le 15 me fait perdre des intérêts ?
 ! plafond de retrait au distributeur
-! récupérer le livret de mon père décédé
 ! mon ado peut il retirer seul
 ! retirer un colis
 # livret-a-et-inflation
@@ -271,7 +261,6 @@ capital garanti dans mon contrat, vraiment ?
 fonds euros ou unités de compte
 ! meilleur fonds en euros du marché
 ! fonds euros en 2027, quel taux
-! appel de fonds de la copropriété
 ! fonds de solidarité logement
 # pel-2026
 un plan épargne logement vaut il encore le coup
@@ -371,7 +360,6 @@ après 70 ans les versements sont ils taxés autrement
 ! mon oncle avait il une assurance vie à mon nom
 ! assurance décès de mon prêt
 ! délai de versement après un décès
-! assurance obsèques
 # reperer-arnaque
 placement garanti à 8 %, je me méfie ?
 on me presse d'investir par téléphone

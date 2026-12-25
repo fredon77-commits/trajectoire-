@@ -8,15 +8,12 @@ le voyant rouge de ma box clignote
 j'ai du vin rouge à vendre, quel prix
 quel organisme prête le moins cher pour 3000 euros
 un ami me doit de l'argent, comment récupérer
-faire une reconnaissance de dette
 taux moyen d'un crédit conso en ce moment
 combien coûte un crédit de 5000 euros sur 3 ans
 crédit gratuit chez darty comment ça marche
-prêt à taux zéro conditions
 prêt étudiant garanti par l'état
 prêt employeur comment demander
 la caf peut elle me faire un prêt pour un frigo
-frais pour un virement à l'étranger
 combien coûte une carte visa premier
 frais de retrait en dehors de la zone euro
 frais de succession prélevés par la banque
@@ -30,10 +27,8 @@ découvert autorisé pour un compte professionnel
 combien de découvert puis je demander avec 1800 euros de salaire
 les règles du découvert changent en 2027 ?
 charges de copropriété qui paye quoi
-charges locatives récupérables liste
 cotisations sociales c'est quoi
 charges patronales pourcentage
-frais professionnels déductibles
 déduire mon loyer de mes impôts
 quel magasin a les promos cette semaine
 combien coûte un kilo de poulet
@@ -78,20 +73,14 @@ le smic est à combien
 augmentation du smic 2027
 prime de noël date de versement
 prime d'ancienneté obligatoire ?
-heures supplémentaires majorées à combien
 mon patron ne paie pas mes heures sup
 arrêt maladie combien je touche
-congé maternité indemnités
 congé parental combien
-travailler au noir je risque quoi
-déclarer une femme de ménage cesu
-chèque emploi service comment ça marche
 créer une entreprise combien ça coûte
 statut auto entrepreneur ou sasu
 plafond micro entreprise
 tva auto entrepreneur
 comment facturer un client
-mon client ne me paye pas ma facture
 facturer mes jours de travail
 combien demander comme augmentation
 quel métier paye bien sans diplôme
@@ -102,7 +91,6 @@ prix d'un avocat
 aide juridictionnelle plafond
 prestation compensatoire calcul
 contrat de mariage prix
-se pacser avantages
 mon conjoint a des dettes, je dois payer ?
 séparation de biens ou communauté
 le compte joint est bloqué après un décès ?
@@ -112,23 +100,18 @@ mon mari fait des achats dans mon dos
 partager une addition au restaurant avec des amis
 calculer la pension alimentaire
 arrêter de verser la pension quand mon enfant travaille
-la pension alimentaire est elle déductible
 pension d'invalidité montant
 pension militaire
 pension pour mon chien pendant les vacances
 prix d'une pension complète à l'hôtel
 montant des allocations familiales pour 3 enfants
 montant de l'aah en 2026
-date de versement de la caf ce mois ci
 pourquoi mon rsa a baissé
 combien d'apl pour un studio
 la caf me réclame un trop perçu
-montant du chèque énergie
 maprimerénov conditions
 aide pour acheter un vélo électrique
 aide au permis de conduire
-bourse étudiante échelon
-bourse du crous date de versement
 aide pour l'installation d'un agriculteur
 fonds d'aide pour les entreprises
 quel est le montant du rsa pour un couple
@@ -138,7 +121,6 @@ mon dossier caf est en cours depuis deux mois
 ma carte est expirée
 j'ai oublié le code de ma cb
 plafond de ma carte bancaire atteint
-carte bancaire pour mineur
 carte bloquée après trois codes faux
 paiement refusé en magasin alors que j'ai de l'argent
 changer le code secret de ma carte
@@ -146,13 +128,11 @@ délai pour recevoir une nouvelle carte
 carte virtuelle comment en avoir une
 apple pay comment l'activer
 contester une amende
-payer une amende en retard
 amende sncf
 on m'a volé mon vélo, l'assurance rembourse ?
 on m'a volé mon téléphone
 le vendeur ne m'a pas livré
 remboursement d'un achat en ligne
-droit de rétractation 14 jours
 garantie légale d'un appareil en panne
 mon artisan a pris un acompte et ne vient plus
 un litige avec mon garagiste
@@ -172,9 +152,7 @@ le code wifi
 je n'ai pas reçu le sms de confirmation de ma banque
 changer de numéro de téléphone auprès de ma banque
 ma double authentification ne marche pas
-combien de liquide on peut garder chez soi
 retirer 5000 euros en espèces
-déposer du liquide à la banque limite
 payer en liquide maximum
 billets de 500 euros encore valables ?
 patrimoine moyen des ménages français
@@ -230,7 +208,6 @@ rendement des fonds euros en 2028
 fonds monétaire c'est quoi
 fonds de roulement copropriété
 fonds de commerce prix
-appel de fonds travaux
 fonds obligataire daté
 bon du trésor
 taux du cel
@@ -288,8 +265,6 @@ saisie de ma maison
 maison insaisissable entrepreneur
 estimation gratuite par un notaire combien de temps
 mettre ma maison en sci
-viager comment ça marche
-nue propriété usufruit
 donner à mon frère de son vivant
 donner à ma nièce combien de droits
 donner à ma concubine
@@ -298,9 +273,7 @@ don à un ami taxé à 60 %
 droits de succession entre frères et soeurs
 succession sans testament
 combien de temps pour régler une succession
-refuser une succession
 testament olographe
-frais d'obsèques sur le compte du défunt
 comment savoir si je suis bénéficiaire d'une assurance vie
 l'assureur tarde à verser l'assurance vie
 assurance décès du prêt
@@ -316,8 +289,6 @@ arnaque au garage
 arnaque location de vacances
 le vendeur leboncoin me doit un remboursement
 plainte en ligne
-etf capitalisant ou distribuant
-etf monde ou etf s&p 500 lequel prendre
 quel etf choisir
 liste des etf éligibles au pea
 etf ishares ou amundi
@@ -329,18 +300,12 @@ etf dividendes liste
 pea pme
 pea enfant
 plan épargne avenir climat
-pea et expatriation
 transférer mes titres d'un cto vers un pea
-deux pea dans deux banques
 pea bancaire ou pea assurance
 que devient le pea au décès
 quand sont versés les dividendes de total
 ordre stop loss
-ordre à cours limité
 c'est quoi le carnet d'ordres
-vendre à découvert
-option call définition
-effet de levier
 cfd c'est quoi
 warrant turbo
 introduction en bourse
@@ -372,7 +337,6 @@ achat programmé refusé
 frais de courtage de boursobank
 frais kilométriques barème
 frais de garde sur ma déclaration
-frais réels ou abattement de 10 %
 frais de dossier de crédit
 frais de scolarité à déclarer
 frais d'agence immobilière qui paye
@@ -394,7 +358,6 @@ dividendes perçus de l'étranger double imposition
 retenue à la source actions américaines
 formulaire w8ben
 csg crds définition
-quotient familial
 nombre de parts avec deux enfants
 demi part parent isolé
 moduler mes acomptes
@@ -438,7 +401,6 @@ taux de crédit immobilier aujourd'hui
 quel taux sur 25 ans
 meilleur taux immobilier
 taux fixe ou variable
-emprunter à ses parents
 emprunter une voiture
 emprunter un livre à la bibliothèque
 prêt relais comment ça marche
@@ -520,10 +482,8 @@ retraite des fonctionnaires
 retraite en suisse
 rachat de trimestres
 cumul emploi retraite
-pension de réversion
 minimum vieillesse montant
 aspa conditions
-revalorisation des retraites 2027
 retraite progressive
 quel jour est versée la retraite
 retraite spirituelle
@@ -563,9 +523,6 @@ budget par semaine
 voir mon reste par jour sur une montre connectée
 widget sur l'écran d'accueil
 partager mon budget avec ma femme sur deux téléphones
-synchroniser deux téléphones
-comptes partagés à deux dans l'appli
-ouvrir l'appli avec l'empreinte digitale
 déverrouillage par le visage
 code de mon téléphone oublié
 code sim bloqué

@@ -22,11 +22,14 @@ export function relire(t) {
   const x = String(t ?? "").replace(/```[\s\S]*?```/g, " ").replace(/\*\*|__|`/g, "").replace(/^#+\s*/gm, "").replace(/^\s*[*•]\s+/gm, "- ").replace(/\[([^\]]+)\]\((?:[^)]+)\)/g, "$1").replace(/ *— */g, " : ").replace(/\n{3,}/g, "\n\n").trim();
   if (!x || ORDRE.test(x)) return null; return x.length > 1800 ? `${x.slice(0, 1800).replace(/[^.!?]*$/, "").trim()}` || null : x;
 }
-/** @returns {Promise<{texte:string,sources:{url:string,titre:string}[]}|null>} seulement par une source branchée ; le serveur passe par cerveau.js */
+// « [[FAIS: ajoute l'action Nvidia]] » : un changement que l'IA propose. L'appli ne le fait pas : elle le montre sur un bouton, puis le relit elle-même.
+const FAIS = /\[\[?\s*FAIS\s*:\s*([^\]\n]{3,200}?)\s*\]?\]/gi;
+export function geste(t) { const G = [...String(t ?? "").matchAll(FAIS)].map((m) => m[1].replace(/^[«"“\s]+|[»"”\s.]+$/g, "")).filter(Boolean); return { texte: String(t ?? "").replace(FAIS, " ").replace(/[ \t]+\n/g, "\n").trim(), faire: G.length === 1 ? G[0] : G.length ? G.slice(0, 5).join(", ") : null }; }
+/** @returns {Promise<{texte:string,faire?:string,sources:{url:string,titre:string}[]}|null>} seulement par une source branchée ; le serveur passe par cerveau.js */
 export async function demander(question, historique = []) {
   if (!source || !accordee()) return null;
-  const r = await source.demander({ question: masquer(question), historique: historique.slice(-6).map(({ de, texte }) => ({ de, texte: masquer(String(texte).slice(0, 400)) })), contexte: avec() ? masquer(chiffres()) : null, budget: parcours() === "budget" }), texte = relire(r?.texte);
-  return texte ? { texte, sources: (r.sources || []).filter((s) => /^https:\/\//.test(s?.url || "")).slice(0, 4).map((s) => ({ url: s.url, titre: String(s.title || s.url).slice(0, 90) })) } : null;
+  const r = await source.demander({ question: masquer(question), historique: historique.slice(-6).map(({ de, texte }) => ({ de, texte: masquer(String(texte).slice(0, 400)) })), contexte: avec() ? masquer(chiffres()) : null, budget: parcours() === "budget" }), { texte: dit, faire } = geste(r?.texte), texte = relire(dit) || (faire && !dit ? "Je peux m’en occuper." : null);
+  return texte ? { texte, ...(faire ? { faire } : {}), sources: (r.sources || []).filter((s) => /^https:\/\//.test(s?.url || "")).slice(0, 4).map((s) => ({ url: s.url, titre: String(s.title || s.url).slice(0, 90) })) } : null;
 }
 /** La question à coller dans son IA. Les chiffres : des totaux, sans nom, et seulement si la personne coche la case. */
 export const preparer = (question, chiffree) => `Réponds en français, avec des mots simples et en quelques phrases.
