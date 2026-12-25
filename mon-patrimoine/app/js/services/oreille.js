@@ -10,6 +10,7 @@
 //   accepter(true | false)              la réponse à etat().avertir ; false = seulement ce qui reste sur le téléphone
 //   veille({ appel }) / veille(null)    « Hey Pépite », si E.reglages.hey, appli ouverte, déverrouillée, pastille visible
 //   surRaccourci(f)                     l'appli vient d'être ouverte par « Parler à Pépite »
+import { CONFIG } from "../config.js";
 import { E, maj, abonner } from "../etat.js";
 import { greffon, natif } from "./natif.js";
 import { surVoix, enTrainDeParler, taire, exclusive } from "./voix.js";
@@ -104,11 +105,11 @@ const deClaude = (d) => {
   };
 };
 let web = null;
-const moteur = () => (natif() ? (O() && mode() ? telephone : null) : globalThis.fauxOreille || web); // fauxOreille : posé par les essais seulement, jamais lu dans l'appli Android
+const moteur = () => (!CONFIG.vocal ? null : natif() ? (O() && mode() ? telephone : null) : globalThis.fauxOreille || web); // fauxOreille : posé par les essais seulement, jamais lu dans l'appli Android
 
 /** Regarde ce que cet appareil sait faire. Lancé tout seul au chargement, et à chaque retour dans l'appli. */
 export async function preparer() {
-  try {
+  if (CONFIG.vocal) try {
     if (natif()) {
       if (O()) { brancher(); I = await O().etat(); S.francais = I.francais || "inconnu"; S.permis = { oui: "oui", ademander: "ademander" }[I.permis] || "non"; }
     } else if (globalThis.fauxOreille) { S.permis = globalThis.fauxOreille.permis || "ademander"; } else if (globalThis.claude?.use) {
@@ -135,7 +136,7 @@ function dire() {
 }
 export const possible = () => !!moteur();
 const avertir = () => { const m = moteur(); return m && !m.local && AVERTIR[m.nom] && !accordDe(m.nom) ? AVERTIR[m.nom] : ""; };
-export const etat = () => ({ pret: S.pret, possible: possible(), ecoute: S.ecoute, veille: S.veille, permis: S.permis, local: !!moteur()?.local, secours: natif() && mode() === "vosk", avertir: avertir(), hey: !!(natif() ? I.veille : globalThis.fauxOreille?.veiller), francais: S.francais });
+export const etat = () => ({ pret: S.pret, possible: possible(), ecoute: S.ecoute, veille: S.veille, permis: S.permis, local: !!moteur()?.local, secours: natif() && mode() === "vosk", avertir: avertir(), hey: CONFIG.vocal && !!(natif() ? I.veille : globalThis.fauxOreille?.veiller), francais: S.francais });
 export const permis = async () => { if (!S.pret) await vu; return S.permis; };
 /** Réponse à la phrase d'avertissement. Non : seul un moteur qui reste sur le téléphone pourra servir. */
 export function accepter(oui) { const m = moteur(); maj(() => { E.reglages.voixEnLigne = oui ? m?.nom ?? null : "non"; }); dire(); return etat(); }

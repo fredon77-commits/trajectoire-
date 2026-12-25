@@ -1,4 +1,5 @@
 // Une conversation entière avec Pépite, à la voix et sans écran : une fausse oreille, une fausse bouche, le vrai chat. Tout est inventé.
+import "./vocal.js";
 import { E, M, monde, propres } from "./pepite-aide.js";
 import "./faux-oreille.js";
 

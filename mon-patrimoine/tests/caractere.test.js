@@ -16,9 +16,10 @@ test("elle ne dit jamais d'acheter, de vendre ou de garder, et rappelle qui déc
   for (const t of L) { const r = await dit(t); assert.equal(r.risque, true, t); assert.doesNotMatch(r.texte, /\b(achète|vends|garde) (tes|ton|ta|du|des|le|la)\b(?! quoi)/i, t); }
   assert.match(await texte("la bourse a baissé, je vends tout ?"), /Je ne peux pas te dire de vendre ou de garder/); assert.match(RISQUE, /fondateur.*équipe/);
 });
-test("le profil donne une répartition type au centime près, présentée comme un exemple", async () => {
-  monde("riche"); assert.deepEqual((await dit("où investir 10000 euros ?")).action[0], "vers-profil"); E().profil = { niveau: 3, secours: true }; E().reponses = { but: 4, secours: 1, chute: 3 };
-  const t = await texte("où investir 10000 euros ?"), S = [...t.matchAll(/^- .* : ([\d ]+) €$/gm)].map((m) => +m[1].replace(/ /g, "")); assert.equal(S.reduce((a, b) => a + b, 0), 10000); assert.match(t, /exemple pour ce profil, pas une recommandation/);
+test("« où investir ? » : ni répartition, ni placement, ni montant à mettre quelque part, la personne choisit", async () => {
+  monde("riche"); for (const q of ["où investir 10000 euros ?", "j’ai 10 000 €, j’en fais quoi ?", "je place 500 euros où ?"]) {
+    const r = await dit(q), t = r.texte.replace(/[\u00a0\u202f]/g, " "); assert.match(t, /ce choix est le tien|ordre/i, q); assert.doesNotMatch(t, /^- .* : [\d ]+ €$/m, q); assert.doesNotMatch(t, /répartition type|ton profil|recommande/i, q); if (r.action) assert.notEqual(r.action[0], "vers-profil", q);
+  }
 });
 test("« contredis-moi » s'appuie sur du vrai, ou le dit quand il n'y a rien", async () => {
   monde("riche"); assert.match(await texte("contredis-moi"), /Beaucoup de crypto/); monde("vide", "epargne"); assert.match(await texte("contredis-moi"), /rien à me mettre sous la dent/);

@@ -35,10 +35,10 @@ Trois façons de l’utiliser
 Tu notes tes comptes, tes charges fixes, tes dépenses prévues et tes revenus du mois. L’appli te donne ton reste de fin de mois. Rien d’autre.
 
 2. Mon budget et mon épargne
-Tu choisis le matelas que tu veux garder à la fin du mois. L’appli calcule combien tu peux mettre de côté sans te mettre dans le rouge, et t’explique où le ranger.
+Tu choisis le matelas que tu veux garder à la fin du mois. L’appli calcule combien tu peux mettre de côté sans te mettre dans le rouge, et t’explique les placements qui existent, sans en choisir un pour toi.
 
 3. Tout mon patrimoine
-Livrets, assurance vie, PEA, compte titres, PER, SCPI, crowdfunding, crypto, immobilier, crédits : tu réunis tout au même endroit. Chaque placement a sa fiche, avec tes achats, tes ventes et ta plus ou moins value. Tu fais des simulations, tu découvres ton profil de risque et une répartition type, et tu coches tes versements programmés chaque mois. Tu peux aussi importer un fichier de ton courtier.
+Livrets, assurance vie, PEA, compte titres, PER, SCPI, crowdfunding, crypto, immobilier, crédits : tu réunis tout au même endroit. Chaque placement a sa fiche, avec tes achats, tes ventes et ta plus ou moins value. Tu fais des simulations, tu composes ton plan de versements avec les supports de ton choix, et tu coches chaque versement du mois. Tu peux aussi importer un fichier de ton courtier.
 
 Ce qui est gratuit, ce qui est payant
 
@@ -55,7 +55,7 @@ Tes comptes, tes dépenses et tes placements ne sont pas envoyés chez nous. Seu
 
 Pépite remplit l’appli pour toi
 
-Dis-lui ou écris-lui « Remplis mes charges fixes : loyer 600 €, box 25 € ». Pépite te montre ce qu’elle a compris, tu valides, c’est noté. Tu peux aussi lui parler, comme au téléphone. Elle n’hésite pas à te contredire si une idée te met en danger. Elle te signale aussi ce qui mérite un coup d’œil, et tu peux couper ses idées. C’est une intelligence artificielle : elle peut se tromper, et elle répond seulement sur l’argent et sur l’appli. Tes chiffres ne quittent ton téléphone que si tu acceptes.
+Écris-lui « Remplis mes charges fixes : loyer 600 €, box 25 € ». Pépite te montre ce qu’elle a compris, tu valides, c’est noté. Elle n’hésite pas à te contredire si une idée te met en danger. Elle te signale aussi ce qui mérite un coup d’œil, et tu peux couper ses idées. C’est une intelligence artificielle : elle peut se tromper, et elle répond seulement sur l’argent et sur l’appli. Tes chiffres ne quittent ton téléphone que si tu acceptes.
 
 Un œil sur tes dépenses
 
@@ -67,11 +67,11 @@ Mot de passe, code, empreinte ou double authentification : tu choisis. Avec un m
 
 Une communauté, avec des règles
 
-Réservée aux 18 ans et plus. Des groupes par sujet, sous pseudo. Les messages sont relus par une modération automatique, chacun peut signaler un contenu, et toute sanction se conteste auprès d’un humain.
+Il faut avoir 18 ans pour y écrire. Des groupes par sujet, sous pseudo. Les messages sont relus par une modération automatique, chacun peut signaler un contenu, et toute sanction se conteste auprès d’un humain.
 
 À savoir avant d’investir
 
-Mon Cap n’est ni une banque, ni un conseiller en investissement. Les répartitions sont des exemples par profil, pas des recommandations personnelles. L’appli ne te dit jamais quel titre acheter. Un placement peut perdre de la valeur, et les performances passées ne disent rien des performances futures. Les taux et les règles fiscales sont affichés avec leur source et leur date.
+Mon Cap n’est ni une banque, ni un conseiller en investissement. L’appli ne propose ni répartition, ni titre à acheter : c’est toi qui choisis, elle compte et t’explique. Un placement peut perdre de la valeur, et les performances passées ne disent rien des performances futures. Les taux et les règles fiscales sont affichés avec leur source et leur date.
 
 Une question ? contactmonpatrimoine1@gmail.com
 ```
@@ -117,7 +117,7 @@ Google demande de 2 à 8 captures pour téléphone. Vise 6 captures en 1080 × 1
 | 2 | Étapes rouges et vertes | Une étape à la fois |
 | 3 | Matelas et épargne conseillée | Épargne sans te mettre dans le rouge |
 | 4 | Onglet Patrimoine, mode démo | Tout ton patrimoine au même endroit |
-| 5 | Répartition type et versements à cocher | Comprends avant de placer |
+| 5 | Plan composé par la personne et versements à cocher | Tu choisis, tu verses, tu coches |
 | 6 | Pépite ouverte | Une question ? Pépite t’explique |
 
 Sur les captures 4 et 5, ajoute en petit : « Parcours patrimoine, sur abonnement. Chiffres d’exemple. »
@@ -144,7 +144,7 @@ Première version de Mon Cap.
 Calcule ton reste de fin de mois en quelques étapes.
 Choisis ton matelas et découvre combien tu peux mettre de côté.
 Réunis tout ton patrimoine, avec un mode démo pour essayer.
-Parle à Pépite, pose tes questions à la communauté.
+Écris à Pépite, pose tes questions à la communauté.
 Protège ton appli par mot de passe ou empreinte.
 
 Un souci, une idée ? Écris-nous : contactmonpatrimoine1@gmail.com

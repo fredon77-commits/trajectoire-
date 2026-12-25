@@ -55,8 +55,8 @@ export function intro() {
 
 export const PARCOURS = [
   { id: "budget", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Comptes, charges, dépenses, revenus", "Un reste de fin de mois clair"], prix: "Gratuit", teinte: 1 },
-  { id: "epargne", nom: "Budget et épargne", icone: "piggy-bank", phrase: "Je veux aussi savoir combien je peux mettre de côté.", points: ["Tout « Mon budget »", "Un matelas de fin de mois à toi", "L’épargne possible et où la placer"], prix: "Gratuit", teinte: 3 },
-  { id: "patrimoine", nom: "Tout mon patrimoine", icone: "gem", phrase: "Je veux suivre et faire grandir tout ce que je possède.", points: ["Tout « Budget et épargne »", "Onglets Patrimoine et Simuler", "Profil, répartition et check-list du mois", "Import de tes relevés"], prix: "Abonnement", abo: true, teinte: 4 },
+  { id: "epargne", nom: "Budget et épargne", icone: "piggy-bank", phrase: "Je veux aussi savoir combien je peux mettre de côté.", points: ["Tout « Mon budget »", "Un matelas de fin de mois à toi", "L’épargne possible, et un guide des placements"], prix: "Gratuit", teinte: 3 },
+  { id: "patrimoine", nom: "Tout mon patrimoine", icone: "gem", phrase: "Je veux suivre tout ce que je possède.", points: ["Tout « Budget et épargne »", "Onglets Patrimoine et Simuler", "Ton plan de versements et ta check-list du mois", "Import de tes relevés"], prix: "Abonnement", abo: true, teinte: 4 },
 ];
 
 export function choix() {

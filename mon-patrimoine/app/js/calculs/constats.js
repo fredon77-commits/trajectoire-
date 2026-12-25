@@ -71,14 +71,14 @@ export function constats(E, { depensesMois = 0, jour = jourDe(), tous = false, e
     // Le LEP dépend des revenus : on n'y parle de place restante qu'à qui en a déjà un.
     const autres = LIVRETS.filter((cl) => cl !== p.c.id && (cl !== "lep" || tenu(p.qui, "lep"))).map((cl) => [TAUX[cl].nom, TAUX[cl].plafond * 100 - tenu(p.qui, cl)]).filter(([, v]) => v >= 5000);
     dire("livret-plafond", 50, "info", `${p.nom} : plafond atteint`, `${p.valeur > plafond * 1.15 ? `Le plafond est de ${euros(plafond)} et tu as noté plus que ça : vérifie le montant.` : "Tu ne peux plus y verser, mais les intérêts continuent de s’ajouter."}${autres.length ? ` Il reste ${autres.map(([n, v]) => `${eur(v)} de place sur le ${n}`).join(" et ")}, garanti${autres.length > 1 ? "s" : ""} aussi.` : ""}`,
-      `Le plafond de ${euros(plafond)} concerne tes versements. Les intérêts peuvent le faire dépasser, c’est normal.${faite && !cheres.length ? " Ton épargne de secours est faite : le surplus peut aussi travailler ailleurs, si tu le souhaites." : ""}`, voir(p.id), [p.id], p.id);
+      `Le plafond de ${euros(plafond)} concerne tes versements. Les intérêts peuvent le faire dépasser, c’est normal.`, voir(p.id), [p.id], p.id);
   }
   const lep = biens.find((p) => p.c.id === "lep");
   if (lep) dire("lep-revenus", 25, "info", "LEP : une condition de revenus", "Ta banque vérifie chaque année que tu y as toujours droit. Si tes revenus dépassent la limite, elle te prévient.", `${TAUX.lep.conditions} C’est le livret garanti qui rapporte le plus : ${nombre(TAUX.lep.taux, 2)}${NB}% par an, sans impôt.`, voir(lep.id), [lep.id]);
   const surs = place.filter((p) => p.nature === "garanti").sort((a, b) => b.valeur - a.valeur), partSure = financier ? (somme(surs, (p) => p.valeur) / financier) * 100 : 0;
   if (partSure > 60 && mois >= 6 && !cheres.length) {
     const t = TAUX[surs[0].c.id]?.taux; dire("garanti-beaucoup", 45, "info", "Ton épargne est à l’abri", `${pc(partSure)} de tes placements sont garantis : ce montant ne baisse pas. En revanche, les prix peuvent monter plus vite que le taux.`,
-      `Sur un an, les prix ont monté de ${nombre(FISCAL.inflation.valeur)}${NB}%${t ? `, et ${surs[0].nom} rapporte ${nombre(t, 2)}${NB}%` : ""}. Ton épargne de secours est faite. Le surplus peut travailler ailleurs si tu le souhaites, en acceptant des hauts et des bas. Le laisser là est aussi un choix valable.`, { texte: "Voir où placer", a: "aller", d: { v: "placer" } }, ids(surs));
+      `Sur un an, les prix ont monté de ${nombre(FISCAL.inflation.valeur)}${NB}%${t ? `, et ${surs[0].nom} rapporte ${nombre(t, 2)}${NB}%` : ""}. Tout garder à l’abri est un choix valable. D’autres personnes acceptent des hauts et des bas pour une partie de leur argent. C’est toi qui décides.`, voir(surs[0].id), ids(surs));
   }
 
   // Les garanties : seulement quand on s'en approche, et seulement si le nom de la banque est connu

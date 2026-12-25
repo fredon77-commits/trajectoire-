@@ -16,7 +16,7 @@ const F0 = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", 
 
 const EXEMPLES = {
   comptes: ["Dis-moi ce qu’il y a sur ton compte", "« Compte courant, 1 200 euros. » Je note, et on passe à la suite."],
-  charges: ["Dicte-moi tes charges fixes", "« Loyer 600, box 25, téléphone 12. » Je remplis les lignes, tu vérifies."],
+  charges: ["Écris-moi tes charges fixes", "« Loyer 600, box 25, téléphone 12. » Je remplis les lignes, tu vérifies."],
   depenses: ["Tes dépenses prévues, en une phrase", "« Courses 350, essence 80, restaurant 60. » Je range tout au bon endroit."],
   revenus: ["Qu’est-ce qui rentre ce mois-ci ?", "« Salaire 1 800, arrivé le 28. » Je m’occupe du reste."],
   matelas: ["On choisit ton matelas ?", "La somme sous laquelle tu ne veux pas descendre. « Garde-moi 200 euros. »"],
@@ -29,14 +29,14 @@ export function idees(E, maintenant, { notifs = false } = {}) {
   const mettre = (sujet, poids, x) => L.push({ id: `${sujet}-${ici.cle}`, sujet, poids, humeur: "content", action: null, silence: 7, pages: ["mois"], dit: false, ...x });
   const options = (fini) => ({ fini, personnes: E.personnes || [], partage: E.reglages?.partage }), vu = (m) => (p === "budget" ? { ...m, matelas: null, gel: null } : m);
 
-  // --- le mois se prépare : la première étape encore rouge, et Pépite la remplit à la voix
+  // --- le mois se prépare : la première étape encore rouge, et Pépite la remplit en une phrase
   if (!ici.genere && !ici.apres && ici.cle >= reel) {
     const e = etapesDe(p).find((x) => !ici.etapes[x] || manquePour(x, ici));
     if (!e) return L;
     const manque = manquePour(e, ici), pleine = !manque && (ici[e]?.length || e === "matelas"), confirmer = /confirmer/.test(manque);
     if (confirmer) mettre("etapes", 80, { silence: 1, titre: "Tes revenus sont arrivés ?", texte: `${accord(ici.revenus.filter((r) => !r.etat).length, "revenu")} à confirmer, et ton reste sera juste.`, action: ["etape", { v: "revenus" }], bouton: "On regarde" });
     else if (pleine) mettre("etapes", 80, { silence: 1, titre: "Cette étape est prête", texte: "Un coup d’œil, tu valides, et elle passe au vert.", action: ["etape", { v: e }], bouton: "Je vérifie" });
-    else mettre("etapes", 80, { silence: 1, titre: EXEMPLES[e][0], texte: EXEMPLES[e][1], action: ["pepite", { sujet: e }], bouton: "Je te dicte" });
+    else mettre("etapes", 80, { silence: 1, titre: EXEMPLES[e][0], texte: EXEMPLES[e][1], action: ["pepite", { sujet: e }], bouton: "Je t’écris" });
     return L;
   }
 
@@ -111,8 +111,8 @@ export function idees(E, maintenant, { notifs = false } = {}) {
 
   // --- patrimoine
   if (p === "patrimoine" && E.actifs?.length) {
-    const X = existant(E.actifs, { personnes: E.personnes || [] }).places, plein = X.find((x) => !x.reste), suite = plein && X.find((x) => x.reste && x.qui === plein.qui);
-    if (plein) mettre("livret-plein", 46, { id: `livret-plein-${plein.classe}-${plein.qui || ""}`, silence: 60, pages: ["patrimoine"], titre: `${plein.nom} plein${plein.de ? ` pour ${plein.de}` : ""}, bravo`, texte: suite ? `Il ne prend plus de versement. Le ${suite.nom} fonctionne pareil et peut encore recevoir ${eur(suite.reste, true)}.` : "Il ne prend plus de versement. Voyons où peut aller la suite.", humeur: "fete", action: ["fiche-aide", { v: "livret-a-plein" }], bouton: "Et la suite ?" });
+    const plein = existant(E.actifs, { personnes: E.personnes || [] }).places.find((x) => !x.reste);
+    if (plein) mettre("livret-plein", 46, { id: `livret-plein-${plein.classe}-${plein.qui || ""}`, silence: 60, pages: ["patrimoine"], titre: `${plein.nom} plein${plein.de ? ` pour ${plein.de}` : ""}, bravo`, texte: "Il ne prend plus de versement, seulement des intérêts. Je peux te montrer ce qui existe d’autre, et c’est toi qui choisis.", humeur: "fete", action: ["fiche-aide", { v: "livret-a-plein" }], bouton: "Et la suite ?" });
     const d = E.histo?.at(-1)?.d, vieux = d ? numero(maintenant) - numero(duJour(d)) : 0;
     if (vieux >= 30) mettre("valeurs", 38, { silence: 10, pages: ["patrimoine"], titre: "On met tes valeurs à jour ?", texte: `Elles datent du ${duJour(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. Deux minutes, et ta courbe repart.`, action: ["aller", { v: "actualiser" }], bouton: "On y va" });
   }

@@ -141,8 +141,9 @@ export const scores = lecteur(POIDS);
 /** Les mots tels que la mémoire les compare : écrits comme on les entend. */
 export const sonsDe = (t) => motsDe(t).map(phon);
 const memoire = rappeler(SOUVENIRS, SIGNES, sonsDe);
-/** Prépare la mémoire à un moment calme, par petites tranches : la première question n'attend pas, et l'écran ne se fige pas. */
-export const eveiller = () => { if (memoire.avancer()) setTimeout(eveiller, 30); };
+/** Prépare la mémoire à un moment calme, une petite tranche à la fois : la première question n'attend pas, et l'écran ne se fige pas. reveil.js appelle la suite. */
+let prete = false; export const eveiller = () => { prete ||= !memoire.avancer(); return prete; };
+export const pret = () => prete;
 /** Combien de phrases d'exemple la mémoire garde. */
 export const exemplesAppris = () => SOUVENIRS.classes.reduce((n, [, , p]) => n + p.split(" ").length, 0);
 

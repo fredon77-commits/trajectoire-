@@ -97,10 +97,10 @@ test("mois suivant, charge en hausse, bonne nouvelle, oubli", () => {
   const F = { ...E, courant: "2027-04", mois: { ...E.mois, "2027-04": m2 } }, L = idees(F, le(16, 10, 3)); assert.match(de(L, "hausse").texte, /13,99.*15,99.*24\s€/); assert.equal(de(L, "bravo").action, null); assert.equal(de(idees(F, le(10, 10, 3)), "bravo"), undefined);
   const O = etat({ depenses: [poste("c", "Courses", 40000, [[2000, 3]])] }); assert.equal(de(idees(O, le(7)), "oubli"), undefined); assert.match(de(idees(O, le(8)), "oubli").texte, /3 mars/);
 });
-test("patrimoine : livret plein avec la place exacte sur l'autre, versements et valeurs anciennes", () => {
+test("patrimoine : livret plein sans proposer un autre placement, versements et valeurs anciennes", () => {
   const plan = { valide: true, lignes: [{ id: "1", nom: "A", montant: 5000 }, { id: "2", nom: "B", montant: 10000 }, { id: "3", nom: "C", montant: 4000, fait: true }] };
   const E = etat({ plan }, { parcours: "patrimoine", actifs: [{ id: "x", classe: "livret-a", nom: "Livret A", valeur: 2295000 }, { id: "y", classe: "ldds", nom: "LDDS", valeur: 300000 }], histo: [{ d: "2027-01-20", net: 1 }] }), L = idees(E, le(12));
-  assert.match(de(L, "livret-plein").texte.replace(/\s/g, ""), /9000€/); assert.match(de(L, "versement").texte, /150/); assert.match(de(L, "valeurs").texte, /20 janvier/);
+  assert.match(de(L, "livret-plein").texte, /ne prend plus de versement.*c’est toi qui choisis/); assert.doesNotMatch(de(L, "livret-plein").texte, /LDDS|€/); assert.match(de(L, "versement").texte, /150/); assert.match(de(L, "valeurs").texte, /20 janvier/);
   assert.equal(choisir(L, null, { page: "patrimoine", maintenant: le(12) }).sujet, "versement"); assert.deepEqual(L.filter((x) => x.pages.includes("mois") && ["livret-plein", "valeurs"].includes(x.sujet)), []);
 });
 

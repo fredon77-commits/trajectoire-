@@ -8,7 +8,7 @@ const etape = (nom) => { M().etapes[nom] = 1; };
 
 test("l'exemple du client, du début à la fin : l'étape passe au vert et tout s'annule d'un coup", () => {
   monde("vide"); M().comptes[0].solde = 100000; etape("comptes"); const avant = photo(); let e = D.ouvrir("charges");
-  assert.match(e.dit, /^Je t’écoute : dis-moi chaque charge et son montant/); assert.deepEqual([e.lignes, e.total, e.pret], [[], 0, false]);
+  assert.match(e.dit, /^Dis-moi chaque charge et son montant/); assert.deepEqual([e.lignes, e.total, e.pret], [[], 0, false]);
   e = dire("loyer 600, box 25, l'électricité 80 le 12 et l'assurance de la voiture 41 euros 50"); assert.equal(voir(e), "Loyer 600, Internet 25, Électricité, gaz 80 j12, Assurance auto 41.5"); assert.equal(e.total, 74650);
   e = dire("Non, l'électricité c'est 90"); assert.equal(voir(e), "Loyer 600, Internet 25, Électricité, gaz 90 j12, Assurance auto 41.5");
   e = dire("Enlève la box"); assert.equal(voir(e), "Loyer 600, Électricité, gaz 90 j12, Assurance auto 41.5"); assert.equal(e.total, 73150);

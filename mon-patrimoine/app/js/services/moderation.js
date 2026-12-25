@@ -6,7 +6,7 @@
 // On préfère laisser passer un cas douteux (le second avis du serveur le relira) plutôt que
 // de punir quelqu'un qui raconte une arnaque ou qui râle contre la bourse.
 
-import { ARGENT, peser, SEUIL } from "./veille.js";
+import { ARGENT, peser, SEUIL, reveiller, reveil as reveilVeille } from "./veille.js";
 
 /* ------------------------------------------------------------------ */
 /* 1. Les règles, affichées telles quelles aux membres                 */
@@ -898,3 +898,6 @@ export function sanction(avertissements, gravite) {
 
 /** Message affiché pour une règle, utilisé aussi quand la décision vient du serveur. */
 export const motifDe = (regle) => MOTIFS[regle] ?? "Ce message ne respecte pas les règles de la communauté.";
+
+/** Lit une première fois toutes les règles, par petites tranches, à un moment calme (reveil.js). */
+export function* reveil() { yield* reveilVeille(); yield* reveiller([ORAL, LARGE, DETRESSE, DOUTE, COURANT, INDICES, VIOLENCES, EMPRISE, FORMULES, MOTS_FORTS]); }

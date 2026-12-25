@@ -126,8 +126,10 @@ function reprendre() {
   if (x !== el && ecrit) { x.value = el.value; for (const k of ["_faux", "_depart", "_ecrit", "_vu"]) if (el[k] !== undefined) x[k] = el[k]; if (el._faux) marquer(x, true); }
   x.focus?.({ preventScroll: true }); poserCurseur(); setTimeout(poserCurseur, 0); // entrer dans un montant le sélectionne : la frappe suivante l'effacerait
 }
+// Un nom sans aucun espace (« AMUNDI_MSCI_WORLD_SWAP ») ne doit pas élargir la page : dans le texte, jamais dans un attribut ni dans un champ, il peut se couper tous les dix signes.
+export const secable = (html) => html.replace(/[^\s<>"'=]{19,}(?=[^<>]*<(?!\/textarea))/g, (m) => m.replace(/(?:&[a-z\d#]+;|[^&]){10}(?=.)/gi, "$&<wbr>"));
 export function poser(racine, html) {
-  const t = document.createElement("template"); t.innerHTML = html;
+  const t = document.createElement("template"); t.innerHTML = secable(html);
   const w = document.createTreeWalker(t.content, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode; if (n.parentNode.nodeName !== "TEXTAREA") { const v = typo(n.data); if (v !== n.data) n.data = v; } }
   viser(racine, t.content); enfants(racine, t.content); reprendre();
 }
@@ -180,10 +182,10 @@ function garder() {
   try { if (n && !garde) { history.pushState({ mp: 1 }, ""); garde = true; } else if (!n && garde && !muet) { muet = true; history.back(); } } catch { /* bac à sable */ }
 }
 // Le retour du téléphone sur une saisie commencée : la première fois on la garde, la deuxième ferme.
-let retenu = 0;
+let retenu = 0; const GARDE = "Je garde ce que tu as écrit. Refais retour pour fermer sans enregistrer.";
 function retenir() {
-  if (!saisieEnCours() || Date.now() - retenu < 5000) { retenu = 0; return false; }
-  retenu = Date.now(); secouer([...document.querySelectorAll(".voile:not(.sort) .feuille")].pop()); dire("Je garde ce que tu as écrit. Refais retour pour fermer sans enregistrer."); return true;
+  if (!saisieEnCours() || Date.now() - retenu < 5000) { retenu = 0; bulles = bulles.filter((b) => b.texte !== GARDE); return false; }
+  retenu = Date.now(); secouer([...document.querySelectorAll(".voile:not(.sort) .feuille")].pop()); dire(GARDE); return true;
 }
 export function arriere() {
   if (document.documentElement.hasAttribute("data-verrou")) return false; // verrouillée : rien ne bouge dessous
@@ -255,7 +257,7 @@ export function pluie(n = 26, pres) {
   if (calme()) return;
   const r = pres?.getBoundingClientRect(), x0 = r ? r.left + r.width / 2 : innerWidth / 2, y0 = r ? r.top + r.height / 2 : innerHeight * 0.35;
   const zone = document.createElement("div"); zone.className = "pluie"; document.body.append(zone);
-  const teintes = ["#FFCB2E", "#2A3BEB", "#0E9F5B", "#FF6B57", "#F2A900"];
+  const teintes = ["#F5C04A", "#1C4454", "#8FE0B1", "#E58A6A", "#7FB4C4"];
   for (let i = 0; i < n; i++) {
     const p = document.createElement("i"), piece = i % 3 === 0, a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 130;
     p.className = piece ? "piece" : ""; if (!piece) p.style.background = teintes[i % 5]; zone.append(p);
@@ -288,7 +290,7 @@ export function saisieEnCours() {
 }
 /** Ce que la personne regarde : la page, et l'élément de la feuille la plus haute qui en connaît un. */
 export function ouvertSur() {
-  const c = { page: N.page, actif: N.page === "actif" ? N.p.v : null, ligne: null, liste: null, enveloppe: null, portefeuille: N.page === "portefeuille" ? N.p.v : null };
+  const c = { page: N.page, actif: N.page === "actif" ? N.p.v : null, ligne: null, liste: null, enveloppe: null, portefeuille: N.page === "portefeuille" ? N.p.v : null, ...(N.page === "etape" && { etape: N.p.v }) };
   for (const f of ouvertes()) { const x = f.sur?.() || {}; if (x.actif || x.portefeuille) { c.actif = c.portefeuille = null; } if (x.actif || x.enveloppe || x.ligne || x.portefeuille) Object.assign(c, { ligne: null, liste: null, enveloppe: null }); for (const k in x) if (x[k]) c[k] = x[k]; if (!c.ligne) c.liste = null; }
   return c;
 }

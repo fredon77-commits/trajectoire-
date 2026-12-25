@@ -1,5 +1,4 @@
 import { cleMois, moisVide } from "./calculs/budget.js";
-import { profil } from "./calculs/repartition.js";
 import { patrimoineExemple } from "./demo-patrimoine.js";
 // Un foyer inventé, pour essayer le parcours complet. Aucune donnée réelle.
 export function exemple(e, id) {
@@ -18,9 +17,6 @@ export function exemple(e, id) {
     revenus: L([["Salaire", "banknote", 218000, { etat: "inclus" }], ["Remboursement", "refresh-cw", 3500, { unefois: true }]]),
     matelas: 20000, etapes: { comptes: 1, charges: 1, depenses: 1, revenus: 1, matelas: 1 }, genere: Date.now(),
   };
-  // Un profil équilibré, comme ses placements : livrets, fonds euros, actions, un peu de SCPI.
-  e.reponses = { but: 3, secours: 3, chute: 3, revenus: 3, savoir: 3, choix: 1, dettes: 2 };
-  e.profil = { ...profil(e.reponses), date: Date.now() };
   patrimoineExemple(e, id, jour);
   e.objectifs = [{ id: id(), nom: "Voyage au Japon", icone: "plane", cible: 350000, deja: 120000 }];
   return e;

@@ -6,8 +6,8 @@
             <aapt:attr name="android:fillColor">
                 <gradient android:type="linear" android:startX="150" android:startY="90" android:endX="330" android:endY="450">
                     <item android:offset="0" android:color="#FFFFFF" />
-                    <item android:offset="0.55" android:color="#F3F5FF" />
-                    <item android:offset="1" android:color="#BFC8FF" />
+                    <item android:offset="0.55" android:color="#F3F9FB" />
+                    <item android:offset="1" android:color="#C4DCE5" />
                 </gradient>
             </aapt:attr>
         </path>

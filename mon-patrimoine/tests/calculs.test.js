@@ -5,7 +5,7 @@ import { bilan, moisSuivant, nouvellePhoto, manquePour, virements, joursRestants
 import { constats } from "../app/js/calculs/constats.js";
 import { mesurer, synthese, archiver } from "../app/js/calculs/patrimoine.js";
 import { projection, objectif, revenu, credit, inflation, equilibrer, capitaliser, gainPlafonne } from "../app/js/calculs/simulations.js";
-import { profil, repartir, partager, ajuster, ecart, TYPES, QUESTIONS } from "../app/js/calculs/repartition.js";
+import { partager, ajuster, ecart } from "../app/js/calculs/repartition.js";
 import { releve, portefeuille, argent, jour } from "../app/js/calculs/import.js";
 import { classer, dejaNotees, soldeDuMois, appliquerReleve } from "../app/js/calculs/classement.js";
 import { assainir, defaire } from "../app/js/calculs/surete.js";
@@ -160,18 +160,10 @@ test("inflation et rééquilibrage", () => {
   const L = equilibrer([{ valeur: 600, cible: 50 }, { valeur: 100, cible: 50 }], 300); assert.deepEqual(L.map((x) => Math.round(x.ajout)), [0, 300]); proche(equilibrer([{ valeur: 10, cible: 60 }, { valeur: 5, cible: 40 }], 100).reduce((t, x) => t + x.ajout, 0), 100, 1e-9);
 });
 
-// --- profil et répartition -------------------------------------------------------------------------
-test("répartitions types : chaque profil fait 100 %", () => { for (const t of Object.values(TYPES)) assert.equal(Object.values(t).reduce((a, b) => a + b, 0), 100); });
-test("tous les questionnaires possibles : niveau entre 1 et 5, garde-fous respectés", () => {
-  const total = QUESTIONS.reduce((t, q) => t * q.r.length, 1); for (let n = 0; n < total; n++) { let k = n; const rep = {}; for (const q of QUESTIONS) { rep[q.id] = q.r[k % q.r.length][1]; k = Math.floor(k / q.r.length); } const p = profil(rep); assert.ok(p.niveau >= 1 && p.niveau <= 5); if (rep.but === 0) assert.equal(p.niveau, 1); if (rep.secours === 0 || rep.chute === 0 || rep.dettes === 0 || rep.but === 1) assert.ok(p.niveau <= 2); }
-  assert.equal(profil(Object.fromEntries(QUESTIONS.map((q) => [q.id, 4]))).niveau, 5); assert.equal(profil(Object.fromEntries(QUESTIONS.map((q) => [q.id, 0]))).niveau, 1);
-});
-test("la répartition tombe juste au centime, sans ligne de moins de 10 €", () => {
-  for (let k = 0; k < 600; k++) { const montant = 100 + alea(300000), p = { niveau: 1 + alea(5), secours: !alea(2) }, L = repartir(montant, p); assert.equal(L.reduce((t, l) => t + l.montant, 0), montant); if (L.length > 1) assert.ok(L.every((l) => l.montant >= 1000)); if (p.secours) assert.equal(L[0].id, "livret"); }
-  assert.equal(partager(10001, [{ poids: 1 }, { poids: 1 }, { poids: 1 }]).reduce((t, l) => t + l.montant, 0), 10001);
-});
+// --- le plan de versements ---------------------------------------------------------------------------
+test("partager tombe juste au centime", () => { assert.equal(partager(10001, [{ poids: 1 }, { poids: 1 }, { poids: 1 }]).reduce((t, l) => t + l.montant, 0), 10001); });
 test("ajuster respecte ce qui est fixé ou déjà versé", () => {
-  const p = { montant: 60000, lignes: [{ id: "a", montant: 20000, fait: true, poids: 1 }, { id: "b", montant: 5000, fixe: true, poids: 1 }, { id: "c", montant: 1, poids: 2 }, { id: "d", montant: 1, poids: 1 }] }, q = ajuster(p); assert.equal(ecart(q), 0); assert.equal(q.lignes[0].montant, 20000); assert.equal(q.lignes[1].montant, 5000); assert.deepEqual(q.lignes.slice(2).map((l) => l.montant), [23300, 11700]);
+  const p = { montant: 60000, lignes: [{ id: "a", montant: 20000, fait: true, poids: 1 }, { id: "b", montant: 5000, fixe: true, poids: 1 }, { id: "c", montant: 200 }, { id: "d", montant: 100 }] }, q = ajuster(p); assert.equal(ecart(q), 0); assert.equal(q.lignes[0].montant, 20000); assert.equal(q.lignes[1].montant, 5000); assert.deepEqual(q.lignes.slice(2).map((l) => l.montant), [23300, 11700]);
   assert.notEqual(ecart(ajuster({ ...p, montant: 100 })), 0);
 });
 

@@ -13,14 +13,17 @@ import { comprendre, rectifie, reponse, patience, avantFin, DEMANDE } from "./co
 import { ACTIONS, executer, trouverComptes, TITRE } from "./actions.js";
 import { montants, reperer, abime, completer, rienQue, redis } from "./nombres.js";
 import { nu, reconnaitre } from "./mots.js";
+import { endirect } from "./puisje.js";
 import { repondreTitre } from "./titre.js";
+import { ecartDit } from "./tournures.js";
 import { somme, comptesDe, mettreComptes, estPassee, manquePour } from "../calculs/budget.js";
 import { eur, pluriel } from "../ui.js";
 import { detresse, intime } from "../services/moderation.js";
 import { repondre } from "../services/assistant.js";
+import { garde as prudence, reponseDe } from "./prudence.js";
 
 const LISTES = ["charges", "depenses", "revenus"], MOTS = { charges: ["charge"], depenses: ["dépense", "dépenses"], revenus: ["revenu"], comptes: ["compte"], matelas: ["ligne"] };
-const EXEMPLE = { comptes: "compte courant 1 200", charges: "loyer 600", depenses: "courses 300", revenus: "salaire 1 500", matelas: "200 euros" };
+export const EXEMPLE = { comptes: "compte courant 1 200", charges: "loyer 600", depenses: "courses 300", revenus: "salaire 1 500", matelas: "200 euros" };
 // Un oubli possible, proposé une seule fois, à côté du récapitulatif. Il n'empêche jamais de dire oui.
 const RAPPEL = { charges: [["Loyer", "Ajouter le loyer", ["Loyer", "Crédit immobilier"]], ["Électricité, gaz", "Ajouter l’électricité"], ["Téléphone", "Ajouter le téléphone", ["Téléphone", "Téléphone, internet"]], ["Internet", "Ajouter la box", ["Internet", "Téléphone, internet"]], ["Assurance logement", "Ajouter l’assurance du logement"]], depenses: [["Courses", "Ajouter les courses"], ["Essence", "Ajouter l’essence", ["Essence", "Transport", "Voiture"]]] };
 let D = null; // { sujet, B: brouillon, base, soldes, attente, file, compte, rappel, pret, dit, passe: [copies] }
@@ -75,6 +78,8 @@ export function etat() {
 const nomme = (a) => nu([a.args?.note, a.args?.nom, a.args?.cherche].filter((x) => typeof x === "string").join(" ")), somme0 = (a) => (Number.isFinite(a.args?.montant) ? Math.abs(a.args.montant) : null);
 /** « En fait c'était 18 », quand rien n'est encore noté : la somme change dans ce qui attend. La ligne nommée, sinon celle qui avait cette somme, sinon la dernière dite. Rend les actions corrigées, ou null. */
 export function rectifier(actions, phrase, x = rectifie(phrase)) {
+  // « Le loyer augmente de 15 euros », « en fait 20 » : c'est l'augmentation qui change, ou le nouveau loyer si la somme est grande.
+  const e = actions?.length === 1 && actions[0].nom === "ligne-mettre" && actions[0].args.plus && x?.montant > 0 && !x.nom ? actions[0].args : null; if (e) { const { plus, ...args } = e, avant = ecartDit(e, Etat.E).avant || 0; return [{ nom: "ligne-mettre", args: x.montant < avant / 2 ? { ...e, plus: plus < 0 ? -x.montant : x.montant } : { ...args, montant: x.montant } }]; }
   if (!x || !actions?.length) return null; const S = actions.map((a, i) => ({ a, i })).filter(({ a }) => somme0(a) !== null), N = x.nom ? S.filter(({ a }) => ` ${nomme(a)} `.includes(` ${x.nom} `) || ` ${x.nom} `.includes(` ${nomme(a)} `)) : S, V = x.ancien ? N.filter(({ a }) => somme0(a) === x.ancien) : N, y = V.at(-1); if (!y) return null;
   const vieux = somme0(y.a), neuf = (a) => { const { autre: _, ...args } = a.args; return { ...a, args: { ...args, montant: a.args.montant < 0 ? -x.montant : x.montant, ...(args.attend ? { attend: { texte: redit(args.attend.texte, vieux, x.montant), choix: args.attend.choix.map((c) => ({ texte: redit(c.texte, vieux, x.montant), actions: c.actions.map((b) => (somme0(b) === vieux ? neuf(b) : b)) })) } } : {}) } }; }; return actions.map((a, i) => (i === y.i ? neuf(a) : a));
 }
@@ -223,7 +228,9 @@ const DEMANDEUR = /\?|^\s*(?:c.est quoi|qu.est[- ]ce|pourquoi|comment|est[- ]ce|
 const PLUSTARD = /^(?:(?:euh|bah|ben|non|oui) )*(?:(?:je|j) )?(?:(?:ne |n )?(?:sais|ai) (?:pas|plus)(?: encore| du tout)?|aucune idee|plus tard|passe|on verra(?: plus tard| ca| apres)?|laisse(?: (?:le|la|ca))?(?: de cote)?|pas (?:tout de suite|maintenant|encore)|apres|suivante?)$/, SEULE = /^(?:(?:euh|ben|bah|oui|non|c est|il y a|y a|j ai|j en ai pour|j en mets?|mets?|environ|a peu pres|dans les|disons|pour|ca|plutot|bon|alors|de|la|dessus|ce|mois|ci|par|je|prevois|compte) ?)*$/;
 const AUCUN = /^(?:(?:bah|ben|non|bon|la|je crois que) )*(?:(?:je|j|on|il|y|nous) (?:n )?(?:y )?(?:en )?(?:ai|a|avons) )?(?:pas|aucune?s?|zero|0|rien|plus)(?: (?:(?:de|d|du|des|une?|seule?) )*(?:charges?|revenus?|depenses?|comptes?|salaires?|rentrees?|matelas))?(?: (?:fixes?|prevue?s?|d argent))?(?: (?:ce mois(?: ci)?|du tout|pour l instant|pour le moment|en ce moment|a (?:noter|declarer|payer)))*$/;
 export function entendre(phrase, { provisoire = false, maintenant } = {}) {
-  if (!D) return null; if (patience(phrase) && !(D.attente?.vide && PLUSTARD.test(nu(phrase)))) return { ...etat(), ...(provisoire ? { provisoire: true } : {}) }; // « attends », « hum » : rien ne bouge
+  if (!D) return null; phrase = endirect(phrase, D.sujet);
+  const redite = !provisoire && nu(phrase), deja = redite && D.redite === redite && D.attente && redite.length > 5 && !montants(phrase).length && !reponse(phrase); if (redite) D.redite = redite; if (deja) { D.dit = `J’ai bien compris. ${D.attente.question.texte}`; return etat(); } // la même phrase redite pendant la question
+  if (patience(phrase) && !(D.attente?.vide && PLUSTARD.test(nu(phrase)))) return { ...etat(), ...(provisoire ? { provisoire: true } : {}) }; // « attends », « hum » : rien ne bouge
   if (provisoire) { const garde = D; D = { ...copie({ ...garde, attente: null }), prov: true, attente: garde.attente && { ...garde.attente } }; try { return { ...pas(phrase, maintenant, true), provisoire: true }; } finally { D = garde; } }
   const avant = { ...copie({ ...D, passe: [], attente: null }), attente: D.attente }, passe = D.passe, r = pas(phrase, maintenant, false); if (D && r) D.passe = [...passe, avant].slice(-20); return r;
 }
@@ -252,6 +259,8 @@ function pas(phrase, maintenant, provisoire) {
   if (D.pret && (rep === "oui" || rep === "tout")) return provisoire ? etat() : valider(); if (D.pret && rep === "non") { D.pret = false; D.fin = lignes().length > 0; D.dit = lignes().length || mois()[D.sujet]?.length ? "D’accord. Dis-moi ce qu’il faut changer." : `D’accord. Dis-moi par exemple « ${EXEMPLE[D.sujet]} ».`; return etat(); }
   if (rep === "oui" && !provisoire && lignes().length && /^(?:(?:ok|oui|c est bon|vas y) )*(?:tu peux )?valide/.test(nu(phrase))) { const e = conclure(); return D?.pret ? valider() : e; } // « valide tout » : chaque ligne vient d'être redite, il n'y a rien à redemander
   if (rep === "tout" || (rep === "oui" && (lignes().length || D.sujet === "comptes" || mois()[D.sujet]?.length)) || (rep === "non" && !lignes().length)) return provisoire ? etat() : conclure(); if (rep) { D.dit = lignes().length ? "D’accord. Dis-moi ce qu’il faut changer, ou « c’est tout »." : DEMANDE[D.sujet]; return etat(); }
+  // La même garde que hors de la dictée : une envie ou l'argent d'un autre n'entre pas dans l'étape, ce qui est fait dans la même phrase y entre.
+  const P = M.length ? prudence(phrase, D.B) : null; if (P && P.motif !== "liste" && !P.proche) { if (P.autres && P.autres.length < phrase.length) return pas(P.autres, maintenant, provisoire); if (!provisoire) D.dit = [reponseDe({ ...P, essai: null }).texte, encore() || "Ensuite ?"].join(" "); return etat(); }
   D.pret = false; D.compris = false; D.oubli = null; const finAvant = D.fin; if (garder.pret && lignes().length) D.fin = true; const seule = D.seule; D.seule = null; const r = comprendre(phrase, { E: D.B, dialogue: D.sujet, maintenant }), garde = D.attente, file = D.file;
   const ICI = new Set(["ligne-mettre", "ligne-supprimer", "ligne-renommer", "ligne-passee", "solde", "compte-ajouter", "compte-renommer", "personne-ajouter", "matelas"]), A = r.actions.filter((a) => ICI.has(a.nom)), autres = r.actions.filter((a) => !ICI.has(a.nom));
   if (seule && !M.length && A.length === 1 && A[0].nom === "ligne-mettre" && absent(A[0].args.montant)) A[0] = { ...A[0], args: { ...A[0].args, montant: seule } }; // « 40 » puis « la cantine »

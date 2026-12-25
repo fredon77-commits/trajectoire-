@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { VERIFIE, PLACEMENTS, ANNONCES, FISCAL } from "../app/js/contenu/taux.js";
 import { PLATEFORMES } from "../app/js/contenu/plateformes.js";
 import { THEMES, FAQ } from "../app/js/contenu/faq.js";
+import { CONFIG } from "../app/js/config.js";
 
 const ENVELOPPES = ["pea", "cto", "assurance-vie", "per", "crypto", "crowdfunding", "scpi", "metaux"];
 const ids = (l) => l.map((x) => x.id);
@@ -125,7 +126,7 @@ test("faq : réponses courtes, claires et cherchables", () => {
 test("faq : aucun chiffre de marché ou de fiscalité sans source", () => {
   // Ces réponses ne contiennent que des exemples de calcul ou des repères internes à l'application.
   const exemples = new Set(["cout-enfant", "epargner-petit-salaire", "charge-ou-depense", "reste-fin-de-mois", "revenus-irreguliers", "budget-a-deux", "grosses-depenses", "epargner-sans-y-penser",
-    "calcul-patrimoine", "diversifier", "quel-risque", "cest-quoi-dca", "poids-des-frais", "combien-en-crypto", "commencer-tot", "perte-puis-gain", "interets-composes", "epargner-pour-projet", "rendement-locatif"]);
+    "calcul-patrimoine", "diversifier", "quel-risque", "cest-quoi-dca", "poids-des-frais", "combien-en-crypto", "commencer-tot", "perte-puis-gain", "interets-composes", "epargner-pour-projet", "rendement-locatif", "appli-gratuite", "contenu-abonnement"]);
   for (const f of FAQ) {
     if (f.source || f.verifie) source(f, f.id, FAQ_VERIFIEE);
     if (/\d ?[%€]/.test(f.r) && !exemples.has(f.id)) assert.ok(f.source, `chiffre sans source : ${f.id}`);
@@ -134,13 +135,18 @@ test("faq : aucun chiffre de marché ou de fiscalité sans source", () => {
   assert.ok(FAQ.filter((f) => f.source).length >= 40, "trop de réponses sans source");
 });
 
+test("faq : le prix de l'abonnement est celui de l'appli, partout", () => {
+  const A = CONFIG.abonnement, prix = [A.mensuel.prix, A.annuel.prix].map((x) => x.toFixed(2).replace(".", ","));
+  for (const id of ["appli-gratuite", "contenu-abonnement"]) { const f = FAQ.find((x) => x.id === id); for (const p of prix) assert.ok(f.r.includes(`${p} €`), `${id} : ${p}`); }
+});
+
 test("faq : le thème budget ne parle jamais d'épargne", () => {
   for (const f of FAQ.filter((x) => x.theme === "budget")) assert.ok(!/épargn|placement|invest/i.test(f.q + f.r), f.id);
 });
 
 test("faq : le thème appli couvre l'essentiel", () => {
   const tout = FAQ.filter((f) => f.theme === "appli").map((f) => f.q + f.r).join(" ");
-  for (const m of [/téléphone/, /Restaurer/, /parcours/, /import de tes relevés/, /Paiements et abonnements/, /mode démo/, /prestataire agréé/, /Pépite/, /pause de 24 heures/, /contactmonpatrimoine1@gmail\.com/, /répartition type/]) assert.match(tout, m);
+  for (const m of [/téléphone/, /Restaurer/, /parcours/, /import de tes relevés/, /Paiements et abonnements/, /mode démo/, /prestataire agréé/, /Pépite/, /pause de 24 heures/, /contactmonpatrimoine1@gmail\.com/, /tu choisis tes supports/]) assert.match(tout, m); assert.doesNotMatch(tout, /répartitions? types?|profil de risque/);
 });
 
 test("cohérence : la faq et les taux disent la même chose", () => {

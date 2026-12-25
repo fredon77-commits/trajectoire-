@@ -1,0 +1,87 @@
+/* L'habillage de Mon Cap : bandeau pétrole, grands chiffres, touches corail, listes sans boîtes. Chargé en dernier. Les couleurs viennent d'app.css. */
+body { font-variant-numeric: tabular-nums; font-size: 15.5px; } b { font-weight: 600; }
+h1 { font-size: 29px; line-height: 1.12; font-weight: 600; } h2 { font-size: 24px; line-height: 1.15; font-weight: 600; } h3, h2.h3 { font: 600 16px/1.3 var(--sans); letter-spacing: 0; } h2.h3 { font: 600 24px/1.15 var(--serif); margin: 14px 0 -4px; }
+.gros, .tres-gros { font-weight: 600; letter-spacing: -.02em; } .tres-gros { font-size: calc(clamp(40px, 13vw, 58px) * var(--r, 1)); line-height: 1.05; }
+.titre-bloc { margin: 20px 0 -6px; } .titre-bloc h2 { font-size: 24px; }
+
+/* la tête : même pétrole que le bandeau, d'un seul tenant */
+.haut { background: var(--deep); color: var(--sur-deep); backdrop-filter: none; } .haut .rond.nu { color: var(--sur-deep); } .haut .appel { background: var(--deep-2); }
+.marque > span { min-width: 0; display: grid; } .marque b { font: 600 17px/1.2 var(--sans); letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; } .marque small { font-size: 14px; line-height: 1.25; color: var(--deep-d); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .marque img { flex: none; }
+.demo-bande { background: var(--corail); color: var(--sur-corail); } .demo-bande button { background: rgb(29 15 9 / .14); }
+
+/* le bandeau : collé sous la tête, bord à bord */
+.bande, .page-com > .tete-mois:first-child, .page-plus > .p-haut:first-child, .page-placer > h1:first-child { margin: -18px -16px 0; padding: 8px 16px 22px; background: var(--deep); color: var(--sur-deep); }
+.bande { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } main > section > .bande + * { margin-top: 6px; } .bande small { color: var(--deep-d); }
+.bande .puces.glisse { margin-block: 0; } .bande.puces.glisse { display: flex; gap: 8px; margin: -18px -16px 0; padding: 6px 16px 18px; scroll-padding: 0 16px; }
+.bande .puce { background: var(--deep-2); color: var(--sur-deep); box-shadow: none; } .bande .puce.on { background: var(--corail); color: var(--sur-corail); }
+.bande :focus-visible, .haut :focus-visible { outline-color: var(--corail); }
+.p-haut > div { min-width: 0; } .p-haut h1 { overflow-wrap: anywhere; } .page-com > .tete-mois small, .page-plus > .p-haut small { color: var(--deep-d); } .page-placer > h1:first-child { padding-top: 6px; border-radius: 0; outline: 0; }
+
+/* le mois choisi, puis ce qu'il restera */
+.bande .tete-mois { gap: 0; background: var(--deep-2); border-radius: 14px; } .bande .tete-mois .rond { background: none; color: var(--sur-deep); width: 50px; height: 50px; border-radius: 14px; } .bande .m-titre { min-height: 50px; font: 600 16.5px/1.15 var(--sans); letter-spacing: 0; } .bande .m-titre .i { color: var(--deep-d); }
+.carte-reste, .carte-net { border-radius: 16px; background: var(--deep); color: var(--sur-deep); box-shadow: none; } .bande .carte-reste, .bande .carte-net { padding: 0; border-radius: 0; background: none; overflow: visible; }
+.carte-reste, .carte-reste.orage, .carte-reste.nuage { background: var(--deep); } .bande .carte-reste.orage, .bande .carte-reste.nuage { background: none; } .carte-reste.orage > .tres-gros { color: #FFB3A8; }
+.bande .carte-reste { gap: 4px; } .bande .carte-reste > span { min-height: 0; padding-right: 112px; font-size: 16px; color: var(--sur-deep); } .bande .carte-reste .ciel-mot { padding-right: 112px; min-height: 40px; display: flex; align-items: flex-end; font-size: 14px; line-height: 1.25; } .bande .carte-reste .meteo { right: -4px; top: -10px; } .bande .carte-reste em { margin-top: 4px; font-size: 14.5px; line-height: 1.4; }
+.avancee > div:first-child { min-width: 0; display: grid; gap: 4px; } .bande .avancee p { font-size: 15px; color: var(--deep-d); } .bande .anneau { background: radial-gradient(var(--deep) 58%, transparent 60%), conic-gradient(#8FE0B1 calc(var(--p) * 1%), var(--deep-r) 0); font: 600 17px var(--sans); }
+/* où va l'argent du mois */
+.compo { display: grid; gap: 12px; } .compo .empile { height: 26px; } .compo-l { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; } .compo-l button { min-width: 0; min-height: 48px; display: grid; align-content: center; gap: 1px; } .compo-l span { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--deep-d); } .compo-l span i { flex: none; width: 11px; height: 11px; border-radius: 3px; } .compo-l b { font-size: 16px; white-space: nowrap; }
+.k-charges { background: #7FB4C4; } .k-depenses { background: #C9A24B; } .k-cote { background: #E58A6A; } .k-reste { background: #8FE0B1; }
+
+.parle p { background: var(--creux); } .bande .parle p { background: var(--deep-2); color: var(--sur-deep); }
+
+/* patrimoine : filtres, chiffre, courbe, périodes, vues */
+.bande .p-filtre button { min-height: 62px; border-radius: 14px; background: var(--deep-2); color: var(--sur-deep); box-shadow: none; } .bande .p-filtre small { font-weight: 600; } .bande .p-filtre .plus { color: #8FE0B1 !important; } .bande .p-filtre .moins { color: #FFB3A8 !important; } .bande .p-filtre [aria-checked="true"] { background: var(--corail); color: var(--sur-corail); } .bande .p-filtre [aria-checked="true"] small { color: var(--sur-corail) !important; }
+.bande .pt-tete > *:not(.trajet) { margin-inline: 0; } .bande .pt-tete .trajet { margin-inline: -16px; } .bande .pt-tete .trajet figcaption { padding-inline: 16px; } .bande .s-lu { inset: 0 0 auto; } .s-lu b { font-size: 40px; } .pt-tete .nul, .pt-tete .p-gain b:not([class]) { color: var(--sur-deep); } .pt-tete .t-bout, .pt-tete .t-doigt circle { stroke: var(--sur-deep); }
+.periodes { gap: 5px; } .periodes button { background: var(--creux); font-weight: 600; border-radius: 13px; } .bande .pt-tete .periodes { margin: 14px 0 0; } .pt-tete .periodes button { background: var(--deep-2); color: var(--sur-deep); } .pt-tete .periodes .vide { color: var(--deep-d); } .pt-tete .periodes [aria-checked="true"] { background: var(--corail); color: var(--sur-corail); }
+.p-vues { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; margin-top: 12px !important; border: 0; } .p-vues button, .p-vues.faits span { min-height: 62px; padding: 9px 6px; border-radius: 14px; background: var(--deep-2); color: var(--sur-deep); } .p-vues button + button, .p-vues.faits span + span { border: 0; } .p-vues b { font: 600 15.5px var(--sans); } .p-vues [aria-checked="true"] { background: var(--corail); color: var(--sur-corail); } .p-vues [aria-checked="true"] small { color: inherit; } .p-vues [aria-checked="true"]::after { display: none; }
+.empile { height: 26px; } .familles .empile { height: 26px; } .bande .p-vide { margin-block: 16px 4px !important; }
+
+/* les cartes : un fond doux quand elles disent quelque chose, aucune boîte quand elles listent */
+.carte { background: var(--panneau); border-radius: 14px; }
+.carte:where(:not(.liste, .familles, .rangs, .ranges, .rangs-r, .sv-liste, .volet, .imp-groupe, .sv-contrat, .vers-pf, .bouclier, .fc-resume, .dets, .place, .msg, .sujet, .medailles, .mia, .ac-valeur, .vendus, .meteo-a, .plan-resume, .projet)) { --creux: var(--fond); --carte: var(--fond); }
+:root[data-theme="dark"] .carte { --carte: #22323A; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .carte { --carte: #22323A; } }
+.carte:is(.liste, .familles, .rangs, .ranges, .rangs-r, .sv-liste, .volet, .imp-groupe, .sv-contrat, .vers-pf, .bouclier, .fc-resume, .place, .msg, .sujet, .medailles, .mia, .ac-valeur, .vendus, .meteo-a, .plan-resume, .projet), .f-corps .carte:is(.liste, .familles, .rangs, .ranges, .rangs-r, .sv-liste, .volet, .vers-pf) { background: none; border-radius: 0; padding: 0; }
+.carte:is(.liste, .rangs, .ranges, .rangs-r, .sv-liste, .imp-groupe, .sv-contrat, .vers-pf, .bouclier, .fc-resume, .sujet, .msg, .medailles, .mia, .vendus, .plan-resume, .projet, .place) { border-block: 1px solid var(--trait); } .carte:is(.liste, .rangs, .ranges, .rangs-r, .sv-liste, .imp-groupe, .sv-contrat, .vers-pf, .bouclier, .fc-resume, .sujet, .msg, .medailles, .mia, .vendus, .plan-resume, .projet, .place) + .carte:is(.liste, .rangs, .ranges, .rangs-r, .sv-liste, .imp-groupe, .sv-contrat, .vers-pf, .bouclier, .fc-resume, .sujet, .msg, .medailles, .mia, .vendus, .plan-resume, .projet, .place) { margin-top: -17px; } .carte.familles { border-bottom: 1px solid var(--trait); }
+.carte:is(.vers-pf, .bouclier, .fc-resume, .place, .sujet, .msg, .plan-resume, .projet, .medailles, .mia, .vendus, .sv-contrat, .imp-groupe) { padding-block: 14px; } .volets { gap: 0; } .liste-cartes { gap: 16px; } .p-haut + .carte.medailles { border-top: 0; margin-top: -6px; }
+.carte.volet { border-top: 1px solid var(--trait); } .volets > .carte.volet:last-child { border-bottom: 1px solid var(--trait); }
+.carte.carte:is(.liste, .familles, .rangs, .ranges, .rangs-r, .sv-liste, .volet, .imp-groupe, .sv-contrat, .vers-pf, .bouclier, .fc-resume, .place, .msg, .sujet, .medailles, .mia, .ac-valeur, .vendus, .meteo-a, .plan-resume, .projet), .f-corps .carte.carte:is(.liste, .familles, .rangs, .ranges, .rangs-r, .sv-liste, .volet, .vers-pf) { --carte: var(--panneau); --creux: var(--panneau); }
+.f-rang > .liste, .solde-fige { background: var(--creux); }
+.barre { height: 6px; background: var(--trait); } .env .barre { height: 5px; } .barre.double u { top: -4px; height: 14px; }
+
+.ac-valeur > *:not(.ac-courbe) { margin-inline: 0; } .ac-courbe > .ac-per { padding-inline: 0; } .ac-courbe .periodes { margin-inline: 0; } .ac-courbe .trajet { margin-inline: -16px; }
+
+/* les informations d'une ligne : deux colonnes, comme une fiche */
+.dets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; padding: 0; overflow: hidden; background: var(--trait); grid-auto-flow: dense; } .dets > * { background: var(--panneau); border: 0; padding: 0 14px; } .dets > .det:last-child:nth-child(odd), .dets > .det[open], .dets > :not(.det) { grid-column: 1 / -1; }
+.dets .det summary { flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 68px; height: 100%; padding: 10px 0; } .dets .det[open] summary { height: auto; } .dets .det summary span { flex: none; min-width: 0; font-size: 14px; } .dets .det summary b { margin: 0; white-space: normal; overflow-wrap: anywhere; font-size: 16px; } .dets .det-manque { width: auto; padding: 10px 14px; }
+[data-grand] .dets { grid-template-columns: minmax(0, 1fr); }
+
+/* boutons, pastilles, champs */
+.btn { border-radius: 14px; font-weight: 600; } .btn.plein { box-shadow: none; } .btn.creux { background: var(--creux); box-shadow: none; } .btn.soleil { background: var(--corail); color: var(--sur-corail); } .btn[aria-disabled="true"] { background: var(--creux); }
+.puce { background: transparent; box-shadow: inset 0 0 0 1px var(--trait); font-weight: 500; } .carte .puce:not(.on) { background: var(--carte); } .puce.on { box-shadow: none; } .segments { border-radius: 14px; } .segments [aria-checked="true"] { box-shadow: none; background: var(--fond); } .carte .segments { background: var(--carte); } .carte .segments [aria-checked="true"], .f-corps .segments [aria-checked="true"] { background: var(--bleu); color: var(--sur-bleu); }
+.generer { background: var(--corail); color: var(--sur-corail); border-radius: 14px; box-shadow: none; font-weight: 600; } .generer::after { background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / .38) 50%, transparent 60%); } .valide, .valide.pret, .valide.ok { box-shadow: none; } .valide:not(.pret, .ok) { background: var(--creux); }
+.lien, .ajout, button.ajout { font-weight: 600; } .gestes button { border-radius: 14px; font: 600 14.5px/1.2 var(--sans); } .gestes .i { color: var(--encre); }
+.offre, .carte-choix { background: var(--fond); box-shadow: inset 0 0 0 1px var(--trait); } .offre.on, .carte-choix.on { background: var(--creux); box-shadow: inset 0 0 0 2px var(--bleu); } .cc-t > b { font: 600 21px/1.2 var(--serif); } .offre em { background: var(--corail); color: var(--sur-corail); }
+
+.famille .pastille, .outil .pastille, .classe .pastille, .ex .pastille, .vers .pastille, .reponse .pastille, .carte-choix.on .pastille { background: var(--fond); } .v-corps .revenu { padding-inline: 0; }
+
+/* les étapes : des lignes, avec leur bouton rouge qui passe au vert */
+.etapes, .etapes.petites { gap: 0; border-top: 1px solid var(--trait); } .etape, .etape.ok, .etape.pleine, .etapes.petites .etape { padding: 13px 0; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--trait); } .etapes.petites .etape { padding: 9px 0; } .e-nom b { font: 600 16.5px/1.2 var(--sans); } .etape:active { transform: none; background: var(--creux); }
+.case { border-radius: 8px; box-shadow: inset 0 0 0 2px var(--pale); } .verse { border-radius: 14px; box-shadow: none; } .verse .case { box-shadow: inset 0 0 0 2px var(--rouge); }
+.epargne { border: 0; padding: 18px 16px; } i.mat { background: var(--s3); } i.ep { background: var(--corail); } .partage { height: 22px; }
+
+/* listes de gestes, groupes, questions : des lignes aussi */
+.liste-gestes { padding: 0; border-radius: 0; background: none; border-block: 1px solid var(--trait); } .groupes, .faq { gap: 0; border-top: 1px solid var(--trait); } .grp, .faq details { border-radius: 0; background: none; border-bottom: 1px solid var(--trait); } .grp { padding: 14px 0; } .faq summary { padding: 12px 0; } .faq details > div { padding: 0 0 16px; }
+.reponse, .famille, .outil, .classe, .vers, .ex { border-radius: 14px; } .mosaique { border-radius: 14px; } .me-ciel { background: var(--deep); }
+.graphe .c1 { stroke: var(--l1); } .graphe .c2 { stroke: var(--l2); } .graphe .c3 { stroke: var(--l3); } .graphe .f1 { fill: var(--l1); } .graphe .f2 { fill: var(--l2); } .graphe .f3 { fill: var(--l3); } .graphe :is(figcaption, .infobulle) .s1 { background: var(--l1); } .graphe :is(figcaption, .infobulle) .s2 { background: var(--l2); } .graphe :is(figcaption, .infobulle) .s3 { background: var(--l3); } .graphe .c2 { stroke-dasharray: 5 5; }
+
+/* la barre du bas : un trait corail sur la page ouverte */
+.onglets { background: var(--fond); backdrop-filter: none; } .onglets button { position: relative; color: var(--doux); font-weight: 500; border-radius: 0; } .onglets .i { background: none !important; transform: none !important; } .onglets [aria-current] { color: var(--encre); font-weight: 600; } .onglets [aria-current]:not(.piece-or)::before { content: ""; position: absolute; top: -7px; left: 8%; right: 8%; height: 3px; background: var(--corail); }
+
+/* Pépite garde son or */
+.pep .chat-saisie .saisie { background: var(--creux); } .pep .chat-saisie .saisie:focus { background: var(--fond); }
+.idee { background: var(--or-f); box-shadow: none; --creux: var(--fond); } .piece-or > i { box-shadow: 0 0 0 3px #EDB23A, 0 0 0 7px var(--fond), 0 8px 14px 2px rgb(138 91 0 / .16); }
+.feuille { background: var(--carte); } .f-tete h2 { font-size: 25px; } .scene { background: var(--deep); } .scene > small { color: var(--deep-d); }
+.intro .carte-reste.mini, .i-haut .carte-reste { padding: 20px; }
+
+@media (min-width: 700px) { .bande, .page-com > .tete-mois:first-child, .page-plus > .p-haut:first-child, .page-placer > h1:first-child { margin-inline: -24px; padding-inline: 24px; } .bande.puces.glisse { margin-inline: -24px; padding-inline: 24px; } }
+@media (max-width: 345px) { .periodes { gap: 3px; } .titre-bloc h2, h2 { font-size: 22px; } }

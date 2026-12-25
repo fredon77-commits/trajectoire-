@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#2A3BEB</color>
-    <color name="colorPrimaryDark">#1F27B8</color>
-    <color name="colorAccent">#2A3BEB</color>
-    <color name="mp_bleu">#1F27B8</color>
+    <color name="colorPrimary">#0F2F3C</color>
+    <color name="colorPrimaryDark">#0B242E</color>
+    <color name="colorAccent">#17586D</color>
+    <color name="mp_bleu">#0F2F3C</color>
     <!-- mp_bleu : fond du lancement ; mp_page : fond des pages, le même que dans app.css -->
-    <color name="mp_page">#F4F5FD</color>
+    <color name="mp_page">#FFFFFF</color>
 </resources>

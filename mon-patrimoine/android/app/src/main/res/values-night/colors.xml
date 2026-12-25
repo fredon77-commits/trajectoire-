@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#2A3BEB</color>
-    <color name="colorPrimaryDark">#1F27B8</color>
-    <color name="colorAccent">#2A3BEB</color>
-    <color name="mp_bleu">#0E0F2C</color>
-    <color name="mp_page">#0E0F2C</color>
+    <color name="colorPrimary">#0F2F3C</color>
+    <color name="colorPrimaryDark">#0B242E</color>
+    <color name="colorAccent">#E58A6A</color>
+    <color name="mp_bleu">#0F2F3C</color>
+    <color name="mp_page">#10191E</color>
 </resources>

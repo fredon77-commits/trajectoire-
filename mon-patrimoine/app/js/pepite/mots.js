@@ -111,7 +111,8 @@ export function ecart(a, b, max) {
   return p[b.length];
 }
 const tolere = (k) => (k.length >= 9 ? 2 : k.length >= 5 ? 1 : 0);
-export const proche = (a, b) => a === b || (a[0] === b[0] && ecart(a, b, tolere(b)) <= tolere(b));
+const LIVRET = /^livrets?$/, LIVRE = /^livres?$/; // une lettre d'écart, mais un livret n'est jamais un livre
+export const proche = (a, b) => a === b || (!(LIVRET.test(a) && LIVRE.test(b)) && !(LIVRE.test(a) && LIVRET.test(b)) && a[0] === b[0] && ecart(a, b, tolere(b)) <= tolere(b));
 
 // « facture d'électricité », « mon abonnement internet » : ces mots n'apprennent rien si le reste est connu.
 const HABITS = /^(facture|factures|abonnement|abonnements|mensualite|mensualites|prelevement|prelevements|cotisation|budget|depenses?|charges?|frais|paiement|truc|histoire)$/, DEBUT = /^(factures?|abonnements?|mensualités?|mensualites?|prélèvements?|prelevements?|cotisation|budget|paiement) (?=\S)/i;

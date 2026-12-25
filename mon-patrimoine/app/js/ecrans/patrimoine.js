@@ -6,19 +6,17 @@ import { debutDe } from "../calculs/performance.js";
 import { constats, noterConstat } from "../calculs/constats.js";
 import { sources } from "../services/cours.js";
 import { somme } from "../calculs/budget.js";
-import { PROFILS } from "../calculs/repartition.js";
 import { GROUPES, CLASSES } from "../contenu/classes.js";
 import { h, ico, eur, pct, agir, faire, bouton, aller, rendre, pluie, vibrer, nav, montant, lire, saisie, dire, secouer, ouvrir, fermer, feuille, pastille, pluriel, jourLocal, barre, mention } from "../ui.js";
 import { pepite, parle, meteoDessin } from "../pepite.js";
 import { empile, trajet, mosaique, anneau, sens } from "./graphes.js";
-import { planResume, ACC, depensesMois } from "./plan.js";
+import { planResume, depensesMois } from "./plan.js";
 import { fiscalResume } from "./fiscal.js";
 import { G, V, PERIODES, prixDe, lignes, periode, portefeuilles, bouclier, cle, quand, gain, pc, pourquoiVide, barrePeriodes, periodesVues, ligneActif, ligneDette, vendue, petit, prenom, quiVu, mouvant, vieuxPrix, joursDepuis, familleCrypto, CRYPTOS, combien, allerBloc } from "./periodes.js";
 import { ouvrirNeuf, enorme, avecDoute } from "./actif.js";
 import { cartePepite, ideePour } from "./pepite-accueil.js";
 import { chezMoi } from "./recherche.js";
 import { patrimoinePlus } from "./patrimoine-plus.js";
-import { entreeRelais } from "./relais.js";
 
 const S = { ouvert: {}, total: "", tri: "gros", q: "", tous: false, pf: false };
 
@@ -65,25 +63,21 @@ export function patrimoine() {
   if (!E.actifs.length) return debut(m, dm);
   const X = visibles(), { tout, crypto, L, B, base, dettes, s, c } = X, mixte = crypto.length > 0 && crypto.length < tout.length, C = V.qui === "tous" && V.vue === "tout" ? constats(E, { depensesMois: depensesMois(), jour: auj(), eur }).filter((x) => x.regle !== DEJA[ideePour("patrimoine")?.sujet]) : [];
   const blocs = [["argent", "Où est l’argent", argent(base, dettes, c) + patrimoinePlus()], ["pf", "Portefeuilles", ranges(B, V.vue === "crypto" ? [] : s.dettes, c)], ["actifs", "Actifs", L.length ? actifs(L, c) : ""], ["meteo", "Météo", meteo(L, c)], ["bouclier", "Bouclier", parade(L)], ["fiscal", "Ventes et impôt", V.vue === "crypto" ? "" : fiscalResume(V.vue)], ["plan", "Plan du mois", m ? planResume(m, dm) || bouton(m.plan ? "Reprendre ma répartition" : "Répartir une somme", "vers-plan", { cl: "creux", icone: "chart-pie" }) : ""]].filter((x) => x[2]);
-  return `<section class="page-patrimoine">${E.personnes.length > 1 ? `<div class="puces glisse">${[["tous", "Tout le foyer"], ...E.personnes.map((p) => [p.id, p.nom || "Sans nom"])].map(([v, t]) => `<button class="puce ${V.qui === v ? "on" : ""}" data-a="pat-qui" data-v="${v}" aria-pressed="${V.qui === v}">${h(t)}</button>`).join("")}</div>` : ""}
+  return `<section class="page-patrimoine"><div class="bande">${E.personnes.length > 1 ? `<div class="puces glisse">${[["tous", "Tout le foyer"], ...E.personnes.map((p) => [p.id, p.nom || "Sans nom"])].map(([v, t]) => `<button class="puce ${V.qui === v ? "on" : ""}" data-a="pat-qui" data-v="${v}" aria-pressed="${V.qui === v}">${h(t)}</button>`).join("")}</div>` : ""}
   ${mixte ? `<div class="p-filtre" role="radiogroup" aria-label="Avec ou sans crypto">${[["tout", "Tout", tout], ["sans-crypto", "Sans crypto", tout.filter((p) => p.groupe !== "crypto")], ["crypto", "Crypto", crypto]].map(([v, t, Q]) => { const r = periode(Q, c); return `<button role="radio" aria-checked="${V.vue === v}" data-a="pat-filtre" data-v="${v}"><b>${t}</b><small class="${sens(r.g)}">${r.p === null ? "–" : pc(r.p)}</small></button>`; }).join("")}</div>` : ""}
-  ${tete(X)}${V.vue === "crypto" ? fiscalResume("crypto") : ""}
+  ${tete(X)}</div>${V.vue === "crypto" ? fiscalResume("crypto") : ""}
   ${cartePepite("patrimoine")}<div class="duo">${bouton("Ajouter", "actif-ajouter", { icone: "plus" })}${bouton("Actualiser", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
   ${C.length ? `<div class="titre-bloc"><h2>À remarquer</h2></div><div class="conseils ${C.length > 1 ? "plusieurs" : ""}">${C.map(conseil).join("")}</div>` : ""}
   ${B.length > 7 && blocs.length > 3 ? `<nav class="puces glisse sauts" aria-label="Aller à">${blocs.map(([v, t]) => `<button class="puce" data-a="pat-aller" data-v="${v}">${t}</button>`).join("")}</nav>` : ""}
-  ${blocs.map(([v, , corps]) => `<div class="p-bloc" data-k="bl-${v}" data-bloc="${v}">${corps}</div>`).join("")}${blocProfil()}
-  ${entreeRelais()}${lectures()}${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}</section>`;
+  ${blocs.map(([v, , corps]) => `<div class="p-bloc" data-k="bl-${v}" data-bloc="${v}">${corps}</div>`).join("")}
+  ${lectures()}${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}</section>`;
 }
 // Des lectures de plus, branchées par la version d'essai privée. Rien dans l'appli publiée.
-const lectures = () => sources.filter((x) => !x.remplace).map((x) => [x, x.detail()]).filter(([, t]) => t !== null).map(([x, t]) => `<button class="carte vers-pf" data-k="so-${x.id}" data-a="${x.action}">${pastille(x.icone, 3, 44)}<span><b>${h(x.nom)}</b><small>${h(t)}</small></span>${ico("chevron-right", 20)}</button>`).join("");
+const lectures = () => sources.map((x) => [x, x.detail()]).filter(([, t]) => t !== null).map(([x, t]) => `<button class="carte vers-pf" data-k="so-${x.id}" data-a="${x.action}">${pastille(x.icone, 3, 44)}<span><b>${h(x.nom)}</b><small>${h(t)}</small></span>${ico("chevron-right", 20)}</button>`).join("");
 // Un plan validé avant la première ligne se coche ici aussi : on revient de sa banque, on retrouve ses versements.
 const debut = (m, dm) => `<section class="page-patrimoine">${m ? planResume(m, dm) : ""}<div class="etat-vide">${pepite({ t: 132, humeur: "content", cl: "flotte" })}<h1>Ton patrimoine commence ici</h1><p class="doux">Une seule ligne suffit pour démarrer. Par quoi tu commences ?</p></div>
   <div class="grille-familles">${[["disponible", "Un livret ou un compte"], ["bourse", "Des actions, un ETF"], ["crypto", "De la crypto"], ["immobilier", "Un logement"]].map(([g, t]) => `<button class="famille" data-a="aller" data-v="ajouter" data-g="${g}">${pastille(G[g].icone, G[g].serie, 52)}<b>${t}</b></button>`).join("")}</div>
-  ${entreeRelais()}${bouton("Chercher par son nom", "chercher", { icone: "search", d: { v: "ajout" } })}${bouton("Voir toutes les familles", "actif-ajouter", { cl: "creux", icone: "plus" })}${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}${lectures()}${blocProfil()}</section>`;
-const blocProfil = () => {
-  const p = E.profil && PROFILS[E.profil.niveau - 1];
-  return `<button class="carte profil-ligne" data-a="vers-profil">${pepite({ t: 54, humeur: "clin", acc: p ? ACC[p.niveau] : "" })}<span><b>${p ? `${p.nom} · ${p.mot}` : "Quel investisseur es-tu ?"}</b><small>${p ? "Voir ma répartition type" : "7 questions pour trouver ton rythme"}</small></span>${ico("chevron-right", 20)}</button>`;
-};
+  ${bouton("Chercher par son nom", "chercher", { icone: "search", d: { v: "ajout" } })}${bouton("Voir toutes les familles", "actif-ajouter", { cl: "creux", icone: "plus" })}${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}${lectures()}</section>`;
 
 // --- les conseils -----------------------------------------------------------------------------------------
 // Ce que la carte de Pépite dit déjà ne se répète pas dans « À remarquer ».
@@ -165,7 +159,7 @@ const feuilleSans = () => { const L = visibles().base.filter((p) => p.inconnue);
 // --- ajouter : famille, puis classe, puis fiche -----------------------------------------------
 export function ajouter() {
   const g = nav.p.g && G[nav.p.g];
-  if (!g) return `<section class="page-ajouter" data-k="aj"><h1>Qu’est-ce que tu ajoutes ?</h1><button class="recherche faux" data-a="chercher" data-v="ajout">${ico("search", 20)}<span>Un nom, un code ISIN, un symbole…</span></button><p class="doux">Ou choisis une famille, je te montre tout ce qui existe dedans.</p><div class="grille-familles">${GROUPES.map((x) => { const n = E.actifs.filter((a) => classeDe(a).groupe === x.id).length; return `<button class="famille" data-a="aller" data-v="ajouter" data-g="${x.id}">${pastille(x.icone, x.serie, 56)}<b>${x.nom}</b><small>${n ? pluriel(n, "ligne") : x.phrase}</small></button>`; }).join("")}</div>${entreeRelais()}</section>`;
+  if (!g) return `<section class="page-ajouter" data-k="aj"><h1>Qu’est-ce que tu ajoutes ?</h1><button class="recherche faux" data-a="chercher" data-v="ajout">${ico("search", 20)}<span>Un nom, un code ISIN, un symbole…</span></button><p class="doux">Ou choisis une famille, je te montre tout ce qui existe dedans.</p><div class="grille-familles">${GROUPES.map((x) => { const n = E.actifs.filter((a) => classeDe(a).groupe === x.id).length; return `<button class="famille" data-a="aller" data-v="ajouter" data-g="${x.id}">${pastille(x.icone, x.serie, 56)}<b>${x.nom}</b><small>${n ? pluriel(n, "ligne") : x.phrase}</small></button>`; }).join("")}</div></section>`;
   return `<section class="page-ajouter" data-k="aj-${g.id}"><h1>${g.nom}</h1><p class="doux">${g.phrase}</p>${["bourse", "crypto", "metaux", "assurance"].includes(g.id) ? `<button class="recherche faux" data-a="chercher" data-v="ajout">${ico("search", 20)}<span>Chercher par nom ou par code</span></button>` : ""}<div class="grille-classes">${CLASSES.filter((c) => c.groupe === g.id).map((c) => `<button class="classe" data-a="actif-classe" data-v="${c.id}">${pastille(c.icone, g.serie, 44)}<b>${c.nom}</b></button>`).join("")}</div></section>`;
 }
 
@@ -184,7 +178,6 @@ export function actualiser() {
   const net = somme(L, (l) => { const v = B.v[l.a.id], x = v === undefined || v === null ? l.valeur : l.a.quantite > 0 ? Math.round(l.a.quantite * v) : Math.round(v); return l.c.dette ? -x : x; });
   const bloc = (t, X) => (X.length ? `${A.length && D.length ? `<div class="titre-bloc"><h2>${t}</h2><span>${pluriel(X.length, "ligne")}</span></div>` : ""}<div class="carte liste">${X.map(ligneAct).join("")}</div>` : "");
   return `<section class="page-actualiser"><h1>Actualiser mes valeurs</h1>${parle(A.length ? "Ouvre l’appli de ta banque ou de ton courtier, et change ce qui a bougé. Une fois par mois suffit." : "Tout est frais ! Change seulement ce qui a bougé depuis.")}
-  ${E.vus?.relais?.maj || sources.some((x) => x.remplace) ? entreeRelais() : ""}
   ${bloc("À revoir", A)}${bloc("Vu récemment", D)}
   <div class="total"><span>Patrimoine net</span><b data-n="${net}"></b></div><div class="collant">${bouton("C’est à jour", "act-ok", { icone: "check" })}</div></section>`;
 }

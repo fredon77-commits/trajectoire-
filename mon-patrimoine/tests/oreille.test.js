@@ -1,6 +1,7 @@
 // L'oreille de Pépite, avec de faux moteurs : aucun micro, aucun son. Les attendus sont écrits à la main.
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
+import "./vocal.js";
 import "./faux-oreille.js";
 
 const tenir = new Map(), stock = { getItem: (k) => tenir.get(k) ?? null, setItem: (k, v) => tenir.set(k, v), removeItem: (k) => tenir.delete(k) };

@@ -103,7 +103,7 @@ Google bloque la publication tant que tout n’est pas rempli : https://support.
 
 Texte pour « Accès à l’appli » :
 
-> L’appli s’ouvre sans compte. Les parcours budget et épargne sont libres. Le parcours patrimoine est sur abonnement : le bouton du mode démo, sur l’écran de l’offre, ouvre toutes ses fonctions sans payer. La communauté demande seulement un pseudo et de confirmer avoir 18 ans.
+> L’appli s’ouvre sans compte. Les parcours budget et épargne sont libres. Le parcours patrimoine est sur abonnement : le bouton du mode démo, sur l’écran de l’offre, ouvre ses écrans sans payer, avec des chiffres d’exemple. La communauté demande seulement un pseudo et de confirmer avoir 18 ans.
 
 ## 8. Envoyer l’appli en test interne
 
@@ -125,18 +125,18 @@ Ce que le fichier doit respecter fin 2026 :
 « Monétiser avec Play », « Produits », « Abonnements », « Créer un abonnement » : https://support.google.com/googleplay/android-developer/answer/140504
 
 1. Identifiant du produit : `moncap_patrimoine`. Nom : `Parcours patrimoine`.
-2. Avantages, 40 caractères au plus chacun : `Tout ton patrimoine au même endroit`, `Simulations et répartitions types`, `Versements à cocher chaque mois`, `Import de tes relevés`.
+2. Avantages, 40 caractères au plus chacun : `Tout ton patrimoine au même endroit`, `Six simulateurs`, `Versements à cocher chaque mois`, `Import de tes relevés`.
 3. Ajoute deux forfaits de base, à renouvellement automatique :
 
 | Identifiant | Période | Prix en France, taxes comprises |
 |---|---|---|
-| `mensuel` | 1 mois | 4,99 € |
-| `annuel` | 1 an | 39,99 € |
+| `mensuel` | 1 mois | 2,99 € |
+| `annuel` | 1 an | 24,99 € |
 
 4. N’ajoute **aucune offre** : c’est ainsi qu’il n’y a pas d’essai gratuit.
 5. Active les deux forfaits. Un forfait non activé reste invisible.
 
-Recopie les identifiants à la lettre. Ils ne se modifient pas et ne se réutilisent pas après création. L’année coûte 39,99 € au lieu de 12 × 4,99 = 59,88 €, soit 33 % de moins.
+Recopie les identifiants à la lettre. Ils ne se modifient pas et ne se réutilisent pas après création. L’année coûte 24,99 € au lieu de 12 × 2,99 = 35,88 €, soit 30 % de moins.
 
 **Contenu numérique ou service ?** Google pose la question pour l’Europe, et la réponse change le droit de rétractation : un « service » se rembourse pendant 14 jours, un « contenu numérique » non. En cas de doute, Google conseille « service ». Je te conseille la même chose, et les conditions générales sont écrites dans ce sens : https://support.google.com/googleplay/android-developer/answer/10463498
 
@@ -174,7 +174,7 @@ Google vérifie ces points. Coche-les un par un sur la version finale.
 - [ ] Bouton **signaler** sur chaque message, et bouton **bloquer** sur chaque membre. Même source.
 - [ ] Bouton de signalement sur les réponses de Pépite, sans quitter l’appli. https://support.google.com/googleplay/android-developer/answer/14094294
 - [ ] Suppression du compte dans l’appli (onglet Salon, avatar, « Supprimer mon profil et mes messages », comme écrit sur la page web), et par la page web. https://support.google.com/googleplay/android-developer/answer/13327111
-- [ ] Écran de l’abonnement : prix, période, renouvellement et résiliation visibles sans rien toucher. Pour l’année, 39,99 € doit être écrit plus gros que tout équivalent par mois. https://support.google.com/googleplay/android-developer/answer/9900533
+- [ ] Écran de l’abonnement : prix, période, renouvellement et résiliation visibles sans rien toucher. Pour l’année, 24,99 € doit être écrit plus gros que tout équivalent par mois. https://support.google.com/googleplay/android-developer/answer/9900533
 - [ ] Dans les réglages, un lien « Gérer ou résilier mon abonnement ». Même source.
 - [ ] La synchronisation bancaire marquée « Bientôt », jamais citée comme avantage de l’abonnement.
 - [ ] La confidentialité et les conditions ouvertes depuis les réglages.
@@ -185,8 +185,8 @@ Dans l’Espace économique européen, depuis le 30 juin 2026 : 10 % de frais de
 
 | | Payé par la personne | Hors TVA à 20 % | Il te reste, avant tes impôts et cotisations |
 |---|---|---|---|
-| Au mois | 4,99 € | 4,16 € | environ 3,53 € |
-| À l’année | 39,99 € | 33,33 € | environ 28,33 € |
+| Au mois | 2,99 € | 2,49 € | environ 2,12 € |
+| À l’année | 24,99 € | 20,83 € | environ 17,70 € |
 
 Calcul : prix ÷ 1,20, puis × 0,85. C’est une estimation : vérifie sur ton premier relevé que les frais portent bien sur le prix hors taxe. Taux de TVA : https://www.economie.gouv.fr/entreprises/gerer-sa-fiscalite-et-ses-impots/autres-impots-et-taxes/entreprises-ce-que-vous-devez-savoir-sur-la-tva
 

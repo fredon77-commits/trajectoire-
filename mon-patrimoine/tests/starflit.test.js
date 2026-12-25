@@ -28,6 +28,11 @@ test("vite : la première phrase ouvre la mémoire en moins d'une seconde, les s
   let t = performance.now(); eveiller(); assert.ok(performance.now() - t < 250, "une tranche ne fige pas l'écran"); classer("bonjour"); assert.ok(performance.now() - t < 1500); t = performance.now(); for (let i = 0; i < 100; i++) classer(`comment ouvrir un livret numero ${i}`); assert.ok((performance.now() - t) / 100 < 15);
   const r = classer("comment sauvegarder mes données"); assert.equal(r.id, "sauvegarder"); assert.ok(r.proche > 0.5 && r.proche <= 1.001); assert.ok(classer("zzkw qxv").proche < 0.5);
 });
+test("le réveil : par petites tranches, sans rien écrire, et la première vraie phrase n'attend plus", async () => {
+  monde("riche"); oublier(); const garde = JSON.stringify(E()), { reveil } = await import("../app/js/services/reveil.js"), { reveil: regles } = await import("../app/js/services/moderation.js");
+  let n = 0; for (const _ of regles()) n++; assert.ok(n > 40, "des tranches, pas un seul bloc"); reveil(); reveil(); await new Promise((ok) => setTimeout(ok, 2500)); assert.equal(JSON.stringify(E()), garde);
+  assert.match(lire("js/main.js"), /setTimeout\(reveil, /); assert.equal(classer("comment sauvegarder mes données").id, "sauvegarder");
+});
 test("l'équipe : huit agents, un métier chacun, et chacun dit ce qu'il a fait", async () => {
   monde("riche"); oublier(); const G = equipe(); assert.equal(G.length, 8); assert.equal(new Set(G.map((a) => a.icone)).size, 8); assert.ok(!/undefined|NaN/.test(JSON.stringify(G)));
   const cas = { "c'est quoi un pea ?": ["trieuse", /Je reconnais|J’hésite/], "ajoute netflix 14 euros par mois": ["comptable", /Geste prêt : Netflix/], "il me reste combien ce mois-ci ?": ["calculatrice", /calcul avec tes chiffres/], "gloubi boulga zorgl trouc": ["relectrice", /Aucune réponse/], "jpeu avoir 2 livrets A": ["lectrice", /je peux avoir 2 livrets a/] };

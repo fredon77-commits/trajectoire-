@@ -32,7 +32,7 @@ test("la barre du bas : Pépite au centre, tous les onglets autour, dans l'ordre
   monde("simple"); const nom = Object.fromEntries(["mois", "placer", "patrimoine", "simuler", "communaute", "plus"].map((x) => [x, ["menu", x]]));
   for (const L of [["mois", "communaute", "plus"], ["mois", "placer", "communaute", "plus"], ["mois", "patrimoine", "simuler", "communaute", "plus"]]) {
     const b = barreDuBas(L, "mois", nom), [g, d] = b.split(/<button class="piece-or".*?<\/button>/s), lus = (s) => [...s.matchAll(/data-v="(\w+)"/g)].map((x) => x[1]);
-    assert.deepEqual([...lus(g), ...lus(d)], L); assert.ok(Math.abs(lus(g).length - lus(d).length) <= 1); assert.match(b, /aria-label="Parler à Pépite/); assert.equal(b.match(/aria-current/g).length, 1);
+    assert.deepEqual([...lus(g), ...lus(d)], L); assert.ok(Math.abs(lus(g).length - lus(d).length) <= 1); assert.match(b, /aria-label="Écrire à Pépite/); assert.equal(b.match(/aria-current/g).length, 1);
   }
 });
 test("les écrans de Pépite : ni emoji, ni tiret long, ni texte de moins de 13 px", () => {

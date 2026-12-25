@@ -101,7 +101,7 @@ const COUTE = /^(?:(?:et|alors|dis|pepite|sinon) )*(?:(?:un|une|le|la|les|l|des)
 const MONTE = /\b(?:smic|rsa|apl|aah|aspa|ass|minimum vieillesse|point d indice|allocations?|allocs|retraites|pensions|prime d activite|bourses|taux du livret a|livret a)\b.*\b(?:augment\w*|revaloris\w*|(?:va|vont|a|ont|as) (?:encore |bien )?(?:monter?|baisser?|changer?|bouger?)\w*)\b/;
 function dehors(s, E, phrase) {
   if (MONTE.test(s) && /\b(?:quand|ou pas|cette annee|en janvier|est ce|c est vrai|deja|encore|20\d\d)\b|\?/.test(s + (/\?/.test(phrase) ? " ?" : "")) && !/\b(?:ma|mon|mes|je|j|patron|si)\b/.test(s)) return dire("Je ne suis pas l’actualité : je ne peux pas te dire si ça vient de changer, et je préfère ne pas deviner. Le montant du jour est sur service-public.gouv.fr. Quand tu l’as, dis-le-moi : je mets ton budget à jour.", { suites: ["chiffres-a-jour"] });
-  const x = COUTE.exec(s), n = x && (x[1] || x[2]).trim(); if (!n || /\b(?:notaire|assurance|credit|pret|courtier|frais|mon cap|abonnement|appli|premium|scpi|etf|pea|impots?|obseques|resili\w*|ordre)\b/.test(n)) return null;
+  const x = COUTE.exec(s), n = x && (x[1] || x[2]).trim(); if (!n || /\b(?:notaire|assurance|credit|pret|courtier|frais|mon cap|abonnement|abo|appli|premium|scpi|etf|pea|impots?|obseques|resili\w*|ordre)\b/.test(n)) return null;
   const m = E.mois[E.courant]; if (m && [...m.charges, ...m.depenses].some((y) => serrer(y.nom).split(" ").some((w) => w.length > 3 && n.includes(w)))) return null;
   return dire(`Je n’ai pas ce prix, et je ne veux pas t’en donner un faux : regarde sur le site officiel ou chez le vendeur. Quand tu as le montant, dis-le-moi, par exemple « ${n}, 80 euros » : je te montre si ça passe ce mois-ci.`);
 }

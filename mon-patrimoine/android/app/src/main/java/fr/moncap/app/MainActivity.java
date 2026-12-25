@@ -12,7 +12,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Portrait sur téléphone, libre sur tablette et écran pliant ouvert.
         if (getResources().getConfiguration().smallestScreenWidthDp < 600) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-        registerPlugin(Oreille.class);
+        if (BuildConfig.VOCAL) registerPlugin(Oreille.class);
         registerPlugin(CerveauLocal.class);
         registerPlugin(Protection.class);
         registerPlugin(Partage.class);

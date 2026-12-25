@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F0F26" media="(prefers-color-scheme: dark)">
 <style>
-:root{color-scheme:light dark;--fond:#fff;--encre:#14143A;--doux:#4C4C6D;--accent:#2A3BEB;--trait:#DFE0EE;--carte:#F5F6FE;--note:#FFF1C2}
-@media (prefers-color-scheme:dark){:root{--fond:#0F0F26;--encre:#F1F1FB;--doux:#B9B9D6;--accent:#A3ACFF;--trait:#2E2E55;--carte:#1A1A38;--note:#5A4600}}
+:root{color-scheme:light dark;--fond:#fff;--encre:#121B20;--doux:#4D5C64;--accent:#17586D;--trait:#D3DEE3;--carte:#EAF1F4;--note:#FFF1E9}
+@media (prefers-color-scheme:dark){:root{--fond:#10191E;--encre:#EEF3F5;--doux:#A9B8BF;--accent:#8FCBDD;--trait:#2C3C44;--carte:#1A272E;--note:#3A261D}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--fond);color:var(--encre);font:1.0625rem/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -54,21 +54,15 @@ nav a{display:inline-block;padding:.6rem 0}
 <p>L’appli Mon Cap est éditée par <mark>[À COMPLÉTER : nom et prénom]</mark>, <mark>[À COMPLÉTER : adresse postale]</mark>. Pour toute question sur tes données : <a href="mailto:contactmonpatrimoine1@gmail.com">contactmonpatrimoine1@gmail.com</a>.</p>
 
 <h2>Ce qui reste sur ton téléphone</h2>
-<p>Tes comptes, tes charges, tes dépenses, tes revenus, tes placements, tes crédits, ton profil de risque, tes réglages et les relevés que tu importes. L’appli les lit et les calcule sur place.</p>
+<p>Tes comptes, tes charges, tes dépenses, tes revenus, tes placements, tes crédits, tes réglages et les relevés que tu importes. L’appli les lit et les calcule sur place.</p>
 <p>Si tu crées une sauvegarde, tu obtiens un fichier. Tu choisis où le ranger, et tu es seul à l’avoir. Il contient tes chiffres et il n’est pas chiffré, même si tu as mis un mot de passe. Garde-le en lieu sûr. Si tu effaces l’appli sans sauvegarde, tes données sont perdues et nous ne pouvons pas les retrouver.</p>
-<p>La voix de Pépite est celle de ton téléphone. Les rappels aussi sont gérés par ton téléphone.</p>
+<p>Les rappels sont gérés par ton téléphone.</p>
 
-<h2>Quand tu parles à Pépite</h2>
-<p>L’appli demande le micro la première fois que tu touches le bouton pour parler, jamais avant. Tu peux refuser : tout marche aussi au clavier. Le micro s’ouvre seulement quand Mon Cap est à l’écran, et il se ferme dès que tu quittes l’appli ou qu’on t’appelle.</p>
-<p>Mon Cap n’enregistre pas ta voix et ne la reçoit pas. Seul le texte compris arrive dans l’appli. C’est la reconnaissance vocale de ton téléphone qui travaille :</p>
-<ul>
-  <li>si elle sait comprendre le français sans internet, ta voix ne sort pas de ton téléphone ;</li>
-  <li>sinon, elle peut envoyer ta voix à son service en ligne, souvent celui de Google. L’appli te prévient et te demande ton accord avant. Les noms de tes comptes et de tes charges ne lui sont jamais donnés.</li>
-</ul>
-<p>« Hey Pépite » est éteint au départ. Si tu l’actives, le micro reste ouvert tant que Mon Cap est à l’écran, une pastille te le montre, et l’écoute se fait entièrement sur ton téléphone.</p>
+<h2>Quand tu écris à Pépite</h2>
+<p>Tu lui parles par écrit. L’appli ne demande pas le micro et n’enregistre aucun son. Si tu dictes avec le micro de ton clavier, c’est ton clavier qui écoute, avec ses propres règles : Mon Cap reçoit seulement le texte.</p>
+<p>Pépite réfléchit dans ton téléphone. Ta phrase n’en sort pas, sauf si tu acceptes l’aide en ligne.</p>
 <p>Si ton téléphone a sa propre IA et que tu acceptes qu’elle aide Pépite, ta phrase est traitée sur ton téléphone. L’outil de Google qui la fait marcher (ML Kit) envoie à Google des mesures techniques : modèle du téléphone, identifiant d’installation, durée des réponses. Ni ta phrase, ni tes chiffres. Cette aide est éteinte au départ.</p>
 <p>Tes conversations écrites avec Pépite se gardent sur ton téléphone, pour que tu puisses les relire : les 40 dernières, dans son écran, en touchant les deux bulles en haut. Elles ne sont ni envoyées, ni mises dans ta sauvegarde. Les échanges sur un moment difficile ne sont jamais gardés, et un numéro de carte ou un IBAN y est masqué. Tu peux en supprimer une, ou toutes les effacer, quand tu veux.</p>
-<p>Dans la version à essayer sur internet, c’est ton navigateur, ou Claude si la page est ouverte dans claude.ai, qui transforme ta voix en texte, en ligne. La voix de Pépite y est aussi lue par Claude, qui reçoit donc le texte de ses réponses à voix haute.</p>
 
 <h2>Ce qui passe par internet</h2>
 
@@ -102,7 +96,7 @@ nav a{display:inline-block;padding:.6rem 0}
 <p>N’écris pas de nom, de numéro de compte ni de code dans tes questions.</p>
 
 <h3>Ta propre intelligence artificielle, si tu en as une</h3>
-<p>« Demander à mon IA » et « Importer Finary avec Claude » préparent un texte que tu envoies toi-même à Claude, ChatGPT ou une autre. Pour l’import, un bouton ouvre ton IA avec la question déjà écrite dans le lien : c’est une question toute faite, sans ton nom ni tes chiffres. Rien ne s’envoie sans ton geste. Ce que tu y colles est reçu par ce service, avec ses propres règles, et nous n’en voyons rien. La question préparée ne contient tes chiffres que si tu le demandes. La réponse que tu rapportes, collée ou partagée vers Mon Cap, est lue sur ton téléphone : le texte n’est pas gardé, seulement les lignes que tu valides. Mon Cap lit ce que tu as copié seulement quand tu touches « Coller ».</p>
+<p>« Demander à mon IA » prépare un texte que tu envoies toi-même à Claude, ChatGPT ou une autre. Rien ne s’envoie sans ton geste. Ce que tu y colles est reçu par ce service, avec ses propres règles, et nous n’en voyons rien. La question préparée ne contient tes chiffres que si tu le demandes.</p>
 <p>Dans la version à essayer sur internet, ouverte dans claude.ai, les réponses en ligne passent par ton propre compte Claude, après ton accord.</p>
 
 <h3>L’abonnement, si tu en prends un</h3>

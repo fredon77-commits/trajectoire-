@@ -6,7 +6,7 @@ import { eur as ecrire } from "../ui.js";
 const N = "(\\d{1,3}(?: \\d{3})+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?)", E = "(?: ?(?:€|euros?|e|balles)(?![a-z]))?", lit = (x) => parseFloat(x.replace(/ /g, "").replace(",", ".")), eur = (x) => ecrire(Math.round(x * 100), { clair: true });
 const net = (x, d = 4) => (x < 0 ? "−" : "") + Math.abs(+x.toFixed(d)).toLocaleString("fr-FR", { maximumFractionDigits: d }), dire = (texte) => ({ texte });
 /** « cinquante », « deux euros » : les nombres dits en lettres passent en chiffres, le reste ne bouge pas. */
-function chiffrer(phrase) {
+export function chiffrer(phrase) {
   let p = String(phrase ?? ""); for (const x of reperer(p).reverse()) { const dit = p.slice(x.debut, x.fin), v = x.type === "montant" ? x.centimes / 100 : x.type === "nombre" || x.type === "taux" ? x.valeur : null; if (v === null || /\d/.test(dit)) continue; p = `${p.slice(0, x.debut)}${String(v).replace(".", ",")}${x.type === "taux" ? " %" : x.devise ? " euros" : ""}${p.slice(x.fin)}`; }
   return sans(p).replace(/(?<=[a-z])-(?=[a-z])/g, " ").replace(/[’']/g, " ").replace(/pour ?cents?\b/g, "%").replace(/[\u00a0\u202f\s]+/g, " ").trim();
 }

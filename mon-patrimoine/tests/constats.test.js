@@ -9,7 +9,7 @@ const MENACE = /peut baisser|elle baisse|tout baisse|baisse avec|risque|perdre|p
 
 test("le LEP : beaucoup dessus n'est jamais une alarme, et on ne dit jamais qu'il peut baisser", () => {
   const e = E({ classe: "lep", valeur: eu(9000) }, { classe: "etf", valeur: eu(500), cout: eu(400) }), L = tous(e, { depensesMois: eu(1000) }), x = regle(L, "garanti-beaucoup");
-  assert.ok(x); assert.equal(x.ton, "info"); assert.match(x.texte, /ne baisse pas/); assert.match(x.texte, /prix peuvent monter plus vite/); assert.match(x.pourquoi, /si tu le souhaites/); assert.equal(regle(L, "ligne-lourde"), undefined);
+  assert.ok(x); assert.equal(x.ton, "info"); assert.match(x.texte, /ne baisse pas/); assert.match(x.texte, /prix peuvent monter plus vite/); assert.match(x.pourquoi, /C’est toi qui décides/); assert.doesNotMatch(`${x.texte} ${x.pourquoi} ${x.action?.texte || ""}`, /surplus|travailler ailleurs|où placer/i); assert.equal(regle(L, "ligne-lourde"), undefined);
   for (const c of L.filter((y) => y.sur.includes("a0"))) { assert.notEqual(c.ton, "alerte"); assert.doesNotMatch(c.texte, MENACE); }
 });
 test("toutes les classes, une par une, en très grosse ligne : aucun placement garanti n'est dit risqué", () => {

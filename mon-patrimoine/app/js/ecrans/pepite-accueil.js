@@ -28,7 +28,7 @@ agir({
     const x = trouver(d.v); if (!x) return rendre();
     vibrer(); if (!x.action) { calmer(x); return pluie(18, el); }
     if (x.sujet !== "etapes") calmer(x);
-    faire(x.action[0], { ...x.action[1], ...(x.action[0] === "pepite" && x.action[1]?.sujet ? { micro: 1 } : {}) }, el); // « Je te dicte » : le micro s'ouvre dans ce toucher
+    faire(x.action[0], { ...x.action[1], ...(x.action[0] === "pepite" && x.action[1]?.sujet ? { micro: 1 } : {}) }, el); // avec le vocal, le micro s'ouvre dans ce toucher
   },
   "idee-tard": (d) => { const x = trouver(d.v); if (!x) return rendre(); vibrer(8); const r = photo(); calmer(x); dire(x.silence > 1 ? `D’accord, je t’en reparle dans ${x.silence} jours` : "D’accord, à demain", { annuler: r }); },
   "idee-non": (d) => { const x = trouver(d.v); if (!x) return rendre(); vibrer(8); const r = photo(); maj(() => { E.vus.pepite = plusJamais(E.vus.pepite, x); }); dire("Compris, je ne t’en parle plus", { annuler: r }); },
@@ -40,5 +40,5 @@ agir({
 export function barreDuBas(L, page, nom) {
   const m = Math.floor(L.length / 2), x = page === "mois" ? null : ideePour("mois"), dit = x && !E.vus.pepite?.i?.[x.id];
   const cote = (l) => `<div class="cote">${l.map((o) => `<button data-a="aller" data-v="${o}" data-racine="1" ${o === page ? 'aria-current="page"' : ""}>${ico(nom[o][0], 23)}<span>${nom[o][1]}</span></button>`).join("")}</div>`;
-  return `<nav class="onglets avec-pepite" data-k="nav" aria-label="Navigation">${cote(L.slice(0, m))}<button class="piece-or" data-a="pepite" aria-label="Parler à Pépite${dit ? ", elle a une idée" : ""}"${dit ? " data-dit" : ""}><i>${pepite({ t: 50 })}</i><span>Pépite</span></button>${cote(L.slice(m))}</nav>`;
+  return `<nav class="onglets avec-pepite" data-k="nav" aria-label="Navigation">${cote(L.slice(0, m))}<button class="piece-or" data-a="pepite" aria-label="Écrire à Pépite${dit ? ", elle a une idée" : ""}"${dit ? " data-dit" : ""}><i>${pepite({ t: 50 })}</i><span>Pépite</span></button>${cote(L.slice(m))}</nav>`;
 }

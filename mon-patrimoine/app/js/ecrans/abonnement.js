@@ -11,7 +11,7 @@ const S = { base: "annuel", cours: false, charge: false };
 const A = CONFIG.abonnement, f = (x) => x.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const prix = (k) => Achats.offres[k]?.texte || f(A[k].prix), valeur = (k) => Achats.offres[k]?.prix || A[k].prix;
 
-const ATOUTS = [["gem", "Tout ton patrimoine sur un écran", `${CLASSES.filter((c) => !c.dette).length} types de biens, ${CLASSES.filter((c) => c.dette).length} types de crédits et dettes, tes plus-values`, 4], ["circle-check", "Ta check-list du mois", "Une répartition type pour ton profil, puis tu coches", 3], ["chart-line", "Six simulateurs", "Capital futur, objectif, revenu, crédit immobilier, rééquilibrage, effet des prix", 1], ["file-up", "L’import de tes relevés", "Tu déposes le fichier de ta banque, je range les opérations et tu vérifies", 2], ["target", "Tes projets", "Un voyage, un apport : tu vois où tu en es", 7]];
+const ATOUTS = [["gem", "Tout ton patrimoine sur un écran", `${CLASSES.filter((c) => !c.dette).length} types de biens, ${CLASSES.filter((c) => c.dette).length} types de crédits et dettes, tes plus-values`, 4], ["circle-check", "Ta check-list du mois", "Tu choisis tes supports et tes montants, puis tu coches chaque versement", 3], ["chart-line", "Six simulateurs", "Capital futur, objectif, revenu, crédit immobilier, rééquilibrage, effet des prix", 1], ["file-up", "L’import de tes relevés", "Tu déposes le fichier de ta banque, je range les opérations et tu vérifies", 2], ["target", "Tes projets", "Un voyage, un apport : tu vois où tu en es", 7]];
 
 export function abonnement() {
   if (!S.charge && !Achats.simulation()) { S.charge = true; Achats.chargerOffres().then(rendre).catch(() => { S.charge = false; }); }

@@ -74,7 +74,7 @@ Le taux du Livret A au 1er février 2027 n’est pas fixé. Le gouverneur de la 
 
 ## 4. Plateformes
 
-Critères : frais d’abord, puis largeur de l’offre. Aucun lien rémunéré. BoursoBank a deux lignes, car ses frais n’ont rien à voir entre la bourse et l’assurance vie : 22 lignes, 21 acteurs. Quand `coutAn` est inconnu, l’ordre du fichier sert de classement, du moins cher au plus cher pour un achat d’ETF.
+Critères : frais d’abord, puis achat programmé confirmé en cas d’égalité. Aucun lien rémunéré. BoursoBank a deux lignes, car ses frais n’ont rien à voir entre la bourse et l’assurance vie : 22 lignes, 21 acteurs. Quand `coutAn` est inconnu, l’ordre du fichier sert de classement, du moins cher au plus cher pour un achat d’ETF.
 
 | Acteur | Enveloppes | Frais retenus | coutAn | Source | Vérifié le | Confiance |
 |---|---|---|---|---|---|---|
@@ -323,7 +323,7 @@ Critères : frais d’abord, puis largeur de l’offre. Aucun lien rémunéré. 
 | Ai-je droit à une pension de réversion après un décès ? | https://www.info-retraite.fr/portail-info/fiches/pension-de-reversion | 25/12/2026 |
 | Pourquoi le montant de ma retraite a-t-il changé ? | https://www.info-retraite.fr/portail-info/fiches/revalorisation | 25/12/2026 |
 | Comment résilier mon abonnement ? | https://support.google.com/googleplay/answer/7018481?hl=fr&co=GENIE.Platform%3DAndroid | 23/12/2026 |
-| Pourquoi « répartition type » et pas « conseil » ? | https://www.amf-france.org/sites/institutionnel/files/private/2024-02/doc-2008-23_vf4_3.pdf | 23/12/2026 |
+| Pourquoi Mon Cap ne me dit pas où investir ? | https://www.amf-france.org/sites/institutionnel/files/private/2024-02/doc-2008-23_vf4_3.pdf | 23/12/2026 |
 | Peut-on mettre des cryptos dans un PEA ? | https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/quest-ce-que-le-plan-depargne-en-actions-pea | 25/12/2026 |
 | Si ma plateforme crypto ferme, je perds tout ? | https://www.amf-france.org/fr/espace-epargnants/actualites-mises-en-garde/entree-en-application-du-reglement-europeen-mica-quelles-consequences-pour-les-detenteurs-de-cryptos | 25/12/2026 |
 | En intérim, les 10 % de fin de mission et de congés sont-ils déjà dans ma paye ? | https://www.service-public.gouv.fr/particuliers/vosdroits/F11221 | 25/12/2026 |
@@ -380,17 +380,17 @@ Critères : frais d’abord, puis largeur de l’offre. Aucun lien rémunéré. 
 | Linxo | environ 5,99 € par mois ou 47,99 € par an | App Store, un autre prix de 29,99 € circule |
 | Mon Petit Placement | pas d’abonnement, frais sur les placements et sur la performance | https://www.monpetitplacement.fr/tarifs |
 
-Ces applications se connectent aux banques. Un prix de 4,99 € par mois ou 39,99 € par an te place au niveau de Bankin’, sans cette fonction : il faudra que la simplicité et les données gardées sur le téléphone fassent la différence.
+Ces applications se connectent aux banques. Un prix de 2,99 € par mois ou 24,99 € par an te place nettement sous Bankin’, qui a cette fonction en plus : il faudra que la simplicité et les données gardées sur le téléphone fassent la différence.
 
 ### La commission de Google Play
 
 - En Europe, depuis le 30/06/2026, les abonnements coûtent 10 % de frais de service, plus 5 % si tu utilises le paiement de Google, soit 15 % (https://android-developers.googleblog.com/2026/06/play-expanded-billing.html et https://support.google.com/googleplay/android-developer/answer/16954621).
-- Ordre de grandeur, calcul maison avec 20 % de TVA : sur 4,99 €, il reste environ 3,50 €, et sur 39,99 €, environ 28 €, avant tes propres impôts et cotisations.
+- Ordre de grandeur, calcul maison avec 20 % de TVA : sur 2,99 €, il reste environ 2,12 €, et sur 24,99 €, environ 17,70 €, avant tes propres impôts et cotisations.
 
 ### Où commence le conseil en investissement
 
 - L’AMF retient cinq critères réunis : une recommandation, sur des instruments financiers, personnalisée ou présentée comme adaptée, pas simplement diffusée au public, et adressée à un client. Un outil automatique compte autant qu’un humain, et écrire « ceci n’est pas un conseil » ne suffit pas (position DOC-2008-23, https://www.amf-france.org/sites/institutionnel/files/private/2024-02/doc-2008-23_vf4_3.pdf).
-- Une répartition par grandes familles, sans produit précis, n’est pas du conseil au sens de cette position. C’est ce que fait l’application.
-- Ce qui ferait basculer : questionnaire, puis « voici l’ETF ou la plateforme qu’il te faut ». Donc, après le profil de risque, montrer des familles et laisser la personne choisir. Le classement des plateformes doit rester le même pour tout le monde, trié par frais.
-- L’idée de départ, proposer automatiquement support et plateforme selon la tolérance au risque, est donc à garder sous cette forme générale. Sinon il faut le statut de conseiller en investissements financiers : inscription à l’Orias, association agréée, compétence et assurance. L’exercer sans statut expose à 5 ans de prison et 375 000 € d’amende (https://www.amf-france.org/sites/institutionnel/files/private/2026-07/DOC-2006-23_VF8_QR%20relatives%20au%20r%C3%A9gime%20applicable%20aux%20CIF_0.pdf).
+- Décision de la version 6.2 : ni questionnaire de risque, ni profil, ni répartition, même par grandes familles. La personne compose son plan seule. Sans recommandation personnalisée, le critère central manque (c’est ma lecture, à faire confirmer par un avocat).
+- Ce qui ferait basculer : recueillir la situation de la personne, puis lui dire « voici ce qu’il te faut ». Le classement des plateformes doit rester le même pour tout le monde, trié par frais.
+- Exercer sans le statut de conseiller en investissements financiers (inscription à l’Orias, association agréée, compétence, assurance) expose à 5 ans de prison et 375 000 € d’amende (https://www.amf-france.org/sites/institutionnel/files/private/2026-07/DOC-2006-23_VF8_QR%20relatives%20au%20r%C3%A9gime%20applicable%20aux%20CIF_0.pdf).
 - Une heure avec un avocat spécialisé avant la mise en vente coûte moins cher qu’une erreur ici. Je ne remplace pas son avis.

@@ -30,12 +30,14 @@ motDePasse=…
 alias=moncap
 ```
 
-## « Hey Pépite » : le modèle vocal
+## Le vocal, mis de côté
 
-Le réveil à la voix a besoin d’un modèle français de 42 Mo, gardé hors du dépôt. Sans lui, l’appli se fabrique et marche, et le réglage « Hey Pépite » reste caché. Pour l’ajouter, avant les commandes ci-dessous :
+La version 1 est à l’écrit : pas de micro, pas de voix, pas de modèle vocal. L’appli est plus légère et demande une autorisation de moins. Le code du vocal est gardé. Pour le remettre un jour :
 
-1. Télécharger `vosk-model-small-fr-0.22.zip` sur https://alphacephei.com/vosk/models (licence Apache 2.0).
-2. `node outils/modele-voix.mjs vosk-model-small-fr-0.22.zip` : le script vérifie l’empreinte du fichier, puis le range dans `android/app/modele-voix/`.
+1. Dans `app/js/config.js`, `vocal: true`.
+2. Télécharger `vosk-model-small-fr-0.22.zip` sur https://alphacephei.com/vosk/models (licence Apache 2.0), puis `node outils/modele-voix.mjs vosk-model-small-fr-0.22.zip`. Sans lui, tout marche sauf « Hey Pépite ».
+3. Fabriquer avec `-Pvocal=oui` : c’est ce qui ajoute l’autorisation du micro.
+4. Remettre les textes sur la voix dans `app/legal/confidentialite.html`, `app/legal/sources.html` et `play-store/securite-des-donnees.md` (ils sont dans l’historique du dépôt, version 6.1).
 
 ## Les commandes
 

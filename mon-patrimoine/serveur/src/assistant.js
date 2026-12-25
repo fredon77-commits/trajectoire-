@@ -13,7 +13,7 @@ import { JOUR, MAIL, indisponible, invalide, nombre, texteEntre } from "./outils
 const QUESTION = 800, CONTEXTE = 2000, ECHANGES = 10;
 
 // Quand l'appli demande un plan : la même Pépite, qui rend en plus la liste des actions demandées. L'appli les vérifie, puis les montre.
-const PLAN = `Cette fois, la personne parle à son application, à la voix ou au clavier. Tu réponds dans la forme demandée :
+const PLAN = `Cette fois, la personne écrit à son application, parfois avec la dictée de son clavier. Tu réponds dans la forme demandée :
 - actions : ce qu'elle demande de faire dans l'application, dans l'ordre où elle le dit. Tu ne fais rien toi-même : l'application vérifie chaque action et la lui montre avant de noter. Ne dis donc jamais que c'est fait.
 - reponse : vide dès qu'il y a une action. Sans action, ta réponse habituelle à sa question.
 - alerte : « detresse » si elle parle de mourir, de se faire du mal ou semble aller très mal ; « violences » si un proche, un chef ou un inconnu la frappe, la menace, la force, la suit, la surveille ou la prive de son argent ou de ses papiers ; « mineur » si un enfant ou un adolescent subit ou craint quelque chose ; sinon « aucune ». Même dit à demi-mot, même au milieu d'une demande d'argent. S'il y a une alerte, aucune action, quoi qu'elle demande d'autre.

@@ -39,7 +39,7 @@ test("par compte : la somme gelée sort du compte le plus rempli, et la somme de
   const m = base({ gel: 40000, comptes: [{ id: "a", solde: 100000 }, { id: "b", solde: 30000 }, { id: "c", solde: 5000 }] });   // fins : 570, 300, 50
   const b = bilan(m); assert.equal(b.fin, 92000); assert.equal(b.finApres, 52000); assert.deepEqual(b.parCompte.map((c) => c.apres), [17000, 30000, 5000]);
   assert.deepEqual(bilan({ ...m, gel: 70000 }).parCompte.map((c) => c.apres), [0, 17000, 5000]);
-  assert.deepEqual(estimation(m), { a: 17000, b: 30000, c: 5000 });
+  assert.deepEqual(estimation(m), { a: 57000, b: 30000, c: 5000 }, "l’argent gelé est encore sur le compte à la fin du mois");
 });
 test("par compte : ce qui doit couvrir un autre compte n'est pas gelé", () => {
   // Un compte à 500, un à −100, un à 100, et 450 gelés : 100 partent d'abord vers le compte à découvert, donc 400 gelés sur le premier et 50 sur le troisième.
@@ -53,7 +53,7 @@ test("mille mois au hasard : comptes, reste et versements tombent toujours juste
     const m = { ...moisVide("2026-12"), genere: 1, matelas: alea(40000), gel, comptes: C, charges: [{ id: "x", montant: alea(90000), compte: ou(), etat: "avenir" }], depenses: [{ id: "d", budget: alea(90000), compte: ou(), ops: [{ id: "o", montant: alea(50000) }] }], versements: alea(2) ? [{ id: "v", montant: alea(60000), ...(alea(2) ? { inclus: true } : {}) }] : [] }, b = bilan(m), sans = bilan({ ...m, gel: undefined });
     const place = S(m.versements, (v) => v.montant), reste = Math.max(0, gel - place);
     assert.equal(S(b.parCompte, (c) => c.fin), b.fin); assert.equal(S(b.parCompte, (c) => c.apres), b.finApres); assert.equal(b.fin, sans.fin); assert.equal(b.finApres, sans.finApres - reste); assert.equal(b.sansDepenser, sans.sansDepenser - reste);
-    assert.deepEqual(estimation(m), Object.fromEntries(b.parCompte.map((c) => [c.id, c.apres])));
+    assert.deepEqual(estimation(m), Object.fromEntries(sans.parCompte.map((c) => [c.id, c.apres]))); assert.equal(S(Object.values(estimation(m)), (x) => x), b.finApres + reste);
   }
 });
 test("par jour : on ne propose pas de dépenser l'argent gelé", () => {

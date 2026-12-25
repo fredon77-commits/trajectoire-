@@ -3,7 +3,7 @@ import { E, M, B, maj, photo, id, auChangement } from "../etat.js";
 import { synthese, pocheDe, partsTexte } from "../calculs/patrimoine.js";
 import { somme } from "../calculs/budget.js";
 import { projection, objectif, revenu, credit, inflation, equilibrer, capitaliser, borner, effort, creditsConnus } from "../calculs/simulations.js";
-import { TYPES, POCHES, ciblesDuPlan, partager } from "../calculs/repartition.js";
+import { POCHES, ciblesDuPlan, partager } from "../calculs/repartition.js";
 import { FISCAL } from "../contenu/taux.js";
 import { h, ico, eur, euros, pct, agir, bouton, rendre, nav, lire, nombre, pastille, texte, champ, ouvrir, fermer, feuille, montant, segments, inter, dire, secouer, barre, vibrer, pluriel, data } from "../ui.js";
 import { parle, pepite } from "../pepite.js";
@@ -47,10 +47,10 @@ const hypo = `<p class="mention">${ico("info", 16)}<span>Rendement supposé cons
 
 export function simuler() {
   const o = nav.p.o;
-  if (!o) return `<section class="page-simuler"><h1>Simuler</h1>${parle("Joue avec les curseurs. Rien de ce que tu fais ici ne change tes vrais chiffres.")}
+  if (!o) return `<section class="page-simuler"><div class="bande">${parle("Joue avec les curseurs. Rien de ce que tu fais ici ne change tes vrais chiffres.")}</div>
   <div class="grille-outils">${OUTILS.map((x) => `<button class="outil" data-a="aller" data-v="simuler" data-o="${x.id}">${pastille(x.icone, x.t, 50)}<b>${x.nom}</b><small>${x.phrase}</small></button>`).join("")}</div>${objectifs()}</section>`;
   const x = OUTILS.find((y) => y.id === o);
-  return `<section class="page-outil" data-k="sim-${o}"><h1>${x.nom}</h1>${VUES[o]()}</section>`;
+  return `<section class="page-outil" data-k="sim-${o}"><nav class="bande puces glisse" aria-label="Simulateurs">${OUTILS.map((y) => `<button class="puce ${y.id === o ? "on" : ""}" data-a="sim-outil" data-v="${y.id}"${y.id === o ? ' aria-current="true"' : ""}>${y.nom}</button>`).join("")}</nav><h1>${x.nom}</h1>${VUES[o]()}</section>`;
 }
 
 const VUES = {
@@ -91,20 +91,21 @@ const VUES = {
     <div class="carte curseurs">${curseur("inflation", "montant", "Argent qui dort", 100, 100000, 100, "€", v.montant)}${curseur("inflation", "annees", "Pendant", 1, 40, 1, "ans", v.annees)}${curseur("inflation", "taux", "Hausse des prix par an", 0, 8, 0.1, "%", v.taux)}</div>${FISCAL.inflation ? `<p class="aide">${ico("info", 16)} ${h(FISCAL.inflation.note)} Dernier chiffre : ${pct(FISCAL.inflation.valeur)}.</p>` : ""}`;
   },
   equilibre() {
-    const n = E.profil?.niveau, s = synthese(E.actifs), dernier = M()?.plan?.valide ? M() : Object.values(E.mois).filter((m) => m.plan?.valide).sort((x, y) => (x.cle < y.cle ? 1 : -1))[0], p = dernier && ciblesDuPlan(dernier.plan);
-    if (!(n || p) || !s.financier) return `<div class="etat-vide petit">${pepite({ t: 110, humeur: "pense" })}<p class="doux">${n || p ? "Ajoute d’abord quelques lignes à ton patrimoine." : "Trouve d’abord ton profil, je saurai vers quoi viser."}</p>${n || p ? bouton("Ajouter une ligne", "actif-ajouter", { icone: "plus" }) : bouton("Faire le questionnaire", "vers-profil", { icone: "arrow-right" })}</div>`;
-    const vers = p && (S.vers !== "type" || !n) ? "plan" : "type", cibles = vers === "plan" ? p.cibles : TYPES[n], val = {}, exclus = {}, v = valeurs("equilibre").versement;
-    for (const l of s.lignes) { if (l.c.dette || !l.valeur) continue; const k = pocheDe(l.a.classe, l.a.nom); if (k) val[k] = (val[k] || 0) + l.valeur / 100; else { const x = l.c.id === "residence" ? "residence" : l.c.groupe === "immobilier" ? "immobilier" : l.c.groupe === "assurance" ? "contrats" : l.c.financier ? "autres" : "objets"; exclus[x] = (exclus[x] || 0) + l.valeur; } }
+    const s = synthese(E.actifs), dernier = M()?.plan?.valide ? M() : Object.values(E.mois).filter((m) => m.plan?.valide).sort((x, y) => (x.cle < y.cle ? 1 : -1))[0], p = dernier && ciblesDuPlan(dernier.plan);
+    if (!p || !s.financier) return `<div class="etat-vide petit">${pepite({ t: 110, humeur: "pense" })}<p class="doux">${p ? "Ajoute d’abord quelques lignes à ton patrimoine." : "Compose et valide d’abord ton plan de versements : ses parts serviront de repère."}</p>${p ? bouton("Ajouter une ligne", "actif-ajouter", { icone: "plus" }) : bouton("Composer mon plan", "vers-plan", { icone: "arrow-right" })}</div>`;
+    const cibles = p.cibles, val = {}, exclus = {}, v = valeurs("equilibre").versement;
+    for (const l of s.lignes) { if (l.c.dette || !l.valeur) continue; const dispo = COMPTES.has(l.c.id), k = !dispo && pocheDe(l.a.classe, l.a.nom); if (k) val[k] = (val[k] || 0) + l.valeur / 100; else { const x = dispo ? "comptes" : l.c.id === "residence" ? "residence" : l.c.groupe === "immobilier" ? "immobilier" : l.c.groupe === "assurance" ? "contrats" : l.c.financier ? "autres" : "objets"; exclus[x] = (exclus[x] || 0) + l.valeur; } }
     const cles = [...new Set([...Object.keys(cibles), ...Object.keys(val)])], L = equilibrer(cles.map((k) => ({ k, nom: POCHES[k].nom, valeur: val[k] || 0, cible: cibles[k] || 0 })), v).sort((a, b) => b.cible - a.cible), T = somme(L, (x) => x.valeur);
     const ici = partsTexte(L.map((x) => x.valeur)), vise = partsTexte(L.map((x) => x.cible)), A = L.filter((x) => x.ajout > 0), plus = Object.fromEntries((A.length && v >= 1 ? partager(Math.round(v) * 100, A.map((x) => ({ id: x.k, poids: x.ajout }))) : []).map((x) => [x.id, x.montant]));
-    return `${parle(vers === "plan" ? "Je compare ce que tu as aux parts de <b>ton plan validé</b>. Voici où irait ton prochain versement pour t’en rapprocher, sans rien vendre." : "Je compare ce que tu as à la répartition type de ton profil. Voici où irait ton prochain versement pour t’en rapprocher, sans rien vendre.")}
-    ${p && n ? segments("sim-vers", [["plan", "Mon plan"], ["type", "Répartition type"]], vers, { nom: "Répartition visée" }) : ""}<div class="carte curseurs">${curseur("equilibre", "versement", "Mon prochain versement", 10, 2000, 10, "€", v)}</div>
+    return `${parle("Je compare ce que tu as aux parts de <b>ton plan validé</b>. Voici où irait ton prochain versement pour t’en rapprocher, sans rien vendre.")}
+    <div class="carte curseurs">${curseur("equilibre", "versement", "Mon prochain versement", 10, 2000, 10, "€", v)}</div>
     <div class="carte liste">${L.map((x, i) => `<div class="equi"><i class="point s${SERIE[x.k]}"></i><span><b>${x.nom}</b><small>${T ? h(ici[i]) : "0 %"} aujourd’hui, ${h(vise[i])} visés</small><span class="barre double"><i class="s${SERIE[x.k]}" style="width:${T ? Math.min(100, (x.valeur / T) * 100) : 0}%"></i><u style="left:${Math.min(99, x.cible)}%"></u></span></span><em class="${plus[x.k] ? "plus" : ""}">${plus[x.k] ? `+${eur(plus[x.k])}` : "–"}</em></div>`).join("")}</div>
-    ${Object.keys(exclus).length ? `<div class="titre-bloc"><h2>Pas compté ici</h2></div><div class="carte liste">${Object.entries(HORS).filter(([k]) => exclus[k]).map(([k, [nom, raison]]) => `<div class="ligne-info"><span><b>${nom}</b><small>${raison}</small></span><b>${eur(exclus[k], { rond: true })}</b></div>`).join("")}</div>` : ""}${vers === "plan" && p.hors ? `<p class="aide">${ico("info", 16)} ${eur(p.hors, { rond: true })} de ton plan vont sur des supports que je ne sais pas classer (PER, crowdfunding, remboursement) : ils ne comptent pas dans les parts visées.</p>` : ""}<p class="mention">${ico("info", 16)}<span>Calcul mécanique vers ${vers === "plan" ? "ton plan" : "une répartition type"}. Ce n’est pas un conseil d’achat ou de vente.</span></p>`;
+    ${Object.keys(exclus).length ? `<div class="titre-bloc"><h2>Pas compté ici</h2></div><div class="carte liste">${Object.entries(HORS).filter(([k]) => exclus[k]).map(([k, [nom, raison]]) => `<div class="ligne-info"><span><b>${nom}</b><small>${raison}</small></span><b>${eur(exclus[k], { rond: true })}</b></div>`).join("")}</div>` : ""}${p.hors ? `<p class="aide">${ico("info", 16)} ${eur(p.hors, { rond: true })} de ton plan vont sur des supports que je ne sais pas classer (PER, crowdfunding, remboursement) : ils ne comptent pas dans les parts visées.</p>` : ""}<p class="mention">${ico("info", 16)}<span>Calcul mécanique vers ton plan. Ce n’est pas un conseil d’achat ou de vente.</span></p>`;
   },
 };
 // Ce qui reste hors du rééquilibrage, et pourquoi.
-const HORS = { residence: ["Résidence principale", "Tu y habites : elle ne se renforce pas avec un versement."], immobilier: ["Immobilier en direct", "Il ne s’achète pas par petits versements."], contrats: ["Contrats entiers", "Je ne sais pas comment ils sont répartis à l’intérieur."], autres: ["Autres placements", "Aucune part n’est visée pour eux dans les répartitions types."], objets: ["Véhicules et objets", "Ce sont des biens, pas des placements."] };
+const COMPTES = new Set(["compte-courant", "especes", "neobanque", "especes-titres"]);
+const HORS = { comptes: ["Comptes et espèces", "C’est l’argent de tous les jours, ou celui qui attend : aucun de tes supports ne le vise."], residence: ["Résidence principale", "Tu y habites : elle ne se renforce pas avec un versement."], immobilier: ["Immobilier en direct", "Il ne s’achète pas par petits versements."], contrats: ["Contrats entiers", "Je ne sais pas comment ils sont répartis à l’intérieur."], autres: ["Autres placements", "Je ne sais pas les ranger dans une des familles de ton plan."], objets: ["Véhicules et objets", "Ce sont des biens, pas des placements."] };
 
 // --- projets -------------------------------------------------------------------------
 const F = {};
@@ -117,10 +118,12 @@ const projetFeuille = () => feuille(F.neuf ? "Nouveau projet" : "Mon projet", `$
 const taper = (o, k, v) => { S.tape[o] = { ...S.tape[o], [k]: v }; };
 const retenir = (d, x) => borner(d.u === "ans" ? Math.round(x) : x, { min: +d.min, max: d.u === "€" ? 1e8 : d.u === "ans" ? +d.max : 30, unite: d.u });
 agir({
+  // Les pastilles du haut passent d'un simulateur à l'autre sans repasser par la liste.
+  "sim-outil": (d) => { if (nav.p.o === d.v) return; nav.p = { o: d.v }; rendre(); document.scrollingElement?.scrollTo({ top: 0 }); },
   "sim-c": (d, el) => { S.limite = null; taper(d.o, d.k, +el.value); rendre(); },
   sim: (d, el) => { const x = nombre(el.value); if (x === null || Number.isNaN(x)) return; const r = retenir(d, x); S.limite = r.limite ? { o: d.o, k: d.k, texte: r.limite } : null; taper(d.o, d.k, r.v); rendre(); },
   "sim-fin": (d, el) => { const x = nombre(el.value); if (x === null && S.tape[d.o]) delete S.tape[d.o][d.k]; const v = valeurs(d.o)[d.k]; el.value = E.reglages.discret && d.u === "€" && S.tape[d.o]?.[d.k] === undefined && miennes(d.o)[d.k] !== undefined ? "" : affiche(v); rendre(); }, // le champ montre toujours la valeur vraiment calculée
-  "sim-credit": (d) => { S.sans[d.v] = !S.sans[d.v]; vibrer(6); rendre(); }, "sim-loyer": () => { S.loyer = !S.loyer; vibrer(6); rendre(); }, "sim-vers": (d) => { S.vers = d.o; vibrer(6); rendre(); },
+  "sim-credit": (d) => { S.sans[d.v] = !S.sans[d.v]; vibrer(6); rendre(); }, "sim-loyer": () => { S.loyer = !S.loyer; vibrer(6); rendre(); },
   "projet-neuf": () => { F.neuf = true; F.o = { id: id(), nom: "", icone: "plane", cible: null, deja: 0 }; ouvrir("projet", projetFeuille); },
   projet: (d) => { F.neuf = false; F.o = { ...E.objectifs.find((o) => o.id === d.v) }; ouvrir("projet", projetFeuille); },
   "pr-nom": (d, el) => { F.o.nom = el.value; }, "pr-ico": (d) => { F.o.icone = d.v; rendre(); },

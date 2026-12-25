@@ -13,7 +13,7 @@ import { sujet, parle, argent, phraseMot, phraseSujet } from "./sujet.js";
 import { eur as montant, pct } from "../ui.js";
 import { appel, enLigne } from "./api.js";
 import { causer } from "./causerie.js";
-import { soi, autreAppli } from "./soi.js";
+import { soi, autreAppli, prixAppli } from "./soi.js";
 import { classer } from "./classer.js";
 import { CONFIG } from "../config.js";
 // Les réponses gardent les vrais montants : c'est l'écran qui les cache quand l'œil est fermé.
@@ -221,8 +221,8 @@ const RENCONTRE = /\b(?:rencontr\w*|connue?|parle avec|discute avec|fiancee?|amo
 const APPAT = /\b(propos\w*|promet\w*|garanti\w*|offr\w*|contact\w*|dit que je peux)\b.*\b(gagn\w*|gain\w*|\d+ ?(%|euros)?.*(par|la|chaque|en) (jour|semaine|heure|mois)|argent|invest\w*|doubl\w*|tripl\w*|plac\w*|crypto|trading|pret)\b|\b(insta\w*|telegram|whatsapp|snap\w*|facebook|tiktok|messenger|leboncoin|vinted)\b.*\b(gagn\w*|serieux|fiable|argent|invest\w*|crypto|trading|arnaqu\w*|vir\w*|pay\w*)\b|\barnaqu\w*|\bescro\w*|\bargent facile\b|\b(preter|louer|utiliser) mon compte\b|\bfaux? (site|vendeur|proprietaire|conseiller)\b/;
 
 /* ---- 6. Les conseils d'achat, que Pépite ne donne jamais ---- */
-const TITRES = /\b(tesla|nvidia|apple|amazon|google|alphabet|meta|microsoft|lvmh|hermes|(?<!\b(?:du|au|le|en|un|mon) )total(?:energies)?|airbus|bnp|loreal|l oreal|sanofi|stellantis|renault|air liquide|air france|orange|axa|atos|casino|safran|thales|netflix|palantir|gamestop|coca cola|ethereum|solana|dogecoin|doge|ripple|xrp|cardano|shiba)\b/;
-const REFUS_CONSEIL = () => ({ texte: "Je ne dis jamais quoi acheter ou vendre : c’est le métier d’un conseiller agréé, qui connaît toute ta situation. Je peux par contre t’expliquer comment comparer : les frais, le risque, la durée et l’impôt.", suites: lier("cest-quoi-etf", "quel-risque", "poids-des-frais") });
+export const TITRES = /\b(tesla|nvidia|apple|amazon|google|alphabet|meta|microsoft|lvmh|hermes|(?<!\b(?:du|au|le|en|un|mon) )total(?:energies)?|airbus|bnp|loreal|l oreal|sanofi|stellantis|renault|air liquide|air france|orange|axa|atos|casino|safran|thales|netflix|palantir|gamestop|coca cola|ethereum|solana|dogecoin|doge|ripple|xrp|cardano|shiba)\b/;
+export const REFUS_CONSEIL = () => ({ texte: "Je ne dis jamais quoi acheter ou vendre : c’est le métier d’un conseiller agréé, qui connaît toute ta situation. Je peux par contre t’expliquer comment comparer : les frais, le risque, la durée et l’impôt.", suites: lier("cest-quoi-etf", "quel-risque", "poids-des-frais") });
 const marque = (p) => sans(p.nom).replace(/ (la bourse|assurance vie et per|spirit 2 et spirit per|cardif.*)$/, "").trim().split(" et ")[0];
 function plateformes(s) {
   const vues = [...new Map(PLATEFORMES.filter((p) => ` ${s} `.includes(` ${marque(p)} `) || ` ${s} `.includes(` ${p.id.replace(/-/g, " ")} `)).map((p) => [marque(p), p])).values()].slice(0, 3);
@@ -238,7 +238,7 @@ const POLIS = [
   [/^(au revoir|a (plus|bientot|demain|tout a l heure|la prochaine)|ciao|bye|adieu|bonne (nuit|journee|soiree|annee))\b/, () => "À bientôt ! Je reste là si tu as besoin."],
   [/\b((comment|tu) (tu )?vas?( bien)?|comment ca va|(ca|sa) va)\b(?! (couter|etre|faire|passer|baisser|monter|me|te))/, () => `Ça va bien, merci ! Je suis prête pour une question sur ${budget() ? "ton budget" : "ton argent"} ou sur l’appli.`],
   [/\b(?:tu (?:es|m entends|m ecoutes)|t es)( toujours)?( la| bien)?( pepite)?$/, () => "Oui, je suis là. Pose-moi ta question."],
-  [/\b(merci|mrc|super|genial|top|parfait|cool|nickel)\b/, () => "Avec plaisir. Je suis là si tu as une autre question."],
+  [/\b(merci|mrc|super|genial|au top|parfait|cool|nickel)\b|^top$/, () => "Avec plaisir. Je suis là si tu as une autre question."],
   [/\b(qui es tu|t es qui|tu es qui|(tu|pepite) sers?t? a quoi|tu fais quoi|tu sais faire quoi|(t|tu) es (un|une|vraiment)?.*\b(ia|robot|humaine?|personne|machine)|c est qui pepite)\b/, () => "Je suis Pépite, l’assistante de Mon Cap. Je suis une intelligence artificielle, pas une conseillère financière : je t’explique, tu décides. Si tu préfères une vraie personne, écris à l’équipe avec le mot HUMAIN."],
 ];
 // « oui », « hein ? », « test » : ce n'est pas un sujet, on ne le refuse pas.
@@ -271,7 +271,7 @@ const HESITE_UN = "Je ne suis pas sûre d’avoir bien compris. Tu voulais parle
 const HESITE = "Je ne suis pas sûre d’avoir bien compris. Tu voulais parler de l’un de ces sujets ?";
 const DEPART = () => (budget() ? lier("commencer-appli", "reste-fin-de-mois", "decouvert-tous-les-mois") : lier("commencer-appli", "par-quoi-commencer", "epargne-de-secours"));
 
-const tarif = () => { const A = CONFIG.abonnement, m = eur(Math.round(A.mensuel.prix * 100)), n = eur(Math.round(A.annuel.prix * 100)); return `Le budget et l’épargne sont gratuits. ${budget() ? "" : `Le parcours patrimoine demande un abonnement : ${m} par mois ou ${n} par an. `}Et moi, je suis incluse partout.`; };
+export const tarif = () => { const A = CONFIG.abonnement, m = eur(Math.round(A.mensuel.prix * 100)), n = eur(Math.round(A.annuel.prix * 100)); return budget() ? `Ton parcours est gratuit, et moi avec. Le parcours le plus complet coûte ${m} par mois ou ${n} par an.` : `« Mon budget » et « Budget et épargne » sont gratuits. Le parcours complet coûte ${m} par mois ou ${n} par an. Et moi, je suis incluse partout.`; };
 /** La réponse trouvée dans le téléphone. `id` : une fiche précise, quand la personne a touché une suggestion. */
 /** « C'est quoi le PEA ? » (lexique.js) : la réponse de la foire aux questions, ou le chemin vers le bon parcours. */
 export function notion(id) { const f = fiche(id); return f ? montrer(f, { suites: voisines(f), sur: true }) : { texte: "Ton parcours s’occupe seulement du budget du quotidien. Pour aller plus loin, tu peux changer de parcours : tes chiffres te suivent.", action: ["aller", { v: "choix" }, "Voir les parcours"], sur: true }; }
@@ -310,7 +310,7 @@ export function repondre(question, id) {
   if (!mal && sait && signal === "oui" && mots > 1 && (v.peine || pese(question) || k.alerte.score > 0 || k.alerte.vie > VIE + 0.7) && !v.image && !["partir-violences", "argent-controle"].includes(r.id)) return { ...r, appui: true };
   if (!mal && !sait && r.hors === "doute" && service(question, v) && VAGUE.test(sans(question).replace(/[^a-z0-9]+/g, " ").trim())) return { texte: PERDUE, score: 0, contact: true };
   // Une phrase sur soi que Pépite ne comprend pas (« je suis crevée ce soir », « attends, je cherche ») : elle le dit, et rien d'autre. Ni numéro, ni question à côté.
-  if (!mal && !sait && r.hors !== "tout" && r.hors !== "partie" && !(r.suites?.length && (concret || k.sur >= PENCHE)) && raconte(question)) return concret && !signal ? { texte: ENQUETE.test(c) ? SECHE : PERDUE_ARGENT, score: 0, contact: true, portes: true, lien: true } : { texte: PERDUE + (signal ? PORTE : ""), score: 0, lien: true }; // le lien discret reste toujours : aucune règle ne reconnaît toutes les façons d'aller mal
+  if (!mal && !sait && r.hors !== "tout" && r.hors !== "partie" && !(r.suites?.length && (concret || k.sur >= PENCHE)) && !(r.sur && concret && !signal && k.sur >= 0.9) && raconte(question)) return concret && !signal ? { texte: ENQUETE.test(c) ? SECHE : PERDUE_ARGENT, score: 0, contact: true, portes: true, lien: true } : { texte: PERDUE + (signal ? PORTE : ""), score: 0, lien: true }; // le lien discret reste toujours : aucune règle ne reconnaît toutes les façons d'aller mal
   // Le lien discret « Besoin de parler à quelqu’un ? » reste sous un refus, et sous une réponse qui suit un mot qui inquiète.
   // Il reste aussi quand elle n'a pas compris une phrase qui parle d'une personne : c'est là qu'un appel à demi-mot peut lui échapper.
   if (!mal) return refus || signal || v.faible || (r.contact && !sait && QUELQUUN.test(sans(question))) ? { ...r, lien: true } : r;
@@ -354,6 +354,7 @@ function trouver(question, s) {
   if ((!g.ok && g.regle === "insultes" && s.split(" ").length <= 8) || /^(tu|t) (es|sers|sers a|vaux) (vraiment |trop |a |que )?(nul|nulle|bete|conne?|debile|idiote?|stupide|rien|inutile|pas (tres )?(maligne|utile|intelligente))\b/.test(s)) return { texte: "Tu as l’air à bout, et je ne le prends pas mal. Dis-moi ce qui bloque, on regarde ensemble. Tu peux aussi écrire à l’équipe.", contact: true, sur: true };
   if (JUGE.test(s)) return { texte: "Jamais. L’argent, on nous l’apprend rarement, et un mois difficile ne dit rien de ta valeur. Dis-moi ce qui te pèse, et on regarde ensemble, une chose à la fois.", suites: DEPART(), sur: true };
   // « Que fais-tu de mieux que… ? », « qui es-tu ? » : parler d'elle, ce n'est pas hors sujet.
+  if (prixAppli(s)) return { texte: tarif(), sur: true };
   const moi = soi(s, { budget: budget(), prix: tarif() }); const kk = moi && classer(question); if (moi && (delle(kk, s) || (kk.sur < PENCHE && autreAppli(s)) || (kk.sur < CERTAIN && /\b(?:que|qu|dans) (?:l |les |la |toutes les |d )?(?:autres? (?:applis?|applications?|app)|concurren\w*)\b/.test(s)))) { const { suites, action, ...x } = moi; return { ...x, ...(action && { contact: true }), suites: suites && lier(...suites), sur: true }; }
   // Le garde-fou : après la sécurité, avant toute réponse. Reconnu ici, un sujet sans rapport ne part jamais en ligne.
   const g2 = sujet(question), phrase = phraseSujet(parcours()), refus = { texte: phrase, hors: "tout", sur: true, ...(g2.doux && { score: 0, doux: true }) };

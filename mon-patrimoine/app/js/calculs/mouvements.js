@@ -104,7 +104,7 @@ export function ajouterOp(a, op, { jour = jourDe(), prix: noterPrix = true, base
   if (o.montant < 0 || (!parts && !(o.montant > 0) && !o.initial) || o.montant > 1e11) return refus("montant", o.montant < 0 ? "Un montant négatif ne se note pas ici." : o.montant ? "Ce montant est trop grand." : "Il manque le montant.");
   const ops = [...depart, o], non = valide(a, ops); if (non) return non;
   // Un mouvement plus récent que la dernière mise à jour change aussi la valeur du jour. Un vieux mouvement complète seulement l'histoire.
-  let r = { ...a }; const recent = o.d && o.d >= ((!parts && a.vu) || a.maj || (depart.length ? jour : o.d));
+  let r = { ...a }; const recent = o.d && ((!parts && a.compte) || o.d >= ((!parts && a.vu) || a.maj || (depart.length ? jour : o.d)));
   if (parts && o.prix && ["achat", "vente"].includes(o.t) && (!noterPrix || (recent && prixLoin(a, o.prix, o.d)))) o.seul = true;
   if (parts) { if (!o.seul && recent && o.prix && ["achat", "vente"].includes(o.t) && (o.prix !== a.prix || o.d !== a.maj)) { o.av = { prix: a.prix ?? null, maj: a.maj ?? null }; r.prix = o.prix; r.maj = o.d; } }
   else if (recent && !o.initial) {
@@ -160,7 +160,7 @@ export function chiffrerOp({ q = null, prix = null, montant = null }, ordre = []
 const valeurSuivie = (a) => (aParts(a) ? nb(a.prix) : nb(a.valeur));
 // Un prix (ou une valeur) vu aujourd'hui. Les mouvements d'avant sont désormais compris dedans.
 export function valoriser(a, v, jour = jourDe()) {
-  const r = { ...a, maj: jour }; if (aParts(a)) r.prix = v; else { r.valeur = Math.round(v); if (r.vu) r.vu = jour; }
+  const { compte, ...b } = a, r = { ...b, maj: jour }; /* compte : la personne vient d’écrire ce montant elle-même */ if (aParts(a)) r.prix = v; else { r.valeur = Math.round(v); if (r.vu) r.vu = jour; }
   if (r.ops) r.ops = r.ops.map(({ dv, av, ...o }) => o);
   return suivre(r, jour);
 }
@@ -230,7 +230,7 @@ export function changerValeur(a, v, quoi, idOp, jour = jourDe()) {
   const dif = Math.round(v) - (a.valeur || 0); if (!dif) return { ok: true, a: valoriser(a, v, jour) };
   const op = quoi === "versement" ? { t: dif > 0 ? "achat" : "vente", montant: Math.abs(dif) } : classeDe(a).nature === "garanti" && dif > 0 ? { t: "revenu", montant: dif } : null;
   if (!op || aParts(a)) return { ok: true, a: valoriser(a, v, jour) };
-  const { vu, ...b } = a, r = ajouterOp({ ...b, maj: a.maj && a.maj <= jour ? a.maj : jour }, { ...op, id: idOp, d: jour }, { jour }); return r.ok ? { ok: true, a: suivre({ ...r.a, maj: jour, ...(vu ? { vu: jour } : {}) }, jour) } : r;
+  const { vu, compte, ...b } = a, r = ajouterOp({ ...b, maj: a.maj && a.maj <= jour ? a.maj : jour }, { ...op, id: idOp, d: jour }, { jour }); return r.ok ? { ok: true, a: suivre({ ...r.a, maj: jour, ...(vu ? { vu: jour } : {}) }, jour) } : r;
 }
 
 // « Modifier » une ligne sans parts : si son montant change, même question que « Mettre à jour », jamais une perte inventée. apres : la fiche corrigée.

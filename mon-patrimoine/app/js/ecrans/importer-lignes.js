@@ -13,7 +13,7 @@ import { enLettres, enParts } from "./periodes.js";
 
 const P = {}, ENV = ["pea", "cto", "assurance-vie", "per", "crypto", "autre"];
 export const viderLignes = () => { for (const k in P) delete P[k]; };
-export const lignesLues = () => !!P.lu && !P.ailleurs, lignesDe = () => P.lu || null;
+export const lignesLues = () => !!P.lu;
 const connaitre = (isin) => (isin && Catalogue.chercher(isin, { max: 1 }).find((x) => x.ref?.code === isin && x.classe)) || null;
 
 const seul = (L) => (new Set(L).size === 1 ? L[0] : null), banqueDe = (L, env) => { const B = L.filter((a) => a.enveloppe === env && a.plateforme?.trim()).map((a) => a.plateforme.trim()); return new Set(B.map((b) => b.toLowerCase())).size === 1 ? B[0] : ""; };
@@ -87,7 +87,7 @@ export function apercuLignes() {
   ${bloc(`${pluriel(connues.length, "ligne")} déjà chez toi`, connues, (r) => rang(r, r.a !== r.actif ? [`Remplace les chiffres de cette ligne : ${detail(r)}`] : r.garde ? [`Tu en as ${qte(r.garde.quantite)}, ce relevé plus ancien dit ${qte(r.garde.lu)} : je garde ${qte(r.garde.quantite)}.`, ...bouge(r)] : bouge(r).length ? [...bouge(r), ecartDit(r)] : ["Rien ne change"]))}
   ${bloc("Pas importées", non, (r) => rang(r, [r.vide ? (r.etranger ? `Montant en ${h(dv(r.ligne.devise))}, sans quantité : à ajouter à la main.` : "Je ne trouve ni quantité, ni montant.") : "Touche pour la remettre"]))}
   ${A.length ? info(`${A.length > 1 ? "Ces lignes ne sont" : "Cette ligne n’est"} pas ${P.ou || (P.fixe ? `chez ${h(P.fichier)}` : "dans le fichier")} : ${A.slice(0, 5).map((a) => h(a.nom)).join(", ")}${A.length > 5 ? "…" : ""}. Je n’y touche pas. Si tu as vendu, note la vente${ventes.length ? " ici" : ` dans ${A.length > 1 ? "leur" : "sa"} fiche`}.`) : ""}${ventes.length ? `<div class="puces">${ventes.map((a) => `<button class="puce" data-a="mouvement" data-v="${h(a.id)}" data-t="vente">J’ai vendu ${h(a.nom)}</button>`).join("")}</div>` : ""}
-  ${garde.length ? `<div class="carte liste"><div class="ligne-info"><span><b>Total${garde.some(dette) ? " sans les dettes" : ""}</b><small>${sans ? `Sans compter ${pluriel(sans, "ligne")} au prix à noter` : lu.verifie === true && !non.length && !D.length ? P.ailleurs ? "Le même que le total annoncé" : "Le même que celui du fichier" : `Au ${enLettres(P.date)}`}</small></span><b>${eur(total)}</b></div></div>` : ""}
+  ${garde.length ? `<div class="carte liste"><div class="ligne-info"><span><b>Total${garde.some(dette) ? " sans les dettes" : ""}</b><small>${sans ? `Sans compter ${pluriel(sans, "ligne")} au prix à noter` : lu.verifie === true && !non.length && !D.length ? "Le même que celui du fichier" : `Au ${enLettres(P.date)}`}</small></span><b>${eur(total)}</b></div></div>` : ""}
   ${perdues ? info(`${pluriel(perdues, "ligne")} sans réponse : je ne ${perdues > 1 ? "les " : "l’"}ajouterai pas.`) : ""}
   <div class="collant">${bouton(!P.env && !P.fixe ? "Choisis d’abord le portefeuille" : geste, "imp-lignes-ok", { icone: "check", off: (!P.env && !P.fixe) || !garde.length })}<button class="lien" data-a="${P.fixe ? "imp-l-retour" : "imp-autre"}">${P.fixe ? "Ne rien ajouter" : "Choisir un autre fichier"}</button></div>`;
 }
@@ -100,7 +100,7 @@ function feuilleLigne() {
 const choisir = (d, x) => { P.choix[+d.v] = { ...P.choix[+d.v], ...x }; vibrer(6); };
 agir({
   "imp-env": (d) => { P.env = d.v; if (!P.ecrite) P.plateforme = banqueDe(P.deja || [], P.env); vibrer(6); rendre(); }, "imp-l-qui": (d) => { P.qui = d.v; rendre(); }, "imp-pf": (d, el) => { P.plateforme = el.value; P.ecrite = true; }, "imp-l-date": (d, el) => { if (el.value && el.value <= auj()) P.date = el.value; rendre(); },
-  "imp-l": (d) => { P.f = +d.v; ouvrir("imp-ligne", feuilleLigne); }, "imp-l-ouvrir": (d) => { P.f = +d.v; ouvrir("imp-ligne", feuilleLigne); }, "imp-l-retour": () => { if (P.sortie) return faire(P.sortie); retour(); viderLignes(); }, "imp-l-fini": () => { fermer(); rendre(); }, "imp-l-nom": (d, el) => { P.choix[+d.v] = { ...P.choix[+d.v], nom: el.value }; },
+  "imp-l": (d) => { P.f = +d.v; ouvrir("imp-ligne", feuilleLigne); }, "imp-l-ouvrir": (d) => { P.f = +d.v; ouvrir("imp-ligne", feuilleLigne); }, "imp-l-retour": () => { retour(); viderLignes(); }, "imp-l-fini": () => { fermer(); rendre(); }, "imp-l-nom": (d, el) => { P.choix[+d.v] = { ...P.choix[+d.v], nom: el.value }; },
   "imp-l-classe": (d) => { choisir(d, { classe: d.o }); rendre(); }, "imp-l-famille": (d) => { choisir(d, { famille: d.o }); rendre(); }, "imp-l-quoi": (d) => { choisir(d, { quoi: d.o }); rendre(); }, "imp-l-a": (d) => { choisir(d, { a: d.o || undefined }); fermer(); rendre(); },
   "imp-lignes-ok": () => {
     if (!P.env && !P.fixe) return dire("Dis-moi d’abord quel portefeuille c’est.", { ton: "non" }); const T = lignes(), R = T.filter((r) => r.a !== null && r.a !== "non"), apres = P.apres; if (!R.length) return; const change = new Set(R.filter((r) => r.a !== r.actif || Object.keys(r.change).length).map((r) => r.a)), annuler = photo(); let x;

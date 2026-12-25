@@ -37,7 +37,10 @@ test("contrastes : 4,5 au moins pour les textes et les boutons, dans chaque thè
   jeux.forEach((j, n) => {
     const v = { ...jeux[0], ...j }, P = [["pale", "carte"], ["pale", "fond"], ["pale", "creux"], ["doux", "carte"], ["doux", "fond"], ["doux", "creux"], ["bleu-t", "carte"], ["bleu-t", "bleu-f"], ["vert-t", "vert-f"], ["rouge-t", "rouge-f"], ["or-t", "or-f"], ["orange-t", "carte"], ["orange-t", "fond"]];
     for (const [t, f] of P) assert.ok(rapport(v[t], v[f]) >= 4.5, `thème ${n} : --${t} sur --${f} = ${rapport(v[t], v[f]).toFixed(2)}`);
-    for (const f of ["bleu", "vert", "rouge"]) assert.ok(rapport("#FFFFFF", v[f]) >= 4.5, `thème ${n} : blanc sur --${f} = ${rapport("#FFFFFF", v[f]).toFixed(2)}`);
+    for (const f of ["vert", "rouge"]) assert.ok(rapport("#FFFFFF", v[f]) >= 4.5, `thème ${n} : blanc sur --${f} = ${rapport("#FFFFFF", v[f]).toFixed(2)}`);
+    // La couleur d'action change de texte selon le thème, et le bandeau reste pétrole dans les deux.
+    for (const [t, f] of [["sur-bleu", "bleu"], ["sur-corail", "corail"], ["sur-deep", "deep"], ["sur-deep", "deep-2"], ["deep-d", "deep"], ["deep-d", "deep-2"], ["encre", "panneau"], ["doux", "panneau"], ["bleu-t", "panneau"]]) assert.ok(rapport(v[t], v[f]) >= 4.5, `thème ${n} : --${t} sur --${f} = ${rapport(v[t], v[f]).toFixed(2)}`);
+    for (const c of ["#8FE0B1", "#FFB3A8"]) for (const f of ["deep", "deep-2"]) assert.ok(rapport(c, v[f]) >= 4.5, `${c} sur --${f}`);
   });
 });
 

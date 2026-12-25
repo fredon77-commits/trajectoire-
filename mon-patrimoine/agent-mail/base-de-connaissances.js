@@ -24,7 +24,7 @@ export const CONNAISSANCES = {
       lignes: [
         "Parcours 1, budget : comptes, charges, dépenses, revenus, puis un reste de fin de mois clair. Gratuit. Il ne parle jamais d’épargne.",
         "Parcours 2, épargne : le parcours 1, plus le matelas de fin de mois choisi, l’épargne conseillée et un petit guide pour savoir où la mettre. Gratuit.",
-        "Parcours 3, patrimoine : le parcours 2, plus les onglets Patrimoine et Simuler, le profil de risque, une répartition type, la liste à cocher des versements programmés et l’import de relevés. Sur abonnement.",
+        "Parcours 3, patrimoine : le parcours 2, plus les onglets Patrimoine et Simuler, un plan de versements que la personne compose elle-même, sa liste à cocher chaque mois et l’import de relevés. Sur abonnement.",
         "Tout se modifie, s’ajoute et se supprime : comptes, charges, dépenses, revenus.",
       ],
     },
@@ -32,7 +32,7 @@ export const CONNAISSANCES = {
       sujet: "L’abonnement",
       lignes: [
         "Il concerne seulement le parcours 3. Les parcours 1 et 2 sont gratuits.",
-        "Prix en France : 4,99 € par mois, ou 39,99 € par an payés en une fois.",
+        "Prix en France : 2,99 € par mois, ou 24,99 € par an payés en une fois.",
         "Il n’y a pas d’essai gratuit. Un mode démo gratuit montre le parcours 3 avec des chiffres d’exemple.",
         "L’achat, le renouvellement et la résiliation passent par Google Play. Nous ne voyons jamais la carte bancaire.",
         "L’abonnement se renouvelle tout seul jusqu’à la résiliation.",
@@ -87,7 +87,7 @@ export const CONNAISSANCES = {
       sujet: "Les limites sur l’argent",
       lignes: [
         "Mon Cap n’est ni une banque, ni un conseiller en investissement.",
-        "L’appli montre des répartitions types par profil et des critères comme les frais, les plafonds et la fiscalité. Elle ne dit jamais quel titre acheter ou vendre.",
+        "L’appli ne propose ni répartition ni placement : la personne choisit elle-même. Elle montre des critères comme les frais, les plafonds et la fiscalité, et ne dit jamais quoi acheter ou vendre.",
         "Tout placement peut baisser, sauf les livrets réglementés dont le capital est garanti. Les performances passées ne disent rien des performances futures.",
       ],
     },

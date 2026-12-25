@@ -11,9 +11,10 @@ import { depense, estPassee, somme, joursRestants } from "../calculs/budget.js";
 import { classeDe, mesurer, synthese } from "../calculs/patrimoine.js";
 import { positions, periode } from "../calculs/performance.js";
 import { instantane } from "../services/cours.js";
+import { CONFIG } from "../config.js";
 import { GROUPES } from "../contenu/classes.js";
 import { eur as ecrire, pluriel } from "../ui.js";
-import { trouverComptes, trouverLignes, dernieres, ECRANS } from "./actions.js";
+import { trouverActifs, trouverComptes, trouverLignes, dernieres, ECRANS } from "./actions.js";
 import { citer } from "./placements.js";
 import { bilan as faireBilan } from "./bilan.js";
 import { montants, reperer, sans, MOIS } from "./nombres.js";
@@ -259,7 +260,7 @@ function deplacer(phrase, E) {
 function renommer(phrase, E) {
   const m = E.mois[E.courant], t = String(phrase).replace(/\s*\?\s*$/, ""), net = (z) => propre(z.replace(/[«»"“”?!.]/g, " ").replace(/\s+/g, " ").trim()), Q = [...t.matchAll(/[«"“]\s*([^»"”]{2,30}?)\s*[»"”]/g)].map((x) => x[1]), inverse = /à la place de|au lieu de/i.test(t), paire = Q.length === 2 ? (inverse && /^\W*(?:à la place|au lieu)/i.test(t) ? Q : inverse ? [Q[1], Q[0]] : Q) : null;
   const x = paire ? null : /(?:renomm\w*|rebapti[sz]\w*|remplac\w*|chan[gj]\w* le nom (?:de|du)|appel\w*)\s+(?:moi\s+)?(?:la |le |les |l['’]|mon |ma |mes )?(?:cat[ée]gorie |poste |compte |ligne |intitul[ée] |charge )?(.{2,30}?)\s+(?:en|par|comme|plut[oô]t|,\s*met(?:s|tez)?|c['’]est)\s+(?:plut[oô]t )?(.{2,30}?)(?:[,.!]|\s(?:stp|svp|lol|merci|s['’]il)|$)/i.exec(t), [avant, apres] = (paire || (x ? [x[1], x[2]] : [])).map(net); if (!avant || !apres) return precise("renommer");
-  const y = trouverLignes(avant, m).filter((z) => z.sur); if (y.length === 1) return geste("ligne-renommer", { id: y[0].x.id, liste: y[0].l, nom: y[0].x.nom, nouveau: apres }); const C = trouverComptes(avant, m, E); return C.length === 1 ? geste("compte-renommer", { compte: C[0].id, nouveau: apres }) : precise("renommer", rienDe(`« ${avant} »`));
+  const y = trouverLignes(avant, m).filter((z) => z.sur); if (y.length === 1) return geste("ligne-renommer", { id: y[0].x.id, liste: y[0].l, nom: y[0].x.nom, nouveau: apres }); const T = E.parcours === "patrimoine" ? trouverActifs({ nom: avant }, E) : []; if (T.length === 1) return geste("ligne-renommer", { actif: T[0].id, nom: T[0].nom, nouveau: apres }); const C = trouverComptes(avant, m, E); return C.length === 1 ? geste("compte-renommer", { compte: C[0].id, nouveau: apres }) : precise("renommer", rienDe(`« ${avant} »`));
 }
 /** « 42 euros de pharmacie » : le mot juste après « de », « pour », « chez ». Une note, jamais un nom de poste. */
 function objet(phrase) { const x = /(?:€|\be\b|euros?|balles?)\s+(?:de |d['’]|pour (?:le |la |les |un |une )?|chez (?:le |la )?|en |au |à la )(\p{L}{3,20})(?![\p{L}'’])/iu.exec(phrase); return x && !VIDES.has(nu(x[1])) && !petit(nu(x[1])) && !MOIS_MOTS.has(nu(x[1])) ? { note: propre(x[1]) } : {}; }
@@ -315,8 +316,8 @@ function ecran(phrase) {
   const s = nu(phrase), regle = (quoi, valeur) => ({ actions: [{ nom: "reglage", args: { quoi, valeur } }] });
   if (/\b(?:photo|scan\w*|appareil photo)\b/.test(s)) return dire("Je ne lis pas les photos de tickets. Dis-moi juste la dépense, par exemple « 42 euros de courses », et je la note. Ou importe ton relevé de compte.", { essais: ["J’ai payé 42 euros de courses"] });
   if (/\b(?:lettres?|ecriture|ecrit petit|police|texte|caracteres?|grossir|plus gros|agrandi\w*|(?:ecri\w*|trop|tro) (?:tro|trop|peti\w*))\b/.test(s)) return dire("Je suis la taille de texte de ton téléphone. Pour agrandir : Réglages du téléphone, Affichage, puis Taille du texte. Tout s’agrandit ici aussi.");
-  if (/\b(?:sombre|noir|nuit|dark)\b/.test(s)) return regle("theme", "sombre"); if (/\b(?:clair|blanc|lumineux)\b/.test(s)) return regle("theme", "clair"); if (/\b(?:coup\w*|enlev\w*|arret\w*|couper|baiss\w*|sans) (?:le |la |ta )?(?:son|voix|bruit)\b|\btais toi\b|\bmuet\b|\bsilence\b/.test(s)) return regle("voix", "non"); if (/\b(?:cach\w*|masqu\w*|planqu\w*)\b/.test(s) && /\b(?:montants?|chiffres?|sommes?|sous|argent|soldes?|tout)\b/.test(s)) return regle("discret", "oui");
-  if (/\bcalendrier\b/.test(s)) return lire("a-venir"); if (/\b(?:plus lentement|plus fort|moins vite)\b/.test(s)) return dire("Le volume se règle avec les boutons de ton téléphone. Pour la vitesse, je ne peux pas encore parler plus lentement : ma réponse reste écrite à l’écran, le temps de la lire.");
+  if (/\b(?:sombre|noir|nuit|dark)\b/.test(s)) return regle("theme", "sombre"); if (/\b(?:clair|blanc|lumineux)\b/.test(s)) return regle("theme", "clair"); if (/\b(?:coup\w*|enlev\w*|arret\w*|couper|baiss\w*|sans) (?:le |la |ta )?(?:son|voix|bruit)\b|\btais toi\b|\bmuet\b|\bsilence\b/.test(s)) return CONFIG.vocal ? regle("voix", "non") : dire("Je ne parle pas à voix haute : je t’écris seulement."); if (/\b(?:cach\w*|masqu\w*|planqu\w*)\b/.test(s) && /\b(?:montants?|chiffres?|sommes?|sous|argent|soldes?|tout)\b/.test(s)) return regle("discret", "oui");
+  if (/\bcalendrier\b/.test(s)) return lire("a-venir"); if (/\b(?:plus lentement|plus fort|moins vite)\b/.test(s)) return dire("Ma réponse reste écrite à l’écran, le temps de la lire. Tu peux aussi remonter dans la conversation.");
   if (/\b(?:langues?|arabe|anglais|espagnol|portugais|turc|traduire?)\b/.test(s)) return dire("L’appli est en français seulement, pour l’instant. Si une autre langue te serait utile, écris-le à l’équipe : ça l’aide à choisir la suite.", { action: ["contact", {}, "Écrire à l’équipe"] });
   if (/\b(?:couleurs?|themes?|apparence)\b/.test(s)) return { actions: [{ nom: "aller", args: { ecran: "reglages" } }] }; if (/\b(?:inviter?|partager|partage)\b/.test(s)) return dire("On ne peut pas encore partager l’appli à deux téléphones : tes chiffres restent sur le tien. Tu peux compter plusieurs personnes et leurs comptes dans le même mois."); if (/\b(?:credits?|prets?|dettes?)\b/.test(s)) return { actions: [{ nom: "aller", args: { ecran: parcours() === "patrimoine" ? "patrimoine" : "charges" } }] };
   const v = VUES.find(([id, r]) => r.test(s) && ECRANS[id]); if (!v) return null; const pdf = v[0] === "sauvegarde" && /\bpdf|imprim/.test(s); return { actions: [{ nom: "aller", args: { ecran: v[0] } }], ...(pdf ? { apres: "Je ne fabrique pas de PDF : dans tes réglages, tu peux sortir un tableau à ouvrir et à imprimer." } : {}) };
@@ -337,6 +338,7 @@ const GESTES = { annuler: () => ({ actions: [{ nom: "annuler", args: {} }] }), c
 export const ecrit = (id) => ["corriger", "supprimer", "deplacer", "renommer", "noter-depense", "noter-charge", "noter-revenu", "noter-placement", "me-doit", "annuler"].includes(id);
 export function chiffres(phrase, id, E) {
   const f = Object.hasOwn(LIT, id) ? LIT[id] : Object.hasOwn(GESTES, id) ? GESTES[id] : Object.hasOwn(RICHE, id) ? RICHE[id] : null; if (!f || (!E.mois[E.courant] && !["rappel", "ordre", "partage", "ecran"].includes(id))) return null;
+  if (id === "gain" && parcours() !== "patrimoine" && /\b(?:vert|rouge|positif|negatif|bon|bien)\b/i.test(phrase) && !/\b(?:pla(?:c|ç)|action|bourse|invest|crypto|etf|pea|livret|portefeuille)/i.test(phrase)) return lire("reste"); // « je suis dans le vert ? » parle du mois
   if (Object.hasOwn(RICHE, id) && parcours() !== "patrimoine") return lire(id === "gain" ? "gain" : "patrimoine"); return f(phrase, E) || null; // hors de son parcours, le registre le dit
 }
 

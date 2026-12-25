@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mesurer, enMode, synthese, pourcents, partsTexte, quantite, existant, pocheDe, classeDuNom, destination, cocherLigne, cleSupport } from "../app/js/calculs/patrimoine.js";
 import { constats } from "../app/js/calculs/constats.js";
-import { profil, repartir, adapter, completer, ajuster, ecart, fraisLigne, moinsCheres, ciblesDuPlan, TYPES, QUESTIONS } from "../app/js/calculs/repartition.js";
+import { ajuster, ecart, fraisLigne, moinsCheres, ciblesDuPlan } from "../app/js/calculs/repartition.js";
 import { borner, effort, creditsConnus, credit } from "../app/js/calculs/simulations.js";
 import { PLATEFORMES } from "../app/js/contenu/plateformes.js";
 import { CLASSES } from "../app/js/contenu/classes.js";
@@ -40,65 +40,17 @@ test("T8 : une quantité de crypto se lit jusqu'à 8 décimales, jamais en 1e-7"
   assert.equal(quantite(0.12345678), "0,12345678"); assert.equal(quantite(1e-7), "0,0000001"); assert.equal(quantite(42.7185433167), "42,71854332"); assert.equal(quantite(1500), "1500"); assert.equal(quantite(null), "");
 });
 
-// --- profil ----------------------------------------------------------------------------------------
-const tous = (f) => { const total = QUESTIONS.reduce((t, q) => t * q.r.length, 1); for (let n = 0; n < total; n++) { let k = n; const rep = {}; for (const q of QUESTIONS) { rep[q.id] = q.r[k % q.r.length][1]; k = Math.floor(k / q.r.length); } f(rep, profil(rep)); } };
-test("D2 : une réponse prudente plafonne le profil, « Offensif » est réservé à qui accepte les deux secousses", () => {
-  tous((r, p) => {
-    if (r.choix === 0) assert.ok(p.niveau <= 2, "+20 € sûrs"); if (r.choix === 1 || r.chute === 1 || r.savoir === 0) assert.ok(p.niveau <= 3); if (r.savoir === 1) assert.ok(p.niveau <= 4);
-    if (p.niveau === 5) assert.ok(r.chute === 4 && r.choix === 4);
-    assert.equal(p.court, r.but === 0); assert.equal(new Set(p.freins).size, p.freins.length);
-  });
-  const sansPeur = Object.fromEntries(QUESTIONS.map((q) => [q.id, 4])); assert.equal(profil({ ...sansPeur, choix: 0 }).niveau, 2); assert.ok(profil({ ...sansPeur, choix: 0 }).freins.length); assert.equal(profil({ ...sansPeur, choix: 3 }).niveau, 4);
-});
-
-// --- répartition selon l'existant ---------------------------------------------------------------------
-const P = (niveau, o = {}) => ({ niveau, secours: false, dettes: false, court: false, ...o });
+// --- ce que la personne a déjà ---------------------------------------------------------------------
 const X = (actifs, depensesMois = 0, personnes = [{ id: "a", nom: "Lou" }]) => existant(actifs, { depensesMois, personnes });
-test("argent utile dans moins de 2 ans : tout reste disponible, rien en assurance vie", () => {
-  assert.deepEqual(repartir(50000, P(1, { court: true })).map((l) => [l.id, l.montant]), [["livret", 50000]]);
-});
-test("T6 : livrets pleins, on n'y renvoie rien ; un seul plein, on nomme l'autre", () => {
-  const plein = X([{ classe: "livret-a", valeur: 2295000 }, { classe: "ldds", valeur: 1200000 }]), L = repartir(100000, P(3), plein);
-  assert.ok(!L.some((l) => l.id === "livret")); assert.equal(somme(L, (l) => l.montant), 100000); assert.ok(adapter(P(3), plein).notes.length);
-  const un = repartir(100000, P(3), X([{ classe: "livret-a", valeur: 2300000 }])).find((l) => l.id === "livret"); assert.equal(un.support, "LDDS"); assert.equal(un.classe, "ldds");
-  const deux = repartir(100000, P(3), X([{ classe: "livret-a", valeur: 2300000, qui: "a" }], 0, [{ id: "a", nom: "Lou" }, { id: "b", nom: "Sam" }, { id: "c", nom: "Commun", commun: true }])).find((l) => l.id === "livret"); assert.equal(deux.support, "Livret A de Sam");
-});
-test("T6 : un livret presque plein ne reçoit que la place qui reste", () => {
-  const L = poids(repartir(100000, P(1), X([{ classe: "livret-a", valeur: 2295000 }, { classe: "ldds", valeur: 1200000 - 5000 }]))); assert.equal(L.livret, 5000); assert.equal(L.euros, 95000);
-  const court = poids(repartir(100000, P(1, { court: true }), X([{ classe: "livret-a", valeur: 2295000 }, { classe: "ldds", valeur: 1200000 }]))); assert.deepEqual(court, { euros: 100000 });
-});
-test("T6 : épargne de secours déjà là, on ne la refait pas", () => {
-  const x = X([{ classe: "livret-a", valeur: 800000 }], 100000); assert.equal(Math.floor(x.secours), 8);
-  assert.ok(!repartir(100000, P(3, { secours: true }), x).some((l) => l.id === "livret")); assert.ok(adapter(P(3), x).notes.some((n) => /8 mois/.test(n)));
-  assert.equal(repartir(100000, P(3, { secours: true }), X([{ classe: "livret-a", valeur: 80000 }], 100000))[0].id, "livret", "moins d'un mois : elle passe en premier");
-});
-test("T6 : 74 % d'immobilier hors résidence principale, pas de SCPI en plus, et on dit pourquoi", () => {
-  const x = X([{ classe: "locatif", valeur: 7400000 }, { classe: "etf", valeur: 2600000 }, { classe: "residence", valeur: 90000000 }]);
-  proche(x.parts.scpi, 74, 1e-9); const L = repartir(100000, P(3), x); assert.ok(!L.some((l) => l.id === "scpi")); assert.ok(adapter(P(3), x).notes.some((n) => /immobilier/i.test(n) && /74/.test(n)));
-  assert.ok(repartir(100000, P(3), X([{ classe: "residence", valeur: 90000000 }, { classe: "etf", valeur: 100000 }, { classe: "livret-a", valeur: 200000 }])).some((l) => l.id === "scpi"), "la résidence principale ne compte pas");
-});
-test("la part libérée ne va jamais vers plus risqué, et le total tombe toujours juste", () => {
-  const classes = ["livret-a", "ldds", "etf", "scpi", "locatif", "residence", "or", "bitcoin", "fonds-euros", "obligations"];
-  for (let k = 0; k < 800; k++) {
-    const x = X(Array.from({ length: alea(6) }, () => ({ classe: classes[alea(classes.length)], valeur: alea(4000000) })), alea(3) * 90000), p = P(1 + alea(5), { secours: !alea(2), dettes: !alea(4), court: !alea(6) }), montant = 100 + alea(300000), L = repartir(montant, p, x);
-    assert.equal(somme(L, (l) => l.montant), montant); if (L.length > 1) assert.ok(L.every((l) => l.montant >= 1000));
-    const A = adapter(p, x).poids; proche(somme(Object.values(A)), 100, 1e-9); for (const c of ["monde", "emergents", "or", "crypto", "scpi"]) assert.ok((A[c] || 0) <= (TYPES[p.niveau][c] || 0) + 1e-9, `${c} : ${A[c]} pour le niveau ${p.niveau}`);
-  }
-});
-test("un crédit qui pèse passe avant les placements risqués", () => {
-  const L = repartir(100000, P(2, { dettes: true }), X([{ classe: "credit-conso", valeur: 300000 }])); assert.equal(L[0].id, "dette"); assert.equal(L[0].montant, 50000);
-  assert.equal(poids(repartir(100000, P(2, { dettes: true }), X([{ classe: "credit-conso", valeur: 20000 }]))).dette, 20000, "jamais plus que ce qui reste dû");
-  assert.ok(!repartir(100000, P(2)).some((l) => l.id === "dette"));
+test("T6 : épargne de secours et part d'immobilier, la résidence principale à part", () => {
+  assert.equal(Math.floor(X([{ classe: "livret-a", valeur: 800000 }], 100000).secours), 8);
+  proche(X([{ classe: "locatif", valeur: 7400000 }, { classe: "etf", valeur: 2600000 }, { classe: "residence", valeur: 90000000 }]).parts.scpi, 74, 1e-9);
 });
 test("D12 : une petite somme ne donne pas de lignes à 1 ou 2 €, et rien n'est perdu en revenant en arrière", () => {
-  const p = { montant: 110000, lignes: repartir(110000, P(3)).map((l) => ({ ...l })) }, petit = ajuster({ ...p, montant: 1500 });
+  const p = { montant: 110000, lignes: [["a", 30000], ["b", 40000], ["c", 22000], ["d", 18000]].map(([id, montant]) => ({ id, nom: id, montant, poids: montant / 1000 })) }, petit = ajuster({ ...p, montant: 1500 });
   assert.equal(ecart(petit), 0); for (const l of petit.lignes) assert.ok(l.montant === 0 || l.montant >= 1000, `${l.montant}`); assert.equal(petit.lignes.length, p.lignes.length);
   const retour = ajuster({ ...petit, montant: 110000 }); assert.equal(ecart(retour), 0); assert.deepEqual(retour.lignes.map((l) => l.montant), p.lignes.map((l) => l.montant));
   assert.equal(ecart(ajuster({ ...p, montant: 0 })), 0);
-});
-test("refaire le plan avec un versement déjà fait : on complète, on ne recommence pas", () => {
-  const faits = [{ id: "z", poche: "monde", montant: 44000, fait: true }], L = completer(110000, P(3), faits);
-  assert.equal(somme(L, (l) => l.montant), 66000); assert.ok(!L.some((l) => l.id === "monde"), "la part d'ETF est déjà versée"); assert.deepEqual(completer(40000, P(3), faits), []);
 });
 
 // --- cocher un versement ---------------------------------------------------------------------------------

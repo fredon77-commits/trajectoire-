@@ -31,7 +31,6 @@ Trois définitions de Google expliquent les réponses :
 | Messages : **autres messages dans l’appli** | Questions posées à Pépite en ligne, et chiffres joints si la personne accepte | Oui | Non | Non | Facultatif | Fonctionnement de l’appli |
 | Informations financières : **historique des achats** | Preuve d’achat Google et état de l’abonnement | Oui | Non | Non | Facultatif | Fonctionnement de l’appli |
 | **Appareil ou autres identifiants** | Empreinte de l’adresse IP, effacée sous 24 heures | Oui | Non | Non | Facultatif | Sécurité et prévention des abus |
-
 | Informations et performances de l’appli : **diagnostics** | Mesures techniques envoyées par ML Kit de Google, seulement si la personne active l’aide de l’IA du téléphone | Oui | Non | Non | Facultatif | Analyses |
 
 La même bibliothèque envoie un identifiant d’installation : ajoute la finalité « Analyses » à la ligne « Appareil ou autres identifiants ». Source à relire avant l’envoi : https://developers.google.com/ml-kit/android-data-disclosure. Si tu préfères ne rien déclarer de tout cela, retire `genai-prompt` de `android/app/build.gradle` et `CerveauLocal.java` : Pépite marche sans.
@@ -48,13 +47,13 @@ Pourquoi « facultatif » partout : les parcours budget et épargne marchent san
 |---|---|---|---|---|---|
 | Informations financières : **autres informations financières** | Oui | Non | Non | Facultatif | Fonctionnement de l’appli |
 
-**La voix.** Le son va du micro à la reconnaissance vocale du téléphone, qui est une autre appli que la nôtre. Mon Cap ne le reçoit pas, ne le garde pas et ne l’envoie nulle part. On ne coche donc pas « Enregistrements vocaux ou sonores ». La page d’aide de Google ne traite pas ce cas mot pour mot : si l’examen le demande, coche-le en « collecté, éphémère, facultatif, fonctionnement de l’appli », ce qui reste vrai pour les téléphones où la reconnaissance passe par internet.
+**La voix.** L’appli n’a ni micro, ni lecture à voix haute : la personne écrit. Si elle dicte avec le micro de son clavier, c’est le clavier qui écoute, pas nous. On ne coche donc pas « Enregistrements vocaux ou sonores ».
 
 La fiche affichera donc « informations financières » parmi les données collectées. C’est moins flatteur, mais exact. La description explique que rien ne part sans accord.
 
 ## À laisser décoché
 
-Position, nom, adresse postale, téléphone, adresse mail, informations de paiement (Google encaisse, nous ne voyons pas la carte), santé, contacts, agenda, photos et vidéos, fichiers et documents (un relevé importé est lu sur le téléphone), sons (voir « La voix » plus haut), historique web, liste des applis installées, journaux de plantage (aucun outil de mesure ajouté par nous).
+Position, nom, adresse postale, téléphone, adresse mail, informations de paiement (Google encaisse, nous ne voyons pas la carte), santé, contacts, agenda, photos et vidéos, fichiers et documents (un relevé importé est lu sur le téléphone), sons (l’appli n’a pas de micro), historique web, liste des applis installées, journaux de plantage (aucun outil de mesure ajouté par nous).
 
 Un mail envoyé au support part de la messagerie de la personne, pas de l’appli : il ne se déclare pas ici, mais il figure dans la page de confidentialité.
 
@@ -62,19 +61,19 @@ Un mail envoyé au support part de la messagerie de la personne, pas de l’appl
 
 | Autorisation | Pourquoi | Quand elle est demandée |
 |---|---|---|
-| `RECORD_AUDIO` (micro) | Remplir son budget en parlant à Pépite | Au premier appui sur le micro. Refus possible, le clavier fait tout |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Salon, Pépite en ligne, abonnement. La deuxième vient des bibliothèques de Google | Jamais, Android les donne d’office |
 | `USE_BIOMETRIC`, `USE_FINGERPRINT` | Ouvrir l’appli avec son empreinte ou son visage, si la personne l’active. Android vérifie, l’appli ne reçoit aucune donnée biométrique | Jamais, Android les donne d’office |
+| `POST_NOTIFICATIONS` | Les rappels et les alertes que la personne choisit | Quand elle active « Me prévenir au bon moment » ou « Me rappeler chaque mois », jamais avant |
+| `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` | Remettre les rappels en place après un redémarrage, et les afficher à l’heure | Jamais, Android les donne d’office |
+| `com.android.vending.BILLING` | L’abonnement par Google Play | Jamais, Android la donne d’office |
 | `BIND_SERVICE` d’AICore | Parler à l’IA du téléphone, si la personne l’active | Jamais |
 
-Pas de service en arrière-plan : le micro ne sert que lorsque l’appli est à l’écran. Il n’y a donc aucune déclaration « service de premier plan » à remplir pour lui.
-
-Phrase pour l’examen : « Le micro sert uniquement à dicter des lignes de budget, à la demande de la personne, avec l’appli à l’écran. Aucun son n’est enregistré ni envoyé à nos serveurs. »
+Pas de service en arrière-plan, pas de micro, pas de position, pas de contacts.
 
 ## À vérifier sur la version finale
 
 - [ ] Aucun outil de statistiques, de publicité ou de rapport de plantage n’a été ajouté.
-- [ ] La dictée et la voix de Pépite utilisent seulement les fonctions du téléphone, sans envoyer de son à notre serveur. Sinon, ajoute « Enregistrements vocaux ou sonores ».
+- [ ] `RECORD_AUDIO` n’apparaît pas dans la liste des autorisations du fichier envoyé (elle ne revient que si on fabrique avec `-Pvocal=oui`).
 - [ ] L’aide de l’IA du téléphone est bien éteinte au départ, et ML Kit ne démarre pas avant l’accord.
 - [ ] L’adresse IP est bien transformée en empreinte et effacée sous 24 heures.
 - [ ] Le journal de modération est bien effacé après 6 mois.

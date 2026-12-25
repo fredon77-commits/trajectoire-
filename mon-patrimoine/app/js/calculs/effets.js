@@ -47,7 +47,7 @@ const contratsDe = (E) => (Array.isArray(E.contrats) ? E.contrats : []).filter((
 function contratOuvrir(C, a) { const { E } = C, k = cleDe(E, a); let c = contratDe(E, k); if (!c) { if (!Array.isArray(E.contrats)) E.contrats = []; E.contrats.push((c = { id: C.id(), enveloppe: enveloppeDe(a), plateforme: a.plateforme || "", qui: a.qui || premier(E) })); } return c; }
 // Les espèces d'un portefeuille : ce qui attend chez le courtier. La ligne naît à la première vente.
 const especesDe = (E, cle) => E.actifs.find((a) => a.classe === "especes-titres" && cleDe(E, a) === cle) || null;
-function especesNeuves(C, a) { const x = { id: C.id(), classe: "especes-titres", nom: "Espèces en attente", enveloppe: enveloppeDe(a), plateforme: a.plateforme || "", quantite: null, prix: null, prixAchat: null, valeur: 0, cout: null, ...(a.qui ? { qui: a.qui } : {}) }; C.E.actifs.push(x); return x; }
+function especesNeuves(C, a) { const x = { id: C.id(), classe: "especes-titres", nom: "Espèces en attente", enveloppe: enveloppeDe(a), plateforme: a.plateforme || "", quantite: null, prix: null, prixAchat: null, valeur: 0, cout: null, compte: true, ...(a.qui ? { qui: a.qui } : {}) }; C.E.actifs.push(x); return x; } // compte : le montant vient des mouvements, personne ne l’a recopié
 
 // Le mois en cours, si ses soldes sont là. Un mouvement d'un mois d'avant est déjà dans les soldes de celui-ci.
 const moisVivant = (E, jour) => { const m = E.mois?.[jour.slice(0, 7)]; return m?.comptes?.some((c) => nb(c.solde) !== null) ? m : null; };
@@ -82,7 +82,7 @@ function bouger(C, src, m, { nom, quoi }) {
   const { E, g, d, jour } = C, lie = [], ref = C.id(); if (src.t === "rien") { C.V.rien = true; return lie; }
   const e = src.t === "courtier" ? especesDe(E, src.cle) : null; let x = src.t === "courtier" ? e || especesNeuves(C, src.ligne) : src.actif ? trouver(E, src.actif) : null;
   if (x) {
-    if (nb(g.solde) !== null && LIQUIDE.has(x.classe)) x = remplacer(E, { ...valoriser(x, g.solde, d), vu: d }); const ecrit = x.vu || x.maj; C.V.argent.push(x.id);
+    if (nb(g.solde) !== null && LIQUIDE.has(x.classe)) x = remplacer(E, { ...valoriser(x, g.solde, d), vu: d }); const ecrit = x.compte ? "" : x.vu || x.maj; C.V.argent.push(x.id);
     if (ecrit > d && LIQUIDE.has(x.classe)) C.alertes.push({ cle: "deja-compte", texte: `Tu as noté le montant de « ${x.nom} » le ${leJour(ecrit)}, après cette opération : elle y est déjà, je n’y touche pas.` });
     else if (m < 0 && (x.valeur || 0) + m < 0) demander("solde", { argents: C.choix, possede: x.valeur || 0, compte: { id: x.id, nom: x.nom } });
     else if (liquide(x)) { x.valeur = (x.valeur || 0) + m; lie.push({ t: "actif", id: x.id, m, le: jour, ...(src.t === "courtier" && (!e || C.garde?.has(x.id)) ? { cree: true } : {}) }); }

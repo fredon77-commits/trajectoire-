@@ -1,9 +1,9 @@
 // Le pont vers les connecteurs Claude de la personne, dans la page d'essai privée (claude.ai). Lecture seulement : tout autre outil est refusé ici, avant même de partir.
 // ouvrirPont() -> le pont, ou null (page ouverte ailleurs, ou connecteurs indisponibles). appel(serveur, outil, entrée) -> la réponse, déjà lue. raison(e, serveur) -> une phrase simple. perdu(e) : inutile d'insister, c'est à la personne d'agir.
 // À déclarer dans la page, à l'identique :
-export const DECLARATION = { downloads: {}, ui: { claims: "all" }, dictation: {}, tts: {}, sample: { webSearch: true }, mcp: { servers: [{ server: "CoinGecko", tools: ["get-coin-markets", "get-coin-market-chart"] }, { server: "Finary", tools: ["accounts", "holdings", "investment_transactions"] }] } };
+export const DECLARATION = { downloads: {}, ui: { claims: "all" }, sample: { webSearch: true }, mcp: { servers: [{ server: "CoinGecko", tools: ["get-coin-markets", "get-coin-market-chart"] }] } };
 // Ce que chaque outil doit contenir : la page n'en reçoit parfois qu'un bout en texte, on cherche alors le bon bloc.
-const CONTENU = { accounts: "data", holdings: "data", investment_transactions: "transactions", "get-coin-markets": "coins", "get-coin-market-chart": "prices" };
+const CONTENU = { "get-coin-markets": "coins", "get-coin-market-chart": "prices" };
 
 let mcp;
 export async function ouvrirPont() {

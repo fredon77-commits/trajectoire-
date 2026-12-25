@@ -1,4 +1,4 @@
-import { E, M, B, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe, jusquauDe, enDemo, copieAProposer, moisDOuverture, moisFini } from "../etat.js";
+import { E, M, B, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe, jusquauDe, enDemo, copieAProposer, moisDOuverture, moisFini, commence } from "../etat.js";
 import { etapesDe, moisSuivant, moisModele, nouvellePhoto, deviner, decaler, depense, parJour, tenable, enRetard, joursRestants, meteo, cleMois, estPassee, marquer, comptesDe, partsDe, virer, devirer, manquePour, parDate, leJour, somme, geler, degeler, gelDAvant, estRepris, aVirer, finSure, finDuMois, pasNote, moisDeDate, noterAilleurs } from "../calculs/budget.js";
 import { h, ico, eur, agir, bouton, aller, rendre, pluie, vibrer, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, barre, calme, pluriel, dateCourte, confirmer, nav, faire } from "../ui.js";
 import { annoncer, recentrer } from "../gestes.js";
@@ -26,7 +26,7 @@ export function mois() {
 
 // Le titre ouvre le menu des mois, les flèches passent au mois d'avant ou d'après.
 const fleche = (m, n) => `<button class="rond ${n < 0 ? "recul" : ""}" data-a="mois-pas" data-o="${n}" aria-label="${n < 0 ? "Mois d’avant" : "Mois d’après"}, ${moisNom(decaler(m.cle, n), { annee: true })}">${ico("chevron-right", 22)}</button>`;
-const tete = (m, sur) => `<div class="tete-mois">${fleche(m, -1)}<div><small>${sur}</small><h1><button class="m-titre" data-a="historique" aria-haspopup="dialog">${cap(moisNom(m.cle, { annee: true }))}${ico("chevron-down", 20)}</button></h1></div>${fleche(m, 1)}</div>`;
+const tete = (m) => `<div class="tete-mois">${fleche(m, -1)}<div><h1><button class="m-titre" data-a="historique" aria-haspopup="dialog">${cap(moisNom(m.cle, { annee: true }))}${ico("chevron-down", 20)}</button></h1></div>${fleche(m, 1)}</div>`;
 
 // Le mois à préparer ensuite : celui d'après, ou le mois en cours si on en a sauté plusieurs.
 const dernier = () => Object.keys(E.mois).sort().pop();
@@ -50,9 +50,9 @@ const relever = (m, reel, fait, libre) => (fait || m.cle > reel || libre !== imp
 function preparation(m) {
   const L = etapesDe(parcours()), n = L.filter((e) => estOk(e, m)).length, fait = n === L.length, reel = moisReel(), pleines = remplies(m);
   const mot = fait ? "Tout est vert. Il ne reste qu’un geste." : n ? "Continue, tu avances bien." : m.apres ? "Ce mois est déjà passé : remplis-le comme tu t’en souviens." : m.cle > reel ? "Prépare-le tranquillement, tout reste modifiable." : "Ta paye ou ta pension est arrivée ? C’est le bon moment pour remplir tes étapes.";
-  return `${tete(m, E.prenom ? `Bonjour ${h(E.prenom)}` : "On prépare")}
+  return `<div class="bande">${tete(m)}
+  <div class="avancee"><div><h2>${E.prenom ? `Bonjour ${h(E.prenom)}` : "On prépare ton mois"}</h2><p>${mot}</p></div><div class="anneau" style="--p:${(n / L.length) * 100}" role="img" aria-label="${n} étapes sur ${L.length}"><b>${n}/${L.length}</b></div></div></div>
   ${retourBandeau(m)}${suiteBandeau(m)}${m.cle < reel && m.cle === dernier() ? inviter() : choixMois(m)}
-  <div class="avancee"><p class="doux">${mot}</p><div class="anneau" style="--p:${(n / L.length) * 100}" role="img" aria-label="${n} étapes sur ${L.length}"><b>${n}/${L.length}</b></div></div>
   ${relever(m, reel, fait, true)}
   ${reprendreBandeau(m)}
   ${pleines.includes(L.find((e) => !estOk(e, m))) ? "" : cartePepite("mois")}
@@ -78,6 +78,12 @@ function tenir(T) {
   const du = somme(T.attendus, (r) => r.montant), flou = somme(T.sansDate, (c) => c.montant), manque = T.reste < 0, x = T.parJour, tant = `${T.revenu ? `${manque ? "Avant" : "Jusqu’au"} ${manque ? leJour(T.au) : leJour(T.au).slice(3)}, ` : `Tant que ${T.attendus.length > 1 ? "tes" : "ton"} ${T.attendus.length > 1 ? `revenus de ${eur(du)} ne sont pas arrivés` : `revenu de ${eur(du)} n’est pas arrivé`}, `}`;
   return `<em>${tant}${manque ? `il te manquerait ${eur(-T.reste)}` : `il te reste ${eur(T.reste)}${T.jours < 2 ? "" : x >= 100 ? `, soit ${parJourDit(x)} par jour` : " en tout"}`}.</em>${T.revenu && du ? `<em>Sans compter ${eur(du)} attendus, pas encore arrivés.</em>` : ""}${flou ? `<em>${eur(flou)} de charges sans date sont déjà retirés.</em>` : ""}`;
 }
+// Où va l'argent du mois, d'un coup d'œil. Chaque part est un montant de l'appli, et chaque ligne mène à son détail.
+function composition(m, b, fini) {
+  const prevu = somme(m.depenses, (d) => (fini ? depense(d) : Math.max(d.budget || 0, depense(d)))), P = [["charges", "Charges fixes", b.charges, 'data-a="etape" data-v="charges"'], ["depenses", "Dépenses", prevu, 'data-a="etape" data-v="depenses"'], ["cote", parcours() === "budget" ? "Mis à part" : "Épargne", b.dejaPlace + b.gelReste, parcours() === "budget" ? 'data-a="fiche-aide" data-v="reste-fin-de-mois"' : 'data-a="mois-epargne"'], ["reste", "Fin de mois", b.finApres, 'data-a="fiche-aide" data-v="reste-fin-de-mois"']].filter((x) => x[2] > 0);
+  if (P.length < 2) return "";
+  return `<div class="compo"><div class="empile" aria-hidden="true">${P.map(([c, , v]) => `<i class="k-${c}" style="flex-grow:${v}"></i>`).join("")}</div><div class="compo-l">${P.map(([c, nom, v, d]) => `<button data-k="${c}" ${d}><span><i class="k-${c}"></i>${nom}</span><b>${eur(v)}</b></button>`).join("")}</div></div>`;
+}
 function tableau(m) {
   const b = B(), t = meteo(b), p = parcours(), j = joursRestants(m.cle), fini = m.cle < moisReel(), jour = new Date(), nom = moisNom(m.cle), retard = enRetard(m), trous = etapesDe(p).filter((e) => manquePour(e, m));
   const invite = m.cle === dernier() && (fini || (m.cle === moisReel() && jour.getDate() >= 25));
@@ -90,13 +96,14 @@ function tableau(m) {
     if (b.finApres < 0) { const x = tenable(b, m.cle); return b.sansDepenser < 0 ? `Même sans autre dépense, il manquerait ${eur(-b.sansDepenser)}.` : x >= 100 ? `Pour ne pas finir dans le rouge, vise ${eur(x)} par jour.` : `Pour ne pas finir dans le rouge, il te reste ${eur(b.sansDepenser)} à dépenser en tout.`; }
     return b.resteBudgets ? `Encore ${eur(b.resteBudgets, { rond: true })} de dépenses prévues, soit ${parJourDit(parJour(b, m.cle))} par jour` : "Tes budgets du mois sont utilisés";
   };
-  return `${tete(m, mots)}
+  return `<div class="bande">${tete(m)}
+  <div class="carte-reste ${ciel}">${meteoDessin(ciel, 118)}<small class="ciel-mot">${mots}</small><span>${b.finApres < 0 ? `Fin ${nom}, il t${!fini ? "e manquera" : sur ? "’a manqué" : "’aurait manqué"}` : `Fin ${nom}, il t${!fini ? "e restera" : sur ? "’est resté" : "e serait resté"}`}</span><b class="tres-gros" data-n="${Math.abs(b.finApres)}" data-de="0"></b>
+  ${b.aSortir || b.gelReste ? `<em>${[b.aSortir ? `${eur(b.aSortir)} déjà mis ${p === "budget" ? "à part" : "de côté"}` : "", b.gelReste ? `${eur(b.gelReste)} gelés` : ""].filter(Boolean).join(" et ")}, retirés de ce chiffre</em>` : ""}
+  ${serre ? tenir(T) : `<em>${suite()}</em>`}${retard && !fini && !serre ? `<em>Sans les ${eur(retard)} pas encore arrivés, il te ${sans < 0 ? "manquerait" : "resterait"} ${eur(Math.abs(sans))}.</em>` : ""}</div>
+  ${composition(m, b, fini)}</div>
   ${retourBandeau(m)}${suiteBandeau(m)}${invite ? inviter() : ""}
   ${trous.map((e) => `<button class="bandeau rouge" data-k="t-${e}" data-a="etape" data-v="${e}">${ico("circle-alert", 22)}<span><b>${manquePour(e, m)}</b><small>Compté 0 € en attendant. Touche pour compléter.</small></span>${ico("chevron-right", 20)}</button>`).join("")}
   ${m.comptes.some((c) => c.estime) ? `<button class="bandeau" data-a="soldes">${pastille("sparkles", 4, 40)}<span><b>Estimation</b><small>Tes soldes de départ sont ceux prévus fin ${moisNom(decaler(m.cle, -1))}. ${moisFini(m) ? `Mets ceux ${finDe(m)}, ils sont sur ton relevé.` : m.cle <= moisReel() ? "Recopie les vrais ici." : "Tu recopieras les vrais le moment venu."}</small></span>${ico("chevron-right", 20)}</button>` : ""}
-  <div class="carte-reste ${ciel}">${meteoDessin(ciel, 132)}<span>${b.finApres < 0 ? `Fin ${nom}, il t${!fini ? "e manquera" : sur ? "’a manqué" : "’aurait manqué"}` : `Fin ${nom}, il t${!fini ? "e restera" : sur ? "’est resté" : "e serait resté"}`}</span><b class="tres-gros" data-n="${Math.abs(b.finApres)}" data-de="0"></b>
-  ${b.aSortir || b.gelReste ? `<em>${[b.aSortir ? `${eur(b.aSortir)} déjà mis ${p === "budget" ? "à part" : "de côté"}` : "", b.gelReste ? `${eur(b.gelReste)} gelés` : ""].filter(Boolean).join(" et ")}, retirés de ce chiffre</em>` : ""}
-  ${serre ? tenir(T) : `<em>${suite()}</em>`}${retard && !fini && !serre ? `<em>Sans les ${eur(retard)} pas encore arrivés, il te ${sans < 0 ? "manquerait" : "resterait"} ${eur(Math.abs(sans))}.</em>` : ""}</div>
   ${cartePepite("mois")}
   ${b.finApres + b.gelReste < 0 && !fini ? coince(m, b) : ""}
   <div class="gestes">${[["op-neuve", "plus", "Noter une dépense"], ...(importPermis() ? [["importer", "file-up", "Importer un relevé"]] : []), ...(!fini ? [["soldes", "refresh-cw", "Mettre à jour mes soldes"]] : moisFini(m) && !sur ? [["soldes", "refresh-cw", `Mettre mes soldes ${finDe(m)}`]] : []), ...(!importPermis() && b.finApres >= 0 ? [["importer", "file-up", "Importer un relevé", "Abonnement"]] : [])].map(([a, i, x, note], k) => `<button class="${k ? "" : "fort"}" data-a="${a}">${ico(i, 24)}<span>${x}</span>${note ? `<small>${note}</small>` : ""}</button>`).join("")}</div>
@@ -152,7 +159,7 @@ function gelRappel(m, b, fini) {
 function carteEpargne(m, b, fini) {
   const p = parcours(), v = b.epargne, reprises = m.revenus.filter(estRepris), reprendre = p === "epargne" && !fini ? `<button class="lien" data-a="repris-neuf">J’ai repris de mon livret</button>` : "", duPlan = new Set((m.plan?.lignes || []).map((l) => l.id)), L = m.versements.filter((x) => !duPlan.has(x.id));
   const liste = L.length || reprises.length ? `<div class="liste mis">${reprises.map((x) => `<div class="ligne-info" data-k="${x.id}"><button class="l-op" data-a="repris-ouvrir" data-v="${x.id}"><b>${eur(x.montant || 0)}</b><small>repris de ton épargne${x.jour ? ` ${leJour(x.jour)}` : ""}</small></button><button class="rond sobre" data-a="repris-suppr" data-v="${x.id}" aria-label="Supprimer ${eur(x.montant || 0)} repris de ton épargne">${ico("x", 18)}</button></div>`).join("")}${L.map((x) => `<div class="ligne-info" data-k="${x.id}"><button class="l-op" data-a="mis-ouvrir" data-v="${x.id}"><b>${eur(x.montant)}</b><small>mis de côté${x.date ? ` le ${dateCourte(x.date)}` : ""}</small></button><button class="rond sobre" data-a="mis-suppr" data-v="${x.id}" aria-label="Supprimer ${eur(x.montant)} mis de côté">${ico("x", 18)}</button></div>`).join("")}</div>` : "";
-  const suite = p === "patrimoine" ? bouton(m.plan?.valide ? "Voir ma check-list" : "Répartir cette épargne", "vers-plan", { icone: "arrow-right", cl: "soleil" }) : `<div class="duo">${bouton("Où placer cet argent ?", "vers-placer", { icone: "sprout", cl: "soleil" })}${bouton("J’ai mis de côté", "mis-neuf", { icone: "check", cl: "creux" })}</div>`;
+  const suite = p === "patrimoine" ? bouton(m.plan?.valide ? "Voir ma check-list" : "Répartir cette épargne", "vers-plan", { icone: "arrow-right", cl: "soleil" }) : `<div class="duo">${bouton("J’ai mis de côté", "mis-neuf", { icone: "check", cl: "soleil" })}${bouton("Comprendre les placements", "vers-placer", { icone: "book-open", cl: "creux" })}</div>`;
   if (b.gel) return `<div class="carte epargne gelee"><small>${ico("lock", 16)} Mon épargne ${fini ? "de ce mois-là" : "du mois"}</small><b class="gros"><span data-n="${b.gel}" data-de="0"></span> gelés</b>
   <p class="gel-fin">Fin de mois : <b>${eur(b.finApres)}</b></p>
   ${b.gelManque ? `<div class="gel-non"><p>Il te manquerait ${eur(b.gelManque)} pour garder ces ${eur(b.gel)}.</p>${fini ? "" : `<div class="duo">${b.gelPossible ? bouton(`Réduire à ${eur(b.gelPossible)}`, "gel-reduire", { d: { v: b.gelPossible } }) : ""}${bouton("Dégeler", "degeler", { cl: "creux" })}</div>${b.gelPossible && b.matelas ? `<p class="aide">${b.sansMatelas ? `Attention : même réduit, tu n’auras plus ton matelas de ${eur(b.matelas)}.` : `Réduit, il te restera ton matelas de ${eur(b.matelas)}.`}</p>` : ""}`}</div>` : b.matelas && b.finApres < b.matelas ? `<p class="aide">${ico("info", 16)} Ton matelas de ${eur(b.matelas)} est entamé : il en reste ${eur(b.finApres)}.</p>${!fini && b.gelPossible && !b.sansMatelas ? `<button class="lien" data-a="gel-reduire" data-v="${b.gelPossible}">Réduire à ${eur(b.gelPossible)} pour le retrouver</button>` : ""}` : ""}
@@ -300,7 +307,8 @@ agir({
     vibrer([20, 60, 20, 60, 40]);
     scene(m, () => { maj(() => { m.genere ??= Date.now(); if (!E.serie.mois.includes(m.cle)) E.serie.mois.push(m.cle); }); scrollTo({ top: 0, behavior: "instant" }); const b = B(); if (b.fin >= 0) setTimeout(() => pluie(30), 260); vibrer(30); setTimeout(() => { recentrer({ force: true }); annoncer(`Fin ${moisNom(m.cle)}, il te ${b.finApres < 0 ? "manquera" : "restera"} ${eur(Math.abs(b.finApres))}`); }, 60); });
   },
-  "mois-cle": (d) => maj(() => { const m = M(); if (d.v === m.cle) return; delete E.mois[m.cle]; m.cle = d.v; E.mois[d.v] = m; E.courant = d.v; }),
+  // Rien n'est encore rempli : le mois change de nom. Sinon l'autre mois s'ouvre à part, et celui-ci reste tel quel.
+  "mois-cle": (d) => { const m = M(); if (d.v === m.cle) return; if (commence(m) || m.charges.length || m.revenus.length || m.depenses.some((x) => x.budget !== null)) return faire("nouveau-mois", { v: d.v }); maj(() => { delete E.mois[m.cle]; m.cle = d.v; E.mois[d.v] = m; E.courant = d.v; }); },
   "nouveau-mois": (d) => {
     const cle = d.v || suivant(); if (E.mois[cle]) return versMois(cle); const r = photo();
     maj(() => {
@@ -324,6 +332,7 @@ agir({
   "mois-suppr": () => { const m = M(); if (!m.genere) return oter(m.cle); confirmer({ titre: `Supprimer ${moisNom(m.cle, { annee: true })} ?`, texte: "Ses soldes, ses lignes et ses dépenses notées seront effacés." }, () => oter(m.cle)); },
   "copie-voir": () => { maj(() => { E.vus.copie = Date.now(); }); aller("plus", {}, { racine: true }); setTimeout(() => { const el = document.querySelector('[data-a="sauver"]'); el?.scrollIntoView({ block: "center", behavior: calme() ? "instant" : "smooth" }); el?.focus({ preventScroll: true }); }, 120); },
   "copie-non": () => maj(() => { E.vus.copie = Date.now(); }),
+  "mois-epargne": () => document.querySelector(".page-mois .epargne")?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }),
   "fiche-aide": (d) => d.v === "solutions" ? ouvrir("solutions", () => solutionsFeuille(d.pour)) : ouvrir("fiche-aide", () => { const f = FAQ.find((x) => x.id === d.v); return f ? feuille(h(f.q), `<div class="fiche-r">${riche(texteDe(f, parcours()))}${source(f)}</div>`) : feuille("Aide", ""); }),
   passer: (d) => { vibrer(); maj(() => { const m = M(); m[d.l] = m[d.l].map((x) => (x.id === d.v ? marquer(m, x, !estPassee(x)) : x)); }); },
   partage: (d) => { vibrer(8); maj(() => { E.reglages.partage = d.o; }); },
@@ -340,7 +349,7 @@ agir({
   "gel-ok": (d, el) => { if (!G.v) { secouer(el); return dire("Mets un montant.", { ton: "non" }); } gelerIci(G.v, `${eur(G.v)} gelés`); vibrer([12, 30, 12]); fermer("gel"); },
   "gel-reduire": (d) => gelerIci(+d.v, `Réduit à ${eur(+d.v)}`),
   degeler: () => gelerIci(null, "Épargne dégelée"), "gel-garder": (d) => gelerIci(+d.v, `${eur(+d.v)} gelés`), "gel-non": () => gelerIci(null, "D’accord, je n’en parle plus"),
-  "repris-neuf": () => { Object.assign(W, { neuf: true, x: { id: id(), nom: "Repris de mon livret", icone: "piggy-bank", montant: null, compte: M().comptes[0]?.id, etat: "passe", unefois: true, repris: true, ...(M().cle === moisReel() ? { jour: new Date().getDate() } : {}) } }); ouvrir("repris", reprisFeuille, SUR_REPRIS); },
+  "repris-neuf": () => { Object.assign(W, { neuf: true, x: { id: id(), nom: "Argent repris", icone: "piggy-bank", montant: null, compte: M().comptes[0]?.id, etat: "passe", unefois: true, repris: true, ...(M().cle === moisReel() ? { jour: new Date().getDate() } : {}) } }); ouvrir("repris", reprisFeuille, SUR_REPRIS); },
   "repris-ouvrir": (d) => { const x = M().revenus.find((y) => y.id === d.v); if (x) { Object.assign(W, { neuf: false, x: { ...x } }); ouvrir("repris", reprisFeuille, SUR_REPRIS); } },
   "repris-montant": (d, el) => { const v = lire(el.value); mauvais(el, v); W.x.montant = v === null ? null : Math.abs(v); }, "repris-compte": (d) => { W.x.compte = d.v; vibrer(8); rendre(); }, "repris-inclus": () => { W.x.etat = W.x.etat === "inclus" ? "passe" : "inclus"; rendre(); },
   "repris-ok": (d, el) => { if (!W.x.montant) { secouer(el); return dire("Mets un montant.", { ton: "non" }); } maj(() => { const m = M(), x = { ...W.x, repris: true }; m.revenus = W.neuf ? [...m.revenus, x] : m.revenus.map((z) => (z.id === x.id ? x : z)); }); vibrer(); fermer("repris"); dire(W.neuf ? "C’est noté, ton compte suit" : "C’est modifié"); },
@@ -355,7 +364,7 @@ agir({
   "op-compte": (d) => { O.compte = d.v; O.choisi = true; vibrer(8); rendre(); },
   "op-note": (d, el) => { O.note = el.value; }, "op-date": (d, el) => { O.date = el.value; },
   "op-ok": (d, el) => {
-    const non = (t) => { secouer(el); dire(t, { ton: "non" }); }; if (Number.isNaN(O.montant)) return non("Ce montant n’est pas lisible."); if (!O.montant) return non("Mets un montant."); const x = M().depenses.find((y) => y.id === O.env); if (!x) return non("Choisis un poste.");
+    const non = (t) => { secouer(el); dire(t, { ton: "non" }); }; if (Number.isNaN(O.montant)) return non("Ce montant n’est pas lisible."); if (!O.montant) return non("Mets un montant."); const x = M().depenses.find((y) => y.id === O.env); if (!x) { setTimeout(() => document.querySelector('.voile:not(.sort) [data-a="op-env"]')?.focus(), 30); return non("Choisis un poste."); }
     // Une date touchée, ou une dépense notée dans un autre mois que celui d'aujourd'hui : elle doit être vraie, et comptée au bon endroit.
     const ici = E.courant; if (O.op ? O.date !== O.avant : ici !== moisReel()) {
       const k = moisDeDate(O.date, auj()); if (!k) return non("Cette date n’est pas encore passée, ou elle n’existe pas.");

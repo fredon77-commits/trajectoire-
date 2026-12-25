@@ -2,15 +2,15 @@
 // Elle s'appuie sur les chiffres de la personne, elle contredit quand il le faut, elle ne dit jamais quoi acheter ou vendre.
 // caractere(dit, su) -> une réponse, ou null si ce n'est pas pour elle. su : la réponse de assistant.js, qui garde la main sur tout ce qui est grave.
 import { E, M, bilanDe, parcours } from "../etat.js";
-import { synthese, existant } from "../calculs/patrimoine.js";
+import { synthese } from "../calculs/patrimoine.js";
 import { constats } from "../calculs/constats.js";
-import { repartir, PROFILS } from "../calculs/repartition.js";
 import { FAQ, visible } from "../contenu/faq.js";
 import { montants } from "../pepite/nombres.js";
 import { nu } from "../pepite/mots.js";
 import { COEUR } from "./sujet.js";
 import { eur as montant } from "../ui.js";
 import { clair } from "./assistant.js";
+import { REFUS_PLACER } from "./conseil.js";
 
 const eur = (c, o) => montant(c, { ...o, clair: true }); // l'écran cache lui-même les montants quand l'œil est fermé
 const lier = (...ids) => ids.map((id) => FAQ.find((f) => f.id === id)).filter((f) => f && visible(f, parcours())).map((f) => ({ q: f.q, id: f.id }));
@@ -50,15 +50,15 @@ const PATRIMOINE = [
   // Le tuyau d'un ami, d'une vidéo, d'un groupe
   [re(`\\b(?:amis?|pote|collegue|cousine?|beau frere|voisine?|influenceur\\w*|tiktok|youtube\\w*|insta\\w*|telegram|discord|on m a (?:dit|parle|conseille)|parait|j ai vu)\\b.*\\b(?:x ?\\d+|explos\\w*|decoll\\w*|va (?:monter|doubler|tripler|rapporter)|doubler?|tripler?|rapporte\\w*|coup sur|sans risque)\\b|\\b(?:va|vont) (?:exploser|decoller|doubler|tripler|faire x ?\\d*)\\b|\\bfaire x ?\\d+\\b`), (s) => (re(`\\b(?:${VARIABLE}|plac\\w*|invest\\w*|argent|sous|gagner|x ?\\d+)\\b`).test(s) ? { texte: "Je me méfie, et je te dis pourquoi. Personne ne peut savoir à l’avance ce qui va s’envoler. Et quand un tuyau arrive jusqu’à toi, d’autres ont souvent déjà acheté, et comptent te revendre plus cher.\n\nAvant de mettre un euro :\n- Qui en parle, et est-ce qu’on le paie pour ça ?\n- Peux-tu revendre quand tu veux ?\n- Le site est-il sur la liste noire de l’AMF ?", humeur: "pense", suites: lier("reperer-arnaque", "combien-en-crypto") } : null)],
   [/\b(?:bon|meilleur|mauvais|pire) moments?\b.*\b(?:achet\w*|invest\w*|entrer|bourse|vend\w*|plac\w*|crypto\w*|bitcoin|actions?|etf)\b|\b(?:bourse|bitcoin|crypto\w*|actions?|etf)\b.*\b(?:bon|meilleur|mauvais) moment\b|\b(?:va|vont) (?:monter|baisser|remonter|chuter)\b.*\b(?:bourse|bitcoin|crypto\w*|actions?|etf|cours)\b|\b(?:bourse|bitcoin|crypto\w*|actions?|etf|cours)\b.*\b(?:va|vont) (?:monter|baisser|remonter|chuter)\b/, () => ({ texte: "Je n’en sais rien, et méfie-toi de ceux qui disent savoir.\n\nVerser la même somme chaque mois évite d’avoir à deviner : tu achètes parfois haut, parfois bas, et ça se lisse. Ça ne protège pas d’une baisse, mais ça enlève la question.", suites: lier("cest-quoi-dca", "bourse-qui-baisse") })],
-  // « J'ai 10 000 €, j'en fais quoi ? » : l'ordre des choses, puis la répartition type du profil
-  [/\b(?:ou|dans quoi|sur quoi|comment|quoi faire|(?:je|j en) (?:fais|fait) quoi|que faire)\b.*\b(?:investir|placer|mettre|avec)\b|\b(?:investir|placer) (?:ou|comment|dans quoi|sur quoi)\b|\bcombien\b.*\b(?:investir|placer|mettre en bourse)\b|\b(?:investir|placer|mettre en bourse) combien\b|\bj(?: |e )?(?:ai|veux|voudrais|souhaite|aimerais)\b.*\b(?:investir|placer)\b/, (s, r, dit) => {
-    const total = montants(dit)[0]?.centimes || null; if (/\b(?:pea|per|cto|scpi|assurance vie|immobilier|ouvrir|appli\w*)\b/.test(s) || !(total || /\b(?:combien|je|j|mon argent|mes (?:sous|economies)|mon epargne)\b/.test(s))) return null;
+  // « J'ai 10 000 €, j'en fais quoi ? » : l'ordre des choses, jamais une répartition ni un placement. C'est la personne qui choisit.
+  [/\b(?:ou|dans quoi|sur quoi|comment|quoi faire|(?:je|j en) (?:fais|fait) quoi|que faire)\b.*\b(?:investir|placer|mettre|avec)\b|\b(?:investir|placer) (?:ou|comment|dans quoi|sur quoi)\b|\bcombien\b.*\b(?:investir|placer|mettre en bourse)\b|\b(?:investir|placer|mettre en bourse) combien\b|\bj(?: |e )?(?:ai|veux|voudrais|souhaite|aimerais)\b.*\b(?:investir|placer)\b|\b(?:j ai|j aurai|j avais|il me reste|je recois|je touche|on a|on m a donne)\b.*\d.*\b(?:(?:je |j |on |tu )?(?:en )?(?:fais|fait|ferais|ferai) quoi|quoi (?:en )?faire|(?:que|qu) en faire|que faire|quoi (?:je|j) en (?:fais|fait))\b|\bje (?:place|mets|investis|met)\b.*\d.*\bou$/, (s, r, dit) => {
+    const total = montants(dit)[0]?.centimes || null; if (/\b(?:pea|per|cto|scpi|assurance vie|immobilier|ouvrir|appli\w*|dettes?|credits?|prets?|decouvert|factures?|amendes?|retard|impayes?|sur (?:mon|le) compte|a decouvert|dois|doit|ans|enfants?|loyers?|courses|restos?)\b/.test(s) || !(total || /\b(?:combien|je|j|mon argent|mes (?:sous|economies)|mon epargne)\b/.test(s))) return null;
     if (!r.pat) return { texte: `Dans l’ordre : rembourser ce qui coûte cher, garder de quoi tenir trois mois sur un livret, et seulement après, penser à placer${total ? ` tes ${eur(total)}` : ""} pour longtemps.`, suites: lier("par-quoi-commencer", "epargne-de-secours", "livret-a-plein") };
     const D = constats(E, { depensesMois: r.dep, eur, tous: true }), dette = D.find((c) => c.regle === "dettes-cheres");
     const avant = dette ? `D’abord ta dette : ${dette.texte} Rembourser rapporte à coup sûr.\n\n` : r.tenir !== null && r.tenir < 3 ? `D’abord ton filet : ${bas(reserve(r))}\n\n` : "";
-    if (!E.profil) return { texte: `${avant}Pour te répondre, je dois savoir comment tu réagis quand ça baisse, et quand tu auras besoin de cet argent. Sept questions, une minute.`, action: ["vers-profil", {}, "Trouver mon profil"], suites: lier("par-quoi-commencer", "combien-pour-investir") };
-    const P = PROFILS[E.profil.niveau - 1], x = existant(E.actifs, { depensesMois: r.dep, personnes: E.personnes, contrats: E.contrats }), L = total && total >= 1000 ? repartir(total, { ...E.profil }, x) : null;
-    return L ? { texte: `${avant}Ton profil est « ${P.mot} ». Pour ${eur(total)}${/\bpar mois\b|\bchaque mois\b/.test(s) ? " par mois" : ""}, la répartition type de l’appli donnerait :\n${L.map((l) => `- ${l.support} : ${eur(l.montant)}`).join("\n")}\n\nC’est un exemple pour ce profil, pas une recommandation. Change tout ce que tu veux.`, action: ["vers-plan", {}, "Voir mon plan"] } : { texte: `${avant}Ton profil est « ${P.mot} ». La bonne somme, c’est celle qui sort chaque mois sans que tu y penses, une fois ton filet en place.`, action: ["vers-plan", {}, "Voir mon plan"], suites: lier("cest-quoi-dca", "combien-pour-investir") };
+    return { texte: `${REFUS_PLACER(total, avant)}
+
+Quand tu as choisi, note-le dans ton plan : je compte, je surveille les plafonds et les frais.`, action: ["vers-plan", {}, "Ouvrir mon plan"], suites: lier("quel-risque", "par-quoi-commencer", "combien-pour-investir") };
   }],
   // « Tu penses quoi de mon portefeuille ? »
   [/\b(?:mon|mes|le) (?:portefeuille|placements?|patrimoine|repartition|allocation|investissements?|actifs)\b.*\b(?:bons?|bonnes?|bien|correcte?s?|equilibr\w*|diversifi\w*|risque\w*|penses?|avis|reparti\w*)\b|\b(?:penses?|avis|analyse\w*|juge\w*|note|regarde|controle|verifie)\b.*\b(?:mon|mes|ma) (?:portefeuille|placements?|patrimoine|repartition|allocation|investissements?)\b|\b(?:suis je|je suis|est ce que je suis)\b.*\bdiversifiee?\b/, (s, r) => {

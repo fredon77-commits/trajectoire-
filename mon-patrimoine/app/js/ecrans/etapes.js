@@ -1,5 +1,5 @@
-import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, estimationDe } from "../etat.js";
-import { manquePour, etapesDe, somme, depense, estPassee, marquer, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, estimer, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes } from "../calculs/budget.js";
+import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, estimationDe, bilanDe } from "../etat.js";
+import { manquePour, etapesDe, somme, depense, estPassee, marquer, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, estimer, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes } from "../calculs/budget.js";
 import { classeDe } from "../calculs/mouvements.js";
 import { rebaser, h, ico, eur, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel, dateCourte, confirmer } from "../ui.js";
 import { parle } from "../pepite.js";
@@ -104,7 +104,7 @@ export const auPasse = (m, e) => ({ comptes: `Combien il y avait sur chaque comp
 function bulle(m, e) {
   const repris = m.reprise && !m.etapes[e];
   if (m.apres && !m.genere && e !== "matelas") return auPasse(m, e);
-  if (e === "comptes" && m.cle > moisReel() && !m.genere) return `Tes soldes du début ${deMois(m.cle)} ? Si tu ne les connais pas encore, pars d’une estimation.`;
+  if (e === "comptes" && m.cle > moisReel() && !m.genere) return `Tes soldes du début ${deMois(m.cle)} ? Si tu ne les connais pas encore, ${depart(m) ? "pars d’une estimation" : "mets-les à peu près : tu les corrigeras le moment venu"}.`;
   if (e === "depenses" && entame(m)) return `Combien tu penses encore dépenser d’ici le ${dernierJour(m.cle)} ? Ce que tu as déjà payé est déjà sorti de ton solde.`;
   if (e === "depenses" && repris && E.mois[m.reprise]?.partiel) return `Tes montants ${deMois(m.reprise)} étaient pour une fin de mois. Cette fois, mets-les pour le mois entier.`;
   if (e === "revenus" && repris) return `J’ai repris tes revenus ${deMois(m.reprise)}. Vérifie les montants, et dis-moi ce qui est déjà arrivé.`;
@@ -148,8 +148,8 @@ const compteNeuf = (personne, nom) => ({ id: id(), personne, nom, solde: null, .
 // Un mois à venir peut partir de ce qu'il restera à la fin du mois d'avant. L'étiquette reste tant que les vrais soldes ne sont pas saisis.
 function depart(m) {
   const av = E.mois[decaler(m.cle, -1)], deja = m.comptes.some((c) => c.estime); if (!av?.genere || m.genere || m.cle <= moisReel()) return "";
-  const X = estimationDe(av), L = m.comptes.filter((c) => c.id in X), t = somme(L, (c) => X[c.id]), nom = moisNom(av.cle); if (!L.length || (deja && L.every((c) => !c.estime || c.solde === X[c.id]))) return "";
-  return `<button class="bandeau" data-a="estimer">${pastille("sparkles", 4, 40)}<span><b>${deja ? `${nom[0].toUpperCase() + nom.slice(1)} a bougé : mettre à jour` : `Partir de ce qu’il restera fin ${nom}`}</b><small>Estimation : ${eur(t)}${m.comptes.length > 1 ? " en tout" : ""}. Tu mettras les vrais soldes le moment venu.</small></span>${ico("chevron-right", 20)}</button>`;
+  const gel = bilanDe(av).gelReste, X = estimationDe(av), L = m.comptes.filter((c) => c.id in X), t = somme(L, (c) => X[c.id]), nom = moisNom(av.cle); if (!L.length || (deja && L.every((c) => !c.estime || c.solde === X[c.id]))) return "";
+  return `<button class="bandeau" data-a="estimer">${pastille("sparkles", 4, 40)}<span><b>${deja ? `${nom[0].toUpperCase() + nom.slice(1)} a bougé : mettre à jour` : `Partir de ce qu’il restera fin ${nom}`}</b><small>Estimation : ${eur(t)}${m.comptes.length > 1 ? " en tout" : ""}${gel > 0 ? `, dont ${eur(gel)} gelés` : ""}. Tu mettras les vrais soldes le moment venu.</small></span>${ico("chevron-right", 20)}</button>`;
 }
 function comptes(m) {
   const solo = E.personnes.length === 1, orphelins = m.comptes.filter((c) => !E.personnes.some((p) => p.id === c.personne));
@@ -197,7 +197,7 @@ function depenses(m) {
   const multi = m.comptes.length > 1, vue = multi ? S.vue : "poste", L = postes(m), divers = melange(m), C = comptesDepenses(m), deja = (d) => (entame(m) && depense(d) > 0 ? `déjà ${eur(depense(d))} payés` : ""), noms = (L, k) => (L.length > 1 ? `${L.length} comptes` : h(compteNom(L[0], m))) + (k || "");
   const parPoste = () => `${multi && L.length ? `<button class="vers" data-a="depenses-comptes">${pastille("wallet", 1, 40)}<span><small>Payées depuis</small><b>${divers ? "réglé poste par poste" : C.length === m.comptes.length ? "tous mes comptes" : C.map((c) => h(compteNom(c, m))).join(" et ")}</b></span>${ico("chevron-right", 20)}</button>` : ""}
   ${L.length ? `<div class="carte liste">${L.map((d) => { const n = comptesDe(d); return rang("depenses", d, 2, { plus: [multi && (divers || n.length > 1) ? noms(n) : "", deja(d), quand(d)].filter(Boolean).join(" · ") }); }).join("")}</div>` : `<p class="vide-texte">Aucun poste pour l’instant.</p>`}
-  ${zero()}${gerer}<h3>Ajouter un poste</h3>${idees("depenses", m)}`;
+  ${zero()}${gerer}<h2 class="h3">Ajouter un poste</h2>${idees("depenses", m)}`;
   const corps = (L, ou) => `${L.length ? `<div class="liste">${L.map((d) => { const n = comptesDe(d).length, v = montre("depenses", d, m); return rang("depenses", d, 2, { ou, plus: [n > 1 ? (v ? `${eur(v)} sur ${n} comptes` : `sur ${n} comptes`) : "", deja(d), quand(d)].filter(Boolean).join(" · ") }); }).join("")}</div>` : ""}${ajout("depenses", ou)}`;
   const zero = () => (m.depenses.some((d) => d.budget === null) ? bouton("Mettre 0 € aux postes vides", "depenses-zero", { cl: "creux", icone: "check-check" }) : ""), gerer = bouton("Gérer mes catégories", "categories", { cl: "creux", icone: "layers" });
   return `${multi ? segments("depenses-vue", [["poste", "Par poste"], ["compte", "Par compte"]], vue, { nom: "Voir mes dépenses" }) : ""}
@@ -233,7 +233,7 @@ function catsFeuille() {
 // --- matelas ------------------------------------------------------------------
 function matelas(m) {
   const v = m.matelas ?? 0, haut = Math.max(100000, Math.ceil(v / 50000) * 50000);
-  return `<div class="carte matelas"><div class="filet" style="--n:${Math.min(1, v / 60000).toFixed(2)}"><svg viewBox="0 0 220 120" aria-hidden="true"><path d="M16 26v84M204 26v84" stroke="#14143A" stroke-width="8" stroke-linecap="round" class="poteau"/><g class="toile"><path d="M16 40Q110 112 204 40" fill="none" stroke="#2A3BEB" stroke-width="7" stroke-linecap="round"/><path d="M42 57l20 18M72 74l20 11M178 57l-20 18M148 74l-20 11M110 88v0" stroke="#2A3BEB" stroke-width="4" stroke-linecap="round" opacity=".45"/></g><g class="saute"><circle cx="110" cy="42" r="25" fill="#E3A229"/><circle cx="110" cy="42" r="20" fill="#FBCB5C"/><path d="M118 34a11 11 0 1 0 0 16M96 39h14M96 45h14" stroke="#B87708" stroke-width="3.500" fill="none" stroke-linecap="round"/></g></svg></div>
+  return `<div class="carte matelas"><div class="filet" style="--n:${Math.min(1, v / 60000).toFixed(2)}"><svg viewBox="0 0 220 120" aria-hidden="true"><path d="M16 26v84M204 26v84" stroke="#4D6A76" stroke-width="8" stroke-linecap="round" class="poteau"/><g class="toile"><path d="M16 40Q110 112 204 40" fill="none" stroke="#1A86A6" stroke-width="7" stroke-linecap="round"/><path d="M42 57l20 18M72 74l20 11M178 57l-20 18M148 74l-20 11M110 88v0" stroke="#1A86A6" stroke-width="4" stroke-linecap="round" opacity=".45"/></g><g class="saute"><circle cx="110" cy="42" r="25" fill="#E3A229"/><circle cx="110" cy="42" r="20" fill="#FBCB5C"/><path d="M118 34a11 11 0 1 0 0 16M96 39h14M96 45h14" stroke="#B87708" stroke-width="3.500" fill="none" stroke-linecap="round"/></g></svg></div>
   <div class="centre">${montant("matelas", m.matelas, { gros: true, ph: "0", nom: "Matelas de fin de mois" })}</div>
   <input type="range" min="0" max="${haut}" step="1000" value="${v}" data-i="matelas-curseur" data-c="matelas-pose" aria-label="Matelas de fin de mois" style="--p:${(v / haut) * 100}%">
   <div class="puces centre">${[10000, 20000, 30000, 50000].map((x) => `<button class="puce ${m.matelas === x ? "on" : ""}" data-a="matelas-mettre" data-v="${x}">${eur(x, { clair: true })}</button>`).join("")}</div></div>
@@ -264,12 +264,12 @@ export function ligneSuppr(l, v, quoi, vers) {
   const m = M(), x = m[l].find((y) => y.id === v); if (!x) return;
   if (l === "depenses" && x === secours(m)) return dire("C’est ton poste de secours, il range ce qui n’a pas de place. Tu peux le renommer ou le mettre à 0 €.", { ton: "non" });
   if (l === "depenses" && x.ops?.length && !quoi) { P.vers = secours(m)?.id ?? null; return ouvrir("poste-suppr", () => posteSuppr(v), { petite: true }); }
-  const r = photo(), suite = Object.keys(E.mois).some((k) => k > m.cle && E.mois[k][l].some((y) => y.id === v)); fermer("poste-suppr"); fermer("env");
+  const r = photo(), suite = Object.keys(E.mois).some((k) => k > m.cle && E.mois[k][l].some((y) => y.id === v)); fermer("poste-suppr"); fermer("env"); let suivis = 0;
   maj(() => {
-    if (l !== "depenses") { m[l] = m[l].filter((y) => y.id !== v); return; }
+    if (l !== "depenses") { m[l] = m[l].filter((y) => y.id !== v); suivis = suivreLigne(E.mois, m.cle, l, x, null).length; return; }
     const neuf = id(); if (quoi === "tout") x.ops = []; dansLaSuite(E.mois, m.cle, (y) => garderOps(y, v, neuf, vers));
   });
-  dire(quoi === "garder" ? `Supprimé : ${x.nom}, dépenses rangées` : `Supprimé : ${x.nom}${suite && l === "depenses" ? ", aussi pour les mois suivants" : ""}`, { annuler: r });
+  dire(quoi === "garder" ? `Supprimé : ${x.nom}, dépenses rangées` : `Supprimé : ${x.nom}${(suite && l === "depenses") || suivis ? ", aussi pour les mois suivants" : ""}`, { annuler: r });
 }
 function posteSuppr(v) {
   const m = M(), x = m.depenses.find((d) => d.id === v); if (!x) return feuille("Poste supprimé", "");
@@ -297,7 +297,7 @@ let avantFrappe = null;
 document.addEventListener("focusin", ({ target: el }) => { avantFrappe = el.matches?.(SURVEILLES) ? { el, v: enCours(el), r: photo() } : null; });
 document.addEventListener("focusout", ({ target: el }) => {
   const a = avantFrappe; if (a?.el !== el || !el.isConnected) return; avantFrappe = null; const v = enCours(el);
-  if (a.v && !Number.isNaN(v) && Math.abs(v ?? 0) !== Math.abs(a.v)) setTimeout(() => noteAvant(el.getAttribute("aria-label"), v, a.v, a.r), 0);
+  if (a.v && !Number.isNaN(v) && Math.abs(v ?? 0) !== Math.abs(a.v)) setTimeout(() => noteAvant(el.getAttribute("aria-label"), v === null ? null : Math.abs(v), a.v, a.r), 0);
 });
 function valider(el) {
   const m = M(), ici = nav.p.v;
@@ -329,7 +329,7 @@ agir({
   "personne-nom": (d, el) => maj(() => { E.personnes.find((p) => p.id === d.v).nom = el.value.slice(0, 24); }),
   "personne-plus": () => maj(() => { const p = id(); E.personnes.push({ id: p, nom: "", couleur: (E.personnes.length % 6) + 1 }); M().comptes.push(compteNeuf(p, "Compte courant")); setTimeout(() => [...document.querySelectorAll(".personne .p-tete input")].pop()?.focus(), 60); }),
   "commun-plus": () => maj(() => { const p = id(); const c = compteNeuf(p, "Compte joint"), m = M(); E.personnes.push({ id: p, nom: "Commun", couleur: 5, commun: true }); m.comptes.push(c); m.depenses = m.depenses.map((d) => (d.budget === null && !d.ops?.length ? mettreComptes(d, [c.id]) : d)); }),
-  "personne-suppr": (d) => { const r = photo(), p = E.personnes.find((x) => x.id === d.v); maj(() => { E.personnes = E.personnes.filter((x) => x.id !== d.v); E.actifs.forEach((a) => { if (a.qui === d.v) delete a.qui; }); for (const m of Object.values(E.mois)) if (m === M() || !m.genere) E.mois[m.cle] = retirerComptes(m, m.comptes.filter((c) => c.personne === d.v).map((c) => c.id)); }); dire(`Supprimé : ${p.nom || "cette personne"}, lignes déplacées`, { annuler: r }); },
+  "personne-suppr": (d) => { const r = photo(), p = E.personnes.find((x) => x.id === d.v); maj(() => { E.personnes = E.personnes.filter((x) => x.id !== d.v); E.actifs.forEach((a) => { if (a.qui === d.v) delete a.qui; }); for (const m of Object.values(E.mois)) if (m === M() || !m.genere) E.mois[m.cle] = retirerComptes(m, m.comptes.filter((c) => c.personne === d.v).map((c) => c.id)); else for (const c of m.comptes) if (c.personne === d.v && p.nom) c.de = p.nom; }); /* un mois déjà vécu garde son prénom */ dire(`Supprimé : ${p.nom || "cette personne"}, lignes déplacées`, { annuler: r }); },
   "compte-plus": (d) => maj(() => { const n = M().comptes.filter((c) => c.personne === d.v).length; if (n < 12) M().comptes.push(compteNeuf(d.v, nomDeCompte(d.v, `Compte ${n + 1}`))); }),
   "compte-moins": (d) => { const L = M().comptes.filter((c) => c.personne === d.v); if (L.length < 2) return; const vide = L.filter((c) => c.solde === null).pop(); if (vide) return maj(() => sansCompte(vide.id)); ouvrir("compte-suppr", () => feuille("Quel compte supprimer ?", `<div class="liste-liens">${L.map((c) => bouton(h(c.nom || "Compte"), "compte-suppr", { cl: "creux", icone: "trash-2", d: { v: c.id } })).join("")}</div><p class="aide">Ses lignes passent sur tes autres comptes.</p>`)); },
   "compte-suppr": (d) => { const c = M().comptes.find((x) => x.id === d.v); if (!c) return; if (M().comptes.length < 2) return dire("Garde au moins un compte.", { ton: "non" }); const r = photo(); fermer("compte-suppr"); maj(() => sansCompte(c.id)); dire(`Supprimé : ${c.nom || "ce compte"}`, { annuler: r }); },
@@ -353,7 +353,7 @@ agir({
     const r = photo(); maj(() => changer(d.v, (y) => mettreComptes(poserPart(y, d.ou, 0), comptesDe(y).filter((c) => c !== d.ou)))); dire(`« ${x.nom} » ne passe plus par ce compte`, { annuler: r }); // les autres gardent leur part
   },
   "ligne-montant": (d, el) => lu(el, (v) => maj(() => {
-    v = v === null ? null : Math.abs(v); if (d.l !== "depenses") { trouver(d.l, d.v).montant = v; return; } if (d.ou) return changer(d.v, (y) => poserPart(y, d.ou, v));
+    v = v === null ? null : Math.abs(v); if (d.l !== "depenses") { const x = trouver(d.l, d.v), la = S.suivi?.id === x.id && S.suivi.lu === x.montant ? S.suivi.v : x.montant; if (v !== null) suivreLigne(E.mois, M().cle, d.l, { ...x, montant: la }, { ...x, montant: v }); S.suivi = { id: x.id, lu: v, v: v ?? la }; x.montant = v; return; } if (d.ou) return changer(d.v, (y) => poserPart(y, d.ou, v));
     changer(d.v, (y) => { if (S.base?.id !== y.id || S.base.parts !== y.parts) S.base = { id: y.id, poids: y.parts, budget: y.budget }; const z = poser({ ...y, parts: S.base.poids, budget: S.base.budget }, v); S.base.parts = z.parts; return z; }); // le partage d’avant la frappe sert de repère
   })),
   "depenses-zero": () => maj(() => { const m = M(); m.depenses = m.depenses.map((d) => (d.budget === null ? poser(d, 0) : d)); }),
@@ -391,12 +391,12 @@ agir({
     if (M().genere && F.l === "revenus" && !x.etat) return non("Dis-moi s’il est déjà arrivé.");
     if (j && !(/^\d+$/.test(j) && +j >= 1 && +j <= 31)) return non("Le jour va de 1 à 31."); if (j) x.jour = +j; else delete x.jour;
     const m = M(), dep = F.l === "depenses", jumeau = dep && F.neuve && m.depenses.find((y) => sans(y.nom) === sans(x.nom));
-    maj(() => {
-      const L = m[F.l], i = L.findIndex((y) => y.id === x.id);
+    const r = photo(); let suivis = []; maj(() => {
+      const L = m[F.l], i = L.findIndex((y) => y.id === x.id); if (!dep) suivis = suivreLigne(E.mois, m.cle, F.l, i >= 0 ? L[i] : null, x);
       if (jumeau) changer(jumeau.id, (y) => Object.entries(partsDe(x)).reduce((z, [c, v]) => { const a = ajouterCompte(z, c); return v ? mettrePart(a, c, partsDe(a)[c] + v) : a; }, y.budget === null && x.budget !== null ? poser(y, 0) : y)); // déjà là : on le complète au lieu d'en créer un double
       else if (i >= 0) { L[i] = { ...x, ...(L[i].ops ? { ops: L[i].ops } : {}) }; if (dep) dansLaSuite(E.mois, m.cle, (y) => renommerPoste(y, x.id, x)); }
       else if (dep) semer(x); else L.push(x);
-    }); vibrer(); fermer("ligne"); if (jumeau) dire(`« ${jumeau.nom} » existait déjà : je l’ai complété.`);
+    }); vibrer(); fermer("ligne"); if (jumeau) dire(`« ${jumeau.nom} » existait déjà : je l’ai complété.`); else if (suivis.length) dire(suivis.length > 1 ? "C’est noté, les mois déjà préparés suivent" : `C’est noté, ${moisNom(suivis[0])} suit aussi`, { annuler: r });
   },
   "f-suppr": () => { fermer("ligne"); ligneSuppr(F.l, F.x.id); },
 });

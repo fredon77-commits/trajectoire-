@@ -10,7 +10,7 @@ const nombre = (n) => String(Math.floor(n / 100) * 100).replace(/\B(?=(\d{3})+$)
 /** { id, icone, teinte, nom, role } : dans l'ordre où ils passent. */
 export const equipe = () => [
   { id: "gardienne", icone: "shield-check", teinte: 1, nom: "La gardienne", role: "Elle passe en premier. Un appel à l’aide, une arnaque, un numéro de carte : elle arrête tout pour te protéger." },
-  { id: "lectrice", icone: "book-open", teinte: 2, nom: "La lectrice", role: "Elle lit ta phrase malgré les fautes, le langage SMS et les mots mal entendus au micro." },
+  { id: "lectrice", icone: "book-open", teinte: 2, nom: "La lectrice", role: "Elle lit ta phrase malgré les fautes, le langage SMS et les mots mal tapés." },
   { id: "memoire", icone: "layers", teinte: 3, nom: "La mémoire", role: `Elle compare ta phrase à plus de ${nombre(exemplesAppris())} phrases d’exemple, écrites pour l’entraîner.` },
   { id: "trieuse", icone: "signpost", teinte: 4, nom: "La trieuse", role: `Elle cherche le bon sujet parmi ${FAQ.filter((f) => visible(f, parcours())).length} réponses écrites à l’avance.` },
   { id: "comptable", icone: "notebook-pen", teinte: 5, nom: "La comptable", role: "Elle prépare le geste : ajouter, corriger, supprimer. Rien ne change sans ton oui." },

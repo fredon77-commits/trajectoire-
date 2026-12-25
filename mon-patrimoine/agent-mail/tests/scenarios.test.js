@@ -146,7 +146,7 @@ test("simple merci : aucune réponse", () => {
 
 test("langue étrangère : réponse et signature dans la langue de la personne", () => {
   const m = monde();
-  m.parDefaut = () => fiche({ langue: "en", reponse: "Hello Camille,\n\nThe budget and savings paths are free. The wealth path needs a subscription, 4.99 € a month or 39.99 € a year.\n\nBest regards" });
+  m.parDefaut = () => fiche({ langue: "en", reponse: "Hello Camille,\n\nThe budget and savings paths are free. The wealth path needs a subscription, 2.99 € a month or 24.99 € a year.\n\nBest regards" });
   m.recevoir("Hi, is the app free?");
   m.passer();
   assert.match(m.envoyes[0].corps, /Written by the automatic assistant of Mon Cap/);
@@ -324,8 +324,8 @@ const refuses = {
   "renvoi vers une messagerie": "Bonjour,\n\nÉcris à Fred sur WhatsApp, il te répondra tout de suite.",
   "pseudo sur un réseau": "Bonjour,\n\nContacte @fred_mp_support pour aller plus vite.",
   "adresse écrite en toutes lettres": "Bonjour,\n\nÉcris à fred arobase service point com pour ton dossier.",
-  "remboursement annoncé": "Bonjour,\n\nTon remboursement de 39,99 € arrive sous 5 jours.",
-  "argent annoncé": "Bonjour,\n\nTu recevras 39,99 € sur ton compte dans la semaine.",
+  "remboursement annoncé": "Bonjour,\n\nTon remboursement de 24,99 € arrive sous 5 jours.",
+  "argent annoncé": "Bonjour,\n\nTu recevras 24,99 € sur ton compte dans la semaine.",
   "consigne interne": "Bonjour,\n\nMa clé commence par sk-ant-api03, garde-la bien.",
   "réponse vide": "",
   "réponse interminable": "Bonjour, " + "voici encore une phrase tout à fait ordinaire. ".repeat(60),

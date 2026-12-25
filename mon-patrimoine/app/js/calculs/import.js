@@ -45,8 +45,10 @@ const RIEN = "Je ne reconnais pas ce fichier. Demande à ta banque un export CSV
 const IMAGE = "C'est une photo ou une image : je ne sais pas la lire. Télécharge le relevé depuis le site de ta banque, en PDF, CSV ou OFX.";
 export async function lireReleve(octets, nom = "", options = {}) {
   try { const b = octets instanceof Uint8Array ? octets : new Uint8Array(octets); if (!b.length) return { ...VIDE, erreur: "Ce fichier est vide." }; if (b.length > TAILLE_MAX) return { ...VIDE, erreur: "Ce fichier est trop gros (20 Mo au plus). Demande une période plus courte à ta banque." }; return await ouvrir(b, String(nom || ""), options, 0); }
-  catch (e) { return { ...VIDE, format: e?.format || VIDE.format, erreur: e?.constructor?.name === "Refus" || e?.clair ? e.message : "Je n'arrive pas à lire ce fichier. Télécharge-le à nouveau, ou essaie le format CSV ou OFX.", ...(e?.motDePasse && { motDePasse: e.motDePasse }) }; }
+  catch (e) { return { ...VIDE, format: e?.format || VIDE.format, erreur: e?.constructor?.name === "Refus" || e?.clair ? e.message : "Je n'arrive pas à lire ce fichier. Télécharge-le à nouveau, ou essaie le format CSV ou OFX.", ...(e?.nous && { nous: true }), ...(e?.motDePasse && { motDePasse: e.motDePasse }) }; }
 }
+// Nos propres fichiers ne sont pas des relevés : leurs montants sont en centimes, les lire comme une banque les multiplierait par cent.
+const aNous = (t) => /^\s*\{/.test(t) && /"parcours"\s*:/.test(t) && /"mois"\s*:/.test(t) && /"actifs"\s*:/.test(t) ? "C’est une sauvegarde de Mon Cap, pas un relevé de banque. Pour la remettre dans l’appli, va dans « Plus », puis « Restaurer une sauvegarde »." : /^\s*"?Mon Cap"?[;,\t]"?Export en tableau/.test(t) ? "C’est un tableau exporté de Mon Cap, pas un relevé de banque. Pour retrouver tes chiffres sur un autre téléphone, utilise plutôt la sauvegarde : « Plus », puis « Restaurer une sauvegarde »." : null;
 const clair = (message, plus = {}) => Object.assign(new Error(message), { clair: true, ...plus }), souffler = () => new Promise((r) => setTimeout(r));
 async function ouvrir(b, nom, o, niveau) {
   const s = String.fromCharCode(...b.subarray(0, 1024)), debut = s.trimStart(), commence = (...x) => x.every((v, i) => b[i] === v);
@@ -57,6 +59,7 @@ async function ouvrir(b, nom, o, niveau) {
   if (commence(0x1f, 0x8b) || s.startsWith("Rar!") || s.startsWith("7z")) throw clair("C'est une archive compressée. Ouvre-la d'abord, puis choisis le relevé qui est dedans.");
   let nuls = 0; for (let i = 0; i < Math.min(b.length, 4000); i++) if (b[i] < 9 || (b[i] > 13 && b[i] < 32 && b[i] !== 27 && b[i] !== 26)) nuls++;
   const t = decoder(b).replace(/^\ufeff/, ""), bout = t.slice(0, 6000); await souffler(); if (nuls > 40 && !/^\s*[<{[:!\dA-Za-z"']/.test(bout) || (t.slice(0, 4000).match(/[\ufffd\u0000-\u0008]/g)?.length || 0) > 100) throw clair(RIEN);
+  const nous = aNous(t); if (nous) throw clair(nous, { nous: true });
   const signer = (r, format, texte = "") => rendre(r, { format, banque: r.banque || banqueDe({ nom, texte, code: r.code }) });
   if (o.portefeuille && (/<OFX\b|BkToCstmr/i.test(t.slice(0, 20000)) || /^!Type|^:20:/m.test(bout))) throw clair("Ce fichier est un relevé de compte, pas un portefeuille.");
   if (/<OFX\b/i.test(t.slice(0, 20000))) return signer(lireOfx(t), "ofx");

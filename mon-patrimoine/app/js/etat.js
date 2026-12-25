@@ -12,7 +12,7 @@ export const auj = (d = new Date()) => `${cleMois(d)}-${String(d.getDate()).padS
 export const neuf = () => ({
   v: VERSION, parcours: null, intro: false, prenom: "", accord: null,
   personnes: [], mois: {}, courant: null,
-  profil: null, reponses: {}, actifs: [], histo: [], objectifs: [], majAuto: true,
+  actifs: [], histo: [], objectifs: [], majAuto: true,
   reglages: { theme: "auto", discret: false, voix: false, vibre: true, rappel: null, enligne: null },
   abo: { actif: false, source: null, base: null, expire: null, vu: null },
   serie: { mois: [], medailles: {} }, salon: { compte: null, jeton: null, local: null, bloques: [] }, vus: {}, sauvegarde: null,
@@ -20,7 +20,7 @@ export const neuf = () => ({
 
 const fusion = (base, x) => {
   const r = { ...base };
-  for (const k in x) r[k] = base[k] && typeof base[k] === "object" && !Array.isArray(base[k]) && x[k] && typeof x[k] === "object" && !Array.isArray(x[k]) && !["mois", "vus", "reponses"].includes(k) ? fusion(base[k], x[k]) : x[k];
+  for (const k in x) r[k] = base[k] && typeof base[k] === "object" && !Array.isArray(base[k]) && x[k] && typeof x[k] === "object" && !Array.isArray(x[k]) && !["mois", "vus"].includes(k) ? fusion(base[k], x[k]) : x[k];
   return r;
 };
 
@@ -32,7 +32,7 @@ export function relire(brut) {
   if (!x || typeof x !== "object" || x.v !== VERSION || typeof x.mois !== "object" || !Array.isArray(x.actifs)) throw new Error("format");
   const base = neuf(), e = fusion(base, x);
   // Une rubrique absente ou abîmée reprend sa valeur de départ : les écrans comptent dessus.
-  for (const k of ["reglages", "abo", "serie", "salon", "vus", "reponses"]) if (!objet(e[k])) e[k] = base[k];
+  for (const k of ["reglages", "abo", "serie", "salon", "vus"]) if (!objet(e[k])) e[k] = base[k];
   if (!Array.isArray(e.serie.mois)) e.serie.mois = []; if (!objet(e.serie.medailles)) e.serie.medailles = {}; if (!Array.isArray(e.salon.bloques)) e.salon.bloques = [];
   if (!["auto", "clair", "sombre"].includes(e.reglages.theme)) e.reglages.theme = "auto"; if (typeof e.prenom !== "string") e.prenom = "";
   if (!objet(e.accord) || typeof e.accord.version !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.accord.date)) e.accord = null; // l'accord sur les conditions : abîmé, on le redemande
@@ -70,7 +70,9 @@ export function relire(brut) {
   for (const k of ["personnes", "objectifs", "histo"]) e[k] = (Array.isArray(e[k]) ? e[k] : []).filter((o) => o && typeof o === "object");
   e.personnes = e.personnes.map((p) => ({ ...p, id: String(p.id ?? id()), couleur: nombre(p.couleur) || 1 }));
   e.objectifs = e.objectifs.map((o) => ({ ...o, id: String(o.id ?? id()), cible: nombre(o.cible) || 0, deja: nombre(o.deja) || 0 }));
-  if (!(e.profil?.niveau >= 1 && e.profil.niveau <= 5)) e.profil = null; else e.profil.niveau = Math.round(e.profil.niveau);
+  // Avant la version 6.2, l'appli gardait un profil et proposait une répartition. Tout ça part ; un plan que la personne a validé ou changé reste le sien.
+  delete e.profil; delete e.reponses; delete e.vus.relais;
+  for (const m of Object.values(e.mois)) if (m?.plan) { if (!m.plan.valide && !m.plan.perso && !m.plan.lignes?.some((l) => l.fait)) { if ("niveau" in m.plan) m.plan = null; } else { for (const k of ["niveau", "profil", "note", "garde"]) delete m.plan[k]; for (const l of m.plan.lignes || []) delete l.pourquoi; } }
   e.histo = e.histo.filter((o) => /^\d{4}-\d\d-\d\d$/.test(o.d) && Number.isFinite(o.net));
   // Une ligne d'avant les dates de prix : son prix a été vu au plus tard le jour de la dernière photo du patrimoine.
   const vue = e.histo.at(-1)?.d; if (vue) for (const a of e.actifs) if (!a.maj && !a.suivi) a.maj = vue;
@@ -130,7 +132,9 @@ Coffre.suivre((quoi) => {
 });
 
 let enPhoto = [];
-export function maj(f) { const r = f?.(E); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
+// Un mois à venir parti d'une estimation suit le mois d'avant, tant que les vrais soldes ne sont pas recopiés.
+function suivreEstimations() { for (const k of Object.keys(E.mois).sort()) { const m = E.mois[k], av = k > cleMois() && m.comptes?.some((c) => c.estime) ? E.mois[decaler(k, -1)] : null; if (!av?.genere) continue; const X = estimationDe(av); if (m.comptes.some((c) => c.estime && c.id in X && c.solde !== X[c.id])) E.mois[k] = { ...m, comptes: m.comptes.map((c) => (c.estime && c.id in X ? { ...c, solde: X[c.id] } : c)) }; } }
+export function maj(f) { const r = f?.(E); suivreEstimations(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
 // À prendre juste avant un geste : rend une fonction qui défait ce geste, et lui seul.
 export const photo = () => {
   const p = { avant: JSON.stringify(E), apres: null, monde }; enPhoto.push(p);
@@ -150,7 +154,7 @@ export const B = () => bilanDe(M());
 export const jusquauDe = (m = M(), au = null) => jusquau(m, { au, b: bilanDe(m) });
 export const premium = () => enDemo() || (E.abo.actif && (!E.abo.expire || Date.parse(E.abo.expire) > Date.now() - 3 * 864e5));
 export const parcours = () => (E.parcours === "patrimoine" && !premium() ? "epargne" : E.parcours);
-export const compteNom = (cid, m = M()) => { const c = m.comptes.find((x) => x.id === cid); if (!c) return "Compte"; const p = E.personnes.find((x) => x.id === c.personne); return E.personnes.length > 1 && p ? `${p.nom} · ${c.nom}` : c.nom; };
+export const compteNom = (cid, m = M()) => { const c = m.comptes.find((x) => x.id === cid); if (!c) return "Compte"; const p = E.personnes.find((x) => x.id === c.personne); const de = p?.nom ?? c.de; return (E.personnes.length > 1 && p) || (!p && de) ? `${de} · ${c.nom}` : c.nom; };
 export const moisNom = (cle, o = {}) => { const [a, m] = cle.split("-").map(Number); return new Date(a, m - 1, 1).toLocaleDateString("fr-FR", { month: "long", ...(o.annee ? { year: "numeric" } : {}) }); };
 export const deMois = (cle) => { const n = moisNom(cle); return /^[ao]/.test(n) ? `d’${n}` : `de ${n}`; }; // d'avril, d'août, d'octobre
 export const moisReel = () => cleMois();

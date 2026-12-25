@@ -22,9 +22,11 @@ Le piège : un service acheté à une société d’un autre pays de l’Union p
 
 Dire à quelqu’un « vu ta situation, achète ceci » est un métier réglementé. Il faut le statut de conseiller en investissements financiers, une association agréée par l’AMF et une inscription à l’Orias : https://acpr.banque-france.fr/sites/default/files/medias/documents/20221107_guide_information_ei_cif_acpr_amf.pdf. Pour la crypto, il faut un agrément européen : https://www.amf-france.org/en/news-publications/news-releases/crypto-assets-end-pacte-law-and-european-mica-regulation-transitional-period-establishes-new-role
 
-C’est pour cela que l’appli s’arrête à des répartitions **types** par profil et à des critères publics. Elle ne nomme aucun titre à acheter.
+Depuis la version 6.2, l’appli ne pose plus de questions pour trouver un profil et ne propose plus aucune répartition. La personne choisit elle-même ses supports, ses plateformes et ses montants. L’appli compte, montre les frais et surveille les plafonds.
 
-**C’est ton plus gros risque, à faire valider.** Le questionnaire de risque, suivi d’une répartition, de supports et de plateformes à cocher, ressemble de près à un conseil. Demande à un avocat en droit financier de regarder les écrans, pas seulement les textes. La répartition tient maintenant compte de ce que la personne possède déjà (un livret plein, trop d’actions) : c’est plus utile, mais plus personnel, donc plus proche d’un conseil. Montre-lui ce point en premier. Et si l’appli classe des plateformes, elle doit dire selon quels critères, et si elle est payée pour cela : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049571125
+**Et les phrases « nous ne sommes pas conseillers » et « nous ne sommes pas responsables » ?** Elles sont gardées, et elles sont utiles. Mais elles ne suffisent pas à elles seules : l’AMF regarde ce que l’outil fait, pas ce qu’il écrit sur lui-même (position DOC-2008-23, https://www.amf-france.org/sites/institutionnel/files/private/2024-02/doc-2008-23_vf4_3.pdf). C’est le retrait du profil et de la répartition qui baisse vraiment le risque.
+
+**Il reste deux points à montrer à un avocat en droit financier** : le classement des plateformes, qui est le même pour tout le monde et trié par frais, et les constats de Pépite sur le patrimoine (« un placement pèse plus de la moitié »), qui sont des observations et jamais un ordre. Et si l’appli classe des plateformes, elle doit dire selon quels critères, et si elle est payée pour cela : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049571125
 
 ### Ce que les conditions peuvent faire pour toi, et ce qu’elles ne peuvent pas
 
@@ -44,7 +46,6 @@ Depuis le 2 août 2026, une personne doit savoir qu’elle parle à une intellig
 
 - **Les cours** : une licence est nécessaire pour afficher des cours de bourse dans une appli payante. Dans la version publique, la personne saisit ou importe ses prix. **À décider** quand tu auras des abonnés.
 - **Les banques** : la synchronisation directe passe par un prestataire agréé, avec un contrat et un coût par utilisateur.
-- **Finary** : « Importer Finary avec Claude » ne se connecte pas à Finary. Un bouton ouvre l’IA de la personne avec une question prête, son IA lit son compte avec l’accès qu’elle lui a donné, et elle rapporte la réponse d’un geste. Avant la mise en ligne, écris à Finary pour leur accord sur cet usage et sur la mention de leur nom.
 
 ## 4. La communauté
 

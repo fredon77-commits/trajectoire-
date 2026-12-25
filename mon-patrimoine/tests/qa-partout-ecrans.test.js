@@ -98,7 +98,7 @@ test("neuf périodes, et une ligne sans prix n'affiche ni 0 € ni gain", () => 
   const t = propres(P.ligneActif(P.position("z"), "1m")); assert.match(t, /prix à noter/i); assert.doesNotMatch(t, /\b0 €/);
 });
 test("le plan du mois est rangé par plateforme et dit toujours ce qui manque", () => {
-  monde("riche"); const l = (id, plateforme, montant, fait) => ({ id, nom: id, enveloppe: "pea", plateforme, montant, fait, poche: "monde", actif: null }), m = M(); E().profil = { niveau: 3 }; m.plan = { montant: 30000, niveau: 3, valide: true, lignes: [l("A", "Courtier Exemple", 12000, true), l("B", "Courtier Exemple", 8000, false), l("C", "Banque Exemple", 10000, false)], dernier: { cle: "2026-11", faits: 2, sur: 3, place: 20000 } };
+  monde("riche"); const l = (id, plateforme, montant, fait) => ({ id, nom: id, enveloppe: "pea", plateforme, montant, fait, poche: "monde", actif: null }), m = M(); m.plan = { montant: 30000, valide: true, lignes: [l("A", "Courtier Exemple", 12000, true), l("B", "Courtier Exemple", 8000, false), l("C", "Banque Exemple", 10000, false)], dernier: { cle: "2026-11", faits: 2, sur: 3, place: 20000 } };
   const t = propres(plan()); assert.equal(t.match(/class="pl-bloc"/g).length, 2); assert.match(t, /Courtier Exemple<\/h2><span>200 € · 1 sur 2 faits/); assert.match(t, /Il manque 180 €/); assert.match(t, /En novembre : 200 € placés, 2 sur 3/);
   m.plan.valide = false; m.plan.lignes[2].montant = 4000; assert.match(propres(plan()), /pl-reste.*Il manque 60 €.*Ajuster/s);
 });

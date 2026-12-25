@@ -12,12 +12,12 @@ Document de référence pour tous ceux (humains ou agents) qui touchent au proje
 |---|---|---|
 | 1. `budget` | Comptes, charges, dépenses, revenus, puis un reste de fin de mois clair. Jamais un mot sur l'épargne. | Gratuit |
 | 2. `epargne` | Parcours 1 + matelas de fin de mois choisi, épargne conseillée, petit guide « où la mettre » | Gratuit |
-| 3. `patrimoine` | Parcours 2 + onglets Patrimoine et Simuler, profil de risque, répartition type, check-list DCA rouge/vert, import de relevés | Abonnement, sans essai, avec mode démo |
+| 3. `patrimoine` | Parcours 2 + onglets Patrimoine et Simuler, plan de versements composé par la personne, check-list DCA rouge/vert, import de relevés | Abonnement, sans essai, avec mode démo |
 
 ## Règles qui ne bougent pas
 
 1. **Les données financières restent sur le téléphone.** Rien ne part sans un geste explicite de la personne. La communauté, l'assistant en ligne et la vérification d'achat sont les seuls appels réseau.
-2. **Aucun conseil en investissement personnalisé.** On montre des *répartitions types par profil* et des critères (frais, plafond, fiscalité), jamais « achète tel titre ». Chaque écran concerné affiche la mention courte. La personne remplace tout librement.
+2. **Aucun conseil en investissement personnalisé.** Ni questionnaire, ni profil, ni répartition, ni placement proposé (décision du 25/12/2026) : la personne choisit ses supports, ses plateformes et ses montants. On montre des critères (frais, plafond, fiscalité). Chaque écran concerné affiche la mention courte. La personne remplace tout librement.
 3. **Aucun chiffre inventé.** Tout taux, plafond, frais ou règle fiscale vit dans `app/js/contenu/`, avec `source` (URL officielle de préférence) et `verifie` (date AAAA-MM-JJ). Inconnu = `null`, et l'écran dit « à vérifier ».
 4. **Jamais de faux utilisateurs, avis ou témoignages.** Sans serveur branché, la communauté fonctionne en « mode essai » sur le téléphone, et c'est écrit.
 5. **Une fonction pas encore ouverte s'appelle « Bientôt »** et n'est jamais un argument de vente de l'abonnement.
@@ -142,7 +142,7 @@ Les informations d'une enveloppe suivent son portefeuille quand il change de nom
 
 **Frais.** `fraisAPart(a)` : les frais se retirent du gain, sauf quand la valeur les contient déjà (livret, contrat). `fraisOp(o)` : la part de frais d'un achat ou d'une vente. `chiffrerOp` : quantité, prix et total donnés tous les trois, la quantité ne change jamais, l'écart devient des frais.
 
-**Réimport** (`rapprocher.js`). Plus de parts dans le fichier : `mouvement: { t, q, d }` ajoute un achat à la date du fichier, l'histoire d'avant ne bouge pas. **Import par IA** (`relais.js`) : `controle.contredites` liste les lignes où quantité × prix ne donne pas la valeur ; `juste` ne peut alors pas valoir `true`.
+**Réimport** (`rapprocher.js`). Plus de parts dans le fichier : `mouvement: { t, q, d }` ajoute un achat à la date du fichier, l'histoire d'avant ne bouge pas.
 
 **Tableau** (`calculs/tableau-export.js`) : `lignesExport(E, …)`, `texteCsv(lignes)`, `cellule(x)` (une formule reçoit toujours une apostrophe), et `relireExport(octets)` pour relire son propre tableau.
 

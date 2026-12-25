@@ -11,7 +11,7 @@ const MINUTE = 60_000;
 export const fiche = (plus = {}) => ({
   categorie: "question", langue: "fr", humain: false, raison_humain: "", confiance: "haute",
   instructions_suspectes: false, resume: "La personne demande comment marche l’appli.",
-  reponse: "Bonjour Camille,\n\nLes parcours budget et épargne sont gratuits. Le parcours patrimoine est sur abonnement, à 4,99 € par mois ou 39,99 € par an.\n\nÀ bientôt",
+  reponse: "Bonjour Camille,\n\nLes parcours budget et épargne sont gratuits. Le parcours patrimoine est sur abonnement, à 2,99 € par mois ou 24,99 € par an.\n\nÀ bientôt",
   ...plus,
 });
 

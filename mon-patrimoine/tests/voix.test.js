@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import "./vocal.js";
 import "./pepite-aide.js";
 const V = await import("../app/js/services/voix.js");
 const lu = (t) => V.prononcer(t);

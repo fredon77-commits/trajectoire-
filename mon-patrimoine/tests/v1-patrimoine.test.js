@@ -106,17 +106,6 @@ test("37. le bouton dit ce qui va vraiment se passer", () => {
   dansPea(); poserFichier([AIR(), LUX, TOT, { ...lue("Neuve", "FR0000000099", 3, 1000, 900), classe: "action" }]); assert.match(dit(), /Ajouter à mon patrimoine \(1\)/);
 });
 
-// --- 33. « Tout tombe juste » ---------------------------------------------------------------------------------
-const Relais = await import("../app/js/calculs/relais.js"), EcranRelais = await import("../app/js/ecrans/relais.js");
-const reponse = (L, avoirs) => ["```", `MONCAP;1;${auj()}`, "type;nom;code;compte;enveloppe;etablissement;quantite;prix;prix_achat;valeur;monnaie;taux", ...L, `LIGNES;${L.length}`, `AVOIRS;${avoirs}`, "DETTES;0", "FIN", "```"].join("\n");
-test("33. une ligne qui se contredit empêche « Tout tombe juste », même si les totaux suivent l’erreur", async () => {
-  const LIV = "livret;Livret A;;Livret A;livret;Banque A;;;;5000.00;EUR;1.5", BTC = (v) => `crypto;Bitcoin;BTC;Compte crypto;crypto;Courtier B;0.12;58000.00;40000.00;${v};EUR;`, AIR10 = (v) => `action;Air Fictif;FR0000120073;PEA;PEA;Banque A;15;172.86;158.40;${v};EUR;`;
-  const lire1 = (L, a) => Relais.lire(reponse(L, a), { jour: auj(), noms: [] }).controle; assert.equal(lire1([LIV, BTC("6960.00")], "11960.00").juste, true); assert.deepEqual(lire1([LIV, BTC("6960.00")], "11960.00").contredites, []);
-  assert.equal(lire1([LIV, BTC("69600.00")], "74600.00").juste, null); assert.deepEqual(lire1([LIV, BTC("69600.00")], "74600.00").contredites, ["Bitcoin"]); assert.equal(lire1([LIV, AIR10("25929.00")], "30929.00").juste, null); assert.equal(lire1([LIV, AIR10("25929.00")], "7592.90").juste, false);
-  globalThis.navigator.clipboard ?? Object.defineProperty(globalThis.navigator, "clipboard", { configurable: true, value: {} }); navigator.clipboard.readText = async () => reponse([LIV, BTC("69600.00")], "74600.00");
-  ouvrirMonde("vide", "patrimoine"); partir(); faire("relais"); faire("relais-ia", { v: "claude" }); faire("relais-relie"); faire("relais-etape", { v: 4 }); await faire("relais-coller"); const t = nu(EcranRelais.relais()); assert.doesNotMatch(t, /Tout tombe juste/); assert.match(t, /Une ligne se contredit/); assert.match(t, /Bitcoin/);
-});
-
 // --- exporter en tableau, et le relire ------------------------------------------------------------------------
 const { lignesExport, texteCsv, cellule } = await import("../app/js/calculs/tableau-export.js"), { lirePortefeuille } = await import("../app/js/calculs/import.js"), { decouper } = await import("../app/js/calculs/lecture/csv.js"), { compteNom, bilanDe } = await import("../app/js/etat.js");
 const exporte = (e = E()) => texteCsv(lignesExport(e, { jour: auj(), compteNom, bilanDe }));
@@ -150,7 +139,7 @@ test("36. une petite somme : le minimum connu se dit, celui que l’appli ne con
   const euros = m("lucya", { enveloppe: "assurance-vie", classe: "fonds-euros" }); assert.ok(euros.inconnu && !euros.sur.length && euros.ailleurs[0].euros === 50, "connu pour les ETF, pas pour le fonds en euros"); assert.ok(m("trade-republic", { enveloppe: "pea" }).inconnu);
   assert.equal(m("yomoni", { enveloppe: "pea", montant: 300000 }).sur[0].dessous, true); assert.deepEqual([m("yomoni", { enveloppe: "pea", ouvert: true }).sur, m("yomoni", { enveloppe: "pea", ouvert: true }).inconnu], [[], false], "un compte déjà ouvert n’a plus de minimum pour commencer");
   for (const p of PLATEFORMES) for (const x of p.mini || []) { const dit = `${p.bon} ${p.attention}`.replace(/\u00a0|\u202f/g, " "); assert.ok(dit.includes(`${String(x.euros).replace(/\B(?=(\d{3})+$)/, " ")} €`), `${p.nom} : ${x.euros} € doit être dans ses textes`); assert.ok(x.env.every((e) => p.enveloppes.includes(e))); }
-  ouvrirMonde("vide", "patrimoine"); E().profil = { niveau: 3, score: 50, date: auj(), freins: [], secours: false }; E().reponses = {}; M().plan = Plan.proposer(5000, { rythme: "mois", mensuel: 5000 }); partir("plan"); const page = nu(Plan.plan());
+  ouvrirMonde("vide", "patrimoine"); const mienne = (id, nom, classe, enveloppe, plateforme, montant) => ({ id, nom, classe, enveloppe, plateforme, montant, poids: 10, fixe: true, fait: false, actif: null }); M().plan = { montant: 5000, valide: false, perso: true, rythme: "mois", mensuel: 5000, lignes: [mienne("fe", "Fonds en euros", "fonds-euros", "assurance-vie", pf("lucya").nom, 2000), mienne("et", "ETF Monde", "etf", "pea", "Trade Republic", 3000)] }; partir("plan"); const page = nu(Plan.plan());
   assert.match(page, /Je ne le connais pas pour ce plan chez .*Lucya Cardif/); const l = M().plan.lignes.find((x) => x.nom === "Fonds en euros"); faire("plan-ligne", { v: l.id }, {}); assert.match(feuilleDite(), /Minimum pas connu ici pour ce placement \(50 € par mois sur les ETF\) : vérifie-le avant d’ouvrir/); assert.match(feuilleDite(), /Au moins 1 000 € pour commencer/);
   M().plan.lignes.push({ ...l, id: "ob", nom: "ETF obligations", classe: "obligations", montant: 1000 }); assert.match(nu(Plan.plan()), /demande au moins 50 € par mois sur les ETF. Avec 10 €, tu peux regrouper plusieurs mois/); partir(); // une feuille restée ouverte garderait un message en attente, et le fichier de test ne finirait pas
 });

@@ -5,6 +5,7 @@
 //   element : ce que la personne regarde ou vient de citer, { type: "actif" | "ligne" | "portefeuille", id }.
 // Règle d'or : un verbe de vente, de valeur ou de dividende ne devient jamais une dépense.
 import { nu, propre, bien, proche, souder, decouper, reconnaitre } from "./mots.js";
+import { connu } from "./titres-connus.js";
 import { classeDe, aParts, clePortefeuille, enveloppeDe } from "../calculs/mouvements.js";
 import { mesurer } from "../calculs/patrimoine.js";
 
@@ -64,7 +65,7 @@ export function citer(texte, E, { element = null, brut = texte } = {}) {
 }
 
 // --- combien ----------------------------------------------------------------------------------------------------------------------
-const UNITES = /^(?:parts?|actions?|titres?|tokens?|onces?|pieces?|grammes?|lingots?|napoleons?|bitcoins?|btc|ethereums?|ethers?|eth|coins?)$/, MOTPART = "(?:parts?|actions?|titres?|tokens?|onces?|pieces?|lingots?|napoleons?)";
+const UNITES = /^(?:parts?|actions?|titres?|tokens?|onces?|pieces?|grammes?|lingots?|napoleons?|bitcoins?|btc|ethereums?|ethers?|eth|coins?|nomme)$/, MOTPART = "(?:parts?|actions?|titres?|tokens?|onces?|pieces?|lingots?|napoleons?)";
 /** « 30 € de », « une action à 160 euros », « la moitié », « 10 % », « tout » : { montant, quantite, prix, part, flou, frais, autre, bizarre }. */
 export function quantites(s, R, { heritage = null } = {}) {
   let z = ` ${s} `; const r = {}, val = (k) => R[+k], fin = (x) => (x.valeur !== undefined ? Math.round(x.valeur * 1e8) / 1e6 : x.centimes), prendre = (rx, f) => { const m = rx.exec(z); if (!m || f(m) === false) return false; z = `${z.slice(0, m.index)} ${" ".repeat(Math.max(0, m[0].length - 2))} ${z.slice(m.index + m[0].length)}`; return true; };
@@ -72,7 +73,7 @@ export function quantites(s, R, { heritage = null } = {}) {
   prendre(/ (?:avec |dont |soit |et |pour )*(?:une? )?(?:xm\d+x (?:de |d )(?:plus value|gains?|benefices?|moins value|pertes?)|(?:plus value|gains?|benefices?|moins value|pertes?) (?:de |d )xm\d+x)/, () => { r.dejaDit = true; });
   prendre(/ xm\d+x ou (?:bien )?xm\d+x/, (m) => { const [a, b] = [...m[0].matchAll(/xm(\d+)x/g)].map((x) => val(x[1]).centimes); r.montant = a; r.autre = b; });
   // une part du tout
-  prendre(/ (?:les )?xm(\d+)x (quarts?|tiers)\b/, (m) => { const n = val(m[1]).centimes / 100, d = /quart/.test(m[2]) ? 4 : 3; if (n >= d) return false; r.part = (n / d) * 100; }) || prendre(/ (?:la |une? )?(moitie|demie?)\b/, () => { r.part = 50; }) || prendre(/ (?:le |un )(tiers|quart)\b(?! d heure)/, (m) => { r.part = m[1] === "quart" ? 25 : 100 / 3; }) || prendre(/ xt(\d+)x/, (m) => { const v = val(m[1]).valeur; if (!(v > 0 && v <= 100)) return false; r.part = v; }) || prendre(/ (?:la totalite|l integralite|le restant|le reste|entierement|completement|(?<!en |du )tou(?:t|te|tes|s)(?! (?:a l heure|de suite|le monde|a fait|en tout|juste|compris|a|xm)))\b/, () => { r.part = 100; });
+  prendre(/ (?:les )?xm(\d+)x (quarts?|tiers)\b/, (m) => { const n = val(m[1]).centimes / 100, d = /quart/.test(m[2]) ? 4 : 3; if (n >= d) return false; r.part = (n / d) * 100; }) || prendre(/ (?:la |une? )?(moitie|demie?)\b/, () => { r.part = 50; }) || prendre(/ (?:le |un )(tiers|quart)\b(?! d heure)/, (m) => { r.part = m[1] === "quart" ? 25 : 100 / 3; }) || prendre(/ xt(\d+)x/, (m) => { const v = val(m[1]).valeur; if (!(v > 0 && v <= 100)) return false; r.part = v; }) || prendre(/ (?:la totalite|l integralite|le restant|le reste|entierement|completement|(?<!\ben |\bdu )tou(?:t|te|tes|s)(?! (?:a l heure|de suite|le monde|a fait|en tout|juste|compris|a|xm)))\b/, () => { r.part = 100; });
   prendre(/ xn(\d+)x (?:([a-z]+))?/, (m) => { if (m[2] && !UNITES.test(m[2]) && !/^x/.test(m[2])) return false; r.quantite = val(m[1]).valeur; });
   if (r.quantite === undefined) prendre(re(` (?<!(?:l|par|chaque|a) )(?:une?|1)(?: seule?)? ${MOTPART}(?=\\s)`), () => { r.quantite = 1; });
   if (r.quantite === undefined) prendre(/ (?:une?) (?:demi )?(?:bitcoin|ethereum|btc|eth)\b/, (m) => { r.quantite = /demi/.test(m[0]) ? 0.5 : 1; });
@@ -124,6 +125,9 @@ function morceaux(t, E, element) {
 }
 // « une Nvidia à 162 », « j'en ai vendu une à 140 » : une part, et son prix
 const uneLigne = (s, C, vise, E) => { const L = (C.L.length ? C.L : E.actifs.filter((x) => x.id === vise?.id)).filter(aParts); if (!L.length) return s; const M = [...new Set(L.flatMap((x) => nu(x.nom).split(" ")).concat(C.forts))].filter((w) => w.length > 2 && !/^(?:etfs?|fonds|part|action)$/.test(w)); return s.replace(re(`\\b(une?) (?=(?:seule? )?(?:etf |tracker )?(?:${M.join("|") || "xx"})\\b)`), "$1 action ").replace(/\b(une) (?=(?:a|pour) xm)|\b(une)$/, "$1$2 action "); };
+// « Vendu 60 parts et racheté du bitcoin » : chaque morceau suit son propre verbe, sinon celui d'avant. Rend [vendu, sort, achete, verse].
+const VERBES = [[VENDU, 0], [`${SORTI.replace(/\|repris\|reprendre/, "")}`, 1], [`${ACHETE}|reprends`, 2], [MIS, 3]].map(([v, i]) => [re(`^(?:(?:et|puis|ensuite|apres|aussi|avec ca|avec|j ai|jai|j en ai|on a|je viens de|en|tout|deja|bien|re|r) )*(?:${v})\\b`), i]);
+const actesDe = (s, avant) => { const x = (avant.dit || !/\bpris\b/.test(nu(s))) && VERBES.find(([v]) => v.test(nu(s))); return x ? avant.map((_, i) => i === x[1]) : [...avant]; }; // « j'ai pris 300 € sur mon livret » : au début, le reste de la phrase a déjà tranché
 const revenuDuMois = (nom, v) => A("ligne-mettre", { liste: "revenus", nom, montant: v, unefois: true, passee: true, nouveau: true, libre: true });
 
 // « sur mon compte courant », « avec ma carte » : d'où vient l'argent, pas le nom d'un placement.
@@ -183,9 +187,10 @@ export function placement(t, s, X) {
 
   // ----- vendu, acheté, versé, retiré : déjà fait
   if (vendu || sort || achete || verse) {
-    const vente = vendu || sort, sens = vente ? "vente" : "achat", B = morceaux(t, E, element), F = [], reste = []; let doute = !!date.doute, heritage = null;
+    const vente = vendu || sort, sens = vente ? "vente" : "achat", B = morceaux(t, E, element), F = [], reste = []; let doute = !!date.doute, heritage = null; let actes = [vendu, sort, achete, verse];
     const chez = (x) => re(`\\bchez (?:le |la |l )?(?:${nu(x.nom).split(" ").filter((w) => w.length > 2).join("|") || "xx"})\\b`).test(s);
     for (const m of B) {
+      actes = actesDe(m.s, actes); actes.dit = true; const [vendu, sort, achete, verse] = actes, vente = vendu || sort, sens = vente ? "vente" : "achat";
       const sm = uneLigne(nu(m.s), m.c, vise, E), q = quantites(sm, R, { heritage }), v = cible(m.c, element, E) || (B.length === 1 ? vise : null), L = v ? E.actifs.filter((x) => (v.ids || [v.id]).includes(x.id)) : [];
       if (q.nu && L.length && L.every((x) => !aParts(x))) { q.montant = Math.round(q.quantite * 100); delete q.quantite; } // « ajoute 200 à mon livret A » : un livret se compte en euros
       const args = { sens, ...sur(q), ...le }, unite = re(`\\b${MOTPART}\\b`).test(sm) || (titre(m.c) && !!q.quantite) || (m.c.bien && ["bourse", "crypto", "metaux"].includes(classeDe({ classe: m.c.bien.classe }).groupe));
@@ -198,7 +203,7 @@ export function placement(t, s, X) {
       const nom = m.c.nom;
       if (!vente) { if (F.length ? nom : achete && unite && nom && (q.quantite || q.montant || q.prix)) { F.push(mouvement({ nom, ...((!m.c.bien || m.c.bien.classe === "action") && /\bactions?\b/.test(sm) ? { genre: "action" } : !m.c.bien && /\b(?:msci|stoxx|nasdaq|emerging|emergents|trackers?|etfs?)\b/.test(sm) ? { genre: "etf" } : {}), ...(m.c.env ? { enveloppe: m.c.env } : {}) }, args)); continue; } if (F.length) continue;
         // « 3 LVMH à 600 € » : un nom propre qu'on achète par plusieurs, on demande au lieu de deviner
-        if (achete && nom && q.quantite && B.length === 1 && !reconnaitre(nom) && new RegExp(`(?:^|\\s)(?!${nom[0]}[a-zà-ÿ]*s(?:\\s|$))[A-Z][\\p{L}&.-]+`, "u").test(t.b.replace(/^\s*\S+(?:\s+ai)?/u, ""))) return { ...poser(`« ${nom} », c’est quoi pour toi ?`, [{ texte: "Un placement", actions: [mouvement({ nom, genre: "action" }, args)] }, ...(q.montant ?? q.prix ? [{ texte: "Une dépense", actions: [A("depense-noter", { montant: q.montant ?? Math.round(q.prix * q.quantite), note: nom })] }] : [])]), resteDit: [] }; return null; } // un achat que rien ne rattache à un placement reste une dépense ou une charge
+        if (achete && nom && q.quantite && B.length === 1 && (!reconnaitre(nom) || (q.quantite > 1 && connu(nom)?.genre === "action")) && new RegExp(`(?:^|\\s)(?!${nom[0]}[a-zà-ÿ]*s(?:\\s|$))[A-Z][\\p{L}&.-]+`, "u").test(t.b.replace(/^\s*\S+(?:\s+ai)?/u, ""))) return { ...poser(`« ${nom} », c’est quoi pour toi ?`, [{ texte: "Un placement", actions: [mouvement({ nom, genre: "action" }, args)] }, ...(q.montant ?? q.prix ? [{ texte: "Une dépense", actions: [A("depense-noter", { montant: q.montant ?? Math.round(q.prix * q.quantite), note: nom })] }] : [])]), resteDit: [] }; return null; } // un achat que rien ne rattache à un placement reste une dépense ou une charge
       if (sort) return F.length ? { ...fini(...F), doute: true, resteDit: [...reste, m.b.trim()] } : null;
       const argent = q.montant ?? (q.prix ? Math.round(q.prix * (q.quantite || 1)) : null);
       if (!nom) {

@@ -6,7 +6,7 @@ import { intro, choix } from "./ecrans/intro.js";
 import { mois } from "./ecrans/mois.js";
 import { etape } from "./ecrans/etapes.js";
 import { placer } from "./ecrans/placer.js";
-import { profil, plan } from "./ecrans/plan.js";
+import { plan } from "./ecrans/plan.js";
 import { patrimoine, ajouter, actualiser } from "./ecrans/patrimoine.js";
 import { actif } from "./ecrans/actif.js";
 import { portefeuille } from "./ecrans/portefeuille.js";
@@ -15,7 +15,6 @@ import { recherche } from "./ecrans/recherche.js";
 import { simuler } from "./ecrans/simuler.js";
 import { abonnement } from "./ecrans/abonnement.js";
 import { importer, importPermis } from "./ecrans/importer.js";
-import { relais, avant as relaisAvant } from "./ecrans/relais.js";
 import { communaute } from "./ecrans/communaute.js";
 import { aide } from "./ecrans/aide.js";
 import { plus } from "./ecrans/plus.js";
@@ -30,24 +29,27 @@ import { quandOuvert } from "./services/coffre.js";
 import { greffon } from "./services/natif.js";
 import { PAGES_PLUS } from "./ecrans/pages-plus.js";
 import { menage } from "./services/fichiers.js";
-import { eveiller } from "./services/classer.js";
+import { reveil } from "./services/reveil.js";
 import { surPartage } from "./services/partage.js";
-let barresPosees = "DEFAULT", themePose = false; // sur « Auto », on ne touche jamais au thème choisi par le téléphone ou la page hôte
+let outilVu = null, barresPosees = "DEFAULT", themePose = false; // sur « Auto », on ne touche jamais au thème choisi par le téléphone ou la page hôte
 import { restaurer, simulation } from "./services/achats.js";
 
 const PAGES = {
   intro: { vue: intro, nu: true }, accord: { vue: accord, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 },
-  profil: { vue: profil, niveau: 2, titre: () => "Mon profil", retour: () => !nav.p.resultat && "quiz-avant" }, plan: { vue: plan, niveau: 2, titre: () => "Mon épargne" }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
+  plan: { vue: plan, niveau: 2, titre: () => "Mon épargne" }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
   actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, fiscal: { vue: fiscal, niveau: 2, titre: () => "Patrimoine" }, recherche: { vue: recherche, titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
-  simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.p.o ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, relais: { vue: relais, niveau: 2, titre: () => "Import", retour: relaisAvant }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 }, proteger: { vue: proteger, titre: () => "Protéger" }, ...PAGES_PLUS,
+  simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.p.o ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 }, proteger: { vue: proteger, titre: () => "Protéger" }, ...PAGES_PLUS,
 };
-const ONGLETS = { mois: ["calendar-days", "Mois"], placer: ["sprout", "Placer"], patrimoine: ["gem", "Patrimoine"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
+const ONGLETS = { mois: ["calendar-days", "Mois"], placer: ["sprout", "Placements"], patrimoine: ["gem", "Patrimoine"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
 const PAR_PARCOURS = { budget: ["mois", "communaute", "plus"], epargne: ["mois", "placer", "communaute", "plus"], patrimoine: ["mois", "patrimoine", "simuler", "communaute", "plus"] };
 const NIVEAU = { budget: 0, epargne: 1, patrimoine: 2 };
+// Le nom de la page dans le bandeau, avec sa petite ligne dessous.
+const leDate = () => new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const TITRES = { mois: ["Mon mois", leDate], patrimoine: ["Mon patrimoine", leDate], simuler: ["Simuler", () => "Rien ne change en vrai"] };
 
 function tete(p, onglets) {
   const sous = nav.pile.length > 0 || (p.titre && p.titre());
-  return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : `<span class="marque"><img src="img/logo.svg" alt="" width="34" height="34"><b>Mon Cap</b></span>`}<span class="h-droite">${E.parcours && nav.page !== "recherche" ? `<button class="rond nu" data-a="chercher" aria-label="Rechercher">${ico("search", 21)}</button>` : ""}<span class="micro-ouvert" role="img" aria-label="Micro ouvert, dis Hey Pépite">${ico("mic", 15)}</span><button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}</button>${onglets ? "" : `<button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button>`}</span></header>`;
+  return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : `<span class="marque"><img src="img/logo.svg" alt="" width="36" height="36"><span><b>${TITRES[nav.page]?.[0] || "Mon Cap"}</b>${TITRES[nav.page] ? `<small>${TITRES[nav.page][1]()}</small>` : ""}</span></span>`}<span class="h-droite">${E.parcours && nav.page !== "recherche" ? `<button class="rond nu" data-a="chercher" aria-label="Rechercher">${ico("search", 21)}</button>` : ""}<span class="micro-ouvert" role="img" aria-label="Micro ouvert, dis Hey Pépite">${ico("mic", 15)}</span><button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}</button>${onglets ? "" : `<button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button>`}</span></header>`;
 }
 // Un onglet sans grand titre visible en a un pour le lecteur d'écran.
 const titrer = (vue, onglets) => (onglets && !vue.includes("<h1") ? `<h1 class="lecteur" data-k="titre-lu">${h(ONGLETS[nav.page]?.[1] || "Mon Cap")}</h1>${vue}` : vue);
@@ -68,14 +70,17 @@ function peindre() {
   else if (E.parcours && (p.niveau || 0) > NIVEAU[pc]) { nav.page = p.niveau === 2 && pc === "epargne" && !premium() ? "abonnement" : "mois"; nav.p = {}; p = PAGES[nav.page]; }
   else if (E.parcours && p.payant?.()) { nav.page = "abonnement"; nav.p = {}; p = PAGES.abonnement; }
   const r = document.documentElement; const t = { clair: "light", sombre: "dark" }[E.reglages.theme]; if (t) { r.dataset.theme = t; themePose = true; } else if (themePose) { delete r.dataset.theme; themePose = false; }
-  const barres = { clair: "LIGHT", sombre: "DARK" }[E.reglages.theme] || "DEFAULT"; if (barres !== barresPosees) { barresPosees = barres; greffon("SystemBars")?.setStyle?.({ style: barres })?.catch?.(() => {}); }
   const cle = p === PAGES.accord ? "accord" : `${nav.page}:${JSON.stringify(nav.p.v ?? "")}${nav.p.g ?? ""}${nav.p.s ?? ""}${nav.p.o ?? ""}`, onglets = !p.nu && E.parcours && nav.pile.length === 0 && p.onglet && !p.titre?.(), L = PAR_PARCOURS[pc] || [];
   const ouvertes = nav.feuilles.filter((f) => !f.sort).length;
   poser(document.getElementById("app"), `${enDemo() ? `<div class="demo-bande"><span>${ico("play", 16)} Démo, chiffres inventés</span><button data-a="demo-quitter">Quitter</button></div>` : ""}${p.nu ? "" : tete(p, onglets)}<main class="${nav.sens}" data-k="${h(cle)}">${titrer(p.vue(), onglets)}</main>${onglets ? barreDuBas(L, nav.page, ONGLETS) : ""}`);
   poser(document.getElementById("feuilles"), nav.feuilles.map((f, i) => `<div class="voile ${f.sort ? "sort" : ""}" data-k="${f.cle}" ${i < nav.feuilles.length - 1 && !f.sort && nav.feuilles.slice(i + 1).some((x) => !x.sort) ? "inert" : ""}><button class="rideau" data-a="fermer" tabindex="-1" aria-label="Fermer"></button><section class="feuille ${f.petite ? "petite" : ""} ${f.chat ? "grande" : ""}" role="dialog" aria-modal="true" aria-labelledby="t-${f.cle}"><i class="poignee"></i>${f.vue().replace("<h2", `<h2 id="t-${f.cle}" tabindex="-1"`)}</section></div>`).join(""));
+  // Le bandeau est toujours sombre : l'heure et la batterie s'écrivent en clair dessus. Sans bandeau, elles suivent le thème.
+  const nuit = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches, plein = nav.feuilles.some((f) => f.chat && !f.sort), barres = `${nuit || (!p.nu && !plein) ? "DARK" : "LIGHT"} ${nuit ? "DARK" : "LIGHT"}`;
+  if (barres !== barresPosees) { barresPosees = barres; const S = greffon("SystemBars"), [haut, bas] = barres.split(" "); for (const x of [{ style: bas, bar: "NavigationBar" }, { style: haut, bar: "StatusBar" }]) S?.setStyle?.(x)?.catch?.(() => {}); }
   poser(document.getElementById("bulles"), bulleVue());
   document.body.classList.toggle("bloque", ouvertes > 0); document.body.classList.toggle("avec-onglets", !!onglets);
   nombres(document.body); apres();
+  if (nav.page === "simuler" && nav.p.o && outilVu !== nav.p.o) { const x = document.querySelector(".page-outil .puces .on"), L = x?.parentElement; if (L) L.scrollLeft = x.offsetLeft - (L.clientWidth - x.offsetWidth) / 2; } outilVu = nav.page === "simuler" ? nav.p.o : null;
   const foc = document.querySelector("[data-focus]"); if (foc) { foc.removeAttribute("data-focus"); if (!foc._vu) { foc._vu = true; setTimeout(() => { const la = document.activeElement; if (!(la?.matches("input,textarea,select") && foc.closest(".feuille")?.contains(la))) foc.focus({ preventScroll: false }); }, 220); } }
   // Nouvel écran : le titre de la page le dit, et le curseur du lecteur d'écran s'y pose. La visite change de page sans changer d'adresse.
   const h1 = document.querySelector("#app h1"), ecran = cle + (p.nu || nav.page === "etape" ? h1?.textContent : "");
@@ -118,8 +123,8 @@ rendu();
 document.documentElement.setAttribute("data-pret", "");
 const App = globalThis.Capacitor?.Plugins?.App;
 if (!simulation()) { quandOuvert(() => restaurer().catch(() => {})); App?.addListener?.("resume", () => restaurer().catch(() => {})); }
-quandOuvert(() => setTimeout(eveiller, 2500)); suivre(rendre); veille({ appel: () => faire("pepite", { ecoute: "1" }, document.body) }); surRaccourci(() => faire("pepite", { ecoute: "1" }, document.body)); quandOuvert(() => programmer().catch(() => {})); menage().catch(() => {});
-surPartage((x) => quandOuvert(() => { if (x.souci) dire(x.souci === "gros" ? "C’est trop gros pour moi (8 Mo au plus)." : "Je n’ai pas pu ouvrir ce que tu m’envoies.", { ton: "non" }); else faire(x.fichier ? "imp-recu" : "relais-recu", x); })); // partagé depuis une autre appli
+quandOuvert(() => setTimeout(reveil, 1200)); suivre(rendre); veille({ appel: () => faire("pepite", { ecoute: "1" }, document.body) }); surRaccourci(() => faire("pepite", { ecoute: "1" }, document.body)); quandOuvert(() => programmer().catch(() => {})); menage().catch(() => {});
+surPartage((x) => quandOuvert(() => { if (x.souci) dire(x.souci === "gros" ? "C’est trop gros pour moi (8 Mo au plus)." : "Je n’ai pas pu ouvrir ce que tu m’envoies.", { ton: "non" }); else if (x.fichier) faire("imp-recu", x); else dire("Envoie-moi plutôt un fichier : un relevé en CSV, PDF ou OFX.", { ton: "non" }); })); // partagé depuis une autre appli
 App?.addListener?.("backButton", () => { if (!arriere()) App.minimizeApp?.(); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !globalThis.Capacitor?.isNativePlatform?.() && !/claude/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
 navigator.storage?.persist?.().catch?.(() => {});

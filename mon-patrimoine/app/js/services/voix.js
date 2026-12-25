@@ -1,3 +1,4 @@
+import { CONFIG } from "../config.js";
 import { E, maj } from "../etat.js";
 import { greffon, natif } from "./natif.js";
 // La voix de Pépite : une seule, à elle. Vive, chaude, un peu rétro ; plus douce quand le sujet est lourd.
@@ -14,7 +15,7 @@ const TTS = () => greffon("TextToSpeech");
 const TONS = { vive: { rate: 1.06, pitch: 1.24 }, douce: { rate: 0.95, pitch: 1.08 }, fete: { rate: 1.1, pitch: 1.32 } };
 let voix = null, distantes = false, source = null;
 const choisir = () => { try { const T = speechSynthesis.getVoices().filter((v) => /^fr/i.test(v.lang)), L = T.filter((v) => v.localService !== false); distantes = T.length > 0 && !L.length; const f = (r) => L.find((v) => r.test(v.name)); voix = f(/am[ée]lie|audrey|aurelie|denise|vivienne|marie|c[ée]line|julie|hortense|google fran/i) || L.find((v) => /fr[-_]FR/i.test(v.lang)) || L[0] || null; } catch { voix = null; } };
-if (globalThis.speechSynthesis) { choisir(); try { speechSynthesis.addEventListener("voiceschanged", choisir); } catch { /* ancien */ } }
+if (CONFIG.vocal && globalThis.speechSynthesis) { choisir(); try { speechSynthesis.addEventListener("voiceschanged", choisir); } catch { /* ancien */ } }
 export const brancher = (s) => { source = s; pose = ouvert = false; };
 let pose = false, ouvert = false; const oreilles = new Set();
 export const son = (oui) => { const avant = ouvert, neuf = !pose; pose = true; ouvert = !!oui; if (!neuf && avant === ouvert) return; globalThis.document?.documentElement?.toggleAttribute?.("data-son", ouvert); if (!ouvert) taire(); oreilles.forEach((f) => { try { f(ouvert, neuf); } catch { /* l'écran n'est plus là */ } }); };
@@ -24,8 +25,8 @@ export const sonPose = () => pose;
 /** Le son est coupé par ce bouton : rien ne s'entendrait. */
 export const sonCoupe = () => pose && !ouvert;
 /** Lire les réponses : son bouton à elle, ou celui qu'on nous pose. */
-export const choisie = () => (pose ? ouvert : E.reglages.voix);
-export const parlePossible = () => !!source || (natif() ? !!TTS() : !!globalThis.speechSynthesis && !distantes);
+export const choisie = () => CONFIG.vocal && (pose ? ouvert : E.reglages.voix);
+export const parlePossible = () => CONFIG.vocal && (!!source || (natif() ? !!TTS() : !!globalThis.speechSynthesis && !distantes));
 export const exclusive = () => !!source?.exclusive;
 let tour = 0, parle = false, couper = null;
 const suiveurs = new Set();

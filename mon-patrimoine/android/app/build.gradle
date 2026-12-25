@@ -14,7 +14,9 @@ def fichierCle = rootProject.file('../keystore.properties')
 if (fichierCle.exists()) fichierCle.withInputStream { cle.load(it) }
 
 // « Hey Pépite » : Vosk et son modèle français (42 Mo) n'entrent dans l'appli que si outils/modele-voix.mjs a posé le modèle, gardé hors du dépôt.
-def modeleVoix = file('modele-voix/modele-fr/am/final.mdl').exists()
+// Le vocal est mis de côté : sans -Pvocal=oui, ni micro, ni voix, ni modèle. À changer avec CONFIG.vocal dans app/js/config.js (voir play-store/fabriquer.md).
+def vocal = project.findProperty("vocal") == "oui"
+def modeleVoix = vocal && file('modele-voix/modele-fr/am/final.mdl').exists()
 
 android {
     namespace = "fr.moncap.app"
@@ -24,6 +26,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0.0"
+        buildConfigField "boolean", "VOCAL", vocal.toString()
         if (modeleVoix) ndk { abiFilters(*(project.findProperty("puces") ?: "arm64-v8a,armeabi-v7a,x86_64").split(",")) } // -Ppuces=arm64-v8a : un APK d'essai plus léger, pour les téléphones d'aujourd'hui
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -32,12 +35,14 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    buildFeatures { buildConfig = true }
     androidResources { localeFilters = ["fr"] }
     sourceSets {
         main {
             java.srcDirs += modeleVoix ? 'src/vosk/java' : 'src/sansvosk/java'
             if (modeleVoix) assets.srcDirs += 'modele-voix'
         }
+        if (vocal) { debug.manifest.srcFile 'src/vocal/AndroidManifest.xml'; release.manifest.srcFile 'src/vocal/AndroidManifest.xml' }
     }
     signingConfigs {
         if (fichierCle.exists()) publication {

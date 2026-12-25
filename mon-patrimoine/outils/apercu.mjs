@@ -5,7 +5,7 @@ const sortie = process.argv[2]; if (!sortie) throw new Error("Donne un dossier d
 const app = new URL("../app/", import.meta.url).pathname;
 cpSync(app, sortie, { recursive: true });
 for (const f of ["sw.js", "manifest.webmanifest"]) rmSync(join(sortie, f), { force: true });
-// La bêta privée lit Finary et CoinGecko : ces fichiers viennent de outils/beta et n'existent nulle part dans app/. Capacités à déclarer dans la page : DECLARATION, dans outils/beta/pont.js.
+// La bêta privée lit CoinGecko : ces fichiers viennent de outils/beta et n'existent nulle part dans app/. Capacités à déclarer dans la page : DECLARATION, dans outils/beta/pont.js.
 const beta = new URL("beta/", import.meta.url).pathname; mkdirSync(join(sortie, "js/beta"), { recursive: true });
 for (const f of readdirSync(beta)) writeFileSync(join(sortie, "js/beta", f), readFileSync(join(beta, f), "utf8").replaceAll('"../../app/js/', '"../').replaceAll('"../../serveur/src/', '"./'));
 // L'IA connectée de la bêta suit les consignes du serveur : les trois mêmes fichiers, sans rien d'autre du serveur.

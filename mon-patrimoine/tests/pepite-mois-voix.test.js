@@ -11,8 +11,8 @@ const scene = async (L) => { for (const [q, attendu] of L) { const r = await dir
 
 test("un mois entier à la voix, du premier mot au mois généré, avec des bruits et des corrections", async () => {
   await ouvrir("vide", "epargne", { prepare: postes });
-  await scene([["remplis mes comptes", /^Je t’écoute/], ["1240 euros", /^Compte courant 1240 euros\. Ensuite \?$/], ["euh", ""], ["c'est tout", /^Compte courant, 1240 euros\. Je note \?$/], ["attends deux secondes", /je garde tout/], ["oui", /^C’est noté : 1 compte, 1240 euros\. On continue avec tes charges \?$/]]);
-  await scene([["on continue", /^Je t’écoute : dis-moi chaque charge/], ["loyer six cents box vingt-cinq", /^Loyer 600 euros, Internet 25 euros\. Ensuite/], ["électricité 80", /80 euros/], ["non l'électricité c'est 90", /90 euros\. Ensuite/], ["hum", ""], ["c'est tout", /Loyer, 600 euros\. Internet, 25 euros\. Électricité, gaz, 90 euros\. 3 charges, 715 euros\. Je note \?$/], ["enlève la box", null], ["blibli blabla", /Je n’ai pas compris/], ["oui", /^C’est noté : 2 charges, 690 euros\. On continue avec tes dépenses prévues \?$/]]);
+  await scene([["remplis mes comptes", /^Dis-moi chaque compte/], ["1240 euros", /^Compte courant 1240 euros\. Ensuite \?$/], ["euh", ""], ["c'est tout", /^Compte courant, 1240 euros\. Je note \?$/], ["attends deux secondes", /je garde tout/], ["oui", /^C’est noté : 1 compte, 1240 euros\. On continue avec tes charges \?$/]]);
+  await scene([["on continue", /^Dis-moi chaque charge/], ["loyer six cents box vingt-cinq", /^Loyer 600 euros, Internet 25 euros\. Ensuite/], ["électricité 80", /80 euros/], ["non l'électricité c'est 90", /90 euros\. Ensuite/], ["hum", ""], ["c'est tout", /Loyer, 600 euros\. Internet, 25 euros\. Électricité, gaz, 90 euros\. 3 charges, 715 euros\. Je note \?$/], ["enlève la box", null], ["blibli blabla", /Je n’ai pas compris/], ["oui", /^C’est noté : 2 charges, 690 euros\. On continue avec tes dépenses prévues \?$/]]);
   await scene([["vas-y", /dépense/], ["courses 300 et essence 80", /Courses 300 euros, Essence 80 euros/], ["rien d'autre", /Restaurant/], ["60", /Loisirs/], ["zéro", /Courses, 300 euros\. .*Loisirs, 0 euro\. 4 dépenses, 440 euros\. Je note \?$/], ["oui", /On continue avec tes revenus \?$/]]);
   await scene([["oui", /revenu/], ["salaire 1850", /Salaire 1850 euros/], ["j'ai rien d'autre", /Je note \?$/], ["oui", /c’est déjà arrivé sur ton compte \?$/], ["oui", /déjà arrivé\. On continue avec ton matelas \?$/], ["on continue", /combien au minimum/], ["200 euros", /Je note \?$/], ["ok", /Tout est vert\. On regarde ce qu’il te restera \?$/], ["oui", /est généré\. Fin .*, il te restera 110 euros\.$/]]);
   assert.ok(M().genere); assert.ok(micro(), "le micro est resté ouvert jusqu'au bout"); assert.deepEqual(Object.values(M().etapes), [1, 1, 1, 1, 1]);
@@ -50,7 +50,7 @@ test("38 · chaque ligne se dit, jusqu'à cinq, puis le nombre de celles qui res
   await ouvrir("simple", "budget"); r = await dire("ajoute mutuelle 40, cantine 45, téléphone 15, assurance auto 41,50, crédit auto 180, eau 30, nounou 210"); assert.match(r, /[Ee]t (?:deux|2) autres, regarde l’écran/, r);
 });
 test("39 · toute question a une réponse courte qui agit, et « non » ne laisse jamais sans suite", async () => {
-  for (const q of ["oui", "vas-y", "on continue", "ok", "allez", "c'est parti", "continue"]) { await ouvrir("vide", "epargne", { prepare: postes }); await scene([["remplis mes comptes", null], ["1240 euros", null], ["c'est tout", null], ["oui", /On continue avec tes charges \?$/], [q, /^Je t’écoute : dis-moi chaque charge/]]); }
+  for (const q of ["oui", "vas-y", "on continue", "ok", "allez", "c'est parti", "continue"]) { await ouvrir("vide", "epargne", { prepare: postes }); await scene([["remplis mes comptes", null], ["1240 euros", null], ["c'est tout", null], ["oui", /On continue avec tes charges \?$/], [q, /^Dis-moi chaque charge/]]); }
   await ouvrir("vide", "epargne", { prepare: postes }); await scene([["remplis mes comptes", null], ["1240 euros", null], ["valide tout", null]]); assert.equal(M().comptes[0].solde, 124000); assert.ok(M().etapes.comptes);
   await scene([["non", /./]]); assert.ok(micro(), "« non » ne ferme pas la conversation");
 });
@@ -59,8 +59,8 @@ test("40 · une étape qui ne peut pas passer dit ce qui lui manque, et le deman
   await scene([["plus tard", /./]]); assert.ok(micro());
   await ouvrir("vide", "epargne", { prepare: postes }); await scene([["remplis mes charges", null], ["loyer 600", null], ["c'est tout", null], ["oui", /Pour valider l’étape, il me faut d’abord tes comptes/]]); assert.equal(rangs("charges"), "Loyer 600", "la ligne est gardée");
 });
-test("42 · « Je te dicte » ouvre le micro dans ce toucher, même la première fois", async () => {
-  const { mesIdees } = await import("../app/js/ecrans/pepite-accueil.js"); await ouvrir("vide", "budget", { voix: false }); assert.ok(!micro()); const x = mesIdees().find((y) => y.bouton === "Je te dicte"); assert.ok(x, "l'idée est là");
+test("42 · « Je t’écris », quand le vocal est là, ouvre le micro dans ce toucher, même la première fois", async () => {
+  const { mesIdees } = await import("../app/js/ecrans/pepite-accueil.js"); await ouvrir("vide", "budget", { voix: false }); assert.ok(!micro()); const x = mesIdees().find((y) => y.bouton === "Je t’écris"); assert.ok(x, "l'idée est là");
   F.permis = "ademander"; await Oreille.preparer(); assert.notEqual(Oreille.etat().permis, "oui"); await faire("idee-faire", { v: x.id }); assert.ok(micro(), "le micro est ouvert"); assert.match(texte(), /Je t’écoute/);
 });
 test("43 · le champ a plusieurs lignes, s'envoie, et garde ce qui est écrit quand la page se redessine", async () => {

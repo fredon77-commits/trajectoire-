@@ -8,9 +8,12 @@ export const CONFIG = {
   cours: [],
   abonnement: {
     produit: "moncap_patrimoine",
-    mensuel: { base: "mensuel", prix: 4.99 },
-    annuel: { base: "annuel", prix: 39.99 },
+    mensuel: { base: "mensuel", prix: 2.99 },
+    annuel: { base: "annuel", prix: 24.99 },
   },
   importsOfferts: 0, // relevés que l’on peut importer sans abonnement
+  // Le vocal (dicter, parler avec Pépite, « Hey Pépite », réponses à voix haute). Mis de côté le 25/12/2026 : Pépite répond à l’écrit, tout de suite.
+  // Pour le remettre : true ici, et -Pvocal=oui à la fabrication Android (play-store/fabriquer.md).
+  vocal: false,
   paquet: "fr.moncap.app",
 };
