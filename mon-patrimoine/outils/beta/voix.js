@@ -15,4 +15,18 @@ export function source(t, pause = attendre) {
     taire() { tour++; try { t.stop(); } catch { /* déjà silencieuse */ } },
   };
 }
-export async function brancherVoix() { try { const t = await globalThis.claude?.use?.("tts"); if (t) Voix.brancher(source(t)); return !!t; } catch { return false; } }
+// Dans l'appli Claude, sur téléphone, c'est elle qui dessine le bouton du son. Sans place réservée, elle le pose en bas à droite, par-dessus « Parler avec Pépite ».
+// On lui donne celle de notre haut-parleur, dans l'en-tête de Pépite ; ailleurs, on la reprend : le bouton disparaît tant que le son est coupé.
+export const libre = (doc = document) => { // la place existe, et rien ne la recouvre
+  const el = [...doc.querySelectorAll("[data-son].rond")].at(-1), r = el?.getBoundingClientRect(); if (!r?.width) return null;
+  el.style.pointerEvents = "auto"; const dessus = doc.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); el.style.pointerEvents = ""; return dessus && (dessus === el || el.contains(dessus)) ? el : null;
+};
+export async function poserSon(t, doc = document) {
+  if (!t.soundButton) return false;
+  const pose = await t.soundButton(null).catch(() => false); if (!pose) return false; // ordinateur, Chrome : notre bouton reste
+  let place = null, tard = 0, vite = 0; Voix.son(false); t.onSound?.((e) => { if (e.drawn) Voix.son(e.on); });
+  const voir = () => { vite = 0; const el = libre(doc); if (el === place) return; place = el; t.soundButton(el).catch(() => { place = null; }); };
+  const revoir = () => { vite ||= requestAnimationFrame(voir); clearTimeout(tard); tard = setTimeout(voir, 520); }; // puis une fois la feuille arrivée
+  new MutationObserver(revoir).observe(doc.body, { childList: true, subtree: true }); addEventListener("resize", revoir); revoir(); return true;
+}
+export async function brancherVoix() { try { const t = await globalThis.claude?.use?.("tts"); if (t) { Voix.brancher(source(t)); await poserSon(t); } return !!t; } catch { return false; } }

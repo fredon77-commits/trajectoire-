@@ -55,8 +55,8 @@ export function apprendre(L, seules) {
 /** Le fichier des poids, tel que l'appli le lit. */
 export const ecrire = (m, confiance) => `// Écrit par « node outils/entrainer.mjs ». Ne pas modifier à la main.\nexport const POIDS = ${JSON.stringify({ rareteMax: +m.max.toFixed(6), confiance, rarete: Array.from(m.rarete, (v) => SIGNES[Math.round((v / m.max) * SAUT)]).join("") }).slice(0, -1)},"classes":[\n${m.classes.map((c) => JSON.stringify([c.id, +c.b.toFixed(4), +c.pas.toPrecision(5), c.s])).join(",\n")}\n]};\n`;
 /** Une régression logistique : ce que valent les scores, en chance d'avoir raison. */
-function logistique(X, Y) {
-  const n = X[0].length, w = Array(n).fill(0); for (let t = 0; t < 4000; t++) { const g = Array(n).fill(0), h = Array(n).fill(1e-3); X.forEach((x, i) => { const p = 1 / (1 + Math.exp(-x.reduce((s, v, j) => s + v * w[j], 0))); x.forEach((v, j) => { g[j] += (p - Y[i]) * v; h[j] += p * (1 - p) * v * v; }); }); for (let j = 0; j < n; j++) w[j] -= (0.3 * (g[j] + (j ? w[j] : 0))) / (h[j] + 1); }
+export function logistique(X, Y, P = null) {
+  const n = X[0].length, w = Array(n).fill(0); for (let t = 0; t < 4000; t++) { const g = Array(n).fill(0), h = Array(n).fill(1e-3); X.forEach((x, i) => { const p = 1 / (1 + Math.exp(-x.reduce((s, v, j) => s + v * w[j], 0))); const c = P ? P[i] : 1; x.forEach((v, j) => { g[j] += c * (p - Y[i]) * v; h[j] += c * p * (1 - p) * v * v; }); }); for (let j = 0; j < n; j++) w[j] -= (0.3 * (g[j] + (j ? w[j] : 0))) / (h[j] + 1); }
   return w.map((v) => +v.toFixed(4));
 }
 

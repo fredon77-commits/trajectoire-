@@ -8,12 +8,23 @@ import { greffon, natif } from "./natif.js";
 //   taire()                la coupe net ; basculer() : lire ou non les réponses à voix haute
 //   brancher(source)       une autre voix, pour la page d'essai : { parler(phrases) -> Promise<bool>, taire(), exclusive }
 //                          exclusive : elle ne peut pas parler tant que le micro est ouvert
+//   Une source peut dessiner elle-même le bouton du son (page d'essai sur téléphone) : l'appli cache le sien, garde la place
+//   (un élément [data-son]), et lui dit si le son est ouvert avec son(ouvert).
 const TTS = () => greffon("TextToSpeech");
 const TONS = { vive: { rate: 1.06, pitch: 1.24 }, douce: { rate: 0.95, pitch: 1.08 }, fete: { rate: 1.1, pitch: 1.32 } };
 let voix = null, distantes = false, source = null;
 const choisir = () => { try { const T = speechSynthesis.getVoices().filter((v) => /^fr/i.test(v.lang)), L = T.filter((v) => v.localService !== false); distantes = T.length > 0 && !L.length; const f = (r) => L.find((v) => r.test(v.name)); voix = f(/am[ée]lie|audrey|aurelie|denise|vivienne|marie|c[ée]line|julie|hortense|google fran/i) || L.find((v) => /fr[-_]FR/i.test(v.lang)) || L[0] || null; } catch { voix = null; } };
 if (globalThis.speechSynthesis) { choisir(); try { speechSynthesis.addEventListener("voiceschanged", choisir); } catch { /* ancien */ } }
-export const brancher = (s) => { source = s; };
+export const brancher = (s) => { source = s; pose = ouvert = false; };
+let pose = false, ouvert = false; const oreilles = new Set();
+export const son = (oui) => { const avant = ouvert, neuf = !pose; pose = true; ouvert = !!oui; if (!neuf && avant === ouvert) return; globalThis.document?.documentElement?.toggleAttribute?.("data-son", ouvert); if (!ouvert) taire(); oreilles.forEach((f) => { try { f(ouvert, neuf); } catch { /* l'écran n'est plus là */ } }); };
+export const surSon = (f) => { oreilles.add(f); return () => oreilles.delete(f); };
+/** Le bouton du son n'est pas le nôtre : on lui garde sa place. */
+export const sonPose = () => pose;
+/** Le son est coupé par ce bouton : rien ne s'entendrait. */
+export const sonCoupe = () => pose && !ouvert;
+/** Lire les réponses : son bouton à elle, ou celui qu'on nous pose. */
+export const choisie = () => (pose ? ouvert : E.reglages.voix);
 export const parlePossible = () => !!source || (natif() ? !!TTS() : !!globalThis.speechSynthesis && !distantes);
 export const exclusive = () => !!source?.exclusive;
 let tour = 0, parle = false, couper = null;
@@ -50,7 +61,7 @@ const surNavigateur = (L, ton, suite) => new Promise((ok) => {
 });
 /** Lit un texte à voix haute. Rend true quand la lecture est allée au bout, false si elle a été coupée ou impossible. */
 export async function dire(texte, { ton = "vive" } = {}) {
-  taire(); const moi = ++tour, suite = () => moi === tour, L = phrases(texte); if (!L.length || !parlePossible() || globalThis.document?.documentElement?.hasAttribute?.("data-verrou")) return false; // verrouillée, elle ne lit rien
+  taire(); const moi = ++tour, suite = () => moi === tour, L = phrases(texte); if (!L.length || !parlePossible() || sonCoupe() || globalThis.document?.documentElement?.hasAttribute?.("data-verrou")) return false; // verrouillée, elle ne lit rien
   etat(true); const coupee = new Promise((ok) => { couper = () => ok(false); });
   let lue; try { lue = source ? source.parler(L.map((p) => ({ texte: p, ...jeu(p, ton) })), suite) : natif() ? surTelephone(L, ton, suite) : surNavigateur(L, ton, suite); } catch { lue = false; } // tout de suite : certains navigateurs ne parlent que dans le toucher
   const fini = await Promise.race([lue, coupee]).catch(() => false);

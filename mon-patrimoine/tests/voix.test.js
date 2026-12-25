@@ -26,3 +26,11 @@ test("Une autre voix se branche, se coupe, et prévient quand elle parle", async
   const b = V.dire("Encore."); await 0; await 0; V.taire(); assert.equal(await b, false); assert.deepEqual(E, [true, false, true, false]); assert.ok(dits.includes("Ça va ?"));
   V.brancher({ parler: async () => { throw new Error("panne"); } }); assert.equal(await V.dire("Oui."), false); assert.equal(V.enTrainDeParler(), false); non(); V.brancher(null);
 });
+test("Le bouton du son posé par un autre : coupé, elle se tait ; ouvert, elle parle ; et l'appli le sait", async () => {
+  const dits = [], vus = []; V.brancher({ exclusive: true, parler: async (L) => { dits.push(...L.map((x) => x.texte)); return true; }, taire() {} }); const non = V.surSon((oui, neuf) => vus.push([oui, neuf]));
+  assert.ok(!V.sonPose() && !V.sonCoupe()); V.son(false); assert.ok(V.sonPose() && V.sonCoupe() && !V.choisie()); assert.equal(await V.dire("Bonjour."), false); assert.deepEqual(dits, []);
+  V.son(true); V.son(true); assert.ok(!V.sonCoupe() && V.choisie()); assert.equal(await V.dire("Bonjour."), true); assert.deepEqual(vus, [[false, true], [true, false]]); non(); V.brancher(null); assert.ok(!V.sonPose());
+});
+test("La page d'essai garde une place au bouton du son, et ne change rien là où il n'existe pas", async () => {
+  const { poserSon } = await import("../outils/beta/voix.js"); assert.equal(await poserSon({}), false); assert.equal(await poserSon({ soundButton: async () => false }), false); assert.equal(await poserSon({ soundButton: async () => { throw new Error("non"); } }), false); assert.ok(!V.sonPose());
+});

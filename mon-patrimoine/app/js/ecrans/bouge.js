@@ -34,7 +34,7 @@ export function phrase(titre, lignes) {
 }
 const vue = () => {
   const { titre, lignes, notes = [] } = S.f, dite = phrase(titre, lignes);
-  return feuille("Ce qui a bougé", `<p class="bo-dit">${ico("check", 18)}<span>${h(titre)}</span></p>${notes.map((t) => `<p class="op-dit">${ico("info", 18)}<span>${h(t)}</span></p>`).join("")}${bouge(lignes)}<p class="lu" role="status">${h(dite)}</p>${Voix.parlePossible() ? `<button class="lien bo-voix" data-a="bouge-lire">${ico("volume-2", 18)} Écouter</button>` : ""}`,
+  return feuille("Ce qui a bougé", `<p class="bo-dit">${ico("check", 18)}<span>${h(titre)}</span></p>${notes.map((t) => `<p class="op-dit">${ico("info", 18)}<span>${h(t)}</span></p>`).join("")}${bouge(lignes)}<p class="lu" role="status">${h(dite)}</p>${Voix.parlePossible() && !Voix.sonCoupe() ? `<button class="lien bo-voix" data-a="bouge-lire">${ico("volume-2", 18)} Écouter</button>` : ""}`,
     { pied: `<div class="duo">${bouton("Annuler", "bouge-annuler", { cl: "creux", icone: "undo-2" })}${bouton("C’est bon", "fermer")}</div>` });
 };
 /** Montre la carte après un geste au doigt. annuler : le retour en arrière donné par photo(). */

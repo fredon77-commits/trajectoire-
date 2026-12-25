@@ -1,0 +1,833 @@
+# reste
+Une fois l'URSSAF, la TVA et le loyer de l'atelier sortis, je termine le mois avec combien ?
+il me restera cb ce mois ci
+jai payé le client, le gasoil, lassurance du fourgon, du coup au final jaurai koi le 31
+Donne-moi l'excédent prévu après toutes les charges fixes, au centime près.
+quand tout sera passé y aura encore combien sur la table
+Pourriez-vous m'indiquer la somme dont je disposerai lorsque toutes mes échéances de mars auront été réglées ?
+bon écoute je sors du chantier j'ai pas le temps dis moi juste avec quoi je finis le mois
+mon reste à vivre stp
+Si je ne touche plus à rien d'ici le 30, novembre se clôture sur quel montant ?
+la fin du mois elle sera a combien pr moi
+Après le crédit du duplex et les charges de copro, que me reste-t-il ?
+sa me laisse combien une foi ke jai tout regler
+Je voudrais connaître ce qui subsistera au dernier jour du mois, tous prélèvements déduits.
+kan le loyer la lumiere et lecole des enfants sont enlevé moi je garde combien
+Solde prévisionnel de fin de mois ?
+
+# decouvert
+Vais-je passer en négatif avant le règlement de mon client principal ?
+je suis dans le rouge la ou pas
+est ce que le compte pro va etre a decouvert avec la tva qui tombe le 24
+Mon solde descend-il sous zéro à un moment donné d'ici le 31 décembre ?
+jai peur de plonger en dessous de zero ce mois ci tu confirme
+À quelle date exacte est-ce que je bascule dans le négatif, si cela arrive ?
+mon autorisation c'est 500 balles, je vais taper dedans ou pas
+dis moi franchement, avec les trois crédits immo qui passent la même semaine et le locataire du 2e qui a pas payé, je finis à découvert ?
+chui a decouver ?
+Risque de solde débiteur ce mois-ci : oui ou non ?
+on est en moins sur le compte joint
+J'ai horreur de devoir de l'argent à ma banque ; rassurez-moi, je reste positif jusqu'au bout ?
+ya un trou qui arrive ou sa passe au dessus de zero
+Pépite mon compte là i va tomber dans le rouge ou quoi
+Serai-je débiteur le jour où l'échéance du prêt passera ?
+
+# par-jour
+Quel est mon budget quotidien jusqu'au prochain encaissement ?
+cb je peu claquer par jour
+J'ai droit à combien cette semaine pour rester dans les clous ?
+fixe moi une limite journaliere jusqua la fin du mois
+Si je divise ce qui est libre par le nombre de jours restants, j'obtiens combien ?
+aujourdhui je peu depenser jusqua combien sans faire de betise
+je mange dehors tous les midis avec les clients, alors dis-moi le montant max par journée pour pas déborder
+Enveloppe de la semaine ?
+ma femme me dit que je dépense trop, ok, donc combien par jour et je m'y tiens
+Mon plafond de dépenses d'ici dimanche, s'il vous plaît.
+de lundi à vendredi je me limite à quelle somme
+une journée sa doit me couter combien maximum manger et transport pour pas me mettre mal
+Calculez la dépense journalière soutenable jusqu'au 28, charges déjà déduites.
+20 balles par jour c trop pour moi ou je peux monter plus haut
+je peux lâcher combien ce week-end sans le regretter lundi
+
+# soldes
+Solde du compte courant ?
+ya combien sur mon compte la
+Quel montant figure à l'instant sur mon compte professionnel ?
+jai koi sur le conte
+donne les soldes de tous mes comptes un par un
+La position de trésorerie au jour d'aujourd'hui, compte pro et compte perso.
+combien dargent jai la maintenant tout de suite
+Et sur le compte de la SCI, on est à combien ?
+le compte joint il est a combien ce matin
+Je n'ai pas mes codes bancaires sous la main : affichez-moi le solde exact, centimes compris.
+mon compte stp
+sur mon compte i ni combien là
+on me demande un chèque de caution au guichet là, j'ai quoi en banque en ce moment
+jregarde vite fait entre deux reunions, compte perso = combien
+Avant de rappeler mon fournisseur, je veux savoir ce que contient le compte à cette heure.
+
+# a-venir
+Quels prélèvements doivent encore passer d'ici le 31 ?
+il reste koi a payer ce mois
+Liste-moi les échéances à venir, avec date et montant.
+la cfe elle est deja partie ou elle va encore tomber
+ya encore des trucs qui vont sortir du compte ou c'est fini
+Qu'est-ce qui va être débité la semaine prochaine ?
+edf, la mutuelle pro, l'assurance décennale, j'ai plus tout en tête, dis moi lesquels sont pas encore passés
+Total des charges non encore prélevées, je vous prie.
+c koi le prochain prelevement
+demain on me prend quelque chose ?
+Je souhaite anticiper : quelles sorties sont programmées entre le 10 et le 20 janvier ?
+les facture ki son pas encor payé c lesquel
+Mon crédit auto est-il déjà parti ou dois-je encore l'attendre ?
+en attente de débit : combien de lignes, combien d'euros
+on va encore me tirer combien d'ici la fin du mois moi je suis fatigué avec ça
+
+# depense-total
+Montant total de mes dépenses en octobre ?
+jai claqué cb ce mois ci
+Combien est sorti de mon compte depuis le 1er janvier, toutes catégories confondues ?
+au total cette semaine jai depensé combien
+Hier, j'en ai eu pour combien en tout ?
+fais laddition de tout ce que jai sorti depuis lundi
+Somme des débits entre le 1er et le 15 novembre, s'il te plaît.
+on a cramé combien pendant les vacances de la toussaint tout mis ensemble
+J'ai eu la main lourde ce trimestre. Dites-moi le chiffre global, sans détail.
+depuis kon ma payé jai deja mangé combien dargent
+dépenses 2026 total
+je rentre de trois jours de salon à Lyon, sors moi le total de ce qui est parti pendant ces trois jours
+il est parti combien ce mois
+Quel est le cumul de mes sorties d'argent sur les douze derniers mois ?
+tout compris le mois dernier g dépensé koi comme somme
+
+# depense-cherche
+Combien m'a coûté le fourgon cette année, carburant et entretien compris ?
+jai mis cb chez brico depot depuis septembre
+Total de mes achats de placo pour le chantier de la rue des Lilas ?
+les clopes ça m'a fait combien ce mois
+et en péages ?
+combien jai donné a mon neveu Kévin depuis lété
+Je veux le montant exact réglé au plombier pour le studio de Nantes.
+restos avec les clients, addition de novembre
+on a depensé combien pour le bapteme de la petite
+Sur Amazon, j'en suis à combien depuis janvier ?
+gasoil = ?
+Mon comptable me demande ce que j'ai payé en fournitures de bureau au troisième trimestre.
+le chat chez le veto ma couté combien au bout du compte cette histoire
+jai envoyé combien au pays par western union cette annee
+Quelle somme ai-je consacrée aux travaux de la salle de bains ?
+
+# ou-part
+Quel est mon premier poste de dépense ?
+mais il passe ou mon argent
+Classe mes dépenses de la plus lourde à la plus légère.
+c koi ki me coute le plus cher
+Je gagne correctement ma vie et pourtant rien ne reste. Qu'est-ce qui absorbe tout ?
+kes ki me bouffe tout mon fric
+Top 5 des postes ce trimestre.
+jcomprends pas jai bossé comme un dingue et ya plus rien, sa part dans quoi
+Dans quoi est-ce que je dépense le plus : l'atelier, la voiture ou la maison ?
+la plus grosse sortie du mois c'etait quoi
+Ventilation de mes dépenses par catégorie, en pourcentage.
+largent là il finit où comme ça chaque mois
+Pouvez-vous identifier les postes sur lesquels je dépense trop ?
+c'est quoi le trou dans le seau chez moi, ce qui me vide
+si je devais couper un seul truc pour souffler, le plus lourd ce serait lequel
+
+# compare
+Ai-je dépensé davantage qu'en octobre ?
+jsuis mieux ou moins bien que le mois passé
+Compare novembre 2026 à novembre 2025, charges et dépenses courantes.
+je depense plus qu'avant nan ?
+Écart en euros et en pourcentage par rapport au mois précédent ?
+les courses elles ont augmenté depuis lan dernier ou c dans ma tete
+Depuis que j'ai changé d'atelier, est-ce que ça me revient moins cher ?
+ce mois ci vs mois dernier
+on a fait mieux cette année ou pire
+Suis-je en progrès par rapport à l'année dernière à la même date ?
+septembre etait plus calme non ? en depenses je veux dire
+avant d'être à mon compte je dépensais combien de moins par mois
+g limpression de flamber en ce moment, c vrai par rapport a dhabitude
+Du deuxième au troisième trimestre, mes dépenses montent ou baissent ?
+combien de plus que lété dernier
+
+# revenus
+Le virement de la société Delmas est-il arrivé ?
+jai encaissé combien ce mois
+Quel est mon chiffre d'affaires cumulé depuis janvier ?
+on ma payé ou pas encore
+la caf elle est tombé ?
+Total perçu entre le 1er avril et le 30 juin, toutes sources.
+jai touché koi en tout lannée derniere
+le paiement de la facture 2026-41 est bien rentré ?
+cb je gagne par mois en moyenne
+Ma prime de fin d'année a-t-elle été versée ?
+salaire recu ?
+entre mes heures chez le patron et mes petits chantiers à côté, il m'est rentré combien en novembre
+Quel a été mon meilleur mois de l'année en recettes ?
+largent de lindemnité journaliere est rentré non ? jattend depuis le 12
+je suis auto entrepreneuse, j'ai fait combien de rentrées cette semaine
+
+# achat
+J'envisage un utilitaire d'occasion à 14 500 €. Est-ce raisonnable pour moi ?
+je peux me payer un iphone la
+Une perceuse Makita à 289 €, ça passe ce mois-ci ?
+ma fille veut aller au ski avec lecole 460 euros c jouable ou pas
+Ai-je les moyens de refaire la toiture cette année ?
+resto a 80 ce soir oui non
+je suis devant la vitrine, montre a 350, dis moi vite
+on peut partir une semaine au portugal en mai tu crois ? a quatre
+Mon budget supporterait-il un leasing à 390 € par mois ?
+g envie de machine a laver neuve la mienne est morte sa va aller niveau argent
+Est-ce que je mets 2 000 € dans un PC portable maintenant ou j'attends février ?
+une moto cest trop pour moi ?
+Verdict pour un canapé à 1 190 €.
+jprends les baskets a 120 ou je vais me mettre dans la mouise
+Je souhaiterais offrir un voyage à mes parents ; puis-je me le permettre financièrement ?
+
+# sans-revenu
+Si je perdais mon plus gros client demain, combien de mois pourrais-je tenir ?
+sans boulot je tien cb de tps
+Nombre de mois d'autonomie à revenu nul ?
+je pense a poser ma dem, jai de quoi voir venir combien de temps
+admettons que je me casse le dos sur un chantier et que je bosse plus, je tiens jusqu'à quand
+Mon coussin de sécurité couvre combien de mois de charges ?
+si le patron me vire on mange pendant combien de mois
+Je veux prendre un congé sabbatique non payé : quelle durée mes réserves permettent-elles ?
+zero salaire = je dure combien
+Supposons que la boîte dépose le bilan en janvier. Quand suis-je à sec ?
+kan ya plu de travail moi et ma famille on peut vivre combien de tan avec ce ki ya
+Et si je n'avais plus aucune rentrée pendant six mois, ça passerait ?
+mon contrat sarrete en mars et rien derriere, ça me laisse combien de temps pour retrouver
+Simule un arrêt total de mes revenus à compter du 1er février.
+en cas de chomage sans indemnités je survis combien de semaines
+
+# tenir
+Vais-je tenir jusqu'au 28, date de mon prochain virement ?
+sa va le faire jusqua la paye ?
+jusqu'à vendredi ça passe ou pas
+Mon acompte n'arrive que le 12. Est-ce que je peux attendre jusque-là ?
+je touche que le 5 est ce ke jarrive jusque la avec ce ki me reste
+Encore neuf jours avant le salaire : suffisant ou non ?
+on va y arriver d'ici le 31 tu crois
+jai 140 balles et la paye dans une semaine je men sors ?
+Assurez-moi que j'atteins le prochain règlement client sans encombre.
+je tiens jusk lundi
+le salaire est viré le 30 au soir, entre temps yaura assez ?
+Est-ce que ma trésorerie passe le cap du 15 janvier ?
+ça suffira en attendant que la caf tombe
+chui large ou juste pour aller jusquau 1er
+Compte tenu de ce qui est déjà engagé, j'arrive au jour de paye ou je coince avant ?
+
+# epargne-tout
+Quel est le total de mon épargne, tous livrets confondus ?
+jai combien de coté
+Livret A + LDDS + PEL, ça fait combien ?
+ma cagnotte totale stp
+en tout et pour tout on a mis combien a gauche depuis toutes ces années
+Mon matelas de sécurité s'élève à combien aujourd'hui ?
+g reussi a economisé combien au final
+À combien se montent mes économies ?
+mes livrets = ?
+on a un coup dur avec la chaudiere, y a combien dans les économies
+Additionnez les réserves du foyer, livrets des enfants inclus.
+dis moi combien jai dargent ki dort
+J'aimerais le montant de mon épargne disponible, hors PEA et hors crypto.
+mon bas de laine il est gros comment
+lepargne totale sa donne koi la
+
+# epargne-mois
+Combien puis-je virer sur mon livret ce mois-ci sans me gêner ?
+je peu mettre cb de coté ce mois
+Capacité d'épargne de décembre ?
+est ce que je peux garder 300 ce mois ci pour le livret ou c trop
+J'ai eu une bonne facture en novembre : quelle part puis-je épargner dès maintenant ?
+ya moyen de mettre un peu a gauche ce mois ou on oublie
+Quelle somme est épargnable d'ici le 31, toutes charges payées ?
+je veux remplir mon pea, ce mois je peux y verser combien max sans me serrer la ceinture
+sur la paye ki vien de tomber je mets combien de coté
+Dites-moi le montant raisonnable à placer avant la fin du mois, compte tenu de mes échéances.
+on arrive a epargner quelque chose ce mois ou on est trop juste
+200 ou 250 pour le livret ce mois ci tu dirais quoi
+Épargne possible ce mois : un chiffre, pas de phrases.
+jaimerai mettre des sous pour les petits avant noel, combien je peux sortir du compte vers le livret
+si je fais attention jusqu'au 31 j'économise combien ce coup ci
+
+# epargne-rythme
+En moyenne, combien est-ce que j'épargne par mois ?
+dhabitude je met cb de coté
+Quel est mon taux d'épargne sur les douze derniers mois ?
+depuis janvier jai epargné combien
+je suis régulier ou pas dans ce que je mets sur le livret
+Mon rythme d'épargne, en euros mensuels ?
+g limpression de rien economiser, c combien en vrai en general
+Depuis que je suis à mon compte, quelle somme ai-je mise de côté chaque mois ?
+a cette vitesse la je mets combien a gauche par an
+moyenne épargne 2026
+Sur cent euros gagnés, combien partent habituellement vers mes livrets ?
+chak mois je garde combien a peu pres
+mon copain met 400 tous les mois, et moi je suis à combien en temps normal
+J'aimerais voir ce que j'ai réussi à épargner mois par mois cette année.
+on epargnait combien par mois au printemps, la normale quoi
+
+# abonnements
+Dressez la liste de mes abonnements actifs avec leur montant.
+jai koi comme abo
+Combien me coûtent tous mes abonnements par an ?
+ya des abonnement ke jai oublié ?
+netflix spotify canal la salle, sa fait combien tout ça par mois
+Est-ce que je paie encore un logiciel dont je ne me sers plus ?
+total abos stp
+on me prend 9,99 tous les mois c'est quoi cet abonnement
+Quels sont les contrats qui se renouvellent tout seuls chaque mois ?
+trie moi les abonnements du plus cher au moins cher
+je suis sur davoir un truc qui tourne dans le vide, un essai gratuit que jai jamais coupé, tu vois lequel
+Combien d'abonnements professionnels, et pour quel budget mensuel ?
+les abo telephone internet et tout ca fait combien chez nous
+Mes abonnements de streaming et de presse, additionnés ?
+fais le tri, montre les abonnements qui font doublon
+
+# dette
+Quel est le capital restant dû sur mon prêt professionnel ?
+il me reste combien a rembourser pr la voiture
+Encore combien d'échéances avant que le fourgon soit à moi ?
+je doi encor combien a la banke en tout
+le credit de la cuisine il finit quand
+Total de mes dettes à ce jour ?
+jai pris un pret de 12000 chez cofidis il y a deux ans, j'en suis où
+mon pret etudiant reste cb
+Quand aurai-je soldé le crédit du studio, à ce rythme ?
+plus que combien de mensualités pour lappart
+Tous crédits confondus, quel est l'encours ?
+kan est ce que jai fini de payer le frigo en 10 fois
+PTZ : combien reste-t-il dû ?
+j'ai remboursé la moitié du crédit travaux ou même pas
+crédit conso et immo ensemble je dois encore combien, j'ose pas regarder
+
+# endettement
+Quel est mon taux d'endettement actuel ?
+chui endetté a combien de %
+Mes mensualités représentent quelle part de mes revenus ?
+je depasse les 35 pour cent ou pas
+Mon banquier va me demander mon ratio crédits sur revenus. Il est de combien ?
+les credits ça me mange quel pourcentage de la paye
+Avec trois prêts locatifs en cours, suis-je au-dessus du seuil des banques ?
+jsuis trop endetter tu trouve
+Taux d'effort, loyers perçus retenus à 70 % ?
+sur ce que je gagne combien part aux crédits en pourcent
+Si on rapporte mes remboursements à mon salaire net, on arrive à combien ?
+le courtier veut savoir mon pourcentage dendettement vite je suis au tel avec lui
+est ce que jai trop de crédit par rapport a ce que je gagne
+Reste-t-il de la marge avant la limite d'endettement de 35 % ?
+un tiers de mes revenus en crédit, j'y suis ou c'est moins
+
+# patrimoine
+Quelle est la valeur nette de mon patrimoine ?
+je vaux combien en tout
+Mon studio de Rennes est estimé à combien aujourd'hui ?
+si je vendais tout jaurai combien
+mon portefeuille il vaut koi la
+Patrimoine brut, patrimoine net : les deux chiffres, merci.
+mes bitcoins ça fait combien en euros
+additionne la maison, le terrain, l'assurance vie, les actions et dis moi ce que je possède
+Valorisation de mon PEA à la clôture d'hier ?
+chui millionnaire ou pas encore mdr
+Je prépare ma déclaration IFI : quel est le total de mes biens immobiliers ?
+lor de ma grand mere que jai mis dans lappli il est a combien
+Combien valent mes parts de SCPI actuellement ?
+ma voiture elle vaut encore combien
+À combien s'élève tout ce que nous avons bâti, dettes déduites ?
+
+# part
+Quelle proportion de mon portefeuille est investie en crypto ?
+jai trop de tech ou ca va
+L'immobilier représente quel pourcentage de l'ensemble de mes biens ?
+mes actions airbus pese cb dans le total
+Suis-je suffisamment diversifié ?
+jai mis tous mes oeufs dans le meme panier ou quoi
+Répartition par classe d'actifs, en pourcentage.
+btc = cb % de tout mon portif
+les usa c'est quelle part dans mes etf
+Mon exposition aux actions françaises dépasse-t-elle 20 % ?
+j'ai peur d'être trop chargé sur une seule boîte, vérifie
+le livret A il compte pour combien par rapport au reste de mes placements
+Poids de ma première ligne ?
+la pierre prend trop de place chez moi non ? a coté de la bourse
+Je m'étais fixé 60 % actions et 40 % obligations : où en est la répartition réelle ?
+
+# gain
+Suis-je en plus-value latente sur mon PEA ?
+jai gagné ou perdu avec mes crypto
+Performance globale de mes placements depuis l'achat ?
+mon eth il est vert ou rouge
+l'etf monde que jai pris en mars ça donne quoi, je suis gagnant
+Mon assurance-vie en unités de compte a-t-elle perdu de l'argent ?
+chui a + ou a - sur mes actions
+Plus ou moins-value totale, en euros et en pourcentage, s'il vous plaît.
+on ma dit que la bourse avait chuté, moi jai perdu combien du coup
+J'ai acheté mes parts de SCPI 205 € l'unité. Suis-je bénéficiaire ?
+mes placements sa monte ou sa coule
+jai pris du solana a 180 je suis dans quel etat
+Combien ai-je gagné en Bourse depuis le 1er janvier ?
+au final investir ma fait gagner des sous ou pas, parle moi franchement
+mon pea cest la cata ou je suis revenu dans mes frais
+
+# meilleur-pire
+Quelle ligne de mon portefeuille affiche la meilleure performance ?
+cest lequel de mes placements qui me plombe
+Top 3 et flop 3 de mes positions.
+mon meilleur placement c koi
+laquelle de mes actions a le plus pris cette année
+Entre l'or, le bitcoin et mes actions, lequel a le mieux marché chez moi ?
+quelle crypto ma fait perdre le plus
+Identifiez ma position la plus déficitaire.
+le boulet de mon portif cest qui
+ya un truc qui cartonne plus que les autres dans ce que jai acheté ?
+Je n'ai que cinq lignes. Classe-les de la plus gagnante à la plus perdante.
+si je devais virer le plus mauvais de mes placements ce serait lequel
+Quel ETF a le moins bien tourné sur mon compte ?
+ki a fait le plus gros + dans mes actions
+Mon plus beau coup depuis que j'investis, c'est lequel ?
+
+# rapporte
+Quel montant de dividendes ai-je perçu cette année ?
+les loyers mon rapporté combien depuis janvier
+Intérêts du Livret A crédités pour 2025 ?
+jai touché des dividendes ce mois ci
+mes scpi elles m'ont versé combien au dernier trimestre
+Revenus locatifs bruts de l'immeuble de Saint-Étienne, sur douze mois.
+les interets ça ma fait combien
+jai jamais regardé ce que mes actions me donnent en dividende, tu as le total ?
+Mes coupons d'obligations, cela représente combien au premier semestre ?
+le staking ma donné koi
+Quelle est ma rente passive mensuelle : loyers, dividendes et intérêts cumulés ?
+mon argent placé il a fait combien de petits cette annee en interets
+le studio que je loue a l'etudiant, j'ai encaissé combien de loyers
+TotalEnergies m'a versé combien en tout, dividende exceptionnel compris ?
+mon pel ma donné des interets corrects ou des clopinettes
+
+# impot-ventes
+Quel impôt devrai-je sur la vente de mes actions en septembre ?
+si je vend mes btc maintenant jai cb d'impot
+J'ai cédé pour 8 400 € de crypto cette année : quelle somme prévoir pour le fisc ?
+la flat tax sur ce que jai vendu ça me fait combien
+je vends tout demain, les impots me prennent quoi
+Montant de la plus-value imposable sur mes cessions 2026 ?
+jai vendu mon studio en juin, impot plus value = ?
+Simulez la fiscalité d'une sortie totale de mon compte-titres.
+vais je devoir payer qq chose au fisc sur les eth ke jai revendu
+Après prélèvements sociaux, que toucherais-je net si je liquidais mon PEA ?
+jai fait des trades toute lannee jai rien declaré encore, je dois garder combien pour les impots là dessus
+Mes moins-values effacent-elles l'impôt sur mes ventes de mars ?
+combien letat va me prendre si je lache mes actions
+30 % sur mes gains réalisés, ça fait quelle somme au juste à payer ?
+imposition de mes ventes en crypto stp
+
+# frais
+Combien ma banque m'a-t-elle facturé de frais cette année ?
+on me prend combien de frais sur mon assurance vie
+Total des frais de courtage payés depuis l'ouverture de mon compte-titres.
+la banque me vole cb par mois
+jai eu des agios ? combien
+Quels sont les frais annuels moyens de mes ETF ?
+ma carte premium elle me coute combien en cotisation sur lannée
+Mes frais de gestion, en euros et non en pourcentage.
+commissions d'intervention depuis janvier, total
+je trade sur binance, ils m'ont pris combien en frais au final
+Sur dix ans, que vont me coûter les frais de mon PER ?
+tenue de compte carte agios tout ça ils se servent a hauteur de combien
+Le conseiller m'assure que c'est gratuit. Je n'y crois pas : qu'est-ce que je paie réellement en frais sur mes placements ?
+lequel de mes placements est le plus gourmand en frais
+frais bancaires compte pro, ça représente combien chez moi
+
+# manque
+Que me reste-t-il à compléter dans l'application ?
+jai encore des trucs a valider ?
+Y a-t-il des opérations en attente de ma confirmation ?
+kes ki manque comme info pour ke tu sois complete
+jai tout rempli ou pas
+Quelles informations vous manque-t-il pour faire des calculs fiables ?
+ya un petit point rouge, je dois confirmer quoi
+Combien de lignes non classées dois-je encore vérifier ?
+mon dossier il est fini ou il faut que je rajoute des choses
+Je suis méthodique : donnez-moi la liste des champs encore vides.
+profil complet a combien de pour cent
+dis moi ce ke jai oublié de renseigner
+est ce que tu attends quelque chose de moi
+Ai-je bien saisi tous mes comptes, ou en ai-je omis un ?
+on avait commencé la semaine dernière à tout rentrer et j'ai été coupé par un client, il reste quoi à faire
+
+# bilan
+Un point complet sur ma situation, s'il te plaît.
+bon jen suis ou
+Résumé du mois en trois lignes.
+fais moi un topo rapide jai deux minutes avant ma reunion
+alors docteur cest grave ou ça va mes finances
+Dressez le bilan de mon année 2026.
+raconte moi un peu comment vont mes sous
+Vue d'ensemble.
+ca fait trois semaines que jai pas ouvert lappli, mets moi au parfum
+Quel est l'état général de mes finances à mi-mois ?
+resume la semaine
+sa se passe bien pr moi ou pas niveau argent
+J'ai rendez-vous avec mon expert-comptable jeudi : prépare-moi une synthèse de ma situation.
+le gros des nouvelles sur mon argent vas y
+Globalement, vous me mettez quelle note sur 20 pour ma gestion ?
+
+# ecart
+Ma banque affiche 2 318,45 € et vous 2 274,10 €. D'où vient la différence ?
+ton chiffre est faux
+il est ou passé mon virement de 600 je le voi plu dans la liste
+Pourquoi la courbe s'effondre-t-elle le 14 alors que je n'ai rien vendu ?
+sa colle pas avec mon cahier
+jai jamais depensé 900 euros de resto cest nimporte quoi
+Comment arrivez-vous à ce total ? En refaisant l'addition, j'obtiens 37 € de moins.
+pk tu dis ke je suis en negatif alor ke jai de largent
+La même opération apparaît deux fois le 3 décembre ; c'est anormal, non ?
+mon patrimoine a perdu 12000 en une nuit c koi ce delire
+hier tu me disais 450 et aujourdhui 210 jai rien acheté explique
+Je note tout dans un tableur depuis 2019, et votre taux d'épargne ne correspond pas au mien.
+ya un compte qui sest volatilisé
+cest bizarre ce montant pour l'urssaf, moi c'est pas ça sur mon avis
+Vos 4,2 % de rendement me paraissent suspects, justifiez ce calcul.
+
+# noter-depense
+Achat de disques à tronçonner, 34,90 €, ce matin.
+12 balles de sandwich
+note 65 de gasoil stp
+Veuillez enregistrer un déjeuner client de 84,50 € réglé en carte.
+jai pris des croquettes 42 euro
+je viens de sortir du garage il m'a pris 310 pour les plaquettes c'est du vol enfin bref mets le
+ajoute 18 euros coiffeur hier
+Péage A7 : 23,40 €.
+le taxi pour laeroport jé doné 38 euro
+On a dîné pour 57 euros à la Table de Margot, tu peux l'inscrire ?
+trois sacs de ciment, 28,50, compte pro
+jai retiré 40 au distributeur et c deja parti en bricoles, marque le
+J'ai réglé la consultation du dentiste mardi, soit 132 €, à saisir.
+kdo danniversaire pr mon filleul 35e
+Dépense à ajouter : timbres et recommandé, 9 euros 12.
+
+# noter-charge
+Mon loyer d'atelier passe à 740 € à compter du 1er janvier.
+rajoute basic fit 19,99 par moi
+Nouvelle échéance : crédit utilitaire, 286,40 € le 5 de chaque mois, pendant 48 mois.
+jai pris un abo de musique a 12 euros tout les mois
+la cantine c'est 68 euros par mois faut que tu le comptes
+L'assurance décennale est prélevée chaque trimestre, 412 €. Merci de l'intégrer.
+edf a augmenté ce sera 94 tous les mois maintenant
+je paye la pension 250 tt les 3 du mois
+Taxe foncière : 1 380 € par an, en octobre.
+ma mutuelle change de prix, 57,20 à partir de février
+mets la nounou en mensuel 480
+J'ai souscrit un contrat de maintenance de chaudière à 14,90 € mensuels.
+charges de copro 210 tous les trimestres pour le studio, faut l'ajouter
+le credit de la voiture démarre en mars, 199 par mois sur 5 ans, tu peux le prévoir
+tontine 100 euro chak moi le 10
+
+# noter-revenu
+Facture n° 2026-58 encaissée ce jour : 1 840 €.
+jai été payé 1650
+ajoute ma prime 500e
+Mon salaire net passe à 3 420 € dès janvier, merci de le mettre à jour.
+jai vendu la poussette sur le bon coin 70 balles
+ma tante ma doné 50 euro pr mon anniv
+Allocation logement : 187 € perçus chaque mois, à ajouter aux revenus.
+un client ma réglé en espèces 300 pour la petite reprise denduit, inscris le
+Acompte de 30 % reçu sur le chantier Garnier, soit 2 760 €.
+jtouche 1100 de chomage mtn a la place de ma paye
+la mutuelle ma remboursé 45
+On m'a versé des indemnités kilométriques de 96,80 € : à compter comme rentrée.
+les pourboires du week end 85 euros rajoute
+Depuis ce mois, je perçois une pension de 1 275 €.
+mission intérim du 14 au 18, payée 612 net, tu notes
+
+# noter-placement
+Achat de 12 parts d'un ETF World à 487,30 € l'unité, hier, sur le PEA.
+jai pris 0,02 btc pour 1500 euros
+Nouvelle estimation de l'appartement de Dijon : 164 000 €.
+jai mis 200 sur le livret a ce matin
+vendu la moitié de mes eth hier soir a 2900
+Versement programmé exécuté : 150 € sur l'assurance-vie.
+mes scpi valent 191 la part mtn mets a jour
+rajoute moi 30 actions air liquide prix 171,20
+J'ai cédé mes 40 titres Sanofi à 88,15 €, frais de 4,90 €.
+g acheté un napoleon 620 euro met le dans mon patrimoine
+le terrain de mon père à Kribi, j'ai hérité de ma part, ça vaut à peu près 9000 euros, ajoute
+Mon PER a été abondé de 1 000 € par l'employeur, à inscrire.
+dca du mois fait, 100 en btc et 50 en eth
+ma montre de collection est cotée 2 400 maintenant, change la valeur
+Renfort sur ma position ASML : 2 actions de plus à 690 €.
+
+# corriger
+Erreur de ma part : c'était 1 480, pas 1 840.
+non 13 pas 30
+cetait hier pas aujourdhui
+Rectifiez la dernière saisie, le montant exact est 47,35 €.
+jai di leclerc mais cété intermarché
+J'ai mal lu le ticket : 62,08 € au lieu de 68,02 €.
+euh attend jme suis trompé de zero c 1500
+La vente portait sur 14 titres et non sur 40.
+pas gasoil, adblue j'avais dit
+tu as mal entendu, j'ai dit soixante, pas soixante-dix
+le loyer que tu as noté est pas bon il manque 20 euros
+La facture Garnier date du 18 novembre, pas du 8. À modifier.
+remplace 250 par 205
+jparlais en dollars pas en euros pour laction dtl
+c pas une dépense c une rentrée, ct un remboursement
+
+# annuler
+Annule la dernière opération.
+oups non remet comme avant
+jai supprimé le livret par erreur tu peux le ramener
+Revenez en arrière, s'il vous plaît.
+ctrl z
+jai appuyé nimporte ou defait ça vite
+La ligne que je viens d'effacer, je la veux de nouveau.
+laisse tomber ce que je viens de te dire, note rien
+Mon fils a joué avec le téléphone et a tout bougé : rétablissez l'état précédent.
+retour arriere stp
+finalement oublie l'ajout de tout à l'heure
+J'ai validé trop vite. Peut-on défaire ?
+remé le compte ke jai enlevé ya 2 minutes
+nan nan nan fallait pas enregistrer, enleve ce que tu viens de faire
+Le dernier changement était une mauvaise idée, je voudrais récupérer l'ancienne version.
+
+# supprimer
+Supprimez l'abonnement Canal, il est résilié depuis le 30 novembre.
+vire basic fit jy vais plus
+jai fermé mon compte chez boursorama enleve le
+Retire la ligne « parking 23,40 € » du 12.
+le plein dessence est en double efface en un
+La SCI est dissoute : son compte n'a plus lieu de figurer ici.
+suprime tout ce ki a marqué test
+jai plus de credit voiture cest fini tu peux loter
+Merci d'effacer le revenu « mission Delmas », elle a été annulée.
+les croquettes tous les mois c'est plus la peine, le chien vit chez mon ex maintenant, enlève
+poubelle la depense de 12 euros dhier
+Je n'ai plus de cryptos, faites disparaître ce portefeuille.
+degage moi ce vieux livret a zero euro
+Cette assurance n'existe plus ; à retirer des charges.
+la ligne orange a 15 euros le numero est coupé, faut plus que je la voie
+
+# deplacer
+Classe le déjeuner de mardi en frais professionnels plutôt qu'en restaurant.
+mets leclerc dans courses pas dans shopping
+Cette facture de décembre concerne novembre : rattache-la au bon mois.
+le plein c pour le compte pro pas le perso
+pourquoi la pharmacie est dans loisirs, change la de case
+Basculez les 310 € du garage vers « véhicule ».
+range amazon ds cadeaux stp
+tout ce qui vient de point p ça va dans chantier, fais le passer
+Le virement du 2 doit compter dans les revenus de novembre, pas dans ceux de décembre.
+change de categorie le truc de 45 euros, cest santé
+La taxe foncière devrait figurer dans « immobilier locatif ».
+passe le resto dhier sur le mois prochain, la carte est débitée en janvier
+colle moi les 28 euros de ciment dans travaux
+J'aimerais que le loyer du parking bascule du compte joint au mien.
+c pas de lalimentation ça cest du materiel, bouge le
+
+# renommer
+Renomme « Compte 2 » en « Atelier ».
+appelle le livret "vacances" plutot
+Le prélèvement « PRLV SEPA », je préfère qu'il s'affiche comme « Mutuelle pro ».
+change le nom du compte joint met "maison"
+je voudrais que mon portefeuille crypto s'appelle "long terme"
+L'intitulé « Divers » ne me dit rien : remplacez-le par « Outillage ».
+ct marqué cb carrefour ecri juste courses
+mon pea tu peux le baptiser retraite ?
+À la place de « Appart T2 », indiquez « Studio rue Pasteur ».
+le nom est moche, je veux "voiture de papa" sur le crédit auto
+jai mal ecrit leroi merlin faut mettre leroy avec un y
+Nouveau nom pour le projet « Japon » : « Voyage Asie 2027 ».
+"locataire 1" devient "M. Bertin"
+renome mon profil je mapelle plu Duval
+Peut-on intituler autrement la catégorie « Enfants » ? J'aimerais « École et garde ».
+
+# prevenir
+Préviens-moi si mon solde descend sous 500 €.
+di moi kan je depasse 300 de courses
+Je veux une notification deux jours avant chaque prélèvement.
+bipe moi si le compte pro passe sous mille
+si je deconne sur les restos tu me secoues ok
+Alertez-moi dès qu'une dépense supérieure à 200 € apparaît.
+mets un seuil a 150 pour les sorties et averti moi
+avant que lurssaf passe jaimerai etre prevenu
+Surveillez le compte de la SCI et signalez tout solde inférieur à 1 200 €.
+kan ya presque plus rien sur le compte faut me le dire tout de suite hein
+fais sonner le tel si jarrive au bout du budget essence
+Une notification quand mon bitcoin perd plus de 10 %, c'est possible ?
+tu peux me faire signe des que le budget est bouffé à 80 %
+Aucune surprise : je tiens à être averti de tout débit avant qu'il ne tombe.
+avertissement decouvert a activer svp
+
+# projet
+Objectif : 6 000 € pour un nouveau tour à bois d'ici septembre.
+je veu economisé pr le permis de ma fille 1500
+Je souhaite constituer un apport de 40 000 € en trois ans.
+on veut se marier en 2028 faut quon mette de coté genre 9000
+ouvre une cagnotte maroc 800 euro pour juillet
+Combien dois-je mettre de côté chaque mois pour avoir 3 000 € en juin ?
+creer un objectif moto
+jaimerai un vrai noel pour les gosses lannée prochaine, on prévoit 600 d'ici decembre
+Provisionnons 2 400 € pour la révision du toit, sans date précise.
+je me lance, pot pour les travaux de la douche, but 4500
+mon reve cest un bateau, 15000, on commence doucement 100 par mois
+Crée un fonds de précaution équivalant à 5 000 €.
+faut ke jai 700 pour le billet davion du pays avant pacques, on met ça en place
+vélo électrique à 1 900 pour le printemps, aide moi à économiser pour
+Nouvelle enveloppe « formation soudure », 1 250 €, échéance 1er mai.
+
+# me-doit
+Mon associé me doit 340 €, garde-le en mémoire.
+jai preté 50 a momo
+Mme Aubry n'a pas soldé sa facture : 780 € restent dus.
+je dois 120 a mon frere oublie pas
+retiens que Sandrine ma avancé 60 euros pour le cadeau
+Le locataire du premier a deux mois de retard, soit 1 060 €. À consigner.
+karim y me doit tjr les 200 de lété
+J'ai emprunté 1 500 € à ma mère, sans intérêts, remboursables au printemps.
+kumba ma pris 30 euro elle rend vendredi
+ma collegue a payé mon cafe et mon sandwich, je lui dois 11 euros
+qui me doit de l'argent deja ?
+Avance de frais pour le client Morel : 96 €, à récupérer.
+jai pas rendu les 80 du voisin garde ça quelque part
+Ma dette envers mon beau-père est ramenée à 900 € après ce que je lui ai rendu hier.
+y a le petit jeune de l'equipe je lui ai filé 100 en attendant sa paye
+
+# partage
+Divise l'addition de 96 € en quatre.
+on fai moitié moitié avc lea sur les courses
+Électricité : 142 €, deux tiers pour moi, un tiers pour mon colocataire.
+on est parti a 5 jai payé le gite 650 qui doit combien a qui
+jai avancé lessence 70 et lui le peage 30, on s'equilibre comment
+Répartissez les charges de l'atelier entre Paul et moi, au prorata des surfaces : 60/40.
+coupe le netflix en 3
+ma soeur et moi on offre une tele aux parents 480, sa fait combien chacune
+Faisons les comptes avec ma conjointe pour novembre : lequel des deux a trop payé ?
+resto a 3 total 74,50 mais moi jai pas pris le dessert a 8
+le cadeau de Nina cest pour Farid et moi, jai tout reglé 56, calcule sa part
+Le loyer se règle à deux, selon nos salaires respectifs de 2 900 et 2 100 €.
+split avec mon ex les frais decole 50/50
+Comment ventiler équitablement 1 230 € de travaux entre trois copropriétaires ?
+on a tout mélangé pendant le week-end, Théo a mis 40, moi 95, Inès rien du tout, démêle ça
+
+# rappel
+Rappelle-moi le 15 janvier de déclarer mon chiffre d'affaires.
+fai moi pensé a payé la cantine lundi
+Le 3 mars à 9 h : relancer Mme Aubry.
+jeudi faut que jappelle la banque me laisse pas oublier
+dans deux semaines dis moi de resilier lessai canal
+Merci de me signaler, le 1er décembre prochain, la révision annuelle du loyer.
+demain matin rapel cheque a deposé
+je dois envoyer mon préavis avant le 20, tu me le redis le 18 ?
+mets un pense bete pour le controle technique en avril
+Programmez un rappel trimestriel pour la déclaration de TVA.
+kan on sera le 25 tu me di denvoyer largent a maman
+ce soir 19h me dire de faire les notes de frais
+J'ai tendance à oublier ma CFE : une petite relance le 10 décembre me sauverait.
+secoue moi pour les impots le 20 mai
+Vendredi, je dois demander un devis à l'assureur ; faites-m'y penser.
+
+# ordre
+Vire 400 € sur le compte de ma fille.
+paye la facture edf pour moi
+Passe un ordre d'achat sur 10 titres LVMH à cours limité, 640 €.
+tel a la banque et demande leur de sauter les agios
+vends mes btc tout de suite ca chute
+Veuillez adresser un courriel à mon locataire pour lui réclamer le loyer.
+envoi 100 euro a mon cousin par wero
+tu peux bloquer ma carte jai perdu mon portefeuille
+Résiliez mon contrat directement auprès de l'assureur, en lui écrivant à ma place.
+commande moi des cartouches dencre sur internet
+fais le virement du loyer maintenant jsuis au volant
+Transférez 1 000 € du compte courant vers le Livret A, aujourd'hui même.
+appelle le garage dis leur que je paye vendredi
+place 500 en bourse pour moi vas y je te fais confiance
+Renvoie le RIB de la SCI à mon notaire par mail.
+
+# ecran
+Où se trouve le bouton pour exporter en CSV ?
+passe en mode sombre
+c tro petit jarive pas a lire
+Affiche la page du patrimoine.
+coupe le son de l'appli jsuis en reunion
+comment on change le code de verrouillage
+Je voudrais un PDF de mes opérations de novembre à transmettre à mon comptable.
+ramene moi a laccueil
+jtrouve pas les reglages
+Passez l'affichage en francs suisses, si cela existe.
+ouvre le calendrier
+ya moyen de mettre une autre couleur ke ce vert
+Peut-on masquer les montants lorsque quelqu'un regarde par-dessus mon épaule ?
+met le graphique en grand
+où c'est qu'on ajoute une photo de ticket, je cherche depuis dix minutes
+
+# savoir
+Quelle est la différence entre un PEA et un compte-titres ?
+cest quoi un etf
+Comment fonctionne la TVA pour un auto-entrepreneur ?
+vo mieu loué ou achté quand on est jeune
+LMNP au réel ou au micro-BIC : lequel choisir ?
+a quoi sert un per
+Quel est le plafond du Livret A en ce moment ?
+cest legal detre payé en crypto
+Un bailleur peut-il augmenter le loyer en cours de bail ?
+comment on fait pour negocier un taux avec la banque
+halving du bitcoin ça veut dire quoi concretement
+Les SCPI sont-elles risquées ?
+ki paye la taxe fonciere kan on vend en cours dannée
+Quels documents faut-il pour ouvrir un compte professionnel ?
+l'inflation sa fait koi a largent sur un livret
+Existe-t-il des aides pour embaucher un apprenti ?
+cest quoi la diff entre taeg et taux nominal
+Comment se calcule un prix de revient unitaire en Bourse ?
+staking et lending cest pareil ou pas
+Combien de temps faut-il conserver ses relevés bancaires ?
+une banque peut fermer un compte comme ça sans raison ?
+Expliquez-moi la règle des 50/30/20.
+ledger ou laisser sur la plateforme, kes ki est plus sur
+Pourquoi les obligations baissent-elles quand les taux montent ?
+rachat de credit c'est un piege ou une bonne idée en general
+Si je place 10 000 € à 3 % pendant dix ans, j'obtiens combien ?
+jai droit a la prime dactivité si je gagne 1400 par mois
+Est-ce que je dois déclarer mes ventes de vêtements d'occasion sur internet ?
+mon proprio veut garder ma caution il a le droit ?
+Quel salaire faut-il pour emprunter 200 000 € sur vingt ans ?
+je touche koi comme chomage si je fais une rupture conventionnelle
+Mon locataire ne paie plus : quels sont mes recours ?
+légalement je peux mettre combien au maximum sur un pea
+Comment réduire mes impôts quand je suis en micro-entreprise ?
+si mon pere me donne 30000 euros je paye des droits dessus ?
+cest bien 1800 euros net comme salaire pour un plaquiste
+Mes 90 000 € sont-ils protégés si ma banque fait faillite ?
+ma banque me refuse un decouvert de 300 elle a le droit
+À partir de quel montant mes cryptos doivent-elles être déclarées ?
+on me propose un placement a 8 pour cent par mois garanti je me mefie cest une arnaque ?
+
+# bavardage
+Salut Pépite
+merci cest nickel
+Bonne soirée, à demain.
+pfff journée pourrie
+mdr
+ok
+Vous êtes une vraie personne ou un robot ?
+attends on me parle
+je voulais te
+J'en ai assez de courir après tout le monde, vraiment.
+il pleut encore sur le chantier jen peu plus
+tes forte toi
+test test un deux
+Au fait, vous n'écoutez pas mes conversations, j'espère ?
+raconte moi une blague
+et alors euh comment dire le
+wesh bien ou bien
+Je n'ai rien compris à votre réponse.
+non rien cest bon
+on sen fout
+Quel temps fera-t-il à Bordeaux samedi ?
+la vie est chere hein
+Bonjour Madame, je débute avec ce genre d'outil, soyez indulgente.
+hier jai vu ma soeur elle va bien dieu merci
+joyeux noel a toi aussi

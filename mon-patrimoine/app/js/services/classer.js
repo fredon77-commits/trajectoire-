@@ -118,20 +118,23 @@ export function vecteur(f, rarete) { let n = 0; const V = []; for (const [i, p] 
 /* ---- 3. Les poids : une suite de caractères, lue une seule fois ---- */
 export const SIGNES = Array.from({ length: 92 }, (_, i) => String.fromCharCode(35 + i)).filter((c) => c !== "\\").join(""), SAUT = SIGNES.length - 1, MILIEU = SAUT / 2;
 const lireSigne = (() => { const T = new Int16Array(128); [...SIGNES].forEach((c, i) => { T[c.charCodeAt(0)] = i; }); return (s, i) => T[s.charCodeAt(i)]; })();
-let modele = null;
-function ouvrir() {
-  if (modele) return modele; const rarete = Float32Array.from({ length: CASES }, (_, i) => (lireSigne(POIDS.rarete, i) / SAUT) * POIDS.rareteMax);
-  // Rangé par case : une phrase ne lit que ses propres cases.
-  const parCase = Array.from({ length: CASES }, () => null);
-  POIDS.classes.forEach(([, , pas, s], k) => { let i = -1; for (let j = 0; j < s.length; j += 2) { const d = lireSigne(s, j); if (d === SAUT) { i += SAUT; j--; continue; } i += d + 1; (parCase[i] ||= []).push(k, (lireSigne(s, j + 1) - MILIEU) * pas); } });
-  return (modele = { rarete, parCase, noms: POIDS.classes.map((c) => c[0]), biais: POIDS.classes.map((c) => c[1]) });
+/** Un jeu de poids, prêt à lire une phrase : [[id, score]], du plus fort au plus faible. Rien n'est déplié avant la première phrase. */
+export function lecteur(poids) {
+  let m = null; const ouvrir = () => {
+    const rarete = Float32Array.from({ length: CASES }, (_, i) => (lireSigne(poids.rarete, i) / SAUT) * poids.rareteMax);
+    // Rangé par case : une phrase ne lit que ses propres cases.
+    const parCase = Array.from({ length: CASES }, () => null);
+    poids.classes.forEach(([, , pas, s], k) => { let i = -1; for (let j = 0; j < s.length; j += 2) { const d = lireSigne(s, j); if (d === SAUT) { i += SAUT; j--; continue; } i += d + 1; (parCase[i] ||= []).push(k, (lireSigne(s, j + 1) - MILIEU) * pas); } });
+    return { rarete, parCase, noms: poids.classes.map((c) => c[0]), biais: poids.classes.map((c) => c[1]) };
+  };
+  return (phrase) => {
+    const { rarete, parCase, noms, biais } = (m ||= ouvrir()), S = Float64Array.from(biais);
+    for (const [i, v] of vecteur(traits(phrase), rarete)) { const L = parCase[i]; if (L) for (let j = 0; j < L.length; j += 2) S[L[j]] += L[j + 1] * v; }
+    return noms.map((id, k) => [id, S[k]]).sort((a, b) => b[1] - a[1]);
+  };
 }
 /** Le score de chaque sujet, du plus fort au plus faible : [[id, score]]. */
-export function scores(phrase) {
-  const { rarete, parCase, noms, biais } = ouvrir(), S = Float64Array.from(biais);
-  for (const [i, v] of vecteur(traits(phrase), rarete)) { const L = parCase[i]; if (L) for (let j = 0; j < L.length; j += 2) S[L[j]] += L[j + 1] * v; }
-  return noms.map((id, k) => [id, S[k]]).sort((a, b) => b[1] - a[1]);
-}
+export const scores = lecteur(POIDS);
 
 /* ---- 4. La confiance ---- */
 // Ces sujets ne sont pas des fiches : « inconnu » (rien dans les fiches n'y répond), « action » (une ligne à noter, un écran à ouvrir), « chiffres » (une question sur ses propres montants),
