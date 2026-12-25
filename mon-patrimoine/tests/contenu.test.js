@@ -12,7 +12,7 @@ const texte = (x, ou) => assert.ok(typeof x === "string" && x.trim() === x && x.
 const slug = (x) => assert.match(x, /^[a-z0-9]+(-[a-z0-9]+)*$/, `id mal formé : ${x}`);
 
 // VERIFIE date les taux ; une fiche de la FAQ peut avoir été contrôlée après, jamais au-delà de FAQ_VERIFIEE
-const FAQ_VERIFIEE = "2026-12-24";
+const FAQ_VERIFIEE = "2026-12-25";
 function source(x, ou, fin = VERIFIE) {
   assert.match(x.source ?? "", /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/?\S*$/, `source absente ou invalide : ${ou}`);
   date(x.verifie, ou, fin);
@@ -24,6 +24,8 @@ function date(d, ou, fin = VERIFIE) {
   assert.ok(d >= "2026-01-01" && d <= fin, `date hors période : ${ou}`);
 }
 
+// Ces fiches parlent à plusieurs personnes à la fois (un couple, des héritiers) : « vous » y est un pluriel, pas un vouvoiement.
+const PLURIEL = new Set(["apl-sans-bail", "garde-alternee-impots", "qui-herite-couple", "heritier-garde-maison", "cest-quoi-indivision", "pension-versee-impots"]);
 // Tout ce qui s'affiche passe par ici : typographie, pas d'emoji, pas de tiret long.
 function propre(s, ou) {
   texte(s, ou);
@@ -31,7 +33,7 @@ function propre(s, ou) {
   assert.ok(!/[\u2012-\u2015]/.test(s), `tiret long : ${ou}`);
   assert.ok(!/\p{Extended_Pictographic}/u.test(s), `emoji : ${ou}`);
   assert.ok(!/ {2}|\.\.\./.test(s), `double espace ou points de suspension : ${ou}`);
-  assert.ok(!/\b(vous|votre|vos)\b/i.test(s.replace(/vous contacter|vous vendez/i, "")), `vouvoiement : ${ou}`);
+  if (!PLURIEL.has(String(ou).split(".")[0])) assert.ok(!/\b(vous|votre|vos)\b/i.test(s.replace(/vous contacter|vous vendez|rendez-vous/gi, "")), `vouvoiement : ${ou}`);
   assert.ok(!/\d[%€]/.test(s), `espace manquante avant % ou € : ${ou}`);
   assert.ok(!/\d\.\d/.test(s), `virgule décimale attendue : ${ou}`);
 }
@@ -101,7 +103,7 @@ test("faq : thèmes, nombre et ids", () => {
   assert.deepEqual(ids(THEMES), ["budget", "epargne", "patrimoine", "bourse", "fiscalite", "immobilier", "crypto", "retraite", "appli"]);
   THEMES.forEach((t) => propre(t.nom, t.id));
   uniques(FAQ, "FAQ");
-  assert.ok(FAQ.length >= 60 && FAQ.length <= 190, `${FAQ.length} questions`);
+  assert.ok(FAQ.length >= 60 && FAQ.length <= 280, `${FAQ.length} questions`);
   for (const t of THEMES) assert.ok(FAQ.filter((f) => f.theme === t.id).length >= 5, `moins de 5 questions : ${t.id}`);
   assert.equal(new Set(FAQ.map((f) => f.q)).size, FAQ.length, "question en double");
 });

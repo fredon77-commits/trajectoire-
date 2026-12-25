@@ -28,3 +28,16 @@ test("lexique : un mot de finance n'est plus refusé, un mot à double sens ne p
   for (const t of ["le démembrement ça vaut le coup ?", "faut-il prendre un Pinel"]) { assert.ok(motDeFinance(t), t); assert.doesNotMatch((await dire(t)).reponse?.texte || "", /habilitée/, t); }
   for (const t of ["quelle option de couleur pour mon salon", "un short pour la plage", "le lait d'avoine oat"]) assert.ok(!motDeFinance(t), t);
 });
+test("notions : les mots de base ont tous leur réponse, dite de cinq façons, dans les trois parcours", async () => {
+  const { NOTIONS } = await import("../app/js/contenu/lexique.js"), { FAQ } = await import("../app/js/contenu/faq.js");
+  for (const [noms, id] of NOTIONS) assert.ok(FAQ.some((f) => f.id === id), `${noms} → ${id}`);
+  for (const m of ["le livret A", "le PEA", "l'assurance vie", "le LDDS", "la bourse", "le découvert", "un crédit conso", "la TVA", "la CAF", "un compte joint", "le chômage", "une fiche de paie"]) for (const t of [`c'est quoi ${m}`, `${m} c'est quoi ?`, `ça marche comment ${m} ?`, `explique-moi ${m}`]) for (const p of ["budget", "epargne", "patrimoine"]) { const r = (await dire(t, p)).reponse; assert.ok(r, `${t} (${p})`); assert.doesNotMatch(r.texte, /pas sûre d’avoir|pas compris|ne sais pas|habilitée|définitions/, `${t} (${p}) → ${r.texte}`); }
+  assert.equal((await dire("c'est quoi le PEA")).reponse.id, "cest-quoi-pea"); assert.match((await dire("c'est quoi le PEA", "budget")).reponse.texte, /^Ton parcours s’occupe seulement du budget/);
+  assert.equal((await dire("découvert ?")).actions[0]?.nom, "lire"); assert.equal((await dire("c'est quoi Pépite ?")).reponse.id, "qui-est-pepite");
+});
+test("un mot qu'elle n'a pas : elle le dit, sans l'inventer ni refuser un mot d'argent", async () => {
+  const { motInconnu } = await import("../app/js/services/lexique.js");
+  const r = (await dire("c'est quoi un zorglub fiscal ?")).reponse; assert.match(r.texte, /^« zorglub fiscal » n’est pas dans mes définitions, et je préfère ne pas inventer\./); assert.ok(r.contact);
+  assert.match((await dire("c'est quoi la photosynthèse")).reponse.texte, /Pour tout autre sujet, je ne suis pas habilitée/); assert.match((await dire("c'est quoi l'amour")).reponse.texte, /habilitée/);
+  for (const t of ["c'est quoi mon solde", "c'est quoi ce prélèvement", "c'est quoi le mieux entre PEA et CTO", "c'est quoi le PEA", "explique moi", "combien il me reste"]) assert.equal(motInconnu(t), "", t);
+});

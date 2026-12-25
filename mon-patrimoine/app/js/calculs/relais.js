@@ -89,7 +89,7 @@ function propre(t) {
   return t.replace(/\b(?:https?|ftp|file|javascript|vbscript|mailto):[^\s;|,"]*/gi, "").replace(/\bdata:[a-z]+\/[^\s;|"]*/gi, "").replace(/\bwww\.[^\s;|,"]*/gi, "").replace(/[^\s;|,"@]{1,64}@[^\s;|,"@]{1,190}\.[a-z]{2,10}\b/gi, "");
 }
 const VIDE = /^(?:[-_.?/\s…–—]*|n ?[./]? ?[adc]\.?|null|none|nan|undefined|vide|inconnue?s?|aucune?|(?:non|pas) (?:disponibles?|dispo|communiquee?s?|renseignee?s?|connue?s?|applicable|fournie?s?|precisee?s?|visible|indiquee?s?)|pas de (?:donnees?|valeur|prix)|indisponible|absente?|unknown|not available|missing|sans objet|empty)$/;
-const vide = (t) => VIDE.test(String(t ?? "").slice(0, 60).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/^\(|\)$/g, "").trim());
+const vide = (t) => !/^\d/.test(t) && VIDE.test(String(t ?? "").slice(0, 60).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/^\(|\)$/g, "").trim());
 const cellule = (t) => String(t ?? "").replace(/[*`]+|__+/g, "").replace(/^[\s"«“'’]+|[\s"»”]+$/g, "").replace(/\s+/g, " ").trim();
 const ISIN = /\b[A-Z]{2}[A-Z0-9]{9}\d\b/;
 // La clé d'un ISIN : une lettre recopiée de travers se voit.
@@ -107,6 +107,7 @@ function nomPropre(t, noms = [], max = 60, titre = false) {
 // --- lire un nombre -----------------------------------------------------------------------------------------------------
 // -> null (absent), { illisible } ou { v, alt, sep, dev, approx, pct }. alt : l'autre lecture possible de « 1.234 ». sep : le signe des décimales, quand il est certain.
 function nombre(t) {
+  if (/^\d{1,9}$/.test(t)) return { v: +t, alt: null, sep: null, dev: null, approx: false, pct: false, texte: String(t) }; // le cas de loin le plus courant, sans détour
   let s = normal(cellule(t)); if (!s || vide(s)) return null; const o = { v: null, alt: null, sep: null, dev: null, approx: false, pct: false, texte: s.slice(0, 24) }, non = { illisible: true, texte: o.texte }; let neg = false, m;
   s = s.replace(/^(?:~|≈|≃|env\.?|environ|about|approx\.?) ?(?=[^a-z])/i, () => { o.approx = true; return ""; }).replace(/ ?\/ ?[a-zà-ÿ.]+$/i, "");
   if ((m = s.match(/^\((.*)\)$/))) { neg = true; s = m[1]; } else s = s.replace(/ ?\([^()]*\)$/, (x) => { if (/estim|env|approx|arrondi/i.test(x)) o.approx = true; return ""; });

@@ -1,0 +1,403 @@
+# mode-sombre
+t'as un thème nuit ?
+l'écran est trop blanc le soir ça me brûle les yeux
+est ce qu'on peut mettre l'appli en noir
+comment on passe en dark mode
+y a moyen d'avoir le fond foncé
+la lumière de l'appli me fait mal aux yeux
+je voudrais changer l'apparence de l'application
+où est ce qu'on règle le thème
+l'appli reste claire alors que mon téléphone est en sombre
+ça existe en version nuit votre appli
+mode nuit svp jsuis au lit
+peut on choisir les couleurs de l'écran
+je préfère quand c'est noir derrière, c'est possible ?
+trop lumineux le soir, tu peux baisser ?
+comment remettre l'appli en clair
+le noir je n'arrive pas à lire, je veux revenir en blanc
+quel réglage pour le sombre automatique
+tu as un thème foncé pour les yeux fragiles
+jveux le mode dark comme sur insta
+bonjour, l'affichage sombre est-il prévu dans votre application
+! baisse la luminosité de mon téléphone
+! change la couleur de la catégorie courses
+! quelle couleur pour mon salon
+
+# langue-francais
+do you speak english
+can i use the app in english please
+tu parles arabe ?
+est-ce que l'application est disponible en espagnol
+je voudrais mettre en portugais
+je parle pas bien français, y a une autre langue ?
+comment changer langue application
+l'appli elle existe en turc ?
+ma mère ne lit pas le français, on peut passer en arabe
+you speak french only ?
+moi pas parler bien francé, toi parle roumain
+puis-je avoir l'interface en allemand
+i dont understand french very well
+la langue du menu on peut la changer
+tu comprends le créole ?
+vous avez prévu une version anglaise
+habla español ?
+parli italiano
+y a t il une traduction en chinois pour mes parents
+je préfère lire en anglais c'est possible
+! traduis cette phrase en anglais
+! combien coûte un cours d'anglais
+! je dois payer mes cours de langue
+
+# autre-monnaie
+mets les montants en dollars
+on peut changer la monnaie de l'appli
+j'ai un compte en livres sterling comment je le note
+je suis payé en francs suisses, l'appli gère ça ?
+combien ça fait 200 dollars en euros
+est ce que je peux avoir les chiffres en dirhams
+mon compte est en dollars canadiens comment le rentrer ici
+tu peux convertir 50 000 dinars
+j'envoie de l'argent en cfa tu peux le compter
+affiche moi tout en francs suisses
+ça vaut combien un dollar en ce moment
+j'ai payé 3000 yens au japon je mets combien
+multidevise ça marche ici ?
+le taux de change du jour s'il te plaît
+passer de euro à franc dans les réglages
+je compte encore en francs moi, tu peux les afficher
+il me reste des livres anglaises je les mets où
+ma paie tombe en couronnes comment faire
+l'application prend elle en charge plusieurs devises
+convertis moi ça en euros
+! où changer des dollars sans frais
+! faut-il acheter des dollars en ce moment
+! ma carte me prend des frais à l'étranger
+! mon relevé est en francs suisses je l'importe comment
+
+# autre-telephone
+j'ai un nouveau portable je récupère tout comment
+mon téléphone est tombé à l'eau, mes comptes sont perdus ?
+je viens de changer de tel et l'appli est vide
+comment passer mes chiffres sur mon autre téléphone
+mon ancienne tablette a encore l'appli dessus, c'est grave ?
+on m'a volé mon téléphone, quelqu'un peut voir mes comptes ?
+si je réinstalle l'application je perds tout
+j'ai cassé mon écran et pris un autre tel, où sont mes dépenses
+j'ai donné mon vieux téléphone à mon fils avec l'appli dedans
+transférer l'appli sur le nouveau samsung
+je dois rendre mon téléphone au travail, je fais quoi de mes données
+j'ai désinstallé par erreur, c'est récupérable
+faut il un compte pour retrouver ses données ailleurs
+nouveau tel, tout à zéro, aide moi
+mes choses elles ont disparu depuis que j'ai changé d'appareil
+l'appli est encore sur le portable de mon ex, elle voit mes trucs ?
+je passe d'un xiaomi à un samsung demain comment je fais
+est ce que mes données suivent avec mon compte google
+je veux récupérer mes mois sur la tablette
+mon petit-fils m'a changé le téléphone et je ne vois plus rien
+! quel téléphone acheter pas cher
+! j'ai payé mon nouveau téléphone 300 euros
+! mon forfait de téléphone est trop cher
+
+# partager-a-deux
+ma copine peut avoir les mêmes chiffres sur son téléphone ?
+on est deux à gérer le budget, on peut se connecter ensemble
+je veux partager l'appli avec mon mari
+comment synchroniser avec le tel de ma femme
+elle s'occupe des courses et moi des factures, on peut séparer dans l'appli
+est ce que mon conjoint verra ce que je note s'il installe l'appli
+un compte famille ça existe
+on voudrait chacun rentrer nos dépenses de notre côté
+peut on être plusieurs sur le même budget
+avec mon coloc on aimerait suivre les dépenses communes sur nos deux tel
+si je note un truc, ça apparaît chez lui ?
+y a un mode couple
+comment mettre les dépenses de chacun à part
+j'installe aussi sur le téléphone de ma mère, on aura le même budget
+l'appli marche à deux ou c'est chacun la sienne
+je veux que mon fils voie aussi le budget sur son portable
+on a chacun notre salaire, comment on montre ça
+partage en temps réel avec ma moitié possible ou pas
+inviter quelqu'un dans mon budget
+deux utilisateurs pour un seul abonnement
+! comment partager les dépenses sans se fâcher
+! on se dispute pour l'argent
+! partage 40 euros de resto en deux
+! ouvrir un compte joint à la banque
+
+# qui-voit-mes-chiffres
+mon mari peut tomber sur ce que je mets ici ?
+je prépare une surprise, elle peut le voir ?
+mon fils utilise mon téléphone, il verra mes comptes ?
+j'ai pas envie que ma mère lise mes dépenses
+si je prête mon tel on peut ouvrir l'appli ?
+c'est privé ce que j'écris ici
+qui a accès à mes comptes dans l'appli
+ma femme ne sait pas pour ce crédit, elle peut le trouver ?
+je veux pas que mon coloc voie combien je gagne
+quelqu'un peut lire mes conversations avec toi
+mes collègues peuvent voir l'écran, comment faire
+est-ce que mon patron peut voir ce que je note
+c'est pour son anniversaire faut pas qu'il voie
+ça reste entre nous ce que je te dis ?
+il peut voir ce que je dépense depuis son téléphone ?
+les autres de la communauté voient mes chiffres ?
+je peux noter un truc sans que personne le sache
+confidentiel ou pas ton appli
+mes enfants vont voir combien j'ai
+mon ex connaît mon code de téléphone, il voit l'appli ?
+! mon mari fouille mon téléphone et me frappe
+! vous vendez mes données à qui
+! comment cacher une dépense aux impôts
+
+# prix-en-direct
+le bitcoin est à combien là maintenant
+donne moi le cours de l'action total aujourd'hui
+c'est quoi le prix de l'or en ce moment
+tu mets les prix à jour tout seul ?
+faut il que je rentre les cours à la main tous les jours
+pourquoi mes prix ne bougent pas
+l'eth il vaut combien ce matin
+le cac 40 il fait quoi aujourd'hui
+tu suis la bourse en temps réel ?
+mon etf il a pris combien depuis hier soir
+le prix affiché date de quand
+les cours se rafraîchissent quand
+pourquoi l'autre appli donne le vrai prix et pas toi
+btc now ?
+combien cote air liquide actuellement
+la valeur de mes actions se met à jour automatiquement ou pas
+j'aimerais voir les variations en direct
+solana a monté aujourd'hui ?
+prix de l'argent métal à l'instant
+est ce que tu récupères les cotations sur internet
+! est-ce que le bitcoin va monter
+! combien vaut mon patrimoine
+! combien j'ai en bourse
+! c'est quoi un cours de bourse
+
+# pepite-memoire
+tu te rappelles de ce qu'on s'est dit hier
+tu retiens ce que je te raconte ou pas
+est ce que tu oublies tout quand je ferme
+je t'avais expliqué ma situation, tu t'en souviens ?
+faut que je te réexplique tout à chaque fois ?
+tu as une mémoire ?
+on avait parlé de mon crédit l'autre jour tu te souviens
+tu gardes nos discussions en tête
+je dois tout recommencer si je quitte ?
+répète moi ce que tu m'as dit la semaine dernière
+tu apprends de ce que je te dis ?
+tu me reconnais d'un jour à l'autre
+reprends où on en était
+qu'est ce que je t'avais demandé la dernière fois
+tu m'avais donné un chiffre avant hier, lequel ?
+est ce que ça reste dans ta tête ce que je t'écris
+tu notes dans ton cerveau ou tu oublies
+j'ai fermé la discussion, tout est perdu ?
+tu sais encore comment s'appelle ma fille ?
+la dernière fois tu m'as conseillé quelque chose, c'était quoi
+! j'ai oublié de payer mon loyer
+! j'ai oublié mon mot de passe
+! souviens toi de payer la cantine demain
+
+# pas-une-banque
+vous avez une agence à lyon ?
+quels sont vos horaires d'ouverture
+je peux passer vous voir au guichet
+c'est vous qui avez débité 40 euros hier ?
+c'est toi qui m'as pris de l'argent ce matin
+mon argent est stocké chez vous ?
+je voudrais prendre rendez vous avec mon conseiller chez vous
+vous délivrez des cartes bancaires
+tu peux bloquer ma carte
+est ce que je peux déposer un chèque dans l'appli
+numéro de téléphone de votre banque
+vous êtes ouverts le samedi matin
+on peut vous appeler ?
+pourquoi vous m'avez prélevé deux fois
+je peux ouvrir un compte chez vous
+êtes vous agréés comme banque
+mon découvert vous pouvez l'augmenter ?
+rends moi mes 30 euros
+vous pouvez annuler un prélèvement pour moi ?
+mon argent il est où en vrai, dans l'appli ?
+! ma banque est fermée le lundi
+! ouvrir un compte bancaire sans frais
+! ma banque me prélève des frais
+! quelle banque choisir
+
+# faux-support
+j'ai reçu un message de mon cap sur whatsapp c'est vous ?
+quelqu'un dit être du support et veut mon mot de passe de l'appli
+un certain agent mon cap m'a appelé pour vérifier mon compte
+on me demande mes 12 mots pour débloquer mon compte mon cap
+le service client de l'appli m'écrit sur telegram
+mail bizarre de mon cap qui veut ma carte, c'est vrai
+vous m'avez appelé hier ?
+une dame de votre équipe veut mon code reçu par sms
+votre collègue sur instagram me demande 50 euros pour activer
+c'est bien vous qui m'avez envoyé un sms avec un lien
+un technicien mon cap veut prendre la main sur mon téléphone
+j'ai donné mes 24 mots à votre support, c'est normal ?
+est ce que vous contactez les gens par facebook
+on m'a dit que mon abonnement mon cap était suspendu et qu'il faut cliquer
+faut-il répondre au message de l'assistance mon cap
+un compte mon cap officiel me propose un remboursement
+l'équipe pépite m'a écrit en privé
+votre employé demande mon numéro de carte pour le support
+sms de moncap avec un lien, je clique ?
+un faux conseiller utilise votre nom
+! comment contacter le support
+! je veux parler à une vraie personne
+! ma banque me demande un code
+
+# phrase-secrete
+note ma seed quelque part
+je te donne mes 12 mots garde les moi
+tu peux stocker ma clé privée ?
+j'ai peur de perdre ma phrase de récupération, je te la confie
+enregistre mes codes de carte dans tes notes
+retiens mon mot de passe de banque
+je peux mettre ma recovery phrase dans l'appli ?
+voici ma phrase secrète : soleil table
+où ranger mes 24 mots
+je l'ai prise en photo ma seed c'est grave ?
+sauvegarde ma clé metamask
+j'ai envoyé mes mots secrets par mail à moi même
+mets mes identifiants bancaires de côté pour moi
+le code de mon coffre c'est 4 chiffres tu le gardes
+garde ça secret : mes mots ledger
+est ce prudent de noter sa seed dans le téléphone
+tu veux ma phrase de sécurité ?
+je t'écris mon code de carte pour pas l'oublier
+peux tu mémoriser mes mots de passe
+j'ai tapé ma seed sur un site, je fais quoi
+! laisser mes cryptos sur la plateforme ou pas
+! mettre un code sur l'appli
+! j'ai oublié mon mot de passe de l'appli
+
+# pro-et-perso
+j'ai une boîte, je mets ses comptes ici aussi ?
+comment ne pas mélanger mes sous et ceux de la société
+je suis artisan, compte pro et compte perso, comment faire dans l'appli
+est ce que je rentre mon chiffre d'affaires comme revenu
+la trésorerie de ma sarl compte dans mon patrimoine
+je peux créer un espace professionnel
+l'argent de l'entreprise c'est le mien ou pas dans l'appli
+un client me doit 3000 euros je le compte où
+micro entrepreneur je note mes ventes ou ce qui me reste
+factures pas payées par mes clients ça va dans quoi
+gérante d'un salon de coiffure, je sépare comment
+l'appli gère une société aussi ?
+mettre le compte de l'asso avec le mien c'est une bonne idée ?
+je paye des trucs du boulot avec ma carte perso, je note comment
+où mettre la valeur de mon fonds de commerce
+mes apports à la société je les écris où
+deux budgets différents un pro un perso
+je fais tout sur le même compte pro et perso, c'est grave dans l'appli
+le camion est à l'entreprise, je le mets dans mon patrimoine ?
+faut il noter la tva que je garde de côté
+! combien garder pour l'urssaf
+! combien vaut mon entreprise si je la vends
+! créer une holding pour quoi faire
+
+# mon-cap-disparait
+et si votre boîte coule, mes chiffres ?
+vous êtes solides comme entreprise ?
+l'appli va durer combien de temps
+si vous arrêtez le service je récupère mes données ?
+qu'est ce qui se passe si mon cap disparaît
+j'ai peur que l'appli ferme dans un an
+en cas de liquidation de votre société, mon argent est perdu ?
+vous avez les reins solides ou vous allez fermer
+si l'appli est retirée du play store je garde mes données
+une appli avant a fermé et j'ai tout perdu, ça va pas recommencer ?
+que devient mon historique si vous arrêtez
+et si le créateur abandonne l'appli
+vous êtes assurés si vous faites faillite
+peut on sortir ses données pour les garder chez soi
+je veux un fichier avec tout au cas où vous disparaissez
+votre start up va tenir ?
+mes comptes sont ils liés à la survie de votre entreprise
+si demain y a plus d'appli je fais comment
+garantie que mes données existent encore dans 10 ans
+et si google supprime votre application
+! si ma banque fait faillite je perds tout
+! mon employeur a fait faillite
+! ma boîte va couler
+
+# code-oublie
+je me rappelle plus de mon code pour ouvrir
+l'appli me demande un code que j'ai plus
+impossible d'entrer dans l'application mot de passe perdu
+j'ai mis un code et je l'ai oublié
+comment réinitialiser le mot de passe de mon cap
+je suis bloquée dehors, au secours mon code
+code pin oublié
+mon fils a mis un code et il s'en souvient pas
+vous pouvez me renvoyer mon mot de passe ?
+j'ai perdu mes codes de secours et mon mot de passe
+le code marche plus alors que c'est le bon
+double authentification perdue, je rentre comment
+l'empreinte marche plus et j'ai oublié le code
+débloquer l'appli sans le mot de passe
+mdp oublié aidez moi
+trop d'essais, l'appli est bloquée
+comment retrouver l'accès à mes comptes dans l'appli
+où sont mes codes de secours
+jai changer mon mot de passe et je sai plus
+mot de passe refusé pourtant je l'ai noté
+! j'ai oublié le code de ma carte bleue
+! j'ai perdu le mot de passe de ma banque
+! comment mettre un code sur l'appli
+
+# prevoir-avenir
+tu penses que la bourse va s'écrouler l'an prochain
+le bitcoin à combien en décembre
+donne moi un pronostic pour nvidia
+dis un chiffre au hasard pour l'or à la fin de l'année
+les taux vont baisser quand
+l'immobilier va monter ou descendre
+c'est pour quand la prochaine crise
+tesla demain ça monte ou ça descend
+vendre en mai et partir, ça marche vraiment ?
+la lune influence les marchés paraît il
+qui va gagner les élections et qu'est ce que ça fait à mes placements
+un youtubeur annonce un krach, il a raison ?
+l'inflation l'année prochaine tu la vois à combien
+combien vaudra mon etf dans dix ans exactement
+tu sais lire l'avenir des marchés ?
+les cryptos vont exploser cet été ?
+mes cotisations vont augmenter en 2028 ?
+prédis moi le cac pour noël
+est ce que l'euro va s'effondrer
+je parie avec un collègue sur le btc, donne un chiffre
+! la bourse baisse en ce moment, je fais quoi
+! combien rapporte la bourse en moyenne
+! combien j'aurai si je mets 100 euros par mois
+
+# verifier-une-info
+il paraît qu'on va plus pouvoir payer en liquide
+sur facebook ils disent que l'état va prendre nos livrets
+c'est voté la loi sur les espèces ?
+j'ai entendu à la radio que les banques vont fermer les comptes
+une vidéo dit que l'euro numérique remplace tout en janvier
+on m'a dit que la caf allait couper les aides le mois prochain, info ou intox
+est-ce que c'est vrai que le gouvernement va taxer l'épargne
+confirme moi que le livret a va disparaître
+ma belle soeur dit que les chèques seront interdits
+nouvelle taxe sur les chats, vrai ou faux
+j'ai lu que les retraites allaient baisser de dix pour cent
+tu es au courant de la réforme
+quoi de neuf dans la loi de finances
+c'est passé à l'assemblée ou pas ce truc sur les héritages
+y a une nouvelle règle pour les loyers il paraît
+tout le monde dit que la redevance revient
+info du jour sur les impôts ?
+est ce que l'état peut se servir dans mon compte en cas de crise
+mon voisin affirme que les billets de 50 seront retirés
+ils vont ponctionner les comptes au premier janvier ?
+! est-ce que j'ai droit au lep
+! les taux affichés sont à jour ?
+! on me propose un placement à 10 pour cent, c'est vrai ?

@@ -6,6 +6,8 @@ const TOI = "\\b(?:tu|t|te|toi|vous|pepite|mon cap|cette appli\\w*|ton appli\\w*
 const re = (s) => new RegExp(s);
 const FORCES = "Voici ma façon de faire :\n- Tu me parles ou tu m’écris, et je remplis ton appli.\n- Tes chiffres restent sur ton téléphone.\n- Je marche même sans internet.";
 const HONNETE = "Ce que je n’ai pas : la synchronisation automatique avec ta banque. Tu importes un relevé, ou tu me dictes.";
+/** La phrase nomme une autre appli : ni un sujet de bourse, ni un hors sujet. */
+export const autreAppli = (s) => AUTRES.some(([r]) => r.test(s));
 /** @returns {{texte: string, suites?: string[], action?: any} | null} la réponse, si la question parle de Pépite ou de l'appli */
 export function soi(s, { prix = "", budget = false } = {}) {
   const autre = AUTRES.find(([r]) => r.test(s)), court = s.split(" ").length <= 14;

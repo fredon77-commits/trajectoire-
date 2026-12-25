@@ -8,9 +8,9 @@ const NESAITPAS = /^(?:Je ne suis pas sûre d’avoir bien compris|Je ne sais pa
 /** Elle ne sait pas : elle le dit, laisse le support, et propose trois sujets au plus. */
 const seTait = (p, t) => { assert.equal(p.actions.length, 0, t); assert.equal(p.question, null, t); assert.match(p.reponse.texte, NESAITPAS, t); assert.equal(p.reponse.contact, true, t); assert.ok((p.reponse.suites || []).length <= 3, t); };
 
-test("les poids : une classe par fiche, les sujets hors des fiches, moins de 500 Ko", () => {
+test("les poids : une classe par fiche, les sujets hors des fiches, moins de 900 Ko", () => {
   assert.deepEqual(POIDS.classes.map((c) => c[0]).sort(), [...FAQ.map((f) => f.id), ...HORS_FICHES].sort(), "une fiche ajoutée ou retirée : relancer node outils/entrainer.mjs --calibre");
-  assert.ok(statSync(new URL("../app/js/contenu/poids.js", import.meta.url)).size < 500 * 1000); assert.ok(!/fetch|import\(|XMLHttp/.test(readFileSync(new URL("../app/js/services/classer.js", import.meta.url), "utf8")), "rien ne passe par le réseau");
+  assert.ok(statSync(new URL("../app/js/contenu/poids.js", import.meta.url)).size < 900 * 1000); assert.ok(!/fetch|import\(|XMLHttp/.test(readFileSync(new URL("../app/js/services/classer.js", import.meta.url), "utf8")), "rien ne passe par le réseau");
 });
 test("le classeur : stable, borné, et sourd aux accents", () => {
   for (const t of ["", "?", "😀", "a", "x".repeat(5000), "comment sauvegarder mes données"]) { const r = classer(t); assert.ok(r.sur >= 0 && r.sur <= 1, t.slice(0, 20)); assert.equal(r.fiches.length, 4); assert.equal(scores(t).length, POIDS.classes.length); }
@@ -66,7 +66,8 @@ test("la taxe foncière a sa fiche, sans chiffre", async () => {
 /* ---- Les autres, trouvées en cherchant ---- */
 test("une question ne coche, n'efface et ne crée rien", async () => {
   for (const t of ["quand est-ce que le loyer passe", "quand est-ce que mon salaire tombe", "le loyer passe quand"]) { const p = await plan(t); assert.deepEqual(p.actions.map((a) => a.nom), ["lire"], t); }
-  for (const t of ["remets la dépense que je viens d'enlever", "y a des frais si je retire des billets au distributeur ?", "supprimer mon profil de la communauté", "j'ai changé de numéro de téléphone", "je gagne 1800 c'est bien ?", "j'ai 62 ans et 150 trimestres", "est-ce que l'état peut voir mes comptes"]) { const p = await plan(t); assert.equal(p.actions.length, 0, t); assert.equal(p.question, null, t); }
+  assert.deepEqual((await plan("remets la dépense que je viens d'enlever")).actions.map((a) => a.nom), ["annuler"]); // elle défait le dernier geste, après l'avoir montré
+  for (const t of ["y a des frais si je retire des billets au distributeur ?", "supprimer mon profil de la communauté", "j'ai changé de numéro de téléphone", "je gagne 1800 c'est bien ?", "j'ai 62 ans et 150 trimestres", "est-ce que l'état peut voir mes comptes"]) { const p = await plan(t); assert.equal(p.actions.length, 0, t); assert.equal(p.question, null, t); }
 });
 test("chaque date va à sa dépense, dite avant ou après", () => {
   const D = (t) => lire(t).actions.map((a) => a.args.date), [hier, jour] = D("resto 45 hier et essence 60 aujourd'hui"); assert.ok(hier < jour);

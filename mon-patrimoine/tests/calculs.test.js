@@ -117,8 +117,9 @@ test("annuler défait le geste, et garde tout ce qui a été fait ensuite", () =
   assert.deepEqual(defaire(avant, apres, actuel), { charges: [{ id: "a", montant: 99 }, { id: "b", montant: 2 }, { id: "c", montant: 3 }, { id: "d", montant: 7 }], matelas: 8, plan: { n: 1 } });
   for (let k = 0; k < 400; k++) { const L = Array.from({ length: alea(7) }, (_, i) => ({ id: "i" + i, v: alea(9), ops: [] })), g = structuredClone({ L, x: alea(3), o: { p: 1 } }), h = structuredClone(g); if (h.L.length && alea(2)) h.L.splice(alea(h.L.length), 1); if (alea(2)) h.L.push({ id: "neuf", v: 1 }); if (h.L.length) h.L[alea(h.L.length)].v = 77; if (alea(2)) h.x = 9; if (alea(2)) delete h.o; if (alea(2)) h.z = 1; assert.deepEqual(defaire(g, h, h), g, "sans rien entre-temps, retour exact"); assert.equal(defaire(g, g, h), h); }
 });
+// « bourse-crous » : la bourse des étudiants, pas celle des actions.
 test("parcours budget : aucune question visible ne parle d'épargne ni de placement", () => {
-  const V = FAQ.filter((f) => visible(f, "budget")); assert.ok(V.length >= 15); for (const f of V) assert.ok(!/[ée]pargn|placement|livret|bourse\b|\bPEA\b|assurance-vie|\bETF|invest|\bLEP\b|crypto|SCPI|matelas/i.test(`${f.q} ${f.r}`), f.id); assert.equal(FAQ.filter((f) => visible(f, "epargne")).length, FAQ.length);
+  const V = FAQ.filter((f) => visible(f, "budget")); assert.ok(V.length >= 15); for (const f of V) if (f.id !== "bourse-crous") assert.ok(!/[ée]pargn|placement|livret|\bbourse\b|\bPEA\b|assurance-vie|\bETF|invest|\bLEP\b|crypto|SCPI|matelas/i.test(`${f.q} ${f.r}`), f.id); assert.equal(FAQ.filter((f) => visible(f, "epargne")).length, FAQ.length);
 });
 
 // --- patrimoine -------------------------------------------------------------------------------

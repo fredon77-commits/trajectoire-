@@ -115,7 +115,7 @@ test("S9 : Pépite ne refuse pas une question innocente", () => {
 test("S10 : la recherche suit la frappe, et le parcours budget oriente sans en dire plus", () => {
   monde("budget"); for (const [q, x] of [["decouv", "decouvert-tous-les-mois"], ["sauveg", "sauvegarder"], ["loy", "loyer-impaye"]]) assert.ok(chercher(q, 12, undefined, true).some((f) => f.id === x), q);
   for (const q of ["épargne", "LEP", "livret A", "comment investir"]) assert.ok(ailleurs(q), q); assert.ok(!ailleurs("loyer")); assert.ok(chercher("CAF", 12, undefined, true).some((f) => f.id === "aides"));
-  assert.deepEqual(FAQ.filter((f) => visible(f, "budget") && /épargn|placement|\binvest|\blivret|\bbourse/i.test(f.q + f.r)).map((f) => f.id), [], "aucune fiche visible en budget ne parle d'épargne");
+  assert.deepEqual(FAQ.filter((f) => visible(f, "budget") && /épargn|placement|\binvest|\blivret|\bbourse/i.test(f.q + f.r)).map((f) => f.id), ["bourse-crous"], "aucune fiche visible en budget ne parle d'épargne : seule reste la bourse des étudiants");
   monde("epargne"); assert.ok(!ailleurs("épargne"));
 });
 /* --- mission 2 et 3 ------------------------------------------------------------------------ */
@@ -164,4 +164,7 @@ test("Pépite parle d'elle-même et des autres applis sans jamais répondre à c
 });
 test("un mot vague ne suffit jamais à choisir une fiche : dans le doute, le support", () => {
   monde("patrimoine"); for (const t of ["quoi de mieux que ça", "c'est quoi la différence", "tu préfères le bleu ou le vert ?"]) { const r = repondre(t); assert.equal(r.id, undefined, t + " : " + r.id); assert.ok(r.contact, t); }
+});
+test("quand elle hésite, la question peut partir au support ou à son IA", () => {
+  for (const p of ["epargne", "patrimoine"]) { monde(p); for (const q of ["comment marche le rachat de trimestres pour les années d'études à l'étranger ?", "c'est quoi un zorglubage fiscal ?"]) { const r = repondre(q); assert.ok(r.contact && (r.portes || r.score === 0), `${p} | ${q} | ${JSON.stringify(r).slice(0, 200)}`); } }
 });

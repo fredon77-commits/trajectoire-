@@ -20,6 +20,7 @@ export const juste = ({ x, S }) => S.find(([id]) => !GENERAL.has(id))[0] === x.y
 if (process.argv[1].endsWith("entrainer-intentions.mjs")) {
   const debut = Date.now(); let confiance = ANCIENS.confiance;
   if (process.argv.includes("--calibre") || !confiance) { const R = ecrivains.flatMap((_, k) => { const L = croiser(k); console.log(`calibration, ${k + 1} sur ${ecrivains.length} : ${Math.round((100 * L.filter((r) => !r.x.plus && r.S[0][0] === r.x.y).length) / L.filter((r) => !r.x.plus).length)} % de demandes reconnues`); return L; }); confiance = logistique(R.map((r) => indices(r.S, r.x.t)), R.map((r) => (juste(r) ? 1 : 0)), R.map((r) => (r.x.plus ? 0.3 : 1))); console.log("confiance", JSON.stringify(confiance)); }
-  const m = apprendre([...DITES, ...GENERALES]), t = ecrire(m, confiance).replace("node outils/entrainer.mjs", "node outils/entrainer-intentions.mjs"); fs.writeFileSync(SORTIE, t);
+  // SANS=2 : tout sauf l'écrivain 2, pour mesurer l'appli entière sur des phrases que le classeur n'a jamais lues
+  const k = +(process.env.SANS || 0) - 1, garde = (x) => k < 0 || (x.plus ? quart(x.t) !== k % 4 : x.f !== ecrivains[k]), m = apprendre([...DITES, ...GENERALES].filter(garde)), t = ecrire(m, confiance).replace("node outils/entrainer.mjs", "node outils/entrainer-intentions.mjs"); fs.writeFileSync(SORTIE, t);
   console.log(`${DITES.length} demandes et ${GENERALES.length} phrases générales, ${m.classes.length} sujets, ${Math.round(t.length / 1000)} Ko, ${Math.round((Date.now() - debut) / 1000)} s`);
 }

@@ -15,6 +15,8 @@ export const PHRASE_SUJET = {
   defaut: "Je ne suis pas habilitée à répondre à ce sujet : je m’occupe uniquement de finance. Budget, épargne, impôts, patrimoine ou aide dans l’appli : pose-moi ta question !",
 };
 /** Vrai si un texte contient la phrase type, écrite par l'appli ou par le serveur : le lien « Besoin de parler à quelqu'un ? » va toujours avec. */
+/** « C'est quoi un zorglub ? » : ni refusé, ni deviné. Le mot manque peut-être au dictionnaire. */
+export const phraseMot = (mot) => `« ${mot} » n’est pas dans mes définitions, et je préfère ne pas inventer. Si c’est un mot d’argent, envoie-le au support : la réponse arrive par mail. Pour tout autre sujet, je ne suis pas habilitée.`;
 export const estRefus = (texte) => /pas habilitée à répondre à ce sujet/.test(String(texte ?? ""));
 export const phraseSujet = (parcours) => (parcours === "epargne" || parcours === "patrimoine" ? PHRASE_SUJET.defaut : PHRASE_SUJET.budget);
 

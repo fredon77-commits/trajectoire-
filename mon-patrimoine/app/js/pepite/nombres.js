@@ -168,10 +168,15 @@ export function abime(texte) {
 const BOUCHE = /^(?:c|est|ete|etait|non|oui|euh|pardon|plutot|alors|en|fait|je|j|ai|voulais|veux|dire|dit|dis|disais|d|accord|exactement|juste|euros?|eur)$/;
 /** « 12,50 », dit après la question : la phrase d'avant, avec ce nombre à la place. null si la personne parle d'autre chose. */
 export function completer(n, reponse) {
-  const L = abime(reponse) ? [] : reperer(reponse).filter((x) => ["montant", "nombre", "taux"].includes(x.type)); if (L.length !== 1) return null; const x = L[0], autour = sans(`${reponse.slice(0, x.debut)} ${reponse.slice(x.fin)}`);
+  if (n.jour) return completerJour(n, reponse); const L = abime(reponse) ? [] : reperer(reponse).filter((x) => ["montant", "nombre", "taux"].includes(x.type)); if (L.length !== 1) return null; const x = L[0], autour = sans(`${reponse.slice(0, x.debut)} ${reponse.slice(x.fin)}`);
   if (autour.split(/[^a-z0-9]+/).some((w) => w && !BOUCHE.test(w))) return null;
   const mot = (t) => (DEVISE.test(t) ? "€" : t), suite = mot(sans(/^\s*(€|\p{L}+|%)/u.exec(n.apres)?.[1] ?? "")), bout = /\s*(€|\p{L}+|%)$/u.exec(x.texte), dit = bout && suite && mot(sans(bout[1])) === suite && /\S/.test(x.texte.slice(0, bout.index)) ? x.texte.slice(0, bout.index) : x.texte;
   return `${n.avant}${dit}${n.apres}`;
+}
+// « Le 28 », « 28 février », « le 1er mars » ou « 28 » tout court, après « le 31 février n'existe pas ».
+function completerJour(n, reponse) {
+  const nue = /^\s*(\d{1,2})\s*[.!]?\s*$/.exec(reponse), L = reperer(nue ? `le ${nue[1]}` : reponse).filter((x) => x.type === "jour"); if (L.length !== 1) return null; const x = L[0], autour = nue ? "" : sans(`${reponse.slice(0, x.debut)} ${reponse.slice(x.fin)}`).replace(/\b(?:le|du|au|plutot|c|etait|est|non|euh|pardon)\b/g, " "); if (/[a-z0-9]/.test(autour)) return null;
+  const mois = x.mois ?? (/[a-zéû]{3}/i.test(n.texte) ? MOIS.findIndex((m) => sans(n.texte).includes(m)) + 1 : 0), jour = x.jour === 1 ? "1er" : x.jour, lie = /(?:^|\s)(?:le|du|au)\s*$/i.test(n.avant) ? "" : "le "; return `${n.avant}${lie}${jour}${mois ? ` ${MOIS[mois - 1]}` : ""}${n.apres}`;
 }
 /** « 12..6 » et rien d'autre : la question d'avant reste ouverte. */
 export const rienQue = (n) => !sans(`${n.avant} ${n.apres}`).split(/[^a-z0-9]+/).some((w) => w && !BOUCHE.test(w));

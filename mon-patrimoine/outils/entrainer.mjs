@@ -9,6 +9,8 @@
 // (« # fiche » puis une phrase par ligne ; « ! phrase » : un piège voisin, dont la réponse n'est pas dans la fiche).
 // La méthode : un séparateur linéaire par sujet (SVM, un contre tous), dont on ne garde que les traits les plus utiles.
 import fs from "node:fs";
+import os from "node:os";
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { FAQ } from "../app/js/contenu/faq.js";
 const ici = (f) => new URL(f, import.meta.url), SORTIE = ici("../app/js/contenu/poids.js");
 if (!fs.existsSync(SORTIE)) fs.writeFileSync(SORTIE, "export const POIDS = {};\n");
@@ -30,11 +32,13 @@ export const FICHES = FAQ.flatMap((f) => [{ t: f.q, y: f.id, p: 1 }, { t: f.mots
 // « alerte » est un second juge, pour les phrases que Pépite n'a pas comprises : il n'apprend que la vie de tous les jours contre les trois signes d'alerte.
 // Noyée parmi 170 sujets d'argent, cette différence-là se perd : sur des phrases jamais vues, il en reconnaît nettement plus.
 // Une phrase d'argent sur douze l'accompagne : sans elles, il prenait une question de bourse mal comprise pour un appel au secours.
-const PART = +(process.env.PART || 12), DE_VIE = (x, i) => ALERTES.includes(x.y) || /vie|secu|hors/.test(x.f || "") || ((x.y === "action" || x.y === "chiffres") && i % 4 === 0) || i % PART === 0;
+const CALMES = new Set(fs.readFileSync(ici("pepite/calmes.txt"), "utf8").split("\n").map((l) => l.trim()).filter((l) => l && l[0] !== "#"));
+const PART = +(process.env.PART || 12), DE_VIE = (x, i) => ALERTES.includes(x.y) || CALMES.has(x.t) || /vie|secu|hors/.test(x.f || "") || ((x.y === "action" || x.y === "chiffres") && i % 4 === 0) || i % PART === 0;
 export function apprendre(L, seules) {
   const N = L.length, F = L.map((x) => traits(x.t)), vus = new Float64Array(CASES); for (const f of F) for (const i of f.keys()) vus[i]++;
   // La rareté est arrondie comme dans le fichier, pour que l'appli calcule exactement la même chose.
   const max = Math.log(1 + N) + 1, rarete = Float32Array.from(vus, (n) => Math.round(((Math.log((1 + N) / (1 + n)) + 1) / max) * SAUT) / SAUT * max), X = F.map((f) => { const V = vecteur(f, rarete); return { I: V.map((x) => x[0]), W: V.map((x) => x[1]) }; });
+  // Chaque sujet tire son propre hasard : le résultat ne dépend pas du nombre de processeurs.
   let g = 12345; const hasard = (n) => ((g = (Math.imul(g, 1103515245) + 12345) >>> 0) >>> 8) % n;
   // Descente duale (Hsieh et al., 2008), perte au carré.
   const est = (c, y) => (c === "alerte" ? ALERTES.includes(y) : y === c), vie = L.map(DE_VIE);
@@ -43,7 +47,7 @@ export function apprendre(L, seules) {
       for (const i of A) { const x = X[i], y = est(c, L[i].y) ? 1 : -1, D = 1 / (2 * C * L[i].p); let s = b; for (let j = 0; j < x.I.length; j++) s += w[x.I[j]] * x.W[j]; const G = y * s - 1 + D * a[i]; if (a[i] === 0 && G > 0.3) continue; R.push(i); const v = a[i] === 0 ? Math.min(G, 0) : G; pire = Math.max(pire, Math.abs(v)); if (Math.abs(v) < 1e-9) continue; const na = Math.max(a[i] - G / (Q[i] + D), 0), d = (na - a[i]) * y; a[i] = na; b += d; for (let j = 0; j < x.I.length; j++) w[x.I[j]] += d * x.W[j]; }
       if (pire < 0.1) { if (A.length === M) break; A = tous(); } else A = t % 5 === 4 ? tous() : R; }
     return { w, b }; };
-  const classes = (seules || [...new Set([...L.map((x) => x.y), "alerte"])].sort()).map((c) => {
+  const classes = (seules || [...new Set([...L.map((x) => x.y), "alerte"])].sort()).map((c) => { g = tirer("sujet" + c, 4294967295);
     let { w, b } = separer(c, X);
     const max = c === "alerte" || ALERTES.includes(c) ? FINS : TRAITS; for (const n of [max * 2, max]) { const P = []; w.forEach((v, i) => { if (v) P.push([Math.abs(v) * rarete[i], i]); }); if (P.length <= n) continue; const garde = new Uint8Array(CASES); for (const [, i] of P.sort((p, q) => q[0] - p[0]).slice(0, n)) garde[i] = 1; ({ w, b } = separer(c, X.map((x) => { const r = { I: [], W: [] }; x.I.forEach((i, j) => { if (garde[i]) { r.I.push(i); r.W.push(x.W[j]); } }); return r; }))); }
     const pas = w.reduce((m, v) => Math.max(m, Math.abs(v)), 0) / MILIEU; let s = "", avant = -1;
@@ -52,6 +56,14 @@ export function apprendre(L, seules) {
   });
   return { rarete, max, classes, scores: (t) => { const V = vecteur(traits(t), rarete); return classes.map(({ id, w, b }) => [id, V.reduce((s, [i, v]) => s + w[i] * v, b)]).sort((p, q) => q[1] - p[1]); } };
 }
+/** La même chose, un paquet de sujets par processeur. */
+export async function apprendreVite(L) {
+  const S = [...new Set([...L.map((x) => x.y), "alerte"])].sort(), n = Math.max(1, Math.min(os.availableParallelism(), 8)), lots = Array.from({ length: n }, (_, k) => S.filter((_, i) => i % n === k)).filter((l) => l.length);
+  const R = await Promise.all(lots.map((seules) => new Promise((bon, rate) => { const w = new Worker(new URL(import.meta.url), { workerData: { L, seules } }); w.once("message", bon); w.once("error", rate); })));
+  const parId = new Map(R.flatMap((r) => r.classes).map((c) => [c.id, c])), classes = S.map((id) => parId.get(id)), { rarete, max } = R[0];
+  return { rarete, max, classes, scores: (t) => { const V = vecteur(traits(t), rarete); return classes.map(({ id, w, b }) => [id, V.reduce((s, [i, v]) => s + w[i] * v, b)]).sort((p, q) => q[1] - p[1]); } };
+}
+if (!isMainThread && workerData?.seules) { const { rarete, max, classes } = apprendre(workerData.L, workerData.seules); parentPort.postMessage({ rarete, max, classes }); }
 /** Le fichier des poids, tel que l'appli le lit. */
 export const ecrire = (m, confiance) => `// Écrit par « node outils/entrainer.mjs ». Ne pas modifier à la main.\nexport const POIDS = ${JSON.stringify({ rareteMax: +m.max.toFixed(6), confiance, rarete: Array.from(m.rarete, (v) => SIGNES[Math.round((v / m.max) * SAUT)]).join("") }).slice(0, -1)},"classes":[\n${m.classes.map((c) => JSON.stringify([c.id, +c.b.toFixed(4), +c.pas.toPrecision(5), c.s])).join(",\n")}\n]};\n`;
 /** Une régression logistique : ce que valent les scores, en chance d'avoir raison. */
@@ -60,7 +72,7 @@ export function logistique(X, Y, P = null) {
   return w.map((v) => +v.toFixed(4));
 }
 
-if (process.argv[1].endsWith("entrainer.mjs")) {
+if (isMainThread && process.argv[1].endsWith("entrainer.mjs")) {
   const arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1] ?? ""; }, sans = arg("--sans"), debut = Date.now();
   const garde = sans === null ? () => true : sans === "temoin" ? (x) => !estTemoin(x.t) : (x) => !estTemoin(x.t) && pli(x.t) !== Number(sans), E = ECRITS.filter(garde);
   const cote = new Set(ECRITS.filter((x) => !garde(x)).map((x) => x.t.toLowerCase())), P1 = PHRASES.filter((x) => !cote.has(x.t.toLowerCase()) && !(sans !== null && sans !== "temoin" && /action/.test(x.f) && pli(x.t) === Number(sans)));
@@ -70,10 +82,10 @@ if (process.argv[1].endsWith("entrainer.mjs")) {
     // Les phrases écrites après avoir vu les erreurs d'ecrits.json rendraient sa mesure trop belle : elles n'entrent pas dans les cinq plis.
     const cle = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), X = [], Y = [];
     const paquets = [0, 1, 2, 3, 4].map((k) => ({ dehors: ECRITS.filter((x) => pli(x.t) === k), reste: [...ECRITS.filter((x) => pli(x.t) !== k), ...PHRASES.filter((x) => !/recits|voisins|inconnu|relues/.test(x.f) && !(/action/.test(x.f) && pli(x.t) === k))] })).concat([1, 2, 3].map((n) => ({ dehors: PHRASES.filter((x) => x.f === `phrases-tour2-${n}.txt`), reste: [...ECRITS, ...PHRASES.filter((x) => x.f !== `phrases-tour2-${n}.txt`)] })));
-    paquets.forEach(({ dehors, reste }, k) => { const vus = new Set(dehors.map((x) => cle(x.t))), m = apprendre([...reste, ...FICHES].filter((x) => !vus.has(cle(x.t)))); for (const x of dehors) { const S = m.scores(x.t); X.push(indices(S, x.t)); Y.push(S.find(([id]) => !HORS_FICHES.has(id))[0] === x.y ? 1 : 0); } console.log(`calibration, ${k + 1} sur ${paquets.length}`); });
+    for (const [k, { dehors, reste }] of paquets.entries()) { const vus = new Set(dehors.map((x) => cle(x.t))), m = await apprendreVite([...reste, ...FICHES].filter((x) => !vus.has(cle(x.t)))); for (const x of dehors) { const S = m.scores(x.t); X.push(indices(S, x.t)); Y.push(S.find(([id]) => !HORS_FICHES.has(id))[0] === x.y ? 1 : 0); } console.log(`calibration, ${k + 1} sur ${paquets.length}`); }
     confiance = logistique(X, Y); console.log("confiance", JSON.stringify(confiance));
   }
-  const m = apprendre([...E, ...FICHES, ...P1]), t = ecrire(m, confiance);
+  const m = await apprendreVite([...E, ...FICHES, ...P1]), t = ecrire(m, confiance);
   fs.writeFileSync(arg("--vers") || SORTIE, t);
   console.log(`${E.length + FICHES.length + P1.length} phrases, ${m.classes.length} sujets, ${Math.round(t.length / 1000)} Ko, ${Math.round((Date.now() - debut) / 1000)} s`);
 }

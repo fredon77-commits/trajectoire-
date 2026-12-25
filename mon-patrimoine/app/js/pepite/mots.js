@@ -142,8 +142,10 @@ export function propre(texte) {
 
 // --- le patrimoine ------------------------------------------------------------------------------------------
 const BIENS = [["livret-a", /\blivret a\b/], ["ldds", /\bldds?\b|developpement durable/], ["lep", /\blep\b|epargne populaire/], ["livret-jeune", /\blivret jeune\b/], ["cel", /\bcel\b|compte epargne logement/], ["pel", /\bpel\b|plan epargne logement/], ["per", /\bper\b|plan epargne retraite/], ["pee", /\bpee\b|epargne salariale/], ["perco", /\bperco\b/],
-  ["pea", /\bpea\b/], ["cto", /\bcompte titres?\b|\bcto\b/], ["fonds-euros", /\bfonds? (en )?euros?\b/], ["assurance-vie", /\bassurances? vie\b/], ["scpi", /\bscpi\b/], ["bitcoin", /\bbitcoins?\b|\bbtc\b/], ["ethereum", /\bethereum\b|\bether\b/], ["altcoin", /\bcryptos?\b/], ["etf", /\betf\b|\btracker\b/], ["action", /\bactions?\b/], ["or", /\bor\b|\blingots?\b|\bnapoleons?\b/],
+  ["pea", /\bpea\b/], ["cto", /\bcompte titres?\b|\bcto\b/], ["fonds-euros", /\bfonds? (en )?euros?\b/], ["assurance-vie", /\bassurances? vie\b/], ["scpi", /\bscpi\b/], ["bitcoin", /\bbitcoins?\b|\bbtc\b/], ["ethereum", /\bethereum\b|\bether\b|\beth\b/], ["altcoin", /\bcryptos?\b/], ["etf", /\betf\b|\btracker\b/], ["action", /\bactions?\b/], ["or", /\bor\b|\blingots?\b|\bnapoleons?\b/],
   ["livret-bancaire", /\blivrets?\b/], ["residence", /\bresidence principale\b|\b(ma|notre) maison\b|\b(mon|notre) (appart|appartement)\b/], ["locatif", /\b(appart|appartement|studio|maison) (en location|loue|locatif)\b/], ["secondaire", /\bresidence secondaire\b/], ["terrain", /\bterrain\b/], ["voiture", /\bvoiture\b/], ["moto", /\bmoto\b|\bscooter\b/], ["bijoux", /\bbijoux?\b/], ["montre", /\bmontres?\b/], ["credit-immo", /\b(credit|pret|emprunt) (immobilier|immo|maison)\b/], ["especes", /\bespeces\b|\bliquide\b/], ["crowdfunding-immo", /\bcrowdfunding\b/]];
+/** « CW8 », « EWLD » : les ETF que tout le monde appelle par leur sigle. */
+export const sigleEtf = (nom) => /^(?:cw ?8|ewld|pe ?500|wpea|dcam|paeem|pust|panx|psp5|mwrd|iwda|vwce|cspx|sxr8|eqqq)$/.test(nu(nom));
 /** La classe d'actif nommée, ou null. */
 export function bien(texte) { const s = nu(texte), x = BIENS.find(([, r]) => r.test(s)); const c = x && CLASSES.find((y) => y.id === x[0]); return c ? { classe: c.id, nom: c.nom, icone: c.icone, ou: s.search(x[1]) } : null; }
 
@@ -154,8 +156,10 @@ const INDICES = [[/\bs ?(?:et|n)? ?p ?500\b/g, "sp500", "S&P 500"], [/\bcac ?40\
 export const souder = (s) => INDICES.reduce((x, [r, y]) => x.replace(r, y), s);
 export const decouper = (mot) => INDICES.find(([, y]) => y === mot)?.[2] ?? null;
 const CHIFFRES = /s\s?(?:&|et|n)?\s?p\s?500|cac\s?40|nasdaq[ -]?100|stoxx(?: europe)?\s?(?:50|600)|sbf\s?120|dax\s?40|ftse\s?100|russell\s?2000|nikkei\s?225/giu;
+// « 12 parts de CW8 », « une PS5 450 € », « l'iPhone 15 à 900 € », « 60 € de SP95 » : ce chiffre-là fait partie du nom.
+const MODELES = /(?<![\p{L}\d])(?:cw\s?8|pe\s?500|(?:ps|playstation)\s?[1-6]|sp\s?9[58]|e(?:10|85)|iphone\s?\d{1,2}|ipad\s?\d{1,2}|galaxy\s?[sa]?\d{1,2}|windows\s?1[01]|mp[34]|[45]g)(?![\p{L}\d]|[.,]\d|\s*(?:€|euros?))/giu, SIGLE = /(?<![\p{L}\d])([A-Z]{2,4})\d{1,2}(?![\p{L}\d]|[.,]\d|\s*(?:€|euros?))/gu, VOITURES = /(?<![\p{L}\d])(?:clio|golf|polo|peugeot|renault|switch|audi [aq]|bmw s[ée]rie|m[ée]gane|c)\s?\d{1,4}(?=\s+(?:[àa]|pour)\s+\d{3})/giu;
 /** La même phrase, de la même longueur, où les chiffres d'un nom de titre ne se lisent plus comme une somme. noms : ceux de la personne. */
 export function abriter(phrase, noms = []) {
-  const cache = (x) => x.replace(/\d/g, "z"); let p = phrase.replace(new RegExp(`(?<![\\p{L}\\d])(?:${CHIFFRES.source})(?!\\d)`, "giu"), cache);
+  const cache = (x) => x.replace(/\d/g, "z"); let p = phrase.replace(new RegExp(`(?<![\\p{L}\\d])(?:${CHIFFRES.source})(?!\\d)`, "giu"), cache).replace(MODELES, cache).replace(VOITURES, cache).replace(SIGLE, (x, m) => (reconnaitre(m) ? x : cache(x)));
   for (const n of noms) if (/\d/.test(n) && /\p{L}{2}/u.test(n)) p = p.replace(new RegExp(`(?<![\\p{L}\\d])${n.trim().replace(/[.*+?^${}()|[\]\\/]/g, "\\$&").replace(/\s+/g, "\\s+")}(?!\\d)`, "giu"), cache); return p;
 }
