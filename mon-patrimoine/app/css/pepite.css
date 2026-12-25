@@ -101,3 +101,11 @@ html[data-micro="veille"] body:is(.bloque, :not(:has(.haut))):not(:has(.pep))::a
 .mia { padding: 4px 14px; } .mia-texte { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 14px/1.45 Figtree, sans-serif; color: var(--doux); }
 /* le bouton du son posé par la page d’essai : sa place dans l’en-tête de Pépite, et ailleurs quand il reste ouvert */
 [data-son].rond { pointer-events: none; } html[data-son] :is(.haut, .demo-bande) { padding-right: 68px; }
+
+/* Starflit : l'équipe de Pépite, agent par agent */
+.page-starflit { display: grid; gap: 16px; } .page-starflit > * { margin: 0; } .page-starflit > div:empty { display: none; } .sf-tete { display: flex; align-items: center; gap: 14px; } .sf-tete h1 { margin: 0; } .sf-tete p { margin: 2px 0 0; }
+.sf-essai { display: grid; gap: 12px; } .sf-essai small { color: var(--doux); text-align: center; } .sf-essai .puce { background: var(--creux); box-shadow: none; }
+.sf-equipe { list-style: none; padding: 0; display: grid; gap: 10px; } .sf-equipe li { display: flex; gap: 12px; padding: 14px; } .sf-equipe li > div { flex: 1; min-width: 0; } .sf-equipe b { font: 700 17px/1.25 Gabarito, sans-serif; } .sf-equipe p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.sf-equipe .sf-avis { margin-top: 8px; padding: 9px 12px; border-radius: 14px; background: var(--creux); color: var(--encre); font-weight: 600; } .sf-equipe .dit .sf-avis { animation: sf-dire .32s both; animation-delay: calc(var(--n) * 90ms); } .sf-fin > .i { color: var(--or); }
+@keyframes sf-dire { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .sf-equipe .dit .sf-avis { animation: none; } }

@@ -24,7 +24,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0.0"
-        if (modeleVoix) ndk { abiFilters "arm64-v8a", "armeabi-v7a", "x86_64" }
+        if (modeleVoix) ndk { abiFilters(*(project.findProperty("puces") ?: "arm64-v8a,armeabi-v7a,x86_64").split(",")) } // -Ppuces=arm64-v8a : un APK d'essai plus léger, pour les téléphones d'aujourd'hui
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

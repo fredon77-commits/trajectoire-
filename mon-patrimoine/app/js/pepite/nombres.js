@@ -102,6 +102,8 @@ export function reperer(texte) {
     // un numéro de téléphone, un code : pas une somme
     if (/^0\d+$/.test(w)) { let j = i + 1; while (/^\d\d$/.test(t(j)) || (/^[.\-]$/.test(t(j)) && /^\d\d$/.test(t(j + 1)))) j++; i = j; continue; }
     if (/^\d{9,}$/.test(w)) { i++; continue; }
+    // « un T2 », « un F4 », « ma N26 » : le nom d'un logement ou d'une banque, pas une somme.
+    if (colle(i) && !DEVISE.test(t(i + 1)) && ((/^[tf]$/.test(avant) && /^[1-9]$/.test(w)) || (avant === "n" && w === "26"))) { i++; continue; }
     // « x10 », « 10x », « multiplié par 3 » : un nombre de fois, pas une somme. « 3 x 20 euros » reste une somme.
     if (chiffre(i) && ((avant === "x" && !chiffre(i - 2)) || (avant === "par" && /^multipli/.test(t(i - 2))) || (t(i + 1) === "x" && colle(i + 1) && !chiffre(i + 2))) && !DEVISE.test(t(i + 1))) { i++; continue; }
     if (/^20\d\d$/.test(w) && /^(en|annee|debut|fin|janv|depuis)$/.test(avant) && !DEVISE.test(t(i + 1))) { i++; continue; }

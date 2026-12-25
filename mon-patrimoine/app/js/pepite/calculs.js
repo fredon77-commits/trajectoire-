@@ -47,6 +47,9 @@ function ordres(s) {
 }
 function pourcent(s) {
   if (!/\b(?:combien|cb|quel\w*|ca (?:fait|donne)|c est) ?(?:de |en |comme )?(?:%|pourcentage|pourcents?)|\ben (?:%|pourcentage|pourcents?)|\bquel pourcentage\b/.test(s) || nombres(s).length !== 2) return null;
+  // « loyer 700, salaire 2100, combien de pourcent » : ce qui sort, rapporté à ce qui rentre, dans l'ordre où c'est dit
+  const SORT = "(loyer|credit|charges|mensualites?|courses|epargne|pret)", RENTRE = "(salaire|revenus?|paie|paye)", y = new RegExp(`\\b${SORT} (?:de |a )?${N}${E},? (?:et |pour |sur )?(?:un |mon |des )?${RENTRE} (?:de |a )?${N}`).exec(s), z = !y && new RegExp(`\\b${RENTRE} (?:de |a )?${N}${E},? (?:et |pour )?(?:un |mon |des )?${SORT} (?:de |a )?${N}`).exec(s), c = y ? [y[1], y[2], y[3], y[4]] : z ? [z[3], z[4], z[1], z[2]] : null;
+  if (c && lit(c[3]) > 0) return dire(`${{ credit: "Crédit", epargne: "Épargne", mensualite: "Mensualité", mensualites: "Mensualités", pret: "Prêt" }[c[0]] || c[0][0].toUpperCase() + c[0].slice(1)} ${eur(lit(c[1]))} sur ${c[2]} ${eur(lit(c[3]))}, c’est ${net((lit(c[1]) / lit(c[3])) * 100, 1)} %.`);
   let x = new RegExp(`\\bde ${N}${E} (?:a|vers) ${N}`).exec(s); if (x) { const a = lit(x[1]), b = lit(x[2]), v = ((b - a) / a) * 100; return a > 0 ? dire(`De ${net(a)} à ${net(b)}, c’est ${v > 0 ? "+" : ""}${net(v, 2)} %.`) : null; }
   x = new RegExp(`${N}${E} (?:sur|par rapport a) (?:un total de )?${N}`).exec(s); if (x && lit(x[2]) > 0) return dire(`${net(lit(x[1]))} sur ${net(lit(x[2]))}, c’est ${net((lit(x[1]) / lit(x[2])) * 100, 2)} %.`); return null;
 }

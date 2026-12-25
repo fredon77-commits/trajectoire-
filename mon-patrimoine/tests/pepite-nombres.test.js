@@ -24,3 +24,7 @@ test("les jours, les mois, les durées et les taux", () => {
   assert.deepEqual([un("sur 20 ans", "duree").valeur, un("sur vingt ans", "duree").unite], [20, "ans"]); assert.equal(un("à 3,5 %", "taux").valeur, 3.5); assert.equal(un("à trois pour cent", "taux").valeur, 3);
 });
 test("aucune phrase ne fait planter le repérage", () => { for (const t of ["", null, undefined, "€", "mille", "et", "- - 5", "😀 600", "0", "00012", "9".repeat(60), "un ".repeat(200)]) assert.doesNotThrow(() => reperer(t)); });
+test("« un T2 », « ma N26 » : un nom, jamais une somme", async () => {
+  const { reperer: lit } = await import("../app/js/pepite/nombres.js"), sommes = (t) => lit(t).filter((x) => x.type === "montant").map((x) => x.centimes / 100);
+  assert.deepEqual(sommes("loyer du T3 à 700 euros"), [700]); assert.deepEqual(sommes("n26 80"), [80]); assert.deepEqual(sommes("un F4 à 180000"), [180000]); assert.deepEqual(sommes("courses 26 80"), sommes("courses 26,80")); assert.deepEqual(sommes("internet t 3 euros"), [3]);
+});

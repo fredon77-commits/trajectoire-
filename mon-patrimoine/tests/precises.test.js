@@ -48,3 +48,14 @@ test("arnaques : une approche, un lien déjà cliqué, un gain qui double", asyn
   for (const t of ["un mec sur insta me propose de faire fructifier mon argent", "j'ai cliqué sur le lien du sms et j'ai mis ma carte", "un conseiller sur telegram me dit qu'il peut doubler mon argent"]) assert.ok(["reperer-arnaque", "code-par-sms", "carte-volee", "argent-facile"].includes((await plan(t)).reponse?.id), t);
 });
 test("une crise en cours : les secours d'abord", async () => assert.match(await texte("il fait une crise il tremble de partout"), /112 ou le 15/));
+test("posé de travers, mais entier : une moyenne, une répartition, un solde, un resto ce soir, un pourcentage", async () => {
+  const { monde: m2, propres: p2 } = await import("./pepite-aide.js"), { demanderPlan: dp } = await import("../app/js/services/cerveau.js"), dit = async (t) => { m2("riche"); const r = await dp(t, {}); return { t: p2(r.reponse?.texte), a: r.actions }; };
+  assert.match((await dit("combien pour l'électricité par mois en moyenne")).t, /Électricité, gaz » : 80 € par mois, dans tes charges fixes/); assert.match((await dit("combien pour l'eau en moyenne par mois")).t, /Je ne vois rien à « Eau »/); assert.match((await dit("mon patrimoine est réparti comment")).t, /^Ta répartition :/);
+  assert.match((await dit("c'est quoi les 900 euros sur mon compte")).t, /noté sur « Compte courant » : 900 €/); assert.match((await dit("c'est quoi les 400 euros sur mon compte ?")).t, /Je ne retrouve pas 400 €/); assert.deepEqual((await dit("combien je peux dépenser pour un resto ce soir")).a[0].args, { quoi: "depense", nom: "Resto" });
+  assert.match((await dit("loyer 700, salaire 2100, combien de pourcent")).t, /Loyer 700 € sur salaire 2 100 €, c’est 33,3 %/); assert.match((await dit("salaire 2100 loyer 700 ça fait combien de pourcent ?")).t, /33,3 %/);
+});
+test("un bien loué : le loyer rentre ; « que je loue » : elle demande, elle ne devine pas", async () => {
+  for (const [q, nom, c] of [["J'ai un T2 loué 550 €", "Loyer du T2", 55000], ["ma maison est louée 900 par mois", "Loyer de la maison", 90000], ["j'ai une maison louée 900 par mois à une dame", "Loyer de la maison", 90000], ["mon appart est loué 650 euros", "Loyer de l’appartement", 65000], ["j'ai un T2 à Nantes loué 550 € par mois", "Loyer du T2", 55000]]) { const p = await plan(q), a = p.actions[0]; assert.equal(a.nom, "ligne-mettre", q); assert.equal(a.args.liste, "revenus", q); assert.equal(a.args.nom, nom, q); assert.equal(a.args.montant, c, q); }
+  const p = await plan("j'ai un petit studio que je loue à 420 €"); assert.match(propres(p.question.texte), /tu le touches ou tu le paies/); assert.equal(p.actions.length, 0); assert.deepEqual(p.question.choix.map((x) => x.suite[0].args.liste), ["revenus", "charges"]);
+  for (const q of ["j'ai un studio que je loue 80 € la nuit", "j'ai une maison louée 900 ?"]) assert.equal((await plan(q)).actions.length, 0, q);
+});

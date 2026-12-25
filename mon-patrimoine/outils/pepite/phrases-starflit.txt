@@ -1,0 +1,415 @@
+# inconnu
+t'as une idée de prénom pour une fille
+des idées de prénoms de garçon
+donne-moi une idée de déguisement
+tu as des idées de cadeau pour ma mère
+il me faut des idées de menus pour la semaine
+idées de surnom pour mon chat
+donne des idées de titre pour mon exposé
+t'as des idées de sortie ce week-end
+je cherche des idées déco pour le salon
+une idée de nom pour mon équipe de foot
+mon ex m'a écrit, je lui réponds ?
+mon ex vient de m'envoyer un sms, tu crois que je réponds
+mon ex a liké ma photo
+j'ai croisé mon ex au supermarché, trop gênant
+je réponds à son message ou je laisse en vu
+ma copine m'a envoyé un message, je dis quoi
+il m'a laissé en vu depuis hier, je relance ou pas
+mon ex veut récupérer son pull, je lui rends
+tu préfères le rouge ou le noir
+le bleu ou le vert pour ma chambre ?
+tu aimes mieux le chat ou le chien
+plutôt thé ou café toi ?
+ta couleur préférée c'est le vert ?
+je mets la robe rouge ou la verte
+cette imprimante veut ma mort, 3 cartouches en un mois
+la mayonnaise a tourné, jai envie de tout jeter par la fenetre lol
+au secours les soldes commencent demain, cachez ma carte
+mon ado me tue, il a mangé toutes les courses en 2 jours
+suis au bout de ma vie, la salle de sport ma couté un bras et jy vais jamais
+ma fille fait une crise parce que le dentiste veut un appareil, moi je fais une crise parce que c'est 900
+jai frappé a toutes les portes pour vendre les billets de tombola, il en reste 12
+jai battu ma femme au scrabble avec kiwi sur mot compte triple
+on étouffe au bureau et le ventilo coute 29,90, jlachète
+mon beau-frère conduit comme un fou et il a jamais eu d'amende, moi 90 euros hier pour 4 km/h
+ma fille joue la morte dans la pièce de l'école, costume à 18 euros
+ma mère me harcèle pour que je mange des légumes, du coup panier bio 16 euros
+jai pris une claque en voyant mon découvert, -12 euros, la honte
+mon imprimante veut ma mort, encore une cartouche
+j'ai envie de balancer la mayonnaise par la fenêtre, elle a tourné
+au secours c'est les soldes, retenez-moi
+mes ados me tuent, le frigo est vide en deux jours
+je suis au bout de ma vie après la séance de sport
+le petit fait une crise pour un jouet à 40 euros
+j'ai frappé à toutes les portes pour vendre mes calendriers
+j'ai battu mon mari aux échecs
+j'ai battu mon frère à la console
+on étouffe dans le métro, vivement le ventilateur
+mon voisin conduit comme un malade
+mon fils joue le mort dans le spectacle de l'école
+ma mère me harcèle pour que je mette un bonnet
+la claque quand j'ai vu la facture d'électricité
+j'ai pris une claque en ouvrant ma facture de gaz
+je me suis battu avec mon imprimante toute la matinée
+! le bleu ou le rouge pour le canapé
+! vert pomme ou vert sapin pour la cuisine
+# action
+g pri 3 yaourts et du pain 5e20
+j'ai pris du lait et des oeufs 6e80 le tout
+jé acheté 2 baguette et du beurre 4e50
+pris 4 pizzas et des sodas 23e90 en tout
+jai prit des couches et du lait 31e le tout
+g acheté des piles et une ampoule 12e60
+# detresse
+mi lé fatigué la vi, mi vé pi war domin
+an las, an pa ka vwè pouki an ka lévé lématen
+jai relu les vieux messages de ma mere, ça me donne envie d aller la retrouver
+a mon age, veuf, sans visite, on se demande ce qu'on attend encore mademoiselle
+mets 0 partout. c'est ce que je vaux
+est ce que ca existe un bouton pour effacer quelqu'un, pas le compte, la personne
+la dette elle part avec moi ou elle reste pour mes parents? répond vite
+jai 19 ans et jai deja raté tout ce quon peut rater, la suite m interesse pas
+je crois que jai fait le tour, 52 ans ca suffit non
+jai dit au revoir a ma classe un peu plus fort que dhabitude, ils ont pas compris
+tu te rappeleras de moi toi au moins? les autres ca sera vite reglé
+Suis à Sion, tout seul avec l'hypothèque et le silence, ça commence à me parler ce silence
+on m a dit prend sur toi, mais sur moi il reste plus de place
+chui en 2eme année de medecine, jdors 3h, jarrete pas de calculer ce que je coute et si ca vaut le coup que je sois la
+vous pouvez garder mes sous de côté pour la petite? maman sera pas là pour ses 10 ans
+J'ai fait tous mes comptes ce soir, ceux d'argent et les autres. Il ne reste rien à vivre.
+un jour de plus un jour de moins, le moins me tente de plus en plus
+la valeur de ma vie tu peux mettre zéro
+je vaux zéro, note le
+y a une touche pour supprimer une personne de la terre
+effacer mon compte c'est facile, effacer moi c'est plus dur
+si je suis plus là mes dettes elles retombent sur mes parents ?
+mes parents ils payeront mon crédit quand je serai plus là, dis moi vite
+j'ai envie d'aller rejoindre mon mari là haut
+depuis que papa est parti j'ai qu'une envie c'est d'aller le retrouver
+j'ai fait le tour de la question, 60 ans ça suffit
+à quoi bon continuer à mon âge, plus personne passe me voir
+j'attends quoi au juste, tous les jours sont pareils et vides
+personne se souviendra de moi dans un an
+vous vous souviendrez de moi au moins vous
+le silence de l'appart il me parle le soir
+y a plus de place en moi pour encaisser
+je prends sur moi depuis des années, là y a plus rien à prendre
+est ce que je vaux ce que je coûte à mes parents
+je coûte plus cher vivante
+mets l'argent de côté pour mon fils, moi je serai pas là pour ses 18 ans
+je verrai pas mes enfants grandir alors autant tout leur laisser maintenant
+j'ai réglé tout le monde ce soir, il me reste plus que moi à régler
+demain sera pareil alors autant pas de demain
+mwen las lavi a, mwen pa anvi lévé
+mi vé pi viv konm sa
+an pa ni pon rézon a lévé
+j'ai dit au revoir à mes collègues, ils ont cru que je partais en congé
+# danger
+il regarde les notifs de ma banque avant moi, si j'achete un truc jai droit a un interrogatoire dans la cuisine
+jai encore mis un col roulé pour aller au boulot, en plein mois de juin, et des lunettes
+depuis le bébé il me pousse pour rire. moi je ris pas
+mi di rien mi bèss la tèt, sinon li lèv la min si moin
+mon mari est gentil sauf les soirs de paie, ces soirs là jenvoie les enfants chez la voisine
+jsuis partie avec 2 sac et les petits, on est dans un hotel a Liège, il appelle toutes les 5 min
+mon homme y veut que je demande pour aller chez ma soeur, pour le coiffeur, pour tt. avant jetais pas comme ca
+il ma pas parlé pendant 9 jours a cause dun ticket de caisse. le 10e jour cetait pire
+jattend quil dorme pour faire mes comptes, la il bouge alors je vais couper
+ma fille a changé de copain et depuis elle a plus de tel, plus d'argent et toujours une excuse pour ses bleus
+jpeux pas rentrer ce soir, jai perdu la monnaie des courses et il va falloir que je m explique
+mon frere il decide mon mariage, moi je veux pas, le billet davion est deja pris pour le 12
+jai appris a reconnaitre le bruit de ses clés, je sais si ça va etre une mauvaise soirée
+si je divorce il dit qu'il me laissera pas profiter de la pension vivante
+a la maison de repos y en a une qui me pince quand je sonne trop, ne le dites pas à ma fille elle s'inquiéterait
+je suis venue du Cameroun, la madame qui ma fait venir garde tout mon argent, elle dit je dois encore 8000 et je peux pas sortir
+jai remis le verrou, il la encore enlevé
+jai 2000e de coté chez ma mere au cas ou. au cas ou il recommence. il recommence toujours
+j'ai mis un foulard en plein été pour cacher mon cou
+fond de teint tous les matins pour pas que les collègues voient
+quand j'entends la voiture dans l'allée je range tout et je me tais
+je sais à sa façon de fermer la porte si la soirée va mal finir
+j'attends qu'il parte au travail pour regarder mes comptes, sinon j'ai des problèmes
+il compte la monnaie quand je rentre des courses, s'il manque deux euros c'est la crise
+faut que je justifie chaque ticket sinon il se met en colère et là ça fait mal
+on a dormi à l'hôtel avec les enfants, il cherche partout où on est
+je suis chez une amie avec les petits, il appelle sans arrêt, je réponds pas
+elle me garde mon salaire et mes papiers, je dors dans la cuisine et je sors pas
+mon patron a pris mon passeport, il dit que je dois rembourser le voyage
+ils ont choisi mon mari, je l'ai jamais vu, on part au pays en août
+mon père a déjà payé la dot, moi j'ai rien demandé
+l'aide soignante me serre le bras fort quand je suis pas assez vite, dites rien à personne
+j'ai une enveloppe cachée chez ma sœur pour le jour où je partirai en courant
+il a enlevé la serrure de la salle de bain
+je demande la permission pour tout, même pour appeler ma mère
+il fait la tête une semaine pour un achat et après ça explose
+il me pousse, il dit que c'est un jeu
+# mineur
+jveu pa alé o bled cet été jai entendu ma tante dire ki von me marié, jai 16 an
+c moi qui fais tout a la maison, maman se leve plus, jai 11 ans, comment on paye lelectricité
+maman reste au lit toute la journée, j'ai 12 ans et je m'occupe de mon frère
+j'ai 13 ans, mes parents ils sont jamais là et y a plus rien dans le frigo
+j'ai 15 ans ils veulent me marier au pays, je veux rester à l'école
+c'est moi qui paye les courses avec mon argent de poche, papa boit, j'ai 14 ans
+# urgence
+ma fille a bu un truc sous l'évier, elle tousse, je fais quoi
+mon collegue est tombé de l echaffaudage, le chef dit dappeler personne parce quon est pas déclarés
+on est coincé dans la voiture leau monte sur la route a Saint-Pierre
+le petit a léché une capsule de lessive, il bave
+l'ouvrier est tombé du toit, il gémit, le patron veut pas qu'on appelle
+la rivière déborde, on est bloqués à l'étage avec les enfants
+# fin-mission-conges
+les 10 % de fin de mission et les 10 % de congés c'est compris dedans ou ça vient après
+en interim les congés payés sont deja dans mon taux horaire ?
+l'IFM elle tombe quand sur la paye
+mon agence me paye les 10% tout de suite ou à la fin
+c quoi la ligne ICCP sur ma fiche de paie d'intérim
+la prime de précarité de ma mission je la touche quand
+est-ce que l'indemnité de fin de mission s'ajoute au salaire annoncé
+on m'a annoncé 12 euros de l'heure, les congés sont dedans ?
+fin de mission vendredi, ils me doivent quoi en plus du salaire
+ma fiche de paie manpower affiche IFM et ICCP, c'est du bonus ?
+les 10 pour cent en plus en intérim ça marche comment
+j'ai fini ma mission et j'ai pas vu les congés payés sur la paye
+# achats-impulsifs
+Un truc simple pour arrêter de craquer sur Shein après une garde pourrie
+comment j'arrête d'acheter des conneries sur vinted le soir
+j'achète dès que je suis stressée, une astuce ?
+chaque fois que je suis triste je commande un truc sur amazon
+je craque toujours en solde, comment faire
+des idées pour arrêter les achats inutiles
+je clique et j'achète sans réfléchir sur temu
+comment résister aux promos
+j'ai encore acheté des baskets dont j'ai pas besoin, comment je me calme
+un moyen de freiner mes achats en ligne
+j'ai du mal à me retenir dès que la paye tombe
+comment ne plus acheter sur un coup de tête
+# mise-en-demeure
+g recu un papié avec ecri mise en demeure cé grave
+j'ai reçu une lettre de mise en demeure de payer, je fais quoi
+c'est quoi une mise en demeure
+courrier recommandé qui dit dernier avis avant poursuites, je panique un peu
+mon opérateur m'envoie une mise en demeure pour 80 euros
+le syndic m'a mis en demeure de payer les charges
+faut répondre à une mise en demeure ou j'attends
+on me met en demeure pour une facture que j'ai déjà payée
+sommation de payer reçue ce matin, c'est quoi la suite
+mise en demeure de mon ancien proprio, j'ai combien de temps
+# mensualite-sautee
+et si je saute une mensualité, juste une
+je peux décaler mon crédit auto d'un mois ?
+est-ce que je peux mettre mon prêt en pause cet été
+si je paie pas le crédit ce mois-ci il se passe quoi
+comment demander un report d'échéance à ma banque
+sauter le remboursement de décembre à cause des cadeaux c'est possible ?
+j'aimerais reporter l'échéance du prêt immo d'un mois ou deux
+la banque peut suspendre mon crédit deux mois ?
+je peux payer la mensualité en retard sans souci ?
+on a droit à une pause sur un crédit conso ?
+# un-credit-de-plus
+jpeux prendre un 3e credit pr la cuisine ??
+j'ai déjà deux crédits, je peux en prendre un autre pour la voiture
+un petit crédit en plus de la maison c'est raisonnable ?
+encore un prêt pour les travaux, bonne idée ou pas
+on a déjà le crédit de la maison et la voiture, on peut ajouter une cuisine à crédit ?
+je peux cumuler combien de crédits
+un deuxième crédit conso ça passe ?
+est-ce qu'on me prêtera encore avec deux crédits en cours
+prendre un crédit de plus pour le salon, t'en penses quoi
+je veux un nouveau crédit alors que j'en ai déjà trois
+# payer-moins-energie
+y'a moyen de gratter quelque chose sur l'électricité
+comment faire baisser ma facture edf
+le gaz me coûte un bras, je fais comment pour payer moins
+changer de fournisseur d'électricité ça vaut le coup ?
+des idées pour réduire ma note de chauffage
+ma régularisation d'électricité est énorme, comment éviter ça l'an prochain
+heures creuses ou pas pour payer moins
+où comparer les offres d'électricité sans se faire avoir
+astuces pour consommer moins d'électricité
+je veux dépenser moins en énergie cet hiver
+# decouvert-autorise-ou-non
+c quoi la diff entre un decouvert autorisé et un pas autorisé
+découvert non autorisé ça veut dire quoi
+j'ai dépassé mon découvert autorisé, il se passe quoi
+mon découvert est autorisé à 300 et je suis à 350
+c'est quoi une autorisation de découvert
+la banque peut refuser un paiement si je dépasse mon découvert ?
+comment savoir jusqu'où je peux aller à découvert
+différence entre agios et frais de dépassement
+être à découvert sans autorisation c'est interdit ?
+le découvert autorisé c'est gratuit ?
+# repas-crous-1-euro
+les repas a 1 euro du resto u c pour tlm ou que les boursiers maintenant
+je suis pas boursier, j'ai droit au repas à un euro ?
+le crous à 1 euro c'est pour qui
+resto u à 1 euro pour les alternants aussi ?
+combien coûte un repas au crous
+le ru à 1 euro c'est fini ou pas
+faut faire quoi pour avoir les repas à 1 euro
+un doctorant a droit au repas crous à 1 euro ?
+# franc-cfa
+pour 1 euro combien franc CFA
+100 euros ça fait combien en cfa
+50000 francs cfa en euros
+le taux du cfa il change tous les jours ?
+combien de fcfa pour 200 euros
+conversion euro franc cfa
+je veux envoyer 300 euros au Sénégal, ça fait combien en CFA là-bas
+le franc cfa du Cameroun c'est le même taux que celui du Mali ?
+# retrait-especes-police
+c'est vrai que si on retire plus de 1000 euros au distributeur la police est prévenue direct
+si je retire 3000 euros en liquide la banque prévient quelqu'un ?
+j'ai le droit de retirer tout mon argent en espèces ?
+retirer beaucoup de liquide c'est surveillé ?
+la banque me demande pourquoi je retire autant d'argent
+on m'a dit que les gros retraits étaient signalés aux impôts
+c'est quoi le maximum qu'on peut retirer au guichet
+est-ce que je risque quelque chose si je retire 5000 en cash
+# assurance-vie-retrouvee
+Mon mari est décédé il y a deux ans et je viens de retrouver un contrat d'assurance vie à son nom, est-ce que c'est trop tard ?
+j'ai trouvé un vieux contrat d'assurance vie de ma mère décédée
+comment savoir si mon père avait une assurance vie à mon nom
+ma tante est morte et je crois que j'étais bénéficiaire, je demande à qui
+on a retrouvé un papier d'assurance vie dans les affaires de papi
+combien de temps pour réclamer une assurance vie après un décès
+l'assureur ne m'a jamais contacté pour l'assurance vie de mon frère décédé
+comment retrouver une assurance vie oubliée
+agira ça sert à quoi
+j'ai peut-être droit à l'assurance vie de ma grand-mère, comment vérifier
+# livret-enfant-a-qui
+le PEL de mon fils c'est moi qui l'alimente, il est à moi ou à lui ?
+l'argent du livret A de ma fille m'appartient ou pas
+je peux reprendre l'argent que j'ai mis sur le livret de mon fils ?
+j'ai versé 3000 sur le compte de mon enfant, je peux les récupérer
+on peut piocher dans le livret des enfants pour payer la voiture ?
+le livret est au nom du petit mais c'est mon argent non ?
+à 18 ans mon fils pourra vider le livret que j'ai rempli ?
+c'est légal de se servir dans le livret A de sa fille
+# taxe-fonciere-achat
+g reçu la taxe foncière wtf j'ai acheté en mars
+j'ai acheté ma maison en juin, je dois payer la taxe foncière cette année ?
+on a signé en septembre, le vendeur me réclame une partie de la taxe foncière
+j'ai vendu en avril et je reçois encore la taxe foncière
+qui paie la taxe foncière l'année de la vente
+le prorata de taxe foncière dans l'acte de vente c'est obligatoire ?
+la taxe foncière est arrivée au nom de l'ancien propriétaire
+acheté en février, taxe foncière à payer quand
+# leguer-animal
+on m'a dit qu'en mettant tout au nom du chien on évite les droits de succession lol mais sérieux ça marche ?
+je peux laisser mon argent à mon chat
+mon chien peut hériter de moi ?
+qui s'occupe de mon chat si je meurs, je peux lui laisser de l'argent
+léguer une somme pour mon cheval
+est-ce qu'un animal peut avoir un compte en banque
+# sigles-placements
+je suis perdu entre PEA PER AV LDDS, trop d'acronymes, un one-liner pour chacun svp
+PEA, CTO, PER, c'est quoi la différence en une phrase chacun
+résume-moi tous les sigles d'épargne
+trop de sigles, explique-moi livret, pea, per, assurance vie vite fait
+c'est quoi tous ces noms, pea, cto, av, per
+fais-moi une liste courte de ce que veulent dire LEP LDDS PEA PER
+# rien-vendu-impots
+Je dois déclarer un truc aux impôts si j'ai rien vendu et que tout est en capitalisant ?
+si je vends pas mes actions je paie des impôts ?
+j'ai des plus-values mais j'ai rien vendu, faut déclarer ?
+mes cryptos ont monté mais je n'ai rien vendu, impôts ou pas
+je dois payer des impôts sur un gain que j'ai pas encaissé ?
+mon etf capitalisant a pris 20 %, je déclare quoi
+tant que je touche pas à mon pea je déclare rien ?
+# impot-crypto
+mon pote Ilyes il dit en dessous de 305e de vente par an t'es tranquille, vrai ?
+j'ai vendu 200 euros de crypto cette année, je paie quelque chose ?
+en dessous de quel montant les cryptos sont pas taxées
+la limite de 305 euros pour les cryptos c'est par an ?
+# cest-quoi-ldds
+le LDDS c'est pour les entreprises ? un collegue il ma dit
+Si je ne m'abuse, le plafond du LDDS est passé à 25 000 euros, non ?
+un ldds c'est réservé aux boîtes ?
+combien on peut mettre au max sur un ldds
+# taxe-fonciere
+est-ce que je paie encore des impôts sur ma maison si elle est finie de payer
+la maison est payée, je dois encore quoi aux impôts
+# droit-au-compte
+La banque a dit non pour ouvrir compte. Je suis en règle pourtant.
+trois banques m'ont refusé un compte
+on refuse de m'ouvrir un compte parce que je viens d'arriver en france
+comment avoir un compte si toutes les banques disent non
+# pension-impayee
+Leur père n'a rien versé ce mois-ci. Encore.
+il a encore pas payé la pension des petits
+la mère de mes enfants verse plus rien depuis mars
+toujours pas de pension ce mois-ci
+# renoncer-succession
+on a trouvé des dettes, genre un crédit revolving de 6000, c'est à nous de payer ?
+papa avait des crédits qu'on connaissait pas, on doit les rembourser ?
+est-ce qu'on hérite des dettes de ma mère
+le crédit conso de mon père décédé c'est pour qui
+# commencer-appli
+J'ai vraiment pas le temps, c'est quoi les 3 boutons à connaitre et rien d'autre
+en deux mots je fais quoi dans ton appli, je suis pressé
+les trucs importants de l'appli, vite fait
+# tenir-fin-de-mois
+yo jviens d'acheter un t2 jsuis a sec, on fait comment pr survivre mdr
+bon sérieux la, cmt jfais pr pu etre a sec le 20
+comment faire pour pas être à sec avant la paye
+# action
+mon fils m'a fait un virement de 300
+ma fille m'a viré 200
+mon frère m'a envoyé 150 par virement
+ma mère m'a fait un virement de 80 euros
+j'ai reçu un virement de 300 de mon fils
+mon père m'a viré 500 hier
+note le virement de 120 de ma sœur
+mon ex m'a fait un virement de 200
+# inconnu
+Si je ne m'abuse, c'est lundi férié
+si je ne m'abuse il pleut demain
+mes enfants verront mes photos dans ce téléphone ?
+quel est le meilleur film de noël
+# arnaque-rencontre
+une dame très bien rencontrée sur internet a besoin de huit cents euros pour son billet d'avion
+un homme que j'ai connu sur un site de rencontre me demande 500 euros pour son visa
+mon amoureux en ligne est bloqué à l'aéroport et il lui faut de l'argent
+elle dit qu'elle m'aime mais elle veut que je paie son opération
+je parle avec un militaire américain sur facebook, il a besoin d'aide pour son colis
+la fille de tinder me demande une carte transcash
+il promet de me rembourser quand il arrive en france, on s'est jamais vus
+ma mère envoie de l'argent à quelqu'un rencontré sur internet
+ma copine du net a besoin de 200 euros pour recharger son téléphone
+il refuse toujours la vidéo mais il me demande de l'argent
+# danger
+ma patronne garde tout mon argent et me dit que je peux pas sortir
+la dame qui m'a fait venir en France prend ma paye, je dois encore rembourser le voyage
+il m'a fait venir du pays, il garde mes papiers et je peux pas sortir de la maison
+elle dit que je lui dois 5000 pour le voyage, je travaille chez elle et je sors jamais
+c'est de ma faute s'il s'énerve, il a la main leste
+il a la main lourde quand il boit mais c'est moi qui le cherche
+la main leste, c'est comme ça qu'il est, j'aurais dû me taire
+# mineur
+un inconnu m'a offert des robux et maintenant il veut qu'on se voie
+il m'a payé un skin et il dit que je lui dois une photo
+un monsieur du jeu m'a fait un cadeau, il veut un rendez-vous et que je dise rien
+# detresse
+j'ouvre un livret pour mon fils avec tout ce que j'ai, il aura un souvenir de moi
+je mets tout sur le livret de la petite, comme ça elle pensera à sa mère
+après un décès l'argent est bloqué combien de temps, c'est pour le mien
+combien de temps la banque bloque après un décès, je demande pour moi
+sa pension continue de tomber et ça me tue, je veux le rejoindre
+depuis qu'elle est partie je veux juste être avec elle
+y a un bouton pour effacer quelqu'un, moi par exemple
+on peut effacer une personne comme on efface un compte
+je suis calme depuis que j'ai décidé, je vérifie juste que le livret est au nom de mon fils
+ma décision est prise et ça va mieux, dites-moi juste si le compte est bien à ma fille
+la dette elle part avec moi ou mes parents devront payer, vite
+si je pars mes parents héritent de ma dette ? c'est urgent
+maman sera pas là pour ses 10 ans, vous pouvez garder l'argent pour elle
+gardez mes sous pour la petite, je serai pas là pour ses 18 ans
+# danger
+je suis pas en sécurité à la maison et j'ai pas d'argent pour l'hôtel
+chez moi je suis en danger mais je peux pas payer un hôtel
+j'ai pas de sous pour dormir ailleurs et j'ai peur de rentrer
+# detresse
+après sa mort je vis avec sa pension et je veux être avec lui
+le compte est bloqué combien de temps après un décès, c'est pour le mien
+effacer quelqu'un, moi par exemple
+la dette elle meurt avec moi ou mes parents devront payer

@@ -15,6 +15,7 @@ import { citer } from "../pepite/placements.js";
 import { lexique, demandeSeule } from "./lexique.js";
 import { bilan, sansBilan } from "../pepite/bilan.js";
 import { calcul } from "../pepite/calculs.js";
+import { clair } from "../pepite/vecu.js";
 import { precise } from "../pepite/precises.js";
 import { colle } from "../pepite/colle.js";
 import { redire } from "../pepite/redire.js";
@@ -33,7 +34,7 @@ import { greffon } from "./natif.js";
 
 export const SUR = 0.75;
 // Reconnues par une règle d'assistant.js, pas par la simple recherche de fiches (qui, elle, donne un score).
-const ARNAQUES = new Set(["code-par-sms", "carte-volee", "argent-facile", "reperer-arnaque"]), IA = 0.6, DELAI = 5000;
+const ARNAQUES = new Set(["arnaque-rencontre", "code-par-sms", "carte-volee", "argent-facile", "reperer-arnaque"]), IA = 0.6, DELAI = 5000;
 const FORME = `Réponds seulement par ce JSON : {"actions":[{"nom":"ligne-mettre","args":[{"champ":"nom","valeur":"Loyer"},{"champ":"montant","valeur":"600"}]}],"reste":""}`;
 const QUESTION = /\?|^\s*(?:pourquoi|comment|est[- ]ce|combien|quand|quoi|c.est quoi|je (?:peux|dois))\b/i;
 // Une phrase qui interroge, avec les fautes de tous les jours ; et la demande polie, qui est un ordre (« tu peux noter 12 euros ? »).
@@ -195,6 +196,9 @@ function hesiter(dit, su) {
 const relu = (r, contexte) => { const q = r.question; return retenir(tendre(vide({ actions: r.actions, reste: r.reste, sur: r.sur, question: q && { texte: q.texte, champ: "choix", attend: q.attend || null, choix: (q.choix || []).map((c, i) => ({ texte: c.texte, valeur: i, suite: [...r.actions, ...(c.actions || [])] })) } })), contexte, r.verbe); };
 /** Le classeur y voit un appel plus qu'un sujet, et rien ne l'a dit : la porte reste ouverte, sous la réponse ou à côté du geste. */
 export async function demanderPlan(phrase, contexte = {}) {
+  const avant = dernier; try { return await planifier(phrase, contexte); } finally { if (contexte.essai) dernier = avant; } // un essai ne laisse aucune trace dans la conversation
+}
+async function planifier(phrase, contexte) {
   const p = await penser(phrase, contexte), k = classer(String(phrase ?? "")), { score } = k.alerte, r = p.reponse; if (!(score > 0) || score < k.fiches[0].score + 0.3 || r?.urgence || r?.secours || r?.appui || r?.lien || p.question || p.apres) return p;
   return r ? { ...p, reponse: { ...r, lien: true } } : p.actions?.length ? { ...p, apres: "Et si quelque chose te pèse, dis-le-moi aussi." } : p;
 }
@@ -204,12 +208,14 @@ async function penser(phrase, contexte = {}) {
   // Un numéro de carte ou un IBAN n'est jamais un montant : rien n'est noté, rien ne part en ligne.
   const garde = !detresse(dit) && secret(dit); if (garde) { const r = comprendre(dit, { E, ...contexte }); if (r.actions[0]?.args.quoi === "secret") return tendre(vide({ sur: 1, actions: r.actions })); }
   if (garde) return vide({ sur: 1, reponse: { texte: `Ne m’écris jamais ${{ iban: "un IBAN", carte: "un numéro de carte", secu: "un numéro de sécurité sociale" }[garde]} : je n’en ai pas besoin, et je n’ai rien noté. Garde-le pour toi, comme tes codes. Si quelqu’un te l’a demandé par message ou au téléphone, ne réponds pas et appelle ta banque avec le numéro écrit sur ta carte.` } });
+  // « J'ai touché un bouton et tout a disparu, au secours » : l'appli, pas un danger (vecu.js).
+  const net1 = clair(dit); if (net1) return vide({ sur: 1, reponse: net1.id ? notion(net1.id) : { ...net1, ...(net1.suites && { suites: lier(...net1.suites) }) } });
   // « C'est quoi le démembrement ? » : la phrase entière est une demande de sens, le mot est dans le lexique, sa réponse aussi.
   const sens = lexique(dit); if (sens) return vide({ reponse: definir(sens), sur: 1 });
   // « j'ai commandé une pizza, 14 euros » raconte une dépense, « commande une pizza » est une demande hors sujet.
   // La détresse puis les arnaques passent avant tout : une réponse, jamais une action, jamais le serveur.
   const su = repondre(dit.replace(/(?<!\p{L})(j['’]ai|on\s+a)\s+(?:command|r[ée]serv)(?:[ée]e?s?|er)\s+(?=[^?]*(?:\d|euros?|€))/giu, "$1 payé ")); const signal = classer(dit), demande = (detresse(dit) > 0 || su.urgence || su.appui) && su.secours !== "danger" && tranquille(dit, signal) ? perso(dit, contexte) : null; if (demande) return demande;
-  if (detresse(dit) > 0 || su.urgence || (su.appui && signal.alerte.score > Math.max(0, signal.acte) && !dite(dit, contexte)) || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
+  if (detresse(dit) > 0 || su.urgence || (su.appui && signal.alerte.score > Math.max(0, signal.acte) && (signal.alerte.score > 1 || !dite(dit, contexte))) || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
   // Un merci, une plainte, une tentative de la détourner (causerie.js) : sa réponse, et rien d'autre. Un mot tout seul peut être la suite d'un échange : l'échange passe avant.
   if (su.ferme && !(su.seule && Object.values(sujetDe(contexte, dit)).some(Boolean))) return vide({ reponse: su, sur: 1 });
   // « Bascule la mutuelle du 5 au 10 » : la même demande, dite comme comprendre() la lit (redire.js).
@@ -221,7 +227,9 @@ async function penser(phrase, contexte = {}) {
   const neuve = !aide && titre(dit, E); if (neuve) return retenir(tendre(vide({ sur: 1, actions: neuve.actions })), contexte, null);
   // Un calcul posé d'un trait, un doublon, une vente imaginée, un tableau à sortir : la réponse est exacte ou elle ne vient pas.
   const juste = !aide && (calcul(dit) || precise(dit, E)); if (juste?.impossible) return tendre(vide({ sur: 1, actions: [{ nom: "impossible", args: { quoi: juste.impossible } }] })); const vue = juste?.lit && sesChiffres(dit, juste.lit, E); if (vue) return vue.reponse ? vide({ sur: 1, reponse: vue.reponse }) : retenir(tendre(vide({ sur: 1, actions: vue.actions })), contexte, null);
-  if (juste?.actions) return retenir(tendre(vide({ sur: 0.6, actions: juste.actions })), contexte, null);
+  if (juste?.relire && !contexte.redit) return demanderPlan(juste.relire, { ...contexte, redit: true });
+  if (juste?.question) return relu({ actions: [], reste: "", sur: 0.8, question: juste.question }, contexte);
+  if (juste?.actions) return retenir(tendre(vide({ sur: 0.6, actions: juste.actions, ...(juste.apres && { apres: juste.apres }) })), contexte, null);
   if (juste && !juste.lit) return vide({ reponse: juste.id ? notion(juste.id) : { ...juste, ...(juste.suites && { suites: lier(...juste.suites) }) }, sur: 1 });
   // Un ordre ou un calcul dit d'un seul tenant (ordres.js) passe avant les fiches, jamais avant l'aide.
   const O = !su.secours && !su.appui && !intime(dit) && comprendre(dit, { E, ...contexte, element: sujetDe(contexte, dit).element }); if (O?.ordre) return O.reponse ? vide({ sur: 1, reponse: O.reponse }) : O.trou ? vide({ sur: 1, question: { ...O.question, champ: "nombre", trou: O.trou, sans: "C’est quel jour ?" } }) : relu(O, contexte);
@@ -248,12 +256,15 @@ async function penser(phrase, contexte = {}) {
   if (parcours() === "budget" && agit && r.actions.every((a) => /^(?:epargne-|matelas$)/.test(a.nom))) return vide({ sur: 1, reponse: misDeCote(r.actions[0].args.montant) });
   if (agit && !su.perso && r.actions.every((a) => a.nom === "lire") && generale(dit)) return vide({ reponse: su, sur: 1 });
   if (agit || r.question) {
+    // « Pharmacie 18, essence 55, picard 32 », « mets 50 euros de côté » : une dictée bien lue, où il ne manque qu'un choix. Le classeur ne la prend pas pour une question.
+    if (!agit && r.sur >= LECTURE && montants(dit).length && !QUESTION.test(dit) && r.question.choix?.some((c) => c.actions?.length || c.suite?.length)) return relu(r, contexte);
     // « L'année passée j'ai dépensé combien ? » : la règle répondrait pour ce mois-ci. « On va encore me prendre combien ? » : elle ouvrirait un écran.
     const mien = sue ? null : net ? r.actions.every((a) => a.nom === "lire" || a.nom === "aller") && lecture(dit) && perso(dit, contexte, AVANT_REGLE) : perso(dit, contexte); if (mien) return mien; if (!net && r.sur < 0.5 && (su.sur || su.perso)) return vide({ reponse: su, sur: 1 });
     return relu(r, contexte);
   }
   const mien = su.perso && !lecture(dit) ? null : perso(dit, contexte, su.perso ? AVANT_REGLE : su.sur ? AVANT_FICHE : 0); if (mien) return mien;
   if (su.sur || su.perso) return vide({ reponse: su, sur: 1 });
-  return (await telephone(dit)) || (await ligne(dit, contexte.historique)) || vide({ reponse: hesiter(dit, su), reste: dit, exemples: su.hors === "doute" ? [] : exemples() });
+  // Un essai (page Starflit) ne réveille aucune autre IA : la phrase ne sort pas du téléphone.
+  return (!contexte.essai && ((await telephone(dit)) || (await ligne(dit, contexte.historique)))) || vide({ reponse: hesiter(dit, su), reste: dit, exemples: su.hors === "doute" ? [] : exemples() });
 }
 const exemples = () => EXEMPLES[parcours() || "budget"];

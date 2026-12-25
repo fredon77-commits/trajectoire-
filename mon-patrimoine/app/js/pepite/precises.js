@@ -1,11 +1,13 @@
 // Quelques questions précises sur ses chiffres, dites d'un trait : un doublon, une vente imaginée, un tableau à sortir, la date des aides.
-// precise(phrase, E) -> { texte, action?, essais? }, { id } (une fiche), { lit } (une réponse de chiffres.js), { actions } (un geste à relire), { impossible }, ou null. Rien n'est écrit, et rien n'est supposé.
+// precise(phrase, E) -> { texte, action?, essais? }, { id } (une fiche), { lit } (une réponse de chiffres.js), { actions } (un geste à relire), { question } (un choix à toucher), { impossible }, ou null. Rien n'est écrit, et rien n'est supposé.
 import { parcours, moisNom } from "../etat.js";
 import { classeDe, mesurer } from "../calculs/patrimoine.js";
 import { eur as ecrire, pluriel } from "../ui.js";
 import { citer } from "./placements.js";
 import { reperer, sans } from "./nombres.js";
 import { nu, serrer, petit } from "./mots.js";
+import { trouverLignes } from "./actions.js";
+import { vecu } from "./vecu.js";
 
 const eur = (c) => ecrire(c, { clair: true }), dire = (texte, plus = {}) => ({ texte, ...plus }), enListe = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0] || "");
 const plat = (p) => sans(p).replace(/[^a-z0-9%€]+/g, " ").replace(/\s+/g, " ").trim(), jourDit = (j) => (j === 1 ? "1er" : j);
@@ -105,4 +107,32 @@ function dehors(s, E, phrase) {
 // « chui en + ou en - sur mes cryptos ? », « laquelle verse le plus ? » : la question est entière, chiffres.js a la réponse.
 const lit = (s, phrase) => (/^(?:(?:et|alors|au fait|note) )*(?:(?:j ai|g|jai|on a) (?:prete|avance)\w* \d+(?: euros?| balles| e| €)? a [a-z]+|(?!on |ca |il |elle |la banque |l etat |mon patron )[a-z]+(?: [a-z]+)? (?:me|m|nous) (?:doi[st]?|doivent) (?:encore |toujours )?\d+(?: euros?| balles| e| €)?)$/.test(s) ? { lit: "me-doit" } : /^(?:(?:et|alors|montre\w*|affiche|combien|quelles?|sont|moi|c est quoi|voir|toutes) )*mes dettes$/.test(s) ? { lit: "dette" } : /\ben (?:plus|positif|vert|gain)\b.*\ben (?:moins|negatif|rouge|perte)\b/.test(s) && /\b(?:crypto\w*|coins?|shitcoins?|actions?|etf|placements?|bourse|pea|portefeuille|bitcoin|titres?)\b/.test(s) ? { lit: "gain" } : parcours() === "patrimoine" && /\b(?:laquelle|lequel|quelle?s?|qui)\b.*\b(?:vers\w*|rapport\w*|distribu\w*)\b.*\ble plus\b/.test(s) && /\b(?:mes|ma|mon)\b/.test(s) ? { lit: "rapporte" } : null);
 
-export function precise(phrase, E) { const s = plat(phrase); return doublons(s, phrase, E) || vendre(s, phrase, E) || tableau(s) || aides(s) || refuse(s, phrase) || lit(s, phrase) || preleve(s, phrase, E) || verse(phrase, E) || (VRAI.test(s) ? { id: "verifier-une-info" } : null) || dehors(s, E, phrase); }
+/* --- « j'ai un T2 loué 550 € » : un loyer qui rentre. « un studio que je loue 420 € » : on demande s'il le touche ou s'il le paie --- */
+const BIEN = "((?:t[1-9]|f[1-9]|studio|appart(?:ement)?|maison|garage|parking|box|local|chambre|terrain|mobil[ -]?home)(?!\\p{L}))(?:\\s+(?:meubl[ée]e?|vide))?(?:\\s+(?:à|a|en|dans)\\s+[\\p{L}’' -]{2,24}?)?", TAILLE = "(?:petite?\\s+|grande?\\s+|vieux\\s+|vieille\\s+|beau\\s+|belle\\s+)?";
+const CHAQUE = "\\s*(?:(?:par|le|chaque|du)\\s+mois|/\\s*mois|mensuels?|tous\\s+les\\s+mois)?(?:\\s+(?:cc|hc|charges\\s+comprises|hors\\s+charges))?(?:\\s+[àa]\\s+(?:un|une|des|mon|ma|mes)\\s+[\\p{L}’' -]{3,24})?\\s*[.!]*$";
+const LOUE = new RegExp(`^\\s*(?:(?:j['’]?\\s?ai|on\\s+a|nous\\s+avons|je\\s+poss[èe]de)\\s+(?:un|une|aussi\\s+une?)\\s+${TAILLE}${BIEN}\\s*,?\\s+(?:qui\\s+est\\s+|est\\s+)?(?:lou[ée]e?s?|en\\s+location)|(?:mon|ma|notre)\\s+${TAILLE}${BIEN}\\s+(?:est|et)\\s+(?:lou[ée]e?s?|en\\s+location))\\s+(?:à\\s+|a\\s+|pour\\s+)?${M0}${CHAQUE}`, "iu");
+const JE_LOUE = new RegExp(`^\\s*(?:j['’]?\\s?ai|on\\s+a|nous\\s+avons)\\s+(?:un|une)\\s+${TAILLE}${BIEN}\\s*,?\\s+(?:que\\s+je|qu['’]on|que\\s+nous|je\\s+le|je\\s+la)\\s+lou(?:e|ons|es)\\s+(?:à\\s+|a\\s+|pour\\s+)?${M0}${CHAQUE}`, "iu");
+function loue(phrase, E) {
+  const m = E.mois[E.courant]; if (!m || /\?/.test(phrase)) return null; const a = LOUE.exec(phrase), b = !a && JE_LOUE.exec(phrase), bien = (x) => (/^[tf]\d$/i.test(x) ? x.toUpperCase() : x.toLowerCase().replace(/^appart$/, "appartement")), du = (q) => (/^(?:maison|chambre)/.test(q) ? `de la ${q}` : /^[aeio]/.test(q) ? `de l’${q}` : `du ${q}`);
+  const ligne = (liste, nom, c) => { const y = m[liste].find((z) => serrer(z.nom) === serrer(nom)); return { nom: "ligne-mettre", args: { liste, nom: y?.nom || nom, libre: true, montant: c, ...(y ? { id: y.id } : { nouveau: true }) } }; };
+  if (a) { const x = a[1] ? 1 : 2; return { actions: [ligne("revenus", `Loyer ${du(bien(a[x]))}`, cents(a[3]))] }; }
+  if (!b) return null; const q = bien(b[1]), c = cents(b[2]); return { question: { texte: `« ${haut(q)}, ${eur(c)} » : ce loyer, tu le touches ou tu le paies ?`, choix: [{ texte: "Je le touche", actions: [ligne("revenus", `Loyer ${du(q)}`, c)] }, { texte: "Je le paie", actions: [ligne("charges", "Loyer", c)] }] } };
+}
+// Des questions posées de travers, mais entières : « combien pour l'eau en moyenne par mois », « mon patrimoine est réparti comment », « c'est quoi les 900 euros sur mon compte ».
+const MOMENT = "(?:ce soir|ce midi|demain|demain soir|aujourd hui|ce (?:samedi|dimanche|vendredi)|ce week ?end|cette semaine|tout a l heure)";
+const PAR_MOIS = /^(?:(?:et|alors|pepite) )*(?:combien|cb)(?: (?:ca fait|je paye|je paie|on paye|on paie|je mets|je depense))? (?:pour|de|d|en) (?:l |la |le |les |mon |ma |mes )?([a-z][a-z ]{1,28}?) (?:par mois en moyenne|en moyenne par mois|en moyenne|chaque mois en moyenne)$/;
+const POUR_CE_SOIR = new RegExp(`^(?:(?:et|alors|pepite) )*(?:combien|cb) (?:est ce que )?(?:je|on) (?:peux|peut|pourrais|pourrait) (?:encore )?(?:depenser|mettre|claquer|prendre) (?:pour|dans|en|au|sur) (?:un |une |le |la |les |mon |ma |mes )?([a-z][a-z ]{1,24}?) ${MOMENT}$`);
+function detravers(s, E) {
+  if (/^(?:(?:et|alors|dis|pepite|je veux|je peux|on peut|fais|laisse) )*(?:montre\w*|ouvre|affiche|voir|presente\w*|regarder) (?:moi )?(?:ton |ta |tes |l |les |le |la |starflit )*(?:equipe|agents?|starflit|huit agents)\b/.test(s) && !/\b(?:immobiliers?|foot|co)\b/.test(s)) return { actions: [{ nom: "aller", args: { ecran: "equipe" } }] };
+  const m = E.mois[E.courant]; if (!m) return null; if (parcours() === "patrimoine" && /\bpatrimoine (?:il )?(?:est |c est )?(?:reparti|repartit|compose|divise)(?:s|e|es)?\b/.test(s) && !/\d/.test(s)) return { lit: "part" };
+  let x = POUR_CE_SOIR.exec(s); if (x) return { actions: [{ nom: "lire", args: { quoi: "depense", nom: haut(x[1]) } }] };
+  x = PAR_MOIS.exec(s); if (x && !/\b(?:cote|epargne|livret|economies?|tout|total|depenses?|charges?|revenus?)\b/.test(x[1])) {
+    const T = trouverLignes(x[1], m), c = T.filter((y) => y.l === "charges"); if (c.length === 1) return dire(`« ${c[0].x.nom} » : ${eur(c[0].x.montant || 0)} par mois, dans tes charges fixes.`); if (T.some((y) => y.l === "depenses")) return { lit: "depense-cherche" };
+    return T.length ? null : dire(`Je ne vois rien à « ${haut(x[1])} » dans ton mois. Si tu en paies, dis-moi le montant, par exemple « ${x[1]} 30 euros par mois » : je l’ajoute.`);
+  }
+  x = /^(?:(?:et|alors|pepite) )*(?:c est quoi|ca vient d ou|d ou (?:viennent|sortent|vient)|c est) (?:les |ces |mes |ce )?(\d+(?:[.,]\d+)?)(?: euros?| e| €)? (?:qui sont |qu il y a |qui est )?(?:sur|dans) (?:mon|le) compte(?: courant| bancaire)?$/.exec(s); if (x) {
+    const v = cents(x[1]), k = m.comptes.filter((c) => c.solde === v); return k.length ? dire(`C’est ce que tu as noté sur « ${k[0].nom} » : ${eur(v)}. S’il a changé, dis-moi le nouveau montant, par exemple « j’ai 850 euros sur mon compte ».`) : dire(`Je ne retrouve pas ${eur(v)} dans les comptes que tu as notés. Regarde l’étape « Mes comptes » : c’est là que tu mets à jour ce que tu as à la banque.`);
+  }
+  return null;
+}
+export function precise(phrase, E) { const s = plat(phrase); return vecu(s, phrase, E) || doublons(s, phrase, E) || vendre(s, phrase, E) || tableau(s) || aides(s) || refuse(s, phrase) || detravers(s, E) || lit(s, phrase) || preleve(s, phrase, E) || verse(phrase, E) || loue(phrase, E) || (VRAI.test(s) ? { id: "verifier-une-info" } : null) || dehors(s, E, phrase); }

@@ -1,4 +1,4 @@
-// Apprend à Pépite à reconnaître le sujet d'une phrase. Tout se fait ici, hors ligne : l'appli ne reçoit que app/js/contenu/poids.js.
+// Apprend à Pépite à reconnaître le sujet d'une phrase. Tout se fait ici, hors ligne : l'appli ne reçoit que app/js/contenu/poids.js et app/js/contenu/souvenirs.js.
 //
 //   node outils/entrainer.mjs                    apprend et écrit les poids (environ une minute)
 //   node outils/entrainer.mjs --calibre          refait aussi la calibration de la confiance, par validation croisée (plusieurs minutes)
@@ -12,9 +12,11 @@ import fs from "node:fs";
 import os from "node:os";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { FAQ } from "../app/js/contenu/faq.js";
-const ici = (f) => new URL(f, import.meta.url), SORTIE = ici("../app/js/contenu/poids.js");
+const ici = (f) => new URL(f, import.meta.url), SORTIE = ici("../app/js/contenu/poids.js"), MEMOIRE = ici("../app/js/contenu/souvenirs.js");
 if (!fs.existsSync(SORTIE)) fs.writeFileSync(SORTIE, "export const POIDS = {};\n");
-const { traits, vecteur, indices, CASES, SIGNES, SAUT, MILIEU, HORS_FICHES, ALERTES } = await import("../app/js/services/classer.js");
+if (!fs.existsSync(MEMOIRE)) fs.writeFileSync(MEMOIRE, 'export const SOUVENIRS = { mots: "", classes: [] };\n');
+const { codes, rappeler } = await import("../app/js/services/souvenirs.js");
+const { traits, vecteur, indices, reunir, sonsDe, CASES, SIGNES, SAUT, MILIEU, HORS_FICHES, ALERTES } = await import("../app/js/services/classer.js");
 const { POIDS: ANCIENS } = await import("../app/js/contenu/poids.js");
 const TRAITS = +(process.env.TRAITS || 1200), C = +(process.env.C || 1.5), FINS = +(process.env.FINS || 4000); // les trois signes d'alerte gardent plus de traits : c'est là qu'une erreur coûte le plus
 
@@ -66,9 +68,24 @@ export async function apprendreVite(L) {
 if (!isMainThread && workerData?.seules) { const { rarete, max, classes } = apprendre(workerData.L, workerData.seules); parentPort.postMessage({ rarete, max, classes }); }
 /** Le fichier des poids, tel que l'appli le lit. */
 export const ecrire = (m, confiance) => `// Écrit par « node outils/entrainer.mjs ». Ne pas modifier à la main.\nexport const POIDS = ${JSON.stringify({ rareteMax: +m.max.toFixed(6), confiance, rarete: Array.from(m.rarete, (v) => SIGNES[Math.round((v / m.max) * SAUT)]).join("") }).slice(0, -1)},"classes":[\n${m.classes.map((c) => JSON.stringify([c.id, +c.b.toFixed(4), +c.pas.toPrecision(5), c.s])).join(",\n")}\n]};\n`;
-/** Une régression logistique : ce que valent les scores, en chance d'avoir raison. */
+/** La mémoire : chaque phrase apprise, en codes de mots. Un mot vu une seule fois ne sert à rien reconnaître : il devient « rare ». Les phrases des réponses (poids 0,3) n'y entrent pas : sans elles, elle est aussi juste et plus légère. */
+const enLignes = ({ mots, classes }) => `{ "mots": ${JSON.stringify(mots)}, "classes": [\n${classes.map((c) => JSON.stringify(c)).join(",\n")}\n] }`;
+export function retenir(L) {
+  const X = L.filter((x) => x.p > 0.4).map((x) => ({ ...x, m: sonsDe(x.t) })), nb = new Map(); for (const x of X) for (const w of new Set(x.m)) nb.set(w, (nb.get(w) || 0) + 1);
+  const V = [...nb].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map((x) => x[0]), C = codes(SIGNES, V.length), rang = new Map(V.map((w, i) => [w, i])), G = new Map();
+  for (const x of X) { const s = x.m.map((w) => C.dire(rang.get(w) ?? -1)).join(""); if (!s) continue; const k = `${x.y}|${x.p}`; (G.get(k) || G.set(k, new Set()).get(k)).add(s); }
+  return { mots: V.join(" "), classes: [...G].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, P]) => [k.split("|")[0], +k.split("|")[1], [...P].join(" ")]) };
+}
+/** Une régression logistique : ce que valent les scores, en chance d'avoir raison. Méthode de Newton, avec toutes les colonnes ensemble : prises une par une, des colonnes qui se ressemblent la faisaient s'envoler. */
 export function logistique(X, Y, P = null) {
-  const n = X[0].length, w = Array(n).fill(0); for (let t = 0; t < 4000; t++) { const g = Array(n).fill(0), h = Array(n).fill(1e-3); X.forEach((x, i) => { const p = 1 / (1 + Math.exp(-x.reduce((s, v, j) => s + v * w[j], 0))); const c = P ? P[i] : 1; x.forEach((v, j) => { g[j] += c * (p - Y[i]) * v; h[j] += c * p * (1 - p) * v * v; }); }); for (let j = 0; j < n; j++) w[j] -= (0.3 * (g[j] + (j ? w[j] : 0))) / (h[j] + 1); }
+  const n = X[0].length; let w = Array(n).fill(0);
+  const cout = (w) => X.reduce((s, x, i) => { const z = x.reduce((t, v, j) => t + v * w[j], 0); return s + (P ? P[i] : 1) * (Math.log1p(Math.exp(-Math.abs(z))) + Math.max(z, 0) - Y[i] * z); }, w.reduce((s, v, j) => s + (j ? (v * v) / 2 : 0), 0));
+  let c = cout(w); for (let t = 0; t < 60; t++) {
+    const A = Array.from({ length: n }, (_, j) => Array.from({ length: n + 1 }, (_, k) => (k === n ? (j ? w[j] : 0) : j === k ? (j ? 1 : 1e-6) : 0)));
+    X.forEach((x, i) => { const p = 1 / (1 + Math.exp(-x.reduce((s, v, j) => s + v * w[j], 0))), q = P ? P[i] : 1, h = q * p * (1 - p), e = q * (p - Y[i]); for (let j = 0; j < n; j++) { A[j][n] += e * x[j]; const hj = h * x[j]; for (let k = 0; k < n; k++) A[j][k] += hj * x[k]; } });
+    for (let j = 0; j < n; j++) { let m = j; for (let k = j + 1; k < n; k++) if (Math.abs(A[k][j]) > Math.abs(A[m][j])) m = k; [A[j], A[m]] = [A[m], A[j]]; for (let k = 0; k < n; k++) if (k !== j) { const f = A[k][j] / A[j][j]; for (let l = j; l <= n; l++) A[k][l] -= f * A[j][l]; } }
+    const pas = A.map((l, j) => l[n] / l[j]); let r = 1, w2, c2; do { w2 = w.map((v, j) => v - r * pas[j]); c2 = cout(w2); r /= 2; } while (c2 > c && r > 1e-6); if (!(c2 <= c)) break; const fini = c - c2 < 1e-7 * c; w = w2; c = c2; if (fini) break;
+  }
   return w.map((v) => +v.toFixed(4));
 }
 
@@ -82,10 +99,10 @@ if (isMainThread && process.argv[1].endsWith("entrainer.mjs")) {
     // Les phrases écrites après avoir vu les erreurs d'ecrits.json rendraient sa mesure trop belle : elles n'entrent pas dans les cinq plis.
     const cle = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), X = [], Y = [];
     const paquets = [0, 1, 2, 3, 4].map((k) => ({ dehors: ECRITS.filter((x) => pli(x.t) === k), reste: [...ECRITS.filter((x) => pli(x.t) !== k), ...PHRASES.filter((x) => !/recits|voisins|inconnu|relues/.test(x.f) && !(/action/.test(x.f) && pli(x.t) === k))] })).concat([1, 2, 3].map((n) => ({ dehors: PHRASES.filter((x) => x.f === `phrases-tour2-${n}.txt`), reste: [...ECRITS, ...PHRASES.filter((x) => x.f !== `phrases-tour2-${n}.txt`)] })));
-    for (const [k, { dehors, reste }] of paquets.entries()) { const vus = new Set(dehors.map((x) => cle(x.t))), m = await apprendreVite([...reste, ...FICHES].filter((x) => !vus.has(cle(x.t)))); for (const x of dehors) { const S = m.scores(x.t); X.push(indices(S, x.t)); Y.push(S.find(([id]) => !HORS_FICHES.has(id))[0] === x.y ? 1 : 0); } console.log(`calibration, ${k + 1} sur ${paquets.length}`); }
-    confiance = logistique(X, Y); console.log("confiance", JSON.stringify(confiance));
+    for (const [k, { dehors, reste }] of paquets.entries()) { const vus = new Set(dehors.map((x) => cle(x.t))), L = [...reste, ...FICHES].filter((x) => !vus.has(cle(x.t))), m = await apprendreVite(L), souvenir = rappeler(retenir(L), SIGNES, sonsDe); for (const x of dehors) { const r = souvenir(x.t), S = reunir(m.scores(x.t), r); X.push(indices(S, x.t, r)); Y.push(S.find(([id]) => !HORS_FICHES.has(id))[0] === x.y ? 1 : 0); } console.log(`calibration, ${k + 1} sur ${paquets.length}`); }
+    if (arg("--garde")) fs.writeFileSync(arg("--garde"), JSON.stringify({ X, Y })); confiance = logistique(X, Y); console.log("confiance", JSON.stringify(confiance));
   }
-  const m = await apprendreVite([...E, ...FICHES, ...P1]), t = ecrire(m, confiance);
-  fs.writeFileSync(arg("--vers") || SORTIE, t);
-  console.log(`${E.length + FICHES.length + P1.length} phrases, ${m.classes.length} sujets, ${Math.round(t.length / 1000)} Ko, ${Math.round((Date.now() - debut) / 1000)} s`);
+  const L = [...E, ...FICHES, ...P1], m = await apprendreVite(L), t = ecrire(m, confiance), vers = arg("--vers"), s = `// Écrit par « node outils/entrainer.mjs ». Ne pas modifier à la main.\nexport const SOUVENIRS = ${enLignes(retenir(L))};\n`;
+  fs.writeFileSync(vers || SORTIE, t); fs.writeFileSync(vers ? vers.replace(/\.js$/, "-souvenirs.js") : MEMOIRE, s);
+  console.log(`${E.length + FICHES.length + P1.length} phrases, ${m.classes.length} sujets, ${Math.round(t.length / 1000)} Ko de poids, ${Math.round(s.length / 1000)} Ko de mémoire, ${Math.round((Date.now() - debut) / 1000)} s`);
 }

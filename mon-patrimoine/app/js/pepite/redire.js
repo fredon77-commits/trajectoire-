@@ -1,8 +1,11 @@
 // Quelques tournures que tout le monde emploie, redites comme comprendre.js les lit déjà. redire(phrase) -> la phrase plus simple, ou null si rien ne change.
 // Rien n'est ajouté ni supposé : les mêmes noms, les mêmes nombres. La sécurité a déjà jugé la phrase d'origine (cerveau.js).
+import { montants } from "./nombres.js";
 const N = "(\\d{1,3}(?:[ \\u00a0\\u202f.]\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)", E = "\\s*(?:€|euros?|balles|e(?!\\p{L}))?", r = (t) => new RegExp(t, "iu");
 const nombre = (x) => parseFloat(x.replace(/[ \u00a0\u202f]|\.(?=\d{3})/g, "").replace(",", ".")), beau = (v) => String(+v.toFixed(2)).replace(".", ","), jour = (j) => +j >= 1 && +j <= 31;
 const PROCHES = "(?:ma|mon|mes|sa|son|ses|leur|un|une)?\\s*(?:m[èe]re|p[èe]re|maman|papa|s(?:œ|oe)ur|fr[èe]re|fils|fille|enfants?|femme|mari|copain|copine|ami\\p{L}*|pote|cousin\\p{L}*|coloc\\p{L}*|voisin\\p{L}*|parents|ex)";
+// « quinze quinze euros » : la dictée répète, ce n'est pas 15,15
+const MOTS = "(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante)", DEUXFOIS = new RegExp(`(?<!\\p{L})(${MOTS})\\s+\\1(?=\\s+(?:euros?|balles|€))`, "giu"), NOMBRE = /j['’ ]?\s*ai\s+dit|dedans/iu;
 const REGLES = [
   // « …, ne le dites pas à mon fils » : un secret de cadeau, pas un refus
   [r("\\s*[,;.(]\\s*(?:mais\\s+|et\\s+|surtout\\s+)*(?:ne\\s+)?(?:le\\s+|lui\\s+|rien\\s+)*(?:dis|dites|r[ée]p[èe]te[sz]?|parle[sz]?)(?:[\\s-]+(?:le|lui|en))*\\s+(?:pas|rien)\\s+(?:à|a)\\s+[^,;.]*[.!)]*\\s*$"), () => ""],
@@ -18,7 +21,27 @@ const REGLES = [
   [r(`^\\s*(?:change|corrige|modifie|actualise|mets?\\s+[àa]\\s+jour)[rz]?\\s+(?:la\\s+valeur|le\\s+prix|l['’]estimation)\\s+(?:de\\s+la\\s+|de\\s+l['’]|du\\s+|de\\s+(?:mon|ma|notre)\\s+|de\\s+)(.{3,45}?)\\s*[,;:]\\s*[^\\d]*?${N}\\s*(k|mille)?${E}\\s*[.!]*$`), (x, q, n, k) => `${q} vaut ${beau(nombre(n) * (k ? 1000 : 1))} euros`],
   // « la roue est cassée, j'ai donné 35 au monsieur de la réparation »
   [r(`^(?:[^\\d]{3,60}?\\s)??(?:j['’]?ai|on\\s+a)\\s+(?:donn|fil|laiss|vers|refil|gliss|l[âa]ch)[ée]\\s+${N}${E}\\s+(?:au|à\\s+la|à\\s+l['’]|à\\s+un|à\\s+une|aux)\\s*(?!${PROCHES}(?!\\p{L})|banque|caisse|livret|compte|pea|bourse|total|d[ée]but|d[ée]part|fur|mois|jour|[ée]cole\\s+de\\s+mon)(\\p{L}[\\p{L}'’ -]{2,34}?)\\s*[.!]*$`), (x, n, q) => `j’ai payé ${n} euros à ${q.replace(/^(?:monsieur|dame|gars|type|mec|madame)\s+(?:de\s+(?:la\s+)?|du\s+|des\s+|qui\s+)/iu, "")}`.replace(/ à (?=\p{L}[\p{L}'’ -]*$)/u, " de ")],
+  // « ma mutuelle a pris 14 balles de plus, modifie-la dans les charges » : 14 s'ajoute, ce n'est pas le nouveau prix
+  [r(`^\\s*(?:(?:bon|alors|ben|bah)\\s+)?(?:(?:mon|ma|mes|le|la|les|l['’])\\s*)?(\\p{L}[\\p{L}'’ -]{1,30}?)\\s+(?:m['’]?a\\s+|a\\s+|ont\\s+|vient\\s+de\\s+|me\\s+)?(?:pris|prend(?:re)?|co[ûu]te|augment[ée]e?|mis|pren[ds]?)\\s+${N}${E}\\s+(?:de|en)\\s+plus(?:\\s+(?:par|ce)\\s+mois)?(?:\\s*[,;.]\\s*(?:modifie|change|corrige|note|mets?|ajuste|actualise)[^\\d]*)?\\s*[.!]*$`), (x, q, n) => (/^(?:j|je|on|il|elle|ca|ça)$/iu.test(q) ? x : `${q} a augmenté de ${n} euros`)],
+  // « aujourd'hui gagné 64 euros uber et 21 euros deliveroo »
+  [r(`^\\s*(?:(?:aujourd['’ ]?hui|ce\\s+soir|cette\\s+nuit|ce\\s+matin|hier)\\s*,?\\s*)?(?:j['’ ]?\\s*ai\\s+)?gagn[ée]r?\\s+${N}${E}\\s+(?:avec\\s+|sur\\s+|chez\\s+)?(\\p{L}[\\p{L}'’-]{1,20})(?:\\s*(?:et|,|\\+)\\s*${N}${E}\\s+(?:avec\\s+|sur\\s+|chez\\s+)?(\\p{L}[\\p{L}'’-]{1,20}))?\\s*[.!]*$`), (x, n, q, m, w) => ([q, w || "x"].some((y) => /^(?:ce|cette|par|en|au|aux|du|de|pour|hier|net|brut|cash|aujourd.*|moins|plus)$/iu.test(y)) ? x : `j’ai gagné ${n} euros avec ${q}${m ? ` et ${m} euros avec ${w}` : ""}`)],
+  // « j'ai oublié de noter toute la semaine, pharmacie 18, essence 55 » : le début raconte, la liste commence après
+  [r("^\\s*(?:(?:oups|zut|mince|ah)\\s*,?\\s*)?(?:j['’ ]?\\s*ai|g|j['’]avais)\\s+oubli[ée]r?\\s+(?:de\\s+(?:tout\\s+)?(?:noter|mettre|rentrer|marquer|dire|ajouter)|(?:des|plein\\s+de|quelques)\\s+(?:trucs|d[ée]penses|achats))[^,;:.\\d]{0,40}[,;:.]\\s*(?=.*\\d)"), () => ""],
+  // « …, tabac non rien, … »
+  [r("(^|[,;])\\s*(?:le\\s+|la\\s+|les\\s+)?\\p{L}[\\p{L}'’ -]{1,20}?\\s+(?:non\\s+rien|non|rien|en\\s+fait\\s+(?:non|rien)|laisse(?:\\s+tomber)?)\\s*(?=[,;])"), (x, a) => a],
+  // « mets le camion 12000 dans mes biens, l'année dernière il valait 15000 » : l'ancien prix n'est qu'un souvenir
+  [r(`\\s*[,;.(]\\s*(?:mais\\s+|et\\s+|alors\\s+que\\s+)?(?:l['’]?\\s*ann?[ée]?e?\\s*derni[èe]re?|l['’]an\\s+dernier|avant|l['’]an\\s+pass[ée]|il\\s+y\\s+a\\s+(?:un|deux|\\d)\\s+ans?)\\s*,?\\s*(?:il|elle|[çc]a|c['’])\\s*(?:valait|[ée]tait\\s+[àa]|co[ûu]tait|en\\s+valait)\\s+${N}${E}\\s*[.!)]*$`), () => ""],
+  // « ajoute une voiture 12000 dans mon patrimoine » : c'est un bien, pas une dépense
+  [r(`^\\s*(?:(?:pepite|p[ée]pite|stp|alors|tu\\s+peux)\\s*,?\\s*)?(?:r?ajoute|mets?|met|note|inscris|rentre|mettre|ajouter|enregistre)[rsz]*(?:[\\s-]+moi)?\\s+(?:aussi\\s+)?(?:(?:le|la|les|un|une|mon|ma|mes|notre)\\s+|l['’])(\\p{L}[\\p{L}'’ -]{1,30}?)\\s*(?:[àa]|de|pour|,|:|qui\\s+vaut|qui\\s+valent|estim[ée]e?s?\\s+[àa])?\\s*${N}${E}\\s+(?:dans|en|[àa]|sur)\\s+(?:mon\\s+patrimoine|mes\\s+biens|mes\\s+actifs|ce\\s+que\\s+(?:je\\s+poss[èe]de|j['’]ai))\\s*[.!]*$`), (x, q, n) => (/(?<!\p{L})(?:livret|pea|cto|assurance|ldds|lep|pel|cel|compte|actions?|parts?|etf|bitcoin|btc|eth|crypto|cash|esp[èe]ces)(?!\p{L})/iu.test(q) ? x : `mon ${q} vaut ${n} euros`)],
+  // « je donne 100 à ma mère pour la maison chaque début de mois, rajoute »
+  [r(`^\\s*(?:je\\s+|j)(?:donne|vire|verse|file|envoie|envoi)\\s+${N}${E}\\s+(?:à|a)\\s+(?:ma|mon|mes)\\s+(\\p{L}{3,12})(?:\\s+pour\\s+[\\p{L}'’ ]{3,20}?)?\\s+(?:(?:chaque|tous\\s+les|au|en)\\s+(d[ée]buts?|fins?)\\s+(?:de|du)\\s+mois|tous\\s+les\\s+mois|chaque\\s+mois|par\\s+mois)(?:\\s*,?\\s*(?:rajoute|ajoute|note|mets?)[\\p{L}\\s’'-]{0,12})?\\s*[.!]*$`), (x, n, q, d) => (d && /^f/i.test(d) ? `note ${n} euros à ma ${q} le 30 de chaque mois` : `note ${n} euros à ma ${q} ${d ? "le 1 de chaque mois" : "chaque mois"}`)],
+  // « non non pas cinquante, j'ai dit quinze euros de boulangerie »
+  [r("^\\s*(?:(?:mais|non|nan|ah|euh)[\\s,]*)*(?:c['’]?(?:est|[ée]tait)\\s+)?pas\\s+[\\p{L}\\d -]{2,25}?(?:\\s+(?:euros?|balles|€))?\\s*[,;.]?\\s*j['’ ]?\\s*ai\\s+dit\\s+(?=\\S)"), () => ""],
+  // « ajoute courses 78 euros, non attends, y avait le parking dedans, 2,40 à part »
+  [r(`^\\s*(?:(?:ajoute|note|mets?)\\s+)?(\\p{L}[\\p{L}'’ -]{1,24}?)\\s+${N}${E}[\\s,.;]+(?:(?:non|attends?|ah|euh|enfin)[\\s,.;]+)*(?:(?:il\\s+)?y\\s+a(?:vait)?|dont|avec)\\s+(?:le\\s+|la\\s+|les\\s+|du\\s+|de\\s+la\\s+|un\\s+)?(\\p{L}[\\p{L}'’-]{2,20})\\s+dedans[\\s,.;:]*(?:pour\\s+)?${N}${E}\\s*(?:à\\s+part|a\\s+part)?\\s*[.!]*$`), (x, q, n, w, m) => (nombre(m) < nombre(n) ? `${q} ${beau(nombre(n) - nombre(m))} euros, ${w} ${beau(nombre(m))} euros` : x)],
 ];
+// « soixante-dix-huit euros … le parking dedans, deux euros quarante » : les mêmes sommes, en chiffres
+const chiffrer = (p) => montants(p).reduceRight((t, x) => { const i = t.lastIndexOf(x.texte); return i < 0 ? t : `${t.slice(0, i)}${beau(x.centimes / 100)} euros${t.slice(i + x.texte.length)}`; }, p);
 export function redire(phrase) {
-  let p = String(phrase ?? ""); if (!/\d/.test(p) || p.length > 200 || /\?\s*$/.test(p)) return null; const d = p; for (const [re, par] of REGLES) p = p.replace(re, par).trim(); return p && p !== d.trim() ? p : null;
+  let p = String(phrase ?? "").replace(DEUXFOIS, "$1"); if ((!/\d/.test(p) && !NOMBRE.test(p)) || p.length > 200 || /\?\s*$/.test(p)) return null; if (/dedans/i.test(p)) p = chiffrer(p); const d = String(phrase ?? ""); for (const [re, par] of REGLES) p = p.replace(re, par).trim(); return p && p !== d.trim() ? p : null;
 }
