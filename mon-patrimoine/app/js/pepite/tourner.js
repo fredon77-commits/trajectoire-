@@ -1,6 +1,6 @@
 // Des tournures sur les placements, redites comme le reste de Pépite les lit déjà. tourner(phrase, E) -> la phrase, redite ou telle quelle.
 // Mêmes noms, mêmes nombres : rien n'est ajouté. La garde (prudence.js) juge toujours la phrase d'origine.
-import { nu } from "./mots.js";
+import { nu, reconnaitre } from "./mots.js";
 import { connu } from "./titres-connus.js";
 import { citer } from "./placements.js";
 import { place } from "./prudence.js";
@@ -23,7 +23,7 @@ const MOTNB = "(?:\\d+(?:[.,]\\d+)?|deux|trois|quatre|cinq|six|sept|huit|neuf|di
 // « ajoute 2 Nvidia à 160 € sur mon compte-titres » : tout est dit, titre.js le lit déjà et demande si c'est le prix d'une seule.
 const DITTOUT = r(`${DEB}(?:r?ajoute[rsz]?|note[rsz]?|mets?)${FIN}.*\\s[àa]\\s+\\d.*${DEB}(?:pea|compte-titres|per|assurance vie)${FIN}`);
 const actions = (p) => DITTOUT.test(p) ? p : p.replace(COMBIEN, (x, avant, suite) => {
-  const W = suite.split(/\s+/); for (let n = W.length; n; n--) { const dit = W.slice(0, n).join(" "), k = nu(dit), c = k.length > 2 && !/^(?:euros?|balles|actions?|parts?|titres?|etfs?|trackers?|fonds)\b/.test(k) ? connu(dit) : null; if (c?.genre !== "action" || c.approche) continue; const reste = suite.slice(suite.indexOf(W[n - 1], W.slice(0, n - 1).join(" ").length) + W[n - 1].length); return MAGASIN.test(k) && !BOURSE.test(p) ? `${avant} ${c.nom}${reste}` : `${avant} actions ${dit}${reste}`; } return x;
+  const W = suite.split(/\s+/); for (let n = W.length; n; n--) { const dit = W.slice(0, n).join(" "), k = nu(dit), c = k.length > 2 && !/^(?:euros?|balles|actions?|parts?|titres?|etfs?|trackers?|fonds)\b/.test(k) ? connu(dit) : null; if (c?.genre !== "action" || c.approche || /^(?:de |d ).*/.test(k) && reconnaitre(k.replace(/^de? /, ""))?.liste === "depenses") continue; const reste = suite.slice(suite.indexOf(W[n - 1], W.slice(0, n - 1).join(" ").length) + W[n - 1].length); return MAGASIN.test(k) && !BOURSE.test(p) ? `${avant} ${c.nom}${reste}` : `${avant} actions ${dit}${reste}`; } return x;
 });
 // « une action airbus 3 parts » : trois actions, pas une.
 const PARTSAPRES = r(`${DEB}(?:une?|1|des|l['’])\\s*(actions?|etf|tracker|crypto)\\s+(\\p{L}[\\p{L}&'’ -]{1,28}?)\\s*[,:;]?\\s+(?:par\\s+|x\\s*)?(${MOTNB})\\s+(?:parts?|actions?|titres?|unit[ée]s?)${FIN}`);
@@ -41,7 +41,7 @@ const verse = (p, E) => { const x = VAIS.exec(p); return x && place(nu(x[3])) ? 
 // « mets 100 euros en bitcoin », « j'ai investi 300 euros en bitcoin » : un achat de 100 €, quand la ligne existe et se compte en parts ou en cours.
 const DEDANS = r(`^\\s*(?:(?:(?:re)?mets?|ajoute[rsz]?|rajoute[rsz]?|place[rsz]?|investis|note[rsz]?|${MOI}\\s+(?:${METTRE}|investir))(?:\\s+moi)?|(?:j['’ ]?\\s*ai|jai|on\\s+a|je\\s+viens\\s+d['’e]?)\\s*(?:re|r)?(?:investie?s?|investir|mis|plac[ée]|ajout[ée]|rajout[ée]))\\s+(?:pour\\s+)?(${NB}(?:${DEVISE})|${NB}(?=\\s+en\\s))\\s+(?:de\\s+plus\\s+|en\\s+plus\\s+)?(?:en|d['’]|de|dans|sur)\\s*(.+)$`);
 const marche = (x) => !classeDe(x).dette && (aParts(x) || ["bourse", "crypto", "metaux"].includes(classeDe(x).groupe) || ["scpi", "opci"].includes(x.classe));
-const achete = (p, E) => { const x = DEDANS.exec(p); if (!x || /\d|par mois|chaque mois|tous les mois|(?<!\p{L})plan(?!\p{L})/iu.test(x[2])) return p; const c = citer(x[2], E); return c.L.length === 1 && !c.porte && !c.reste && marche(c.L[0]) ? `j’ai acheté ${enEuros(x[1])} de ${x[2].replace(/^(?:l['’]\s*|le\s+|la\s+|mon\s+|ma\s+)/iu, "")}` : p; };
+const achete = (p, E) => { const x = DEDANS.exec(p); if (!x || /\d|par mois|chaque mois|tous les mois|(?<!\p{L})(?:plan|frais|commissions?|courtage|dividendes?|int[ée]r[êe]ts?|coupons?)(?!\p{L})/iu.test(x[2])) return p; const c = citer(x[2], E); return c.L.length === 1 && !c.porte && !c.reste && marche(c.L[0]) ? `j’ai acheté ${enEuros(x[1])} de ${x[2].replace(/^(?:l['’]\s*|le\s+|la\s+|mon\s+|ma\s+)/iu, "")}` : p; };
 // « actualise mon livret A à 3100 »
 const ACTUALISE = r(`^\\s*(?:actualise|r[ée][ée]value|rafra[iî]chis)[rsz]?\\s+(\\D{3,40}?)\\s+(?:[àa]|=|:)\\s*(${SOMME})\\s*[.!]*$`), actualise = (p) => p.replace(ACTUALISE, (x, q, n) => `mets ${q} à ${enEuros(n)}`);
 

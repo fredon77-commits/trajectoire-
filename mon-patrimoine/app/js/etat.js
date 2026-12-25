@@ -3,6 +3,7 @@ import { prudent } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions } from "./calculs/mouvements.js";
 import { assainir, defaire } from "./calculs/surete.js";
+import { loyersCoches, suivreLoyers } from "./calculs/loyers.js";
 import { exemple } from "./demo.js";
 import * as Coffre from "./services/coffre.js";
 
@@ -135,7 +136,7 @@ Coffre.suivre((quoi) => {
 let enPhoto = [];
 // Un mois à venir parti d'une estimation suit le mois d'avant, tant que les vrais soldes ne sont pas recopiés.
 function suivreEstimations() { for (const k of Object.keys(E.mois).sort()) { const m = E.mois[k], av = k > cleMois() && m.comptes?.some((c) => c.estime) ? E.mois[decaler(k, -1)] : null; if (!av?.genere) continue; const X = estimationDe(av); if (m.comptes.some((c) => c.estime && c.id in X && c.solde !== X[c.id])) E.mois[k] = { ...m, comptes: m.comptes.map((c) => (c.estime && c.id in X ? { ...c, solde: X[c.id] } : c)) }; } }
-export function maj(f) { const r = f?.(E); suivreEstimations(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
+export function maj(f) { const coches = loyersCoches(E), r = f?.(E); suivreLoyers(E, coches, auj()); suivreEstimations(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
 // À prendre juste avant un geste : rend une fonction qui défait ce geste, et lui seul.
 export const photo = () => {
   const p = { avant: JSON.stringify(E), apres: null, monde }; enPhoto.push(p);

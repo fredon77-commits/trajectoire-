@@ -1,7 +1,7 @@
 // L'historique des conversations avec Pépite. Il reste sur ce téléphone, à part des données : ni sauvegardé, ni envoyé, ni gardé pendant la démo.
 // Un moment de détresse ou de danger n'y entre jamais : quelqu'un d'autre pourrait ouvrir cette liste.
 import { etagere, suivre } from "./coffre.js";
-const LS = () => etagere(globalThis.localStorage), CLE = "mon-patrimoine:pepite", LONG = 200, TAILLE = 1500;
+const LS = () => etagere(globalThis.localStorage), CLE = "mon-patrimoine:pepite", RESTE = "mon-patrimoine:reprise", LONG = 200, TAILLE = 1500;
 export const MAX = 40;
 const lire = () => { try { const L = JSON.parse(LS().getItem(CLE)); return Array.isArray(L) ? L.filter((c) => c && c.id && Array.isArray(c.fil) && c.fil.length && Number.isFinite(c.maj)) : []; } catch { return []; } };
 let L = lire(); suivre(() => { L = lire(); });
@@ -35,4 +35,7 @@ export const enCours = (maintenant = new Date()) => { const c = toutes()[0]; ret
 export function clore(id) { const c = une(id); if (c) { c.close = true; ecrire(); } }
 export function rouvrir(id) { const c = une(id); if (c) { delete c.close; c.maj = Math.max(Date.now(), ...L.map((x) => x.maj + 1)); ecrire(); } return c; }
 export function retirer(id) { L = L.filter((c) => c.id !== id); ecrire(); }
-export function oublier() { L = []; try { LS().removeItem(CLE); } catch { /* rien à effacer */ } }
+/** Ce qui attend encore un oui ou une réponse : gardé à part, pour le retrouver si l'appli se ferme. null : plus rien n'attend. */
+export function mettreDeCote(x) { try { const t = x && JSON.stringify(x); if (!t) { if (LS().getItem(RESTE) !== null) LS().removeItem(RESTE); } else if (LS().getItem(RESTE) !== t) LS().setItem(RESTE, t); } catch { /* plus de place : la carte reste en mémoire */ } }
+export const deCote = () => { try { const x = JSON.parse(LS().getItem(RESTE)); return x && typeof x === "object" ? x : null; } catch { return null; } };
+export function oublier() { L = []; mettreDeCote(null); try { LS().removeItem(CLE); } catch { /* rien à effacer */ } }

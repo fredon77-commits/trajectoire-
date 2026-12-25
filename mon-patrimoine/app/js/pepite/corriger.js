@@ -6,6 +6,7 @@ import { nu, proche, propre, reconnaitre } from "./mots.js";
 import { periodeDe } from "./periodes.js";
 import { derniere, posteDe, trouverLignes } from "./actions.js";
 import { auj } from "../etat.js";
+import { corrige4 } from "./semaine2-4.js";
 
 const est = (v) => v !== null && v !== undefined, clair = (c) => eur(c, { clair: true });
 // Les fautes de tous les jours, ramenées à une seule façon d'écrire.
@@ -22,7 +23,7 @@ const VIDES = new Set(("par avec remplace remplacer modifie modifier rectifie no
 const INTERROGE = /\?|\b(?:combien|cb|cmb|pourquoi|comment|quand|quel\w*|est ce)\b/;
 /** Ce que la phrase corrige : { montant, ancien, nom, jour, devise, parts }, ou null si ce n'est pas une correction. */
 export function lireCorrection(phrase) {
-  const { M, s } = jeter(phrase), brut = sans(phrase); if (INTERROGE.test(`${s}${/\?/.test(brut) ? " ?" : ""}`) || s.split(" ").length > 16) return null;
+  const { M, s: s0 } = jeter(phrase), s = corrige4(s0), brut = sans(phrase); if (INTERROGE.test(`${s}${/\?/.test(brut) ? " ?" : ""}`) || s.split(" ").length > 16) return null;
   if (!M.length) { const n = REPREND.test(s) && reperer(phrase).filter((x) => x.type === "nombre"); return n?.length === 1 && /^(?:actions?|parts?|titres?|unites?|jetons?|pieces?)$/.test(sans(n[0].unite)) ? { montant: null, ancien: null, nom: "", jour: null, parts: n[0].valeur } : null; }
   if (M.length > 2) return null; const deux = /^(.*?)xm0x (?:actions? |titres? |parts? )?((?:(?!xm)[a-z0-9]+ ){0,3})a xm1x(?: (?:l une|l un|l action|chacune|piece|euros?))?$/.exec(s); if (deux && !M[0].devise && (REPREND.test(s) || TROMPE.test(s))) return { montant: M[0].centimes, ancien: null, nom: `${deux[1]} ${deux[2]}`.split(" ").filter((w) => w.length > 1 && !VIDES.has(w)).join(" "), jour: null, devise: false, parts: M[0].centimes / 100, prix: M[1].centimes }; // « non, 5 à 230 » : la quantité, puis le prix
   const a = ANCIEN.exec(s), b = a ? null : DABORD.exec(s); if (M.length === 2 && !a && !b) return null; if (M.length === 1 && !REPREND.test(s) && !TROMPE.test(s) && !PLUTOT.test(s)) return null;

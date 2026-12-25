@@ -16,6 +16,9 @@ import { estPassee } from "../calculs/budget.js";
 import { arranger, ordre, trier, enorme } from "./ordres.js";
 import { estCredit, cadeauxDuMois, moisDit } from "./ensuite.js";
 import { hausseNette, nomsGardes } from "./charges.js";
+import { motsDesComptes } from "./semaine2-2.js";
+import { depensee } from "./semaine2-3.js";
+import { gelDit } from "./semaine2-5.js";
 
 // --- le texte : deux copies de même longueur, l'une telle quelle, l'autre sans accents ni majuscules ----------------
 const fixe = (s) => [...s].map((c) => (c.length > 1 ? "  " : /['’`\-_/"«»()!]/.test(c) ? " " : (sans(c)[0] ?? " "))).join("");
@@ -119,7 +122,7 @@ function precisions(t, R, E, maintenant) {
   // un compte : on prend le plus de mots possible qui désignent encore un compte de la personne
   pose(/\b(?:(?:qui )?(?:part|sort|arrive|tombe|est|payee?s?|prelevee?s?|versee?s?)\s+)?(?:sur|depuis|via|avec|a partir du?|du|de|par|chez|au|dans)\s+(?:(?:le|la|l|mon|ma|notre|ton|son|les|mes|nos)\s+)?((?:comptes?\s+)?(?:(?!x[mjdtno]\d)[a-z0-9]+)(?:\s+(?:(?!x[mjdtno]\d)[a-z0-9]+)){0,4})/g, (x) => {
     const deb = x[0].length - x[1].length, L = x[1].split(/(\s+)/), compte = /^comptes?$/.test(L[0]), avant = nu(x[0].slice(0, deb)), fort = /\b(?:sur|depuis|via|avec|partir)\b/.test(avant);
-    for (let n = L.length; n > 0; n -= 2) { const nom = L.slice(0, n).join(""), mots = nom.split(/\s+/).filter((w) => !/^(comptes?|de|du|d|le|la|l|et|bancaire)$/.test(w)); if (!mots.length || /\b(?:de|du|d|le|la|l|et)$/.test(nom)) continue; const C = trouverComptes(nom, m, E); if (C.length && (compte || fort || mots.some((w) => /^(joint|commun)$/.test(w)))) return { long: deb + nom.length, v: { compte: C.length === 1 ? C[0].id : nom } }; }
+    for (let n = L.length; n > 0; n -= 2) { const nom = L.slice(0, n).join(""), mots = nom.split(/\s+/).filter((w) => !/^(comptes?|de|du|d|le|la|l|et|bancaire)$/.test(w)); if (!mots.length || /\b(?:de|du|d|le|la|l|et)$|\s(?:sur|avec|depuis|via)\s/.test(nom)) continue; const C = trouverComptes(nom, m, E); if (C.length && (compte || fort || mots.some((w) => /^(joint|commun)$/.test(w)))) return { long: deb + nom.length, v: { compte: C.length === 1 ? C[0].id : nom } }; }
     if (compte && fort) { const w = L[2]; return w && !reconnaitre(w) && !/^(et|de|du|le|la|les|a|est|j|il|pour|bancaire|en|c)$/.test(w) ? { long: deb + L.slice(0, 3).join("").length, v: { compte: w } } : { long: deb + L[0].length, v: { sien: true } }; } return null;
   });
   pose(/\b(?:(?:qui |c est |ca )?(?:passe|part|tombe|arrive|preleve\w*|debite\w*|verse\w*|du)?\s*(?:tous )?(?:le|les|chaque|au|vers le)\s+)xj(\d+)x(?:\s+(?:du mois|de chaque mois|chaque mois|tous les mois))?/g, (x) => ({ v: { jour: R[+x[1]] } })); pose(/\bxj(\d+)x/g, (x) => ({ v: { jour: R[+x[1]] } }));
@@ -348,7 +351,8 @@ function clause(t0, X) {
   }
 
   // ----- l'épargne du mois
-  if (a(/\bdegel\w*\b/)) return fini(A("epargne-degeler")); if ((a(/\bgel(?:e|es|er|ez)\b/) && (mont || a(/\b(?:epargne\w*|economies?|somme|montant|argent|de cote)\b/))) || a(/\bbloque\w* (?:l |mon )?(?:epargne|argent)\b/)) return fini(A("epargne-geler", mont ? { montant: mont.centimes } : {}));
+  if (a(/\b(?:(?:il|elle|on|\w+) (?:a|ont|avait|va|vont)|qui) (?:de)?gele\w*\b/) && !a(/\bj ai\b/)) return null; // « mon voisin a gelé 300 » : pas mon argent
+  const gel = gelDit(s, mont?.centimes); if (gel) return fini(gel); if (a(/\bdegel\w*\b/)) return fini(A("epargne-degeler")); if ((a(/\bgel(?:e|es|er|ez)\b/) && (mont || a(/\b(?:epargne\w*|economies?|somme|montant|argent|de cote)\b/))) || a(/\bbloque\w* (?:l |mon )?(?:epargne|argent)\b/)) return fini(A("epargne-geler", mont ? { montant: mont.centimes } : {}));
   if (a(/\bmatelas\b|\bfilet de securite\b|\bjamais (?:descendre |passer |finir )?(?:sous|en dessous)\b/) && !DIT.moins.test(` ${s}`) && !a(/\b(?:achet\w*|paye|payer|commande\w*) (?:un |le |mon |ce )?(?:nouveau )?matelas\b|\bmatelas (?:ikea|neuf|bebe)\b/)) { if (mont) return fini(A("matelas", sommes(mont))); if (a(/\b(?:valid\w*|c est bon)\b/)) return fini(A("etape-valider", { etape: "matelas" })); if (!DIT.ouvre.test(` ${s}`)) return demande(DEMANDE.matelas, [], "matelas"); }
   const fait = a(/\b(?:j ai|on a|je viens de?|on vient de?|j avais|nous avons|c est) (?:deja |bien |encore |aussi |re)?(?:mis|mettre|verse\w*|place\w*|epargne\w*|investi\w*|ajoute\w*|depose\w*|economise\w*)\b/), cote = a(/\bde cote\b|\bepargner?\b|\beconomiser\b|\ba part\b/), livret = !a(/\bassurances? (?!vie)/) && bien(s.replace(/\bcomptes?\b/g, "")), actif = livret && (a(/\b(?:vaut|valent|estime\w*|valeur)\b/) || !["residence", "voiture", "moto", "especes", "credit-immo", "montre", "bijoux"].includes(livret.classe)) && !trouverComptes(livret.nom, m, E).length ? livret : null;
   const pas = /\b(?:pas|au lieu d[eu]?|et non(?: pas)?|plutot que) xm(\d+)x/.exec(s), bon = pas ? [...s.matchAll(/xm(\d+)x/g)].find((y) => y[1] !== pas[1]) : null, corrige = pas || X.corrige ? { corrige: true, ...(pas ? { aulieu: R[+pas[1]].centimes } : {}) } : null, dite0 = bon ? R[+bon[1]] : mont;
@@ -429,7 +433,7 @@ function clause(t0, X) {
       if (m.comptes.length > 1 && c) return fini(A("virement-noter", { vers: c, ...sommes(mont) })); return demande(`${dire(mont.centimes)} sur ton compte, c’est quoi ?`, [{ texte: "De l’argent arrivé", actions: [A("ligne-mettre", { liste: "revenus", nom: "Versement", ...sommes(mont), unefois: true, passee: true, nouveau: true, libre: true, ...(c ? { compte: c } : {}) })] }, { texte: "Ce qu’il y a dessus en tout", actions: [A("solde", { ...(c ? { compte: c } : {}), ...sommes(mont) })] }]);
     }
     if (sien && !c && nbM === 1 && !X.liste && /^(?:(?:et|la|il|y) )*x[a-z]\d+x(?: (?:dessus|dedans|en tout|actuellement|pour l instant|en ce moment))*$/.test(nu(q.s))) return { ...fini(A("solde", sig(mont))), doute: true }; // « 1240 sur mon compte, loyer 610… »
-    const etatDuCompte = a(/\b(?:il (?:y a|me reste|nous reste)|y a|j ai|on a|je suis|on est|me reste|reste)\b/) && !fait && !a(/\b(?:paye|depense|achete|recu|touche|gagne|pris|donne|retire|rembourse)\w*\b/);
+    const etatDuCompte = a(/\b(?:il (?:y a|me reste|nous reste)|y a|j ai|on a|je suis|on est|me reste|reste)\b/) && !fait && !depensee(s) && !a(/\b(?:paye|depense|achete|recu|touche|gagne|pris|donne|retire|rembourse)\w*\b/);
     if (dec && nbM === 1) return fini(A("solde", { ...(c ? { compte: c } : {}), ...sig(mont) }));
     // « salaire 1800 », « loyer 610 » pendant la question des comptes : une ligne du mois, jamais ce qu'il y a sur le compte
     const uneLigne = X.sujet === "comptes" && !c && !sien && nbM === 1 && !a(/\b(?:soldes?|comptes?|banque)\b/) && !!reconnaitre(t.b.replace(/x[a-z]\d+x|[\d.,€]+|\beuros?\b/g, " ").replace(/\s+/g, " ").trim())?.liste;
@@ -725,7 +729,7 @@ function dechiffrer(phrase, contexte) {
     for (const b of morceaux) {
       let r = clause(b, X); if (r && demandes.get(c) && ecrits(r)) r = null; if ([...(r?.actions || []), ...(r?.question?.choix || []).flatMap((c) => c.actions || [])].some((a) => (a.nom === "ligne-mettre" && PASUNNOM.test(` ${nu(a.args.nom)} `)) || (/^(?:ligne-mettre|depense-noter)$/.test(a.nom) && MOTSEUL.test(nu(a.args.nom ?? a.args.note))))) r = null; const mots = nu(b.s).split(" ").filter((w) => w && !VIDES.has(w)); if (!r) { if (mots.length) reste.push(b.b.trim()); continue; } vus++; if (r.rien) { rienDit = r.rien; reste.push(b.b.trim()); continue; }
       if (r.ouvre) { ouvre = r; X.liste = LIGNES.has(r.ouvre) ? r.ouvre : null; X.sujet = r.ouvre; continue; } if (r.question) W.push(...(r.attente || [{ q: r.question }])); if (r.net) familles++; doute ||= !!r.doute;
-      if (r.actions.length && !r.resteDit) { const dit = nu(args(r.actions)), oublie = mots.filter((w) => !CONNUS.test(w) && !` ${dit} `.includes(` ${w} `) && !E.personnes.some((p) => nu(p.nom) === w) && !reconnaitre(w)); const q = r.actions.length === 1 && valeurOuPas(r.actions[0], E, nu(b.s), oublie, mots); if (q?.question) { W.push({ q: q.question }); continue; } if (q) r = { actions: q.actions }; else if (oublie.length) reste.push(oublie.join(" ")); }
+      if (r.actions.length && !r.resteDit) { const dit = nu(args(r.actions)), vus22 = motsDesComptes(r.actions, E), oublie = mots.filter((w) => !CONNUS.test(w) && !vus22.has(w) && !` ${dit} `.includes(` ${w} `) && !E.personnes.some((p) => nu(p.nom) === w) && !reconnaitre(w)); const q = r.actions.length === 1 && valeurOuPas(r.actions[0], E, nu(b.s), oublie, mots); if (q?.question) { W.push({ q: q.question }); continue; } if (q) r = { actions: q.actions }; else if (oublie.length) reste.push(oublie.join(" ")); }
       F.push(...r.actions); if (r.resteDit?.length) reste.push(...r.resteDit);
     }
   }
@@ -768,7 +772,7 @@ const MOTSEUL = /^(?:trouve|herite|a|de|en|dans|sur|pour|avec|etait|pas|faut|pre
 const OUI = "(?:c est |et c est )?parti(?: pour)?|en avant|on (?:attaque|fonce|lance)|je t ecoute|oui(?: oui)*|ouais?|ok|okay|d accord|vas y|allez(?: y| hop| on y va)?|c est (?:bon|ca|parfait|exact|juste|bien ca|tout bon|note|valide)|parfait|exact(?:ement)?|je (?:confirme|valide|veux bien)|confirme|valide(?: (?:le|la|les|ca|tout))?|note(?: (?:le|la|les|ca|tout))?|tu peux (?:noter|valider|y aller)|go|impec\\w*|nickel|top|super|bien sur|yes|si|on (?:continue|y va|enchaine|avance|passe a la suite)|continue|continuons|(?:passe |passons |on passe )?(?:a )?la suite|suivante?|enchaine|volontiers|avec plaisir|carrement|absolument|tout a fait|banco|ca marche|ca me va|ca roule";
 const REFUS = "non(?: non)*|nan|nope|surtout pas|laisse[rsz]?(?: tomber)?|annule[rsz]?(?: tout)?|stop|oublie[sz]?|(?:ne )?(?:change|touche|modifie|note|enregistre)[sz]? (?:a )?(?:pas|rien)(?: du tout)?|pas ca|c est pas (?:ca|bon)|arrete|rien";
 const FINI = "(?:c est|ce sera|ca sera) (?:tout|fini|termine|bon)|(?:j ai|on a) (?:tout )?(?:fini|termine|dit)|fini|termine|stop|on a fait le tour|ca ira(?: comme ca)?|ca suffit|(?:(?:j ai|j en ai|je n ai|je n en ai|il y a|y a|il n y a|n y a|il y en a|y en a) )?(?:plus rien|rien d autre|rien de plus|rien a (?:ajouter|dire)|pas d autres?(?: [a-z]+)?|plus d autres?(?: [a-z]+)?)(?: a (?:ajouter|dire|noter|declarer|signaler))?|(?:il )?(?:n )?y (?:en )?a plus|j en ai plus";
-const tete = (phrase) => nu(phrase).replace(/^cest\b/, "c est").replace(/\b(?:euh+|heu+|hum+|pepite|merci|stp|svp|s il (?:te|vous) plait)\b/g, " ").replace(/\s+/g, " ").trim().replace(/^(?:(?:alors|ben|bah|bon) )+(?=.)/, "");
+const tete = (phrase) => nu(phrase).replace(/^cest\b/, "c est").replace(/\bc ?(?=(?:tout|bon|fini|termine|parfait)\b)/, "c est ").replace(/\b(?:euh+|heu+|hum+|pepite|merci|stp|svp|s il (?:te|vous) plait)\b/g, " ").replace(/\s+/g, " ").trim().replace(/^(?:(?:alors|ben|bah|bon) )+(?=.)/, "");
 /** « oui », « on continue », « c'est tout », « rien d'autre », « non » : ce que la personne répond à Pépite. */
 export function reponse(phrase) {
   const s = tete(phrase); if (new RegExp(`^(?:${OUI})(?: (?:${OUI}|noter?(?: (?:ca|tout|le|les))?))*$`).test(s)) return "oui";

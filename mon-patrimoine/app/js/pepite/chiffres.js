@@ -16,11 +16,13 @@ import { GROUPES } from "../contenu/classes.js";
 import { eur as ecrire, pluriel } from "../ui.js";
 import { trouverActifs, trouverComptes, trouverLignes, dernieres, ECRANS } from "./actions.js";
 import { citer } from "./placements.js";
+import { sansPartage } from "./semaine2-3.js";
 import { bilan as faireBilan } from "./bilan.js";
 import { montants, reperer, sans, MOIS } from "./nombres.js";
 import { nu, serrer, proche, propre, petit } from "./mots.js";
 import { jourProchain, decalerJour, enMois, leDate } from "./periodes.js";
 import { periodeDe, moisParle as moisReel, moisLimite } from "./moisparle.js";
+import { recul } from "./semaine2-4.js";
 
 const eur = (c) => ecrire(c, { clair: true }), cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : ""), enListe = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0] || "");
 const lire = (quoi, args = {}) => ({ actions: [{ nom: "lire", args: { quoi, ...args } }] }), dire = (texte, plus = {}) => ({ reponse: { texte, perso: true, ...plus } }), geste = (nom, args, plus = {}) => ({ actions: [{ nom, args }], geste: true, ...plus });
@@ -62,7 +64,7 @@ const FLOU = "Je ne connais pas cette date. ", DEPUIS_LE_DEBUT = /\bdepuis (?:qu
 const toutNote = (E) => { const [a] = clesDe(E), J = sorties(E).map((o) => o.jour).filter((j) => j && j < `${a}-01`).sort(), du = J[0] || `${a}-01`, L = moisLimite(); return { du, au: auj() > `${L}-31` ? auj() : `${L}-31`, dit: `depuis ${J[0] ? leDate(du) : moisNom(a)}`, mois: L }; };
 
 // « combien j'ai claqué en Uber Eats depuis la rentrée, sérieux » : le nom est entre « en » et la période. Le total de tout serait une réponse à côté.
-const VISEE = /(?:^|\s)(?:en|chez|total|cumul)\s+(?:de\s+|des\s+|du\s+|mes\s+|les\s+)?([^,.;!?]{3,30}?)\s+((?:depuis|ce mois|cette|le mois|la semaine|cet|hier|l['’]an|en \p{L}+)[^,.;!?]*)/iu;
+const VISEE = /(?:^|\s)(?:en|chez|total|cumul)\s+(?:de\s+|des\s+|du\s+|mes\s+|les\s+)?([^,.;!?]{3,30}?)\s+((?:depuis|ce mois|cette|le mois|la semaine|cet|hier|l['’]an|en \p{L}+|le \d{1,2})[^,.;!?]*)/iu;
 function visee(phrase, E) { const x = VISEE.exec(phrase); if (!x) return null; const U = utiles(x[1]); if (!U.length || U.length > 3 || periodeDe(x[1], auj())) return null; const p = `combien en ${x[1]} ${x[2].replace(/\s+(?:s[ée]rieux|mdr|lol|franchement|stp|svp)\b.*/iu, "")}`; return periodeDe(p, auj()) ? pourQuoi(p, E) : null; }
 function enTout(phrase, E) {
   const sur = visee(phrase, E); if (sur) return sur;
@@ -135,6 +137,7 @@ function comparer(phrase, E) {
   else if (P && !P.floue && !P.mois && !an && P.du < P.au && /\b(?:semaines?|trimestres?|ete|hiver|printemps|automne)\b/.test(s)) { const n = /semaine/.test(s) ? -7 : 0, moins = (j) => (n ? decalerJour(j, n) : /trimestre/.test(s) ? trois(j) : `${+j.slice(0, 4) - 1}${j.slice(4)}`); A = P; B = { du: moins(P.du), au: moins(P.au), dit: n ? "aux mêmes jours de la semaine d’avant" : /trimestre/.test(s) ? "aux mêmes dates du trimestre d’avant" : "un an plus tôt" }; }
   else { const cle = an ? `${a - 1}${ce.slice(4)}` : M[0] && M[0].mois !== ce ? M[0].mois : [`${a}-${String(+ce.slice(5) - 1).padStart(2, "0")}`, `${a - 1}-12`][ce.slice(5) === "01" ? 1 : 0], j = Math.min(+ici.slice(8), new Date(+cle.slice(0, 4), +cle.slice(5), 0).getDate()); A = periodeDe("ce mois-ci", ici); B = { du: `${cle}-01`, au: `${cle}-${String(j).padStart(2, "0")}`, dit: `aux mêmes dates ${enMois(cle, ici)}`, mois: cle }; note = " Je compare du 1er à aujourd’hui."; }
   const vide = [A, B].find((p) => !clesDe(E).some((c) => c >= p.du.slice(0, 7) && c <= p.au.slice(0, 7))); if (vide) return dire(`Je ne peux pas comparer : je n’ai rien noté ${vide.dit.replace(/^aux mêmes (?:dates|jours) (?:du |de la )?/, "")}. Dès que j’ai les deux périodes, redemande-moi.`);
+  const neuf = S.some((o) => o.charge) ? {} : recul(B, sorties(E).filter((o) => !o.charge)); if (neuf.stop) return dire(neuf.stop); note += neuf.note || "";
   const x = total(dans(S, A)), y = total(dans(S, B)), d = x - y; if (!x && !y) return dire(`${quoi} : rien de noté ${A.dit}, ni ${B.dit}.`);
   return dire(`${quoi} : ${eur(x)} ${A.dit}, contre ${eur(y)} ${B.dit}. ${d ? `C’est ${eur(Math.abs(d))} de ${d > 0 ? "plus" : "moins"}.` : "C’est pareil."}${note}`);
 }
@@ -198,7 +201,7 @@ function vises(phrase, E) {
   const F = FAMILLES.filter(([, r]) => r.test(s)).map(([g]) => g); if (F.length > 1) return { F }; const g = F[0]; if (g) { const X = biens(E).filter((x) => classeDe(x).groupe === g); return X.length ? { L: X, nom: nomGroupe(g), groupe: g } : { absent: nomGroupe(g).toLowerCase() }; } if (c.bien && !c.global && !L.length) return { absent: c.bien.nom }; const cours = !L.length && !c.global && NOMS_COURS.exec(s)?.[0]; return cours ? { absent: cap(cours) } : {};
 }
 const pointe = (v) => (v.L ? (v.L.length === 1 ? { id: v.L[0].id, nom: v.L[0].nom } : { ids: v.L.map((x) => x.id), nom: v.nom }) : {}), manquant = (v) => dire(`Je ne trouve pas « ${v.absent} » dans ce que tu as noté.`);
-const DUREE = (phrase) => { const s = nu(phrase), P = periodeDe(phrase, auj()); if (/\b(?:depuis (?:l |mon |que |le debut)|ouverture|en tout|au total)\b/.test(s) && !/debut (?:de )?l annee/.test(s)) return "achat"; if (!P || P.floue) return "achat"; const n = (new Date(auj()) - new Date(P.du)) / 864e5; return n < 1.5 ? "1j" : n < 9 ? "7j" : /annee|janvier/.test(s) && P.du === `${auj().slice(0, 4)}-01-01` ? "an" : n < 45 ? "1m" : n < 120 ? "3m" : n < 420 ? "1a" : "achat"; };
+const DUREE = (phrase) => { const s = nu(phrase), P = periodeDe(phrase, auj()); if (/\b(?:depuis (?:l |mon |que |le debut)|ouverture|en tout|au total)\b/.test(s) && !/debut (?:de )?l annee/.test(s)) return "achat"; if (!P || P.floue) return "achat"; const n = (new Date(auj()) - new Date(P.du)) / 864e5; return /annee|janvier/.test(s) && P.du === `${auj().slice(0, 4)}-01-01` ? "an" : n < 1.5 ? "1j" : n < 9 ? "7j" : n < 45 ? "1m" : n < 120 ? "3m" : n < 420 ? "1a" : "achat"; };
 function poids(phrase, E) {
   const s = synthese(E.actifs); if (!s.brut) return lire("patrimoine"); const v = vises(phrase, E); if (v.absent) return manquant(v);
   if (/\b(?:pays|usa|etats unis|america\w*|francais\w*|europe\w*|chine|emergents?|secteurs?|tech|dollars?)\b/.test(nu(phrase))) return dire("Je ne connais pas les pays ni les secteurs à l’intérieur de tes fonds. C’est écrit sur la fiche de chacun, chez ton courtier ou chez son gestionnaire.");
@@ -299,7 +302,7 @@ function projet(phrase, E) {
   return dire(`Pour ${eur(but)}, dis-moi pour quand, par exemple « ${eur(but)} pour juin », et je te calcule combien mettre de côté chaque mois.`);
 }
 function partage(phrase) {
-  const s = nu(phrase), n0 = /\b(?:en|par|entre(?: les| nous)?|a) (\d{1,2}|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)\b(?! ?(?:euros?|e|h|heures?|fois|mois|ans?|jours?|€)\b)/.exec(s), M = sommes(phrase).filter((x, _, L) => L.length === 1 || !n0 || x.centimes !== (CHIFFRE[n0[1]] || +n0[1]) * 100), pc2 = /\b(\d{1,2}) ?(?:\/|et|-) ?(\d{1,2})\b/.exec(sans(phrase).replace(/€/g, " ")), AIDE = dire("Dis-moi le total et le nombre de personnes, par exemple « partage 90 euros à 3 », et je te donne la part de chacun.", { essais: ["Partage 90 euros à 3"] });
+  const s = nu(phrase), n0 = /\b(?:en|par|entre(?: les| nous)?|a) (\d{1,2}|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)\b(?! ?(?:euros?|e|h|heures?|fois|mois|ans?|jours?|€)\b)/.exec(s), M = sommes(phrase).filter((x, _, L) => L.length === 1 || !n0 || x.centimes !== (CHIFFRE[n0[1]] || +n0[1]) * 100), pc2 = /\b(\d{1,2}) ?(?:\/|et|-) ?(\d{1,2})\b/.exec(sans(phrase).replace(/€/g, " ")), AIDE = sansPartage(phrase) ? null : dire("Dis-moi le total et le nombre de personnes, par exemple « partage 90 euros à 3 », et je te donne la part de chacun.", { essais: ["Partage 90 euros à 3"] });
   if (M.length === 2 && /\b(?:equilibr\w*|avance|paye|mis|regle)\b/.test(s) && !/\btotal\b/.test(s)) { const [a, b] = M.map((x) => x.centimes).sort((x, y) => y - x), u = Math.round((a + b) / 2); return dire(a === b ? `${eur(a)} chacun : vous êtes quittes.` : `${eur(a + b)} en tout, soit ${eur(u)} chacun si vous êtes deux. La personne qui a payé ${eur(b)} doit ${eur(a - u)} à l’autre.`); }
   if (M.length !== 1 || (n0 && M[0].centimes === (CHIFFRE[n0[1]] || +n0[1]) * 100 && !M[0].devise)) return AIDE; const t = M[0].centimes; if (pc2 && +pc2[1] + +pc2[2] === 100) { const a = Math.round((t * +pc2[1]) / 100); return dire(`${eur(t)} en ${pc2[1]}/${pc2[2]}, ça fait ${eur(a)} et ${eur(t - a)}.`); }
   if (/\b(?:tiers|quart)\b/.test(s)) { const k = /tiers/.test(s) ? 3 : 4, n = /\b(?:deux tiers|2 tiers)\b/.test(s) ? 2 : /\b(?:trois quarts|3 quarts)\b/.test(s) ? 3 : 1, a = Math.round((t * n) / k); return dire(`${eur(t)}, ça fait ${eur(a)} d’un côté et ${eur(t - a)} de l’autre.`); }

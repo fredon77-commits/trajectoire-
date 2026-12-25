@@ -4,6 +4,7 @@ import { E, bilanDe, moisReel, moisNom, parcours } from "../etat.js";
 import { eur } from "../ui.js";
 import { leJour } from "../calculs/budget.js";
 import { leJourDe } from "./moisparle.js";
+import { motDuTrop } from "./semaine2-1.js";
 
 const debutDe = (m) => (m.cle === moisReel() ? "Ce mois-ci" : `En ${moisNom(m.cle)}`);
 /** « « Salaire », le 28 » ; « « CAF » » si son jour n'est pas connu. */
@@ -26,9 +27,9 @@ export function direEpargne(m, { voulu = 0, fait = false } = {}) {
   const dit = combien(b, m, { encore: !!b.dejaPlace }), x = b.maintenant ?? b.resteAPlacer, y = b.attend || 0;
   if (voulu > 0 && dit) return voulu <= x ? `Oui, ${eur(voulu)} maintenant, ça passe : tu gardes ton matelas de ${eur(b.matelas)}.${x - voulu >= 100 ? ` Tu peux aller jusqu’à ${eur(x)}.` : ""}` : `${voulu <= x + y ? "Pas tout de suite." : `Non, ${eur(voulu)}, c’est trop pour tes comptes.`} ${dit}`;
   if (voulu > 0) return `Non, pas ${eur(voulu)}. ${rien(b)}`;
-  return `${b.dejaPlace ? `${eur(b.dejaPlace)} déjà mis de côté. ` : ""}${dit || rien(b)}`;
+  return `${b.dejaPlace && !b.trop ? `${eur(b.dejaPlace)} déjà mis de côté. ` : ""}${dit || rien(b)}`;
 }
-const rien = (b) => (b.dejaPlace ? `Tu as déjà mis ${eur(b.dejaPlace)} de côté : c’est le montant conseillé, ou plus.` : b.jusqua && b.finApres > b.matelas ? `Rien ce mois-ci : ce qui reste doit te servir jusqu’à « ${b.jusqua.nom} », ${leJour(b.jusqua.jour)} ${moisNom(b.jusqua.cle)}, en gardant ton matelas de ${eur(b.matelas)}.` : `Rien ce mois-ci : on protège d’abord ton matelas de ${eur(b.matelas)}.`);
+const rien = (b) => (b.trop ? `Tu as déjà mis ${eur(b.dejaPlace)} de côté. ${motDuTrop(b)}` : b.dejaPlace ? `Tu as déjà mis ${eur(b.dejaPlace)} de côté : c’est le montant conseillé, ou plus.` : b.jusqua && b.finApres > b.matelas ? `Rien ce mois-ci : ce qui reste doit te servir jusqu’à « ${b.jusqua.nom} », ${leJour(b.jusqua.jour)} ${moisNom(b.jusqua.cle)}, en gardant ton matelas de ${eur(b.matelas)}.` : `Rien ce mois-ci : on protège d’abord ton matelas de ${eur(b.matelas)}.`);
 /** « 200 euros », répondu à « tu veux toujours garder combien ? » : c’est le matelas, puis la réponse attendue (qui garde la somme : sinon elle redemanderait). */
 export const matelasDit = (a) => (a.nom === "lire" && a.args.quoi === "epargne" && a.args.montant > 0 ? [{ nom: "matelas", args: { montant: a.args.montant } }, a] : a);
 /** Pas encore de matelas : sans lui, aucun chiffre n'est juste. */

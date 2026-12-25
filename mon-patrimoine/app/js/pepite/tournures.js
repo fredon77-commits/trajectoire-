@@ -14,6 +14,7 @@ import { banque, CITE } from "./banques.js";
 import { enorme } from "./ordres.js";
 import { mieux, directe } from "./phrases.js";
 import { hausseAVenir } from "./charges.js";
+import { abreger } from "./semaine2-2.js";
 
 const eur = (c) => ecrire(c, { clair: true }), cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : ""), A = (nom, args = {}) => ({ nom, args }), dit = (texte, plus = {}) => ({ reponse: { texte, ...plus } });
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], LE = "(?:(?:le|la|les|l|mon|ma|mes|notre|nos|un|une|des|du|de|d) )*";
@@ -35,7 +36,7 @@ const FAUTES = [
 const POUR_SOI = /^(\s*(?:(?:bon|alors|et|euh|hier|ce matin|aujourd['’]hui|ce soir|tiens)[\s,]+)*)(?:je\s+me\s+suis|je\s+m['’]\s*suis|on\s+s['’ ]?\s*est)\s+(achet|pris|prise|offert|offerte|pay|command|fait)(?:[ée]e?s?)?\s+(?=(?:une?|des|du|de\s+la|de\s+l['’]|le|la|les|mon|ma|mes|deux|trois|\d)\s*\p{L}*[^?]*\d[^?]*$)/iu;
 const PLOMBE = /\b(?:plomb(?:e|ee|ait|ent)|fusill\w*|ruin(?:e|ee|ent)|coul(?:e|ee|ent)|creus(?:e|ee|ent)|flingu\w*|bouff(?:e|ent))\b.{0,12}\b(?:mon|ce|notre|le) (?:mois|budget)\b/;
 export function redresser(phrase, E) {
-  let p = mieux(phrase, E); for (const [re, par] of FAUTES) p = p.replace(re, (...x) => garde(x[0], typeof par === "string" ? par : par(...x)));
+  let p = abreger(mieux(phrase, E), E); for (const [re, par] of FAUTES) p = p.replace(re, (...x) => garde(x[0], typeof par === "string" ? par : par(...x)));
   // « Enlève Netflix 13 euros » : la ligne à enlever, dite avec son prix. Rien n'est ajouté.
   p = p.replace(OTER, (x, v, n) => { const r = reconnaitre(n, "charges"); return r?.exact || (E && trouverLignes(nu(n), E.mois[E.courant], ["charges"]).some((y) => y.sur)) ? `${v} ${n}` : x; });
   if (/^(?:mais |et |alors )*(?:combien (?:m|nous) (?:a|ont) (?:pris|preleve\w*|facture\w*|coute\w*) (?:la|ma|notre|les) banques?|(?:la|ma|notre) banque (?:m|nous) (?:a|prend) (?:pris |preleve |facture |coute )?combien)(?: (?:ce mois ci|cette annee|en frais|de frais|en tout|au total))*$/.test(nu(p))) p = "Combien de frais bancaires j’ai payé ?";

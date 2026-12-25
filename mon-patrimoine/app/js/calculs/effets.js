@@ -338,9 +338,10 @@ export function noterContrat(E, { actif = null, portefeuille = null, ouverture, 
 const moisVu = (E, cle) => { const m = E.mois?.[cle]; if (!m?.genere) return null; const o = { personnes: E.personnes, partage: E.reglages?.partage }; return E.parcours === "budget" ? bilan({ ...m, matelas: null, gel: null }, o) : prudent(bilan(m, o), m, { suite: E.mois[decaler(cle, 1)] }); };
 const PLUS_TARD = "À prévoir l’an prochain, je ne retire rien.", SANS = "Je ne peux pas le calculer : il me manque ";
 
+const PROPRES = ["gain", "encaisse", "revenus", "bouclier", "place"]; // ces lignes parlent d'un seul placement : « de » dit lequel
 function raconter(E0, E1, C) {
   const { V, op, jour, d } = C, L = [], fin = [], annee = +d.slice(0, 4), a0 = trouver(E0, V.actif), a1 = trouver(E1, V.actif), a = a1 || a0, e0 = a0 && etatDe(a0), e1 = a1 && etatDe(a1), c = classeDe(a), env = enveloppeDe(a), qui = a.qui || premier(E1), parts = aParts(a), vendu = ["vente", "echange", "supprimer", "corriger"].includes(V.type) || op?.type === "vente", val = (e) => (!e || e.inconnue ? null : e.valeur);
-  const mettre = (cle, nom, avant, apres, { unite = "eur", note = "", estime = false, fixe = false, ou = L, completer = null } = {}) => { if (avant !== apres || fixe) ou.push({ cle, nom, avant, apres, ecart: avant === null || apres === null ? null : net10(apres - avant), unite, note, estime, ...(completer ? { completer: { actif: a.id, op: C.note ?? null, ...completer } } : {}) }); };
+  const mettre = (cle, nom, avant, apres, { unite = "eur", note = "", estime = false, fixe = false, ou = L, completer = null } = {}) => { if (avant !== apres || fixe) ou.push({ cle, nom, ...(PROPRES.includes(cle) ? { de: { id: a.id, nom: a.nom || c.nom } } : {}), avant, apres, ecart: avant === null || apres === null ? null : net10(apres - avant), unite, note, estime, ...(completer ? { completer: { actif: a.id, op: C.note ?? null, ...completer } } : {}) }); };
   const incalculable = (nom, note, completer) => mettre("impot", nom, null, null, { note, fixe: true, completer }), IMPOT = "Impôt à prévoir";
   if (c.dette) mettre("du", `Reste à payer, ${a.nom}`, e0?.valeur ?? null, e1?.valeur ?? 0, { note: C.interets ? `${eur(C.interets)} d’intérêts, le reste rembourse le crédit.` : "" });
   else if (parts) mettre("quantite", a.nom, e0 ? e0.q || 0 : null, e1?.q || 0, { unite: "parts" }); else mettre("valeur", a.nom, val(e0), e1 ? val(e1) : 0);
@@ -374,6 +375,8 @@ function raconter(E0, E1, C) {
   if (V.type === "prix") { const R = ["valeur", "gain", "net"], r = (l) => (R.indexOf(l.cle) + 9) % 9; L.sort((x, y) => r(x) - r(y)); } return L;
 }
 
+// Une paye qui quitte ce mois-ci pour un mois suivant déjà préparé n'est pas perdue : elle ne change rien sur l'année.
+const repousses = (E, F, k) => somme(E.mois[k].revenus.filter((x) => !x.unefois && x.montant > 0 && !F.mois[k].revenus.some((y) => y.id === x.id) && Object.keys(F.mois).some((c) => c > k && F.mois[c].revenus.some((y) => y.id === x.id && y.montant > 0))), (x) => x.montant);
 // La même carte pour un geste du mois : f(E) fait le changement (une charge, un salaire, une dépense). mois : les mois qui ont bougé.
 export function comparer(E, f, { jour = jourDe() } = {}) {
   const F = copie(E); f(F); const L = [], k = E.mois?.[E.courant] ? E.courant : jour.slice(0, 7), m0 = E.mois?.[k], m1 = F.mois?.[k], b0 = moisVu(E, k), b1 = moisVu(F, k), mettre = (cle, nom, avant, apres, note = "") => { if (avant !== apres) L.push({ cle, nom, avant, apres, ecart: avant === null ? null : apres - avant, unite: "eur", note, estime: false }); };
@@ -381,7 +384,7 @@ export function comparer(E, f, { jour = jourDe() } = {}) {
   if (m0 && m1) {
     mettre("charges", "Tes charges du mois", total(m0, "charges"), total(m1, "charges")); mettre("revenusMois", "Tes revenus du mois", total(m0, "revenus"), total(m1, "revenus")); mettre("budgets", "Tes budgets du mois", total(m0, "depenses", (x) => x.budget), total(m1, "depenses", (x) => x.budget)); mettre("depense", "Déjà dépensé", sorti(m0), sorti(m1));
     if (b0 && b1) { mettre("finMois", "Fin de mois", b0.finApres, b1.finApres); if (E.parcours !== "budget") mettre("epargne", "Reste à mettre de côté", b0.resteAPlacer, b1.resteAPlacer); }
-    const an = 12 * (fixe(m1, "revenus") - fixe(m0, "revenus") - fixe(m1, "charges") + fixe(m0, "charges")); if (an) mettre("an", an > 0 ? "En plus sur un an" : "En moins sur un an", null, Math.abs(an));
+    const an = 12 * (fixe(m1, "revenus") - fixe(m0, "revenus") + repousses(E, F, k) - fixe(m1, "charges") + fixe(m0, "charges")); if (an) mettre("an", an > 0 ? "En plus sur un an" : "En moins sur un an", null, Math.abs(an));
   }
   mettre("net", "Patrimoine net", synthese(E.actifs).net, synthese(F.actifs).net); return { lignes: L, mois: Object.keys({ ...E.mois, ...F.mois }).filter((x) => JSON.stringify(E.mois?.[x]) !== JSON.stringify(F.mois?.[x])).sort(), appliquer: f };
 }

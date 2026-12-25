@@ -6,6 +6,7 @@
 // Règle d'or : un verbe de vente, de valeur ou de dividende ne devient jamais une dépense.
 import { nu, propre, bien, proche, souder, decouper, reconnaitre } from "./mots.js";
 import { connu } from "./titres-connus.js";
+import { motsCourtier } from "./titre.js";
 import { classeDe, aParts, clePortefeuille, enveloppeDe } from "../calculs/mouvements.js";
 import { mesurer } from "../calculs/patrimoine.js";
 
@@ -45,11 +46,12 @@ const ENTIER = new Map(), entier = (nom) => { const k = souder(nu(nom)).replace(
 export function citer(texte, E, { element = null, brut = texte } = {}) {
   const s = ` ${souder(nu(texte).replace(/\bx[a-z]\d+x\b/g, " ").replace(/\s+/g, " "))} `, b = bien(s), env = RANGE.filter(([r]) => r.test(s)).map(([, v]) => v);
   const total = /(?<!\b(?:au|le|un|mon|en) )\btotal\b(?! (?:de|des|du)\b)/.test(s) && (E.actifs.some((x) => /^total/.test(nu(x.nom))) || /\bactions? (?:de )?total\b/.test(s));
-  const D = s.split(" ").filter((w) => w && w.length > 1 && (!VIDES.has(w) || (w === "total" && total)) && !/^\d+$/.test(w)), forts = D.filter((w) => !VAGUES.has(w)), dit = D.join(" "), nomsDe = (x) => souder(nu(x.nom)).split(" ");
+  const D = s.split(" ").filter((w) => w && w.length > 1 && (!VIDES.has(w) || (w === "total" && total)) && !/^\d+$/.test(w)), forts = D.filter((w) => !VAGUES.has(w)), dit = D.join(" "), nomsDe = (x) => { const N = souder(nu(x.nom)).split(" "), k = motsCourtier(nu(x.nom)), R = N.filter((w) => !k.includes(w)); return k.length && R.length ? R : N; }; // « Nvidia trade republic » : le courtier n'est pas le nom du titre
+  const ou = [...motsCourtier(s), ...E.actifs.flatMap((x) => (x.plateforme ? nu(x.plateforme).split(" ") : []))], seulOu = forts.every((d) => ou.includes(d));
   const seul = !forts.length && env.length > 0 && D.every((w) => /^(?:pea|cto|per|comptes?|titres?|assurances?|vie)$/.test(w)); // « mon PEA » : le portefeuille, pas l'ETF « World PEA »
   const notes = E.actifs.map((x) => {
-    const N = nomsDe(x), P = nu(x.plateforme).split(" ").filter((w) => w.length > 2), c = classeDe(x), plein = entier(x.nom)?.test(s); let n = plein ? 3 : 0, pris = plein ? 1 : 0, pf = 0;
-    for (const d of forts) { if (dansNom(d, N)) { n += 2; pris++; } else if (P.includes(d)) { pf++; pris++; } else if (ALIAS[d] === x.classe || d === x.classe) { n += 2; pris++; } }
+    const N = nomsDe(x), P = `${nu(x.plateforme)} ${motsCourtier(nu(x.nom)).join(" ")}`.split(" ").filter((w) => w.length > 2), c = classeDe(x), plein = entier(x.nom)?.test(s); let n = plein ? 3 : 0, pris = plein ? 1 : 0, pf = 0;
+    for (const d of forts) { if (dansNom(d, N)) { n += 2; pris++; } else if (P.includes(d)) { pf++; if (seulOu) pris++; } else if (ALIAS[d] === x.classe || d === x.classe) { n += 2; pris++; } }
     if (!seul || env.includes(x.classe) || RANGE.some(([r]) => nu(x.nom).search(r) === 0)) for (const d of D) if (VAGUES.has(d) && N.includes(d)) n += 0.5;
     const classe = b && (b.classe === x.classe || (b.classe === "altcoin" && c.groupe === "crypto")); if (classe) n += b.classe === "altcoin" && !/\bcrypto/.test(nu(x.nom)) ? 0.25 : 1;
     if (n && env.length) n += env.includes(x.enveloppe) || env.includes(x.classe) ? 0.75 : env.includes("per") ? 0 : -0.75;

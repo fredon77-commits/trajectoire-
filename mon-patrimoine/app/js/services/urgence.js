@@ -75,7 +75,11 @@ export const points = (t) => { const s = net(t); return SIGNES.reduce((n, [p, re
 /** Vrai si la phrase raconte une urgence maintenant. */
 // « d'ici la fin du mois, 40 d'essence » : une somme n'est ni une fièvre ni un numéro de secours. « 40 de fièvre » reste.
 const sansPrix = (t) => String(t).replace(/(?<![\d.,])\d+(?:[.,]\d{1,2})?\s*(?:€|euros?|balles)(?!\p{L})/giu, " ").replace(/(?<![\d.,])\d+(?:[.,]\d{1,2})?\s+(?:de\s+|d['’ ]\s*)(\p{L}{4,})/giu, (x, w) => (reconnaitre(w, "depenses")?.exact ? ` ${w}` : x));
+// « J'ai pris 45 euros d'essence », « j'ai pris de l'essence ce matin » : un plein. Avec un briquet, un mal ou un verbe de poison, l'alerte reste.
+const PLEIN = /(?<!\p{L})(pris|prendre|prends|prenne)(\s+(?:(?:pour|environ)\s+)*\d+(?:[.,\s]\d{1,3})*\s*(?:€|euros?|e|balles|litres?|l)?\s*(?:d['’\s]|de\s+l['’\s])\s*)essence(?!\p{L})/giu, POMPE = /^(\W*(?:(?:hier|ce matin|bon|alors|et|pep(?:ite|ite))\s*,?\s+)*(?:j['’\s]?ai|on\s+a|je\s+viens\s+de)\s+(?:pris|prendre)\s+de\s+l['’\s]\s*)essence(?=\s*(?:[.!]*$|,?\s*(?:hier|ce\s+(?:matin|midi|soir)|aujourd|pour\s+(?:aller|la\s+(?:voiture|moto)|ma\s+(?:voiture|moto)|le\s+(?:scooter|trajet))|(?:à|a)\s+la\s+(?:pompe|station)|chez|avec\s+(?:ma|la)\s+carte|\d)))/iu, FLAMME = /briquet|allumett|asperg|br[uû]l|\bfeu\b|finir|mourir|\bbu\b|aval|vomi|\bmal\b|bois|boire/i;
+const EUROS = /((?<![\d.,])\d+(?:[.,]\d{1,2})?\s*(?:€|euros?|balles)\s*(?:d['’\s]|de\s+l['’\s])\s*)essence(?!\p{L})/giu; // « 10 euros de pain et 20 euros d'essence » : une somme, donc un achat
+const plein = (t) => (FLAMME.test(t) ? String(t) : String(t).replace(EUROS, "$1carburant").replace(PLEIN, "$1$2carburant").replace(POMPE, "$1carburant"));
 export function urgente(t) {
-  t = sansPrix(t); const s = net(t); if (PASSE.test(s) || POUR_RIRE.test(s)) return false;
+  t = sansPrix(plein(t)); const s = net(t); if (PASSE.test(s) || POUR_RIRE.test(s)) return false;
   return URGENCES.some((re) => re.test(s)) || points(t) >= SEUIL;
 }

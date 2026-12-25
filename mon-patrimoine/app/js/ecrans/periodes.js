@@ -15,10 +15,12 @@ export const V = { qui: "tous", vue: "tout" };
 export const quiVu = () => { if (V.qui !== "tous" && !E.personnes.some((p) => p.id === V.qui)) V.qui = "tous"; return V.qui; }; // une personne supprimée ne filtre plus rien
 // Un même calcul sert souvent plusieurs fois dans un dessin : on le garde jusqu'à la fin de ce dessin, jamais plus.
 const numeros = new WeakMap(); let garde = null, nb = 0;
-export function periode(L, c) {
+export function periode(L, c, tous = null) {
   if (!garde) { garde = new Map(); queueMicrotask(() => { garde = null; }); }
-  const k = c + L.map((p) => { if (!numeros.has(p.a)) numeros.set(p.a, ++nb); return numeros.get(p.a); }).join(); if (!garde.has(k)) garde.set(k, calculer(L, c)); return garde.get(k);
+  const k = (tous ? "t" : "") + c + L.map((p) => { if (!numeros.has(p.a)) numeros.set(p.a, ++nb); return numeros.get(p.a); }).join(); if (!garde.has(k)) garde.set(k, calculer(L, c, Date.now(), null, tous)); return garde.get(k);
 }
+// Une partie des placements (« Sans crypto », « Crypto », un portefeuille) part du même jour que l'ensemble : les gains s'additionnent.
+export function periodeVue(L, c) { const T = lignes("tout"), ids = new Set(T.map((p) => p.id)); return periode(L, c, L.length && L.every((p) => ids.has(p.id)) ? T : null); }
 export const lignes = (vue = V.vue, qui = quiVu()) => positions(E, { qui, vue, cours: instantane() });
 export const position = (id) => positions(E, { qui: "tous", vue: "biens", cours: instantane() }).find((p) => p.id === id);
 // Première visite : 1 mois si on a de quoi, sinon depuis l'achat. Ensuite, le dernier choix de la personne.
@@ -31,7 +33,7 @@ export const prixDe = (c) => (enParts(c) ? "Prix d’une part" : "Prix à l’un
 export const pc = (p, o = {}) => pct(p, { signe: true, d: Math.abs(p) < 10 ? 2 : 1, ...o });
 export const enLettres = (d) => { const x = jourLocal(d), n = x.getDate(); return `${n === 1 ? "1er" : n} ${x.toLocaleDateString("fr-FR", { month: "long", ...(Date.now() - x > 300 * 864e5 ? { year: "numeric" } : {}) })}`; };
 export const enBref = (d) => { const x = jourLocal(d), n = x.getDate(); return `${n === 1 ? "1er" : n} ${x.toLocaleDateString("fr-FR", { month: "short", ...(Date.now() - x > 300 * 864e5 ? { year: "numeric" } : {}) })}`; };
-export const quand = (r, c) => (r.g === null ? "" : r.depuis && !r.complet && r.raison !== "partiel" && c !== "achat" ? `depuis le ${enLettres(r.depuis)}` : PERIODES.find((p) => p[0] === c)[2]);
+export const quand = (r, c) => (r.g === null ? "" : r.melange ? `${PERIODES.find((p) => p[0] === c)[2]}, avec un prix du ${enLettres(r.melange)}` : r.depuis && !r.complet && r.raison !== "partiel" && c !== "achat" ? `depuis le ${enLettres(r.depuis)}` : PERIODES.find((p) => p[0] === c)[2]);
 export const gain = (r) => `${eur(r.g, { signe: true, rond: Math.abs(r.g) >= 1000000 })}${r.p === null ? "" : ` (${pc(r.p)})`}`;
 const VIDE = { cours: "Pas encore de cours sur cette période", date: "Il manque la date d’achat", mise: "Il manque le prix d’achat", vide: "Rien à mesurer ici", interets: "Aucun intérêt noté sur cette période" };
 export const pourquoiVide = (r) => VIDE[r.raison] || VIDE.cours;

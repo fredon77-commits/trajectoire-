@@ -28,6 +28,13 @@ function dispo(m, b) {
   const la = Math.min(total, Math.max(0, b.dejaLa - ailleurs)); return { total, mois: total - la, la };
 }
 const rythmeDe = (d) => (d.mois === null ? {} : { rythme: d.mois && d.la ? "deux" : d.mois ? "mois" : "une", mensuel: d.mois });
+// Tant qu'elle n'a rien choisi ni écrit de montant, le plan suit l'épargne du jour. Des supports déjà choisis gardent leurs montants : seule la part que le mois dégage suit.
+function duJour(p, d) {
+  if (!p || p.valide || !d.total || d.mois === null) return p; const R = rythmeDe(d);
+  if (p.lignes.length || p.ecrit) return p.rythme !== "deux" || p.mensuel === d.mois ? p : { ...p, ...(d.mois > 0 ? { mensuel: d.mois } : { rythme: "une", mensuel: 0 }) };
+  const garde = p.rythme !== R.rythme && R.rythme === "deux" && ["mois", "une"].includes(p.rythme) ? p.rythme : R.rythme, montant = garde === R.rythme ? d.total : garde === "mois" ? d.mois : d.la;
+  return p.montant === montant && p.rythme === garde && p.mensuel === d.mois ? p : { ...p, montant, rythme: garde, mensuel: d.mois };
+}
 const mensuelDe = (p) => (!p.rythme ? null : p.rythme === "mois" ? p.montant : p.rythme === "une" ? 0 : Math.min(p.mensuel || 0, p.montant));
 // Pour chaque ligne, la part à programmer chaque mois. Rien à dire si tout revient, si rien ne revient, ou tant que le total ne tombe pas juste.
 const programmes = (p) => { const x = mensuelDe(p); if (!x || x >= p.montant || somme(p.lignes, (l) => l.voulu ?? l.montant) !== p.montant) return {}; const V = partMensuelle(p, x); return Object.fromEntries(p.lignes.map((l, i) => [l.id, V[i]])); };
@@ -166,11 +173,11 @@ const changer = (v, o = {}) => maj(() => { const m = M(); m.plan = { ...m.plan, 
 const lu = (el) => { const v = lire(el.value), faux = Number.isNaN(v) || v < 0; el.closest(".euro").classList.toggle("faux", faux); return faux ? NaN : v; }; // un montant négatif n'a pas de sens ici
 
 agir({
-  "vers-plan": () => { if (!premium()) return aller("abonnement"); maj(() => { const m = M(); if (m.plan) return; m.plan = planRepris(E.mois, m.cle); const d = dispo(m, B()); if (!m.plan && d.total) m.plan = planNeuf(d.total, rythmeDe(d)); }); aller("plan"); },
+  "vers-plan": () => { if (!premium()) return aller("abonnement"); maj(() => { const m = M(); if (m.plan) return void (m.plan = duJour(m.plan, dispo(m, B()))); m.plan = planRepris(E.mois, m.cle); const d = dispo(m, B()); if (!m.plan && d.total) m.plan = planNeuf(d.total, rythmeDe(d)); }); aller("plan"); },
   "plan-libre-montant": (d, el) => { const v = lu(el); if (!Number.isNaN(v)) { S.libre = v; rendre(); } },
-  "plan-libre": (d, el) => { if (!S.libre) return secouer(el); maj(() => { M().plan = planNeuf(S.libre, { rythme: "une", mensuel: 0 }); }); S.libre = null; scrollTo({ top: 0, behavior: "instant" }); },
-  "plan-montant": (d, el) => { const v = lu(el); if (v !== null && !Number.isNaN(v)) changer(v); },
-  "plan-choix": (d) => { vibrer(8); changer(+d.v, { rythme: d.r, mensuel: dispo(M(), B()).mois ?? undefined }); }, "plan-rythme": (d) => { vibrer(8); maj(() => { M().plan.rythme = d.o; }); },
+  "plan-libre": (d, el) => { if (!S.libre) return secouer(el); maj(() => { M().plan = planNeuf(S.libre, { rythme: "une", mensuel: 0, ecrit: true }); }); S.libre = null; scrollTo({ top: 0, behavior: "instant" }); },
+  "plan-montant": (d, el) => { const v = lu(el); if (v !== null && !Number.isNaN(v)) changer(v, { ecrit: true }); },
+  "plan-choix": (d) => { vibrer(8); changer(+d.v, { rythme: d.r, ecrit: false, mensuel: dispo(M(), B()).mois ?? undefined }); }, "plan-rythme": (d) => { vibrer(8); maj(() => { M().plan.rythme = d.o; }); },
   "plan-ajuster": (d, el) => maj(() => { const p = M().plan, x = contexte(); let q = ajuster(p, x); if (ecart(q)) q = ajuster({ ...p, lignes: p.lignes.map((l) => ({ ...l, fixe: false })) }, x); if (ecart(q) > 0) { M().plan = q; secouer(el); return dire(`Il reste ${eur(ecart(q))} : tes livrets ou ton PEA n’ont plus la place. Ajoute un autre support.`, { ton: "non" }); } if (ecart(q)) { secouer(el); return dire("Des versements déjà faits dépassent ce montant.", { ton: "non" }); } M().plan = q; vibrer(); }),
   "plan-pas": (d) => maj(() => { const l = L(d.v); if (!l || l.fait) return; l.montant = Math.max(0, l.montant + +d.n); l.fixe = true; aLaMain(); vibrer(6); }),
   "plan-ligne-montant": (d, el) => { const v = lu(el); if (!Number.isNaN(v)) maj(() => { const l = L(d.v); if (!l || l.fait) return; l.montant = v || 0; l.fixe = true; aLaMain(); }); },

@@ -51,7 +51,7 @@ h1 { font-size: 29px; line-height: 1.12; font-weight: 600; } h2 { font-size: 24p
 .ac-valeur > *:not(.ac-courbe) { margin-inline: 0; } .ac-courbe > .ac-per { padding-inline: 0; } .ac-courbe .periodes { margin-inline: 0; } .ac-courbe .trajet { margin-inline: -16px; }
 
 /* les informations d'une ligne : deux colonnes, comme une fiche */
-.dets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; padding: 0; overflow: hidden; background: var(--trait); grid-auto-flow: dense; } .dets > * { background: var(--panneau); border: 0; padding: 0 14px; } .dets > .det:last-child:nth-child(odd), .dets > .det[open], .dets > :not(.det) { grid-column: 1 / -1; }
+.dets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; padding: 0; overflow: hidden; background: var(--trait); grid-auto-flow: dense; } .dets > * { background: var(--panneau); border: 0; padding: 0 14px; } .dets > .det:last-child:nth-child(odd), .dets > .det[open], .dets > :not(.det), .dets > .det-manque:first-child ~ .det:last-child:nth-child(even) { grid-column: 1 / -1; } .dets > .det-manque:first-child ~ .det:not([open]):last-child:nth-child(odd) { grid-column: auto; }
 .dets .det summary { flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 68px; height: 100%; padding: 10px 0; } .dets .det[open] summary { height: auto; } .dets .det summary span { flex: none; min-width: 0; font-size: 14px; } .dets .det summary b { margin: 0; white-space: normal; overflow-wrap: anywhere; font-size: 16px; } .dets .det-manque { width: auto; padding: 10px 14px; }
 [data-grand] .dets { grid-template-columns: minmax(0, 1fr); }
 
@@ -67,7 +67,7 @@ h1 { font-size: 29px; line-height: 1.12; font-weight: 600; } h2 { font-size: 24p
 /* les étapes : des lignes, avec leur bouton rouge qui passe au vert */
 .etapes, .etapes.petites { gap: 0; border-top: 1px solid var(--trait); } .etape, .etape.ok, .etape.pleine, .etapes.petites .etape { padding: 13px 0; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--trait); } .etapes.petites .etape { padding: 9px 0; } .e-nom b { font: 600 16.5px/1.2 var(--sans); } .etape:active { transform: none; background: var(--creux); }
 .case { border-radius: 8px; box-shadow: inset 0 0 0 2px var(--pale); } .verse { border-radius: 14px; box-shadow: none; } .verse .case { box-shadow: inset 0 0 0 2px var(--rouge); }
-.epargne { border: 0; padding: 18px 16px; } i.mat { background: var(--s3); } i.ep { background: var(--corail); } .partage { height: 22px; }
+.epargne { border: 0; padding: 18px 16px; } i.mat { background: var(--s3); } i.ep { background: var(--corail); } i.ap { background: var(--s4); } .partage { height: 22px; }
 
 /* listes de gestes, groupes, questions : des lignes aussi */
 .liste-gestes { padding: 0; border-radius: 0; background: none; border-block: 1px solid var(--trait); } .groupes, .faq { gap: 0; border-top: 1px solid var(--trait); } .grp, .faq details { border-radius: 0; background: none; border-bottom: 1px solid var(--trait); } .grp { padding: 14px 0; } .faq summary { padding: 12px 0; } .faq details > div { padding: 0 0 16px; }

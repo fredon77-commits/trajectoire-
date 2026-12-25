@@ -95,8 +95,14 @@ const eclaircir = (L, n = 140) => (L.length <= n ? L : L.filter((_, i) => i === 
 const baseAchat = (L) => somme(L, miseDe) - Math.min(somme(L, (p) => p.echRecu || 0), somme(L, (p) => p.echVendu || 0));
 const RIEN = { g: null, p: null, depuis: null, complet: false, serie: [], part: 0, manquent: [], base: null };
 
-// des : le jour de départ, quand un prix trop vieux recule le début (voir la fin).
-export function periode(L, cle, maintenant = Date.now(), des = null) {
+// Le premier jour où la moitié de l'argent est suivie. Avec tous, c'est le même pour chaque partie d'un tout : « Sans crypto » et « Crypto » s'additionnent.
+function communDe(L, cle, maintenant) {
+  const debut = debutDe(cle, maintenant); if (!debut) return null; const fin = jourDe(maintenant), V = L.filter((p) => !SANS_GAIN.includes(p.c.id) && !garanti(p)), C = V.map((p) => ({ p, x: departDe(p, debut, TOLERE[cle], fin) })).filter((o) => o.x && !flux(o.p).some((f) => f.m === null && f.d > o.x.d)), T = somme(V, (p) => p.valeur);
+  const jours = [...new Set(C.map((o) => o.x.d))].sort(); return jours.find((d) => somme(C.filter((o) => o.x.d <= d), (o) => o.p.valeur) >= T / 2) || jours.at(-1) || null;
+}
+// des : le jour de départ, quand un prix trop vieux recule le début (voir la fin). tous : la liste entière dont L est une partie, pour partir du même jour qu'elle.
+// melange : le jour du plus vieux prix de départ, quand les autres lignes partent bien du début de la période. Le gain, lui, compte chaque ligne depuis son dernier prix connu à ce moment-là.
+export function periode(L, cle, maintenant = Date.now(), des = null, tous = null) {
   const suivis = L.filter((p) => !SANS_GAIN.includes(p.c.id)), T = somme(suivis, (p) => p.valeur), fin = jourDe(maintenant), poids = (X) => (T ? somme(X, (p) => p.valeur) / T : X.length ? 1 : 0);
   if (!suivis.length) return { ...RIEN, raison: "vide" };
   const vifs = suivis.filter((p) => !garanti(p)), muets = !vifs.length;
@@ -111,7 +117,7 @@ export function periode(L, cle, maintenant = Date.now(), des = null) {
       let c = somme(dedans, (p) => valeurA(p, debut, fin)); base = c; for (const d of Object.keys(J).sort()) base = Math.max(base, (c += J[d]));
     }
     let courbe; // calculée seulement si quelqu'un la dessine
-    return { g, p: base > 0 ? (g / base) * 100 : null, depuis: o.depuis, complet: !manquent.length && !o.raison, get serie() { return (courbe ??= tracer(dedans, o.trace || debut, fin, maintenant, !!o.achat, o.fige, L.filter((p) => !dedans.includes(p)))); }, raison: manquent.length && o.raison !== "cours" ? "partiel" : o.raison || null, part: poids(dedans), manquent: manquent.map((p) => p.id), base };
+    return { g, p: base > 0 ? (g / base) * 100 : null, depuis: o.depuis, complet: !manquent.length && !o.raison, get serie() { return (courbe ??= tracer(dedans, o.trace || debut, fin, maintenant, !!o.achat, o.fige, L.filter((p) => !dedans.includes(p)))); }, melange: o.melange || null, raison: manquent.length && o.raison !== "cours" ? "partiel" : o.raison || null, part: poids(dedans), manquent: manquent.map((p) => p.id), base };
   };
   if (cle === "achat") {
     const dedans = suivis.filter((p) => totalDe(p) !== null && miseDe(p)); if (muets && !somme(dedans, totalDe)) return rien("interets"); if (!muets && !dedans.some((p) => !garanti(p))) return rien(suivis.some((p) => p.mise && p.parts && p.prix === null) ? "cours" : "mise");
@@ -123,13 +129,15 @@ export function periode(L, cle, maintenant = Date.now(), des = null) {
   const debut = des || debutDe(cle, maintenant), D = suivis.map((p) => ({ p, x: departDe(p, debut, TOLERE[cle], fin) })).filter((o) => o.x); if (muets && !suivis.some((p) => p.ops.some((o) => o.t === "revenu" && o.d > debut))) return rien("interets"); if (!muets && !D.some((o) => !garanti(o.p))) return rien("cours");
   const clairs = D.filter(({ p, x }) => !flux(p).some((f) => f.m === null && f.d > x.d)); if (!clairs.some((o) => muets || !garanti(o.p))) return rien("mise");
   // On part le plus loin possible, tant que la moitié de l'argent est suivie depuis ce jour-là. Les livrets ne comptent pas : ils cacheraient une ligne qui manque.
-  const C = clairs.filter((o) => muets || !garanti(o.p)), TV = somme(muets ? suivis : vifs, (p) => p.valeur), jours = [...new Set(C.map((o) => o.x.d))].sort(), s = jours.find((d) => somme(C.filter((o) => o.x.d <= d), (o) => o.p.valeur) >= TV / 2) || jours.at(-1), pris = clairs.filter((o) => o.x.d <= s);
+  const C = clairs.filter((o) => muets || !garanti(o.p)), TV = somme(muets ? suivis : vifs, (p) => p.valeur), jours = [...new Set(C.map((o) => o.x.d))].sort(), seul = jours.find((d) => somme(C.filter((o) => o.x.d <= d), (o) => o.p.valeur) >= TV / 2) || jours.at(-1), avec = tous && !des && !muets ? communDe(tous, cle, maintenant) : null, s = avec && C.some((o) => o.x.d <= avec) ? avec : seul, pris = clairs.filter((o) => o.x.d <= s);
   const P = pris.filter((o) => muets || !garanti(o.p)); if (P.every((o) => o.x.fige)) return rien("cours");
   const neufs = P.every((o) => o.x.neuf) ? P.map((o) => o.x.neuf).sort()[0] : null;
   const tard = s > debut || des ? null : P.filter((o) => o.x.du && vieux(o.p, o.x.du, debut, cle)).map((o) => o.x.du).sort()[0]; // le prix de départ est plus vieux que la période
   // Le texte, le gain et la courbe partent du même jour : celui de ce vieux prix, si toutes les lignes y sont déjà connues.
-  if (tard) { const r = periode(L, cle, maintenant, tard); if (r.depuis === tard && r.manquent.length <= suivis.length - pris.length && r.serie.length > 1 && jourDe(r.serie[0].t) === tard) return { ...r, complet: false, raison: "cours" }; }
-  return rendre(pris.map((o) => o.p), s, { neufs, depuis: neufs || tard || s, trace: neufs || s, raison: s > debut || tard ? "cours" : neufs ? "recent" : null, fige: new Set(pris.filter((o) => o.x.fige).map((o) => o.p)) });
+  // Reculer tout le monde changerait le gain des lignes à jour, et le total ne serait plus la somme de ses parties : dans ce cas, on garde la période et on dit l'âge du prix.
+  const direct = (melange) => rendre(pris.map((o) => o.p), s, { neufs, melange, depuis: neufs || tard || s, trace: neufs || s, raison: s > debut || tard ? "cours" : neufs ? "recent" : null, fige: new Set(pris.filter((o) => o.x.fige).map((o) => o.p)) });
+  if (!tard) return direct(null); const r = periode(L, cle, maintenant, tard), d = direct(tard), pareil = r.g === d.g && r.depuis === tard && r.manquent.length <= suivis.length - pris.length && r.serie.length > 1 && jourDe(r.serie[0].t) === tard;
+  return pareil ? { ...r, complet: false, raison: "cours" } : d;
 }
 // achat : chaque ligne se cale sur son gain total d'aujourd'hui, et vaut zéro avant d'entrer dans la courbe.
 const entree = (p) => p.depuis || p.points[0]?.[0] || jourDe();

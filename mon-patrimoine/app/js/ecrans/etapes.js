@@ -1,7 +1,7 @@
 import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, estimationDe, bilanDe } from "../etat.js";
-import { manquePour, etapesDe, somme, depense, estPassee, marquer, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, estimer, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes } from "../calculs/budget.js";
+import { manquePour, etapesDe, somme, depense, estPassee, marquer, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, estimer, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes, soldeNote, virementsVus } from "../calculs/budget.js";
 import { classeDe } from "../calculs/mouvements.js";
-import { rebaser, h, ico, eur, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel, dateCourte, confirmer } from "../ui.js";
+import { rebaser, oublierQuestion, h, ico, eur, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel, dateCourte, confirmer } from "../ui.js";
 import { parle } from "../pepite.js";
 import { IDEES, nomIcone } from "../contenu/classes.js";
 
@@ -81,7 +81,7 @@ function reprendre(l) {
   const m = M(), R = duPatrimoine(m), K = (l ? [l] : ["comptes", "charges", "revenus"]).filter((k) => R[k].length); if (!K.length) return;
   const r = photo(), chez = (q) => (m.comptes.find((c) => c.personne === q) || m.comptes[0])?.id ?? null; vibrer();
   maj(() => {
-    for (const { x, y } of K.includes("comptes") ? R.comptes : []) { let c = y; if (!c) m.comptes.push((c = { id: id(), personne: x.qui, nom: x.nom.slice(0, 30), solde: null })); else if (/^compte( courant| \d+)?$/i.test(c.nom.trim())) c.nom = x.nom.slice(0, 30); c.solde = x.montant; delete c.estime; if (x.le) c.soldeLe = x.le; else delete c.soldeLe; }
+    for (const { x, y } of K.includes("comptes") ? R.comptes : []) { let c = y; if (!c) m.comptes.push((c = { id: id(), personne: x.qui, nom: x.nom.slice(0, 30), solde: null })); else if (/^compte( courant| \d+)?$/i.test(c.nom.trim())) c.nom = x.nom.slice(0, 30); c.solde = x.montant; m.virementsFaits = virementsVus(m, c.id); delete c.estime; if (x.le) c.soldeLe = x.le; else delete c.soldeLe; }
     for (const k of ["charges", "revenus"]) for (const { x, y } of K.includes(k) ? R[k] : []) if (y) trouver(k, y.id).montant = x.montant; else m[k].push({ id: id(), nom: x.nom.slice(0, 40), icone: x.icone, compte: chez(x.qui), montant: x.montant, etat: etatNeuf(k, m) });
   });
   dire("Repris de ton patrimoine, à vérifier", { annuler: r });
@@ -136,7 +136,7 @@ export function etape() {
 // --- comptes ----------------------------------------------------------------
 // Une fois le mois généré, un solde se change par « Mettre à jour mes soldes » : ce qui est déjà passé n'est pas compté deux fois.
 const fige = (c, m) => m.genere && c.solde !== null && !(Date.now() - c.neuf < 6e5); // un compte tout juste ajouté reste modifiable ici dix minutes
-const ligneCompte = (c, m, seul) => `<div class="ligne compte ${c.solde === null ? "vide" : ""} ${c.estime ? "estime" : ""}" data-k="${c.id}">${texte("compte-nom", c.nom, { ph: "Nom du compte", max: 30, d: { v: c.id } })}${seul ? `<button class="rond sobre" data-a="compte-suppr" data-v="${c.id}" aria-label="Supprimer ${h(c.nom)}">${ico("trash-2", 18)}</button>` : ""}${fige(c, m) ? `<button class="solde-fige" data-a="soldes" aria-label="Mettre à jour le solde de ${h(c.nom)}">${eur(c.solde)}${ico("refresh-cw", 16)}</button>` : `<button class="signe ${c.solde < 0 ? "on" : ""}" data-a="compte-signe" data-v="${c.id}" aria-label="Compte à découvert" aria-pressed="${c.solde < 0}">${ico("diff", 18)}</button>${montant("compte-solde", c.solde, { d: { v: c.id }, ph: "Solde", nom: `Solde de ${c.nom}` })}`}${c.estime ? `<small class="etiq">estimation</small>` : ""}</div>`;
+const ligneCompte = (c, m, seul) => `<div class="ligne compte ${c.solde === null ? "vide" : ""} ${c.estime ? "estime" : ""}" data-k="${c.id}">${texte("compte-nom", c.nom, { ph: "Nom du compte", max: 30, d: { v: c.id } })}${seul ? `<button class="rond sobre" data-a="compte-suppr" data-v="${c.id}" aria-label="Supprimer ${h(c.nom)}">${ico("trash-2", 18)}</button>` : ""}${fige(c, m) ? `<button class="solde-fige" data-a="soldes" aria-label="Mettre à jour le solde de ${h(c.nom)}">${eur(soldeNote(m, c))}${ico("refresh-cw", 16)}</button>` : `<button class="signe ${c.solde < 0 ? "on" : ""}" data-a="compte-signe" data-v="${c.id}" aria-label="Compte à découvert" aria-pressed="${c.solde < 0}">${ico("diff", 18)}</button>${montant("compte-solde", c.solde, { d: { v: c.id }, ph: "Solde", nom: `Solde de ${c.nom}` })}`}${c.estime ? `<small class="etiq">estimation</small>` : ""}</div>`;
 // Deux comptes d'une même personne ne portent jamais le même nom, sinon on ne sait plus lequel choisir ailleurs.
 export function nomDeCompte(personne, nom, sauf) {
   const pris = new Set(M().comptes.filter((c) => c.personne === personne && c.id !== sauf).map((c) => sans(c.nom).trim())); if (!pris.has(sans(nom).trim())) return nom;
@@ -303,7 +303,7 @@ document.addEventListener("focusout", ({ target: el }) => {
 });
 function valider(el) {
   const m = M(), ici = nav.p.v;
-  S.valide = true; maj(() => { E.mois[m.cle] = validerEtapes(m, [ici]); }); vibrer([12, 40, 24]); pluie(16, el);
+  oublierQuestion(); S.valide = true; maj(() => { E.mois[m.cle] = validerEtapes(m, [ici]); }); vibrer([12, 40, 24]); pluie(16, el);
   setTimeout(() => {
     S.valide = false; if (nav.page !== "etape" || nav.p.v !== ici) return;
     const suite = !m.genere && etapesDe(parcours()).find((x) => !estOk(x));
@@ -336,7 +336,7 @@ agir({
   "compte-moins": (d) => { const L = M().comptes.filter((c) => c.personne === d.v); if (L.length < 2) return; const vide = L.filter((c) => c.solde === null).pop(); if (vide) return maj(() => sansCompte(vide.id)); ouvrir("compte-suppr", () => feuille("Quel compte supprimer ?", `<div class="liste-liens">${L.map((c) => bouton(h(c.nom || "Compte"), "compte-suppr", { cl: "creux", icone: "trash-2", d: { v: c.id } })).join("")}</div><p class="aide">Ses lignes passent sur tes autres comptes.</p>`)); },
   "compte-suppr": (d) => { const c = M().comptes.find((x) => x.id === d.v); if (!c) return; if (M().comptes.length < 2) return dire("Garde au moins un compte.", { ton: "non" }); const r = photo(); fermer("compte-suppr"); maj(() => sansCompte(c.id)); dire(`Supprimé : ${c.nom || "ce compte"}`, { annuler: r }); },
   "compte-nom": (d, el) => maj(() => { trouver("comptes", d.v).nom = el.value.slice(0, 30); }),
-  "compte-solde": (d, el) => lu(el, (v) => maj(() => { const c = trouver("comptes", d.v); if (c.solde !== v) delete c.estime; c.solde = v; if (v === null || M().apres) delete c.soldeLe; else { c.soldeLe = auj(); if (!M().genere) dejaDedans(M(), c.id); } })),
+  "compte-solde": (d, el) => lu(el, (v) => maj(() => { const c = trouver("comptes", d.v); if (c.solde !== v) delete c.estime; c.solde = v; if (v === null || M().apres) delete c.soldeLe; else { c.soldeLe = auj(); M().virementsFaits = virementsVus(M(), c.id); if (!M().genere) dejaDedans(M(), c.id); } })),
   estimer: () => { const m = M(), r = photo(); vibrer(); maj(() => { E.mois[m.cle] = estimer(m, estimationDe(E.mois[decaler(m.cle, -1)])); }); dire("Soldes estimés", { annuler: r }); },
   "compte-signe": (d) => maj(() => { const c = trouver("comptes", d.v); if (c.solde) c.solde = -c.solde; else dire("Écris d’abord le montant du découvert."); }),
   volet: (d) => { if (d.v === compteActif() && !S.plie) S.plie = true; else deplier(d.v); rendre(); },

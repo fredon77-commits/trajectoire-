@@ -1,6 +1,6 @@
 // Ce que Pépite répond sur l'argent des comptes : aujourd'hui, un jour précis, le creux avant la paye. Les chiffres viennent des mêmes calculs que l'écran (calculs/budget.js).
 import * as Etat from "../etat.js";
-import { decaler, depense, enRetard, estPassee, joursRestants, jusquau, leJour, parJour, somme, tenable } from "../calculs/budget.js";
+import { decaler, depense, enRetard, estPassee, joursRestants, jusquau, leJour, parJour, soldeNote, somme, tenable } from "../calculs/budget.js";
 import { eur } from "../ui.js";
 import { comptesLus, trouverLignes } from "./actions.js";
 import { leDate } from "./periodes.js";
@@ -19,16 +19,16 @@ const present = (m, E) => (m.cle > moisReel() && E.mois[moisReel()]?.comptes.len
 function dateDes(L) { const D = L.map((c) => c.soldeLe).filter(Boolean).sort(); return D.length === L.length && D[0] === D.at(-1) ? { le: D[0], un: true } : D.length ? { le: D[0], un: false } : null; }
 /** Les soldes d'aujourd'hui, compte par compte : le dernier noté, et tout ce qui a bougé depuis. bouge : au moins un a changé. */
 export function duJour(m, C = m.comptes) {
-  const J = moisFini(m) || C.some((c) => !Number.isFinite(c.solde)) ? null : soldesDuJourDe(m), V = Object.fromEntries(C.map((c) => [c.id, J ? J[c.id] : c.solde])); return { V, bouge: C.some((c) => V[c.id] !== c.solde) };
+  const J = moisFini(m) || C.some((c) => !Number.isFinite(c.solde)) ? null : soldesDuJourDe(m), V = Object.fromEntries(C.map((c) => [c.id, J ? J[c.id] : c.solde])); return { V, bouge: C.some((c) => V[c.id] !== soldeNote(m, c)) };
 }
 export function soldes(a, m0, E) {
   const m = present(m0, E), P = m.comptes.filter((c) => c.solde !== null), V = a.nom ? comptesLus(a.nom, m, E) : []; if (!m.comptes.length) return "Tu n’as pas encore de compte.";
   const L = V.length === 1 ? V : P; if (V.length === 1 && V[0].solde === null) return `Le solde de « ${compteNom(V[0].id, m)} » n’est pas encore rempli.`; if (!L.length) return "Tes soldes ne sont pas encore remplis.";
   const J = moisFini(m) || L.some((c) => !Number.isFinite(c.solde)) ? null : soldesDuJourDe(m), D = dateDes(L), quand = D ? (D.le === auj() && D.un ? ", notés aujourd’hui" : D.un ? `, du ${leDate(D.le).slice(3)}` : "") : "", seul = L.length === 1, estime = L.some((c) => c.estime);
   // Rien n'a bougé depuis : le dernier solde est la réponse.
-  if (!J || L.every((c) => J[c.id] === c.solde)) { const du = quand.replace(", notés", ", noté"); return V.length === 1 ? `Sur « ${compteNom(L[0].id, m)} », ton dernier solde est de ${eur(L[0].solde)}${du}.` : `D’après tes derniers soldes${estime ? " estimés" : quand} : ${L.map((c) => `${compteNom(c.id, m)} ${eur(c.solde)}`).join(", ")}${seul ? "" : `. En tout ${eur(somme(L, (c) => c.solde))}`}.`; }
+  const note = (c) => soldeNote(m, c); if (!J || L.every((c) => J[c.id] === note(c))) { const du = quand.replace(", notés", ", noté"); return V.length === 1 ? `Sur « ${compteNom(L[0].id, m)} », ton dernier solde est de ${eur(note(L[0]))}${du}.` : `D’après tes derniers soldes${estime ? " estimés" : quand} : ${L.map((c) => `${compteNom(c.id, m)} ${eur(note(c))}`).join(", ")}${seul ? "" : `. En tout ${eur(somme(L, note))}`}.`; }
   const passees = m.charges.filter((x) => !estPassee(x) && x.montant && x.jour && x.jour <= ici(m) && m.cle === moisReel() && L.some((c) => c.id === ouEst(x, m))), oubli = passees.length ? ` Pas encore coché${passees.length > 1 ? "es" : "e"} : ${enListe(passees.slice(0, 3).map((x) => `${sien(x.nom)}, ${leJour(x.jour)}`))}.` : "";
-  const tete = seul ? `D’après ce qui est noté, il y a ${eur(J[L[0].id])} sur « ${compteNom(L[0].id, m)} » aujourd’hui. Ton dernier solde${D ? `, du ${leDate(D.le).slice(3)}` : ""} : ${eur(L[0].solde)}.` : `D’après ce qui est noté, aujourd’hui : ${L.map((c) => `${compteNom(c.id, m)} ${eur(J[c.id])}`).join(", ")}. En tout ${eur(somme(L, (c) => J[c.id]))}.${D ? ` ${D.un ? "Tes derniers soldes datent" : "Ton plus vieux solde date"} du ${leDate(D.le).slice(3)}.` : ""}`;
+  const tete = seul ? `D’après ce qui est noté, il y a ${eur(J[L[0].id])} sur « ${compteNom(L[0].id, m)} » aujourd’hui. Ton dernier solde${D ? `, du ${leDate(D.le).slice(3)}` : ""} : ${eur(note(L[0]))}.` : `D’après ce qui est noté, aujourd’hui : ${L.map((c) => `${compteNom(c.id, m)} ${eur(J[c.id])}`).join(", ")}. En tout ${eur(somme(L, (c) => J[c.id]))}.${D ? ` ${D.un ? "Tes derniers soldes datent" : "Ton plus vieux solde date"} du ${leDate(D.le).slice(3)}.` : ""}`;
   return `${tete}${oubli}`;
 }
 

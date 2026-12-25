@@ -198,6 +198,11 @@ export function devirer(mois, id) {
   return { ...mois, comptes: deplacer(mois, v.de, v.vers, -v.montant), virementsFaits: mois.virementsFaits.filter((x) => x !== v) };
 }
 
+// Le solde recopié de la banque, sans les virements notés depuis : c'est lui, le « dernier solde ».
+export const soldeNote = (mois, c) => (Number.isFinite(c.solde) ? c.solde + somme((mois.virementsFaits || []).filter((v) => (!v.inclus || (v.vu && v.vu !== c.id)) && v.de !== v.vers), (v) => (v.de === c.id ? v.montant : v.vers === c.id ? -v.montant : 0)) : c.solde);
+// Un solde recopié dit déjà tout : les virements de ce compte y sont. vu : le seul des deux comptes dont le solde a été recopié depuis.
+export const virementsVus = (mois, compte) => (mois.virementsFaits || []).map(({ vu, ...v }) => (v.de !== compte && v.vers !== compte ? { ...v, ...(vu ? { vu } : {}) } : { ...v, inclus: true, ...(vu === compte || !v.inclus ? { vu: compte } : {}) }));
+
 // Geler une somme pour le mois : elle sort du reste tout de suite (voir bilan). Un montant qui n'a pas de sens ne change rien.
 export const degeler = ({ gel, ...mois }) => mois;
 export const geler = (mois, montant) => (Number.isFinite(montant) && Math.round(montant) > 0 ? { ...mois, gel: Math.round(montant) } : mois);
@@ -283,6 +288,10 @@ export function reporterPlan(p, de, cle) {
 // Le plan à reprendre pour un mois qui n'en a pas : celui du mois le plus proche avant lui, ou null.
 export const planRepris = (tous, cle) => { const de = Object.keys(tous).filter((k) => k < cle && tous[k].plan).sort().pop(); return de ? reporterPlan(tous[de].plan, de, cle) : null; };
 
+// Un budget baissé pour rattraper ce mois-ci seulement (« Oui, équilibre ») : leger garde le budget d'avant, et le mois suivant le reprend. Changé depuis à la main, c'est le nouveau qui compte.
+const sesBudgets = ({ budget, parts }) => ({ budget, ...(parts ? { parts } : {}) });
+export const alleger = (d, v) => { const y = mettreBudget(d, Math.max(0, (d.budget || 0) - v)); return { ...y, leger: { de: d.leger?.a === d.budget ? d.leger.de : sesBudgets(d), a: y.budget } }; };
+export const habituel = ({ leger, ...d }) => (leger?.de && leger.a === d.budget ? { ...d, ...leger.de } : d);
 // suite : { des, champs }, un changement décidé pour plus tard (voir changerSuite).
 const suivante = ({ dedans, suite, ...x }, cle) => (!suite ? x : cle >= suite.des ? { ...x, ...suite.champs } : { ...x, suite });
 export function moisSuivant(p, cle) {
@@ -290,7 +299,7 @@ export function moisSuivant(p, cle) {
     ...moisVide(cle),
     comptes: p.comptes.map(({ estime, neuf, soldeLe, ...c }) => ({ ...c, solde: null })),
     charges: p.charges.filter((c) => !c.unefois).map((c) => ({ ...suivante(c, cle), etat: "avenir" })),
-    depenses: p.depenses.filter((d) => !d.unefois).map((d) => ({ ...suivante(d, cle), ops: [] })),
+    depenses: p.depenses.filter((d) => !d.unefois).map((d) => ({ ...suivante(habituel(d), cle), ops: [] })),
     revenus: p.revenus.filter((r) => !r.unefois).map((r) => ({ ...suivante(r, cle), etat: null })),
     matelas: p.matelas,
     plan: reporterPlan(p.plan, p.cle, cle),
@@ -322,7 +331,7 @@ export function nouvellePhoto(mois, soldes, passes = []) {
     revenus: mois.revenus.map(ligne),
     depenses: mois.depenses.map((d) => inclure(d)),
     versements: mois.versements.map((v) => ({ ...v, inclus: true })),
-    virementsFaits: (mois.virementsFaits || []).map((v) => ({ ...v, inclus: true })),
+    virementsFaits: (mois.virementsFaits || []).map(({ vu, ...v }) => ({ ...v, inclus: true })),
   };
 }
 // Les lignes, en plus petit nombre, dont la somme fait exactement ce total. null si aucune, ou s'il y a trop de lignes pour que ce soit un indice.

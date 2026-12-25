@@ -200,13 +200,13 @@ const haut = () => document.scrollingElement?.scrollTo({ top: 0, behavior: "inst
 export function aller(page, p = {}, { racine = false } = {}) {
   N.feuilles = [];
   if (racine) N.pile = []; else N.pile.push({ page: N.page, p: N.p, y: scrollY });
-  N.page = page; N.p = p; N.sens = racine ? "fond" : "avant"; rendu(); haut(); replacer();
+  oublierQuestion(); N.page = page; N.p = p; N.sens = racine ? "fond" : "avant"; rendu(); haut(); replacer();
 }
 export function retour() {
   const f = N.feuilles.filter((x) => !x.sort).pop();
   if (f) return fermer(f.cle);
   const x = N.pile.pop();
-  if (x) { N.page = x.page; N.p = x.p; N.sens = "arriere"; rendu(); requestAnimationFrame(() => scrollTo({ top: x.y, behavior: "instant" })); return true; }
+  if (x) { oublierQuestion(); N.page = x.page; N.p = x.p; N.sens = "arriere"; rendu(); requestAnimationFrame(() => scrollTo({ top: x.y, behavior: "instant" })); return true; }
   return false;
 }
 export function ouvrir(cle, vue, o = {}) {
@@ -231,6 +231,8 @@ let bulles = [], nb = 0;
 const attend = (b) => N.feuilles.some((f) => !f.sort && f.rang > b.t);
 export const bulleVue = () => bulles.filter((b) => !attend(b)).map((b) => `<div class="bulle ${b.ton || ""}" data-k="b${b.t}">${ico(b.ton === "non" ? "circle-alert" : b.ton === "demande" ? "circle-question-mark" : "check", 20)}<span>${h(b.texte)}</span>${b.annuler ? `<button data-a="bulle-annuler">Annuler</button>` : ""}</div>`).join("");
 export const taire = () => { bulles = []; };
+// Une question posée sur une page n'a plus de sens sur la suivante : « il y a des charges ? » s'en va avec l'étape.
+export const oublierQuestion = () => { bulles = bulles.filter((b) => b.ton !== "demande"); };
 // « Annuler » reste 8 secondes, même si un autre message arrive entre-temps.
 export function dire(texte, { annuler, ton } = {}) {
   const b = { texte, annuler, ton, t: ++nb, avant: annuler ? bulles.find((x) => x.annuler) : null }; bulles = annuler ? [b] : [...bulles.filter((x) => x.annuler), b]; montrer(b);

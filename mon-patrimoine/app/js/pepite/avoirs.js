@@ -1,6 +1,7 @@
 // Ce qu'elle possède déjà : le total d'un compte, combien de parts, ce qu'il reste d'un crédit, un prix à mettre à jour, un logement qui vaut tant.
 // avoirs(phrase, E, { element, lire }) -> { actions } | { question } | { reponse } | null. Chaque lecture est entière : un mot qu'elle ne connaît pas, et elle rend null.
 // loyers(phrase, E) -> { texte } | null. creditDit, porteDite, partsDites et netDit écrivent les réponses, avec les mêmes calculs que les écrans.
+import { creditPlus } from "./semaine2-7.js";
 import { duJour } from "./lectures.js";
 import { parcours, moisNom } from "../etat.js";
 import { eur as ecrire, pluriel } from "../ui.js";
@@ -10,7 +11,7 @@ import { enveloppeDe, clePortefeuille, aParts } from "../calculs/mouvements.js";
 import { simuler } from "../calculs/effets.js";
 import { positions, periode, netDepuis } from "../calculs/performance.js";
 import { finCredit, partCapital } from "../calculs/fiche.js";
-import { somme } from "../calculs/budget.js";
+import { somme, estPassee } from "../calculs/budget.js";
 import { citer, quand } from "./placements.js";
 import { jetons, precisions } from "./comprendre.js";
 import { trouverLignes, trouverComptes } from "./actions.js";
@@ -122,6 +123,7 @@ export function sesInterets(dit, E, { element = null } = {}) {
 }
 /** La réponse d'un crédit, avec les mêmes calculs que sa fiche (calculs/fiche.js). */
 export function creditDit(L, sur, jour = new Date()) {
+  const plus = creditPlus(L, sur); if (plus) return plus;
   const un = (x) => {
     const du = mesurer(x).valeur, f = finCredit(du, x.mensualite, x.taux, jour), nom = `« ${x.nom} »`, fin = f.fin && f.fin.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }), manque = !x.mensualite;
     const quand = f.jamais ? "À ce rythme, ta mensualité ne couvre pas les intérêts : le reste ne baisse pas. Vérifie les montants sur sa fiche." : fin ? `Il finit vers ${fin}, encore ${pluriel(f.mois, "mensualité")} si rien ne change.` : "Pour la date de fin, il me manque la mensualité : ajoute-la sur sa fiche.";
@@ -144,11 +146,11 @@ function enTout(s, E) {
 const LOYER = mots(`${POLIS} les mes le mon du de la des loyers loyer sont est ce que qu ils il ont ont ils ete a t arrive arrives arrivee tombe tombes passe passes recu recus paye payes verse verses encaisse encaisses deja bien ou en quand toujours pas encore j ai je on c bon la touche touches attendus prevus viennent vont arriver tomber`);
 export function loyers(dit, E) {
   const s = plat(dit), m = E.mois?.[E.courant]; if (!m || !/\bloyers?\b/.test(s) || /\d/.test(s)) return null; const L = m.revenus.filter((x) => /\bloyers?\b|\blocataires?\b/.test(nu(x.nom)) && x.montant > 0), N = new Set(L.flatMap((x) => plat(x.nom).split(" "))), paye = m.charges.filter((x) => /\bloyer\b/.test(nu(x.nom)) && x.montant > 0);
-  if (paye.length === 1 && /^(?:et|alors|sinon) (?:le |mon )?loyer$/.test(s)) { const x = paye[0], la = x.etat === "inclus"; return { texte: `${x.nom} : ${eur(x.montant)}. ${la ? "C’est noté comme payé." : `Pas encore noté comme payé${x.jour ? `, prévu le ${x.jour === 1 ? "1er" : x.jour}` : ""}.`}` }; } // « et le loyer ? » : celui qu'elle paie
+  if (paye.length === 1 && /^(?:et|alors|sinon) (?:le |mon )?loyer$/.test(s)) { const x = paye[0], la = estPassee(x); return { texte: `${x.nom} : ${eur(x.montant)}. ${la ? "C’est noté comme payé." : `Pas encore noté comme payé${x.jour ? `, prévu le ${x.jour === 1 ? "1er" : x.jour}` : ""}.`}` }; } // « et le loyer ? » : celui qu'elle paie
   if (!L.length) return null;
   const Q = s.replace(/\b(?:studio|appart\w*|maison|[tf][1-9])\b/g, (w) => (N.has(w) ? "" : w)).replace(/\s+/g, " ").trim(), demande = /\?/.test(dit) || /^(?:et|alors|sinon) (?:les |mes |le |mon )?loyers?\b/.test(s); if (!demande || !dans(Q, LOYER)) return null;
   if (!/\bloyers\b/.test(s) && m.charges.some((x) => /\bloyer\b/.test(nu(x.nom))) && !L.some((x) => plat(x.nom).split(" ").some((w) => w !== "loyer" && w.length > 1 && s.split(" ").includes(w)))) return null; // « et le loyer ? » : celui qu'elle paie
-  const nomme = L.filter((x) => plat(x.nom).split(" ").some((w) => !/^(?:loyers?|du|de|la|le|des|l|d)$/.test(w) && ` ${s} `.includes(` ${w} `))), V = nomme.length ? nomme : L, la = V.filter((x) => x.etat === "inclus" || x.etat === "recu"), pas = V.filter((x) => !la.includes(x)), jour = (j) => (j ? ` (attendu le ${j === 1 ? "1er" : j})` : ""), dite = (x) => `${x.nom} ${eur(x.montant)}`;
+  const nomme = L.filter((x) => plat(x.nom).split(" ").some((w) => !/^(?:loyers?|du|de|la|le|des|l|d)$/.test(w) && ` ${s} `.includes(` ${w} `))), V = nomme.length ? nomme : L, la = V.filter(estPassee), pas = V.filter((x) => !la.includes(x)), jour = (j) => (j ? ` (attendu le ${j === 1 ? "1er" : j})` : ""), dite = (x) => `${x.nom} ${eur(x.montant)}`;
   if (!pas.length) return { texte: `Oui, ${V.length > 1 ? "ils sont notés comme arrivés" : "il est noté comme arrivé"} : ${enListe(la.map(dite))}.` };
   return { texte: `${la.length ? `${enListe(la.map(dite))} : c’est arrivé. ` : ""}${pas.length > 1 ? "Pas encore notés comme arrivés" : "Pas encore noté comme arrivé"} : ${enListe(pas.map((x) => `${dite(x)}${jour(x.jour)}`))}. ${pas.length > 1 ? "Quand l’un d’eux arrive" : "Quand il arrive"}, dis-moi « ${pas[0].nom.toLowerCase().replace(/\bt(?=\d)/, "T")} arrivé » : je le coche.` };
 }

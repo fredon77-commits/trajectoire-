@@ -1,7 +1,7 @@
 // Le coffre : ce que Mon Cap écrit sur le téléphone, chiffré dès que la personne a choisi un mot de passe (AES-GCM 256, cryptographie du navigateur).
 // La clé des données est tirée au hasard. Le mot de passe, chaque code de secours et l'empreinte n'ouvrent que cette clé : en changer ne réécrit pas les données.
 // Trois états : en clair (pas de mot de passe), fermé (rien n'est lisible, rien ne s'écrit), ouvert (les textes sont en mémoire, chaque changement part chiffré).
-const BASE = "mon-patrimoine", EXT = ":chiffre", TEXTES = [BASE, `${BASE}:pepite`, `${BASE}:cours`, `${BASE}:illisible`];
+const BASE = "mon-patrimoine", EXT = ":chiffre", TEXTES = [BASE, `${BASE}:pepite`, `${BASE}:cours`, `${BASE}:illisible`, `${BASE}:reprise`];
 export const FICHE = `${BASE}:verrou`;
 const disque = () => { try { return globalThis.localStorage ?? globalThis.window?.localStorage ?? null; } catch { return null; } };
 export const fiche = () => { try { return JSON.parse(disque().getItem(FICHE)); } catch { return null; } };

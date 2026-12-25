@@ -26,6 +26,7 @@ const COUTE = "(?:j['’ ]?\\s*(?:(?:en|y)\\s+)*ai\\s+(?:eu\\s+pour|pris\\s+pour
 const ALLE = r(`(?<![\\p{L}])${VENU}\\s+(au|aux|[àa]\\s+la|[àa]\\s+l['’ ]|du|des|de\\s+la|de\\s+l['’ ]|de\\s+chez|chez|faire\\s+(?:les|mes|des|le|mon|du|la|un)|d['’]|de)\\s*${LIEU}\\s*(?:[,.;:]\\s*(?:et\\s+)?|\\s+et\\s+(?:l[àa]\\s+)?|\\s+)${COUTE}\\s+(?:environ\\s+|exactement\\s+)?${SOMME}`);
 const PAR = [[/^(?:du|au)$/, "au "], [/^(?:de la|a la)$/, "à la "], [/^(?:de l|a l)$/, "à l’"], [/^(?:des|aux)$/, "aux "], [/^(?:de chez|chez|de|d)$/, "chez "]];
 const alle = (p) => p.replace(ALLE, (x, prep, lieu, n) => { const k = nu(prep); return `j’ai dépensé ${n} euros ${k.startsWith("faire") ? voyelle(lieu) : (PAR.find(([t]) => t.test(k))?.[1] ?? "chez ") + lieu}`; });
+const CRAQUE = /(?<!\p{L})(j['’ ]?\s*ai|on\s+a)\s+craqu[ée]\s+(?:pour\s+)?(?=\d)/giu, craque = (p) => p.replace(CRAQUE, "$1 dépensé "); // « j'ai craqué 80 balles chez Zara »
 const EUPOUR = r(`(?<![\\p{L}])(?:j['’ ]?\\s*en\\s+ai|on\\s+en\\s+a)\\s+(?:eu|pris)\\s+pour\\s+(?:environ\\s+)?${SOMME}`), eupour = (p) => p.replace(EUPOUR, "j’ai dépensé $1 euros");
 
 // « D'ici la fin du mois, je pense dépenser 80 de courses », « 40 euros de courses prévu jusqu'à fin du mois », « 60 de resto à prévoir » : ce qu'elle prévoit.
@@ -114,7 +115,7 @@ function dejaPrevu(phrase, E) {
 }
 export function mieux(phrase, E) {
   const dite = deuxLieux(aLheure(String(phrase ?? ""))), p0 = mois(E) ? demain(dite, E) : dite; if (!mois(E) || p0.length > 260 || !p0.trim()) return p0; let p = paye(p0); if (!/\d/.test(p)) return reste(p, E);
-  p = banque(numeros(inconnu(carte(p, E), E), E).replace(DESCEMOIS, "").replace(TOUTSUR, "$1 ")); return sansEuro(emploi(sije(dejaPaye(prevu(eupour(alle(hesite(parLui(p, E)))), E), E))));
+  p = banque(numeros(inconnu(carte(p, E), E), E).replace(DESCEMOIS, "").replace(TOUTSUR, "$1 ")); return sansEuro(emploi(sije(dejaPaye(prevu(eupour(craque(alle(hesite(parLui(p, E))))), E), E))));
 }
 
 /* ---- avantTout : une réponse, avant les refus et les numéros d'urgence ---- */

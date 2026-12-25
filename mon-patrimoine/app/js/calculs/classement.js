@@ -1,7 +1,7 @@
 // Ranger un relevé : nettoyer les libellés, trouver la place de chaque opération, remplir le mois. Rien n'est envoyé.
 // Règle d'or : sans indice, « à vérifier ». Jamais de rangement au hasard, jamais une opération comptée deux fois.
 import { CATEGORIES, ENSEIGNES, MOTS, MCC, RUBRIQUES, SOCIETE, PRENOMS } from "../contenu/marchands.js";
-import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estRepris } from "./budget.js";
+import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estRepris, virementsVus } from "./budget.js";
 
 // --- mots ---------------------------------------------------------------------------------------------
 const PLIS = { ł: "l", ø: "o", æ: "ae", œ: "oe", ß: "ss", ı: "i", đ: "d", ð: "d", þ: "th" };
@@ -367,7 +367,7 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
   let versements = solde === null ? mois.versements : mois.versements.map((v) => (v.inclus || !(seul || vu(-v.montant)) ? v : { ...v, inclus: true }));
   if (epargne) for (const o of rangees("epargne")) if (o.montant < 0) { const i = versements.findIndex((v) => v.montant === -o.montant && !v.sig); versements = i >= 0 ? versements.map((v, j) => (j === i ? { ...v, sig: o.sig, inclus: v.inclus || dansSolde } : v)) : [...versements, { id: `v-${o.id}`, montant: -o.montant, nom: String(o.nom).slice(0, 40), date: o.date, sig: o.sig, ...(dansSolde ? { inclus: true } : {}) }]; }
   const suivi = dedans.filter((o) => o.genre), releves = suivi.length ? [...(mois.releves || []), { id: `r-${suivi[0].id}`, compte: ou ?? null, du: suivi.map((o) => o.date).sort()[0], au: date && date.startsWith(mois.cle) ? date : suivi.map((o) => o.date).sort().pop(), ops: suivi.map((o) => ({ id: o.id, sig: o.sig, montant: o.montant, ...(ligneDe.has(o.id) ? { ligne: ligneDe.get(o.id) } : {}) })) }] : mois.releves;
-  return { ...mois, charges, revenus, depenses, versements, ...(releves ? { releves } : {}), ...(solde === null ? {} : { comptes: mois.comptes.map((c) => { if (c.id !== ou) return c; const { estime, estimation, ...x } = c; return { ...x, solde, ...(date ? { soldeLe: date } : {}) }; }) }) };
+  return { ...mois, charges, revenus, depenses, versements, ...(releves ? { releves } : {}), ...(solde === null ? {} : { ...(mois.virementsFaits?.length ? { virementsFaits: virementsVus(mois, ou) } : {}), comptes: mois.comptes.map((c) => { if (c.id !== ou) return c; const { estime, estimation, ...x } = c; return { ...x, solde, ...(date ? { soldeLe: date } : {}) }; }) }) };
 }
 
 // --- remplir tout un mois -------------------------------------------------------------------------------------------
