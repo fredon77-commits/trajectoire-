@@ -26,6 +26,10 @@ function decouper(texte) {
   return T;
 }
 
+const SEMAINE = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+// Ce jour du mois tombe-t-il ce jour de la semaine, ce mois-ci ou le suivant ? « j'ai payé » : un jour déjà passé.
+const bonJour = (nom, n, passe) => { const d = new Date(); return (passe ? [-1, 0] : [0, 1]).some((k) => { const x = new Date(d.getFullYear(), d.getMonth() + k, n); return x.getDate() === n && x.getDay() === SEMAINE.indexOf(nom) && (!passe || x <= d); }); };
+
 export function reperer(texte) {
   const T = decouper(texte), t = (i) => T[i]?.t ?? "", colle = (i) => !!T[i] && !!T[i - 1] && T[i].d === T[i - 1].f, chiffre = (i) => /^\d/.test(t(i)), R = [];
   const saute = (i) => (t(i) === "-" && colle(i) && colle(i + 1) ? i + 1 : i); // vingt-cinq
@@ -93,6 +97,8 @@ export function reperer(texte) {
     // dates
     if (/^(le|au|du|chaque|les)$/.test(avant) && (w === "premier" || w === "1er" || (w === "1" && t(i + 1) === "er")) ) { let j = w === "1" ? i + 2 : i + 1; if (["mois", "compte", "salaire", "revenu", "loyer"].includes(t(j))) { i = j; continue; } const m = MOIS.indexOf(t(j)); i = poser("jour", i, m < 0 ? j : j + 1, { jour: 1, ...(m < 0 ? {} : { mois: m + 1 }) }); continue; }
     if (/^\d{1,2}$/.test(w) && t(i + 1) === "/" && /^\d{1,2}$/.test(t(i + 2)) && +w >= 1 && +w <= 31 && +t(i + 2) >= 1 && +t(i + 2) <= 12) { const an = t(i + 3) === "/" && /^(20)?\d\d$/.test(t(i + 4)); i = poser("jour", i, an ? i + 5 : i + 3, { jour: +w, mois: +t(i + 2), ...(an ? { annee: +t(i + 4) % 100 + 2000 } : {}) }); continue; }
+    // « lundi 28 » : une date, quand ce jour-là tombe bien un lundi et qu'une autre somme est dite
+    if (/^\d{1,2}$/.test(w) && SEMAINE.includes(avant) && !DEVISE.test(t(i + 1)) && !CENTIMES.test(t(i + 1)) && !(t(i + 1) === "," && colle(i + 1) && colle(i + 2)) && (MOIS.includes(t(i + 1)) || ((bonJour(avant, +w, /(?<!\p{L})(?:j['’]?\s?ai|on a)(?!\p{L})/iu.test(texte)) || /^(?:arriv|tomb|pass|prelev|vers|vir|debit|pay|part|recu)/.test(t(i - 2))) && T.filter((x, k) => k !== i && /^\d/.test(x.t)).length))) { const m = MOIS.indexOf(t(i + 1)); i = poser("jour", i - 1, m < 0 ? i + 1 : i + 2, { jour: +w, ...(m < 0 ? {} : { mois: m + 1 }) }); continue; }
     if (MOIS.includes(w)) { const an = /^20\d\d$/.test(t(i + 1)); i = poser("mois", i, an ? i + 2 : i + 1, { mois: MOIS.indexOf(w) + 1, ...(an ? { annee: +t(i + 1) } : {}) }); continue; }
     const n0 = chiffre(i) || UNITES.has(w) || DIZAINES.has(w) || CENT.test(w) || MILLE.test(w); if (!n0 && !GROS.has(w)) { i++; continue; }
     if (GROS.has(w) || ((w === "une" || UNITES.get(w) > 1 || /^\d$/.test(w)) && GROS.has(t(i + 1)))) { // une centaine d'euros
@@ -109,8 +115,10 @@ export function reperer(texte) {
     if (/^20\d\d$/.test(w) && /^(en|annee|debut|fin|janv|depuis)$/.test(avant) && !DEVISE.test(t(i + 1))) { i++; continue; }
     // rang : 1er, 2e compte, 13e mois
     if (chiffre(i) && colle(i + 1) && (/^(er|ere|eme|ieme|nd|nde)$/.test(t(i + 1)) || (t(i + 1) === "e" && RANG.test(t(i + 2))))) { i += 2; continue; }
-    // « le 12 80 euros » : le jour d'abord, la somme ensuite
-    if (/^(le|au|du|chaque|les)$/.test(avant) && t(i - 2) !== "-") {
+    if (avant === "les" && t(i - 2) !== "tous" && (/^(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix)$/.test(w) ? !/^(?:du|de|chaque|et)$/.test(t(i + 1)) && !MOIS.includes(t(i + 1)) && !DEVISE.test(t(i + 1)) : /^[2-9]$/.test(w) && /^(?:sur|pour|depuis)$/.test(t(i + 1)))) { i++; continue; } // « les deux sur le pro » : deux choses, pas le 2 du mois
+    // « le 12 80 euros » : le jour d'abord, la somme ensuite. « les 1 500 euros » : un millier, pas le 1er.
+    const millier = avant === "les" && t(i - 2) !== "tous" && chiffre(i) && /^\d{3}$/.test(t(i + 1));
+    if (/^(le|au|du|chaque|les)$/.test(avant) && t(i - 2) !== "-" && !millier) {
       const x = chiffre(i) && /^\d{1,2}$/.test(w) ? { v: +w, j: i + 1 } : UNITES.has(w) || DIZAINES.has(w) ? dizaine(i) : null, u = x && t(x.j), rang = x && chiffre(i) && u === "e" && colle(x.j);
       if (x && x.v >= 1 && x.v <= 31 && !DEVISE.test(u) && !CENT.test(u) && !MILLE.test(u) && u !== "%" && u !== "k" && (u !== "," || !colle(x.j + 1)) && !(u === "pour" && CENT.test(t(x.j + 1))) && !COMPTER.test(u) && !rang && !(DUREE[u] && u !== "mois") && !(u === "mois" && avant === "les" && t(i - 2) === "tous")) { // « tous les deux mois » est un rythme
         const m = MOIS.indexOf(u); let j = m < 0 ? x.j : x.j + 1; const an = m >= 0 && /^20\d\d$/.test(t(j)); if (an) j++; if (m < 0 && /^(du|de|le|chaque)$/.test(u) && /^(mois|chaque)$/.test(t(j + 1))) j += t(j + 1) === "mois" ? 2 : 1;

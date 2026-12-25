@@ -26,14 +26,14 @@ Trois définitions de Google expliquent les réponses :
 
 | Type de donnée | Ce que c’est chez nous | Collectée | Partagée | Éphémère | Obligatoire ? | Finalités |
 |---|---|---|---|---|---|---|
-| Informations personnelles : **identifiants utilisateur** | Pseudo, avatar, numéro du compte de communauté, empreinte du jeton de connexion | Oui | Non | Non | Facultatif | Fonctionnement de l’appli, gestion du compte |
+| Informations personnelles : **identifiants utilisateur** | Pseudo, avatar, numéro du compte de communauté, empreinte du jeton de connexion | Oui | Non | Non | Facultatif | Fonctionnement de l’appli, gestion du compte. Le même profil sert au Salon et à Pépite en ligne |
 | Activité dans l’appli : **autres contenus générés par l’utilisateur** | Groupes, sujets, réponses, signalements | Oui | Non | Non | Facultatif | Fonctionnement de l’appli, sécurité et prévention des abus |
 | Messages : **autres messages dans l’appli** | Questions posées à Pépite en ligne, et chiffres joints si la personne accepte | Oui | Non | Non | Facultatif | Fonctionnement de l’appli |
 | Informations financières : **historique des achats** | Preuve d’achat Google et état de l’abonnement | Oui | Non | Non | Facultatif | Fonctionnement de l’appli |
 | **Appareil ou autres identifiants** | Empreinte de l’adresse IP, effacée sous 24 heures | Oui | Non | Non | Facultatif | Sécurité et prévention des abus |
-| Informations et performances de l’appli : **diagnostics** | Mesures techniques envoyées par ML Kit de Google, seulement si la personne active l’aide de l’IA du téléphone | Oui | Non | Non | Facultatif | Analyses |
+| Informations et performances de l’appli : **diagnostics** | Mesures techniques envoyées par ML Kit de Google, seulement si la personne active l’aide de l’IA du téléphone | Oui | À vérifier | Non | Facultatif | Analyses |
 
-La même bibliothèque envoie un identifiant d’installation : ajoute la finalité « Analyses » à la ligne « Appareil ou autres identifiants ». Source à relire avant l’envoi : https://developers.google.com/ml-kit/android-data-disclosure. Si tu préfères ne rien déclarer de tout cela, retire `genai-prompt` de `android/app/build.gradle` et `CerveauLocal.java` : Pépite marche sans.
+La même bibliothèque envoie un identifiant d’installation : ajoute la finalité « Analyses » à la ligne « Appareil ou autres identifiants ». « Partagée » est à vérifier : ces mesures vont chez Google, pas chez nous. Lis cette page avant l’envoi et coche « Oui » au moindre doute : https://developers.google.com/ml-kit/android-data-disclosure. Si tu préfères ne rien déclarer de tout cela, retire `genai-prompt` de `android/app/build.gradle` et `CerveauLocal.java` : Pépite marche sans.
 
 Pourquoi « facultatif » partout : les parcours budget et épargne marchent sans communauté, sans assistante en ligne et sans abonnement.
 

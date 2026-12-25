@@ -65,7 +65,9 @@ const RANG = r(`(${DEB}(?:r?ajoute[rsz]?|cr[ée]e[rz]?|mets?|mettre|note[rsz]?)\
 // « 3 parts de scpi a 190 » : un achat dit sans « euros », pas une question sur les SCPI.
 const SECHES = r(`^\\s*(${MOTNB}\\s+parts?\\s+(?:de\\s+|d['’]\\s*)?\\D{2,30}?\\s+[àa]\\s+${NB})\\s*[.!]*$`), seches = (p) => p.replace(SECHES, "$1 €");
 
+// « le 3 février 2025, j'ai acheté 0,12 bitcoin » : la virgule ne coupe pas la date de son achat.
+const DATEE = r(`^(\\s*(?:le\\s+)?(?:\\d{1,2}(?:er)?\\s+\\p{L}{3,9}\\.?(?:\\s+\\d{4})?|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|en\\s+\\p{L}{3,9}\\s+\\d{4}))\\s*,\\s*(?=(?:j['’]?\\s?ai|on\\s+a|je\\s+viens\\s+d)\\P{L}*(?:r?achet|pris|vendu))`), datee = (p) => p.replace(DATEE, "$1 ");
 export function tourner(phrase, E) {
   const p0 = String(phrase ?? ""); if (!E || p0.length > 240 || !/\d|million|milliard|mille|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quinze|vingt/i.test(p0)) return phrase;
-  let p = parts(actions(cto(revenu(grands(p0))))); if (E.parcours === "patrimoine") p = chacun(achete(verse(actualise(rang(seches(p))), E), E), E); return p === p0 ? phrase : p.replace(/(?<!\p{L})jai(?!\p{L})/giu, "j’ai");
+  let p = parts(actions(cto(revenu(grands(p0))))); if (E.parcours === "patrimoine") p = chacun(achete(verse(actualise(rang(seches(datee(p)))), E), E), E); return p === p0 ? phrase : p.replace(/(?<!\p{L})jai(?!\p{L})/giu, "j’ai");
 }

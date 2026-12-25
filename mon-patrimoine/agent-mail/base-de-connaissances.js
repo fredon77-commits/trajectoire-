@@ -7,7 +7,7 @@
 // et on recolle a-coller/Code.gs dans Apps Script.
 
 export const CONNAISSANCES = {
-  misAJour: "2026-12-23",
+  misAJour: "2026-12-25",
 
   faits: [
     {
@@ -23,7 +23,7 @@ export const CONNAISSANCES = {
       sujet: "Les trois parcours",
       lignes: [
         "Parcours 1, budget : comptes, charges, dépenses, revenus, puis un reste de fin de mois clair. Gratuit. Il ne parle jamais d’épargne.",
-        "Parcours 2, épargne : le parcours 1, plus le matelas de fin de mois choisi, l’épargne conseillée et un petit guide pour savoir où la mettre. Gratuit.",
+        "Parcours 2, épargne : le parcours 1, plus le matelas de fin de mois choisi, l’épargne possible ce mois-ci et un petit guide des placements qui existent, sans en choisir un. Gratuit.",
         "Parcours 3, patrimoine : le parcours 2, plus les onglets Patrimoine et Simuler, un plan de versements que la personne compose elle-même, sa liste à cocher chaque mois et l’import de relevés. Sur abonnement.",
         "Tout se modifie, s’ajoute et se supprime : comptes, charges, dépenses, revenus.",
       ],
@@ -45,7 +45,7 @@ export const CONNAISSANCES = {
     {
       sujet: "La synchronisation avec les banques",
       lignes: [
-        "La synchronisation bancaire automatique n’est pas encore ouverte. Elle est marquée « Bientôt » et aucune date n’est annoncée.",
+        "L’appli ne se connecte pas aux banques. Aucune connexion automatique n’est annoncée.",
         "Elle n’est pas une raison de s’abonner aujourd’hui.",
         "En attendant : saisie à la main, ou import de relevés dans le parcours 3.",
       ],
@@ -56,7 +56,7 @@ export const CONNAISSANCES = {
         "Les données financières restent sur le téléphone. Rien ne part sans un geste de la personne.",
         "Sauvegarde : dans l’onglet Plus, « Sauvegarder mes données » donne un fichier à ranger en lieu sûr. « Restaurer » le recharge, par exemple sur un nouveau téléphone. Sans sauvegarde, un téléphone perdu veut dire des données perdues : nous n’en avons aucune copie.",
         "Nous ne demandons jamais d’identifiants bancaires, de mot de passe ni de code.",
-        "Verrou : dans l’onglet Plus, « Verrouiller Mon Cap » pose un code à 4 chiffres, demandé à l’ouverture et après 2 minutes hors de l’appli. C’est une protection contre les regards, pas un coffre-fort. Code oublié : « Code oublié ? » permet de restaurer une sauvegarde ou de tout effacer. Nous ne connaissons pas ce code et ne pouvons pas le retrouver.",
+        "Protection : dans l’onglet Plus, « Protéger mon appli » propose un mot de passe, un code à 4 chiffres, l’empreinte ou le visage si le téléphone en a, et une double authentification. Avec un mot de passe, les données sont chiffrées sur le téléphone. Le code seul protège des regards, ce n’est pas un coffre-fort. Mot de passe ou code oublié : on peut restaurer une sauvegarde ou tout effacer. Nous ne les connaissons pas et ne pouvons pas les retrouver.",
         "Seuls trois services passent par internet : la communauté, l’assistante en ligne Pépite et la vérification d’un achat.",
         "Avec Pépite en ligne, la question part vers notre serveur, puis vers Anthropic, qui fournit l’intelligence artificielle. Nous ne gardons pas les conversations. Les chiffres de la personne ne sont joints que si elle l’accepte.",
         "Dans la communauté, nous gardons le pseudo, l’avatar et les messages. Le journal de modération est gardé 6 mois.",
@@ -79,8 +79,8 @@ export const CONNAISSANCES = {
     {
       sujet: "Pépite",
       lignes: [
-        "Pépite est l’assistante de l’appli, une intelligence artificielle. Elle répond seulement quand on l’appelle, d’abord depuis le téléphone, puis en ligne si la personne l’a accepté.",
-        "Elle peut se tromper. Une réponse gênante se signale dans l’appli.",
+        "Pépite est l’assistante de l’appli, une intelligence artificielle. Elle répond par écrit, d’abord depuis le téléphone, puis en ligne si la personne l’a accepté. Elle propose aussi une idée de temps en temps : sa présence se règle ou se coupe dans l’onglet Plus.",
+        "Elle peut se tromper. Chaque réponse a un bouton « Signaler », dans l’appli.",
       ],
     },
     {
@@ -103,7 +103,7 @@ export const CONNAISSANCES = {
 
   // Ce que l’agent ne sait pas : il le dit et passe la main.
   inconnu: [
-    "la date d’ouverture de la synchronisation bancaire ou de toute nouveauté",
+    "la date de toute nouveauté",
     "le contenu du compte, des achats ou des messages d’une personne précise : l’assistant n’y a pas accès",
     "les taux, plafonds et règles fiscales du moment : l’appli les affiche avec leur source et leur date",
   ],

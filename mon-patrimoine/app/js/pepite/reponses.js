@@ -6,6 +6,7 @@ import { reponse, rectifie } from "./comprendre.js";
 import { lignes, ecrit } from "./tournures.js";
 import { banque } from "./banques.js";
 import { trouverComptes, trouverLignes } from "./actions.js";
+import { quelBien } from "./avoirs.js";
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : ""), A = (nom, args) => ({ nom, args });
 const INTERROGE = /\?|^\s*(?:combien|cb|comment|pourquoi|quand|quel\w*|est[- ]ce|c['’ ]?est quoi|où)(?!\p{L})/iu, ORDRE = /^(?:ajoute|rajoute|supprime|enleve|retire|efface|note|montre|affiche|ouvre|annule|mets|valide|genere|prepare)\b/;
@@ -55,7 +56,7 @@ function laquelle(q, phrase, E) {
 export function reponseLibre(p, phrase, E) {
   const pret = p.question.champ === "mois" && p.question.choix.findIndex((c) => /^Préparer /.test(c.texte)); // « prépare décembre », dit en réponse
   if (pret >= 0 && pret !== false && !montants(phrase).length && /^(?:(?:oui|ok|vas y|bah|ben|stp|tu peux|d accord|alors) )*(?:(?:prepar\w*|cree\w*|ouvre\w*)(?: (?:le|donc|moi|nouveau|mois|stp|oui|d abord|et|note|dedans|[a-z]{3,9}))*|(?:dans |sur )?(?:le )?(?:nouveau mois|mois (?:en cours|prochain|suivant)|nouveau))$/.test(nu(phrase))) return { actions: p.question.choix[pret].suite };
-  const nommee = laquelle(p.question, phrase, E); if (nommee) return nommee;
+  const nommee = laquelle(p.question, phrase, E) || quelBien(p.question, phrase); if (nommee) return nommee;
   const q = p.question, a = p.actions[q.i]; if (/^(?:Je n’efface pas toute une liste|Tu veux retirer quoi)/.test(q.texte)) return lesquelles(phrase, E); if (!a) return null; const avec = (args) => ({ actions: p.actions.map((x, k) => (k === q.i ? A(x.nom, args) : x)) });
   if (q.champ === "nouveau") { const nouveau = nouveauNom(phrase); return nouveau && avec({ ...a.args, nouveau }); }
   if (q.champ === "prenom") { const x = nu(phrase).replace(/^(?:(?:c est|elle|il|s appelle|son prenom|est|ma|mon|un|une|fille|fils|femme|mari|conjointe?|compagne|compagnon|copine|copain|mere|pere|enfant|bebe|soeur|frere|coloc\w*|petite?|grande?|et|euh) )+(?=[a-z]{2})/, ""); return x && x.split(" ").length < 3 && !(x === nu(phrase) && reconnaitre(x)) && !NON.test(x) && !INTERROGE.test(phrase) && !/\d/.test(x) && !/^(?:fille|fils|femme|mari|copine|copain|mere|pere|bebe|enfant|quelqu un|personne|quoi|hein|attends?|annuler?|stop|retour|merci|bonjour|salut|rien|plus tard|je sais|sais pas|j sais)$/.test(x) ? avec({ ...a.args, prenom: cap(ecrit(x, phrase)) }) : null; }

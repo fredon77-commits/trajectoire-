@@ -1,5 +1,5 @@
 /* L'habillage de Mon Cap : bandeau pétrole, grands chiffres, touches corail, listes sans boîtes. Chargé en dernier. Les couleurs viennent d'app.css. */
-body { font-variant-numeric: tabular-nums; font-size: 15.5px; } b { font-weight: 600; }
+body { font-size: 15.5px; } .gros, .tres-gros, .euro input, .a-v, .l-op > b, .rang-r > b, table { font-variant-numeric: tabular-nums; } b { font-weight: 600; }
 h1 { font-size: 29px; line-height: 1.12; font-weight: 600; } h2 { font-size: 24px; line-height: 1.15; font-weight: 600; } h3, h2.h3 { font: 600 16px/1.3 var(--sans); letter-spacing: 0; } h2.h3 { font: 600 24px/1.15 var(--serif); margin: 14px 0 -4px; }
 .gros, .tres-gros { font-weight: 600; letter-spacing: -.02em; } .tres-gros { font-size: calc(clamp(40px, 13vw, 58px) * var(--r, 1)); line-height: 1.05; }
 .titre-bloc { margin: 20px 0 -6px; } .titre-bloc h2 { font-size: 24px; }
@@ -85,3 +85,13 @@ h1 { font-size: 29px; line-height: 1.12; font-weight: 600; } h2 { font-size: 24p
 
 @media (min-width: 700px) { .bande, .page-com > .tete-mois:first-child, .page-plus > .p-haut:first-child, .page-placer > h1:first-child { margin-inline: -24px; padding-inline: 24px; } .bande.puces.glisse { margin-inline: -24px; padding-inline: 24px; } }
 @media (max-width: 345px) { .periodes { gap: 3px; } .titre-bloc h2, h2 { font-size: 22px; } }
+.collant.abo-achat { display: grid; gap: 8px; padding-top: 12px; background: var(--fond); border-top: 1px solid var(--trait); } .abo-achat p { margin: 0; font-size: 14px; line-height: 1.35; text-align: center; color: var(--doux); text-wrap: balance; }
+.choix-raison { display: grid; gap: 8px; } .choix-raison .puce { width: 100%; min-height: 48px; justify-content: flex-start; text-align: left; } .signale { display: inline-flex; align-items: center; gap: 6px; color: var(--doux); }
+
+/* retours de la première semaine d'essai */
+.bulle { background: var(--carte-bulle, #fff); color: #121B20; border: 1px solid #D3DEE3; } .bulle .i { color: #14803C; } .bulle.non .i { color: #B3261E; } .bulle.demande .i { color: #0F2F3C; } .bulle button { color: #0F2F3C; text-decoration: underline; text-underline-offset: 3px; }
+.etat { gap: 0; } .etat.ok svg { margin-right: 5px; } .etat svg { margin-right: 0; }
+.gestes button { align-content: start; min-width: 0; overflow-wrap: anywhere; hyphens: auto; } .gestes { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(88px, 6.1rem)), 1fr)); }
+.pep .chat-fil { padding-top: 18px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18px); mask-image: linear-gradient(to bottom, transparent, #000 18px); }
+.pep .bot > .btn { justify-content: flex-start; text-align: left; text-wrap: wrap; }
+.pep .bot > .btn.creux { padding-left: 0; } .ac-vide { margin: 14px 0 8px; }

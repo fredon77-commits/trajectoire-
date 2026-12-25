@@ -4,6 +4,7 @@
 //   silence : jours de calme après « Plus tard ». pages : où la carte peut paraître. dit : l'écran du mois le dit déjà.
 // Un titre ne contient jamais de montant : il sert aussi de notification, lisible par tout le monde sur l'écran verrouillé.
 import { bilan, aVirer, somme, depense, estPassee, comptesDe, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour } from "../calculs/budget.js";
+import { prudent } from "../calculs/epargne.js";
 import { existant } from "../calculs/patrimoine.js";
 
 const JOUR = 864e5;
@@ -14,6 +15,7 @@ const de = (L, sujet) => L.find((x) => x.sujet === sujet);
 const accord = (n, s, p = s + "s") => `${n} ${n > 1 ? p : s}`;
 const F0 = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }), F2 = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
 
+const euroDessous = (c) => Math.floor(c / 100) * 100; // par jour, à l’euro inférieur, comme l’écran
 const EXEMPLES = {
   comptes: ["Dis-moi ce qu’il y a sur ton compte", "« Compte courant, 1 200 euros. » Je note, et on passe à la suite."],
   charges: ["Écris-moi tes charges fixes", "« Loyer 600, box 25, téléphone 12. » Je remplis les lignes, tu vérifies."],
@@ -48,7 +50,7 @@ export function idees(E, maintenant, { notifs = false } = {}) {
   }
 
   // Le reste parle du mois en cours. Les gestes portent sur le mois affiché : ailleurs, Pépite se tait.
-  const m = ici.cle === reel && ici.genere ? ici : null, b = m && bilan(vu(m), options(false));
+  const m = ici.cle === reel && ici.genere ? ici : null, b = m && ((x) => (p === "budget" ? x : prudent(x, vu(m), { jour: maintenant, suite: E.mois[decaler(m.cle, 1)] })))(bilan(vu(m), options(false)));
   if (m) {
     const compte = (x) => (m.comptes.some((c) => c.id === x) ? x : m.comptes[0]?.id), nomCompte = (c) => { const x = m.comptes.find((y) => y.id === c), q = (E.personnes || []).find((y) => y.id === x?.personne); return `« ${(E.personnes || []).length > 1 && q ? `${q.nom} · ` : ""}${x?.nom || "Compte"} »`; };
     const finMois = jour + joursRestants(m.cle, maintenant) - 1, rouge = b.finApres + (b.gelReste || 0) < 0, reste = (d) => (d.budget || 0) - depense(d), estime = m.comptes.some((c) => c.estime);
@@ -69,7 +71,7 @@ export function idees(E, maintenant, { notifs = false } = {}) {
       const x = T.revenu, quel = leJour(T.au), flou = T.sansDate.length ? " en comptant tes charges sans date" : "", c = { id: `tenir-${x.id}-${m.cle}`, humeur: "inquiet", silence: 2 };
       // Loin de la date, c'est une carte (« tenir »), pas une notification. Tout près, c'est urgent.
       if (T.reste < 0) mettre(T.premier.jours <= 4 ? "trop-juste" : "tenir", T.premier.jours <= 4 ? 92 : 76, { ...c, titre: `Ça risque de coincer avant « ${x.nom} »`, texte: `Il manquerait ${eur(-T.reste)} avant ${quel}${flou}. Mieux vaut le voir maintenant : il y a des solutions.`, action: ["fiche-aide", { v: "solutions" }], bouton: "Voir les solutions" });
-      else mettre("tenir", 74, { ...c, humeur: "content", dit: true, titre: `C’est serré jusqu’à « ${x.nom} »`, texte: `Il te reste ${eur(T.reste)} jusqu’${quel === "le 1er" ? "au 1er" : `au ${T.au}`}${flou}, soit ${eur(T.parJour, true)} par jour. À ce rythme, ça passe.`, action: ["etape", { v: "depenses" }], bouton: "Voir mes dépenses" });
+      else mettre("tenir", 74, { ...c, humeur: "content", dit: true, titre: `C’est serré jusqu’à « ${x.nom} »`, texte: `Il te reste ${eur(T.reste)} jusqu’${quel === "le 1er" ? "au 1er" : `au ${T.au}`}${flou}, soit ${eur(euroDessous(T.parJour), true)} par jour. À ce rythme, ça passe.`, action: ["etape", { v: "depenses" }], bouton: "Voir mes dépenses" });
     }
     // un revenu attendu, pas encore coché
     const r = m.revenus.filter((y) => !estPassee(y) && y.montant && y.jour && y.jour <= jour).sort((a, z) => z.montant - a.montant)[0];
@@ -86,7 +88,7 @@ export function idees(E, maintenant, { notifs = false } = {}) {
       if (T) mettre("depasse", 66, { id: `depasse-${T.id}-${m.cle}`, titre: `« ${T.nom} » a débordé`, texte: `${eur(-reste(T))} de plus que prévu, ça arrive. ${gros && reste(gros) >= -reste(T) ? `Il reste ${eur(reste(gros))} dans « ${gros.nom} » : je pioche dedans, et ton mois revient comme avant ?` : "On regarde ce qui peut attendre ?"}`, ...(gros && reste(gros) >= -reste(T) ? { action: ["pep-alleger", { v: gros.id, n: -reste(T) }], bouton: "Oui, équilibre" } : { action: ["env", { v: T.id }], bouton: "Voir le poste" }) });
       // un poste file plus vite que le mois
       const part = (jour - debut + 1) / (finMois - debut + 1), V = m.depenses.filter((d) => d.budget >= 3000 && !d.unefois && (d.ops || []).length > 1 && reste(d) > 0 && depense(d) / d.budget >= 0.5 && depense(d) / d.budget >= part + 0.25).sort((a, z) => depense(z) / z.budget - depense(a) / a.budget)[0];
-      if (V && jour - debut >= 2) { const x = parJour({ resteBudgets: reste(V) }, m.cle, maintenant); mettre("vite", 62, { id: `vite-${V.id}-${m.cle}`, titre: `« ${V.nom} » file un peu vite`, texte: `${eur(depense(V))} sur ${eur(V.budget)}, et on est ${leJour(jour)}. ${x >= 100 ? `Vise ${eur(x, true)} par jour et ça passe.` : `Il reste ${eur(reste(V))} jusqu’au ${finMois}.`}`, action: ["env", { v: V.id }], bouton: "Voir le poste" }); }
+      if (V && jour - debut >= 2) { const x = parJour({ resteBudgets: reste(V) }, m.cle, maintenant); mettre("vite", 62, { id: `vite-${V.id}-${m.cle}`, titre: `« ${V.nom} » file un peu vite`, texte: `${eur(depense(V))} sur ${eur(V.budget)}, et on est ${leJour(jour)}. ${x >= 100 ? `Vise ${eur(euroDessous(x), true)} par jour et ça passe.` : `Il reste ${eur(reste(V))} jusqu’au ${finMois}.`}`, action: ["env", { v: V.id }], bouton: "Voir le poste" }); }
       // le matelas est entamé (jamais dans le parcours Budget)
       if (p !== "budget" && !b.gel && b.matelas > 0 && b.finApres < b.matelas) { const trou = b.matelas - b.finApres, ok = gros && reste(gros) >= trou; mettre("matelas", 60, { titre: "Ton matelas est un peu entamé", texte: `Il te restera ${eur(b.finApres)}, pour un matelas de ${eur(b.matelas)}. ${ok ? `J’enlève ${eur(trou)} à « ${gros.nom} » pour le remettre d’aplomb ?` : "On regarde quelle dépense peut attendre ?"}`, ...(ok ? { action: ["pep-alleger", { v: gros.id, n: trou }], bouton: "Oui, fais-le" } : { action: ["etape", { v: "depenses" }], bouton: "On regarde" }) }); }
       // le mois finit mieux que le précédent
@@ -102,7 +104,7 @@ export function idees(E, maintenant, { notifs = false } = {}) {
       if (depuis >= 5) mettre("oubli", 42, { silence: 4, titre: "Raconte-moi tes dernières dépenses", texte: `${D ? `La dernière que j’ai date du ${duJour(D).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.` : "Je n’en ai encore aucune."} « 42 euros de courses, 12 au café » : je range tout.`, action: ["pepite", { amorce: "depense" }], bouton: "Je te raconte" });
     }
     // tout est rentré : le bon moment pour mettre de côté
-    if (p !== "budget" && !rouge && !b.gelManque && b.resteAPlacer >= 1000 && b.parMois && m.revenus.length && m.revenus.every(estPassee) && !m.plan?.valide) mettre("epargne", 52, { silence: 5, titre: "C’est le bon moment pour mettre de côté", texte: `Tes revenus sont là. En gardant ton matelas de ${eur(b.matelas)}, tu peux mettre ${eur(b.resteAPlacer)} à l’abri.`, action: p === "patrimoine" ? ["vers-plan", {}] : ["mis-neuf", {}], bouton: p === "patrimoine" ? "On répartit" : "C’est fait, note-le" });
+    if (p !== "budget" && !rouge && !b.gelManque && m.matelas !== null && b.maintenant >= 1000 && b.parMois && m.revenus.length && m.revenus.every(estPassee) && !m.plan?.valide) mettre("epargne", 52, { silence: 5, titre: "C’est le bon moment pour mettre de côté", texte: `Tes revenus sont là. En gardant ton matelas de ${eur(b.matelas)}, tu peux mettre ${eur(b.maintenant)} à l’abri.`, action: p === "patrimoine" ? ["vers-plan", {}] : ["mis-neuf", {}], bouton: p === "patrimoine" ? "On répartit" : "C’est fait, note-le" });
     // versements décidés, pas encore cochés
     const P = p === "patrimoine" && m.plan?.valide ? m.plan.lignes.filter((l) => !l.fait) : [];
     if (P.length && jour >= 8) mettre("versement", 55, { silence: 4, pages: ["mois", "patrimoine"], titre: P.length > 1 ? `${P.length} versements t’attendent` : "Un versement t’attend", texte: `${eur(somme(P, (l) => l.montant))} à placer comme tu l’as décidé. Coche au fur et à mesure.`, action: ["aller", { v: "plan" }], bouton: "Voir ma liste" });

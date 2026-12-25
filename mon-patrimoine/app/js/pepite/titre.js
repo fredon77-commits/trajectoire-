@@ -2,7 +2,7 @@
 // titre(phrase, E) -> { actions } ou null : la phrase demande d'ajouter une action, un ETF ou une crypto au patrimoine.
 // repondreTitre(q, phrase) -> { args } ou null : ce que la personne répond à une question de ajout.js, avec ses mots. Une réponse peut en dire plus que la question.
 // Dans le doute, null : la suite du cerveau s'en occupe.
-import { jetons } from "./comprendre.js";
+import { jetons, precisions } from "./comprendre.js";
 import { quantites, quand } from "./placements.js";
 import { trouverActifs } from "./actions.js";
 import { nommes, connu } from "./titres-connus.js";
@@ -13,6 +13,7 @@ import { parcours, auj } from "../etat.js";
 const VERBE = "r?ajoute[rsz]?|rajoute[rsz]?|ajoutes? moi|mets?|mettre|mettez|note[rsz]?|enregistre[rsz]?|saisi[rst]?|saisissez|cree[rsz]?|inscris|inscrire|rentre[rsz]?|integre[rsz]?|renseigne[rsz]?|insere[rsz]?";
 const AJOUT = new RegExp(`^(?:(?:ok|bon|alors|et|puis|maintenant|aussi|stp|dis|tu peux|peux tu|est ce que tu peux|il faut|faut|faudrait|je (?:vais|veux|voudrais|souhaite|dois|viens)|j aimerais|on (?:va|veut)|comment(?: est ce que| on fait pour| faire pour)?|je peux|on peut|pour|j|je|on) )*(?:m |me |t |te |d |de )?(?:${VERBE})(?: moi| nous| donc| aussi)*(?= |$)`);
 const POSSEDE = /^(?:(?:et|aussi|alors|bon|ben|en fait|au fait|deja|moi) )*(?:j ai|je possede|je detiens|on a|on possede|nous avons|il (?:me |te |nous )?manque|il y a|t as oublie|tu as oublie|j ai oublie|j ai aussi|je n ai pas mis)(?: aussi| deja| encore| de noter| d ajouter)*(?= |$)/;
+const DEJA = /^(?:(?:et|aussi|deja|encore) )*x[mn]\d+x (?!euros?\b)(?:[a-z0-9]+ ){1,5}?(?:achetee?s|payee?s|prises?)(?= |$)/; // « 15 Airbus achetées 172 » : ce qu'elle a, sans « j'ai »
 const INDICE = /\b(?:actions?|titres?|bourse|pea|cto|compte titres?|assurance vie|patrimoine|portefeuille|investi\w*|placements?|dividendes?|crypto(?:s|monnaies?)?|etfs?|trackers?|parts?)\b/;
 // Une demande d'avis, de cours ou d'explication n'ajoute rien.
 const AVIS = /\b(?:conseil\w*|dois je|devrais|devrait|faut il|bonne idee|vaut (?:il |elle )?(?:le coup|la peine)|tu (?:en )?penses|penses tu|que penses|qu en penses|ton avis|risque\w*|c est quoi|ca veut dire|pourquoi|explique\w*|analyse\w*|prevision\w*|va monter|va baisser|monter|baisser|cours d|quel (?:est )?(?:le )?(?:cours|prix)|combien (?:vaut|coute|ca)|interessant|rentable|supprime\w*|enleve\w*|retire\w*|efface\w*|modifi\w*|change\w*|corrige\w*|alerte\w*|rappel\w*|simule\w*|si j|si je|imagine\w*|compare\w*)\b/;
@@ -27,8 +28,10 @@ const plat = (t) => t.s.replace(/[^a-z0-9]+/g, " ").trim();
 // Ce qui a été payé, ce qui a été vendu : deux morceaux de la même phrase, chacun avec ses nombres.
 function sommes(s, R) { const q = quantites(s, R); return { ...(est(q.quantite) ? { quantite: q.quantite } : {}), ...(est(q.prix) ? { prix: q.prix } : {}), ...(est(q.montant) ? { montant: q.montant } : {}), ...(est(q.part) ? { part: q.part } : {}), ...(est(q.frais) ? { frais: q.frais } : {}), ...(q.flou && est(q.quantite) ? { flou: true } : {}) }; }
 const VAUT = /\b(?:qui |et |elles? |ils? |ca |mais |maintenant |aujourd hui |actuellement )*(?:valent|vaut|cotent?|valait) (?:aujourd hui |maintenant |actuellement |desormais |environ |a peu pres )*x[mn](\d+)x(?: euros?)?( piece| chacune?| l action| la part| l unite| par action)?(?: maintenant| aujourd hui| actuellement)?/;
+const TOUT = /\b(?:en tout|au total|le tout|la totalite|l ensemble|pour x[mn]\d+x)\b/;
 function histoire(s0, R) {
   const m = VAUT.exec(s0), h = passe(m ? s0.replace(m[0], " ") : s0, R); if (!m) return h; const x = R[+m[1]], v = x.centimes ?? Math.round(x.valeur * 100), n = h.quantite, u = est(h.prix) ? h.prix : est(h.montant) && n ? h.montant / n : null; // « elles valent 550 » : une action ou toutes, le prix d'achat tranche
+  if (!est(h.prix) && n > 1 && !m[2] && est(h.montant) && !TOUT.test(s0) && v / h.montant < 5 && h.montant / v < 5) return { ...h, flou: true, valeur: v, pareil: true }; // « 15 à 172, elles valent 231 » : les deux au prix d'une action, ou les deux en tout
   return { ...h, ...(n && (m[2] || (u && Math.abs(Math.log(v / u)) < Math.abs(Math.log(v / (u * n))))) ? { cours: v } : { valeur: v }) };
 }
 function passe(s, R) {
@@ -45,8 +48,9 @@ const PETIT = /^(?:le|la|les|l|un|une|des|du|de|d|mon|ma|mes|en|et|puis|ainsi|qu
 
 export function titre(phrase, E) {
   if (!E?.actifs) return null; const { t, rep } = jetons(String(phrase ?? "").replace(/(?<!\p{L})(s\s?&\s?p\s?500|cac\s?40|nasdaq\s?100|stoxx\s?600|msci\s+\p{L}+|cw\s?8|pe\s?500)(?!\p{L})/giu, (x) => x.replace(/\d+/g, (n) => ({ 500: "cinqcents", 40: "quarante", 100: "cent", 600: "sixcents", 8: "huit" }[n]))), []), s = plat({ s: ` ${t.s} ` }), M = s.split(" "); if (!s || M.length > 34 || AVIS.test(s)) return null;
-  const ajout = AJOUT.exec(s), possede = POSSEDE.exec(s), sansNoms = (L, X) => L.map((w, k) => (X.some((x) => k >= x.i && k < x.j) ? "nomme" : w)), vendu = VENDU.test(sansNoms(M, nommes(M)).join(" ")), indice = INDICE.test(s), c = courtier(s), libre = c ? s.replace(c.dit, " ").replace(/\s+/g, " ").trim() : s, L = libre.split(" ");
-  const place = env(s), commun = { ...(place ? { enveloppe: place } : {}), ...(c ? { plateforme: c.nom } : {}) }, date = quand({ ...t }, { precisions: () => [], R: rep, maintenant: new Date(`${auj()}T12:00`) });
+  const ajout = AJOUT.exec(s), possede = POSSEDE.exec(s) || DEJA.exec(s), sansNoms = (L, X) => L.map((w, k) => (X.some((x) => k >= x.i && k < x.j) ? "nomme" : w)), vendu = VENDU.test(sansNoms(M, nommes(M)).join(" ")), indice = INDICE.test(s), c = courtier(s), libre = c ? s.replace(c.dit, " ").replace(/\s+/g, " ").trim() : s, L = libre.split(" ");
+  const place = env(s), commun = { ...(place ? { enveloppe: place } : {}), ...(c ? { plateforme: c.nom } : {}) }, date = datesDe(t, rep, E);
+  if (possede && !ajout && rep.length && ACHETE.test(s) && /\?\s*$/.test(String(phrase ?? ""))) return null; // « j'ai acheté 0,12 bitcoin à 61000 € ? » : une question, rien à noter
   if (parcours() !== "patrimoine") { const x = ajout && !MENSUEL.test(s) && nommes(L).find((y) => y.genre === "action" && y.nom && (y.net || /\b(?:actions?|bourse|pea|cto|compte titres?)\b/.test(s))); return x ? { actions: [{ nom: "titre-ajouter", args: { nom: x.nom } }] } : null; } // la réponse dira où se trouve le patrimoine
   if (/\b(?:economies|epargne|matelas|tout mettre|tout investir|tout placer|tout miser)\b/.test(s) && !/plan (?:d )?epargne/.test(s)) return null; // « je veux mettre toutes mes économies sur le bitcoin » : un choix à discuter, rien à noter
   if (nommes(L).some((x) => ["altcoin", "bitcoin", "ethereum"].includes(x.genre)) && /\b(?:pea|per|assurances? vie|livrets?|lep|ldds?|pel|cel)\b/.test(s)) return null; // une crypto n'y entre pas : une autre règle le dit
@@ -67,18 +71,35 @@ export function titre(phrase, E) {
   if (!ajout && !vends && !possede && !(vendu && ACHETE.test(s) && rep.length > 1)) { // « Nvidia », ou « les actions Nvidia » : on propose de l'ajouter
     const x = choisis[0], reste = L.filter((w, k) => (k < x.i || k >= x.j) && !PETIT.test(w)); if (choisis.length > 1 || reste.length || !x.net || x.genre !== "action" || rep.length || trouverActifs({ nom: x.nom }, E).length) return null; return { actions: [{ nom: "titre-ajouter", args: { nom: x.nom, genre: x.genre, voulu: false } }] };
   }
-  if (possede && !vendu && !ajout && ACHETE.test(s) && !/\b(?:je possede|je detiens)\b/.test(s)) { // « j'ai acheté 200 € de Nvidia » : un achat du jour, avec l'argent qui part d'un compte
+  const decrite = !vendu && !ajout && L.findIndex((w) => ACHETE.test(w)) > choisis[0].i; // « j'ai 15 Airbus achetées 172 » : ce qu'elle a déjà, pas un achat du jour
+  if (possede && !vendu && !ajout && !decrite && ACHETE.test(s) && !/\b(?:je possede|je detiens)\b/.test(s)) { // « j'ai acheté 200 € de Nvidia » : un achat du jour, avec l'argent qui part d'un compte
     const x = choisis[0]; if (choisis.length > 1 || indice || !rep.length || !x.net || !nommes(L).length || trouverActifs({ nom: x.nom }, E).length) return null; const { frais, ...h } = sommes(` ${sansNoms(L, N).join(" ")} `, rep); return { actions: [{ nom: "actif-mouvement", args: { nom: x.nom, sens: "achat", ...h, ...(frais ? { frais } : {}), ...commun, ...(date?.date ? { date: date.date } : {}) } }] };
   }
   const connue = (x) => trouverActifs({ nom: x.nom }, E).length || trouverActifs({ nom: x.dit || x.nom }, E).length; choisis = choisis.slice(0, 6); if (rep.length && choisis.some(connue)) { const x = choisis[0], y = trouverActifs({ nom: x.nom }, E), h = ajout && choisis.length === 1 && y.length === 1 && !vendu && /\bx[mn]\d+x (?:euros? )?(?:de |d |des |du )/.test(s) ? sommes(` ${sansNoms(L, N).join(" ")} `, rep) : {}; return y.length === 1 && aParts(y[0]) && est(h.montant) && !est(h.quantite) && !est(h.prix) ? { actions: [{ nom: "actif-mouvement", args: { nom: y[0].nom, id: y[0].id, sens: "achat", montant: h.montant } }] } : null; } if (possede && !ajout && choisis.every(connue)) return null;
-  if (choisis.length === 1) { const x = choisis[0], h = histoire(` ${sansNoms(L, N).join(" ")} `, rep); if (complet(s, h, commun)) return null; if (h.vendu === "oui" && !est(h.recu) && !est(h.montant) && !est(h.quantite)) delete h.vendu; return { actions: [faire(x, commun, h, date)] }; }
+  if (choisis.length === 1) { const x = choisis[0], h = histoire(` ${sansNoms(L, N).join(" ")} `, rep); if (complet(s, h, commun)) return null; if (decrite && h.quantite > 1 && est(h.montant) && !est(h.prix) && !TOUT.test(s)) h.flou = true; if (h.vendu === "oui" && !est(h.recu) && !est(h.montant) && !est(h.quantite)) delete h.vendu; return { actions: [faire(x, commun, h, date)] }; }
   // « 200 € de Nvidia et 300 € d'Apple » : chacun ses nombres
   if (vendu) return null; const bords = choisis.map((x, k) => { const fin = choisis[k + 1]; if (!fin) return L.length; const e = L.slice(x.j, fin.i).findIndex((w) => /^(?:et|puis|plus|ainsi)$/.test(w)); return e < 0 ? x.j : x.j + e; });
   return { actions: choisis.map((x, k) => faire(x, commun, rep.length ? sommes(` ${sansNoms(L, N).slice(k ? bords[k - 1] : 0, bords[k]).join(" ")} `, rep) : {}, {})) };
 }
+// Le jour dit dans la phrase, où qu'il soit : « … à 61 000 € l'unité le 3 février 2025 ». { date } : l'achat, { vente } : la vente. Le verbe juste avant le jour tranche, sinon le premier d'après. « Elles valent 231 aujourd'hui » n'est pas le jour de l'achat.
+function datesDe(t, R, E) {
+  const ici = { R, E, maintenant: new Date(`${auj()}T12:00`) }, lire = (x) => quand(x, { ...ici, precisions: (y) => precisions(y, R, E, ici.maintenant) }), s = plat({ s: t.s }), v = VAUT.exec(s), sans = v ? s.replace(v[0], " ") : null, V = [...s.matchAll(new RegExp(`${VENDU.source}|${ACHETE.source}`, "g"))].map((m) => ({ i: m.index, vente: VENDU.test(m[0]) }));
+  const L = [...s.matchAll(/x[jo]\d+x/g)], tout = lire(sans ? { b: sans, s: sans } : { ...t }), vente = (i) => (V.filter((v) => v.i < i).at(-1) || V[0])?.vente; if (!V.some((v) => v.vente)) return tout.date ? { date: tout.date } : {};
+  if (!L.length || V.every((v) => v.vente)) return tout.date ? { vente: tout.date } : {};
+  const r = {}; for (const m of L) { const d = lire({ b: m[0], s: m[0] }).date || lire({ b: `en ${m[0]}`, s: `en ${m[0]}` }).date; if (d) r[vente(m.index) ? "vente" : "date"] ??= d; } return r;
+}
+/** « … actions Nvidia … sur mon compte-titres Trade Republic » : le courtier n'est pas dans le nom, et une action dite est une action. */
+export function chezQui(place, dit, E) {
+  const s = plat({ s: ` ${nu(dit)} ` }), c = courtier(s), k = c?.cle.split(" "); if (!place || !c) return place; const revoir = (a) => {
+    if (a.nom !== "actif-mouvement" || a.args.sens !== "achat" || a.args.id || a.args.ids || !a.args.nom || trouverActifs(a.args, E).length) return a; const nom = propre(a.args.nom.split(" ").filter((w) => !k.includes(nu(w))).join(" ")); if (!nom || nom === a.args.nom) return a;
+    const su = connu(nom), genre = a.args.genre || su?.genre || (/\bactions? /.test(s) ? "action" : null), L = trouverActifs({ nom }, E); if (L.some((x) => x.plateforme && nu(x.plateforme) !== nu(c.nom))) return a; // la même action chez un autre courtier : une autre ligne
+    return { ...a, args: { ...a.args, nom: su?.genre === "action" && su.nom || nom, ...(L.length || !genre ? {} : { genre }), plateforme: a.args.plateforme || c.nom } };
+  };
+  return { ...place, actions: place.actions.map(revoir), ...(place.question ? { question: { ...place.question, choix: (place.question.choix || []).map((x) => (x.actions ? { ...x, actions: x.actions.map(revoir) } : x)) } } : {}) };
+}
 // « rajoute 8 parts de WPEA à 5,12 sur mon PEA » : un achat complet, noté d'un coup comme tout achat.
 const complet = (s, h, commun) => est(h.quantite) && (est(h.prix) || h.flou) && commun.enveloppe && !h.vendu && !est(h.valeur) && !est(h.cours) && !ACHETE.test(s) && /\bxn\d+x (?:parts?|actions?|titres?)\b/.test(s);
-const faire = (x, commun, h, d) => ({ nom: "titre-ajouter", args: { nom: x.nom, ...(x.genre ? { genre: x.genre } : {}), ...(["altcoin", "bitcoin", "ethereum"].includes(x.genre) ? (commun.plateforme ? { plateforme: commun.plateforme } : {}) : commun), ...Object.fromEntries(Object.entries(h).filter(([, v]) => est(v))), ...(d?.date && !h.vendu ? { date: d.date } : d?.date ? { dateVente: d.date } : {}) } });
+const faire = (x, commun, h, d) => ({ nom: "titre-ajouter", args: { nom: x.nom, ...(x.genre ? { genre: x.genre } : {}), ...(["altcoin", "bitcoin", "ethereum"].includes(x.genre) ? (commun.plateforme ? { plateforme: commun.plateforme } : {}) : commun), ...Object.fromEntries(Object.entries(h).filter(([, v]) => est(v))), ...(d?.date ? { date: d.date } : {}), ...(d?.vente && h.vendu && h.vendu !== "non" ? { dateVente: d.vente } : {}) } });
 // « ajoute l'action Tartempion à ma bourse » : le nom n'est pas dans la liste, la personne a dit que c'est une action. On garde ses mots.
 function inconnue(s, ajout, tout, rep, commun) {
   if (!ajout) return null; const m = /\b(actions?|titres?|cryptos?) (?:de |d |du |chez )?((?:(?!sur|dans|chez|pour|a|au|en|via|x[mn]|et|que|achete\w*|paye\w*|avec|vendu\w*|de|du|des|gratuit\w*|quelle)[a-z0-9]+ ?){1,3})/.exec(s); if (!m) return null; const nom = propre(m[2]); if (!nom || nom.length < 2 || /^(?:patrimoine|portefeuille|bourse|pea|cto)$/i.test(nom)) return null;

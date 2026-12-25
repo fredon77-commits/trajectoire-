@@ -16,5 +16,8 @@ writeFileSync(ix, readFileSync(ix, "utf8")
   .replace(/<!-- Seuls les fichiers[^\n]*\n<meta http-equiv="Content-Security-Policy"[^>]*>\n/, "") // claude.ai pose déjà la sienne
   .replace(/<link rel="manifest"[^>]*>\n/, "").replace(/<link rel="apple-touch-icon"[^>]*>\n/, "").replace(/<link rel="preload"[^>]*>\n/, "")
   .replace('<script type="module" src="js/main.js"></script>', '$&\n<script type="module" src="js/beta/beta.js"></script>'));
+// Une phrase vraie seulement ici : les réponses en ligne de la bêta passent par le compte Claude de la personne.
+const cf = join(sortie, "legal/confidentialite.html"), avant = readFileSync(cf, "utf8"), repere = "<h3>L’abonnement, si tu en prends un</h3>"; if (!avant.includes(repere)) throw new Error("confidentialite.html a changé : repère introuvable");
+writeFileSync(cf, avant.replace(repere, `<p>Dans la version à essayer sur internet, ouverte dans claude.ai, les réponses en ligne passent par ton propre compte Claude, après ton accord.</p>\n\n${repere}`));
 const L = []; const voir = (d) => readdirSync(d).forEach((f) => { const p = join(d, f); statSync(p).isDirectory() ? voir(p) : L.push(relative(sortie, p)); }); voir(sortie);
 console.log(JSON.stringify(L));

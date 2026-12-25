@@ -1,4 +1,5 @@
-import { cleMois, decaler, moisVide, bilan, estimation, jusquau, partsDe, secours } from "./calculs/budget.js";
+import { cleMois, decaler, moisVide, bilan, estimation, soldesDuJour, jusquau, partsDe, secours } from "./calculs/budget.js";
+import { prudent } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions } from "./calculs/mouvements.js";
 import { assainir, defaire } from "./calculs/surete.js";
@@ -147,7 +148,10 @@ export const M = () => E.mois[E.courant];
 export const moisFini = (m) => m.cle < cleMois() && !(m.genere && cleMois(new Date(m.genere)) > m.cle);
 // Le bilan d'un mois tel que l'appli le montre partout. Ni matelas ni épargne gelée dans le parcours Budget.
 const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null, gel: null } : m, { fini: moisFini(m), personnes: E.personnes, partage: E.reglages.partage }];
-export const bilanDe = (m) => bilan(...vu(m));
+// L'épargne conseillée y est celle que les comptes peuvent donner sans passer sous le matelas avant la prochaine paye (calculs/epargne.js) : la même à l'écran et chez Pépite.
+export const bilanDe = (m) => { const V = vu(m), b = bilan(...V); return parcours() === "budget" || !m.genere || moisFini(m) ? b : prudent(b, V[0], { suite: E.mois[decaler(m.cle, 1)] }); };
+/** Ce qu'il y a sur chaque compte aujourd'hui, d'après ce qui est coché et noté. */
+export const soldesDuJourDe = (m = M()) => soldesDuJour(...vu(m));
 export const estimationDe = (m) => estimation(...vu(m));
 export const B = () => bilanDe(M());
 // Est-ce qu'on tient jusqu'au prochain revenu, ou jusqu'au jour « au » ? Voir jusquau dans calculs/budget.js.

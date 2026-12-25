@@ -6,8 +6,8 @@
 //   { reponse: { texte, action, essais } }  une réponse écrite avec ses chiffres
 //   null                                  la réponse n'est pas dans l'appli, ou la phrase n'est pas assez claire
 // Règle : aucun montant qui ne vienne pas de ses données ou de sa phrase. Ce qui manque est dit.
-import { auj, bilanDe, parcours, moisReel, moisNom, moisFini } from "../etat.js";
-import { depense, estPassee, somme, joursRestants } from "../calculs/budget.js";
+import { auj, bilanDe, parcours, moisReel as calendrier, moisNom, deMois, moisFini } from "../etat.js";
+import { decaler, depense, estPassee, somme, joursRestants } from "../calculs/budget.js";
 import { classeDe, mesurer, synthese } from "../calculs/patrimoine.js";
 import { positions, periode } from "../calculs/performance.js";
 import { instantane } from "../services/cours.js";
@@ -19,7 +19,8 @@ import { citer } from "./placements.js";
 import { bilan as faireBilan } from "./bilan.js";
 import { montants, reperer, sans, MOIS } from "./nombres.js";
 import { nu, serrer, proche, propre, petit } from "./mots.js";
-import { periodeDe, jourProchain, decalerJour, enMois } from "./periodes.js";
+import { jourProchain, decalerJour, enMois, leDate } from "./periodes.js";
+import { periodeDe, moisParle as moisReel, moisLimite } from "./moisparle.js";
 
 const eur = (c) => ecrire(c, { clair: true }), cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : ""), enListe = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0] || "");
 const lire = (quoi, args = {}) => ({ actions: [{ nom: "lire", args: { quoi, ...args } }] }), dire = (texte, plus = {}) => ({ reponse: { texte, perso: true, ...plus } }), geste = (nom, args, plus = {}) => ({ actions: [{ nom, args }], geste: true, ...plus });
@@ -46,22 +47,26 @@ function nomme(phrase, m, listes) {
 const clesDe = (E) => Object.keys(E.mois).sort();
 /** Chaque dépense notée et chaque charge passée, tous mois confondus. Un mois fini a payé ses charges ; dans le mois en cours, seulement celles qui sont passées. */
 function sorties(E) {
-  const ce = moisReel(); return clesDe(E).flatMap((cle) => { const m = E.mois[cle], fini = cle < ce && moisFini(m);
+  const ce = moisLimite(); return clesDe(E).flatMap((cle) => { const m = E.mois[cle], fini = cle < calendrier() && moisFini(m);
     return [...m.depenses.flatMap((d) => (d.ops || []).map((o) => ({ cle, jour: o.date || null, montant: o.montant, note: o.note || "", poste: d.nom }))), ...m.charges.filter((x) => x.montant && (fini || (cle <= ce && x.etat && estPassee(x)))).map((x) => ({ cle, jour: x.jour ? `${cle}-${String(x.jour).padStart(2, "0")}` : null, montant: x.montant, note: x.nom, poste: x.nom, charge: true }))]; });
 }
-const dans = (L, P) => L.filter((o) => (o.jour ? o.jour >= P.du && o.jour <= P.au : P.du <= `${o.cle}-01` && P.au >= `${o.cle}-25` ? true : P.mois === o.cle));
+const dans = (L, P) => L.filter((o) => (P.mois === o.cle && o.jour && o.jour < `${o.cle}-01` ? true : o.jour ? o.jour >= P.du && o.jour <= P.au : P.du <= `${o.cle}-01` && P.au >= `${o.cle}-25` ? true : P.mois === o.cle));
 const total = (L) => somme(L, (o) => o.montant), mot = (n) => pluriel(n, "dépense");
+/** « en janvier », dit fin décembre alors que l'appli commence en janvier : c'est celui qui arrive, pas celui d'il y a un an. */
+const bonMois = (E, P) => { const k = P?.mois && !E.mois[P.mois] && decaler(P.mois, 12); return k && E.mois[k] && k > calendrier() ? { du: `${k}-01`, au: `${k}-31`, dit: `en ${moisNom(k)}`, mois: k } : P; };
 /** Ce que l'appli ne peut pas savoir : une période d'avant son premier mois. */
-const avantTout = (E, P) => { const [a] = clesDe(E); return !a || (P.du && P.au < `${a}-01`) ? a : null; };
-const debute = (E, P) => { const [a] = clesDe(E); return a && P.du && P.du < `${a}-01` ? ` Je n’ai rien avant ${moisNom(a)}.` : ""; }, sansMois = (E, P) => dire(`Je ne peux pas te le dire : ton premier mois ici est ${moisNom(clesDe(E)[0], { annee: true })}, et je n’ai rien noté ${P.dit}.`);
-const FLOU = "Je ne connais pas cette date. ";
+const avantTout = (E, P) => { const [a] = clesDe(E); return !a || (P.du && P.au < `${a}-01` && !dans(sorties(E), P).length) ? a : null; };
+const debute = (E, P) => { const [a] = clesDe(E); if (!a || !P.du || P.du >= `${a}-01`) return ""; const tot = sorties(E).filter((o) => o.jour && o.jour < `${a}-01`), L = dans(tot, P); if (!tot.length) return ` Je n’ai rien avant ${moisNom(a)}.`; if (L.length) return /^(?:en|le|du) /.test(P.dit) ? ` ${L.length > 1 ? "Elles sont comptées" : "Elle est comptée"} dans ton mois ${deMois(a)}.` : ""; return ` Je n’ai rien avant ${leDate(tot.map((o) => o.jour).sort()[0])}.`; }, sansMois = (E, P) => dire(`Je ne peux pas te le dire : ton premier mois ici est ${moisNom(clesDe(E)[0], { annee: true })}, et je n’ai rien noté ${P.dit}.`);
+const FLOU = "Je ne connais pas cette date. ", DEPUIS_LE_DEBUT = /\bdepuis (?:que |le |tout |mon |l )?(?:toujours|debut|depart|commencement|installation|j ai (?:l appli|commence|installe\w*))\b/;
+/** Tout ce qui est noté, du premier jour à aujourd'hui. Avant le premier mois, c'est la première dépense qui fait foi. */
+const toutNote = (E) => { const [a] = clesDe(E), J = sorties(E).map((o) => o.jour).filter((j) => j && j < `${a}-01`).sort(), du = J[0] || `${a}-01`, L = moisLimite(); return { du, au: auj() > `${L}-31` ? auj() : `${L}-31`, dit: `depuis ${J[0] ? leDate(du) : moisNom(a)}`, mois: L }; };
 
 // « combien j'ai claqué en Uber Eats depuis la rentrée, sérieux » : le nom est entre « en » et la période. Le total de tout serait une réponse à côté.
 const VISEE = /(?:^|\s)(?:en|chez|total|cumul)\s+(?:de\s+|des\s+|du\s+|mes\s+|les\s+)?([^,.;!?]{3,30}?)\s+((?:depuis|ce mois|cette|le mois|la semaine|cet|hier|l['’]an|en \p{L}+)[^,.;!?]*)/iu;
 function visee(phrase, E) { const x = VISEE.exec(phrase); if (!x) return null; const U = utiles(x[1]); if (!U.length || U.length > 3 || periodeDe(x[1], auj())) return null; const p = `combien en ${x[1]} ${x[2].replace(/\s+(?:s[ée]rieux|mdr|lol|franchement|stp|svp)\b.*/iu, "")}`; return periodeDe(p, auj()) ? pourQuoi(p, E) : null; }
 function enTout(phrase, E) {
   const sur = visee(phrase, E); if (sur) return sur;
-  let P = periodeDe(phrase, auj()) || { ...periodeDe("ce mois-ci", auj()) }; const flou = P.floue; if (flou) P = { du: `${clesDe(E)[0]}-01`, au: auj(), dit: `depuis ${moisNom(clesDe(E)[0])}` };
+  let P = bonMois(E, periodeDe(phrase, auj())) || { ...periodeDe("ce mois-ci", auj()) }; const flou = P.floue && !DEPUIS_LE_DEBUT.test(nu(phrase)); if (P.floue) P = toutNote(E);
   if (avantTout(E, P)) return sansMois(E, P); const L = dans(sorties(E), P), D = L.filter((o) => !o.charge), C = L.filter((o) => o.charge), t = total(L);
   if (!L.length) return dire(`${flou ? FLOU : ""}Je n’ai aucune dépense notée ${P.dit}.${debute(E, P)} Je ne vois que ce que tu notes ou importes ici.`);
   return dire(`${flou ? FLOU : ""}${cap(P.dit)} : ${eur(t)} sortis.${D.length && C.length ? ` ${eur(total(D))} de dépenses notées et ${eur(total(C))} de charges.` : C.length ? " Ce sont tes charges, aucune autre dépense n’est notée." : ` ${cap(mot(D.length))} ${D.length > 1 ? "notées" : "notée"}, et aucune charge passée.`}${debute(E, P)}`);
@@ -86,8 +91,8 @@ function pourQuoi(phrase, E) {
   if (/\bcombien de fois\b|\bcb de fois\b/.test(nu(phrase))) { const P = dit && !dit.floue ? dit : periodeDe("ce mois-ci", auj()), L = dans(X.L, P); return dire(`« ${X.nom} », ${P.dit} : ${L.length ? `${L.length} fois, pour ${eur(total(L))} en tout` : "rien de noté"}.${debute(E, P)}`); }
   const tete = X.famille ? `Je n’ai rien au nom de « ${X.famille} » à part. ` : "", q = `« ${X.nom} »`;
   if (!dit && /\b(?:par mois|chaque mois|mensuel\w*|en moyenne|tous les mois|moyenne)\b/.test(nu(phrase))) { const M = long.filter((c) => c < ce), T = M.map((c) => total(X.L.filter((o) => o.cle === c))); if (M.length) return dire(`${tete}${q} : ${eur(Math.round(somme(T) / M.length))} par mois en moyenne, sur ${pluriel(M.length, "mois", "mois")} ${M.length > 1 ? "terminés" : "terminé"}.`); }
-  if (dit?.floue) { const t = total(X.L); return dire(`${FLOU}${tete}${q} : ${eur(t)} en tout depuis ${moisNom(long[0])}, le début de ce que tu as noté ici.`); }
-  if (!dit) { const ici = total(X.L.filter((o) => o.cle === ce)), t = total(X.L), b = budgetDe(X.nom, E.mois[ce]); return dire(`${tete}${q} : ${eur(ici)} ce mois-ci${b ? `, sur ${eur(b.d.budget)} prévus` : ""}.${long.length > 1 ? ` ${eur(t)} en tout depuis ${moisNom(long[0])}.` : ""}`); }
+  if (dit?.floue) { const t = total(X.L); return dire(`${DEPUIS_LE_DEBUT.test(nu(phrase)) ? "" : FLOU}${tete}${q} : ${eur(t)} en tout ${toutNote(E).dit}, le début de ce que tu as noté ici.`); }
+  if (!dit) { const ici = total(X.L.filter((o) => o.cle === ce)), t = total(X.L), b = budgetDe(X.nom, E.mois[ce]); return dire(`${tete}${q} : ${eur(ici)} ${ce === calendrier() ? "ce mois-ci" : `en ${moisNom(ce)}`}${b ? `, sur ${eur(b.d.budget)} prévus` : ""}.${long.length > 1 ? ` ${eur(t)} en tout depuis ${moisNom(long[0])}.` : ""}`); }
   if (avantTout(E, dit)) return sansMois(E, dit); const L = dans(X.L, dit), b = dit.mois === ce ? budgetDe(X.nom, E.mois[ce]) : null;
   if (!L.length) return dire(`${tete}${q} : rien de noté ${dit.dit}.${debute(E, dit)}`); return dire(`${tete}${q}, ${dit.dit} : ${eur(total(L))}${L.length > 1 ? `, en ${L.length} fois` : ""}${b ? `, sur ${eur(b.d.budget)} prévus` : ""}.${debute(E, dit)}`);
 }
@@ -103,7 +108,7 @@ export function enQuoi(phrase, E, large = false) {
 /** « C'est quoi ce 14,90 du 3 ? », « à quoi correspond les 42 euros ? » : ce qui est noté à ce montant, dépense, charge ou revenu. Rien d'autre n'est supposé. */
 const LEQUEL = /^(?:(?:et|dis|dis moi|pepite|euh|alors|mais|bonjour|salut) )*(?:(?:c est|cest|c|ce|sest) (?:quoi|koi|quoi deja|quoi donc)|(?:a )?(?:quoi|koi) correspond\w*|d ou (?:sort|sortent|vient|viennent)|(?:il|elle|ca|ils) (?:vient|sort|correspond\w*) (?:d ou|de quoi|a quoi)|je (?:reconnais|comprends|vois) pas) (?:donc )?(?:ce|cet|cette|ces|le|la|les|l|ca)\b/;
 export function lequel(phrase, E) {
-  const s = nu(phrase).replace(/['’-]/g, " ").replace(/\s+/g, " ").trim(); if (!LEQUEL.test(s) || /\b(?:arnaque\w*|vole\w*|pirat\w*|fraud\w*|loi|regle|abattement|plafond|taux|taxe)\b/.test(s) || /%|\bans\b/.test(s)) return null;
+  const s = nu(phrase).replace(/['’-]/g, " ").replace(/\s+/g, " ").trim(); if (!LEQUEL.test(s) || /\b(?:arnaque\w*|vole\w*|pirat\w*|fraud\w*|loi|regle|abattement|plafond|taux|taxe|mieux|meilleur\w*|pire|placer|investir|epargner|economiser|garder)\b/.test(s) || /%|\bans\b/.test(s)) return null;
   const j = s.match(/\b(?:du|le|au) (\d{1,2}|1er)\b(?! ?(?:euros?|e|€|balles|centimes))/), jour = j ? parseInt(j[1], 10) : 0, T = sommes(jour ? phrase.replace(new RegExp(`\\b(du|le|au)\\s+${j[1]}\\b`, "i"), "$1") : phrase); if (T.length !== 1) return null; const c = T[0].centimes;
   const L = sorties(E).filter((o) => o.montant === c), m = E.mois[E.courant], AV = m ? m.charges.filter((x) => x.montant === c && !L.some((o) => o.poste === x.nom)) : [], R = clesDe(E).flatMap((cle) => E.mois[cle].revenus.filter((x) => x.montant === c).map((x) => ({ cle, poste: x.nom, revenu: true })));
   const J = jour ? L.filter((o) => o.jour && +o.jour.slice(8) === jour) : L, V = (J.length ? J : L).sort((a, b) => (b.jour || b.cle).localeCompare(a.jour || a.cle)), quand = (o) => (o.jour ? `le ${+o.jour.slice(8) === 1 ? "1er" : +o.jour.slice(8)} ${moisNom(o.jour.slice(0, 7))}` : `en ${moisNom(o.cle)}`), nom = (o) => (o.note && nu(o.note) !== nu(o.poste) ? `« ${o.note} », dans ${o.poste}` : `« ${o.poste} »`);
@@ -117,7 +122,7 @@ export function lequel(phrase, E) {
 /* --- où part l'argent, et la comparaison --- */
 function ouPart(phrase, E) {
   const s = nu(phrase), P0 = periodeDe(phrase, auj()), P = !P0 || P0.floue ? periodeDe("ce mois-ci", auj()) : P0; if (avantTout(E, P)) return sansMois(E, P); const S = dans(sorties(E), P);
-  if (/\bplus (?:gros|grand|gro)\w* (?:depen[sc]e|achat|sortie|paiement)s?\b/.test(s) && P0) { const D = S.filter((o) => !o.charge).sort((a, b) => b.montant - a.montant)[0]; if (D) return dire(`${cap(P.dit)}, ta plus grosse dépense notée : ${D.note || D.poste}, ${eur(D.montant)}${D.jour ? `, le ${+D.jour.slice(8)}` : ""}.`); }
+  if (/\bplus (?:gros|grand|gro)\w* (?:depen[sc]e|achat|sortie|paiement)s?\b/.test(s) && P0) { const D = S.filter((o) => !o.charge).sort((a, b) => b.montant - a.montant)[0]; if (D) return dire(`${cap(P.dit)}, ta plus grosse dépense notée : ${D.note || D.poste}, ${eur(D.montant)}${D.jour ? `, ${D.jour.startsWith(D.cle) ? `le ${+D.jour.slice(8)}` : leDate(D.jour)}` : ""}.`); }
   const G = new Map(), m = P.mois === moisReel() || !P0 ? E.mois[moisReel()] : null; for (const o of S) G.set(o.poste, (G.get(o.poste) || 0) + o.montant); if (m) for (const x of m.charges) if (x.montant) G.set(x.nom, Math.max(G.get(x.nom) || 0, x.montant));
   const L = [...G].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), t = somme(L, ([, v]) => v); if (!L.length) return dire(`Je n’ai aucune dépense notée ${P.dit}. Note-les au fil de l’eau, ou importe ton relevé, et je te montre où part ton argent.`);
   return dire(`${cap(P.dit)}, ce qui pèse le plus :\n${L.slice(0, 4).map(([n, v], i) => `${i + 1}. ${n} : ${eur(v)}, soit ${Math.round((v / t) * 100)} %`).join("\n")}${L.length > 4 ? `\nEt ${pluriel(L.length - 4, "autre")}, ${eur(somme(L.slice(4), ([, v]) => v))}.` : ""}`);
@@ -135,13 +140,15 @@ function comparer(phrase, E) {
 }
 
 /* --- ce qui rentre --- */
+// « ma paye arrive quand ? » : le revenu « Salaire mcdo »
+const laPaye = (s, m) => { const L = /\b(?:ma|mon|la|le) (?:pa[iy]e|salaire)\b(?! d[eu]\b)/.test(s) ? trouverLignes("paye", m, ["revenus"]) : []; return L.length === 1 ? L[0] : null; };
 function rentrees(phrase, E) {
-  const m = E.mois[E.courant], s = nu(phrase), P = periodeDe(phrase, auj()), y = nomme(phrase, m, ["revenus"]), arrive = /\b(?:tomb\w*|arriv\w*|vers\w*|recu\w*|passe\w*|pay\w*|la|envoy\w*)\b/.test(s);
+  const m = E.mois[E.courant], s = nu(phrase), P = periodeDe(phrase, auj()), y = nomme(phrase, m, ["revenus"]) || laPaye(s, m), arrive = /\b(?:tomb\w*|arriv\w*|vers\w*|recu\w*|passe\w*|pay\w*|la|envoy\w*)\b/.test(s);
   if (y && (!P || P.mois === m.cle || !P.mois)) { const x = y.x; if (!x.montant) return dire(`« ${x.nom} » est dans tes revenus, mais sans montant. Dis-moi combien tu attends et je le note.`); return x.etat && estPassee(x) ? dire(`« ${x.nom} », ${eur(x.montant)} : c’est noté comme arrivé.`) : dire(`« ${x.nom} », ${eur(x.montant)} : pas encore noté comme arrivé${x.jour ? `, tu l’attends le ${x.jour}` : ""}. Je ne vois pas ta banque : si c’est tombé, dis-moi « ${x.nom} est arrivé ».`, { essais: [`${x.nom} est arrivé`] }); }
   if (/\b(?:en moyenne|moyenne|par mois|mensuels?)\b/.test(s) && clesDe(E).length > 1) { const L = clesDe(E).filter((c) => c <= moisReel()).map((c) => somme(E.mois[c].revenus, (x) => x.montant)).filter(Boolean); if (L.length > 1) return dire(`Tes revenus : ${eur(Math.round(somme(L) / L.length))} par mois en moyenne, sur ${L.length} mois notés.`); }
   if (P && !P.floue && P.mois !== m.cle) {
-    if (avantTout(E, P)) return sansMois(E, P); const K = clesDe(E).filter((c) => `${c}-01` >= P.du && `${c}-01` <= P.au && c <= moisReel()); if (!K.length || (P.du.slice(0, 7) === P.au.slice(0, 7) && !P.mois)) return lire("revenus");
-    const t = somme(K, (c) => somme(E.mois[c].revenus.filter((x) => c < moisReel() || (x.etat && estPassee(x))), (x) => x.montant)); return dire(`${cap(P.dit)} : ${eur(t)} de revenus notés.${debute(E, P)}`);
+    if (avantTout(E, P)) return sansMois(E, P); const K = clesDe(E).filter((c) => `${c}-01` >= P.du && `${c}-01` <= P.au && c <= moisLimite()); if (!K.length || (P.du.slice(0, 7) === P.au.slice(0, 7) && !P.mois)) return lire("revenus");
+    const t = somme(K, (c) => somme(E.mois[c].revenus.filter((x) => c < calendrier() || (x.etat && estPassee(x))), (x) => x.montant)); return dire(`${cap(P.dit)} : ${eur(t)} de revenus notés.${debute(E, P)}`);
   }
   if (arrive && !y && !/\b(?:combien|total|tout|revenus?|rentre\w*|gagne\w*|touche\w*)\b/.test(s) && m.revenus.length) return dire(`Je ne trouve pas ce revenu dans ton mois. J’ai noté : ${enListe(m.revenus.slice(0, 5).map((x) => `${x.nom}${x.etat && estPassee(x) ? ", arrivé" : ", attendu"}`))}. Je ne vois pas ta banque, seulement ce que tu notes.`);
   return lire("revenus");
@@ -154,7 +161,7 @@ function envie(phrase, E) {
 }
 
 /* --- ce qui est de côté --- */
-const versesPar = (E) => clesDe(E).filter((c) => c <= moisReel()).map((c) => ({ c, v: somme(E.mois[c].versements, (x) => x.montant) }));
+const versesPar = (E) => clesDe(E).filter((c) => c <= moisLimite()).map((c) => ({ c, v: somme(E.mois[c].versements, (x) => x.montant) }));
 function deCote(E) {
   const V = versesPar(E), t = somme(V, (x) => x.v), depuis = moisNom(V[0]?.c || moisReel()), livrets = parcours() === "patrimoine" ? E.actifs.filter((a) => classeDe(a).groupe === "disponible" && a.classe !== "compte-courant" && mesurer(a).valeur) : [];
   if (livrets.length) return dire(`Tu as ${eur(somme(livrets, (a) => mesurer(a).valeur))} sur ${livrets.length > 1 ? `tes ${livrets.length} livrets et réserves` : `« ${livrets[0].nom} »`}${livrets.length > 1 ? ` : ${livrets.slice(0, 5).map((a) => `${a.nom} ${eur(mesurer(a).valeur)}`).join(", ")}` : ""}. C’est la dernière valeur notée. Ton patrimoine entier est de ${eur(synthese(E.actifs).net)}.`);
@@ -282,10 +289,10 @@ function prevenir(phrase, E) {
 const SAISON = [[/\bnoel\b/, 12], [/\bfin (?:de l |d )?ete\b/, 9], [/\brentree\b/, 9], [/\bprintemps\b/, 4], [/\bpaques\b/, 3], [/\bete\b/, 7], [/\bautomne\b/, 10]];
 const CHIFFRE = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10 };
 function projet(phrase, E) {
-  phrase = String(phrase).replace(/\b(par|chaque|tou[st]? l[eé]s?) moi\b/gi, "$1 mois"); const s = nu(phrase).replace(/\btou le mois\b/, "tous les mois"), M = sommes(phrase), R = reperer(phrase), D = R.find((x) => x.type === "duree" && /mois|an|semaine/.test(x.unite || x.unites || "")), T = R.find((x) => x.type === "mois" || (x.type === "jour" && x.mois)), m = E.mois[E.courant], b = parcours() !== "budget" && m.genere ? bilanDe(m).resteAPlacer : 0, possible = b > 0 ? b : 0;
+  phrase = String(phrase).replace(/\b(par|chaque|tou[st]? l[eé]s?) moi\b/gi, "$1 mois"); const s = nu(phrase).replace(/\btou le mois\b/, "tous les mois"), M = sommes(phrase), R = reperer(phrase), D = R.find((x) => x.type === "duree" && /mois|an|semaine/.test(x.unite || x.unites || "")), T = R.find((x) => x.type === "mois" || (x.type === "jour" && x.mois)), m = E.mois[E.courant], b = parcours() !== "budget" && m.genere && m.matelas !== null ? bilanDe(m).resteAPlacer : 0, possible = b > 0 ? b : 0;
   if (M.length === 2) { const par = M.find((x) => /^\s*(?:€|euros?|e|balles?)?\s*(?:par|chaque|\/)\s*mois/i.test(phrase.slice(x.fin))), but = M.find((x) => x !== par); if (par && but.centimes > par.centimes) { const n = Math.ceil(but.centimes / par.centimes), a = Math.floor(n / 12), r = n % 12; return dire(`${eur(but.centimes)} à ${eur(par.centimes)} par mois, il faut ${pluriel(n, "mois", "mois")}${a ? `, soit ${pluriel(a, "an")}${r ? ` et ${r} mois` : ""}` : ""}, sans compter d’intérêts.${possible ? ` Ce mois-ci, d’après tes chiffres, tu peux mettre ${eur(possible)} de côté.` : ""}`); } }
   if (M.length !== 1) return M.length ? null : dire("Bonne idée. Dis-moi la somme et la date, par exemple « je veux 900 euros pour juin », et je te calcule combien mettre de côté chaque mois.", { essais: ["Je veux 900 euros pour juin"] });
-  const but = M[0].centimes, ce = moisReel(), an = +(s.match(/\b(20\d\d)\b/)?.[1] || 0); if (/\b(?:par|chaque|tous les) (?:mois|semaines?|jours?)\b/.test(s)) { const u = /semaine/.test(s) ? 52 / 12 : /jour/.test(s) ? 365 / 12 : 1, rond = (c) => Math.round(c / 100) * 100, x = rond(but * u); return dire(`${eur(but)} ${u === 1 ? "par mois" : /semaine/.test(s) ? "par semaine" : "par jour"}, ça fait ${u === 1 ? "" : `environ ${eur(x)} par mois, `}${u === 1 ? "" : "et "}${eur(u === 1 ? but * 12 : rond(but * u * 12))} au bout d’un an, sans compter d’intérêts.${possible ? ` Ce mois-ci, d’après tes chiffres, tu peux mettre ${eur(possible)} de côté.` : ""}`); }
+  const but = M[0].centimes, ce = calendrier(), an = +(s.match(/\b(20\d\d)\b/)?.[1] || 0); if (/\b(?:par|chaque|tous les) (?:mois|semaines?|jours?)\b/.test(s)) { const u = /semaine/.test(s) ? 52 / 12 : /jour/.test(s) ? 365 / 12 : 1, rond = (c) => Math.round(c / 100) * 100, x = rond(but * u); return dire(`${eur(but)} ${u === 1 ? "par mois" : /semaine/.test(s) ? "par semaine" : "par jour"}, ça fait ${u === 1 ? "" : `environ ${eur(x)} par mois, `}${u === 1 ? "" : "et "}${eur(u === 1 ? but * 12 : rond(but * u * 12))} au bout d’un an, sans compter d’intérêts.${possible ? ` Ce mois-ci, d’après tes chiffres, tu peux mettre ${eur(possible)} de côté.` : ""}`); }
   let n = 0; if (D) n = /an/.test(D.unite || D.unites) ? D.valeur * 12 : /semaine/.test(D.unite || D.unites) ? Math.max(1, Math.round((D.valeur * 12) / 52)) : D.valeur; else if (T || SAISON.some(([r]) => r.test(s))) { const vise = T?.mois || SAISON.find(([r]) => r.test(s))[1], c = `${an || +ce.slice(0, 4) + (vise <= +ce.slice(5) || (/\b(?:annee|an) prochaine?\b/.test(s)) ? 1 : 0)}-${String(vise).padStart(2, "0")}`; n = (+c.slice(0, 4) - +ce.slice(0, 4)) * 12 + (+c.slice(5) - +ce.slice(5)); }
   if (n > 0 && n < 480) { const x = Math.ceil(but / n / 100) * 100; return dire(`Pour ${eur(but)} dans ${pluriel(n, "mois", "mois")}, il faut mettre environ ${eur(x)} par mois de côté.${possible ? ` Ce mois-ci, d’après tes chiffres, tu peux mettre ${eur(possible)} : ${possible >= x ? "ça passe." : "il faudrait plus de temps, ou une plus petite somme."}` : ""} Je ne crée pas de cagnotte à part : chaque fois que tu mets de l’argent de côté, dis-le-moi et je le compte.`); }
   if (possible) return dire(`Au rythme de ce mois-ci, ${eur(possible)} de côté, il te faudrait environ ${pluriel(Math.ceil(but / possible), "mois", "mois")} pour ${eur(but)}. Si tu as une date en tête, donne-la-moi et je calcule combien par mois.`);

@@ -22,6 +22,10 @@ import { classer, categorieDe } from "../calculs/classement.js";
 import { CATEGORIES } from "../contenu/marchands.js";
 import { IDEES, CLASSES } from "../contenu/classes.js";
 import { eur, euros, faire, pluriel } from "../ui.js";
+import * as Dit from "./lectures.js";
+import { leJourDe } from "./moisparle.js";
+import { direEpargne, sansMatelas, matelasDit, DEMANDE, MATELAS } from "./epargnedite.js";
+import { porteDite, partsDites, netDit, creditDit } from "./avoirs.js";
 import { nu, serrer, reconnaitre, propre, bien, proche, sigleEtf } from "./mots.js";
 import { MOIS } from "./nombres.js";
 import { citer } from "./placements.js";
@@ -29,7 +33,9 @@ import { connu } from "./titres-connus.js";
 import { fabriquer } from "./ajout.js";
 import { remplies } from "../ecrans/etapes.js";
 import { banque, nomCompte } from "./banques.js";
-import { credit as detteOuMois, classeCredit, repereCredit, nomCredit, plusTard as desUnMois, moisATourner, dansLeNeuf } from "./ensuite.js";
+import { dernierCompte } from "../calculs/payeur.js";
+import { credit as detteOuMois, classeCredit, repereCredit, nomCredit, plusTard as desUnMois, moisATourner, dansLeNeuf, moisDejaLa, direLeMois, reporter } from "./ensuite.js";
+import { memePaye } from "./paye.js";
 
 const { maj, photo, id, auj, moisNom, moisReel, bilanDe, jusquauDe, moisFini, noterPatrimoine, auChangement } = Etat;
 const { somme, depense, comptesDe, partsDe, mettreComptes, mettreBudget, estPassee, marquer, secours, dansLaSuite, leJour } = Budget;
@@ -49,9 +55,13 @@ const quelMoisNoter = (a, E, quoi) => { const reel = moisReel(); return a.mois |
 const sansMois = (E) => (moisDe(E) ? null : non("Choisis d’abord ton parcours, et je m’occupe du reste.", { ecran: ["aller", { v: E.intro ? "choix" : "intro", racine: 1 }] }));
 
 // --- retrouver ce que la personne nomme ------------------------------------------------------------------------------
+/** Pour les lectures : le compte peut être déjà reconnu, et désigné par son identifiant. */
+export const comptesLus = (nom, m, E) => { const direct = m?.comptes.find((c) => c.id === nom); return direct ? [direct] : trouverComptes(nom, m, E); };
+// « le compte 5231 » : phrases.js écrit ce numéro en lettres, pour qu'il ne se lise jamais comme une somme. Ici, il redevient un numéro.
+export const decoder = (nom) => String(nom ?? "").replace(/\bqzw(?=[a-z])/gi, "").replace(/\bqz([a-j]{3,})\b/gi, (x, l) => [...l.toLowerCase()].map((c) => c.charCodeAt(0) - 97).join(""));
 /** Les comptes qui répondent à ce nom, du plus au moins ressemblant. Plusieurs = il faut demander. */
 export function trouverComptes(nom, m, E) {
-  const s = nu(nom), M = s.split(" ").filter((x) => x && !/^(le|la|les|l|mon|ma|mes|notre|nos|de|du|d|des|sur|a|au|compte|comptes|chez|bancaire|banque)$/.test(x)); if (!m) return [];
+  const s = nu(decoder(nom)), M = s.split(" ").filter((x) => x && !/^(le|la|les|l|mon|ma|mes|notre|nos|de|du|d|des|sur|a|au|compte|comptes|chez|bancaire|banque)$/.test(x)); if (!m) return [];
   const perso = E.personnes.find((p) => !p.commun)?.id, notes = m.comptes.map((c) => {
     const p = E.personnes.find((x) => x.id === c.personne), n = nu(c.nom).split(" "), q = nu(p?.nom).split(" ").filter(Boolean); let x = 0, reste = 0;
     if (nu(c.nom) === s || (M.length && serrer(c.nom) === M.join(" "))) x += 4;
@@ -67,7 +77,7 @@ export function trouverComptes(nom, m, E) {
 const choixComptes = (L, m, E, f = (c) => ({ compte: c.id })) => L.slice(0, 8).map((c) => ({ texte: compteNom(c.id, m, E), args: f(c) }));
 // { c } trouvé, { erreur } à rendre tel quel, {} si rien n'a été nommé.
 function unCompte(nom, m, E, champ = "compte", texte = "C’est sur quel compte ?") {
-  if (!nom) return {}; const direct = m.comptes.find((c) => c.id === nom); if (direct) return { c: direct };
+  if (!nom) return {}; nom = decoder(nom); const direct = m.comptes.find((c) => c.id === nom); if (direct) return { c: direct };
   const L = trouverComptes(nom, m, E); if (L.length === 1) return { c: L[0] };
   return { erreur: demander(L.length ? texte : `Je ne trouve pas de compte « ${propre(nom)} ». C’est lequel ?`, champ, choixComptes(L.length ? L : m.comptes, m, E, (c) => ({ [champ]: c.id }))) };
 }
@@ -76,8 +86,10 @@ export function trouverLignes(nom, m, listes = LISTES) {
   if (!m) return []; const s = nu(nom), k = serrer(nom), T = listes.flatMap((l) => m[l].map((x) => ({ l, x })));
   let R = T.filter(({ x }) => x.id === nom || nu(x.nom) === s); if (!R.length && k) R = T.filter(({ x }) => serrer(x.nom) === k);
   if (R.length) return R.map((r) => ({ ...r, sur: true }));
+  R = memePaye(nom, T, true); if (R.length) return R.map((r) => ({ ...r, sur: true })); // « le salaire de Noa » pour « Paye Noa »
   R = T.flatMap((r) => { const a = reconnaitre(nom, r.l), b = a && reconnaitre(r.x.nom, r.l); if (!a || !b) return []; if (a.exact && b.exact && a.sorte === b.sorte) return [{ ...r, sur: !a.faute }]; return a.exact && b.exact && ((a.parent && a.parent === b.sorte) || (b.parent && b.parent === a.sorte)) ? [{ ...r, sur: false }] : []; });
-  if (R.length) { const S = R.filter((r) => r.sur); return S.length ? S : R; }
+  if (R.length) { const S = R.filter((r) => r.sur), aussi = S.length === 1 ? T.filter((r) => r.l === "charges" && S[0].l === r.l && r !== S[0] && r.x !== S[0].x && nu(r.x.nom).startsWith(`${s} `) && !((z) => z?.exact && !z.faute)(reconnaitre(r.x.nom, r.l))) : []; return S.length ? [...S, ...aussi.map((r) => ({ ...r, sur: true }))] : R; } // « téléphone » avec « Forfait tel » et « Téléphone Léo » : laquelle ?
+  const P = memePaye(nom, T); if (P.length) return P.map((r) => ({ ...r, sur: true })); // « ma paye » pour « Salaire mcdo »
   if (!k) return []; const mots = k.split(" ");
   R = T.filter(({ x }) => { const L = serrer(x.nom).split(" "); return mots.every((w) => L.some((y) => y === w || (w.length >= 5 && proche(w, y)))) || (L[0] && L.every((y) => y.length > 2 && mots.includes(y))); }); return R.map((r) => ({ ...r, sur: serrer(r.x.nom).split(" ").length === mots.length }));
 }
@@ -121,6 +133,7 @@ const SANS_COURS = "Je ne convertis pas les monnaies, je n’ai pas les cours.";
 function preparerLigne(a, E) {
   if (a.recu && !est(a.passee)) a = { ...a, passee: true }; // « j'ai reçu la CAF » : l'argent est là, même si la ligne l'attendait encore
   const cle = a.mois || E.courant, m = moisDe(E, cle), l = a.liste, nom = propre(a.nom || "") || ""; if (!m) return non("Ce mois n’est pas encore préparé.");
+  const ici = a.des && moisDejaLa(a, E, uneLigne); if (ici) return direLeMois(preparerLigne(ici, E), ici.mois, E);
   if (a.des && a.des > moisReel()) return desUnMois(a, E, { non, demander, uneLigne }); // « le mois prochain, le loyer augmente de 15 euros »
   if (!a.id && !nom) return demander(a.montant ? `${eur(a.montant, { clair: true })}, c’est pour quoi ?` : { charges: "C’est quoi, et combien par mois ? Par exemple « Netflix 13,49 ».", depenses: "C’est quoi, et combien pour le mois ? Par exemple « Coiffeur 30 ».", revenus: "C’est quoi, et combien ? Par exemple « Salaire 1 500 »." }[l] || "Tu veux noter quoi ?", "nom");
   if ((est(a.plus) || a.pour100) && !est(a.montant)) return ecartLigne(a, m, E, nom);
@@ -147,6 +160,7 @@ function preparerLigne(a, E) {
     const etonne = tropGros(a.montant, `${l === "charges" && repereCredit(affiche) ? "par mois " : ""}pour « ${affiche} »`, { repere: repere(l, affiche) ?? (l === "charges" ? repereCredit(affiche) : undefined), avant: v || (avant && vaut(l, avant)) || null }); if (etonne) return etonne;
   }
   if (!x && l !== "depenses" && !a.compte && m.comptes.length > 1) return demander(`« ${affiche} », ${l === "revenus" ? "ça arrive" : "ça part"} sur quel compte ?`.replace("ça part sur", "ça part de"), "compte", choixComptes(m.comptes, m, E));
+  if (!x && l === "revenus" && !m.apres && (a.passee === undefined || a.passee === null) && a.jour && (m.cle > moisReel() || (m.cle === moisReel() && a.jour > new Date().getDate()))) a = { ...a, passee: false };
   if (!x && l === "revenus" && m.genere && !m.apres && (a.passee === undefined || a.passee === null)) return demander(`« ${affiche} », c’est déjà arrivé sur ton compte ?`, "passee", [{ texte: "Oui, déjà arrivé", args: { passee: true } }, { texte: "Pas encore", args: { passee: false } }]);
   if (!x && m[l].length >= 80) return non("Il y a déjà beaucoup de lignes ici. Supprimes-en une avant d’en ajouter.");
   // La ligne telle qu'elle sera.
@@ -171,10 +185,15 @@ function preparerLigne(a, E) {
 }
 
 // --- dépenses faites ------------------------------------------------------------------------------------------------------
-const compteDuPoste = (d, m) => { const L = comptesDe(d).filter((c) => m.comptes.some((x) => x.id === c)); return [...(d.ops || [])].reverse().map((o) => o.compte ?? d.compte).find((c) => L.includes(c)) ?? L[0] ?? null; };
+const compteDuPoste = (d, m) => dernierCompte(d, m.comptes.map((x) => x.id));
+// « courses du réveillon », « resto avec Julie » : le poste est le premier mot, la suite raconte.
+const TETES = /^(?:courses?|restos?|restaurants?|essence|gasoil|carburant|plein|pharmacie|coiffeur|vetements?|cadeaux?|croquettes|cigarettes|clopes|tabac|cinema|cine|peages?)$/;
+const enTete = (texte, m) => { const [h, ...suite] = serrer(texte).split(" "); if (!suite.length || !TETES.test(h)) return null; const T = trouverLignes(h, m, ["depenses"]).filter((x) => x.sur && !x.x.fin); return T.length === 1 ? T[0].x : null; };
 /** Le poste qui convient à « le boulanger » : { d, sur } ou { nom } si la personne n'a pas ce poste. */
 export function posteDe(texte, m, E) {
   if (!texte) return null; const L = trouverLignes(texte, m, ["depenses"]); if (L.length === 1 && L[0].sur) return { d: L[0].x, sur: true };
+  const tete = L.length < 2 && enTete(texte, m); if (tete) return { d: tete, sur: true };
+  const debutDit = nu(texte), nomme = m.depenses.filter((d) => !d.fin && nu(d.nom).length > 3 && debutDit.startsWith(`${nu(d.nom)} `)); if (nomme.length === 1) return { d: nomme[0], sur: true }; // « courses du réveillon » : le poste est dit
   const postes = m.depenses, r = reconnaitre(texte, "depenses"), par = (nom) => { const c = categorieDe(nom, "depense"); return c && postes.find((d) => !d.fin && categorieDe(d.nom, "depense") === c); };
   // « le boulanger » vend du pain, « Boulanger » vend des machines à laver : sans article, on demande.
   if (/\bboulanger$/.test(nu(texte))) { const d = par("Courses"); return d ? { d, sur: /\b(le|la|au|du|mon|un) boulanger$/.test(nu(texte)) } : null; }
@@ -182,6 +201,8 @@ export function posteDe(texte, m, E) {
   const mot = serrer(texte), [o] = classer([{ id: "x", date: "2026-01-05", montant: -1000, libelle: `CARTE ${mot.toUpperCase()}` }], { postes, appris: E.appris || {} }), d = o?.poste && postes.find((x) => x.id === o.poste);
   if (d && !d.fin && o.sur) return { d, sur: true }; if (r?.exact) return { nom: r.nom, icone: r.icone }; const c = o?.cat && CATEGORIES[o.cat]; if (o?.sur && c?.genre === "depense" && !d) return { nom: c.nom, icone: c.icone }; return d && !d.fin ? { d, sur: false } : null;
 }
+// Les postes à proposer : tous, ceux qu'elle a créés aussi. Au-delà de huit, les premiers et les derniers créés ; un autre nom s'écrit.
+const aRanger = (m, deja) => { const L = m.depenses.filter((d) => d !== deja && !d.fin); return L.length > 8 ? [...L.slice(0, 4), ...L.slice(-4)] : L; };
 function preparerDepense(a, E) {
   const cle = a.mois || (a.date && E.mois[a.date.slice(0, 7)] ? a.date.slice(0, 7) : E.courant), m = moisDe(E, cle), reel = moisReel(); if (!m) return non("Ce mois n’est pas encore préparé.");
   if (!a.mois && !a.date && cle !== reel && E.mois[reel]) return demander(`Tu regardes ${moisNom(cle)}. Je note cette dépense dans quel mois ?`, "mois", [reel, cle].map((k) => ({ texte: cap(moisNom(k)), args: { mois: k } })));
@@ -191,7 +212,7 @@ function preparerDepense(a, E) {
   if (!m.depenses.length) return non("Tu n’as pas encore de poste de dépense. Dis-moi par exemple « prévois 300 euros de courses ».");
   const vise = a.poste && m.depenses.find((d) => d.id === a.poste), p = vise ? { d: vise, sur: true } : a.demander && !trouverLignes(a.note, m, ["depenses"])[0]?.sur ? null : posteDe(a.poste || a.note, m, E) || (m.depenses.length === 1 ? { d: m.depenses[0], sur: true } : null), quoi = propre(a.note || (vise ? "" : a.poste) || "");
   if (!p?.d || !p.sur) {
-    const L = [...(p?.d ? [p.d] : []), ...m.depenses.filter((d) => d !== p?.d && !d.fin).slice(0, 4), ...(secours(m) ? [secours(m)] : [])], cree = p?.nom ? [{ texte: `Créer « ${p.nom} »`, actions: [{ nom: "ligne-mettre", args: { liste: "depenses", nom: p.nom, montant: 0 } }, { nom: "depense-noter", args: { ...a, poste: p.nom } }] }] : [];
+    const L = [...(p?.d ? [p.d] : []), ...aRanger(m, p?.d), ...(secours(m) ? [secours(m)] : [])], cree = p?.nom ? [{ texte: `Créer « ${p.nom} »`, actions: [{ nom: "ligne-mettre", args: { liste: "depenses", nom: p.nom, montant: 0 } }, { nom: "depense-noter", args: { ...a, poste: p.nom } }] }] : [];
     return demander(`${eur(a.montant, { clair: true })}${quoi ? ` pour « ${quoi} »` : ""}, je les range où ?`, "poste", [...cree, ...L.map((d) => ({ texte: d.nom, args: { poste: d.id, note: quoi, demander: null } }))]);
   }
   if (a.jour && !a.date && cle === reel && a.jour > new Date().getDate()) return demander(`${cap(leJour(a.jour))}, ce n’est pas encore passé. Je note cette dépense à la date d’aujourd’hui ?`, "jour", [{ texte: "Oui, aujourd’hui", args: { jour: null } }]);
@@ -199,11 +220,13 @@ function preparerDepense(a, E) {
   const q = unCompte(a.compte, m, E, "compte", "Payé depuis quel compte ?"); if (q.erreur) return q.erreur;
   const ou = q.c?.id ?? compteDuPoste(d, m), v = a.rembourse ? -a.montant : a.montant, note = nu(quoi) === nu(d.nom) || serrer(quoi) === serrer(d.nom) || (nu(quoi).length > 3 && nu(d.nom).startsWith(nu(quoi).slice(0, 4))) ? "" : quoi, j = a.date || (a.jour ? `${cle}-${String(a.jour).padStart(2, "0")}` : auj());
   const o = { id: id(), montant: v, note, date: j, ...(ou && (comptesDe(d).length > 1 || ou !== d.compte) ? { compte: ou } : {}) }, dep = depense(d) + v, reste = (d.budget || 0) - dep;
-  return { ok: true, nom: note || d.nom, icone: d.icone, montant: v, change: "neuf", apres: eur(v), avant: null, detail: d.nom, doute: !!a.doute,
+  return { ok: true, nom: note || d.nom, icone: d.icone, montant: v, change: "neuf", apres: eur(v), avant: null, detail: d.nom, payeur: q.c ? compteNom(ou, m, E) : null, doute: !!a.doute,
     phrase: `${eur(a.montant)}${a.rembourse ? " remboursés" : ""}${note ? ` pour ${note}` : ""}, dans ${d.nom}${comptesDe(d).length > 1 || (q.c && ou !== d.compte) ? `, payé depuis ${compteNom(ou, m, E)}` : ""}${cle === reel ? "" : ` (${moisNom(cle)})`}${d.budget ? `. Il reste ${reste >= 0 ? `${eur(reste)} sur ce poste` : `0 € sur ce poste, dépassé de ${eur(-reste)}`}` : ""}`,
     appliquer: () => { const x = moisDe(E, cle).depenses.find((y) => y.id === d.id); (x.ops ??= []).push(o); memo = o.id; } };
 }
 let memo = null; // la dernière dépense notée par Pépite
+/** Vrai si une dépense vient d'être notée : « c'est Léo qui a payé » parle d'elle. */
+export const vientDEtreNotee = (m) => !!memo && m.depenses.some((d) => (d.ops || []).some((o) => o.id === memo));
 /** La dernière dépense notée, ou celles qui peuvent l'être. */
 export function dernieres(m, a = {}) {
   let T = m.depenses.flatMap((d) => (d.ops || []).map((o, i) => ({ d, o, i }))); if (a.ligne) return T.filter((x) => x.o.id === a.ligne);
@@ -270,6 +293,10 @@ const cote = (x, E) => { const p = positions({ ...E, actifs: [x] }, { vue: "bien
 // Plusieurs opérations à la suite : chacune part de l'état laissé par la précédente. Une seule liste d'effets, un seul « Annuler ».
 export const fusionner = (P) => { const M = new Map(); for (const l of P.flat()) { const k = `${l.cle} ${["finMois", "net", "epargne", "impot", "seuil"].includes(l.cle) ? "" : l.nom}`, v = M.get(k); M.set(k, v ? { ...l, avant: v.avant, ecart: est(v.avant) && est(l.apres) ? l.apres - v.avant : l.ecart, estime: v.estime || l.estime } : l); } return [...M.values()].filter((l) => l.avant !== l.apres || l.note || P.length < 2); };
 const calculer = (E, g) => simuler(E, g, { cours: instantane() });
+// « ma voiture vaut 9000 » : la voiture, jamais le crédit qui porte le même mot
+const sansDette = (a, L) => (a.id || a.ids || !a.nom || /\b(?:credits?|prets?|emprunts?|dettes?)\b/.test(nu(a.nom)) || classeCredit(a.nom) ? L : L.filter((x) => !classeDe(x).dette || nu(x.nom) === nu(a.nom)));
+const MAL_LU = /,|\b(?:elles?|ils?|valent|vaut|achetee?s?|payee?s?)\b/; // « Actions airbus le , elles » : ce n'est pas un nom, on le demande
+const prixDUn = (x, v, q, E) => { const k = cote(x, E)?.prix || x.prixAchat || 0, loin = (y) => (k > 0 ? Math.abs(Math.log(y / k)) : 0); return loin(v) <= loin(v / q); };
 function enchainer(E, G) {
   if (G.length < 2) return calculer(E, G[0]); const F = structuredClone({ ...E, reglages: null }), R1 = []; for (const g of G) { const r = calculer(F, g); if (!r.ok) return r; R1.push(r); r.appliquer(F); }
   return { ...R1[0], alertes: R1.flatMap((r) => r.alertes), lignes: fusionner(R1.map((r) => r.lignes)), appliquer: (E2) => G.forEach((g) => calculer(E2, g).appliquer(E2)) };
@@ -408,8 +435,8 @@ function preparerPrix(x, a, E) {
 // --- lire ------------------------------------------------------------------------------------------------------------------------
 const PAS_PRET = "Ton mois n’est pas encore généré. Remplis les étapes avec moi, et je te donne le chiffre.";
 const LIRE = {
-  reste(a, m, E) { if (m.cle < moisReel()) return resteFini(m, E); if (!m.genere) return PAS_PRET; const b = bilanDe(m), v = b.finApres; if (a.sans) return resteSans(a, m, v); if (a.avec !== undefined && a.nom) return resteAvec(a, m, v); if (a.achat) return resteApres(a, m, E, v); return `Fin ${moisNom(m.cle)}, ${v < 0 ? `il te manquera ${eur(-v)}` : `il te restera ${eur(v)}`}.${b.gelReste ? ` Tes ${eur(b.gelReste)} gelés sont déjà retirés.` : ""}`; },
-  "par-jour"(a, m) { if (!m.genere) return PAS_PRET; const b = bilanDe(m), t = m.cle === moisReel() ? jusquauDe(m) : null; if (t?.serre && t.revenu) return serreAvant(t); const j = b.finApres < 0 ? Budget.tenable(b, m.cle) : Budget.parJour(b, m.cle); return b.finApres < 0 ? `Pour ne pas passer sous zéro, vise ${eur(j)} par jour au plus.` : `Il te reste ${eur(b.resteBudgets)} de dépenses prévues, soit environ ${eur(j, { rond: true })} par jour.`; },
+  reste(a, m, E) { if (m.cle < moisReel()) return resteFini(m, E); if (!m.genere) return PAS_PRET; const b = bilanDe(m), v = b.finApres; if (a.sans) return Dit.sansLignes([].concat(a.sans).map(propre), m, v); if (a.avec !== undefined && a.nom) return resteAvec(a, m, v); if (a.achat) return resteApres(a, m, E, v); return `Fin ${moisNom(m.cle)}, ${v < 0 ? `il te manquera ${eur(-v)}` : `il te restera ${eur(v)}`}.${b.gelReste ? ` Tes ${eur(b.gelReste)} gelés sont déjà retirés.` : ""}`; },
+  "par-jour"(a, m) { if (!m.genere) return PAS_PRET; const t = m.cle >= moisReel() ? jusquauDe(m) : null; return t?.serre && t.revenu ? serreAvant(t, m) : Dit.parJourDit(m); },
   depense(a, m, E) {
     if (!a.nom) { const b = bilanDe(m); return `Tu as noté ${eur(b.depense)} de dépenses, sur ${eur(b.budgets)} prévus${ailleurs(m)}.`; }
     const p = posteDe(a.nom, m, E); if (!p?.d) return `Je ne vois pas de poste « ${propre(a.nom)} » ce mois-ci.`; const x = depense(p.d), r = (p.d.budget || 0) - x;
@@ -422,10 +449,11 @@ const LIRE = {
     if (!proches.length) return `Je ne vois rien de daté dans les ${a.jours} prochains jours.${sans ? ` ${pluriel(sans, "charge")} sans date ${sans > 1 ? "restent" : "reste"} à passer.` : ""}`;
     return `Il reste à passer : ${proches.slice(0, 6).map(dire).join(", ")}${proches.length > 6 ? `, et ${proches.length - 6} autres` : ""}. En tout ${eur(somme(proches, (x) => x.montant))}.${sans ? ` Et ${pluriel(sans, "charge")} sans date.` : ""}`;
   },
-  soldes(a, m, E) { if (!m.comptes.length) return "Tu n’as pas encore de compte."; if (a.nom) { const L = trouverComptes(a.nom, m, E); if (L.length === 1) return L[0].solde === null ? `Le solde de « ${compteNom(L[0].id, m, E)} » n’est pas encore rempli.` : `Sur « ${compteNom(L[0].id, m, E)} », ton dernier solde est de ${eur(L[0].solde)}.`; } const L = m.comptes.filter((c) => c.solde !== null); return L.length ? `D’après tes derniers soldes : ${L.map((c) => `${compteNom(c.id, m, E)} ${eur(c.solde)}`).join(", ")}${L.length > 1 ? `. En tout ${eur(somme(L, (c) => c.solde))}` : ""}.` : "Tes soldes ne sont pas encore remplis."; },
-  charges(a, m, E) { if (a.nom) { const L = trouverLignes(a.nom, m).filter((x) => x.sur); if (L.length === 1) return `${L[0].x.nom} : ${eur(vaut(L[0].l, L[0].x))}${resteLigne(L[0].l, L[0].x, m) ? `, ${resteLigne(L[0].l, L[0].x, m)}` : ""}.`; return `Je ne trouve pas « ${propre(a.nom)} » dans ton mois.`; } return m.charges.length ? `Tu as ${pluriel(m.charges.length, "charge")} : ${eur(somme(m.charges, (x) => x.montant))} en tout.` : "Tu n’as pas encore de charge notée."; },
+  soldes: (a, m, E) => Dit.soldes(a, m, E),
+  "solde-jour": (a, m, E) => Dit.soldeLe(a, m, E),
+  charges(a, m, E) { if (a.compte) return Dit.chargesDuCompte(a.compte, m); if (a.nom) { const L = trouverLignes(a.nom, m).filter((x) => x.sur); if (L.length === 1) return `${L[0].x.nom} : ${eur(vaut(L[0].l, L[0].x))}${resteLigne(L[0].l, L[0].x, m) ? `, ${resteLigne(L[0].l, L[0].x, m)}` : ""}.`; return `Je ne trouve pas « ${propre(a.nom)} » dans ton mois.`; } return m.charges.length ? `Tu as ${pluriel(m.charges.length, "charge")} : ${eur(somme(m.charges, (x) => x.montant))} en tout.` : "Tu n’as pas encore de charge notée."; },
   revenus(a, m) { if (!m.revenus.length) return "Tu n’as pas encore de revenu noté."; const T = somme(m.revenus, (x) => x.montant), L = m.revenus.filter((x) => !estPassee(x)); return `Tes revenus du mois : ${eur(T)}.${L.length ? ` Encore attendus : ${L.map((x) => x.nom).join(", ")}.` : " Tout est arrivé."}`; },
-  epargne(a, m) { if (!m.genere) return PAS_PRET; const b = bilanDe(m); if (b.gel) return `${eur(b.gel)} gelés, fin de mois : ${eur(b.finApres)}.`; return b.resteAPlacer ? `Ce mois-ci, tu peux mettre ${eur(b.resteAPlacer)} de côté en gardant ton matelas de ${eur(b.matelas)}.` : b.dejaPlace ? `Tu as déjà mis ${eur(b.dejaPlace)} de côté : c’est le montant conseillé, ou plus.` : `Rien ce mois-ci : on protège d’abord ton matelas de ${eur(b.matelas)}.`; },
+  epargne(a, m) { return !m.genere ? PAS_PRET : direEpargne(m.matelas === null && a.montant > 0 ? { ...m, matelas: a.montant } : m, { voulu: a.voulu, fait: a.fait }); },
   matelas(a, m) { return m.matelas === null ? "Tu n’as pas encore choisi ton matelas." : `Ton matelas est à ${eur(m.matelas)}.`; },
   plafond(a, m, E) {
     const L = trouverActifs(a, E), x = L[0], l = x && plafond(E, x); if (!l) { const b = bien(a.nom || ""), g = b && plafond(E, { id: null, classe: b.classe }); return g ? `Le plafond du ${g.nom} est de ${rond(g.legal)}${g.sur === "versements" ? " de versements. Sa valeur, elle, peut monter au-dessus." : " par personne."}` : `Je ne trouve pas de plafond pour « ${propre(a.nom || "")} ».`; }
@@ -433,7 +461,7 @@ const LIRE = {
     if (l.sur === "versements") return `Le plafond du ${l.nom} est de ${rond(l.legal)} de versements. Sa valeur, elle, peut monter au-dessus.${x.cout ? ` Tu y as versé ${eur(l.dedans)} : il te reste ${eur(l.place)} de place.` : ""}`;
     return `${l.nom} : ${eur(l.dedans)} pour un plafond de ${rond(l.legal)}. ${l.place ? `Il te reste ${eur(l.place)} de place.` : `Il est plein, ${l.dedans > l.max ? "et tes intérêts l’ont fait dépasser, c’est normal" : "seuls les intérêts peuvent encore le faire monter"}.`}`;
   },
-  patrimoine(a, m, E) { const s = synthese(E.actifs); if (a.nom) { const L = trouverActifs(a, E); if (L.length === 1) { const x = mesurer(L[0]); return `${L[0].nom} : ${eur(x.valeur)}${x.gain === null ? "" : `, ${x.gain < 0 ? "moins-value" : "plus-value"} de ${eur(Math.abs(x.gain))}`}.`; } if (!L.length) return `Je ne trouve pas « ${propre(a.nom)} » dans ton patrimoine.`; return `${a.ids ? `${propre(a.nom)} : ` : "Tu as "}${L.length} lignes${a.ids ? "" : " de ce type"}, pour ${eur(somme(L, (x) => mesurer(x).valeur))} en tout.`; } return s.brut || s.dette ? `Ton patrimoine net est de ${eur(s.net)} : ${eur(s.brut)} de biens, moins ${eur(s.dette)} de crédits.` : "Tu n’as encore rien noté dans ton patrimoine."; },
+  patrimoine(a, m, E) { const s = synthese(E.actifs); if (a.evolution) return netDit(a.evolution, E); if (a.nom) { const L = trouverActifs(a, E); if (a.nombre && L.length) return partsDites(L); const pf = a.porte && a.ids && porteDite(a, E); if (pf) return pf; if (L.length === 1) { const x = mesurer(L[0]); return `${L[0].nom} : ${eur(x.valeur)}${x.gain === null ? "" : `, ${x.gain < 0 ? "moins-value" : "plus-value"} de ${eur(Math.abs(x.gain))}`}.`; } if (!L.length) return `Je ne trouve pas « ${propre(a.nom)} » dans ton patrimoine.`; return `${a.ids ? `${propre(a.nom)} : ` : "Tu as "}${L.length} lignes${a.ids ? "" : " de ce type"}, pour ${eur(somme(L, (x) => mesurer(x).valeur))} en tout.`; } return s.brut || s.dette ? `Ton patrimoine net est de ${eur(s.net)} : ${eur(s.brut)} de biens, moins ${eur(s.dette)} de crédits.` : "Tu n’as encore rien noté dans ton patrimoine."; },
 };
 const AVENIR = new Set(["par-jour", "tenir", "sans-revenu", "decouvert", "compte-fin", "virer", "epargne"]); // ces réponses parlent toujours du mois en cours
 const LIRE_NIVEAU = { contrat: 2, epargne: 1, matelas: 1, patrimoine: 2, gain: 2, impot: 2, "impot-annee": 2, bouclier: 2, seuil: 2, plafond: 2, dette: 2, rapporte: 2, "prix-moyen": 2, frais: 2 };
@@ -442,16 +470,17 @@ const taux = (v) => `${v.toLocaleString("fr-FR", { maximumFractionDigits: 1, min
 const visesPar = (a, P, E) => (a.id || a.ids || a.nom ? ((L) => P.filter((p) => L.some((x) => x.id === p.id)))(trouverActifs(a, E)) : a.classe === "crypto" ? P.filter((p) => p.groupe === "crypto") : P);
 Object.assign(LIRE, {
   gain(a, m, E) {
-    const P = positions(E, { cours: instantane() }), L = visesPar(a, P, E), nomme = a.id || a.ids || a.nom; if (!L.length) return nomme ? `Je ne trouve pas « ${propre(a.nom || "ce placement")} » dans tes placements.` : "Tu n’as pas encore de placement noté."; const k = a.periode || "achat", r2 = periode(L, k), qui = L.length === 1 ? L[0].nom : a.classe === "crypto" ? "Tes cryptos" : nomme ? `Ces ${L.length} lignes` : "Tes placements";
+    const P = positions(E, { cours: instantane() }), L = visesPar(a, P, E), nomme = a.id || a.ids || a.nom; if (!L.length) return nomme ? `Je ne trouve pas « ${propre(a.nom || "ce placement")} » dans tes placements.` : "Tu n’as pas encore de placement noté."; const k = a.periode || "achat", r2 = periode(L, k), qui = L.length === 1 && !a.porte ? L[0].nom : a.classe === "crypto" ? "Tes cryptos" : a.porte ? a.nom : nomme ? `Ces ${L.length} lignes` : "Tes placements";
     if (r2.g === null) return `${qui}, ${DUREES[k]} : je ne peux pas le calculer, il me manque ${NUL[r2.raison] || "une information"}.`; const vendu = L.length === 1 && k === "achat" && L[0].encaisse ? `, dont ${eur(L[0].encaisse)} déjà encaissés` : "";
     return `${qui}, ${DUREES[k]} : ${r2.g < 0 ? "moins-value" : "plus-value"} de ${eur(Math.abs(r2.g))}${r2.p === null ? "" : ` (${pourcent(r2.p)})`}${vendu}.${r2.complet || !r2.manquent?.length ? "" : ` Il me manque une information pour ${pluriel(r2.manquent.length, "ligne")}.`}`;
   },
   impot(a, m, E) {
     const x = a.id || a.nom ? trouverActifs(a, E)[0] : null;
+    if (x && a.flou && est(a.montant) && a.quantite > 0) a = { ...a, flou: null, ...(prixDUn(x, a.montant, a.quantite, E) ? { prix: a.montant, montant: null } : {}) }; // « 10 à 172 » : le prix d'une part, sauf si ça ressemble au total
     if (!x) { const t = impotAnnee(E, null, { jour: auj(), cours: instantane() }); return t.titres.liste.length || t.crypto.ventes ? `${LIRE["impot-annee"](a, m, E)} Pour une vente à venir, dis-moi lequel tu vendrais.` : "Dis-moi quel placement tu vendrais, par exemple « combien d’impôt si je vends mon ETF »."; }
     const part = a.part ? a.part / 100 : a.montant || a.quantite ? null : 1, r2 = calculer(E, { type: aParts(x) ? "vente" : "retrait", actif: x.id, ...(part ? { part } : {}), montant: a.montant ?? null, quantite: a.quantite ?? null, prix: a.prix ?? null, argent: "courtier" }), l = r2.lignes?.find((y) => y.cle === "impot"), o = r2.operation || {};
-    if (!r2.ok) return r2.refus || (r2.manque?.[0] === "prix" ? `Il me faut le prix actuel de « ${x.nom} ». Dis-moi « ${x.nom} vaut… » et je recalcule.` : `Je ne peux pas le calculer pour « ${x.nom} ».`); const tete = `Si tu vends ${part === 1 ? "tout" : `${eur(o.montant ?? a.montant)} de`} « ${x.nom} »${o.prixDu ? " au dernier prix noté" : ""}`;
-    if (!l || !est(l.apres)) return `${tete} : je ne peux pas calculer l’impôt${l?.note ? `. ${cap(l.note)}` : ""}.`; const v = l.ecart ?? l.apres - (l.avant || 0);
+    if (!r2.ok) return r2.refus || (a.quantite > (mesurer(x).q || 0) && mesurer(x).q ? `Tu as ${nbr(mesurer(x).q)} « ${x.nom} » : je ne peux pas compter la vente de ${nbr(a.quantite)}.` : null) || (r2.manque?.[0] === "prix" ? `Il me faut le prix actuel de « ${x.nom} ». Dis-moi « ${x.nom} vaut… » et je recalcule.` : `Je ne peux pas le calculer pour « ${x.nom} ».`); const tete = `Si tu vends ${part === 1 ? "tout" : `${eur(o.montant ?? a.montant)} de`} « ${x.nom} »${o.prixDu ? " au dernier prix noté" : ""}`;
+    if (!l || !est(l.apres)) { const n = String(l?.note || "").replace(/[.\s]+$/, ""); return /^je ne peux pas/i.test(n) ? `${tete}, ${n[0].toLowerCase()}${n.slice(1)}.` : `${tete} : je ne peux pas calculer l’impôt${n ? `. ${cap(n)}` : ""}.`; } const v = l.ecart ?? l.apres - (l.avant || 0);
     return v > 0 ? `${tete}, compte environ ${eur(v)} d’impôt : c’est une estimation, pas un conseil.${l.note ? ` ${l.note}` : ""}` : `${tete}, je ne vois pas d’impôt à prévoir.${l.note ? ` ${l.note}` : ""}`;
   },
   bouclier(a, m, E) { const L = visesPar(a, positions(E, { cours: instantane() }), E).filter((p) => p.nature === "variable" && p.mise > 0), b = bouclier(L); if (!L.length || b.part === null) return "Ton bouclier démarre avec un premier placement qui bouge, et ce que tu as payé."; return `${L.length === 1 ? `Bouclier de ${L[0].nom}` : "Ton bouclier"} : ${taux(b.part)}. Tu as déjà récupéré ${eur(b.recupere)} sur ${eur(b.mise)} investis.`; },
@@ -461,17 +490,12 @@ Object.assign(LIRE, {
 // --- ses chiffres : la fin du mois, le découvert, la paye, ce qu'elle doit, ce que ça rapporte et ce que ça coûte -----------------------------
 const enListe = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0] || ""), finMois = (m) => cap(`fin ${moisNom(m.cle)}`), siLoin = (v) => (v < 0 ? `il te manquerait ${eur(-v)}` : `il te resterait ${eur(v)}`), finira = (v) => (v < 0 ? `il te manquera ${eur(-v)}` : `il te restera ${eur(v)}`);
 // « Il me reste combien sans la CAF ? » : la fin du mois, une ligne en moins. Rien n'est écrit.
-function resteSans(a, m, v) {
-  const L = trouverLignes(a.sans, m), S = L.filter((y) => y.sur), y = S.length === 1 ? S[0] : L.length === 1 ? L[0] : null; if (!y) return L.length ? `Tu as plusieurs lignes qui ressemblent à « ${propre(a.sans)} » : ${enListe(L.map((z) => z.x.nom))}. Dis-moi laquelle.` : `Je ne trouve pas « ${propre(a.sans)} » dans ton mois. ${finMois(m)}, ${finira(v)}.`;
-  const { l, x } = y, c = (l === "depenses" ? Math.max(0, (x.budget || 0) - depense(x)) : x.montant) || 0; if (l === "revenus" && x.etat && estPassee(x)) return `« ${x.nom} » est déjà arrivé, ${eur(c)}. ${finMois(m)}, ${finira(v)}.`;
-  return `Sans « ${x.nom} », ${eur(c)}, ${siLoin(l === "revenus" ? v - c : v + c)} fin ${moisNom(m.cle)}. Avec, ${finira(v)}.`;
-}
 // « Je peux mettre internet à 30 € ? » : la même ligne, à un autre montant.
 function resteAvec(a, m, v) {
   const y = trouverLignes(a.nom, m).find((z) => z.sur); if (!y) return `${finMois(m)}, ${finira(v)}.`; const { l, x } = y, dit = eur(a.avec, { clair: true }), avant = vaut(l, x) || 0, deja = l === "depenses" ? depense(x) : 0, bouge = Math.max(a.avec, deja) - Math.max(avant, deja), w = l === "revenus" ? v + bouge : v - bouge; return `Avec « ${x.nom} » à ${dit}, ${siLoin(w)} fin ${moisNom(m.cle)}, au lieu de ${eur(v)}. Dis-moi « mets ${x.nom} à ${dit} » et je le change.`;
 }
 // « Je peux m'offrir un resto à 25 € ? » : ce qui était déjà prévu pour ce poste ne compte pas deux fois.
-const serreAvant = (t) => { const j = Math.floor(t.parJour / 100) * 100; return t.reste < 0 ? `Presque rien : avant « ${t.revenu.nom} », ${leJour(t.au)}, il te manquerait ${eur(-t.reste)}, charges payées. Garde l’achat qui peut attendre pour après.` : `Jusqu’à « ${t.revenu.nom} », ${leJour(t.au)}, il te reste ${eur(t.reste)}, charges payées${j ? `, soit ${eur(j)} par jour au plus` : ""}. Après, ça se détend.`; };
+const serreAvant = (t, m) => { const j = Math.floor(t.parJour / 100) * 100; return t.reste < 0 ? `Presque rien : avant « ${t.revenu.nom} », ${leJourDe(t.au, m)}, il te manquerait ${eur(-t.reste)}, charges payées. Garde l’achat qui peut attendre pour après.` : `Jusqu’à « ${t.revenu.nom} », ${leJourDe(t.au, m)}, il te reste ${eur(t.reste)}, charges payées${j ? `, soit ${eur(j)} par jour au plus` : ""}. Après, ça se détend.`; };
 function resteApres(a, m, E, v) {
   const p = a.nom && m.depenses.length ? posteDe(a.nom, m, E) : null, d = p?.sur ? p.d : null, libre = d && !d.fin ? Math.max(0, (d.budget || 0) - depense(d)) : 0, w = v - Math.max(0, a.achat - libre), bas = Etat.parcours() !== "budget" && m.matelas > 0 && w >= 0 && w < m.matelas ? ` C’est sous ton matelas de ${eur(m.matelas)}.` : "";
   // La fin du mois peut être bonne et le compte presque vide avant la paye : c'est ça qui compte pour acheter aujourd'hui.
@@ -482,7 +506,7 @@ function resteApres(a, m, E, v) {
 const enCaisse = (m) => somme(m.comptes, (c) => c.solde) + somme(m.revenus.filter((x) => x.etat === "passe"), (x) => x.montant) - somme(m.charges.filter((x) => x.etat === "passe"), (x) => x.montant) - somme(m.depenses, (d) => Budget.resteASortir(d, true)) - somme(m.versements.filter((x) => !x.inclus), (x) => x.montant);
 // Tenir jusqu'à un jour du mois prochain : jusquau (budget.js) s'arrête à la fin du mois, il faut donc y ajouter les charges qui reviennent. fin : le jour visé, compté depuis le 1er de ce mois (32 = le 1er du mois prochain quand il y a 31 jours).
 export function tenirJusqua(m, fin, compris) {
-  const ici = new Date().getDate(), long = ici + Budget.joursRestants(m.cle) - 1, b = bilanDe(m), dans = (x, k) => (x.jour ? x.jour + k < fin + (compris ? 1 : 0) : !k), A = m.charges.filter((x) => !estPassee(x) && x.montant && dans(x, 0)), B = fin > long ? m.charges.filter((x) => x.montant && x.jour && !x.unefois && dans(x, long)) : [], R0 = m.revenus.filter((x) => !estPassee(x) && x.montant && x.jour > ici && x.jour < fin);
+  const ici = Dit.ici(m), long = ici + Budget.joursRestants(m.cle) - 1, b = bilanDe(m), dans = (x, k) => (x.jour ? x.jour + k < fin + (compris ? 1 : 0) : !k), A = m.charges.filter((x) => !estPassee(x) && x.montant && dans(x, 0)), B = fin > long ? m.charges.filter((x) => x.montant && x.jour && !x.unefois && dans(x, long)) : [], R0 = m.revenus.filter((x) => !estPassee(x) && x.montant && x.jour > ici && x.jour < fin);
   const sorties = somme(A.concat(B), (x) => x.montant), reste = enCaisse(m) - b.gelReste + somme(R0, (x) => x.montant) - sorties, jours = Math.max(1, fin - ici + (compris ? 1 : 0)); return { au: fin > long ? fin - long : fin, revenu: null, jours, reste, parJour: Math.max(0, Math.floor(reste / jours)), prevu: 0, tient: reste >= 0, sansDate: A.filter((x) => !x.jour), attendus: m.revenus.filter((x) => !estPassee(x) && x.montant && !(x.jour > ici)) };
 }
 const ETAPE_MOT = { comptes: "solde", charges: "montant", depenses: "montant", revenus: "montant" };
@@ -490,7 +514,7 @@ const ETAPE_MOT = { comptes: "solde", charges: "montant", depenses: "montant", r
 function resteFini(m, E) {
   const v = bilanDe(m).finApres, x = eur(Math.abs(v)), nom = moisNom(m.cle), oubli = moisFini(m) ? Budget.pasNote(m) : 0, reel = E.mois[moisReel()], w = reel?.genere ? bilanDe(reel).finApres : null, suite = w === null ? "" : ` ${finMois(reel)}, ${finira(w)}.`;
   if (Budget.finSure(m)) return `Fin ${nom}, il t’${v < 0 ? "a manqué" : "est resté"} ${x}.${suite}`;
-  return `${cap(nom)} est terminé. D’après ce que tu as noté, il t’${v < 0 ? "aurait manqué" : "en serait resté"} ${x} : c’est un calcul, pas ton solde.${oubli ? ` ${eur(oubli)} de budgets n’ont jamais été notés.` : ""}${suite}`;
+  return `${cap(nom)} est terminé. D’après ce que tu as noté, il t’${v < 0 ? "aurait manqué" : "en serait resté"} ${x} : c’est un calcul, pas ton solde.${oubli ? ` ${eur(oubli)} de budgets n’ont jamais été notés.` : ""}${suite}${Dit.sansPaye(m, v)}`;
 }
 Object.assign(LIRE, {
   // Combien de temps l'argent des comptes suffit, si plus rien n'arrive : ce mois-ci d'abord, puis des mois entiers de charges et de budgets.
@@ -504,25 +528,22 @@ Object.assign(LIRE, {
   },
   // Le jour dit par la personne, sinon celui du prochain revenu daté.
   tenir(a, m, E) {
-    if (!m.genere) return PAS_PRET; const ici = new Date().getDate(), long = ici + Budget.joursRestants(m.cle) - 1, paye = a.jour ? null : prochainePaye(revenusVises(a, m), ici, long); if (!a.jour && !paye) return "Je n’ai pas le jour de ton prochain revenu. Dis-moi par exemple « le salaire arrive le 28 ».";
+    if (!m.genere) return PAS_PRET; const ici = Dit.ici(m), long = ici + Budget.joursRestants(m.cle) - 1, paye = a.jour ? null : prochainePaye(revenusVises(a, m), ici, long); if (!a.jour && !paye) return "Je n’ai pas le jour de ton prochain revenu. Dis-moi par exemple « le salaire arrive le 28 ».";
     const fin = a.jour ? (a.jour >= ici ? a.jour : a.jour + long) : paye.fin, t = fin > long ? tenirJusqua(m, fin, !!a.jour && !a.paye) : jusquauDe(m, fin); if (!t) return PAS_PRET;
-    const but = t.revenu ? `D’ici « ${t.revenu.nom} », ${leJour(t.au)}` : paye ? `D’ici « ${paye.x.nom} », ${leJour(fin > long ? fin - long : fin)}` : `D’ici ${leJour(t.au)}`, sans = t.sansDate.length, flou = t.attendus.map((x) => `« ${x.nom} »`), note = `${sans ? ` J’ai retiré ${pluriel(sans, "charge")} sans date.` : ""}${flou.length ? ` Je ne compte pas ${enListe(flou.slice(0, 3))} : ${flou.length > 1 ? "leur jour n’est pas sûr" : "son jour n’est pas sûr"}.` : ""}`;
+    const but = t.revenu ? `D’ici « ${t.revenu.nom} », ${leJourDe(t.au, m)}` : paye ? `D’ici « ${paye.x.nom} », ${fin > long ? leJour(fin - long) : leJourDe(fin, m)}` : `D’ici ${fin > long ? leJour(t.au) : leJourDe(t.au, m)}`, sans = t.sansDate.length, flou = t.attendus.map((x) => `« ${x.nom} »`), note = `${sans ? ` J’ai retiré ${pluriel(sans, "charge")} sans date.` : ""}${flou.length ? ` Je ne compte pas ${enListe(flou.slice(0, 3))} : ${flou.length > 1 ? "leur jour n’est pas sûr" : "son jour n’est pas sûr"}.` : ""}`;
     // Au-delà de ce mois, une charge qui revient sans jour connu n'est pas dans le chiffre : elle le dit, au lieu de la taire.
     const absents = fin > long ? m.charges.filter((x) => x.montant && !x.jour && !x.unefois) : [], apres = absents.length ? ` C’est en ${moisNom(Budget.decaler(m.cle, 1))}, et je n’ai pas le jour de ${enListe(absents.slice(0, 3).map((x) => `« ${x.nom} »`))}${absents.length > 3 ? ` et ${pluriel(absents.length - 3, "autre")}` : ""} : ce mois-là, je n’en tiens pas compte.` : "";
     if (t.reste < 0) return `Ça ne passe pas avec ce qui est noté. ${but}, il te manquerait ${eur(-t.reste)}, charges payées.${note}${apres}`; const jour = Math.floor(t.parJour / 100) * 100;
     return `${but}, il te reste ${eur(t.reste)}, charges payées. ${jour ? `Ça tient si tu ne dépasses pas ${eur(jour)} par jour${t.tient ? "" : `, c’est moins que tes ${eur(t.prevu)} prévus d’ici là`}` : "Il ne reste presque rien pour tes dépenses d’ici là"}.${note}${apres}`;
   },
-  decouvert(a, m) {
-    if (!m.genere) return PAS_PRET; const b = bilanDe(m), v = b.finApres, sous = b.parCompte.filter((c) => c.apres < 0 && b.parCompte.length > 1), lim = a.montant ? Math.abs(a.montant) : 0; if (v < 0) return `Oui, d’après ce que tu as noté : fin ${moisNom(m.cle)}, il te manquera ${eur(-v)}.${lim ? ` ${-v <= lim ? "Ça reste dans" : "Ça dépasse"} les ${eur(lim, { clair: true })} de ton découvert autorisé. Je m’en sers pour répondre, je ne le garde pas.` : ""}`;
-    const tete = lim ? `Tu n’en aurais pas besoin d’après ce que tu as noté : fin ${moisNom(m.cle)}, il te restera ${eur(v)}. Tes ${eur(lim, { clair: true })} autorisés, je ne les garde pas.` : `Non, d’après ce que tu as noté : fin ${moisNom(m.cle)}, il te restera ${eur(v)}.`; return `${tete}${sous.length ? ` Mais il manquera ${enListe(sous.map((c) => `${eur(-c.apres)} sur « ${compteNom(c.id, m, Etat.E)} »`))} : un virement entre tes comptes suffit.` : ""}`;
-  },
+  decouvert: (a, m, E) => (m.genere ? Dit.decouvert(a, m, E) : PAS_PRET),
   // Ce qui n'est pas encore rempli, étape par étape.
   manque(a, m) {
     const p = Etat.parcours(), T2 = Budget.etapesDe(p).filter((e) => (m.genere ? Budget.manquePour(e, m) : !etapeOk(e, m))).map((e) => { const q = Budget.manquePour(e, m), V2 = e === "matelas" ? [] : e === "comptes" ? m.comptes.filter((c) => !est(c.solde)).map((c) => compteNom(c.id, m, Etat.E)) : m[e].filter((x) => !est(vaut(e, x))).map((x) => x.nom); return `« ${ETAPE[e]} »${V2.length ? `, ${ETAPE_MOT[e]} de ${enListe(V2.slice(0, 4))}${V2.length > 4 ? "…" : ""}` : q ? `, ${q[0].toLowerCase()}${q.slice(1)}` : ", à valider"}`; });
     if (T2.length) return `Il te manque : ${T2.join(" ; ")}.`; if (!m.genere) return "Il ne manque rien. Dis-moi « génère mon mois » et je calcule ce qu’il te restera."; const v = bilanDe(m).finApres; return `Il ne manque rien, tout est rempli. ${finMois(m)}, ${finira(v)}.`;
   },
   "compte-fin"(a, m, E) {
-    if (!m.genere) return PAS_PRET; const b = bilanDe(m), L = a.nom ? trouverComptes(a.nom, m, E) : m.comptes, V2 = b.parCompte.filter((c) => (a.nom && m.comptes.some((y) => y.id === a.nom) ? c.id === a.nom : L.some((y) => y.id === c.id))); if (!V2.length) return `Je ne trouve pas de compte « ${propre(a.nom)} ».`;
+    if (!m.genere) return PAS_PRET; const b = bilanDe(m), L = a.nom ? comptesLus(a.nom, m, E) : m.comptes, V2 = b.parCompte.filter((c) => (a.nom && m.comptes.some((y) => y.id === a.nom) ? c.id === a.nom : L.some((y) => y.id === c.id))); if (!V2.length) return `Je ne trouve pas de compte « ${propre(a.nom)} ».`;
     const dit = V2.map((c) => `${compteNom(c.id, m, E)} ${eur(c.apres)}`), recu = V2.length === 1 ? b.virements.filter((v) => v.vers === V2[0].id) : []; return V2.length === 1 ? `Fin ${moisNom(m.cle)}, ${V2[0].apres < 0 ? `il manquera ${eur(-V2[0].apres)}` : `il restera ${eur(V2[0].apres)}`} sur « ${compteNom(V2[0].id, m, E)} ».${recu.length ? ` À prévoir : ${enListe(recu.map((v) => `${eur(v.montant)} depuis ${compteNom(v.de, m, E)}`))}.` : ""}` : `Fin ${moisNom(m.cle)} : ${dit.join(", ")}.`;
   },
   virer(a, m, E) {
@@ -532,6 +553,7 @@ Object.assign(LIRE, {
   },
   abonnements(a, m, E) { const r = reperAbos(E, moisReel()), L = r.surs; if (!L.length) return `Je n’ai repéré aucun abonnement dans ton mois. Dis-moi par exemple « netflix ${eur(1349)} par mois » et je le note.`; return `Tu as ${pluriel(L.length, "abonnement")}, pour ${eur(r.parMois)} par mois, soit ${eur(r.parAn)} par an : ${L.slice(0, 6).map((x) => `${x.nom} ${eur(x.parMois)}`).join(", ")}${L.length > 6 ? `, et ${L.length - 6} autres` : ""}.`; },
   dette(a, m, E) {
+    if (a.sur) { const V3 = E.actifs.filter((x) => (a.ids || [a.id]).includes(x.id)); if (V3.length) return creditDit(V3, a.sur); }
     const D = E.actifs.filter((x) => classeDe(x).dette), V2 = a.id ? D.filter((x) => x.id === a.id) : a.nom ? D.filter((x) => trouverActifs({ nom: a.nom }, E).some((y) => y.id === x.id)) : D, L = V2.length || !a.nom || a.id ? V2 : D, du = (x) => mesurer(x).valeur;
     if (!L.length) return `Tu n’as pas encore noté de crédit. Dis-moi par exemple « il me reste ${eur(12000000)} à rembourser sur la maison » et je m’en souviens.`; if (L.length === 1) return `Il te reste ${eur(du(L[0]))} à rembourser sur « ${L[0].nom} ».`; return `Tu dois encore ${eur(somme(L, du))} en tout : ${L.slice(0, 6).map((x) => `${x.nom} ${eur(du(x))}`).join(", ")}.`;
   },
@@ -591,7 +613,7 @@ const horsParcours = () => non(HORS_PARCOURS(), { ecran: ["aller", { v: "choix" 
 const T = (quoi, plus = {}) => ({ type: "texte", quoi, ...plus }), V = (quoi, plus = {}) => ({ type: "euros", quoi, ...plus }), C = (options, quoi, plus = {}) => ({ type: "choix", options, quoi, ...plus }), O = (quoi) => ({ type: "oui", quoi }), J = (quoi = "Jour du mois, de 1 à 31") => ({ type: "jour", quoi }), N = (quoi, min, max) => ({ type: "nombre", quoi, min, max });
 const liste = C(LISTES, "charges = ce qui revient chaque mois, depenses = ce que la personne prévoit de dépenser, revenus = ce qui rentre");
 const R = {
-  "ligne-mettre": { quoi: "Ajoute une charge fixe, une dépense prévue ou un revenu, ou change son montant, son compte, son jour.", champs: { liste, nom: T("Le nom, par exemple Loyer", { requis: true }), montant: V("Montant du mois"), plus: V("Ce qui s’ajoute au montant déjà noté, négatif pour enlever, sans montant", { negatif: true }), compte: T("Nom du compte, si la personne l’a dit"), jour: J(), passee: O("true si c’est déjà passé ou arrivé sur le compte"), unefois: O("true si c’est pour ce mois-ci seulement") }, risque: "simple", preparer: preparerLigne },
+  "ligne-mettre": { quoi: "Ajoute une charge fixe, une dépense prévue ou un revenu, ou change son montant, son compte, son jour.", champs: { liste, nom: T("Le nom, par exemple Loyer", { requis: true }), montant: V("Montant du mois"), plus: V("Ce qui s’ajoute au montant déjà noté, négatif pour enlever, sans montant", { negatif: true }), compte: T("Nom du compte, si la personne l’a dit"), jour: J(), passee: O("true si c’est déjà passé ou arrivé sur le compte"), unefois: O("true si c’est pour ce mois-ci seulement") }, risque: "simple", preparer: (a, E) => direLeMois(preparerLigne(a, E), a.mois || E.courant, E) },
   "ligne-renommer": { quoi: "Change le nom d’une charge, d’une dépense prévue ou d’un revenu.", champs: { liste, nom: T("Le nom actuel", { requis: true }), nouveau: T("Le nouveau nom", { requis: true }) }, risque: "simple", preparer(a, E) {
     const ici = renommerActif(a, E); if (ici) return ici; const m = moisDe(E), y = uneLigne(a, m, E, "Laquelle je renomme ?"); if (y.erreur) return y.erreur; const { l, x } = y, nom = propre(a.nouveau); if (!nom) return demander(`Comment j’appelle « ${x.nom} » ?`, "nouveau"); if (l === "depenses" && m.depenses.some((d) => d !== x && nu(d.nom) === nu(nom))) return non(`Tu as déjà un poste « ${nom} ».`);
     return { ok: true, nom, icone: x.icone, change: "modifie", avant: x.nom, apres: nom, phrase: `« ${x.nom} » s’appelle maintenant « ${nom} »`, appliquer: () => { if (l === "depenses") dansLaSuite(E.mois, E.courant, (n) => Budget.renommerPoste(n, x.id, { nom, icone: x.icone })); else moisDe(E)[l] = moisDe(E)[l].map((z) => (z.id === x.id ? { ...z, nom } : z)); } };
@@ -615,6 +637,7 @@ const R = {
     if (x.montant === null) return demander(`Combien pour « ${x.nom} » ?`, "montant", [], { actions: null }); const mot = l === "revenus" ? (oui ? "arrivé" : "pas encore arrivé") : oui ? "déjà passée" : "à venir"; if (x.etat && estPassee(x) === oui) return non(`« ${x.nom} », c’est déjà noté comme ${mot}.`);
     return { ok: true, nom: x.nom, icone: x.icone, change: "modifie", montant: x.montant, avant: x.etat ? (estPassee(x) ? "passé" : "à venir") : null, apres: mot, phrase: `${x.nom}, ${eur(x.montant)} : ${mot}${ailleurs(m)}`, appliquer: () => { const n = moisDe(E, a.mois); n[l] = n[l].map((z) => (z.id === x.id ? marquer(n, z, oui) : z)); } };
   } },
+  "revenu-reporter": { quoi: "Dit qu’un revenu attendu ce mois-ci arrivera un autre mois.", champs: { nom: T("Le nom du revenu", { requis: true }), des: { type: "mois", quoi: "Le mois où il arrivera, AAAA-MM", requis: true }, jour: N("Le jour du mois", 1, 31) }, risque: "simple", preparer: (a, E) => reporter(a, E, { non, uneLigne }) },
   "lignes-passees": { quoi: "Dit que toutes les charges sont passées, ou que tous les revenus sont arrivés.", champs: { liste: C(["charges", "revenus"], "charges ou revenus", { requis: true }), passee: O("true = tout est passé") }, risque: "simple", preparer(a, E) {
     const m = moisDe(E), oui = a.passee !== false, L = m[a.liste].filter((x) => x.montant !== null && (!x.etat || estPassee(x) !== oui)), mot = a.liste === "revenus" ? (oui ? "arrivés" : "à venir") : oui ? "passées" : "à venir"; if (!L.length) return non(m[a.liste].length ? `C’est déjà noté : tout est ${mot}.` : `Tu n’as rien noté dans ${TITRE[a.liste]}.`);
     return { ok: true, nom: cap(TITRE[a.liste]), icone: a.liste === "revenus" ? "banknote" : "receipt", change: "modifie", avant: null, apres: mot, doute: L.length > 1, phrase: `${L.map((x) => x.nom).join(", ")} : ${mot}${ailleurs(m)}`, appliquer: () => { const n = moisDe(E), V2 = new Set(L.map((x) => x.id)); n[a.liste] = n[a.liste].map((x) => (V2.has(x.id) ? marquer(n, x, oui) : x)); } };
@@ -622,9 +645,9 @@ const R = {
   "depenses-zero": { quoi: "Met 0 € aux dépenses prévues restées vides.", champs: {}, risque: "simple", preparer(a, E) { const L = moisDe(E).depenses.filter((d) => d.budget === null || d.budget === undefined); return L.length ? { ok: true, nom: "Postes vides", icone: "shopping-cart", change: "modifie", apres: eur(0), avant: null, phrase: `${L.map((d) => d.nom).join(", ")} : 0 €`, appliquer: () => { const m = moisDe(E); m.depenses = m.depenses.map((d) => ({ ...d, budget: d.budget ?? 0 })); } } : non("Aucun poste n’est vide."); } },
   "depense-noter": { quoi: "Note une dépense déjà faite, par exemple 42 € chez le boulanger.", champs: { montant: V("Ce qui a été payé", { requis: true }), poste: T("La catégorie, par exemple Courses, si elle est claire"), note: T("Chez qui ou pour quoi"), compte: T("Le compte qui a payé, si la personne l’a dit"), jour: J(), rembourse: O("true si on a rendu cet argent à la personne") }, risque: "simple", preparer: preparerDepense },
   "depense-corriger": { quoi: "Corrige la dernière dépense notée.", champs: { montant: V("Le bon montant"), poste: T("La bonne catégorie"), note: T("La bonne note"), cherche: T("Ce qui aide à la retrouver, si ce n’est pas la dernière"), compte: T("Le compte qui a payé"), jour: J() }, risque: "simple", preparer(a, E) {
-    const m = moisDe(E), q = uneOp(a, m, "Laquelle je corrige ?"); if (q.erreur) return q.erreur; const { d, o } = q.y, p = a.poste ? posteDe(a.poste, m, E) || { d: m.depenses.find((x) => x.id === a.poste) } : null; if (a.poste && !p?.d) return demander("Je la range où ?", "poste", m.depenses.slice(0, 8).map((x) => ({ texte: x.nom, args: { poste: x.id } })));
-    const j2 = a.date || (a.jour ? `${E.courant}-${String(a.jour).padStart(2, "0")}` : null), k2 = a.compte ? trouverComptes(a.compte, m, E)[0] : null; if (j2 && j2 > auj()) return non("Cette date n’est pas encore passée."); if (!a.montant && !p && !a.note && !j2 && !k2) return demander(`« ${direOp(q.y)} » : c’était combien ?`, "montant"); const vers = p?.d || d, y = { ...o, ...(a.montant ? { montant: o.montant < 0 ? -a.montant : a.montant } : {}), ...(a.note ? { note: propre(a.note) } : {}), ...(j2 ? { date: j2 } : {}), ...(k2 ? { compte: k2.id } : {}) }; if (vers !== d) { if (!y.compte && d.compte !== vers.compte) y.compte = d.compte; if (y.compte === vers.compte && comptesDe(vers).length < 2) delete y.compte; }
-    return { ok: true, nom: y.note || vers.nom, icone: vers.icone, change: "modifie", remplace: !!a.montant && y.montant !== o.montant, montant: y.montant, avant: direOp(q.y), apres: direOp({ d: vers, o: y }), phrase: (j2 || k2) && !a.montant && !p && !a.note ? `${direOp(q.y)} : ${[j2 && `notée ${dateDite(j2)}`, k2 && `payée depuis ${compteNom(k2.id, m, E)}`].filter(Boolean).join(", ")}` : `${direOp({ d: vers, o: y })}, dans ${vers.nom}, au lieu de ${direOp(q.y)}`, appliquer: () => { const n = moisDe(E); n.depenses = n.depenses.map((x) => { let L = x.ops || []; if (x.id === d.id) L = vers === d ? L.map((z) => (z.id === o.id ? y : z)) : L.filter((z) => z.id !== o.id); else if (x.id === vers.id) L = [...L, y]; return { ...x, ops: L }; }); memo = o.id; } };
+    const m = moisDe(E, a.mois), q = uneOp(a, m, "Laquelle je corrige ?"); if (q.erreur) return q.erreur; const { d, o } = q.y, p = a.poste ? posteDe(a.poste, m, E) || { d: m.depenses.find((x) => x.id === a.poste) } : null; if (a.poste && !p?.d) return demander("Je la range où ?", "poste", m.depenses.slice(0, 8).map((x) => ({ texte: x.nom, args: { poste: x.id } })));
+    const j2 = a.date || (a.jour ? `${E.courant}-${String(a.jour).padStart(2, "0")}` : null), k2 = a.compte ? m.comptes.find((c) => c.id === a.compte) || trouverComptes(a.compte, m, E)[0] : null; if (j2 && j2 > auj()) return non("Cette date n’est pas encore passée."); if (!a.montant && !p && !a.note && !j2 && !k2) return demander(`« ${direOp(q.y)} » : c’était combien ?`, "montant"); const vers = p?.d || d, y = { ...o, ...(a.montant ? { montant: o.montant < 0 ? -a.montant : a.montant } : {}), ...(a.note ? { note: propre(a.note) } : {}), ...(j2 ? { date: j2 } : {}), ...(k2 ? { compte: k2.id } : {}) }; if (vers !== d) { if (!y.compte && d.compte !== vers.compte) y.compte = d.compte; if (y.compte === vers.compte && comptesDe(vers).length < 2) delete y.compte; }
+    return { ok: true, nom: y.note || vers.nom, icone: vers.icone, change: "modifie", remplace: !!a.montant && y.montant !== o.montant, montant: y.montant, avant: direOp(q.y), apres: direOp({ d: vers, o: y }), phrase: (j2 || k2) && !a.montant && !p && !a.note ? `${direOp(q.y)} : ${[j2 && `notée ${dateDite(j2)}`, k2 && `payée depuis ${compteNom(k2.id, m, E)}`].filter(Boolean).join(", ")}` : `${direOp({ d: vers, o: y })}, dans ${vers.nom}, au lieu de ${direOp(q.y)}`, appliquer: () => { const n = moisDe(E, a.mois); n.depenses = n.depenses.map((x) => { let L = x.ops || []; if (x.id === d.id) L = vers === d ? L.map((z) => (z.id === o.id ? y : z)) : L.filter((z) => z.id !== o.id); else if (x.id === vers.id) L = [...L, y]; return { ...x, ops: L }; }); memo = o.id; } };
   } },
   "depense-supprimer": { quoi: "Supprime la dernière dépense notée, ou celle qui est décrite.", champs: { cherche: T("Ce qui aide à la retrouver"), somme: V("Son montant") }, risque: "supprimer", preparer(a, E) {
     const m = moisDe(E), q = uneOp(a, m, "Laquelle je supprime ?"); if (q.erreur) return q.erreur; const { d, o } = q.y; return { ok: true, nom: o.note || d.nom, icone: d.icone, change: "retire", montant: o.montant, avant: eur(o.montant), apres: null, phrase: `Dépense supprimée : ${direOp(q.y)}`, appliquer: () => { const n = moisDe(E); n.depenses = n.depenses.map((x) => (x.id === d.id ? { ...x, ops: x.ops.filter((z) => z.id !== o.id) } : x)); } };
@@ -662,7 +685,7 @@ const R = {
     if (D.solde === null || A.solde === null) return non("Il me faut d’abord le solde de ces deux comptes.", { ecran: etape("comptes") }); const mot = `${compteNom(D.id, m, E)} vers ${compteNom(A.id, m, E)}`;
     return { ok: true, nom: "Virement", icone: "arrow-left-right", montant, change: "neuf", avant: null, apres: eur(montant), detail: mot, doute: !!a.doute, phrase: `Virement ${a.corrige ? "corrigé" : "noté"} : ${eur(montant)}, ${mot}. Tes soldes suivent`, appliquer: () => { E.mois[E.courant] = Budget.virer(a.corrige ? Budget.devirer(moisDe(E), a.corrige) : moisDe(E), { de: D.id, vers: A.id, montant }, id()); } };
   } },
-  "epargne-noter": { quoi: "Note une somme que la personne a déjà mise de côté.", champs: { montant: V("La somme"), corrige: O("true si elle corrige la somme déjà notée") }, risque: "simple", parcours: "epargne", preparer(a, E) { const cle = a.mois || E.courant, m = moisDe(E, cle), c = m.genere ? bilanDe(m).resteAPlacer : 0, tourne = a.montant && !a.corrige && moisATourner(a, E, `${eur(a.montant, { clair: true })} mis de côté`, { demander }); if (tourne) return tourne;
+  "epargne-noter": { quoi: "Note une somme que la personne a déjà mise de côté.", champs: { montant: V("La somme"), corrige: O("true si elle corrige la somme déjà notée") }, risque: "simple", parcours: "epargne", preparer(a, E) { const cle = a.mois || E.courant, m = moisDe(E, cle), c = m.genere ? bilanDe(m).maintenant ?? 0 : 0, tourne = a.montant && !a.corrige && moisATourner(a, E, `${eur(a.montant, { clair: true })} mis de côté`, { demander }); if (tourne) return tourne;
     if (a.corrige && a.montant) {
       const V2 = m.versements, w = est(a.aulieu) ? V2.findLast((x) => x.montant === a.aulieu) : V2.at(-1); if (V2.length && !w) return demander(`Je ne retrouve pas ${eur(a.aulieu, { clair: true })} mis de côté ce mois-ci. ${eur(a.montant, { clair: true })}, c’est en plus ?`, "corrige", [{ texte: "Oui, en plus", args: { corrige: null } }, ...V2.slice(-3).map((x) => ({ texte: `À la place de ${eur(x.montant)}`, args: { aulieu: x.montant } }))]);
       if (w && !est(a.aulieu) && !a.sur) return demander(`J’ai déjà ${eur(w.montant)} mis de côté. ${eur(a.montant, { clair: true })}, c’est à la place ou en plus ?`, "corrige", [{ texte: "À la place", args: { sur: true } }, { texte: "En plus", args: { corrige: null } }]);
@@ -684,7 +707,7 @@ const R = {
     return { ok: true, nom: l.nom, icone: "check", montant: v, change: "modifie", avant: null, apres: "fait", phrase: `${l.nom}, ${eur(v)} : versement coché`, appliquer: () => { const n = moisDe(E); cocherLigne(E, n, n.plan.lignes.find((x) => x.id === l.id), { cible, id, sur: true, montant: v }); noterPatrimoine(); } };
   } },
   "actif-mettre": { quoi: "Ajoute une ligne au patrimoine (livret, PEA, bitcoin, maison, crédit…) ou met à jour sa valeur.", champs: { nom: T("Le nom, par exemple Livret A", { requis: true }), montant: V("Sa valeur totale, ou le prix d’une part avec unite"), unite: O("true si montant est le prix d’une seule part"), quantite: N("La quantité, pour un titre ou une crypto", 0, 1e12), prixAchat: V("Le prix d’achat d’une unité"), plafond: O("true pour remplir un livret jusqu’à son plafond") }, risque: "simple", parcours: "patrimoine", preparer(a, E) {
-    const b = a.classe ? { classe: a.classe } : bien(a.nom) || classeCredit(a.nom), c = b && CLASSES.find((x) => x.id === b.classe), L = a.nouveau ? [] : trouverActifs(a, E), nom = propre(a.nom); if (!nom && !a.id) return demander("Tu veux noter quoi dans ton patrimoine ?", "nom");
+    const b = a.classe ? { classe: a.classe } : bien(a.nom) || classeCredit(a.nom), c = b && CLASSES.find((x) => x.id === b.classe), L = a.nouveau ? [] : sansDette(a, trouverActifs(a, E)), nom = propre(a.nom); if (!nom && !a.id) return demander("Tu veux noter quoi dans ton patrimoine ?", "nom"); if (!L.length && MAL_LU.test(nu(nom))) return demander("J’ai mal lu le nom. Tu veux noter quoi dans ton patrimoine ?", "nom");
     if (L.length > 1) return demander(`Tu as plusieurs lignes « ${nom} ». Laquelle ?`, "nom", L.slice(0, 7).map((x) => ({ texte: `${x.nom}${x.plateforme ? ` (${x.plateforme})` : ""}, ${eur(mesurer(x).valeur)}`, args: { id: x.id } })).concat({ texte: "Une nouvelle", args: { nouveau: true } }));
     const x = L[0], q = a.quantite > 0, rien = a.montant === null || a.montant === undefined; const dedans = !x && !a.enveloppe && c && ["pea", "cto", "pea-pme"].includes(c.id) && citer(a.nom || c.nom, E); const double = dedans?.porte ? `en plus de ${dedans.L.slice(0, 3).map((y) => `« ${y.nom} »`).join(", ")}, déjà dans ton ${dedans.porte.nom}` : ""; // sinon le même argent compterait deux fois sans rien dire
     if (!x && !c) return non(`Je ne sais pas ranger « ${nom} ». Choisis sa famille, je t’ouvre la page.`, { ecran: ["actif-ajouter", {}] });
@@ -699,9 +722,9 @@ const R = {
     if (x && q && !a.total) return aParts(x) ? demander(`Tu as déjà ${nbr(mesurer(x).q)} sur « ${x.nom} ». ${nbr(a.quantite)}, c’est ton nouveau total ou un achat en plus ?`, "total", [{ texte: `Le total : ${nbr(a.quantite)}`, args: { total: true } }, { texte: `Un achat de ${nbr(a.quantite)}`, actions: [{ nom: "actif-mouvement", args: { id: x.id, nom: x.nom, sens: "achat", quantite: a.quantite, montant: a.montant ?? null, prix: a.prixAchat ?? null, ...(a.flou ? { flou: true } : {}) } }] }]) : non(`« ${x.nom} » est noté en valeur, pas en quantité. Je t’ouvre sa fiche.`, { ecran: ["actif", { v: x.id }] });
     const sens = x && !q ? a.sens || verserOuGagner(x, a.montant, auj()) : null, avant = x ? mesurer(x).valeur : null; if (sens === "demander") return demander(`${x.nom} passe de ${eur(avant)} à ${eur(a.montant)}. C’est de l’argent que tu as ${a.montant > avant ? "ajouté" : "retiré"}, ou sa valeur qui a bougé ?`, "sens", [{ texte: a.montant > avant ? "J’ai ajouté" : "J’ai retiré", args: { sens: "versement" } }, { texte: "Sa valeur a bougé", args: { sens: "gain" } }]);
     let y; if (x && q) y = accorder({ ...x, quantite: a.quantite, ...(a.prixAchat ? { prixAchat: a.prixAchat } : {}) }, auj()); else if (x) { const r = changerValeur(x, a.montant, sens, id(), auj()); if (!r.ok) return non(r.erreur); y = r.a; }
-    else { const libre = nom && nu(nom) !== nu(c.nom) && !(bien(nom) && serrer(nom).split(" ").length <= serrer(c.nom).split(" ").length) ? nom : c.nom.replace(/ \(.*/, ""); y = suivre({ id: id(), classe: c.id, nom: libre, valeur: null, cout: null, quantite: null, prix: null, prixAchat: null, enveloppe: a.enveloppe || enveloppeDe(c), plateforme: a.plateforme || "", ...(a.depuis ? { depuis: a.depuis } : {}), ...(q ? { quantite: a.quantite, prix: rien ? null : a.montant / a.quantite, prixAchat: a.prixAchat ?? null } : { valeur: a.montant, ...(a.plafond && lim ? { cout: lim.max } : {}) }) }, auj()); }
+    else { const libre = nom && nu(nom) !== nu(c.nom) && !(bien(nom) && serrer(nom).split(" ").length <= serrer(c.nom).split(" ").length) ? nom : c.nom.replace(/ \(.*/, ""); y = suivre({ id: id(), classe: c.id, nom: libre, valeur: null, cout: null, quantite: null, prix: null, prixAchat: null, enveloppe: a.enveloppe || enveloppeDe(c), plateforme: a.plateforme || "", ...(a.depuis ? { depuis: a.depuis } : {}), ...(q ? { quantite: a.quantite, prix: rien ? null : a.montant / a.quantite, prixAchat: a.prixAchat ?? null } : { valeur: a.montant, ...(a.plafond && lim ? { cout: lim.max } : a.cout > 0 ? { cout: a.cout } : {}) }) }, auj()); }
     const v = mesurer(y).valeur, combien = q ? `${nbr(a.quantite)}${v ? `, ${eur(v)}` : ""}` : eur(v);
-    return { ok: true, nom: y.nom, icone: classeDe(y).icone, montant: v, change: x ? "modifie" : "neuf", remplace: !!x && avant !== v, avant: x ? eur(avant) : null, apres: combien, detail: double, doute: !!a.doute || !!double, phrase: `${y.nom} : ${combien}`, appliquer: () => garderActif(E, y) };
+    return { ok: true, nom: y.nom, icone: classeDe(y).icone, montant: v, change: x ? "modifie" : "neuf", remplace: !!x && avant !== v, avant: x ? eur(avant) : null, apres: combien, detail: double || (!x && a.cout > 0 ? `payé ${eur(a.cout)}` : ""), doute: !!a.doute || !!double, phrase: `${y.nom} : ${combien}`, appliquer: () => garderActif(E, y) };
   } },
   "titre-ajouter": { quoi: "Ajoute au patrimoine une action, un ETF ou une crypto que la personne possède et qui n’y est pas encore. Ce qui manque est demandé.", champs: { nom: T("Le nom, par exemple Nvidia", { requis: true }), genre: C(["action", "etf", "altcoin"], "action, etf ou altcoin pour une crypto"), enveloppe: C(["pea", "cto", "assurance-vie", "per"], "Le compte, seulement s’il est dit. cto = compte-titres"), quantite: N("Le nombre d’actions ou de parts achetées", 0, 1e12), prix: V("Le prix payé pour une part"), montant: V("La somme payée en tout"), vendu: C(["non", "part", "tout"], "Seulement si la personne dit si elle a déjà revendu"), recu: V("La somme reçue pour la vente") }, risque: "simple", parcours: "patrimoine", preparer: (a, E) => ajouterTitre(a, E) },
   "actif-mouvement": { quoi: "Note une opération déjà faite par la personne sur une ligne de son patrimoine : achat, vente, versement, retrait, dividende, frais.", champs: { nom: T("Le nom de la ligne", { requis: true }), sens: C(["achat", "vente", "revenu", "frais"], "achat ou versement = achat, vente ou retrait = vente, dividende ou intérêts reçus = revenu", { requis: true }), quantite: N("Le nombre de parts", 0, 1e12), prix: V("Le prix d’une part"), montant: V("Le montant total"), part: N("La part de la ligne, en %, par exemple 50 pour la moitié, 100 pour tout", 0, 100), frais: V("Les frais payés en plus"), jour: J() }, risque: "simple", parcours: "patrimoine", preparer: preparerMouvement },
@@ -724,10 +747,12 @@ const R = {
     // « Combien il me reste pour janvier ? » : le mois demandé, pas celui qui est à l'écran
     if (a.mois && a.quoi === "reste") { const k = quelMois(a, E), z = E.mois[k], nom = moisNom(k); if (!z) return k < moisReel() ? non(`Je n’ai rien de noté pour ${moisNom(k, { annee: true })}.`) : { ok: true, nom: "Réponse", phrase: `${cap(nom)} n’est pas encore préparé, alors je n’ai pas de chiffre à te donner. Dis-moi « prépare ${nom} » : je reprends tes lignes, et on calcule.` }; return { ok: true, nom: "Réponse", phrase: z.genere ? LIRE.reste({}, z, E) : `${cap(nom)} n’est pas encore calculé : il manque des étapes. Ouvre ${nom}, on les remplit ensemble, et je te donne le chiffre.` }; }
     const m1 = moisDe(E), vers = m1.cle < moisReel() && (AVENIR.has(a.quoi) || (a.quoi === "reste" && (a.sans || a.achat || a.avec !== undefined))), m = vers ? E.mois[moisReel()] : m1; if (!m?.genere && vers) return non(`${cap(moisNom(m1.cle))} est terminé, et ${moisNom(moisReel())} n’est pas encore généré. Remplis-le avec moi, et je te réponds.`);
+    // Sans matelas choisi, aucun chiffre d'épargne n'est juste : elle le demande d'abord
+    if (a.quoi === "epargne" && !a.fait && sansMatelas(m) && !(a.montant > 0)) { return demander(DEMANDE, "montant", MATELAS.map((x) => ({ texte: eur(x), actions: matelasDit({ nom: "lire", args: { ...a, montant: x } }) }))); }
     // « Je peux me payer un canapé ? » : sans le prix, il n'y a rien à calculer
     if (a.envie && !a.achat && !a.montant) return m.genere ? demander("Ça coûte combien ?", "montant") : { ok: true, nom: "Réponse", phrase: PAS_PRET }; if (a.envie && a.montant) a = { ...a, achat: Math.abs(a.montant) };
     return { ok: true, nom: "Réponse", phrase: LIRE[a.quoi](a, m, E) }; } },
-  annuler: { quoi: "Annule le dernier changement fait par Pépite.", champs: {}, risque: "simple", preparer() { const d = pile.at(-1); return d ? { ok: true, nom: "Annuler", icone: "undo-2", change: "modifie", avant: null, apres: null, phrase: `C’est annulé : ${d.phrase}`, defaire: true } : non("Je n’ai rien à annuler."); } },
+  annuler: { quoi: "Annule le dernier changement fait par Pépite.", champs: {}, risque: "simple", preparer(a) { const d = pile.at(-1); if (d && recule && !a?.sur) return demander(`« ${d.phrase} », noté avant : je l’annule aussi ?`, "sur", [{ texte: "Oui, annule", args: { sur: true } }, { texte: "Non, garde", actions: [] }]); return d ? { ok: true, nom: "Annuler", icone: "undo-2", change: "modifie", avant: null, apres: null, phrase: `C’est annulé : ${d.phrase}`, defaire: true } : non("Je n’ai rien à annuler."); } },
   impossible: { quoi: "La personne demande un ordre à sa banque ou à un courtier, ou un paiement : Pépite ne le fait jamais.", champs: { quoi: C(["banque", "courtier", "paiement", "secret", "devise"], "Le refus. devise : une autre monnaie à convertir. secret : la personne a écrit un numéro de carte ou un IBAN", { requis: true }) }, risque: "lire", preparer: (a) => ({ ok: true, nom: "Non", refus: true, phrase: { banque: "Ça, je ne peux pas : je n’ai aucun accès à ta banque, et c’est voulu. Fais le virement dans l’appli de ta banque, puis dis-moi « c’est viré » et je le note.", courtier: "Je ne passe jamais d’ordre, et je ne dis pas quoi acheter ou vendre. Une fois l’opération faite de ton côté, je peux la noter.", paiement: "Je ne peux rien payer à ta place : je n’ai aucun accès à ton argent. Une fois payé, dis-le-moi et je le note.", devise: "Je ne convertis pas les monnaies : le cours change chaque jour, et je ne l’ai pas. Regarde le montant en euros sur ton relevé, puis donne-le-moi et je le note.", secret: "Efface ce message et n’écris jamais un numéro de carte ou un IBAN ici, ni dans une autre conversation. Je n’en ai pas besoin, et je n’ai rien noté. Si tu l’as aussi donné à quelqu’un que tu ne connais pas, appelle ta banque." }[a.quoi] }) },
 };
 // Les curseurs du simulateur reçoivent les chiffres dits, puis l'écran s'ouvre.
@@ -743,7 +768,17 @@ export const ACTIONS = Object.fromEntries(Object.entries(R).map(([nom, r]) => {
 
 // --- exécuter, confirmer, annuler -----------------------------------------------------------------------------------------------------
 let pile = []; // ce que Pépite peut défaire, du plus ancien au plus récent
-auChangement(() => { pile = []; memo = null; });
+let recule = false; // la dernière chose dite est déjà défaite ou laissée de côté : « annule » ne remonte pas plus loin sans demander
+auChangement(() => { pile = []; memo = null; recule = false; });
+/** Une carte ou une question laissée de côté : ce qui avait été noté avant ne s'annule plus d'un seul mot. */
+export const reculer = () => { recule = true; };
+/** La dernière chose notée par Pépite, encore en place : { phrase, noms, ops:[{ id, cle }], actifs:[{ id, op }], quand, recule }, ou null. */
+export const derniere = () => { const x = pile.at(-1); return x ? { ...x, recule, memo } : null; };
+// Les dépenses et les mouvements qui n'étaient pas là avant.
+function nouveaux(avant) {
+  const vus = new Set(Object.values(avant.mois || {}).flatMap((m) => m.depenses.flatMap((d) => (d.ops || []).map((o) => o.id)))), deja = new Set((avant.actifs || []).flatMap((a) => (a.ops || []).map((o) => o.id)));
+  return { ops: Object.entries(Etat.E.mois).flatMap(([cle, m]) => m.depenses.flatMap((d) => (d.ops || []).filter((o) => o.id && !vus.has(o.id)).map((o) => ({ id: o.id, cle })))), actifs: Etat.E.actifs.flatMap((a) => (a.ops || []).filter((o) => o.id && !deja.has(o.id)).map((o) => ({ id: a.id, op: o.id }))) };
+}
 const TOUCHE = (nom) => !["lire", "ouvrir"].includes(ACTIONS[nom].risque) && nom !== "annuler";
 
 /** Applique tout en une seule fois. Ce qui ne passe pas est rendu dans rates, jamais annoncé comme fait. */
@@ -751,10 +786,10 @@ export function executer(actions) {
   const L = (actions || []).filter((a) => a && Object.hasOwn(ACTIONS, a.nom)), faits = [], rates = []; let ecran = null, defait = null;
   const noter = (nom, p) => { const q = rendre(p); faits.push({ nom, phrase: q.phrase, titre: q.nom, icone: q.icone || null, avant: q.avant ?? null, apres: q.apres ?? null, montant: q.montant ?? null, change: q.change || null, ...(q.lignes?.length ? { lignes: q.lignes } : {}), ...(q.alertes?.length ? { alertes: q.alertes } : {}) }); if (q.ecran) ecran = q.ecran; };
   const une = (a) => { const p = ACTIONS[a.nom].preparer(a.args || {}, Etat.E); if (!p.ok) { rates.push({ nom: a.nom, phrase: p.phrase, question: p.question, args: a.args }); if (p.ecran) ecran = p.ecran; return; } if (p.defaire) { defait = p; return; } p.regler?.(); p.appliquer?.(); noter(a.nom, p); };
-  if (L.length === 1 && L[0].nom === "annuler") { une(L[0]); if (defait) { const d = pile.pop(); d.annuler(); noter("annuler", defait); } return { faits, rates, annuler: null, ecran }; }
+  if (L.length === 1 && L[0].nom === "annuler") { une(L[0]); if (defait) { const d = pile.pop(); d.annuler(); noter("annuler", defait); recule = true; } return { faits, rates, annuler: null, ecran }; }
   if (!L.some((a) => TOUCHE(a.nom))) { L.forEach(une); return { faits, rates, annuler: null, ecran }; }
   const debut = JSON.parse(JSON.stringify(Etat.E)), r = photo(); maj(() => L.forEach(une)); const durs = faits.filter((f) => TOUCHE(f.nom)); let annuler = null;
-  if (durs.length) { const x = { phrase: durs.map((f) => f.titre).slice(0, 3).join(", ") + (durs.length > 3 ? "…" : ""), annuler: r }; pile.push(x); if (pile.length > 10) pile.shift(); annuler = () => { if (pile.includes(x)) { pile = pile.filter((y) => y !== x); r(); } }; }
+  if (durs.length) { const x = { phrase: durs.map((f) => f.titre).slice(0, 3).join(", ") + (durs.length > 3 ? "…" : ""), annuler: r, noms: durs.map((f) => f.nom), passees: durs.every((f) => /déjà (?:passée?|arrivée?)$/.test(f.phrase || "")), quand: Date.now(), ...nouveaux(debut) }; if (!x.ops.length && memo && durs.some((f) => f.nom === "depense-corriger")) x.ops = Object.entries(Etat.E.mois).flatMap(([cle, m]) => (m.depenses.some((d) => (d.ops || []).some((o) => o.id === memo)) ? [{ id: memo, cle }] : [])); if (!x.actifs.length && durs.some((f) => f.nom === "actif-mouvement")) x.actifs = pile.at(-1)?.actifs || []; recule = false; pile.push(x); if (pile.length > 10) pile.shift(); annuler = () => { if (pile.includes(x)) { pile = pile.filter((y) => y !== x); r(); } }; }
   const fin = durs.some((f) => !f.lignes) ? comparer(debut, (F) => { Object.assign(F, JSON.parse(JSON.stringify(Etat.E))); }).lignes : [], effets = fusionner([...faits.map((f) => f.lignes || []), fin].filter((x) => x.length)); return { faits, rates, annuler, ecran, ...(effets.length ? { lignes: effets } : {}) };
 }
 
@@ -772,7 +807,7 @@ export function aConfirmer(actions, E = Etat.E, { doute = false } = {}) {
   const { lignes } = examiner(actions, E), dedans = ({ a, p }) => (a.nom === "ligne-mettre" && p.ok && p.change === "neuf" && a.args?.montant === 0 ? lignes.filter((y) => y.a.nom === "depense-noter" && !y.p.ok && y.a.args?.montant > 0 && nu(y.a.args.poste) === nu(a.args.nom)) : []);
   const D = lignes.filter(({ a, p }) => TOUCHE(a.nom) && p.ok && !p.reglage && !p.navigue && !p.discret).flatMap((x) => { const F = dedans(x); return F.length ? F.map((y) => ({ a: y.a, p: { ...x.p, liste: undefined, nom: propre(y.a.args.note || "") || x.p.nom, detail: `${x.p.nom}, nouveau poste`, montant: y.a.args.montant, apres: eur(y.a.args.montant), doute: !!y.a.args.doute } })) : [x]; }); if (!D.length) return null;
   const danger = D.some(({ a }) => ACTIONS[a.nom].risque === "supprimer"); if (D.length === 1 && !danger && !doute && !D[0].p.remplace && !D[0].p.doute && !D[0].a.ia) return null;
-  const recap = D.map(({ a, p }) => ({ icone: p.icone, nom: p.nom, avant: p.avant ?? null, apres: p.apres ?? null, montant: p.montant ?? null, detail: [p.detail, ...(p.alertes || []).filter((y) => AVANT.has(y.cle)).map((y) => y.texte)].filter(Boolean).join(". "), change: p.change, action: a.nom, ...(p.alertes?.length ? { alertes: p.alertes } : {}) })), tout = D.every(({ p }) => p.change === "retire");
+  const recap = D.map(({ a, p }) => ({ icone: p.icone, nom: p.nom, avant: p.avant ?? null, apres: p.apres ?? null, montant: p.montant ?? null, detail: [[p.detail, p.payeur].filter(Boolean).join(", "), ...(p.alertes || []).filter((y) => AVANT.has(y.cle)).map((y) => y.texte)].filter(Boolean).join(". "), change: p.change, action: a.nom, ...(p.alertes?.length ? { alertes: p.alertes } : {}) })), tout = D.every(({ p }) => p.change === "retire");
   const listes = new Set(D.map(({ p }) => p.liste)), l = listes.size === 1 ? [...listes][0] : null, total = l ? somme(D, ({ p }) => p.montant) : null, quoi = l && D.every(({ p }) => p.change === "neuf") ? pluriel(D.length, { charges: "charge", depenses: "dépense", revenus: "revenu" }[l]) : D.length > 1 ? pluriel(D.length, "changement") : D[0].p.nom;
   return { titre: tout ? `Supprimer ${D.length > 1 ? pluriel(D.length, "ligne") : `« ${D[0].p.nom} »`} ?` : `${quoi}${total !== null && D.length > 1 ? `, ${eur(total)}` : ""}`, lignes: recap, total, oui: tout ? "Supprimer" : "Je note", ...(danger ? { danger: true } : {}) };
 }

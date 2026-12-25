@@ -82,7 +82,7 @@ Obligatoire dès que tu vends à des particuliers. Tu signes avec un médiateur 
 
 ## 8. L’assurance
 
-La responsabilité civile professionnelle n’est pas obligatoire pour cette activité, mais elle est conseillée : https://entreprendre.service-public.gouv.fr/vosdroits/F23668. Ici, je la prendrais avant l’ouverture : un calcul faux peut coûter de l’argent à quelqu’un. Décris l’appli par écrit à l’assureur, avec les mots « répartition type » et « communauté », et demande si c’est couvert.
+La responsabilité civile professionnelle n’est pas obligatoire pour cette activité, mais elle est conseillée : https://entreprendre.service-public.gouv.fr/vosdroits/F23668. Ici, je la prendrais avant l’ouverture : un calcul faux peut coûter de l’argent à quelqu’un. Décris l’appli par écrit à l’assureur, avec ces mots : « suivi de budget et de patrimoine saisi à la main, sans répartition proposée, avec une communauté », et demande si c’est couvert.
 
 ## 9. La marque
 

@@ -617,3 +617,11 @@ test("un message encore en modération ne paraît pas si l'auteur part ou est mi
   assert.equal(b.db.lire("SELECT COUNT(*) AS n FROM reponses")[0].n, 0);
   assert.deepEqual({ ...b.db.lire("SELECT sujets, membres FROM groupes WHERE id = 'budget'")[0] }, { sujets: 1, membres: 0 });
 });
+
+test("une réponse de Pépite se signale sans profil, le reste non", async () => {
+  const b = monter(), envoi = (type, id = "x") => b.envoyer("POST", "/v1/signalements", { type, id, raison: "Elle est fausse", extrait: "Mon IBAN FR7630006000011234567890189" });
+  assert.equal((await envoi("assistant")).statut, 200); const [x] = b.db.lire("SELECT * FROM signalements WHERE type = 'assistant'");
+  assert.equal(x.compte, "sans-profil"); assert.equal(x.raison, "Elle est fausse"); assert.ok(!x.extrait.includes("30006000011234567890189"));
+  for (const t of ["sujet", "reponse", "compte", "groupe"]) assert.equal((await envoi(t, "cadre-budget")).statut, 401, t);
+  let dernier; for (let i = 0; i < 25; i++) dernier = await envoi("assistant"); assert.equal(dernier.statut, 429, "une même connexion ne peut pas inonder l'équipe");
+});

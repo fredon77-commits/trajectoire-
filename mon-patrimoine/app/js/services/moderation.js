@@ -536,6 +536,7 @@ const VIOLENCES = [
   r(`\\b${AUTEUR} (?:me|m|nous) (?:a )?menace\\w* (?:de mort|avec (?:un|une|son|sa|le) (?:couteau|arme|fusil|batte|marteau|pistolet))\\b`),
   r(`\\b(?:peur|terrifiee?|terrorisee?|terreur|flippe|crains?) (?:de |d |par |a cause de )?(?:lui|elle|(?:mon|ma) (?:ex )?${PROCHE})(?= ?(?:$|[.!?,;]| (?:et|quand|depuis|car|mais|parce|qui|il|elle|le soir|tous|la nuit|chaque|tout) ?))`),
   /\bpeur (?:qu ?(?:il|elle) (?:me|nous|les|s en prenne|recommence|revienne|rentre)|de rentrer (?:chez moi|a la maison|chez nous)(?= ?(?:$|[.!?,;]| le soir| ce soir| a cause d))|quand (?:il|elle) (?:rentre|boit|crie|s enerve|est (?:la|bourree?|saoul|soul|enerve)))/u,
+  /\b(?:mon|ma|mes|notre) ex(?: (?:mari|femme|copain|copine|conjointe?|compagn(?:on|e)|mec))? (?:il |elle )?(?:a |est |veut |essaie |essaye |tente )?(?:encore |deja |toujours )?(?:(?:essaye|tente|cherche|voulu) (?:encore )?(?:de |d |a )?)?(?:rentrer|entrer|entree?|rentree?|forcer?|defoncer?|casser?)(?: (?:chez moi|chez nous|dans (?:la|ma) (?:maison|chambre)|la porte|ma porte|la serrure|cette nuit|de force|par la fenetre))+\b/u,
   r(`\\b${AUTEUR} (?:me|m) (?:a )?(?:suit partout|suivait partout|harcel\\w+|traque\\w*|enferm\\w+|terroris\\w+|poursui\\w+|surveille (?:tout|partout|sans arret|mon telephone))\\b`),
 ];
 // Quelqu'un tient l'argent de la personne : dans une appli de budget, ça se dit souvent comme ça.

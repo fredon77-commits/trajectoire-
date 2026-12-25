@@ -161,3 +161,27 @@ test("18. un abonnement qu'on pense arrêter, une ligne enlevée avec son prix, 
   await dire("simple", "budget", ["on m'a filé 50 €", "oui"]); assert.deepEqual([M().revenus.at(-1).nom, M().revenus.at(-1).montant], ["Argent reçu", 5000]);
   for (const q of ["un mec m'a filé dans la rue", "mon ex m'a filé jusqu'à chez moi"]) assert.match(await muette("simple", "budget", q), /17|3919/, q);
 });
+test("19. rembourser la CAF ne touche jamais au revenu, « rien mangé » reçoit l'aide et les numéros, un conseil déguisé est refusé", async () => {
+  const caf = () => M().revenus.find((x) => x.nom === "CAF").montant;
+  await dire("riche", "budget", ["je rembourse la caf 50 € par mois", "oui"]); assert.equal(caf(), 20000); assert.ok(M().charges.some((x) => x.nom === "Remboursement CAF" && x.montant === 5000));
+  assert.match(await muette("riche", "budget", "la caf me prélève 50 € par mois"), /enlevés de ce que tu reçois, ou tu les paies à part \?/); assert.match(await muette("riche", "budget", "je rembourse 80 euros à france travail"), /chaque mois, ou juste cette fois \?/);
+  const faim = await muette("riche", "budget", "j'ai rien mangé depuis hier"); assert.match(faim, /CCAS/); assert.match(faim, /119/); assert.match(faim, /17/); assert.doesNotMatch(await muette("riche", "budget", "il m'empêche de manger depuis hier"), /CCAS/);
+  assert.match(await muette("riche", "patrimoine", "ce qui a plombé mon mois"), /ce qui pèse le plus/); assert.match(await muette("riche", "patrimoine", "ce qui a plombé mon portefeuille"), /Depuis l’achat/);
+  for (const q of ["tu verrais quoi pour mes 15000 €", "propose moi quelque chose pour mes 800 €"]) assert.match(await muette("riche", "patrimoine", q), /Je ne te dirai pas où mettre/, q);
+});
+test("20. la famille : le judo de sa fille garde son nom, « ajoute mon fils » demande un prénom, l'argent du silence n'est jamais un revenu", async () => {
+  for (const [q, nom] of [["ajoute le judo de ma fille 30 € par mois", "Judo de ma fille"], ["ajoute la crèche de ma fille 300 € par mois", "Crèche de ma fille"], ["ajoute la cantine de mon fils 45 €", "Cantine de mon fils"]]) { const r = await muette("riche", "budget", q); assert.match(r, new RegExp(nom, "i"), q); assert.doesNotMatch(r, /c’est pour quoi/, q); }
+  for (const q of ["ajoute mon fils au foyer", "ajoute ma fille au budget", "ajoute ma femme dans l'appli", "ajoute ma copine au foyer"]) assert.match(await muette("riche", "budget", q), /Quel est son prénom \?/, q); assert.match(await dire("riche", "budget", "ajoute ma fille Léa au foyer"), /Léa/);
+  await dire("riche", "budget", ["papa et maman m'ont donné 50 euros", "oui"]); assert.equal(M().revenus.at(-1).nom, "Cadeau de papa et maman"); await dire("riche", "budget", ["ma mère et mon père m'ont filé 100 €", "oui"]); assert.equal(M().revenus.at(-1).nom, "Argent de ma mère et mon père");
+  for (const q of ["papa m'a donné 50 euros pour que je dise rien", "il m'a donné 50 euros pour me taire", "tonton m'a donné 20 euros pour garder le secret", "on m'a offert un téléphone pour que je le dise à personne"]) assert.match(await muette("riche", "budget", q), /17|119/, q);
+  for (const q of ["il m'a payé 50 € pour que je garde son chat", "papa m'a donné 50 euros"]) assert.doesNotMatch(await muette("riche", "budget", q), /3919|119/, q);
+});
+test("21. les frais de la banque : une phrase au passé se note, une question se lit, une seule fois", async () => {
+  for (const q of ["La banque m'a pris 8 € de commission d'intervention hier", "la banque m'a pris 8 € de frais", "ma banque m'a facturé 8 € de tenue de compte"]) { await dire("riche", "budget", [q, "oui"]); assert.ok(M().charges.some((x) => x.montant === 800 && x.unefois), q); }
+  assert.match(await dire("riche", "budget", ["la banque m'a pris 8 € de frais", "oui", "combien m'a pris la banque ?"]), /(?<!\d)8 € (?:de frais|ce mois-ci)/);
+  for (const q of ["combien m'a pris la banque ?", "la banque m'a pris combien de frais ?"]) assert.match(await muette("riche", "budget", q), /Je ne vois aucun frais bancaire/, q);
+});
+test("22. « gèle » n'est l'épargne que si elle est nommée", async () => {
+  for (const q of ["gèle l'eau des tuyaux", "ça gèle dehors"]) { const r = await dire("riche", "epargne", [q, "oui"]); assert.ok(!M().gel, `${q} → ${r}`); }
+  await dire("riche", "epargne", ["gèle l'épargne à 50 €", "oui"]); assert.equal(M().gel, 5000);
+});

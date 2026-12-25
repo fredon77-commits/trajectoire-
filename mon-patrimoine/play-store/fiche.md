@@ -38,7 +38,7 @@ Tu notes tes comptes, tes charges fixes, tes dépenses prévues et tes revenus d
 Tu choisis le matelas que tu veux garder à la fin du mois. L’appli calcule combien tu peux mettre de côté sans te mettre dans le rouge, et t’explique les placements qui existent, sans en choisir un pour toi.
 
 3. Tout mon patrimoine
-Livrets, assurance vie, PEA, compte titres, PER, SCPI, crowdfunding, crypto, immobilier, crédits : tu réunis tout au même endroit. Chaque placement a sa fiche, avec tes achats, tes ventes et ta plus ou moins value. Tu fais des simulations, tu composes ton plan de versements avec les supports de ton choix, et tu coches chaque versement du mois. Tu peux aussi importer un fichier de ton courtier.
+Livrets, assurance vie, PEA, compte titres, PER, SCPI, crowdfunding, crypto, immobilier, crédits : tu réunis tout au même endroit. Chaque placement a sa fiche, avec tes achats, tes ventes et ta plus ou moins value. Tu fais des simulations, tu composes ton plan de versements avec les supports de ton choix, et tu coches chaque versement du mois. Tu peux aussi importer les relevés de ta banque et un fichier de ton courtier.
 
 Ce qui est gratuit, ce qui est payant
 
@@ -47,7 +47,7 @@ Le parcours 3 demande un abonnement, au mois ou à l’année. Il n’y a pas d�
 
 Ce que l’appli ne fait pas encore
 
-La connexion automatique à ta banque n’est pas ouverte. Aujourd’hui, tu saisis tes comptes à la main ou tu importes un relevé. Ne t’abonne pas pour cette fonction : nous l’annoncerons quand elle marchera.
+La connexion automatique à ta banque n’est pas ouverte. Tu saisis tes comptes à la main ou, avec l’abonnement, tu importes un relevé. Ne t’abonne pas pour une connexion automatique : elle n’existe pas aujourd’hui.
 
 Tes chiffres restent sur ton téléphone
 

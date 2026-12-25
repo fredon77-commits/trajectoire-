@@ -1,6 +1,6 @@
 // Une conversation avec Pépite sans écran : les messages s'enchaînent comme dans ecrans/chat.js (question qui attend, récapitulatif, « oui », saisie guidée). Tout est inventé.
 import { E, propres } from "./pepite-aide.js";
-const Cerveau = await import("../app/js/services/cerveau.js"), Dialogue = await import("../app/js/pepite/dialogue.js"), { ACTIONS, executer, aConfirmer } = await import("../app/js/pepite/actions.js"), { reponse } = await import("../app/js/pepite/comprendre.js");
+const Cerveau = await import("../app/js/services/cerveau.js"), Dialogue = await import("../app/js/pepite/dialogue.js"), { ACTIONS, executer, aConfirmer } = await import("../app/js/pepite/actions.js"), { reponse } = await import("../app/js/pepite/comprendre.js"), { carte, claire, lasse } = await import("../app/js/pepite/attente.js");
 const LIRE = new Set(["lire", "ouvrir"]), risque = (f) => ACTIONS[f.nom]?.risque;
 /** parle(phrase) rend ce que Pépite répond, en une ligne. toucher(texte) choisit un bouton. attend() : la question ou la carte en cours. page : l'écran sous la conversation. */
 export function fil(contexte = {}) {
@@ -19,21 +19,22 @@ export function fil(contexte = {}) {
   }
   // Une phrase arrive alors qu'une question ou une carte attend.
   function concilier(P, Q, r, q) {
+    if (P && r.actions?.[0]?.nom === "annuler") { plan = null; Cerveau.laisser(); return dire("D’accord, je ne touche à rien."); }
     const X = P || Q; if (!X || r.reponse?.urgence || r.reponse?.appui) { if (Q) question = Q; return suivre(r); } if (r.rien) r = { ...r, reponse: { texte: "D’accord, ça, je ne le note pas." } };
-    const lues = r.actions?.length > 0 && !r.question && r.actions.every((a) => LIRE.has(risque(a)) || a.nom === "annuler"), rien = !r.reponse && !r.actions?.length && !r.question, perdue = rien || (!!r.reponse && !!(r.reste || r.exemples?.length)); X.relance = (X.relance || 0) + 1;
+    const nette = !!Q && !P && r.actions?.length > 0 && !r.question && claire(r), lues = r.actions?.length > 0 && !r.question && (nette || r.actions.every((a) => LIRE.has(risque(a)) || a.nom === "annuler")), rien = !r.reponse && !r.actions?.length && !r.question, perdue = rien || (!!r.reponse && !!(r.reste || r.exemples?.length)); X.relance = nette ? X.relance || 0 : lasse(X.relance, r, perdue);
     if (r.reponse || lues || rien) { if (perdue) dire(`Je n’ai pas compris « ${q} ».`); else if (lues) noter(executer(r.actions)); else dire(r.reponse.texte); if (Q && X.relance <= 2) { question = Q; poser(Q.question); } return; }
     const mes = P ? P.actions : X.relance > 1 ? Q.actions.filter((_, i) => i !== Q.question.i) : Dialogue.porter(Q), simples = (L) => L.every((a) => risque(a) === "simple");
-    if (!r.question?.attend && simples(mes) && simples(r.actions || [])) { plan = null; if (Q && mes.length) dire("Je garde aussi…"); return suivre(r.question && r.question.i === undefined ? Cerveau.joindre({ actions: mes }, r) : Cerveau.relire({ ...r, actions: [...mes, ...r.actions] })); }
+    if (!r.question?.attend && simples(mes) && simples(r.actions || [])) { plan = null; if (Q && mes.length) dire("Je garde aussi…"); return suivre({ ...(r.question && r.question.i === undefined ? Cerveau.joindre({ actions: mes }, r) : Cerveau.relire({ ...r, actions: [...mes, ...r.actions] })), relance: Q ? X.relance : 0 }); }
     plan = null; dire("Je laisse ma question de côté."); return suivre(r);
   }
   const avancer = (r) => { if (r?.reponse) return dire(r.reponse.texte); if (r?.fini) { if (r.fait?.faits.length || r.fait?.rates.length) noter(r.fait); return dire(r.dit); } dire(r?.dit); };
   const fini = () => { const x = propres(dits.join(" ")); dits = []; return x; };
   return {
     async parle(q) {
-      const court = reponse(q); if (Dialogue.etat()) { avancer(Dialogue.entendre(q)); return fini(); } if (plan && court) { const P = plan; plan = null; if (court === "oui" || court === "tout") noter(executer(P.actions)); else dire("D’accord, je ne touche à rien."); return fini(); }
-      if (court && court !== "annuler" && !question) { dire(court === "oui" ? "Je t’écoute." : "D’accord."); return fini(); } const P = plan, Q = question, ctx = { page: "mois", ...contexte, maintenant: contexte.maintenant || new Date() };
+      const court = reponse(q) || carte(q, plan); if (Dialogue.etat()) { avancer(Dialogue.entendre(q)); return fini(); } if (plan && court) { const P = plan; plan = null; if (court === "oui" || court === "tout") noter(executer(P.actions)); else { Cerveau.laisser(); dire("D’accord, je ne touche à rien."); } return fini(); }
+      if (court && court !== "annuler" && !question) { dire(court === "oui" ? "Je t’écoute." : "D’accord."); return fini(); } const P = plan, Q = question, ctx = { page: "mois", depense: !!P?.actions?.some((a) => a.nom === "depense-noter"), ...contexte, maintenant: contexte.maintenant || new Date() };
       const change = P && Dialogue.rectifier(P.actions, q), ote = P && !change && Dialogue.retirer(P.actions, q); if (change || ote) { plan = null; suivre(Cerveau.relire({ actions: change || ote.actions, reste: P.reste, sur: 0 })); return fini(); }
-      const r = await (Q ? Cerveau.suivre(Q, q, ctx) : Cerveau.demanderPlan(q, ctx)), Q2 = Q && r.ailleurs ? Q : null; question = null; concilier(P, Q2, r, q); return fini();
+      const r = await (Q ? Cerveau.suivre(Q, q, ctx) : Cerveau.demanderPlan(q, ctx)), Q2 = Q && r.ailleurs ? Q : null; question = null; if (Q && !Q2) r.relance = r.question && r.question.texte === Q.question.texte ? lasse(Q.relance, r, !r.mot?.startsWith("Je corrige")) : 0; concilier(P, Q2, r, q); return fini();
     },
     toucher(texte) { const q = question?.question || Dialogue.etat()?.question, i = q?.choix.findIndex((c) => propres(c.texte).startsWith(texte)); if (!(i >= 0)) return `pas de bouton « ${texte} »`; if (question) { const p = question; question = null; suivre(Cerveau.choisir(p, q.choix[i].valeur ?? i)); } else avancer(Dialogue.choisir(i)); return fini(); },
     attend: () => (plan ? `carte ${plan.titre}` : question?.question.texte || Dialogue.etat()?.question?.texte || ""), defaire: () => annuler?.(), guide: ouvre,

@@ -9,6 +9,7 @@
 import { positions, portefeuilles } from "./performance.js";
 import { classeDe, enPlacement, jourDe } from "./mouvements.js";
 import { somme } from "./budget.js";
+import { dureeMois } from "./epargne.js";
 import { PLACEMENTS, FISCAL } from "../contenu/taux.js";
 
 const REPOS = 90, TAUX = Object.fromEntries(PLACEMENTS.map((p) => [p.id, p])), NB = "\u00a0", nombre = (x, d = 1) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
@@ -45,8 +46,8 @@ export function constats(E, { depensesMois = 0, jour = jourDe(), tous = false, e
   const dispo = somme(biens.filter((p) => p.groupe === "disponible" && p.c.dispo === "immediate"), (p) => p.valeur), mois = depensesMois > 0 ? dispo / depensesMois : null, faite = mois !== null && mois >= 3;
   if (mois !== null && brut) {
     const pourquoi = "Une panne, un déménagement, un salaire en retard : cette réserve évite un découvert, ou de vendre un placement au mauvais moment. Le repère courant est de 3 à 6 mois de dépenses.";
-    if (faite) dire("secours", 20, "ok", "Épargne de secours en place", `Environ ${Math.floor(mois)} mois de dépenses disponibles tout de suite.`, pourquoi);
-    else dire("secours", 95, "alerte", "Épargne de secours légère", `Tu as de quoi tenir ${mois < 1 ? "moins d’un mois" : `environ ${Math.floor(mois)} mois`} sans revenu. Le repère courant est de 3 à 6 mois.`, pourquoi, { texte: "Voir mon plan du mois", a: "vers-plan", d: {} });
+    if (faite) dire("secours", 20, "ok", "Épargne de secours en place", `${dureeMois(mois).replace(/^./, (x) => x.toUpperCase())} de dépenses disponibles tout de suite.`, pourquoi);
+    else dire("secours", 95, "alerte", "Épargne de secours légère", `Tu as de quoi tenir ${dureeMois(mois)} sans revenu. Le repère courant est de 3 à 6 mois.`, pourquoi, { texte: "Voir mon plan du mois", a: "vers-plan", d: {} });
   }
 
   // Un contrat noté en un seul montant, et ses lignes en plus : le même argent compte deux fois.

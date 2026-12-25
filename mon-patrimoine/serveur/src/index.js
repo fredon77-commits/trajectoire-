@@ -27,7 +27,7 @@ const ROUTES = [
   ["POST", /^\/v1\/sujets\/([^/]+)\/reponses$/, salon.repondre],
   ["DELETE", /^\/v1\/reponses\/([^/]+)$/, salon.supprimerReponse],
   ["POST", /^\/v1\/merci$/, salon.remercier],
-  ["POST", /^\/v1\/signalements$/, salon.signaler],
+  ["POST", /^\/v1\/signalements$/, salon.signaler, "option"],
   ["POST", /^\/v1\/assistant$/, demanderAPepite],
   ["POST", /^\/v1\/achats\/verifier$/, verifierAchat, "option"],
 ];

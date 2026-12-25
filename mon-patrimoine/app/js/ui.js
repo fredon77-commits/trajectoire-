@@ -9,7 +9,7 @@ export const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp
 export const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const pluriel = (n, s, p = s + "s") => `${n} ${n > 1 ? p : s}`;
 // Un « ? » ou un « € » ne passe jamais seul à la ligne. Appliqué à tout texte affiché, jamais au contenu des champs.
-export const typo = (t) => t.replace(/ (?=[?!:;»€%])/g, "\u00a0").replace(/« /g, "«\u00a0");
+export const typo = (t) => t.replace(/ (?=[?!:;»€%])/g, "\u00a0").replace(/« /g, "«\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0"); // « 22 950 € » ne se coupe pas
 
 const F0 = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }), F2 = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
 // Les centimes ne s'affichent que s'il y en a.
@@ -194,12 +194,13 @@ export function arriere() {
   faire(b.dataset.a, { ...b.dataset }, b); return true;
 }
 addEventListener("popstate", () => { garde = false; if (muet) muet = false; else arriere(); setTimeout(garder, 0); });
+try { history.scrollRestoration = "manual"; } catch { /* bac à sable */ } // sinon le navigateur remet la page à l'ancienne hauteur, après nous
 const haut = () => document.scrollingElement?.scrollTo({ top: 0, behavior: "instant" });
 
 export function aller(page, p = {}, { racine = false } = {}) {
   N.feuilles = [];
   if (racine) N.pile = []; else N.pile.push({ page: N.page, p: N.p, y: scrollY });
-  N.page = page; N.p = p; N.sens = racine ? "fond" : "avant"; rendu(); haut();
+  N.page = page; N.p = p; N.sens = racine ? "fond" : "avant"; rendu(); haut(); replacer();
 }
 export function retour() {
   const f = N.feuilles.filter((x) => !x.sort).pop();
@@ -228,7 +229,7 @@ export function fermer(cle) {
 let bulles = [], nb = 0;
 // Une feuille ouverte après une bulle a besoin de tous ses boutons : la bulle attend dessous, « Annuler » revient à la fermeture.
 const attend = (b) => N.feuilles.some((f) => !f.sort && f.rang > b.t);
-export const bulleVue = () => bulles.filter((b) => !attend(b)).map((b) => `<div class="bulle ${b.ton || ""}" data-k="b${b.t}">${ico(b.ton === "non" ? "circle-alert" : "check", 20)}<span>${h(b.texte)}</span>${b.annuler ? `<button data-a="bulle-annuler">Annuler</button>` : ""}</div>`).join("");
+export const bulleVue = () => bulles.filter((b) => !attend(b)).map((b) => `<div class="bulle ${b.ton || ""}" data-k="b${b.t}">${ico(b.ton === "non" ? "circle-alert" : b.ton === "demande" ? "circle-question-mark" : "check", 20)}<span>${h(b.texte)}</span>${b.annuler ? `<button data-a="bulle-annuler">Annuler</button>` : ""}</div>`).join("");
 export const taire = () => { bulles = []; };
 // « Annuler » reste 8 secondes, même si un autre message arrive entre-temps.
 export function dire(texte, { annuler, ton } = {}) {
@@ -241,13 +242,15 @@ function montrer(b) {
 // Deux suppressions coup sur coup : après avoir rendu la dernière, « Annuler » propose de rendre celle d'avant.
 agir({ "bulle-annuler": () => { const b = bulles.find((x) => x.annuler); taire(); b?.annuler(); if (b?.avant) { b.avant.t = ++nb; bulles = [b.avant]; montrer(b.avant); } else { rendre(); setTimeout(recentrer, 30); } } });
 // La bulle se pose là où elle ne cache aucun bouton : au-dessus de la barre du bas, sinon un peu plus haut, sinon sous la tête (ou au-dessus de la feuille ouverte).
+const replacer = () => { if (bulles.length) setTimeout(() => { const z = document.getElementById("bulles"); if (z) z._k = null; placerBulle(); }, 340); }; // la page a changé dessous
 function placerBulle() {
   const z = document.getElementById("bulles"), k = z?.firstElementChild?.dataset.k; if (!k) return; const H = z.offsetHeight; if (z._k !== k) { z._k = k; z._y = NaN; }
   const f = [...document.querySelectorAll(".voile:not(.sort) .feuille")].pop(), zone = f || document.getElementById("app"), R = (e) => e.getBoundingClientRect();
   const bas = Math.min(innerHeight, ...[...zone.querySelectorAll(f ? ".f-pied, .chat-saisie" : ".onglets, .onglets *, .collant > :first-child, .repondre")].map((e) => R(e).top).filter((y) => y > innerHeight / 3)) - H - 10;
   const tete = f ? R(f).top - H - 10 : (zone.querySelector(".haut") ? R(zone.querySelector(".haut")).bottom : 0) + 8;
-  const C = [...zone.querySelectorAll("button, a[href], input, select, textarea, summary")].map(R).filter((b) => b.width && b.bottom > 0 && b.top < innerHeight);
-  const caches = (y) => C.filter((b) => b.top < y + H && b.bottom > y).length;
+  const poids = (e) => (e.matches("input, select, textarea, .recherche") ? 30 : e.matches("h1, h2, .gros, .tres-gros") ? 25 : 10);
+  const C = [...zone.querySelectorAll("button, a[href], input, select, textarea, summary, h1, h2, .gros, .tres-gros")].map((e) => [R(e), e]).filter(([b]) => b.width && b.bottom > 0 && b.top < innerHeight).map(([b, e]) => [b, poids(e)]);
+  const caches = (y) => C.reduce((n, [b, p]) => n + (b.top < y + H && b.bottom > y ? p : 0), 0);
   const Y = [z._y, ...Array.from({ length: 16 }, (_, i) => bas - i * 12), ...Array.from({ length: f ? 1 : 10 }, (_, i) => tete + i * 12)].filter((y) => y >= 8 && y <= bas); if (!Y.length) Y.push(Math.max(8, bas));
   z._y = Y.reduce((m, y) => (caches(y) < caches(m) ? y : m)); z.style.top = `${z._y}px`;
 }

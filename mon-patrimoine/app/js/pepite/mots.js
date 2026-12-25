@@ -15,7 +15,7 @@ charges|Crédit immobilier|credit immobilier,credit immo,credit maison,credit ap
 charges|Électricité, gaz|electricite,elec,electricite gaz,gaz,gaz electricite,energie,lumiere,chauffage,courant electrique,facture electricite,jus
 charges|Eau|eau,facture eau
 charges|Internet|internet,box,box internet,fibre,wifi,adsl,fibre internet,internet box,connexion internet
-charges|Téléphone|telephone,telephones,telephone portable,telephones portables,portable,portables,mobile,mobiles,forfait,forfaits,forfait telephone,forfait mobile,forfait portable,forfaits telephone,tel,abonnement telephone,ligne telephone
+charges|Téléphone|telephone,telephones,telephone portable,telephones portables,portable,portables,mobile,mobiles,forfait,forfaits,forfait telephone,forfait mobile,forfait portable,forfaits telephone,tel,abonnement telephone,ligne telephone,forfait tel,abonnement tel,abo tel,abo telephone,abonnement mobile,forfait telephonique,abonnement portable,ligne mobile,ligne portable,telephone mobile,tel portable,forfait gsm
 charges|*Téléphone, internet|box telephone,telephone box,internet telephone,telephone internet
 charges|Assurance logement|assurance habitation,assurance maison,assurance logement,assurance appartement,assurance appart,assurance habitat,habitation
 charges|Assurance auto|assurance auto,assurance voiture,assurance vehicule,assurance bagnole,assurance automobile

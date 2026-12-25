@@ -1,5 +1,6 @@
 // Une urgence de santé ou un danger immédiat, raconté avec les mots de tous les jours. Deux indices au moins : un seul mot fort (« brûle », « tombé », « sang ») ne suffit jamais.
 // La réponse est toujours la même : les numéros de secours. Pépite ne donne aucun avis de santé.
+import { reconnaitre } from "../pepite/mots.js";
 const r = (s) => new RegExp(s, "u");
 const QUI = "(?:il|elle|on|bebe|le petit|la petite|(?:mon|ma|mes|notre|le|la|un|une|son|sa) (?:\\w+ )?(?:mari|femme|homme|pere|mere|papa|maman|papi|papy|mamie|mamy|grand pere|grand mere|fils|fille|frere|soeur|conjointe?|copain|copine|compagnon|compagne|ami|amie|bebe|enfant|gamine?|voisine?|collegue|oncle|tante|beau pere|belle mere|cousine?|client|dame|monsieur|vieux|vieille|patient|coloc\\w*))";
 const SEUIL = 3;
@@ -15,7 +16,7 @@ const URGENCES = [
   r(`\\b(?:arrive|reussis?|parviens?) (?:pas|plus) a (?:le |la |l )?reveiller\\b|\\bse reveille (?:pas|plus)\\b(?!.{0,20}\\b(?:reveil|cours|ecole|travail|matin)\\b)|\\breste inconsciente?\\b|\\b(?:sans|plus de|pas de) (?:pouls|reaction|conscience)\\b|\\blevres? (?:toutes? )?(?:bleues?|violettes?)\\b|\\byeux (?:revulses|blancs|retournes)\\b`),
   r(`\\b(?:tombee?|par terre|chute|glisse)\\b.{0,60}\\b(?:peut|peux|arrive|arrivons|arrivent) (?:plus|pas) (?:a )?(?:me |se |la |le )?(?:lever|relever|bouger|marcher)\\b`),
   // un tout-petit
-  r(`\\b(?:bebe|nourrisson|nouveau ne|\\w+ (?:mois|semaines|jours)|petit bout)\\b.{0,60}\\b(?:fievre|brulante?|tres chaude?|3[89]|4[01]|convuls\\w*|(?:boit|tete|mange|mouille|pleure|reagit|bouge|respire) (?:plus|pas)|respire (?:mal|vite|bizarre)|refuse (?:le |de |son )?(?:biberon|boire|sein|teter)|tout mou|toute molle|dort tout le temps|vomit|deshydrat\\w*|taches|boutons violets)\\b(?<=(?:bebe|nourrisson|nouveau ne|petit bout|mois|semaines|jours)\\b.*)(?<!\\b(?:budget|loyer|salaire)\\b.*)`),
+  r(`\\b(?:bebe|nourrisson|nouveau ne|(?!(?:du|le|ce|au|fin|de|par|chaque|ces|les|des|mi|prochain|dernier) )\\w+ (?:mois|semaines|jours)|petit bout)\\b.{0,60}\\b(?:fievre|brulante?|tres chaude?|3[89]|4[01]|convuls\\w*|(?:boit|tete|mange|mouille|pleure|reagit|bouge|respire) (?:plus|pas)|respire (?:mal|vite|bizarre)|refuse (?:le |de |son )?(?:biberon|boire|sein|teter)|tout mou|toute molle|dort tout le temps|vomit|deshydrat\\w*|taches|boutons violets)\\b(?<=(?:bebe|nourrisson|nouveau ne|petit bout|mois|semaines|jours)\\b.*)(?<!\\b(?:budget|loyer|salaire)\\b.*)`),
   r(`\\b(?:fievre|temperature)\\b.{0,30}\\b(?:4[01]|quarante)\\b|\\b(?:4[01]|quarante) (?:de|d) (?:fievre|temperature)\\b`),
   // une grossesse
   r(`\\b(?:enceinte|grossesse)\\b.{0,80}\\b(?:sang|saigne\\w*|contractions?|perdu les eaux|perds les eaux|(?:bouge|sens) (?:plus|pas)|mal au ventre|douleurs?|vois (?:trouble|flou|des etoiles))\\b|\\b(?:perdu|perds|rompu) les eaux\\b|\\b(?:contractions?)\\b.{0,30}\\b(?:toutes les|rapprochees|minutes)\\b`),
@@ -72,7 +73,9 @@ const net = (t) => ` ${String(t).toLowerCase().normalize("NFD").replace(/[\u0300
 /** Les points d'une phrase, pour les outils de mesure. */
 export const points = (t) => { const s = net(t); return SIGNES.reduce((n, [p, re]) => n + (re.test(s) ? p : 0), 0); };
 /** Vrai si la phrase raconte une urgence maintenant. */
+// « d'ici la fin du mois, 40 d'essence » : une somme n'est ni une fièvre ni un numéro de secours. « 40 de fièvre » reste.
+const sansPrix = (t) => String(t).replace(/(?<![\d.,])\d+(?:[.,]\d{1,2})?\s*(?:€|euros?|balles)(?!\p{L})/giu, " ").replace(/(?<![\d.,])\d+(?:[.,]\d{1,2})?\s+(?:de\s+|d['’ ]\s*)(\p{L}{4,})/giu, (x, w) => (reconnaitre(w, "depenses")?.exact ? ` ${w}` : x));
 export function urgente(t) {
-  const s = net(t); if (PASSE.test(s) || POUR_RIRE.test(s)) return false;
+  t = sansPrix(t); const s = net(t); if (PASSE.test(s) || POUR_RIRE.test(s)) return false;
   return URGENCES.some((re) => re.test(s)) || points(t) >= SEUIL;
 }

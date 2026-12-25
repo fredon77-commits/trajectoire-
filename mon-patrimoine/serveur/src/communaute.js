@@ -203,16 +203,18 @@ export async function remercier({ db, corps, compte }) {
 
 /* --- signalements --- */
 
-export async function signaler({ env, db, corps, compte, plusTard }) {
+export async function signaler({ env, db, ip, corps, compte, plusTard }) {
   const { type } = corps;
+  // Une réponse de Pépite se signale sans profil : c'est une IA, chacun doit pouvoir le faire. Le reste du Salon demande un profil.
+  if (type !== "assistant" && !compte) throw new Erreur(401, "non-connecte", "Crée d’abord ton profil pour continuer.");
   if (!["sujet", "reponse", "compte", "groupe", "assistant"].includes(type)) throw invalide("La demande est mal formée.");
-  const raison = masquer(texteEntre(corps.raison, 1, 300, "la raison du signalement"));
+  const raison = masquer(texteEntre(corps.raison, 1, 300, "la raison du signalement")), qui = compte || { id: `sans-profil:${ip}`.slice(0, 80) };
   const extrait = typeof corps.extrait === "string" ? masquer(corps.extrait.slice(0, 500)) : null;
-  await limiter(db, `signaler:${compte.id}`, 20, HEURE, "Merci, on a bien reçu tes signalements. Laisse-nous un moment pour les lire.");
+  await limiter(db, `signaler:${qui.id}`, 20, HEURE, "Merci, on a bien reçu tes signalements. Laisse-nous un moment pour les lire.");
 
   // Une réponse de Pépite : il n'y a rien à masquer, une personne lira l'extrait.
   if (type === "assistant") {
-    await enregistrer(db, type, nouvelId(), compte, raison, extrait);
+    await enregistrer(db, type, nouvelId(), compte || { id: "sans-profil" }, raison, extrait);
     return { ok: true };
   }
 

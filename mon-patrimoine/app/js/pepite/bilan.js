@@ -3,7 +3,7 @@
 import { bilanDe, parcours } from "../etat.js";
 import { cleMois, etapesDe, manquePour, parJour, tenable } from "../calculs/budget.js";
 import { synthese } from "../calculs/patrimoine.js";
-import { constats } from "../calculs/constats.js";
+import { constats } from "../calculs/constats.js"; import { dureeMois } from "../calculs/epargne.js";
 import { GROUPES } from "../contenu/classes.js";
 import { eur as montant } from "../ui.js";
 import { ACTIONS } from "./actions.js";
@@ -58,7 +58,7 @@ function pasPret(m) {
 function duPatrimoine(E, depenses) {
   const s = synthese(E.actifs), L = [`${eur(s.net)} en tout${s.dette ? `, crédits de ${eur(s.dette)} déjà retirés` : ""}`];
   if (s.gain !== null) L.push(`${s.gain < 0 ? "Moins-value" : "Plus-value"} de ${eur(Math.abs(s.gain))}${s.connus < s.lignes.length - s.dettes.length ? ", là où tu as noté ton prix d’achat" : ""}`);
-  if (s.disponible) { const n = depenses > 0 ? s.disponible / depenses : 0; L.push(`${eur(s.disponible)} disponibles tout de suite${n ? `, ${n < 1 ? "moins d’un mois" : `environ ${Math.floor(n)} mois`} de dépenses` : ""}`); }
+  if (s.disponible) { const n = depenses > 0 ? s.disponible / depenses : 0; L.push(`${eur(s.disponible)} disponibles tout de suite${n ? `, ${dureeMois(n)} de dépenses` : ""}`); }
   const g = s.parGroupe[0], nom = g && GROUPES.find((x) => x.id === g.id)?.nom; if (nom && s.parGroupe.length > 1) L.push(`Ta plus grosse part : ${nom.toLowerCase()}, ${Math.round(g.part)} %`);
   return `Ton patrimoine :\n${L.map((x) => `- ${x}`).join("\n")}`;
 }
@@ -69,8 +69,8 @@ function regarder(m, E, veut, depenses) {
   if (b && b.parCompte.length > 1 && b.parCompte.some((c) => c.apres < 0)) return "À regarder d’abord : un de tes comptes finit sous zéro, alors que l’ensemble tient. Un virement entre tes comptes suffit.";
   if (b && parcours() !== "budget" && b.matelas && b.finApres < b.matelas) return `À regarder d’abord : il manque ${eur(b.matelas - b.finApres)} pour garder ton matelas entier.`;
   const c = veut.patrimoine ? constats(E, { depensesMois: depenses, eur, tous: true }).find((x) => x.ton === "alerte" && !/^(?:achat|date|prix)-/.test(x.regle)) : null; if (c) return `À regarder d’abord : ${c.titre.charAt(0).toLowerCase()}${c.titre.slice(1).replace(/\.$/, "")}. ${c.texte}`;
-  if (b && parcours() !== "budget" && b.resteAPlacer) return `Bonne nouvelle : tu peux encore mettre ${eur(b.resteAPlacer)} de côté sans toucher à ton matelas.`;
-  const j = b ? Math.floor(parJour(b, m.cle) / 100) * 100 : 0; return j ? `Pour tes dépenses prévues, ça fait environ ${eur(j)} par jour jusqu’à la fin du mois.` : "";
+  if (b && parcours() !== "budget" && m.matelas !== null && b.maintenant) return `Bonne nouvelle : tu peux encore mettre ${eur(b.maintenant)} de côté sans toucher à ton matelas.`;
+  const j = b ? Math.floor(parJour(b, m.cle) / 100) * 100 : 0; return j ? `Pour tes dépenses prévues, ça fait ${eur(j)} par jour jusqu’à la fin du mois.` : "";
 }
 
 // « Le bilan de mon PEA », « le point sur mon Bitcoin » : ces lignes-là, pas tout le reste.

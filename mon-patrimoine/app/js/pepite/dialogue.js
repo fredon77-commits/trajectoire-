@@ -14,6 +14,7 @@ import { ACTIONS, executer, trouverComptes, TITRE } from "./actions.js";
 import { montants, reperer, abime, completer, rienQue, redis } from "./nombres.js";
 import { nu, reconnaitre } from "./mots.js";
 import { endirect } from "./puisje.js";
+import { surCarte } from "./corriger.js";
 import { repondreTitre } from "./titre.js";
 import { ecartDit } from "./tournures.js";
 import { somme, comptesDe, mettreComptes, estPassee, manquePour } from "../calculs/budget.js";
@@ -80,7 +81,7 @@ const nomme = (a) => nu([a.args?.note, a.args?.nom, a.args?.cherche].filter((x) 
 export function rectifier(actions, phrase, x = rectifie(phrase)) {
   // « Le loyer augmente de 15 euros », « en fait 20 » : c'est l'augmentation qui change, ou le nouveau loyer si la somme est grande.
   const e = actions?.length === 1 && actions[0].nom === "ligne-mettre" && actions[0].args.plus && x?.montant > 0 && !x.nom ? actions[0].args : null; if (e) { const { plus, ...args } = e, avant = ecartDit(e, Etat.E).avant || 0; return [{ nom: "ligne-mettre", args: x.montant < avant / 2 ? { ...e, plus: plus < 0 ? -x.montant : x.montant } : { ...args, montant: x.montant } }]; }
-  if (!x || !actions?.length) return null; const S = actions.map((a, i) => ({ a, i })).filter(({ a }) => somme0(a) !== null), N = x.nom ? S.filter(({ a }) => ` ${nomme(a)} `.includes(` ${x.nom} `) || ` ${x.nom} `.includes(` ${nomme(a)} `)) : S, V = x.ancien ? N.filter(({ a }) => somme0(a) === x.ancien) : N, y = V.at(-1); if (!y) return null;
+  if (!x || !actions?.length) return surCarte(actions, phrase, Etat.E); const S = actions.map((a, i) => ({ a, i })).filter(({ a }) => somme0(a) !== null), N = x.nom ? S.filter(({ a }) => ` ${nomme(a)} `.includes(` ${x.nom} `) || ` ${x.nom} `.includes(` ${nomme(a)} `)) : S, V = x.ancien ? N.filter(({ a }) => somme0(a) === x.ancien) : N, y = V.at(-1); if (!y) return surCarte(actions, phrase, Etat.E);
   const vieux = somme0(y.a), neuf = (a) => { const { autre: _, ...args } = a.args; return { ...a, args: { ...args, montant: a.args.montant < 0 ? -x.montant : x.montant, ...(args.attend ? { attend: { texte: redit(args.attend.texte, vieux, x.montant), choix: args.attend.choix.map((c) => ({ texte: redit(c.texte, vieux, x.montant), actions: c.actions.map((b) => (somme0(b) === vieux ? neuf(b) : b)) })) } } : {}) } }; }; return actions.map((a, i) => (i === y.i ? neuf(a) : a));
 }
 const redit = (texte, vieux, neuf) => String(texte).split(eur(vieux, { clair: true })).join(eur(neuf, { clair: true }));

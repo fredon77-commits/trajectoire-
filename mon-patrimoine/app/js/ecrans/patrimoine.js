@@ -2,7 +2,7 @@ import { plafondDe } from "../calculs/plafonds.js";
 import { E, M, maj, photo, id, auj, bilanDe, noterPatrimoine } from "../etat.js";
 import { synthese, mesurer, classeDe, partsTexte } from "../calculs/patrimoine.js";
 import { valoriser, changerValeur, verserOuGagner, aParts } from "../calculs/mouvements.js";
-import { debutDe } from "../calculs/performance.js";
+import { netDepuis } from "../calculs/performance.js";
 import { constats, noterConstat } from "../calculs/constats.js";
 import { sources } from "../services/cours.js";
 import { somme } from "../calculs/budget.js";
@@ -21,10 +21,7 @@ import { patrimoinePlus } from "./patrimoine-plus.js";
 const S = { ouvert: {}, total: "", tri: "gros", q: "", tous: false, pf: false };
 
 // Le patrimoine net se suit photo après photo. C'est une évolution, versements compris : jamais présentée comme un gain.
-function netVu(net, c, maintenant = Date.now()) {
-  const L = E.histo.map((x) => ({ t: +jourLocal(x.d), v: x.net })).filter((x) => x.t < maintenant - 6e4), d0 = debutDe(c, maintenant), t0 = d0 ? +jourLocal(d0) : -Infinity, avant = L.filter((x) => x.t <= t0).pop(), serie = [...(avant ? [{ t: t0, v: avant.v }] : []), ...L.filter((x) => x.t > t0), { t: maintenant, v: net }];
-  return serie.length < 2 ? { g: null, p: null, serie: [], raison: "photo" } : { g: net - serie[0].v, p: null, serie, complet: !!avant || !d0, depuis: L.length ? new Date(serie[0].t) : null, raison: null };
-}
+const netVu = (net, c, maintenant = Date.now()) => netDepuis(E.histo, net, c, maintenant);
 const VUES = { placements: ["Placements", "Livrets, assurance vie, bourse, crypto… tout ce que tu as mis de côté."], net: ["Patrimoine net", "Tout ce que tu as, moins ce que tu dois."], biens: ["Tous mes biens", "Placements, logements et objets, sans enlever les crédits."] };
 
 // Ce que l'écran compte en ce moment : le filtre crypto, la personne et le montant choisis. Le total, la courbe, les familles et « ce qui manque » partent tous d'ici.

@@ -1,10 +1,10 @@
-import { E, M, parcours } from "../etat.js";
+import { E, M, maj, parcours } from "../etat.js";
 import { texteDe } from "../contenu/faq.js";
 import { chercher, presque, plat as nu, isinValide, etat as etatListe, ouvrir as charger } from "../services/catalogue.js";
 import { chercher as chercherAide } from "../services/assistant.js";
 import { classeDe, mesurer } from "../calculs/patrimoine.js";
 import { CLASSES } from "../contenu/classes.js";
-import { h, ico, agir, bouton, aller, rendre, nav, pastille, ouvrir, fermer, feuille, pluriel, eur, dire } from "../ui.js";
+import { h, ico, agir, bouton, aller, rendre, nav, pastille, ouvrir, fermer, feuille, pluriel, eur, dire, faire, dateCourte } from "../ui.js";
 import { G, position, ligneActif, ligneDette, lignes, portefeuilles, cle, allerBloc } from "./periodes.js";
 import { envNom } from "./plan.js";
 import { ouvrirNeuf } from "./actif.js";
@@ -24,6 +24,8 @@ export function chezMoi(texte, actifs = E.actifs) { const M = motsDe(texte); if 
 const exact = (texte, actifs) => { const M = motsDe(texte); return actifs.every((a) => dedans(M, cleDe(a))); };
 // Dans le mois en cours : une charge, un poste, un revenu.
 const duMois = (texte) => { const m = M(), T = motsDe(texte); if (!m || !T.length) return []; return [["revenus", "Revenu"], ["charges", "Charge"], ["depenses", "Budget"]].flatMap(([l, t]) => m[l].filter((x) => x.nom && dedans(T, ` ${nu(`${x.nom} ${t}`)} `)).map((x) => ({ l, t, x }))); };
+// Une dépense notée, dans tous les mois, la plus récente d'abord.
+const achats = (texte) => { const T = motsDe(texte); return T.length ? Object.values(E.mois).flatMap((m) => m.depenses.flatMap((d) => (d.ops || []).filter((o) => o.note && dedans(T, ` ${nu(o.note)} `)).map((o) => ({ m: m.cle, d, o })))).sort((a, b) => ((a.o.date || a.m) < (b.o.date || b.m) ? 1 : -1)) : []; };
 // Les écrans qu'on peut trouver par leur nom, avec les mots que les gens emploient. n : le parcours minimum.
 const ECRANS = [
   ["Mon mois", "mois budget reste comptes charges revenus depenses", "calendar-days", "aller", { v: "mois", racine: 1 }, 0], ["Placer mon épargne", "placer livret ou mettre epargne", "sprout", "aller", { v: "placer" }, 1, 1],
@@ -44,7 +46,7 @@ let trouves = [];
 
 export function recherche() {
   const q = plat(S.q.trim()), ajout = nav.p.v === "ajout", riches = niveau() === 2, k = riches ? cle(lignes("tout", "tous")) : "achat"; trouves = q && riches ? chercher(S.q, { max: 20 }).filter((r) => ajout || !deja(r)) : [];
-  const moi = riches ? (q ? chezMoi(S.q) : ajout ? [] : [...E.actifs].sort((a, b) => mesurer(b).valeur - mesurer(a).valeur).slice(0, 4)) : [], pf = q && riches && !ajout ? portefeuilles(lignes("biens", "tous")).filter((x) => dedans(motsDe(S.q), ` ${nu(`${x.nom} ${x.plateforme} ${x.enveloppe}`)} `)).slice(0, 4) : [], mois = q.length > 1 && !ajout ? duMois(S.q).slice(0, 4) : [], pres = q && moi.length && !exact(S.q, moi), code = nu(S.q).replace(/ /g, "").toUpperCase(), isin = /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(code);
+  const moi = riches ? (q ? chezMoi(S.q) : ajout ? [] : [...E.actifs].sort((a, b) => mesurer(b).valeur - mesurer(a).valeur).slice(0, 4)) : [], pf = q && riches && !ajout ? portefeuilles(lignes("biens", "tous")).filter((x) => dedans(motsDe(S.q), ` ${nu(`${x.nom} ${x.plateforme} ${x.enveloppe}`)} `)).slice(0, 4) : [], mois = q.length > 1 && !ajout ? duMois(S.q).slice(0, 4) : [], notes = q.length > 1 && !ajout ? achats(S.q).slice(0, 6) : [], pres = q && moi.length && !exact(S.q, moi), code = nu(S.q).replace(/ /g, "").toUpperCase(), isin = /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(code);
   const ec = ajout ? [] : q ? ecrans(q).slice(0, 4) : ECRANS.filter((e) => e[5] <= niveau() && (e[6] === undefined || e[6] === niveau())).slice(0, 5), aides = q.length > 2 && !ajout ? chercherAide(S.q, 2, undefined, true) : [];
   const ligne = (a) => { const p = position(a.id); return p ? ligneActif(p, k) : ligneDette({ a, c: classeDe(a), valeur: mesurer(a).valeur }); }, bloc = (t, corps, sous = "") => `<div class="titre-bloc"><h2>${t}</h2>${sous ? `<span>${sous}</span>` : ""}</div>${corps}`;
   return `<section class="page-recherche"><label class="recherche grande">${ico("search", 22)}<input type="search" placeholder="${ajout ? "ETF Monde, Bitcoin, FR00…" : riches ? "Un actif, un écran, une question" : "Un écran, une question"}" aria-label="Chercher" value="${h(S.q)}" data-i="rech-q" data-focus autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="60"></label>
@@ -54,11 +56,12 @@ export function recherche() {
   ${pf.length ? bloc("Portefeuilles", `<div class="carte liste">${pf.map((x) => `<button class="actif" data-k="rp-${h(x.cle)}" data-a="portefeuille" data-v="${h(x.cle)}">${pastille("folder", G[x.positions[0].groupe].serie, 40)}<span><b>${h(x.nom)}</b><small>${h([x.plateforme, pluriel(x.positions.length, "ligne")].filter(Boolean).join(" · "))}</small></span><span class="a-v"><b>${eur(x.valeur)}</b></span></button>`).join("")}</div>`) : ""}
   ${moi.length ? bloc(!q ? "Mes plus grosses lignes" : pres ? "Résultats proches" : "Dans ton patrimoine", `<div class="carte liste">${(S.moi ? moi : moi.slice(0, 6)).map(ligne).join("")}</div>${q && moi.length > 6 && !S.moi ? bouton(`Voir mes ${moi.length} lignes`, "rech-moi", { cl: "creux" }) : ""}`, q && moi.length > 1 ? pluriel(moi.length, "ligne") : "") : ""}
   ${mois.length ? bloc("Mon mois", `<div class="carte liste rangs-r">${mois.map(({ l, t, x }) => `<button class="rang-r" data-k="rm-${h(x.id)}" data-a="ligne-ouvrir" data-l="${l}" data-v="${h(x.id)}">${ico({ revenus: "banknote", charges: "receipt", depenses: "wallet" }[l], 20)}<span>${h(x.nom)}<small> ${t}</small></span><b>${eur(l === "depenses" ? x.budget || 0 : x.montant || 0)}</b>${ico("chevron-right", 18)}</button>`).join("")}</div>`) : ""}
+  ${notes.length ? bloc("Mes dépenses", `<div class="carte liste rangs-r">${notes.map(({ m, d, o }) => `<button class="rang-r" data-k="ro-${h(o.id)}" data-a="rech-op" data-v="${h(o.id)}" data-e="${h(d.id)}" data-m="${m}">${ico(d.icone || "wallet", 20)}<span>${h(o.note)}<small> ${h(d.nom)}${o.date ? `, ${dateCourte(o.date)}` : ""}</small></span><b>${eur(o.montant)}</b>${ico("chevron-right", 18)}</button>`).join("")}</div>`) : ""}
   ${ec.length ? bloc(q ? "Dans l’appli" : "Raccourcis", `<div class="carte liste rangs-r">${ec.map(rang).join("")}</div>`) : ""}
   ${trouves.length ? bloc("Ajouter à mon patrimoine", `<div class="carte liste">${(S.plus ? trouves : trouves.slice(0, 6)).map(connu).join("")}</div>${trouves.length > 6 && !S.plus ? bouton("Voir plus de résultats", "rech-plus", { cl: "creux" }) : ""}`) : ""}
   ${aides.length ? bloc("Réponses", `<div class="faq">${aides.map((f) => `<details data-k="fa-${h(f.id)}"><summary>${h(f.q)}${ico("chevron-down", 18)}</summary><div>${riche(texteDe(f, parcours()))}${source(f)}</div></details>`).join("")}</div>`) : ""}
   ${q && riches && etatListe() === "charge" ? `<p class="aide attente">${ico("loader-circle", 18)} J’ouvre la grande liste des actions et ETF…</p>` : ""}${etatListe() === "partiel" && q && riches ? `<p class="aide">${ico("info", 16)} La grande liste n’a pas pu s’ouvrir en entier. Tu peux quand même créer ta ligne à la main.</p>` : ""}
-  ${q && !moi.length && !mois.length && !pf.length && !ec.length && !aides.length && !trouves.length && etatListe() !== "charge" ? `<div class="etat-vide petit"><p class="doux">Rien trouvé pour « ${h(S.q)} ». ${riches ? "Essaie le code ISIN, ou crée la ligne à la main." : "Essaie un seul mot, ou demande à Pépite."}</p>${riches ? "" : bouton("Demander à Pépite", "pepite", { cl: "creux", icone: "message-circle" })}</div>` : ""}
+  ${q && !moi.length && !mois.length && !notes.length && !pf.length && !ec.length && !aides.length && !trouves.length && etatListe() !== "charge" ? `<div class="etat-vide petit"><p class="doux">Rien trouvé pour « ${h(S.q)} ». ${riches ? "Essaie le code ISIN, ou crée la ligne à la main." : "Essaie un seul mot, ou demande à Pépite."}</p>${riches ? "" : bouton("Demander à Pépite", "pepite", { cl: "creux", icone: "message-circle" })}</div>` : ""}
   ${q && riches ? bouton("Je ne le trouve pas, je le crée", "rech-main", { cl: "creux", icone: "pen-line" }) : ""}</section>`;
 }
 const MAIN = ["etf", "action", "fonds", "obligations", "altcoin", "fonds-euros", "scpi", "or", "crowdfunding-immo", "livret-bancaire", "per", "autre"];
@@ -70,6 +73,7 @@ function partir(v, q = "") {
 }
 agir({
   chercher: (d) => partir(d.v || "", d.q || ""),
+  "rech-op": (d) => { if (E.courant !== d.m) maj(() => { E.courant = d.m; }); faire("op-ouvrir", { e: d.e, v: d.v }); },
   "rech-pf": (d) => { const x = portefeuilles(lignes("biens", "tous")).find((y) => y.cle === d.v), p = x?.positions[0]; partir("ajout"); S.pf = x ? { nom: `${x.nom}${x.plateforme && x.plateforme !== x.nom ? `, ${x.plateforme}` : ""}`, enveloppe: p.a.enveloppe || null, plateforme: x.plateforme || "", qui: p.a.qui } : null; rendre(); },
   "rech-q": (d, el) => { S.q = el.value; S.plus = S.moi = false; rendre(); }, "rech-moi": () => { S.moi = true; rendre(); }, "rech-bloc": (d) => { aller("patrimoine", {}, { racine: true }); setTimeout(() => { if (!allerBloc(d.v)) dire("Ce bloc arrive dès que tu as assez de lignes"); }, 80); }, "rech-mot": (d) => { S.q = d.v; rendre(); }, "rech-plus": () => { S.plus = true; rendre(); },
   "rech-ajouter": (d) => { const r = trouves[+d.v]; if (!r) return; S.ref = r.ref || undefined; if (!r.classe) return ouvrir("main", feuilleMain); ouvrirNeuf({ classe: r.classe, nom: r.saisir ? "" : r.nom, ref: S.ref, enveloppes: r.enveloppes, ...suite() }); },

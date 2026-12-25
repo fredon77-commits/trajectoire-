@@ -164,9 +164,9 @@ export function virements(parCompte, partage = "revenus", faits = []) {
 //   maintenant : les virements à faire tout de suite, vide si aucun compte ne peut aider. liste : tous ceux du mois, { de, vers, montant, tard } ; tard, l'argent qui n'est pas encore là.
 export function aVirer(mois, { jour = new Date(), options = {}, b = bilan(mois, options) } = {}) {
   const rien = { charge: null, compte: null, trou: 0, maintenant: [], liste: b.virements }, C = mois.comptes; if (mois.cle !== cleMois(jour) || C.some((c) => c.estime || !Number.isFinite(c.solde))) return rien;
-  const j = jour.getDate(), bout = j + joursRestants(mois.cle, jour) - 1, ou = (x) => (C.some((c) => c.id === x) ? x : C[0]?.id), { gel, ...sans } = mois;
-  // Le solde d'aujourd'hui : le même calcul que la fin de mois, avec seulement ce qui est déjà passé. Une épargne gelée n'est pas encore partie.
-  const ici = estimation({ ...sans, charges: mois.charges.filter(estPassee), revenus: mois.revenus.filter(estPassee) }, { ...options, fini: true });
+  const j = jour.getDate(), bout = j + joursRestants(mois.cle, jour) - 1, ou = (x) => (C.some((c) => c.id === x) ? x : C[0]?.id);
+  // Le solde d'aujourd'hui : le même calcul que la fin de mois, avec seulement ce qui est déjà passé.
+  const ici = soldesDuJour(mois, options);
   const sort = (c, k) => somme(mois.charges.filter((x) => !estPassee(x) && x.jour && x.jour <= k && ou(x.compte) === c), (x) => x.montant), entre = (c, k) => somme(mois.revenus.filter((x) => !estPassee(x) && x.jour > j && x.jour <= k && ou(x.compte) === c), (x) => x.montant), avec = (c, k) => ici[c] + entre(c, k) - sort(c, k);
   const x = mois.charges.filter((y) => !estPassee(y) && y.montant && y.jour >= j && y.jour <= j + 3).sort((a, z) => a.jour - z.jour || z.montant - a.montant).find((y) => avec(ou(y.compte), y.jour) < 0); if (!x) return rien;
   const c = ou(x.compte), trou = Math.ceil(-avec(c, x.jour) / 100) * 100, V = b.virements.filter((v) => v.vers === c), prevu = somme(V, (v) => v.montant), P = Object.fromEntries(b.parCompte.map((y) => [y.id, y])), qui = (y) => C.find((z) => z.id === y).personne, du = (y) => V.find((v) => v.de === y)?.montant || 0;
@@ -229,6 +229,10 @@ export const pasNote = (mois) => somme(mois.depenses, (d) => Math.max(0, (d.budg
 export const parJour = (b, cle, jour) => { const j = joursRestants(cle, jour); return j ? Math.floor(Math.min(b.resteBudgets, Math.max(0, b.sansDepenser ?? b.resteBudgets)) / j) : 0; };
 // Dans le rouge : ce qu'on peut encore dépenser par jour sans finir sous zéro, à l'euro inférieur.
 export const tenable = (b, cle, jour) => { const j = joursRestants(cle, jour); return j ? Math.max(0, euros(b.sansDepenser / j)) : 0; };
+// Ce qu'il y a sur les comptes aujourd'hui : le dernier solde, et tout ce qui a été coché ou noté depuis.
+export const enCaisse = (mois, b = bilan(mois)) => b.soldes + somme(mois.revenus.filter((r) => r.etat === "passe"), (r) => r.montant) - somme(mois.charges.filter((c) => c.etat === "passe"), (c) => c.montant) - somme(mois.depenses, (d) => depense(d) - dejaSorti(d)) - b.aSortir;
+// Le même, compte par compte : { cc : 85,48 €… }. Une épargne gelée n'est pas encore partie.
+export const soldesDuJour = ({ gel, ...mois }, options) => estimation({ ...mois, charges: mois.charges.filter(estPassee), revenus: mois.revenus.filter(estPassee) }, { ...options, fini: true });
 // Tenir jusqu'au prochain revenu : ce qu'il y a vraiment sur les comptes, jour après jour, sans l'argent dont l'arrivée n'est pas sûre.
 //   jusquau(mois, { jour, au, b }) : jour, aujourd'hui (Date). au, le jour du mois visé (28) ; sans lui, tout ce qui reste du mois. b, le bilan déjà calculé, facultatif.
 //   Rend null si on ne peut rien dire : mois passé, solde manquant, au déjà passé ou hors du mois. Sinon le moment le plus serré d'ici là :
@@ -243,7 +247,7 @@ export function jusquau(mois, { jour = new Date(), au = null, b = bilan(mois) } 
   const j = futur ? 1 : jour.getDate(), dernier = j + n - 1; if (au !== null && !(Number.isInteger(au) && au >= j && au <= dernier)) return null;
   const le = (x) => (x.jour ? Math.min(x.jour, dernier) : 0); // le 31 d'un mois de 30 jours, c'est le 30
   const R = mois.revenus.filter((r) => !estPassee(r) && r.montant > 0), C = mois.charges.filter((c) => !estPassee(c) && c.montant > 0), sur = R.filter((r) => le(r) > j || (futur && r.jour)), attendus = R.filter((r) => !sur.includes(r));
-  const ici = b.soldes + somme(mois.revenus.filter((r) => r.etat === "passe"), (r) => r.montant) - somme(mois.charges.filter((c) => c.etat === "passe"), (c) => c.montant) - somme(mois.depenses, (d) => depense(d) - dejaSorti(d)) - b.aSortir;
+  const ici = enCaisse(mois, b);
   // La veille de chaque revenu est un creux. Entre deux revenus, l'argent ne fait que descendre.
   const bout = au === null ? dernier : au > j && sur.some((r) => le(r) === au) ? au - 1 : au, K = [...new Set([...sur.map((r) => le(r) - 1).filter((k) => k >= j && k < bout), bout])].sort((x, y) => x - y);
   const leSoir = (k) => ici + somme(sur.filter((r) => le(r) <= k), (r) => r.montant) - somme(C.filter((c) => le(c) <= k), (c) => c.montant), L = K.map((k) => { const jours = k - j + 1, reste = leSoir(k); return { k, jours, reste, prevu: Math.round((b.resteBudgets * jours) / n) }; });
@@ -334,9 +338,9 @@ export function deviner(mois, soldes, jour = new Date()) {
     if (!Number.isFinite(soldes[c.id]) || !Number.isFinite(c.solde)) continue;
     const ici = (x) => seul || x.compte === c.id, fait = (l) => somme(mois[l].filter((x) => ici(x) && x.etat === "passe"), (x) => x.montant), attente = (l) => mois[l].filter((x) => ici(x) && !estPassee(x) && x.montant > 0).sort((a, b) => b.montant - a.montant);
     // Écart entre le solde recopié et celui qu'on attendait d'après ce qui est coché et noté.
-    let ecart = soldes[c.id] - c.solde - fait("revenus") + fait("charges") + somme(mois.depenses.flatMap((d) => d.ops.filter((o) => !o.inclus && (seul || (o.compte ?? d.compte) === c.id))), (o) => o.montant) + (seul ? somme(mois.versements.filter((v) => !v.inclus), (v) => v.montant) : 0);
+    let ecart = soldes[c.id] - c.solde - fait("revenus") + fait("charges") + somme(mois.depenses.flatMap((d) => d.ops.filter((o) => !o.inclus && (seul || (o.compte ?? d.compte) === c.id))), (o) => o.montant) + somme(mois.versements.filter((v) => !v.inclus && (seul || v.compte === c.id)), (v) => v.montant);
     // Quelques lignes expliquent l'écart au centime : c'est presque sûrement elles.
-    const juste = combinaison([...attente("revenus"), ...attente("charges").map((x) => ({ ...x, montant: -x.montant })), ...(seul ? [] : mois.versements.filter((v) => !v.inclus && v.montant > 0).map((v) => ({ id: null, montant: -v.montant })))], ecart);
+    const juste = combinaison([...attente("revenus"), ...attente("charges").map((x) => ({ ...x, montant: -x.montant })), ...(seul ? [] : mois.versements.filter((v) => !v.inclus && v.montant > 0 && !mois.comptes.some((y) => y.id === v.compte)).map((v) => ({ id: null, montant: -v.montant })))], ecart);
     if (juste) { juste.forEach((x) => x.id !== null && L.add(x.id)); continue; }
     for (const r of attente("revenus")) if (ecart >= r.montant / 2) { L.add(r.id); ecart -= r.montant; }
     for (const x of attente("charges")) if (Math.abs(ecart + x.montant) <= 100 || (x.jour && x.jour <= ceJour && ecart <= -x.montant * 0.9)) { L.add(x.id); ecart += x.montant; }

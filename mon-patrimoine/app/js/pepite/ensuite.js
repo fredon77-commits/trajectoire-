@@ -31,7 +31,10 @@ export function credit(a, nom, repere, { demander }) {
 export function plusTard(a, E, { non, demander, uneLigne }) {
   const { des } = a, cles = Object.keys(E.mois).sort(), source = cles.filter((k) => k < des).pop(); if (!source) return non(`${cap(nomDu(des))} est déjà ton premier mois. Dis-moi seulement le nouveau montant.`);
   const y = uneLigne(a, E.mois[source], E, "Laquelle change ?"); if (y.erreur) return y.erreur; const { l, x } = y, vaut = (z) => (l === "depenses" ? z.budget : z.montant), v = vaut(x), quand = nomDu(des), avant = nomDu(Budget.decaler(des, -1));
-  if (x.unefois) return non(`« ${x.nom} » est noté pour ${nomDu(source)} seulement : ça ne revient pas en ${quand}.`);
+  if (x.unefois) {
+    if (!est(a.montant)) return non(`« ${x.nom} » est noté pour ${nomDu(source)} seulement : ça ne revient pas en ${quand}.`); if (des !== Budget.decaler(source, 1)) return non(`« ${x.nom} » est noté pour ${nomDu(source)} seulement, et ${quand} n’est pas encore préparé. Redis-le-moi quand on y sera : je n’ai rien noté.`);
+    return demander(`« ${x.nom} », ${net(a.montant)} en ${quand} : ce mois n’est pas encore préparé. Je prépare ${quand}, avec ce montant dedans ?`, "prepare", [{ texte: `Oui, préparer ${quand}`, actions: [A("ligne-mettre", { liste: l, nom: x.nom, montant: a.montant, prepare: des, unefois: true, nouveau: true, libre: true, sur: true, ...(l === "depenses" ? {} : { passee: false }) })] }]);
+  }
   if (!est(a.montant) && !v) return demander(`« ${x.nom} » n’a pas encore de montant. Ce sera combien, à partir de ${quand} ?`, "montant");
   const z = est(a.montant) ? a.montant : v + (est(a.plus) ? a.plus : Math.round((v * a.pour100) / 100)); if (!Number.isInteger(z) || z < 0 || z > 1e11) return demander(`« ${x.nom} » est à ${eur(v)}. Ce sera combien, à partir de ${quand} ?`, "montant");
   const la = E.mois[des], autre = la && (la[l].find((w) => w.id === x.id) || la[l].find((w) => nu(w.nom) === nu(x.nom))), deja = autre ? vaut(autre) : x.suite?.des === des ? x.suite.champs[l === "depenses" ? "budget" : "montant"] : null;
@@ -44,10 +47,35 @@ export function plusTard(a, E, { non, demander, uneLigne }) {
     appliquer: () => { Budget.changerSuite(Etat.E.mois, source, l, x.id, champs, { des }); } };
 }
 
+/** Le changement tombe dans un mois qui existe déjà, sans mois d'avant pour le porter : on écrit dans ce mois-là. Une ligne notée une seule fois s'ajoute au mois dit, celle d'avant ne bouge pas. */
+export function moisDejaLa(a, E, uneLigne) {
+  const { des, ...reste } = a; if (!E.mois[des] || !est(a.montant ?? a.plus ?? a.pour100)) return null; const source = Object.keys(E.mois).filter((k) => k < des).sort().pop(); if (!source || (des === Etat.moisReel() && des !== E.courant)) return { ...reste, mois: des };
+  const y = uneLigne(a, E.mois[source], E, "Laquelle change ?"); if (y.erreur || !y.x.unefois || !est(a.montant)) return null; const k = E.mois[des][y.l].find((z) => nu(z.nom) === nu(y.x.nom));
+  return { liste: y.l, nom: y.x.nom, montant: a.montant, mois: des, ...(k ? { id: k.id } : { compte: y.x.compte, unefois: true, nouveau: true, libre: true, sur: true, ...(y.l === "revenus" ? { passee: false } : {}) }) };
+}
+/** Écrit dans un autre mois que celui affiché : la carte et le compte rendu nomment ce mois. */
+export const direLeMois = (z, cle, E) => (!z.ok || cle === E.courant || z.phrase?.includes(nomDu(cle)) ? z : { ...z, detail: [z.detail, `en ${nomDu(cle)}`].filter(Boolean).join(", "), phrase: `${z.phrase}, en ${nomDu(cle)}` });
+const uneLigneDuJour = (E, cle, x, jour) => ({ ok: true, nom: x.nom, icone: x.icone, montant: x.montant, liste: "revenus", change: "modifie", avant: null, apres: Budget.leJour(jour), detail: `en ${nomDu(cle)}`, doute: false, phrase: `${x.nom} : attendu ${Budget.leJour(jour)} ${nomDu(cle)}.`, appliquer: () => { E.mois[cle] = { ...E.mois[cle], revenus: E.mois[cle].revenus.map((z) => (z.id === x.id ? { ...z, jour } : z)) }; } });
+/** « Ma paye arrive le 4 janvier », décembre affiché : elle ne compte plus en décembre, elle compte en janvier. Janvier pas encore préparé la prendra en naissant (suite, budget.js). */
+export function reporter(a, E, { non, uneLigne }) {
+  const cle = E.courant, m = E.mois[cle], { des, jour } = a, y = uneLigne({ ...a, liste: "revenus" }, m, E, "Lequel arrive plus tard ?"); if (y.erreur) return y.erreur; const { x } = y, quand = nomDu(des), ici = nomDu(cle); if (!(des > cle)) return non(`« ${x.nom} » est noté pour ${ici}. Dis-moi le mois où il arrivera.`);
+  const jumeau = E.mois[des]?.revenus.find((z) => z.id === x.id || nu(z.nom) === nu(x.nom));
+  if (Budget.estPassee(x)) return jumeau && jour ? uneLigneDuJour(E, des, jumeau, jour) : non(`« ${x.nom} » est déjà noté comme arrivé en ${ici}. Je n’ai rien changé.`); if (!x.montant) return non(`« ${x.nom} » n’a pas de montant en ${ici}. Je n’ai rien changé.`);
+  const la = E.mois[des], deja = jumeau, le = jour ? ` ${Budget.leJour(jour)}` : "", { jour: _, suite: __, ...sans } = x;
+  const reste = m.revenus.filter((z) => z !== x), m2 = { ...m, revenus: la ? reste : m.revenus.map((z) => (z !== x ? z : { ...sans, montant: 0, unefois: undefined, suite: { des, champs: { montant: x.montant, ...(jour || x.jour ? { jour: jour || x.jour } : {}), ...(x.unefois ? { unefois: true } : {}) } } })) }, fin = m.genere ? Etat.bilanDe(m2).finApres : null;
+  return { ok: true, nom: x.nom, icone: x.icone, montant: x.montant, liste: "revenus", change: "modifie", avant: ici, apres: quand, detail: `${eur(x.montant)}, attendu${le} en ${quand}`, doute: !!a.doute,
+    phrase: `${x.nom}, ${eur(x.montant)} : attendu${jour ? `${le} ${quand}` : ` en ${quand}`}. Je ne le compte plus en ${ici}.${fin === null ? "" : ` Fin ${ici}, ${fin < 0 ? `il te manquera ${eur(-fin)}` : `il te restera ${eur(fin)}`}.`}${la ? "" : ` Quand tu prépareras ${quand}, il y sera.`}`,
+    appliquer: () => { E.mois[cle] = m2; if (la) E.mois[des] = { ...la, revenus: deja ? la.revenus.map((z) => (z === deja && jour ? { ...z, jour } : z)) : [...la.revenus, { ...sans, etat: la.genere ? "avenir" : null, ...(jour || x.jour ? { jour: jour || x.jour } : {}) }] }; } };
+}
+
 /* ---- Le mois a tourné, et le nouveau n'est pas prêt ---- */
 const neuf = (E, cle) => { const p = E.mois[Budget.moisModele(Object.keys(E.mois), cle)]; return { ...Budget.moisSuivant(p, cle), reprise: p.cle }; };
 /** Ce qui vient d'arriver (dépense, revenu, solde) alors que le mois affiché est fini et que celui d'aujourd'hui n'existe pas encore : la question du formulaire, « Dans quel mois la compter ? ». */
 export function moisATourner(a, E, quoi, { demander }) {
+  if (a.montant && !a.mois && !a.prepare) { // installée fin décembre, l'appli commence en janvier : la pizza d'hier n'est pas une dépense de janvier
+    const ce = Etat.moisReel(), k = a.date ? a.date.slice(0, 7) : ce, la = E.courant, m = E.mois[la];
+    if (la > ce && k === ce && !E.mois[ce] && !m.depenses.some((d) => (d.ops || []).some((o) => o.date?.startsWith(ce)))) return demander(`${quoi}, c’est encore ${Etat.moisNom(ce)}, et ton premier mois ici est ${Etat.moisNom(la)}. Si ton solde en tient déjà compte, laisse-la de côté. Sinon, je la compte en ${Etat.moisNom(la)} ?`, "mois", [{ texte: `Oui, en ${Etat.moisNom(la)}`, args: { mois: la } }]);
+  }
   const reel = Etat.moisReel(), k = a.date ? a.date.slice(0, 7) : reel, ici = E.courant; if (a.mois || a.prepare || E.mois[k] || k <= ici || k > reel || E.mois[reel]) return null;
   if (!a.date && a.jour > new Date().getDate()) return null; // « le 28 », dit le 2 : c'est le mois d'avant
   return demander(`On est en ${Etat.moisNom(reel)}, et ce mois n’est pas encore préparé. ${quoi}, je compte ça dans quel mois ?`, "mois", [{ texte: `Préparer ${Etat.moisNom(reel)}`, args: { prepare: reel } }, { texte: `En ${Etat.moisNom(ici)}, le mois affiché`, args: { mois: ici } }]);

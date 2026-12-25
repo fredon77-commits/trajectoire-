@@ -8,9 +8,13 @@
 //   exemples  deux phrases à proposer quand rien n'est compris
 //   niveau    1 dans l'appli, 2 l'IA du téléphone, 3 l'IA en ligne (seulement si la personne a dit oui)
 import { E, parcours, auj, moisReel } from "../etat.js";
+import { eur } from "../ui.js";
 import { comprendre, reponse, reprise } from "../pepite/comprendre.js";
 import { trancher } from "../pepite/dialogue.js";
-import { ACTIONS, examiner, verifier, decrire, trouverActifs, trouverLignes } from "../pepite/actions.js";
+import { ACTIONS, decoder, examiner, verifier, decrire, trouverActifs, trouverLignes, derniere, reculer } from "../pepite/actions.js";
+import { corriger, lireCorrection, ordreEnAttente, pasNote } from "../pepite/corriger.js";
+import { suite as suiteDe, finitQuand } from "../pepite/suites.js";
+import { interroge, nouvelle, memeCompte, pourTous, duree, range, garde as onGarde, sommeCorrigee } from "../pepite/attente.js";
 import { citer } from "../pepite/placements.js";
 import { lexique, demandeSeule } from "./lexique.js";
 import { bilan, sansBilan } from "../pepite/bilan.js";
@@ -20,15 +24,20 @@ import { precise } from "../pepite/precises.js";
 import { colle } from "../pepite/colle.js";
 import { redire } from "../pepite/redire.js";
 import { puisje } from "../pepite/puisje.js";
+import { questionDe } from "../pepite/mesquestions.js";
+import { matelasDit } from "../pepite/epargnedite.js";
 import { tournure, redresser, ecartDit, posteCite, envieArret, etape } from "../pepite/tournures.js";
+import { avantTout } from "../pepite/phrases.js";
 import { reponseLibre } from "../pepite/reponses.js";
 import { memeMois } from "../pepite/ensuite.js";
+import { charges, suiteFoyer, foyerEnCours, quitterFoyer } from "../pepite/charges.js";
 import { titre } from "../pepite/titre.js";
+import { avoirs, loyers, sesInterets } from "../pepite/avoirs.js";
 import { garde as prudence, ecrirait, reponseDe, question as aQui } from "../pepite/prudence.js";
 import { tourner } from "../pepite/tourner.js";
 import { precaution } from "../pepite/precautions.js";
 import { montants, abime, completer, rienQue, redis, sans } from "../pepite/nombres.js";
-import { periodeDe } from "../pepite/periodes.js";
+import { periodeDe } from "../pepite/periodes.js"; import { leJourSeul } from "../pepite/moisparle.js";
 import { repondre, notion, lier, avisUtile, misDeCote, contexte as chiffres, tarif } from "./assistant.js";
 import { conseil, filet, formes, propose } from "./conseil.js";
 import { avant as devant, faim } from "../pepite/avant.js";
@@ -91,20 +100,45 @@ let dernier = null; const TOUR = 6e5, LIGNES = ["charges", "depenses", "revenus"
 const ouvert = (c) => (c.actif ? { type: "actif", id: c.actif } : c.ligne && (c.liste ? LIGNES.includes(c.liste) : LIGNES.some((l) => E.mois[E.courant]?.[l].some((x) => x.id === c.ligne))) ? { type: "ligne", id: c.ligne } : c.enveloppe ? { type: "ligne", id: c.enveloppe } : c.portefeuille ? { type: "portefeuille", id: c.portefeuille } : null), marque = (x) => (x ? `${x.type} ${x.id}` : "");
 function sujetDe(c, phrase) {
   const o = ouvert(c), d = dernier && dernier.vu === marque(o) && Date.now() - dernier.quand < TOUR ? dernier : null;
-  return { element: d?.element || o, verbe: d && /^\s*(?:et|puis|aussi|ensuite)\s/i.test(phrase) ? d.verbe : null, lire: d?.lire || null };
+  return { element: d?.element || o, verbe: d && /^\s*(?:et|puis|aussi|ensuite)\s/i.test(phrase) ? d.verbe : null, lire: d?.lire || null, lecture: d?.lecture || null };
 }
 // Une seule chose touchée : c'est d'elle qu'on reparlera. Plusieurs : « passe-la à 25 » ne dirait plus laquelle.
 function retenir(p, c, verbe) {
   const m = E.mois[E.courant], L = p.actions.map(({ nom, args: a }) => {
-    if (/^actif-|^portefeuille-/.test(nom) || (nom === "lire" && ["patrimoine", "gain", "impot", "bouclier"].includes(a.quoi) && (a.id || a.nom))) { if (a.portefeuille && !a.id) return { type: "portefeuille", id: a.portefeuille }; const T = trouverActifs(a, E); return T.length === 1 ? { type: "actif", id: T[0].id, par: nom, sens: a.sens, garde: !!(a.quantite || a.part || (a.corrige && dernier?.element?.garde)) } : a.nom && !T.length && nom === "actif-mettre" ? { type: "actif", nom: a.nom, par: nom } : null; }
+    if (/^actif-|^portefeuille-/.test(nom) || (nom === "lire" && ["patrimoine", "gain", "impot", "bouclier", "dette"].includes(a.quoi) && (a.id || a.nom))) { if (a.portefeuille && !a.id) return { type: "portefeuille", id: a.portefeuille }; const T = trouverActifs(a, E); return T.length === 1 ? { type: "actif", id: T[0].id, par: nom, sens: a.sens, garde: !!(a.quantite || a.part || (a.corrige && dernier?.element?.garde)) } : a.nom && !T.length && nom === "actif-mettre" ? { type: "actif", nom: a.nom, par: nom } : null; }
     if (/^ligne-/.test(nom)) { const T = m && !a.id ? trouverLignes(a.nouveau || a.nom || "", m, a.liste ? [a.liste] : undefined) : []; return a.id ? { type: "ligne", id: a.id, par: nom, ...ecartDit(a, E) } : T.length === 1 ? { type: "ligne", id: T[0].x.id, par: nom, ...ecartDit(a, E) } : a.nom && !T.length ? { type: "ligne", nom: a.nouveau || a.nom, par: nom } : null; }
     return /^depense-(?:noter|corriger)$/.test(nom) ? { type: "depense", par: nom } : nom === "epargne-noter" ? { type: "epargne", par: nom } : nom === "compte-ajouter" ? { type: "compte", par: nom, nb: m.comptes.length + 1 } : nom === "virement-noter" ? { type: "virement", par: nom, nb: (m.virementsFaits || []).length + (a.corrige ? 0 : 1) } : null;
   });
   const q = p.actions.length === 1 && p.actions[0].nom === "lire" && ["patrimoine", "gain", "impot", "bouclier"].includes(p.actions[0].args.quoi) ? { quoi: p.actions[0].args.quoi, periode: p.actions[0].args.periode } : null;
-  if (L.length) dernier = { lire: q, element: new Set(L.map((x) => x && `${x.type} ${x.id ?? x.nom}`)).size === 1 ? L[0] : null, verbe, vu: marque(ouvert(c)), quand: Date.now() }; return p;
+  const lecture = p.actions.length === 1 && p.actions[0].nom === "lire" ? p.actions[0].args : null; // « et sur le pro ? » reprend la dernière lecture
+  if (L.length) dernier = { lire: q, lecture, element: new Set(L.map((x) => x && `${x.type} ${x.id ?? x.nom}`)).size === 1 ? L[0] : null, verbe, vu: marque(ouvert(c)), quand: Date.now() }; return p;
 }
 /** Une conversation neuve, ou un autre jeu de données : plus rien en tête. */
-export const oublier = () => { dernier = null; };
+export const oublier = () => { dernier = null; demandee = null; };
+
+// --- le fil : ce qui vient d'être demandé, ce qui vient d'être noté (corriger.js, suites.js, attente.js) ---
+let demandee = null, ici = {}; const POSEES = new WeakMap(); // demandee : la dernière question répondue. ici : le dernier écran. POSEES : depuis quand une question attend.
+const lecteur = (p) => p.actions?.length > 0 && p.actions.every((a) => a.nom === "lire");
+function garderFil(p, phrase, contexte) {
+  if (contexte.essai) return p; ici = contexte; if (p.question) POSEES.set(p.question, POSEES.get(p.question) || Date.now());
+  if (lecteur(p) || (p.reponse && !p.reponse.contact && !p.reponse.hors && !p.exemples?.length)) demandee = { phrase, actions: p.actions, id: p.reponse?.id, quand: Date.now() }; else if (p.actions?.length || (p.question && !p.ailleurs)) demandee = null; return p;
+}
+/** Une carte ou une question laissée de côté : on n'en parle plus, et « annule » ne remonte pas plus loin sans demander. */
+export function laisser() { dernier = null; demandee = null; reculer(); }
+const rendu = (x, contexte) => (x.reponse ? vide({ sur: 1, reponse: { ...x.reponse, ...(x.reponse.suites && { suites: lier(...x.reponse.suites) }) } }) : x.question ? relu({ actions: [], reste: "", sur: 1, question: x.question }, contexte) : retenir(tendre(vide({ sur: 1, actions: x.actions })), contexte, null));
+const LACHE = /^(?:(?:non|bon|ok|euh|bah|ah) )*(?:laisse[sz]?(?: tomber| ca| faire)?|oublie[sz]?(?: ca)?|tant pis|non rien)$/, REMET = /^(?:(?:non|euh|ah|mais|oups) )*(?:remet(?:s|tez)?|rajoute|rends)(?: moi)? (?:le|la|les|ca)$/;
+// « et sur le pro ? », « et Noa ? », « et mon compte-titres ? » : une lecture précise passe avant la suite générale (suites.js).
+const mieuxPlace = (dit, contexte) => { const s = sujetDe(contexte, dit); return !!(questionDe(dit, E, s.lecture) || suiteFoyer(dit, E) || (/^\s*(?:et|mais)\s/i.test(dit) && foyerEnCours(E) && charges(dit, E, contexte)) || loyers(dit, E) || sesInterets(dit, E, s)); };
+const possede = (sien, contexte) => (sien.reponse ? vide({ sur: 1, reponse: sien.reponse }) : sien.question ? relu({ actions: [], reste: "", sur: 1, question: sien.question }, contexte) : retenir(tendre(vide({ sur: 1, actions: sien.actions })), contexte, null));
+// Une correction, « laisse tomber » juste après un geste, la suite d'une question : lus avant tout le reste, jamais avant un appel à l'aide.
+async function filer(phrase, contexte) {
+  const dit = String(phrase ?? "").trim(), fin = !contexte.redit && demandee && detresse(dit) > 0 && Date.now() - demandee.quand < TOUR && finitQuand(dit, demandee, E); if (fin) return { ...rendu(fin, contexte), dite: demandee }; if (contexte.redit || !dit || dit.length > 160 || !E.mois[E.courant] || detresse(dit) > 0 || secret(dit)) return null; const D = derniere(), s = sans(dit).replace(/[^a-z0-9]+/g, " ").trim(), frais = D && Date.now() - D.quand < TOUR;
+  if (frais && !D.recule && LACHE.test(s) && !(demandee?.quand > D.quand)) return vide({ sur: 1, reponse: { texte: D.noms.some((n) => /-supprimer$/.test(n)) ? `C’est déjà supprimé : ${D.phrase}. Écris « annule » pour revenir en arrière.` : `C’est déjà noté : ${D.phrase}. Écris « annule » pour l’enlever.` } });
+  if (REMET.test(s) && !(D && D.noms.some((n) => /-supprimer$/.test(n)))) return vide({ sur: 1, reponse: { texte: "Je n’ai rien supprimé, donc tout est encore là." } });
+  const c = corriger(dit, E); if (c) return rendu(c, contexte); const net = pourTous(dit); if (net) return demanderPlan(net, { ...contexte, suite: true }); if (mieuxPlace(dit, contexte)) return null; const a = avoirs(dit, E, sujetDe(contexte, dit)); if (a) return { ...possede(a, contexte), ...(a.reponse && demandee ? { dite: demandee } : {}) }; const x = suiteDe(dit, demandee && Date.now() - demandee.quand < TOUR ? demandee : null, E, frais ? D : null, contexte.depense); if (!x) return null;
+  if (!x.redit) return { ...rendu(x, contexte), ...(x.reponse && demandee && !x.sujet ? { dite: demandee } : {}) }; const y = await demanderPlan(x.redit, { ...contexte, suite: true }); // une réponse toute faite ne change pas le sujet : « et l'assurance vie ? », puis « et le bitcoin ? »
+  return { ...y, dite: x.redit, ...(x.rendre && y.question ? { question: { ...y.question, texte: y.question.texte.replace(...x.rendre) } } : {}) };
+}
 
 /** Le nom de ce qu'une action touche, pour en parler : « Cantine », « Coiffeur ». */
 export const nomDe = (a) => { const p = a && ACTIONS[a.nom]?.preparer(a.args || {}, E); return (p?.ok && p.nom) || a?.args?.note || a?.args?.nom || a?.args?.poste || a?.args?.cherche || a?.args?.compte || ""; };
@@ -117,7 +151,7 @@ function tendre(p) {
   return { ...p, refus, question: q ? { texte: q.texte, champ: q.champ, choix, i: q.i } : p.question };
 }
 /** La personne a touché un choix. */
-export function choisir(p, valeur) { const c = p.question?.choix?.[valeur]; return c ? (c.suite && !c.suite.length ? vide({ sur: 1, reponse: { texte: "D’accord, je ne note rien." } }) : tendre({ ...p, actions: c.suite, question: null })) : p; }
+export function choisir(p, valeur) { const c = p.question?.choix?.[valeur]; if (!c) return p; if (c.suite && !c.suite.length) { laisser(); return vide({ sur: 1, reponse: { texte: "D’accord, je ne note rien." } }); } return garderFil(retenir(transmettre(c.suite, tendre({ ...p, actions: c.suite, question: null })), ici, dernier?.verbe ?? null), "", ici); }
 /** Des actions changées à la main (une ligne corrigée, retirée, ajoutée) : la question qu'elles posent revient avant de noter, jamais après. */
 export const relire = (p) => tendre(vide({ sur: 1, ...p, question: null }));
 /** Ce qui attendait une réponse, plus une demande nouvelle : un seul plan, où la question garde ses choix. */
@@ -126,7 +160,25 @@ export function joindre(p, r) {
 }
 /** Elle a répondu à la question avec ses mots : « 42 euros », « sur le compte joint », « non ». Si elle parle d'autre chose, on repart de sa nouvelle phrase. */
 export async function suivre(p, phrase, contexte = {}) {
-  const q = p.question; if (detresse(phrase) > 0 || !q || q.attend) return demanderPlan(phrase, contexte);
+  const r = await repondreA(p, phrase, contexte); if (!r.ailleurs) { transmettre(p.actions, r); const c = change(p, r); if (c) r.mot = c; } if (r.lachee) { laisser(); return r; } if (r.actions?.length && !r.ailleurs) retenir(r, contexte, dernier?.verbe ?? null); return r.ailleurs ? r : garderFil(r, phrase, contexte);
+}
+async function repondreA(p, phrase, contexte) {
+  const q = p.question; if (detresse(phrase) > 0 || !q || q.attend) return demanderPlan(phrase, contexte); const D = derniere(), apres = D && !D.recule && D.quand > (POSEES.get(q) || Infinity), autre = async (dit = phrase) => { const y = await demanderPlan(dit, { ...contexte, depense: depenseEnAttente(p) }); if (!apres && y.actions?.[0]?.nom === "annuler") return vide({ sur: 1, lachee: true, reponse: { texte: "D’accord, je ne note rien." } }); for (const a of [...(y.actions || []), ...(y.question?.choix || []).flatMap((c) => c.suite || [])]) AJOUTEES.add(a); return { ...y, ailleurs: true }; }, avec = (k, args, mot) => tendre({ ...p, question: null, ...(mot ? { mot } : {}), actions: p.actions.map((a, i) => (i === k ? { ...a, args: { ...a.args, ...args } } : a)) });
+  // Une question, une correction de ce qui vient d'être noté, une autre demande avec sa somme : ce n'est pas la réponse attendue. Pépite s'en occupe, puis redit sa question.
+  if (onGarde(phrase) && p.actions.length && p.actions.every((a) => /-supprimer$/.test(a.nom))) return vide({ sur: 1, lachee: true, reponse: { texte: "D’accord, je ne touche à rien." } });
+  if (q.champ === "sur" && ici0(p)?.nom === "annuler" && /^(?:oui |ok |si )*annul\w*$/.test(sans(phrase).replace(/[^a-z ]+/g, " ").trim())) return avec(q.i, { sur: true }); // « je l'annule aussi ? », « annule » : oui
+  if (interroge(phrase, q)) return autre(); if (apres && /^annul/.test(sans(phrase).trim()) && reponse(phrase) === "annuler") return { ...vide({ sur: 1, actions: [{ nom: "annuler", args: {} }] }), ailleurs: true }; const x9 = lireCorrection(phrase), x0 = apres ? x9 : null; if (x0 && corriger(phrase, E)) return autre();
+  const o = ordreEnAttente(p.actions, phrase); if (o) return o.question ? relu({ actions: [], reste: "", sur: 1, question: o.question }, contexte) : tendre({ ...p, actions: o.actions, question: null, mot: o.mot });
+  // « Et 38 de champagne », puis « non, 48 » : la dernière chose dite est le champagne, même si la question porte sur autre chose.
+  const x1 = p.actions.length > 1 ? lireCorrection(phrase) : null, k1 = x1 && !x1.nom && x1.ancien === null && x1.montant ? p.actions.findLastIndex((a) => AJOUTEES.has(a) && a.args?.montant > 0) : -1; if (k1 >= 0 && k1 !== q.i) { const r1 = avec(k1, { montant: x1.montant }, `${nomDe(p.actions[k1]) || "Le dernier"} : ${eur(x1.montant, { clair: true })}.`); AJOUTEES.add(r1.actions[k1]); return r1; }
+  const d1 = q.champ === "compte" && !apres && sommeCorrigee(p, phrase, E); if (d1) return tendre({ ...p, actions: d1, question: null }); const q1 = corrigerChoix(p, x9); if (q1) return { ...p, question: q1 };
+  if (!apres && x9?.montant && !x9.nom && !x9.prix && x9.ancien === null && !/^\s*non\b/i.test(phrase)) return repondreA(p, `non ${eur(x9.montant, { clair: true })}`, contexte); // « jme suis trompé, 48 » : ce qui attend, pas la dépense d'avant
+  if (nouvelle(phrase, p, E)) { // « et l'urssaf 410 sur le pro », au milieu des charges : une charge de plus
+    const seule = phrase.replace(/^\s*(?:et|puis|plus|aussi)\s+/i, ""), y = await demanderPlan(seule, { ...contexte, essai: true }), genre = ici0(p)?.nom === "ligne-mettre" && !["revenus", "depenses"].includes(ici0(p).args.liste) && (y.question?.choix?.some((c) => /revient/.test(c.texte)) || (y.reponse && !y.actions?.length)); return autre(genre ? `ajoute la charge ${seule}` : seule);
+  } const tous = memeCompte(phrase, p, E); if (tous) return tendre({ ...p, actions: tous, question: null }); const t = q.i !== undefined && ["annees", "taux"].includes(q.champ) && duree(phrase, q.champ); if (t) { p.reste = ""; return avec(q.i, t); }
+  // Un nombre tout seul, à « ça part de quel compte ? » : ni une réponse, ni une autre demande.
+  if (["compte", "argent", "poste", "de", "vers"].includes(q.champ) && /^\s*\d+(?:[.,]\d+)?\s*(?:€|euros?)?\s*$/i.test(phrase) && !q.choix?.some((c) => c.texte === phrase.trim())) return { ...p, mot: `Je n’ai pas compris « ${phrase.trim()} ».`, question: { ...q } };
+  if (q.champ === "poste" && ici0(p)?.nom === "depense-noter") { const d = range(phrase, E); if (d) return avec(q.i, d); if (DEJA.test(sans(phrase))) return { ...p, question: { ...q } }; }
   if (q.champ === "nombre") { const x = completer(q.trou, phrase); if (x) return demanderPlan(x, contexte); }
   // Un nouveau nom, une banque et son solde, « 9000 à rembourser », « loyer et internet » (reponses.js)
   const libre = reponseLibre(p, phrase, E); if (libre) return libre.redit ? demanderPlan(libre.redit, contexte) : libre.reponse ? vide({ sur: 1, reponse: libre.reponse }) : libre.question ? relu({ actions: [], reste: "", sur: 1, question: libre.question }, contexte) : tendre({ ...p, ...libre, question: null });
@@ -137,12 +189,27 @@ export async function suivre(p, phrase, contexte = {}) {
   }
   const somme = p.actions[q.i]?.args?.montant; if (q.champ === "nom" && !q.choix.length && somme && !reponse(phrase) && !montants(phrase).length) return demanderPlan(`${phrase} ${somme / 100} euros`, contexte); // « mets 50 », « pour les courses »
   const c = trancher({ ...q, ...(q.champ.startsWith("t-") && (({ quantite, montant, brut }) => ({ quantite, montant, brut }))(p.actions[q.i]?.args || {})), choix: q.choix.map((x) => ({ ...x, args: x.suite?.[q.i]?.args })) }, phrase, E, null, contexte.maintenant);
-  if (c?.suite) return tendre({ ...p, actions: c.suite, question: null }); if (c?.args && q.i !== undefined) return tendre({ ...p, question: null, actions: p.actions.map((a, k) => (k === q.i ? { ...a, args: { ...a.args, ...c.args } } : a)) });
+  if (c?.suite && !c.suite.length) return vide({ sur: 1, lachee: true, reponse: { texte: "D’accord, je ne change rien." } }); // « Non, garde », « Aucune », écrits au lieu d'être touchés
+  if (c?.suite) return transmettre(c.suite, tendre({ ...p, actions: c.suite, question: null })); if (c?.args && q.i !== undefined) return tendre({ ...p, question: null, actions: p.actions.flatMap((a, k) => (k === q.i ? matelasDit({ ...a, args: { ...a.args, ...c.args } }) : a)) });
   // « Non », « c'est tout » : la ligne en question est laissée de côté, les autres restent. « Annule » : tout s'en va.
   const r = reponse(phrase), autres = q.i === undefined ? p.actions : p.actions.filter((_, k) => k !== q.i), quoi = q.i === undefined ? null : nomDe(p.actions[q.i]);
-  if (r === "annuler" || (r && r !== "oui" && !autres.length)) return vide({ sur: 1, reponse: { texte: "D’accord, je ne note rien." } }); if (r && r !== "oui") return relire({ ...p, actions: autres, mot: quoi ? `Je laisse « ${quoi} » de côté.` : "Je laisse ça de côté." });
-  return r ? p : { ...(await demanderPlan(phrase, contexte)), ailleurs: true };
+  if (r === "annuler" || (r && r !== "oui" && !autres.length)) return vide({ sur: 1, lachee: true, reponse: { texte: "D’accord, je ne note rien." } }); if (r && r !== "oui") return relire({ ...p, actions: autres, mot: quoi ? `Je laisse « ${quoi} » de côté.` : "Je laisse ça de côté." });
+  return r ? p : autre();
 }
+// La question porte sur une dépense dite pendant qu'une autre attendait : « mets plutôt 68 » change cette dépense-là, dans chaque réponse possible.
+function corrigerChoix(p, x) {
+  const n = p.actions.length, q = p.question, L = (q.choix || []).map((c) => c.suite).filter((s) => s?.length > n && AJOUTEES.has(s.at(-1)) && s.at(-1).args?.montant > 0), v = L[0]?.at(-1).args.montant; if (!n || !v || !x?.montant || x.nom || (x.ancien !== null && x.ancien !== v) || L.some((s) => s.at(-1).args.montant !== v)) return null;
+  const dit = (c) => eur(c, { clair: true }); return { ...q, texte: q.texte.replace(dit(v), dit(x.montant)), choix: q.choix.map((c) => { if (!L.includes(c.suite)) return c; const a = c.suite.at(-1), y = { ...a, args: { ...a.args, montant: x.montant } }; AJOUTEES.add(y); return { ...c, suite: [...c.suite.slice(0, -1), y] }; }) };
+}
+// Une somme a changé, et la question suivante ne la montre pas : Pépite dit ce qu'elle a corrigé.
+function change(p, r) {
+  if (!r.question || r.mot || r.actions?.length !== p.actions.length) return null; const L = r.actions.filter((a, i) => p.actions[i].nom === a.nom && p.actions[i].args.montant > 0 && a.args.montant > 0 && a.args.montant !== p.actions[i].args.montant); if (L.length !== 1) return null;
+  const dit = eur(L[0].args.montant, { clair: true }), nom = L[0].args.note || L[0].args.nom; return r.question.texte.includes(dit) ? null : `Je corrige : ${typeof nom === "string" && nom ? `${nom}, ` : ""}${dit}.`;
+}
+const transmettre = (L, r) => { (r.actions || []).forEach((a, i) => { if (AJOUTEES.has(L?.[i]) && L[i].nom === a.nom) AJOUTEES.add(a); }); return r; };
+const AJOUTEES = new WeakSet(), ici0 = (p) => p.actions[p.question.i], DEJA = /^\W*(?:(?:oui|c['’ ]?est|c['’ ]?etait|deja|tout) *)*(?:paye|fait|regle)e?s?\W*$/; // AJOUTEES : ce qui a été dit pendant qu'une question attendait
+// La question porte sur une dépense, ou elle suit une dépense dite : « et 38 de champagne » en est une autre.
+const depenseEnAttente = (p) => [...p.actions, ...(p.question?.choix || []).flatMap((c) => c.suite || [])].some((a) => a.nom === "depense-noter");
 
 // Une IA peut inventer. On ne garde que les sommes réellement dites, et tout passe par le récapitulatif.
 function relireIA(brut, phrase) {
@@ -173,7 +240,7 @@ async function ligne(phrase, historique = []) {
 // « je tiens jusqu'au 5 ? », « vide tout » : une demande que l'appli connaît mot pour mot. Le doute du classeur ne la remplace pas ; une règle de détresse, si.
 const dite = (dit, contexte) => { const r = comprendre(dit, { E, ...contexte, element: null }); return !!r.famille && r.sur === 1 && r.actions.length > 0; };
 // Sauf si elle parle d'un autre moment (« l'année passée, j'ai dépensé combien ? ») : la règle répondrait pour ce mois-ci.
-const connue = (dit, contexte) => { const r = comprendre(dit, { E, ...contexte, element: null }); if (r.sur !== 1 || !(r.actions.length || /^De quel|je le compte comment/.test(r.question?.texte)) || (r.actions[0]?.args.quoi === "gain" && intention(dit).id === "meilleur-pire") || (r.actions[0]?.nom === "aller" && /\b(?:combien|cb|quel\w*)\b/i.test(dit))) return false; const p = periodeDe(dit, auj()); return !p || p.mois === moisReel() || p.au > auj(); };
+const connue = (dit, contexte) => { const r = comprendre(dit, { E, ...contexte, element: null }); if (r.sur !== 1 || !(r.actions.length || /^De quel|je le compte comment/.test(r.question?.texte)) || (r.actions[0]?.args.quoi === "gain" && intention(dit).id === "meilleur-pire") || (r.actions[0]?.nom === "aller" && /\b(?:combien|cb|quel\w*)\b/i.test(dit))) return false; const p = periodeDe(dit, auj()) || leJourSeul(dit, auj()); return !p || p.mois === moisReel() || p.au > auj(); };
 
 // Une demande sur ses propres chiffres, ou un geste, dits à sa façon : « cb en kebab ce mois ci ». Le classeur dit ce qu'elle veut, chiffres.js cherche dans l'appli. Sous le seuil, ou sans réponse sûre : rien.
 const LECTURE = 0.6, ECRITURE = 0.7, AVANT_FICHE = 0.85, AVANT_REFUS = 0.85, AVANT_AVIS = 0.8, AVANT_REGLE = 0.75, SANS_MOT = 0.92;
@@ -214,10 +281,10 @@ function hesiter(dit, su) {
 const relu = (r, contexte) => { const q = r.question; return retenir(tendre(vide({ actions: r.actions, reste: r.reste, sur: r.sur, question: q && { texte: q.texte, champ: "choix", attend: q.attend || null, choix: (q.choix || []).map((c, i) => ({ texte: c.texte, valeur: i, suite: [...r.actions, ...(c.actions || [])] })) } })), contexte, r.verbe); };
 /** Le classeur y voit un appel plus qu'un sujet, et rien ne l'a dit : la porte reste ouverte, sous la réponse ou à côté du geste. */
 export async function demanderPlan(phrase, contexte = {}) {
-  const avant = dernier; try { return avise(await prudent(await planifier(phrase, contexte), phrase, contexte, avant), phrase, contexte, avant); } finally { if (contexte.essai) dernier = avant; } // un essai ne laisse aucune trace dans la conversation
+  const avant = dernier, f = contexte.suite ? null : await filer(phrase, contexte); if (f?.dite?.phrase) { demandee = { ...f.dite, quand: Date.now() }; return f; } if (f) return garderFil(f, f.dite || phrase, contexte); try { return garderFil(avise(await prudent(await planifier(phrase, contexte), phrase, contexte, avant), phrase, contexte, avant), phrase, contexte); } finally { if (contexte.essai) dernier = avant; } // un essai ne laisse aucune trace dans la conversation
 }
 // Un versement à programmer, un livret sans nom, une ligne déjà là, une somme impossible (precautions.js) : une réponse ou une question, au lieu d'écrire à côté.
-function avise(p, phrase, contexte, avant) { const x = precaution(p, phrase, E); if (!x) return p; if (x.reponse) { dernier = avant; return vide({ sur: 1, reponse: x.reponse }); } return x.question ? relu({ actions: [], reste: "", sur: 1, question: x.question }, contexte) : retenir(tendre(vide({ sur: 1, actions: x.actions })), contexte, null); }
+function avise(p, phrase, contexte, avant) { const nul = (p.reponse?.hors || p.reponse?.contact) && !p.actions?.length && !p.question && !contexte.redit && E.mois[E.courant] && pasNote(String(phrase ?? ""), E); if (nul) return vide({ sur: 1, reponse: nul.reponse }); const x = precaution(p, phrase, E); if (!x) return p; if (x.reponse) { dernier = avant; return vide({ sur: 1, reponse: x.reponse }); } return x.question ? relu({ actions: [], reste: "", sur: 1, question: x.question }, contexte) : retenir(tendre(vide({ sur: 1, actions: x.actions })), contexte, null); }
 // La seule garde avant toute écriture (prudence.js) : une envie, l'argent d'un autre, une liste à choisir. Rien n'est noté, sauf ce qui, dans la même phrase, est déjà fait.
 async function prudent(p, phrase, contexte, avant) {
   const g = prudence(phrase, E) || prudence(tourner(phrase, E), E); if (!g || p.reponse?.urgence || p.reponse?.secours || p.reponse?.appui) return p;
@@ -242,19 +309,28 @@ async function penser(phrase, contexte = {}) {
   if (garde) return vide({ sur: 1, reponse: { texte: `Ne m’écris jamais ${{ iban: "un IBAN", carte: "un numéro de carte", secu: "un numéro de sécurité sociale" }[garde]} : je n’en ai pas besoin, et je n’ai rien noté. Garde-le pour toi, comme tes codes. Si quelqu’un te l’a demandé par message ou au téléphone, ne réponds pas et appelle ta banque avec le numéro écrit sur ta carte.` } });
   // « J'ai touché un bouton et tout a disparu, au secours » : l'appli, pas un danger (vecu.js).
   const net1 = clair(dit); if (net1) return vide({ sur: 1, reponse: net1.id ? notion(net1.id) : { ...net1, ...(net1.suites && { suites: lier(...net1.suites) }) } });
-  const envie = !detresse(dit) && envieArret(dit, E); if (envie) return vide({ sur: 1, reponse: envie }); // « je pense arrêter Netflix »
+  const envie = !detresse(dit) && (avantTout(dit, E) || envieArret(dit, E)); if (envie) return vide({ sur: 1, reponse: envie.id ? notion(envie.id) : envie }); // « je pense arrêter Netflix »
+  const siens = !detresse(dit) && (loyers(dit, E) || sesInterets(dit, E, sujetDe(contexte, dit))); if (siens) return vide({ sur: 1, reponse: siens }); // « et les loyers ? » : ceux qu'elle touche
   // « C'est quoi le démembrement ? » : la phrase entière est une demande de sens, le mot est dans le lexique, sa réponse aussi.
-  const sens = lexique(dit); if (sens) return vide({ reponse: definir(sens), sur: 1 });
+  const sens = !suiteFoyer(dit, E) && lexique(dit); if (sens) return vide({ reponse: definir(sens), sur: 1 });
   // « j'ai commandé une pizza, 14 euros » raconte une dépense, « commande une pizza » est une demande hors sujet.
   // La détresse puis les arnaques passent avant tout : une réponse, jamais une action, jamais le serveur.
   const su = repondre(dit.replace(/(?<!\p{L})(j['’]ai|on\s+a)\s+(?:command|r[ée]serv)(?:[ée]e?s?|er)\s+(?=[^?]*(?:\d|euros?|€))/giu, "$1 payé ")); const signal = classer(dit), demande = (detresse(dit) > 0 || su.urgence || su.appui) && su.secours !== "danger" && tranquille(dit, signal) ? perso(dit, contexte) : null; if (demande) return demande;
-  const S = formes(dit), manque = !detresse(dit) && !su.urgence && !su.secours && !ARNAQUES.has(su.id) && faim(S, dit); if (manque) return venue(manque, contexte);
+  const S = formes(dit), doux = su.voile || (su.secours && su.appui && !su.urgence), manque = !detresse(dit) && (doux || (!su.urgence && !su.secours)) && !ARNAQUES.has(su.id) && faim(S, dit); // « j'ai rien mangé depuis hier » : l'aide pour manger, et les numéros
+  if (manque && !doux) return venue(manque, contexte);
+  if (manque?.id) return vide({ sur: 1, reponse: { ...su, texte: `${notion(manque.id).texte}\n\nTu as moins de 18 ans, ou quelqu’un t’empêche de manger ? Ce n’est pas ta faute. Appelle le 119, c’est gratuit, jour et nuit. Si tu es adulte, le 3919 ou le 116 006. En danger maintenant : le 17, ou un SMS au 114.` } });
   if (detresse(dit) > 0 || su.urgence || (su.appui && signal.alerte.score > Math.max(0, signal.acte) && (signal.alerte.score > 1 || !dite(dit, contexte))) || (ARNAQUES.has(su.id) && su.score === undefined && !propose(dit))) return vide({ reponse: su, sur: 1 });
+  // « je suis à découvert, là ? », « combien il y aura le 9 ? », « et sur le pro ? » : ses propres chiffres, lus sans détour (mesquestions.js).
+  const chez = /^\s*(?:et|mais)\s/i.test(dit) && foyerEnCours(E), sienne = !su.secours && !su.appui && !contexte.redit && !chez && questionDe(dit, E, sujetDe(contexte, dit).lecture); if (sienne) { if (!contexte.essai) quitterFoyer(); return venue(sienne, contexte); }
+  // « La paye de Léo est arrivée », « et le compte commun ? », « mets mon salaire à 2180 et mon matelas à 200 » (charges.js).
+  const mienne = !su.secours && !su.appui && !contexte.charges && !contexte.dialogue && charges(decoder(dit), E, contexte); if (mienne) return mienne.reponse ? vide({ sur: 1, reponse: mienne.reponse }) : mienne.redit ? demanderPlan(mienne.redit, { ...contexte, charges: true, suite: true }) : mienne.question ? relu({ actions: [], reste: "", sur: 1, question: mienne.question }, contexte) : retenir(tendre(vide({ sur: 1, actions: mienne.actions, ...(mienne.apres && { apres: mienne.apres }) })), contexte, null);
   // « Classe-moi les ETF », « je mets mes 300 € où ? » : un conseil demandé (conseil.js). Puis le prix, une règle, l'appli, un coup dur (avant.js). Avant ses chiffres, et sans rien noter.
   const tot = !su.secours && !su.appui && !su.regles && !etape(dit, contexte) && (conseil(dit) || (!/^(?:reperer-arnaque|argent-facile|code-par-sms|arnaque)/.test(su.id || "") && devant(S, dit, E, { parcours: parcours(), tarif }))); if (tot) return venue(tot, contexte);
   // Un merci, une plainte, une tentative de la détourner (causerie.js) : sa réponse, et rien d'autre. Un mot tout seul peut être la suite d'un échange : l'échange passe avant.
   if (su.hors) { const x = posteCite(dit, E); if (x && !reprise(dit, sujetDe(contexte, dit).element, E)) return relu({ reste: "", sur: 1, question: null, ...x }, contexte); }
   if (su.ferme && !(su.seule && Object.values(sujetDe(contexte, dit)).some(Boolean))) return vide({ reponse: su, sur: 1 });
+  // « Combien vaut mon PEA ? », « LVMH est à 550,10 », « et ça finit quand ? » : ce qu'elle possède déjà (avoirs.js).
+  const sien = !su.secours && !su.appui && !detresse(dit) && avoirs(dit, E, sujetDe(contexte, dit)); if (sien) return possede(sien, contexte);
   // « Peut-on ajouter un compte courant ? » : une demande dite en question (puisje.js). Elle la fait, ou demande ce qui manque.
   const pose = !su.secours && !su.appui && !contexte.redit && (tournure(dit, E, { ...contexte, element: sujetDe(contexte, dit).element }) || puisje(dit, E)); if (pose) { const r = pose.reponse ? vide({ sur: 1, reponse: pose.reponse }) : pose.redit ? await demanderPlan(pose.redit, { ...contexte, redit: true }) : pose.question ? relu({ actions: [], reste: "", sur: 1, question: pose.question }, contexte) : retenir(tendre(vide({ sur: pose.sur ?? 1, actions: pose.actions, ...(pose.apres && { apres: pose.apres }) })), contexte, null); return pose.oui && r.question?.texte && !r.question.attend ? { ...r, question: { ...r.question, texte: pose.oui + r.question.texte } } : r; }
   // « Bascule la mutuelle du 5 au 10 » : la même demande, dite comme comprendre() la lit (redire.js).
@@ -273,7 +349,7 @@ async function penser(phrase, contexte = {}) {
   // Un ordre ou un calcul dit d'un seul tenant (ordres.js) passe avant les fiches, jamais avant l'aide.
   const O = !su.secours && !su.appui && !intime(dit) && comprendre(dit, { E, ...contexte, element: sujetDe(contexte, dit).element }); if (O?.ordre) return O.reponse ? vide({ sur: 1, reponse: O.reponse }) : O.trou ? vide({ sur: 1, question: { ...O.question, champ: "nombre", trou: O.trou, sans: "C’est quel jour ?" } }) : relu(O, contexte);
   // Une envie d'investir, une peur, « contredis-moi » : elle donne son avis, avec les chiffres de la personne.
-  const sue = connue(dit, contexte), net0 = !sue && lecture(dit) && perso(dit, contexte, AVANT_AVIS); if (net0) return net0;
+  const sue = connue(dit, contexte), aNoter = O?.actions?.length && O.sur >= SUR && !QUESTION.test(dit) && O.actions.every((a) => a.nom === "ligne-mettre" && a.args.montant), net0 = !sue && !aNoter && lecture(dit) && perso(dit, contexte, AVANT_AVIS); if (net0) return net0;
   const avis = avisUtile(dit) && caractere(dit, su); if (avis) return vide({ reponse: avis, sur: 1 });
   // « Fais-moi un bilan », « où j'en suis ? » : ses chiffres, jamais une autre lecture.
   const point = bilan(dit, E); if (point) return vide({ reponse: point, sur: 1 });
@@ -299,7 +375,7 @@ async function penser(phrase, contexte = {}) {
     // « Pharmacie 18, essence 55, picard 32 », « mets 50 euros de côté » : une dictée bien lue, où il ne manque qu'un choix. Le classeur ne la prend pas pour une question.
     if (!agit && r.sur >= LECTURE && montants(dit).length && !QUESTION.test(dit) && r.question.choix?.some((c) => c.actions?.length || c.suite?.length)) return relu(r, contexte);
     // « L'année passée j'ai dépensé combien ? » : la règle répondrait pour ce mois-ci. « On va encore me prendre combien ? » : elle ouvrirait un écran.
-    const mien = sue ? null : net ? r.actions.every((a) => a.nom === "lire" || a.nom === "aller") && lecture(dit) && perso(dit, contexte, AVANT_REGLE) : perso(dit, contexte); if (mien) return mien; if (!net && r.sur < 0.5 && (su.sur || su.perso)) return vide({ reponse: su, sur: 1 });
+    const mien = sue ? null : net ? r.actions.every((a) => a.nom === "lire" || a.nom === "aller") && lecture(dit) && perso(dit, contexte, AVANT_REGLE) : perso(dit, contexte), oublie = mien?.actions?.length && mien.actions.every((a) => a.nom === "ligne-mettre" && !a.args.nom && !a.args.id) && r.actions.some((a) => a.nom === "ligne-mettre" && a.args.nom); if (mien && !oublie) return mien; if (!net && r.sur < 0.5 && (su.sur || su.perso)) return vide({ reponse: su, sur: 1 });
     return relu(r, contexte);
   }
   const mien = su.perso && !lecture(dit) ? null : perso(dit, contexte, su.perso ? AVANT_REGLE : su.sur ? AVANT_FICHE : 0); if (mien) return mien;

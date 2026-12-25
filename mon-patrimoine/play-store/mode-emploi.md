@@ -56,6 +56,17 @@ Ouvre chacune en navigation privée pour vérifier. Il ne doit rester aucun « �
 
 Suis `agent-mail/INSTALLER.md`. Google et les premiers testeurs écriront à cette adresse, autant que la boîte réponde déjà.
 
+## 3 bis. Mettre le serveur en ligne
+
+La fiche promet la communauté et l’assistante en ligne. Sans serveur, le Salon affiche « Mode essai » et les testeurs le trouveront vide. À faire avant le premier envoi :
+
+1. Suis `serveur/README.md` : compte Cloudflare, base de données, clé Anthropic. Les clés se collent chez Cloudflare, jamais dans le dépôt GitHub.
+2. Écris l’adresse obtenue dans `app/js/config.js`, à la ligne `serveur`.
+3. Lance `npm run publier:controle` : il refuse tant qu’il reste un « À COMPLÉTER ».
+4. Refais le fichier `.aab` (voir `fabriquer.md`).
+
+Si tu préfères ouvrir sans serveur, retire d’abord de `fiche.md` la communauté et l’assistante en ligne : on ne promet pas ce qui n’est pas ouvert.
+
 ## 4. Ouvrir le compte développeur
 
 1. https://play.google.com/console/signup, avec un compte Google que tu garderas longtemps. Active la validation en deux étapes.
@@ -96,14 +107,16 @@ Google bloque la publication tant que tout n’est pas rempli : https://support.
 | Classification du contenu | Répondre au questionnaire. Dire oui aux échanges entre utilisateurs, non à la violence, au sexe et aux jeux d’argent |
 | Âge cible | 18 ans et plus seulement, et cocher la restriction aux mineurs : https://support.google.com/googleplay/android-developer/answer/9867159 |
 | Sécurité des données | Recopier `securite-des-donnees.md` |
-| Appli gouvernementale | Non |
+| Appli gouvernementale | Non. Question lue dans la Console, pas de page citée : à vérifier |
 | Fonctionnalités financières | Obligatoire pour toutes les applis. Aucune case « budget » n’existe. Suis la réponse de Google. À défaut, « Autre », avec : « budget personnel et suivi de patrimoine saisis à la main, sans transaction ni conseil personnalisé ». Ne coche pas « aucune fonctionnalité financière » : https://support.google.com/googleplay/android-developer/answer/13849271 |
-| Santé | Aucune fonctionnalité de santé |
-| Identifiant publicitaire | Non utilisé |
+| Santé | Aucune fonctionnalité de santé. À vérifier de la même façon |
+| Identifiant publicitaire | Non utilisé. À vérifier de la même façon |
 
 Texte pour « Accès à l’appli » :
 
-> L’appli s’ouvre sans compte. Les parcours budget et épargne sont libres. Le parcours patrimoine est sur abonnement : le bouton du mode démo, sur l’écran de l’offre, ouvre ses écrans sans payer, avec des chiffres d’exemple. La communauté demande seulement un pseudo et de confirmer avoir 18 ans.
+> Aucun identifiant n’est nécessaire. À l’ouverture : passez la visite (6 pages, bouton du bas), cochez les conditions, puis touchez « Plus tard » quand l’appli propose une protection. Les parcours « Mon budget » et « Mon budget et mon épargne » sont libres. Le parcours « Tout mon patrimoine » est sur abonnement : choisissez-le, touchez « Découvrir le parcours complet », puis « Essayer la démo ». Tous ses écrans s’ouvrent sans payer, avec des chiffres d’exemple. L’export et la sauvegarde ne sont pas dans la démo, on les trouve dans les parcours libres, onglet Plus. La communauté (onglet Salon) demande un pseudo, l’accord avec les règles et de confirmer avoir 18 ans.
+
+Aucune page de Google lue ne dit que la démo suffit à l’examinateur. S’il demande plus, propose-lui un code promotionnel créé dans Play Console.
 
 ## 8. Envoyer l’appli en test interne
 
@@ -157,7 +170,19 @@ Prends des proches et des collègues. N’achète pas de testeurs.
 
 ## 11. Demander l’accès à la production
 
-Après 14 jours, le bouton apparaît sur le tableau de bord. Google demande comment tu as recruté les testeurs, ce qu’ils ont dit et ce que tu as changé. Réponds avec tes notes. La réponse arrive le plus souvent en 7 jours ou moins.
+Après 14 jours, le bouton apparaît sur le tableau de bord. Google demande comment tu as recruté les testeurs, ce qu’ils ont dit et ce que tu as changé. Réponds avec tes notes. La réponse arriverait le plus souvent en 7 jours ou moins (à vérifier, je n’ai pas de page de Google à citer).
+
+Page à remplir pendant le vrai test, pas avant :
+
+| Question | Ta réponse |
+|---|---|
+| Comment as-tu trouvé tes testeurs ? | |
+| Combien se sont inscrits, combien ont ouvert l’appli plusieurs fois ? | |
+| Leurs trois remarques les plus fréquentes | |
+| Ce que tu as changé, et dans quelle version | |
+| Pourquoi l’appli est prête | |
+
+N’y mets que de vraies personnes et de vraies remarques. Les essais faits par des agents IA (dossier de tests) servent à trouver des bugs : ne les présente jamais à Google comme un test fermé.
 
 ## 12. Publier
 
@@ -171,12 +196,12 @@ Après 14 jours, le bouton apparaît sur le tableau de bord. Google demande comm
 Google vérifie ces points. Coche-les un par un sur la version finale.
 
 - [ ] Conditions et règles de la communauté acceptées avant le premier message, sans pouvoir passer l’étape. https://support.google.com/googleplay/android-developer/answer/9876937
-- [ ] Bouton **signaler** sur chaque message, et bouton **bloquer** sur chaque membre. Même source.
-- [ ] Bouton de signalement sur les réponses de Pépite, sans quitter l’appli. https://support.google.com/googleplay/android-developer/answer/14094294
+- [ ] Bouton **signaler** sur chaque message, et « Bloquer ce membre » sur chaque membre. Même source.
+- [ ] Bouton de signalement sur les réponses de Pépite, sans quitter l’appli. Il est sur chaque réponse, mais l’équipe ne reçoit rien tant que le serveur n’est pas en ligne (étape 3 bis). https://support.google.com/googleplay/android-developer/answer/14094294
 - [ ] Suppression du compte dans l’appli (onglet Salon, avatar, « Supprimer mon profil et mes messages », comme écrit sur la page web), et par la page web. https://support.google.com/googleplay/android-developer/answer/13327111
 - [ ] Écran de l’abonnement : prix, période, renouvellement et résiliation visibles sans rien toucher. Pour l’année, 24,99 € doit être écrit plus gros que tout équivalent par mois. https://support.google.com/googleplay/android-developer/answer/9900533
-- [ ] Dans les réglages, un lien « Gérer ou résilier mon abonnement ». Même source.
-- [ ] La synchronisation bancaire marquée « Bientôt », jamais citée comme avantage de l’abonnement.
+- [ ] Dans l’onglet Plus, « Mon abonnement », puis « Gérer ou résilier ». Même source.
+- [ ] La connexion automatique à la banque n’est promise nulle part, et l’écran de l’abonnement le dit avant l’achat.
 - [ ] La confidentialité et les conditions ouvertes depuis les réglages.
 
 ## Ce que Google garde

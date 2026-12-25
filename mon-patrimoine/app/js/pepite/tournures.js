@@ -12,6 +12,8 @@ import { DEMANDE, FIN } from "./puisje.js";
 import { PROCHE } from "./ensuite.js";
 import { banque, CITE } from "./banques.js";
 import { enorme } from "./ordres.js";
+import { mieux, directe } from "./phrases.js";
+import { hausseAVenir } from "./charges.js";
 
 const eur = (c) => ecrire(c, { clair: true }), cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : ""), A = (nom, args = {}) => ({ nom, args }), dit = (texte, plus = {}) => ({ reponse: { texte, ...plus } });
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], LE = "(?:(?:le|la|les|l|mon|ma|mes|notre|nos|un|une|des|du|de|d) )*";
@@ -31,10 +33,13 @@ const FAUTES = [
 ];
 // « je me suis acheté des baskets 89 euros » : une dépense faite, jamais la question « est-ce que je peux ? ».
 const POUR_SOI = /^(\s*(?:(?:bon|alors|et|euh|hier|ce matin|aujourd['’]hui|ce soir|tiens)[\s,]+)*)(?:je\s+me\s+suis|je\s+m['’]\s*suis|on\s+s['’ ]?\s*est)\s+(achet|pris|prise|offert|offerte|pay|command|fait)(?:[ée]e?s?)?\s+(?=(?:une?|des|du|de\s+la|de\s+l['’]|le|la|les|mon|ma|mes|deux|trois|\d)\s*\p{L}*[^?]*\d[^?]*$)/iu;
+const PLOMBE = /\b(?:plomb(?:e|ee|ait|ent)|fusill\w*|ruin(?:e|ee|ent)|coul(?:e|ee|ent)|creus(?:e|ee|ent)|flingu\w*|bouff(?:e|ent))\b.{0,12}\b(?:mon|ce|notre|le) (?:mois|budget)\b/;
 export function redresser(phrase, E) {
-  let p = String(phrase ?? ""); for (const [re, par] of FAUTES) p = p.replace(re, (...x) => garde(x[0], typeof par === "string" ? par : par(...x)));
+  let p = mieux(phrase, E); for (const [re, par] of FAUTES) p = p.replace(re, (...x) => garde(x[0], typeof par === "string" ? par : par(...x)));
   // « Enlève Netflix 13 euros » : la ligne à enlever, dite avec son prix. Rien n'est ajouté.
   p = p.replace(OTER, (x, v, n) => { const r = reconnaitre(n, "charges"); return r?.exact || (E && trouverLignes(nu(n), E.mois[E.courant], ["charges"]).some((y) => y.sur)) ? `${v} ${n}` : x; });
+  if (/^(?:mais |et |alors )*(?:combien (?:m|nous) (?:a|ont) (?:pris|preleve\w*|facture\w*|coute\w*) (?:la|ma|notre|les) banques?|(?:la|ma|notre) banque (?:m|nous) (?:a|prend) (?:pris |preleve |facture |coute )?combien)(?: (?:ce mois ci|cette annee|en frais|de frais|en tout|au total))*$/.test(nu(p))) p = "Combien de frais bancaires j’ai payé ?";
+  if (PLOMBE.test(nu(p)) && !/\b(?:placements?|portefeuille|actions?|etfs?|cryptos?|patrimoine|lignes?|epargne)\b/.test(nu(p))) p = "Qu’est-ce qui me coûte le plus ce mois-ci ?";
   return p.replace(POUR_SOI, (x, a, v) => `${a}j’ai ${/^achet/i.test(v) ? "acheté" : "payé"} `);
 }
 const OTER = /(?<!\p{L})(supprim\p{L}*|enl[èe]v\p{L}*|retir\p{L}*|vire[rsz]?|r[ée]sili\p{L}*)\s+(?:(?:mon|ma|mes|le|la|les|l['’])\s*)?([\p{L}][\p{L}'’ +-]{1,28}?)\s+(?:[àa]\s+|de\s+)?\d+(?:[.,]\d{1,2})?\s*(?:€|euros?|balles)(?:\s*(?:par|\/)\s*mois)?(?=\s*(?:$|[,.;!]|(?:et|puis|mais)\s))/giu;
@@ -114,7 +119,7 @@ function argentRecu(phrase, E) {
   }
   // « Le Crédit Agricole m'a pris 1 200 euros » : une banque prend un crédit, des frais, un virement. On demande.
   if ((x = /^(?:(?:et|bon|alors|hier|ce matin|aujourd hui) )*(.+?) (?:m|nous) (?:a|ont) (?:encore |deja )?(?:pris|preleve\w*|debite\w*|retire\w*|ponctionne\w*|facture\w*) xsx(?: (?:hier|aujourd hui|ce matin|ce mois(?: ci)?))*$/.exec(u.s)) && banque(x[1])) { const b = banque(x[1]); return question(`${eur(u.v)} pris par ${b}, c’est quoi ?`, [{ texte: "Une charge, chaque mois", actions: [A("ligne-mettre", { liste: "charges", nom: b, montant: u.v })] }, { texte: "Une dépense, juste cette fois", actions: [A("depense-noter", { montant: u.v, note: b })] }]); }
-  const cadeau = (oui, qui) => (oui ? `Cadeau ${DE_QUI(qui, phrase)}` : cap(parent(qui.replace(/^(?:ma|mon|mes|un|une|des|la|le|les|deux) /, ""), phrase)));
+  const cadeau = (oui, qui) => (oui ? `Cadeau ${DE_QUI(qui, phrase)}` : / et /.test(qui) ? `Argent ${DE_QUI(qui, phrase)}` : cap(parent(qui.replace(/^(?:ma|mon|mes|un|une|des|la|le|les|deux) /, ""), phrase)));
   const fete = (f) => `Cadeau ${{ noel: "de Noël", anniversaire: "d’anniversaire", anniv: "d’anniversaire", paques: "de Pâques", naissance: "de naissance", "nouvel an": "du nouvel an", bapteme: "de baptême", diplome: "de diplôme", mariage: "de mariage", fete: "de fête" }[f] || `de ${f}`}`;
   // « On m'a versé 120 euros » : peut-être la paye. Elle le demande plus loin (precautions.js) quand la somme n'y ressemble pas.
   if ((x = DONNE.exec(u.s)) && /^(?:on|quelqu un)$/.test(x[1]) && !x[3] && /^(?:vers|vir|envoy)/.test(x[2])) return null;
@@ -167,7 +172,7 @@ function aVenir(phrase, E) {
   if (!t.cle) { const c = changement(s, u.v, p), L = c ? trouverLignes(c.nom, E.mois[E.courant]) : []; return L.length ? dit(`Ça change à partir de quel mois ? Redis-le-moi avec le mois, par exemple « à partir de mars, ${brut} ». Pour l’instant, je n’ai rien changé.`) : null; } // « l'année prochaine » : quel mois ?
   const M = E.mois[Object.keys(E.mois).filter((k) => k < t.cle).sort().pop()] || E.mois[E.courant], nom = moisNom(t.cle), c = changement(s, u.v, p);
   if (c) {
-    const T = trouverLignes(c.nom.replace(/ (?:il|elle|ca|ils|elles|me|m)$/, ""), M), S = T.filter((y) => y.sur), L = S.length ? S : T, fin = ({ nom: _, doux, ...x }) => x, faire = ({ l, x }) => [A("ligne-mettre", { id: x.id, liste: l, nom: x.nom, des: t.cle, ...fin(c) })];
+    const T = trouverLignes(c.nom.replace(/ (?:il|elle|ca|ils|elles|me|m)$/, ""), M), S = T.filter((y) => y.sur), L = S.length ? S : T, fin = ({ nom: _, doux, ...x }) => x, faire = ({ l, x }, c2 = c) => [A("ligne-mettre", { id: x.id, liste: l, nom: x.nom, des: t.cle, ...fin(c2) })], h = L.length === 1 && hausseAVenir(s, c, L[0], faire); if (h) return h;
     if (L.length === 1 && !S.length) return question(`Tu parles de « ${L[0].x.nom} » ?`, [{ texte: `Oui, ${L[0].x.nom}`, actions: faire(L[0]) }]); // « mon loyer d'atelier » : peut-être une autre ligne
     if (L.length === 1 && !(L[0].x.unefois && c.doux)) return { actions: faire(L[0]) }; if (L.length > 1) return question("Laquelle change ?", L.slice(0, 8).map((y) => ({ texte: y.x.nom, actions: faire(y) })));
     if (!c.doux) return dit(`Je ne trouve pas « ${propre(ecrit(c.nom, brut))} » dans ton mois. Je n’ai rien changé. Dis-moi le nom que porte la ligne dans l’appli.`);
@@ -201,13 +206,26 @@ function comptes(phrase, s, E) {
   const net = (t) => banque(t) || t; return { sur: 0.6, actions: r.actions.map((a) => A(a.nom, { ...a.args, ...(a.args.nouveau ? { nouveau: net(a.args.nouveau) } : {}), ...(a.nom === "compte-ajouter" && a.args.nom ? { nom: net(a.args.nom) } : {}) })) };
 }
 
+/* ---- Rendre de l'argent à la Caf, à France Travail… ---- */
+// « Je rembourse la CAF 50 € par mois » : une charge à part. Le revenu CAF ne change jamais sans l'avoir demandé.
+const ORGANISME = "(caf|msa|cpam|secu\\w*|securite sociale|assurance maladie|urssaf|france travail|pole emploi|assedic|crous|cnav|mdph|tresor public|impots?)", SIGLE = { caf: "CAF", msa: "MSA", cpam: "CPAM", urssaf: "Urssaf", "france travail": "France Travail", "pole emploi": "France Travail", crous: "Crous", cnav: "Cnav", mdph: "MDPH", impot: "impôts", impots: "impôts", secu: "Sécu", "securite sociale": "Sécu", "assurance maladie": "Assurance maladie", "tresor public": "Trésor public" };
+const RENDS = new RegExp(`\\b(?:je|j|on|nous) (?:(?:dois|doit|devons|vais|va|ai a|a|suis en train de) )?(?:rembours\\w*|rends?|rendre|rendons)\\b(?=.*\\b${ORGANISME}\\b)`), RETENUE = new RegExp(`\\b${ORGANISME} (?:me |m |nous )(?:prelev\\w*|retient|retire|reprend|enleve|ponctionne|deduit|prend)\\b`), MENSUEL = /\b(?:par|chaque|tous les|ts les|tout les|du) mois\b|\bmensuel\w*\b/;
+function rendre(phrase, E) {
+  const u = uneSomme(phrase); if (!u || questionne(phrase, u.s)) return null; const r = RENDS.exec(u.s), x = r || RETENUE.exec(u.s); if (!x) return null;
+  const qui = SIGLE[x[1]] || cap(x[1]), nom = `Remboursement ${qui}`, M = E.mois[E.courant], charge = [A("ligne-mettre", { liste: "charges", nom, montant: u.v })], y = r ? null : trouverLignes(x[1], M, ["revenus"]).find((z) => z.sur && z.x.montant > u.v);
+  if (y) return question(`${eur(u.v)} repris (${qui}) : ils sont enlevés de ce que tu reçois, ou tu les paies à part ?`, [{ texte: `Enlevés : je reçois ${eur(y.x.montant - u.v)}`, actions: [A("ligne-mettre", { liste: "revenus", id: y.x.id, nom: y.x.nom, montant: y.x.montant - u.v })] }, { texte: "Je les paie à part", actions: charge }]);
+  return MENSUEL.test(u.s) ? { sur: 1, actions: charge } : question(`${eur(u.v)} à rendre (${qui}) : c’est chaque mois, ou juste cette fois ?`, [{ texte: "Chaque mois", actions: charge }, { texte: "Juste cette fois", actions: [A("depense-noter", { note: nom, montant: u.v })] }]);
+}
+
 /* ---- « Peut-on… ? », ce que puisje.js ne connaît pas ---- */
 const NOTER = "(?:r?ajout\\w*|mettre|mets|note\\w*|inscri\\w*|rentr\\w*|entr\\w*|enregistr\\w*|creer|cree|marqu\\w*|saisir)", CORRIGER = "(?:corrig\\w*|modifi\\w*|chang\\w*|rectifi\\w*|mettre a jour|mets a jour|actualis\\w*|editer)", RENOMMER = "(?:renomm\\w*|changer (?:le )?nom d(?:e|u|))", UNE = "(?:(?:une?|des|d|l|le|la|les|mon|ma|mes|autre|autres|nouvelle|nouveau|derniere|dernier|petite|ancienne) )*";
 const LIENS = "(?:fille|fils|femme|mari|conjointe?|compagne|compagnon|copine|copain|enfants?|bebe|coloc\\w*|mere|pere|maman|papa|soeur|frere|epoux|epouse|cherie?|personne|quelqu une?|membre)", FOYER = "(?: (?:au|dans (?:le|mon|notre)) (?:foyer|budget)| a (?:la|ma) famille| dans (?:la|ma) famille| (?:dans|sur) l appli\\w*)?";
 const OPS = { vente: "vente", ventes: "vente", retrait: "vente", versement: "achat", versements: "achat", achat: "achat", achats: "achat", dividende: "revenu", dividendes: "revenu" };
 const suppr = (l, x) => [A("ligne-supprimer", { id: x.id, liste: l, nom: x.nom })];
 function demander(s, phrase, E) {
-  if (montants(phrase).length) return null; const d = DEMANDE.exec(s)?.[0] || "", r = s.slice(d.length), veut = !!d || /\?/.test(phrase); if (!veut || /^(?:comment|ou|pourquoi|quand)\b/.test(r)) return null; if (/\bderni\w*\b/.test(r)) return null; const oui = /\?/.test(phrase) || /\b(?:je|on|peut|puis|possible|moyen)\b/.test(d) ? "Oui. " : "", M = E.mois[E.courant], toutes = () => ["charges", "depenses", "revenus"].flatMap((l) => M[l].map((x) => ({ l, x }))); let x;
+  if (montants(phrase).length) return null; const direct = !DEMANDE.exec(s)?.[0] && new RegExp(`^(?:r?ajoute[rz]?|inscris) (?:${UNE})(${LIENS})(?: ([a-z]{2,16}))??${FOYER}${FIN}`).exec(s); // « ajoute ma fille au foyer »
+  if (direct && (direct[2] || /foyer|famille|budget|appli/.test(s) || /^(?:personne|quelqu|membre|femme|mari|conjoint|compagn|copain|copine|coloc|fils|fille|enfant)/.test(direct[1])) && !/^(?:enfants|colocs|personnes)$/.test(direct[1])) return { sur: 0.6, actions: [A("personne-ajouter", { prenom: direct[2] && !/^(?:au|dans|a|sur|en|aussi|ici|merci|stp|svp)$/.test(direct[2]) ? cap(ecrit(direct[2], phrase)) : "" })] };
+  const d = DEMANDE.exec(s)?.[0] || "", r = s.slice(d.length), veut = !!d || /\?/.test(phrase); if (!veut || /^(?:comment|ou|pourquoi|quand)\b/.test(r)) return null; if (/\bderni\w*\b/.test(r)) return null; const oui = /\?/.test(phrase) || /\b(?:je|on|peut|puis|possible|moyen)\b/.test(d) ? "Oui. " : "", M = E.mois[E.courant], toutes = () => ["charges", "depenses", "revenus"].flatMap((l) => M[l].map((x) => ({ l, x }))); let x;
   // Quelqu'un du foyer
   if ((x = new RegExp(`^${NOTER} (?:${UNE})(${LIENS})(?: ([a-z]{2,16}))??${FOYER}${FIN}`).exec(r)) && (x[2] || /foyer|famille|budget|appli/.test(r) || /^(?:personne|quelqu|membre|femme|mari|conjoint|compagn|copain|copine|coloc|fils|fille|enfant)/.test(x[1]))) { const prenom = x[2] && !/^(?:au|dans|a|sur|en|aussi|ici|merci|stp|svp)$/.test(x[2]) ? cap(ecrit(x[2], phrase)) : ""; return { oui, actions: [A("personne-ajouter", { prenom })] }; }
   // Le matelas
@@ -288,5 +306,5 @@ export const etape = (phrase, contexte) => { const u = contexte.etape === "matel
 
 export function tournure(phrase, E, contexte = {}) {
   if (!E?.mois?.[E.courant] || phrase.length > 180) return null; const net = phrase.replace(POLIE, "").replace(POLIE, ""), p = net !== phrase ? net.replace(MERCI, "") : phrase, s = nu(p.replace(/,/g, " et ")).replace(/\bet (?:et|puis) /g, "et "), t = nu(p); if (!s) return null;
-  const r = etape(p, contexte) || reprendre(p, contexte.element, E) || passees(s, p, E) || arreter(t, p, E) || argentRecu(p, E) || enorme(solde(p, t, E), E) || comptes(p, t, E) || aVenir(p, E) || attendu(p, E) || renommer(t, p, E) || livret(t, p, E) || demander(t, p, E) || epargne(t, p) || nomSeul(p, E); return r || (p !== phrase && p.trim() ? { redit: p } : null);
+  const r = etape(p, contexte) || directe(p, E, contexte) || reprendre(p, contexte.element, E) || passees(s, p, E) || arreter(t, p, E) || rendre(p, E) || argentRecu(p, E) || enorme(solde(p, t, E), E) || comptes(p, t, E) || aVenir(p, E) || attendu(p, E) || renommer(t, p, E) || livret(t, p, E) || demander(t, p, E) || epargne(t, p) || nomSeul(p, E); return r || (p !== phrase && p.trim() ? { redit: p } : null);
 }

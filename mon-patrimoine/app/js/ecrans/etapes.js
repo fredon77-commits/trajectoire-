@@ -101,10 +101,12 @@ const postes = (m) => [...m.depenses.filter((d) => !d.fin), ...m.depenses.filter
 const dernierJour = (cle) => { const [a, x] = cle.split("-").map(Number); return new Date(a, x, 0).getDate(); };
 // Un mois déjà passé se raconte au passé.
 export const auPasse = (m, e) => ({ comptes: `Combien il y avait sur chaque compte au début du mois ? Regarde ton relevé ${deMois(m.cle)}.`, charges: "Tout ce qui est parti tout seul ce mois-là.", depenses: `Combien tu as dépensé ce mois-là ? Une estimation suffit.`, revenus: "Tout ce qui est rentré ce mois-là." })[e];
+const debutDe = (m) => `Tes soldes du début ${deMois(m.cle)}`; // le mois n'a pas commencé : ce ne sont pas les soldes d'aujourd'hui
+export const avantDebut = (m, e) => (e === "comptes" && m.cle > moisReel() && !m.genere ? `${debutDe(m)}, même à peu près` : null);
 function bulle(m, e) {
   const repris = m.reprise && !m.etapes[e];
   if (m.apres && !m.genere && e !== "matelas") return auPasse(m, e);
-  if (e === "comptes" && m.cle > moisReel() && !m.genere) return `Tes soldes du début ${deMois(m.cle)} ? Si tu ne les connais pas encore, ${depart(m) ? "pars d’une estimation" : "mets-les à peu près : tu les corrigeras le moment venu"}.`;
+  if (e === "comptes" && m.cle > moisReel() && !m.genere) return `${debutDe(m)} ? Si tu ne les connais pas encore, ${depart(m) ? "pars d’une estimation" : "mets-les à peu près : tu les corrigeras le moment venu"}.`;
   if (e === "depenses" && entame(m)) return `Combien tu penses encore dépenser d’ici le ${dernierJour(m.cle)} ? Ce que tu as déjà payé est déjà sorti de ton solde.`;
   if (e === "depenses" && repris && E.mois[m.reprise]?.partiel) return `Tes montants ${deMois(m.reprise)} étaient pour une fin de mois. Cette fois, mets-les pour le mois entier.`;
   if (e === "revenus" && repris) return `J’ai repris tes revenus ${deMois(m.reprise)}. Vérifie les montants, et dis-moi ce qui est déjà arrivé.`;
@@ -312,7 +314,7 @@ const lu = (el, f) => { const v = lire(el.value); el.closest(".euro")?.classList
 
 agir({
   etape: (d, el) => {
-    const m = M(); if (!m) { dire("Choisis d’abord ton parcours."); return aller("choix", {}, { racine: true }); } if (d.v !== "comptes" && !estOk("comptes", m)) { secouer(el); return dire("Commence par tes comptes, le reste en découle.", { ton: "non" }); }
+    const m = M(); if (!m) { dire("Choisis d’abord ton parcours."); return aller("choix", {}, { racine: true }); } if (d.v !== "comptes" && !estOk("comptes", m)) { if (!manquePour("comptes", m)) { aller("etape", { v: "comptes" }); return dire("Tes comptes sont remplis : il reste à les valider."); } secouer(el); return dire("Commence par tes comptes, le reste en découle.", { ton: "non" }); }
     S.valide = false; aller("etape", { v: d.v });
   },
   "valider-etape": (d, el) => {
@@ -320,7 +322,7 @@ agir({
     const m = M(), e = nav.p.v, manque = manquePour(e, m);
     if (manque) { secouer(el); return versTrou(m, e); }
     // Chaque compte mérite un coup d'œil avant de valider ses charges.
-    if (e === "charges" && !m.etapes.charges && !m.reprise) { const reste = m.comptes.find((c) => !S.vus.has(c.id)); if (reste) { deplier(reste.id); rendre(); vibrer(); dire(`Et sur « ${compteNom(reste.id)} », il y a des charges ?`); return; } }
+    if (e === "charges" && !m.etapes.charges && !m.reprise) { const vides = m.comptes.filter((c) => !S.vus.has(c.id) && !m.charges.some((x) => x.compte === c.id)); if (vides.length) { vides.forEach((c) => S.vus.add(c.id)); deplier(vides[0].id); rendre(); vibrer(); dire(`Et sur ${vides.length > 1 ? `tes ${vides.length} autres comptes` : `« ${compteNom(vides[0].id)} »`}, il y a des charges ? Sinon, valide.`, { ton: "demande" }); return; } }
     if (RIEN[e] && !m[e].length && !m.etapes[e]) { const [titre, texte, oui] = RIEN[e]; return confirmer({ titre, texte, oui, ton: "plein" }, () => valider(el)); }
     valider(el);
   },

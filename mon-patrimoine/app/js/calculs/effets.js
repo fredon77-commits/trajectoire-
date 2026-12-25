@@ -6,7 +6,8 @@ import { plafondDe } from "./plafonds.js";
 import { positions, bouclier, cleRef } from "./performance.js";
 import { compteur } from "./fiscal-crypto.js";
 import { gainsVentes, partCapital } from "./fiche.js";
-import { bilan, estPassee, somme } from "./budget.js";
+import { bilan, decaler, estPassee, somme } from "./budget.js";
+import { prudent } from "./epargne.js";
 import { FISCAL } from "../contenu/taux.js";
 
 const JOUR = 864e5, nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), net10 = (q) => +q.toFixed(10), copie = (x) => JSON.parse(JSON.stringify(x));
@@ -334,7 +335,7 @@ export function noterContrat(E, { actif = null, portefeuille = null, ouverture, 
   if (!["ouverture", "verse", "foyer", "tranche", "vente", "achat"].some((k) => c[k] !== undefined) && !c.retraits?.length) E.contrats = E.contrats.filter((x) => x !== c); return { ok: true, erreur: "", contrat: contratPour(E, { portefeuille: avant.cle }) };
 }
 // Le bilan du mois, comme l'appli le montre : ni matelas ni gel dans le parcours Budget.
-const moisVu = (E, cle) => { const m = E.mois?.[cle]; return m?.genere ? bilan(E.parcours === "budget" ? { ...m, matelas: null, gel: null } : m, { personnes: E.personnes, partage: E.reglages?.partage }) : null; };
+const moisVu = (E, cle) => { const m = E.mois?.[cle]; if (!m?.genere) return null; const o = { personnes: E.personnes, partage: E.reglages?.partage }; return E.parcours === "budget" ? bilan({ ...m, matelas: null, gel: null }, o) : prudent(bilan(m, o), m, { suite: E.mois[decaler(cle, 1)] }); };
 const PLUS_TARD = "À prévoir l’an prochain, je ne retire rien.", SANS = "Je ne peux pas le calculer : il me manque ";
 
 function raconter(E0, E1, C) {
