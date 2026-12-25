@@ -18,3 +18,9 @@ export async function copier(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch { /* repli */ }
   try { const z = Object.assign(document.createElement("textarea"), { value: t }); z.style.cssText = "position:fixed;opacity:0"; document.body.append(z); z.select(); const r = document.execCommand("copy"); z.remove(); return r; } catch { return false; }
 }
+/** Dans le même geste qu'un lien qui s'ouvre : la copie part tout de suite, avant que l'autre appli prenne la main. */
+export function copierVite(t) {
+  const suite = globalThis.navigator?.clipboard?.writeText?.(t); let r = false;
+  try { const z = Object.assign(document.createElement("textarea"), { value: t }); z.style.cssText = "position:fixed;opacity:0"; document.body.append(z); z.select(); r = document.execCommand("copy"); z.remove(); } catch { /* l'autre façon répondra */ }
+  return suite ? suite.then(() => true, () => r) : Promise.resolve(r);
+}

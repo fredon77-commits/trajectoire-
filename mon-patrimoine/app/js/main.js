@@ -30,6 +30,7 @@ import { quandOuvert } from "./services/coffre.js";
 import { greffon } from "./services/natif.js";
 import { PAGES_PLUS } from "./ecrans/pages-plus.js";
 import { menage } from "./services/fichiers.js";
+import { surPartage } from "./services/partage.js";
 let barresPosees = "DEFAULT", themePose = false; // sur « Auto », on ne touche jamais au thème choisi par le téléphone ou la page hôte
 import { restaurer, simulation } from "./services/achats.js";
 
@@ -114,6 +115,7 @@ document.documentElement.setAttribute("data-pret", "");
 const App = globalThis.Capacitor?.Plugins?.App;
 if (!simulation()) { quandOuvert(() => restaurer().catch(() => {})); App?.addListener?.("resume", () => restaurer().catch(() => {})); }
 suivre(rendre); veille({ appel: () => faire("pepite", { ecoute: "1" }, document.body) }); surRaccourci(() => faire("pepite", { ecoute: "1" }, document.body)); quandOuvert(() => programmer().catch(() => {})); menage().catch(() => {});
+surPartage((x) => quandOuvert(() => { if (x.souci) dire(x.souci === "gros" ? "C’est trop gros pour moi (8 Mo au plus)." : "Je n’ai pas pu ouvrir ce que tu m’envoies.", { ton: "non" }); else faire(x.fichier ? "imp-recu" : "relais-recu", x); })); // partagé depuis une autre appli
 App?.addListener?.("backButton", () => { if (!arriere()) App.minimizeApp?.(); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !globalThis.Capacitor?.isNativePlatform?.() && !/claude/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
 navigator.storage?.persist?.().catch?.(() => {});

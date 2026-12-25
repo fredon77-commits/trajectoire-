@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(Oreille.class);
         registerPlugin(CerveauLocal.class);
         registerPlugin(Protection.class);
+        registerPlugin(Partage.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Même fond que la page, clair ou sombre : pas d’éclair blanc au lancement.

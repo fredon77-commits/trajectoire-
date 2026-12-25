@@ -7,7 +7,7 @@ const base = fileURLToPath(new URL("..", import.meta.url)), lister = (d) => read
 
 // Finary : la personne copie elle-même la réponse de son IA (relais.js). L'appli, elle, ne s'y connecte jamais.
 test("l'appli publiée ne se connecte ni à Finary, ni à CoinGecko, ni aux connecteurs", () => {
-  for (const d of ["app", "android/app/src"]) for (const f of lister(join(base, d))) { if (!TEXTE.test(f) || /\/app\/lib\//.test(f)) continue; const t = readFileSync(f, "utf8"), permis = /(?:services\/(?:soi|veille)|(?:calculs|ecrans)\/relais)\.js$/.test(f); assert.ok(permis || !/finary/i.test(t), f); assert.ok(!/coingecko|(?:fetch|appel|XMLHttpRequest|WebSocket)\([^)\n]*finary|use\(["']mcp["']\)|callTool|js\/beta/i.test(t), f); }
+  for (const d of ["app", "android/app/src"]) for (const f of lister(join(base, d))) { if (!TEXTE.test(f) || /\/app\/lib\//.test(f)) continue; const t = readFileSync(f, "utf8"), permis = /(?:services\/(?:soi|veille)|(?:calculs|ecrans)\/relais|contenu\/faq)\.js$|legal\/confidentialite\.html$/.test(f); assert.ok(permis || !/finary/i.test(t), f); assert.ok(!/coingecko|(?:fetch|appel|XMLHttpRequest|WebSocket)\([^)\n]*finary|use\(["']mcp["']\)|callTool|js\/beta/i.test(t), f); }
   assert.equal(JSON.parse(readFileSync(join(base, "capacitor.config.json"), "utf8")).webDir, "app"); assert.deepEqual(Cours.sources, []);
 });
 test("la bêta, elle, les contient, et tous ses fichiers se retrouvent", () => {

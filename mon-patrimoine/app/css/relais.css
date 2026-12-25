@@ -1,19 +1,19 @@
-/* Importer avec mon IA : les quatre étapes, les petits pas à cocher, la question, le contrôle. Couleurs : celles d'app.css. */
+/* Importer ses placements avec son IA : les étapes, la question, la réponse, le contrôle. Couleurs : celles d'app.css. */
 
 /* les quatre étapes */
 .re-pas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: relative; } .re-pas li { position: relative; min-width: 0; } .re-pas li + li::before { content: ""; position: absolute; top: 21px; left: calc(-50% + 20px); right: calc(50% + 20px); height: 3px; border-radius: 3px; background: var(--trait); } .re-pas li.ok + li::before { background: var(--vert); }
 .re-pas li > * { display: grid; justify-items: center; gap: 4px; width: 100%; min-height: 62px; padding: 6px 0; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.2; color: var(--doux); } .re-pas li > * > span { max-width: 100%; overflow-wrap: anywhere; }
-.re-pas i, .re-coche i { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; font: 700 15px Gabarito, sans-serif; background: var(--creux); color: var(--doux); transition: background .2s, color .2s; } .re-pas .ici i { background: var(--bleu); color: #fff; box-shadow: 0 0 0 4px var(--bleu-f); } .re-pas .ici > * { color: var(--encre); } .re-pas .ok i, .re-coche.ok i { background: var(--vert); color: #fff; animation: pose .35s var(--rebond); }
+.re-pas i { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; font: 700 15px Gabarito, sans-serif; background: var(--creux); color: var(--doux); transition: background .2s, color .2s; } .re-pas .ici i { background: var(--bleu); color: #fff; box-shadow: 0 0 0 4px var(--bleu-f); } .re-pas .ici > * { color: var(--encre); } .re-pas .ok i { background: var(--vert); color: #fff; animation: pose .35s var(--rebond); }
 
 /* 1. quelle IA */
 .re-choix { display: grid; gap: 10px; } .re-choix .carte { width: 100%; padding: 14px; } .re-choix .on { box-shadow: var(--ombre), inset 0 0 0 3px var(--bleu); } .page-relais .constat.info > .i { color: var(--bleu-t); }
 
-/* 2. relier : les petits pas */
-.re-liste { display: grid; padding: 4px 14px; } .re-coche { display: grid; gap: 4px; padding: 4px 0; } .re-coche + .re-coche { border-top: 1px solid var(--trait); } .re-coche > button { display: flex; gap: 14px; align-items: flex-start; width: 100%; min-height: 60px; padding: 10px 0; } .re-coche b, .re-coche small { display: block; } .re-coche b { font-weight: 600; line-height: 1.3; } .re-coche small { margin-top: 2px; } .re-coche button > span { flex: 1; min-width: 0; overflow-wrap: break-word; } .re-coche.ok b { color: var(--vert-t); } .re-coche > .btn { margin: 0 0 12px 46px; width: auto; }
+/* ce qu'il y a à faire, dans l'ordre */
+.re-suivre { list-style: none; margin: 0; display: grid; padding: 4px 16px; counter-reset: pas; } .re-suivre li { position: relative; padding: 12px 0 12px 44px; counter-increment: pas; } .re-suivre li + li { border-top: 1px solid var(--trait); } .re-suivre li::before { content: counter(pas); position: absolute; left: 0; top: 13px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--bleu-f); color: var(--bleu-t); font: 700 15px Gabarito, sans-serif; } .re-suivre b, .re-suivre small { display: block; } .re-suivre b { font-weight: 600; line-height: 1.3; } .re-suivre small { margin-top: 2px; }
 .re-adresse { padding: 10px; } .page-relais .faq .adresse { color: var(--encre); font-size: 14.5px; } .page-relais .adresse span { font-weight: 600; }
 
 /* 3. la question */
-.re-duo { display: grid; gap: 10px; } .re-fait { background: var(--vert-f); color: var(--vert-t); } .re-question { margin: 0; padding: 12px; max-height: 300px; overflow: auto; border-radius: 14px; background: var(--creux); color: var(--encre); font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; } .page-relais .faq summary::-webkit-details-marker { display: none; }
+.re-duo { display: grid; gap: 10px; } .re-question { margin: 0; padding: 12px; max-height: 300px; overflow: auto; border-radius: 14px; background: var(--creux); color: var(--encre); font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; } .page-relais .faq summary::-webkit-details-marker { display: none; }
 
 /* 4. la réponse */
 .re-texte { width: 100%; resize: vertical; min-height: 110px; max-height: 320px; padding: 12px 14px; font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; } .re-texte::placeholder { font-family: Figtree, sans-serif; font-size: 15px; color: var(--pale); }

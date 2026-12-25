@@ -296,6 +296,8 @@ agir({
   importer: (d) => { if (E.parcours && !importPermis()) return aller("abonnement", { suite: "importer", quoi: d.v || "releve" }); vider(); aller("importer", { v: d.v || "releve" }); if ((d.v || "releve") === "releve") document.querySelector(".page-importer .depot input")?.click(); },
   "imp-type": (d) => { vider(); nav.p = { v: d.o }; rendre(); }, "imp-autre": () => { vider(); rendre(); }, "imp-aide": () => ouvrir("imp-aide", feuilleAide),
   "imp-oublier": () => { const r = photo(); maj(() => { delete E.appris; }); dire("J’ai tout oublié", { annuler: r }); },
+  // Un relevé envoyé par « Partager » depuis l'appli de la banque : comme s'il avait été choisi ici.
+  "imp-recu": (x) => { if (!E.parcours) return dire("Choisis d’abord ton parcours, puis partage ton relevé.", { ton: "non" }); if (!importPermis()) return aller("abonnement", { suite: "importer", quoi: "releve" }); fermer(); vider(); oublierCalcul(); aller("importer", { v: "releve" }); S.file = [x.fichier]; return lireSuite(); },
   "imp-fichier": async (d, el) => {
     const L = [...(el.files || [])]; el.value = ""; if (!L.length) return; const porte = nav.p.v === "portefeuille" && parcours() === "patrimoine"; vider(); oublierCalcul();
     if (!porte) { S.file = L.slice(0, 24); return lireSuite(); }

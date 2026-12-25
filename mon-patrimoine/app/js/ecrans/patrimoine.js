@@ -72,14 +72,14 @@ export function patrimoine() {
   ${C.length ? `<div class="titre-bloc"><h2>À remarquer</h2></div><div class="conseils ${C.length > 1 ? "plusieurs" : ""}">${C.map(conseil).join("")}</div>` : ""}
   ${B.length > 7 && blocs.length > 3 ? `<nav class="puces glisse sauts" aria-label="Aller à">${blocs.map(([v, t]) => `<button class="puce" data-a="pat-aller" data-v="${v}">${t}</button>`).join("")}</nav>` : ""}
   ${blocs.map(([v, , corps]) => `<div class="p-bloc" data-k="bl-${v}" data-bloc="${v}">${corps}</div>`).join("")}${blocProfil()}
-  ${lectures()}${entreeRelais()}${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}</section>`;
+  ${entreeRelais()}${lectures()}${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}</section>`;
 }
 // Des lectures de plus, branchées par la version d'essai privée. Rien dans l'appli publiée.
-const lectures = () => sources.map((x) => [x, x.detail()]).filter(([, t]) => t !== null).map(([x, t]) => `<button class="carte vers-pf" data-k="so-${x.id}" data-a="${x.action}">${pastille(x.icone, 3, 44)}<span><b>${h(x.nom)}</b><small>${h(t)}</small></span>${ico("chevron-right", 20)}</button>`).join("");
+const lectures = () => sources.filter((x) => !x.remplace).map((x) => [x, x.detail()]).filter(([, t]) => t !== null).map(([x, t]) => `<button class="carte vers-pf" data-k="so-${x.id}" data-a="${x.action}">${pastille(x.icone, 3, 44)}<span><b>${h(x.nom)}</b><small>${h(t)}</small></span>${ico("chevron-right", 20)}</button>`).join("");
 // Un plan validé avant la première ligne se coche ici aussi : on revient de sa banque, on retrouve ses versements.
 const debut = (m, dm) => `<section class="page-patrimoine">${m ? planResume(m, dm) : ""}<div class="etat-vide">${pepite({ t: 132, humeur: "content", cl: "flotte" })}<h1>Ton patrimoine commence ici</h1><p class="doux">Une seule ligne suffit pour démarrer. Par quoi tu commences ?</p></div>
   <div class="grille-familles">${[["disponible", "Un livret ou un compte"], ["bourse", "Des actions, un ETF"], ["crypto", "De la crypto"], ["immobilier", "Un logement"]].map(([g, t]) => `<button class="famille" data-a="aller" data-v="ajouter" data-g="${g}">${pastille(G[g].icone, G[g].serie, 52)}<b>${t}</b></button>`).join("")}</div>
-  ${bouton("Chercher par son nom", "chercher", { icone: "search", d: { v: "ajout" } })}${bouton("Voir toutes les familles", "actif-ajouter", { cl: "creux", icone: "plus" })}${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}${lectures()}${entreeRelais()}${blocProfil()}</section>`;
+  ${entreeRelais()}${bouton("Chercher par son nom", "chercher", { icone: "search", d: { v: "ajout" } })}${bouton("Voir toutes les familles", "actif-ajouter", { cl: "creux", icone: "plus" })}${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}${lectures()}${blocProfil()}</section>`;
 const blocProfil = () => {
   const p = E.profil && PROFILS[E.profil.niveau - 1];
   return `<button class="carte profil-ligne" data-a="vers-profil">${pepite({ t: 54, humeur: "clin", acc: p ? ACC[p.niveau] : "" })}<span><b>${p ? `${p.nom} · ${p.mot}` : "Quel investisseur es-tu ?"}</b><small>${p ? "Voir ma répartition type" : "7 questions pour trouver ton rythme"}</small></span>${ico("chevron-right", 20)}</button>`;
@@ -184,6 +184,7 @@ export function actualiser() {
   const net = somme(L, (l) => { const v = B.v[l.a.id], x = v === undefined || v === null ? l.valeur : l.a.quantite > 0 ? Math.round(l.a.quantite * v) : Math.round(v); return l.c.dette ? -x : x; });
   const bloc = (t, X) => (X.length ? `${A.length && D.length ? `<div class="titre-bloc"><h2>${t}</h2><span>${pluriel(X.length, "ligne")}</span></div>` : ""}<div class="carte liste">${X.map(ligneAct).join("")}</div>` : "");
   return `<section class="page-actualiser"><h1>Actualiser mes valeurs</h1>${parle(A.length ? "Ouvre l’appli de ta banque ou de ton courtier, et change ce qui a bougé. Une fois par mois suffit." : "Tout est frais ! Change seulement ce qui a bougé depuis.")}
+  ${E.vus?.relais?.maj || sources.some((x) => x.remplace) ? entreeRelais() : ""}
   ${bloc("À revoir", A)}${bloc("Vu récemment", D)}
   <div class="total"><span>Patrimoine net</span><b data-n="${net}"></b></div><div class="collant">${bouton("C’est à jour", "act-ok", { icone: "check" })}</div></section>`;
 }

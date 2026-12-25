@@ -44,7 +44,7 @@ Depuis le 2 août 2026, une personne doit savoir qu’elle parle à une intellig
 
 - **Les cours** : une licence est nécessaire pour afficher des cours de bourse dans une appli payante. Dans la version publique, la personne saisit ou importe ses prix. **À décider** quand tu auras des abonnés.
 - **Les banques** : la synchronisation directe passe par un prestataire agréé, avec un contrat et un coût par utilisateur.
-- **Finary** : « Importer avec mon IA » ne se connecte pas à Finary. La personne pose elle-même la question à son IA, qui lit son compte avec l’accès qu’elle lui a donné. Avant la mise en ligne, écris à Finary pour leur accord sur cet usage et sur la mention de leur nom.
+- **Finary** : « Importer Finary avec Claude » ne se connecte pas à Finary. Un bouton ouvre l’IA de la personne avec une question prête, son IA lit son compte avec l’accès qu’elle lui a donné, et elle rapporte la réponse d’un geste. Avant la mise en ligne, écris à Finary pour leur accord sur cet usage et sur la mention de leur nom.
 
 ## 4. La communauté
 
