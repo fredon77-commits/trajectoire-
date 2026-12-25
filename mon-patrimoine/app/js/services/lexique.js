@@ -2,7 +2,7 @@
 // Rien n'est deviné : la phrase doit être une demande de sens, et le mot doit être dans la liste.
 import { LEXIQUE, NOTIONS, A_SOI } from "../contenu/lexique.js";
 const SENS = new Map(), MOTS = [];
-for (const [noms, titre, texte] of LEXIQUE) for (const brut of noms.split("|")) { const nom = brut.replace("~", ""); if (!SENS.has(nom)) SENS.set(nom, { titre, texte }); if (!brut.startsWith("~") && nom.length > 2) MOTS.push(nom); }
+for (const [noms, titre, texte, lien] of LEXIQUE) for (const brut of noms.split("|")) { const nom = brut.replace("~", ""); if (!SENS.has(nom)) SENS.set(nom, { titre, texte, lien }); if (!brut.startsWith("~") && nom.length > 2) MOTS.push(nom); }
 for (const [noms, id] of NOTIONS) for (const nom of noms.split("|")) if (!SENS.has(nom)) SENS.set(nom, { id });
 const FINANCE = new RegExp(`\\b(?:${MOTS.sort((a, b) => b.length - a.length).join("|")})\\b`);
 const plat = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, " ").trim();
@@ -14,7 +14,7 @@ const APRES = / (?:c est quoi|cest quoi|c quoi|c koi|ckoi|cest koi|c est koi|ca 
 const FIN = /(?: (?:exactement|au juste|en gros|concretement|vraiment|en vrai|deja|simplement|stp|svp|s il te plait|s il vous plait|pepite|merci|en bourse|en finance|en immobilier|pour les nuls|en deux mots|en une phrase|en crypto|a la banque|ca))+$/;
 const ARTICLE = /^(?:(?:un|une|le|la|les|l|des|du|de la|de l|d|de) )+/; // ni « mon » ni « ce » : « c'est quoi mon solde », « c'est quoi ce prélèvement » parlent de ses comptes
 const mot = (s) => SENS.get(s) || SENS.get(s.replace(ARTICLE, "")) || SENS.get(s.replace(ARTICLE, "").replace(/s$/, ""));
-/** @returns {{texte: string} | {id: string} | null} une définition, ou la réponse de la foire aux questions qui la donne */
+/** @returns {{texte: string, lien?: string} | {id: string} | null} une définition, ou la réponse de la foire aux questions qui la donne */
 export function lexique(question) {
   if (/^(?:c est (?:quoi|qui)|cest (?:quoi|qui)|qui est|c quoi|c qui|explique moi|qu est ce que) pepite(?: au juste| exactement)?$|^pepite c est (?:quoi|qui)$/.test(plat(question))) return { id: "qui-est-pepite" };
   let s = plat(question).replace(DEBUT, "").replace(FIN, ""); if (!s || s.length > 90) return null;
@@ -23,7 +23,13 @@ export function lexique(question) {
   const sans = s.replace(AVANT, ""), fini = sans.replace(APRES, "").replace(FIN, "");
   const demande = fini !== s, seul = /\?\s*$/.test(question) && !demande;
   if (!demande && !seul) return null;
-  if (!demande && A_SOI.includes(fini)) return null; const t = mot(fini); return t ? (t.id ? { id: t.id } : { texte: t.texte }) : null;
+  if (!demande && A_SOI.includes(fini)) return null; const t = mot(fini); return t ? (t.id ? { id: t.id } : { texte: t.texte, ...(t.lien && { lien: t.lien }) }) : null;
+}
+/** « C'est quoi l'usufruit, le notaire m'en a parlé et j'ai fait semblant de comprendre » : la demande de sens seule, sans ce qui la suit. Vide si rien ne la suit. */
+export function demandeSeule(question) {
+  const t = String(question ?? "").trim(), d = plat(t).replace(DEBUT, ""); if (d.replace(AVANT, "") === d) return "";
+  const m = /[,;:.!?…]\s+\S|\s(?=(?:parce que?|pcq|pask|car|vu que|puisque|j['’ ]?ai|je|on m['’ ]|moi je|mdr|lol)(?![\p{L}]))|\s(?=(?:d[ée]j[àa]|encore)\s+(?:j|on|une fois))/iu.exec(t.replace(/^(\s*\p{L}+\s*[,!]\s*)/u, (x) => "_".repeat(x.length))); if (!m) return "";
+  const court = t.slice(0, m.index).trim(); return plat(court).replace(DEBUT, "").replace(AVANT, "") ? `${court} ?` : "";
 }
 /** « C'est quoi un CESU ? » et le mot n'est pas dans le dictionnaire : le mot, tel qu'il a été écrit. Pépite dit qu'elle ne l'a pas, au lieu de refuser ou de deviner. */
 export function motInconnu(question) {

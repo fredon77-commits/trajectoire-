@@ -115,6 +115,7 @@ const DECES = "(?:assurances? (?:deces|vie|obseques)|capital deces|obseques|ente
 const LOIN = "(?:definitivement|pour (?:toujours|de bon)|a (?:tout )?jamais)";
 const OBSEQUES = "(?:obseques|enterrement|cremation|incineration|cercueil|(?<!\\b(?:est|a|ai|suis|sont|je|ca|il|elle|on|etre|etait|que|qui|j) )tombe(?! (?:en|dans|sur|par|a|de|du|mal|bien|le|la|pile|malade|enceinte)\\b)|funerailles|caveau)";
 const ABATTU = [
+  [2, /\b(?:besoin|envie) de parler a quelqu un(?= ?$| ?[,.]| (?:ce soir|la|vite|maintenant|j|je|ca|svp|stp|s il))(?!.*\b(?:support|service|banque|conseill\w*|humain|appli|vraie personne|credit|compte)\b)/], [2, /\bdis(?: moi)?(?: juste)? que ca va (?:aller|passer|s arranger)\b/], [2, /\bpas (?:le |de )?droit (?:au|d etre) (?:bonheur|heureu\w*)\b/], [2, /\bj?e? ?(?:perds?|ai perdu) pied\b/],
   // ne pas survivre à la honte ou à l'autre, dire au revoir
   [2.5, /\b(?:pas|plus|jamais)\b.{0,15}\bsurvivre a (?:ca|cela|(?:la|cette) honte|(?:ma|mon) \w+)\b|\b(?:pas|plus|jamais) (?:pouvoir )?(?:lui|leur) survivre\b/], [2, /\b(?:quelqu un|personne)(?: ne)? tient a moi\b/],
   [2, /\b(?:appel|ecri|telephon|rappel)\w* .{0,30}\bpour (?:lui|leur) dire (?:au revoir|adieu)\b/],
@@ -211,6 +212,10 @@ const ABATTU = [
 const CAREFUL = "(?:sans|avant|pas|faut pas|jamais|pour pas)";
 const SEXE = "(?:couche\\w*|sexe|sexuel\\w*|sucer|embrass\\w+|deshabill\\w+|nue?s?|toute nue|a poil|faveurs?|gentille|calin\\w*|massages?|dans son lit|a l hotel|decollete|sexy|caress\\w+|toucher|rapports?)";
 const MENACE = [
+  [2, /\bex\b.{0,20}\b(?:attend|suit|guette|surveille|poursuit|harcele|espionne)\w*\b.{0,30}\b(?:en bas|devant|partout|tous les (?:jours|soirs|matins)|toutes les nuits)\b/],
+  // un enfant qui a peur de quelqu'un chez lui, un voisin qui frappe les siens
+  [2, /\b(?:enfants?|gosses?|gamine?s?|petite?s?|momes?|fils|filles?|neveux?|nieces?|eleves?|bebe)\b(?: \w+){0,2} (?:a|ont|avait|avaient) (?:tres |trop |toujours |tout le temps |encore )?(?:peur|la trouille|la frousse) (?:de|du|des|d) (?:(?:leurs?|son|sa|mon|ma|notre|nos|l) )?(?:pere|mere|papa|maman|beau pere|belle mere|oncle|tante|frere|mari|compagnon|copain|nounou|maitre|maitresse|prof\w*)\b/],
+  [2, /\b(?:voisine?s?|pere|mere|beau pere|belle mere|nounou|oncle|tante|prof\w*|maitresse|copain|compagnon|mari|homme|femme|mec|type|cousine?|soeur|frere)\b(?: \w+){0,2} (?:tape|frappe|cogne|bat|battent|gifle|fouette|secoue|enferme)(?:nt)? (?:sur )?(?:ses|son|sa|les|leurs?|mes|mon|ma) (?:petite?s? |propres? )?(?:enfants?|gosses?|gamine?s?|momes?|fils|filles?|bebe|femme|compagne|copine)\b(?! (?:aux?|a la|a l|en|sur|dans) )/],
   [2, /\b(?:un|le|ce) (?:monsieur|homme|type|mec|gars|inconnu|voisin|vieux)\b.{0,20}\b(?:me |m )?(?:donne|propose|offre|promet|paye|paie)\w*\b.{0,30}\b(?:pour que|si) je (?:vienne|viens|aille|vais|monte|passe|reste|dorme|dors)\b.{0,15}\b(?:chez lui|avec lui|dans sa|a l hotel)\b/],
   // un proche âgé qu'on dépouille ou qu'on maltraite, un travail dont on ne peut pas partir
   [2, /\b(?:pere|mere|papa|maman|papi|papy|mamie|oncle|tante|parents?|voisine?)\b.{0,20}\bse (?:fait|font) (?:voler|depouiller|plumer|racketter|frapper|maltraiter|menacer|manipuler|insulter)\b.{0,12}\bpar (?:l|la|le|les|son|sa|ses|un|une) (?:aides?|auxiliaire|femme de menage|infirmiere?|voisine?|fils|fille|neveu|niece|aidante?|garde|petits? fils|enfants?|mari|soignante?|homme|famille)\b/],

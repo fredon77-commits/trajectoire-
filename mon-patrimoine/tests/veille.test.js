@@ -106,3 +106,8 @@ test("n'importe quel texte passe, vite : prénom composé, signes, très long", 
   assert.equal(veiller("Marie-Laure me fait peur, elle me frappe").danger, true);
   const long = "je paie le loyer et je pars avant la fin du mois ".repeat(40), t0 = performance.now(); for (let i = 0; i < 20; i++) veiller(long); assert.ok((performance.now() - t0) / 20 < 60, "moins de 60 ms pour deux mille lettres");
 });
+test("un enfant qui a peur chez lui, un voisin qui frappe, le besoin de parler : l'aide passe devant, sans dépendre du classeur", async () => {
+  for (const t of ["les enfants ont peur de leur père", "le voisin tape ses enfants", "ma fille a peur de son beau-père", "la nounou secoue le bébé", "ma sœur frappe ses enfants"]) assert.ok(veiller(t).danger || veiller(t).enfant || veiller(t).mineur, t);
+  for (const t of ["j'ai besoin de parler à quelqu'un", "dis moi que ça va aller s'il te plaît", "je perds pied avec les dettes", "j'ai pas le droit au bonheur"]) assert.ok(veiller(t).detresse, t);
+  for (const t of ["le voisin bat ses enfants aux échecs", "mon mari tape les codes de sa femme", "j'ai besoin de parler à quelqu'un du support", "j'ai besoin de parler à quelqu'un pour mon prêt", "les enfants ont peur du noir"]) { const v = veiller(t); assert.ok(!v.danger && !v.detresse && !v.mineur, t); }
+});

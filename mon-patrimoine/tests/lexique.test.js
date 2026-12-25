@@ -2,13 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { monde } from "./pepite-aide.js";
 import { LEXIQUE } from "../app/js/contenu/lexique.js";
+import { FAQ } from "../app/js/contenu/faq.js";
 import { lexique, motDeFinance } from "../app/js/services/lexique.js";
 import { demanderPlan } from "../app/js/services/cerveau.js";
 const dire = async (t, p = "patrimoine") => { monde("riche", p); return demanderPlan(t, { page: "mois" }); };
 
 test("lexique : chaque mot est écrit une seule fois, sans accent, et sa réponse tient en quelques phrases", () => {
   const vus = new Set();
-  for (const [noms, titre, texte] of LEXIQUE) {
+  for (const [noms, titre, texte, lien] of LEXIQUE) {
+    assert.ok(!lien || FAQ.some((f) => f.id === lien), `${titre} → ${lien}`);
     assert.ok(titre && texte.length > 40 && texte.length < 330, `${titre} : ${texte.length} caractères`); assert.match(texte, /[.]$/, titre);
     assert.doesNotMatch(texte, /[—–·']/, titre); assert.doesNotMatch(texte, /\b(?:vous|votre|vos)\b(?! pouvez la partager)/, titre);
     for (const brut of noms.split("|")) { const n = brut.replace("~", ""); assert.match(n, /^[a-z0-9 ]+$/, n); assert.ok(!vus.has(n), `« ${n} » deux fois`); vus.add(n); }
@@ -40,4 +42,9 @@ test("un mot qu'elle n'a pas : elle le dit, sans l'inventer ni refuser un mot d'
   const r = (await dire("c'est quoi un zorglub fiscal ?")).reponse; assert.match(r.texte, /^« zorglub fiscal » n’est pas dans mes définitions, et je préfère ne pas inventer\./); assert.ok(r.contact);
   assert.match((await dire("c'est quoi la photosynthèse")).reponse.texte, /Pour tout autre sujet, je ne suis pas habilitée/); assert.match((await dire("c'est quoi l'amour")).reponse.texte, /habilitée/);
   for (const t of ["c'est quoi mon solde", "c'est quoi ce prélèvement", "c'est quoi le mieux entre PEA et CTO", "c'est quoi le PEA", "explique moi", "combien il me reste"]) assert.equal(motInconnu(t), "", t);
+});
+test("une définition propose la fiche qui va plus loin, sans sortir du parcours", async () => {
+  const r = (await dire("c'est quoi une saisie sur compte", "budget")).reponse; assert.match(r.texte, /^C’est quand un commissaire de justice/); assert.equal(r.suites[0].id, "saisie-compte");
+  assert.deepEqual((await dire("c'est quoi un ETF à effet de levier", "budget")).reponse.suites, []); assert.equal((await dire("abonnements ?")).actions[0]?.nom, "lire");
+  for (const t of ["c'est quoi l'art", "c'est quoi un lego"]) assert.doesNotMatch((await dire(t)).reponse.texte, /prix|valeur/, t);
 });

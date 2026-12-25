@@ -39,3 +39,10 @@ test("ce qu'elle propose de demander, elle sait y répondre", async () => {
   const TOUS = ["reste", "decouvert", "par-jour", "soldes", "a-venir", "depense-total", "ou-part", "compare", "revenus", "achat", "sans-revenu", "tenir", "epargne-tout", "epargne-mois", "epargne-rythme", "abonnements", "dette", "endettement", "patrimoine", "gain", "meilleur-pire", "rapporte", "frais", "manque", "bilan"];
   for (const id of TOUS) { vecu(); const [p] = pistes("euh", [id], E()); if (!p) continue; oublier(); const r = await demanderPlan(p.essai, { page: "chat" }); assert.ok(r.actions.length || r.question || (r.reponse && !r.reponse.hors && !/pas sûre d’avoir|pas compris|ne sais pas répondre/.test(r.reponse.texte)), `${id} : « ${p.essai} » → ${r.reponse?.texte}`); }
 });
+test("« c'est quoi ce 12,50 du 1 » : elle retrouve la dépense, ou ne prétend rien", async () => {
+  const K = await dit("c'est quoi ce 12,50 du 1"); assert.ok(K.includes("Kebab") && K.includes("Restaurant"), K); const P = await dit("c'est quoi ce 90 € du 12"); assert.ok(P.includes("Pizza"), P);
+  for (const q of ["c'est quoi le 114", "la prime de 100 euros", "les 5000 euros exonérés"]) assert.doesNotMatch(await dit(q), /rien (?:de |n’est )noté|Kebab|Pizza/, q);
+});
+test("un nom suivi d'une période : le nom s'arrête où la période commence", async () => {
+  const u = await dit("total kebab depuis la rentrée"); assert.ok(u.includes("Kebab"), u); assert.doesNotMatch(u, /« [^»]*(?:depuis|rentrée)[^»]*»/);
+});

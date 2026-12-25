@@ -55,7 +55,11 @@ const avantTout = (E, P) => { const [a] = clesDe(E); return !a || (P.du && P.au 
 const debute = (E, P) => { const [a] = clesDe(E); return a && P.du && P.du < `${a}-01` ? ` Je n’ai rien avant ${moisNom(a)}.` : ""; }, sansMois = (E, P) => dire(`Je ne peux pas te le dire : ton premier mois ici est ${moisNom(clesDe(E)[0], { annee: true })}, et je n’ai rien noté ${P.dit}.`);
 const FLOU = "Je ne connais pas cette date. ";
 
+// « combien j'ai claqué en Uber Eats depuis la rentrée, sérieux » : le nom est entre « en » et la période. Le total de tout serait une réponse à côté.
+const VISEE = /(?:^|\s)(?:en|chez|total|cumul)\s+(?:de\s+|des\s+|du\s+|mes\s+|les\s+)?([^,.;!?]{3,30}?)\s+((?:depuis|ce mois|cette|le mois|la semaine|cet|hier|l['’]an|en \p{L}+)[^,.;!?]*)/iu;
+function visee(phrase, E) { const x = VISEE.exec(phrase); if (!x) return null; const U = utiles(x[1]); if (!U.length || U.length > 3 || periodeDe(x[1], auj())) return null; const p = `combien en ${x[1]} ${x[2].replace(/\s+(?:s[ée]rieux|mdr|lol|franchement|stp|svp)\b.*/iu, "")}`; return periodeDe(p, auj()) ? pourQuoi(p, E) : null; }
 function enTout(phrase, E) {
+  const sur = visee(phrase, E); if (sur) return sur;
   let P = periodeDe(phrase, auj()) || { ...periodeDe("ce mois-ci", auj()) }; const flou = P.floue; if (flou) P = { du: `${clesDe(E)[0]}-01`, au: auj(), dit: `depuis ${moisNom(clesDe(E)[0])}` };
   if (avantTout(E, P)) return sansMois(E, P); const L = dans(sorties(E), P), D = L.filter((o) => !o.charge), C = L.filter((o) => o.charge), t = total(L);
   if (!L.length) return dire(`${flou ? FLOU : ""}Je n’ai aucune dépense notée ${P.dit}.${debute(E, P)} Je ne vois que ce que tu notes ou importes ici.`);
@@ -90,7 +94,7 @@ function pourQuoi(phrase, E) {
 /** « combien en pizza le mois dernier », « j'ai mis cb dans l'essence » : la question est entière, le nom est noté dans l'appli. Pas besoin de deviner. `large` : le nom n'est pas noté, elle le dit au lieu de refuser. */
 const EN_QUOI = /^(?:(?:et|alors|pepite|dis|dis moi|donc|euh|stp|au fait) )*(?:(?:j ai|jai|g|on a|je|on|ca fait|ca m a coute) (?:\w+ )?)?(?:combien|cb|cmb|conbien|cbien)(?: (?:d argent|en tout|de fois|d euros))?(?: (?:j ai|jai|g|on a|je|on|est ce que j ai|est ce qu on a|ai je|avons nous))?(?: (?:mis|mi|met|mets|depense|depenses|claque|laisse|paye|passe|flambe|crame|sorti|achete|fait|ete))?(?: (?:au total|en tout))? (en|dans|pour|chez|au|aux|a la|de) (?!(?:moins|plus|bourse|cash|especes|tout|trop|temps)\b)(.{3,40}?)(?: (?:s il te plait|stp|svp|merci))?$/;
 export function enQuoi(phrase, E, large = false) {
-  if (!E.mois[E.courant]) return null; const s = nu(phrase).replace(/['’-]/g, " ").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim(), x = s.match(EN_QUOI) || s.match(/^(?:j ai|jai|on a) (?:fait|ete|mange|achete) combien de fois (?:(au|a la|chez|en|du|de la|des) )?(.{3,40})$/); if (!x) return null;
+  if (!E.mois[E.courant]) return null; if (/^\s*(?:le |mon )?(?:total|cumul)\s/i.test(phrase)) { const v = visee(phrase, E); if (v) return v; } const s = nu(phrase).replace(/['’-]/g, " ").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim(), x = s.match(EN_QUOI) || s.match(/^(?:j ai|jai|on a) (?:fait|ete|mange|achete) combien de fois (?:(au|a la|chez|en|du|de la|des) )?(.{3,40})$/); if (!x) return null;
   const X = dessus(phrase, E); if (!X.nom && !X.U.length && periodeDe(phrase, auj()) && /^(?:\w+ ){0,3}(?:combien|cb)\b/.test(s)) return enTout(phrase, E); if (X.nom && !X.famille) return pourQuoi(phrase, E); if (/\b(?:pea|cto|per|scpi|etf|lep|ldds|pel|cel|livrets?|assurances?|cryptos?|bitcoins?|actions?|placements?|epargne|impots?|taxes?|credits?|prets?|dettes?|immobilier|salaire|paie|gens|francais|france)\b/.test(s) || citer(phrase, E)?.L?.length) return null;
   return (large || periodeDe(phrase, auj()) || /\b(?:mis|depense|claque|laisse|paye|flambe|crame)\b/.test(s)) && X.U.length && X.U.length < 3 && (/^(?:en|dans|chez)$/.test(x[1] || "") || /\b(?:par mois|en moyenne)\b/.test(s)) ? pourQuoi(phrase, E) : null;
 }

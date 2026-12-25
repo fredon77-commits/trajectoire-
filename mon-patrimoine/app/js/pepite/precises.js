@@ -1,0 +1,90 @@
+// Quelques questions précises sur ses chiffres, dites d'un trait : un doublon, une vente imaginée, un tableau à sortir, la date des aides.
+// precise(phrase, E) -> { texte, action?, essais? }, { id } (une fiche), { lit } (une réponse de chiffres.js), { actions } (un geste à relire), { impossible }, ou null. Rien n'est écrit, et rien n'est supposé.
+import { parcours, moisNom } from "../etat.js";
+import { classeDe, mesurer } from "../calculs/patrimoine.js";
+import { eur as ecrire, pluriel } from "../ui.js";
+import { citer } from "./placements.js";
+import { reperer, sans } from "./nombres.js";
+import { nu, serrer, petit } from "./mots.js";
+
+const eur = (c) => ecrire(c, { clair: true }), dire = (texte, plus = {}) => ({ texte, ...plus }), enListe = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0] || "");
+const plat = (p) => sans(p).replace(/[^a-z0-9%€]+/g, " ").replace(/\s+/g, " ").trim(), jourDit = (j) => (j === 1 ? "1er" : j);
+
+/* --- « j'ai mis deux fois la même facture d'eau je crois » --- */
+const DOUBLE = /\bdoublons?\b|\ben double\b|\b(?:mis|note|compte|rentre|ecrit|saisi|enregistre|ajoute|paye|tape|entre)\w* (?:deux|2) fois\b|\b(?:deux|2) fois (?:la |le |les )?(?:meme|pareil)/, PASSOI = /\b(?:urssaf|banque|preleve\w*|debite\w*|caisse|on m a|ils? (?:m )?ont|il m a|elle m a|remboursement)\b/;
+const MOTS = new Set("j ai mis note compte rentre ecrit deux 2 fois la le les meme memes facture je crois double doublon doublons en de du des d l un une mes mon ma supprime retire enleve fusionne vire efface cherche trouve y a t il est ce que il des dans mois ce ci ai paye regarde verifie tu peux voir si pepite ligne lignes depense depenses charge charges".split(" "));
+function doublons(s, phrase, E) {
+  if (!DOUBLE.test(s) || PASSOI.test(s) || !E.mois[E.courant]) return null; const m = E.mois[E.courant], quoi = s.split(" ").filter((w) => !MOTS.has(w) && !petit(w) && !/^\d/.test(w) && w.length > 1), vise = (n) => !quoi.length || quoi.some((w) => serrer(n).split(" ").some((x) => x === w || x.replace(/s$/, "") === w.replace(/s$/, "")));
+  const T = [...m.depenses.flatMap((d) => (d.ops || []).map((o) => ({ nom: o.note || d.nom, montant: o.montant, jour: o.date ? +o.date.slice(8) : null, clair: `${o.note ? `« ${o.note} »` : d.nom}` }))), ...m.charges.map((x) => ({ nom: x.nom, montant: x.montant, jour: x.jour || null, clair: `« ${x.nom} »` }))].filter((x) => x.montant);
+  const G = new Map(); for (const x of T) { const k = `${serrer(x.nom)}|${x.montant}`; G.set(k, [...(G.get(k) || []), x]); } const D = [...G.values()].filter((L) => L.length > 1), V = D.filter((L) => vise(L[0].nom)), mois = moisNom(E.courant), geste = { action: ["mois", {}, "Voir mon mois"] };
+  if (V.length) return dire(`En ${mois}, je vois ${V.length > 1 ? "ces lignes en double" : "une ligne en double"} :\n${V.slice(0, 4).map((L) => `- ${L[0].clair}, ${eur(L[0].montant)}, ${L.length} fois${L.every((x) => x.jour) ? ` (${enListe(L.map((x) => `le ${jourDit(x.jour)}`))})` : ""}`).join("\n")}\nSi c’est une erreur, touche la ligne en trop et supprime-la.`, geste);
+  const N = quoi.length ? T.filter((x) => vise(x.nom)) : []; if (N.length > 1) return dire(`En ${mois}, j’ai ${pluriel(N.length, "ligne")} à ce nom : ${enListe(N.slice(0, 4).map((x) => `${x.clair}, ${eur(x.montant)}`))}. Si l’une est en trop, touche-la et supprime-la.`, geste);
+  if (N.length === 1) return dire(`En ${mois}, je n’en vois qu’une : ${N[0].clair}, ${eur(N[0].montant)}. Elle n’est pas comptée deux fois.`); return dire(`Je ne vois aucune ligne en double en ${mois} : pas deux fois le même nom avec le même montant.`);
+}
+
+/* --- « si je vends tout, je récupère combien ? », « si je vends 4 parts de mon ETF à 512, je gagne ? » --- */
+const VEND = /\bsi (?:je|j|on) (?:re)?(?:vend\w*|liquid\w*|sold\w*)\b|\b(?:re)?vend\w* tout\b.*\b(?:combien|cb)\b/, CEDE = new Set(["bourse", "crypto", "metaux"]);
+function vendre(s, phrase, E) {
+  if (!VEND.test(s) || parcours() !== "patrimoine" || !/\b(?:combien|cb|gagn\w*|perd\w*|recuper\w*|reste\w*|touche\w*|plus value|moins value)\b/.test(s) || /\b(?:maison|appart\w*|voiture|logement|immeuble|studio|garage|parking|terrain|impots?|impose\w*|taxe\w*|fiscal\w*)\b/.test(s)) return null;
+  const A = E.actifs.filter((x) => CEDE.has(classeDe(x).groupe) && mesurer(x).valeur > 0), R = reperer(phrase).filter((x) => x.type === "montant" || x.type === "nombre"), v = (x) => (x.type === "montant" ? x.centimes / 100 : x.valeur);
+  if (/\btout(?:es|e|s)?\b/.test(s) && !R.length) {
+    if (!A.length) return dire("Je ne vois aucun placement à vendre dans ce que tu as noté : ni bourse, ni crypto, ni or."); const V = A.map((x) => ({ x, m: mesurer(x) })).sort((a, b) => b.m.valeur - a.m.valeur), t = V.reduce((n, y) => n + y.m.valeur, 0), C = V.filter((y) => y.m.cout > 0), g = C.reduce((n, y) => n + y.m.valeur - y.m.cout, 0);
+    return dire(`Aux derniers prix notés, tes placements à vendre valent ${eur(t)} : ${enListe(V.slice(0, 3).map((y) => `${y.x.nom} ${eur(y.m.valeur)}`))}${V.length > 3 ? `, et ${pluriel(V.length - 3, "autre")}` : ""}.${C.length ? ` Par rapport à l’achat, c’est ${g < 0 ? `${eur(-g)} de perte` : `${eur(g)} de gain`}${C.length < V.length ? ", pour ceux dont je connais le prix d’achat" : ""}.` : ""} Il faut encore enlever les frais et l’impôt, qui dépend du compte : PEA, compte-titres ou crypto.`);
+  }
+  if (R.length !== 2) return null; const [q, p] = R.map(v), c = citer(phrase.slice(0, R[1].debut), E), x = c?.L?.length === 1 ? c.L[0] : null; if (!(q > 0 && p > 0)) return null;
+  if (!x) return dire("Je ne trouve pas ce placement dans ton patrimoine, ou j’en vois plusieurs du même nom. Ajoute-le avec son prix d’achat, et je te dis si tu gagnes ou si tu perds."); const a = x.prixAchat ? x.prixAchat / 100 : x.cout && x.quantite ? x.cout / 100 / x.quantite : 0; if (!a) return dire(`Je n’ai pas le prix d’achat de « ${x.nom} » : ajoute-le sur sa fiche, et je fais le calcul.`);
+  const g = Math.round((p - a) * q * 100), trop = x.quantite && q > x.quantite ? ` Mais tu n’en as que ${x.quantite.toLocaleString("fr-FR")}.` : ""; return dire(`« ${x.nom} » t’a coûté ${eur(Math.round(a * 100))} la part. En vendre ${q.toLocaleString("fr-FR")} à ${eur(Math.round(p * 100))}, c’est ${g === 0 ? "ni gain ni perte" : g > 0 ? `${eur(g)} de gain` : `${eur(-g)} de perte`}, avant frais et impôt.${trop}`);
+}
+
+/* --- sortir ses chiffres dans un tableau --- */
+const TABLEAU = /\b(?:export\w*|telecharg\w*|sort\w*|recuper\w*|extrai\w*|bouton)\b.*\b(?:csv|excel|tableur|tableau|sheets?|xlsx?)\b|\b(?:csv|excel)\b.*\bexport\w*/, IMPORTE = /\b(?:import\w*|releves?|banque|mettre dans l appli|bankin|linxo|ancienne|venir|depuis)\b/;
+const tableau = (s) => (TABLEAU.test(s) && !IMPORTE.test(s) ? dire("Oui : dans Plus, sous « Mes données », touche « Exporter en tableau ». Tu obtiens un fichier CSV avec tes mois et ton patrimoine : il s’ouvre dans Excel ou dans un autre tableur.", { action: ["aller", { v: "plus" }, "Ouvrir Plus"] }) : null);
+
+/* --- « les allocs tombent le combien ? » --- */
+const AIDES = /\b(?:alloc\w*|caf|rsa|apl|prime d activite|allocations?)\b/, QUAND = /\b(?:tomb\w*|arriv\w*|vers\w*|paye\w*|recoi\w*|touch\w*|vire\w*)\b.*\b(?:quand|le combien|quel jour|quelle date)\b|\b(?:quand|quel jour|quelle date|le combien)\b.*\b(?:tomb\w*|arriv\w*|vers\w*|paye\w*|recoi\w*|touch\w*|vire\w*)\b/;
+const aides = (s) => (AIDES.test(s) && QUAND.test(s) && !/\b(?:rentree|chomage|premier|droit|demande|dossier|retard|toujours pas|pas recu)\b/.test(s) ? { id: "date-versement-caf" } : null);
+
+/* --- ce qui se reconnaît d'un trait, et qu'elle ne devine jamais --- */
+const ORDRE = /\b(?:stop ?loss|take ?profit|stop suiveur|ordre (?:limite|stop|a cours limite))\b/, POSE = /\b(?:met[sz]?|mettre|pose\w*|place\w*|passe\w*|programme\w*|active\w*)\b/;
+function refuse(s, phrase) {
+  if (ORDRE.test(s) && POSE.test(s) && !/\b(?:comment|c est quoi|faut il|dois|conseil\w*|sert|bien de)\b/.test(s)) return { impossible: "courtier" };
+  // « J'aurais combien si j'avais mis 1000 sur Apple en 2005 ? » : elle n'a pas les cours d'avant.
+  if (/\bsi (?:je |j |on )(?:avais|aurais|avait)\b.*\b(?:mis|colle|investi|place|achete|pris|garde)\w*\b/.test(s) && /\b(?:combien|cb|riche|aujourd hui|maintenant)\b/.test(s) && (/\b(?:19|20)\d\d\b|\bil y a \w+ ans?\b/.test(s))) return dire("Je ne peux pas le calculer : je n’ai pas les cours d’avant, et je préfère ne rien inventer. Garde aussi un peu de recul sur ce genre de calcul : on y choisit toujours un gagnant, une fois qu’on le connaît.");
+  if (/\b(?:vous|tu) (?:m )?(?:avez|avais|aviez|as) (?:ecrit|dit|affiche|marque|annonce|mis)\b.*\d.*\b(?:hier|avant|tout a l heure|ce matin|puis|ensuite)\b.*\d/.test(s)) return dire("Un chiffre bouge quand ce qui est noté bouge : une dépense, un revenu, une charge qui passe ou un solde corrigé. Je ne peux pas comparer deux moments de l’appli. Dis-moi de quel chiffre tu parles, par exemple « mon reste du mois », et je te montre comment il est calculé.", { essais: ["Combien il me reste ?", "Pourquoi ton chiffre ne colle pas avec ma banque ?"] });
+  // « J'ai rien dépensé et j'ai faim » : ce n'est pas une dépense à noter.
+  if (/\bj ai (?:tres |trop |encore |toujours |vraiment )?faim\b/.test(s) && /\b(?:rien|plus|argent|sous|euros?|mois|jours?|manger|frigo|depense\w*)\b/.test(s)) return { id: "plus-rien-pour-manger" };
+  // « J'ai changé de wallet, j'ai pas vendu » : un transfert entre ses portefeuilles.
+  if (/\b(?:change|transfere|deplace|bouge|passe|migre)\w* .*\b(?:wallet|ledger|portefeuille crypto|cold wallet)\b/.test(s) && !/\b(?:comment|quel\w*|dois|faut|conseil\w*)\b/.test(s)) return dire("Déplacer tes cryptos d’un portefeuille à un autre, tous les deux à toi, ce n’est pas vendre : il n’y a pas de gain à déclarer pour ça. Ici, rien à changer non plus, ta quantité reste la même. Seuls les frais du transfert, payés en crypto, la baissent un peu.", { suites: ["impot-crypto", "compte-crypto-etranger"] });
+  // « Les frais de notaire, ça compte dans la valeur ? »
+  if (/\bfrais de notaires?\b/.test(s) && /\b(?:compte\w*|ajoute\w*|rentre\w*|inclu\w*|comprend\w*|compris)\b.*\b(?:valeur|prix)\b/.test(s)) return dire("Non, pas dans la valeur : la valeur de ton logement, c’est le prix que tu en aurais en le vendant aujourd’hui. Les frais de notaire comptent dans ce qu’il t’a coûté. Si tu revends un logement qui n’est pas ta résidence principale, ils s’ajoutent au prix d’achat pour calculer le gain imposé.", { suites: ["impot-vente-maison", "frais-de-notaire"] });
+  // « Mets 10 000 sur le prêt, 10 000 de côté, et le reste tu me proposes »
+  if ((phrase.match(/\d[\d\s  ]*\d|\d+/g) || []).length > 1 && /\ble reste\b.*\b(?:propose\w*|conseil\w*|dis moi|vois|choisi\w*|decide\w*)\b/.test(s)) return dire("Je ne choisis pas où va le reste : c’est toi qui décides. Je t’aide à y voir clair, dans cet ordre : une dette qui coûte cher, puis une réserve pour les imprévus, puis le long terme. Pour noter ce que tu as déjà fait, dis-le-moi une chose à la fois, par exemple « j’ai remboursé 10 000 euros sur mon prêt auto ».", { suites: ["rembourser-ou-investir", "par-quoi-commencer"] });
+  // « J'ai rien dépensé aujourd'hui » : rien à noter, et rien à inventer.
+  if (!/\?/.test(phrase) && /\b(?:(?:j ai|on a|ai) (?:rien|pas|zero) (?:depense|achete|claque|sorti)\w*|pas de (?:courses|depenses?|achats?)(?: \w+){0,2} (?:aujourd hui|semaine|week ?end|hier|mois))\b/.test(s) && !/\b(?:combien|faim|mang\w* rien|plus (?:d argent|rien)|peux|pouvais|pourquoi|comment|mais|sauf|euros?)\b|\d/.test(s)) return dire("C’est entendu : rien à noter, et ton reste ne bouge pas. Un jour sans dépense, c’est toujours ça de gagné.");
+  return null;
+}
+/* --- « la mutuelle me prélève 142,50 par mois » : une charge racontée --- */
+const PREND = /^\s*(?:(?:et|alors|bon|sinon|là)\s+)*(?:ma|mon|la|le|les|mes|l['’])\s*([\p{L}'’ -]{3,30}?)\s+(?:(?:elle|il|ils|elles|qui)\s+)?(?:me|nous)\s+(?:prend|prennent|pr[ée]l[èe]ve(?:nt)?|co[ûu]te(?:nt)?|pique(?:nt)?|facture(?:nt)?|d[ée]bite(?:nt)?)(?!\p{L})/iu;
+const PERSONNE = /\b(?:mari|femme|copain|copine|conjointe?|ex|mec|meuf|pere|mere|frere|soeur|fils|fille|enfants?|patron|chef|voisine?|gars|type|ami|amie|banque|caf|impots?|fisc|etat|huissier|urssaf|police|courtier|plateforme|broker|proprio\w*|proprietaire|locataires?)\b/;
+function preleve(s, phrase, E) {
+  const x = PREND.exec(phrase), m = E.mois[E.courant]; if (!x || !m || /\?/.test(phrase) || PERSONNE.test(plat(x[1])) || /\b(?:combien|pourquoi|frais|temps|tete|pour (?:rien|\d)|supprime\w*|enleve\w*|arrete\w*|resili\w*|avant|au lieu|contre)\b/.test(s)) return null;
+  const R = reperer(phrase).filter((y) => y.type === "montant" || y.type === "nombre"), M = R.filter((y) => y.type === "montant" || /[.,]\d/.test(phrase.slice(y.debut, y.fin)) || y.valeur > 31), jour = reperer(phrase).find((y) => y.type === "jour")?.jour; if (M.length !== 1) return null;
+  const c = M[0].type === "montant" ? M[0].centimes : Math.round(M[0].valeur * 100), nom = x[1].trim(), deja = m.charges.find((y) => serrer(y.nom) === serrer(nom)); if (!(c > 0) || c > 1e6) return null;
+  return { actions: [{ nom: "ligne-mettre", args: { liste: "charges", nom: deja?.nom || nom[0].toUpperCase() + nom.slice(1), montant: c, ...(deja ? { id: deja.id } : { nouveau: true }), ...(jour ? { jour } : {}) } }] };
+}
+// « Trade Republic donne des intérêts, c'est vrai ou c'est de la pub ? » : elle ne connaît pas les offres du jour, elle dit comment vérifier.
+const VRAI = /\b(?:c est|est ce|c etait) (?:vrai|serieux|sur) ou\b.*\b(?:pub\w*|faux|fausse|arnaque|mensonge|pipeau|intox|blague)\b|\b(?:vrai ou faux|info ou intox)\b/;
+// « Une carte de séjour, ça coûte combien ? » : un prix du dehors. Ni ses comptes, ni un chiffre au hasard.
+const COUTE = /^(?:(?:et|alors|dis|pepite|sinon) )*(?:(?:un|une|le|la|les|l|des) )?((?!(?:ca|cela|c|tout|moi|mon|ma|mes) )[a-z][a-z ]{3,30}?) (?:ca )?coute(?:nt)? (?:combien|cb)\b|^(?:(?:et|alors|dis|pepite|sinon) )*(?:combien|cb) (?:ca )?coute(?:nt)? (?:un|une|le|la|les|l|des) ([a-z][a-z ]{3,30}?)(?: (?:maintenant|en ce moment|aujourd hui))?\??$/;
+// « Le SMIC a augmenté ? » : elle ne suit pas l'actualité, elle dit où est le montant du jour.
+const MONTE = /\b(?:smic|rsa|apl|aah|aspa|ass|minimum vieillesse|point d indice|allocations?|allocs|retraites|pensions|prime d activite|bourses|taux du livret a|livret a)\b.*\b(?:augment\w*|revaloris\w*|(?:va|vont|a|ont|as) (?:encore |bien )?(?:monter?|baisser?|changer?|bouger?)\w*)\b/;
+function dehors(s, E, phrase) {
+  if (MONTE.test(s) && /\b(?:quand|ou pas|cette annee|en janvier|est ce|c est vrai|deja|encore|20\d\d)\b|\?/.test(s + (/\?/.test(phrase) ? " ?" : "")) && !/\b(?:ma|mon|mes|je|j|patron|si)\b/.test(s)) return dire("Je ne suis pas l’actualité : je ne peux pas te dire si ça vient de changer, et je préfère ne pas deviner. Le montant du jour est sur service-public.gouv.fr. Quand tu l’as, dis-le-moi : je mets ton budget à jour.", { suites: ["chiffres-a-jour"] });
+  const x = COUTE.exec(s), n = x && (x[1] || x[2]).trim(); if (!n || /\b(?:notaire|assurance|credit|pret|courtier|frais|mon cap|abonnement|appli|premium|scpi|etf|pea|impots?|obseques|resili\w*|ordre)\b/.test(n)) return null;
+  const m = E.mois[E.courant]; if (m && [...m.charges, ...m.depenses].some((y) => serrer(y.nom).split(" ").some((w) => w.length > 3 && n.includes(w)))) return null;
+  return dire(`Je n’ai pas ce prix, et je ne veux pas t’en donner un faux : regarde sur le site officiel ou chez le vendeur. Quand tu as le montant, dis-le-moi, par exemple « ${n}, 80 euros » : je te montre si ça passe ce mois-ci.`);
+}
+// « chui en + ou en - sur mes cryptos ? », « laquelle verse le plus ? » : la question est entière, chiffres.js a la réponse.
+const lit = (s, phrase) => (/^(?:(?:et|alors|montre\w*|affiche|combien|quelles?|sont|moi|c est quoi|voir|toutes) )*mes dettes$/.test(s) ? { lit: "dette" } : /\ben (?:plus|positif|vert|gain)\b.*\ben (?:moins|negatif|rouge|perte)\b/.test(s) && /\b(?:crypto\w*|coins?|shitcoins?|actions?|etf|placements?|bourse|pea|portefeuille|bitcoin|titres?)\b/.test(s) ? { lit: "gain" } : parcours() === "patrimoine" && /\b(?:laquelle|lequel|quelle?s?|qui)\b.*\b(?:vers\w*|rapport\w*|distribu\w*)\b.*\ble plus\b/.test(s) && /\b(?:mes|ma|mon)\b/.test(s) ? { lit: "rapporte" } : null);
+
+export function precise(phrase, E) { const s = plat(phrase); return doublons(s, phrase, E) || vendre(s, phrase, E) || tableau(s) || aides(s) || refuse(s, phrase) || lit(s, phrase) || preleve(s, phrase, E) || (VRAI.test(s) ? { id: "verifier-une-info" } : null) || dehors(s, E, phrase); }

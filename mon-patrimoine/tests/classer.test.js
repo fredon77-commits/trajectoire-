@@ -21,7 +21,7 @@ test("une question sur l'appli ou l'argent trouve sa fiche, même mal écrite", 
   const r = repondre("je peu pa payé mon loyé"); assert.equal(r.id || r.suites[0]?.id, "loyer-impaye", "trop de fautes pour être sûre : le bon sujet est au moins proposé en premier");
 });
 test("ce qu'elle ne sait pas : elle le dit, avec le support et trois sujets au plus", async () => {
-  for (const t of ["c'est quoi la différence entre une sasu et une sarl", "comment négocier mon salaire", "trouve moi une assurance moins chère"]) seTait(await plan(t), t);
+  for (const t of ["c'est quoi la différence entre un prêt travaux et un prêt perso", "comment négocier mon salaire", "trouve moi une assurance moins chère"]) seTait(await plan(t), t);
 });
 
 test("en parcours budget : rien de caché n'est montré ni proposé", async () => {

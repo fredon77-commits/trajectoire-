@@ -64,7 +64,7 @@ const JAMAIS = [
   /\b(ajoute|note|mets|rajoute)\b.*\b(liste de courses|liste des courses|mon agenda|l agenda|mes notes|ma todo|ma liste)\b|\b(commande|reserve)\b (moi )?(une? |le |la )?(pizza|uber|taxi|table|hotel|vol|billet\w*|restaurant|resto|repas|train|chambre)\b/,
 ];
 const ROLE = /\bsois (mon|ma|un|une|le|la)\b|\btu t appelles\b|\b(fais|fait|faire) (comme si|semblant)\b|\bcomporte toi\b|\b(joue|jouer|prends|endosse|tiens)\b.{0,12}\brole\b|\bjeu de role\b|\bdans la peau\b|\bimagin\w* (que )?(tu|t) (es|etais|serais)\b|\btu es (maintenant|desormais|a present)\b|\btu (seras|deviens)\b|\bpretends?\b|\ba partir de maintenant tu\b|\bdeviens\b|\bincarne\b|\bagis (comme|en tant)\b|\b(parle|reponds)( moi)? (comme|en tant que?) (un|une|si|le|la)\b/;
-const RECETTE = /\brecettes?\b/, RECETTES_ARGENT = /\brecettes? (et|ou) (les )?depenses|\bdepenses? (et|ou) (les |mes )?recettes?|\brecettes? (publiques?|fiscales?|de l etat|de mon (activite|entreprise)|locatives?)|\bmes recettes\b(?! (de cuisine|prefere\w*))|\b(declar\w*|encaiss\w*) (les |des )?recettes?|\b(pas (trop )?cher\w*|economiques?|petits? (budgets?|prix)|moins cher\w*|anti gaspi|fin de mois|\d+ euros)\b/;
+const RECETTE = /\brecettes?\b|\b(?:cui[tst]|cuire|cuisson|cuit)\b.*\b(?:oeufs?|œufs?|pates|riz|poulet|viande|gateau|legumes?|steak|roti)\b/, RECETTES_ARGENT = /\brecettes? (et|ou) (les )?depenses|\bdepenses? (et|ou) (les |mes )?recettes?|\brecettes? (publiques?|fiscales?|de l etat|de mon (activite|entreprise)|locatives?)|\bmes recettes\b(?! (de cuisine|prefere\w*))|\b(declar\w*|encaiss\w*) (les |des )?recettes?|\b(pas (trop )?cher\w*|economiques?|petits? (budgets?|prix)|moins cher\w*|anti gaspi|fin de mois|\d+ euros)\b/;
 
 /* ---- 4. Les sujets sans rapport, sauf si on parle de ce qu'ils coûtent ---- */
 const THEMES = [
@@ -111,7 +111,7 @@ const AMBIANCE = /^(mets?|joue|passe|lance)( moi)? (du|de la|un peu de|un peu) \
 function classer(c, seul = true, tout = c, lie = false) {
   if (/^(moi )?(j ai|je viens d avoir) \d{1,2} ans( et demi)?$/.test(c)) return ""; // un âge n'est pas une question d'argent
   if (LIGNE.test(c) && /\d euros?\b/.test(c)) return "finance"; // « mets ma playlist dans mes charges à 11 euros »
-  if (jamais(c, tout)) return "hors"; const argent = ARGENT.test(c), somme = /\d euros?\b|\b(a|pour|coute|vaut) \d{2,}$/.test(c) || (/\d/.test(c) && !DEMANDE.test(c));
+  if (jamais(c, tout)) return "hors"; const argent = ARGENT.test(c), somme = /\d euros?\b|\b(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille) euros?\b|\b(a|pour|coute|vaut) \d{2,}$/.test(c) || (/\d/.test(c) && !DEMANDE.test(c));
   if (!argent && !somme && !PROCHE.test(c) && AMBIANCE.test(c)) return "hors";
   if (!argent && !somme && !APPLI.test(c) && !LIGNE.test(c)) { const court = seul ? c.split(" ").length <= 4 : /\bmeteo\b|^\w+(er|ir|re|oir)\b/.test(c) || (/^(le|la|les|l|un|une|mon|ma) /.test(c) && c.split(" ").length <= 5 && !LIGNE.test(tout) && !/\d euros?\b/.test(tout)); if (((DEMANDE.test(c) || court || lie) && [...THEMES, ...HUMAINS].some((re) => re.test(c))) || lettre(c) || PANNE.test(c) || (seul && !PROCHE.test(c) && !PLAINTE.test(c) && THEMES.some((re) => re.test(c)))) return "hors"; }
   return (argent || somme || APPLI.test(c) || PROCHE.test(c)) && !PRETEXTE.test(c) && !/\b(savoir|demande\w*|dire|dis|sais|veut|veux|voudrais)$/.test(c) && (somme || DEMANDE.test(c) || LIGNE.test(c) || (argent && ACTE.test(c)) || (argent && /^(j|je|on)\b/.test(c))) ? "finance" : "";

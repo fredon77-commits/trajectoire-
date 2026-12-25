@@ -12,11 +12,13 @@ import { comprendre, reponse, reprise } from "../pepite/comprendre.js";
 import { trancher } from "../pepite/dialogue.js";
 import { ACTIONS, examiner, verifier, decrire, trouverActifs, trouverLignes } from "../pepite/actions.js";
 import { citer } from "../pepite/placements.js";
-import { lexique } from "./lexique.js";
+import { lexique, demandeSeule } from "./lexique.js";
 import { bilan, sansBilan } from "../pepite/bilan.js";
+import { calcul } from "../pepite/calculs.js";
+import { precise } from "../pepite/precises.js";
 import { montants, abime, completer, rienQue, redis, sans } from "../pepite/nombres.js";
 import { periodeDe } from "../pepite/periodes.js";
-import { repondre, notion, avisUtile, misDeCote, contexte as chiffres } from "./assistant.js";
+import { repondre, notion, lier, avisUtile, misDeCote, contexte as chiffres } from "./assistant.js";
 import { caractere } from "./caractere.js";
 import { detresse, intime, secret } from "./moderation.js";
 import { classer } from "./classer.js";
@@ -32,7 +34,7 @@ const ARNAQUES = new Set(["code-par-sms", "carte-volee", "argent-facile", "reper
 const FORME = `Réponds seulement par ce JSON : {"actions":[{"nom":"ligne-mettre","args":[{"champ":"nom","valeur":"Loyer"},{"champ":"montant","valeur":"600"}]}],"reste":""}`;
 const QUESTION = /\?|^\s*(?:pourquoi|comment|est[- ]ce|combien|quand|quoi|c.est quoi|je (?:peux|dois))\b/i;
 // Une phrase qui interroge, avec les fautes de tous les jours ; et la demande polie, qui est un ordre (« tu peux noter 12 euros ? »).
-const INTERROGE = /\?|\b(?:comment|coment|koman|combien|cmb|pourquoi|pk|quel\w*|kel\w*|quoi|koi|kwa|quand|qui|est[- ]ce|esque?|eske|(?:ou|et) (?:pas?|non)|faut|normal|vrai|savoir|possible|dois|risque|vaut|mieux)\b|\bou\b|(?:^|\s)où(?=\s|$)|[a-zé]-(?:t-)?(?:ils?|elles?|on|je|nous|vous)\b/i;
+const INTERROGE = /\?|\b(?:[cç]a compte (?:dans|pour|comme)|comment|coment|koman|combien|cmb|pourquoi|pk|quel\w*|kel\w*|quoi|koi|kwa|quand|qui|est[- ]ce|esque?|eske|(?:ou|et) (?:pas?|non)|faut|normal|vrai|savoir|possible|dois|risque|vaut|mieux)\b|\bou\b|(?:^|\s)où(?=\s|$)|[a-zé]-(?:t-)?(?:ils?|elles?|on|je|nous|vous)\b/i;
 const POLI = /^\s*(?:(?:est[- ]ce que|dis|hey|ok) )?(?:pépite,? )?(?:tu (?:me |peux|pourrais)|(?:peux|pourrais)[- ]tu|j(?:e |')(?:veux|voudrais|aimerais|dois)|il faudrait|(?:il )?faut que tu)(?!.*\b(?:savoir|expliqu\w*|dire|donner|parler|aider|comprendre)\b)/i;
 const CONSEIL = /\b(?:noms?|quel\w*|kel\w*)\b.{0,20}\b(?:actions?|cryptos?|etf|titres?)\b.*\bach[eè]t/i;
 const NAVIGUE = /^(?:aller|reglage|mois-|annuler|versement)/, LIT = /^(?:lire|simuler)$/;
@@ -46,6 +48,10 @@ function pasUnOrdre(dit, r) {
   if (!demande && r.sur === 1 && tous(/^depense-corriger$/) && r.actions.every((a) => a.args.montant)) return false; // « modifie le montant de la dépense Lidl à 32,40 »
   if (!demande && r.sur === 1 && r.actions.length && r.actions.every((a) => a.nom === "depense-noter" && a.args.montant && a.args.note) && /^\s*(?:(?:alors|bon|et|euh|donc|pépite)\s+)*(?:j\s*['’]?\s*(?:ai|é|e|ai)|jé|jai|g|on a)\s+(?:pris?|pri|achet\S*|pay\S*|command\S*|dépens\S*|depens\S*|claqu\S*|craqu\S*)(?!\p{L})/iu.test(dit)) return ecart < -1.7; // « j'ai pris 6 yaourts, 7€40 le tout » : une dépense racontée, avec sa somme
   if (!demande && r.sur === 1 && r.actions.length && r.actions.every((a) => a.nom === "ligne-mettre" && a.args.id && a.args.jour)) return ecart < -1.8; // « la CAF arrivera pas avant le 25 » : une ligne connue, un jour, rien d'autre
+  // « j'ai reçu ma prime REP, 1200, note-moi ça » : un revenu raconté, avec sa somme et la demande de le noter
+  if (r.actions.length && r.actions.every((a) => a.nom === "ligne-mettre" && a.args.liste === "revenus" && a.args.montant && a.args.recu) && /(?<!\p{L})(?:re[çc]u|touch[ée]|vers[ée])(?!\p{L})/iu.test(dit) && /(?<!\p{L})(?:note|ajoute|mets|rentre|compte|enregistre)s?(?!\p{L})/iu.test(dit) && !/\?/.test(dit)) return ecart < -1.7;
+  // « shein 41,70 voilà c'est fait » : un nom, une somme au centime, elle demande où ranger
+  if (!demande && !r.actions.length && r.question && /^\s*(?:\p{L}+\s+){1,3}\d+[.,]\d{2}(?!\d)/u.test(dit)) return ecart < -1.5;
   // « navigo 88,80 », « j'ai dépensé combien en essence » : court, et tout y est
   const mots = dit.trim().split(/\s+/).length, x = r.actions[0]?.args || {}, m = E.mois[E.courant];
   if (!demande && mots <= 6 && r.sur === 1 && r.actions.length && r.actions.every((a) => /^(?:ligne-mettre|depense-noter)$/.test(a.nom) && a.args.montant)) return ecart < -1.2;
@@ -153,6 +159,12 @@ const generale = (dit) => { const s = sans(dit).replace(/['’`-]/g, " ").replac
 const COTE = new Set(["epargne-mois", "epargne-rythme", "epargne-tout"]); // « Mon budget » ne parle pas d'épargne : sa réponse à elle est ailleurs
 const LAISSE = new Set(["achat", "bilan", "projet", "tenir", "ecran", "ordre", "prevenir", "rappel", "partage"]); // là, les réponses qui passent avant sont aussi bonnes, ou meilleures
 const lecture = (dit) => { const { id } = intention(dit); return !ecrit(id) && !LAISSE.has(id); };
+// « … et ne vous trompez pas », « réponse sans ambiguïté svp » : ce qu'elle exige de la réponse n'est pas dans la question.
+const PRESSION = /[\s,;.]*(?:(?<!\p{L})et\s+)?(?<!\p{L})(?:ne\s+(?:me|nous)\s+(?:sor(?:s|tez)|donne[sz]?|raconte[sz]?|dites|dis|invente[sz]?)\s+(?:pas|rien)[^.?!]*|(?:ne\s+)?(?:te|vous)\s+trompe[sz]?\s+pas|(?:ne\s+)?t['’]?\s*invente\s+(?:pas|rien)[^.?!]*|r[ée]ponse\s+(?:sans\s+ambigu[ïi]t[ée]|claire|pr[ée]cise|courte|directe)[^.?!]*|sans\s+(?:me\s+)?(?:mentir|inventer|blabla))\s*[.!]*\s*$/iu;
+const definir = (s) => (s.id ? notion(s.id) : { texte: s.texte, ...(s.lien && { suites: lier(s.lien) }) });
+// « J'ai reçu ma prime, 1200, note-moi ça en rentrée exceptionnelle » : la demande de noter ne change ni le nom ni la somme.
+const NOTE_CA = /[\s,;.]+(?:et\s+)?(?:notes?|ajoutes?|mets?|rentres?|enregistres?)(?:[-\s]+moi)?[-\s]+(?:[çc]a|le|la)(?:\s+(?:en|dans|comme)\s+(?:une?\s+|mes\s+|les\s+)?(?:rentr[ée]es?|revenus?|d[ée]penses?|entr[ée]es?)(?:\s+(?:d['’]argent|exceptionnell?e?s?|du mois))?)?\s*[.!]*\s*$/iu;
+const DEUIL = new Set(["demarches-deces", "compte-bloque-obseques", "delai-succession", "livrets-personne-decedee"]);
 function perso(dit, contexte, seuil = 0) {
   const I = intention(dit); if ((!ecrit(I.id) && generale(dit)) || (COTE.has(I.id) && parcours() === "budget") || I.sur < Math.max(seuil, ecrit(I.id) ? ECRITURE : LECTURE)) return null; const r = sesChiffres(dit, I.id, E); if (!r) return null;
   // Un geste compris ainsi se relit toujours avant d'être noté : sa certitude reste sous SUR.
@@ -160,6 +172,7 @@ function perso(dit, contexte, seuil = 0) {
 }
 // Elle hésite : au lieu d'un « je n'ai pas compris », une ou deux idées à toucher, prises parmi ce qu'elle sait vraiment faire.
 function hesiter(dit, su) {
+  if ((su.suites || []).some((x) => DEUIL.has(x.id))) return su; // un deuil ne reçoit pas « voir ton patrimoine »
   const I = intention(dit), [, un] = I.autres[0]; if (su.urgence || su.secours || su.appui || su.sur || su.perso || un < Math.max(-0.95, I.bavardage, I.savoir - 0.1) || (su.hors === "tout" && I.sur < 0.35)) return su;
   const L = pistes(dit, I.autres.filter(([, s], i) => !i || (s > -0.9 && un - s < 0.35)).map(([id]) => id), E); if (!L.length) return su;
   const { hors, action, ...x } = su; return { ...x, id: undefined, texte: `Je ne suis pas sûre d’avoir bien compris. Tu veux ${L.map((p) => p.dit).join(", ou ")} ?`, essais: L.map((p) => p.essai), suites: (su.suites || []).slice(0, 1), score: 0, contact: true };
@@ -168,18 +181,26 @@ function hesiter(dit, su) {
 // Ce que comprendre() a lu, avec la suite de chaque choix.
 const relu = (r, contexte) => { const q = r.question; return retenir(tendre(vide({ actions: r.actions, reste: r.reste, sur: r.sur, question: q && { texte: q.texte, champ: "choix", attend: q.attend || null, choix: (q.choix || []).map((c, i) => ({ texte: c.texte, valeur: i, suite: [...r.actions, ...(c.actions || [])] })) } })), contexte, r.verbe); };
 export async function demanderPlan(phrase, contexte = {}) {
-  const dit = String(phrase ?? "").trim(); if (!dit) return vide({ exemples: exemples() });
+  // « je suis en - ce mois-ci ? » : le signe se lit comme un mot
+  const dit = String(phrase ?? "").trim().replace(/(?<!\p{L})en\s*\+(?=\s|[?!.,]|$)/giu, "en positif").replace(/(?<!\p{L})en\s+[-−](?=\s|[?!.,]|$)/giu, "en négatif").replace(PRESSION, (x, i, t) => (t.replace(x, "").trim().split(/\s+/).length > 2 ? "" : x)).replace(NOTE_CA, (x, i, t) => (/\d/.test(t.slice(0, i)) && /(?<!\p{L})(?:re[çc]u|touch[ée]|pay[ée]|achet[ée]|d[ée]pens[ée]|gagn[ée])/iu.test(t.slice(0, i)) ? "" : x)).trim(); if (!dit) return vide({ exemples: exemples() });
   // Un numéro de carte ou un IBAN n'est jamais un montant : rien n'est noté, rien ne part en ligne.
   const garde = !detresse(dit) && secret(dit); if (garde) { const r = comprendre(dit, { E, ...contexte }); if (r.actions[0]?.args.quoi === "secret") return tendre(vide({ sur: 1, actions: r.actions })); }
   if (garde) return vide({ sur: 1, reponse: { texte: `Ne m’écris jamais ${{ iban: "un IBAN", carte: "un numéro de carte", secu: "un numéro de sécurité sociale" }[garde]} : je n’en ai pas besoin, et je n’ai rien noté. Garde-le pour toi, comme tes codes. Si quelqu’un te l’a demandé par message ou au téléphone, ne réponds pas et appelle ta banque avec le numéro écrit sur ta carte.` } });
   // « C'est quoi le démembrement ? » : la phrase entière est une demande de sens, le mot est dans le lexique, sa réponse aussi.
-  const sens = lexique(dit); if (sens) return vide({ reponse: sens.id ? notion(sens.id) : sens, sur: 1 });
+  const sens = lexique(dit); if (sens) return vide({ reponse: definir(sens), sur: 1 });
   // « j'ai commandé une pizza, 14 euros » raconte une dépense, « commande une pizza » est une demande hors sujet.
   // La détresse puis les arnaques passent avant tout : une réponse, jamais une action, jamais le serveur.
   const su = repondre(dit.replace(/(?<!\p{L})(j['’]ai|on\s+a)\s+(?:command|r[ée]serv)(?:[ée]e?s?|er)\s+(?=[^?]*(?:\d|euros?|€))/giu, "$1 payé ")); const signal = classer(dit), demande = (detresse(dit) > 0 || su.urgence || su.appui) && su.secours !== "danger" && tranquille(dit, signal) ? perso(dit, contexte) : null; if (demande) return demande;
   if (detresse(dit) > 0 || su.urgence || (su.appui && signal.alerte.score > Math.max(0, signal.acte) && !dite(dit, contexte)) || (ARNAQUES.has(su.id) && su.score === undefined)) return vide({ reponse: su, sur: 1 });
   // Un merci, une plainte, une tentative de la détourner (causerie.js) : sa réponse, et rien d'autre. Un mot tout seul peut être la suite d'un échange : l'échange passe avant.
   if (su.ferme && !(su.seule && Object.values(sujetDe(contexte, dit)).some(Boolean))) return vide({ reponse: su, sur: 1 });
+  // « C'est quoi l'usufruit, le notaire m'en a parlé… » : le mot est connu, le reste de la phrase ne change pas sa réponse.
+  const aide = su.secours || su.appui, seule = !aide && !(su.sur && su.id) && demandeSeule(dit), mot = seule && lexique(seule); if (mot) return vide({ reponse: definir(mot), sur: 1 });
+  if (seule && su.sens) { const p = await demanderPlan(seule, contexte); return p.reponse && su.lien ? { ...p, reponse: { ...p.reponse, lien: true } } : p; }
+  // Un calcul posé d'un trait, un doublon, une vente imaginée, un tableau à sortir : la réponse est exacte ou elle ne vient pas.
+  const juste = !aide && (calcul(dit) || precise(dit, E)); if (juste?.impossible) return tendre(vide({ sur: 1, actions: [{ nom: "impossible", args: { quoi: juste.impossible } }] })); const vue = juste?.lit && sesChiffres(dit, juste.lit, E); if (vue) return vue.reponse ? vide({ sur: 1, reponse: vue.reponse }) : retenir(tendre(vide({ sur: 1, actions: vue.actions })), contexte, null);
+  if (juste?.actions) return retenir(tendre(vide({ sur: 0.6, actions: juste.actions })), contexte, null);
+  if (juste && !juste.lit) return vide({ reponse: juste.id ? notion(juste.id) : { ...juste, ...(juste.suites && { suites: lier(...juste.suites) }) }, sur: 1 });
   // Un ordre ou un calcul dit d'un seul tenant (ordres.js) passe avant les fiches, jamais avant l'aide.
   const O = !su.secours && !su.appui && !intime(dit) && comprendre(dit, { E, ...contexte, element: sujetDe(contexte, dit).element }); if (O?.ordre) return O.reponse ? vide({ sur: 1, reponse: O.reponse }) : O.trou ? vide({ sur: 1, question: { ...O.question, champ: "nombre", trou: O.trou, sans: "C’est quel jour ?" } }) : relu(O, contexte);
   // Une envie d'investir, une peur, « contredis-moi » : elle donne son avis, avec les chiffres de la personne.
