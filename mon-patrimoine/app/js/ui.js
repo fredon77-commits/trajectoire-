@@ -106,7 +106,7 @@ function noeud(a, b) {
     return;
   }
   if (a.nodeName === "TEXTAREA") { if (document.activeElement !== a && a.value !== b.textContent) a.value = b.textContent; return; }
-  if (a.hasAttribute("data-n") || a.hasAttribute("data-libre")) return;
+  if ((a.hasAttribute("data-n") && a.nodeName !== "BUTTON") || a.hasAttribute("data-libre")) return; // un nombre qui défile s'écrit tout seul ; un bouton, lui, change de nom (« Annuler », « Remettre »)
   enfants(a, b);
   if (a.nodeName === "SELECT") { const o = [...a.options].find((x) => x.hasAttribute("selected")); if (o) a.value = o.value; }
 }
@@ -236,22 +236,22 @@ let bulles = [], nb = 0;
 const attend = (b) => N.feuilles.some((f) => !f.sort && f.rang > b.t);
 // Ce qui manque dans une feuille s'écrit au-dessus de son bouton : une bulle cacherait la question à laquelle il faut répondre.
 export const nonVue = () => { const b = bulles.filter((x) => x.ton === "non" && !attend(x)).at(-1); return b ? `<p class="f-non" data-k="non${b.t}" role="alert">${ico("circle-alert", 18)}<span>${h(b.texte)}</span></p>` : ""; };
-export const bulleVue = (sansNon) => bulles.filter((b) => !attend(b) && !(sansNon && b.ton === "non")).map((b) => `<div class="bulle ${b.ton || ""}" data-k="b${b.t}">${ico(b.ton === "non" ? "circle-alert" : b.ton === "demande" ? "circle-question-mark" : "check", 20)}<span>${h(b.texte)}</span>${b.annuler ? `<button data-a="bulle-annuler">Annuler</button>` : ""}</div>`).join("");
+export const bulleVue = (sansNon) => bulles.filter((b) => !attend(b) && !(sansNon && b.ton === "non")).map((b) => `<div class="bulle ${b.ton || ""}" data-k="b${b.t}">${ico(b.ton === "non" ? "circle-alert" : b.ton === "demande" ? "circle-question-mark" : "check", 20)}<span>${h(b.texte)}</span>${b.annuler ? `<button data-a="bulle-annuler">${b.mot || "Annuler"}</button>` : ""}</div>`).join("");
 /** Le dernier geste qu'« Annuler » peut rendre. */
 export const rangAnnuler = () => bulles.find((b) => b.annuler)?.t ?? 0;
 export const taire = () => { bulles = []; };
 // Une question ou un « c'est ajouté » n'ont plus de sens sur la page suivante. Un message né avec le changement de page, lui, reste.
 export const oublierQuestion = () => { bulles = bulles.filter((b) => b.ton !== "demande" && (b.annuler || Date.now() - b.ne < 600)); };
 // « Annuler » reste 8 secondes, même si un autre message arrive entre-temps.
-export function dire(texte, { annuler, ton } = {}) {
-  const b = { texte, annuler, ton, ne: Date.now(), t: ++nb, avant: annuler ? bulles.find((x) => x.annuler) : null }; bulles = annuler ? [b] : [...bulles.filter((x) => x.annuler), b]; montrer(b);
+export function dire(texte, { annuler, ton, mot } = {}) {
+  const b = { texte, annuler, ton, mot, ne: Date.now(), t: ++nb, avant: annuler ? bulles.find((x) => x.annuler) : null }; bulles = annuler ? [b] : [...bulles.filter((x) => x.annuler), b]; montrer(b);
 }
 function montrer(b) {
   const finir = () => { if (bulles.includes(b) && b.annuler && (attend(b) || surAnnuler())) return void setTimeout(finir, 4000); bulles = bulles.filter((x) => x !== b); rendre(); };
   setTimeout(finir, b.annuler ? 8000 : b.ton === "non" ? 7000 : Math.max(2200, b.texte.length * 60)); rendre(); setTimeout(placerBulle, 340); if (b.annuler) setTimeout(versAnnuler, 30);
 }
-// Deux suppressions coup sur coup : après avoir rendu la dernière, « Annuler » propose de rendre celle d'avant.
-agir({ "bulle-annuler": () => { const b = bulles.find((x) => x.annuler); taire(); b?.annuler(); if (b?.avant) { b.avant.t = ++nb; bulles = [b.avant]; montrer(b.avant); } else { rendre(); setTimeout(recentrer, 30); } } });
+// Annulé par erreur ? La bulle propose de remettre. Deux suppressions coup sur coup : après avoir rendu la dernière, « Annuler » propose de rendre celle d'avant.
+agir({ "bulle-annuler": () => { const b = bulles.find((x) => x.annuler); taire(); const refaire = b?.annuler(); if (typeof refaire === "function" && !b.avant) return dire(b.mot ? "C’est remis" : "C’est annulé", { annuler: refaire, mot: b.mot ? "" : "Remettre" }), void setTimeout(recentrer, 30); if (b?.avant) { b.avant.t = ++nb; bulles = [b.avant]; montrer(b.avant); } else { rendre(); setTimeout(recentrer, 30); } } });
 // La bulle se pose là où elle ne cache aucun bouton : au-dessus de la barre du bas, sinon un peu plus haut, sinon sous la tête (ou au-dessus de la feuille ouverte).
 const replacer = () => { if (bulles.length) setTimeout(() => { const z = document.getElementById("bulles"); if (z) z._k = null; placerBulle(); }, 340); }; // la page a changé dessous
 function placerBulle() {

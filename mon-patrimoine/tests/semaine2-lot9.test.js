@@ -42,7 +42,7 @@ test("N1-3 : une carte, une question ou une étape à moitié dite se retrouve a
 test("N1-4 : la même réponse à une autre question compte, elle n'est pas prise pour une répétition", async () => {
   const D = "mutuelle 95 le 8, assurance maison 32 le 15, cantine 35 le 18";
   for (const q of ["compte joint", "Compte joint", "le compte joint", "sur le compte joint", "sur le joint", "le compte commun", "sur le commun", "cpte joint"]) { const f = ouvre("couple"), r = await dis(f, [D, q, q, q]); assert.match(r, /3 charges, 162 €.*Commun · Compte joint.*Commun · Compte joint.*Commun · Compte joint/, q); }
-  const f = ouvre("couple"), r = await dis(f, [D, "je comprends pas la question", "je comprends pas la question"]); assert.match(r, /J’ai bien compris\. « Mutuelle »|« Mutuelle », ça part de quel compte/); // la même phrase, à la même question : la question reste
+  const f = ouvre("couple"), r = await dis(f, [D, "je comprends pas la question", "je comprends pas la question"]); assert.match(r, /Ces 3 lignes partent de quel compte/); // la même phrase, à la même question : la question reste
   const g = ouvre("couple", "budget", null, "charges"); assert.match(await dis(g, [D, "c'est tout", "compte joint"]), /3 charges, 162 €/);
 });
 

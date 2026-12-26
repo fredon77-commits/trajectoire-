@@ -1,11 +1,11 @@
-// Une conversation entière avec Pépite, dictée puis envoyée : une fausse fenêtre d'écoute, le vrai champ, le vrai chat. Tout est inventé.
+// Une conversation entière avec Pépite, dictée, qui part toute seule : une fausse fenêtre d'écoute, le vrai champ, le vrai chat. Tout est inventé.
 import { E, M, feuilleValidee, monde, propres } from "./pepite-aide.js";
 
 // Les petites attentes de l'écran (écho, animation) passent vite ; les longs silences gardent leur durée.
 const vrai = globalThis.setTimeout; globalThis.setTimeout = (f, ms = 0, ...a) => vrai(f, ms < 1000 ? Math.min(ms, 1) : ms, ...a).unref?.() ?? 0;
 globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
 /** La fausse fenêtre d'écoute du téléphone : rend « entendu », ou rien si la personne la ferme. */
-export const F = globalThis.fausseDictee = { oui: true, entendu: "", ouvertures: 0, possible: async () => ({ oui: F.oui }), ecouter: async () => { F.ouvertures++; if (F.entendu === null) throw new Error("fermée"); return { texte: F.entendu }; } };
+export const F = globalThis.fausseDictee = { oui: true, entendu: "", fini: true, ouvertures: 0, possible: async () => ({ oui: F.oui }), ecouter: async () => { F.ouvertures++; if (F.entendu === null) throw new Error("fermée"); return { texte: F.entendu, fini: F.fini }; } };
 const pause = (ms) => new Promise((ok) => vrai(ok, ms)), ui = await import("../app/js/ui.js"), Dictee = await import("../app/js/services/dictee.js");
 for (const f of ["etapes", "mois", "actif", "patrimoine", "periodes", "plan", "chat"]) await import(`../app/js/ecrans/${f}.js`); ui.agir({ "soldes-dits": (d) => feuilleValidee(["soldes-dits", d]) });
 const feuille = () => ui.nav.feuilles.find((f) => f.cle === "pepite" && !f.sort);
@@ -22,11 +22,11 @@ export const faire = async (a, d = {}, el = {}) => { ui.faire(a, d, el); await c
 export async function calme() { let avant = null, n = 0; for (let i = 0; i < 600 && n < 12; i++) { await pause(1); const t = `${ecran().length} ${lu()}`; n = t === avant ? n + 1 : 0; avant = t; } }
 /** Ouvre une conversation neuve dans un monde donné. */
 export async function ouvrir(quoi, parcours, { prepare } = {}) {
-  F.oui = true; champ.value = ""; await Dictee.preparer(); if (typeof quoi === "string") monde(quoi, parcours); else quoi(); prepare?.(E(), M()); ui.nav.feuilles = []; ui.faire("pepite", {}, {}); ui.faire("conv-neuve", {}, {}); await calme();
+  F.oui = F.fini = true; champ.value = ""; await Dictee.preparer(); if (typeof quoi === "string") monde(quoi, parcours); else quoi(); prepare?.(E(), M()); ui.nav.feuilles = []; ui.faire("pepite", {}, {}); ui.faire("conv-neuve", {}, {}); await calme();
 }
 const envoyer = async (q) => { champ.value = q; ui.faire("chat-envoi", {}, { elements: { q: champ } }); await calme(); return lu(); };
-/** Une phrase dictée, relue, envoyée. Rend ce que Pépite répond. */
-export async function dire(phrase) { champ.value = ""; F.entendu = phrase; ui.faire("pep-dicter", {}, {}); for (let i = 0; i < 50 && !champ.value; i++) await pause(1); return envoyer(champ.value); }
+/** Une phrase dictée : elle part dès qu'on se tait. Rend ce que Pépite répond. */
+export async function dire(phrase) { champ.value = ""; F.entendu = phrase; ui.faire("pep-dicter", {}, {}); await calme(); return lu(); }
 /** Une phrase tapée au clavier. */
 export const ecrire = envoyer;
 export { E, M, ui, propres, pause, Dictee };

@@ -11,12 +11,14 @@
 import * as Etat from "../etat.js";
 import { comprendre, rectifie, reponse, patience, avantFin, DEMANDE } from "./comprendre.js";
 import { ACTIONS, executer, trouverComptes, TITRE } from "./actions.js";
+import { aPlat } from "./liste.js";
 import { lisible } from "./sms.js";
 import { REVIENT } from "./morceaux.js";
 import { droite, montants, reperer, abime, completer, rienQue, redis } from "./nombres.js";
 import { nu, reconnaitre } from "./mots.js";
 import { endirect } from "./puisje.js";
 import { surCarte } from "./corriger.js";
+import { compteDicte, compteSuivant, ensemble } from "./ensemble.js";
 import { reduire, PASLA } from "./recit.js";
 import { ajouteSeulement } from "./possede.js";
 import { autreDepense, enClair, enComptes, jamais, partiSansNom, payeDite, posteNomme } from "./semaine2-9.js";
@@ -37,12 +39,21 @@ let D = null; // { sujet, B: brouillon, base, soldes, attente, file, compte, rap
 const copie = (x) => structuredClone(x), mois = () => D.B.mois[D.B.courant];
 Etat.auChangement(() => { D = null; });
 
-export function ouvrir(sujet) {
+/** ajout : elle veut ajouter ensemble, un par un. Un mois déjà calculé l'accepte aussi. */
+export function ouvrir(sujet, { ajout = false } = {}) {
   if (!DEMANDE[sujet] || !Etat.M()) return null;
   if (sujet === "matelas") { const p = ACTIONS.matelas.preparer({}, Etat.E); if (p.hors) return { ...vide(sujet), dit: p.phrase, fini: true, fait: null, ecran: p.ecran }; }
-  if (sujet === "comptes" && Etat.M().genere) return { ...vide(sujet), dit: "Ton mois est déjà calculé. Pour tes comptes, tout se passe au même endroit : recopie ce que dit ta banque dans « Mettre à jour mes soldes ».", fini: true, fait: null, ecran: ["soldes"] };
-  D = { sujet, B: copie({ ...Etat.E, histo: [], serie: { mois: [] } }), base: copie(Etat.M()), soldes: {}, attente: null, file: [], compte: null, sans: [], comptes: [], rappel: false, oubli: null, pret: false, dit: DEMANDE[sujet], redit: "", oral: null, relu: false, laisses: [], fin: false, etats: false, unParUn: false, seule: null, passe: [] }; return etat();
+  if (sujet === "comptes" && Etat.M().genere && !ajout) return { ...vide(sujet), dit: "Ton mois est déjà calculé. Pour tes comptes, tout se passe au même endroit : recopie ce que dit ta banque dans « Mettre à jour mes soldes ».", fini: true, fait: null, ecran: ["soldes"] };
+  D = { sujet, B: copie({ ...Etat.E, histo: [], serie: { mois: [] } }), base: copie(Etat.M()), soldes: {}, attente: null, file: [], compte: null, sans: [], comptes: [], rappel: false, oubli: null, pret: false, dit: bienvenue(sujet, ajout), redit: "", oral: null, relu: false, laisses: [], fin: false, etats: false, unParUn: false, seule: null, passe: [] }; if (ajout) D.B.ajout = true; return etat();
 }
+// La première phrase de la partie. Des comptes déjà remplis : elle demande lequel ajouter.
+function bienvenue(sujet, ajout) {
+  if (sujet !== "comptes") return `${ajout ? "On le fait ensemble. " : ""}${DEMANDE[sujet]}`; const m = Etat.M(), L = m.comptes.filter((c) => !absent(c.solde)).map((c) => Etat.compteNom(c.id, m));
+  return L.length ? `${ajout ? "On le fait ensemble. " : ""}Tu as déjà ${L.length > 3 ? pluriel(L.length, "compte") : citees(L)}. Quel compte veux-tu ajouter, et combien il y a dessus ?` : ajout ? "On le fait ensemble. Quel est ton premier compte, et combien il y a dessus ?" : DEMANDE.comptes;
+}
+const SUIVANT = " Dis-le-moi, ou dis « c’est tout ».";
+// Ce qu'elle demande après une ligne. Les comptes se comptent : « Un deuxième compte ? ».
+const apres = () => { if (D.sujet !== "comptes" || sansMontant().length) return "Ensuite ?"; return `${compteSuivant(mois().comptes.length)}${SUIVANT}`; };
 const vide = (sujet) => ({ sujet, lignes: [], total: 0, question: null, pret: false, dit: "" });
 
 // Ce qui se voit d'une ligne : le reste (une dépense déjà comptée, par exemple) ne la fait pas passer pour changée.
@@ -89,6 +100,8 @@ export function rectifier(actions, phrase, x = rectifie(lisible(phrase))) {
   phrase = lisible(phrase);
   // « en tout ça vaut 1 010 », « non c'est 1 010 pas 12 », sur un placement pas encore noté : c'est ce qu'il vaut en tout, jamais une autre ligne.
   const t = actions?.length === 1 && actions[0].nom === "titre-ajouter" ? actions[0].args : null, W = t && !t.vendus ? montants(phrase).map((m) => m.centimes) : []; if (W.length && W.length < 3) { const vu = t.valeur ?? (t.cours && t.quantite ? t.cours * t.quantite : null), dit = nu(phrase); if ((W.length === 1 && /\b(?:en tout|au total|le tout)\b/.test(dit)) || (W.length === 1 && t.quantite % 1 !== 0 && /\b(?:vaut|valent)\b/.test(dit) && !/\bun (?:bitcoin|ethereum|entier)\b/.test(dit)) || (W.length === 2 && vu !== null && /\bpas\b/.test(dit) && Math.abs(W[1] - vu) < 100)) return [{ nom: "titre-ajouter", args: { ...t, valeur: W[0], cours: null, achatVaut: null } }]; }
+  // « Sur le compte joint », devant plusieurs lignes à noter : c'est le compte de toutes.
+  if (actions?.length > 2 && actions.every((a) => a.nom === "ligne-mettre" && a.args.compte && a.args.compte === actions[0].args.compte) && !montants(phrase).length) { const s = nu(phrase).replace(/^(?:(?:non|plutot|en fait|c est|tout|toutes?|tous) )*(?:(?:sur|depuis|avec|du|de) )?(?:(?:le|la|mon|notre) )?/, ""), C = s && s.split(" ").length < 5 ? trouverComptes(s, Etat.M(), Etat.E) : []; if (C.length === 1) return actions.map((a) => ({ ...a, args: { ...a.args, compte: C[0].id } })); }
   // « ça revient tous les mois », devant une ligne notée pour ce mois-ci seulement
   if (REVIENT.test(nu(phrase).replace(/[^a-z0-9]+/g, " ").trim()) && actions?.some((a) => a.nom === "ligne-mettre" && a.args.unefois)) return actions.map((a) => (a.nom === "ligne-mettre" && a.args.unefois ? { ...a, args: { ...a.args, unefois: false } } : a));
   const seul = ajouteSeulement(actions, reduire(phrase)); if (seul) return seul; if (actions?.length === 1 && actions[0].args?.passee === true && !montants(phrase).length && PASLA.test(nu(phrase))) return [{ ...actions[0], args: { ...actions[0].args, passee: false } }];
@@ -220,10 +233,10 @@ function conclure(mots = "", deja = "") {
   return relireAvant(resume(), enMots(), mots, deja);
 }
 export function valider() {
-  if (!D) return null; if (D.attente) return etat(); if (D.sans.length) return conclure(); const P = plan(), sujet = D.sujet, e = etat(), seule = !P.length; let phrase = seule ? `C’est validé : ${TITRE[sujet]}.` : D.etats ? `C’est noté : ${lignes().map((l) => `${l.nom}, ${arrivee(l)}`).join(". ")}.` : note(bouts()); if (seule && !D.pret) return conclure();
+  if (!D) return null; if (D.attente) return etat(); if (D.sans.length) return conclure(); const P = plan(), { sujet, puis } = D, e = etat(), seule = !P.length; let phrase = seule ? `C’est validé : ${TITRE[sujet]}.` : D.etats ? `C’est noté : ${lignes().map((l) => `${l.nom}, ${arrivee(l)}`).join(". ")}.` : note(bouts()); if (seule && !D.pret) return conclure();
   if (!Etat.M().etapes[sujet]) P.push({ nom: "etape-valider", args: { etape: sujet } }); const fait = executer(P), bloque = fait.rates.find((r) => r.nom === "etape-valider")?.phrase; D = null; fait.rates = fait.rates.filter((r) => r.nom !== "etape-valider"); const etape = fait.faits.some((f) => f.nom === "etape-valider"); fait.faits = fait.faits.filter((f) => f.nom !== "etape-valider"); fait.etape = etape ? sujet : null;
   if (fait.faits.some((f) => f.ouvre)) { const L = fait.faits.filter((f) => !f.ouvre).map((f) => f.phrase); phrase = `${L.length ? `C’est noté : ${L.join(". ")}. ` : ""}Regarde tes soldes, puis valide.`; }
-  const manque = etape || Etat.M().etapes[sujet] ? null : manquePour(sujet, Etat.M()); return { ...e, question: null, pret: false, fini: true, fait, oral: "", dit: seule ? (etape ? phrase : bloque || "Je n’ai rien pu valider.") : fait.faits.length ? `${fait.rates.length ? `Noté en partie. Je n’ai pas pu noter : ${fait.rates.map((r) => r.phrase).join(" ")}` : phrase}${manque ? ` Il reste à faire : ${manque[0].toLowerCase()}${manque.slice(1)}.` : !etape && bloque ? ` ${/comptes/.test(bloque) ? "Pour valider l’étape, il me faut d’abord tes comptes." : bloque}` : ""}` : "Je n’ai rien pu noter." };
+  const manque = etape || Etat.M().etapes[sujet] ? null : manquePour(sujet, Etat.M()); return { ...e, ...(puis && { puis }), question: null, pret: false, fini: true, fait, oral: "", dit: seule ? (etape ? phrase : bloque || "Je n’ai rien pu valider.") : fait.faits.length ? `${fait.rates.length ? `Noté en partie. Je n’ai pas pu noter : ${fait.rates.map((r) => r.phrase).join(" ")}` : phrase}${manque ? ` Il reste à faire : ${manque[0].toLowerCase()}${manque.slice(1)}.` : !etape && bloque ? ` ${/comptes/.test(bloque) ? "Pour valider l’étape, il me faut d’abord tes comptes." : bloque}` : ""}` : "Je n’ai rien pu noter." };
 }
 /** La saisie en cours, pour la retrouver si l'appli se ferme. null : rien n'a encore été dit. */
 export function sauver() { if (!D || D.prov || !(lignes().length || D.attente)) return null; const { B, passe, ...x } = D; return { ...x, courant: B.courant, mois: mois(), personnes: B.personnes, ordre: B.ordre }; }
@@ -250,7 +263,7 @@ const cap = (L) => (L.length > 3 ? pluriel(L.length, "ligne") : L.join(", "));
 function suite(file, mots = []) {
   const { faits } = avancer(file, mots); if (D.attente) return etat(); const F = dire(faits); if (D.fin) return conclure(mots.join(" "), F.length ? `${F.length > 3 ? aVoix(F) : cap(F)}.` : "");
   if (D.sujet === "matelas" && mois().matelas !== D.base.matelas) return relireAvant(resume(), []);
-  D.dit = [...mots, faits.length ? `${cap(F)}. Ensuite ?` : mots.length ? "" : "Ensuite ?"].filter(Boolean).join(" "); if (F.length > 3) D.oral = { dit: D.dit, texte: [...mots, `${aVoix(F)}. Ensuite ?`].join(" ") }; return etat();
+  D.dit = [...mots, faits.length ? `${cap(F)}. ${apres()}` : mots.length ? "" : apres()].filter(Boolean).join(" "); if (F.length > 3) D.oral = { dit: D.dit, texte: [...mots, `${aVoix(F)}. ${apres()}`].join(" ") }; return etat();
 }
 const dire = (faits) => { const L = [...lignes().filter((l) => l.change !== "retire"), ...LISTES.flatMap((l) => mois()[l].map((x) => ({ nom: x.nom, montant: cote(l, x) })))]; return faits.map((n) => { const l = L.find((x) => nu(x.nom) === nu(n)); return l ? `${n} ${D.remis && nu(D.remis) === nu(n) ? "reste à " : ""}${eur(l.montant)}` : `${n}, c’est enlevé`; }); };
 
@@ -258,7 +271,7 @@ const DEMANDEUR = /\?|^\s*(?:c.est quoi|qu.est[- ]ce|pourquoi|comment|est[- ]ce|
 const PLUSTARD = /^(?:(?:euh|bah|ben|non|oui) )*(?:(?:je|j) )?(?:(?:ne |n )?(?:sais|ai) (?:pas|plus)(?: encore| du tout)?|aucune idee|plus tard|passe|on verra(?: plus tard| ca| apres)?|laisse(?: (?:le|la|ca))?(?: de cote)?|pas (?:tout de suite|maintenant|encore)|apres|suivante?)$/, SEULE = /^(?:(?:euh|ben|bah|oui|non|c est|il y a|y a|j ai|j en ai pour|j en mets?|mets?|environ|a peu pres|dans les|disons|pour|ca|plutot|bon|alors|de|la|dessus|ce|mois|ci|par|je|prevois|compte) ?)*$/;
 const AUCUN = /^(?:(?:bah|ben|non|bon|la|je crois que) )*(?:(?:je|j|on|il|y|nous) (?:n )?(?:y )?(?:en )?(?:ai|a|avons) )?(?:pas|aucune?s?|zero|0|rien|plus)(?: (?:(?:de|d|du|des|une?|seule?) )*(?:charges?|revenus?|depenses?|comptes?|salaires?|rentrees?|matelas))?(?: (?:fixes?|prevue?s?|d argent))?(?: (?:ce mois(?: ci)?|du tout|pour l instant|pour le moment|en ce moment|a (?:noter|declarer|payer)))*$/;
 export function entendre(phrase, { provisoire = false, maintenant } = {}) {
-  if (!D) return null; phrase = enClair(endirect(droite(lisible(phrase)), D.sujet)); if (D.sujet === "comptes") phrase = payeDite(phrase);
+  if (!D) return null; phrase = enClair(endirect(droite(lisible(aPlat(phrase))), D.sujet)); if (D.sujet === "comptes") phrase = payeDite(compteDicte(phrase));
   if (!provisoire) D.unAUn = /\b(?:rien d autre|rien de plus|plus rien)\b/.test(nu(phrase)) || (D.unAUn && !!D.attente?.vide); // « rien d’autre » : les postes vides un par un ; « c’est tout » : 0 € partout, d’un seul oui
   const redite = !provisoire && nu(phrase), posee = D.attente?.question.texte, deja = redite && D.redite === redite && D.attente && (!D.face || D.face === posee) && redite.length > 5 && !montants(phrase).length && !reponse(phrase); if (redite) Object.assign(D, { redite, face: posee }); if (deja) { D.dit = `J’ai bien compris. ${D.attente.question.texte}`; return etat(); } // la même phrase redite pendant la question
   if (/^(?:(?:tu peux|peux tu|pardon|euh|stp) )*(?:(?:me |le |la )*(?:repete[rsz]?|redi[st]|redire)|j ai (?:pas|rien|mal) (?:bien )?entendu)(?: (?:moi|ca|le|la|stp|svp|s il te plait|encore|une fois|la question))*$/.test(nu(phrase))) return { ...etat(), ...(provisoire ? { provisoire: true } : {}) };
@@ -291,6 +304,9 @@ function pas(phrase, maintenant, provisoire) {
   const debut = avantFin(phrase); if (debut && detresse(phrase) === 0) { const e = pas(debut, maintenant, provisoire); return !D || D.attente || D.pret || provisoire || e.reponse || !D.compris ? e : conclure(); } // « box 25 et c'est tout »
   // La détresse passe avant tout, même au milieu des charges.
   if (detresse(phrase) > 0) return { ...etat(), reponse: repondre(phrase) }; const rep = reponse(phrase), q = D.attente?.question, M = montants(phrase);
+  const duo = provisoire || q?.choix?.some((c) => nu(c.texte) === nu(phrase)) ? null : rep ? (/^(?:oui|ouais|yes|ok|d accord|bien sur|oui oui)$/.test(nu(phrase)) && !D.pret && !D.attente && D.dit.endsWith(SUIVANT) ? "suite" : null) : ensemble(phrase, D.sujet); // « on continue sur les comptes, j'en ai d'autres »
+  if (duo && (duo === "suite" || duo === D.sujet)) { D.pret = false; if (D.sujet === "comptes" && !(D.attente && D.attente.a.nom !== "tous")) D.dit = `D’accord. ${lignes().length || mois().comptes.some((c) => !absent(c.solde)) ? "Dis-moi lequel, et combien il y a dessus." : DEMANDE.comptes}`; else D.dit = `D’accord, une chose après l’autre. ${encore() || DEMANDE[D.sujet]}`; return etat(); }
+  if (duo && lignes().length) { D.puis = duo; if (!D.attente) return conclure("D’accord, juste après."); D.dit = `D’accord, juste après. ${encore()}`; return etat(); } if (duo) return ouvrir(duo, { ajout: true }); // l'autre partie s'ouvre tout de suite, ou dès que celle-ci est notée
   // Un nombre abîmé : on le fait redire, puis la phrase reprend avec le bon.
   if (D.trou && !provisoire) { const x = completer(D.trou, phrase); if (x) { D.trou = null; return pas(x, maintenant, provisoire); } }
   const casse = abime(phrase); if (casse) { if (provisoire) return etat(); if (!rienQue(casse)) D.trou = casse; D.dit = `${redis(casse)} ${rienQue(casse) && q ? q.texte : "C’est combien exactement ?"}`; return etat(); } if (!provisoire) D.trou = null;
@@ -317,7 +333,8 @@ function pas(phrase, maintenant, provisoire) {
   if (rep === "tout" || (rep === "oui" && (lignes().length || D.sujet === "comptes" || mois()[D.sujet]?.length)) || (rep === "non" && !lignes().length)) return provisoire ? etat() : conclure(); if (rep) { D.dit = lignes().length ? "D’accord. Dis-moi ce qu’il faut changer, ou « c’est tout »." : DEMANDE[D.sujet]; return etat(); }
   // La même garde que hors de la dictée : une envie ou l'argent d'un autre n'entre pas dans l'étape, ce qui est fait dans la même phrase y entre.
   const P = M.length ? prudence(phrase, D.B) : null; if (P && P.motif !== "liste" && !P.proche) { if (P.autres && P.autres.length < phrase.length) return pas(P.autres, maintenant, provisoire); if (!provisoire) D.dit = [reponseDe({ ...P, essai: null }).texte, encore() || "Ensuite ?"].join(" "); return etat(); }
-  D.pret = false; D.compris = false; D.oubli = null; const finAvant = D.fin; if (garder.pret && lignes().length) D.fin = true; const seule = D.seule; D.seule = null; const N9 = D.sujet === "comptes" && enComptes(phrase, D.B), r = N9 ? { actions: N9, question: null, reste: "" } : comprendre(phrase, { E: D.B, dialogue: D.sujet, maintenant }), garde = D.attente, file = D.file;
+  D.pret = false; D.compris = false; D.oubli = null; const finAvant = D.fin; if (garder.pret && lignes().length) D.fin = true; const seule = D.seule; D.seule = null; const un = D.sujet === "comptes" && M.length === 1 && !M[0].autre && /\bun (?:autre |nouveau |deuxieme |second |troisieme |quatrieme )?compte(?: (courant|cheques?|perso|pro))?\b/.exec(nu(phrase)), deja = un && mois().comptes.some((c) => !absent(c.solde) && nu(c.nom) === `compte ${un[1] || "courant"}`), N9 = deja && nu(phrase).split(" ").length < 14 && !/\b(?:chez|du|au|de|a la|joint)\b/.test(nu(phrase)) ? [{ nom: "compte-ajouter", args: { nom: `Compte ${un[1] || "courant"}`, montant: M[0].moins ? -M[0].centimes : M[0].centimes } }] : D.sujet === "comptes" && enComptes(phrase, D.B), // « un compte courant 340 », quand il y en a déjà un : le deuxième
+    r = N9 ? { actions: N9, question: null, reste: "" } : comprendre(phrase, { E: D.B, dialogue: D.sujet, maintenant }), garde = D.attente, file = D.file;
   const ICI = new Set(["ligne-mettre", "ligne-supprimer", "ligne-renommer", "ligne-passee", "solde", "compte-ajouter", "compte-renommer", "personne-ajouter", "matelas"]), A = r.actions.filter((a) => ICI.has(a.nom)), autres = r.actions.filter((a) => !ICI.has(a.nom));
   if (seule && !M.length && A.length === 1 && A[0].nom === "ligne-mettre" && absent(A[0].args.montant)) A[0] = { ...A[0], args: { ...A[0].args, montant: seule } }; // « 40 » puis « la cantine »
   if (D.sujet === "comptes" && partiSansNom(phrase) && A.length === 1 && A[0].nom === "solde" && !A[0].args.compte) { D.seule = M[0].centimes; D.dit = `${eur(M[0].centimes)}, c’est pour quoi ?`; return etat(); } // « j’ai dépensé 50 » n’est pas un solde

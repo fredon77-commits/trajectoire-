@@ -149,10 +149,10 @@ let enPhoto = [];
 function suivreTotal() { const x = E.parcours === "patrimoine" && E.histo.at(-1); if (!x) return; const s = avoir(); if (x.net + (x.comptes || 0) !== s.net) E.histo = archiver(E.histo, s, auj(), synthese(E.actifs)); }
 let comptesAvant = null; const accorder = () => { accorderComptes(E, comptesAvant, auj()); comptesAvant = photoComptes(E, auj()); };
 export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) { suivreCredits(E, credits, auj()); selonLaDate(E); } /* un retour en arrière a déjà remis le crédit */ accorder(); suivreTotal(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
-// À prendre juste avant un geste : rend une fonction qui défait ce geste, et lui seul.
+// À prendre juste avant un geste : rend une fonction qui défait ce geste, et lui seul. La défaire rend à son tour de quoi le remettre, ou null s'il n'y avait plus rien à défaire.
 export const photo = () => {
   const p = { avant: JSON.stringify(E), apres: null, monde }; enPhoto.push(p);
-  return () => { if (p.monde !== monde || !p.apres) return; const x = relire(defaire(JSON.parse(p.avant), JSON.parse(p.apres), JSON.parse(JSON.stringify(E)))); p.apres = null; maj(() => { E = x; }); };
+  return () => { if (p.monde !== monde || !p.apres) return null; const remettre = photo(), x = relire(defaire(JSON.parse(p.avant), JSON.parse(p.apres), JSON.parse(JSON.stringify(E)))); p.apres = null; maj(() => { E = x; }); return remettre; };
 };
 
 // Raccourcis de lecture

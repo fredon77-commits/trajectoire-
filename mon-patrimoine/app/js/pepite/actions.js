@@ -89,11 +89,13 @@ function unCompte(nom, m, E, champ = "compte", texte = "C’est sur quel compte 
 }
 // EDF et « Électricité » : peut-être la même ligne, on demande. « Électricité » et « Gaz » : deux factures, chacune sa ligne.
 const cousins = (a, b) => (a.parent && a.parent === b.sorte) || (b.parent && b.parent === a.sorte) || (a.parent && a.parent === b.parent && !!a.marque !== !!b.marque);
+// L'assurance du prêt n'est pas le prêt, le chauffe-eau n'est pas l'eau.
+const PORTE = [[/\b(?:assurances?|garanties?)\b/, /\b(?:prets?|credits?|emprunts?)\b/], [/\bchauffe eau\b/, /\beau\b/]], distincts = (a, b) => PORTE.some(([x, y]) => x.test(a) !== x.test(b) && y.test(a) && y.test(b));
 /** Les lignes déjà là qui répondent à ce nom : [{ l, x, sur }]. sur = false quand c'est seulement la même famille (EDF et Électricité). */
 export function trouverLignes(nom, m, listes = LISTES) {
-  if (!m) return []; const s = nu(nom), k = serrer(nom), T = listes.flatMap((l) => m[l].map((x) => ({ l, x })));
+  if (!m) return []; const s = nu(nom), k = serrer(nom); let T = listes.flatMap((l) => m[l].map((x) => ({ l, x })));
   let R = T.filter(({ x }) => x.id === nom || nu(x.nom) === s); if (!R.length && k) R = T.filter(({ x }) => serrer(x.nom) === k);
-  if (R.length) return R.map((r) => ({ ...r, sur: true }));
+  if (R.length) return R.map((r) => ({ ...r, sur: true })); T = T.filter(({ x }) => !distincts(s, nu(x.nom)));
   R = memePaye(nom, T, true); if (R.length) return R.map((r) => ({ ...r, sur: true })); // « le salaire de Noa » pour « Paye Noa »
   R = T.flatMap((r) => { const a = reconnaitre(nom, r.l), b = a && (reconnaitre(r.x.nom, r.l) || (r.l === "charges" && reconnaitre(`abonnement ${r.x.nom}`, r.l))); if (!a || !b) return []; if (a.exact && b.exact && a.sorte === b.sorte) return [{ ...r, sur: !a.faute }]; return a.exact && b.exact && cousins(a, b) ? [{ ...r, sur: a.sorte === "Électricité" && b.sorte === a.parent }] : []; });
   if (R.length) { const S = R.filter((r) => r.sur), aussi = S.length === 1 ? T.filter((r) => r.l === "charges" && S[0].l === r.l && r !== S[0] && r.x !== S[0].x && nu(r.x.nom).startsWith(`${s} `) && !((z) => z?.exact && !z.faute)(reconnaitre(r.x.nom, r.l))) : []; return S.length ? [...S, ...aussi.map((r) => ({ ...r, sur: true }))] : R; } // « téléphone » avec « Forfait tel » et « Téléphone Léo » : laquelle ?
@@ -836,15 +838,20 @@ function nouveaux(avant) {
 }
 const TOUCHE = (nom) => !["lire", "ouvrir"].includes(ACTIONS[nom].risque) && nom !== "annuler";
 
+// Défaire un geste rend de quoi le remettre, et le remettre rend de quoi le défaire encore : une carte annulée se reprend d'un toucher.
+function defaireGeste(x, defais) {
+  if (!pile.includes(x)) return null; pile = pile.filter((y) => y !== x); const remets = defais(); if (typeof remets !== "function") return null;
+  return () => { const encore = remets(); if (typeof encore !== "function") return null; Object.assign(x, { annuler: encore, quand: Date.now() }); pile.push(x); recule = false; return () => defaireGeste(x, encore); };
+}
 /** Applique tout en une seule fois. Ce qui ne passe pas est rendu dans rates, jamais annoncé comme fait. */
 export function executer(actions) {
-  const L = (actions || []).filter((a) => a && Object.hasOwn(ACTIONS, a.nom)), faits = [], rates = []; let ecran = null, defait = null;
+  const L = (actions || []).filter((a) => a && Object.hasOwn(ACTIONS, a.nom)), faits = [], rates = []; let ecran = null, defait = null, refaire = null;
   const noter = (nom, p) => { const q = rendre(p), O = q.ouvre && faits.find((f) => f.ouvre); if (O) O.phrase = O.phrase.replace(" : j’ouvre", `, ${q.phrase.split(" : j’ouvre")[0]} : j’ouvre`); else faits.push({ nom, phrase: q.phrase, titre: q.nom, icone: q.icone || null, avant: q.avant ?? null, apres: q.apres ?? null, montant: q.montant ?? null, change: q.change || null, ...(q.lignes?.length ? { lignes: q.lignes } : {}), ...(q.alertes?.length ? { alertes: q.alertes } : {}), ...(q.ouvre ? { ouvre: true } : {}) }); if (q.ecran) ecran = q.ecran[0] === "soldes-dits" && ecran?.[0] === q.ecran[0] ? [ecran[0], { ...ecran[1], ...q.ecran[1] }] : q.ecran; };
   const une = (a) => { const p = ACTIONS[a.nom].preparer(a.args || {}, Etat.E); if (!p.ok) { rates.push({ nom: a.nom, phrase: p.phrase, question: p.question, args: a.args }); if (p.ecran) ecran = p.ecran; return; } if (p.defaire) { defait = p; return; } p.regler?.(); p.appliquer?.(); noter(a.nom, p); };
-  if (L.length === 1 && L[0].nom === "annuler") { une(L[0]); if (defait) { const d = pile.pop(); d.annuler(); noter("annuler", defait); recule = true; } return { faits, rates, annuler: null, ecran }; }
+  if (L.length === 1 && L[0].nom === "annuler") { une(L[0]); if (defait) { const d = pile.at(-1); refaire = defaireGeste(d, d.annuler); noter("annuler", defait); recule = true; } return { faits, rates, annuler: null, ecran, ...(refaire && { refaire }) }; }
   if (!L.some((a) => TOUCHE(a.nom))) { L.forEach(une); return { faits, rates, annuler: null, ecran }; }
   const debut = JSON.parse(JSON.stringify(Etat.E)), r = photo(); maj(() => L.forEach(une)); const durs = faits.filter((f) => TOUCHE(f.nom) && !f.ouvre); let annuler = null;
-  if (durs.length) { const x = { phrase: durs.map((f) => f.titre).slice(0, 3).join(", ") + (durs.length > 3 ? "…" : ""), annuler: r, noms: durs.map((f) => f.nom), passees: durs.every((f) => /déjà (?:passée?|arrivée?)$/.test(f.phrase || "")), quand: Date.now(), ...nouveaux(debut) }; if (!x.ops.length && memo && durs.some((f) => f.nom === "depense-corriger")) x.ops = Object.entries(Etat.E.mois).flatMap(([cle, m]) => (m.depenses.some((d) => (d.ops || []).some((o) => o.id === memo)) ? [{ id: memo, cle }] : [])); if (!x.actifs.length && durs.some((f) => f.nom === "actif-mouvement")) x.actifs = pile.at(-1)?.actifs || []; recule = false; pile.push(x); if (pile.length > 10) pile.shift(); annuler = () => { if (pile.includes(x)) { pile = pile.filter((y) => y !== x); r(); } }; }
+  if (durs.length) { const x = { phrase: durs.map((f) => f.titre).slice(0, 3).join(", ") + (durs.length > 3 ? "…" : ""), annuler: r, noms: durs.map((f) => f.nom), passees: durs.every((f) => /déjà (?:passée?|arrivée?)$/.test(f.phrase || "")), quand: Date.now(), ...nouveaux(debut) }; if (!x.ops.length && memo && durs.some((f) => f.nom === "depense-corriger")) x.ops = Object.entries(Etat.E.mois).flatMap(([cle, m]) => (m.depenses.some((d) => (d.ops || []).some((o) => o.id === memo)) ? [{ id: memo, cle }] : [])); if (!x.actifs.length && durs.some((f) => f.nom === "actif-mouvement")) x.actifs = pile.at(-1)?.actifs || []; recule = false; pile.push(x); if (pile.length > 10) pile.shift(); annuler = () => defaireGeste(x, r); }
   const fin = durs.some((f) => !f.lignes) ? comparer(debut, (F) => { Object.assign(F, JSON.parse(JSON.stringify(Etat.E))); }).lignes : [], effets = fusionner([...faits.map((f) => f.lignes || []), fin].filter((x) => x.length)); return { faits, rates, annuler, ecran, ...(effets.length ? { lignes: effets } : {}) };
 }
 
