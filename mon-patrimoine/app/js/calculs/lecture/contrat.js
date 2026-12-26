@@ -15,6 +15,8 @@ const PLATEFORMES = [
   ["Bourse Direct", /bourse ?direct\b/, null], ["Saxo", /\bsaxo\b/, null], ["XTB", /\bxtb\b/, null], ["EasyBourse", /easybourse/, null], ["BforBank", /bforbank/, null], ["Zonebourse", /zonebourse/, null],
   ["Binance", /binance/, "crypto"], ["Coinbase", /coinbase/, "crypto"], ["Kraken", /\bkraken\b/, "crypto"], ["Bitpanda", /bitpanda/, "crypto"], ["Bitstack", /bitstack/, "crypto"], ["StackinSat", /stackinsat/, "crypto"], ["Crypto.com", /crypto\.com/, "crypto"], ["Coinhouse", /coinhouse/, "crypto"], ["Paymium", /paymium/, "crypto"], ["Bitvavo", /bitvavo/, "crypto"], ["KuCoin", /kucoin/, "crypto"], ["Bybit", /\bbybit\b/, "crypto"], ["OKX", /\bokx\b/, "crypto"], ["Meria", /\bmeria\b/, "crypto"], ["Ledger", /\bledger\b/, "crypto"], ["Trezor", /\btrezor\b/, "crypto"], ["MetaMask", /metamask/, "crypto"], ["Phantom", /\bphantom\b/, "crypto"],
 ];
+/** Le nom d'une plateforme connue, écrit comme elle l'écrit : « Trade republic » et « Trade Republic » sont la même. Un autre nom reste tel quel. */
+const ECRITURE = new Map(PLATEFORMES.map(([nom]) => [plat(nom), nom])); export const nomPlateforme = (t) => ECRITURE.get(plat(t)) || (t ?? "");
 // Dans l'ordre : un « PER » contient des fonds euros, un « compte-titres PEA » est un PEA.
 const ECRITS = [
   ["per", (t, brut) => /plan d.?epargne retraite|\bepargne retraite\b/.test(t) || /(?:^|[^A-Za-zÀ-ÿ])PER(?:IN)?(?:$|[^A-Za-zÀ-ÿ])/.test(brut)],

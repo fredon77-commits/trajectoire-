@@ -67,7 +67,7 @@ export function recherche() {
   ${q && !moi.length && !mois.length && !notes.length && !pf.length && !ec.length && !aides.length && !trouves.length && !autre && etatListe() !== "charge" ? `<div class="etat-vide petit"><p class="doux">Rien trouvé pour « ${h(S.q)} ». ${riches ? "Essaie le code ISIN, ou crée la ligne à la main." : "Essaie un seul mot, ou demande à Pépite."}</p>${riches ? "" : bouton("Demander à Pépite", "pepite", { cl: "creux", icone: "message-circle" })}</div>` : ""}
   ${q && riches ? bouton("Je ne le trouve pas, je le crée", "rech-main", { cl: "creux", icone: "pen-line" }) : ""}</section>`;
 }
-const MAIN = ["etf", "action", "fonds", "obligations", "altcoin", "fonds-euros", "scpi", "or", "crowdfunding-immo", "livret-bancaire", "per", "autre"];
+const MAIN = ["etf", "action", "fonds", "obligations", "altcoin", "fonds-euros", "scpi", "or", "crowdfunding-immo", "private-equity", "livret-bancaire", "per", "autre"];
 const feuilleMain = () => feuille("C’est quoi ?", `<p class="doux">Choisis ce qui ressemble le plus à « ${h(S.q.trim())} ».</p><div class="grille-classes">${MAIN.map((x) => CLASSES.find((c) => c.id === x)).filter(Boolean).map((c) => `<button class="classe creuse" data-a="rech-creer" data-v="${c.id}">${pastille(c.icone, G[c.groupe].serie, 40)}<b>${c.nom}</b></button>`).join("")}</div>`, { pied: bouton("Voir toutes les familles", "actif-ajouter", { cl: "creux" }) });
 const suite = () => { const { nom, ...x } = S.pf || {}; return x; };
 function partir(v, q = "") {

@@ -59,7 +59,7 @@ Un document, c'est un compte ou un portefeuille. Les images sont numérotées da
 lignes : les placements (actions, ETF, fonds, cryptos, SCPI, prêts participatifs…), une entrée par placement :
 {"nom":"","isin":null,"symbole":null,"type":null,"quantite":null,"prix":null,"prix_achat":null,"valeur":null,"cout":null,"gain":null,"gain_pct":null,"devise":null}
 - nom : complet, comme il est écrit. isin : seulement si le code de 12 caractères est écrit.
-- type : "action", "etf", "fonds", "obligation", "fonds-euros", "scpi", "crypto", "monetaire" ou "or", si tu en es sûr. Sinon null.
+- type : "action", "etf", "fonds", "obligation", "fonds-euros", "scpi", "crypto", "monetaire", "private-equity" (entreprises non cotées, ELTIF, FCPR, rubrique « Private Markets ») ou "or", si tu en es sûr. Sinon null.
 - quantite : le nombre de parts ou de titres. prix : le prix actuel d'une part. prix_achat : le prix moyen payé pour une part.
 - valeur : ce que vaut toute la ligne aujourd'hui. cout : ce que toute la ligne a coûté.
 - gain et gain_pct : le gain ou la perte depuis l'achat, avec un signe moins pour une perte. Attention : beaucoup d'applis montrent la variation du jour, de la semaine ou de l'année. Regarde ce que l'écran dit (« Aujourd'hui », « 1J », « 24 h », « Depuis l'achat », « Plus-value »…) : écrit en haut de la liste, ça vaut pour toutes ses lignes. Si ce n'est écrit nulle part, mets null.

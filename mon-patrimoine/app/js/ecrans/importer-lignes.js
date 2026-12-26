@@ -1,7 +1,7 @@
 // L'aperçu des placements lus dans un ou plusieurs documents : chaque document va dans son compte, on voit ce qui est nouveau, ce qui est déjà là, ce qu'il faut me dire. Rien n'est écrit avant le dernier bouton.
 import { E, maj, photo, id, auj, noterPatrimoine } from "../etat.js";
 import { rapprocher, integrer } from "../calculs/rapprocher.js";
-import { contratDe } from "../calculs/lecture/contrat.js";
+import { contratDe, nomPlateforme } from "../calculs/lecture/contrat.js";
 import { classeDe, quantite } from "../calculs/patrimoine.js";
 import { clePortefeuille, aParts } from "../calculs/mouvements.js";
 import * as Catalogue from "../services/catalogue.js";
@@ -53,7 +53,7 @@ function corrigee(l, corr) {
 const memeLieu = (a, D, env) => a.enveloppe === env && (!a.plateforme?.trim() || !D.plateforme.trim() || plat(a.plateforme) === plat(D.plateforme)) && (E.personnes.length < 2 || (a.qui || E.personnes[0]?.id) === D.qui);
 const CONTRATS = ["pea", "cto", "assurance-vie", "per"], enDetail = (D, env) => E.actifs.some((a) => memeLieu(a, D, env) && !CONTRATS.includes(a.classe) && (aParts(a) || a.valeur > 0));
 function lignesDe(D) {
-  const O = { enveloppe: D.env, plateforme: D.plateforme.trim(), qui: E.personnes.length > 1 && !D.fixe ? D.qui : null, premier: E.personnes[0]?.id, date: D.fixe ? null : D.date }, cle = (i) => `${D.id}-${i}`;
+  const O = { enveloppe: D.env, plateforme: nomPlateforme(D.plateforme.trim()), qui: E.personnes.length > 1 && !D.fixe ? D.qui : null, premier: E.personnes[0]?.id, date: D.fixe ? null : D.date }, cle = (i) => `${D.id}-${i}`;
   let L = [...D.lu.lignes, ...espece(D)].map((l, i) => { const c = P.choix[cle(i)] || {}, x = connaitre(l.isin), { classe, ...reste } = corrigee(l, c.corr), G = D.globaux ? E.actifs.filter((a) => a.classe === classe && memeLieu(a, D, l.enveloppe)) : []; if (D.fixe && c.classe && l.enveloppe && !envPossibles(classeDe(c)).includes(l.enveloppe)) reste.enveloppe = null; return { ...reste, nom: c.nom ?? ((G.length === 1 && G[0].nom) || l.nom || x?.nom || ""), ...(c.classe || classe || x ? { classe: c.classe || classe || x.classe } : {}) }; }), R = rapprocher(L, E.actifs, O);
   // Un document qui ne dit qu'une valeur, pour une ligne suivie en parts : les parts restent, le prix suit.
   const parts = (r) => { const a = r.actif && E.actifs.find((x) => x.id === r.actif), l = r.ligne; return a && aParts(a) && a.quantite > 0 && !(l.quantite > 0) && l.valeur > 0 && (!l.devise || l.devise === "EUR") ? a : null; };
@@ -89,7 +89,7 @@ const famille = (r) => r.c.famille ?? (r.classe ? classeDe({ classe: r.classe })
 const parPortefeuille = (r) => CLASSES.filter((c) => (r.classe && dette(r) ? c.dette : !c.dette && !c.contrat && envPossibles(c).includes(r.ligne.enveloppe || r.D.env || "cto")));
 const classes = (r) => { const f = r.D.fixe && famille(r); if (f) return CLASSES.filter((c) => (f === "contrat" ? c.contrat : c.groupe === f) && !(c.contrat && r.ligne.quantite > 0 && c.id !== r.classe)); return r.D.fixe && (r.c.famille === "" || !r.ligne.enveloppe) ? [] : parPortefeuille(r); };
 const familles = (r) => GROUPES.map((g) => puce(r, "famille", g.id, h(g.nom))), autreFamille = (r) => (r.D.fixe && classes(r).length ? puce(r, "famille", "", "Une autre famille") : "");
-const COURANTS = ["action", "etf", "obligations", "fonds", "unites-de-compte", "fonds-euros", "altcoin"];
+const COURANTS = ["action", "etf", "obligations", "fonds", "unites-de-compte", "fonds-euros", "altcoin", "private-equity"];
 
 function doute(r) {
   const tete = `<div class="ligne-info"><span><b>${titre(r)}</b><small>${[detail(r), r.etranger && `prix en ${h(dv(r.ligne.devise))}`, r.ligne.isin, plusieurs() && h(r.D.nom)].filter(Boolean).join(", ")}</small></span><b>${vaut(r) === null ? "" : eur(vaut(r))}</b></div>`, carte = (q, corps) => `<div class="carte imp-doute" data-k="imp-d${r.i}">${tete}<p class="et">${q}</p>${corps}</div>`, puces = (L) => `<div class="puces">${L.join("")}${puce(r, "a", "non", "Ne pas importer")}</div>`;

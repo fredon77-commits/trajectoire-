@@ -46,7 +46,17 @@ test("l’argent d’une vente pas encore replacé est disponible, jamais de la 
 });
 test("où est l’argent : les parts font 100 %, et une famille s’ouvre", () => {
   chez(TOUT()); const t = page().split("Où est l’argent")[2] ?? page().split("Où est l’argent").at(-1), P = [...t.split("Tout ce que j’ai")[0].matchAll(/(\d+) %/g)].map((x) => +x[1]); assert.ok(Math.abs(P.reduce((a, b) => a + b, 0) - 100) <= 1, P.join());
-  faire("pat-famille", { v: "bourse" }); const f = nu(nav.feuilles.at(-1).vue()); assert.match(f, /^Bourse/); assert.match(f, /2 lignes, gains depuis l’achat 6 000 €/); assert.match(f, /ETF Monde.*ETF Europe/); faire("pat-famille", { v: "dettes" }); assert.match(nu(nav.feuilles.at(-1).vue()), /Crédits et dettes.*À rembourser [−-]90 000 €/); nav.feuilles = [];
+  faire("pat-famille", { v: "bourse" }); const f = nu(nav.feuilles.at(-1).vue()); assert.match(f, /^Bourse/); assert.match(f, /2 lignes 6 000 € gains depuis l’achat/); assert.match(f, /ETF Monde.*ETF Europe/); faire("pat-famille", { v: "dettes" }); assert.match(nu(nav.feuilles.at(-1).vue()), /Crédits et dettes.*À rembourser [−-]90 000 €/); nav.feuilles = [];
+});
+test("bourse : les lignes se rangent sous leur compte, un compte-titres et un PEA ne se mélangent pas", () => {
+  const cto = (i, v) => ({ ...etf(`c${i}`, `Action ${i}`, 10, v, v - 10), enveloppe: "cto", plateforme: i % 2 ? "Trade republic" : "Trade Republic" }), pea = { ...etf("p", "Obligations Euro", 10, 75, 74), enveloppe: "pea", plateforme: "Trade Republic" };
+  chez([cto(1, 90), cto(2, 60), cto(3, 100), pea]); faire("pat-famille", { v: "bourse" }); const vue1 = nav.feuilles.at(-1).vue(), D = [...vue1.matchAll(/<details class="f-compte".*?<\/details>/gs)].map((x) => propres(nu(x[0])));
+  assert.equal(D.length, 2); assert.match(D[0], /^Compte-titres Trade Republic 3 lignes 2 500 € \+300 € Action 3 .*Action 1 .*Action 2 .*Voir ce compte$/); assert.match(D[1], /^PEA Trade Republic 1 ligne 750 € \+10 € Obligations Euro/); assert.doesNotMatch(vue1.replace(/<details.*?<\/details>/gs, ""), /Action \d|Obligations/, "plus aucune ligne éclatée");
+  chez([{ ...cto(1, 90), enveloppe: "cto" }, pea]); faire("pat-famille", { v: "bourse" }); assert.doesNotMatch(nav.feuilles.at(-1).vue(), /f-compte/, "une ligne par compte : chacune dit elle-même où elle est"); nav.feuilles = []; chez(TOUT());
+});
+test("les gains en euros, en pourcentage ou les deux : un seul réglage pour toutes les listes", () => {
+  const lu = () => { faire("pat-famille", { v: "bourse" }); const t = propres(nu(nav.feuilles.at(-1).vue())); nav.feuilles = []; return t; }; chez(TOUT()); assert.match(lu(), /ETF Monde.*?\+1 000 €(?! \+)/); faire("gains-en", { o: "pct" }); assert.match(lu(), /ETF Monde.*?5 000 € \+25 %/); assert.doesNotMatch(lu(), /\+1 000 €/);
+  faire("gains-en", { o: "tout" }); assert.match(lu(), /\+1 000 € \+25 %/); E().reglages.gains = "n’importe quoi"; assert.match(lu(), /\+1 000 €(?! \+)/); E().reglages.gains = "tout"; E().reglages.discret = true; assert.doesNotMatch(lu(), /1 000/, "montants cachés : le pourcentage seul"); E().reglages.discret = false; delete E().reglages.gains;
 });
 test("argent déjà récupéré : une ligne en bas de page, le détail derrière, et Pépite dit pareil", async () => {
   const ops = [{ id: "1", t: "achat", d: ilya(20), q: 0.1, prix: eu(40000), montant: eu(4000) }, { id: "2", t: "vente", d: ilya(2), q: 0.05, prix: eu(50000), montant: eu(2500) }]; chez([...TOUT().filter((a) => a.id !== "b"), btc({ ops })]);

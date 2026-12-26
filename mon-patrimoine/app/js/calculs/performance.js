@@ -18,6 +18,7 @@
 //   part : 0 à 1, valeur des lignes comptées sur la valeur totale. manquent : [id] des lignes laissées de côté.
 // serieCours(position, cle, maintenant) -> { serie: [{ t, v }], g, p (de combien une part a bougé, en centimes et en %), pru, ops: [{ t, prix, type, q, montant }], depuis, complet, raison } : le prix d'une part, pour la courbe de la fiche.
 // portefeuilles(positions) -> [{ cle, enveloppe, plateforme, qui, nom, valeur, part, positions }], du plus gros au plus petit.
+import { nomPlateforme } from "./lecture/contrat.js";
 import { classeDe, enPlacement, etatDe, enveloppeDe, clePortefeuille, interetsDedans, fraisAPart, jourDe } from "./mouvements.js";
 import { somme } from "./budget.js";
 
@@ -183,6 +184,6 @@ export function bouclier(L) {
 const NOMS = { pea: "PEA", cto: "Compte-titres", "assurance-vie": "Assurance vie", per: "PER", livret: "Livrets et comptes", crypto: "Compte crypto", crowdfunding: "Financement participatif", scpi: "SCPI", metaux: "Métaux précieux", immobilier: "Immobilier", retraite: "Épargne retraite et salariale", objets: "Objets", autre: "Autres placements" };
 export function portefeuilles(L) {
   const T = somme(L, (p) => p.valeur), G = {};
-  for (const p of L) { const e = enveloppeDe(p.a); (G[p.portefeuille] ??= { cle: p.portefeuille, enveloppe: e, plateforme: p.a.plateforme || "", qui: p.qui, nom: NOMS[e] || NOMS.autre, valeur: 0, part: 0, positions: [] }).positions.push(p); G[p.portefeuille].valeur += p.valeur; }
+  for (const p of L) { const e = enveloppeDe(p.a); (G[p.portefeuille] ??= { cle: p.portefeuille, enveloppe: e, plateforme: nomPlateforme(p.a.plateforme), qui: p.qui, nom: NOMS[e] || NOMS.autre, valeur: 0, part: 0, positions: [] }).positions.push(p); G[p.portefeuille].valeur += p.valeur; }
   return Object.values(G).map((g) => ({ ...g, part: T ? (g.valeur / T) * 100 : 0 })).sort((a, b) => b.valeur - a.valeur);
 }

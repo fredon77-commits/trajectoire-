@@ -72,3 +72,10 @@ test("ce que l’IA a recopié est relu : dates, codes, nombres, gain du jour, t
 test("la page d’essai : le même message pour toutes les images, une réponse entourée de texte se récupère", async () => {
   let vu; const s = Object.assign(() => {}, { limits: async () => ({ images: { maxCount: 5 } }), json: async (t, o) => { vu = { t, o }; throw Object.assign(new Error("x"), { code: "invalid_json", text: 'Voici : {"documents":[]} voilà' }); } }), x = source(s); assert.deepEqual(await x.limites(), { max: 5 }); assert.deepEqual(await x.lire([1, 2], { jour: "2026-12-26" }), { documents: [] }); assert.match(vu.t, /Nous sommes le 2026-12-26\. Voici 2 images/); assert.equal(vu.o.cache, false); assert.equal(vu.o.images.length, 2); assert.equal(reparer("rien"), null);
 });
+test("du non coté est reconnu : EQT, Apollo, ELTIF, FCPR ; l’action du même nom reste une action, et le choix de la personne gagne", async () => {
+  const { devinerClasse: d } = await import("../app/js/calculs/rapprocher.js"), { envPossibles } = await import("../app/js/ecrans/actif.js"), { classeDe } = await import("../app/js/calculs/patrimoine.js");
+  for (const l of [{ nom: "EQT" }, { nom: "Apollo" }, { nom: "EQT Nexus Fund SICAV ELTIF", isin: "LU3176111881", quantite: 3 }, { nom: "FCPR Exemple Avenir" }, { nom: "Private Markets Exemple" }]) assert.equal(d(l, "cto"), "private-equity", l.nom);
+  for (const l of [{ nom: "EQT AB", isin: "SE0012853455", quantite: 2 }, { nom: "EQT", symbole: "EQT", quantite: 2 }, { nom: "EQT", classe: "action" }]) assert.equal(d(l, "cto"), "action", l.nom); assert.equal(d({ nom: "iShares Listed Private Equity UCITS ETF" }, "cto"), "etf");
+  assert.deepEqual(ranger({ lignes: [{ nom: "EQT", type: "action", valeur: 100 }, { nom: "LVMH", type: "action", valeur: 20 }] }, { jour: "2026-12-26" })[0].lu.lignes.map((l) => l.classe), ["private-equity", "action"]);
+  assert.ok(envPossibles(classeDe({ classe: "private-equity" })).includes("cto")); assert.match(classeDe({ classe: "private-equity" }).nom, /^Private equity/);
+});

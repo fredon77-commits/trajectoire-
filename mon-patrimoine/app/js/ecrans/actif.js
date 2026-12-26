@@ -8,12 +8,12 @@ import { aPeuPres, moisCompte } from "../calculs/credits.js";
 import { somme } from "../calculs/budget.js";
 import { CLASSES } from "../contenu/classes.js";
 import { placement } from "./placer.js";
-import { h, ico, eur, pct, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, lire, nombre, dire, secouer, ouvrir, fermer, feuille, champ, pastille, pluriel, segments, inter, confirmer, barre, rebaser, saisie } from "../ui.js";
+import { h, ico, eur, pct, agir, bouton, aller, faire, retour, rendre, pluie, vibrer, nav, montant, texte, lire, nombre, dire, secouer, ouvrir, fermer, feuille, champ, pastille, pluriel, segments, inter, confirmer, barre, rebaser, saisie } from "../ui.js";
 import { cols } from "../grand.js";
 import { envNom } from "./plan.js";
 import { essai, passer, champArgent, avecDoute } from "./bouge.js";
 import { contratSeul } from "./completer.js";
-import { LOUES, seLoue, rendementLoyer, loyerDe, aLoyer } from "../calculs/rapporte.js";
+import { LOUES, VERSEURS, seLoue, rendementLoyer, loyerDe, aLoyer } from "../calculs/rapporte.js";
 export { avecDoute };
 import { evolution, trajet, sens, prixUnite } from "./graphes.js";
 import { G, V, vieuxPrix, prixDu, enParts, prixDe, lignes, position, periode, portefeuilles, cle, quand, enBref, gain, courbeGain, horsGain, pc, pourquoiVide, onVerse, barrePeriodes, periodesVues, enLettres, prenom } from "./periodes.js";
@@ -33,7 +33,9 @@ export const mots = (a, c = classeDe(a)) => aParts(a) ? { achat: "J’ai acheté
   : c.groupe === "immobilier" ? { achat: "J’ai fait des travaux", vente: "J’ai vendu", a: "Travaux", v: "Vente", titre: "Achat, travaux, vente", prix: "Mettre à jour la valeur", revenu: LOUES.includes(c.id) ? "Loyer reçu" : c.id === "residence" ? "" : "Argent reçu" }
   : { achat: ROULE.includes(c.id) ? "J’ai payé une réparation" : "J’ai dépensé dessus", vente: "J’ai vendu", a: ROULE.includes(c.id) ? "Réparation" : "Dépense", v: "Vente", titre: "Achat, dépenses, vente", prix: "Mettre à jour la valeur", revenu: c.id === "droits" ? "Argent reçu" : "" };
 const nomSource = (a, src) => a.verse?.find((s) => s.id === src)?.nom || "SCPI";
-const NOMS = (a, o) => { const m = mots(a); return { achat: o?.initial && !classeDe(a).financier && classeDe(a).id !== "creance" ? "Achat" : m.a, vente: m.v, revenu: o?.src ? h(nomSource(a, o.src)) : (m.revenu || "Argent reçu").replace(/ reçue?s?$/, ""), frais: "Frais" }; };
+// Un dividende a sa feuille (dividende.js) : le compte, son nom, les détails. Un loyer ou des intérêts gardent la feuille simple.
+const unDividende = (a, o) => !aLoyer(a) && (VERSEURS.includes(a.classe) || !!o?.src || !!o?.nom);
+const NOMS = (a, o) => { const m = mots(a); return { achat: o?.initial && !classeDe(a).financier && classeDe(a).id !== "creance" ? "Achat" : m.a, vente: m.v, revenu: o?.src ? h(nomSource(a, o.src)) : o?.nom ? h(o.nom) : (m.revenu || "Argent reçu").replace(/ reçue?s?$/, ""), frais: "Frais" }; };
 const qte = (q) => (E.reglages.discret ? "•••" : (q ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 8 }));
 
 // --- la fiche ---------------------------------------------------------------------------------------------
@@ -128,7 +130,8 @@ const contreQuoi = () => !O.crypto || !["achat", "vente"].includes(O.t) || O.ini
 // --- noter un mouvement ------------------------------------------------------------------------------------------
 const O = {};
 // L'argent d'en face : le compte choisi, et son vrai solde s'il manque.
-const A = { argent: null, solde: null }, CHAMPS = { q: "quantite", prix: "prix", montant: "montant" }, CHIFFRES = ["q", "prix", "montant"];
+export const A = { argent: null, solde: null };
+const CHAMPS = { q: "quantite", prix: "prix", montant: "montant" }, CHIFFRES = ["q", "prix", "montant"];
 const argentDit = () => ({ ...(A.argent ? { argent: A.argent } : {}), ...(A.solde === null ? {} : { solde: A.solde }) });
 const autresCryptos = () => E.actifs.filter((a) => a.id !== O.v && classeDe(a).groupe === "crypto" && a.classe !== "nft");
 // Le geste à simuler. null : l'achat de départ, ou un échange sans l'autre crypto. Ceux-là gardent leur chemin direct.
@@ -240,7 +243,7 @@ function feuilleRembourser() {
 
 // --- modifier, ou créer -------------------------------------------------------------------------------------------------
 const F = {};
-const ENV_CLASSE = { derives: ["cto", "autre"], obligations: ["cto", "assurance-vie", "per", "autre"], monetaire: ["cto", "assurance-vie", "per", "autre"], pea: ["pea"], "pea-pme": ["pea"], cto: ["cto"], "assurance-vie-lux": ["assurance-vie"], pel: [] };
+const ENV_CLASSE = { derives: ["cto", "autre"], obligations: ["cto", "assurance-vie", "per", "autre"], monetaire: ["cto", "assurance-vie", "per", "autre"], pea: ["pea"], "pea-pme": ["pea"], cto: ["cto"], "assurance-vie-lux": ["assurance-vie"], pel: [], "private-equity": ["cto", "assurance-vie", "per", "pea", "autre"] };
 export const envPossibles = (c) => ENV_CLASSE[c.id] || ({ bourse: ["pea", "cto", "assurance-vie", "per", "autre"], assurance: ["assurance-vie", "per", "autre"], crypto: ["crypto", "autre"], metaux: ["metaux", "cto", "autre"] })[c.groupe] || (["scpi", "opci"].includes(c.id) ? ["scpi", "assurance-vie", "autre"] : []);
 const negatif = (a) => (F.mode === "quantite" && !classeDe(a).dette ? ["quantite", "prix", "prixAchat"] : ["valeur", "cout", "mensualite", "taux", "emprunte", "loyer", "charges"]).some((k) => a[k] < 0);
 // Donner un nombre de parts reste possible, jamais proposé d'office : 300 € de Bitcoin tapés dans « Combien » comptaient pour 300 bitcoins.
@@ -322,8 +325,8 @@ agir({
   "mv-tous": () => { S.ops = !S.ops; rendre(); },
   "actif-modifier": (d) => { const a = trouver(d.v); if (a) ouvrirFiche(a, false); },
   "actif-suppr": (d) => { const a = trouver(d.v); if (!a) return; confirmer({ titre: `Supprimer ${a.nom} ?`, texte: partir(a) + creditReste(a) }, () => { const r = photo(); maj(() => { E.actifs = E.actifs.filter((x) => x.id !== a.id); noterPatrimoine(); }); retour() || aller("patrimoine", {}, { racine: true }); dire(`C’est supprimé : ${a.nom}`, { annuler: r }); }); },
-  mouvement: (d) => { const a = trouver(d.v); if (a) ouvrirOp(a, d.t, null, a.verse?.find((s) => s.id === d.s)); },
-  "mv-voir": (d) => { const a = trouver(d.v), o = a && opsDe(a).find((x) => x.id === d.op); if (o) ouvrirOp(a, o.t, o); },
+  mouvement: (d) => { const a = trouver(d.v); if (a && d.t === "revenu" && unDividende(a, { src: d.s })) return faire("div-recu", { v: a.id, s: d.s }); if (a) ouvrirOp(a, d.t, null, a.verse?.find((s) => s.id === d.s)); },
+  "mv-voir": (d) => { const a = trouver(d.v), o = a && opsDe(a).find((x) => x.id === d.op); if (o?.t === "revenu" && unDividende(a, o)) return faire("div-voir", { v: a.id, op: o.id }); if (o) ouvrirOp(a, o.t, o); },
   "mv-contre": (d) => { O.contre = d.v; rendre(); }, "mv-recu": () => { O.contre = O.contre === "echange" ? null : "echange"; rendre(); },
   "mv-d": (d, el) => { O.d = el.value || null; rendre(); },
   "mv-q": (d, el) => { const v = nombre(el.value); el.closest(".euro")?.classList.toggle("faux", Number.isNaN(v) || v < 0); if (!Number.isNaN(v)) { O.tq = el.value; toucher("q", v === null ? null : Math.min(1e12, v)); } },

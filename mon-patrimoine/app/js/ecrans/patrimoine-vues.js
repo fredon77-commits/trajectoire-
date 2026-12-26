@@ -7,11 +7,11 @@ import { familleDe } from "../calculs/mouvements.js";
 import { somme } from "../calculs/budget.js";
 import { h, ico, eur, agir, bouton, faire, rendre, vibrer, ouvrir, feuille, pastille, pluriel, barre, mention, segments } from "../ui.js";
 import { sens } from "./graphes.js";
-import { G, V, lignes, periode, portefeuilles, cle, quand, gain, pc, petit, pourquoiVide, periodesVues, barrePeriodes, ligneActif, ligneDette, vendue, prenom, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
+import { G, V, lignes, periode, portefeuilles, cle, quand, gain, pc, petit, pourquoiVide, periodesVues, barrePeriodes, gainsEn, ligneActif, ligneDette, vendue, prenom, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
 
 const S = { lecture: "compte", tri: "gros", tous: false, pf: {}, fam: null };
 export const RICHE = 6, moisDe = (k) => new Date(`${k}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "long" }), de = (x) => (/^[aeiouyéh]/i.test(x) ? `d’${x}` : `de ${x}`), gros = (v) => eur(v, { rond: Math.abs(v) >= 1000000 });
-const parValeur = (a, b) => b.valeur - a.valeur, restent = (L) => L.filter((p) => !vendue(p)), enPlace = (p) => p.c.financier && p.groupe !== "disponible";
+const bougeant = (p) => p.nature === "variable" && !p.inconnue; const parValeur = (a, b) => b.valeur - a.valeur, restent = (L) => L.filter((p) => !vendue(p)), enPlace = (p) => p.c.financier && p.groupe !== "disponible";
 
 // Un compte du mois n'a pas de fiche : une petite feuille montre le même montant que la liste, et le met à jour.
 export const ligneCompte = (c) => `<button class="actif" data-k="cm-${h(c.id)}" data-a="compte-mois" data-v="${h(c.id)}">${pastille("wallet", G.disponible.serie, 40)}<span><b>${h(c.nom)}</b><small>${h([c.cle < auj().slice(0, 7) ? `ton solde ${de(moisDe(c.cle))}` : "de ton mois", prenom(c.personne)].filter(Boolean).join(", "))}</small></span><span class="a-v"><b>${gros(c.solde)}</b></span></button>`;
@@ -59,10 +59,15 @@ export function argent(s, x) {
   return `<div class="titre-bloc"><h2>Où est l’argent</h2></div><div class="carte familles">${T ? `<div class="empile" role="img" aria-label="${h(F.map((f, i) => `${f.nom} ${parts[i]}`).join(", "))}">${F.filter((f) => f.v > 0).map((f) => `<i class="s${f.teinte}" style="flex-grow:${((f.v / T) * 100).toFixed(2)}"></i>`).join("")}</div>` : ""}
   <div class="f-rangs">${F.map((f, i) => rang(f.g, `s${f.teinte}`, f.nom, f.v, parts[i])).join("")}${D.length ? rang("dettes", "dette", G.dettes.nom, -s.dette, "à rembourser") : ""}</div></div>`;
 }
+const LOGE = ["pea", "cto", "assurance-vie", "per", "retraite", "crypto", "crowdfunding", "scpi"];
 function feuilleFamille() {
-  const s = avoir(), x = regards(s, lignes("biens", "tous")).x, { rang } = rangeur(s); if (S.fam === "dettes") return feuille(G.dettes.nom, `<div class="ac-total"><small>À rembourser</small><b class="tres-gros" data-n="${-s.dette}"></b></div><div class="liste">${[...s.dettes].sort(parValeur).map(ligneDette).join("")}</div>`);
+  const s = avoir(), x = regards(s, lignes("biens", "tous")).x, { rang, vaut } = rangeur(s); if (S.fam === "dettes") return feuille(G.dettes.nom, `<div class="ac-total"><small>À rembourser</small><b class="tres-gros" data-n="${-s.dette}"></b></div><div class="liste">${[...s.dettes].sort(parValeur).map(ligneDette).join("")}</div>`);
   const f = familles(s, x, enDoute(s)).find((y) => y.g === S.fam); if (!f) return feuille("Où est l’argent", `<p class="doux">Il n’y a plus rien ici.</p>`);
-  return feuille(f.nom, `<div class="ac-total"><small>${pluriel(f.P.length + f.C.length, "ligne")}, gains depuis l’achat</small><b class="tres-gros" data-n="${f.v}"></b></div><div class="liste">${f.C.map(ligneCompte).join("")}${f.P.map((p) => rang(p, { note: s.duMois[p.id] ? "suit ton mois" : "" })).join("")}</div>`);
+  // Des lignes logées dans un compte se rangent sous ce compte, avec son total : un compte-titres et un PEA ne se mélangent pas.
+  const K = portefeuilles(f.P).sort(parValeur), logees = K.some((y) => LOGE.includes(y.enveloppe) && y.positions.length > 1), ligne = (o) => (p) => rang(p, { note: s.duMois[p.id] ? "suit ton mois" : "", ...o }), seules = logees ? K.filter((y) => !LOGE.includes(y.enveloppe)).flatMap((y) => y.positions).sort(parValeur) : f.P;
+  const compte = (y, i, T) => { const r = periode(y.positions, "achat"), vides = y.positions.filter((p) => p.inconnue).length, tout = portefeuilles(x.L).find((z) => z.cle === y.cle)?.positions.filter((p) => !vendue(p)).length || 0, ailleurs = tout - y.positions.length;
+    return `<details class="f-compte" data-k="fc-${h(y.cle)}" ${T.length === 1 ? "open" : ""}><summary>${pastille(y.enveloppe === "crypto" ? "bitcoin" : "folder", y.enveloppe === "crypto" ? G.crypto.serie : G.bourse.serie, 40)}<span><b>${h([y.nom, y.plateforme !== y.nom ? y.plateforme : ""].filter(Boolean).join(" "))}</b><small>${h([prenom(y.qui), pluriel(y.positions.length, "ligne")].filter(Boolean).join(", "))}${vides ? `, <em>${vides} prix à noter</em>` : ""}</small></span><span class="a-v"><b>${gros(somme(y.positions, vaut))}</b>${petit(r)}</span>${ico("chevron-down", 18)}</summary><div class="liste">${y.positions.sort(parValeur).map(ligne({ sous: false })).join("")}</div><button class="lien" data-a="portefeuille" data-v="${h(y.cle)}">${ailleurs > 0 ? `Voir tout ce compte (${pluriel(tout, "ligne")})` : "Voir ce compte"}</button></details>`; };
+  return feuille(f.nom, `<div class="ac-total"><small>${pluriel(f.P.length + f.C.length, "ligne")}</small><b class="tres-gros" data-n="${f.v}"></b></div>${f.P.some(bougeant) ? gainsEn() : ""}${logees ? `<div class="f-comptes">${K.filter((y) => LOGE.includes(y.enveloppe)).map(compte).join("")}</div>` : ""}${f.C.length || seules.length ? `<div class="liste">${f.C.map(ligneCompte).join("")}${seules.map(ligne()).join("")}</div>` : ""}`);
 }
 
 // --- la liste, par compte ------------------------------------------------------------------------------------
@@ -93,7 +98,7 @@ function unParUn(P, c) {
 /** Une seule liste, deux façons de la lire. Les lignes vendues restent en dessous. */
 export function tousMesBiens(s, x) {
   const tout = x.v === "tout", c = tout ? "achat" : cle(x.L), D = enDoute(s), Q = x.L.filter((p) => !D.has(p.id)), vendus = x.L.filter(vendue), deux = restent(Q).length > 2, un = deux && S.lecture === "ligne";
-  return `<div class="p-bloc" data-bloc="liste"><div class="titre-bloc"><h2>${tout ? "Tout ce que j’ai" : "Dedans"}</h2><span>gains ${quand({ g: 0, complet: true }, c)}</span></div>${deux ? segments("pat-lecture", [["compte", "Par compte"], ["ligne", "Ligne par ligne"]], un ? "ligne" : "compte", { nom: "Façon de lire la liste" }) : ""}${un ? unParUn(Q, c) : ranges(s, x, c)}
+  return `<div class="p-bloc" data-bloc="liste"><div class="titre-bloc"><h2>${tout ? "Tout ce que j’ai" : "Dedans"}</h2></div>${deux ? segments("pat-lecture", [["compte", "Par compte"], ["ligne", "Ligne par ligne"]], un ? "ligne" : "compte", { nom: "Façon de lire la liste" }) : ""}${Q.some(bougeant) ? gainsEn(`gains ${quand({ g: 0, complet: true }, c)}`) : ""}${un ? unParUn(Q, c) : ranges(s, x, c)}
   ${vendus.length ? `<details class="carte vendus" data-k="vendus"><summary><b>Déjà vendus</b><small>${pluriel(vendus.length, "ligne")}</small>${ico("chevron-down", 18)}</summary><div class="liste">${vendus.map((p) => ligneActif(p, c)).join("")}</div></details>` : ""}</div>`;
 }
 // Ce qui baisse depuis l'achat, avec son nom : la réponse est écrite, et un geste montre la liste.

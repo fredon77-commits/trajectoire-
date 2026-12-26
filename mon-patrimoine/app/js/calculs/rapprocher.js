@@ -16,8 +16,11 @@ const code = (l) => (l.ref?.code || l.isin || (l.lien?.crypto ? l.symbole : "") 
 // Un prix dans une autre monnaie n'est jamais enregistré comme des euros.
 const enEuros = (l) => (euro(l) ? l : { ...l, prix: null, prixAchat: null, valeur: null, cout: null, ops: null });
 
+// Du non coté : ELTIF, FCPR, rubrique « Private Markets ». Un courtier écrit seulement « EQT » ou « Apollo » pour ces fonds ; avec un code ou un sigle, c'est l'action du même nom.
+const NON_COTE = /\b(?:eltif|fcpr|fcpi|fip|private (?:equity|markets?)|capital investissement|non cotee?s?|eqt nexus)\b/, ELTIF = ["LU3176111881", "LU3170240538"];
+export const nonCote = (l) => { const n = plat(l.nom); return ELTIF.includes(String(l.isin || "").toUpperCase()) || (NON_COTE.test(n) && !/\b(?:etf|ucits)\b/.test(n)) || (/^(?:eqt|apollo)$/.test(n) && !l.isin && !l.symbole); };
 export function devinerClasse(l, enveloppe) {
-  if (l.classe) return l.classe; const n = plat(l.nom), s = String(l.symbole || "").toUpperCase(); if (enveloppe === "crypto") return s === "BTC" || /\bbitcoin\b/.test(n) ? "bitcoin" : s === "ETH" || /\bethereum\b/.test(n) ? "ethereum" : /^(USDT|USDC|DAI|EURC|FDUSD)$/.test(s) ? "stablecoin" : "altcoin";
+  if (l.classe) return l.classe; if (enveloppe !== "crypto" && nonCote(l)) return "private-equity"; const n = plat(l.nom), s = String(l.symbole || "").toUpperCase(); if (enveloppe === "crypto") return s === "BTC" || /\bbitcoin\b/.test(n) ? "bitcoin" : s === "ETH" || /\bethereum\b/.test(n) ? "ethereum" : /^(USDT|USDC|DAI|EURC|FDUSD)$/.test(s) ? "stablecoin" : "altcoin";
   if (/\b(etf|ucits|tracker|ishares|xtrackers|lyxor)\b/.test(n)) return "etf"; const c = classeDuNom(l.nom); if (c) return c; if (/\bopc(vm)?\b|\bsicav\b|\bfcp\b/.test(n)) return "fonds"; if (enveloppe === "assurance-vie" || enveloppe === "per") return l.quantite ? "unites-de-compte" : null;
   return l.quantite && (l.isin || l.symbole) ? "action" : null;
 }

@@ -4,6 +4,7 @@
 import { sansAccents } from "./texte.js";
 import { morceaux, selon } from "./nombres.js";
 import { nombre as lireNombre } from "./portefeuille.js";
+import { nonCote } from "../rapprocher.js";
 
 const plat = (s) => sansAccents(String(s ?? "")).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), texte = (s, n = 80) => (typeof s === "string" || typeof s === "number" ? String(s).replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n) : "");
 // Un nombre, ou son écriture : « 1 234,56 € », « 1,234.56 », « +12,5 % ».
@@ -27,7 +28,7 @@ export function jourVu(x, jour) {
   for (const a of [an, an - 1]) { const n = morceaux(`${s} ${a}`), e = n?.iso || (n && selon(n, "jma")); if (juste(e)) return e; } return null;
 }
 
-const TYPES = { action: "action", etf: "etf", fonds: "fonds", obligation: "obligations", "fonds-euros": "fonds-euros", scpi: "scpi", crypto: null, monetaire: "monetaire", "unite-de-compte": null, or: "or-papier" };
+const TYPES = { action: "action", etf: "etf", fonds: "fonds", obligation: "obligations", "fonds-euros": "fonds-euros", scpi: "scpi", crypto: null, monetaire: "monetaire", "unite-de-compte": null, or: "or-papier", "private-equity": "private-equity" };
 const ESPECES = /^(?:liquidites?|especes|cash|solde especes|compte especes|solde disponible|disponible|montant disponible)\b/;
 // Une ligne vue. La valeur, le gain et le pourcentage disent ce qu'elle a coûté : c'est le site qui calcule.
 function ligne(l, dev, avis) {
@@ -41,7 +42,7 @@ function ligne(l, dev, avis) {
   const parGain = v !== null && gain !== null && v - gain > 0 ? v - gain : null, parPct = v !== null && pct !== null && pct > -100 ? v / (1 + pct / 100) : null, deduit = parGain !== null && parPct !== null ? (pareil(parGain, parPct, 0.02) ? parGain : null) : parGain ?? parPct;
   if (cout === null && deduit !== null) cout = deduit; else if (cout !== null && deduit !== null && !pareil(cout, deduit, 0.03)) avis.push(`« ${dit} » : le prix d’achat et le gain affichés ne vont pas ensemble. Vérifie cette ligne.`);
   if (achat === null && q && cout !== null) achat = cout / q; if (q === null && v === null) return { muette: dit };
-  const t = texte(l.type, 24).toLowerCase(); return { nom: dit, isin, symbole: /^[A-Z0-9.]{1,12}$/.test(texte(l.symbole, 14)) ? texte(l.symbole, 14) : null, quantite: q, prix: cts(prix), prixAchat: cts(achat), valeur: entier(v), cout: entier(cout), devise: d, ...(TYPES[t] ? { classe: TYPES[t] } : {}) };
+  const sigle = /^[A-Z0-9.]{1,12}$/.test(texte(l.symbole, 14)) ? texte(l.symbole, 14) : null, t = nonCote({ nom, isin, symbole: sigle }) ? "private-equity" : texte(l.type, 24).toLowerCase(); return { nom: dit, isin, symbole: sigle, quantite: q, prix: cts(prix), prixAchat: cts(achat), valeur: entier(v), cout: entier(cout), devise: d, ...(TYPES[t] ? { classe: TYPES[t] } : {}) };
 }
 const memeLigne = (a, b) => (a.isin && b.isin ? a.isin === b.isin : plat(a.nom) === plat(b.nom)), memesChiffres = (a, b) => a.quantite === b.quantite && a.valeur === b.valeur;
 const plusPlein = (a, b) => { const r = { ...a }; for (const k in b) if (r[k] === null || r[k] === undefined) r[k] = b[k]; return r; };

@@ -36,7 +36,7 @@ export const CLASSES = [
   ], { nature: "variable" }),
   ...c("projets", "annees", 5, [
     ["crowdfunding-immo", "Crowdfunding immobilier", "building"], ["crowdlending", "Prêt à des entreprises", "hand-coins"], ["crowdequity", "Parts de start-up", "rocket"], ["parts-societe", "Parts de ma société", "briefcase", { risque: 4 }],
-    ["compte-courant-associe", "Compte courant d’associé", "handshake", { risque: 4 }], ["private-equity", "Capital-investissement (FCPR, FCPI)", "trending-up"], ["stock-options", "Actions gratuites, BSPCE", "award"], ["pret-proche", "Prêt à un proche", "users", { risque: 3 }],
+    ["compte-courant-associe", "Compte courant d’associé", "handshake", { risque: 4 }], ["private-equity", "Private equity (non coté)", "trending-up"], ["stock-options", "Actions gratuites, BSPCE", "award"], ["pret-proche", "Prêt à un proche", "users", { risque: 3 }],
   ], { nature: "peu-liquide" }),
   ...c("immobilier", "annees", 3, [
     ["residence", "Résidence principale", "house", { financier: false }], ["secondaire", "Résidence secondaire", "tent-tree", { financier: false }], ["locatif", "Appartement ou maison en location", "key-round", { financier: false }],
