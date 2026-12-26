@@ -6,9 +6,10 @@ import { DEPENSES_DEPART } from "../contenu/classes.js";
 import { CONFIG } from "../config.js";
 
 // Visite guidée obligatoire : on apprend en touchant, pas en lisant.
-const V = { n: 0, essais: {}, dit: 0, genere: false }, DIT = [["Loyer", "house", 60000], ["Internet", "wifi", 2500], ["Téléphone", "smartphone", 1500]];
+const V = { n: 0, essais: {}, poses: {}, dit: 0, genere: false }, DIT = [["Loyer", "house", 60000], ["Internet", "wifi", 2500], ["Téléphone", "smartphone", 1500]];
 const MINI = [["comptes", "Mes comptes", "wallet"], ["charges", "Mes charges", "receipt"], ["depenses", "Mes dépenses", "shopping-cart"]];
 
+const PILE = [["releve", "Ton relevé", "PDF", "file-text"], ["tableau", "Ton tableau", "Excel", "chart-column"], ["export", "Ton export", "CSV", "sheet"]], TROUVE = [["Courses", "shopping-cart", 6240], ["Loyer", "house", 60000], ["Abonnement oublié", "tv", 999]];
 const pages = [
   () => {
     const n = MINI.filter(([k]) => V.essais[k]).length, vert = n === MINI.length;
@@ -22,6 +23,13 @@ const pages = [
     return {
       haut: `<div class="scene-dire"><div class="aura ${V.dit && !fini ? "vif" : ""}">${pepite({ t: 104, humeur: fini ? "fete" : "content" })}</div><p class="dite">« Loyer 600, box 25, téléphone 15 »</p><div class="carnet mini">${V.dit ? DIT.slice(0, V.dit).map(([n, i, v]) => `<div class="pc-l neuf" data-k="${n}">${pastille(i, 1, 34)}<span class="pc-n"><b>${n}</b></span><em>${eur(v, { clair: true })}</em></div>`).join("") : `<button class="micro" data-a="intro-dire" aria-label="L’envoyer à Pépite">${ico("arrow-up", 26)}</button>`}</div></div>`,
       titre: fini ? "Et hop, c’est rempli" : "Écris-le, je le note", texte: fini ? "Je suis toujours en bas de ton écran. Demande-moi ce que tu veux, avec tes mots." : "Pas envie de taper dans des cases ? Tu écris, je remplis. Touche la flèche pour voir.", bouton: "Suivant", attend: !fini && (V.dit ? "Je note" : "Touche la flèche"),
+    };
+  },
+  () => {
+    const n = PILE.filter(([k]) => V.poses[k]).length, fini = n === PILE.length;
+    return {
+      haut: `<div class="scene-depot"><div class="depot-pile">${PILE.map(([k, t, s, i]) => `<button class="depot-doc ${V.poses[k] ? "pris" : ""}" data-a="intro-poser" data-v="${k}" aria-pressed="${!!V.poses[k]}">${ico(V.poses[k] ? "check" : i, 26)}<b>${t}</b><small>${s}</small></button>`).join("")}</div><div class="depot-pep">${pepite({ t: fini ? 84 : 72, humeur: fini ? "fete" : "content" })}</div><div class="carnet mini">${n ? TROUVE.slice(0, n).map(([t, i, v]) => `<div class="pc-l neuf" data-k="d-${i}">${pastille(i, 1, 34)}<span class="pc-n"><b>${t}</b></span><em>${eur(v, { clair: true })}</em></div>`).join("") : `<p class="doux">Rien à taper. Donne-moi tes documents.</p>`}</div></div>`,
+      titre: fini ? "Rangé, sans rien taper" : "Dépose, je range", texte: fini ? `Des chiffres venus de ta banque, et un temps fou de gagné. Toi, tu vérifies.${CONFIG.importsOfferts ? "" : "<small>C’est dans l’abonnement. Sans lui, tu me dis tes chiffres et je les note.</small>"}` : "Relevés, tableaux, exports : tu peux tout mélanger. Touche-les, je les attrape.", bouton: "Suivant", attend: !fini && `Encore ${PILE.length - n} à me donner`,
     };
   },
   () => ({
@@ -72,6 +80,7 @@ agir({
     V.n++; maj(() => { E.vus.visite = V.n; });
   },
   "intro-avant": () => { V.n = Math.max(0, V.n - 1); rendre(); },
+  "intro-poser": (d, el) => { if (V.poses[d.v]) return; V.poses[d.v] = 1; vibrer(); pluie(PILE.every(([k]) => V.poses[k]) ? 18 : 6, el); rendre(); },
   "intro-essai": (d, el) => { if (V.essais[d.v]) return; V.essais[d.v] = 1; vibrer(); pluie(7, el.querySelector(".etat")); rendre(); },
   "intro-dire": () => { if (V.dit) return; vibrer(15); const suite = () => { V.dit++; vibrer(8); rendre(); if (V.dit <= DIT.length) setTimeout(suite, 620); }; suite(); },
   "intro-generer": (d, el) => { V.genere = true; vibrer([15, 30, 40]); pluie(24, el); rendre(); },

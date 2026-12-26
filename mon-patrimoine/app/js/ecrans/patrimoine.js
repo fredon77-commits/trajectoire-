@@ -16,6 +16,7 @@ import { planResume } from "./plan.js";
 import { fiscalResume } from "./fiscal.js";
 import { carteRapporte, carteDividendes } from "./rapporte.js";
 import { carteImport } from "./importer.js";
+import { carteDepot } from "./pepite-accueil.js";
 import { G, PERIODES, prixDe, lignes, portefeuilles, choisie, enLettres, quandPeriode, barrePeriodes, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
 import { RICHE, moisDe, de, gros, ligneCompte, doute, dejaCompte, rangeur, regards, filtre, gainPlaces, enBaisse, teteRegard, argent, tousMesBiens, recupere } from "./patrimoine-vues.js";
 import { ouvrirNeuf, enorme, avecDoute, probable } from "./actif.js";
@@ -81,10 +82,10 @@ export function patrimoine() {
   const rendu = recupere(R.P), corps = fourni ? `${argent(s, R.x)}${tousMesBiens(s, R.x)}` : tout ? liste(s, B) : liste(sien, R.x.L, "Dedans");
   return `<section class="page-patrimoine"><div class="bande">${filtre(R)}${tout ? `${tete(s, B)}${gainPlaces(R)}${fourni ? enBaisse(B) : ""}` : teteRegard(R.x, etats(sien, R.x.L))}</div>
   <div class="duo p-gestes">${bouton("Ajouter", "actif-ajouter", { icone: "plus" })}${bouton("Actualiser mes montants", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
-  ${importer()}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${m ? planResume(m, dm) || carteLigne("vers-plan", "check-check", 2, "Mes versements du mois", m.plan?.lignes.some((l) => l.montant > 0 || l.fait) ? "Reprends ton plan là où tu l’as laissé" : "Écris ce que tu places, puis coche au fur et à mesure") : ""}${carteRapporte()}${fiscalResume()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
+  ${carteDepot("patrimoine", ...DEPOSE)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${m ? planResume(m, dm) || carteLigne("vers-plan", "check-check", 2, "Mes versements du mois", m.plan?.lignes.some((l) => l.montant > 0 || l.fait) ? "Reprends ton plan là où tu l’as laissé" : "Écris ce que tu places, puis coche au fur et à mesure") : ""}${carteRapporte()}${fiscalResume()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
 }
 const carteLigne = (a, icone, teinte, t, sous) => `<button class="carte vers-pf" data-k="cl-${a}" data-a="${a}">${pastille(icone, teinte, 44)}<span><b>${t}</b><small>${h(sous)}</small></span>${ico("chevron-right", 20)}</button>`;
-const importer = () => carteImport("portefeuille", "PEA, assurance vie, crypto, relevés : dépose tout, je range.");
+const DEPOSE = ["portefeuille", "PEA, assurance vie, crypto, relevés : dépose tout, je range."], importer = () => carteImport(...DEPOSE);
 // Des lectures de plus, branchées par la version d'essai privée. Rien dans l'appli publiée.
 const lectures = () => sources.map((x) => [x, x.detail()]).filter(([, t]) => t !== null).map(([x, t]) => `<button class="carte vers-pf" data-k="so-${x.id}" data-a="${x.action}">${pastille(x.icone, 3, 44)}<span><b>${h(x.nom)}</b><small>${h(t)}</small></span>${ico("chevron-right", 20)}</button>`).join("");
 // Un plan validé avant la première ligne se coche ici aussi : on revient de sa banque, on retrouve ses versements.

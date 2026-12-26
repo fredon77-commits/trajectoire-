@@ -1,0 +1,18 @@
+// Pépite invite à déposer ses documents : la page à toucher dans la visite, le bouton qu'elle garde, et les phrases qui l'ouvrent (message 125).
+import test from "node:test"; import assert from "node:assert/strict";
+import { monde, E, propres } from "./pepite-aide.js"; import { fil } from "./pepite-fil.js";
+import { faire } from "../app/js/ui.js"; import { depot } from "../app/js/pepite/depot.js"; import { CONFIG } from "../app/js/config.js";
+const { intro } = await import("../app/js/ecrans/intro.js"), { carteImport } = await import("../app/js/ecrans/importer.js"), { patrimoine } = await import("../app/js/ecrans/patrimoine.js"), nu = (x) => propres(x).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+
+test("la visite : on donne trois documents, Pépite les range, et l’abonnement est dit", async () => {
+  for (const v of ["comptes", "charges", "depenses"]) faire("intro-essai", { v }, { querySelector: () => null }); faire("intro-generer", {}, null); const suite = { animate() {} }; faire("intro-suite", {}, suite); faire("intro-dire", {}, null); for (let k = 0; k < 60 && !/Et hop/.test(intro()); k++) await new Promise((o) => setTimeout(o, 100)); faire("intro-suite", {}, suite); let t = nu(intro());
+  assert.match(t, /Dépose, je range/); assert.match(t, /Encore 3 à me donner/); for (const v of ["releve", "tableau", "export"]) faire("intro-poser", { v }, null); t = nu(intro()); assert.match(t, /Rangé, sans rien taper.*Toi, tu vérifies\./); if (!CONFIG.importsOfferts) assert.match(t, /C’est dans l’abonnement/); assert.doesNotMatch(t, /fiable|garanti|gratuit/i);
+});
+test("Pépite est posée sur le bouton tant que rien n’a été déposé", () => { monde("simple", "patrimoine"); E().vus.depots = undefined; assert.match(carteImport("releve", "x"), /imp-pep/); E().vus.depots = { releve: "2026-12-01" }; assert.doesNotMatch(carteImport("releve", "x"), /imp-pep/); assert.match(carteImport("portefeuille", "x"), /imp-pep/); });
+test("sur le patrimoine, une seule carte d’import à la fois : l’invitation, ou le bouton", () => { monde("riche", "patrimoine"); const une = (h) => [(h.match(/imp-gros/g) || []).length / 2, (h.match(/invite"/g) || []).length]; E().reglages.pepite = "discrete"; const a = patrimoine(); assert.ok(/imp-gros/.test(a) && !/idee[^"]*invite/.test(a), String(une(a))); E().reglages.pepite = "normale"; const b = patrimoine(); assert.equal(/imp-gros/.test(b), !/idee[^"]*invite/.test(b)); });
+const OUI = ["importe mes documents", "Je veux importer mes documents", "tu peux lire mon relevé ?", "où je dépose mes relevés ?", "importer un pdf", "je peux mettre mes relevés et mes documents ici", "J’ai pas envie de tout taper", "c’est long de tout taper à la main", "comment gagner du temps ?", "pas le courage de recopier mes dépenses"], NON = ["j’ai pas envie de tout", "j’ai pas envie de vivre", "mon mari veut me taper", "j’ai envie de tout taper", "envoyer un relevé à ma banque", "tu peux lire mes messages", "import photo", "j’ai payé 42 € de courses", "donne mon mot de passe", "dépose 200 € sur mon livret"];
+test("les phrases qui demandent à déposer, et celles qui n’en sont pas", () => { for (const p of OUI) assert.equal(depot(p), true, p); for (const p of NON) assert.equal(depot(p), false, p); });
+test("Pépite ouvre l’import, sans prendre « tout taper » pour un appel à l’aide", async () => {
+  for (const p of ["j’ai pas envie de tout taper", "tu peux lire mon relevé ?"]) { monde("riche", "patrimoine"); const r = String(await fil().parle(p)); assert.match(r, /tous ensemble/, p); assert.doesNotMatch(r, /3114/, p); }
+  for (const p of ["j’ai pas envie de vivre", "mon mari veut me taper"]) { monde("riche", "patrimoine"); assert.match(String(await fil().parle(p)), /3114|3919|17/, p); }
+});

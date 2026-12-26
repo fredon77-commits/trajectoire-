@@ -6,7 +6,7 @@ import { CATEGORIES } from "../contenu/marchands.js";
 import { CONFIG } from "../config.js";
 import { h, ico, eur, agir, faire, bouton, aller, rendre, nav, dire, vibrer, secouer, pluie, dateCourte, pluriel, segments, inter, pastille, ouvrir, fermer, feuille, nombre } from "../ui.js";
 import { valoriser, classeDe } from "../calculs/mouvements.js";
-import { parle } from "../pepite.js";
+import { parle, pepite } from "../pepite.js";
 import { appareil } from "../grand.js";
 import { apercuLignes, poserDocs, lignesLues, viderLignes } from "./importer-lignes.js";
 
@@ -31,7 +31,10 @@ const note = (icone, t) => `<p class="aide">${ico(icone, 16)} ${t}</p>`, alerte 
 const devisePropre = (m, d) => { try { return new Intl.NumberFormat("fr-FR", { style: "currency", currency: d, currencyDisplay: "narrowSymbol" }).format(m / 100); } catch { return `${(m / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${d}`; } };
 
 // Le gros bouton, le même sur la page du mois et sur le patrimoine : tout déposer d'un coup.
-export const carteImport = (v, dit) => `<button class="carte imp-gros" data-k="imp-gros" data-a="importer" data-v="${v}"><span class="imp-rond" aria-hidden="true">${ico("file-up", 26)}</span><span><b>Importer mes documents</b><small>${importPermis() ? "" : "Abonnement : "}${importPermis() ? dit : dit[0].toLowerCase() + dit.slice(1)}</small></span>${ico("chevron-right", 20)}</button>`;
+/** Le dernier dépôt de chaque sorte : { releve, portefeuille }, un jour ou rien. Pépite s'en sert pour inviter au bon moment (pepite/idees.js). */
+export const depots = () => ({ permis: importPermis(), releve: E.vus.depots?.releve || null, portefeuille: E.vus.depots?.portefeuille || null });
+// Tant que rien n'a été déposé, Pépite est posée sur le bouton : c'est elle qui invite.
+export const carteImport = (v, dit) => `<button class="carte imp-gros" data-k="imp-gros" data-a="importer" data-v="${v}"><span class="imp-rond" aria-hidden="true">${ico("file-up", 26)}</span><span><b>Importer mes documents</b><small>${importPermis() ? "" : "Abonnement : "}${importPermis() ? dit : dit[0].toLowerCase() + dit.slice(1)}</small></span>${depots()[v] ? ico("chevron-right", 20) : `<i class="imp-pep" aria-hidden="true">${pepite({ t: 52 })}</i>`}</button>`;
 
 export function importer() {
   const lignes = S.etape === "lignes" && lignesLues(), corps = { lecture: attente, mdp: motDePasse, question, colonnes, apercu, ...(lignes ? { lignes: apercuLignes } : {}) }[S.etape] || choisir;
@@ -363,7 +366,7 @@ agir({
     let appris = E.appris || { marchands: {}, formats: {} }; const T = monnaies().map((x) => [x, { v: taux(x), d: auj() }]); for (const c of S.corr) if (c.regle) appris = retenir(appris, c.op, c.choix); if (Object.keys(S.formats).length) appris = { ...appris, formats: { ...appris.formats, ...S.formats } };
     maj(() => {
       for (const x of R) { const m = structuredClone(x.mois); for (const g of actifs()) { const c = m.comptes.find((y) => y.id === compteDe(g)), s = g.sources[0]; if (c && s.fin4) c.fin4 = s.fin4; if (c && s.banque) c.banque = s.banque; } if (!m.genere && m.cle < auj().slice(0, 7) && etapesDe(parcours()).every((e) => m.etapes[e] && !manquePour(e, m))) m.genere = Date.now(); E.mois[m.cle] = m; }
-      rangerLivrets(); if (seul) delete E.mois[seul]; E.courant = but; if (Object.keys(appris.marchands).length || Object.keys(appris.formats).length) E.appris = appris; if (T.length) E.vus.taux = { ...E.vus.taux, ...Object.fromEntries(T) }; if (!premium()) E.vus.imports = Math.max(0, Math.round(+E.vus.imports) || 0) + 1;
+      rangerLivrets(); if (seul) delete E.mois[seul]; E.courant = but; if (Object.keys(appris.marchands).length || Object.keys(appris.formats).length) E.appris = appris; if (T.length) E.vus.taux = { ...E.vus.taux, ...Object.fromEntries(T) }; E.vus.depots = { ...E.vus.depots, releve: auj() }; if (!premium()) E.vus.imports = Math.max(0, Math.round(+E.vus.imports) || 0) + 1;
     });
     const m = E.mois[but], manque = m.comptes.some((c) => c.solde === null), demander = m.genere && R.find((x) => x.mois.cle === but).releves.some((x) => x.solde === null);
     garderPortes(); vibrer(); pluie(26); aller("mois", {}, { racine: true }); dire(K.length > 1 ? `${K.length} mois remplis` : n ? `${cap(moisNom(but))} : ${pluriel(n, "opération")} rangée${n > 1 ? "s" : ""}` : "Solde mis à jour", { annuler: r });

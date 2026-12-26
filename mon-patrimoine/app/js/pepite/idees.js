@@ -24,7 +24,15 @@ const EXEMPLES = {
   matelas: ["On choisit ton matelas ?", "La somme sous laquelle tu ne veux pas descendre. « Garde-moi 200 euros. »"],
 };
 
-export function idees(E, maintenant, { notifs = false } = {}) {
+// Déposer ses documents au lieu de tout taper : le mot change tous les dix jours, pour ne pas radoter.
+const DEPOTS = {
+  releve: [["Ton relevé, et je remplis tout", "Dépose ton relevé de banque : je lis chaque ligne et je la range. Les chiffres viennent de ta banque, pas de ta mémoire."], ["On part à la pêche aux dépenses ?", "Dépose ton relevé, je ramène tout : courses, abonnements, petits achats oubliés. Toi, tu vérifies."], ["Repose tes doigts, je recopie", "Un relevé de banque, et ton mois se remplit. Bien plus rapide que de tout taper."], ["Et ce que tu as oublié de noter ?", "Ton relevé, lui, s’en souvient. Dépose-le et je range chaque ligne dans le bon poste."]],
+  encore: [["Un nouveau relevé est sorti ?", "Dépose-le : je mets ton mois à jour, et je repère les lignes que j’ai déjà."], ["Je te refais ton mois en un geste ?", "Dépose ton dernier relevé. Je range, tu jettes un œil, et tes chiffres sont ceux de ta banque."]],
+  portefeuille: [["Tes placements, rangés tout seuls", "PEA, assurance vie, crypto : dépose tes relevés tous ensemble. Je repère le compte et je pose chaque ligne à sa place."], ["Une minute, et ton patrimoine est là", "Dépose les documents de tes banques et de tes courtiers. Les montants viennent d’eux, tu n’as rien à recopier."]],
+  "portefeuille-encore": [["On remet tes placements à jour ?", "Dépose tes derniers relevés : je mets à jour les quantités et les montants, sans rien recopier."]],
+};
+
+export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
   const L = [], reel = cleMois(maintenant), jour = maintenant.getDate(), p = E.parcours, ici = E.mois?.[E.courant];
   if (!p || !ici) return L;
   const eur = (c, rond) => (E.reglages?.discret ? "•••\u00a0€" : (rond || c % 100 === 0 ? F0 : F2).format((rond ? Math.floor(c / 100) * 100 : c) / 100));
@@ -104,6 +112,15 @@ export function idees(E, maintenant, { notifs = false } = {}) {
     const P = p === "patrimoine" && m.plan?.valide ? m.plan.lignes.filter((l) => !l.fait) : [];
     if (P.length && jour >= 8) mettre("versement", 55, { silence: 4, pages: ["mois", "patrimoine"], titre: P.length > 1 ? `${P.length} versements t’attendent` : "Un versement t’attend", texte: `${eur(somme(P, (l) => l.montant))} à placer comme tu l’as décidé. Coche au fur et à mesure.`, action: ["aller", { v: "plan" }], bouton: "Voir ma liste" });
     if (notifs) mettre("notifs", 44, { id: "notifs", silence: 45, titre: "Je te préviens avant que ça coince ?", texte: "Une charge qui passe et un compte trop juste, une paye en retard : je t’envoie un petit mot, sans aucun montant.", action: ["pep-notifs", {}], bouton: "Oui, préviens-moi" });
+  }
+
+  // Inviter à déposer ses documents : jamais fait, puis un mois après le dernier dépôt. Rien de payant à qui manque d'argent, et l'abonnement est dit.
+  if (depots) {
+    const tour = Math.floor(numero(maintenant) / 10), age = (d) => (d ? numero(maintenant) - numero(duJour(d)) : null), inviter = (v, pages, poids) => {
+      const vieux = age(depots[v]); if (vieux !== null && vieux < 28) return; const L2 = DEPOTS[vieux === null ? v : v === "releve" ? "encore" : "portefeuille-encore"], [titre, texte] = L2[tour % L2.length];
+      mettre("depots", poids, { id: `depots-${v}`, silence: depots.permis ? 10 : 21, pages, titre, texte: depots.permis ? texte : `${texte} C’est dans l’abonnement.`, action: ["importer", { v }], bouton: "Importer mes documents" });
+    };
+    if (m && b.finApres + (b.gelReste || 0) >= 0) inviter("releve", ["mois"], depots.releve ? 43 : 51); if (p === "patrimoine" && E.actifs?.length) inviter("portefeuille", ["patrimoine"], depots.portefeuille ? 40 : 47);
   }
 
   // --- patrimoine

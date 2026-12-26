@@ -27,6 +27,7 @@ import { puisje } from "../pepite/puisje.js";
 import { etapesDe } from "../calculs/budget.js";
 import { ensemble } from "../pepite/ensemble.js";
 import { aPlat, enListe } from "../pepite/liste.js";
+import { depot } from "../pepite/depot.js";
 import { galere, questionDe } from "../pepite/mesquestions.js";
 import { matelasDit } from "../pepite/epargnedite.js";
 import { tournure, redresser, noteSeche, ecartDit, posteCite, envieArret, etape } from "../pepite/tournures.js";
@@ -373,6 +374,7 @@ export const REPETE = /^(?:(?:tu peux|peux tu|pardon|euh|attends|stp|non|vas y|h
 /** Le classeur y voit un appel plus qu'un sujet, et rien ne l'a dit : la porte reste ouverte, sous la réponse ou à côté du geste. */
 export async function demanderPlan(phrase, contexte = {}) {
   phrase = aPlat(phrase); const nette = !contexte.dialogue && !contexte.redit && !!E.mois[E.courant] && !detresse(phrase) && !secret(phrase) && enListe(phrase, E); if (nette) { if (!contexte.essai) quitterFoyer(); return relu({ actions: nette, reste: "", sur: 1, question: null }, contexte); } // « mes charges fixes : … » (liste.js)
+  if (!contexte.dialogue && !contexte.redit && !!E.mois[E.courant] && !secret(phrase) && depot(phrase)) return vide({ sur: 1, actions: [{ nom: "aller", args: { ecran: "importer" } }] }); // depot.js
   const debut = [dernier, demandee], p = await planDe(phrase, contexte); if (contexte.redit || contexte.dialogue || contexte.essai || contexte.suite || contexte.morceau || !E.mois[E.courant] || p.reponse?.urgence || p.reponse?.secours || p.reponse?.appui) return p;
   const dite = droite(String(lisible(phrase) ?? "")), mele = melange(dite), rate = manquee(p), deux = parcours() !== "budget" && !detresse(dite) && !secret(dite) ? deuxChoses(dite) : null;
   if (deux) { // une dépense et un livret : chaque somme va avec son nom, ou Pépite demande une chose à la fois

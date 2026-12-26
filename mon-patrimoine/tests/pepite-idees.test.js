@@ -128,3 +128,20 @@ test("notifications : prévues à l'avance, sans montant, une par jour, et jamai
   assert.ok(!prevoir(E, le(9), plusJamais(null, { sujet: "trop-juste" })).some((x) => x.sujet === "trop-juste")); assert.deepEqual(prevoir(E, le(9), null, { niveau: "discrete" }), []);
   assert.ok(prevoir(E, le(20, 20), null).every((x) => x.quand > le(20, 20))); assert.ok(prevoir(E, le(28), null).some((x) => x.sujet === "mois-suivant"));
 });
+
+// --- déposer ses documents au lieu de tout taper (message 125) ---
+const D0 = { permis: true, releve: null, portefeuille: null }, depot = (E, j, x = {}, mois) => idees(E, le(j, 10, mois), { depots: { ...D0, ...x } }).filter((y) => y.sujet === "depots");
+test("déposer ses documents : proposé une fois le mois prêt, jamais dans le rouge, et l’abonnement est dit", () => {
+  const E = etat({ revenus: [paye] }), x = depot(E, 10)[0]; assert.deepEqual(x.action, ["importer", { v: "releve" }]); assert.equal(x.bouton, "Importer mes documents"); assert.doesNotMatch(x.titre, /\d/); assert.doesNotMatch(x.texte, /abonnement\./);
+  const y = depot(E, 10, { permis: false })[0]; assert.match(y.texte, /C’est dans l’abonnement\.$/); assert.ok(y.silence > x.silence, "on insiste moins auprès de qui n’est pas abonné");
+  assert.equal(depot(etat({ comptes: [{ id: "a", personne: "p", nom: "C", solde: 1000 }], charges: [charge("l", "Loyer", 60000, 20)] }), 10).length, 0, "dans le rouge : rien de payant"); assert.equal(depot(etat({ genere: null, etapes: {} }), 2).length, 0, "le mois se prépare : le bouton est déjà en haut");
+  assert.equal(idees(E, le(10)).some((z) => z.sujet === "depots"), false, "sans savoir ce qui a été déposé, elle se tait");
+});
+test("déposer ses documents : le mot change tous les dix jours, puis revient un mois après le dernier dépôt", () => {
+  const E = etat({ revenus: [paye] }); assert.ok(new Set([1, 11, 21, 31].map((j) => depot(E, j)[0].titre)).size >= 3); assert.equal(new Set([1, 11, 21].map((j) => depot(E, j)[0].id)).size, 1, "« Plus tard » tient, même si le mot change");
+  assert.equal(depot(E, 20, { releve: "2027-03-02" }).length, 0); const x = depot(E, 20, { releve: "2027-02-10" })[0]; assert.match(x.titre, /\?$/); assert.match(x.texte, /dernier relevé|mois à jour/); assert.ok(x.poids < depot(E, 20)[0].poids);
+});
+test("déposer ses documents : les placements, seulement dans le parcours patrimoine et sur sa page ; le budget n’en parle jamais", () => {
+  const A = [{ id: "l", classe: "livret-a", nom: "Livret A", valeur: 1000 }], P = depot(etat({ revenus: [paye] }, { parcours: "patrimoine", actifs: A }), 10); assert.deepEqual(P.map((x) => [x.id, x.pages[0]]).sort(), [["depots-portefeuille", "patrimoine"], ["depots-releve", "mois"]]);
+  for (let j = 1; j < 80; j += 5) for (const r of [null, "2026-12-01"]) for (const p of ["budget", "epargne"]) for (const x of depot(etat({ revenus: [paye] }, { parcours: p, actifs: A }), j, { releve: r })) { assert.equal(x.action[1].v, "releve"); assert.doesNotMatch(`${x.titre} ${x.texte}`, /placement|bourse|PEA|assurance vie|crypto|épargne|garanti|fiable|gratuit/i); }
+});

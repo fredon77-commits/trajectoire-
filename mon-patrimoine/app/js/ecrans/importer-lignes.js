@@ -142,7 +142,7 @@ agir({
   "imp-l-classe": (d) => { choisir(d, { classe: d.o }); rendre(); }, "imp-l-famille": (d) => { choisir(d, { famille: d.o }); rendre(); }, "imp-l-quoi": (d) => { choisir(d, { quoi: d.o }); rendre(); }, "imp-l-parts": (d) => { choisir(d, { parts: true }); rendre(); }, "imp-l-a": (d) => { const r = lignes().find((x) => x.i === d.v); choisir(d, { a: d.o || (r?.lu ? r.actif || "neuf" : undefined) }); fermer("imp-ligne"); rendre(); },
   "imp-lignes-ok": () => {
     if (!P.docs.length) return; if (P.docs.some((x) => !x.env && !x.fixe)) return dire("Dis-moi d’abord quel portefeuille c’est.", { ton: "non" }); const R = lignes().filter(garde), fini = P.fini; if (!R.length) return; const change = new Set(R.filter(bougee).map((r) => r.a)), annuler = photo(); let x;
-    maj(() => { x = integrer(E, R.map((r) => ({ ligne: r.ligne, actif: r.a === "neuf" ? null : r.a, classe: r.classe, quoi: r.c.quoi })), { jour: auj(), id }); noterPatrimoine(); });
+    maj(() => { x = integrer(E, R.map((r) => ({ ligne: r.ligne, actif: r.a === "neuf" ? null : r.a, classe: r.classe, quoi: r.c.quoi })), { jour: auj(), id }); noterPatrimoine(); E.vus.depots = { ...E.vus.depots, portefeuille: auj() }; });
     const n = x.changes.filter((i) => change.has(i)).length;
     viderLignes(); fini?.(); vibrer(); if (x.crees.length || n) pluie(20); aller("patrimoine", {}, { racine: true }); dire([x.crees.length && `${pluriel(x.crees.length, "ligne")} ajoutée${x.crees.length > 1 ? "s" : ""}`, n && `${n} mise${n > 1 ? "s" : ""} à jour`].filter(Boolean).join(", ") || "C’est à jour, rien n’a changé", { annuler });
   },

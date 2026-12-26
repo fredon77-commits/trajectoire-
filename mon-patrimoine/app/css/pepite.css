@@ -83,3 +83,5 @@ body.bloque .piece-or > i { animation: none; }
 .sf-equipe .sf-avis { margin-top: 8px; padding: 9px 12px; border-radius: 14px; background: var(--creux); color: var(--encre); font-weight: 600; } .sf-equipe .dit .sf-avis { animation: sf-dire .32s both; animation-delay: calc(var(--n) * 90ms); } .sf-fin > .i { color: var(--or); }
 @keyframes sf-dire { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .sf-equipe .dit .sf-avis { animation: none; } }
+.idee.invite { border: 2.500px dashed var(--bleu-t); border-radius: 16px; background: var(--bleu-f); box-shadow: none; }
+@media (min-width: 900px) { .idee.invite .idee-pied { max-width: 460px; } }
