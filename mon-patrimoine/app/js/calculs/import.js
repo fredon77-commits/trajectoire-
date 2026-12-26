@@ -43,17 +43,17 @@ const rendre = (r, plus) => {
   return d ? { ...y, devise: d, deviseSupposee: true, comptes: y.comptes.map((c) => ({ ...c, devise: d })), avis: [...y.avis, `Le fichier ne dit pas sa monnaie. ${y.banque} compte d'habitude en ${d} : à confirmer.`] } : y;
 };
 const RIEN = "Je ne reconnais pas ce fichier. Demande à ta banque un export CSV, OFX ou Excel, ou ton relevé en PDF.";
-const IMAGE = "C’est une photo ou une image : je ne sais pas la lire ici. Télécharge le relevé depuis le site de ta banque, en PDF, CSV ou OFX."; // image : l'écran peut la confier à l'œil de Pépite (services/oeil.js)
+const IMAGE = "C’est une image, et ce navigateur ne sait pas les lire. Mets-le à jour, ou télécharge le relevé sur le site de ta banque, en PDF, CSV ou OFX."; // image : l'écran la donne à l'œil de Pépite (services/oeil.js), et ce refus ne s'affiche que s'il manque
 export async function lireReleve(octets, nom = "", options = {}) {
   try { const b = octets instanceof Uint8Array ? octets : new Uint8Array(octets); if (!b.length) return { ...VIDE, erreur: "Ce fichier est vide." }; if (b.length > TAILLE_MAX) return { ...VIDE, erreur: "Ce fichier est trop gros (20 Mo au plus). Demande une période plus courte à ta banque." }; return await ouvrir(b, String(nom || ""), options, 0); }
-  catch (e) { return { ...VIDE, format: e?.format || VIDE.format, erreur: e?.constructor?.name === "Refus" || e?.clair ? e.message : "Je n'arrive pas à lire ce fichier. Télécharge-le à nouveau, ou essaie le format CSV ou OFX.", ...(e?.nous && { nous: true }), ...(e?.image && { image: true }), ...(e?.motDePasse && { motDePasse: e.motDePasse }) }; }
+  catch (e) { return { ...VIDE, format: e?.format || VIDE.format, erreur: e?.constructor?.name === "Refus" || e?.clair ? e.message : "Je n'arrive pas à lire ce fichier. Télécharge-le à nouveau, ou essaie le format CSV ou OFX.", ...(e?.nous && { nous: true }), ...(e?.image && { image: true }), ...(e?.images && { images: e.images }), ...(e?.motDePasse && { motDePasse: e.motDePasse }) }; }
 }
 // Nos propres fichiers ne sont pas des relevés : leurs montants sont en centimes, les lire comme une banque les multiplierait par cent.
 const aNous = (t) => /^\s*\{/.test(t) && /"parcours"\s*:/.test(t) && /"mois"\s*:/.test(t) && /"actifs"\s*:/.test(t) ? "C’est une sauvegarde de Mon Cap, pas un relevé de banque. Pour la remettre dans l’appli, va dans « Plus », puis « Restaurer une sauvegarde »." : /^\s*"?Mon Cap"?[;,\t]"?Export en tableau/.test(t) ? "C’est un tableau exporté de Mon Cap, pas un relevé de banque. Pour retrouver tes chiffres sur un autre téléphone, utilise plutôt la sauvegarde : « Plus », puis « Restaurer une sauvegarde »." : null;
 const clair = (message, plus = {}) => Object.assign(new Error(message), { clair: true, ...plus }), souffler = () => new Promise((r) => setTimeout(r));
 async function ouvrir(b, nom, o, niveau) {
   const s = String.fromCharCode(...b.subarray(0, 1024)), debut = s.trimStart(), commence = (...x) => x.every((v, i) => b[i] === v);
-  if (s.includes("%PDF-")) { const { lirePdf } = await import("./lecture/pdf.js"); const x = await lirePdf(b, { motDePasse: o.motDePasse, titres: o.portefeuille && estTitrePortefeuille }); const ctx = { format: "pdf", nom, banque: banqueDe({ nom, texte: x.entete }), dates: x.dates }, r = await tabler(x.lignes, ctx, o), bis = o.portefeuille || (r.ok && r.verifie !== false && r.sur >= 0.8) ? null : x.autre?.(); const lu = bis ? mieux(r, await tabler(bis.lignes, { ...ctx, avis: bis.avis }, o)) : r, noms = nomsEnTete(x.lignes); if (noms.length) for (const c of lu.comptes || []) c.noms ??= noms; return lu; }
+  if (s.includes("%PDF-")) { const { lirePdf } = await import("./lecture/pdf.js"); return tablerPdf(await lirePdf(b, { motDePasse: o.motDePasse, titres: o.portefeuille && estTitrePortefeuille }), nom, o); }
   if (commence(0xff, 0xd8, 0xff) || commence(0x89, 0x50, 0x4e, 0x47) || s.startsWith("GIF8") || /^RIFF.{4}WEBP/s.test(s) || /^.{4}ftyp(heic|heix|mif1|avif)/s.test(s) || commence(0x49, 0x49, 0x2a) || commence(0x4d, 0x4d, 0x00, 0x2a)) throw clair(IMAGE, { image: true });
   if (commence(0x50, 0x4b, 3, 4)) return archive(b, nom, o, niveau);
   if (commence(0xd0, 0xcf, 0x11, 0xe0) || (b[0] === 9 && (b[1] === 8 || b[1] === 4 || b[1] === 2 || b[1] === 0) && b[2] < 32 && b[3] === 0)) { const { lireXls } = await import("./lecture/classeur.js"); return feuilles(lireXls(b), "xls", nom, o); }
@@ -74,6 +74,12 @@ async function ouvrir(b, nom, o, niveau) {
   if (/^\s*<\?xml|^\s*<\w/.test(bout)) throw clair(RIEN);
   const C = separer(t); await souffler(); return tabler(C.lignes, { format: "csv", nom, sep: C.sep }, o);
 }
+async function tablerPdf(x, nom, o) {
+  const ctx = { format: "pdf", nom, banque: banqueDe({ nom, texte: x.entete }), dates: x.dates }, r = await tabler(x.lignes, ctx, o), bis = o.portefeuille || (r.ok && r.verifie !== false && r.sur >= 0.8) ? null : x.autre?.();
+  const lu = bis ? mieux(r, await tabler(bis.lignes, { ...ctx, avis: bis.avis }, o)) : r, noms = nomsEnTete(x.lignes); if (noms.length) for (const c of lu.comptes || []) c.noms ??= noms; return lu;
+}
+/** Un relevé en papier, lu sur une image : pages = [[{ x, x1, y, h, s }]], posées comme celles d'un PDF. null si ce n'est pas un tableau d'opérations, ou si une question reste ouverte. */
+export async function lireMots(pages, nom = "", o = {}) { const { aTitres, enTableau } = await import("./lecture/pdf.js"); if (!aTitres(pages)) return null; const r = await tablerPdf(enTableau(pages), nom, o); return r.ok && !r.tableau?.questions?.length && r.sur >= 0.5 ? r : null; }
 // Deux lectures du même PDF : le solde tranche, puis la certitude, puis le nombre d'opérations lues.
 const nOps = (r) => r.comptes.reduce((n, c) => n + c.ops.length, 0), valeur = (r) => (!r.ok ? -1 : (r.verifie === true ? 4 : r.verifie === false ? 0 : 2) + r.sur);
 const mieux = (a, b) => (!b.ok ? a : !a.ok ? b : valeur(b) > valeur(a) + 0.05 && (b.verifie === true || nOps(b) >= nOps(a)) ? b : Math.abs(valeur(b) - valeur(a)) <= 0.05 && nOps(b) > nOps(a) ? b : a);
@@ -92,11 +98,14 @@ function reunir(R, format) {
 }
 async function feuilles(F, format, nom, o) { const R = []; for (const f of F) if (f.lignes.length) { const r = await tabler(f.lignes, { format, nom }, o); r.titre = f.nom; R.push(r); } const r = reunir(R, format); if (!r.autres) delete r.titre; return r; }
 async function archive(b, nom, o, niveau) {
-  const { ouvrirZip, lireXlsx, lireOds } = await import("./lecture/classeur.js"), z = ouvrirZip(b);
-  if (z.noms.includes("xl/workbook.xml")) return feuilles(await lireXlsx(z, souffler), "xlsx", nom, o); if (z.noms.includes("xl/workbook.bin")) throw clair("Ce classeur est au format XLSB. Enregistre-le en XLSX ou en CSV."); if (z.noms.includes("content.xml")) return feuilles(lireOds(await z.texte("content.xml")), "xlsx", nom, o);
-  const L = z.noms.filter((n) => /\.(csv|txt|tsv|ofx|qfx|qbo|qif|xml|sta|940|mt9\d\d|pdf|xlsx?|json|html?)$/i.test(n) && !/__MACOSX|\/\./.test(n)).sort().slice(0, 40); if (!L.length || niveau) throw clair("Cette archive ne contient pas de relevé que je sache lire.");
+  const { ouvrirZip, lireXlsx, lireOds, lireDocx } = await import("./lecture/classeur.js"), z = ouvrirZip(b), P = z.noms.filter((n) => /\.(jpe?g|png|webp|heic|gif)$/i.test(n) && !/__MACOSX|\/\.|^(xl|docProps)\/|Thumbnails?\//.test(n)).sort().slice(0, 60);
+  // Des captures collées dans un document, ou un dossier compressé de photos : c'est à l'œil de les lire.
+  const photos = async (dedans) => { const I = []; for (const [i, n] of P.entries()) I.push({ nom: dedans ? `${nom}${P.length > 1 ? `, image ${i + 1}` : ""}` : n.split("/").at(-1), octets: await z.lire(n) }); throw clair(IMAGE, { image: true, images: I }); };
+  if (z.noms.includes("word/document.xml")) { const D = lireDocx((await z.texte("word/document.xml")) || ""); if (P.length && D.tableau < 2) await photos(true); return feuilles([{ nom: "", lignes: D.lignes }], "docx", nom, o); }
+  if (z.noms.includes("xl/workbook.xml")) return feuilles(await lireXlsx(z, souffler), "xlsx", nom, o); if (z.noms.includes("xl/workbook.bin")) throw clair("Ce classeur est au format XLSB. Enregistre-le en XLSX ou en CSV."); if (z.noms.includes("content.xml")) { const F = lireOds(await z.texte("content.xml")); if (P.length && !F.some((f) => f.lignes.length > 1)) await photos(true); return feuilles(F, "xlsx", nom, o); }
+  const L = z.noms.filter((n) => /\.(csv|txt|tsv|ofx|qfx|qbo|qif|xml|sta|940|mt9\d\d|pdf|xlsx?|json|html?)$/i.test(n) && !/__MACOSX|\/\./.test(n)).sort().slice(0, 40); if (!L.length && P.length && !niveau) await photos(); if (!L.length || niveau) throw clair("Cette archive ne contient pas de relevé que je sache lire.");
   const X = L.every((n) => /\.xml$/i.test(n)) ? await Promise.all(L.map((n) => z.texte(n))) : null; if (X?.every((x) => /camt\.05|BkToCstmr/.test(x.slice(0, 5000)))) return rendre(lireCamt(X.join("\n")), { format: "camt" });
-  const R = []; for (const n of L) { try { R.push(await ouvrir(await z.lire(n), n, o, niveau + 1)); } catch (e) { if (L.length === 1) throw e; } } return reunir(R, "csv");
+  const R = []; for (const n of L) { try { R.push(await ouvrir(await z.lire(n), n, o, niveau + 1)); } catch (e) { if (L.length === 1) throw e; } } const r = reunir(R, "csv"); if (P.length && r.avis) r.avis = [...r.avis, `Cette archive contient aussi ${P.length > 1 ? `${P.length} images` : "une image"} : ouvre-la, puis choisis ${P.length > 1 ? "ces images" : "cette image"} à part.`]; return r;
 }
 // Après l'écran « Montre-moi les colonnes » ou une réponse à une question. Synchrone.
 export function lireAvecColonnes(tableau, choix = {}) {

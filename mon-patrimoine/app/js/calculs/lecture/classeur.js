@@ -1,4 +1,4 @@
-// Classeurs : XLSX, ODS, Excel 2003 XML et vieux XLS. Lecture seule, tailles plafonnées, aucune formule exécutée.
+// Classeurs : XLSX, ODS, Excel 2003 XML et vieux XLS. Documents Word : leurs tableaux et leurs lignes. Lecture seule, tailles plafonnées, aucune formule exécutée.
 import { balises, attr, texteDe } from "./balises.js";
 import { ecrire } from "./structures.js";
 const MAX = 60e6, MAX_TOTAL = 90e6, MAX_LIGNES = 100001, u8 = new TextDecoder("utf-8");
@@ -52,6 +52,19 @@ export function lireOds(x) {
   }
   return R;
 }
+/** Un document Word : les lignes de ses tableaux, et ses paragraphes coupés aux tabulations, dans l'ordre de la page. tableau : combien de lignes viennent d'un tableau. */
+export function lireDocx(x) {
+  const L = [], P = [], C = []; let hors = "", tabs = 0, double = 0, n = 0; const ajoute = (s) => { if (C.length) C[C.length - 1] += s; else hors += s; }, net = (s) => s.replace(/\s+/g, " ").trim();
+  for (const b of balises(x)) {
+    const k = b.nom, ouvre = !b.ferme && !b.vide; if (k === "fallback") double += ouvre ? 1 : b.ferme ? -1 : 0; if (double) continue; // la même zone de texte, écrite une deuxième fois pour les vieux Word
+    if (k === "tr") { if (ouvre) P.push([]); else if (b.ferme && P.length) { const l = P.pop(); if (l.some(Boolean)) { L.push(l); n++; } } }
+    else if (k === "tc") { if (ouvre) C.push(""); else if (b.ferme && C.length) { const s = net(C.pop()); if (P.length && P.at(-1).length < 80) P.at(-1).push(s); } }
+    else if (k === "tabs") tabs += ouvre ? 1 : b.ferme ? -1 : 0; else if (k === "tab" && !tabs) ajoute(C.length ? " " : "\t"); else if (k === "br" || k === "cr") ajoute(" ");
+    else if (k === "t" && ouvre) ajoute(b.texte); else if (k === "p" && !ouvre) { if (C.length) ajoute(" "); else { const l = hors.split(/\t| {3,}/).map(net); if (l.some(Boolean)) L.push(l.filter((s, i) => s || i)); hors = ""; } }
+    if (L.length > MAX_LIGNES) throw new Refus(TROP);
+  }
+  return { lignes: L, tableau: n };
+}
 export function lireXml2003(x) {
   const R = []; let T = null, l = null, k = 0, type = "", t = ""; const poser = () => { if (l && k < 80) l[k] = type === "DateTime" ? t.slice(0, 10) : type === "Number" && t.trim() ? ecrire(+t) : t.trim(); };
   for (const b of balises(x)) { if (b.nom === "worksheet" && !b.ferme) R.push({ nom: attr(b, "Name") || "", lignes: (T = []) }); else if (b.nom === "row") { if (!b.ferme) { l = []; k = -1; } else if (l && T) { if (l.length) T.push(Array.from(l, (y) => y ?? "")); l = null; if (T.length > MAX_LIGNES) throw new Refus(TROP); } } else if (b.nom === "cell" && l && !b.ferme) { const i = +(attr(b, "Index") || 0); k = i > 0 ? i - 1 : k + 1; } else if (b.nom === "data" && l) { if (!b.ferme) { type = attr(b, "Type") || ""; t = b.texte; } else { poser(); type = ""; } } else if (type) t += b.texte; }
@@ -72,7 +85,7 @@ export function fluxOle(b) {
 }
 export function lireXls(b) {
   const O = b[0] === 0xd0 ? fluxOle(b) : null; if (O?.noms.includes("EncryptedPackage")) throw new Refus("Ce classeur est protégé par un mot de passe. Enregistre-le sans mot de passe, ou prends le format CSV.");
-  const s = O ? O.lire("Workbook") || O.lire("Book") : b; if (!s) throw new Refus("Ce fichier n'est pas un classeur Excel que je sais lire. Prends le format CSV ou XLSX.");
+  if (O?.noms.includes("WordDocument")) throw new Refus("C’est un ancien document Word. Enregistre-le en DOCX ou en PDF, puis choisis-le à nouveau."); const s = O ? O.lire("Workbook") || O.lire("Book") : b; if (!s) throw new Refus("Ce fichier n'est pas un classeur Excel que je sais lire. Prends le format CSV ou XLSX.");
   const d = new DataView(s.buffer, s.byteOffset, s.byteLength), R = [], S = [], formats = {}, xf = []; let v8 = true, page = new TextDecoder("windows-1252"), d1904 = false, T = null, attend = null; const noms = [];
   const u16 = (p) => (p + 2 <= s.length ? d.getUint16(p, true) : 0), u32 = (p) => (p + 4 <= s.length ? d.getUint32(p, true) : 0), chaine = (p, n) => (v8 ? (s[p] & 1 ? new TextDecoder("utf-16le").decode(s.subarray(p + 1, p + 1 + 2 * n)) : latin(s.subarray(p + 1, p + 1 + n))) : page.decode(s.subarray(p, p + n))), latin = (x) => { let r = ""; for (const c of x) r += String.fromCharCode(c); return r; };
   const rk = (x) => { let v; if (x & 2) v = x >> 2; else { const f = new DataView(new ArrayBuffer(8)); f.setUint32(4, x & 0xfffffffc, true); v = f.getFloat64(0, true); } return x & 1 ? v / 100 : v; }, poser = (r, c, v) => { if (T && c < 80 && r < MAX_LIGNES) (T[r] ||= [])[c] = v; }, nombre = (r, c, x, v) => poser(r, c, (xf[x] && jourExcel(v, d1904)) || ecrire(v));

@@ -1,6 +1,6 @@
 // L'aperçu des placements lus dans un ou plusieurs documents : chaque document va dans son compte, on voit ce qui est nouveau, ce qui est déjà là, ce qu'il faut me dire. Rien n'est écrit avant le dernier bouton.
 import { E, maj, photo, id, auj, noterPatrimoine } from "../etat.js";
-import { rapprocher, integrer } from "../calculs/rapprocher.js";
+import { rapprocher, integrer, devinerClasse } from "../calculs/rapprocher.js";
 import { contratDe, nomPlateforme } from "../calculs/lecture/contrat.js";
 import { classeDe, quantite } from "../calculs/patrimoine.js";
 import { clePortefeuille, aParts } from "../calculs/mouvements.js";
@@ -18,6 +18,11 @@ export const viderLignes = () => { for (const k in P) delete P[k]; Object.assign
 export const lignesLues = () => P.docs.length > 0;
 const plat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const connaitre = (isin) => (isin && Catalogue.chercher(isin, { max: 1 }).find((x) => x.ref?.code === isin && x.classe)) || null;
+// Une capture ne dit pas si « NVIDIA » est une action : le catalogue le sait, quand un titre commence par ce nom entier, ou quand tous ceux qui y répondent sont du même type. Seul le type en vient, jamais un code ni un prix.
+const parNom = new Map(); function genreDe(nom) {
+  const p = Catalogue.plat(nom); if (p.length < 3 || !["pret", "partiel"].includes(Catalogue.etat())) return null;
+  if (!parNom.has(p)) { const L = Catalogue.chercher(nom, { max: 4 }).filter((x) => /^(titre|crypto):/.test(x.id) && x.clair), x = L.find((y) => `${Catalogue.plat(y.nom).replace(/^l /, "")} `.startsWith(`${p} `)) || (L.every((y) => y.classe === L[0].classe) ? L[0] : null); parNom.set(p, x?.classe || null); } return parNom.get(p);
+}
 
 const seul = (L) => (new Set(L).size === 1 ? L[0] : null), banqueDe = (L, env) => { const B = L.filter((a) => a.enveloppe === env && a.plateforme?.trim()).map((a) => a.plateforme.trim()); return new Set(B.map((b) => b.toLowerCase())).size === 1 ? B[0] : ""; };
 // Le prénom écrit dans le nom du fichier ou en tête du document dit à qui il est. Deux prénoms, ou aucun : on demande.
@@ -31,13 +36,13 @@ function docNeuf({ id: cle, nom, lu }) {
   // Les lignes déjà notées disent quel portefeuille c'est, et chez qui. La plateforme ne parle qu'en dernier : on le montre.
   const vus = new Set(rapprocher(lu.lignes, E.actifs, { enveloppe: dit, plateforme: c.plateforme, premier }).map((r) => r.actif)), deja = E.actifs.filter((a) => ENV.includes(a.enveloppe) && (vus.has(a.id) || (a.ref && codes.has(a.ref.code)))), connu = seul(deja.map((a) => a.enveloppe)), env = dit || connu || c.enveloppe || null;
   const chez = seul(deja.map((a) => a.qui || premier)) || quiDe(`${nom} ${lu.texte || ""}`);
-  return { id: cle, nom, lu, env, devine: !dit && !connu && !!env, plateforme: c.plateforme || banqueDe(deja, env), deja, ecrite: !!c.plateforme, qui: chez || premier, quiSur: !!chez || E.personnes.length < 2, date: lu.date && lu.date <= auj() ? lu.date : auj() };
+  return { id: cle, nom, lu, env, devine: !dit && !connu && !!env && env !== "autre", plateforme: c.plateforme || banqueDe(deja, env), deja, ecrite: !!c.plateforme, qui: chez || premier, quiSur: !!chez || E.personnes.length < 2, date: lu.date && lu.date <= auj() ? lu.date : auj() };
 }
 // L : [{ id, nom, lu }], tous les documents gardés jusqu'ici. Ce qui a déjà été répondu pour l'un d'eux reste. o : { avant() -> ce qui s'affiche au-dessus, encore : le bouton pour en ajouter, fini() }.
 export function poserDocs(L, o = {}) {
   P.docs = L.map((x) => P.docs.find((d) => d.id === x.id) || docNeuf(x)); Object.assign(P, o);
   // Le catalogue dit si un code est une action ou un ETF, et donne un nom à une ligne qui n'en a pas.
-  if (P.docs.some((d) => d.lu.lignes.some((l) => l.isin))) { const moi = P.docs; Catalogue.ouvrir(() => {}).then(() => { if (P.docs === moi) rendre(); }).catch(() => {}); }
+  if (P.docs.some((d) => d.lu.lignes.some((l) => l.isin || (d.lu.photo && !l.classe)))) { const moi = P.docs; Catalogue.ouvrir(() => {}).then(() => { if (P.docs === moi) rendre(); }).catch(() => {}); }
 }
 export const poserLignes = (lu, nom, o = {}) => { viderLignes(); poserDocs([{ id: "d1", nom, lu }], o); };
 
@@ -54,7 +59,7 @@ const memeLieu = (a, D, env) => a.enveloppe === env && (!a.plateforme?.trim() ||
 const CONTRATS = ["pea", "cto", "assurance-vie", "per"], enDetail = (D, env) => E.actifs.some((a) => memeLieu(a, D, env) && !CONTRATS.includes(a.classe) && (aParts(a) || a.valeur > 0));
 function lignesDe(D) {
   const O = { enveloppe: D.env, plateforme: nomPlateforme(D.plateforme.trim()), qui: E.personnes.length > 1 && !D.fixe ? D.qui : null, premier: E.personnes[0]?.id, date: D.fixe ? null : D.date }, cle = (i) => `${D.id}-${i}`;
-  let L = [...D.lu.lignes, ...espece(D)].map((l, i) => { const c = P.choix[cle(i)] || {}, x = connaitre(l.isin), { classe, ...reste } = corrigee(l, c.corr), G = D.globaux ? E.actifs.filter((a) => a.classe === classe && memeLieu(a, D, l.enveloppe)) : []; if (D.fixe && c.classe && l.enveloppe && !envPossibles(classeDe(c)).includes(l.enveloppe)) reste.enveloppe = null; return { ...reste, nom: c.nom ?? ((G.length === 1 && G[0].nom) || l.nom || x?.nom || ""), ...(c.classe || classe || x ? { classe: c.classe || classe || x.classe } : {}) }; }), R = rapprocher(L, E.actifs, O);
+  let L = [...D.lu.lignes, ...espece(D)].map((l, i) => { const c = P.choix[cle(i)] || {}, x = connaitre(l.isin), { classe, ...reste } = corrigee(l, c.corr), G = D.globaux ? E.actifs.filter((a) => a.classe === classe && memeLieu(a, D, l.enveloppe)) : []; if (D.fixe && c.classe && l.enveloppe && !envPossibles(classeDe(c)).includes(l.enveloppe)) reste.enveloppe = null; return { ...reste, nom: c.nom ?? ((G.length === 1 && G[0].nom) || l.nom || x?.nom || ""), ...(c.classe || classe || x ? { classe: c.classe || classe || x.classe } : {}) }; }).map((l) => (D.lu.photo && !l.classe && !l.isin && !devinerClasse(l, D.env) && genreDe(l.nom) ? { ...l, classe: genreDe(l.nom) } : l)), R = rapprocher(L, E.actifs, O);
   // Un document qui ne dit qu'une valeur, pour une ligne suivie en parts : les parts restent, le prix suit.
   const parts = (r) => { const a = r.actif && E.actifs.find((x) => x.id === r.actif), l = r.ligne; return a && aParts(a) && a.quantite > 0 && !(l.quantite > 0) && l.valeur > 0 && (!l.devise || l.devise === "EUR") ? a : null; };
   const gardees = R.map(parts); if (gardees.some(Boolean)) { L = L.map((l, i) => (gardees[i] ? { ...l, quantite: gardees[i].quantite, prix: l.valeur / gardees[i].quantite } : l)); R = rapprocher(L, E.actifs, O); }
@@ -63,11 +68,13 @@ function lignesDe(D) {
     const detaille = !!D.globaux && !r.actif && enDetail(D, l.enveloppe), a = vide ? "non" : c.a ?? (detaille ? "non" : null) ?? (r.actif || (!nomme || r.choix.length ? null : r.classe ? "neuf" : null)); return { ...r, D, i: cle(i), c, a, etranger, vide, parts: avant?.quantite, detaille, saut: !!saut && a === r.actif && !c.parts, doute: a === null || (a !== "non" && a === r.actif && ((r.demander && !c.quoi) || (!!saut && !c.parts))) };
   });
 }
+// Le même jour, deux montants très différents, et rien ne dit que c'est la même plateforme : deux comptes différents, on compte les deux.
+const ailleurs = (a, b) => { const x = vaut(a), y = vaut(b); return a.D.date === b.D.date && !a.D.plateforme?.trim() && !b.D.plateforme?.trim() && x > 0 && y > 0 && Math.abs(x - y) > 0.05 * Math.max(x, y); };
 // Le même placement, au même endroit, dans deux documents : le plus récent compte, l'autre est mis de côté et le dit.
 function lignes() {
   const T = P.docs.map((D) => ({ D, R: lignesDe(D) })), pris = new Map(), premier = E.personnes[0]?.id;
   for (const { R } of [...T].sort((x, y) => (x.D.date < y.D.date ? 1 : x.D.date > y.D.date ? -1 : 0))) for (const r of R) {
-    if (r.vide || r.a === "non") continue; const l = r.ligne, ici = clePortefeuille({ classe: r.classe || "autre", enveloppe: l.enveloppe, plateforme: l.plateforme, qui: l.qui }, premier), K = [r.a && r.a !== "neuf" ? `id|${r.a}` : null, l.isin ? `${ici}|${l.isin}` : null, l.nom.trim() ? `${ici}|${plat(l.nom)}` : null].filter(Boolean), vu = K.map((k) => pris.get(k)).find((x) => x && x.D !== r.D);
+    if (r.vide || r.a === "non") continue; const l = r.ligne, ici = clePortefeuille({ classe: r.classe || "autre", enveloppe: l.enveloppe, plateforme: l.plateforme, qui: l.qui }, premier), K = [r.a && r.a !== "neuf" ? `id|${r.a}` : null, l.isin ? `${ici}|${l.isin}` : null, l.nom.trim() ? `${ici}|${plat(l.nom)}` : null].filter(Boolean), vu = K.map((k) => pris.get(k)).find((x) => x && x.D !== r.D && !ailleurs(x, r));
     if (vu && !r.c.a) { r.a = "non"; r.doute = false; r.lu = vu.D.nom; } else for (const k of K) if (!pris.has(k)) pris.set(k, r);
   }
   // Le total d'un compte et son détail dans le même dépôt : le détail compte, le total est mis de côté.

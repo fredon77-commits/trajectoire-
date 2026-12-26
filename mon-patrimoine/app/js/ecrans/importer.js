@@ -8,6 +8,7 @@ import { h, ico, eur, agir, faire, bouton, aller, rendre, nav, dire, vibrer, sec
 import { valoriser, classeDe } from "../calculs/mouvements.js";
 import { parle, pepite } from "../pepite.js";
 import { appareil } from "../grand.js";
+import * as Catalogue from "../services/catalogue.js";
 import * as Oeil from "../services/oeil.js";
 import { apercuLignes, poserDocs, lignesLues, viderLignes } from "./importer-lignes.js";
 
@@ -43,7 +44,7 @@ export function importer() {
 }
 
 // Un fichier raté n'est jamais une impasse : montrer les colonnes, ou écrire au support avec la forme du fichier, sans aucune donnée.
-const rate = (e, i) => { if (e.image) return alerte("alerte", "image", h(e.nom), h(e.texte)); if (e.placements) return alerte("info", "gem", h(e.nom), h(e.texte), `<div class="imp-rate">${bouton("Voir ce parcours", "aller", { d: { v: "abonnement" }, cl: "creux", icone: "gem" })}</div>`); if (e.nous) return alerte("info", "info", h(e.nom), h(e.texte), `<div class="imp-rate">${bouton("Ouvrir « Plus »", "aller", { d: { v: "plus", racine: 1 }, cl: "creux", icone: "upload" })}</div>`); const T = e.tableau?.lignes?.length > 1 ? e.tableau : null, f = T ? Lecture.forme(T.lignes) : ""; return alerte("alerte", "triangle-alert", h(e.nom), h(e.texte), `<div class="imp-rate">${T ? bouton("Montrer les colonnes", "imp-montrer", { d: { v: i }, cl: "creux", icone: "sheet" }) : ""}<a class="btn creux" href="${h(`mailto:${CONFIG.mail}?subject=${encodeURIComponent("Mon Cap : un relevé que l’appli ne lit pas")}&body=${encodeURIComponent(`Bonjour,\n\nMon relevé n’est pas reconnu.\nMa banque : (à remplir)\nMessage : ${e.texte}${f ? `\n\nVoici sa forme, sans mes chiffres ni mon nom :\n${f}` : ""}`)}`)}" target="_blank" rel="noopener">${ico("mail", 20)}<span>Écrire au support</span></a></div>${f ? "<small>Le mail montre seulement la forme du relevé : chaque lettre devient « a », chaque chiffre « 9 ».</small>" : ""}`); };
+const rate = (e, i) => { if (e.image) return alerte("alerte", "image", h(e.nom), h(e.texte), S.erreurs.filter((x) => x.image).at(-1) === e ? autrement() : ""); if (e.placements) return alerte("info", "gem", h(e.nom), h(e.texte), `<div class="imp-rate">${bouton("Voir ce parcours", "aller", { d: { v: "abonnement" }, cl: "creux", icone: "gem" })}</div>`); if (e.nous) return alerte("info", "info", h(e.nom), h(e.texte), `<div class="imp-rate">${bouton("Ouvrir « Plus »", "aller", { d: { v: "plus", racine: 1 }, cl: "creux", icone: "upload" })}</div>`); const T = e.tableau?.lignes?.length > 1 ? e.tableau : null, f = T ? Lecture.forme(T.lignes) : ""; return alerte("alerte", "triangle-alert", h(e.nom), h(e.texte), `<div class="imp-rate">${T ? bouton("Montrer les colonnes", "imp-montrer", { d: { v: i }, cl: "creux", icone: "sheet" }) : ""}<a class="btn creux" href="${h(`mailto:${CONFIG.mail}?subject=${encodeURIComponent("Mon Cap : un relevé que l’appli ne lit pas")}&body=${encodeURIComponent(`Bonjour,\n\nMon relevé n’est pas reconnu.\nMa banque : (à remplir)\nMessage : ${e.texte}${f ? `\n\nVoici sa forme, sans mes chiffres ni mon nom :\n${f}` : ""}`)}`)}" target="_blank" rel="noopener">${ico("mail", 20)}<span>Écrire au support</span></a></div>${f ? "<small>Le mail montre seulement la forme du relevé : chaque lettre devient « a », chaque chiffre « 9 ».</small>" : ""}`); };
 
 // --- choisir ---------------------------------------------------------------------------------------------
 // Pas d'attribut accept : le sélecteur d'Android griserait les fichiers dont il ne connaît pas l'extension (OFX, QIF, 940…).
@@ -56,29 +57,34 @@ function choisir() {
   <label class="depot">${ico("file-up", 44)}<b>Choisir mes documents</b><small>Autant que tu veux, mélangés</small><input type="file" multiple data-c="imp-fichier" aria-label="Choisir mes documents"></label>${Oeil.possible() ? `
   <label class="btn creux large imp-encore">${ico("image", 20)}<span>Choisir des photos ou des captures</span><input type="file" accept="image/*" multiple data-c="imp-fichier" aria-label="Choisir des photos ou des captures"></label>` : ""}
   <div class="imp-types">${TYPES().map(([i, t, x, d]) => `<div>${pastille(i, t, 46)}<b>${x}</b><small>${d}</small></div>`).join("")}</div>
-  <button class="lien" data-a="imp-aide">Où trouver mes documents ?</button>${note("lock", Oeil.possible() ? `Tes fichiers sont lus sur ton ${appareil()}. Pour une image, je te demande d’abord : c’est ${h(Oeil.nom())} qui la lit.` : `Ils sont lus sur ton ${appareil()}. Ils ne sont envoyés nulle part.`)}
+  <button class="lien" data-a="imp-aide">Où trouver mes documents ?</button>${note("lock", `Ils sont lus sur ton ${appareil()}${Oeil.possible() ? ", même les images" : ""}. Ils ne sont envoyés nulle part.`)}
   ${n || f ? `<div class="carte imp-appris">${ico("lightbulb", 20)}<span>${n ? `Je connais ${pluriel(n, "commerçant")} grâce à toi.` : "Je me souviens des colonnes de ta banque."}</span>${n ? `<button class="lien" data-a="regles">Voir</button>` : `<button class="lien" data-a="imp-oublier">Oublier</button>`}</div>` : ""}`;
 }
 const attente = () => `${avancee()}${parle(`Je lis ${h(S.nom || "ton fichier")}…`, { humeur: "pense" })}<div class="imp-attente" role="status">${ico("loader-circle", 40)}<p class="doux">Quelques secondes, tout se passe sur ton ${appareil()}.</p></div><button class="lien" data-a="imp-autre">Arrêter</button>`;
-// --- les images : montrées d'abord, envoyées seulement sur un bouton ------------------------------------------
-const mot = (n) => (n > 1 ? `mes ${n} images` : "mon image"), rates = () => S.erreurs.map(rate).join("");
-const vignettes = () => `<div class="imp-vues">${S.images.map((x) => `<figure data-k="im-${x.id}">${x.url ? `<img src="${x.url}" alt="${h(x.nom)}">` : `<span class="imp-vue-pdf">${ico(x.genre === "pdf" ? "file-text" : "image", 30)}</span>`}${x.url ? "" : `<figcaption>${h(x.nom)}</figcaption>`}<button class="rond" data-a="imp-im-oter" data-v="${x.id}" aria-label="Retirer ${h(x.nom)}">${ico("x", 18)}</button></figure>`).join("")}</div>`;
+// --- les images : lues par Pépite, sur l'appareil, sans rien envoyer ------------------------------------------
+const rates = () => S.erreurs.map(rate).join("");
+// Une image ratée n'est jamais une impasse : une autre image, un autre fichier, ou la main.
+const autrement = () => `<div class="imp-rate">${encore("Choisir une autre image")}${bouton("Noter à la main", "imp-main", { cl: "creux", icone: "pencil" })}</div>`;
+const vignettes = () => `<div class="imp-vues">${S.images.map((x) => `<figure data-k="im-${x.id}">${x.url ? `<img src="${x.url}" alt="${h(x.nom)}">` : `<span class="imp-vue-pdf">${ico(x.genre === "pdf" ? "file-text" : "image", 30)}</span>`}${x.url ? "" : `<figcaption>${h(x.nom)}</figcaption>`}${S.etape === "photos" ? `<button class="rond" data-a="imp-im-oter" data-v="${x.id}" aria-label="Retirer ${h(x.nom)}">${ico("x", 18)}</button>` : ""}</figure>`).join("")}</div>`;
+// La lecture s'est arrêtée, à la demande de la personne ou parce que le lecteur n'a pas pu s'ouvrir : les images sont encore là.
 function photos() {
-  const n = S.images.length, ia = h(Oeil.nom()), oui = Oeil.accord();
-  return `${rates()}${S.refusImages ? alerte("alerte", "triangle-alert", "Rien n’a été lu", h(S.refusImages)) : ""}${parle(oui ? `${n > 1 ? `J’ai ${n} images` : "J’ai une image"}. Je les fais lire à ${ia}, puis je range tout à sa place.`.replace("Je les fais", n > 1 ? "Je les fais" : "Je la fais") : `Les images, je ne sais pas les lire toute seule. ${ia} peut le faire, si tu es d’accord.`, { humeur: oui ? "content" : "clin" })}
+  const n = S.images.length;
+  return `${rates()}${S.refusImages ? alerte("alerte", "triangle-alert", "Rien n’a été lu", h(S.refusImages)) : ""}${parle(`${n > 1 ? `J’ai ${n} images` : "J’ai une image"}. Je ${n > 1 ? "les" : "la"} lis quand tu veux, sans rien envoyer.`, { humeur: "clin" })}
   ${vignettes()}
-  ${oui ? "" : `<div class="carte imp-accord"><b>Ton accord</b><p>J’accepte que Mon Cap envoie mes photos et PDF scannés à ${ia} (Anthropic, États-Unis), avec mon compte ${ia}, pour les lire. Tout ce qu’on y voit part avec, même un nom, un IBAN ou une dépense de santé, et je peux changer d’avis dans Plus.</p></div>`}
-  <div class="imp-choix">${bouton(S.refusImages ? "Réessayer" : oui ? `Lire ${mot(n)} avec ${ia}` : `J’accepte, lire ${mot(n)}`, "imp-im-lire", { icone: S.refusImages ? "refresh-cw" : "sparkles" })}${bouton("Non, ne rien envoyer", "imp-im-non", { cl: "creux" })}</div>
-  ${note("info", "Le PDF de ta banque reste plus sûr qu’une image : prends-le si tu l’as. Cache ce qui ne sert pas.")}<button class="lien" data-a="legal" data-v="confidentialite">Ce qui est envoyé, en détail</button>`;
+  <div class="imp-choix">${bouton(S.refusImages ? "Réessayer" : `Lire ${n > 1 ? `mes ${n} images` : "mon image"}`, "imp-im-lire", { icone: S.refusImages ? "refresh-cw" : "eye" })}${bouton("Choisir autre chose", "imp-im-non", { cl: "creux" })}</div>`;
 }
-const regarde = () => `${parle(`${S.vues ? `${S.vues} sur ${S.images.length}, je continue…` : S.images.length > 1 ? "Je regarde tes images…" : "Je regarde ton image…"}`, { humeur: "pense" })}<div class="imp-attente" role="status">${ico("loader-circle", 40)}<p class="doux">Entre 10 secondes et une minute. Reste sur cette page.</p></div><button class="lien" data-a="imp-im-stop">Arrêter</button>`;
+function regarde() {
+  const n = S.images.length, v = S.vues || { fait: 0, part: 0 }, p = Math.round(100 * Math.min(1, v.part || 0));
+  return `${parle(`${n > 1 ? `Je lis tes ${n} images` : "Je lis ton image"}, ici, sur ton ${appareil()}. Rien n’est envoyé.`, { humeur: "pense" })}
+  <div class="imp-lit" role="status"><progress max="100" value="${p}" aria-label="Lecture des images">${p} %</progress><p class="doux">${n > 1 ? `Image ${Math.min(n, v.fait + 1)} sur ${n}` : "Quelques secondes"}</p></div>${vignettes()}<button class="lien" data-a="imp-im-stop">Arrêter</button>`;
+}
 async function lireImages() {
-  const j = jeton, L = S.images; S.stop = new AbortController(); S.vues = 0; S.refusImages = ""; S.etape = "oeil"; rendre();
-  let r; try { r = await Oeil.lire(L, { signal: S.stop.signal, suivre: (n) => { if (j === jeton && S.etape === "oeil" && S.vues !== n) { S.vues = n; rendre(); } } }); } catch (e) { r = { documents: [], rates: [], arret: "panne", e }; }
-  if (j !== jeton || S.etape !== "oeil") return; if (r.arret === "stop") { S.etape = "photos"; return rendre(); }
-  if (!r.documents.length && r.arret) { S.refusImages = Oeil.raison(r.e || { code: r.arret }); S.etape = "photos"; return rendre(); }
-  // Rien n'est jamais perdu en silence : chaque image sans résultat est dite, et celles qu'un refus a laissées de côté aussi.
-  for (const x of r.rates) S.erreurs.push({ nom: x.nom, texte: x.texte, image: true }); if (r.arret) S.erreurs.push({ nom: "Il reste des images", texte: Oeil.raison({ code: r.arret }), image: true });
+  const j = jeton, L = S.images; S.stop = new AbortController(); S.vues = null; S.refusImages = ""; S.etape = "oeil"; rendre(); let dit = 0;
+  const suivre = (v) => { if (j !== jeton || S.etape !== "oeil") return; const t = Date.now(); if (S.vues?.fait === v.fait && t - dit < 250) return; dit = t; S.vues = v; rendre(); };
+  let r; try { r = await Oeil.lire(L, { signal: S.stop.signal, suivre }); } catch { r = { documents: [], rates: [], arret: "Je n’ai pas réussi à lire ces images. Réessaie, avec moins d’images à la fois si besoin." }; }
+  if (j !== jeton || S.etape !== "oeil") return; if (r.arret) { S.refusImages = r.arret === "stop" ? "" : r.arret; S.etape = "photos"; return rendre(); }
+  // Rien n'est jamais perdu en silence : chaque image sans résultat est dite.
+  for (const x of r.rates) S.erreurs.push({ nom: x.nom, texte: x.texte, image: true });
   oublierImages(); let hors = [];
   for (const d of r.documents) {
     if (d.genre === "operations") { S.nom = d.nom; prendre(d.releve, false); continue; }
@@ -122,16 +128,16 @@ async function lireSuite() {
     let r, b; const o = () => ({ formats: { ...E.appris?.formats, ...S.formats }, ...(S.mdp || S.cle ? { motDePasse: S.mdp || S.cle } : {}) });
     try { b = new Uint8Array(await f.arrayBuffer()); r = await Lecture.lireReleve(b, f.name, o()); if (r.motDePasse && !S.mdp) r = { ...r, motDePasse: "requis" }; if (!r.motDePasse && S.mdp) S.cle = S.mdp; } catch { r = { ok: false, erreur: "Je n’arrive pas à lire ce fichier. Télécharge-le à nouveau, ou essaie un autre format." }; }
     if (j !== jeton) return;
-    if (b && r.image && Oeil.possible()) { mettreImage(f, b, r.format === "pdf" ? "pdf" : "image"); continue; }
+    if (b && r.image && Oeil.possible()) { mettreImages(r.images || [{ nom: f.name, octets: b, genre: r.format === "pdf" ? "pdf" : "image" }]); continue; }
     // Ni opération sûre, ni mot de passe demandé : c'est peut-être une liste de placements. Elle est rangée après les relevés.
     if (b && !r.motDePasse && (!r.ok || r.tableau?.questions?.length)) { const t = await Lecture.lirePortefeuille(b, f.name, o()).catch(() => null); if (j !== jeton) return; if (t?.ok && (t.lignes.length || t.liquidites > 0)) { deCote(t, f.name); continue; } if (t && !t.motDePasse && !r.ok && nav.p.v === "portefeuille" && parcours() === "patrimoine") r = { ok: false, erreur: t.erreur || "Je ne trouve aucun placement dans ce fichier." }; }
     // Un PDF que je ne comprends ni comme relevé, ni comme liste : ses pages peuvent se regarder.
-    if (b && r.format === "pdf" && !r.ok && !r.motDePasse && !r.nous && Oeil.possible()) { mettreImage(f, b, "pdf"); continue; }
+    if (b && r.format === "pdf" && !r.ok && !r.motDePasse && !r.nous && Oeil.possible()) { mettreImages([{ nom: f.name, octets: b, genre: "pdf" }]); continue; }
     if (traiter(r)) return rendre();
   }
-  if (S.images.length) S.etape = "photos"; else finir(); rendre();
+  if (S.images.length) return lireImages(); finir(); rendre();
 }
-function mettreImage(f, octets, genre) { let url = null; if (genre === "image" && [0xff, 0x89, 0x47, 0x52].includes(octets[0])) try { url = URL.createObjectURL(new Blob([octets])); } catch { url = null; } S.images.push({ id: id(), nom: f.name, octets, genre, url, motDePasse: S.mdp || S.cle || undefined }); S.mdp = ""; S.file.shift(); S.cours = null; }
+function mettreImages(L) { for (const { nom, octets, genre = "image" } of L) { let url = null; if (genre === "image" && [0xff, 0x89, 0x47, 0x52].includes(octets[0])) try { url = URL.createObjectURL(new Blob([octets])); } catch { url = null; } S.images.push({ id: id(), nom, octets, genre, url, motDePasse: S.mdp || S.cle || undefined }); } S.mdp = ""; S.file.shift(); S.cours = null; }
 function deCote(lu, nom) {
   S.mdp = ""; S.file.shift(); S.cours = null;
   if (parcours() !== "patrimoine") return refuserPlacements(nom);
@@ -368,7 +374,7 @@ const garderPortes = () => { const P = S.portes; vider(false); S.portes = P; };
 const redire = () => { oublierCalcul(); rendre(); };
 agir({
   // Sans abonnement, la page d'abonnement garde l'import demandé : il s'ouvre dès que l'achat est fait.
-  importer: (d) => { if (E.parcours && !importPermis()) return aller("abonnement", { suite: "importer", quoi: d.v || "releve" }); vider(); aller("importer", { v: d.v || "releve" }); },
+  importer: (d) => { if (E.parcours && !importPermis()) return aller("abonnement", { suite: "importer", quoi: d.v || "releve" }); vider(); Oeil.preparer(); if (parcours() === "patrimoine") Catalogue.ouvrir(() => {}).catch(() => {}); aller("importer", { v: d.v || "releve" }); },
   "imp-autre": () => { vider(); rendre(); }, "imp-aide": () => ouvrir("imp-aide", feuilleAide),
   "imp-oublier": () => { const r = photo(); maj(() => { delete E.appris; }); dire("J’ai tout oublié", { annuler: r }); },
   // Un relevé envoyé par « Partager » depuis l'appli de la banque : comme s'il avait été choisi ici.
@@ -377,8 +383,9 @@ agir({
     const L = [...(el.files || [])]; el.value = ""; if (!L.length) return; vider(); oublierCalcul();
     return lancer(L);
   },
-  "imp-im-lire": () => { if (!S.images.length || S.etape !== "photos") return; if (!Oeil.accord()) Oeil.accorder(true); vibrer(8); return lireImages(); },
-  "imp-im-non": () => { const L = S.images.map((x) => x.nom); oublierImages(); S.refusImages = ""; S.erreurs.push({ nom: L.join(", "), texte: "Je n’ai rien envoyé, donc rien lu. Prends plutôt le PDF ou le CSV de ta banque : je les lis ici, sans rien envoyer.", image: true }); finir(); rendre(); },
+  "imp-im-lire": () => { if (!S.images.length || S.etape !== "photos") return; vibrer(8); return lireImages(); },
+  "imp-im-non": () => { oublierImages(); S.refusImages = ""; finir(); rendre(); },
+  "imp-main": () => { vider(); aller(parcours() === "patrimoine" && nav.p.v === "portefeuille" ? "ajouter" : "mois", {}, { racine: true }); if (nav.page === "mois") faire("op-neuve"); },
   "imp-im-oter": (d) => { const x = S.images.find((y) => y.id === d.v); if (x?.url) URL.revokeObjectURL?.(x.url); S.images = S.images.filter((y) => y !== x); vibrer(); if (!S.images.length) finir(); rendre(); },
   "imp-im-stop": () => { S.stop?.abort(); },
   "imp-encore": (d, el) => { const L = [...(el.files || [])]; el.value = ""; if (!L.length) return; S.erreurs = []; oublierCalcul(); return lancer(L); },

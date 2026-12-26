@@ -33,5 +33,5 @@ test("le premier mois est celui d’aujourd’hui, même le 26", async () => {
 });
 test("une dépense d’avant le budget : Pépite dit le même chiffre que la page", async () => {
   poser(decembre({ depenses: [P("co", "Courses", 12000, [{ id: "o1", montant: 1350, note: "", date: "2026-12-26" }])] }), "budget");
-  const r = String(await fil().parle("j'ai payé 8 euros de courses hier")); assert.doesNotMatch(r, /21,50/); assert.match(page(), /13,50 € dépensés sur 120 €/);
+  const r = String(await fil().parle("j'ai payé 8 euros de courses hier")); assert.match(r, /Il reste 106,50 € sur ce poste.*déjà comptée dans ton solde/); assert.match(page(), /Courses reste 106,50 € 21,50 € dépensés sur 128 €/, "la dépense d’avant se voit dans son poste, et le reste ne change pas");
 });

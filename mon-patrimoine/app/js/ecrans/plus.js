@@ -14,7 +14,6 @@ import { lignesExport, texteCsv } from "../calculs/tableau-export.js";
 import { legal } from "./legal.js";
 import { enLigne, salon, choixEnLigne } from "../services/api.js";
 import * as IA from "../services/ia.js";
-import * as Oeil from "../services/oeil.js";
 import * as Verrou from "../services/verrou.js";
 import { ligneProteger } from "./connexion.js";
 import * as Fils from "../services/conversations.js";
@@ -37,7 +36,7 @@ function reglagesPepite() {
   ${!app ? "" : inter("pep-prevenir", E.reglages.notifs && n !== "discrete", "Me prévenir au bon moment", { aide: n === "discrete" ? "Seulement si elle n’est pas « Discrète »" : "Une notification, jamais de montant dedans" }) + inter("rappel", E.reglages.rappel, "Me rappeler chaque mois", { aide: E.reglages.rappel ? `Le ${E.reglages.rappel} à 18 h 30` : "Le jour où ta paye arrive" })}
   ${greffon("CerveauLocal") ? inter("pep-ia", E.reglages.iaTelephone, "M’aider avec l’IA de ton téléphone", { aide: "Quand je ne comprends pas une phrase. Ta phrase reste sur ton appareil, mais Google reçoit des mesures techniques d’usage." }) : ""}
   ${IA.possible() ? `<div class="champ"><span class="et">Une IA connectée, si tu veux</span>${segments("chat-accord", choixEnLigne(), E.reglages.enligne || "non", { nom: "IA connectée" })}<small>Pépite réfléchit d’abord sur ton appareil. Quand elle ne sait pas, elle peut demander à ${h(IA.nom())}.</small></div>` : ""}<details class="det" data-k="pep-plus"><summary><span>Pour aller plus loin</span></summary>${bouton("Demander à mon IA", "mon-ia", { cl: "creux", icone: "sparkles" })}
-  ${coupees ? bouton(`Réentendre les idées coupées (${coupees})`, "pep-reentendre", { cl: "creux", icone: "lightbulb" }) : ""}${bouton("Voir son équipe d’agents", "starflit", { cl: "creux", icone: "users" })}</details>${Oeil.possible() && Oeil.accord() ? inter("pep-photos", true, "Faire lire mes images", { aide: `Tes photos et PDF scannés partent chez ${h(Oeil.nom())} (Anthropic, États-Unis), avec ton compte, quand tu touches « Lire ». Ce qui est déjà parti suit les règles d’Anthropic.` }) : ""}</div>`;
+  ${coupees ? bouton(`Réentendre les idées coupées (${coupees})`, "pep-reentendre", { cl: "creux", icone: "lightbulb" }) : ""}${bouton("Voir son équipe d’agents", "starflit", { cl: "creux", icone: "users" })}</details></div>`;
 }
 export function plus() {
   const p = PARCOURS.find((x) => x.id === parcours()), { suite } = medailles(), A = avancer(moi());
@@ -61,7 +60,6 @@ export function remettre(x) { x.abo = E.abo; x.accord = E.accord; x.reglages.rap
 export function repartir() { const x = neuf(); Rappels.retirer().catch(() => {}); Rappels.couper().catch(() => {}); Verrou.effacer(); Fils.oublier(); remplacer(x); maj(); aller("accueil", {}, { racine: true }); }
 let jour = 1;
 agir({
-  "pep-photos": () => { Oeil.accorder(false); dire("C’est retiré. Je te redemanderai avant d’envoyer une image."); },
   medailles: () => ouvrir("medailles", () => feuille("Mes médailles", `<div class="m-grille">${medailles().L.map(([i, t, s, ok]) => `<div class="${ok ? "on" : ""}"><i>${ico(i, 30)}</i><b>${t}</b><small>${s}</small></div>`).join("")}</div>`)),
   theme: (d) => maj(() => { E.reglages.theme = d.o; }), discret: () => { vibrer(8); maj(() => { E.reglages.discret = !E.reglages.discret; }); }, vibre: () => { maj(() => { E.reglages.vibre = !E.reglages.vibre; }); vibrer(); },
   rappel: () => { if (!Rappels.possible()) return dire("Mets un rappel dans l’agenda de ton téléphone, le jour de ta paye."); if (E.reglages.rappel) return Rappels.retirer().then(() => dire("Rappel retiré")); jour = 1; ouvrir("rappel", () => feuille("Me rappeler chaque mois", `<p class="doux">Ta paye arrive quel jour, en général ?</p><div class="jours">${Array.from({ length: 28 }, (_, i) => `<button class="${jour === i + 1 ? "on" : ""}" data-a="rappel-jour" data-v="${i + 1}">${i + 1}</button>`).join("")}</div>`, { pied: bouton("Activer le rappel", "rappel-ok", { icone: "bell" }) })); },

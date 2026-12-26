@@ -28,7 +28,7 @@ export function jourVu(x, jour) {
   for (const a of [an, an - 1]) { const n = morceaux(`${s} ${a}`), e = n?.iso || (n && selon(n, "jma")); if (juste(e)) return e; } return null;
 }
 
-const TYPES = { action: "action", etf: "etf", fonds: "fonds", obligation: "obligations", "fonds-euros": "fonds-euros", scpi: "scpi", crypto: null, monetaire: "monetaire", "unite-de-compte": null, or: "or-papier", "private-equity": "private-equity" };
+const TYPES = { action: "action", etf: "etf", fonds: "fonds", obligation: "obligations", "fonds-euros": "fonds-euros", scpi: "scpi", crypto: null, monetaire: "monetaire", "unite-de-compte": null, or: "or-papier", "private-equity": "private-equity", crowdfunding: "crowdfunding-immo" };
 const ESPECES = /^(?:liquidites?|especes|cash|solde especes|compte especes|solde disponible|disponible|montant disponible)\b/;
 // Une ligne vue. La valeur, le gain et le pourcentage disent ce qu'elle a coûté : c'est le site qui calcule.
 function ligne(l, dev, avis) {
@@ -42,15 +42,22 @@ function ligne(l, dev, avis) {
   const parGain = v !== null && gain !== null && v - gain > 0 ? v - gain : null, parPct = v !== null && pct !== null && pct > -100 ? v / (1 + pct / 100) : null, deduit = parGain !== null && parPct !== null ? (pareil(parGain, parPct, 0.02) ? parGain : null) : parGain ?? parPct;
   if (cout === null && deduit !== null) cout = deduit; else if (cout !== null && deduit !== null && !pareil(cout, deduit, 0.03)) avis.push(`« ${dit} » : le prix d’achat et le gain affichés ne vont pas ensemble. Vérifie cette ligne.`);
   if (achat === null && q && cout !== null) achat = cout / q; if (q === null && v === null) return { muette: dit };
-  const sigle = /^[A-Z0-9.]{1,12}$/.test(texte(l.symbole, 14)) ? texte(l.symbole, 14) : null, t = nonCote({ nom, isin, symbole: sigle }) ? "private-equity" : texte(l.type, 24).toLowerCase(); return { nom: dit, isin, symbole: sigle, quantite: q, prix: cts(prix), prixAchat: cts(achat), valeur: entier(v), cout: entier(cout), devise: d, ...(TYPES[t] ? { classe: TYPES[t] } : {}) };
+  const sigle = /^[A-Z0-9.]{1,12}$/.test(texte(l.symbole, 14)) ? texte(l.symbole, 14) : null, t = nonCote({ nom, isin, symbole: sigle }) ? "private-equity" : texte(l.type, 24).toLowerCase(); return { nom: dit, isin, symbole: sigle, quantite: q, prix: cts(prix), prixAchat: cts(achat), valeur: entier(v), cout: entier(cout), devise: d, ...(TYPES[t] ? { classe: TYPES[t] } : {}), ...(t === "crowdfunding" ? { enveloppe: "crowdfunding" } : {}) };
 }
 const memeLigne = (a, b) => (a.isin && b.isin ? a.isin === b.isin : plat(a.nom) === plat(b.nom)), memesChiffres = (a, b) => a.quantite === b.quantite && a.valeur === b.valeur;
 const plusPlein = (a, b) => { const r = { ...a }; for (const k in b) if (r[k] === null || r[k] === undefined) r[k] = b[k]; return r; };
 // Un compte montré par son seul total sur un écran d'accueil : la ligne « montant global » de cette enveloppe.
 const GLOBAUX = { pea: "pea", cto: "cto", "assurance-vie": "assurance-vie", per: "per" };
 
+// Ce que le lecteur a vu sans en être sûr : toujours dit, avant le reste. Un chiffre douteux n'entre jamais en silence.
+const citer = (L) => { const N = [...new Set(L.map((x) => texte(x, 40)).filter(Boolean))], n = N.slice(0, 4).map((x) => `« ${x} »`).join(", "); return N.length > 4 ? `${n} et ${N.length - 4} autre${N.length > 5 ? "s" : ""}` : n; }, liste = (x) => (Array.isArray(x) ? x : []);
+function hesiter(D) {
+  const R = [], d = citer(liste(D.doutes)), m = citer(liste(D.muets)); if (d) R.push(`Je ne suis pas sûre du montant de ${d}. Compare avec ton image.`); if (m) R.push(`Je vois ${m}, mais pas son montant : ajoute-le à la main, ou reprends la capture.`);
+  if (D.incertain) R.push("Je lis des noms et des montants, mais je ne reconnais pas cet écran. Vérifie que ce sont bien des placements.");
+  if (D.jour) R.push("Le pourcentage affiché est celui d’une journée ou d’une période : je ne l’ai pas pris pour ton gain."); if (D.flou) R.push("Rien sur cette image ne dit si l'argent entre ou sort. J’ai deviné d’après les noms : vérifie les plus et les moins."); return R;
+}
 function placements(D, ctx) {
-  const avis = [], dev = devise(D.devise), L = []; let especes = pos(D.especes), muettes = 0;
+  const avis = hesiter(D), dev = devise(D.devise), L = []; let especes = pos(D.especes), muettes = 0;
   for (const x of Array.isArray(D.lignes) ? D.lignes.slice(0, 400) : []) {
     const l = ligne(x, dev, avis); if (!l) continue; if (l.muette) { muettes++; continue; } if (!l.isin && ESPECES.test(plat(l.nom))) { especes ??= (l.valeur ?? 0) / 100; continue; }
     const i = L.findIndex((y) => memeLigne(y, l)); if (i < 0) { L.push(l); continue; } const y = L[i];
@@ -65,7 +72,7 @@ function placements(D, ctx) {
   return { genre: "placements", images: ctx.images, lu: { ok: true, format: "photo", photo: true, banque: texte(D.etablissement, 40) || null, produit: texte(D.produit, 80), enveloppe: texte(D.enveloppe, 20) || (crypto ? "crypto" : null), devise: dev, date: jourVu(D.date, ctx.jour), lignes: L, liquidites: especes > 0 ? entier(especes) : null, total, verifie, sur: verifie ? 0.95 : 0.8, avis: avis.slice(0, 6) } };
 }
 function comptes(D, ctx) {
-  const avis = [], C = [], globaux = []; let futures = 0, illisibles = 0;
+  const avis = hesiter(D), C = [], globaux = []; let futures = 0, illisibles = 0;
   for (const c of Array.isArray(D.comptes) ? D.comptes.slice(0, 40) : []) {
     if (!c || typeof c !== "object") continue; const nom = texte(c.nom, 40) || "Compte", solde = nb(c.solde), dev = devise(c.devise) || devise(D.devise), type = texte(c.type, 20).toLowerCase();
     if (GLOBAUX[type]) { if (solde > 0) globaux.push({ nom, isin: null, symbole: null, quantite: null, prix: null, prixAchat: null, valeur: entier(solde), cout: null, devise: dev, classe: GLOBAUX[type], enveloppe: type }); continue; }

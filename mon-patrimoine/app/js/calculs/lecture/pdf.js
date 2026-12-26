@@ -21,19 +21,19 @@ export async function lirePdf(octets, { motDePasse, titres } = {}) {
       for (const it of t.items) { if (!it.str?.trim()) continue; const m = L.Util.transform(v.transform, it.transform), h = Math.hypot(m[2], m[3]) || 8; if (Math.abs(m[1]) > Math.abs(m[0])) continue; M.push({ x: m[4], x1: m[4] + it.width, y: m[5], h, s: it.str }); } // le texte vertical des marges est laissé de côté
       n += M.length; if (n > 400000) throw new Refus("Ce PDF est trop long à lire. Prends plutôt un export CSV ou OFX."); pages.push(M); page.cleanup();
     }
-    if (n < 15) throw Object.assign(new Refus("Ce PDF est une image, sans texte à lire. Télécharge le relevé d'origine depuis le site de ta banque, ou prends un export CSV ou OFX."), { image: true });
+    if (n < 15) throw Object.assign(new Refus("Ce PDF est une image, et ce navigateur ne sait pas lire les images. Mets-le à jour, ou télécharge le relevé d'origine sur le site de ta banque."), { image: true });
     return titres ? enGrille(pages, titres) : enTableau(pages);
   } catch (e) { throw Object.assign(e, { format: "pdf" }); } finally { tache.destroy().catch(() => {}); ouvrier.destroy(); } // coupe net un fichier piégé qui tournerait sans fin
 }
 
 /** Un PDF scanné, page par page, en images : [Blob], avec coupe (une phrase) si toutes les pages n'y sont pas. */
-export async function enImages(octets, { motDePasse, max = 12, large = 1500 } = {}) {
+export async function enImages(octets, { motDePasse, max = 24, grand = 2400 } = {}) {
   const L = await charger(), ouvrier = new L.PDFWorker({ verbosity: 0 }), tache = L.getDocument({ worker: ouvrier, data: octets.slice(), password: motDePasse, isEvalSupported: false, enableXfa: false, useWorkerFetch: false, verbosity: 0 });
   try {
     const doc = await tache.promise, B = [];
     for (let i = 1; i <= Math.min(doc.numPages, max); i++) {
-      const page = await doc.getPage(i), v0 = page.getViewport({ scale: 1 }), v = page.getViewport({ scale: Math.min(4, large / v0.width) }), c = document.createElement("canvas"); c.width = Math.round(v.width); c.height = Math.round(v.height);
-      await page.render({ canvas: c, canvasContext: c.getContext("2d"), viewport: v, background: "#fff" }).promise; const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.88)); page.cleanup(); if (b) B.push(b); c.width = c.height = 0;
+      const page = await doc.getPage(i), v0 = page.getViewport({ scale: 1 }), v = page.getViewport({ scale: Math.min(4, grand / Math.max(v0.width, v0.height)) }), c = document.createElement("canvas"); c.width = Math.round(v.width); c.height = Math.round(v.height);
+      await page.render({ canvas: c, canvasContext: c.getContext("2d"), viewport: v, background: "#fff" }).promise; const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92)); page.cleanup(); if (b) B.push(b); c.width = c.height = 0;
     }
     if (doc.numPages > max) B.coupe = `J’ai lu les ${max} premières pages sur ${doc.numPages}. Pour la suite, prends un fichier plus court.`; return B;
   } catch (e) { throw e instanceof Refus ? e : new Refus("Je n’arrive pas à afficher ce PDF. Fais une capture d’écran de chaque page, puis choisis les captures."); } finally { tache.destroy().catch(() => {}); ouvrier.destroy(); }
@@ -79,6 +79,8 @@ function enGrille(pages, reconnait) {
   return { lignes: T, entete, dates: [] };
 }
 const joindre = (l) => l.C.map((c) => c.s).join(" "), ENTIER = /^[-+]?\s?(?:\d{1,3}(?:[ .,'\u2019]\d{3})+|\d{1,7})\s?-?$/;
+/** Ces pages ont-elles un tableau d'opérations, avec ses titres de colonnes ? */
+export const aTitres = (pages) => pages.some((M) => !!titresDe(enLignes(M)));
 export function enTableau(pages) {
   const P = recentrer(sansReperes(recouper(pages.map((M) => enLignes(M, true))).map((L) => { for (const l of L) l.C = l.C.flatMap(detacher); return dater(L); }))), T = [], dates = [], dehors = (l) => T.push([...(modele ? cols.map(() => "") : []), joindre(l)]); let modele = null, entete = "";
   const tetes = P.map(titresDe), premier = tetes.findIndex(Boolean); if (premier >= 0) modele = tetes[premier].C; const droites = []; let cols;

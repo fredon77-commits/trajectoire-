@@ -26,6 +26,7 @@ import "./ecrans/chat.js";
 import { barreDuBas } from "./ecrans/pepite-accueil.js";
 import { programmer } from "./services/rappels.js";
 import * as Dictee from "./services/dictee.js";
+import * as Oeil from "./services/oeil.js";
 import { accord, aDemander } from "./ecrans/accord.js";
 import { ouvert } from "./ecrans/verrou.js";
 import { grand, lateral, surveiller } from "./grand.js";
@@ -132,6 +133,8 @@ quandOuvert(() => { nav.page = E.parcours ? "mois" : debut(); nav.sens = "fond";
 rendu();
 document.documentElement.setAttribute("data-pret", "");
 const App = globalThis.Capacitor?.Plugins?.App;
+// Le lecteur d’images arrive au calme : ensuite, il marche même sans internet.
+quandOuvert(() => setTimeout(() => { if (E.parcours && !enDemo() && !navigator.connection?.saveData) Oeil.preparer(); }, 8000));
 quandOuvert(() => setTimeout(reveil, 1200)); Dictee.preparer().then((oui) => oui && rendre()); quandOuvert(() => programmer().catch(() => {})); menage().catch(() => {});
 surPartage((x) => quandOuvert(() => { if (x.souci) dire(x.souci === "gros" ? "C’est trop gros pour moi (8 Mo au plus)." : "Je n’ai pas pu ouvrir ce que tu m’envoies.", { ton: "non" }); else if (x.fichier) faire("imp-recu", x); else dire("Envoie-moi plutôt un fichier : un relevé en CSV, PDF ou OFX.", { ton: "non" }); })); // partagé depuis une autre appli
 App?.addListener?.("backButton", () => { if (!arriere()) App.minimizeApp?.(); });
