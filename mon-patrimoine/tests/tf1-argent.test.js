@@ -140,7 +140,7 @@ test("8 : le mois terminé dit ce qu'il resterait sans la paye jamais marquée, 
 test("75, 100, 152 : par jour, le même montant qu'à l'écran, arrondi en dessous ; le dernier jour, plus de « par jour »", async () => {
   const m = unMois("2027-01", { comptes: { cc: ["Compte courant", 3000, "2027-01-01"] }, revenus: [["Salaire", 1800, 0, { etat: "inclus" }]], depenses: [["Courses", 336.2, []]] }); poser("2027-01-01T10:00:00", "budget", m);
   assert.equal(Math.floor(Budget.parJour(Etat.bilanDe(m), m.cle) / 100), 10); await chacune(["je peux depenser combien par jour ?", "combien par jour ?", "j'ai droit à combien par jour ?", "cb je peux depenser par jour", "mon budget par jour ?", "combien je peux dépenser chaque jour ?"], /^Il te reste 336,20 € de dépenses prévues, soit 10 € par jour\.$/);
-  await chacune(["cb il me reste ?"], /il te restera [\d\s\u00a0\u202f,]+ €\. Il te reste 336,20 € de dépenses prévues, soit 10 € par jour\.$/);
+  await chacune(["cb il me reste ?", "combien il me reste ?"], /^Fin janvier, il te restera [\d\s\u00a0\u202f,]+ €\.$/);
   le("2027-01-31T10:00:00"); await chacune(["je peux depenser combien par jour ?"], /^Il te reste 336,20 € de dépenses prévues, et c’est le dernier jour du mois\.$/);
 });
 

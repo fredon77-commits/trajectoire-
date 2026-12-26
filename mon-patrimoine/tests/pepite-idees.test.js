@@ -9,7 +9,7 @@ const mois = (x = {}) => ({ ...moisVide(CLE), etapes: { ...OK }, genere: +le(1),
 const etat = (x = {}, plus = {}) => ({ parcours: "epargne", courant: CLE, personnes: [{ id: "p", nom: "Alix" }], mois: { [CLE]: mois(x) }, actifs: [], histo: [], reglages: {}, ...plus });
 const charge = (id, nom, montant, jour, plus = {}) => ({ id, nom, icone: "receipt", montant, jour, compte: "a", etat: "avenir", ...plus });
 const poste = (id, nom, budget, ops = []) => ({ id, nom, icone: "tag", budget, compte: "a", ops: ops.map(([montant, j], i) => ({ id: id + i, montant, date: `${CLE}-${String(j).padStart(2, "0")}` })) });
-const paye = { id: "r", nom: "Salaire", montant: 180000, compte: "a", etat: "inclus" };
+const paye = { id: "r", nom: "Salaire", montant: 180000, compte: "a", etat: "inclus", jour: 1 };
 const de = (L, s) => L.find((x) => x.sujet === s);
 
 test("rien à dire sans parcours ou sans mois", () => {
@@ -69,6 +69,7 @@ test("épargne : seulement quand tout est rentré, et le montant est celui du bi
   assert.ok(i.texte.replace(/\s/g, "").includes(`${bilan(E.mois[CLE]).resteAPlacer / 100}€`)); assert.deepEqual(i.action, ["mis-neuf", {}]);
   assert.equal(de(idees(etat({ ...x, revenus: [{ ...paye, etat: "avenir" }] }), le(10)), "epargne"), undefined);
   assert.equal(de(idees(etat(x, { parcours: "patrimoine" }), le(10)), "epargne").action[0], "vers-plan");
+  assert.equal(de(idees(etat({ ...x, revenus: [{ ...paye, jour: undefined }] }), le(10)), "epargne"), undefined, "sans le jour de la paye, aucun montant");
 });
 test("épargne gelée : elle n'est pas encore partie du compte, et l'écran gère déjà le manque", () => {
   const E = etat({ gel: 60000, revenus: [paye], charges: [charge("l", "Loyer", 60000, 11)] }), L = idees(E, le(10)); assert.equal(de(L, "trop-juste"), undefined); assert.equal(de(L, "rouge"), undefined);
@@ -86,7 +87,7 @@ test("mois qui coince : l'écran le dit déjà, Pépite n'ajoute que ce qui pres
 });
 test("mois suivant, charge en hausse, bonne nouvelle, oubli", () => {
   const E = etat({ charges: [charge("s", "Streaming", 1399, null)], revenus: [paye] }), m2 = { ...moisSuivant(E.mois[CLE], "2027-04"), genere: +le(1, 10, 3), etapes: OK, comptes: [{ id: "a", personne: "p", nom: "C", solde: 200000 }], charges: [charge("s", "Streaming", 1599, null)], revenus: [paye] };
-  assert.equal(de(idees(E, le(24)), "mois-suivant"), undefined); assert.deepEqual(de(idees(E, le(26)), "mois-suivant").action, ["nouveau-mois", { v: "2027-04" }]); assert.deepEqual(de(idees(E, le(3, 10, 3)), "mois-suivant").action, ["nouveau-mois", { v: "2027-04" }]);
+  assert.equal(de(idees(E, le(24)), "mois-suivant"), undefined); assert.equal(de(idees(E, le(31)), "mois-suivant"), undefined, "pas avant le 1er : sans les soldes de ce jour-là, il ne mène à rien"); assert.deepEqual(de(idees(E, le(3, 10, 3)), "mois-suivant").action, ["nouveau-mois", { v: "2027-04" }]);
   const F = { ...E, courant: "2027-04", mois: { ...E.mois, "2027-04": m2 } }, L = idees(F, le(16, 10, 3)); assert.equal(de(L, "hausse"), undefined, "« a augmenté » contredisait la réponse déjà donnée dans l’étape"); assert.equal(de(L, "bravo").action, null); assert.equal(de(idees(F, le(10, 10, 3)), "bravo"), undefined);
   const O = etat({ depenses: [poste("c", "Courses", 40000, [[2000, 3]])] }); assert.equal(de(idees(O, le(7)), "oubli"), undefined); assert.match(de(idees(O, le(8)), "oubli").texte, /3 mars/);
 });

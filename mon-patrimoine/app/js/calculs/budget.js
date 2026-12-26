@@ -82,6 +82,9 @@ export function dejaDedans(m, compte, jour) {
 // Une dépense notée après coup : payée avant le jour où le solde a été recopié, elle est déjà dedans (true). Après, non (false).
 // Le même jour, rien ne permet de le savoir : null, et l'appli le demande. Le solde de fin d'un mois fini contient aussi son dernier jour ; ce jour-là, la journée n'est pas finie, donc on demande encore.
 const cloture = (c, mois) => !!c?.soldeLe && c.soldeLe >= finDuMois(mois.cle) && dateIso(new Date()) > c.soldeLe;
+// Le solde du dernier jour dit la vérité : ce qui n'était pas passé ce jour-là ne compte plus dans ce mois. Une charge reportée au mois d'après (reporte) non plus.
+export const soldeDeFin = (mois, x) => cloture(mois.comptes.find((c) => c.id === x.compte) || mois.comptes[0], mois);
+const compteIci = (mois, x, fini) => !x.reporte && (!fini || estPassee(x) || !soldeDeFin(mois, x));
 export function dejaDansSolde(mois, compte, date) {
   const c = mois.comptes.find((x) => x.id === compte) || mois.comptes[0]; if (!c?.soldeLe || !Number.isFinite(c.solde) || !date) return false;
   return date < c.soldeLe || (date === c.soldeLe && (cloture(c, mois) ? true : null));
@@ -120,7 +123,7 @@ export function recevoirPartie(mois, id, montant, neuf, etat = mois.genere ? "pa
 export const estRepris = (r) => !!r.repris || /\b(repris|reprise|pris|pioche|retrait|retire|sorti|depuis|vir|virement)\b.*\b(livrets?|epargne(?! salariale)|ldds?|lep|pel|cel|assurance vie)\b/.test(nomPlat(r.nom));
 // Options : fini (mois terminé), personnes (pour reconnaître le compte commun), partage ("revenus" ou "moitie").
 export function bilan(mois, { fini = false, personnes = [], partage = "revenus" } = {}) {
-  const { comptes = [], charges = [], depenses = [], revenus = [], versements = [] } = mois;
+  const { comptes = [], depenses = [], versements = [] } = mois, [charges, revenus] = [mois.charges || [], mois.revenus || []].map((L) => L.filter((x) => compteIci(mois, x, fini)));
   const soldes = somme(comptes, (c) => c.solde);
   const aRecevoir = somme(revenus.filter((r) => r.etat !== "inclus"), (r) => r.montant);
   const chargesAVenir = somme(charges.filter((c) => c.etat !== "inclus"), (c) => c.montant);
@@ -270,7 +273,7 @@ export function noterAilleurs(mois, poste, op, fini = false) {
 }
 export const finDuMois = (cle) => { const [a, m] = cle.split("-").map(Number); return `${cle}-${new Date(a, m, 0).getDate()}`; };
 // Un mois fini est sûr quand ses soldes ont été recopiés à la fin, et que tout ce qui devait passer est passé. Sinon son reste n'est qu'un calcul.
-export const finSure = (mois) => mois.comptes.length > 0 && mois.comptes.every((c) => Number.isFinite(c.solde) && c.soldeLe >= finDuMois(mois.cle)) && [...mois.charges, ...mois.revenus].every((x) => estPassee(x) || !x.montant);
+export const finSure = (mois) => mois.comptes.length > 0 && mois.comptes.every((c) => Number.isFinite(c.solde) && c.soldeLe >= finDuMois(mois.cle));
 // Ce qui était prévu et n'a jamais été noté. Une fois le mois fini, le bilan le compte comme jamais dépensé.
 export const pasNote = (mois) => somme(mois.depenses, (d) => Math.max(0, (d.budget || 0) - depense(d)));
 export const parJour = (b, cle, jour) => { const j = joursRestants(cle, jour); return j ? Math.floor(Math.min(b.resteBudgets, Math.max(0, b.sansDepenser ?? b.resteBudgets)) / j) : 0; };
@@ -332,7 +335,7 @@ export const planRepris = (tous, cle) => { const de = Object.keys(tous).filter((
 export const habituel = ({ leger, ...d }) => (leger?.de && leger.a === d.budget ? { ...d, ...leger.de } : d);
 // suite : { des, champs }, un changement décidé pour plus tard (voir changerSuite).
 // habituel : le montant de tous les mois, quand celui-ci ne valait que pour ce mois. prevu : le revenu entier, avant d'arriver en plusieurs fois.
-const suivante = ({ dedans, suite, habituel: h, prevu, ...x }, cle) => { const y = { ...x, ...(Number.isFinite(h) ? { montant: h } : Number.isFinite(prevu) ? { montant: prevu } : {}) }; return !suite ? y : cle >= suite.des ? { ...y, ...suite.champs } : { ...y, suite }; };
+const suivante = ({ dedans, suite, reporte, habituel: h, prevu, ...x }, cle) => { const y = { ...x, ...(Number.isFinite(h) ? { montant: h } : Number.isFinite(prevu) ? { montant: prevu } : {}) }; return !suite ? y : cle >= suite.des ? { ...y, ...suite.champs } : { ...y, suite }; };
 export function moisSuivant(p, cle) {
   return {
     ...moisVide(cle),
@@ -346,7 +349,9 @@ export function moisSuivant(p, cle) {
 }
 
 // Des charges que la personne a vues en retard : leur jour était passé (sans date : le mois finissait) quand elle a recopié son solde, et elle ne les a pas dites passées. On propose de les reporter, sinon elles disparaissent avec le mois.
-export const chargesEnRetard = (p) => p.charges.filter((x) => { const c = p.comptes.find((y) => y.id === x.compte) || p.comptes[0]; return p.genere && !estPassee(x) && x.montant > 0 && c?.relu && c.soldeLe?.slice(0, 7) === p.cle && +c.soldeLe.slice(8) > (x.jour || 24); });
+export const chargesEnRetard = (p) => p.charges.filter((x) => { const c = p.comptes.find((y) => y.id === x.compte) || p.comptes[0]; return p.genere && !estPassee(x) && !x.reporte && x.montant > 0 && c?.relu && c.soldeLe?.slice(0, 7) === p.cle && (+c.soldeLe.slice(8) > (x.jour || 24) || c.soldeLe >= finDuMois(p.cle)); });
+// La réponse. partie : elle doit encore partir, elle quitte ce mois. Sinon elle est réglée : dans le solde noté, ou passée juste après s'il est du jour même.
+export const rangerRetards = (p, L, partie) => { const S = new Set(L.map((x) => x.id)), le = (x) => +((p.comptes.find((c) => c.id === x.compte) || p.comptes[0])?.soldeLe || "").slice(8); return { ...p, charges: p.charges.map((x) => (!S.has(x.id) ? x : partie ? { ...x, reporte: true } : { ...x, etat: x.jour && x.jour >= le(x) ? "passe" : "inclus" })) }; };
 // L'épargne gelée le mois d'avant et pas encore mise de côté : elle est toujours sur le compte, on propose de la garder. { cle, montant }, ou null si ce mois a déjà répondu (gel, gelVu).
 export function gelDAvant(tous, mois) {
   if (mois.gel > 0 || mois.gelVu) return null; const cle = tous[mois.reprise] ? mois.reprise : decaler(mois.cle, -1), p = cle < mois.cle ? tous[cle] : null, montant = p?.gel > 0 ? p.gel - somme(p.versements, (v) => v.montant) : 0;
@@ -390,17 +395,15 @@ export function enRoute(mois, trop, jour) {
   const L = mois.depenses.flatMap((d) => (d.ops || []).filter((o) => !o.inclus && o.montant > 0 && o.date && joursEntre(o.date, jour) <= 7).map((o) => ({ id: o.id, nom: o.note || d.nom, montant: o.montant, date: o.date }))); return trop > 0 ? combinaison(L, trop) || [] : [];
 }
 const joursEntre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
-// Range dans des postes ce qui est parti sans être noté : chacun en prend selon ce qu'il lui reste. Le nouveau solde le contient déjà. noter : une fonction qui rend { id, date, note }.
-export function rangerEcart(mois, { montant, compte }, postes, noter) {
-  const L = mois.depenses.filter((d) => postes.includes(d.id)); if (!L.length || !(montant > 0)) return mois;
-  const R = partEcart(mois, montant, postes); return { ...mois, depenses: mois.depenses.map((d) => (R[d.id] ? { ...d, ops: [...(d.ops || []), { ...noter(), montant: R[d.id], inclus: true, ...(compte && (comptesDe(d).length > 1 || compte !== d.compte) ? { compte } : {}) }] } : d)) };
+// Range dans des postes ce qui est parti sans être noté. R : { idDuPoste: montant }, tel que la personne l'a dit. Le nouveau solde le contient déjà. noter : une fonction qui rend { id, date, note }.
+export function rangerEcart(mois, R, compte, noter) {
+  return { ...mois, depenses: mois.depenses.map((d) => (R[d.id] ? { ...d, ops: [...(d.ops || []), { ...noter(), montant: R[d.id], inclus: true, ...(compte && (comptesDe(d).length > 1 || compte !== d.compte) ? { compte } : {}) }] } : d)) };
 }
 // L'inverse : de l'argent est arrivé sans être noté. quoi : « partie:<id> », une partie d'un revenu attendu, qui l'est d'autant moins ; « epargne », repris d'un livret ; « autre », une rentrée à part, pour ce mois seulement. Le nouveau solde le contient déjà.
 export function rangerArrivee(mois, { trop, compte }, quoi, neuf, jour) {
   if (!(trop > 0) || !quoi) return mois; if (quoi.startsWith("partie:")) return recevoirPartie(mois, quoi.slice(7), trop, neuf, "inclus"); if (!["epargne", "autre"].includes(quoi)) return mois;
   return { ...mois, revenus: [...mois.revenus, { id: neuf, ...(quoi === "epargne" ? { nom: "Argent repris", icone: "piggy-bank", repris: true } : { nom: "Autre argent reçu", icone: "banknote" }), montant: trop, compte: compte ?? mois.comptes[0]?.id, etat: "inclus", unefois: true, ...(jour ? { jour } : {}) }] };
 }
-export function partEcart(mois, montant, postes) { const L = mois.depenses.filter((d) => postes.includes(d.id)), P = L.map((d) => resteDe(d) || 0), R = repartir(montant, somme(P) ? P : L.map(() => 0)); return Object.fromEntries(L.map((d, i) => [d.id, R[i]])); }
 // Les lignes, en plus petit nombre, dont la somme fait exactement ce total. null si aucune, ou s'il y a trop de lignes pour que ce soit un indice.
 function combinaison(L, total) {
   if (L.length > 12) return null; let mieux = null, n = Infinity;

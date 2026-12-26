@@ -11,11 +11,19 @@ const MOTS = {
   jvais: "je vais", jvai: "je vais", jfais: "je fais", jgagne: "je gagne", jtouche: "je touche", jmets: "je mets", jmet: "je mets", jpaye: "je paye", jpaie: "je paie", jpense: "je pense", jcrois: "je crois", jsais: "je sais", jcompte: "je compte", jprends: "je prends", jvoudrais: "je voudrais", jvoulais: "je voulais", jrecois: "je reçois", "jreçois": "je reçois", jprevois: "je prévois", "jprévois": "je prévois",
   jai: "j’ai", suprime: "supprime", suprimer: "supprimer", suprim: "supprime", sup: "supprime", enleves: "enlève",
 };
-const NOMS = "apl|aah|rsa|elec|[ée]lec|abonnement|eau|hydro|internet|urssaf|auto|[ée]cole|appart|appartement|anniv|anniversaire|argent|imp[ôo]ts?|orthodontiste|orthophoniste|opticien|avance|acompte|[ée]pargne|allocation|allocs?";
+const NOMS = "apl|aah|rsa|elec|[ée]lec|essence|assurance|abonnement|eau|hydro|internet|urssaf|auto|[ée]cole|appart|appartement|anniv|anniversaire|argent|imp[ôo]ts?|orthodontiste|orthophoniste|opticien|avance|acompte|[ée]pargne|allocation|allocs?";
 const APRES_C = "(?!(?:est|[ée]tait|[ée]taient|sera|a|à|et|ou)(?!\\p{L}))(?=[\\p{L}\\d])";
 const REGLES = [
   [r(`${D}(${Object.keys(MOTS).filter((w) => w !== "sup").join("|")})${F}`), (w) => MOTS[w.toLowerCase()]],
   [r(`${D}tt?s? les${F}`), "tous les"], [r(`${D}ttes? les${F}`), "toutes les"], [r(`${D}tt${F}`), "tout"],
+  // « ma paye é tombé », « ma paye et arrivé », « son passé » : le verbe ; « 3438 sur le compte é jai eu ma paye » : et
+  [r(`(?<=\\p{L}\\s+)(?:é|è|et|ai|es)\\s+(?=(?:(?:bien|enfin|d[ée]j[àa])\\s+)?(?:arriv|tomb|pass[ée]e?s?(?!\\p{L})|venue?s?(?!\\p{L})|rentr[ée]|r[ée]gl[ée]))`), "est "], [r(`${D}é${F}`), "et"], [r(`${D}son\\s+(?=(?:(?:bien|toutes?|tous|d[ée]j[àa])\\s+)?(?:arriv[ée]|tomb[ée]|pass[ée]|r[ée]gl[ée]|pay[ée])e?s?${F})`), "sont "],
+  // les mots de tous les jours, écrits comme ils s'entendent
+  [r(`${D}(?:nn|nan)${F}`), "non"], [r(`${D}en\\s?f(?:ai|e|é|è)tt?e?${F}`), "en fait"], [r(`${D}(?:ouai?s?|ou[ée]p?|wai?s?|ouep)${F}`), "oui"], [r(`${D}corr?ige${F}`), "corrige"], [r(`${D}laiss(?:e|ez|é)\\s+tomb[ée]${F}`), "laisse tomber"], [r(`${D}pa(?=\\s*[.!?,]*$|\\s+(?:\\d|[çcs]a${F}|assez|enc|tro|le${F}|la${F}|les${F}|mettre${F}|not\\p{L}+|enlev\\p{L}+))`), "pas"], [r(`${D}pass(?=\\s+[àa]\\s+\\d)`), "passe"], [r(`(${D}(?:mon|mes|le|les|sur)\\s+)compt(s?)${F}`), "$1compte$2"], [r(`(?<=${D}pas\\s)sa(?=\\s*[.!?,]*$)`), "ça"],
+  [r(`${D}moi(?=\\s*(?:ci|prochain|dernier|pass[ée]|suivant)${F})`), "mois"], [r(`(?<=${D}ce\\s|\\d\\s*(?:€|euros?|balles?)?\\s+par\\s|${D}chaque\\s)moi(?=\\s*[.!?]*$)`), "mois"], [r(`${D}janvi[ée]r?${F}`), "janvier"], [r(`${D}f[ée]vri[ée]r?${F}`), "février"], [r(`${D}pr[ée]pare?(?=\\s+(?:moi\\s+)?(?:le\\s+mois|janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre))`), "prépare"],
+  [r(`${D}j\\s?pe(?:u[xt]?)?${F}`), "je peux"], [r(`${D}j\\s?t\\s+voul\\p{L}*`), "je voulais"], [r(`(?<!il\\s)${D}y\\s?a(?=\\s+(?:\\d|deux|trois|une?|des|pas|plus)${F})`), "il y a"], [r(`${D}fo(?=\\s+(?:pas?|que|le|la|les|mettre|enlev\\p{L}*|supprim\\p{L}*|not\\p{L}*|chang|corrig))`), "faut"],
+  // « cb g dépensé », « mettre cb de côté » : combien ; jamais « payé en cb », « ma cb »
+  [r(`(?<!${D}(?:en|par|ma|la|sa|ta|avec|carte|de|une|sans|numéro)\\s)${D}cb(?=\\s+(?:g|j|je|tu|on|il|ça|ca|si|de\\s+c[ôo]t\\p{L}*|pour|en|dans|sur|me|par|d['’]|reste)(?!\\p{L}))`), "combien"], [r(`(?<=${D}d[ée]pens[ée]\\s+en\\s)course(?!\\p{L})`), "courses"], [r(`(${D}(?:j\\s?['’]?\\s?ai|g|on\\s+a)\\s+)mi(?=\\s+\\d)`), "$1mis"], [r(`(\\d)\\s*balle(?=\\s|$)`), "$1 balles"], [r(`${D}le\\s+t[ée]l${F}`), "le téléphone"],
   // « lapl », « dapl », « lelec » : l'apostrophe oubliée
   [r(`${D}([ld])(${NOMS})${F}`), "$1’$2"],
   // « g un loyer », « g 212 », « g payé » : jamais « 500 g de viande »

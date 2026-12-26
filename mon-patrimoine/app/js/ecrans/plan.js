@@ -18,7 +18,7 @@ export const envNom = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "Autre";
 const planNeuf = (total, o = {}) => ({ montant: total, valide: false, rythme: "mois", ...o, lignes: [] });
 // Ce que le mois laisse à répartir : une indication, jamais écrite dans un plan déjà commencé. Un versement fait hors du plan est déjà parti.
 function dispo(m, b) {
-  if (!m.genere || !b.epargne) return 0;
+  if (!m.genere || !b.epargne || b.sansJour) return 0;
   return Math.max(0, b.epargne - somme(m.versements.filter((v) => !m.plan?.lignes.some((l) => l.id === v.id)), (v) => v.montant));
 }
 // Tant qu'elle n'a rien choisi ni rien écrit, la somme proposée suit le mois. Dès qu'il y a une ligne ou un montant à elle, plus rien ne bouge sans elle.
@@ -31,7 +31,7 @@ export function plan() {
   if (!m.plan) return `<section class="page-plan">${vide(m, b)}</section>`;
   return `<section class="page-plan" data-k="${m.plan.valide ? "check" : "plan"}">${m.plan.valide ? checklist(m, b) : edition(m, b)}</section>`;
 }
-const vide = (m, b) => `<div class="etat-vide">${pepite({ t: 110, humeur: "pense" })}<h1>Combien veux-tu placer ?</h1><p class="doux">${!m.genere ? "Ton mois n’est pas encore généré, mais tu peux déjà préparer tes versements." : dispo(m, b) ? `Ton mois te laisse ${eur(dispo(m, b))} à placer.` : b.epargne ? "Ton épargne du mois est déjà mise de côté." : "Ton reste de fin de mois ne dépasse pas ton matelas."} Écris le montant de ton choix.</p><div class="libre">${montant("plan-libre-montant", S.libre, { gros: true, focus: true, nom: "Somme à répartir" })}</div>${bouton("Choisir où je le mets", "plan-libre", { off: !S.libre, icone: "arrow-right" })}${m.genere ? "" : `<button class="lien" data-a="aller" data-v="mois" data-racine="1">Remplir mon mois d’abord</button>`}</div>`;
+const vide = (m, b) => `<div class="etat-vide">${pepite({ t: 110, humeur: "pense" })}<h1>Combien veux-tu placer ?</h1><p class="doux">${!m.genere ? "Ton mois n’est pas encore généré, mais tu peux déjà préparer tes versements." : dispo(m, b) ? `Ton mois te laisse ${eur(dispo(m, b))} à placer.` : b.sansJour ? `Je ne sais pas encore quel jour arrive « ${h(b.sansJour.nom)} » : choisis-le dans « Mon mois », et je te dirai combien tu peux mettre de côté.` : b.epargne ? "Ton épargne du mois est déjà mise de côté." : m.matelas === null ? "Tu n’as pas encore choisi ton matelas." : "Ton reste de fin de mois ne dépasse pas ton matelas."} Écris le montant de ton choix.</p><div class="libre">${montant("plan-libre-montant", S.libre, { gros: true, focus: true, nom: "Somme à répartir" })}</div>${bouton("Choisir où je le mets", "plan-libre", { off: !S.libre, icone: "arrow-right" })}${m.genere ? "" : `<button class="lien" data-a="aller" data-v="mois" data-racine="1">Remplir mon mois d’abord</button>`}</div>`;
 
 const rythmeDe = (p) => (p.rythme === "une" ? "une" : "mois");
 const choixSomme = (m, p, total) => `${segments("plan-rythme", [["mois", "Chaque mois"], ["une", "Une seule fois"]], rythmeDe(p), { nom: "Rythme" })}<p class="aide">${ico("info", 16)} ${rythmeDe(p) === "une" ? "Ce plan ne reviendra pas le mois prochain." : "Le mois prochain, tu retrouveras le même plan : mêmes lignes, mêmes montants."}${!m.genere ? " Ton mois n’est pas encore généré : vérifie que tu peux te passer de cette somme." : total ? ` Ce mois-ci te laisse ${eur(total)}.` : ""}</p>`;

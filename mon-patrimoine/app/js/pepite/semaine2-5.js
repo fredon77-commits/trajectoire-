@@ -1,7 +1,8 @@
 // L'épargne conseillée et le gel, comptés et dits de la même façon par l'écran et par Pépite. Et de petites aides partagées : fusion d'effets, accords.
 import { bilanDe, moisNom, parcours } from "../etat.js";
 import { eur } from "../ui.js";
-import { geler, somme, leJour } from "../calculs/budget.js";
+import { geler, somme } from "../calculs/budget.js";
+import { leRelais } from "./moisparle.js"; import { quelJour } from "./epargnedite.js";
 import { nu } from "./mots.js";
 import { montants } from "./nombres.js";
 
@@ -44,7 +45,7 @@ export const gelDit = (s, v) => (!(v > 0) ? null : /\bdegel\w* (?:moi )?xm\d/.te
 export function pourLaSuite(b) {
   if (b.gel || !b.jusqua) return 0; const x = b.fin + (b.dejaPlace - b.aSortir) - b.matelas - b.repris - b.garde - b.epargne; return x >= 100 ? x : 0;
 }
-const jusque = (b) => `jusqu’à « ${b.jusqua.nom} », ${leJour(b.jusqua.jour)} ${moisNom(b.jusqua.cle)}`;
+const jusque = (b) => `jusqu’à « ${b.jusqua.nom} », ${leRelais(b.jusqua)}`;
 /** La phrase de la carte : « Le reste, 2 659 €, doit te servir jusqu’à « Salaire », le 28 février ». */
 export const motSuite = (b) => (pourLaSuite(b) ? `Le reste, ${eur(pourLaSuite(b), { rond: true })}, doit te servir ${jusque(b)} : il paie ce qui passe avant.` : "");
 
@@ -60,7 +61,8 @@ export function pourquoiEpargne(s, E) {
 export function direPourquoi(m) {
   const b = bilanDe(m), avant = b.fin + (b.dejaPlace - b.aSortir), suite = pourLaSuite(b), x = b.epargne;
   if (b.gel) return dire(`${eur(b.gelReste || b.gel)}, c’est la somme que tu as gelée toi-même. Dis « dégèle » et je recalcule l’épargne possible.`);
-  return dire(`Sans rien mettre de côté, il te resterait ${eur(avant)} à la fin du mois. J’en garde ${eur(b.matelas)}, ton matelas.${b.repris ? ` J’enlève aussi ${eur(b.repris)}, que tu avais repris sur ton épargne.` : ""}${b.garde ? ` Ce mois-ci, il rentre peu : je garde encore ${eur(b.garde)} de réserve.` : ""}${suite ? ` Je garde aussi ${eur(suite)} pour payer ce qui passe avant « ${b.jusqua.nom} », ${leJour(b.jusqua.jour)} ${moisNom(b.jusqua.cle)}.` : ""}${b.sansJour ? ` Je ne sais pas quel jour arrive « ${b.sansJour.nom} », alors je garde aussi ${eur(b.sansJour.retenu)} pour tenir le mois d’après.` : ""} Le reste, c’est ce que tu peux mettre de côté : ${eur(x)}${b.dejaPlace ? `, dont ${eur(Math.min(x, b.dejaPlace))} déjà mis` : ""}. Si ton matelas change, ce chiffre change aussi.`);
+  if (b.sansJour) return dire(quelJour(b));
+  return dire(`Sans rien mettre de côté, il te resterait ${eur(avant)} à la fin du mois. J’en garde ${eur(b.matelas)}, ton matelas.${b.repris ? ` J’enlève aussi ${eur(b.repris)}, que tu avais repris sur ton épargne.` : ""}${b.garde ? ` Ce mois-ci, il rentre peu : je garde encore ${eur(b.garde)} de réserve.` : ""}${suite ? ` Je garde aussi ${eur(suite)} pour payer ce qui passe avant « ${b.jusqua.nom} », ${leRelais(b.jusqua)}.` : ""} Le reste, c’est ce que tu peux mettre de côté : ${eur(x)}${b.dejaPlace ? `, dont ${eur(Math.min(x, b.dejaPlace))} déjà mis` : ""}. Si ton matelas change, ce chiffre change aussi.`);
 }
 
 /* --- les effets d'une carte, quand plusieurs gestes se suivent --- */

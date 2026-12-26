@@ -16,7 +16,7 @@ export function monde(quoi = "simple", parcours = quoi === "riche" ? "patrimoine
   const x = etat.neuf(); x.parcours = parcours; x.intro = true; x.abo = { ...x.abo, actif: true, source: "simulation" }; x.personnes = [{ id: "p1", nom: "Moi", couleur: 1 }];
   const m = { cle: CLE, comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: null }], charges: [], depenses: [], revenus: [], versements: [], virementsFaits: [], matelas: null, etapes: {}, genere: null, plan: null };
   if (quoi !== "vide") {
-    m.comptes[0].solde = 90000; m.charges = [L("c1", "Loyer", 60000, { etat: "inclus" }), L("c2", "Internet", 2500, { jour: 28 }), L("c3", "Électricité, gaz", 8000)]; m.revenus = [L("r1", "Salaire", 180000, { etat: "inclus", icone: "banknote" }), L("r2", "CAF", 20000)];
+    m.comptes[0].solde = 90000; m.charges = [L("c1", "Loyer", 60000, { etat: "inclus" }), L("c2", "Internet", 2500, { jour: 28 }), L("c3", "Électricité, gaz", 8000)]; m.revenus = [L("r1", "Salaire", 180000, { etat: "inclus", icone: "banknote", jour: 1 }), L("r2", "CAF", 20000)];
     m.depenses = [P("d1", "Courses", 40000, { ops: [{ id: "o1", montant: 4200, note: "", date: `${CLE}-01` }] }), P("d2", "Restaurant", 10000), P("d3", "Essence", 12000), P("d4", "Autres dépenses", 5000, { fin: true })]; m.matelas = 20000; m.etapes = { comptes: 1, charges: 1, depenses: 1, revenus: 1, matelas: 1 }; m.genere = 1;
   }
   if (quoi === "couple") {

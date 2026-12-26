@@ -22,7 +22,7 @@ function vivre(graine, { comptes: nC }) {
     // La personne regarde sa banque : elle coche ce qui est vraiment passé, puis dit d'où vient le reste.
     const vue = () => nav.feuilles.filter((f) => !f.sort).at(-1)?.vue() || "", suite = () => faire("soldes-ok", {}, el()); suite();
     if (vue().includes('role="checkbox"')) { for (const x of [...M().charges, ...M().revenus].filter((y) => y.etat === "avenir")) { const m = vue().match(new RegExp(`data-v="${x.id}" role="checkbox" aria-checked="(true|false)"`)); assert.ok(m, `${x.id} proposé`); assert.equal(m[1], "false", "rien n'est coché d'avance"); if (passe.has(x.id)) faire("solde-passe", { v: x.id }); } suite(); }
-    const reste = vue().includes('data-a="ecart-ou"'); if (reste) for (const d of M().depenses) if (oublis.has(d.id)) faire("ecart-ou", { v: d.id }); if (reste && !M().depenses.some((d) => oublis.has(d.id))) assert.fail(`${graine} le ${j} : un écart demandé sans oubli`);
+    const reste = vue().includes('data-a="ecart-ou"'); if (reste) { const V = [...oublis.keys()]; for (const v of V) faire("ecart-ou", { v }); for (const v of V.slice(0, -1)) faire("ecart-combien", { v }, el(euros(oublis.get(v)))); } if (reste && !M().depenses.some((d) => oublis.has(d.id))) assert.fail(`${graine} le ${j} : un écart demandé sans oubli`);
     if (vue().includes('data-a="solde-vu"')) { assert.ok(M().charges.some((x) => x.etat === "avenir"), "la question porte sur une vraie charge"); faire("solde-vu", {}); } if (vue()) suite(); assert.equal(vue(), "", `foyer ${graine}, le ${j} : la feuille se ferme`);
     for (const c of CC) { assert.equal(M().comptes.find((x) => x.id === c.id).solde, banque[c.id]); vues[c.id] = j; } if (!reste && oubli >= 100) {
       // Le hasard : un revenu arrivé vaut, à un euro près, ce qui a été oublié. Le solde tombe juste, rien n'est demandé. La fiche de la ligne et une dépense notée après coup remettent tout d'aplomb.
@@ -31,10 +31,10 @@ function vivre(graine, { comptes: nC }) {
     }
     if (reste) { oubli = 0; oublis.clear(); } assert.equal(tous(M().depenses, (d) => Bu.depense(d)), reel.depense - oubli, `foyer ${graine}, le ${j} : dépensé`); return attendu;
   };
-  let oubli = 0; const oublis = new Set();
+  let oubli = 0; const oublis = new Map();
   for (let j = depart + 1; j <= 31; j++) {
     le(j); for (const x of charges) if (!passe.has(x.id) && x.jour + retard[x.id] <= j) { passe.add(x.id); banque[x.compte] -= x.montant; } for (const x of revenus) if (!passe.has(x.id) && x.jour <= j) { passe.add(x.id); banque[x.compte] += x.montant; }
-    for (let n = entre(0, 2); n--;) { const d = de(depenses), montant = entre(100, 9000); banque[d.compte] -= montant; reel.depense += montant; if (chance(0.35)) { oubli += montant; oublis.add(d.id); } else if (chance(0.25) && j < 31) faits.push([d, montant, j]); else noter(d, montant, j, j, false); }
+    for (let n = entre(0, 2); n--;) { const d = de(depenses), montant = entre(100, 9000); banque[d.compte] -= montant; reel.depense += montant; if (chance(0.35)) { oubli += montant; oublis.set(d.id, (oublis.get(d.id) || 0) + montant); } else if (chance(0.25) && j < 31) faits.push([d, montant, j]); else noter(d, montant, j, j, false); }
     if (chance(0.3) || j === 31) { if (faits.length) { for (const [d, m, k] of faits.splice(0)) noter(d, m, j, k, false); } recopier(j); if (chance(0.3)) { /* une dépense notée après coup, déjà dans le solde */ const d = de(depenses), i = M().depenses.find((x) => x.id === d.id), o = i.ops.find((y) => y.inclus && y.date < jourDe(j) && y.montant > 0); if (o) { faire("op-suppr", { e: d.id, v: o.id }); if (!M().depenses.find((x) => x.id === d.id).ops.some((y) => y.id === o.id)) { const avant = tous(M().depenses, (x) => Bu.depense(x)); noter(d, o.montant, j, +o.date.slice(8), true); assert.equal(tous(M().depenses, (x) => Bu.depense(x)), avant + o.montant); } } } }
   }
   const total = tous(CC, (c) => banque[c.id]), b = Etat.B(); assert.equal(oubli, 0, `foyer ${graine} : tout est rangé`); assert.equal(tous(M().depenses, (d) => Bu.depense(d)), reel.depense, `foyer ${graine} : dépensé`);

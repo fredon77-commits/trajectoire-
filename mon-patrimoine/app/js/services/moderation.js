@@ -556,7 +556,7 @@ export function violence(texte) {
 
 /** Quelqu'un agit sur la personne : « il me… », « mon mari m'a… ». Si Pépite ne comprend pas la suite, elle donne aussi le 3919. */
 export function visee(texte) {
-  const t = parler(preparer(texte).variantes[0]); if (COURANTS.test(t) || /\b(?:reste\w*|appri\w+|apprend\w*|aide\w*|manque\w*|plai\w+|pousse\w* a|force\w* a (?!coucher|le |lui )|suit dans|faut|semble|prelev\w+|rembours\w+|riches?|frappe qu|uno|echecs|jeux?|nerfs|rire|blague|dingue|enerv\w*|agac\w*|saoul\w*|gonfl\w*|casse les pieds|coup de (?:main|fil|pouce))\b/u.test(t)) return false;
+  const t = parler(preparer(texte).variantes[0]); if (COURANTS.test(t) || /\b(?:reste\w*|appri\w+|apprend\w*|aide\w*|manque\w*|plai\w+|pousse\w* a|force\w* a (?!coucher|le |lui )|suit dans|faut|semble|prelev\w+|rembours\w+|riches?|frappe qu|rend\w*|doi(?:t|vent)|pret\w+|uno|echecs|jeux?|nerfs|rire|blague|dingue|enerv\w*|agac\w*|saoul\w*|gonfl\w*|casse les pieds|coup de (?:main|fil|pouce))\b/u.test(t)) return false;
   return r(`\\b(?:${AUTEUR})\\b(?: (?:qui|ne|n))? (?:\\w+ )?(?:me|m|nous)\\b|\\b(?:a cause|peur|chez|avec|par|contre) (?:de |d )?(?:lui|elle|(?:mon|ma) (?:ex )?${PROCHE})\\b`).test(t);
 }
 

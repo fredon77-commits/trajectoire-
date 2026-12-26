@@ -1,7 +1,7 @@
 // Un mois entier dicté phrase par phrase : bruits, hésitations, corrections, montants oubliés. Tout est inventé.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ouvrir, dire, ecrire, ecran, texte, faire, M, F } from "./pepite-dictee.js";
+import { ouvrir, dire, ecrire, ecran, texte, faire, calme, M, F } from "./pepite-dictee.js";
 import { jusquauDe } from "../app/js/etat.js";
 const rangs = (l) => M()[l].map((x) => `${x.nom} ${(x.montant ?? x.budget ?? x.solde) === null ? "?" : (x.montant ?? x.budget ?? x.solde) / 100}`).join(", ");
 const postes = (e, m) => { m.depenses = ["Courses", "Restaurant", "Essence", "Loisirs"].map((nom, i) => ({ id: `d${i}`, nom, icone: "tag", budget: null, compte: "cc", ops: [] })); };
@@ -9,12 +9,15 @@ const postes = (e, m) => { m.depenses = ["Courses", "Restaurant", "Essence", "Lo
 const net = (r) => r.replace(/«\s?|\s?»/g, "").replace(/(\d),(\d\d) euros/g, "$1 euros $2"), redire = async (q) => net(await dire(q));
 const scene = async (L) => { for (const [q, attendu] of L) { const r = await redire(q); if (attendu === "") assert.match(r, /^(?:Je t’écoute\.)?$/, q); else if (attendu) assert.match(r, attendu, `« ${q} » → ${r}`); } };
 
+globalThis.scrollY = 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0); // « oui » ouvre la page de l’étape
 test("un mois entier dicté, du premier mot au mois généré, avec des bruits et des corrections", async () => {
   await ouvrir("vide", "epargne", { prepare: postes });
   await scene([["remplis mes comptes", /^Dis-moi chaque compte/], ["1240 euros", /^Compte courant 1240 euros\. Ensuite \?$/], ["euh", ""], ["c'est tout", /^Compte courant, 1240 euros\. Je note \?$/], ["attends deux secondes", /je garde tout/], ["oui", /^C’est noté : 1 compte, 1240 euros\. On continue avec tes charges \?$/]]);
   await scene([["on continue", /^Dis-moi chaque charge/], ["loyer six cents box vingt-cinq", /^Loyer 600 euros, Internet 25 euros\. Ensuite/], ["électricité 80", /80 euros/], ["non l'électricité c'est 90", /90 euros\. Ensuite/], ["hum", ""], ["c'est tout", /Loyer, 600 euros\. Internet, 25 euros\. Électricité, 90 euros\. 3 charges, 715 euros\. Je note \?$/], ["enlève la box", null], ["blibli blabla", /Je n’ai pas compris/], ["oui", /^C’est noté : 2 charges, 690 euros\. On continue avec tes dépenses prévues \?$/]]);
   await scene([["vas-y", /dépense/], ["courses 300 et essence 80", /Courses 300 euros, Essence 80 euros/], ["rien d'autre", /Restaurant/], ["60", /Loisirs/], ["zéro", /Courses, 300 euros\. .*Loisirs, 0 euros?\. 4 dépenses, 440 euros\. Je note \?$/], ["oui", /On continue avec tes revenus \?$/]]);
-  await scene([["oui", /revenu/], ["salaire 1850", /Salaire 1850 euros/], ["j'ai rien d'autre", /Je note \?$/], ["oui", /c’est déjà arrivé sur ton compte \?$/], ["oui", /déjà arrivé\. On continue avec ton matelas \?$/], ["on continue", /combien au minimum/], ["200 euros", /Je note \?$/], ["ok", /Tout est vert\. On regarde ce qu’il te restera \?$/], ["oui", /est généré\. Fin .*, il te restera 110 euros\.$/]]);
+  await scene([["oui", /revenu/], ["salaire 1850", /Salaire 1850 euros/], ["j'ai rien d'autre", /Je note \?$/], ["oui", /On vérifie tes revenus \?$/], ["oui", null]]);
+  M().revenus[0].etat = "inclus"; M().etapes.revenus = 1; // « déjà arrivé », touché sur la page des revenus : cette question ne se pose plus dans la conversation
+  await calme(); await faire("pepite", {}); await redire("mon matelas 200 euros"); if (M().matelas === null) await redire("oui"); assert.equal(M().matelas, 20000); await scene([["génère mon mois", /est généré\. Fin .*, il te restera 110 euros\.?/]]);
   assert.ok(M().genere); assert.deepEqual(Object.values(M().etapes), [1, 1, 1, 1, 1]);
   assert.deepEqual([rangs("comptes"), rangs("charges"), rangs("depenses"), rangs("revenus"), M().matelas], ["Compte courant 1240", "Loyer 600, Électricité 90", "Courses 300, Restaurant 60, Essence 80, Loisirs 0", "Salaire 1850", 20000]);
 });
@@ -24,10 +27,11 @@ test("le même mois en parcours budget, dicté d'une traite et corrigé : ni ép
   assert.deepEqual([rangs("comptes"), rangs("charges"), rangs("depenses"), rangs("revenus")], ["Compte courant 940, Compte joint 350", "Loyer 610, Internet 35, Mutuelle 45", "Courses 280, Restaurant 50, Essence 70, Loisirs 20", ""]);
   assert.ok(M().genere, tout.slice(-300)); assert.doesNotMatch(tout, /épargne|patrimoine|livret|placement/i);
 });
-test("31 · un bruit, une hésitation, une phrase non comprise : le récapitulatif reste, et « oui » le note", async () => {
-  for (const [q, attendu] of [["attends", /je garde tout/], ["hum", ""], ["euh", ""], ["deux secondes", /je garde tout/], ["minute", /je garde tout/], ["bouge pas", /je garde tout/], ["blibli blabla", /Je n’ai pas compris blibli blabla\. Je garde/], ["truc machin bidule", /Je garde/], ["combien il me reste ?", /il te restera .* je note \?$/], ["c’est quoi un PEA ?", /je note \?$/]]) {
+test("31 · un bruit, une hésitation : le récapitulatif reste, et « oui » le note. Une phrase non comprise l’efface", async () => {
+  for (const [q, attendu] of [["attends", /je garde tout/], ["hum", ""], ["euh", ""], ["deux secondes", /je garde tout/], ["minute", /je garde tout/], ["bouge pas", /je garde tout/], ["combien il me reste ?", /il te restera .* je note \?$/], ["c’est quoi un PEA ?", /je note \?$/]]) {
     await ouvrir("simple", "budget"); await scene([["j'ai payé 12 euros de courses et 8 euros d'essence", /Courses, 12 euros\. Essence, 8 euros\. Je note \?$/], [q, attendu], ["oui", /^C’est noté/]]); assert.deepEqual([M().depenses[0].ops.length, M().depenses[2].ops.length], [2, 1], q);
   }
+  for (const q of ["blibli blabla", "truc machin bidule"]) { await ouvrir("simple", "budget"); await scene([["j'ai payé 12 euros de courses et 8 euros d'essence", /Je note \?$/], [q, /Je n’ai rien noté : redis-moi ce que tu veux\.$/], ["oui", null]]); assert.deepEqual([M().depenses[0].ops.length, M().depenses[2].ops.length], [1, 0], q); }
 });
 test("31 · il ne part que sur un refus clair, ou quand une nouvelle demande le remplace, et elle le dit", async () => {
   for (const q of ["non", "annule", "laisse tomber", "non merci"]) { await ouvrir("simple", "budget"); await redire("j'ai payé 12 euros de courses et 8 euros d'essence"); const r = await redire(q); if (!/je ne note rien|ne touche à rien/.test(r)) await redire("laisse tomber"); await redire("oui"); assert.equal(M().depenses[0].ops.length, 1, q); }

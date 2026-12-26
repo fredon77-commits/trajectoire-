@@ -3,7 +3,7 @@
 import { PLACEMENTS } from "../contenu/taux.js";
 import { somme } from "./budget.js";
 import { etatDe, opsDe } from "./mouvements.js";
-const PAR = Object.fromEntries(PLACEMENTS.map((p) => [p.id, p])), SANS = new Set(["compte-courant", "especes", "neobanque", "especes-titres"]);
+const PAR = Object.fromEntries(PLACEMENTS.map((p) => [p.id, p])), SANS = new Set(["compte-courant", "especes", "neobanque", "especes-titres", "compte-a-terme"]); // compte à terme : versé au trimestre, à la fin ou jamais, l'estimer serait souvent faux
 export const tauxValable = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 20;
 /** Le livret rapporte des intérêts connus d'avance. */
 export const estLivret = (p) => !SANS.has(p.c.id) && (p.groupe === "disponible" || p.c.id === "pel") && !p.parts;

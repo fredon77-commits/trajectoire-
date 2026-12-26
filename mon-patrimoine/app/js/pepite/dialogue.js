@@ -285,6 +285,7 @@ function etatsDits(phrase) {
   const L = new Map(); let prefixe = null, file = []; for (const x of T) { if (typeof x === "number") { if (prefixe === null) file.push(x); else L.set(x, prefixe); } else if (file.length && prefixe === null) { file.forEach((k) => L.set(k, x)); file = []; } else prefixe = x; }
   for (const k of file) L.set(k, !Z.length); return [...L].map(([k, v]) => etat(k, v));
 }
+const AUTRE_CHOSE = /\b(?:donne[rsz]?|travaill\w*|vend(?:u|re|s)\w*|rembours\w*|rendu|rendre|gagne[rs]?)\b/;
 function pas(phrase, maintenant, provisoire) {
   const garder = { pret: D.pret, oubli: D.oubli, attente: D.attente, file: D.file }, remettre = () => Object.assign(D, garder), encore = () => D.attente?.question.texte || (D.pret ? D.redit || D.dit : ""); // une phrase à côté ne fait rien perdre de ce qui attendait
   const debut = avantFin(phrase); if (debut && detresse(phrase) === 0) { const e = pas(debut, maintenant, provisoire); return !D || D.attente || D.pret || provisoire || e.reponse || !D.compris ? e : conclure(); } // « box 25 et c'est tout »
@@ -295,6 +296,7 @@ function pas(phrase, maintenant, provisoire) {
   const casse = abime(phrase); if (casse) { if (provisoire) return etat(); if (!rienQue(casse)) D.trou = casse; D.dit = `${redis(casse)} ${rienQue(casse) && q ? q.texte : "C’est combien exactement ?"}`; return etat(); } if (!provisoire) D.trou = null;
   const rien = !provisoire && !rep && !M.length && !(({ appui, urgence, secours }) => appui || urgence || secours)(repondre(phrase)) && sansCa(phrase); if (rien) return rien;
   if (!M.length && !provisoire && !rep) { const x = repondre(phrase); if (x.hors === "tout") return { ...etat(), reponse: x }; } // « mets un minuteur » : ce n'est pas une charge
+  if (D.sujet === "comptes" && !provisoire && M.length && AUTRE_CHOSE.test(nu(phrase)) && !/\b(?:comptes?|soldes?|banque|reste|livret)\b/.test(nu(phrase))) { D.dit = "Là, je note seulement ce qu’il y a sur tes comptes. Écris « annule » pour me parler d’autre chose."; return etat(); } // « Madame Martin donner 60 euros » n'est pas un solde
   if (rep === "annuler") { if (provisoire) return etat(); if (/^annule\w*$/.test(nu(phrase)) && lignes().length && D.passe.length) { const x = D.passe.at(-1), reste = D.passe.slice(0, -1); D = { ...x, passe: reste }; D.pret = false; D.dit = "J’enlève ce que tu viens de dire. Ensuite ?"; const e = etat(); D.passe = reste.slice(0, -1); return e; } return annuler(); }
   if (D.attente?.vide && !provisoire) { // une ligne de l'étape est encore sans montant
     const s = nu(phrase), x = sansMontant().find((y) => y.id === D.attente.vide), a = D.attente.a, montant = M.length === 1 && !M[0].autre && SEULE.test(nu(phrase.slice(0, M[0].debut) + " " + phrase.slice(M[0].fin))) ? (M[0].moins ? -M[0].centimes : M[0].centimes) : null, passer = PLUSTARD.test(s) || (D.sujet === "comptes" && rep), zero = rep === "non" || /^(?:aucune?|jamais|zero|nada|que dalle|0|j en ai pas|je n en ai pas|y en a pas|pas de .*|pas besoin)$/.test(s);

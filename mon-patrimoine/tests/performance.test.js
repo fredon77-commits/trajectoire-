@@ -5,7 +5,7 @@ import { ajouterOp, valoriser, jourDe } from "../app/js/calculs/mouvements.js";
 
 const NOW = new Date(2026, 11, 24, 15).getTime(), JOUR = "2026-12-24", o = { jour: JOUR }, il = (n) => { const d = new Date(NOW); d.setDate(d.getDate() - n); return jourDe(d.getTime()); };
 const suite = (a, L) => L.reduce((x, op) => { const r = ajouterOp(x, op, o); assert.ok(r.ok, r.erreur); return r.a; }, a);
-const pos = (...actifs) => positions({ personnes: [{ id: "p1" }], actifs });
+const pos = (...actifs) => positions({ personnes: [{ id: "p1" }], actifs }), biens = (...actifs) => positions({ personnes: [{ id: "p1" }], actifs }, { vue: "biens" }); // un livret est de l'épargne : il est dans la vue des biens, pas dans celle des placements
 const per = (L, c) => periode(L, c, NOW), rond = (x) => Math.round(x * 100) / 100;
 // 10 parts, prix connus : 100 € il y a un an, 120 € il y a un mois, 126 € il y a 7 jours, 127 € hier, 130 € aujourd'hui
 const suivi = [[il(365), 10000], [il(30), 12000], [il(7), 12600], [il(1), 12700], [JOUR, 13000]];
@@ -29,13 +29,13 @@ test("un versement n'est jamais un gain", () => {
   const v = suite({ id: "v", classe: "assurance-vie", nom: "Contrat", valeur: 100000, cout: 100000, depuis: "2024-01-01", maj: il(35), suivi: [[il(35), 100000]] }, [{ id: "1", d: il(10), t: "achat", montant: 50000 }]); assert.equal(per(pos({ ...v, suivi: [...v.suivi, [il(10), 150000]], maj: il(10) }), "1m").g, 0);
 });
 test("un livret garanti ne gagne que ses intérêts, tout autre écart est un versement", () => {
-  const l = { id: "l", classe: "livret-a", nom: "Livret A", valeur: 900000, cout: null, maj: JOUR, suivi: [[il(400), 500000], [il(30), 700000], [JOUR, 900000]] }; assert.equal(per(pos(l), "1a").g, null); assert.equal(per(pos(l), "1a").raison, "interets", "aucun intérêt noté : on le dit au lieu d'annoncer 0 %");
-  assert.equal(per(pos(suite({ ...l, maj: il(1) }, [{ id: "i", d: JOUR, t: "revenu", montant: 9000 }])), "1a").g, 9000);
+  const l = { id: "l", classe: "livret-a", nom: "Livret A", valeur: 900000, cout: null, maj: JOUR, suivi: [[il(400), 500000], [il(30), 700000], [JOUR, 900000]] }; assert.equal(pos(l).length, 0); assert.equal(per(biens(l), "1a").g, null); assert.equal(per(biens(l), "1a").raison, "interets", "aucun intérêt noté : on le dit au lieu d'annoncer 0 %");
+  assert.equal(per(biens(suite({ ...l, maj: il(1) }, [{ id: "i", d: JOUR, t: "revenu", montant: 9000 }])), "1a").g, 9000);
 });
 test("les livrets n'empêchent pas de connaître le reste, et ne le cachent pas non plus", () => {
-  const l = { id: "l", classe: "livret-a", nom: "Livret A", valeur: 400000, cout: null, maj: JOUR }, r = per(pos(etf(), l), "1m"); assert.equal(r.g, 10000); assert.equal(r.complet, true); assert.equal(r.part, 1); assert.equal(r.base, 520000); assert.deepEqual(r.manquent, []);
-  const x = per(pos(etf(), l), "achat"); assert.equal(x.g, 50000); assert.equal(x.raison, null); assert.equal(x.base, 480000); assert.equal(x.depuis, "2024-05-02");
-  assert.equal(per(pos(etf({ suivi: [[JOUR, 13000]] }), l), "1m").g, null, "l'ETF n'est pas suivi : le livret seul ne fait pas un 0 %"); assert.equal(per(pos(etf({ suivi: [[il(9), 12500], [JOUR, 13000]] }), l), "1m").depuis, il(9));
+  const l = { id: "l", classe: "livret-a", nom: "Livret A", valeur: 400000, cout: null, maj: JOUR }, r = per(biens(etf(), l), "1m"); assert.equal(r.g, 10000); assert.equal(r.complet, true); assert.equal(r.part, 1); assert.equal(r.base, 520000); assert.deepEqual(r.manquent, []);
+  const x = per(biens(etf(), l), "achat"); assert.equal(x.g, 50000); assert.equal(x.raison, null); assert.equal(x.base, 480000); assert.equal(x.depuis, "2024-05-02");
+  assert.equal(per(biens(etf({ suivi: [[JOUR, 13000]] }), l), "1m").g, null, "l'ETF n'est pas suivi : le livret seul ne fait pas un 0 %"); assert.equal(per(biens(etf({ suivi: [[il(9), 12500], [JOUR, 13000]] }), l), "1m").depuis, il(9));
 });
 test("vendre une partie : la valeur baisse, le gain reste", () => {
   const a = suite(etf({ maj: il(20), suivi: [[il(30), 12000], [il(20), 12000]], prix: 12000 }), [{ id: "v", d: il(5), t: "vente", q: 4, prix: 13000 }]), r = per(pos(valoriser(a, 13000, JOUR)), "1m"); assert.equal(r.g, 10000); assert.equal(r.base, 120000);
@@ -87,5 +87,5 @@ test("trois mois, et depuis le 1er janvier", () => {
   const a = (suivi, x = {}) => positions({ personnes: [{ id: "p1" }], actifs: [{ id: "a", classe: "etf", quantite: 10, prix: 12000, prixAchat: 8000, depuis: "2024-01-02", maj: "2026-12-24", suivi, ...x }] }), T = t("2026-12-24");
   const L = a([["2025-12-30", 10000], ["2026-09-24", 11000], ["2026-12-24", 12000]]); assert.deepEqual([periode(L, "an", T).g, periode(L, "an", T).depuis, periode(L, "an", T).complet], [20000, "2025-12-31", true]); assert.deepEqual([periode(L, "3m", T).g, periode(L, "3m", T).p.toFixed(2)], [10000, "9.09"]);
   assert.equal(periode(a([["2026-12-24", 12000]], { depuis: null }), "an", T).g, null, "sans prix de janvier, on ne montre pas 0 %");
-  const v = positions({ personnes: [], actifs: [{ id: "l", classe: "livret-a", valeur: 101000, ops: [{ id: "1", d: "2025-06-01", t: "achat", montant: 100000 }, { id: "2", d: "2026-01-01", t: "revenu", montant: 1000 }] }] }); assert.equal(periode(v, "an", T).g, 1000, "les intérêts du 1er janvier comptent dans l'année");
+  const v = positions({ personnes: [], actifs: [{ id: "l", classe: "livret-a", valeur: 101000, ops: [{ id: "1", d: "2025-06-01", t: "achat", montant: 100000 }, { id: "2", d: "2026-01-01", t: "revenu", montant: 1000 }] }] }, { vue: "biens" }); assert.equal(periode(v, "an", T).g, 1000, "les intérêts du 1er janvier comptent dans l'année");
 });

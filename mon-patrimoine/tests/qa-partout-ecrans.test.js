@@ -64,7 +64,7 @@ test("un écart énorme pose une question, une hausse normale non", () => {
 });
 test("un PEA noté en entier et sa ligne détaillée : prévenu avant de compter double", () => {
   const L = [{ id: "g", classe: "pea", nom: "Mon PEA", valeur: 900000, enveloppe: "pea" }], n = { id: "n", classe: "etf", nom: "ETF Monde", quantite: 10, prix: 5000, enveloppe: "pea" };
-  assert.match(fiche.doublons(n, L)[0] || "", /deux fois/); assert.equal(fiche.doublons({ ...n, enveloppe: "cto" }, L).length, 0); assert.match(fiche.doublons({ id: "h", classe: "pea", nom: "PEA", valeur: 1, enveloppe: "pea" }, [n])[0] || "", /deux fois/);
+  assert.match(fiche.doublons(n, L)[0] || "", /déjà comptée dedans/); assert.equal(fiche.doublons({ ...n, enveloppe: "cto" }, L).length, 0); assert.match(fiche.doublons({ id: "h", classe: "pea", nom: "PEA", valeur: 1, enveloppe: "pea" }, [n])[0] || "", /déjà dans ce montant global/);
   const b = { id: "b", classe: "bitcoin", nom: "Mes bitcoins", quantite: 1, prix: 5000, enveloppe: "crypto" }; assert.match(fiche.doublons({ ...b, id: "c", nom: "Bitcoin" }, [b])[0] || "", /déjà/); assert.equal(classeDe(b).id, "bitcoin");
 });
 

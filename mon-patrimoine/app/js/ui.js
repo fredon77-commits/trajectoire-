@@ -185,8 +185,8 @@ function garder() {
   try { if (n && !garde) { history.pushState({ mp: 1 }, ""); garde = true; } else if (!n && garde && !muet) { muet = true; history.back(); } } catch { /* bac à sable */ }
 }
 // Le retour du téléphone sur une saisie commencée : la première fois on la garde, la deuxième ferme.
-let retenu = 0; const GARDE = "Je garde ce que tu as écrit. Refais";
-function retenir(geste = "retour") {
+let retenu = 0; const GARDE = "Je garde ce que tu as écrit.";
+export function retenir(geste = "Refais retour") {
   if (!saisieEnCours() || Date.now() - retenu < 5000) { retenu = 0; bulles = bulles.filter((b) => !b.texte.startsWith(GARDE)); return false; }
   retenu = Date.now(); secouer([...document.querySelectorAll(".voile:not(.sort) .feuille")].pop()); dire(`${GARDE} ${geste} pour fermer sans enregistrer.`); return true;
 }
@@ -197,7 +197,7 @@ export function arriere() {
   faire(b.dataset.a, { ...b.dataset }, b); return true;
 }
 // Échap ferme la feuille du dessus, sans jeter non plus une saisie commencée.
-export const echapper = () => { if (ouvertes().length && !document.documentElement.hasAttribute("data-verrou") && !ouvertes().at(-1).recul?.() && !retenir("Échap")) fermer(); };
+export const echapper = () => { if (ouvertes().length && !document.documentElement.hasAttribute("data-verrou") && !ouvertes().at(-1).recul?.() && !retenir("Refais Échap")) fermer(); };
 addEventListener("popstate", () => { garde = false; if (muet) muet = false; else arriere(); setTimeout(garder, 0); });
 try { history.scrollRestoration = "manual"; } catch { /* bac à sable */ } // sinon le navigateur remet la page à l'ancienne hauteur, après nous
 const haut = () => document.scrollingElement?.scrollTo({ top: 0, behavior: "instant" });
@@ -314,7 +314,8 @@ export function ouvertSur() {
 export const rebaser = (base, brouillon, neuf) => ({ ...neuf, ...Object.fromEntries(Object.entries(brouillon).filter(([k, v]) => v !== base?.[k])) });
 export const relire = () => ouvertes().forEach((f) => f.relire?.());
 export const feuille = (titre, corps, { pied = "", sous = "" } = {}) => `<div class="f-tete"><div><h2>${titre}</h2>${sous ? `<p>${sous}</p>` : ""}</div><span class="f-droite">${E.parcours ? PIECE : ""}<button class="rond" data-a="fermer" aria-label="Fermer">${ico("x", 20)}</button></span></div><div class="f-corps">${corps}</div>${pied ? `<div class="f-pied">${pied}</div>` : ""}`;
-agir({ fermer: () => fermer(), retour: () => retour() || aller("mois", {}, { racine: true }), aller: (d) => aller(d.v, { ...d }, { racine: d.racine !== undefined }) });
+// La croix prévient elle aussi une fois. Un bouton « Annuler » ferme tout de suite.
+agir({ fermer: (d, el) => { if (!(el?.matches?.(".f-tete .rond") && retenir("Touche encore la croix"))) fermer(); }, retour: () => retour() || aller("mois", {}, { racine: true }), aller: (d) => aller(d.v, { ...d }, { racine: d.racine !== undefined }) });
 
 // --- après chaque affichage ------------------------------------------------------
 let entree = null, zoom = false;
@@ -332,9 +333,10 @@ document.addEventListener("input", ({ target: e }) => { if (e.dataset?.euro === 
 
 // Confirmation maison : la boîte native est refusée dans certains lecteurs.
 // coche : pour ce qui ne se rattrape pas, une case à cocher avant. Deux appuis au même endroit ne peuvent plus suffire.
-export function confirmer({ titre, texte: t, oui = "Supprimer", ton = "danger", coche = "" }, suite) {
+export function confirmer({ titre, texte: t, oui = "Supprimer", non = "Annuler", ton = "danger", coche = "", sinon = null }, suite) {
   let vu = !coche;
-  ouvrir("confirmer", () => feuille(h(titre), `<p class="doux">${h(t)}</p>${coche ? inter("confirmer-coche", vu, h(coche)) : ""}`, { pied: bouton(h(oui), "confirmer-oui", { cl: vu ? ton : "creux", off: !vu }) + bouton("Annuler", "fermer", { cl: "creux" }) }), { petite: true });
+  ouvrir("confirmer", () => feuille(h(titre), `<p class="doux">${h(t)}</p>${coche ? inter("confirmer-coche", vu, h(coche)) : ""}`, { pied: bouton(h(oui), "confirmer-oui", { cl: vu ? ton : "creux", off: !vu }) + bouton(h(non), sinon ? "confirmer-non" : "fermer", { cl: "creux" }) }), { petite: true });
+  actions["confirmer-non"] = () => { fermer("confirmer"); sinon?.(); };
   actions["confirmer-coche"] = () => { vu = !vu; vibrer(8); rendre(); };
   actions["confirmer-oui"] = (d, el) => { if (!vu) return secouer(el?.closest(".feuille")?.querySelector(".inter")); fermer("confirmer"); suite(); };
 }

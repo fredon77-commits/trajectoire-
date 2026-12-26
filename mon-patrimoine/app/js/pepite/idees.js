@@ -44,8 +44,8 @@ export function idees(E, maintenant, { notifs = false } = {}) {
 
   // --- après la paye, le mois suivant n'est pas prêt
   const cles = Object.keys(E.mois).sort(), dernier = E.mois[cles.at(-1)];
-  if (dernier.genere && (dernier.cle < reel || (dernier.cle === reel && jour >= 25))) {
-    const cle = dernier.cle < reel ? reel : decaler(reel, 1);
+  if (dernier.genere && dernier.cle < reel) {
+    const cle = reel;
     mettre("mois-suivant", 72, { id: `mois-suivant-${cle}`, silence: 2, dit: true, titre: `On prépare ${moisNom(cle)} ?`, texte: "Je reprends tes lignes. Tu me dis tes soldes, et c’est prêt.", action: ["nouveau-mois", { v: cle }], bouton: "C’est parti" });
   }
 

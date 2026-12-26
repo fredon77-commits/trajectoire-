@@ -41,9 +41,9 @@ const nomme = (p, P) => (p.a.classe === "especes-titres" || P.some((x) => x !== 
 /** Ce qui n'est pas compté avec les placements : « ton logement et ton crédit ». */
 function dehors(E) {
   const ids = new Set(places(E).map((p) => p.id)), H = E.actifs.filter((a) => !ids.has(a.id) && mesurer(a).valeur > 0), n = (f) => H.filter(f).length, dire = (k, un, des) => k && (k > 1 ? des : un);
-  return enListe([dire(n((a) => classeDe(a).groupe === "immobilier" && !classeDe(a).dette), "ton logement", "tes logements"), dire(n((a) => classeDe(a).groupe === "objets"), "tes objets", "tes objets"), dire(n((a) => ["compte-courant", "especes", "neobanque"].includes(a.classe)), "ton compte courant", "tes comptes courants"), dire(n((a) => classeDe(a).dette), "ton crédit", "tes crédits")].filter(Boolean));
+  return enListe([n((a) => classeDe(a).groupe === "disponible" && !["compte-courant", "especes", "neobanque"].includes(a.classe)) ? "ton épargne" : "", dire(n((a) => classeDe(a).groupe === "immobilier" && !classeDe(a).dette), "ton logement", "tes logements"), dire(n((a) => classeDe(a).groupe === "objets"), "tes objets", "tes objets"), dire(n((a) => ["compte-courant", "especes", "neobanque"].includes(a.classe)), "ton compte courant", "tes comptes courants"), dire(n((a) => classeDe(a).dette), "ton crédit", "tes crédits")].filter(Boolean));
 }
-const VIDE = () => dit("Tu n’as pas encore de placement noté. Dis-moi par exemple « mon livret A est à 3 200 euros », et je l’ajoute.");
+const VIDE = () => dit("Tu n’as pas encore de placement noté. Dis-moi par exemple « j’ai 500 euros de Bitcoin », et je l’ajoute.");
 const LOGE = /^(?:appart\w*|maison|logement|studio|residence(?: principale)?|baraque|immo\w*|bien immo\w*)$/;
 /** Les lignes que ce nom désigne, sans jamais en prendre une au hasard. */
 function lignes(n, E) {

@@ -1,18 +1,18 @@
 // L'épargne qu'on peut vraiment faire : ce qui peut partir du compte aujourd'hui sans jamais passer sous le matelas avant que l'argent revienne.
 // La fin du mois ne suffit pas : elle compte une paye du 28 dès le 1er, et oublie le loyer du lendemain.
 // On suit donc le compte jour après jour, jusqu'à la veille de la paye du mois d'après.
-// Quand le jour de cette paye n'est pas connu, on ne conseille que ce qui est sûr dans tous les cas : ce que le mois laisse en plus, ou ce qui reste une fois le mois d'après payé en entier.
-import { cleMois, joursRestants, estPassee, estRepris, somme, depense, enCaisse, habituel } from "./budget.js";
+// Il faut donc le jour de chaque revenu qui compte. Tant qu'il en manque un (sansJour), l'écran et Pépite le demandent, sans donner de montant. « Ça change » (jourFlou) : on le compte tout à la fin du mois, au plus prudent.
+import { cleMois, joursRestants, estPassee, estRepris, somme, depense, enCaisse, moisSuivant } from "./budget.js";
 
 const euros = (c) => Math.floor(c / 100) * 100, dernierJour = (cle) => new Date(+cle.slice(0, 4), +cle.slice(5), 0).getDate(), apres = (cle) => cleMois(new Date(+cle.slice(0, 4), +cle.slice(5), 1));
 const encore = (D) => somme(D, (d) => Math.max(0, (d.budget || 0) - depense(d)));
 /** Le mois d'après : celui qui est préparé, sinon les lignes qui reviennent. */
-const suivant = (mois, suite) => (suite?.charges.length || suite?.revenus.length ? { charges: suite.charges.filter((x) => !estPassee(x)), revenus: suite.revenus, budgets: encore(suite.depenses) } : { charges: mois.charges.filter((x) => !x.unefois), revenus: mois.revenus.filter((x) => !x.unefois && !estRepris(x)), budgets: somme(mois.depenses.filter((x) => !x.unefois), (x) => habituel(x).budget || 0) });
+const suivant = (mois, suite) => { const S = suite?.charges.length || suite?.revenus.length ? suite : moisSuivant(mois, apres(mois.cle)); return { charges: S.charges.filter((x) => !estPassee(x)), revenus: S.revenus.filter((x) => !estRepris(x)), budgets: encore(S.depenses) }; };
 
 // aMettre(mois, b, { jour, suite }) : b, le bilan du mois ; suite, le mois d'après s'il est préparé. Rend null si on ne peut rien dire de sûr (mois fini, solde manquant).
 //   maintenant : ce qui peut partir aujourd'hui, à l'euro inférieur. attend : ce qui devient possible plus tard dans le mois.
 //   libre et brut : maintenant, puis maintenant et plus tard, sans arrondi ni plancher ; négatifs quand ce qui est déjà parti fait passer sous le matelas.
-//   sansJour : la rentrée dont le jour manque ({ id, nom }) quand elle fait baisser le conseil, sinon null. retenu : ce qui est gardé à cause d'elle.
+//   sansJour : le plus gros revenu dont le jour manque ({ id, nom, compte, cle }), sinon null. Un petit revenu sans jour ne se demande pas : il compte tout à la fin.
 //   paye : la ligne qui débloque « attend » ({ nom, jour }), jour null si on ne connaît pas sa date. jusqua : la rentrée du mois d'après qui relâche le compte ({ nom, jour, cle }), ou null. Pas toujours la plus grosse : avec une paye le 5 et une le 28, on tient jusqu'au 5.
 export function aMettre(mois, b, { jour = new Date(), suite = null } = {}) {
   const n = joursRestants(mois.cle, jour); if (!n || !mois.comptes.length || mois.comptes.some((c) => !Number.isFinite(c.solde))) return null;
@@ -20,26 +20,31 @@ export function aMettre(mois, b, { jour = new Date(), suite = null } = {}) {
   const R = mois.revenus.filter((r) => !estPassee(r) && r.montant > 0), surs = R.filter((r) => le(r) > j || (futur && r.jour)), flous = R.filter((r) => !surs.includes(r)), C = mois.charges.filter((c) => !estPassee(c) && c.montant > 0);
   const ici = enCaisse(mois, b), soir = (k) => ici + somme(surs.filter((r) => le(r) <= k), (r) => r.montant) - somme(C.filter((c) => le(c) <= k), (c) => c.montant) - Math.round((b.resteBudgets * (k - j + 1)) / n);
   const L = Array.from({ length: n }, (_, i) => soir(j + i));
-  // Le mois d'après, jusqu'à la veille de sa plus grosse rentrée. Son jour manque : on ne le devine pas, on garde de quoi attendre (voir sur plus bas).
-  const S = suivant(mois, suite), cle = apres(mois.cle), d = dernierJour(cle), quand = (x) => Math.min(x.jour || 0, d), gros = S.revenus.filter((r) => r.montant > 0).sort((x, y) => y.montant - x.montant || (x.jour || 99) - (y.jour || 99))[0] || null, paye = gros?.jour ? gros : null, bout = L.at(-1);
-  for (let k = 1; paye && k < quand(paye); k++) L.push(bout + somme(S.revenus.filter((r) => r.jour && quand(r) <= k), (r) => r.montant) - somme(S.charges.filter((c) => quand(c) <= k), (c) => c.montant || 0) - Math.round((S.budgets * k) / d));
+  // Le mois d'après, jusqu'à la veille de sa plus grosse rentrée. Un revenu sans jour y arrive le dernier jour.
+  const S = suivant(mois, suite), cle = apres(mois.cle), d = dernierJour(cle), quand = (x) => Math.min(x.jour || d, d), V = S.revenus.filter((r) => r.montant > 0), gros = V.slice().sort((x, y) => y.montant - x.montant || quand(x) - quand(y))[0] || null, bout = L.at(-1);
+  for (let k = 1; gros && k < quand(gros); k++) L.push(bout + somme(V.filter((r) => quand(r) <= k), (r) => r.montant) - somme(S.charges.filter((c) => Math.min(c.jour || 0, d) <= k), (c) => c.montant || 0) - Math.round((S.budgets * k) / d));
   // Ce qui est libre à partir d'un jour : le plus creux de tout ce qui suit, matelas gardé.
-  const suiteL = L.slice(n - 1), k = suiteL.lastIndexOf(Math.min(...suiteL)), relais = paye && (S.revenus.filter((r) => r.montant > 0 && r.jour && quand(r) > k).sort((x, y) => quand(x) - quand(y))[0] || paye);
-  const enPlus = somme(flous, (r) => r.montant), total = bout + enPlus - b.matelas - b.repris, coute = somme(S.charges, (c) => c.montant) + S.budgets, laisse = somme(S.revenus, (r) => r.montant) - coute - b.dejaPlace;
-  const sur = paye ? Infinity : Math.max(0, total - coute, Math.min(laisse, total));
-  const libre = (i) => Math.min(...L.slice(i)) - b.matelas, plafond = Math.min(b.resteAPlacer, euros(sur)), borne = (c) => Math.min(plafond, Math.max(0, euros(c))), maintenant = borne(libre(0));
-  const T = surs.map((r) => ({ r, v: libre(le(r) - j) })).sort((x, y) => le(x.r) - le(y.r)), haut = Math.max(libre(0), ...T.map((x) => x.v)), ici1 = borne(haut), cause = ici1 > maintenant ? T.find((x) => x.v >= haut - 100) : null, tout = borne(haut + enPlus);
-  const tard = !cause && tout > maintenant ? flous.slice().sort((x, y) => y.montant - x.montant)[0] : null;
-  return { maintenant, libre: libre(0), brut: cause ? haut : haut + enPlus, attend: (cause ? ici1 : tout) - maintenant, paye: cause ? { nom: cause.r.nom, jour: cause.r.jour } : tard ? { nom: tard.nom, jour: null } : null, jusqua: paye && plafond > (cause ? ici1 : tout) ? { nom: relais.nom, jour: quand(relais), cle } : null,
-    sansJour: gros && !paye && b.resteAPlacer > plafond ? { id: gros.id, nom: gros.nom, compte: gros.compte, cle, retenu: b.resteAPlacer - plafond } : null };
+  const suiteL = L.slice(n - 1), k = suiteL.lastIndexOf(Math.min(...suiteL)), relais = gros && (V.filter((r) => quand(r) > k).sort((x, y) => quand(x) - quand(y))[0] || gros);
+  // Sans aucun revenu le mois d'après, on garde de quoi le payer en entier.
+  const enPlus = somme(flous, (r) => r.montant), sur = gros ? Infinity : Math.max(0, bout + enPlus - b.matelas - b.repris - somme(S.charges, (c) => c.montant) - S.budgets);
+  // Ce qui vient d'être repris d'un livret n'est pas de l'argent à remettre de côté : net le retire.
+  const libre = (i) => Math.min(...L.slice(i)) - b.matelas, net = (i) => libre(i) - b.repris, plafond = Math.min(b.resteAPlacer, euros(sur)), borne = (c) => Math.min(plafond, Math.max(0, euros(c))), maintenant = borne(net(0));
+  const T = surs.map((r) => ({ r, v: net(le(r) - j) })).sort((x, y) => le(x.r) - le(y.r)), haut = Math.max(net(0), ...T.map((x) => x.v)), ici1 = borne(haut), cause = ici1 > maintenant ? T.find((x) => x.v >= haut - 100) : null, tout = borne(haut + enPlus);
+  const tard = tout > ici1 ? flous.slice().sort((x, y) => y.montant - x.montant)[0] : null, muet = V.filter((r) => !r.jour && !r.jourFlou && r.montant * 5 >= somme(V, (x) => x.montant)).sort((x, y) => y.montant - x.montant)[0];
+  return { maintenant, libre: libre(0), brut: haut + b.repris + enPlus, attend: tout - maintenant, paye: tard ? { nom: cause ? `${cause.r.nom} » et « ${tard.nom}` : tard.nom, jour: null } : cause ? { nom: cause.r.nom, jour: cause.r.jour } : null, jusqua: gros && plafond > tout ? { nom: relais.nom, jour: quand(relais), cle, flou: !relais.jour } : null,
+    incertain: !!muet || (!!gros && !gros.jour), sansJour: muet && b.resteAPlacer >= 100 ? { id: muet.id, nom: muet.nom, compte: muet.compte, cle } : null };
 }
 /** Le bilan, avec une épargne conseillée que les comptes peuvent donner. Une épargne gelée est un choix : elle ne bouge pas. */
 export function prudent(b, mois, o) {
   const x = !b.gel && aMettre(mois, b, o); if (!x) return { ...b, maintenant: b.resteAPlacer, attend: 0, paye: null, jusqua: null, sansJour: null, trop: 0 };
+  // Un jour manque : aucun montant n'est encore juste, on le demande d'abord.
+  if (x.sansJour) return { ...b, epargne: b.dejaPlace, conseil: b.dejaPlace, parMois: Math.min(b.dejaPlace, b.parMois), dejaLa: 0, resteAPlacer: 0, ...x, maintenant: 0, attend: 0, paye: null, jusqua: null, trop: 0, tot: false };
   // Elle a mis plus que ce que ses comptes peuvent donner : le conseil reste le vrai, et « trop » dit la différence. Ce qu'elle a repris depuis ne compte plus comme mis de côté.
-  const reste = x.maintenant + x.attend, mis = b.dejaPlace - (b.repris <= b.dejaPlace ? b.repris : 0), deborde = mis > 0 && x.brut <= -100, possible = Math.min(b.epargne, deborde ? Math.max(0, euros(mis + x.brut)) : mis + reste), trop = deborde ? Math.max(0, mis - possible) : 0, parMois = Math.min(possible, b.parMois);
-  return { ...b, epargne: possible, conseil: possible, parMois, dejaLa: possible - parMois, resteAPlacer: reste, ...x, trop, tot: mis > 0 && !trop && x.libre <= -100 };
+  const reste = x.maintenant + x.attend, mis = b.dejaPlace - (b.repris <= b.dejaPlace ? b.repris : 0), deborde = mis > 0 && !x.incertain && x.brut <= -100, possible = Math.min(b.epargne, deborde ? Math.max(0, euros(mis + x.brut)) : mis + reste), trop = deborde ? Math.max(0, mis - possible) : 0, parMois = Math.min(possible, b.parMois);
+  return { ...b, epargne: possible, conseil: possible, parMois, dejaLa: possible - parMois, resteAPlacer: reste, ...x, trop, tot: mis > 0 && !trop && !x.incertain && x.libre <= -100 };
 }
+/** Un mois terminé : ce qui a été mis de côté, et plus rien à conseiller. L'argent qui reste sert au mois d'après. */
+export const passe = (b) => (b.gel ? b : { ...b, epargne: b.dejaPlace, conseil: b.dejaPlace, parMois: Math.min(b.dejaPlace, b.parMois), dejaLa: 0, resteAPlacer: 0 });
 /** Une durée en mois, dite sans tromper : 1,9 est « presque 2 mois », pas « environ 1 mois ». */
 export function dureeMois(n) {
   if (!(n >= 1)) return "moins d’un mois"; const e = Math.floor(n), r = n - e;

@@ -58,7 +58,7 @@ export const essai = (geste) => simuler(E, geste, { jour: auj(), id, cours: inst
 const DOUTES = ["doublon", "prix-loin", "plafond", "pea-jeune", "global-et-detail", "frais"];
 const MANQUE = { actif: () => "Je ne trouve plus cette ligne.", montant: () => "Il manque le montant.", quantite: () => "Il manque la quantité.", prix: () => "Il manque le prix.", argent: () => "Dis-moi quel compte bouge, ou « Je ne sais pas ».", solde: (s) => `Il manque le vrai solde de « ${s.compte?.nom || "ce compte"} ».`, recu: () => "Combien en as-tu reçu ?", contre: () => "Contre quelle crypto ?", quoi: () => "Dis-moi d’où vient la différence.", depasse: (s) => `C’est plus que ce que tu as${typeof s.possede === "number" ? ` : ${s.enEuros ? eur(s.possede) : parts(s.possede)}` : ""}.` };
 export const pourquoi = (s) => s.refus || MANQUE[s.manque[0]]?.(s) || "Il manque une information.";
-export const avecDoute = (D, suite) => (D.length ? confirmer({ titre: "Je vérifie avec toi", texte: D.join(" "), oui: "Oui, c’est bien ça", ton: "plein" }, suite) : suite());
+export const avecDoute = (D, suite, mots = {}) => (D.length ? confirmer({ titre: "Je vérifie avec toi", texte: D.join(" "), oui: "Oui, c’est bien ça", ton: "plein", ...mots }, suite) : suite());
 export const refuser = (el, texte) => { if (el) secouer(el); dire(texte, { ton: "non" }); };
 /** Enregistre un geste déjà simulé. titre : ce qui vient d'être fait. fin(s) : fermer la feuille, fêter. carte : false pour un simple message. */
 export function passer(el, s, { titre, fin, carte = true, doutes = [] }) {

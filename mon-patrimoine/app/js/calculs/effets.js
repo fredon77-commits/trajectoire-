@@ -66,9 +66,10 @@ function banques(E, jour) {
 const versLaBanque = (a) => !aParts(a) && (["assurance-vie", "per", "retraite"].includes(enveloppeDe(a)) || a.classe === "fonds-euros");
 // D'où vient l'argent (sens -1), ou où il va (sens 1) : { t: "courtier" | "banque" | "actif" | "neuf" | "rien" }. cle : le portefeuille, s'il garde ses espèces. sauf : la ligne elle-même.
 // garder : une vente ou un retrait. Sans aucun compte connu, l'argent reçu ouvre une ligne « Compte courant » (neuf) : le total ne le perd jamais.
-function trouverArgent(C, { montant, ligne = null, sens, sauf = null, garder = false }) {
-  const { E, g, jour, d } = C, cle = ligne && interne(ligne) ? cleDe(E, ligne) : null, B = banques(E, jour).filter((b) => !sauf || b.actif !== sauf), e = cle ? especesDe(E, cle) : null, plein = !!e && (e.valeur || 0) >= montant, memo = cle ? contratDe(E, cle)?.[sens > 0 ? "vente" : "achat"] : null, ici = { t: "courtier", cle, ligne };
-  const choix = (C.choix = [...(cle && (sens > 0 || e) ? [{ id: "courtier", nom: ligne.plateforme ? `Espèces chez ${ligne.plateforme}` : "Espèces du portefeuille", solde: e?.valeur || 0 }] : []), ...B.map(({ id, nom, solde }) => ({ id, nom, solde })), ...(garder && !cle && !B.length ? [{ id: "neuf", nom: "Compte courant", solde: 0 }] : [])]);
+// epargne : une grosse somme en plus sur un crédit vient souvent d'un livret, on le propose.
+function trouverArgent(C, { montant, ligne = null, sens, sauf = null, garder = false, epargne = false }) {
+  const { E, g, jour, d } = C, cle = ligne && interne(ligne) ? cleDe(E, ligne) : null, B = banques(E, jour).filter((b) => !sauf || b.actif !== sauf), e = cle ? especesDe(E, cle) : null, plein = !!e && (e.valeur || 0) >= montant, memo = cle ? contratDe(E, cle)?.[sens > 0 ? "vente" : "achat"] : null, ici = { t: "courtier", cle, ligne }, R = epargne ? E.actifs.filter((a) => classeDe(a).groupe === "disponible" && !["compte-courant", "especes", "neobanque"].includes(a.classe) && !aParts(a) && (a.valeur || 0) >= montant).slice(0, 4) : [];
+  const choix = (C.choix = [...(cle && (sens > 0 || e) ? [{ id: "courtier", nom: ligne.plateforme ? `Espèces chez ${ligne.plateforme}` : "Espèces du portefeuille", solde: e?.valeur || 0 }] : []), ...B.map(({ id, nom, solde }) => ({ id, nom, solde })), ...R.map((a) => ({ id: a.id, nom: a.nom, solde: a.valeur })), ...(garder && !cle && !B.length ? [{ id: "neuf", nom: "Compte courant", solde: 0 }] : [])]);
   const vers = (x) => { if (x === "courtier") return cle ? ici : null; if (x === "neuf") return garder ? { t: "neuf", qui: E.actifs.find((a) => a.id === (ligne?.id ?? sauf))?.qui } : null; const b = B.find((y) => y.id === x || y.compte === x); if (b) return { t: "banque", ...b }; const a = trouver(E, x); return a && a.id !== sauf && !classeDe(a).dette && !aParts(a) && classeDe(a).financier ? { t: "actif", actif: a.id } : null; };
   const suppose = (x) => { C.suppose.push("argent"); return x; };
   if (g.argent === "rien") return { t: "rien" }; if (g.argent && g.argent !== "compte") return vers(g.argent) || demander("argent", { argents: choix });
@@ -77,7 +78,7 @@ function trouverArgent(C, { montant, ligne = null, sens, sauf = null, garder = f
     if (memo && (memo !== "courtier" || sens > 0 || plein)) { const x = vers(memo); if (x) return suppose(x); }
     if (cle && sens > 0 && !(B.length && versLaBanque(ligne))) return suppose(ici); if (garder && !B.length) return suppose(vers("neuf"));
   }
-  const L = [...(plein && sens < 0 && !g.argent ? ["courtier"] : []), ...B.map((b) => b.id)]; if (!L.length) return { t: "rien" };
+  const L = [...(plein && sens < 0 && !g.argent ? ["courtier"] : []), ...B.map((b) => b.id), ...R.map((a) => a.id)]; if (!L.length) return { t: "rien" };
   return L.length === 1 ? suppose(vers(L[0])) : demander("argent", { argents: choix.filter((c) => L.includes(c.id)) });
 }
 // Fait bouger l'argent de m centimes (signé). quoi, pour le mois : "epargne" (mis de côté), "repris" (repris sur l'épargne), "revenu" ou "charge". Rend des traces, pour pouvoir revenir en arrière.
@@ -275,7 +276,7 @@ function credit(C) {
   if (!g.anticipe && moisCompte(a, C.d.slice(0, 7))) refuser(`La mensualité ${deMois(C.d)} est déjà comptée. Pour une somme en plus, choisis « Une somme en plus ».`);
   if (g.anticipe && paye > du * 1.005) demander("depasse", { possede: du }); if (reste > du) refuser("Ce reste à payer est plus grand que le précédent.");
   const p = g.anticipe ? { interets: 0, reste: Math.max(0, du - paye) } : reste !== null ? { interets: Math.max(0, paye - (du - reste)), reste } : partCapital(du, paye, tauxDe(g.taux ?? a.taux, a), nb(g.assurance) ?? nb(a.assurance) ?? 0) || (C.auPlus = true, { interets: 0, reste: Math.max(0, du - paye) }); if (nb(g.taux) !== null) a.taux = g.taux;
-  const sorti = p.reste ? paye : Math.min(paye, du + p.interets), src = trouverArgent(C, { montant: sorti, sens: -1 }); a.valeur = p.reste; a.maj = C.d; const cle = C.d.slice(0, 7), id = `${cle}-${C.id()}`;
+  const sorti = p.reste ? paye : Math.min(paye, du + p.interets), src = trouverArgent(C, { montant: sorti, sens: -1, epargne: !!g.anticipe }); a.valeur = p.reste; a.maj = C.d; const cle = C.d.slice(0, 7), id = `${cle}-${C.id()}`;
   a.paye = [...(a.paye || []), { id, cle, capital: du - p.reste, ...(g.anticipe ? { plus: true } : { main: true }) }].slice(-36); bouger(C, src, -sorti, { nom: a.nom, quoi: g.anticipe ? "epargne" : "charge" });
   if (!p.reste) C.alertes.push({ cle: "credit-fini", texte: "Ce crédit est fini, bravo. Pense à retirer sa mensualité de tes charges." }); C.interets = p.interets;
   if (C.auPlus) C.alertes.push({ cle: "au-plus", texte: "Je ne connais pas le taux : je compte toute la somme en remboursement. Tu as donc remboursé au plus ce montant. Le vrai reste à payer est sur ton échéancier." }); C.op = enBref(C, { montant: sorti }, { interets: p.interets, capital: du - p.reste });

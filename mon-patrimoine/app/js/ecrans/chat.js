@@ -1,6 +1,6 @@
 import { CONFIG } from "../config.js";
 import { bouge } from "./bouge.js";
-import { E, M, maj, parcours, compteNom, auChangement, enDemo, moisReel, id as neufId } from "../etat.js";
+import { E, M, maj, parcours, compteNom, auChangement, enDemo, id as neufId } from "../etat.js";
 import { leJour, manquePour, estPassee } from "../calculs/budget.js";
 import { enLigne, salon, choixEnLigne, chiffresPermis } from "../services/api.js";
 import * as IA from "../services/ia.js";
@@ -192,14 +192,13 @@ async function dicter() {
 // Une étape remplie, Pépite propose la suivante ; quand tout est vert, elle propose de générer.
 function suite() {
   const m = M(); if (!m || m.genere) return null; if (toutVert(m)) return { texte: "Tout est vert. On regarde ce qu’il te restera ?", bouton: "Générer mon mois", action: ["generer", {}] };
-  const x = mesIdees().find((y) => y.sujet === "etapes"); if (!x) return null; const [nom, p] = x.action, e = p.sujet || p.v, attente = e === "revenus" && nom === "etape" ? m.revenus.filter((r) => !r.etat && r.montant !== null && (m.cle !== moisReel() || !(r.jour > new Date().getDate()))) : []; // une paye attendue le 28 ne se demande pas le 3
-  if (attente.length) return { texte: `${Dialogue.citees(attente.map((r) => r.nom))}, c’est déjà arrivé sur ton compte ?`, bouton: "Je réponds", action: x.action, confirme: true };
+  const x = mesIdees().find((y) => y.sujet === "etapes"); if (!x) return null; const [nom, p] = x.action, e = p.sujet || p.v;
   return nom === "pepite" ? { texte: `On continue avec ${TITRE[e]} ?`, bouton: INFO[e].nom, action: x.action } : { texte: `On vérifie ${TITRE[e]} ?`, bouton: x.bouton, action: x.action };
 }
-// « Oui », « on continue », « vas-y » : la proposition se fait ici, sans toucher l'écran.
-function poursuivre({ action: [nom, p], confirme }, q) {
+// « Oui », « on continue », « vas-y » : la proposition se fait ici. Relire une étape déjà remplie se fait sur sa page, jamais dans la conversation.
+function poursuivre({ action: [nom, p] }) {
   if (nom === "pepite") return lire(guider(p.sujet)); if (nom === "generer") return noter(executer([{ nom: "mois-generer", args: {} }]));
-  const dit = guider(p.v, true); if (confirme && q && dictee()?.question) return avancer(Dialogue.entendre(q)); if (dit) lire(dit);
+  ailleurs(nom, p);
 }
 const ailleurs = (nom, p) => { fermer("pepite"); setTimeout(() => faire(nom, { ...p }, document.body), 60); };
 const versEcran = ([a, p]) => [a, p, p?.v === "choix" ? "Voir les parcours" : "Y aller"];
@@ -222,9 +221,8 @@ function noter(r, dit, { P = null, fin = "" } = {}) {
   if (demande) { C.demande = demande; ajoute({ de: "pepite", texte: demande.question.texte, choix: demande.question.choix, mien: true }); rendre(); bas(); }
 }
 const valider = () => { const P = C.plan; if (!P) return; C.engage = P.engage; noter(executer(P.actions), undefined, { P }); ramener(); tenir(); };
-// fini : l'étape est déjà remplie, elle est relue tout de suite et ce qui manque est demandé.
-function guider(sujet, fini = false) {
-  C.pause = false; let D = Dialogue.ouvrir(sujet); if (fini && D && !D.fini) D = Dialogue.finir(); if (D?.fini) { repond({ texte: D.dit, action: D.ecran ? versEcran(D.ecran) : null, suite: D.passe && !C.plan ? suite() : null, fin: rappel(C.plan) }); return ""; }
+function guider(sujet) {
+  C.pause = false; const D = Dialogue.ouvrir(sujet); if (D?.fini) { repond({ texte: D.dit, action: D.ecran ? versEcran(D.ecran) : null, suite: D.passe && !C.plan ? suite() : null, fin: rappel(C.plan) }); return ""; }
   C.dit = D?.dit || ""; C.demande = null; rendre(); bas(); return cacher(D?.oral || C.dit);
 }
 const lacher = () => { Cerveau.laisser(); if (dictee()) { Dialogue.annuler(); C.dit = ""; } else Object.assign(C, { plan: null, demande: null }); C.pause = false; repond({ texte: "D’accord, je ne touche à rien.", fin: rappel(C.plan) }); ramener(); tenir(); };
@@ -253,7 +251,7 @@ async function traiter(q, id, dit = q) {
   if (dictee()) { const r = Dialogue.entendre(dit); if (r?.reponse) ajoute(moi); return avancer(r); }
   if (C.plan && court) { ajoute(moi); return court === "oui" || court === "tout" ? valider() : lacher(); }
   const s = suiteOuverte(); if (s && court && court !== "annuler") {
-    ajoute(moi); if (court === "oui" || (s.confirme && court === "non")) return poursuivre(s, q);
+    ajoute(moi); if (court === "oui") return poursuivre(s);
     return repond({ texte: "D’accord. Je suis là si tu as besoin." });
   }
   if (court && court !== "annuler" && !C.demande && !grave()) { // un « oui » ou un « non » tout seul a toujours un effet
@@ -287,8 +285,9 @@ function concilier(P, Q, r, q) {
   if (r.rien) { if (/\b(?:note|notes|enregistre|ajoute|mets?|garde|touche|fais) (?:pas|rien|plus rien)\b|\b(?:rien|pas) noter\b/.test(nu(q))) { C.plan = null; return suivre(r); } r = { ...r, reponse: { texte: "D’accord, ça, je ne le note pas." } }; }
   const nette = !!Q && !P && r.actions?.length > 0 && !r.question && claire(r), lues = r.actions?.length > 0 && !r.question && (nette || r.actions.every((a) => LIRE.has(risque(a)) || a.nom === "annuler")), rien = !r.reponse && !r.actions?.length && !r.question, perdue = rien || (!!r.reponse && !!(r.reste || r.exemples?.length)); X.relance = nette || r.patiente ? X.relance || 0 : lasse(X.relance, r, perdue);
   if (r.reponse || lues || rien) {
+    if (P && perdue) { C.plan = P = null; Cerveau.laisser(); return repond({ texte: `Je n’ai pas compris « ${court_(q)} ». Je n’ai rien noté : redis-moi ce que tu veux.`, mien: true, humeur: "inquiet" }); } // une carte ne survit pas à une phrase incomprise : elle ne revient jamais se mêler à la suite
     const laisse = Q && X.relance > 2 && (promettre(Q), true), fin = laisse ? "" : X.relance < 4 ? rappel(P, Q) : ""; if (r.apres) glisser(r.apres);
-    if (perdue) repond({ texte: `Je n’ai pas compris « ${court_(q)} ».${P ? ` Je garde ${pretes(P)} : dis oui pour noter, ou dis-moi ce qui change.` : ""}`, mien: true, humeur: "inquiet", fin: Q ? fin : "" }); else if (lues) noter(executer(r.actions), undefined, { fin }); else repond({ ...r.reponse, fin });
+    if (perdue) repond({ texte: `Je n’ai pas compris « ${court_(q)} ».`, mien: true, humeur: "inquiet", fin: Q ? fin : "" }); else if (lues) noter(executer(r.actions), undefined, { fin }); else repond({ ...r.reponse, fin });
     if (laisse) { C.demande = null; glisser("Je laisse ma question de côté. Redis-le-moi quand tu veux."); } else if (Q) { C.demande = Q; ajoute({ de: "pepite", texte: Q.question.texte, choix: Q.question.choix, mien: true }); } rendre(); return bas();
   }
   // Une demande nouvelle : elle rejoint ce qui attendait. Une question déjà laissée une fois sans réponse part, et c'est dit.
@@ -326,7 +325,7 @@ agir({
   // sujet : une étape à remplir ensemble ; amorce : le début d'une phrase.
   pepite: (d = {}) => {
     vibrer(8); reprendreFil(); if (d.sujet && Dialogue.etat()?.sujet === d.sujet) C.pause = false; else if (d.sujet) guider(d.sujet);
-    if (!ouverte()) { C.sur = ouvertSur(); ouvrir("pepite", vue, { chat: true, auRevoir: () => { C.exemple = ""; relire(); deCote(); if (C.plan || dictee()?.lignes.length || C.demande?.actions?.some((a) => !LIRE.has(risque(a)))) dire("Pas encore noté. Je garde tout, reviens me voir."); } }); }
+    if (!ouverte()) { C.sur = ouvertSur(); ouvrir("pepite", vue, { chat: true, auRevoir: () => { C.exemple = ""; relire(); deCote(); if (dictee() && !dictee().lignes.length) { Dialogue.annuler(); C.dit = ""; } if (C.plan || dictee()?.lignes.length || C.demande?.actions?.some((a) => !LIRE.has(risque(a)))) dire("Pas encore noté. Je garde tout, reviens me voir."); } }); }
     if (d.sujet) lire(cacher(C.dit)); rendre(); bas(); if (d.amorce === "depense") { C.exemple = "Par exemple : courses 42 €"; rendre(); champ(""); }
   },
   "conv-voir": () => { ouvrir("pepite-fils", historique); },
@@ -346,7 +345,7 @@ agir({
   "pep-ligne": (d) => champ(`${d.v}, c’est `), "pep-oter": (d) => traiter(`enlève ${d.v}`),
   "pep-oui": valider, "pep-non": () => { if (!C.plan || C.plan.danger) return lacher(); const texte = C.plan.lignes.length > 1 ? "Dis-moi ce que je corrige, je garde le reste." : "Dis-moi ce que je corrige."; if (C.fil.at(-1)?.texte !== texte) repond({ texte }); champ(); },
   "pep-defaire": (d) => { const m = C.fil[+d.n]; if (!m?.annuler || m.defait) return; m.annuler(); m.defait = true; garder(); vibrer(8); rendre(); lire("Annulé, tout est comme avant."); },
-  "pep-suite": (d) => { const s = C.fil[+d.n].suite, [nom, p] = s.action; if (nom === "pepite" || s.confirme) return poursuivre(s); ailleurs(nom, p); },
+  "pep-suite": (d) => { const s = C.fil[+d.n].suite, [nom, p] = s.action; if (nom === "pepite") return poursuivre(s); ailleurs(nom, p); },
   "chat-action": (d) => agirSur(C.fil[+d.n].action),
   "chat-accord": (d) => { const f = () => maj(() => { E.reglages.enligne = d.o; }); if (d.o === "non" || !enLigne() || besoin(f)) f(); }, "pep-mon-ia": (d) => demanderAMonIA(C.fil[+d.n - 1]?.texte || ""),
   "chat-signaler": (d) => { C.plainte = { n: +d.n, m: C.fil[+d.n], raison: null, fait: false }; ouvrir("signaler", signaler); },

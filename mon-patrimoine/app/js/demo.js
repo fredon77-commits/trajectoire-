@@ -14,7 +14,7 @@ export function exemple(e, id) {
     charges: L([["Loyer", "house", 72000, { jour: 5 }], ["Électricité, gaz", "zap", 6800, { jour: 12 }], ["Internet", "wifi", 2999, { jour: 18 }], ["Téléphone", "smartphone", 1299, { jour: 20 }], ["Assurance auto", "car", 4100, { jour: 8 }], ["Mutuelle", "heart-pulse", 3850, { jour: 28 }], ["Streaming", "tv", 1399, { etat: "inclus" }]]),
     depenses: [["Courses", "shopping-cart", 38000, [6240, 4810]], ["Restaurant", "utensils", 9000, [2750]], ["Essence", "fuel", 11000, [5520]], ["Transport", "train-front", 2500, []], ["Loisirs", "ticket", 6000, [1800], { comptes: [c1, c2], parts: { [c1]: 4000, [c2]: 2000 } }], ["Autres dépenses", "package", 10000, [1450], { fin: true }]]
       .map(([nom, icone, budget, ops, plus]) => ({ id: id(), nom, icone, budget, compte: c1, ops: ops.map((montant) => ({ id: id(), montant, date: `${cle}-${String(Math.max(1, jour.getDate() - 1)).padStart(2, "0")}` })), ...plus })),
-    revenus: L([["Salaire", "banknote", 218000, { etat: "inclus" }], ["Remboursement", "refresh-cw", 3500, { unefois: true }]]),
+    revenus: L([["Salaire", "banknote", 218000, { jour: 1, etat: "inclus" }], ["Remboursement", "refresh-cw", 3500, { unefois: true }]]),
     matelas: 20000, etapes: { comptes: 1, charges: 1, depenses: 1, revenus: 1, matelas: 1 }, genere: Date.now(),
   };
   patrimoineExemple(e, id, jour);

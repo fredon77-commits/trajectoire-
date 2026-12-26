@@ -44,7 +44,7 @@ test("T7-R84 : le courtier cité ne fait pas de l'achat un bout de la ligne qui 
   vieux(); await fil().parle("j'ai vendu 2 nvidia à 175 € l'une"); assert.equal(ligne("nv").quantite, 15);
 });
 test("T7-6 : ce que valent les placements, sans le logement", async () => {
-  await dites([["combien valent mes placements ?", /^Tes placements valent 64 232,80 €, sur 8 lignes\. C’est sans compter ton logement/], ["combien vale mes placements", /64 232,80 €/], ["mes placements valent combien ?", /64 232,80 €/], ["cb valent mes placemens", /64 232,80 €/], ["valeur de mes placements", /64 232,80 €/], ["combien vaut mon patrimoine ?", /Ton patrimoine net est de 275 090,80 €/]]);
+  await dites([["combien valent mes placements ?", /^Tes placements valent 61 232,80 €, sur 7 lignes\. C’est sans compter ton épargne et ton logement/], ["combien vale mes placements", /61 232,80 €/], ["mes placements valent combien ?", /61 232,80 €/], ["cb valent mes placemens", /61 232,80 €/], ["valeur de mes placements", /61 232,80 €/], ["combien vaut mon patrimoine ?", /Ton patrimoine net est de 275 090,80 €/]]);
   muette(["quels placements choisir ?", "combien valent les placements de mon frère ?", "où placer 1000 euros ?", "mes placements ont gagné combien ?", "c'est quoi un placement ?"]);
 });
 test("T7-10 : si je vends la moitié, avec ou sans le nom", async () => {

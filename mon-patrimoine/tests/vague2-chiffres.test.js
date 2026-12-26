@@ -34,7 +34,7 @@ test("un crédit noté sans son taux : « intérêts compris » partout, et chaq
 
 test("les intérêts estimés comptent l'argent versé à partir de sa date", () => {
   foyer("2026-12-31", [{ id: "l", classe: "ldds", nom: "LDDS", valeur: eu(10000), depuis: "2020-01-01", ops: [{ id: "a", d: "2020-01-01", t: "achat", montant: eu(2050), initial: true }, { id: "b", d: "2026-10-12", t: "achat", montant: eu(7950) }], maj: "2026-12-31" }]);
-  const P = positions(E()), p = P.find((x) => x.id === "l"), taux = Rapporte.tauxDe(p).taux, R = Rapporte.rapporte(P, 2026, JOUR());
+  const P = positions(E(), { vue: "biens" }), p = P.find((x) => x.id === "l"), taux = Rapporte.tauxDe(p).taux, R = Rapporte.rapporte(P, 2026, JOUR());
   const S = (R.sources || [])[0];
   const juste = (eu(2050) + (eu(7950) * 81) / 365) * (taux / 100); assert.ok(Math.abs(S.estime - juste) < eu(2), `${S.estime / 100} € au lieu de ${juste / 100} €`); assert.ok(S.estime < (eu(10000) * taux) / 200, "bien moins que sur toute l’année");
 });

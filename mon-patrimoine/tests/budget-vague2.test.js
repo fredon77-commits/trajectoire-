@@ -88,7 +88,7 @@ test("13. le reste doit tenir jusqu'à la paye du 5, pas jusqu'à celle du 28", 
   poser(m, "epargne"); const b = Etat.B(); assert.ok(b.jusqua, "il faut garder de quoi tenir"); assert.equal(b.jusqua.jour, 5);
 });
 test("« Mis de côté » : l'argent viré sur un livret est noté comme de l'épargne, pas comme une dépense", () => {
-  le(2026, 12, 2); poser(duo(), "epargne"); const avant = Etat.B(); le(2026, 12, 4); faire("soldes", {}); solde("a", "600"); solde("b", "500"); ok(); ok(); faire("ecart-ou", { v: "co" }); faire("ecart-ou", { v: "mis" }); assert.match(feuille(), /Je note 400 € mis de côté/); ok();
+  le(2026, 12, 2); poser(duo(), "epargne"); const avant = Etat.B(); le(2026, 12, 4); faire("soldes", {}); solde("a", "600"); solde("b", "500"); ok(); ok(); faire("ecart-ou", { v: "mis" }); assert.match(feuille(), /Je note 400 € mis de côté/); ok();
   assert.deepEqual(M().versements.map((x) => [x.montant, x.inclus]), [[40000, true]]); assert.equal(Etat.B().dejaPlace, avant.dejaPlace + 40000); assert.equal(fin(), avant.finApres - 40000); assert.equal(M().depenses[0].ops.length, 0);
 });
 test("une taxe ou une assurance annuelle : on demande sur place si elle revient chaque mois", () => {

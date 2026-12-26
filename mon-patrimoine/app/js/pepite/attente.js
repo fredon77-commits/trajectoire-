@@ -4,6 +4,7 @@ import { montants, reperer } from "./nombres.js";
 import { nu, proche, reconnaitre, serrer } from "./mots.js";
 import { ACTIONS, aConfirmer, trouverComptes, trouverLignes } from "./actions.js";
 import { lireCorrection, surCarte } from "./corriger.js";
+import { lisible } from "./sms.js";
 
 const DEVANT = "(?:(?:et|mais|euh|alors|dis|au fait|bon|sinon|pepite|attends|ah|oh|hey|ok) )*";
 const QUESTION = new RegExp(`^${DEVANT}(?:(?:dis|dit|redis|rappelle) moi )?(?:combien|cb|cmb|conbien|comment|pourquoi|pourkoi|pk|quand|quel(?:s|le|les)?|qu est ce|c est quoi|c quoi|c koi|est ce qu\\w*|puis je|je peux (?!pas\\b)\\w+|on peut|il me reste|il reste|j ai (?:combien|cb|cmb)|je gagne (?:combien|cb)|ou (?:est|sont|en est)|c est normal|que (?:veut|faire|se)|qui (?:est|a))\\b`), DEDANS = /\b(?:combien|cmb|pourquoi|c est quoi)\b/;
@@ -47,10 +48,13 @@ const TENIR = "(?:(?:on|je|j|tu) (?:l |la |le |les )?(?:garde|gardes|laisse|lais
 const GARDE = new RegExp(`^(?:(?:non|nan|nn|si|en fait|finalement|mais|euh|bon|ah|oups|attends) )*${TENIR}(?: (?:le|la|les|l|ca|tout|tel quel|quand meme|finalement|alors|merci|en fait|du coup|stp|comme ca))*$`);
 /** « On garde », « non, remettez-la », « ne la supprime pas », quand Pépite propose de supprimer : elle ne supprime rien. */
 export const garde = (phrase) => GARDE.test(nu(montants(phrase).reduce((t, m) => t.replace(m.texte, " "), phrase)).replace(/\b(?:s il (?:te|vous) plait|svp)\b/g, " ").replace(/\s+/g, " ").trim());
+const REFUS = /^(?:(?:non|nan|nn|nope|finalement|en fait|mais|euh|bon|ah|oups|stop|pardon) )*(?:laisse[zrs]?(?: (?:tomber|ca|faire|moi))*|(?:(?:ce n )?est pas|c est pas|c pas|pas) (?:du tout )?(?:ca|bon|ce que (?:je (?:veux|voulais|voulai|demande|dis|disais)|j ai (?:dit|demande|ecrit)))|(?:je (?:n )?|j )ai (?:pas|jamais) dit ca|je (?:ne )?(?:veux|voulais) pas(?: ca)?|n importe quoi|(?:tu|vous) (?:n )?(?:as|avez|a) (?:rien|pas|mal) compris|(?:tu te trompes?|vous vous trompez))(?: (?:non|du tout|stp|svp|merci|pepite|que je (?:veux|voulais)))*$/;
+/** « Nn c pa sa », « laisse », « j'ai pas dit ça » : ce qui attend est refusé, et ne revient pas. */
+export const refus = (phrase) => !montants(phrase).length && REFUS.test(nu(lisible(phrase)));
 /** Ce qu'elle écrit devant une carte : le texte même d'un bouton vaut le bouton. « supprime » et « on garde », devant une suppression. */
 export function carte(phrase, P) {
   const noms = new Set(nu([P?.titre, ...(P?.lignes || []).map((l) => l.nom)].filter(Boolean).join(" ")).split(" ").filter((w) => w.length > 2 && !/^(?:supprimer|enlever|garder?|les|une)$/.test(w))); if (P?.danger && /\bgard\w*/i.test(phrase)) phrase = nu(phrase).split(" ").filter((w) => !noms.has(w)).join(" ").replace(/\b(?:le|la|les|mon|ma|mes)$/, "").trim(); // « on garde Macdo »
-  const s = nu(phrase).replace(/ (?:stp|svp|s il (?:te|vous) plait|merci)$/, ""); if (!P || !s) return null; if (s === nu(P.oui)) return "oui"; return !P.danger ? null : /^(?:oui )?(?:supprime|efface|enleve|vire|retire)[rsz]?(?: (?:le|la|les|ca))?$/.test(s) ? "oui" : garde(phrase) ? "non" : null;
+  const s = nu(phrase).replace(/ (?:stp|svp|s il (?:te|vous) plait|merci)$/, ""); if (!P || !s) return null; if (s === nu(P.oui)) return "oui"; if (refus(phrase)) return "non"; return !P.danger ? null : /^(?:oui )?(?:supprime|efface|enleve|vire|retire)[rsz]?(?: (?:le|la|les|ca))?$/.test(s) ? "oui" : garde(phrase) ? "non" : null;
 }
 const TOUT_DE_SUITE = new Set(["ligne-passee", "lignes-passees", "depense-noter", "depense-corriger", "solde", "epargne-noter", "virement-noter"]);
 // « Prime de 52 euros le 28 », « j’ai repris 40 euros sur mon livret » : de l’argent qui rentre une fois, noté tout de suite lui aussi.

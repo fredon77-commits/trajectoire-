@@ -10,6 +10,8 @@ import { montants } from "./nombres.js";
 import { trouverActifs, trouverLignes } from "./actions.js";
 import { estPassee } from "../calculs/budget.js";
 import { connu } from "./titres-connus.js";
+import { possede } from "../calculs/possede.js";
+import { classeDe } from "../calculs/mouvements.js";
 
 const A = (nom, args) => ({ nom, args }), eur = (c) => ecrire(c, { clair: true }), dire = (texte) => ({ reponse: { texte } }), haut = (x) => x[0].toUpperCase() + x.slice(1);
 const un = (phrase) => { const M = montants(phrase); return M.length === 1 && !M[0].moins && !M[0].autre ? M[0].centimes : null; };
@@ -45,6 +47,16 @@ function donne(p) { const x = DONNE.exec(p); if (!x || (!/\s(?:me|nous)\s/i.test
 const CIVIL = /^((?:madame|monsieur|mme|mr)\s+\p{L}[\p{L}-]{2,})\s+\d+(?:[.,]\d{1,2})?\s*(?:€|euros?)?\s+(?:chaque\s+mois|par\s+mois|tous\s+les\s+mois)$/iu;
 const CHANGE = /[\s,;]+(?:mais|et)\s+(?:[çc]a|elle|il|c['’]est)\s+(?:change|varie|bouge|jamais pareil|pas pareil)[^\d]*$/iu;
 
+// « Qu'est-ce que je possède ? », « montre-moi ce que j'ai » : le total, puis la liste.
+const POSSEDE = /^(?:(?:dis|pepite|et|alors|bon|montre|montre moi|dis moi|liste|liste moi|donne moi|la liste de|je veux voir) )*(?:qu est ce que (?:je possede|j ai (?:comme (?:argent|patrimoine|placements?|biens?)|en tout|au total))|(?:de |tout )?ce que (?:je possede|j ai)|(?:je possede|j ai|on a|on possede) quoi(?: (?:comme (?:argent|patrimoine|placements?|biens?)|en tout|au total))?|c est quoi (?:que j ai|ce que (?:j ai|je possede)|mon patrimoine)|(?:tous )?mes (?:biens|avoirs|possessions))(?: (?:en tout|au total|maintenant|aujourd hui|stp|svp))*$/;
+const PART = /^(?:(?:et|dis|pepite|c est) )*(?:quelle|quoi la|combien de) part (?:que )?(?:j ai|je possede|ai je|je detiens) (?:en|de|sur|dans) ([a-z][a-z0-9 ]{1,24})$/;
+function toutCeQueJai(E) {
+  const s = possede(E), L = s.lignes.filter((l) => l.valeur > 0).sort((x, y) => !!classeDe(x.a).dette - !!classeDe(y.a).dette || y.valeur - x.valeur), H = [...L.map((l) => [l.a.nom, classeDe(l.a).dette ? -l.valeur : l.valeur]), ...(s.comptes || []).filter((c) => c.solde).map((c) => [c.nom || "Compte courant", c.solde])]; if (!H.length) return dire("Tu n’as encore rien noté dans ton patrimoine. Dis-moi par exemple « j’ai 3 200 euros sur mon livret A », et je l’ajoute.");
+  return dire(`En tout, tu possèdes vraiment ${eur(s.net)}${s.dette ? ", crédits retirés" : ""} :\n${H.slice(0, 8).map(([n, v]) => `- ${n} : ${eur(v)}`).join("\n")}${H.length > 8 ? `\n- et ${H.length - 8} autre${H.length > 9 ? "s" : ""} ligne${H.length > 9 ? "s" : ""}, dans « Patrimoine »` : ""}`);
+}
+// « J'ai remboursé 745 de crédit maison », « 745 sur mon crédit » : la mensualité, jamais une question sur les frais d'un remboursement.
+const REMBOURSE = new RegExp(`^${DEV}(?:(?:j ai|on a)(?: deja)? rembourse (${SOMME}) (?:de |du |d )(?:mon |le |notre )?|(${SOMME}) sur (?:mon |le |notre ))((?:credit|pret|emprunt)(?: [a-z ]{2,24})?)$`);
+
 /** La phrase, réduite : chaque somme devient x1234x (en centimes). */
 function reduite(phrase) { let s = String(phrase); for (const m of montants(s).reverse()) s = `${s.slice(0, m.debut)} x${Math.abs(m.centimes)}x ${s.slice(m.fin)}`; return nu(s); }
 const vaut = (y) => (y.l === "depenses" ? y.x.budget : y.x.montant), centimes = (x) => +x.slice(1, -1);
@@ -69,7 +81,8 @@ export function autreGeste(phrase, E, noms = "") {
 }
 
 export function arrange(phrase, E, element, D) {
-  const m = E.mois[E.courant]; if (!m || String(phrase).length > 160) return null; const s = reduite(phrase); let x; const mois = duMois(s, E); if (mois) return mois; if (ENSUITE.test(s)) return { redit: "qu’est-ce qu’il me reste à faire ?" }; const gain = gagne(phrase, s, E); if (gain) return gain; if (/\?/.test(phrase)) return null;
+  const m = E.mois[E.courant]; if (!m || String(phrase).length > 160) return null; const s = reduite(phrase); let x; const mois = duMois(s, E); if (mois) return mois; if (ENSUITE.test(s)) return { redit: "qu’est-ce qu’il me reste à faire ?" }; const gain = gagne(phrase, s, E); if (gain) return gain; if (POSSEDE.test(s)) return parcours() === "patrimoine" ? toutCeQueJai(E) : { redit: "j’ai combien en tout ?" }; if (/^(?:(?:et|dis|pepite) )*(?:j ai|on a) quoi (?:en banque|sur (?:mon|le|notre) compte)$/.test(s)) return { redit: "j’ai combien sur mon compte ?" }; if ((x = PART.exec(s))) return { redit: `quelle part de ${x[1]} j’ai ?` }; if (/\?/.test(phrase)) return null;
+  if ((x = REMBOURSE.exec(s))) { const n = String(centimes(x[1] || x[2]) / 100).replace(".", ","); return { redit: parcours() === "patrimoine" && E.actifs.some((a) => classeDe(a).dette) ? `j’ai remboursé ${n} euros sur mon ${x[3]}` : `j’ai payé ${n} euros de ${x[3]}` }; }
   // « maman 100 envoyé », « ménage pas encore » : une ligne déjà là, avec la même somme, qui vient de partir ou qui se fait attendre.
   if ((x = PARTIE.exec(s))) { const c = centimes(x[2]), L = trouverLignes(x[1], m, ["charges", "revenus"]).filter((y) => y.sur && vaut(y) === c); if (L.length === 1 && !estPassee(L[0].x)) return { actions: [A("ligne-passee", { nom: L[0].x.nom, id: L[0].x.id, liste: L[0].l, passee: true })] }; }
   if ((x = VIENDRA.exec(s)) && (/comme (?:d habitude|toujours|prevu)/.test(s) || !/\d/.test(s))) { // une vraie date se note, ailleurs
@@ -132,6 +145,17 @@ export const melange = (phrase) => DEUX.test(phrase) || (RECU.test(phrase) && DE
 // « deux cafés à 1,80 », au milieu d'une liste : deux fois ce prix
 const CHACUN = /(?<![\p{L}\d.,])([2-9]|1[0-2])\s+(\p{L}[\p{L} ]{2,20}?s)\s+[àa]\s+(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:€|euros?)?(?=\s*$|\s*,|\s+et\s)/giu;
 export const chacun = (phrase) => (montants(phrase).length > 1 && /(?:j['’]\s?ai|on\s+a)\s+(?:pris|achet[ée]|pay[ée]|mang[ée]|bu)/iu.test(phrase) ? phrase.replace(CHACUN, (t, n, quoi, prix) => (/^(?:fois|mois|jours|personnes|semaines|ans|heures|parts|actions)\b/i.test(quoi) ? t : `${quoi} ${(Math.round(n * parseFloat(prix.replace(",", ".")) * 100) / 100).toString().replace(".", ",")} euros`)) : phrase);
+// « 92 de courses et 200 sur mon livret A » : une dépense et de l'argent mis de côté. Deux phrases, chacune avec sa somme, ou null.
+const COTES = /(?<!\p{L})(?:livrets?|ldds?|lep|pel|cel|[ée]pargne|de\s+c[ôo]t[ée])(?!\p{L})/iu, AILLEURS = /(?<!\p{L})(?:bourse|placements?|comptes?|soldes?|reste|pea|cto|per|assurance|transf[ée]r\p{L}*|livrets?|ldds?|lep|pel|cel)(?!\p{L})/iu;
+const LIEN = /\s*(?:[,;]\s*(?:et\s+|puis\s+|ensuite\s+|aussi\s+)*|\s(?:et\s+puis|et\s+ensuite|et\s+aussi|et|puis|ensuite|plus)\s+)/giu, DEUXCENTS = /^\s*(?:cinquante|trente|vingt)/iu, FAITS = "(?:fait|mis|vir[ée]|vers[ée]|pay[ée]|d[ée]pens[ée]|plac[ée]|achet[ée]|pris|re[çc]u|retir[ée]|r[ée]gl[ée]|[ée]pargn[ée]|touch[ée])";
+export function deuxChoses(phrase) {
+  const p = String(phrase).trim(); if (p.length > 200 || /\?/.test(p) || /(?<!\p{L})(?:h[ée]sit\p{L}*|entre\s+\d|si\s|peut-?\s?[êe]tre|envie|aimerais|voudrais|voulais|devrais|pourrais|faut|regrett\p{L}*|conseill\p{L}*|combien|quand|pourquoi|comment|pas|jamais|reste|au\s+lieu|mon\s+(?:fr[èe]re|p[èe]re|fils|ami|voisin|mari)|ma\s+(?:s[œo]e?ur|m[èe]re|fille|femme|voisine))(?!\p{L})/iu.test(p)) return null; // un doute, une envie, un autre que soi : on ne coupe pas
+  const M = montants(p).filter((m) => !m.autre && !m.moins); if (M.length < 2 || !COTES.test(p)) return null; const L = []; let i = 0;
+  for (let k = 0; k < M.length - 1; k++) { const x = [...p.slice(M[k].fin, M[k + 1].debut).matchAll(LIEN)].at(-1); if (!x || DEUXCENTS.test(p.slice(M[k].fin))) continue; const t = p.slice(M[k].fin, M[k + 1].debut); if (/(?:sur|dans|de|du)\s+(?:mon\s+|le\s+)?$/iu.test(t.slice(0, x.index))) return null; L.push(p.slice(i, M[k].fin + x.index)); i = M[k].fin + x.index + x[0].length; }
+  L.push(p.slice(i)); let B = L.map((t) => t.replace(/^[\s,;]+|[\s,;.!]+$/g, "")); if (B.length < 2 || B.some((t) => !/\p{L}{3,}/u.test(t.replace(/\p{L}*euros?|balles|centimes?/giu, "")))) return null; if (B.length > 2) { const k = B.findIndex((t) => COTES.test(t)); if (B.filter((t) => COTES.test(t)).length > 1 || (k && k < B.length - 1)) return null; B = k ? [B.slice(0, -1).join(", "), B.at(-1)] : [B[0], B.slice(1).join(", ")]; } const cote = B.map((t) => COTES.test(t)); if (cote[0] === cote[1] || AILLEURS.test(B[cote[0] ? 1 : 0])) return null;
+  const etat = /^(?:(?:alors|bon|et|voila|voil[àa])\s+)*(?:j['’]\s?ai|on\s+a|il\s+y\s+a)\s+(?:\d|une?\s+(?:voiture|maison|appart\p{L}*|moto|scooter|garage|terrain|studio|bateau|camion\p{L}*)(?!\p{L}))/iu.test(B[0]) && !/\b(?:courses|essence|resto|restaurant)\b/i.test(B[0]);
+  return B.map((t, n) => (new RegExp(`^${FAITS}(?!\\p{L})`, "iu").test(t) ? `j’ai ${t}` : montants(t)[0]?.debut === 0 ? (cote[n] ? `j’ai ${etat ? "" : "mis "}${t}` : /^\D*\d[\d\s.,]*(?:€|euros?)?\s+(?:de|d['’]|du|en|au|chez|pour)/iu.test(t) ? `j’ai dépensé ${t}` : t) : t));
+}
 export function morceaux(phrase) {
   const p = String(phrase).trim(); if (p.length > 260 || /\?/.test(p) || /(?<!\p{L})(?:h[ée]sit\p{L}*|entre\s+\d|si\s|peut-?\s?[êe]tre|envie|aimerais|voudrais|devrais|pourrais|regrett\p{L}*|conseill\p{L}*)/iu.test(p)) return null; // un doute, une envie : on ne coupe pas, on ne note pas
   const L = p.replace(ETAT, "$1, ").split(COUPE).map((x) => x.replace(/^[\s,;]+|[\s,;.!]+$/g, "")).filter(Boolean).map((x) => (/^\d/.test(x) ? `j’ai ${x}` : x)); return L.length > 1 && L.length < 6 && L.every((x) => x.length > 4) ? L : null;

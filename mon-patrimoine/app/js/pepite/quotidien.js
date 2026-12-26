@@ -10,6 +10,7 @@ import { nu, propre, reconnaitre } from "./mots.js";
 import { montants } from "./nombres.js";
 import { trouverLignes } from "./actions.js";
 import { pourquoiEpargne, direPourquoi, etAutres, gelPhrase } from "./semaine2-5.js";
+import { quelJour } from "./epargnedite.js";
 
 const eur = (c) => ecrire(c, { clair: true }), A = (nom, args = {}) => ({ nom, args }), dit = (texte) => ({ reponse: { texte } }), r = (t) => new RegExp(t);
 const mois = (E) => E?.mois?.[E.courant], riche = () => parcours() === "patrimoine", N = "(\\d+(?: \\d{1,3})*)(?: ?(?:euros?|e|balles))?", POLI = "(?:(?:et|bon|alors|stp|svp|pepite|tu peux|peux tu|je veux|je voudrais|j aimerais|il faut|on peut) )*", BOUT = "(?: (?:stp|svp|merci|ce mois(?: ci)?|maintenant|du mois))*$", LE = "(?:(?:le|la|les|l|mon|ma|mes|notre|nos) )?", BUDGET = "(?:(?:budget|poste|enveloppe|part)(?: (?:de|du|des|d|pour))? (?:(?:le|la|les|l) )?)?", NOM = "([a-z][a-z ]{1,24}?)";
@@ -135,7 +136,7 @@ const puise = (phrase, E) => { const M = PUISE.test(phrase) && sommes(phrase); r
 const SIGARDE = /\bsi (?:je|on) (?:garde|gardait|gardais|laisse|veux garder|mets mon matelas a)\b/;
 function siGarde(s, phrase, E) {
   const m = mois(E), M = sommes(phrase); if (parcours() === "budget" || !SIGARDE.test(s) || M.length !== 1 || !/\b(?:de cote|epargner|economiser)\b/.test(s) || !/\bcombien\b/.test(s) || !m.genere || m.gel > 0) return null;
-  const b = bilanDe(m), v = Math.max(0, Math.floor((b.fin + (b.dejaPlace - b.aSortir) - M[0] - b.repris - b.garde) / 100) * 100 - b.dejaPlace); return dit(`En gardant ${eur(M[0])}, tu pourrais mettre ${eur(v)} de côté ce mois-ci${m.matelas === null || m.matelas === M[0] ? "" : `, au lieu de ${eur(b.resteAPlacer)} avec ton matelas de ${eur(m.matelas)}`}. Pour le changer, dis « mets mon matelas à ${eur(M[0])} ».`);
+  const b = bilanDe(m); if (b.sansJour) return dit(quelJour(b)); const v = bilanDe({ ...m, matelas: M[0] }).resteAPlacer; return dit(`En gardant ${eur(M[0])}, tu pourrais mettre ${eur(v)} de côté ce mois-ci${m.matelas === null || m.matelas === M[0] ? "" : `, au lieu de ${eur(b.resteAPlacer)} avec ton matelas de ${eur(m.matelas)}`}. Pour le changer, dis « mets mon matelas à ${eur(M[0])} ».`);
 }
 
 /* --- le matelas et l'épargne --- */

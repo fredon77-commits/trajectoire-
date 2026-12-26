@@ -48,7 +48,7 @@ if (!CONFIG.communaute) for (const k in PAR_PARCOURS) PAR_PARCOURS[k] = PAR_PARC
 const NIVEAU = { budget: 0, epargne: 1, patrimoine: 2 };
 // Le nom de la page dans le bandeau, avec sa petite ligne dessous.
 const leDate = () => premier(new Date().toLocaleDateString("fr-FR", { weekday: innerWidth < 345 ? "short" : "long", day: "numeric", month: "long" }));
-const TITRES = { mois: ["Mon mois", leDate], patrimoine: ["Mon patrimoine", leDate], simuler: ["Simuler", () => "Rien ne change en vrai"] };
+const TITRES = { mois: ["Mon mois", leDate], patrimoine: ["Mon patrimoine", leDate], simuler: ["Simuler", () => "C’est pour essayer"] };
 
 function tete(p, onglets) {
   const sous = nav.pile.length > 0 || (p.titre && p.titre());
