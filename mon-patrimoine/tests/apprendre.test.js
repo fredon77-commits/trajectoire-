@@ -65,7 +65,7 @@ test("Pépite : « apprends-moi », « par où je commence », « mon palier »,
   for (const q of ["leçon de conduite 45 euros", "comment tenir un budget", "c'est quoi le frugalisme", "j'y connais rien en bourse, par où commencer", "je suis dans quelle tranche d'impôt", "apprends-moi ce qu'est un découvert", "ajoute 30 euros de cours de piano", "je n'y connais rien en crypto"]) assert.doesNotMatch(await un(q, "epargne"), /leçon d’une minute par jour|leçon du jour|Tu es au palier|petit geste/, q);
 });
 test("les onglets : « Apprendre » pour qui débute, et partout depuis « Plus »", () => {
-  const main = fs.readFileSync(new URL("../app/js/main.js", import.meta.url), "utf8"); assert.match(main, /budget: \["mois", "apprendre"/); assert.match(main, /epargne: \["mois", "apprendre", "placer"/); assert.match(fs.readFileSync(new URL("../app/js/ecrans/plus.js", import.meta.url), "utf8"), /data-v="apprendre"/);
+  const main = fs.readFileSync(new URL("../app/js/main.js", import.meta.url), "utf8"); assert.match(main, /budget: \["mois", "apprendre"/); assert.match(main, /epargne: \["mois", "apprendre", "bilan", "placer"/); assert.match(fs.readFileSync(new URL("../app/js/ecrans/plus.js", import.meta.url), "utf8"), /data-v="apprendre"/);
 });
 test("après une leçon ouverte au milieu du chemin, « La suite » est la suivante, pas la toute première", async () => {
   const { suivante } = await import("../app/js/calculs/chemin.js"), { LECONS } = await import("../app/js/contenu/lecons.js"), e = { chemin: { lues: {} } }, i = 12;

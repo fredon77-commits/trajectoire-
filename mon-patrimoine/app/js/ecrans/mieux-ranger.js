@@ -14,6 +14,7 @@ const DIT = { "virement-interne": ["Transferts entre tes comptes", "arrow-left-r
 let vu = { k: null, x: null };
 const trouver = (m) => { const k = [E.courant, m.cle, m.depenses.map((d) => `${d.id}${d.nom}${(d.ops || []).length}`).join(), m.revenus.map((x) => x.montant).join(), (m.releves || []).length, m.comptes.map((c) => c.nom).join(), E.prenom, JSON.stringify(E.appris?.marchands || {}).length].join("|"); if (vu.k !== k) vu = { k, x: (m.releves || []).length || m.depenses.some((d) => d.ops?.some((o) => o.sig)) ? aRevoir(E, m) : { groupes: [], personnes: [] } }; return vu.x; };
 const nombre = (x) => [...x.groupes, ...x.personnes].reduce((t, g) => t + g.L.length, 0);
+export const aRanger = (m) => (m ? nombre(trouver(m)) : 0);
 
 /** La carte qui propose de mieux ranger, vide s'il n'y a rien à faire. */
 export function carteRanger(m) {

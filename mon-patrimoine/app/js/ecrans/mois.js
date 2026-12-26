@@ -22,7 +22,7 @@ import { carteAlertes, couleurPoste, ligneSeuil, phraseSeuil } from "./alertes-b
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 // Le tableau s'affiche dès que le mois a été généré. Une ligne oubliée ensuite se signale, elle ne fait pas disparaître le reste.
-const pret = (m) => !!m.genere && etapesDe(parcours()).every((e) => m.etapes[e]);
+export const pret = (m) => !!m.genere && etapesDe(parcours()).every((e) => m.etapes[e]);
 export function mois() {
   const m = M();
   return `<section class="page-mois" data-k="mois-${m.cle}">${pret(m) ? tableau(m) : preparation(m)}</section>`;
@@ -95,13 +95,19 @@ function composition(m, b, fini) {
 }
 // Un mois terminé où une paye n'a jamais été marquée arrivée : le chiffre la compte, alors on le dit et on demande. Un seul total à l'écran.
 const jamaisArrive = (x) => `<em>${eur(x)} attendus n’ont pas été marqués arrivés. C’est tombé ?</em><button class="lien" style="color:inherit;text-decoration:underline" data-a="etape" data-v="revenus">Voir mes revenus</button>`;
-function tableau(m) {
-  const b = B(), t = meteo(b), p = parcours(), j = joursRestants(m.cle), fini = m.cle < moisReel(), nom = moisNom(m.cle), retard = enRetard(m), jamais = fini && !finSure(m) ? somme(m.revenus.filter((r) => !estPassee(r)), (r) => r.montant) : 0, trous = etapesDe(p).filter((e) => manquePour(e, m));
-  const invite = m.cle === dernier() && fini; // pas avant le 1er : sans les soldes de ce jour-là, le mois suivant ne mène à rien
+/** Le temps qu’il fait ce mois-ci, et les mots pour le dire : la même réponse sur « Mon mois » et sur « Mon bilan ». */
+export function etatMois(m, b = bilanDe(m)) {
+  const t = meteo(b), fini = m.cle < moisReel();
   // Un compte sous zéro aujourd’hui se dit, même quand le mois finit bien : la fin du mois ne paie pas les frais de découvert.
   const J = m.cle === moisReel() && m.comptes.every((c) => Number.isFinite(c.solde)) ? soldesDuJourDe(m) : {}, dessous = m.comptes.filter((c) => J[c.id] <= -100);
   const T = fini ? null : jusquauDe(m), serre = !!T?.serre, sur = fini && finSure(m), oubli = fini && !sur && moisFini(m) ? pasNote(m) : 0, rougeAvant = serre && T.reste < 0 && !!T.revenu, ciel = rougeAvant ? "orage" : t === "soleil" && (serre || dessous.length || b.finApres < oubli) ? "nuage" : t;
-  const mots = fini ? "Mois terminé" : rougeAvant && t !== "orage" ? `Dans le rouge avant ${leJour(T.au)}` : serre && t !== "orage" ? (T.revenu ? `Serré jusqu’au ${leJour(T.au).slice(3)}` : "Serré en attendant tes revenus") : dessous.length && t !== "orage" ? "À découvert aujourd’hui" : b.creux && t !== "orage" ? (m.partiel ? "Ça tient jusqu’à la fin du mois" : b.rentre > 0 ? "Peu d’argent rentre ce mois-ci" : "Rien ne rentre ce mois-ci") : { soleil: "Beau temps en vue", nuage: "Ça passe, mais c’est juste", orage: "On regarde ensemble" }[t], sans = b.finApres - retard;
+  const mots = fini ? "Mois terminé" : rougeAvant && t !== "orage" ? `Dans le rouge avant ${leJour(T.au)}` : serre && t !== "orage" ? (T.revenu ? `Serré jusqu’au ${leJour(T.au).slice(3)}` : "Serré en attendant tes revenus") : dessous.length && t !== "orage" ? "À découvert aujourd’hui" : b.creux && t !== "orage" ? (m.partiel ? "Ça tient jusqu’à la fin du mois" : b.rentre > 0 ? "Peu d’argent rentre ce mois-ci" : "Rien ne rentre ce mois-ci") : { soleil: "Beau temps en vue", nuage: "Ça passe, mais c’est juste", orage: "On regarde ensemble" }[t];
+  return { fini, J, dessous, T, serre, sur, ciel, mots };
+}
+function tableau(m) {
+  const b = B(), p = parcours(), j = joursRestants(m.cle), { fini, J, dessous, T, serre, sur, ciel, mots } = etatMois(m, b), nom = moisNom(m.cle), retard = enRetard(m), jamais = fini && !finSure(m) ? somme(m.revenus.filter((r) => !estPassee(r)), (r) => r.montant) : 0, trous = etapesDe(p).filter((e) => manquePour(e, m));
+  const invite = m.cle === dernier() && fini; // pas avant le 1er : sans les soldes de ce jour-là, le mois suivant ne mène à rien
+  const sans = b.finApres - retard;
   const suite = () => {
     if (fini && sur) return b.finApres < 0 ? "Ce mois est terminé." : "Ce mois est terminé, bravo.";
     if (fini) return `C’est d’après ce que tu as ${m.apres ? "rempli" : "noté"}, pas d’après ta banque. Pour le vrai chiffre, mets ton solde ${finDe(m)}.`;

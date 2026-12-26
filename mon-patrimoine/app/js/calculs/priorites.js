@@ -1,0 +1,33 @@
+// Les trois choses à faire du bilan : ce qui presse d'abord, ce qui aide ensuite. Module pur : l'écran donne ce qu'il sait, ici on trie.
+// candidates(x) -> [{ id, sujet, poids, ton, icone, titre, texte, action }], trois(L) -> les trois premières, sans deux fois le même geste.
+//   ton : "alerte" (ça presse), "faire" (à compléter), "idee" (pour aller plus loin). action : [nom, paramètres].
+const pl = (n, un, des) => `${n > 1 ? n : 1} ${n > 1 ? des : un}`;
+export const SOLDE_VIEUX = 7;
+// Les idées de Pépite portent déjà leur poids, leurs mots et leur geste. Celles qui ne demandent rien n'ont pas leur place ici.
+const HORS = new Set(["bravo", "notifs"]), ICONES = { etapes: "circle-check", "trop-juste": "triangle-alert", tenir: "triangle-alert", rouge: "triangle-alert", retard: "refresh-cw", "charges-passees": "refresh-cw", "mois-suivant": "calendar-plus", depasse: "circle-alert", vite: "circle-alert", matelas: "shield-check", versement: "check-check", epargne: "piggy-bank", depots: "download", "livret-plein": "lightbulb", oubli: "plus" };
+const PRESSE = new Set(["trop-juste", "tenir", "rouge", "depasse"]), AIDE = new Set(["epargne", "depots", "livret-plein"]);
+// Déposer ses documents aide, mais ne passe jamais devant une échéance, et une fois suffit.
+const MOTS = { depots: (x) => `Je range tout, tu vérifies.${/abonnement/.test(x.texte) ? " C’est dans l’abonnement." : ""}` }, rang = (x) => (x.sujet === "depots" ? (/abonnement/.test(x.texte) ? 22 : 40) : x.poids);
+export const deIdees = (L) => L.filter((x, i) => x.action && !HORS.has(x.sujet) && (x.sujet !== "depots" || L.findIndex((y) => y.sujet === "depots") === i)).map((x) => ({ id: x.id, sujet: x.sujet, poids: rang(x), ton: PRESSE.has(x.sujet) ? "alerte" : AIDE.has(x.sujet) ? "idee" : "faire", icone: ICONES[x.sujet] || "lightbulb", titre: x.sujet === "depots" ? "Dépose tes documents" : x.titre, texte: MOTS[x.sujet]?.(x) ?? x.texte, action: x.action }));
+
+/** soldes : { jours, noms } le plus vieux solde du mois ; charge : { nom, dans, montant, compte } ; poste : { id, nom, reste } près de sa limite ;
+ *  ranger : { n } lignes mal rangées ; sansPrix, vieux : nombre de lignes ; constat : { id, titre, texte } ; copie : oui ou non ; lecon : { id, titre }. */
+export function candidates({ idees = [], soldes = null, charge = null, poste = null, ranger = 0, sansPrix = 0, vieux = 0, constat = null, copie = false, lecon = null, eur = String }) {
+  const L = deIdees(idees), mettre = (sujet, poids, ton, icone, titre, texte, action) => L.push({ id: sujet, sujet, poids, ton, icone, titre, texte, action }), dit = (s) => L.some((x) => x.sujet === s);
+  if (soldes && soldes.jours >= SOLDE_VIEUX && !dit("retard") && !dit("charges-passees")) mettre("soldes", soldes.jours >= 14 ? 68 : 59, "faire", "refresh-cw", soldes.noms.length > 1 ? "Mets tes soldes à jour" : `Mets à jour « ${soldes.noms[0]} »`, `Dernier solde noté il y a ${soldes.jours} jours. Deux minutes, et tout redevient juste.`, ["soldes", {}]);
+  if (sansPrix) mettre("sans-prix", 57, "faire", "tag", "Il manque un prix", `${pl(sansPrix, "ligne n’est pas comptée", "lignes ne sont pas comptées")} dans ton total.`, ["pat-sans", {}]);
+  if (poste && !dit("depasse") && !dit("vite")) mettre("limite", 56, "alerte", "circle-alert", `« ${poste.nom} » arrive à sa limite`, poste.reste > 0 ? `Il reste ${eur(poste.reste)} jusqu’à la fin du mois.` : "Tout le budget du mois est utilisé.", ["env", { v: poste.id }]);
+  if (ranger) mettre("ranger", 54, "faire", "layers", ranger > 1 ? "Des lignes à mieux ranger" : "Une ligne à mieux ranger", `${pl(ranger, "ligne importée n’est peut-être pas", "lignes importées ne sont peut-être pas")} au bon endroit.`, ["mieux-ranger", {}]);
+  if (constat) mettre("constat", 53, "alerte", "triangle-alert", constat.titre.replace(/\.$/, ""), constat.texte, ["constat", { v: constat.id }]);
+  if (charge && !dit("trop-juste") && !dit("tenir")) mettre("charge", 50, "faire", "calendar-days", `« ${charge.nom} » part ${charge.dans ? (charge.dans === 1 ? "demain" : `dans ${charge.dans} jours`) : "aujourd’hui"}`, `Garde ${eur(charge.montant)} sur « ${charge.compte} ».`, ["etape", { v: "charges" }]);
+  if (vieux) mettre("vieux-prix", 45, "faire", "refresh-cw", "Des montants datent un peu", `${pl(vieux, "ligne n’a", "lignes n’ont")} pas bougé depuis deux mois.`, ["actualiser", {}]);
+  if (copie) mettre("copie", 38, "faire", "shield-check", "Garde une copie de tes chiffres", "Ils sont seulement sur cet appareil. Avec une copie, tu retrouves tout.", ["copie-voir", {}]);
+  if (lecon) mettre("lecon", 20, "idee", "graduation-cap", lecon.titre, "La minute de Pépite, pour apprendre tranquillement.", ["lecon", { v: lecon.id }]);
+  return L;
+}
+/** Les trois plus utiles, sans proposer deux fois le même geste. */
+export function trois(L, n = 3) {
+  const R = [], vus = new Set();
+  for (const x of [...L].sort((a, b) => b.poids - a.poids)) { const k = JSON.stringify(x.action); if (vus.has(k)) continue; vus.add(k); R.push(x); if (R.length === n) break; }
+  return R;
+}

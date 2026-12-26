@@ -81,7 +81,10 @@ function uneLigne(dit, E) {
 }
 // « Fais-moi un bilan et ajoute 20 euros d'essence » : la demande qui reste, sans le bilan. Il viendra après, à jour.
 export function sansBilan(dit) { const x = String(dit).match(/^(.{4,60}?)(?:,| et| puis)+ (?:puis )?(.{6,})$/i); return x && montants(x[2]).length && demandeBilan(x[1]) ? x[2] : null; }
+// « Ouvre mon bilan », « va sur l’onglet bilan » : l’écran, pas la réponse écrite.
+const OUVRIR = /^(?:pepite )?(?:ouvre|vas?|aller|emmene|amene)\b.*\bbilan(?: s il te plait| stp)?$|\b(?:onglet|page|ecran) (?:du |de mon |mon |le )?bilan$/;
 export function bilan(dit, E) {
+  if (OUVRIR.test(nu(dit))) return null;
   if (/^(?:c est quoi|qu est ce qu(?: un| une| c est)?|ca veut dire quoi|definition)(?: qu)?(?: un| le| d un)? bilan(?: financier)?$/.test(nu(dit))) return { texte: "Un bilan, c’est la photo de ton argent à un moment donné : ce qui rentre, ce qui sort et ce qu’il te reste. Dis-moi « fais-moi un bilan », et je te donne le tien." };
   const d = demandeBilan(dit); if (!d) return uneLigne(dit, E);
   const complet = parcours() === "patrimoine", seulPat = d.patrimoine && !d.mois && complet, P = [];
@@ -94,6 +97,6 @@ export function bilan(dit, E) {
   if (veut.patrimoine) P.push(E.actifs.length ? duPatrimoine(E, depenses) : possede(E).net ? `Ton patrimoine :\n- ${eur(possede(E).net)} sur tes comptes du mois\n- Rien d’autre pour l’instant : ni livret, ni placement, ni logement` : "Ton patrimoine est encore vide : ajoute une première ligne, et je l’ajoute au bilan.");
   else if (d.patrimoine && !complet) P.push("Ton patrimoine n’est pas dans ce parcours : je te donne donc ton mois. Tu peux changer de parcours dans les réglages.");
   const fin = regarder(m, E, veut, depenses); if (fin) P.push(fin);
-  const vers = seulPat ? ["aller", { v: "patrimoine" }, "Voir mon patrimoine"] : ["aller", { v: "mois" }, m?.genere ? "Voir mon mois" : "Remplir mon mois"];
+  const vers = seulPat ? ["aller", { v: "patrimoine" }, "Voir mon patrimoine"] : m?.genere && m.cle === cleMois() ? ["bilan", {}, "Voir mon bilan"] : ["aller", { v: "mois" }, m?.genere ? "Voir mon mois" : "Remplir mon mois"];
   return { texte: P.join("\n\n"), perso: true, action: vers, bilan: true };
 }

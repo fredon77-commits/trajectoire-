@@ -24,6 +24,7 @@ import { plus } from "./ecrans/plus.js";
 import { proteger } from "./ecrans/connexion.js";
 import "./ecrans/chat.js";
 import { barreDuBas } from "./ecrans/pepite-accueil.js";
+import { bilanPage } from "./ecrans/bilan.js";
 import { programmer } from "./services/rappels.js";
 import * as Dictee from "./services/dictee.js";
 import * as Oeil from "./services/oeil.js";
@@ -39,18 +40,18 @@ import { surPartage } from "./services/partage.js";
 let outilVu = null, barresPosees = "DEFAULT", themePose = false; // sur « Auto », on ne touche jamais au thème choisi par le téléphone ou la page hôte
 
 const PAGES = {
-  accueil: { vue: accueil, nu: true }, intro: { vue: intro, nu: true }, accord: { vue: accord, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 }, apprendre: { vue: apprendre, onglet: 1, titre: () => (nav.pile.length ? "Apprendre" : "") },
+  accueil: { vue: accueil, nu: true }, intro: { vue: intro, nu: true }, accord: { vue: accord, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, bilan: { vue: bilanPage, onglet: 1 }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 }, apprendre: { vue: apprendre, onglet: 1, titre: () => (nav.pile.length ? "Apprendre" : "") },
   plan: { vue: plan, niveau: 2, titre: () => "Mon épargne" }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
   actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, fiscal: { vue: fiscal, niveau: 2, titre: () => "Patrimoine" }, recherche: { vue: recherche, titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
   simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 }, proteger: { vue: proteger, titre: () => "Protéger" }, ...PAGES_PLUS,
 };
-const ONGLETS = { mois: ["calendar-days", "Mois"], apprendre: ["graduation-cap", "Apprendre"], placer: ["sprout", "Placements"], patrimoine: ["gem", "Patrimoine"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
-const PAR_PARCOURS = { budget: ["mois", "apprendre", "communaute", "plus"], epargne: ["mois", "apprendre", "placer", "communaute", "plus"], patrimoine: ["mois", "patrimoine", "simuler", "communaute", "plus"] };
+const ONGLETS = { mois: ["calendar-days", "Mois"], bilan: ["scale", "Bilan"], apprendre: ["graduation-cap", "Apprendre"], placer: ["sprout", "Placements"], patrimoine: ["gem", "Patrimoine"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
+const PAR_PARCOURS = { budget: ["mois", "apprendre", "bilan", "communaute", "plus"], epargne: ["mois", "apprendre", "bilan", "placer", "communaute", "plus"], patrimoine: ["mois", "patrimoine", "bilan", "simuler", "communaute", "plus"] };
 if (!CONFIG.communaute) for (const k in PAR_PARCOURS) PAR_PARCOURS[k] = PAR_PARCOURS[k].filter((x) => x !== "communaute");
 const NIVEAU = { budget: 0, epargne: 1, patrimoine: 2 };
 // Le nom de la page dans le bandeau, avec sa petite ligne dessous.
 const leDate = () => premier(new Date().toLocaleDateString("fr-FR", { weekday: innerWidth < 345 ? "short" : "long", day: "numeric", month: "long" }));
-const TITRES = { mois: ["Mon mois", leDate], apprendre: ["Apprendre", () => "Une minute par jour"], patrimoine: ["Mon patrimoine", leDate], simuler: ["Simuler", () => "C’est pour essayer"] };
+const TITRES = { mois: ["Mon mois", leDate], bilan: ["Mon bilan", leDate], apprendre: ["Apprendre", () => "Une minute par jour"], patrimoine: ["Mon patrimoine", leDate], simuler: ["Simuler", () => "C’est pour essayer"] };
 
 function tete(p, onglets) {
   const sous = nav.pile.length > 0 || (p.titre && p.titre());
