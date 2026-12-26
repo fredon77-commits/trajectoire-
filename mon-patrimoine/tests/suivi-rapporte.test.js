@@ -31,7 +31,7 @@ test("mes dividendes : reçus, prévus d’après la personne, sinon d’après 
 test("mes dividendes : zéro écrit, ligne vendue, PEA entier, rien du tout", () => {
   const vendu = titre("vendu", null, 5000, { divPart: 100, ops: [{ id: "x", d: "2025-01-01", t: "achat", q: 4, prix: 4000, montant: 16000 }, rev("2026-03-01", 300), { id: "y", d: "2026-04-01", t: "vente", q: 4, prix: 5000, montant: 20000 }] });
   const D = dividendes(P(titre("zero", 3, 1000, { divPart: 0, ops: undefined }), vendu, a("pea", "pea", 400000), a("pea2", "pea", 100000, { ops: [rev("2026-02-02", 450)] })), 2026, J), par = Object.fromEntries(D.L.map((x) => [x.p.id, x]));
-  assert.equal(par.zero.dit, 0); assert.equal(par.zero.prevu, 0); assert.equal(par.vendu.recu, 300); assert.equal(par.vendu.prevu, null); assert.equal(par.vendu.tenue, false); assert.equal(par.pea, undefined, "un PEA sans dividende noté n’est pas listé"); assert.equal(par.pea2.prevu, 450);
+  assert.equal(par.zero.dit, 0); assert.equal(par.zero.prevu, 0); assert.equal(par.vendu.recu, 300); assert.equal(par.vendu.prevu, null); assert.equal(par.vendu.tenue, false); assert.equal(par.pea.prevu, null, "un PEA noté en un seul montant est listé, sans rien deviner"); assert.equal(par.pea.tenue, true); assert.equal(par.pea2.prevu, 450);
   assert.deepEqual(dividendes([], 2026, J), { L: [], recu: 0, prevu: 0, suivi: false });
 });
 test("mes dividendes : un montant abîmé est retiré à la relecture, et l’export le garde", async () => {
@@ -39,4 +39,19 @@ test("mes dividendes : un montant abîmé est retiré à la relecture, et l’ex
   assert.equal("divPart" in relireActif(titre("x", 1, 1, { divPart: -3 })), false); assert.equal("divAn" in relireActif(a("x", "scpi", 1, { divAn: "douze" })), false); assert.equal(relireActif(titre("x", 1, 1, { divPart: 12.25 })).divPart, 12.25);
   const R = lignesExport({ parcours: "patrimoine", personnes: [{ id: "p1", nom: "Moi" }], actifs: [titre("Titre", 2, 1000, { divPart: 12.25 }), a("Pierre", "scpi", 300000, { divAn: 13500 })] }, { jour: J }), csv = R.map((l) => l.map((x) => `"${x}"`).join(";")).join("\n"), lu = relireExport(new TextEncoder().encode(csv));
   assert.equal(lu.lignes[0].fiche.divPart, 12.25); assert.equal(lu.lignes[1].fiche.divAn, 13500);
+});
+
+// --- « Mes dividendes » se voit toujours : le 26 décembre 2026, une personne sans action ni ETF ne trouvait pas la section ---
+test("mes dividendes : en évidence sur Patrimoine et en haut de « Ce que mon argent me rapporte », même sans aucune ligne", async () => {
+  globalThis.scrollY = 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
+  const { monde, E, propres } = await import("./pepite-aide.js"), { faire, nav } = await import("../app/js/ui.js"), { mesRevenus } = await import("../app/js/ecrans/rapporte.js"), { patrimoine } = await import("../app/js/ecrans/patrimoine.js"), nu = (s) => propres(s).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), y = +new Date().toISOString().slice(0, 4);
+  monde("vide", "patrimoine"); nav.feuilles = []; nav.pile = []; const carte = /data-k="dividendes" data-a="rapporte" data-v="dividendes"/;
+  E().actifs = []; assert.match(patrimoine(), carte, "patrimoine vide");
+  E().actifs = [a("l", "lep", 1000000, { maj: `${y}-01-01` })]; assert.match(patrimoine(), carte, "un livret seul");
+  faire("rapporte", {}); assert.match(mesRevenus(), /data-a="rap-vue" data-o="dividendes"/); assert.match(nu(mesRevenus()), /^Ce que mon argent me rapporte Tout Mes dividendes/);
+  faire("rap-vue", { o: "dividendes" }); const vide = mesRevenus(); assert.match(nu(vide), /^Mes dividendes .*Tes dividendes s’afficheront ici/); assert.match(vide, /data-a="rap-div-ajout"/); assert.doesNotMatch(nu(vide), /LEP|intérêts/i); faire("rap-div-ajout", {}); assert.equal(nav.page, "ajouter"); assert.equal(nav.p.g, "bourse");
+  E().actifs = [a("l", "lep", 1000000), titre("e", 10, 5000, { divPart: 240 }), a("pea", "pea", 400000, { divAn: 12000 })]; nav.pile = []; nav.page = "patrimoine"; nav.p = {};
+  assert.match(nu(patrimoine()), /Mes dividendes Reçus \d{4} 0 € Sur un an ≈ 144 € Par mois ≈ 12 €/);
+  faire("rapporte", { v: "dividendes" }); const t = nu(mesRevenus()); assert.match(t, /Prévus sur un an .*Soit par mois ≈ 12 €/); assert.match(t, /Ligne par ligne ≈ 144 € par an/); assert.doesNotMatch(t, /Livret|LEP/);
+  faire("rapporte", {}); assert.match(nu(mesRevenus()), /^Ce que mon argent me rapporte/); nav.page = "patrimoine"; nav.pile = []; nav.p = {};
 });

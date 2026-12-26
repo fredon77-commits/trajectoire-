@@ -1,15 +1,20 @@
 // « Ce que mon argent me rapporte » : une colonne par mois, le détail au toucher, puis ligne par ligne.
 import { E, maj, photo, auj } from "../etat.js";
-import { rapporte, dividendes, duMois, anneesDe, parGenre, tauxValable, rendementLoyer } from "../calculs/rapporte.js";
+import { rapporte, dividendes, verseDividende, duMois, anneesDe, parGenre, tauxValable, rendementLoyer } from "../calculs/rapporte.js";
 import { aParts } from "../calculs/mouvements.js";
 import { h, ico, eur, pct, agir, bouton, pastille, feuille, ouvrir, fermer, dire, vibrer, rendre, segments, faire, barre, nombre, mention, montant, dateCourte, aller, pluriel } from "../ui.js";
 import { G, V as P, lignes, quiVu, prenom } from "./periodes.js";
 import { partsTexte } from "../calculs/patrimoine.js";
 
-const V = { annee: null, mois: null, tout: false }, biens = () => lignes("biens"), an = () => +auj().slice(0, 4), MOIS = Array.from({ length: 12 }, (_, i) => new Date(2026, i, 1).toLocaleDateString("fr-FR", { month: "long" }));
+const V = { annee: null, mois: null, tout: false, vue: "tout" }, biens = () => lignes("biens"), an = () => +auj().slice(0, 4), MOIS = Array.from({ length: 12 }, (_, i) => new Date(2026, i, 1).toLocaleDateString("fr-FR", { month: "long" }));
 const rendement = (a) => { const r = rendementLoyer(a, auj()); return !r || r.brut === null ? "" : `${pct(r.brut, { d: 1 })} brut${r.net === null ? "" : `, ${pct(r.net, { d: 1 })} net`} par an`; };
 export function carteRapporte() {
   const B = lignes("biens", "tous"), r = rapporte(B, an(), auj()), D = dividendes(B, an(), auj()); return `<button class="carte vers-pf" data-k="rapporte" data-a="rapporte">${pastille("hand-coins", 3, 44)}<span><b>Ce que mon argent me rapporte</b><small>${D.recu && D.recu < r.note ? `${eur(r.note, { rond: true })} notés en ${an()}, dont ${eur(D.recu, { rond: true })} de dividendes` : !r.note && D.prevu ? `Environ ${eur(D.prevu, { rond: true })} de dividendes sur un an` : r.note ? `${eur(r.note, { rond: true })} notés en ${an()}` : r.estime ? `Environ ${eur(r.estime, { rond: true })} d’intérêts en ${an()}` : "Loyers, dividendes et intérêts"}</small></span>${ico("chevron-right", 20)}</button>`;
+}
+// Mes dividendes, en évidence sur la page Patrimoine et sur « Ce que mon argent me rapporte ». Toujours là, même sans aucune ligne : on doit savoir que ça existe.
+export function carteDividendes(ici = false) {
+  const D = dividendes(biens(), an(), auj()), chiffre = (t, v) => `<span><small>${t}</small><b>${v}</b></span>`;
+  return `<button class="carte p-div" data-k="dividendes" ${ici ? `data-a="rap-vue" data-o="dividendes"` : `data-a="rapporte" data-v="dividendes"`}><span class="p-div-t">${pastille("hand-coins", 3, 44)}<span><b>Mes dividendes</b>${D.suivi ? "" : `<small>${D.L.length ? "Écris ce que verse chaque ligne, je calcule ton année" : "Ce que tes actions, ETF et fonds te versent"}</small>`}</span>${ico("chevron-right", 20)}</span>${D.suivi ? `<span class="p-div-c">${chiffre(`Reçus ${an()}`, eur(D.recu, { rond: true }))}${D.prevu ? chiffre("Sur un an", `≈ ${eur(D.prevu, { rond: true })}`) + chiffre("Par mois", `≈ ${eur(Math.round(D.prevu / 12), { rond: true })}`) : ""}</span>` : ""}</button>`;
 }
 // Une seule teinte : plein pour ce qui est noté, rayé pour l'estimation. La valeur s'écrit au-dessus du mois choisi, et du plus haut sinon.
 function colonnes(r) {
@@ -26,31 +31,37 @@ const inconnus = (r) => { const L = [...r.inconnus, ...r.sources.filter((s) => s
 // Mes dividendes : ce qui est tombé, ce qui est prévu sur un an, et le dividende de chaque ligne, écrit une fois. Rien n'est deviné : sans chiffre de la personne, la case reste vide.
 const PEU = 6;
 function mesDividendes(B) {
-  const D = dividendes(B, V.annee, auj()), encours = V.annee === an(), L = encours ? D.L : D.L.filter((x) => x.recu); if (!L.length) return "";
-  const vues = V.tout || L.length <= PEU + 1 ? L : L.slice(0, PEU), prevu = encours && D.prevu, chiffre = (t, v) => `<div><small>${t}</small><b>${v}</b></div>`;
+  const D = dividendes(B, V.annee, auj()), encours = V.annee === an(), L = encours ? D.L : D.L.filter((x) => x.recu), quoi = `<button class="lien" data-a="fiche-aide" data-v="cest-quoi-dividende">C’est quoi un dividende ?</button>`;
+  if (!L.length) return encours ? `<div class="etat-vide" id="mes-dividendes">${pastille("hand-coins", 3, 72)}<h2>Tes dividendes s’afficheront ici</h2><p class="doux">Une entreprise ou un fonds peut te verser une part de ses bénéfices : c’est un dividende. Ajoute une action, un ETF, un fonds, une SCPI ou ton PEA, et écris ce qu’il te verse. Je fais le total de l’année.</p>${bouton("Ajouter une ligne", "rap-div-ajout", { icone: "plus" })}${quoi}</div>` : `<div class="carte sv-rien" id="mes-dividendes">${pastille("hand-coins", 3, 56)}<div><b>Aucun dividende noté en ${V.annee}</b></div></div>`;
+  const vues = V.tout || L.length <= PEU + 1 ? L : L.slice(0, PEU), prevu = encours && D.prevu;
   const dit = (x) => [x.recu ? `${eur(x.recu)} reçus` : "", !encours ? "" : x.dit === 0 ? "Ne verse rien" : x.prevu ? `≈ ${eur(x.prevu)} par an${x.rend ? `, soit ${pct(x.rend, { d: 1 })} de sa valeur` : ""}` : !x.tenue ? "Vendue" : aParts(x.p.a) ? "Par part et par an" : "En tout et par an"].filter(Boolean).join(". ");
-  return `<div class="titre-bloc" id="mes-dividendes"><h2>Mes dividendes</h2>${prevu ? `<span>≈ ${eur(D.prevu, { rond: true })} par an</span>` : ""}</div><div class="carte sv-div">
-  ${D.suivi ? `<div class="trio">${chiffre(`Reçus en ${V.annee}`, eur(D.recu))}${prevu ? chiffre("Sur un an", `≈ ${eur(D.prevu)}`) + chiffre("Soit par mois", `≈ ${eur(Math.round(D.prevu / 12))}`) : ""}</div>` : `<p class="doux">Une entreprise ou un fonds peut te verser une part de ses bénéfices : c’est un dividende. Écris-le ici une fois, je fais le calcul pour l’année.</p>`}
-  ${encours ? `<p class="sv-dit">Le dividende de chaque ligne</p>` : ""}
+  return `<div class="titre-bloc" id="mes-dividendes"><h2>Ligne par ligne</h2>${prevu ? `<span>≈ ${eur(D.prevu, { rond: true })} par an</span>` : ""}</div><div class="carte sv-div">
+  ${D.suivi ? "" : `<p class="doux">Une entreprise ou un fonds peut te verser une part de ses bénéfices : c’est un dividende. Écris-le ici une fois, je fais le calcul pour l’année.</p>`}
   ${vues.map((x) => `<div class="sv-champ" data-k="dv-${h(x.p.id)}"><span><button class="sv-vers-l" data-a="actif" data-v="${h(x.p.id)}">${h(x.p.nom)}</button><small>${dit(x)}</small></span>${encours && x.tenue ? montant("", x.dit, { d: { c: "rap-div", v: x.p.id }, ph: "?", fin: aParts(x.p.a) ? 4 : 0, nom: `Dividende de ${x.p.nom}, sur un an${aParts(x.p.a) ? ", pour une part" : ""}` }) : ""}</div>`).join("")}
   ${vues.length < L.length ? `<button class="lien" data-a="rap-div-tout">Voir ${pluriel(L.length - vues.length, "autre ligne", "autres lignes")}</button>` : ""}${encours && verseurs().length ? bouton("J’ai reçu un dividende", "rap-div-noter", { icone: "plus", cl: "creux" }) : ""}</div>
-  ${encours ? `<p class="aide">${ico("info", 16)} <span>${prevu ? "Sur un an : le dividende que tu as écrit, sinon ce que tu as reçu ces 12 derniers mois. Il peut baisser ou disparaître. " : ""}Ton courtier affiche le dividende de chaque titre. Écris 0 pour une ligne qui n’en verse pas. <button class="lien" data-a="fiche-aide" data-v="cest-quoi-dividende">C’est quoi un dividende ?</button></span></p>` : ""}`;
+  ${encours ? `<p class="aide">${ico("info", 16)} <span>${prevu ? "Sur un an : le dividende que tu as écrit, sinon ce que tu as reçu ces 12 derniers mois. Il peut baisser ou disparaître. " : ""}Ton courtier affiche le dividende de chaque titre. Écris 0 pour une ligne qui n’en verse pas. ${quoi}</span></p>` : ""}`;
 }
 export function mesRevenus() {
-  quiVu(); const B = biens(), A = anneesDe(B, an()); if (!A.includes(V.annee)) V.annee = an();
-  const r = rapporte(B, V.annee, auj()), titre = "<h1>Ce que mon argent me rapporte</h1>", d = r.note - r.avant, encours = V.annee === an();
+  quiVu(); const div = V.vue === "dividendes", B = biens().filter((p) => !div || verseDividende(p)), A = anneesDe(B, an()); if (!A.includes(V.annee)) V.annee = an();
+  const r = rapporte(B, V.annee, auj()), titre = `<h1>${div ? "Mes dividendes" : "Ce que mon argent me rapporte"}</h1>${segments("rap-vue", [["tout", "Tout"], ["dividendes", "Mes dividendes"]], V.vue, { nom: "Montrer" })}`, d = r.note - r.avant, encours = V.annee === an();
   const qui = E.personnes.length > 1 ? `<div class="puces glisse">${[["tous", "Tout le foyer"], ...E.personnes.map((p) => [p.id, p.nom || "Sans nom"])].map(([v, t]) => `<button class="puce ${P.qui === v ? "on" : ""}" data-a="rap-qui" data-v="${v}" aria-pressed="${P.qui === v}">${h(t)}</button>`).join("")}</div>` : "";
+  const annees = A.length > 1 ? segments("rap-an", A.slice(0, 4).map((a) => [String(a), String(a)]).reverse(), String(V.annee), { nom: "Année" }) : "";
+  if (div) {
+    const D = dividendes(B, V.annee, auj()), prevu = encours ? D.prevu : 0, gros = D.recu || prevu, bloc = (t, v) => `<div><small>${t}</small><b>≈ ${eur(v, { rond: true })}</b></div>`;
+    return `<section class="page-rapporte">${titre}${qui}${annees}${gros ? `<div class="carte-net"><small>${D.recu ? `Reçus en ${V.annee}` : "Prévus sur un an"}</small><b class="tres-gros" data-n="${gros}" data-de="0"${gros >= 1e6 ? " data-rond" : ""}></b>${prevu ? `<div class="trio">${D.recu ? bloc("Prévus sur un an", prevu) : ""}${bloc("Soit par mois", Math.round(prevu / 12))}</div>` : ""}</div>` : ""}${r.total ? `<div class="carte sv-an">${colonnes(r)}</div>` : ""}${r.total && V.mois !== null ? detail(r) : mesDividendes(B)}<p class="aide">${ico("info", 16)} <span>Montants avant impôt.</span></p>${mention()}</section>`;
+  }
   if (!B.length) return `<section class="page-rapporte">${titre}${qui}<div class="etat-vide">${pastille("hand-coins", 3, 72)}<h2>Rien à montrer pour l’instant</h2><p class="doux">Ajoute un livret, un placement ou un logement loué. Je compterai ce qu’il te verse.</p>${bouton("Ajouter", "actif-ajouter", { icone: "plus" })}</div></section>`;
-  return `<section class="page-rapporte">${titre}${qui}${A.length > 1 ? segments("rap-an", A.slice(0, 4).map((a) => [String(a), String(a)]).reverse(), String(V.annee), { nom: "Année" }) : ""}
+  return `<section class="page-rapporte">${titre}${qui}${annees}
   ${r.total ? `<div class="carte-net"><small>${r.note ? `Reçu en ${V.annee}` : `Estimé en ${V.annee}`}</small><b class="tres-gros" data-n="${r.note || r.estime}" data-de="0"${(r.note || r.estime) >= 1e6 ? " data-rond" : ""}></b>${r.avant && r.note ? `<p>${d === 0 ? "Comme" : `${eur(Math.abs(d), { rond: true })} de ${d > 0 ? "plus" : "moins"} qu’`}${d === 0 ? " " : ""}en ${V.annee - 1}${encours ? ", à la même date" : ""}.</p>` : ""}${r.note && r.estime ? `<div class="trio"><div><small>Encore estimé</small><b>≈ ${eur(r.estime, { rond: true })}</b></div></div>` : ""}</div>
-  <div class="carte sv-an">${colonnes(r)}</div>${V.mois !== null ? detail(r) : `${mesDividendes(B)}<div class="titre-bloc"><h2>Ligne par ligne</h2><span>${r.estime ? "≈ " : ""}${eur(r.total, { rond: true })}</span></div>${sources(r)}`}` : `<div class="carte sv-rien">${pastille("hand-coins", 3, 56)}<div><b>Aucun revenu noté en ${V.annee}</b><p class="doux">Un loyer, un dividende, des intérêts : note-le, et je le range dans son mois.</p></div></div>${mesDividendes(B)}`}
+  <div class="carte sv-an">${colonnes(r)}</div>${V.mois !== null ? detail(r) : `${carteDividendes(true)}<div class="titre-bloc"><h2>Ligne par ligne</h2><span>${r.estime ? "≈ " : ""}${eur(r.total, { rond: true })}</span></div>${sources(r)}`}` : `<div class="carte sv-rien">${pastille("hand-coins", 3, 56)}<div><b>Aucun revenu noté en ${V.annee}</b><p class="doux">Un loyer, un dividende, des intérêts : note-le, et je le range dans son mois.</p></div></div>${carteDividendes(true)}`}
   ${encours ? bouton("Noter un revenu reçu", "rap-noter", { icone: "plus", ...(r.total ? { cl: "creux" } : {}) }) : ""}${inconnus(r)}
   <p class="aide">${ico("info", 16)} ${r.estime ? "Les intérêts des livrets sont une estimation avec ton solde d’aujourd’hui. Ils tombent le 31 décembre, et tes vrais chiffres les remplacent. " : ""}Montants avant impôt, sans retirer les frais ni les charges.</p>${r.sources.some((s) => s.taux && !s.taux.sien) ? `<p class="source">Taux des livrets : <a href="${h(r.sources.find((s) => s.taux && !s.taux.sien).taux.source)}" target="_blank" rel="noopener">source officielle</a>, vus le ${dateCourte(r.sources.find((s) => s.taux && !s.taux.sien).taux.verifie).replace(/\.$/, "")}.</p>` : ""}${mention()}</section>`;
 }
 const verseurs = () => dividendes(biens(), an(), auj()).L.filter((x) => x.dit !== 0 && x.tenue).map((x) => x.p.id);
 const feuilleNoter = (div) => feuille(div ? "Quel dividende as-tu reçu ?" : "Qui t’a versé de l’argent ?", `<div class="carte liste">${biens().filter((p) => (!div || verseurs().includes(p.id)) && p.valeur > 0 && !["compte-courant", "especes"].includes(p.c.id) && p.groupe !== "objets").sort((a, b) => b.revenus - a.revenus || b.valeur - a.valeur).map((p) => `<button class="actif" data-a="rap-ligne" data-v="${h(p.id)}">${pastille(p.c.icone, G[p.groupe].serie, 40)}<span><b>${h(p.nom)}</b><small>${h([p.a.plateforme, E.personnes.length > 1 ? prenom(p.qui) : ""].filter(Boolean).join(", ") || p.c.nom)}</small></span>${ico("chevron-right", 18)}</button>`).join("") || `<p class="vide-texte">Ajoute d’abord un placement.</p>`}</div>`);
 agir({
-  rapporte: () => { V.annee = an(); V.mois = null; aller("rapporte"); },
+  rapporte: (d) => { V.annee = an(); V.mois = null; V.vue = d?.v === "dividendes" ? "dividendes" : "tout"; aller("rapporte"); },
+  "rap-vue": (d) => { V.vue = d.o === "dividendes" ? "dividendes" : "tout"; V.mois = null; vibrer(8); rendre(); scrollTo(0, 0); }, "rap-div-ajout": () => aller("ajouter", { g: "bourse" }),
   "rap-qui": (d) => { P.qui = d.v; vibrer(6); rendre(); },
   "rap-an": (d) => { V.annee = +d.o; V.mois = null; vibrer(8); rendre(); }, "rap-mois": (d) => { V.mois = V.mois === +d.v ? null : +d.v; vibrer(8); rendre(); },
   "rap-noter": () => ouvrir("rap-noter", () => feuilleNoter(false)), "rap-div-tout": () => { V.tout = true; vibrer(6); rendre(); },

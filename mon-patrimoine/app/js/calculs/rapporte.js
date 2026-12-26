@@ -34,14 +34,16 @@ export function rendementLoyer(a, jour) {
 }
 
 // --- les dividendes -----------------------------------------------------------------------------------------
-/** Ce qui peut verser un dividende, ou un revenu de parts (SCPI). */
-export const VERSEURS = ["action", "etf", "fonds", "siic", "scpi", "opci", "parts-societe"];
+/** Ce qui peut verser un dividende, ou un revenu de parts (SCPI). Un PEA ou un compte-titres noté en un seul montant aussi : la personne écrit le total. */
+export const VERSEURS = ["action", "etf", "fonds", "siic", "scpi", "opci", "parts-societe", "pea", "pea-pme", "cto", "unites-de-compte"];
+/** Les lignes à montrer dans « Mes dividendes ». */
+export const verseDividende = (p) => VERSEURS.includes(p.c.id) || (genreDe(p) === "Dividendes" && revenus(p).length > 0);
 const court = (d) => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
 /** Les dividendes, à part. Champs facultatifs de l'actif, en centimes par an : divPart (une part), divAn (toute la ligne, sans nombre de parts).
  * recu : noté cette année-là. douze : noté ces 12 derniers mois. prevu : sur un an, ce que la personne a écrit, sinon ce qu'elle a reçu ces 12 derniers mois ; null si rien n'est connu. Rien n'est deviné.
  * -> { L: [{ p, recu, douze, dit, prevu, rend, tenue }], recu, prevu, suivi } ; suivi : au moins une ligne en dit quelque chose. */
 export function dividendes(P, annee, jour) {
-  const L = P.filter((p) => VERSEURS.includes(p.c.id) || (genreDe(p) === "Dividendes" && revenus(p).length)).map((p) => {
+  const L = P.filter(verseDividende).map((p) => {
     const R = revenus(p), n = p.quantite, dit = aParts(p.a) ? p.a.divPart ?? null : p.a.divAn ?? null, douze = somme(R.filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant), tout = aParts(p.a) ? n > 0 : p.valeur > 0;
     const prevu = !tout ? null : dit !== null ? Math.round(aParts(p.a) ? dit * n : dit) : douze || null;
     return { p, recu: somme(R.filter((o) => +o.d.slice(0, 4) === annee), (o) => o.montant), douze, dit, prevu, rend: prevu && p.valeur > 0 ? (prevu / p.valeur) * 100 : null, tenue: tout };
