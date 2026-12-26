@@ -11,7 +11,8 @@ import * as Coffre from "./services/coffre.js";
 import { cheminVide, relireChemin } from "./calculs/chemin.js";
 
 const CLE = "mon-patrimoine", VERSION = 1;
-export const id = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+// Jamais « qz… » : c’est ainsi que Pépite code les numéros de compte dictés.
+export const id = () => (Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4)).replace(/^qz/, "qa");
 export const auj = (d = new Date()) => `${cleMois(d)}-${String(d.getDate()).padStart(2, "0")}`;
 
 export const neuf = () => ({
@@ -53,7 +54,7 @@ export function relire(brut) {
     m.comptes.forEach((c) => { c.solde = nombre(c.solde); if (c.estime && !m.genere) c.solde = null; delete c.estime; }); // un solde estimé par une ancienne version : il se recopie de la banque
     [...m.charges, ...m.revenus].forEach((c) => { c.montant = nombre(c.montant); if (!(Number.isInteger(c.jour) && c.jour >= 1 && c.jour <= 31)) delete c.jour; });
     m.charges.forEach((c) => { if (!ETATS.includes(c.etat)) c.etat = "avenir"; }); m.revenus.forEach((c) => { if (!ETATS.includes(c.etat)) c.etat = null; });
-    m.versements.forEach((v) => (v.montant = nombre(v.montant) || 0)); m.virementsFaits = m.virementsFaits.filter((v) => v.de && v.vers && nombre(v.montant)).map((v) => ({ ...v, de: String(v.de), vers: String(v.vers), montant: nombre(v.montant) }));
+    m.versements.forEach((v) => { v.montant = nombre(v.montant) || 0; if (v.sorte !== undefined && !["Investissement", "DCA"].includes(v.sorte)) delete v.sorte; }); m.virementsFaits = m.virementsFaits.filter((v) => v.de && v.vers && nombre(v.montant)).map((v) => ({ ...v, de: String(v.de), vers: String(v.vers), montant: nombre(v.montant) }));
     m.depenses.forEach((d) => { let dedans = nombre(d.inclus) || 0; delete d.inclus; d.budget = nombre(d.budget); d.ops = (Array.isArray(d.ops) ? d.ops : []).filter((o) => o && typeof o === "object").map((o) => { const v = nombre(o.montant) || 0, y = { ...o, id: String(o.id ?? id()), montant: v }; if (dedans > 0 && !o.inclus) { y.inclus = true; dedans -= v; } return y; }); });
     // Chaque ligne a un compte qui existe ; un poste peut en avoir plusieurs, avec la part de chacun.
     const C = new Set(m.comptes.map((c) => c.id)), un = (x) => { if (C.size && !C.has(x.compte)) x.compte = m.comptes[0].id; };

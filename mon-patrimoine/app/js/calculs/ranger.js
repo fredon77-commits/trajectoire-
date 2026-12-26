@@ -31,13 +31,13 @@ export function aRevoir(e, m) {
 }
 
 /** Sort des lignes de l'endroit où elles sont, et les met à leur place. vers : virement-interne, epargne, a-ignorer ou depense (avec un poste). */
-export function deplacerVers(m, L, { vers, poste = null, icone = "tag" }, { epargne = true, id = () => `r-${Math.random().toString(36).slice(2, 10)}` } = {}) {
+export function deplacerVers(m, L, { vers, poste = null, icone = "tag", sorte = null }, { epargne = true, id = () => `r-${Math.random().toString(36).slice(2, 10)}` } = {}) {
   let cible = null; if (vers === "depense") { cible = m.depenses.find((d) => plat(d.nom) === plat(poste)); if (!cible) { cible = { id: id(), nom: String(poste).slice(0, 40), icone, budget: null, compte: L[0]?.ou.d?.compte ?? m.comptes[0]?.id ?? null, ops: [] }; const i = m.depenses.findIndex((d) => d.fin); if (i < 0) m.depenses.push(cible); else m.depenses.splice(i, 0, cible); } }
   for (const { ou, montant } of L) {
     if (ou.quoi === "revenu") { const x = m.revenus.find((y) => y.id === ou.x.id); if (!x) continue; x.montant = (x.montant || 0) - montant; if (x.montant <= 0) m.revenus = m.revenus.filter((y) => y !== x); for (const r of m.releves || []) for (const o of r.ops || []) if (o.id === ou.id) delete o.ligne; continue; }
     const d = m.depenses.find((x) => (x.ops || []).some((o) => o.id === ou.id)), o = d?.ops.find((y) => y.id === ou.id); if (!o || d === cible) continue; d.ops = d.ops.filter((y) => y !== o);
     if (cible) (cible.ops ??= []).push(o);
-    else if (vers === "epargne" && epargne && o.montant > 0) (m.versements ??= []).push({ id: `v-${o.id}`, montant: o.montant, nom: o.note || "", date: o.date, sig: o.sig, ...(o.inclus ? { inclus: true } : {}) });
+    else if (vers === "epargne" && epargne && o.montant > 0) (m.versements ??= []).push({ id: `v-${o.id}`, montant: o.montant, nom: o.note || "", date: o.date, sig: o.sig, ...(sorte ? { sorte } : {}), ...(o.inclus ? { inclus: true } : {}) });
   }
 }
 

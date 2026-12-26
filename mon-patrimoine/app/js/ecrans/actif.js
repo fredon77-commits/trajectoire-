@@ -3,6 +3,7 @@ import { mesurer, enMode, quantite, classeDe, corrigerHisto } from "../calculs/p
 import { ajouterOp, modifierOp, retirerOp, chiffrerOp, fraisOp, valoriser, changerValeur, corrigerValeur, verserOuGagner, dater, opsDe, etatDe, aParts, enveloppeDe, clePortefeuille, suivreContrat } from "../calculs/mouvements.js";
 import { plafondDe } from "../calculs/plafonds.js";
 import { serieCours } from "../calculs/performance.js";
+import { nonCote } from "../calculs/rapprocher.js";
 import { finCredit, finDite, gainsVentes, tauxDe, resteProbable } from "../calculs/fiche.js";
 import { aPeuPres, moisCompte } from "../calculs/credits.js";
 import { somme } from "../calculs/budget.js";
@@ -43,6 +44,7 @@ export function actif() {
   const a = trouver(nav.p.v); if (!a) return `<section class="page-actif"><div class="etat-vide">${ico("search", 40)}<h1>Cette ligne n’existe plus</h1><p class="doux">Elle a été supprimée, ou remplacée.</p></div>${bouton("Voir mon patrimoine", "aller", { d: { v: "patrimoine", racine: 1 } })}</section>`;
   const c = classeDe(a), g = G[c.groupe];
   return `<section class="page-actif"><div class="ac-tete">${pastille(c.icone, g.serie, 52)}<div><h1>${h(a.nom)}</h1><small>${h([c.nom !== a.nom ? c.nom : "", a.enveloppe && a.enveloppe !== "livret" ? envNom(a.enveloppe) : "", a.plateforme, prenom(a.qui)].filter((x, i, L) => x && L.indexOf(x) === i).join(", "))}</small></div></div>
+  ${TITRES.includes(a.classe) && a.classe !== "private-equity" && nonCote({ nom: a.nom, isin: a.ref?.code || a.isin, symbole: a.symbole }) ? `<button class="carte vers-pf" data-a="ac-non-cote" data-v="${h(a.id)}">${pastille("sparkles", 6, 44)}<span><b>C’est du private equity ?</b><small>Touche pour le ranger en non coté, au lieu de « ${h(c.nom)} ».</small></span>${ico("chevron-right", 20)}</button>` : ""}
   ${c.dette ? ficheCredit(a, c) : ficheBien(a, c)}
   <div class="duo">${bouton("Modifier", "actif-modifier", { cl: "creux", icone: "pencil", d: { v: a.id } })}${bouton("Supprimer", "actif-suppr", { cl: "creux rouge", icone: "trash-2", d: { v: a.id } })}</div></section>`;
 }
@@ -286,11 +288,14 @@ function fiche() {
   ${suivi || c.dette || c.groupe === "disponible" ? "" : champ(verse ? dateDe({ ...a, quantite: null }, c) : "Acheté le", `<input class="saisie ac-date" type="date" max="${auj()}" value="${a.depuis || ""}" data-i="ac-depuis">`, verse ? "Facultatif. Avec la date, je calcule ton gain depuis le début." : "Facultatif. Avec la date, je calcule ton gain depuis l’achat. Plusieurs achats ? Tu les ajouteras dans la fiche.")}
   ${negatif(a) ? `<p class="aide alerte">${ico("triangle-alert", 16)} Un montant négatif ne se note pas ici.${a.valeur < 0 && c.groupe === "disponible" ? " Si ton compte est dans le rouge, c’est un découvert : il se range dans ce que tu dois." : ""}</p>${a.valeur < 0 && !par && c.groupe === "disponible" ? bouton(`Noter un découvert de ${eur(-a.valeur, { clair: true })}`, "ac-decouvert", { cl: "creux" }) : ""}` : ""}
   ${taux ? `<p class="aide">${ico("info", 16)} ${h(taux.nom)} : ${pct(taux.taux, { d: 2 })} par an${taux.plafond ? `, plafond ${eur(taux.plafond * 100, { clair: true })}` : ""}.${bout && x.valeur > lim.max ? " <b>Au-dessus du plafond : seuls les intérêts le permettent.</b>" : ""}</p>` : ""}
+  ${TITRES.includes(a.classe) ? `<div class="champ"><span class="et">C’est quel type de placement ?</span><div class="puces">${TITRES.map((t) => CLASSES.find((y) => y.id === t)).filter(Boolean).map((y) => `<button class="puce ${a.classe === y.id ? "on" : ""}" data-a="ac-type" data-v="${y.id}">${h(y.nom)}</button>`).join("")}</div></div>` : ""}
   ${env.length ? `<div class="champ"><span class="et">Dans quel portefeuille ?</span><div class="puces">${env.map((e) => `<button class="puce ${a.enveloppe === e ? "on" : ""}" data-a="ac-env" data-v="${e}">${envNom(e)}</button>`).join("")}</div></div>` : ""}
   ${E.personnes.length > 1 ? `<div class="champ"><span class="et">À qui ?</span><div class="puces">${E.personnes.map((p) => `<button class="puce ${(a.qui || E.personnes[0].id) === p.id ? "on" : ""}" data-a="ac-qui" data-v="${p.id}">${h(p.nom || "Sans nom")}</button>`).join("")}</div></div>` : ""}
   ${(c.groupe === "objets" && c.id !== "creance") || (logement && !a.plateforme) ? "" : champ(c.dette ? "Organisme" : "Banque ou plateforme", texte("ac-pf", a.plateforme, { ph: "Facultatif", max: 40 }))}`,
   { pied: bouton(F.neuf ? "Ajouter" : "Enregistrer", "ac-ok") });
 }
+// Les types entre lesquels une ligne peut passer sans rien perdre : même façon de compter.
+const TITRES = ["action", "etf", "fonds", "obligations", "private-equity"];
 // Changer la valeur dans « Modifier » pose la même question que « Mettre à jour » : un retrait n'est pas une perte.
 function change() {
   const v = trouver(F.a.id), n = F.a.valeur; if (F.neuf || !v || v.ops?.length || F.mode !== "valeur" || aParts(v) || classeDe(v).dette || !(v.valeur > 0) || !(n >= 0) || n === null || n === v.valeur || F.a.cout !== v.cout) return null;
@@ -381,7 +386,8 @@ agir({
   "remb-taux": (d, el) => { const v = nombre(el.value); el.closest(".euro").classList.toggle("faux", Number.isNaN(v) || v < 0); if (!Number.isNaN(v)) { R.tt = el.value; R.taux = v; rendre(); } },
   "remb-ok": (d, el) => { const a = trouver(R.v); if (!(R.x > 0)) return non(el, "Il manque le montant."); if (document.querySelector(".voile:not(.sort) .euro.faux")) return non(el, "Un nombre est illisible ou négatif."); passer(el, { ...essai(gesteCredit()), enEuros: true }, { titre: `Remboursement, ${a.nom}`, fin: (s) => { fermer("rembourser"); pluie(s.lignes.find((l) => l.cle === "du")?.apres ? 14 : 44); } }); },
   "ac-nom": (d, el) => { F.a.nom = el.value; }, "ac-pf": (d, el) => { F.a.plateforme = el.value; }, "ac-depuis": (d, el) => { F.a.depuis = el.value || null; },
-  "ac-mode": (d) => { const x = mesurer(enMode(F.a, F.mode)); F.mode = d.o; if (d.o === "valeur" && (F.a.valeur === null || F.a.valeur === undefined) && x.valeur) { F.a.valeur = x.valeur; F.a.cout = x.cout; } rendre(); }, "ac-env": (d) => { F.a.enveloppe = d.v; rendre(); }, "ac-qui": (d) => { F.a.qui = d.v; rendre(); },
+  "ac-mode": (d) => { const x = mesurer(enMode(F.a, F.mode)); F.mode = d.o; if (d.o === "valeur" && (F.a.valeur === null || F.a.valeur === undefined) && x.valeur) { F.a.valeur = x.valeur; F.a.cout = x.cout; } rendre(); }, "ac-env": (d) => { F.a.enveloppe = d.v; rendre(); }, "ac-type": (d) => { if (!TITRES.includes(d.v)) return; vibrer(6); F.a.classe = d.v; rendre(); },
+  "ac-non-cote": (d) => { const x = trouver(d.v); if (!x) return; const r = photo(); poser({ ...x, classe: "private-equity" }); vibrer(); dire("Rangé en private equity", { annuler: r }); }, "ac-qui": (d) => { F.a.qui = d.v; rendre(); },
   "ac-valeur": (d, el) => num(el, (v) => { const l = solde(F.a); [F.a.valeur, F.coupe] = l && !F.libre ? bloque(el, v, l.max) : [v, false]; }),
   "ac-cout": (d, el) => num(el, (v) => { const l = plafond(F.a); [F.a.cout, F.coupe] = l?.sur === "versements" ? bloque(el, v, l.max) : [v, false]; }),
   "ac-interets": () => { F.libre = true; F.coupe = false; rendre(); document.querySelector('[data-i="ac-valeur"]')?.focus(); }, "ac-plein": () => { F.a.valeur = solde(F.a).max; F.coupe = false; vibrer(8); rendre(); },

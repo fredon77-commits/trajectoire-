@@ -65,14 +65,17 @@ const TITRES = "(?:titres?|actions?|etf|trackers?|parts?|opc|opcvm|sicav|fcp|fon
   achat: new RegExp(`(?:^| )(?:buy trade|buy order|savings? plan (?:execution|trade|order)|round ?ups?(?: savings?)?|saveback (?:execution|trade)|achat (?:de |d )?${TITRES}|achat bourse|ordre (?:d )?achat|execution (?:d |de )?(?:ordre|plan)|ordre (?:de )?bourse|ord bourse|souscription (?:de |d )?${TITRES}|investissement programme|wertpapier(?:kauf|abrechnung)|kauf wertpapiere?|sparplanausfuhrung|compra (?:de )?(?:valores|acciones|fondos|titulos)|acquisto titoli|effectenaankoop|aankoop effecten)(?= |$)`),
   vente: new RegExp(`(?:^| )(?:sell trade|sell order|vente (?:de |d )?${TITRES}|vente bourse|ordre (?:de )?vente|rachat (?:de |d )?${TITRES}|wertpapierverkauf|verkauf wertpapiere?|venta (?:de )?(?:valores|acciones|fondos|titulos)|vendita titoli|effectenverkoop|verkoop effecten)(?= |$)`),
   gain: /(?:^| )(?:dividend\S*|coupon|coupons|distribution|interets?|interest|zinsen|ertrag\S*|cedola)(?= |$)/, frais: /(?:^| )(?:frais|fee|fees|commission|taxe?s?|impots?|steuer\S*|courtage|droits? de garde|prelevements? sociaux|withholding)(?= |$)/ };
+/** De l'argent placé : un investissement, ou un DCA (le même achat, refait régulièrement). Sans précision, il est seulement mis de côté. */
+export const SORTES = ["Investissement", "DCA"];
+const REGULIER = /(?:^| )(?:savings? plan|sparplan\S*|round ?ups?|saveback|dca|(?:achat|investissement|versement)s? programmes?|plan (?:d |de )?(?:investissement|versements?|epargne(?! (?:retraite|logement|en actions|entreprise))))(?= |$)/, sorteDe = (o, t) => SORTES[REGULIER.test(`${plat(o.type)} ${t}`) ? 1 : 0];
 function bourseDe(o, t, nature) {
-  const x = `${plat(o.type)} ${t}`, code = isinDe(`${o.libelle} ${o.detail ?? ""}`); if (nature === "carte" || nature === "retrait") return null;
+  const x = `${plat(o.type)} ${t}`, code = isinDe(`${o.libelle} ${o.detail ?? ""}`); if (nature === "retrait" || (nature === "carte" && !/(?:^| )(?:execution (?:d |de )?ordre|ordre (?:d achat|de vente|de bourse)|private markets?)(?= |$)/.test(x))) return null;
   if (o.montant < 0) return BOURSE.frais.test(x) && !BOURSE.achat.test(x) ? null : BOURSE.achat.test(x) || (code && !BOURSE.gain.test(x)) ? "achat" : null;
   return BOURSE.vente.test(x) ? "vente" : code && BOURSE.gain.test(x) ? "gain" : code && !BOURSE.frais.test(x) ? "vente" : null;
 }
 // « Buy trade IE00… VANGUARD FTSE ALL WORLD, quantity: 3.5 » : le nom du placement, sans le code ni la quantité.
 function titreDe(libelle) {
-  const code = isinDe(libelle), s = String(libelle ?? ""), apres = (code ? s.slice(s.indexOf(code) + code.length) : s.replace(/^.*?\b(?:buy|sell) trade\b/i, " ")).split(/[,;]?\s*(?:quantity|quantit[ée]|qt[ée]|menge|st(?:ü|u)ck)\b/i)[0].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu, "").trim();
+  const code = isinDe(libelle), s = String(libelle ?? ""), apres = (code ? s.slice(s.indexOf(code) + code.length) : s.replace(/^.*?\b(?:buy|sell) trade\b/i, " ").replace(/^\s*(?:ex[ée]cution\s+)?(?:ordre\s+(?:d\s?['’e]\s?)?(?:achat|vente|bourse)|savings? plan execution)\b/i, " ")).split(/[,;]?\s*(?:quantity|quantit[ée]|qt[ée]|menge|st(?:ü|u)ck)\b/i)[0].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu, "").trim();
   return /\p{L}{2}/u.test(apres) && plat(apres) !== plat(s) ? beau(apres.split(/\s+/).slice(0, 7)).slice(0, 40).trim() : "";
 }
 
@@ -229,18 +232,18 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
     if (/annule|refuse|rejete|declined|reverted|cancelled/.test(plat(o.type))) return rendre("a-ignorer", null, true, "Opération annulée");
 
     // 1. Ce que la personne a déjà corrigé.
-    let k = cle, su = null; if (apprenable) for (;;) { if (Object.hasOwn(retenus, k)) { su = retenus[k]; break; } const j = k.lastIndexOf("-"); if (j < 6 || marque) break; k = k.slice(0, j); }
+    let k = cle, su = null; const achat = r.bourse === "achat"; if (apprenable || (achat && r.n)) for (;;) { if (Object.hasOwn(retenus, k)) { su = retenus[k]; break; } const j = k.lastIndexOf("-"); if (j < 6 || marque || achat) break; k = k.slice(0, j); }
     if (!su && r.n && r.nature === "virement" && r.personne && Object.hasOwn(retenus, clePersonne(cle))) su = retenus[clePersonne(cle)];
     if (su) {
       const v = typeof su === "string" ? { genre: null, nom: su } : su, liste = v.genre === "charge" ? charges : v.genre === "revenu" ? revenus : postes, x = [...liste, ...(v.genre ? [] : charges)].find((y) => y.id === v.nom || plat(y.nom) === plat(v.nom));
       let genre = GENRES.has(v.genre) ? v.genre : charges.includes(x) ? "charge" : "depense"; if (plus && (genre === "depense" || genre === "charge")) genre = r.nature === "carte" || !grosse(r) ? "remboursement" : null; if (!plus && (genre === "revenu" || genre === "remboursement")) genre = null;
-      if (genre) { if (x && genre !== "depense" && genre !== "remboursement") prendre(x.id, o); return rendre(genre, genre.startsWith("virement") || genre === "epargne" || genre === "a-ignorer" ? null : x?.id ?? v.nom ?? null, true, "Tu me l’as appris", categorieDe(v.nom ?? "", genre === "remboursement" ? "depense" : genre)); }
+      if (genre) { if (x && genre !== "depense" && genre !== "remboursement") prendre(x.id, o); return { ...rendre(genre, genre.startsWith("virement") || genre === "epargne" || genre === "a-ignorer" ? null : x?.id ?? v.nom ?? null, true, "Tu me l’as appris", categorieDe(v.nom ?? "", genre === "remboursement" ? "depense" : genre)), ...(achat ? { apprenable: true } : {}), ...(genre === "epargne" && !plus && SORTES.includes(v.nom) ? { sorte: v.nom } : {}) }; }
     }
     // 2. Entre ses propres comptes.
     if (jumelles.has(i)) return rendre("virement-interne", null, true, "Même somme sur ton autre compte", "interne");
     if (miens.some((c) => c.id !== o.compte && contient(r.t, c.t))) return rendre("virement-interne", null, true, "Vers un de tes comptes", "interne");
     // Acheter ou vendre un placement : l'argent change de place, ce n'est ni une dépense ni un gain.
-    if (r.bourse === "achat") return rendre("epargne", null, true, "Achat d’un placement", "epargne");
+    if (achat) return { ...rendre("epargne", null, true, "Achat d’un placement", "epargne"), apprenable: !!r.n, sorte: sorteDe(o, r.t) };
     if (r.bourse === "vente") return rendre("epargne", null, true, "Vente d’un placement", "epargne");
     if (r.bourse === "gain") return rendre("revenu", CATEGORIES.placements.nom, true, "Intérêts ou dividendes", "placements");
     if (versMoi(r)) return rendre("virement-interne", null, true, plus ? "Depuis un compte à ton nom" : "Vers un compte à ton nom", "interne");
@@ -298,7 +301,7 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
 // choix : { genre, poste (identifiant ou nom), nom, icone }. S'applique aussi aux autres lignes du même commerçant.
 const adapter = (o, c) => { const plus = o.montant > 0; if (plus && (c.genre === "depense" || c.genre === "charge" || c.genre === "retrait")) return { genre: "remboursement", poste: c.genre === "charge" ? null : c.poste }; if (!plus && (c.genre === "revenu" || c.genre === "remboursement")) return null; return { genre: c.genre, poste: c.poste ?? null }; };
 // « flous » : la réponse à une question ne touche que les lignes en question, pas celles déjà bien rangées.
-export const corriger = (ops, cible, choix, { toutes = true, flous = false } = {}) => ops.map((o) => { if (o.id !== cible.id && !(toutes && !(flous && o.sur) && o.cle === cible.cle && o.nature === cible.nature)) return o; const x = adapter(o, choix); return x ? { ...o, ...x, sur: true, raison: "Rangé par toi", cat: choix.nom ? categorieDe(choix.nom, choix.genre) : null, main: true } : o; });
+export const corriger = (ops, cible, choix, { toutes = true, flous = false } = {}) => ops.map((o) => { if (o.id !== cible.id && !(toutes && !(flous && o.sur) && o.cle === cible.cle && o.nature === cible.nature)) return o; const x = adapter(o, choix); return x ? { ...o, ...x, sur: true, raison: "Rangé par toi", cat: choix.nom ? categorieDe(choix.nom, choix.genre) : null, main: true, sorte: x.genre === "epargne" && o.montant < 0 && SORTES.includes(choix.nom) ? choix.nom : null } : o; });
 // Une personne : la réponse est retenue (« c'est moi », « un proche »), jamais son nom. La clé est une empreinte, qui ne se relit pas.
 export const clePersonne = (cle) => `personne-${empreinteDe(cle)}`;
 export const retenable = (op) => !!op.cle && (op.apprenable || (op.nature === "virement" && op.genre !== "epargne" && op.cle !== cleDe("virement")));
@@ -343,6 +346,13 @@ export function soldePour({ ops, soldeFin = null, dateSolde = null }, cle, { ver
   return jours(d, aujourdhui) <= 4 && cle > mois && jours(`${cle}-01`, aujourdhui) <= 31 ? { solde: soldeFin, date: d } : null; // un mois préparé en avance part du solde d'aujourd'hui
 }
 const nbJours = (cle) => new Date(+cle.slice(0, 4), +cle.slice(5), 0).getDate(), finDe = (cle) => `${cle}-${nbJours(cle)}`;
+
+// Un solde noté à la main après la dernière opération du relevé : à une semaine près, c'est le relevé qui dit vrai. Au-delà, le solde noté est sans doute plus frais. La personne peut dire l'inverse (choix : "releve" ou "mien").
+// → { solde, date } à écrire (solde null : on garde celui du compte), conflit : les deux ne disent pas la même chose, prend : le relevé l'emporte.
+export function soldeSuivi(c, { solde = null, date = null, choix = null }) {
+  if (solde === null || !(c?.soldeLe && date && c.soldeLe > date && c.solde !== null && c.solde !== undefined)) return { solde, date, conflit: false, prend: solde !== null };
+  const prend = choix ? choix === "releve" : jours(date, c.soldeLe) <= 7; return { solde: prend ? solde : null, date: prend ? c.soldeLe : date, conflit: c.solde !== solde, prend };
+}
 
 // --- écrire dans le mois ------------------------------------------------------------------------------------------
 const POSTE_SECOURS = "Autres dépenses", iconeDe = (nom) => Object.values(CATEGORIES).find((c) => c.nom === nom)?.icone;
@@ -406,7 +416,7 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
   // Tout ce qui est dans le fichier est dans son solde, même un achat rangé dans un poste lié à un autre compte. Ce qui est noté après la date du solde n'y est pas.
   if (solde !== null) depenses = depenses.map((d) => ({ ...d, ops: (d.ops || []).map((o) => (importees.has(o.id) || jumeaux.has(o.id) || sigs.has(o.sig) || (ici({ compte: o.compte ?? d.compte }) && !(date && o.date > date)) ? { ...o, inclus: true } : o)) }));
   let versements = solde === null ? mois.versements : mois.versements.map((v) => (v.inclus || !(seul || vu(-v.montant)) ? v : { ...v, inclus: true }));
-  if (epargne) for (const o of rangees("epargne")) if (o.montant < 0) { const i = versements.findIndex((v) => v.montant === -o.montant && !v.sig); versements = i >= 0 ? versements.map((v, j) => (j === i ? { ...v, sig: o.sig, inclus: v.inclus || dansSolde } : v)) : [...versements, { id: `v-${o.id}`, montant: -o.montant, nom: String(o.nom).slice(0, 40), date: o.date, sig: o.sig, ...(dansSolde ? { inclus: true } : {}) }]; }
+  if (epargne) for (const o of rangees("epargne")) if (o.montant < 0) { const i = versements.findIndex((v) => v.montant === -o.montant && !v.sig); versements = i >= 0 ? versements.map((v, j) => (j === i ? { ...v, sig: o.sig, inclus: v.inclus || dansSolde, ...(o.sorte && !v.sorte ? { sorte: o.sorte } : {}) } : v)) : [...versements, { id: `v-${o.id}`, montant: -o.montant, nom: String(o.nom).slice(0, 40), date: o.date, sig: o.sig, ...(o.sorte ? { sorte: o.sorte } : {}), ...(dansSolde ? { inclus: true } : {}) }]; }
   const suivi = dedans.filter((o) => o.genre), releves = suivi.length ? [...(mois.releves || []), { id: `r-${suivi[0].id}`, compte: ou ?? null, du: suivi.map((o) => o.date).sort()[0], au: date && date.startsWith(mois.cle) ? date : suivi.map((o) => o.date).sort().pop(), ops: suivi.map((o) => ({ id: o.id, sig: o.sig, montant: o.montant, ...(ligneDe.has(o.id) ? { ligne: ligneDe.get(o.id) } : {}) })) }] : mois.releves;
   return { ...mois, charges, revenus, depenses, versements, ...(releves ? { releves } : {}), ...(solde === null ? {} : { ...(mois.virementsFaits?.length ? { virementsFaits: virementsVus(mois, ou) } : {}), comptes: mois.comptes.map((c) => { if (c.id !== ou) return c; const { estimation, ...x } = c; return { ...x, solde, ...(date ? { soldeLe: date } : {}) }; }) }) };
 }
@@ -422,8 +432,8 @@ export function remplir(mois, { releves, epargne = false, aujourdhui, refus = ne
   const cle = mois.cle, fini = cle < aujourdhui.slice(0, 7), neuf = !!mois.importe, vides = { charges: !mois.charges.length, revenus: !mois.revenus.length }; let m = mois;
   for (const r of releves) {
     const c = m.comptes.find((x) => x.id === r.compte), dernier = r.ops.filter((o) => o.date.startsWith(cle)).map((o) => o.date).sort().pop();
-    const recent = r.solde === null || !(c?.soldeLe && r.date && c.soldeLe > r.date && c.solde !== null), solde = recent ? r.solde : null; // un solde plus récent est gardé
-    m = appliquerReleve(m, { ...r, solde, dansSolde: solde !== null || !recent || !m.genere || !c || c.solde === null || !!(c.soldeLe && dernier && c.soldeLe >= dernier), epargne });
+    const { solde, date, prend } = soldeSuivi(c, r), garde = r.solde !== null && !prend; // garde : le solde noté à la main, plus récent, reste
+    m = appliquerReleve(m, { ...r, solde, date, dansSolde: solde !== null || garde || !m.genere || !c || c.solde === null || !!(c.soldeLe && dernier && c.soldeLe >= dernier), epargne });
   }
   const seul = m.comptes.length < 2, prevues = [], tout = releves.flatMap((r) => r.ops.map((o) => ({ ...o, compte: seul ? m.comptes[0]?.id : r.compte }))), avant = tout.filter((o) => o.date.slice(0, 7) < cle && o.sur), derniers = [...new Set(avant.map((o) => o.date.slice(0, 7)))].sort(), precedent = derniers.pop();
   const couvert = tout.length ? tout.map((o) => o.date).sort().pop() : null, dansMois = !!couvert && couvert >= `${cle}-01`;
@@ -455,6 +465,9 @@ export function remplir(mois, { releves, epargne = false, aujourdhui, refus = ne
     return trouve ? total : null;
   };
   m = { ...m, depenses: m.depenses.map(({ neuf: cree, ...d }) => {
+    // Un poste à 0 € où un relevé range une dépense : « 16 € sur 16 € », pour ce mois seulement. Le mois suivant repart de 0 €.
+    const nul = d.budget === 0 || (d.leger?.de?.budget === 0 && d.leger.a === d.budget), v = Math.max(0, depense(d));
+    if (nul && v && v !== d.budget && d.ops.every((o) => o.sig)) return { ...budgetVu(d, v), leger: { a: v, de: { budget: 0 } } };
     if (plan.has(d.id)) return d; const s = Math.max(0, depense(d)), nb = (d.ops || []).filter((o) => o.sig).length;
     if (fini || (planifie && cree)) { budgets.push({ id: d.id, budget: s, estime: false }); return budgetVu(d, s); }
     if (planifie || !couvert) return d;

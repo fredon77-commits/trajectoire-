@@ -83,7 +83,7 @@ export function trouverComptes(nom, m, E) {
 const choixComptes = (L, m, E, f = (c) => ({ compte: c.id })) => L.slice(0, 8).map((c) => ({ texte: compteNom(c.id, m, E), args: f(c) }));
 // { c } trouvé, { erreur } à rendre tel quel, {} si rien n'a été nommé.
 function unCompte(nom, m, E, champ = "compte", texte = "C’est sur quel compte ?") {
-  if (!nom) return {}; nom = decoder(nom); const direct = m.comptes.find((c) => c.id === nom); if (direct) return { c: direct };
+  if (!nom) return {}; const direct = m.comptes.find((c) => c.id === nom) || m.comptes.find((c) => c.id === decoder(nom)); if (direct) return { c: direct }; nom = decoder(nom);
   const L = trouverComptes(nom, m, E); if (L.length === 1) return { c: L[0] };
   return { erreur: demander(L.length ? texte : `Je ne trouve pas de compte « ${propre(nom)} ». C’est lequel ?`, champ, choixComptes(L.length ? L : m.comptes, m, E, (c) => ({ [champ]: c.id }))) };
 }
@@ -468,9 +468,9 @@ const LIRE = {
   "par-jour"(a, m) { if (!m.genere) return PAS_PRET; const t = m.cle >= moisReel() ? jusquauDe(m) : null; return t?.serre && t.revenu ? serreAvant(t, m) : Dit.parJourDit(m); },
   depense(a, m, E) {
     if (!a.nom) { const b = bilanDe(m); return `Tu as noté ${eur(b.depense)} de dépenses, sur ${eur(b.budgets)} prévus${ailleurs(m)}.`; }
-    const p = posteDe(a.nom, m, E); if (!p?.d) return `Je ne vois pas de poste « ${propre(a.nom)} » ce mois-ci.`; const x = depense(p.d), r = (p.d.budget || 0) - x;
-    if (m.cle < moisReel()) return `${p.d.nom}, en ${moisNom(m.cle)} : ${eur(x)} notés sur ${eur(p.d.budget || 0)}${r < 0 ? `, soit ${eur(-r)} de plus que prévu` : ""}.`;
-    return `${p.d.nom} : ${eur(x)} dépensés sur ${eur(p.d.budget || 0)}. ${r < 0 ? `C’est dépassé de ${eur(-r)}.` : `Il reste ${eur(r)}.`}`;
+    const p = posteDe(a.nom, m, E); if (!p?.d) return `Je ne vois pas de poste « ${propre(a.nom)} » ce mois-ci.`; const x = Budget.depenseVue(p.d), prevu = Budget.prevuVu(p.d), r = prevu - x;
+    if (m.cle < moisReel()) return `${p.d.nom}, en ${moisNom(m.cle)} : ${eur(x)} notés sur ${eur(prevu)}${r < 0 ? `, soit ${eur(-r)} de plus que prévu` : ""}.`;
+    return `${p.d.nom} : ${eur(x)} dépensés sur ${eur(prevu)}. ${r < 0 ? `C’est dépassé de ${eur(-r)}.` : `Il reste ${eur(r)}.`}`;
   },
   "a-venir"(a, m) {
     const j = new Date(), ici = m.cle === Budget.cleMois(j) ? j.getDate() : 0, max = a.jours ? ici + a.jours : 99, L = m.charges.filter((x) => !estPassee(x) && x.montant); if (!L.length) return "Toutes tes charges sont déjà passées.";

@@ -11,6 +11,11 @@ export const somme = (liste, f = (x) => x) => liste.reduce((t, x) => t + (f(x) |
 // Une dépense d'avant le jour où la personne a dit ce qu'elle dépenserait encore (o.avant, voir avantBudget) ne prend rien sur ce budget-là.
 export const depense = (enveloppe) => somme((enveloppe.ops || []).filter((o) => !o.avant), (o) => o.montant);
 
+// Ce qui se montre : tout ce qui est noté dans le poste, et le prévu qui va avec. Un budget rempli en cours de mois dit ce qui reste à dépenser : ce qui était déjà parti s'ajoute donc des deux côtés, et le reste ne bouge pas.
+const dejaParti = (d) => Math.max(0, somme((d.ops || []).filter((o) => o.avant), (o) => o.montant));
+export const depenseVue = (d) => depense(d) + dejaParti(d);
+export const prevuVu = (d) => (d.budget || 0) + dejaParti(d);
+
 // Chaque dépense notée sait si elle est déjà dans le solde saisi (o.inclus).
 export const dejaSorti = (enveloppe) => somme((enveloppe.ops || []).filter((o) => o.inclus && !o.avant), (o) => o.montant);
 // Ce qui sortira encore d'une enveloppe, vu depuis le solde saisi. Un dépassement compte en entier.
@@ -185,8 +190,8 @@ export function bilan(mois, { fini = false, personnes = [], partage = "revenus" 
     soldes, aRecevoir, chargesAVenir, depensesAVenir, fin, matelas, parCompte,
     revenus: somme(revenus, (r) => r.montant),
     charges: somme(charges, (c) => c.montant),
-    budgets: somme(depenses, (d) => d.budget),
-    depense: somme(depenses, depense),
+    budgets: somme(depenses, prevuVu),            // ce qui se montre : voir depenseVue
+    depense: somme(depenses, depenseVue),
     resteBudgets,
     sansDepenser: finApres + resteBudgets,        // ce qu'il resterait sans plus rien dépenser
     virements: proposes,

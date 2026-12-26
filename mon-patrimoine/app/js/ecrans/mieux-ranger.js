@@ -1,6 +1,7 @@
 // Mieux ranger le mois : les transferts et les placements sortent des dépenses, chaque ligne importée va dans son poste.
 import { E, M, maj, photo, id, parcours } from "../etat.js";
 import { aRevoir, deplacerVers, pareilles, retenirPour } from "../calculs/ranger.js";
+import { SORTES } from "../calculs/classement.js";
 import { accorderLies } from "../calculs/rembourser.js";
 import { h, ico, eur, agir, bouton, feuille, ouvrir, fermer, dire, vibrer, pluie, rendre, inter, pastille, pluriel, dateCourte } from "../ui.js";
 const note = (i, t) => `<p class="aide">${ico(i, 16)} ${t}</p>`;
@@ -33,8 +34,8 @@ function vue() {
 export const pasDepense = (o) => (o && o.montant > 0 && !o.rembourse ? `<button class="lien" data-a="pas-dep" data-v="${o.id}">Ce n’est pas une dépense</button>` : "");
 function feuillePas() {
   const m = M(), d = m.depenses.find((x) => x.ops?.some((o) => o.id === D.op)), o = d?.ops.find((x) => x.id === D.op); if (!o) return feuille("Dépense supprimée", "");
-  const n = pareilles(E, m, D.op)?.L.length || 1, c = (g, i, t, s) => `<button class="piste" data-a="pas-dep-ok" data-v="${g}">${ico(i, 20)}<span><b>${t}</b><small>${s}</small></span>${ico("chevron-right", 18)}</button>`;
-  return feuille("C’est quoi, alors ?", `<p class="doux">${h(o.note || d.nom)}, ${eur(o.montant)}</p>${n > 1 ? inter("pas-dep-toutes", D.toutes, `Les ${n} lignes « ${h(o.note)} »`, { aide: "Sinon, seulement celle-ci" }) : ""}<div class="pistes">${c("virement-interne", "arrow-left-right", "Un transfert entre mes comptes", "L’argent est toujours à toi")}${horsBudget() ? c("epargne", "trending-up", "Un placement ou de l’épargne", "Compté dans ce que tu mets de côté") : ""}${c("a-ignorer", "eye-off", "Autre chose, à ne pas compter", "La ligne sort de ton mois")}</div>${o.sig ? note("info", "Je ferai pareil au prochain import.") : ""}`);
+  const n = pareilles(E, m, D.op)?.L.length || 1, c = (g, i, t, s, q = "") => `<button class="piste" data-a="pas-dep-ok" data-v="${g}" data-q="${q}">${ico(i, 20)}<span><b>${t}</b><small>${s}</small></span>${ico("chevron-right", 18)}</button>`;
+  return feuille("C’est quoi, alors ?", `<p class="doux">${h(o.note || d.nom)}, ${eur(o.montant)}</p>${n > 1 ? inter("pas-dep-toutes", D.toutes, `Les ${n} lignes « ${h(o.note)} »`, { aide: "Sinon, seulement celle-ci" }) : ""}<div class="pistes">${c("virement-interne", "arrow-left-right", "Un transfert entre mes comptes", "L’argent est toujours à toi")}${horsBudget() ? c("epargne", "trending-up", "Un investissement", "Actions, fonds, crypto… Compté dans ce que tu mets de côté", "Investissement") + c("epargne", "refresh-cw", "Un DCA", "Le même achat, refait régulièrement", "DCA") + c("epargne", "piggy-bank", "De l’argent mis de côté", "Sur un livret, par exemple") : ""}${c("a-ignorer", "eye-off", "Autre chose, à ne pas compter", "La ligne sort de ton mois")}</div>${o.sig ? note("info", "Je ferai pareil au prochain import.") : ""}`);
 }
 
 agir({
@@ -57,7 +58,7 @@ agir({
   "pas-dep-toutes": () => { D.toutes = !D.toutes; vibrer(8); rendre(); },
   "pas-dep-ok": (d) => {
     const m0 = M(), x = pareilles(E, m0, D.op), seule = () => { const dep = m0.depenses.find((y) => y.ops?.some((o) => o.id === D.op)), o = dep?.ops.find((y) => y.id === D.op); return o ? [{ montant: -o.montant, ou: { id: o.id, quoi: "depense", d: dep, o } }] : []; }, L = x ? (D.toutes ? x.L : x.L.filter((y) => y.ou.id === D.op)) : seule(), r = photo(); if (!L.length) return fermer("pas-dep");
-    maj(() => { deplacerVers(M(), L, { vers: d.v }, { epargne: horsBudget(), id }); if (x && (D.toutes || x.L.length < 2)) retenirPour(E, x.o, { genre: d.v }); for (const l of L) accorderLies(E, E.courant, l.ou.id); });
+    maj(() => { deplacerVers(M(), L, { vers: d.v, sorte: SORTES.includes(d.q) ? d.q : null }, { epargne: horsBudget(), id }); if (x && (D.toutes || x.L.length < 2)) retenirPour(E, x.o, { genre: d.v, ...(SORTES.includes(d.q) ? { nom: d.q } : {}) }); for (const l of L) accorderLies(E, E.courant, l.ou.id); });
     vibrer(); fermer("pas-dep"); dire(L.length > 1 ? `${L.length} lignes retirées de tes dépenses` : "Retirée de tes dépenses", { annuler: r });
   },
 });

@@ -107,3 +107,7 @@ test("une IA ne peut rien glisser hors du registre", () => {
   const s = schema("patrimoine"), t = decrire("patrimoine"), o = s.properties.actions.items.properties; assert.ok(!(JSON.stringify(s) + t).includes("undefined")); assert.deepEqual(new Set(o.nom.enum), new Set(Object.keys(ACTIONS).filter((n) => n !== "annuler")));
   for (const nom of o.nom.enum) for (const k in ACTIONS[nom].champs) { assert.ok(o.args.items.properties.champ.enum.includes(k)); assert.ok(t.includes(`- ${nom} :`)); }
 });
+test("un compte dont l’identifiant ressemble au code des numéros dictés est retrouvé quand même", () => {
+  monde("couple"); const vieux = "cn", neuf = "qzwollgjwg0"; const m = JSON.parse(JSON.stringify(M()).replaceAll(`"${vieux}"`, `"${neuf}"`)); maj(() => { E().mois[CLE] = m; });
+  const r = executer([{ nom: "ligne-mettre", args: { liste: "charges", nom: "Eau", montant: 3100, compte: neuf, jour: 13 } }]); assert.equal(r.rates.length, 0, r.rates[0]?.phrase); assert.equal(M().charges.find((x) => x.nom === "Eau").compte, neuf);
+});

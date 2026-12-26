@@ -5,7 +5,7 @@
 import { nu, serrer, propre, proche, reconnaitre } from "./mots.js";
 import { trouverLignes, trouverComptes, COMPTE_PARTI } from "./actions.js";
 import { PROCHE, reduire, miens, jourDit } from "./recit.js";
-import { estPassee, etapesDe, leJour } from "../calculs/budget.js";
+import { depenseVue, estPassee, etapesDe, leJour, prevuVu } from "../calculs/budget.js";
 import { moi } from "../calculs/payeur.js";
 import { compteNom, auj } from "../etat.js";
 import { detailReste } from "./quotidien.js";
@@ -204,7 +204,7 @@ function creditCompte({ t, S }, E, m) {
 const LISTE = /^(?:(?:et|alors|dis|bon|pepite|stp|euh|ok) )*(?:(?:(?:tu peux |peux tu |je veux que tu )?(?:me )?(?:lis|lit|lire|lises|liste[rz]?|dis|dire|dises|donne[rs]?|redis|rappelle[rs]?|enumere[rs]?|cite[rs]?|verifie[rsz]?|(?:oui )?on verifie)(?: (?:moi|nous))?|quel(?:le)?s? (?:sont|est)|c est quoi|c quoi|cest quoi|il y a quoi (?:dans|comme)|j ai quoi comme|qu est ce que j ai comme) )?(?:(?:la|le|une|toute la) (?:liste|detail|recap\w*) (?:de |des |du |d )?)?(?:(?:toutes|tous) )?(?:(?:les|mes|nos|de mes|de nos) )?(charges|revenus|depenses)( fixes| prevues?)?(?: (?:du mois|de ce mois(?: ci)?|ce mois(?: ci)?|stp|deja|notees|a moi|en detail|avec les montants))*(?: \?)?$/;
 function liste({ t, S, J }, E, m) {
   const x = !S.length && !J.length && LISTE.exec(t); if (!x || /^(?:(?:et|alors) )?(?:pour )?(?:mes|les|nos) /.test(t) || !/ /.test(t) || (x[1] === "depenses" && !x[2])) return null; const l = x[1], L = m[l]; if (!L.length) return dire({ charges: "Tu n’as pas encore de charge notée.", revenus: "Tu n’as pas encore de revenu noté.", depenses: "Tu n’as pas encore de dépense prévue." }[l]);
-  const ligneDe = (y) => (l === "depenses" ? `${y.nom} : ${eur(y.budget || 0)} prévus, ${eur((y.ops || []).reduce((n, o) => n + o.montant, 0))} dépensés` : `${y.nom} : ${y.montant === null ? "sans montant" : eur(y.montant)}${estPassee(y) ? (l === "charges" ? ", déjà payée" : ", déjà arrivé") : y.jour ? `, ${leJour(y.jour)}` : ""}`), total = L.reduce((n, y) => n + ((l === "depenses" ? y.budget : y.montant) || 0), 0);
+  const ligneDe = (y) => (l === "depenses" ? `${y.nom} : ${eur(prevuVu(y))} prévus, ${eur(depenseVue(y))} dépensés` : `${y.nom} : ${y.montant === null ? "sans montant" : eur(y.montant)}${estPassee(y) ? (l === "charges" ? ", déjà payée" : ", déjà arrivé") : y.jour ? `, ${leJour(y.jour)}` : ""}`), total = L.reduce((n, y) => n + ((l === "depenses" ? y.budget : y.montant) || 0), 0);
   return dire(`${{ charges: `Tu as ${L.length} charge${L.length > 1 ? "s" : ""}`, revenus: "Tes revenus du mois", depenses: "Tes dépenses prévues" }[l]} : ${eur(total)} en tout.\n${L.map((y) => `- ${ligneDe(y)}`).join("\n")}`);
 }
 // « Combien pour le loyer ? » : ce qui est noté, payé ou pas.
