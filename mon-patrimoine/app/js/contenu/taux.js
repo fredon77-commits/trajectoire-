@@ -19,7 +19,7 @@ export const PLACEMENTS = [
     taux: 1.7, estime: false, fourchette: null, plafond: 12000, dispo: "immediate", risque: 1,
     impot: "Aucun impôt, aucun prélèvement social.", conditions: "Avoir son domicile fiscal en France. Un seul par personne.", ou: "Dans la plupart des banques, sans frais.",
     source: ECO + "livret-de-developpement-durable-et-solidaire-ldds-comment-ca-marche", verifie: V },
-  { id: "lep", nom: "LEP", phrase: "Le livret garanti qui rapporte le plus, réservé aux revenus modestes.",
+  { id: "lep", nom: "LEP", phrase: "Un livret garanti, mieux payé que le Livret A, réservé aux revenus modestes.",
     taux: 2.5, estime: false, fourchette: null, plafond: 10000, dispo: "immediate", risque: 1,
     impot: "Aucun impôt, aucun prélèvement social.", conditions: "En 2026, en métropole : revenu fiscal de référence de 23 028 € au plus pour une part, 35 326 € pour deux parts.", ou: "Dans la plupart des banques. La tienne vérifie si tu y as droit.",
     source: SP + "actualites/A18261", verifie: V },

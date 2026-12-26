@@ -86,12 +86,12 @@ function net(s) {
   if (!/\bpatrimoine\b/.test(s) || !/\b(?:combien|cb|comment|evolution|evolue|variation|difference)\b/.test(s) || !/\b(?:pris|gagne|perdu|bouge|evolue|evolution|monte|baisse|augmente|change|varie|variation|difference|progresse|grossi)\b/.test(s) || /\b(?:si|quand|pourquoi|aura|sera|va|moyenne|placements?|livrets?|impots?)\b/.test(s)) return null;
   const p = DUREE.find(([, r]) => r.test(s)); return p ? { actions: [{ nom: "lire", args: { quoi: "patrimoine", evolution: p[0] } }] } : null;
 }
-/** Le total et son évolution sont ceux du haut de la page Patrimoine (calculs/possede.js, calculs/performance.js) : ajouts et versements compris, donc ni un gain ni une perte. */
+/** Le total et son évolution sont ceux du haut de la page Patrimoine (calculs/possede.js, calculs/performance.js) : en comptant ce que tu as ajouté ou dépensé, donc ni un gain ni une perte. */
 export function netDit(cle, E, maintenant = Date.now()) {
-  if (!E.actifs.length) return "Tu n’as encore rien noté dans ton patrimoine."; const tout = `Tu possèdes ${eur(possede(E).net)} en tout.`; if (cle === "court") return `${ABSENTS.jour} ${tout}`;
+  if (!E.actifs.length) return "Tu n’as encore rien noté dans ton patrimoine."; const tout = `Tu possèdes ${eur(possede(E).net)} en tout.`; if (cle === "court") { const L = [["7j", "En 7 jours"], ["1j", "En un jour"]].map(([k, t]) => [totalDepuis(E.histo, possede(E), k, maintenant), t]).filter(([r]) => r?.complet); return L.length ? `${L.map(([r, t]) => `${t}, ton total ${r.g === 0 ? "n’a pas bougé" : `a ${r.g > 0 ? "augmenté" : "baissé"} de ${eur(Math.abs(r.g))}`}, en comptant ce que tu as ajouté ou dépensé.`).join(" ")} ${tout}` : `${ABSENTS.jour} ${tout}`; }
   if (cle === "achat") { const g = periode(positions(E, { vue: "biens", cours: instantane() }), cle, maintenant).g; return g === null ? `Je n’ai pas les prix d’achat qu’il faut pour te dire ce que tes biens ont gagné. ${tout}` : `Depuis l’achat, tes biens ont ${g === 0 ? "gardé la même valeur" : `${g > 0 ? "gagné" : "perdu"} ${eur(Math.abs(g))}`}, sans compter ce que tu as ajouté ou retiré. ${tout}`; }
   const r = totalDepuis(E.histo, possede(E), cle, maintenant); if (!r) return `Je n’ai pas de total noté assez ancien pour te le dire. ${tout}`;
-  return `${r.complet ? DUREE.find((x) => x[0] === cle)[2] : `Depuis le ${enLettres(r.depuis)}`}, ton total ${r.g === 0 ? "n’a pas bougé" : `a ${r.g > 0 ? "augmenté" : "baissé"} de ${eur(Math.abs(r.g))}`}, ajouts et versements compris. ${tout} Le gain de chaque placement est sur sa ligne, dans Patrimoine.`;
+  return `${r.complet ? DUREE.find((x) => x[0] === cle)[2] : `Depuis le ${enLettres(r.depuis)}`}, ton total ${r.g === 0 ? "n’a pas bougé" : `a ${r.g > 0 ? "augmenté" : "baissé"} de ${eur(Math.abs(r.g))}`}, en comptant ce que tu as ajouté ou dépensé. ${tout} Le gain de chaque placement est sur sa ligne, dans Patrimoine.`;
 }
 
 /* --- un crédit : ce qu'il reste, quand il finit, ce qu'il coûte encore --- */

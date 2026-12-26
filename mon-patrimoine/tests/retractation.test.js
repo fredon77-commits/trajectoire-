@@ -13,9 +13,9 @@ test("le bouton reste ouvert pendant tout le délai, puis disparaît", () => {
   assert.equal(R.peutRenoncer(Date.now()), true); assert.equal(R.peutRenoncer(Date.now() - 13 * JOUR), true); assert.equal(R.peutRenoncer(Date.now() - 25 * JOUR), false);
 });
 test("l’année est payée une fois : elle a une fin, un rappel un mois avant, et aucun bouton pour résilier", async () => {
-  neuf(); await Achats.acheter("annuel"); assert.equal(joursRestants(), 365); let e = abonnement(); assert.match(e, /s’arrête tout seul le/); assert.doesNotMatch(e, /Résilier mon abonnement|Reprendre un an/); assert.match(e, /Renoncer au contrat ici/);
+  neuf(); await Achats.acheter("annuel"); assert.equal(joursRestants(), 365); let e = abonnement(); assert.match(e, /s’arrête tout seul le/); assert.doesNotMatch(e, /Résilier votre contrat|Reprendre un an/); assert.match(e, /Renoncer au contrat ici/);
   Etat.maj((E) => { E.abo.expire = new Date(Date.now() + 20 * JOUR).toISOString(); E.abo.achat = Date.now() - 345 * JOUR; }); e = abonnement(); assert.match(e, /Reprendre un an/); assert.doesNotMatch(e, /Renoncer au contrat ici/);
-  neuf(); await Achats.acheter("mensuel"); assert.equal(joursRestants(), null); Etat.maj((E) => { E.abo.source = "play"; }); assert.match(abonnement(), /Résilier mon abonnement/);
+  neuf(); await Achats.acheter("mensuel"); assert.equal(joursRestants(), null); assert.match(abonnement(), /Résilier votre contrat/);
 });
 test("renoncer demande un nom et un mail valables, puis montre un reçu daté", async () => {
   neuf(); await Achats.acheter("mensuel"); await faire("abo-renoncer-ok", {}); assert.ok(!Etat.E.abo.renonce, "sans nom ni mail, rien ne part");

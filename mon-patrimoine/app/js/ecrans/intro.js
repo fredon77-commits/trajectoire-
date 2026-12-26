@@ -1,7 +1,6 @@
-import { E, maj, entrerDemo, id, M, moisAPreparer, premium } from "../etat.js";
-import { moisVide } from "../calculs/budget.js";
+import { E, maj, entrerDemo, id, M, premium } from "../etat.js";
+import { moisVide, cleMois } from "../calculs/budget.js";
 import { h, ico, agir, bouton, aller, rendre, pluie, vibrer, nav, texte, pastille, eur } from "../ui.js";
-import { offres } from "../services/achats.js";
 import { pepite, meteoDessin } from "../pepite.js";
 import { DEPENSES_DEPART } from "../contenu/classes.js";
 import { CONFIG } from "../config.js";
@@ -11,15 +10,11 @@ const V = { n: 0, essais: {}, dit: 0, genere: false }, DIT = [["Loyer", "house",
 const MINI = [["comptes", "Mes comptes", "wallet"], ["charges", "Mes charges", "receipt"], ["depenses", "Mes dépenses", "shopping-cart"]];
 
 const pages = [
-  () => ({
-    haut: `<div class="scene-accueil"><img class="a-logo" src="img/logo.svg" alt="" width="40" height="40">${pepite({ t: 176, humeur: "clin", cl: "flotte" })}<i class="p1"></i><i class="p2"></i><i class="p3"></i></div>`,
-    titre: "Bienvenue dans Mon Cap", texte: "Moi, c’est Pépite. Je t’aide à savoir ce qu’il te restera à la fin du mois. Une minute de visite et on y va.", bouton: "C’est parti",
-  }),
   () => {
-    const n = MINI.filter(([k]) => V.essais[k]).length;
+    const n = MINI.filter(([k]) => V.essais[k]).length, vert = n === MINI.length;
     return {
-      haut: `<div class="mini-etapes">${MINI.map(([k, t, i]) => `<button class="etape ${V.essais[k] ? "ok" : ""}" data-a="intro-essai" data-v="${k}">${pastille(i, V.essais[k] ? 3 : 8, 40)}<span class="e-nom"><b>${t}</b></span>${etat(V.essais[k])}</button>`).join("")}</div>`,
-      titre: n < MINI.length ? "Du rouge au vert" : "Voilà, tout est vert", texte: n < MINI.length ? "Chaque début de mois, après ta paye ou ta pension, tu remplis tes étapes. Essaie : touche-les une par une." : "C’est exactement ce que tu feras avec tes vrais chiffres.", bouton: "Suivant", attend: n < MINI.length && `Encore ${MINI.length - n} à toucher`,
+      haut: V.genere ? `<div class="carte-reste mini entre">${meteoDessin("soleil", 120)}<span>Fin du mois, il te restera</span><b class="tres-gros" data-n="34200" data-de="0">342 €</b><em>Exemple</em></div>` : `<div class="mini-etapes">${MINI.map(([k, t, i]) => `<button class="etape ${V.essais[k] ? "ok" : ""}" data-a="intro-essai" data-v="${k}">${pastille(i, V.essais[k] ? 3 : 8, 40)}<span class="e-nom"><b>${t}</b></span>${etat(V.essais[k])}</button>`).join("")}${vert ? `<button class="btn generer" data-a="intro-generer">${ico("sparkles", 22)}<span>Générer</span></button>` : ""}</div>`,
+      titre: V.genere ? "Ton reste de fin de mois" : vert ? "Tout est vert" : "Du rouge au vert", texte: V.genere ? "Un seul chiffre, clair. Si tu changes quelque chose, il se met à jour tout seul." : vert ? "Touche Générer, et regarde ce qu’il te restera." : "Moi, c’est Pépite. Voilà comment on fait, chaque mois : tu remplis trois étapes. Essaie, touche-les une par une.", bouton: "Suivant", attend: !V.genere && (vert ? "Touche Générer" : `Encore ${MINI.length - n} à toucher`),
     };
   },
   () => {
@@ -30,16 +25,8 @@ const pages = [
     };
   },
   () => ({
-    haut: V.genere ? `<div class="carte-reste mini entre">${meteoDessin("soleil", 120)}<span>Fin du mois, il te restera</span><b class="tres-gros" data-n="34200" data-de="0">342 €</b><em>Exemple</em></div>` : `<div class="scene-generer">${pepite({ t: 120, humeur: "content", cl: "flotte" })}<button class="btn generer" data-a="intro-generer">${ico("sparkles", 22)}<span>Générer</span></button></div>`,
-    titre: V.genere ? "Ton reste de fin de mois" : "Un bouton, un résultat", texte: V.genere ? "Un seul chiffre, clair. Si tu changes quelque chose, il se met à jour tout seul." : "Quand tout est vert, touche Générer. Essaie pour voir.", bouton: "Suivant", attend: !V.genere && "Touche Générer",
-  }),
-  () => ({
-    haut: `<div class="scene-coffre"><span class="tel">${ico("smartphone", 120)}</span><span class="verrou">${ico("lock", 44)}</span></div>`,
-    titre: "Tes chiffres restent chez toi", texte: "Tes montants sont enregistrés sur ce téléphone et nulle part ailleurs. Pas de compte à créer, pas de pub, pas de revente.", bouton: "J’ai compris",
-  }),
-  () => ({
     haut: `<div class="scene-nom">${pepite({ t: 130, humeur: "content" })}</div>`,
-    titre: "Et toi, c’est quoi ton prénom ?", texte: `<span class="champ-nom">${texte("prenom", E.prenom, { ph: "Ton prénom", max: 24, auto: "given-name" })}</span><small>Il sert juste à te dire bonjour. Tu peux laisser vide.</small>`, bouton: "Choisir mon parcours",
+    titre: "Et toi, c’est quoi ton prénom ?", texte: `<span class="champ-nom">${texte("prenom", E.prenom, { ph: "Ton prénom", max: 24, auto: "given-name" })}</span><small>Il sert juste à te dire bonjour. Tu peux laisser vide.</small><small>${ico("lock", 16)} Tes chiffres restent dans ce navigateur. Pas de compte à créer, pas de pub, pas de revente.</small>`, bouton: "Choisir mon parcours",
   }),
 ];
 export const etat = (ok, non = "À renseigner", oui = "OK") => `<span class="etat ${ok ? "ok" : ""}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg><em>${ok ? oui : non}</em></span>`;
@@ -53,7 +40,7 @@ export function intro() {
 }
 
 export const PARCOURS = [
-  { id: "budget", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Ton solde, ce qui rentre, ce qui sort", "Un reste de fin de mois clair"], prix: "Gratuit", teinte: 1 },
+  { id: "budget", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Un reste de fin de mois clair", "Une leçon d’une minute par jour, avec Pépite"], prix: "Gratuit", teinte: 1 },
   { id: "epargne", nom: "Budget et épargne", icone: "piggy-bank", phrase: "Je veux aussi savoir combien je peux mettre de côté.", points: ["Tout « Mon budget »", "Un matelas de fin de mois à toi", "L’épargne possible, et un guide des placements"], prix: "Gratuit", teinte: 3 },
   { id: "patrimoine", nom: "Tout mon patrimoine", icone: "gem", phrase: "Je veux suivre tout ce que je possède.", points: ["Tout « Budget et épargne »", "Onglets Patrimoine et Simuler", "Ton plan de versements et ta check-list du mois", "Import de tes relevés"], prix: "Abonnement", abo: true, teinte: 4 },
 ];
@@ -65,10 +52,10 @@ export function choix() {
   <div class="collant">${bouton(c ? (c === "patrimoine" ? "Découvrir le parcours complet" : "Commencer") : "Choisis un parcours", "valider-choix", { off: !c })}</div></section>`;
 }
 
-// Prépare le premier mois : une personne, un compte et les cinq dépenses de départ.
+// Prépare le premier mois, celui d'aujourd'hui, même s'il finit bientôt : c'est le solde d'aujourd'hui que la personne a sous les yeux. Au départ : une personne, un compte et les cinq dépenses de départ.
 export function premierMois() {
   if (E.courant && M()) return;
-  const cle = moisAPreparer(), p = id(), c = id();
+  const cle = cleMois(), p = id(), c = id();
   E.personnes = [{ id: p, nom: E.prenom || "Moi", couleur: 1 }];
   E.mois[cle] = { ...moisVide(cle), comptes: [{ id: c, personne: p, nom: "Compte courant", solde: null }], depenses: DEPENSES_DEPART.map(([nom, icone]) => ({ id: id(), nom, icone, budget: null, compte: c, ops: [], fin: nom === "Autres dépenses" })) };
   E.courant = cle;
@@ -95,7 +82,6 @@ agir({
     if (c === "patrimoine" && !premium()) return aller("abonnement", { depuis: "choix" });
     demarrer(c);
   },
-  "lancer-demo": () => { entrerDemo(); maj(); aller("mois", {}, { racine: true }); pluie(20); },
+  "lancer-demo": () => { maj(() => { E.vus.demo = true; }); entrerDemo(); maj(); aller("patrimoine", {}, { racine: true }); pluie(20); },
 });
-// Le prix de Google Play dès qu'il est connu, sinon celui des réglages.
-export const prixMensuel = () => offres.mensuel?.texte || eur(Math.round(CONFIG.abonnement.mensuel.prix * 100), { clair: true });
+export const prixMensuel = () => eur(Math.round(CONFIG.abonnement.mensuel.prix * 100), { clair: true });

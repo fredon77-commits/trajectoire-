@@ -1,7 +1,7 @@
 import test, { mock } from "node:test"; import assert from "node:assert/strict";
 const minuterie = globalThis.setTimeout; globalThis.setTimeout = (...a) => { const t = minuterie(...a); t.unref?.(); return t; };
 mock.timers.enable({ apis: ["Date"], now: new Date(2027, 0, 12, 10) });
-const { monde, E, M, propres } = await import("./pepite-aide.js"); globalThis.scrollY = 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
+const { monde, E, M, propres, figer } = await import("./pepite-aide.js"); globalThis.scrollY = 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
 document.getElementById = () => ({ offsetHeight: 0, firstElementChild: null, querySelector: () => null, querySelectorAll: () => [] }); document.querySelectorAll ??= () => [];
 const Etat = await import("../app/js/etat.js"), ui = await import("../app/js/ui.js"), Mois = await import("../app/js/ecrans/mois.js"), Etapes = await import("../app/js/ecrans/etapes.js"), Bu = await import("../app/js/calculs/budget.js");
 const { faire, nav } = ui, le = (j, m = 1) => mock.timers.setTime(+new Date(2027, m - 1, j, 10)), net = (s) => propres(s).replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -9,7 +9,7 @@ const feuille = () => net(nav.feuilles.at(-1)?.vue() || ""), bulle = () => net(u
 const L = (id, nom, montant, etat, x = {}) => ({ id, nom, icone: "tag", montant, etat, compte: "cc", ...x }), P = (id, nom, budget, ops = [], x = {}) => ({ id, nom, icone: "tag", budget, compte: "cc", ops, ...x }), OK = { comptes: 1, charges: 1, depenses: 1, revenus: 1, matelas: 1 };
 const C = (solde, soldeLe, x = {}) => ({ id: "cc", personne: "p1", nom: "Compte courant", solde, soldeLe, ...x });
 const janvier = (x = {}) => ({ ...Bu.moisVide("2027-01"), comptes: [C(100000, "2027-01-05")], etapes: { ...OK }, genere: +new Date(2027, 0, 5), matelas: 0, depenses: [P("co", "Courses", 30000), P("re", "Restaurant", 10000)], ...x });
-const poser = (m, parcours = "budget") => { monde("vide", parcours); E().mois = { [m.cle]: m }; E().courant = m.cle; nav.page = "mois"; nav.feuilles = []; ui.taire(); }, fin = () => Etat.B().finApres, suite = () => faire("soldes-ok", {}, el()); // « Continuer »
+const poser = (m, parcours = "budget") => { monde("vide", parcours); E().mois = { [m.cle]: m }; E().courant = m.cle; figer(); nav.page = "mois"; nav.feuilles = []; ui.taire(); }, fin = () => Etat.B().finApres, suite = () => faire("soldes-ok", {}, el()); // « Continuer »
 // La feuille des soldes en trois questions, une à la fois, et ce que disent la carte du mois et la saisie à la main. Chiffres inventés (essai « k » de l'armée, 26/12/2026).
 const ecran = () => net(Mois.mois()), brut = () => nav.feuilles.at(-1)?.vue() || "";
 
@@ -46,5 +46,5 @@ test("la même dépense deux fois le même jour : on prévient, et un second tou
   noter("23,50"); faire("op-ok", {}, el()); assert.equal(n(), 3, "un autre montant passe tout de suite");
 });
 test("un poste qui déborde : le même total partout sur la page", () => {
-  le(12); poser(janvier({ depenses: [P("co", "Courses", 30000, [{ id: "o", montant: 48000, note: "", date: "2027-01-11" }]), P("re", "Restaurant", 10000)] })); const t = ecran(); assert.match(t, /Dépenses 580 €/); assert.match(t, /Mes dépenses 480 € dépensés sur 580 €/);
+  le(12); poser(janvier({ depenses: [P("co", "Courses", 30000, [{ id: "o", montant: 48000, note: "", date: "2027-01-11" }]), P("re", "Restaurant", 10000)] })); const t = ecran(); assert.match(t, /Dépenses prévues 100 €/); assert.match(t, /Mes dépenses 480 € dépensés sur 580 €/);
 });

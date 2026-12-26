@@ -39,3 +39,11 @@ test("sans le cours de l'euro ou sans accès : aucun prix écrit, une raison cla
   const E = { personnes: [], actifs: [A()] }, non = () => assert.fail("rien à écrire"); rep["get-coin-markets"] = { coins: [{ id: "bitcoin", name: "Bitcoin", currentPrice: 50000 }] }; let r = await actualiser(() => E, non, { force: true, historique: false }); assert.ok(r.erreur); assert.equal(r.faits, 0); assert.equal(E.actifs[0].prix, 100);
   rep["get-coin-markets"] = err("needs_reauth"); r = await actualiser(() => E, non, { force: true }); assert.match(raison(r.erreur, "CoinGecko"), /CoinGecko a expiré/); assert.equal(E.actifs[0].prix, 100); delete globalThis.claude;
 });
+test("le micro du site : le texte compris arrive dans le champ, un second toucher arrête, un refus ne casse rien", async () => {
+  const { micro } = await import("../outils/beta/dictee.js"), Dictee = await import("../app/js/services/dictee.js"), F = {}; let refus = false;
+  const d = { start: () => (refus ? Promise.reject(Object.assign(new Error("non"), { code: "not_granted" })) : Promise.resolve()), stop: async () => { F.final({ text: "essence 40" }); F.etat({ state: "idle", reason: "stopped" }); }, onPartial: (f) => { F.partiel = f; }, onFinal: (f) => { F.final = f; }, onState: (f) => { F.etat = f; } };
+  globalThis.dicteeDuSite = micro(d); try {
+    assert.equal(await Dictee.preparer(), true); assert.ok(!Dictee.visible()); const p = Dictee.dicter(); assert.ok(Dictee.visible()); F.partiel({ text: "cour" }); F.final({ text: "courses 32," }); Dictee.arreter(); assert.equal(await p, "courses 32, essence 40"); assert.ok(!Dictee.visible(), "le bouton redevient un micro tout de suite");
+    refus = true; assert.equal(await Dictee.dicter(), ""); assert.ok(!Dictee.visible()); refus = false; const q = Dictee.dicter(); F.partiel({ text: "loyer 600" }); F.etat({ state: "idle", reason: "hidden" }); assert.equal(await q, "loyer 600", "coupé net : ce qui était compris reste");
+  } finally { delete globalThis.dicteeDuSite; await Dictee.preparer(); }
+});

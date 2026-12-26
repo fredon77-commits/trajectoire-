@@ -58,7 +58,7 @@ test("une baisse de 1,5 % reste une petite baisse à l’écran", () => {
 test("un retrait, un versement ou une vente ne se lit ni comme une perte ni comme un gain", () => {
   const D = ilya(0, 10), f = foyer([{ id: "v", classe: "assurance-vie", nom: "Assurance vie", valeur: eu(20000), cout: eu(20000), depuis: ilya(30), maj: ilya(1, 3), suivi: [[ilya(30), eu(20000)], [ilya(1, 3), eu(20000)]] }]);
   geste({ type: "vente", actif: "v", montant: eu(5000), date: D, argent: "cc" }); Etat.maj(() => Etat.noterPatrimoine()); const L = Periodes.lignes("biens", "tous"), r = periode(L, "1m"); assert.equal(r.g, 0); assert.ok(r.serie.every((x) => x.g === 0), "la courbe du gain ne bouge pas"); assert.deepEqual(apports(L, r.depuis), { ajoute: 0, retire: eu(5000) });
-  assert.equal(net(), eu(21000)); E().histo.unshift({ d: ilya(1, 1), brut: eu(20000), net: eu(20000), comptes: eu(1000) }); faire("pat-periode", { v: "1m" }); assert.match(page(), /Le même total en 1 mois, ajouts et versements compris/);
+  assert.equal(net(), eu(21000)); E().histo.unshift({ d: ilya(1, 1), brut: eu(20000), net: eu(20000), comptes: eu(1000) }); faire("pat-periode", { v: "1m" }); assert.match(page(), /Le même total en 1 mois/);
 });
 test("le gain affiché est le dernier point de la courbe, et une maison réévaluée ne fait pas de falaise", () => {
   foyer([{ id: "r", classe: "residence", nom: "Maison", valeur: eu(200000), cout: eu(100000), depuis: `${AN - 10}-01-15`, maj: ilya(1) }, { id: "p", classe: "parking", nom: "Garage", valeur: eu(10000), cout: eu(10000), depuis: `${AN - 5}-01-15`, maj: ilya(1) }]);
@@ -66,10 +66,10 @@ test("le gain affiché est le dernier point de la courbe, et une maison rééval
 });
 
 // --- la liste ---------------------------------------------------------------------------------------------------------
-test("une seule liste, par famille, dont les totaux font le grand chiffre", () => {
-  foyer([{ id: "l", classe: "livret-a", nom: "Livret A", valeur: eu(5000) }, { id: "e", classe: "etf", nom: "ETF Monde", quantite: 10, prix: eu(500), prixAchat: eu(400), enveloppe: "pea", plateforme: "Courtier A" }, { id: "g", classe: "etf", nom: "ETF Europe", quantite: 5, prix: eu(200), prixAchat: eu(200), enveloppe: "pea", plateforme: "Courtier A" }, { id: "r", classe: "residence", nom: "Maison", valeur: eu(200000) }, { id: "v", classe: "voiture", nom: "Voiture", valeur: eu(7000) }, { id: "k", classe: "credit-immo", nom: "Crédit maison", valeur: eu(90000), taux: 2 }]);
-  const t = Page.patrimoine(), F = [...t.matchAll(/class="r-titre"><b>([^<]+)<\/b><b>([^<]+)</g)].map((x) => [x[1], propres(x[2])]); assert.deepEqual(F, [["Comptes et épargne", "6 000 €"], ["Placements", "6 000 €"], ["Immobilier", "200 000 €"], ["Autres biens", "7 000 €"], ["Crédits et dettes", "−90 000 €"]]);
-  assert.equal(net(), eu(6000 + 6000 + 200000 + 7000 - 90000)); assert.match(nu(t), /PEA Courtier A 6 000 €/, "l’enveloppe et son total"); for (const id of ["l", "e", "g", "r", "v", "k"]) assert.match(t, new RegExp(`data-a="actif" data-v="${id}"`), `${id} ouvre sa fiche`);
+test("peu de lignes : une seule liste, par famille, dont les totaux font le grand chiffre", () => {
+  foyer([{ id: "l", classe: "livret-a", nom: "Livret A", valeur: eu(5000) }, { id: "e", classe: "etf", nom: "ETF Monde", quantite: 10, prix: eu(500), prixAchat: eu(400), enveloppe: "pea", plateforme: "Courtier A" }, { id: "g", classe: "etf", nom: "ETF Europe", quantite: 5, prix: eu(200), prixAchat: eu(200), enveloppe: "pea", plateforme: "Courtier A" }, { id: "r", classe: "residence", nom: "Maison", valeur: eu(200000) }, { id: "k", classe: "credit-immo", nom: "Crédit maison", valeur: eu(90000), taux: 2 }]);
+  const t = Page.patrimoine(), F = [...t.matchAll(/class="r-titre"><b>([^<]+)<\/b><b>([^<]+)</g)].map((x) => [x[1], propres(x[2])]); assert.deepEqual(F, [["Comptes et épargne", "6 000 €"], ["Placements", "6 000 €"], ["Immobilier", "200 000 €"], ["Crédits et dettes", "−90 000 €"]]);
+  assert.equal(net(), eu(6000 + 6000 + 200000 - 90000)); assert.match(nu(t), /PEA Courtier A 6 000 €/, "l’enveloppe et son total"); for (const id of ["l", "e", "g", "r", "k"]) assert.match(t, new RegExp(`data-a="actif" data-v="${id}"`), `${id} ouvre sa fiche`);
   assert.doesNotMatch(nu(t), /Où est l’argent|Portefeuilles|Météo|Bouclier|Sans crypto|Rééquilibrer|Mes frais|répartition/i); for (const a of ["ajouter", "actualiser"]) assert.match(t, new RegExp(`data-(?:a|v)="(?:actif-)?${a}"`));
 });
 test("deux lignes du même nom se distinguent toujours", () => {
@@ -147,5 +147,5 @@ test("trois simulateurs, et un versement que seule la personne écrit", () => {
 });
 test("les écrans retirés n’existent plus, et aucun écran gardé n’y renvoie", () => {
   for (const f of ["ecrans/ma-repartition.js", "ecrans/mes-frais.js", "ecrans/patrimoine-plus.js", "calculs/parts.js", "calculs/frais.js", "contenu/plateformes.js"]) assert.equal(existsSync(new URL(`../app/js/${f}`, import.meta.url)), false, f); const sw = readFileSync(new URL("../app/sw.js", import.meta.url), "utf8"); assert.doesNotMatch(sw, /ma-repartition|mes-frais|patrimoine-plus|calculs\/parts/); assert.match(sw, /"calculs\/possede"/);
-  const D = new URL("../app/js/ecrans/", import.meta.url); for (const f of readdirSync(D).filter((x) => x.endsWith(".js") && x !== "chat.js")) { const s = readFileSync(new URL(f, D), "utf8").replace(/\/\/ Des pages qui n'existent plus[^\n]*\n[^\n]*\n/, ""); assert.doesNotMatch(s, /Mes frais|Ma répartition|Météo du patrimoine|Mon bouclier|Rééquilibrer|Vivre de mon capital|Effet des prix|Six simulateurs|pat-bouclier|pat-filtre|"mes-frais"|"ma-repartition"/, f); }
+  const D = new URL("../app/js/ecrans/", import.meta.url); for (const f of readdirSync(D).filter((x) => x.endsWith(".js") && x !== "chat.js")) { const s = readFileSync(new URL(f, D), "utf8").replace(/\/\/ Des pages qui n'existent plus[^\n]*\n[^\n]*\n/, ""); assert.doesNotMatch(s, /Mes frais|Ma répartition|Rééquilibrer|Vivre de mon capital|Effet des prix|Six simulateurs|"mes-frais"|"ma-repartition"/, f); }
 });

@@ -11,8 +11,9 @@ test("le guide des placements est le même pour tout le monde : ni l'épargne du
   monde("riche", "epargne"); const a = texte(placer()); monde("simple", "epargne"); const b = texte(placer());
   assert.equal(a, b); assert.doesNotMatch(a, /ton épargne|cet argent|d’abord un livret|tu en auras besoin/i); assert.match(a, /exemple/); assert.match(a, /ne tient pas compte de ta situation/);
 });
-test("un placement qui peut baisser n'annonce jamais un gain à 1 an ou à 5 ans", () => {
-  monde("riche", "epargne"); const h = placer();
+test("un placement qui peut baisser n'annonce jamais un gain à 1 an ou à 5 ans", async () => {
+  monde("riche", "epargne"); const court = placer(); assert.match(court, /data-k="livret-a"/); assert.doesNotMatch(court, /data-k="pea-monde"/); assert.match(court, /Voir les \d+ autres/); // trois livrets d'abord
+  const { faire } = await import("../app/js/ui.js"); globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0); faire("placer-tout"); const h = placer(); assert.doesNotMatch(h, /Voir les \d+ autres/);
   for (const id of ["pea-monde", "cto-monde"]) { const i = h.indexOf(`data-k="${id}"`), bloc = texte(h.slice(i, h.indexOf("</button>", i))); assert.match(bloc, /Gain ou perte possible/, id); assert.doesNotMatch(bloc, /\+\d/, id); }
 });
 test("« salaire 1800 » pendant la question des comptes ajoute un revenu, sans toucher au solde", async () => {

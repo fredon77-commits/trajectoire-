@@ -1,5 +1,5 @@
 // Les foyers inventés des essais simulés, et ce qu'une conversation y a vraiment écrit, en mots courts. Tout est inventé.
-import { E, M, CLE, feuilleValidee, monde } from "./pepite-aide.js";
+import { E, M, CLE, feuilleValidee, figer, monde } from "./pepite-aide.js";
 import { fil } from "./pepite-fil.js";
 import { mettreComptes, comptesDe, partsDe, estPassee } from "../app/js/calculs/budget.js";
 const L = (id, nom, montant, o = {}) => ({ id, nom, icone: "receipt", montant, etat: "avenir", compte: "cc", ...o });
@@ -35,7 +35,7 @@ const photo = () => structuredClone({ m: M(), a: E().actifs });
 /** Ce qui a changé entre deux photos : « payé 60 Courses @cc », « Salaire 1720 arrivé », « LEP 7650 », « rien ». */
 function bouge(a, b) {
   const R = [], seul = b.m.comptes.length === 1, sur = (c) => (seul ? "" : ` @${c}`), suivi = (l, genre) => {
-    for (const y of b.m[l]) { const x = a.m[l].find((z) => z.id === y.id), etat = estPassee(y) ? (l === "revenus" ? " arrivé" : " passée") : " à venir";
+    for (const y of b.m[l]) { const x = a.m[l].find((z) => z.id === y.id), etat = estPassee(y) && !y.auto ? (l === "revenus" ? " arrivé" : " passée") : " à venir";
       if (!x) { R.push(`${genre} ${y.nom} ${eu(y.montant)}${etat}${y.jour ? ` j${y.jour}` : ""}${sur(y.compte)}${y.unefois ? " une fois" : ""}`); continue; }
       const d = [x.nom !== y.nom && `> ${y.nom}`, x.montant !== y.montant && eu(y.montant), (estPassee(x) !== estPassee(y) || (x.etat === null && y.etat)) && etat.trim(), x.jour !== y.jour && `j${y.jour}`, x.compte !== y.compte && `@${y.compte}`].filter(Boolean); if (d.length) R.push(`${x.nom} ${d.join(" ")}`); }
     for (const x of a.m[l]) if (!b.m[l].some((y) => y.id === x.id)) R.push(`supprimé ${x.nom}`);
@@ -56,7 +56,7 @@ function bouge(a, b) {
 }
 /** Joue « phrase / phrase / >bouton » dans un foyer. « oui » est dit si une carte attend à la fin. Rend { ecrit, dit, attend, carte }. */
 export async function jouer(foyer, phrases) {
-  MONDES[foyer](); feuilleValidee.dits = null; const a = photo(), f = fil(SOUS[foyer] || {}); let dit = "";
+  MONDES[foyer](); figer(); feuilleValidee.dits = null; const a = photo(), f = fil(SOUS[foyer] || {}); let dit = "";
   for (const p of phrases.split(" / ")) dit = p.startsWith(">") ? f.toucher(p.slice(1)) : await f.parle(p);
   if (foyer === "tourne") return { dit, attend: f.attend(), carte: /^carte/.test(f.attend()), avant: [], ecrit: Object.values(E().mois).flatMap((m) => m.depenses.flatMap((d) => d.ops.map((o) => `payé ${eu(o.montant)} ${d.nom} ${m.cle === CLE ? "ce mois" : "avant"}`))) };
   const attend = f.attend(), carte = /^carte/.test(attend), avant = bouge(a, { ...photo(), jour: `${CLE}-${String(new Date().getDate()).padStart(2, "0")}` }); if (carte) await f.parle("oui");

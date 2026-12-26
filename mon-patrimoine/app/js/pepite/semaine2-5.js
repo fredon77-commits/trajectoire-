@@ -49,6 +49,9 @@ const jusque = (b) => `jusqu’à « ${b.jusqua.nom} », ${leRelais(b.jusqua)}`;
 /** La phrase de la carte : « Le reste, 2 659 €, doit te servir jusqu’à « Salaire », le 28 février ». */
 export const motSuite = (b) => (pourLaSuite(b) ? `Le reste, ${eur(pourLaSuite(b), { rond: true })}, doit te servir ${jusque(b)} : il paie ce qui passe avant.` : "");
 
+/** En fin de mois, les budgets de quelques jours ne disent pas ce que coûte un mois entier : on compte le mois d'après au même rythme, et on le dit. */
+export const motRythme = (b) => (b.auRythme && b.jusqua ? `J’ai compté tes dépenses des derniers jours comme si elles duraient tout ${moisNom(b.jusqua.cle)}. Prépare ${moisNom(b.jusqua.cle)}, et le montant sera plus juste.` : "");
+
 const POURQUOI = /\b(?:pourquoi|pourkoi|prquoi|pq|pk|pkoi|comment|d ou (?:vien\w*|sor\w*)|explique\w*|quel (?:est le )?calcul|le calcul|c est quoi ce)\b/, COTE = /\b(?:epargne|epargner|(?:mettre|mets|mis) (?:\w+ ){0,5}de cote|de cote)\b/;
 const CHIFFRE = /\b(?:conseill\w*|propos\w*|calcul\w*|affich\w*|trouv\w*|dis|dit|si peu|si bas\w*|si faible|seulement|pas plus|que \d|alors qu|montant|plus que ca|pas (?:mettre |epargner )?plus)\b|\d{2,}/;
 const AILLEURS = /\b(?:livrets?|ldds?|lep|pel|cel|pea|per|cto|bourse|actions?|etf|cryptos?|bitcoin|or|assurance|scpi|placements?|placer|investi\w*|repartition|precaution|secours|salariale|retraite|gel\w*|degel\w*|taux|interets?|noel|vacances|enfants?)\b/;

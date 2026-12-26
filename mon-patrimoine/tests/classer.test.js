@@ -25,7 +25,7 @@ test("ce qu'elle ne sait pas : elle le dit, avec le support et trois sujets au p
 });
 
 test("en parcours budget : rien de caché n'est montré ni proposé", async () => {
-  for (const t of ["c'est quoi un etf", "dois-je ouvrir un pea", "combien vaut mon bitcoin", "comment remplir mon livret", "je suis à découvert", "où placer mon argent", "comment on fait un budget"]) { const p = await plan(t, "simple", "budget"), F = [p.reponse?.id, ...(p.reponse?.suites || []).map((x) => x.id)].filter(Boolean); for (const id of F) assert.ok(visible(FAQ.find((f) => f.id === id), "budget"), `${t} : ${id}`); }
+  for (const t of ["c'est quoi un etf", "dois-je ouvrir un pea", "combien vaut mon bitcoin", "comment remplir mon livret", "je suis à découvert", "où placer mon argent", "comment on fait un budget"]) { const p = await plan(t, "simple", "budget"), F = [p.reponse?.id, ...(p.reponse?.suites || []).map((x) => x.id)].filter(Boolean); for (const id of F) assert.ok(visible(FAQ.find((f) => f.id === id), "budget") || FAQ.find((f) => f.id === id).theme !== "appli", `${t} : ${id}`); } // une définition de finance se donne à tout le monde : apprendre, c’est le début du chemin
 });
 
 /* ---- Les erreurs relevées ---- */

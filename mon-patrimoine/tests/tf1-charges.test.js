@@ -3,7 +3,7 @@
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-26T10:00:00") });
-const { monde, E, M, propres } = await import("./pepite-aide.js"), { fil, ecrit, echange } = await import("./pepite-fil.js");
+const { monde, E, M, CLE, figer, propres } = await import("./pepite-aide.js"), { jourReel } = await import("../app/js/calculs/budget.js"), { fil, ecrit, echange } = await import("./pepite-fil.js");
 
 let n = 0; const L = (nom, montant, o = {}) => ({ id: `z${++n}`, nom, icone: "receipt", montant, etat: "avenir", compte: "cc", ...o });
 /** Un téléphone d'essai : le mois « simple », dont on remplace ce qu'on veut. */
@@ -15,9 +15,9 @@ const duo = (o = {}) => () => {
     charges: [L("Loyer", 60000, { compte: "cj" }), L("Internet", 2500, { compte: "cj" }), L("Crédit auto", 15000, { compte: "ca" }), L("Forfait tel", 1200), L("Téléphone Noa", 1600, { compte: "cn" })], revenus: [L("Salaire", 180000), L("Paye Noa", 160000, { compte: "cn" })], depenses: [], matelas: null, ...o });
 };
 /** Chaque phrase sur un téléphone neuf : la réponse suit le modèle. */
-async function dit(neuf, cas) { for (const [q, re, fait] of cas) { neuf(); const f = fil(), r = await f.parle(q); assert.match(r, re, `${q}\n→ ${r}`); if (fait) { if (/^\[carte\]/.test(r)) await f.parle("oui"); fait(q); } } }
+async function dit(neuf, cas) { for (const [q, re, fait] of cas) { neuf(); figer(); const f = fil(), r = await f.parle(q); assert.match(r, re, `${q}\n→ ${r}`); if (fait) { if (/^\[carte\]/.test(r)) await f.parle("oui"); fait(q); } } }
 /** Ces phrases-là n'écrivent rien toutes seules. */
-async function rien(neuf, phrases) { for (const y of phrases) { const [q, attendu] = [].concat(y); neuf(); const avant = ecrit(), r = await fil().parle(q); assert.equal(ecrit(), avant, `${q}\n→ ${r}`); assert.doesNotMatch(r, /\[noté\]/, q); if (attendu) assert.match(r, attendu, `${q}\n→ ${r}`); } }
+async function rien(neuf, phrases) { for (const y of phrases) { const [q, attendu] = [].concat(y); neuf(); figer(); const avant = ecrit(), r = await fil().parle(q); assert.equal(ecrit(), avant, `${q}\n→ ${r}`); assert.doesNotMatch(r, /\[noté\]/, q); if (attendu) assert.match(r, attendu, `${q}\n→ ${r}`); } }
 const montant = (nom) => M()[["charges", "revenus"].find((l) => M()[l].some((x) => x.nom === nom))].find((x) => x.nom === nom).montant, etat = (nom) => [...M().charges, ...M().revenus].find((x) => x.nom === nom).etat, solde = (id) => M().comptes.find((c) => c.id === id).solde;
 const vaut = (nom, v) => (q) => assert.equal(montant(nom), v, q);
 
@@ -71,7 +71,7 @@ test("15 et 16 · un revenu arrivé, une charge payée, dits sans la somme", asy
   await dit(tel(() => ({ revenus: [L("Pension reçue", 18000), L("Salaire", 180000)] })), ["la pension est arrivée, le reste pas encore", "la pension est arrivée", "la pension est arrivee, les autres pas encore", "la pension est tombée mais pas le reste", "pension arrivée, le reste non", "la pension est arrivée. Le reste n'est pas arrivé", "ma pension est bien arrivée, le reste toujours pas", "la pension a été versée, pas encore le reste"].map((q) => [q, /^\[noté\] Pension reçue, 180 € : arrivé$/, (p) => assert.equal(etat("Salaire"), "avenir", p)]));
   const garde = tel(() => ({ charges: [L("Garderie", 12000, { jour: 30 }), L("Loyer", 60000), L("Cantine", 9600)] }));
   await dit(garde, ["la garderie est payée", "garderie payée", "la garderie est reglee", "la garderie a été prélevée", "la garderie est passée hier", "ma garderie est bien payée", "ça y est la garderie est payée", "la garderi est payée"].map((q) => [q, /^\[noté\] Garderie, 120 € : déjà passée/, (p) => assert.notEqual(etat("Garderie"), "avenir", p)]));
-  await dit(garde, [["le loyer est payé", /Loyer, 600 € : déjà passée/], ["le loyer et la cantine sont payés", /Loyer.*Cantine/], ["la garderie est prélevée le 12", /120 €, le 12/, (q) => assert.equal(etat("Garderie"), "avenir", q)], ["la garderie est payée ?", /Pas encore/], ["la garderie est pas payée", /déjà noté comme à venir/], ["j'ai payé la garderie", /Garderie, 120 € : déjà passée/]]);
+  await dit(garde, [["le loyer est payé", /Loyer, 600 € : déjà passée/], ["le loyer et la cantine sont payés", /Loyer.*Cantine/], ["la garderie est prélevée le 12", /120 €, le 12/, (q) => assert.equal(etat("Garderie") !== "avenir", new Date().getDate() > jourReel(CLE, 12), `${q} : la date dit si elle est partie`)], ["la garderie est payée ?", /Pas encore/], ["la garderie est pas payée", /déjà noté comme à venir/], ["j'ai payé la garderie", /Garderie, 120 € : déjà passée/]]);
   await rien(garde, ["la garderie est payée ?", "la garderie est payée demain", "ma dette est payée", "est-ce que la garderie est payée ?"]);
 });
 
@@ -88,7 +88,7 @@ test("29 · « je verse 500 par mois sur le compte joint et Noa aussi » : rien 
   await dit(duo(), ["Je verse 500 par mois sur le compte joint et Noa aussi", "je vire 500 par mois sur le compte commun et noa pareil", "on verse chacun 500 sur le compte joint", "je verse 500 chaque mois sur le joint, Noa aussi", "je mets 500 par mois sur le compte joint et Noa idem", "je vire 500 sur le commun et Noa aussi", "je verse 500€ par mois au compte joint et noa aussi"].map((q) => [q, /je ne le note pas d’avance.*« Compte par compte »|[Jj]e note un virement .*quand il est fait/]));
   await dit(duo(), [["je verse 500 par mois sur le compte joint", /je ne le note pas d’avance/], ["on verse chacun 500 sur le compte joint", /Ils sont déjà partis ce mois-ci \? \[Oui, les deux \| Seulement celui d’Alix \| Seulement celui de Noa\]$/]]); await rien(duo(), ["Je verse 500 par mois sur le compte joint et Noa aussi", "je verse combien sur le compte joint ?", "je verserai 500 par mois sur le compte joint", "je vais verser 500 par mois sur le compte joint"]);
   duo()(); const f = fil(); await f.parle("on verse chacun 500 sur le compte joint"); f.toucher("Oui, les deux"); await f.parle("oui"); assert.deepEqual([solde("cc"), solde("cn"), solde("cj")], [40000, 20000, 200000]);
-  duo()(); const avant = ecrit(), g = fil(); await g.parle("on verse chacun 500 sur le compte joint"); assert.match(await g.parle("laisse tomber"), /^D’accord/); assert.equal(g.attend(), ""); assert.equal(ecrit(), avant); assert.match(await g.parle("combien il me reste ?"), /^Fin décembre/);
+  duo()(); figer(); const avant = ecrit(), g = fil(); await g.parle("on verse chacun 500 sur le compte joint"); assert.match(await g.parle("laisse tomber"), /^D’accord/); assert.equal(g.attend(), ""); assert.equal(ecrit(), avant); assert.match(await g.parle("combien il me reste ?"), /^Fin décembre/);
   duo()(); const h = fil(); await h.parle("on verse chacun 500 sur le compte joint"); assert.match(await h.parle("non laisse tomber"), /^D’accord/); assert.equal(h.attend(), "");
 });
 

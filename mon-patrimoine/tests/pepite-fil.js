@@ -1,10 +1,10 @@
 // Une conversation avec Pépite sans écran : les messages s'enchaînent comme dans ecrans/chat.js (question qui attend, récapitulatif, « oui », saisie guidée). Tout est inventé.
-import { E, feuilleValidee, propres } from "./pepite-aide.js";
+import { E, feuilleValidee, figer, propres } from "./pepite-aide.js";
 const Cerveau = await import("../app/js/services/cerveau.js"), Dialogue = await import("../app/js/pepite/dialogue.js"), { ACTIONS, executer, aConfirmer } = await import("../app/js/pepite/actions.js"), { reponse } = await import("../app/js/pepite/comprendre.js"), { carte, claire, lasse } = await import("../app/js/pepite/attente.js");
 const LIRE = new Set(["lire", "ouvrir"]), risque = (f) => (f.ouvre ? "ouvrir" : ACTIONS[f.nom]?.risque);
 /** parle(phrase) rend ce que Pépite répond, en une ligne. toucher(texte) choisit un bouton. attend() : la question ou la carte en cours. page : l'écran sous la conversation. */
 export function fil(contexte = {}) {
-  Cerveau.oublier(); Dialogue.annuler(); let dits = [], annuler = null, plan = null, question = null; const historique = []; const dire = (...t) => dits.push(...t.filter(Boolean));
+  figer(); Cerveau.oublier(); Dialogue.annuler(); let dits = [], annuler = null, plan = null, question = null; const historique = []; const dire = (...t) => dits.push(...t.filter(Boolean));
   const ouvre = (sujet) => { const D = Dialogue.ouvrir(sujet); dire(D?.dit); };
   function noter(r) {
     const F = r?.faits || [], notes = F.filter((f) => !LIRE.has(risque(f)) && f.nom !== "annuler"), rates = r?.rates || []; if (notes.length) { annuler = r.annuler; dire(`[noté] ${notes.map((f) => f.phrase).join(" ")}`); } dire(...F.filter((f) => !notes.includes(f)).map((f) => f.phrase));

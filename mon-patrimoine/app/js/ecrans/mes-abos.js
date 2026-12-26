@@ -11,7 +11,7 @@ const trouver = (cle) => { const r = reperer(E); return { r, x: [...r.surs, ...r
 
 /** La carte de la page du mois. */
 export function carteAbos() {
-  const r = reperer(E), n = r.surs.length, d = r.doutes.length; if (!r.ref) return "";
+  const r = reperer(E), n = r.surs.length, d = r.doutes.length; if (!r.ref || (n < 2 && !d)) return "";
   return `<button class="carte vers-pf" data-k="abos" data-a="mes-abos">${pastille("refresh-cw", 7, 44)}<span><b>Mes abonnements</b><small>${n ? `${pluriel(n, "repéré")}, ${eur(r.parMois)} par mois` : d ? `${pluriel(d, "paiement")} à vérifier` : "Je cherche ce qui part tous les mois."}</small></span>${ico("chevron-right", 20)}</button>`;
 }
 

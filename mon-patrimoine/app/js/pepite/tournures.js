@@ -14,6 +14,7 @@ import { banque, CITE } from "./banques.js";
 import { enorme } from "./ordres.js";
 import { mieux, directe } from "./phrases.js";
 import { hausseAVenir } from "./charges.js";
+import { MAGASINS } from "./semaine2-10.js";
 import { abreger } from "./semaine2-2.js";
 
 const eur = (c) => ecrire(c, { clair: true }), cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : ""), A = (nom, args = {}) => ({ nom, args }), dit = (texte, plus = {}) => ({ reponse: { texte, ...plus } });
@@ -41,8 +42,37 @@ export function redresser(phrase, E) {
   p = p.replace(OTER, (x, v, n) => { const r = reconnaitre(n, "charges"); return r?.exact || (E && trouverLignes(nu(n), E.mois[E.courant], ["charges"]).some((y) => y.sur)) ? `${v} ${n}` : x; });
   if (/^(?:mais |et |alors )*(?:combien (?:m|nous) (?:a|ont) (?:pris|preleve\w*|facture\w*|coute\w*) (?:la|ma|notre|les) banques?|(?:la|ma|notre) banque (?:m|nous) (?:a|prend) (?:pris |preleve |facture |coute )?combien)(?: (?:ce mois ci|cette annee|en frais|de frais|en tout|au total))*$/.test(nu(p))) p = "Combien de frais bancaires j’ai payé ?";
   if (PLOMBE.test(nu(p)) && !/\b(?:placements?|portefeuille|actions?|etfs?|cryptos?|patrimoine|lignes?|epargne)\b/.test(nu(p))) p = "Qu’est-ce qui me coûte le plus ce mois-ci ?";
+  for (const [re, par] of RENTREES) p = p.replace(re, par); // de l'argent qui rentre, dit comme on le dit : la même phrase, avec « je touche »
   return p.replace(POUR_SOI, (x, a, v) => `${a}j’ai ${/^achet/i.test(v) ? "acheté" : "payé"} `);
 }
+const CHAINES = /^(?:mc ?do|mac ?do|mc ?donald s?|burger king|bk|kfc|quick|subway|starbucks|amazon|gifi|decathlon|ikea|kiabi|h ?m|zara|uber eats|deliveroo|picard|la poste|tabac|bureau de tabac|pharmacie|boulangerie)$/;
+const PAS_UN_NOM = /^(?:corrig|rectif|modif|chang|remplac|re?met|ajout|rajout|note|enlev|suppr|retir|annul|pass|prevu|budget)|^(?:mets?|non|pas|en|fait|c|ca|etait|est|j|je|ai|on|a|il|elle|plutot|finalement|encore|plus|moins|si|que|qui|pour)$/;
+/** « Courses 32, café 2 », « lidl 34,75 », « clopes 12€ » : une fois le mois lancé, une petite somme notée en deux mots est une dépense faite. Elle se note, et « Annuler » reste là.
+    Un gros montant, celui du budget entier, une ligne qui n'est pas une dépense, un mot inconnu : la phrase reste telle quelle, et elle demande. */
+export function noteSeche(phrase, E) {
+  const m = E.mois[E.courant]; if (!m?.genere || E.courant !== moisReel() || /[?!]|\dh\d|(?<!\p{L})(?:budget|prévu|prevu|pr[ée]vois|par mois|chaque|tous|solde|compte|charges?|revenus?)(?!\p{L})/iu.test(phrase)) return null;
+  const L = String(phrase).trim().replace(/(\d)\s*€\s*(\d{2})(?!\d)/g, "$1,$2 €").replace(/\s*\.\s*$/, "").split(/\s*(?:;|\n|\+|,(?!\d)|(?<!\p{L})et(?!\p{L}))\s*/u).filter(Boolean); if (!L.length || L.length > 6) return null; const R = [];
+  for (const brut of L) {
+    const x = brut.replace(/^(\d{1,3}[.,]\d{1,2}|\d{1,3}(?=\s*(?:€|euros?|balles)))\s*(?:€|euros?|balles)?\s+(?:(?:de|du|des|chez|au|en)\s+|d['’])?(\p{L}[^\d]*)$/iu, "$2 $1"); // « 9,50 kebab » se lit pareil ; « 2 cafés » compte des cafés
+    const y = /^(?:(?:le|la|les|un|une|des|du)\s+)?(\p{L}[\p{L}'’ -]{1,24}?)\s*[:=]?\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:€|euros?|balles)?(?:\s+(hier|ce matin|ce midi|ce soir|aujourd['’]hui))?$/iu.exec(x); if (!y) return null; const [, n, s, q = ""] = y, v = Math.round(+s.replace(",", ".") * 100), k = nu(n).replace(/[^a-z0-9]+/g, " ").trim();
+    const T = trouverLignes(n, m), lieu = MAGASINS.test(k) || CHAINES.test(k), r = reconnaitre(n), mots = k.split(" "), sien = T.some((z) => nu(z.x.nom) === k); if (!v || v > 10000 || mots.length > 3 || mots.some((w) => PAS_UN_NOM.test(w)) || (!lieu && !sien && !r?.exact) || T.some((z) => z.l !== "depenses") || (!T.length && !lieu && !(r?.exact && r.liste === "depenses")) || /^(?:fin|reste|total|matelas|salaire|paye|paie)$/.test(k)) return null;
+    const d = T.length === 1 ? T[0].x : null, b = d?.budget || 0; if (d && b && (v * 2 > b || v > b - Budget.depense(d))) return null; if (!b && v > 5000 && !lieu) return null;
+    R.push(`${s.replace(".", ",")} euros ${lieu ? "chez" : "de"} ${n.trim()}${q ? ` ${q}` : ""}`);
+  }
+  return `j’ai payé ${R.join(" et ")}`;
+}
+// « Je vais toucher 180 euros de ménage le 30 », « on me paie 180 euros le 30 pour du ménage », « ajoute un revenu ménage 180 euros », « j'ai fait des ménages, 60 euros ». Une somme, une source : sinon la phrase reste telle quelle.
+const SOMME_E = "(\\d+(?:[.,]\\d{1,2})?)\\s*(?:€|euros?|balles)", QUAND_E = "((?:\\s+(?:le\\s+\\d{1,2}(?:er)?|demain|(?:la semaine|le mois) prochaine?))?)", SOURCE_E = "(?:de\\s+la\\s+|de\\s+l['’]|des\\s+|du\\s+|de\\s+|d['’])?(?!d[eu]\\s+\\d)(\\p{L}[\\p{L}'’ -]{1,28}?)", BOUT_E = "\\s*[.!]?\\s*$";
+const RENTREES = [
+  [/^(?:les|mes)\s+(?:petits|enfants|gosses|gamins|filles|fils|gar[çc]ons)\s+ont\s+(mang[ée]|d[ée]jeun[ée]|d[îi]n[ée]|go[ûu]t[ée])(?=\s[^?]*\d)/iu, "on a $1"],
+  [new RegExp(`^(?:je\\s+vais|je\\s+dois|on\\s+va)\\s+(?:toucher|recevoir|gagner|percevoir)\\s+${SOMME_E}\\s+(?:pour\\s+|gr[âa]ce\\s+[àa]\\s+)?${SOURCE_E}${QUAND_E}${BOUT_E}`, "iu"), "je touche $1 euros de $2$3"],
+  [new RegExp(`^(?:je\\s+vais|je\\s+dois|on\\s+va)\\s+(?:toucher|recevoir|gagner|percevoir)\\s+(\\d{2,5})\\s+de\\s+${SOURCE_E}${QUAND_E}${BOUT_E}`, "iu"), "je touche $1 euros de $2$3"],
+  [new RegExp(`^(?:je\\s+vais|je\\s+dois|on\\s+va)\\s+(?:toucher|recevoir|gagner|percevoir)\\s+${SOMME_E}${QUAND_E}${BOUT_E}`, "iu"), (x, s, q) => `ajoute un revenu de ${s} euros${/\d/.test(q) ? q.replace(/er$/i, "") : ""}`],
+  [new RegExp(`^(?:on|ils?|elles?)\\s+(?:va\\s+|vont\\s+)?(?:me|m['’])\\s*(?:pa[iy]e(?:nt|r)?|donne(?:nt|r)?|vers\\p{L}+)\\s+${SOMME_E}${QUAND_E}\\s+pour\\s+${SOURCE_E}${BOUT_E}`, "iu"), "je touche $1 euros de $3$2"],
+  [new RegExp(`^(?:je\\s+gagne|je\\s+touche|je\\s+re[çc]ois)\\s+${SOMME_E}${QUAND_E}\\s+(?:pour|avec)\\s+${SOURCE_E}${BOUT_E}`, "iu"), "je touche $1 euros de $3$2"],
+  [new RegExp(`^(?:(?:ajoute|rajoute|note|mets|cr[ée]e)(?:[- ]moi)?\\s+)?(?:un\\s+)?(?:nouveau\\s+)?revenu\\s+${SOURCE_E}\\s*[:,]?\\s+(?:de\\s+)?${SOMME_E}${QUAND_E}${BOUT_E}`, "iu"), "je touche $2 euros de $1$3"],
+  [new RegExp(`^j['’]?\\s*ai\\s+fait\\s+(?:un\\s+peu\\s+de\\s+|quelques\\s+|des\\s+|du\\s+|un\\s+)?(m[ée]nages?|baby[- ]?sitting|extras?|livraisons?|jardinage|cours\\s+particuliers|petits\\s+boulots)\\s*[:,]?\\s+(?:pour\\s+|[àa]\\s+)?${SOMME_E}${BOUT_E}`, "iu"), "j’ai touché $2 euros de $1"],
+];
 const OTER = /(?<!\p{L})(supprim\p{L}*|enl[èe]v\p{L}*|retir\p{L}*|vire[rsz]?|r[ée]sili\p{L}*)\s+(?:(?:mon|ma|mes|le|la|les|l['’])\s*)?([\p{L}][\p{L}'’ +-]{1,28}?)\s+(?:[àa]\s+|de\s+)?\d+(?:[.,]\d{1,2})?\s*(?:€|euros?|balles)(?:\s*(?:par|\/)\s*mois)?(?=\s*(?:$|[,.;!]|(?:et|puis|mais)\s))/giu;
 /** « Je pense arrêter internet » : un abonnement connu, une envie, et rien d'autre. Rien ne change tant que ce n'est pas fait. */
 export function envieArret(phrase, E) {

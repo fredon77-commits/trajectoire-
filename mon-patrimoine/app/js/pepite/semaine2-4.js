@@ -97,7 +97,8 @@ function remets(phrase, E, D, attend) {
 export const suite4 = (phrase, vu, E, D, attend = false) => (mois(E) ? remets(phrase, E, D, attend) || etQuand(phrase, vu, E) : null);
 /** « Courses 26 : déjà payé, ou prévu ? », puis « en fait c'était 25 les courses » : la somme corrigée est celle qui attend. x vient de lireCorrection. */
 export function memeSujet(p, x) {
-  if (!x?.montant || !x.nom || x.prix || p.actions?.length) return false; const S = (p.question?.choix || []).map((c) => c.suite?.at(-1)?.args).filter((a) => a?.montant > 0); if (!S.length) return false;
+  const seule = p.actions?.length === 1 && p.actions[0].nom === "depense-noter" && p.question?.champ === "poste"; // « 19 € pour « Coiffeur », je les range où ? » : une dépense attend, une autre question aussi
+  if (!x?.montant || !x.nom || x.prix || (p.actions?.length && !seule)) return false; const S = (seule ? [p.actions[0].args] : (p.question?.choix || []).map((c) => c.suite?.at(-1)?.args)).filter((a) => a?.montant > 0); if (!S.length) return false;
   const v = S[0].montant, K = S.flatMap((a) => nu(`${a.note || ""} ${a.nom || ""}`).split(" ")).map((w) => w.replace(/s$/, "")); return S.every((a) => a.montant === v) && (x.ancien === null || x.ancien === v) && nu(x.nom).split(" ").every((w) => K.includes(w.replace(/s$/, "")));
 }
 

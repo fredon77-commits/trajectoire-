@@ -43,11 +43,11 @@ test("6 · « en fait c'était 18 » vise la question en attente, sinon la derni
   const A = [{ nom: "ligne-mettre", args: { liste: "charges", nom: "Netflix", montant: 1349 } }, { nom: "ligne-mettre", args: { liste: "charges", nom: "Salle", montant: 2000 } }]; assert.deepEqual(rectifier(A, "en fait c'était 18").map((a) => a.args.montant), [1349, 1800], "un récapitulatif qui attend son oui"); assert.deepEqual(rectifier(A, "non netflix c'est 14,99").map((a) => a.args.montant), [1499, 2000]); assert.equal(rectifier(A, "ajoute 12 € de pain"), null); assert.equal(rectifier(A, "combien il me reste"), null);
 });
 test("7 · plusieurs lignes à la fois : une seule question, et aucune ne se perd", async () => {
-  monde("simple", "budget"); for (const [q, n] of [["52 de plein, 38,60 courses et 11 de clopes", 3], ["kebab 9,50 et ciné 11", 2], ["52 de plein 38,60 de courses 11 de clopes", 3], ["pain 2,40 café 1,50 et essence 45", 3], ["20 boulanger, 12 pharmacie et 35 vétérinaire", 3], ["42 courses 12 café 9 parking", 3], ["truc 12 et machin 14", 2]]) {
+  monde("simple", "budget"); for (const [q, n] of [["52 de plein, 38,60 courses et 11 de clopes", 3], ["kebab 109,50 et ciné 111", 2], ["52 de plein 38,60 de courses 11 de clopes", 3], ["pain 2,40 café 1,50 et essence 45", 3], ["20 boulanger, 12 pharmacie et 35 vétérinaire", 3], ["42 courses 12 café 9 parking", 3], ["truc 12 et machin 14", 2]]) {
     const p = await plan(q); assert.equal(p.reste, "", q); assert.equal(p.question.choix[0].texte, "Déjà payé", q); assert.equal((p.question.texte.match(/« /g) || []).length, n, q); assert.equal(p.actions.length + p.question.choix[0].suite.length - p.actions.length, n, q); assert.equal(C.choisir(p, 0).actions.length, n, q); assert.equal(C.choisir(p, p.question.choix.length - 1).actions.length, n, `${q} : une par une`);
   }
   await fait([["42 euros de courses, 12 au café", "dépense 42 Courses + dépense 12 Restaurant (Café)"]]);
-  C.oublier(); let p = await C.demanderPlan("kebab 9,50 et ciné 11", {}); for (const r of ["une par une", "déjà payé", "prévu"]) p = await C.suivre(p, r, {}); assert.equal(dit(p), "dépense 9.5 Restaurant (Kebab) + depenses Loisirs 11", "chaque ligne garde sa réponse");
+  C.oublier(); let p = await C.demanderPlan("kebab 109,50 et ciné 111", {}); for (const r of ["une par une", "déjà payé", "prévu"]) p = await C.suivre(p, r, {}); assert.equal(dit(p), "dépense 109.5 Restaurant (Kebab) + depenses Loisirs 111", "chaque ligne garde sa réponse");
   p = await plan("loyer 620, resto 30 et courses 60"); assert.equal(dit(p), "charges Loyer 620"); assert.equal(C.choisir(p, 0).actions.length, 3);
 });
 test("8 · la paye n'est pas un ordre de payer", async () => {

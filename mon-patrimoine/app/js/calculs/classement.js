@@ -1,7 +1,7 @@
 // Ranger un relevé : nettoyer les libellés, trouver la place de chaque opération, remplir le mois. Rien n'est envoyé.
 // Règle d'or : sans indice, « à vérifier ». Jamais de rangement au hasard, jamais une opération comptée deux fois.
 import { CATEGORIES, ENSEIGNES, MOTS, MCC, RUBRIQUES, SOCIETE, PRENOMS } from "../contenu/marchands.js";
-import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estRepris, virementsVus, avantBudget } from "./budget.js";
+import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estRepris, virementsVus, avantBudget, jourReel } from "./budget.js";
 
 // --- mots ---------------------------------------------------------------------------------------------
 const PLIS = { ł: "l", ø: "o", æ: "ae", œ: "oe", ß: "ss", ı: "i", đ: "d", ð: "d", þ: "th" };
@@ -359,7 +359,8 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
   const jumeaux = new Map([...paires].map(([o, d]) => [d, o])), neuves = dedans.filter((o) => o.genre && !paires.has(o.id)), rangees = (g) => neuves.filter((o) => o.genre === g && o.sur), traces = new Map((mois.releves || []).flatMap((r) => r.ops || []).filter((t) => t.ligne).map((t) => [t.sig, t])), ligneDe = new Map();
   // Ancien chemin : une opération sans genre règle la charge ou le revenu de même montant.
   const restants = dedans.filter((o) => !o.genre), vu = (montant) => { const i = restants.findIndex((o) => o.montant === montant); if (i < 0) return false; restants.splice(i, 1); return true; };
-  const passer = (x, montant) => { if (x.etat === "inclus" || !ici(x)) return x; const trouve = vu(montant); return solde !== null && (trouve || x.etat === "passe") ? { ...x, etat: "inclus" } : trouve ? { ...x, etat: "passe" } : x; };
+  const apresLui = (x) => x.auto && x.jour && date?.slice(0, 7) === mois.cle && jourReel(mois.cle, x.jour) >= +date.slice(8); // rangée par sa date, après le dernier jour du relevé : ce solde-là ne la contient pas
+  const passer = (x, montant) => { if (x.etat === "inclus" || !ici(x)) return x; const trouve = vu(montant); if (!trouve && apresLui(x)) return x; return solde !== null && (trouve || x.etat === "passe") ? { ...x, etat: "inclus" } : trouve ? { ...x, etat: "passe" } : x; };
   const lignes = (l, genre, signe, nommer, plus) => {
     const L = mois[l].map((x) => passer(x, signe * x.montant)), touchees = new Map(L.map((x) => [x.id, x])), neufs = new Map();
     for (const o of rangees(genre)) {

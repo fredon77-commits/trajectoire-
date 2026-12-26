@@ -36,7 +36,7 @@ export function debutDe(cle, maintenant = Date.now()) {
 }
 // La courbe du grand chiffre lui-même, au fil des photos connues (E.histo) : versements, retraits et lignes ajoutées compris. s : ce que rend possede().
 // null si aucune photo n'est assez près du début de la période. Une vieille photo sans les comptes du mois ne se compare pas à un total qui les compte.
-const PRES = { "1m": [3, 8], "3m": [8, 20], an: [8, 20], "1a": [15, 31], "5a": [46, 92], "10a": [46, 92] };
+const PRES = { "1j": [0, 0], "7j": [1, 2], "1m": [3, 8], "3m": [8, 20], an: [8, 20], "1a": [15, 31], "5a": [46, 92], "10a": [46, 92] };
 export function totalDepuis(histo, s, cle, maintenant = Date.now()) {
   const jour = jourDe(maintenant), seul = !s.comptes.length && !Object.keys(s.duMois).length, L = (histo || []).filter((x) => x.d < jour && (seul || typeof x.comptes === "number")).map((x) => ({ d: x.d, v: x.net + (x.comptes || 0) })), debut = debutDe(cle, maintenant); let i = 0, loin = 0;
   if (debut) { const [juste, max] = PRES[cle]; i = L.findLastIndex((x) => x.d <= debut); if (i < 0 || ecart(L[i].d, debut) > max) i = L.findIndex((x) => x.d > debut); if (!L[i] || (loin = Math.abs(ecart(L[i].d, debut))) > max) return null; loin = loin > juste; }
@@ -173,7 +173,14 @@ export function serieCours(p, cle, maintenant = Date.now()) {
   return { serie, g, p: L[0][1] > 0 ? (g / L[0][1]) * 100 : null, pru: p.pru, ops, depuis, complet: achat ? !!p.depuis : juste, raison: achat ? (p.depuis ? null : "date") : juste ? null : p.depuis > debut ? "recent" : "cours" };
 }
 
-const NOMS = { pea: "PEA", cto: "Compte-titres", "assurance-vie": "Assurance vie", per: "PER", livret: "Livrets et comptes", crypto: "Crypto", crowdfunding: "Financement participatif", scpi: "SCPI", metaux: "Métaux précieux", immobilier: "Immobilier", retraite: "Épargne retraite et salariale", objets: "Objets", autre: "Autres placements" };
+// Le bouclier : ce que les ventes ont déjà rendu, sur ce qui a été mis dans des lignes qui bougent. Une crypto échangée contre une autre n'est ni une mise en plus, ni de l'argent récupéré.
+export function bouclier(L) {
+  const dire = (mise, recupere) => ({ mise, recupere, part: mise > 0 ? Math.min(100, (recupere / mise) * 100) : null, reste: Math.max(0, mise - recupere), surplus: Math.max(0, recupere - mise) });
+  const lignes = L.filter((p) => p.parts && p.mise && p.nature === "variable").map((p) => ({ p, ...dire(p.mise - (p.echRecu || 0), (p.recupere || 0) - (p.echVendu || 0)) })).filter((x) => x.mise > 0).sort((a, b) => b.part - a.part || b.mise - a.mise);
+  return { ...dire(somme(lignes, (x) => x.mise), somme(lignes, (x) => x.recupere)), lignes };
+}
+
+const NOMS = { pea: "PEA", cto: "Compte-titres", "assurance-vie": "Assurance vie", per: "PER", livret: "Livrets et comptes", crypto: "Compte crypto", crowdfunding: "Financement participatif", scpi: "SCPI", metaux: "Métaux précieux", immobilier: "Immobilier", retraite: "Épargne retraite et salariale", objets: "Objets", autre: "Autres placements" };
 export function portefeuilles(L) {
   const T = somme(L, (p) => p.valeur), G = {};
   for (const p of L) { const e = enveloppeDe(p.a); (G[p.portefeuille] ??= { cle: p.portefeuille, enveloppe: e, plateforme: p.a.plateforme || "", qui: p.qui, nom: NOMS[e] || NOMS.autre, valeur: 0, part: 0, positions: [] }).positions.push(p); G[p.portefeuille].valeur += p.valeur; }

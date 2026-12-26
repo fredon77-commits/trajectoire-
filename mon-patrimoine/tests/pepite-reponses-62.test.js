@@ -226,6 +226,7 @@ test("une règle nouvelle ne prend pas la question d'une fiche plus précise", a
   })) for (const q of L) assert.equal((await dire(q)).id, id, q);
   for (const q of ["divorce combien ça coûte", "ma voiture est à la fourrière, combien ça coûte"]) assert.doesNotMatch((await dire(q)).texte, /2,99 €/, q);
 });
-test("« Mon budget » : une question de livret ne crée pas de ligne et ne parle pas d'épargne", async () => {
-  for (const q of ["j'ai deux livrets A c'est grave", "les intérets du livret A sont versés quand", "je suis non résident je garde mon livret A ?"]) { const r = await dire(q, "budget"); assert.deepEqual(r.gestes, [], q); assert.match(r.texte, /^Ton parcours s’occupe seulement du budget/, q); assert.doesNotMatch(r.texte, /[ée]pargne|livret|placement/i, q); }
+test("« Mon budget » : une question de livret ne crée pas de ligne, et elle a sa réponse", async () => {
+  for (const q of ["j'ai deux livrets A c'est grave", "les intérets du livret A sont versés quand", "je suis non résident je garde mon livret A ?"]) { const r = await dire(q, "budget"); assert.deepEqual(r.gestes, [], q); assert.doesNotMatch(r.texte, /ton matelas|tu peux mettre jusqu/i, q); }
+  assert.equal((await dire("j'ai deux livrets A c'est grave", "budget")).id, "livret-a-pour-qui"); assert.equal((await dire("c'est quoi un ETF", "budget")).id, "cest-quoi-etf"); assert.match((await dire("dégèle mon épargne", "budget")).texte, /^Ton parcours s’occupe seulement du budget/);
 });

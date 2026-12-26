@@ -92,8 +92,8 @@ const venueDeLIA = (m) => `<p class="aide pep-ia">${ico("sparkles", 16)}<span>R�
 const RAISONS = ["Elle est fausse", "Elle répond à côté", "Elle est choquante ou blessante", "Elle pourrait faire du mal"];
 function signaler() {
   const x = C.plainte; if (!x) return feuille("Signaler", ""); const q = C.fil[x.n - 1]?.de === "moi" ? C.fil[x.n - 1].texte : "", mail = `<a class="btn creux large" href="${h(signalement(x.m.texte, q, x.raison))}" target="_blank" rel="noopener">${ico("mail", 20)}<span>L’envoyer à l’équipe par mail</span></a>`;
-  if (x.fait) return feuille("Merci, c’est signalé", `<p>${enLigne() ? "Une personne de l’équipe va lire cette réponse." : "Cette réponse est marquée sur ton téléphone. L’équipe ne la voit que si tu l’envoies par mail : elle est déjà recopiée dedans."}</p>${enLigne() ? "" : mail}${bouton("Fermer", "fermer", { cl: enLigne() ? "" : "creux" })}`);
-  return feuille("Signaler cette réponse", `<p class="doux">Qu’est-ce qui ne va pas ?</p><div class="choix-raison" role="radiogroup" aria-label="Ce qui ne va pas">${RAISONS.map((r) => `<button class="puce ${x.raison === r ? "on" : ""}" role="radio" aria-checked="${x.raison === r}" data-a="plainte-raison" data-v="${r}">${r}</button>`).join("")}</div><p class="aide">${enLigne() ? "Le texte de cette réponse part à l’équipe, avec ta raison. Rien d’autre." : "Rien ne part de ton téléphone sans toi."}</p>${bouton(x.cours ? "Un instant…" : "Signaler", "plainte-envoyer", { off: !x.raison || x.cours, icone: "flag" })}`);
+  if (x.fait) return feuille("Merci, c’est signalé", `<p>${enLigne() ? "Une personne de l’équipe va lire cette réponse." : "Cette réponse est marquée sur ton appareil. L’équipe ne la voit que si tu l’envoies par mail : elle est déjà recopiée dedans."}</p>${enLigne() ? "" : mail}${bouton("Fermer", "fermer", { cl: enLigne() ? "" : "creux" })}`);
+  return feuille("Signaler cette réponse", `<p class="doux">Qu’est-ce qui ne va pas ?</p><div class="choix-raison" role="radiogroup" aria-label="Ce qui ne va pas">${RAISONS.map((r) => `<button class="puce ${x.raison === r ? "on" : ""}" role="radio" aria-checked="${x.raison === r}" data-a="plainte-raison" data-v="${r}">${r}</button>`).join("")}</div><p class="aide">${enLigne() ? "Le texte de cette réponse part à l’équipe, avec ta raison. Rien d’autre." : "Rien ne part de ton appareil sans toi."}</p>${bouton(x.cours ? "Un instant…" : "Signaler", "plainte-envoyer", { off: !x.raison || x.cours, icone: "flag" })}`);
 }
 function bulle(m, i) {
   if (m.de === "moi") return `<div class="toi" data-k="m${i}"><p>${h(discret(m))}</p></div>`; if (m.faits) return note(m, i);
@@ -103,7 +103,7 @@ function bulle(m, i) {
 
 /* --- le champ : écrire, ou toucher le micro et dicter --- */
 function saisie(D) {
-  return `<form class="chat-saisie" data-k="saisie" data-s="chat-envoi"><textarea class="saisie" rows="1" placeholder="${D?.lignes.length ? "Dis-moi ce qui change" : C.exemple || "Écris-moi"}" maxlength="${LONG}" autocomplete="off" enterkeyhint="send" aria-label="Ton message pour Pépite" name="q" data-i="chat-frappe"${C.haut ? ` style="${h(C.haut)}"` : ""}>${h(C.brouillon)}</textarea>${Dictee.possible() ? `<button type="button" class="micro" data-a="pep-dicter" aria-label="Dicter mon message">${ico("mic", 26)}</button>` : ""}<button class="rond plein envoyer" aria-label="Envoyer">${ico("arrow-up", 24)}</button></form>`;
+  return `<form class="chat-saisie" data-k="saisie" data-s="chat-envoi"><textarea class="saisie" rows="1" placeholder="${Dictee.visible() ? "Je t’écoute…" : D?.lignes.length ? "Dis-moi ce qui change" : C.exemple || "Écris-moi"}" maxlength="${LONG}" autocomplete="off" enterkeyhint="send" aria-label="Ton message pour Pépite" name="q" data-i="chat-frappe"${C.haut ? ` style="${h(C.haut)}"` : ""}>${h(C.brouillon)}</textarea>${Dictee.possible() ? `<button type="button" class="micro${Dictee.visible() ? " ecoute" : ""}" data-a="pep-dicter" aria-label="${Dictee.visible() ? "Arrêter d’écouter" : "Dicter mon message"}">${ico(Dictee.visible() ? "check" : "mic", 26)}</button>` : ""}<button class="rond plein envoyer" aria-label="Envoyer">${ico("arrow-up", 24)}</button></form>`;
 }
 
 function vue() {
@@ -142,7 +142,7 @@ const LONG = 1500, zone = () => document.querySelector(".chat-saisie .saisie"), 
 document.addEventListener("beforeinput", (ev) => { if (!/^insert(?:LineBreak|Paragraph)$/.test(ev.inputType) || !ev.target.matches?.(".chat-saisie .saisie")) return; ev.preventDefault(); ev.target.form.requestSubmit(); });
 const champ = (t = "", vise) => setTimeout(() => { C.brouillon = t; const i = zone(); if (!i) return; i.value = t; grandir(i); i.focus({ preventScroll: true }); const c = vise && t.match(vise); i.setSelectionRange(c ? c.index : t.length, c ? c.index + c[0].length : t.length); }, 60);
 
-/* --- l'historique : chaque conversation se garde sur ce téléphone (services/conversations.js), jamais pendant la démo --- */
+/* --- l'historique : chaque conversation se garde sur cet appareil (services/conversations.js), jamais pendant la démo --- */
 let aGarder = 0; // tant que la réponse n'est pas là, rien ne se garde : la phrase est peut-être un appel à l'aide
 const garder = () => { clearTimeout(aGarder); aGarder = setTimeout(() => { if (enDemo() || C.attente || !C.fil.length) return; Fils.garder((C.conv ??= neufId()), [...(C.tete || []), ...C.fil]); }, 60); };
 function ajoute(...L) { C.fil.push(...L); garder(); tenir(); }
@@ -167,7 +167,7 @@ const reprendreFil = () => { if (C.fil.length || C.attente || enDemo() || Dialog
 const jourDit = (t) => { const j = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toDateString(); }, d = new Date(t); return d.toDateString() === j(0) ? "Aujourd’hui" : d.toDateString() === j(1) ? "Hier" : premier(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) })); };
 function historique() {
   const L = Fils.toutes(), J = [...new Set(L.map((c) => jourDit(c.maj)))];
-  return feuille("Nos conversations", L.length ? `${J.map((j) => `<div class="titre-bloc"><h2 class="conv-j">${h(j)}</h2></div><div class="carte liste">${L.filter((c) => jourDit(c.maj) === j).map((c) => { const n = c.fil.filter((m) => m.de === "moi").length, t = cacherDit(Fils.titre(c)); return `<div class="ligne conv" data-k="${h(c.id)}"><button class="l-nom" data-a="conv-ouvrir" data-v="${h(c.id)}"><b>${h(t.length > 70 ? `${t.slice(0, 68)}…` : t)}</b><span class="mini-etat">${new Date(c.maj).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}, ${pluriel(n, "message")}${c.id === C.conv ? ", en cours" : ""}</span></button><button class="rond sobre" data-a="conv-retirer" data-v="${h(c.id)}" aria-label="Supprimer « ${h(t.slice(0, 40))} »">${ico("trash-2", 18)}</button></div>`; }).join("")}</div>`).join("")}<p class="mention">${ico("lock", 16)}<span>Elles restent sur ce téléphone. Je garde les ${Fils.MAX} dernières. Un échange où quelqu’un se confie sur un moment difficile n’est jamais gardé.</span></p>`
+  return feuille("Nos conversations", L.length ? `${J.map((j) => `<div class="titre-bloc"><h2 class="conv-j">${h(j)}</h2></div><div class="carte liste">${L.filter((c) => jourDit(c.maj) === j).map((c) => { const n = c.fil.filter((m) => m.de === "moi").length, t = cacherDit(Fils.titre(c)); return `<div class="ligne conv" data-k="${h(c.id)}"><button class="l-nom" data-a="conv-ouvrir" data-v="${h(c.id)}"><b>${h(t.length > 70 ? `${t.slice(0, 68)}…` : t)}</b><span class="mini-etat">${new Date(c.maj).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}, ${pluriel(n, "message")}${c.id === C.conv ? ", en cours" : ""}</span></button><button class="rond sobre" data-a="conv-retirer" data-v="${h(c.id)}" aria-label="Supprimer « ${h(t.slice(0, 40))} »">${ico("trash-2", 18)}</button></div>`; }).join("")}</div>`).join("")}<p class="mention">${ico("lock", 16)}<span>Elles restent sur cet appareil. Je garde les ${Fils.MAX} dernières. Un échange où quelqu’un se confie sur un moment difficile n’est jamais gardé.</span></p>`
     : `<div class="vide-doux"><p class="doux">${enDemo() ? "Pendant la démo, je ne garde rien. Quitte-la pour retrouver nos conversations." : "Rien pour l’instant. Ce qu’on se dit se retrouvera ici."}</p></div>`,
   { pied: bouton("Nouvelle conversation", "conv-neuve", { icone: "plus" }) + (L.length ? bouton("Tout effacer", "conv-vider", { cl: "creux rouge", icone: "trash-2" }) : "") });
 }
@@ -184,7 +184,7 @@ function repond({ fin = "", ...m }) {
 // Le micro écrit dans le champ, à la suite de ce qui y est déjà. Rien ne part tant que la personne n'a pas touché « envoyer ».
 const SUSPENS = /[,;:]$|(?:^|\s)(?:et|puis|de|du|des|pour|à|au|aux|le|la|les|un|une|mon|ma|mes|c['’]est)$/i;
 async function dicter() {
-  vibrer(8); const t = ecrit(await Dictee.dicter()), i = zone(); if (!t || !i) return; const deja = i.value.trim(); C.oral = true;
+  vibrer(8); if (Dictee.visible()) return Dictee.arreter(); const parole = Dictee.dicter(); rendre(); const t = ecrit(await parole), i = zone(); rendre(); if (!t || !i) return; const deja = i.value.trim(); C.oral = true;
   i.value = C.brouillon = deja ? `${deja}${SUSPENS.test(deja) ? "" : ","} ${t}` : t; grandir(i); rendre();
 }
 
@@ -332,7 +332,7 @@ agir({
   "conv-ouvrir": (d) => { const c = Fils.rouvrir(d.v); if (!c) return; if (C.conv !== c.id) { Dialogue.annuler(); C.pause = false; C.dit = ""; poserFil(c); deCote(); } fermer("pepite-fils"); vibrer(8); rendre(); bas(); },
   "conv-neuve": () => { if (C.conv) Fils.clore(C.conv); Dialogue.annuler(); C.pause = false; C.dit = ""; poserFil(null); deCote(); fermer("pepite-fils"); vibrer(8); rendre(); },
   "conv-retirer": (d) => { Fils.retirer(d.v); if (C.conv === d.v) { poserFil(null); deCote(); } vibrer(8); rendre(); },
-  "conv-vider": () => confirmer({ titre: "Effacer nos conversations ?", texte: "Elles disparaissent de ce téléphone, c’est définitif. Tes chiffres, eux, ne bougent pas.", oui: "Tout effacer" }, () => { Fils.oublier(); poserFil(null); fermer("pepite-fils"); dire("Conversations effacées"); }),
+  "conv-vider": () => confirmer({ titre: "Effacer nos conversations ?", texte: "Elles disparaissent de cet appareil, c’est définitif. Tes chiffres, eux, ne bougent pas.", oui: "Tout effacer" }, () => { Fils.oublier(); poserFil(null); fermer("pepite-fils"); dire("Conversations effacées"); }),
   "pep-oublier": () => { C.sur = { page: C.sur?.page }; rendre(); },
   "pep-dicter": dicter, "chat-frappe": (d, el) => { C.brouillon = el.value; grandir(el); },
   "chat-envoi": (d, el) => { const i = el.elements.q, q = i.value; i.value = C.brouillon = ""; grandir(i); const oral = C.oral; C.oral = false; traiter(q, null, oral ? autrement(q) : q); }, "chat-idee": (d) => traiter(d.v, d.id),

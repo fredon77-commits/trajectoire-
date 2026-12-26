@@ -6,8 +6,20 @@ import { cleMois, joursRestants, estPassee, estRepris, somme, depense, enCaisse,
 
 const euros = (c) => Math.floor(c / 100) * 100, dernierJour = (cle) => new Date(+cle.slice(0, 4), +cle.slice(5), 0).getDate(), apres = (cle) => cleMois(new Date(+cle.slice(0, 4), +cle.slice(5), 1));
 const encore = (D) => somme(D, (d) => Math.max(0, (d.budget || 0) - depense(d)));
+// Des dépenses remplies en fin de mois ne valent que pour quelques jours : le mois d'après se compte au même rythme, pour un mois entier.
+const rythme = (mois) => { const n = dernierJour(mois.cle); return typeof mois.partiel === "string" && mois.partiel.slice(0, 7) === mois.cle ? dernierJour(apres(mois.cle)) / Math.max(1, n - +mois.partiel.slice(8) + 1) : 1; };
 /** Le mois d'après : celui qui est préparé, sinon les lignes qui reviennent. */
-const suivant = (mois, suite) => { const S = suite?.charges.length || suite?.revenus.length ? suite : moisSuivant(mois, apres(mois.cle)); return { charges: S.charges.filter((x) => !estPassee(x)), revenus: S.revenus.filter((x) => !estRepris(x)), budgets: encore(S.depenses) }; };
+const suivant = (mois, suite) => {
+  const base = moisSuivant(mois, apres(mois.cle)), S = suite?.charges.length || suite?.revenus.length ? suite : base, x = rythme(mois), dit = S === suite && (suite.genere || suite.etapes?.depenses);
+  return { charges: S.charges.filter((c) => !estPassee(c)), revenus: S.revenus.filter((r) => !estRepris(r)), budgets: x === 1 || dit ? encore(S.depenses) : Math.round(encore(base.depenses) * x), auRythme: x !== 1 && !dit };
+};
+
+/** Les charges du tout début du mois d'après, avant la première rentrée : de l'argent à garder. { L, total }, ou null quand rien ne presse. */
+export function aGarder(mois, { jour = new Date(), suite = null } = {}) {
+  const n = joursRestants(mois.cle, jour); if (mois.cle !== cleMois(jour) || !n || n > 10) return null;
+  const S = suivant(mois, suite), R = S.revenus.filter((r) => r.montant > 0), paye = R.length && R.every((r) => r.jour) ? Math.min(...R.map((r) => r.jour)) : 11, L = S.charges.filter((c) => c.montant > 0 && c.jour && c.jour <= 10 && c.jour < paye).sort((x, y) => y.montant - x.montant), total = somme(L, (c) => c.montant);
+  return total >= 1000 ? { L, total } : null;
+}
 
 // aMettre(mois, b, { jour, suite }) : b, le bilan du mois ; suite, le mois d'après s'il est préparé. Rend null si on ne peut rien dire de sûr (mois fini, solde manquant).
 //   maintenant : ce qui peut partir aujourd'hui, à l'euro inférieur. attend : ce qui devient possible plus tard dans le mois.
@@ -32,7 +44,7 @@ export function aMettre(mois, b, { jour = new Date(), suite = null } = {}) {
   const T = surs.map((r) => ({ r, v: net(le(r) - j) })).sort((x, y) => le(x.r) - le(y.r)), haut = Math.max(net(0), ...T.map((x) => x.v)), ici1 = borne(haut), cause = ici1 > maintenant ? T.find((x) => x.v >= haut - 100) : null, tout = borne(haut + enPlus);
   const tard = tout > ici1 ? flous.slice().sort((x, y) => y.montant - x.montant)[0] : null, muet = V.filter((r) => !r.jour && !r.jourFlou && r.montant * 5 >= somme(V, (x) => x.montant)).sort((x, y) => y.montant - x.montant)[0];
   return { maintenant, libre: libre(0), brut: haut + b.repris + enPlus, attend: tout - maintenant, paye: tard ? { nom: cause ? `${cause.r.nom} » et « ${tard.nom}` : tard.nom, jour: null } : cause ? { nom: cause.r.nom, jour: cause.r.jour } : null, jusqua: gros && plafond > tout ? { nom: relais.nom, jour: quand(relais), cle, flou: !relais.jour } : null,
-    incertain: !!muet || (!!gros && !gros.jour), sansJour: muet && b.resteAPlacer >= 100 ? { id: muet.id, nom: muet.nom, compte: muet.compte, cle } : null };
+    auRythme: S.auRythme && S.budgets > 0, incertain: !!muet || (!!gros && !gros.jour), sansJour: muet && b.resteAPlacer >= 100 ? { id: muet.id, nom: muet.nom, compte: muet.compte, cle } : null };
 }
 /** Le bilan, avec une épargne conseillée que les comptes peuvent donner. Une épargne gelée est un choix : elle ne bouge pas. */
 export function prudent(b, mois, o) {

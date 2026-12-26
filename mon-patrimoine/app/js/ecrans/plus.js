@@ -1,4 +1,4 @@
-import { E, maj, neuf, relire, remplacer, enDemo, vraies, quitterDemo, premium, parcours, auj, memoire, stockagePlein, compteNom, bilanDe } from "../etat.js";
+import { E, maj, neuf, relire, remplacer, enDemo, vraies, quitterDemo, premium, parcours, auj, memoire, stockagePlein, compteNom, bilanDe, moisReel } from "../etat.js";
 import { h, ico, agir, bouton, aller, rendre, dire, vibrer, ouvrir, fermer, feuille, champ, inter, segments, confirmer, pastille, texte, dateCourte, pluriel } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { CONFIG } from "../config.js";
@@ -9,6 +9,7 @@ import { niveau } from "./pepite-accueil.js";
 import { greffon } from "../services/natif.js";
 import { enregistrer as fichier, lireFichier } from "../services/fichiers.js";
 import { decaler } from "../calculs/budget.js";
+import { avancer } from "../calculs/chemin.js";
 import { lignesExport, texteCsv } from "../calculs/tableau-export.js";
 import { legal } from "./legal.js";
 import { enLigne, salon, choixEnLigne } from "../services/api.js";
@@ -19,9 +20,11 @@ import * as Fils from "../services/conversations.js";
 
 const rang = (icone, teinte, titre, sous, a, d = "") => `<button class="rang" data-a="${a}" ${d}>${pastille(icone, teinte, 40)}<span><b>${titre}</b>${sous ? `<small>${sous}</small>` : ""}</span>${ico("chevron-right", 18)}</button>`;
 
+/** La personne elle-même, avec son vrai parcours : dans la démo, les paliers restent les siens. */
+export const moi = () => (enDemo() ? { ...vraies(), chemin: E.chemin } : { ...E, parcours: parcours() });
 export function medailles() {
   const S = [...E.serie.mois].sort(); let suite = 0; for (let k = S[S.length - 1]; k && S.includes(k); k = decaler(k, -1)) suite++;
-  const gen = Object.values(E.mois).filter((m) => m.genere), ops = Object.values(E.mois).flatMap((m) => m.depenses.flatMap((d) => d.ops || [])), jours = new Set(ops.map((o) => o.date)).size, verts = gen.filter((m) => bilanDe(m).fin >= 0).length;
+  const gen = Object.values(E.mois).filter((m) => m.genere), ops = Object.values(E.mois).flatMap((m) => m.depenses.flatMap((d) => d.ops || [])), jours = new Set(ops.map((o) => o.date)).size, verts = gen.filter((m) => m.cle < moisReel() && bilanDe(m).fin >= 0).length;
   const L = [["flag", "Premier mois", "Générer ton premier mois", gen.length >= 1], ["flame", "Trois d’affilée", `Trois mois de suite${suite && suite < 3 ? ` · ${suite}/3` : ""}`, suite >= 3], ["notebook-pen", "Carnet tenu", `Noter tes dépenses 10 jours${jours < 10 ? ` · ${jours}/10` : ""}`, jours >= 10], ["sun", "Dans le vert", `Trois mois qui finissent bien${verts < 3 ? ` · ${verts}/3` : ""}`, verts >= 3], ["trophy", "Une année entière", `Douze mois suivis${gen.length < 12 ? ` · ${gen.length}/12` : ""}`, gen.length >= 12]];
   if (parcours() === "patrimoine") L.push(["circle-check-big", "Check-list bouclée", "Tous tes versements d’un mois", Object.values(E.mois).some((m) => m.plan?.lignes.length && m.plan.lignes.every((l) => l.fait))]);
   return { suite, L };
@@ -30,40 +33,39 @@ const PRESENCE = { discrete: "Elle attend que tu l’appelles.", normale: "Une i
 function reglagesPepite() {
   const n = niveau(), app = Rappels.possible(), coupees = Object.keys(E.vus.pepite?.non || {}).length;
   return `<h2 class="h3">Pépite</h2><div class="carte reglages"><div class="champ"><span class="et">Sa présence</span>${segments("pep-niveau", [["discrete", "Discrète"], ["normale", "Normale"], ["presente", "Très présente"]], n, { nom: "Présence de Pépite" })}<small>${PRESENCE[n]}</small></div>
-  ${inter("pep-prevenir", app && E.reglages.notifs && n !== "discrete", "Me prévenir au bon moment", { aide: !app ? "Disponible dans l’appli Android" : n === "discrete" ? "Seulement si elle n’est pas « Discrète »" : "Une notification, jamais de montant dedans" })}${inter("rappel", E.reglages.rappel, "Me rappeler chaque mois", { aide: app ? (E.reglages.rappel ? `Le ${E.reglages.rappel} à 18 h 30` : "Le jour où ta paye arrive") : "Disponible dans l’appli Android" })}
-  ${greffon("CerveauLocal") ? inter("pep-ia", E.reglages.iaTelephone, "M’aider avec l’IA de ton téléphone", { aide: "Quand je ne comprends pas une phrase. Ta phrase reste sur ton téléphone, mais Google reçoit des mesures techniques d’usage." }) : ""}
-  ${IA.possible() ? `<div class="champ"><span class="et">Une IA connectée, si tu veux</span>${segments("chat-accord", choixEnLigne(), E.reglages.enligne || "non", { nom: "IA connectée" })}<small>Pépite réfléchit d’abord dans ton téléphone. Quand elle ne sait pas, elle peut demander à ${h(IA.nom())}.</small></div>` : ""}${bouton("Demander à mon IA", "mon-ia", { cl: "creux", icone: "sparkles" })}
-  ${coupees ? bouton(`Réentendre les idées coupées (${coupees})`, "pep-reentendre", { cl: "creux", icone: "lightbulb" }) : ""}${bouton("Voir son équipe d’agents", "starflit", { cl: "creux", icone: "users" })}</div>`;
+  ${!app ? "" : inter("pep-prevenir", E.reglages.notifs && n !== "discrete", "Me prévenir au bon moment", { aide: n === "discrete" ? "Seulement si elle n’est pas « Discrète »" : "Une notification, jamais de montant dedans" }) + inter("rappel", E.reglages.rappel, "Me rappeler chaque mois", { aide: E.reglages.rappel ? `Le ${E.reglages.rappel} à 18 h 30` : "Le jour où ta paye arrive" })}
+  ${greffon("CerveauLocal") ? inter("pep-ia", E.reglages.iaTelephone, "M’aider avec l’IA de ton téléphone", { aide: "Quand je ne comprends pas une phrase. Ta phrase reste sur ton appareil, mais Google reçoit des mesures techniques d’usage." }) : ""}
+  ${IA.possible() ? `<div class="champ"><span class="et">Une IA connectée, si tu veux</span>${segments("chat-accord", choixEnLigne(), E.reglages.enligne || "non", { nom: "IA connectée" })}<small>Pépite réfléchit d’abord sur ton appareil. Quand elle ne sait pas, elle peut demander à ${h(IA.nom())}.</small></div>` : ""}<details class="det" data-k="pep-plus"><summary><span>Pour aller plus loin</span></summary>${bouton("Demander à mon IA", "mon-ia", { cl: "creux", icone: "sparkles" })}
+  ${coupees ? bouton(`Réentendre les idées coupées (${coupees})`, "pep-reentendre", { cl: "creux", icone: "lightbulb" }) : ""}${bouton("Voir son équipe d’agents", "starflit", { cl: "creux", icone: "users" })}</details></div>`;
 }
 export function plus() {
-  const p = PARCOURS.find((x) => x.id === parcours()), { suite, L } = medailles(), eu = L.filter((x) => x[3]).length;
+  const p = PARCOURS.find((x) => x.id === parcours()), { suite } = medailles(), A = avancer(moi());
   return `<section class="page-plus"><div class="p-haut">${pepite({ t: 70, humeur: "content" })}<div><h1>${E.prenom ? h(E.prenom) : "Plus"}</h1><small>Parcours « ${p?.nom || ""} »${suite > 1 ? ` · ${suite} mois d’affilée` : ""}</small></div></div>
   ${enDemo() ? `<div class="carte constat alerte">${ico("play", 22)}<div><b>Tu es dans la démo</b><p>Rien de ce que tu changes ici n’est gardé.</p></div></div>` : ""}
   ${!memoire() ? `<div class="carte constat alerte">${ico("triangle-alert", 22)}<div><b>Rien ne sera gardé</b><p>Ce navigateur bloque l’enregistrement. Sauvegarde tes données avant de fermer.</p></div></div>` : stockagePlein() ? `<div class="carte constat alerte">${ico("triangle-alert", 22)}<div><b>Mémoire pleine</b><p>Le dernier changement n’a pas pu être enregistré. Fais une sauvegarde.</p></div></div>` : ""}
-  <button class="carte medailles" data-a="medailles"><span class="m-l">${L.map(([i, , , ok]) => `<i class="${ok ? "on" : ""}">${ico(i, 22)}</i>`).join("")}</span><small>${eu ? `${eu} médaille${eu > 1 ? "s" : ""} sur ${L.length}` : "Tes médailles t’attendent"}</small></button>
-  <div class="carte rangs">${rang("circle-question-mark", 1, "Questions fréquentes", parcours() === "budget" ? "Budget et appli" : "Budget, impôts, bourse, appli", "aller", 'data-v="aide"')}${rang("mail", 5, "Nous écrire", CONFIG.mail, "contact")}</div>
+  <div class="carte rangs">${rang("graduation-cap", 3, "Apprendre avec Pépite", `Palier ${A.ici.rang} sur ${A.paliers.length}, ${A.ici.nom.toLowerCase()}`, "aller", 'data-v="apprendre"')}${rang("circle-question-mark", 1, "Questions fréquentes", parcours() === "budget" ? "Budget et appli" : "Budget, impôts, bourse, appli", "aller", 'data-v="aide"')}${rang("mail", 5, "Nous écrire", CONFIG.mail, "contact")}</div>
   <div class="carte rangs">${rang("signpost", 4, "Changer de parcours", p?.nom || "", "aller", 'data-v="choix"')}${parcours() !== "budget" || premium() ? rang("crown", 7, "Mon abonnement", E.abo.actif && premium() ? (E.abo.source === "simulation" ? "Simulation en cours" : "Actif") : "Parcours complet", "aller", 'data-v="abonnement"') : ""}${premium() ? rang("file-up", 2, "Importer un relevé", "PDF, CSV, OFX ou QIF", "importer", 'data-v="releve"') : ""}${premium() && Object.keys(E.appris?.marchands || {}).length ? rang("lightbulb", 5, "Mes règles", "Ce que Pépite range toute seule", "regles") : ""}${rang("calendar-days", 3, "Mes mois", "Revoir ou préparer un mois", "historique")}</div>
   <h2 class="h3">Réglages</h2><div class="carte reglages">${champ("Mon prénom", texte("prenom", E.prenom, { ph: "Ton prénom", max: 24, auto: "given-name" }))}<div class="champ"><span class="et">Apparence</span>${segments("theme", [["auto", "Auto"], ["clair", "Clair"], ["sombre", "Sombre"]], E.reglages.theme, { nom: "Apparence" })}</div>
   ${inter("discret", E.reglages.discret, "Cacher mes montants", { aide: "Pratique dans le bus. L’œil en haut fait pareil." })}${inter("vibre", E.reglages.vibre, "Petites vibrations")}</div>
   ${reglagesPepite()}
   <h2 class="h3">Protéger</h2><div class="carte rangs">${ligneProteger(rang)}</div>
   <h2 class="h3">Mes données</h2>${enDemo() ? `<p class="aide">${ico("info", 16)} Quitte la démo pour sauvegarder, restaurer ou effacer tes vraies données.</p>` : `<div class="carte rangs">${rang("download", 3, "Sauvegarder mes données", E.sauvegarde ? `Dernière sauvegarde le ${dateCourte(E.sauvegarde)}` : "Un fichier à garder en lieu sûr", "sauver")}${rang("upload", 1, "Restaurer une sauvegarde", "", "restaurer")}${premium() ? rang("sheet", 2, "Exporter en tableau", parcours() === "budget" ? "Tes mois, au format CSV" : "Mois et patrimoine, au format CSV", "exporter") : ""}${!CONFIG.communaute && enLigne() && E.salon.compte ? rang("users", 6, "Supprimer mon profil en ligne", "L’identifiant de Pépite en ligne", "profil-partir") : ""}${rang("trash-2", 8, "Tout effacer", "", "effacer")}</div>`}
-  <div class="liens">${legal("confidentialite")}${legal("conditions")}${CONFIG.communaute ? legal("regles-communaute") : ""}${legal("supprimer-mon-compte")}${legal("sources")}</div><p class="petites-lignes">${ligneAccord()} Mon Cap ${CONFIG.version}. Icônes Lucide, polices Inter et Source Serif 4.</p></section>`;
+  <div class="liens">${legal("confidentialite")}${legal("conditions")}${legal("sources")}</div><p class="petites-lignes">${ligneAccord()} Mon Cap ${CONFIG.version}. Icônes Lucide, polices Inter et Source Serif 4.</p></section>`;
 }
 // Le fichier peut être envoyé n'importe où : il ne contient ni la clé du salon ni l'abonnement. En démo, on sauvegarde les vraies données.
 const aSauver = () => { const v = vraies(), { abo, ...x } = v; return { ...x, salon: { ...v.salon, jeton: null, ...(enLigne() ? { compte: null } : {}) } }; };
 const sauvegarder = async () => { try { await fichier(`mon-cap-${auj()}.json`, JSON.stringify(aSauver(), null, 1)); maj(() => { vraies().sauvegarde = Date.now(); }); dire("Sauvegarde prête"); } catch (x) { if (!/cancel|annul|abort/i.test(String(x?.message))) dire("La sauvegarde n’a pas pu être créée ici.", { ton: "non" }); } };
-// Mettre une sauvegarde à la place de tout, ou repartir de zéro. L'abonnement Google Play, lui, reste au téléphone.
+// Mettre une sauvegarde à la place de tout, ou repartir de zéro. L'abonnement ne part pas avec une sauvegarde.
 export function remettre(x) { x.abo = E.abo; x.accord = E.accord; x.reglages.rappel = E.reglages.rappel; x.reglages.notifs = E.reglages.notifs; if (enLigne() || E.salon.compte) x.salon = E.salon; remplacer(x); maj(); aller(x.parcours ? "mois" : "choix", {}, { racine: true }); dire("Données restaurées"); }
-export function repartir() { const abo = E.abo.source === "play" ? E.abo : null, x = neuf(); if (abo) x.abo = abo; Rappels.retirer().catch(() => {}); Rappels.couper().catch(() => {}); Verrou.effacer(); Fils.oublier(); remplacer(x); maj(); aller("intro", {}, { racine: true }); }
+export function repartir() { const x = neuf(); Rappels.retirer().catch(() => {}); Rappels.couper().catch(() => {}); Verrou.effacer(); Fils.oublier(); remplacer(x); maj(); aller("accueil", {}, { racine: true }); }
 let jour = 1;
 agir({
   medailles: () => ouvrir("medailles", () => feuille("Mes médailles", `<div class="m-grille">${medailles().L.map(([i, t, s, ok]) => `<div class="${ok ? "on" : ""}"><i>${ico(i, 30)}</i><b>${t}</b><small>${s}</small></div>`).join("")}</div>`)),
   theme: (d) => maj(() => { E.reglages.theme = d.o; }), discret: () => { vibrer(8); maj(() => { E.reglages.discret = !E.reglages.discret; }); }, vibre: () => { maj(() => { E.reglages.vibre = !E.reglages.vibre; }); vibrer(); },
-  rappel: () => { if (!Rappels.possible()) return dire("Les rappels arrivent avec l’appli Android.", { ton: "non" }); if (E.reglages.rappel) return Rappels.retirer().then(() => dire("Rappel retiré")); jour = 1; ouvrir("rappel", () => feuille("Me rappeler chaque mois", `<p class="doux">Ta paye arrive quel jour, en général ?</p><div class="jours">${Array.from({ length: 28 }, (_, i) => `<button class="${jour === i + 1 ? "on" : ""}" data-a="rappel-jour" data-v="${i + 1}">${i + 1}</button>`).join("")}</div>`, { pied: bouton("Activer le rappel", "rappel-ok", { icone: "bell" }) })); },
+  rappel: () => { if (!Rappels.possible()) return dire("Mets un rappel dans l’agenda de ton téléphone, le jour de ta paye."); if (E.reglages.rappel) return Rappels.retirer().then(() => dire("Rappel retiré")); jour = 1; ouvrir("rappel", () => feuille("Me rappeler chaque mois", `<p class="doux">Ta paye arrive quel jour, en général ?</p><div class="jours">${Array.from({ length: 28 }, (_, i) => `<button class="${jour === i + 1 ? "on" : ""}" data-a="rappel-jour" data-v="${i + 1}">${i + 1}</button>`).join("")}</div>`, { pied: bouton("Activer le rappel", "rappel-ok", { icone: "bell" }) })); },
   "rappel-jour": (d) => { jour = +d.v; rendre(); }, "rappel-ok": async () => { let ok = false; try { ok = await Rappels.poser(jour); } catch { /* refusé */ } fermer("rappel"); dire(ok ? `Rappel le ${jour} de chaque mois` : "Autorise les notifications dans les réglages du téléphone.", ok ? {} : { ton: "non" }); },
   "pep-niveau": (d) => { vibrer(8); maj(() => { E.reglages.pepite = d.o; }); },
-  "pep-prevenir": async () => { if (!Rappels.possible()) return dire("Les notifications arrivent avec l’appli Android.", { ton: "non" }); if (niveau() === "discrete") return dire("Passe d’abord Pépite sur « Normale »."); if (E.reglages.notifs) return Rappels.couper(); const ok = await Rappels.autoriser().catch(() => false); dire(ok ? "Promis, je te préviens" : "Autorise les notifications dans les réglages du téléphone.", ok ? {} : { ton: "non" }); },
+  "pep-prevenir": async () => { if (niveau() === "discrete") return dire("Passe d’abord Pépite sur « Normale »."); if (E.reglages.notifs) return Rappels.couper(); const ok = await Rappels.autoriser().catch(() => false); dire(ok ? "Promis, je te préviens" : "Autorise les notifications dans les réglages du téléphone.", ok ? {} : { ton: "non" }); },
   "pep-ia": async () => {
     if (E.reglages.iaTelephone) return maj(() => { E.reglages.iaTelephone = false; }); const G = greffon("CerveauLocal"), e = await G.etat({ accord: true }).catch(() => null);
     if (e?.etat === "telechargeable") G.telecharger({ accord: true }).catch(() => {}); else if (e?.etat !== "pret") return dire("Ton téléphone n’a pas cette IA.", { ton: "non" });
@@ -79,11 +81,11 @@ agir({
     if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" });
     const inscrit = enLigne() && E.salon.compte;
     const vider = repartir;
-    confirmer({ titre: "Tout effacer ?", texte: `${parcours() === "patrimoine" ? "Tes mois, ton patrimoine" : "Tout ce que tu as noté"}, tes réglages et tes conversations avec Pépite seront supprimés de ce téléphone${inscrit ? `${CONFIG.communaute ? ", et ton profil du salon avec ses messages" : ", et ton profil en ligne"}` : ""}. C’est définitif.${E.abo.source === "play" ? " Ton abonnement Google Play continue : annule-le dans Google Play si tu n’en veux plus." : ""}`, oui: "Tout effacer", coche: "Je comprends que je perds tout" }, async () => {
+    confirmer({ titre: "Tout effacer ?", texte: `${parcours() === "patrimoine" ? "Tes mois, ton patrimoine" : "Tout ce que tu as noté"}, tes réglages et tes conversations avec Pépite seront supprimés de cet appareil${inscrit ? `${CONFIG.communaute ? ", et ton profil du salon avec ses messages" : ", et ton profil en ligne"}` : ""}. C’est définitif.`, oui: "Tout effacer", coche: "Je comprends que je perds tout" }, async () => {
       if (inscrit) try { await salon.partir(); } catch (x) { if (!["supprime", "non-connecte"].includes(x.code)) return setTimeout(() => confirmer({ titre: "Le serveur ne répond pas", texte: `Ton profil en ligne n’a pas pu être supprimé. Réessaie avec du réseau. Si tu effaces quand même, écris à ${CONFIG.mail} pour qu’on le supprime.`, oui: "Effacer quand même" }, vider), 260); }
       vider();
     });
   },
-  "profil-partir": () => confirmer({ titre: "Supprimer ton profil en ligne ?", texte: "L’identifiant qui sert à Pépite en ligne est effacé de notre serveur. Pépite continue de te répondre depuis ton téléphone.", oui: "Supprimer" }, async () => { try { await salon.partir(); maj(() => { E.reglages.enligne = "non"; }); dire("Profil supprimé"); } catch (e) { dire(e.message, { ton: "non" }); } }),
+  "profil-partir": () => confirmer({ titre: "Supprimer ton profil en ligne ?", texte: "L’identifiant qui sert à Pépite en ligne est effacé de notre serveur. Pépite continue de te répondre.", oui: "Supprimer" }, async () => { try { await salon.partir(); maj(() => { E.reglages.enligne = "non"; }); dire("Profil supprimé"); } catch (e) { dire(e.message, { ton: "non" }); } }),
   "demo-quitter": () => { quitterDemo(); maj(); if (E.parcours) aller("mois", {}, { racine: true }); else aller("choix", {}, { racine: true }); dire("Tu retrouves tes chiffres"); },
 });

@@ -1,7 +1,7 @@
 import { E, auChangement } from "../etat.js";
 import { PLACEMENTS, VERIFIE } from "../contenu/taux.js";
 import { gainPlafonne } from "../calculs/simulations.js";
-import { h, ico, eur, euros, agir, aller, montant, lire, rendre, segments, feuille, ouvrir, mention, pastille, pct, dateCourte } from "../ui.js";
+import { h, ico, eur, euros, agir, aller, bouton, montant, lire, rendre, segments, feuille, ouvrir, mention, pastille, pct, dateCourte } from "../ui.js";
 import { parle } from "../pepite.js";
 
 // Le guide des placements : ce qui existe, comment ça marche, et un exemple chiffré. Il ne part jamais des chiffres de la personne et ne lui dit pas où mettre son argent.
@@ -32,12 +32,12 @@ const gainTexte = (p, c, n) => {
 const gainVu = (p, c, n) => { const t = gainTexte(p, c, n); return `<b class="${/^[+0•]/.test(t) ? "" : "flou"}">${t}</b>`; };
 
 export function placer() {
-  const c = base(), L = PLACEMENTS.filter(FAMILLES[S.famille]);
+  const c = base(), P = PLACEMENTS.filter(FAMILLES[S.famille]), L = S.famille === "tout" && !S.tout ? P.slice(0, 3) : P;
   return `<section class="page-placer"><h1>Les placements, en clair</h1>
   ${parle("Voici ce qui existe, et comment ça marche. Je t’explique, et c’est toi qui choisis.")}
   <div class="carte"><div class="centre">${montant("placer-montant", c, { gros: true, nom: "Montant de l’exemple" })}</div>${segments("placer-rythme", [["une", "Une seule fois"], ["mois", "Chaque mois"]], S.rythme, { nom: "Rythme" })}<p class="aide centre">Un montant d’exemple, pour comparer. Change-le si tu veux.</p></div>
   ${segments("placer-famille", [["tout", "Tout"], ["livrets", "Livrets"], ["calmes", "Calmes"], ["bougent", "Risqués"]], S.famille, { nom: "Famille de placements" })}
-  <div class="liste-cartes">${L.map((p) => `<button class="carte place" data-k="${p.id}" data-a="placement" data-v="${p.id}">${pastille(ICONES[p.id] || "coins", p.risque === 1 ? 3 : p.risque < 4 ? 4 : 8, 46)}<span class="pl-c"><b>${h(p.nom)}</b><small>${h(p.phrase)}</small><span class="pl-g">${(p.taux === null && !p.fourchette) || (p.risque >= 3 && p.fourchette) ? `<span><small>En 5 ans</small>${gainVu(p, c, 5)}</span>` : `<span><small>En 1 an</small>${gainVu(p, c, 1)}</span><span><small>En 5 ans</small>${gainVu(p, c, 5)}</span>`}<span><small>Risque</small>${risque(p.risque)}</span></span></span></button>`).join("")}</div>
+  <div class="liste-cartes">${L.map((p) => `<button class="carte place" data-k="${p.id}" data-a="placement" data-v="${p.id}">${pastille(ICONES[p.id] || "coins", p.risque === 1 ? 3 : p.risque < 4 ? 4 : 8, 46)}<span class="pl-c"><b>${h(p.nom)}</b><small>${h(p.phrase)}</small><span class="pl-g">${(p.taux === null && !p.fourchette) || (p.risque >= 3 && p.fourchette) ? `<span><small>En 5 ans</small>${gainVu(p, c, 5)}</span>` : `<span><small>En 1 an</small>${gainVu(p, c, 1)}</span><span><small>En 5 ans</small>${gainVu(p, c, 5)}</span>`}<span><small>Risque</small>${risque(p.risque)}</span></span></span></button>`).join("")}</div>${L.length < P.length ? bouton(`Voir les ${P.length - L.length} autres`, "placer-tout", { cl: "creux", icone: "chevron-down" }) : ""}
   <p class="mention">${ico("info", 16)}<span>Taux relevés le ${dateCourte(VERIFIE)} et supposés constants, avant impôt. Une fourchette est une hypothèse, pas une promesse. Cette page est la même pour tout le monde : elle ne tient pas compte de ta situation, et ce n’est pas un conseil personnalisé.</span></p></section>`;
 }
 
@@ -52,6 +52,6 @@ function fiche(id) {
 agir({
   "vers-placer": () => { neuf(); aller("placer", {}, { racine: true }); }, 
   "placer-montant": (d, el) => { const v = lire(el.value); el.closest(".euro").classList.toggle("faux", Number.isNaN(v)); if (v !== null && !Number.isNaN(v)) { S.montant = Math.abs(v); rendre(); } },
-  "placer-rythme": (d) => { S.rythme = d.o; rendre(); }, "placer-famille": (d) => { S.famille = d.o; rendre(); },
+  "placer-rythme": (d) => { S.rythme = d.o; rendre(); }, "placer-famille": (d) => { S.famille = d.o; rendre(); }, "placer-tout": () => { S.tout = true; rendre(); },
   placement: (d) => ouvrir("placement", () => fiche(d.v)),
 });

@@ -20,6 +20,6 @@ export const MAIL_SIMPLE = /^[^\s@<>"',;:]{1,64}@[^\s@<>"',;:]{1,190}\.[a-z]{2,2
 const premier = (t) => t.replace(/^1(?=\s)/, "1er");
 /** La déclaration, telle qu'elle part et telle que la personne la garde. */
 export const declaration = ({ nom, mail, commande, achat, le }) => [
-  "Je renonce à mon contrat d’abonnement à Mon Cap (droit de rétractation).", `Nom : ${nom}`, `Mail : ${mail}`, ...(commande ? [`Commande Google Play : ${commande}`] : []),
+  "Je renonce à mon contrat d’abonnement à Mon Cap (droit de rétractation).", `Nom : ${nom}`, `Mail : ${mail}`, ...(commande ? [`Numéro de commande : ${commande}`] : []),
   ...(achat ? [`Achat du : ${premier(new Date(achat).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))}`] : []), `Demande du : ${premier(new Date(le).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }))}`,
 ].join("\n");

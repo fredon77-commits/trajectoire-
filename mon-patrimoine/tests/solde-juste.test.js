@@ -25,16 +25,16 @@ test("un solde du jour se génère tout de suite", () => { le(12); poser(janvier
 
 const noter = (v, x, quand) => { faire("op-neuve", { v }); faire("op-montant", {}, el(x)); if (quand) faire("op-quand", { o: "1" }); if (quand === "avant") { faire("op-quand", { o: "x" }); } };
 test("une dépense d’avant le solde est déjà dedans : le reste du mois ne baisse pas deux fois", () => {
-  le(6); poser(janvier({ comptes: [C(100000, "2027-01-06")] })); const avant = fin(); noter("co", "45", "hier"); assert.match(feuille(), /Ton solde de 1 000 €, recopié aujourd’hui, la compte déjà \?/); faire("op-ok", {}, el());
+  le(6); poser(janvier({ comptes: [C(100000, "2027-01-06")] })); const avant = fin(); noter("co", "45", "hier"); assert.match(feuille(), /Quand ton compte affichait 1 000 €, aujourd’hui, cette dépense était déjà partie \?/); faire("op-ok", {}, el());
   const o = M().depenses[0].ops[0]; assert.deepEqual([o.montant, o.date, o.inclus], [4500, "2027-01-05", true]); assert.equal(fin(), avant + 4500, "déjà sortie du solde, elle libère d’autant le budget"); assert.match(bulle(), /Elle était déjà dans ton solde : je ne garde plus 45 € pour « Courses »/);
 });
 test("le même jour, on demande une seule fois, puis on s’en souvient", () => {
   le(7); poser(janvier({ comptes: [C(100000, "2027-01-07")] })); const avant = fin(); noter("co", "20"); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops.length, 0); assert.match(bulle(), /Dis-moi si ton solde compte déjà/);
   faire("op-deja", { o: "0" }); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, undefined); assert.equal(fin(), avant); noter("re", "12"); faire("op-ok", {}, el()); assert.equal(M().depenses[1].ops.length, 1, "la réponse du jour sert encore");
 });
-test("après le solde, aucune question", () => { le(9); poser(janvier()); noter("co", "20"); assert.doesNotMatch(feuille(), /la compte déjà/); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, undefined); });
+test("après le solde, aucune question", () => { le(9); poser(janvier()); noter("co", "20"); assert.doesNotMatch(feuille(), /cette dépense était déjà partie/); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, undefined); });
 test("corriger la date d’une dépense la remet du bon côté du solde", () => {
-  le(9); poser(janvier({ depenses: [P("co", "Courses", 30000, [{ id: "o", montant: 2000, note: "", date: "2027-01-08" }])] })); faire("op-ouvrir", { e: "co", v: "o" }); assert.doesNotMatch(feuille(), /la compte déjà/); faire("op-date", {}, el("2027-01-03")); assert.match(feuille(), /la compte déjà/); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, true);
+  le(9); poser(janvier({ depenses: [P("co", "Courses", 30000, [{ id: "o", montant: 2000, note: "", date: "2027-01-08" }])] })); faire("op-ouvrir", { e: "co", v: "o" }); assert.doesNotMatch(feuille(), /cette dépense était déjà partie/); faire("op-date", {}, el("2027-01-03")); assert.match(feuille(), /cette dépense était déjà partie/); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, true);
 });
 
 test("l’argent parti sans être noté se range dans les postes choisis, au centime", () => {
@@ -51,9 +51,9 @@ test("une dépense notée que la banque n’a pas encore retirée reste à retir
   le(12); poser(janvier({ depenses: [P("co", "Courses", 30000, [{ id: "o", montant: 6000, note: "", date: "2027-01-11" }])] })); const avant = fin(); faire("soldes", {}); faire("solde-neuf", { v: "cc" }, el("1000")); suite(); assert.match(feuille(), /^60 € de plus que prévu .*Tu as noté Courses, 60 € ?\. Ta banque l’a déjà retiré \? Pas encore Oui, c’est autre chose/); faire("soldes-ok", {}, el()); assert.match(bulle(), /d’où viennent ces 60 €/, "rien n’est répondu à sa place"); faire("arrive-de", { v: "route" }); faire("soldes-ok", {}, el());
   assert.equal(M().depenses[0].ops[0].inclus, undefined); assert.equal(fin(), avant);
 });
-test("une charge datée du 5 n’est jamais cochée toute seule : la liste la montre, la personne coche, puis on demande le reste", () => {
+test("une charge datée du 5 est déjà cochée le 12 : la liste le dit, la personne vérifie, puis on demande le reste", () => {
   le(12); poser(janvier({ comptes: [C(100000, "2027-01-02")], charges: [L("lo", "Loyer", 60000, "avenir", { jour: 5 }), L("in", "Internet", 3000, "avenir", { jour: 20 })] })); faire("soldes", {}); faire("solde-neuf", { v: "cc" }, el("371,20"));
-  suite(); assert.match(feuille(), /^Qu’est-ce qui est passé \? Revenir Il y a 628,80 € de moins que prévu\..*Loyer le 5 −600 € Internet le 20 −30 € Il reste 628,80 € partis à expliquer\. Rien de tout ça, continuer$/); assert.doesNotMatch(nav.feuilles.at(-1).vue(), /aria-checked="true"/); faire("solde-passe", { v: "lo" }); assert.match(feuille(), /Il reste 28,80 € partis à expliquer\. Continuer$/); suite(); assert.match(feuille(), /^28,80 € de moins que prévu/); faire("ecart-ou", { v: "co" }); faire("soldes-ok", {}, el()); assert.deepEqual(M().charges.map((c) => c.etat), ["inclus", "avenir"]); assert.equal(fin(), 100000 - 63000 - 40000);
+  suite(); assert.match(feuille(), /^Qu’est-ce qui est passé \? Revenir Il y a 28,80 € de moins que prévu\..*J’ai coché ce qui devait partir avant aujourd’hui.*Loyer le 5 −600 € Internet le 20 −30 € Il reste 28,80 € partis à expliquer\. Continuer$/); assert.match(nav.feuilles.at(-1).vue(), /data-v="lo" role="checkbox" aria-checked="true"/); assert.doesNotMatch(nav.feuilles.at(-1).vue(), /data-v="in" role="checkbox" aria-checked="true"/); faire("solde-passe", { v: "lo" }); assert.match(feuille(), /Il reste 628,80 € partis à expliquer/); faire("solde-passe", { v: "lo" }); assert.match(feuille(), /Il reste 28,80 € partis à expliquer\. Continuer$/); suite(); assert.match(feuille(), /^28,80 € de moins que prévu/); faire("ecart-ou", { v: "co" }); faire("soldes-ok", {}, el()); assert.deepEqual(M().charges.map((c) => c.etat), ["inclus", "avenir"]); assert.equal(fin(), 100000 - 63000 - 40000);
 });
 
 test("à découvert : le signe se met avant le montant, et reste quand on retape", () => {

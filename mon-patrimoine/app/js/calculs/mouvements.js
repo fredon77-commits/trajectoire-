@@ -282,6 +282,8 @@ export function modifierLigne(avant, apres, { quoi = null, idOp, jour = jourDe()
 const plat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const ENV = { pea: "pea", "pea-pme": "pea", cto: "cto", "assurance-vie": "assurance-vie", capitalisation: "assurance-vie", "assurance-vie-lux": "assurance-vie", per: "per" }, ENV_GROUPE = { disponible: "livret", crypto: "crypto", metaux: "metaux", projets: "crowdfunding", immobilier: "immobilier", objets: "objets", retraite: "retraite" };
 export const enveloppeDe = (a) => (classeDe(a).groupe === "disponible" ? "livret" : a.enveloppe || ENV[a.classe] || ENV_GROUPE[classeDe(a).groupe] || "autre");
+/** La famille où l'on cherche cet argent. Un fonds logé dans une assurance vie est dans l'assurance vie ; l'argent d'une vente pas encore replacé est disponible. */
+export const familleDe = (a) => { const c = classeDe(a), e = enveloppeDe(a); return c.id === "especes-titres" ? "disponible" : !c.financier ? c.groupe : e === "assurance-vie" ? "assurance" : e === "per" ? "retraite" : c.groupe; };
 export const clePortefeuille = (a, premier = "") => `${enveloppeDe(a)}|${plat(a.plateforme)}|${a.qui || premier || ""}`;
 const dedans = (E, cle) => (a) => !classeDe(a).dette && clePortefeuille(a, E.personnes?.[0]?.id) === cle;
 // Ce que la personne a dit de l'enveloppe (date d'ouverture, total versé) suit ses lignes. Si la nouvelle place a déjà ses propres informations, elles restent.

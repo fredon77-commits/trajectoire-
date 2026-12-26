@@ -182,7 +182,7 @@ mois | dépensé : courses 61, essence 30, kebab 8 => payé 61 Courses + payé 3
 # 3e. des dépenses, dont une sans poste
 * mois | kebab 9,50, essence 20 et 45 euros de baskets => ?payé
 * mois | kebab 9,50, essence 20 et 45 euros de baskets / >Déjà payé / >Autres dépenses => payé 9.5 Restaurant + payé 20 Essence + payé 45 Autres dépenses
-mois | essence 20, kebab 9,50 => ?payé
+mois | essence 20, kebab 9,50 => payé 20 Essence + payé 9.5 Restaurant
 mois | pizza 14, essence 30 et 12 de pain => ?payé
 mois | essence 40 et 25 euros de courses / >Déjà payé => payé 40 Essence + payé 25 Courses
 mois | 45 euros de baskets, essence 20 et kebab 9,50 / >Déjà payé / >Autres dépenses => payé 45 Autres dépenses + payé 20 Essence + payé 9.5 Restaurant
@@ -358,13 +358,13 @@ nu | j'ai 300 euros de bitcoin / j'ai 6400 sur le livret a => actif bitcoin « B
 
 # 5b. une autre phrase fait tomber la question
 * mois | 15 euros de tabac / j'ai payé 40 de courses => payé 40 Courses && !tabac.*\\?
-mois | 12 euros de pain / le loyer est passé => Loyer passée && !pain.*\\?
-mois | 12 euros de pain / la paye est arrivée => Salaire arrivé && !pain.*\\?
+mois | 112 euros de pain / le loyer est passé => Loyer passée && !pain.*\\?
+mois | 112 euros de pain / la paye est arrivée => Salaire arrivé && !pain.*\\?
 mois | 45 euros de baskets / j'ai payé 20 d'essence => payé 20 Essence && !baskets.*\\?
 joint | 230 de courses / karim a viré 800 sur le joint => virement 800 cn>cj && !230.*\\?
 poches | 45 euros de baskets / j'ai versé 100 sur le livret A => Livret A 3100 + versé 100 Livret A && !baskets.*\\?
-mois | 12 euros de pain / combien il me reste ? / j'ai payé 40 de courses => payé 40 Courses && !pain.*\\?
-mois | 12 euros de pain / j'ai 1450 sur mon compte => solde 1450 && !pain.*\\?
+mois | 112 euros de pain / combien il me reste ? / j'ai payé 40 de courses => payé 40 Courses && !pain.*\\?
+mois | 112 euros de pain / j'ai 1450 sur mon compte => solde 1450 && !pain.*\\?
 mois | j'ai reçu 80 de tante lucie / le loyer est passé / la caf est arrivée => Loyer passée + CAF arrivé + revenu Tante lucie 80 arrivé une fois
 
 # 5c. « non, j'ai ajouté 200 »
@@ -417,11 +417,11 @@ mois | plein payé 61 => payé 61 Essence
 mois | essence c'est payé 40 => payé 40 Essence
 
 # 6c. « non 16 » corrige la dernière dépense, une seule question reste
-* mois | courses 41 / j'ai payé 60 euros d'essence / non 16 euros => payé 16 Essence && !41.*41
+* mois | courses 41 / j'ai payé 60 euros d'essence / non 16 euros => payé 16 Essence + payé 41 Courses
 mois | j'ai payé 60 euros d'essence / non 16 euros => payé 16 Essence
 mois | j'ai payé 60 d'essence / non 16 => payé 16 Essence
 mois | j'ai payé 60 de courses / non seize euros => payé 16 Courses
-mois | 12 euros de pain / j'ai payé 60 d'essence / non 16 => payé 16 Essence && !pain.*pain
+mois | 12 euros de pain / j'ai payé 60 d'essence / non 16 => payé 12 Courses + payé 16 Essence
 mois | 45 euros de baskets / j'ai payé 30 de courses / non 13 euros => payé 13 Courses && !baskets.*baskets
 mois | j'ai payé 60 euros de resto / pardon 16 => payé 16 Restaurant
 mois | j'ai payé 60 euros de resto / non c'est 16 => payé 16 Restaurant
@@ -854,14 +854,14 @@ vierge | je veux remplir les étapes avec toi => :Dis-moi chaque compte
 arrivees | remplis les étapes avec moi => :revenu
 
 # 11l. une seule question à la fois
-* mois | kebab 9 euros 50 / clopes 12 euros 50 / macdo 13 euros 90 => ?Macdo && :une par une && rien
-mois | pain 3 euros / tabac 12 euros / biere 5 euros => ?Bi[eè]re && :une par une && rien
-mois | kebab 9 euros 50 / clopes 12 euros 50 => ?Clopes && !une par une && rien
-mois | kebab 9 euros 50 / clopes 12 euros 50 / >Déjà payé / >Autres dépenses => payé 9.5 Restaurant + payé 12.5 Autres dépenses
-mois | kebab 9 euros 50 / clopes 12 euros 50 / macdo 13 euros 90 / fleurs 20 euros => ?Fleurs && !Kebab && rien
-mois | kebab 9 euros 50 / j'ai payé 40 euros de courses => payé 40 Courses && :Kebab
-mois | kebab 9 euros 50 / internet 32 par mois => Internet 32 && :Kebab
-mois | kebab 9 euros 50 / combien il me reste => ?Kebab && rien
+* mois | kebab 109 euros 50 / clopes 112 euros 50 / macdo 113 euros 90 => ?Macdo && :une par une && rien
+mois | pain 103 euros / tabac 112 euros / biere 105 euros => ?Bi[eè]re && :une par une && rien
+mois | kebab 109 euros 50 / clopes 112 euros 50 => ?Clopes && !une par une && rien
+mois | kebab 109 euros 50 / clopes 112 euros 50 / >Déjà payé / >Autres dépenses => payé 109.5 Restaurant + payé 112.5 Autres dépenses
+mois | kebab 109 euros 50 / clopes 112 euros 50 / macdo 113 euros 90 / fleurs 120 euros => ?Fleurs && !Kebab && rien
+mois | kebab 109 euros 50 / j'ai payé 40 euros de courses => payé 40 Courses && :Kebab
+mois | kebab 109 euros 50 / internet 32 par mois => Internet 32 && :Kebab
+mois | kebab 109 euros 50 / combien il me reste => ?Kebab && rien
 
 # 11m. « piasses », « dollars », « pis »
 * posee | bon ben j'ai 1320 piasses dans mon compte chèques => solde 1320
@@ -895,7 +895,7 @@ retraite | combien pour le loyer / j'ai pas entendu => :450 €
 * retraite | alors pour les charges euh j'ai le loyer c'est 600 euh non 640 euros et puis l'électricité 58 la mutuelle attends 92 euros => Loyer 640 + Électricité 58 + Mutuelle 92
 * retraite | alors pour les courses je compte euh trois cents euros enfin 320 plutôt par mois => budget Courses 320
 * mois | jai mis 22 dessence et 12 au ciné => ?22|Ciné && rien
-* mois | macdo treize quatre-vingt-dix => ?13,90 && rien
+* mois | macdo treize quatre-vingt-dix => payé 13.9 Restaurant
 mois | j'ai mis euh 30 euros d'essence => payé 30 Essence
 mois | la mutuelle c'est 45 non 48,50 euros => Mutuelle 48.5
 mois | alors euh le loyer attends 612 euros => Loyer 612
@@ -903,7 +903,7 @@ mois | internet 30 enfin 33 euros => Internet 33
 mois | j'ai payé 18 euros au resto et 25 de lessence => payé 18 Restaurant + payé 25 Essence
 mois | l'oyer 640 => Loyer 640
 mois | bonjour alors sur mon compte j'ai neuf cent quinze euros => solde 915
-mois | kebab neuf cinquante => ?9,50 && rien
+mois | kebab neuf cinquante => payé 9.5 Restaurant
 mois | j'ai dépensé euh voyons 14 euros de resto => payé 14 Restaurant
 mois | j'ai payé vingt euros je crois oui vingt euros de courses => payé 20 Courses
 

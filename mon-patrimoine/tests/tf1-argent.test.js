@@ -2,7 +2,7 @@
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-26T10:00:00") });
-const { monde, propres } = await import("./pepite-aide.js"), { fil, ecrit } = await import("./pepite-fil.js"), Etat = await import("../app/js/etat.js"), Budget = await import("../app/js/calculs/budget.js");
+const { monde, propres, figer } = await import("./pepite-aide.js"), { fil, ecrit } = await import("./pepite-fil.js"), Etat = await import("../app/js/etat.js"), Budget = await import("../app/js/calculs/budget.js");
 const { reperer } = await import("../app/js/pepite/nombres.js"), { positions, periode } = await import("../app/js/calculs/performance.js"), { dureeMois, aMettre } = await import("../app/js/calculs/epargne.js");
 
 const le = (jour) => mock.timers.setTime(new Date(jour).getTime()), nb = (n) => Math.round(n * 100);
@@ -10,7 +10,7 @@ const ligne = (l) => ([nom, montant, jour, o = {}], i) => ({ id: `${l}${i}`, nom
 const poste = ([nom, budget, ops = [], o = {}], i) => ({ id: `d${i}`, nom, icone: "tag", budget: nb(budget), compte: "cc", ops: ops.map(([montant, date, p = {}], k) => ({ id: `o${i}${k}`, montant: nb(montant), note: "", date, ...p })), ...o });
 /** Un mois en une ligne : soldes { id: [nom, solde, le] }, revenus, charges, depenses. */
 const unMois = (cle, { comptes, revenus = [], charges = [], depenses = [], ...o }) => ({ cle, comptes: Object.entries(comptes).map(([id, [nom, solde, soldeLe]]) => ({ id, personne: "p1", nom, solde: nb(solde), soldeLe })), revenus: revenus.map(ligne("r")), charges: charges.map(ligne("c")), depenses: depenses.map(poste), versements: [], virementsFaits: [], matelas: null, etapes: { comptes: true, charges: true, depenses: true, revenus: true, matelas: true }, genere: 1766700000000, plan: null, ...o });
-function poser(jour, parcours, ...mois) { le(jour); monde("vide", parcours); Etat.E.mois = Object.fromEntries(mois.map((m) => [m.cle, m])); Etat.E.courant = mois.at(-1).cle; return Etat.M(); }
+function poser(jour, parcours, ...mois) { le(jour); monde("vide", parcours); Etat.E.mois = Object.fromEntries(mois.map((m) => [m.cle, m])); Etat.E.courant = mois.at(-1).cle; figer(); return Etat.M(); }
 /** Chaque phrase dans une conversation neuve, sur le même téléphone : la réponse attendue, et rien d'écrit. */
 async function chacune(phrases, attendu, avant = []) { for (const q of phrases) { const x = ecrit(), f = fil(); for (const a of avant) await f.parle(a); const r = await f.parle(q); assert.match(r, attendu, `« ${q} » : ${r}`); assert.equal(ecrit(), x, `« ${q} » a écrit quelque chose`); } }
 async function suite(phrases) { const f = fil(), R = []; for (const p of phrases) R.push(p.startsWith(">") ? await f.toucher(p.slice(1)) : await f.parle(p)); return R; }

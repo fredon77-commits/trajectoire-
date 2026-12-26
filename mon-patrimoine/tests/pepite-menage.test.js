@@ -1,7 +1,7 @@
 // Un seul patrimoine net, le même que la page ; les écrans retirés dits simplement ; plus de voix. Tout est inventé.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { monde, propres, E, M, CLE } from "./pepite-aide.js";
+import { monde, propres, E, M, CLE, figer } from "./pepite-aide.js";
 import { nu } from "../app/js/pepite/mots.js";
 import { fil } from "./pepite-fil.js";
 import { ouvrir, dire, ecrire, faire, F } from "./pepite-dictee.js";
@@ -17,11 +17,11 @@ test("« combien je possède » : partout le total de la page, comptes du mois c
   }
 });
 test("ma répartition : ses parts, en chiffres, et le total fait cent", async () => {
-  for (const q of ["ma répartition", "ouvre ma répartition", "comment est réparti mon argent ?", "mon patrimoine est réparti comment ?", "la répartition de mon patrimoine", "mon argent il est réparti comment", "comment je suis réparti ?", "montre-moi ma répartition"]) { const r = await dite(q), P = [...r.matchAll(/ : (\d+(?:,\d)?) %/g)].map((x) => +x[1].replace(",", ".")); assert.ok(P.length > 1, `${q} : ${r}`); assert.ok(Math.abs(P.reduce((a, b) => a + b, 0) - 100) <= 1, `${q} : ${P}`); assert.match(r, /Comptes du mois/, q); }
+  for (const q of ["ma répartition", "ouvre ma répartition", "comment est réparti mon argent ?", "mon patrimoine est réparti comment ?", "la répartition de mon patrimoine", "mon argent il est réparti comment", "comment je suis réparti ?", "montre-moi ma répartition"]) { const r = await dite(q), P = [...r.matchAll(/ : (\d+(?:,\d)?) %/g)].map((x) => +x[1].replace(",", ".")); assert.ok(P.length > 1, `${q} : ${r}`); assert.ok(Math.abs(P.reduce((a, b) => a + b, 0) - 100) <= 1, `${q} : ${P}`); assert.match(r, /- Argent disponible : /, q); }
 });
 test("ce que ses biens ont gagné : le calcul de la page ; sur un jour ou une semaine, elle dit qu'elle ne le suit pas", async () => {
   riche(); const g = periode(positions(E(), { vue: "biens" }), "achat").g; assert.ok(g > 0); assert.match(await dite("combien mon patrimoine a gagné depuis l'achat ?"), new RegExp(eur(g)));
-  for (const q of ["combien mon patrimoine a pris depuis hier ?", "mes placements sur 7 jours", "mes placements ont gagné combien aujourd'hui", "combien j'ai gagné cette semaine avec mes placements", "mon meilleur placement aujourd'hui", "mes placements ont perdu combien depuis hier", "combien mon patrimoine a bougé cette semaine ?", "combien mes placements ont gagné depuis hier ?"]) assert.match(await dite(q), /^Je ne suis pas tes placements au jour le jour/, q);
+  for (const q of ["combien mon patrimoine a pris depuis hier ?", "mes placements sur 7 jours", "mes placements ont gagné combien aujourd'hui", "combien j'ai gagné cette semaine avec mes placements", "mon meilleur placement aujourd'hui", "mes placements ont perdu combien depuis hier", "combien mon patrimoine a bougé cette semaine ?", "combien mes placements ont gagné depuis hier ?"]) assert.match(await dite(q), /^Je n’ai pas de prix assez récents/, q);
 });
 test("un prêt familial sans taux vaut zéro : elle dit ce qu'il reste, sans intérêts inventés", async () => {
   for (const q of ["combien je dois à mes parents ?", "il me reste combien à rembourser à mes parents ?", "combien d'intérêts il me reste sur le prêt de mes parents ?", "combien va me coûter le prêt de mes parents ?"]) { const r = await dite(q, [pret()]); assert.match(r, /12 000 €|sans intérêts|0 €/, `${q} : ${r}`); assert.doesNotMatch(r, /quel taux|donne-moi le taux/i, q); }
@@ -29,16 +29,21 @@ test("un prêt familial sans taux vaut zéro : elle dit ce qu'il reste, sans int
 });
 
 const DITS = {
-  bouclier: ["bouclier", "ouvre mon bouclier", "où en est mon bouclier ?", "c'est quoi mon bouclier ?", "j'ai récupéré combien de ma mise ?", "mon bouclier de bitcoin", "montre le bouclier", "voir mon bouclier"],
   frais: ["mes frais", "ouvre mes frais", "combien me coutent mes placements en frais", "combien de frais je paie", "quels frais je paye sur mes placements", "montre-moi les frais de mon PEA", "les frais de mes placements", "combien de frais sur mon PEA"],
   comparateur: ["ouvre le comparateur de plateformes", "où est le comparateur de frais ?", "comparateur", "le comparateur de courtiers", "montre moi le comparateur", "je veux voir le comparateur", "ouvre le comparateur", "il est où le comparateur ?"],
   capital: ["je veux vivre de mon capital", "est-ce que je peux vivre de mon capital ?", "combien de temps je peux vivre de mon capital", "vivre de mes placements", "vivre sur mon capital", "je pourrais vivre de mes rentes ?", "ouvre vivre de mon capital", "simule vivre de mon capital"],
   prix: ["effet des prix", "montre-moi l'effet des prix", "simule l'inflation sur 10 000 euros", "ouvre l'effet des prix", "l'effet de la hausse des prix", "simulateur effet des prix", "voir l'effet des prix", "calcule l'effet des prix"],
   equilibre: ["rééquilibrer mon portefeuille", "ouvre rééquilibrer", "aide-moi à rééquilibrer mon patrimoine", "rééquilibre mes placements", "je veux rééquilibrer", "rééquilibrage de mon portefeuille", "comment rééquilibrer mon pea", "rééquilibrer"],
-  meteo: ["météo du patrimoine", "quelle est la météo de mon patrimoine ?", "la météo de mes placements", "météo de mon portefeuille", "ouvre la météo du patrimoine", "montre la météo de mon argent", "la météo du portefeuille", "meteo patrimoine"],
   projets: ["ajoute un projet voiture", "crée un objectif vacances", "ajoute un nouveau projet", "note un projet maison", "enregistre mon projet", "crée un projet", "ajoute un objectif", "crée un nouvel objectif vacances"],
   voix: ["parle à voix haute", "parle", "réponds-moi à l'oral", "coupe la voix", "active la voix", "lis moi ta réponse", "arrête de parler", "tu peux parler à voix haute ?", "coupe le son", "remets la voix"],
 };
+const MONTRES = {
+  bouclier: ["bouclier", "ouvre mon bouclier", "où en est mon bouclier ?", "c'est quoi mon bouclier ?", "j'ai récupéré combien de ma mise ?", "mon bouclier de bitcoin", "montre le bouclier", "voir mon bouclier"],
+  meteo: ["météo du patrimoine", "quelle est la météo de mon patrimoine ?", "la météo de mes placements", "météo de mon portefeuille", "ouvre la météo du patrimoine", "montre la météo de mon argent", "la météo du portefeuille", "meteo patrimoine"],
+};
+test("bouclier et météo : elle répond avec les chiffres de la page Patrimoine, et ne change rien", async () => {
+  for (const [quoi, L] of Object.entries(MONTRES)) for (const q of L) { riche(); const avant = JSON.stringify(E()), r = await fil().parle(q); assert.match(r, quoi === "bouclier" ? /la part de ta mise que tes ventes t’ont déjà rendue/ : /en hausse|en baisse/i, `${q} : ${r}`); assert.doesNotMatch(r, /Il n’y a pas de/, q); assert.equal(JSON.stringify(E()), avant, q); }
+});
 for (const [quoi, L] of Object.entries(DITS)) test(`${quoi} : elle dit que l'appli ne le fait pas, et ne change rien`, async () => {
   for (const q of L) { riche(); const avant = JSON.stringify(E()), r = await fil().parle(q); assert.ok(r.startsWith(propres(ABSENTS[quoi])), `${q} : ${r}`); assert.equal(JSON.stringify(E()), avant, q); }
 });
@@ -90,7 +95,7 @@ test("plusieurs sommes, plusieurs jours : chaque somme garde son jour, ou rien n
   const lu = async (q) => { MONDES.mois(); const f = fil(), n = ops().length, r = [await f.parle(q)]; if (/déjà payé, ou/.test(r[0])) r.push(await f.parle("Déjà payé")); r.push(await f.parle("oui")); return { r: r.join(" "), L: ops().slice().filter((o) => !["o1", "o2"].includes(o.id)).map((o) => [o.montant / 100, o.date]) }; };
   const { auj } = await import("../app/js/etat.js"), ici = +auj().slice(8), j = (n) => jour(n); if (ici < 15) return;
   for (const [q, A] of [["j'ai payé 8 euros de courses le 12 puis 3 le 14", [[8, 12], [3, 14]]], ["courses 8 le 12 puis 3 le 14", [[8, 12], [3, 14]]], ["resto 20 le 3 et 15 le 9", [[20, 3], [15, 9]]], ["j'ai dépensé 12 euros d'essence le 2 et 30 le 10", [[12, 2], [30, 10]]], ["essence 40 le 3, 45 le 8 et 50 le 11", [[40, 3], [45, 8], [50, 11]]], ["j'ai fait 20 € de courses le 1er et 35 € le 4", [[20, 1], [35, 4]]], ["j'ai payé 30 euros de courses le 4 et 12 euros d'essence le 6", [[30, 4], [12, 6]]], ["12 euros de resto le 5, 9 le 6", [[12, 5], [9, 6]]]]) { const { L, r } = await lu(q); for (const [v, d] of A) assert.ok(L.some(([a, b]) => a === v && b === j(d)), `${q} : ${v} le ${d}, ${JSON.stringify(L)} ${r}`); }
-  for (const q of ["loyer 600 le 5 et 45 le 10", "salaire 800 le 5 et 900 le 20", "commission 8 le 12 puis 3 le 14", "deux fois 8 euros de commission le 12 puis 3 le 14"]) { MONDES.mois(); const avant = JSON.stringify(M()); assert.match(await fil().parle(q), /une somme et son jour à la fois/, q); assert.equal(JSON.stringify(M()), avant, q); }
+  for (const q of ["loyer 600 le 5 et 45 le 10", "salaire 800 le 5 et 900 le 20", "commission 8 le 12 puis 3 le 14", "deux fois 8 euros de commission le 12 puis 3 le 14"]) { MONDES.mois(); figer(); const avant = JSON.stringify(M()); assert.match(await fil().parle(q), /une somme et son jour à la fois/, q); assert.equal(JSON.stringify(M()), avant, q); }
 });
 test("un jour de la semaine vaut pour la dépense qu'il suit, même au milieu d'une liste", async () => {
   const { auj } = await import("../app/js/etat.js"), passe = (k) => { const d = new Date(`${auj()}T12:00`); d.setDate(d.getDate() - ((d.getDay() - k + 7) % 7 || 7)); return auj(d); }; if (+auj().slice(8) < 8) return; // sinon, ces jours tombent dans le mois d'avant, et elle demande

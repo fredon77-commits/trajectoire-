@@ -11,7 +11,7 @@ export async function lirePdf(octets, { motDePasse, titres } = {}) {
   const borner = (p) => { let t; return Promise.race([p, new Promise((_, non) => { t = setTimeout(() => non(new Refus("Ce PDF est trop long à lire. Prends plutôt un export CSV ou OFX.")), Math.max(1, fin - Date.now())); })]).finally(() => clearTimeout(t)); };
   try {
     let doc; try { doc = await borner(tache.promise); } catch (e) {
-      if (e?.name === "PasswordException") throw Object.assign(new Refus(motDePasse ? "Ce n'est pas le bon mot de passe." : "Ce PDF est protégé par un mot de passe. Tape-le ici : il reste sur ton téléphone."), { motDePasse: motDePasse ? "faux" : "demande" });
+      if (e?.name === "PasswordException") throw Object.assign(new Refus(motDePasse ? "Ce n'est pas le bon mot de passe." : "Ce PDF est protégé par un mot de passe. Tape-le ici : il reste sur ton appareil."), { motDePasse: motDePasse ? "faux" : "demande" });
       if (e instanceof Refus) throw e; throw new Refus("Ce PDF est abîmé ou incomplet. Télécharge-le à nouveau.");
     }
     if (doc.numPages > PAGES) throw new Refus(`Ce PDF a plus de ${PAGES} pages. Demande une période plus courte à ta banque.`);

@@ -8,11 +8,13 @@ import { GROUPES } from "../contenu/classes.js";
 import { h, eur, pct, data, pastille, agir, jourLocal, vibrer } from "../ui.js";
 import { sens, prixUnite, trajet } from "./graphes.js";
 import { envNom } from "./plan.js";
+import { grand } from "../grand.js";
 
 export { portefeuilles };
 export const G = Object.fromEntries(GROUPES.map((g) => [g.id, g]));
-export const PERIODES = [["1m", "1 mois", "en 1 mois"], ["1a", "1 an", "en 1 an"], ["5a", "5 ans", "en 5 ans"], ["10a", "10 ans", "en 10 ans"], ["achat", "Depuis l’achat", "depuis l’achat"]];
-export const V = { qui: "tous" };
+// Le dernier mot est le nom court, quand il y a trop de boutons pour écrire les longs sur un téléphone.
+export const PERIODES = [["1j", "1 jour", "en 1 jour", "1 j"], ["7j", "7 jours", "en 7 jours", "7 j"], ["1m", "1 mois", "en 1 mois", "1 mois"], ["1a", "1 an", "en 1 an", "1 an"], ["5a", "5 ans", "en 5 ans", "5 ans"], ["10a", "10 ans", "en 10 ans", "10 ans"], ["achat", "Depuis l’achat", "depuis l’achat", "Achat"]];
+export const V = { qui: "tous", vue: "tout" };
 export const quiVu = () => { if (V.qui !== "tous" && !E.personnes.some((p) => p.id === V.qui)) V.qui = "tous"; return V.qui; }; // une personne supprimée ne filtre plus rien
 // Un même calcul sert souvent plusieurs fois dans un dessin : on le garde jusqu'à la fin de ce dessin, jamais plus.
 const numeros = new WeakMap(); let garde = null, nb = 0;
@@ -24,7 +26,7 @@ export const lignes = (vue = "tout", qui = quiVu()) => positions(E, { qui, vue, 
 export const position = (id) => positions(E, { qui: "tous", vue: "biens", cours: instantane() }).find((p) => p.id === id);
 // Le dernier choix de la personne s'il est possible ici, sinon un an, sinon depuis l'achat.
 export const cle = (L) => choisie(periodesVues(L));
-export const choisie = (P) => { const c = E.reglages.periode; return P.includes(c) ? c : ["1a", "achat", "1m", "5a", "10a"].find((x) => P.includes(x)) || "achat"; };
+export const choisie = (P) => { const c = E.reglages.periode; return P.includes(c) ? c : ["1a", "achat", "1m", "5a", "10a", "7j", "1j"].find((x) => P.includes(x)) || "achat"; };
 
 // Une crypto ou une pièce d'or n'est pas une part : on parle alors de prix à l'unité.
 export const enParts = (c) => c.groupe !== "crypto" && !["or", "argent", "platine"].includes(c.id);
@@ -44,8 +46,9 @@ export const pourquoiVide = (r, a = null) => VIDE[a && onVerse(a) ? { date: "ouv
 export const petit = (r, p, verse = !!p && onVerse(p.a, p.c)) => (p?.inconnue ? "" : r.raison === "interets" || (p?.nature?.startsWith("garanti") && r.g === 0) ? `<small class="nul">stable</small>` : r.g === 0 ? `<small class="nul">inchangé</small>` : r.g === null ? `<small class="nul">${r.raison === "mise" ? (verse ? "combien versé ?" : "prix d’achat ?") : r.raison === "date" ? "date ?" : "au prix d’achat"}</small>` : `<small class="${sens(r.g)}">${E.reglages.discret && r.p !== null ? pc(r.p) : eur(r.g, { signe: true, rond: Math.abs(r.g) >= 100000 })}</small>`);
 
 // Une période ne se propose que si l'histoire connue remonte assez loin. Une seule possible : aucun bouton.
-export const barrePeriodes = (c, vues, noms = {}) => (vues.length < 2 ? "" : `<div class="periodes" role="radiogroup" aria-label="Période">${PERIODES.filter(([v]) => vues.includes(v)).map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === c}" data-a="pat-periode" data-v="${v}">${noms[v] || t}</button>`).join("")}</div>`);
-export const periodesVues = (L) => PERIODES.map((p) => p[0]).filter((c) => { const r = periode(L, c); return r.g !== null && r.serie.length > 1 && (c === "achat" || (!!r.depuis && r.depuis <= debutDe(c))); });
+export const barrePeriodes = (c, vues, noms = {}) => (vues.length < 2 ? "" : `<div class="periodes${vues.length > 4 ? " serre" : ""}" role="radiogroup" aria-label="Période">${PERIODES.filter(([v]) => vues.includes(v)).map(([v, t, , court]) => `<button type="button" role="radio" aria-checked="${v === c}" data-a="pat-periode" data-v="${v}"${vues.length > 4 && !grand() ? ` aria-label="${noms[v] || t}"` : ""}>${vues.length > 4 && !grand() ? (noms[v] ? "Début" : court) : noms[v] || t}</button>`).join("")}</div>`);
+const COURTES = ["1j", "7j"]; // un jour ou une semaine : seulement si toutes les lignes ont un prix assez frais
+export const periodesVues = (L) => PERIODES.map((p) => p[0]).filter((c) => { const r = periode(L, c); return r.g !== null && r.serie.length > 1 && (c === "achat" || (!!r.depuis && r.depuis <= debutDe(c) && (!COURTES.includes(c) || r.complet))); });
 agir({ "pat-periode": (d) => { vibrer(6); maj(() => { E.reglages.periode = d.v; }); } });
 
 // La courbe du gain, hors versements : la même série que le gain écrit au-dessus. Un retrait, une vente ou un apport n'y fait jamais une marche.
@@ -61,15 +64,17 @@ export const joursDepuis = (d) => (d ? Math.max(0, Math.round((+jourLocal(auj())
 export const mouvant = (p) => p.valeur > 0 && (p.parts || p.nature === "variable") && !vendue(p);
 export const vieuxPrix = (p) => mouvant(p) && p.prixJour && joursDepuis(p.prixJour) > 60;
 export const prixDu = (d, parts = true) => { const x = jourLocal(d), m = x.toLocaleDateString("fr-FR", { month: "long", ...(Date.now() - x > 300 * 864e5 ? { year: "numeric" } : {}) }); return `${parts ? "prix" : "montant"} ${/^[aeiouyéh]/i.test(m) ? "d’" : "de "}${m}`; };
+export const familleCrypto = (p) => ({ bitcoin: "bitcoin", ethereum: "ethereum", stablecoin: "stables" })[p.c.id] || "autres";
+export const CRYPTOS = { bitcoin: ["Bitcoin", 8], ethereum: ["Ethereum", 1], autres: ["Autres cryptos", 5], stables: ["Cryptos stables", 3] };
 // Où est rangée une ligne, en quelques mots.
 export const rangement = (a, c = classeDe(a)) => [a.enveloppe && a.enveloppe !== "livret" && envNom(a.enveloppe) !== a.nom ? envNom(a.enveloppe) : c.nom !== a.nom ? c.nom : "", a.plateforme].filter(Boolean).join(", ");
 export const combien = (q) => (E.reglages.discret ? "•••" : (q ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 8 }));
 export const prenom = (qui) => (E.personnes.length > 1 && E.personnes.find((p) => p.id === (qui || E.personnes[0].id))?.nom) || "";
 // Tout est vendu : des parts parties jusqu'à la dernière, ou un bien dont il ne reste rien.
 export const vendue = (p) => (p.parts ? !p.quantite && p.ops.length > 0 : !p.valeur && !p.c.contrat && !p.nature.startsWith("garanti") && p.ops.some((o) => o.t === "vente"));
-// Une ligne à toucher. sous : ce qui la distingue d'une autre du même nom (enveloppe et banque), sinon sa quantité. montre : le montant à écrire quand ce n'est pas celui de la fiche. note : un mot de plus.
-export const ligneActif = (p, c, { sous = true, montre = p.valeur, note = "" } = {}) => {
+// Une ligne à toucher. part : le gain en pourcentage, quand la liste est triée ainsi. sous : ce qui la distingue d'une autre du même nom (enveloppe et banque), sinon sa quantité. montre : le montant à écrire quand ce n'est pas celui de la fiche. note : un mot de plus.
+export const ligneActif = (p, c, { sous = true, montre = p.valeur, note = "", part = false } = {}) => {
   const r = periode([p], c), vieux = vieuxPrix(p) ? `<em>${prixDu(p.prixJour, p.parts)}</em>` : "", t = [sous ? rangement(p.a, p.c) : p.parts ? `${combien(p.quantite)}${p.prix === null ? "" : ` × ${prixUnite(p.prix)}`}` : p.c.nom !== p.nom ? p.c.nom : "", prenom(p.a.qui), note].filter(Boolean).join(", ");
-  return `<button class="actif" data-k="${h(p.id)}"${data({ a: "actif", v: p.id })}>${pastille(p.c.icone, G[p.groupe].serie, 40)}<span><b>${h(p.nom)}</b>${t || vieux ? `<small>${vieux}${vieux && t ? ", " : ""}${h(t)}</small>` : ""}</span><span class="a-v"><b${p.inconnue ? ' class="note"' : ""}>${vendue(p) ? "Vendu" : p.inconnue ? "prix à noter" : eur(montre, { rond: Math.abs(montre) >= 1000000 })}</b>${vendue(p) ? (p.total === null ? "" : `<small class="${sens(p.total)}">${eur(p.total, { signe: true })}</small>`) : (p.nature === "variable" || p.latent !== null) && !(p.nature === "usage" && r.g === null) ? petit(r, p) : ""}</span></button>`;
+  return `<button class="actif" data-k="${h(p.id)}"${data({ a: "actif", v: p.id })}>${pastille(p.c.icone, G[p.groupe].serie, 40)}<span><b>${h(p.nom)}</b>${t || vieux ? `<small>${vieux}${vieux && t ? ", " : ""}${h(t)}</small>` : ""}</span><span class="a-v"><b${p.inconnue ? ' class="note"' : ""}>${vendue(p) ? "Vendu" : p.inconnue ? "prix à noter" : eur(montre, { rond: Math.abs(montre) >= 1000000 })}</b>${vendue(p) ? (p.total === null ? "" : `<small class="${sens(p.total)}">${eur(p.total, { signe: true })}</small>`) : (p.nature === "variable" || p.latent !== null) && !(p.nature === "usage" && r.g === null) ? (part && r.p !== null ? `<small class="${sens(r.g)}">${pc(r.p, { d: 1 })}</small>` : petit(r, p)) : ""}</span></button>`;
 };
 export const ligneDette = (l) => `<button class="actif" data-k="${h(l.a.id)}"${data({ a: "actif", v: l.a.id })}>${pastille(l.c.icone, G[l.c.groupe].serie, 40)}<span><b>${h(l.a.nom)}</b><small>${h([l.a.mensualite ? `${eur(l.a.mensualite)} par mois` : l.c.nom !== l.a.nom ? l.c.nom : "", l.a.plateforme, prenom(l.a.qui)].filter(Boolean).join(", "))}</small></span><span class="a-v"><b>${eur(-l.valeur, { rond: l.valeur >= 1000000 })}</b></span></button>`;

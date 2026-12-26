@@ -10,6 +10,8 @@ export function feuilleValidee(ecran) {
   const n = nouvellePhoto(m, { ...etat.soldesDuJourDe(m), ...V }, []); etat.E.mois[mois] = { ...n, comptes: n.comptes.map((c) => ({ ...c, soldeLe: etat.auj() })) };
 }
 export const propres = (s) => String(s ?? "").replace(/[\u00a0\u202f]/g, " ");
+/** Les charges « à venir » de ces mondes le restent, quel que soit le jour où l'essai tourne : la personne les a dites pas encore passées. La règle de la date a ses essais (deja-parti). */
+export const figer = () => { for (const m of Object.values(etat.E.mois)) { if (m.genere) m.dates = 1; for (const c of m.charges) if (c.etat === "avenir" && !c.reporte) c.main = true; } };
 const L = (id, nom, montant, o = {}) => ({ id, nom, icone: "receipt", montant, etat: "avenir", compte: "cc", ...o }), P = (id, nom, budget, o = {}) => ({ id, nom, icone: "tag", budget, compte: "cc", ops: [], ...o });
 /** vide : rien n'est rempli. simple : un compte, un mois généré. couple : trois comptes, deux personnes. riche : le parcours complet. */
 export function monde(quoi = "simple", parcours = quoi === "riche" ? "patrimoine" : "epargne") {
@@ -28,7 +30,7 @@ export function monde(quoi = "simple", parcours = quoi === "riche" ? "patrimoine
     x.actifs = [a("a1", "livret-a", "Livret A", { valeur: 300000 }), a("a2", "etf", "ETF Monde", { quantite: 10, prix: 50000, prixAchat: 40000, enveloppe: "pea" }), a("a3", "bitcoin", "Bitcoin", { quantite: 0.05, prix: 6000000, prixAchat: 5000000, enveloppe: "crypto" })];
     m.plan = { lignes: [{ id: "l1", nom: "Livret A", montant: 10000, enveloppe: "livret", classe: "livret-a", fait: false }, { id: "l2", nom: "ETF Monde", montant: 20000, enveloppe: "pea", classe: "etf", fait: false }] };
   }
-  x.mois = { [CLE]: m }; etat.remplacer(x); etat.E.courant = CLE; return etat.E;
+  x.mois = { [CLE]: m }; for (const c of m.charges) if (c.etat === "avenir") c.main = true; etat.remplacer(x); etat.E.courant = CLE; figer(); return etat.E;
 }
 
 // Un plan en une ligne courte, une fois passé par le registre : « charges Loyer 600 j5 », « dépense 42 Courses », « ?compte » pour une question.

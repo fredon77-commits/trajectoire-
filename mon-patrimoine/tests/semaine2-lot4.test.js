@@ -53,8 +53,8 @@ test("T3-16 : « au fait c'était 5,20 le pain » corrige, et ne note rien de pl
   for (const q of ["au fait combien il me reste ?", "au fait j'ai payé 12 euros de pain", "au fait mon loyer c'est 860", "le coiffeur m'a pris 21 euros", "l'essence m'a coûté 40 euros"]) assert.equal(lireCorrection(q), null, q);
 });
 test("T3-16 : pendant une question, la somme corrigée est celle qui attend, jamais une dépense d'avant", async () => {
-  for (const [q, c, t] of [["courses 26 euros", "en fait c'était 25 les courses", /^25 € pour « Courses »/], ["crêpes 26 euros", "au fait c'était 25 les crêpes", /^25 € pour « Crêpes »/], ["coiffeur 19 euros", "je me suis trompé, le coiffeur m'a pris 21 euros et non 19.", /^21 € pour « Coiffeur »/]]) { const [, , r] = await dire("j'ai payé 4,20 euros de pain", q, c); assert.match(r, t, c); assert.deepEqual(ops().map((o) => o[1]), [420], c); }
-  await dire("j'ai payé 4,20 euros de pain", "courses 26 euros", "en fait c'était 25 les courses", ">Déjà payé"); assert.deepEqual(ops().map((o) => o[1]), [420, 2500]);
+  for (const [q, c, t] of [["courses 326 euros", "en fait c'était 325 les courses", /^325 € pour « Courses »/], ["crêpes 26 euros", "au fait c'était 25 les crêpes", /^25 € pour « Crêpes »/], ["coiffeur 19 euros", "je me suis trompé, le coiffeur m'a pris 21 euros et non 19.", /^21 € pour « Coiffeur », je les range où/]]) { const [, , r] = await dire("j'ai payé 4,20 euros de pain", q, c); assert.match(r, t, c); assert.deepEqual(ops().map((o) => o[1]), [420], c); }
+  await dire("j'ai payé 4,20 euros de pain", "courses 326 euros", "en fait c'était 325 les courses", ">Déjà payé"); assert.deepEqual(ops().map((o) => o[1]), [420, 32500]);
 });
 test("T3-17 : « et l'électricité ? » après la date de la mutuelle", async () => {
   for (const q of ["Quand ma mutuelle sera-t-elle prélevée ?", "quand passe la mutuelle ?", "la mutuelle c'est quel jour ?"]) { const [, a, b, c] = await dire(q, "Et l'électricité ?", "Et la copropriété ?", "et internet"); assert.match(a, /^Électricité : 95 €, le 8/, q); assert.match(b, /^Copropriété : 120 €, le 10/, q); assert.match(c, /^Internet : 29 €, le 12/, q); }

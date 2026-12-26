@@ -1,7 +1,7 @@
 // Deuxième semaine du test fermé, lot 5 : épargne conseillée, gel, gains par période, écrans. Chaque attendu est compté à la main, tout est inventé.
 import test, { mock } from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
 mock.timers.enable({ apis: ["Date"], now: new Date(2027, 0, 7, 10) });
-const { monde, E, M, propres } = await import("./pepite-aide.js"), { fil } = await import("./pepite-fil.js");
+const { monde, E, M, propres, figer } = await import("./pepite-aide.js"), { fil } = await import("./pepite-fil.js");
 document.getElementById = () => ({ offsetHeight: 0, firstElementChild: null, querySelector: () => null, querySelectorAll: () => [] }); document.querySelectorAll ??= () => []; document.body ??= { append() {} }; globalThis.scrollY = 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
 const Etat = await import("../app/js/etat.js"), Ui = await import("../app/js/ui.js"), { faire, nav, taire } = Ui, Mois = await import("../app/js/ecrans/mois.js"), Bu = await import("../app/js/calculs/budget.js"), Plan = await import("../app/js/ecrans/plan.js"), { constats } = await import("../app/js/calculs/constats.js"), { positions, periode } = await import("../app/js/calculs/performance.js"), { etAutres, fusionnerEffets, gelPhrase, pourLaSuite } = await import("../app/js/pepite/semaine2-5.js");
 const OK = { comptes: 1, charges: 1, depenses: 1, revenus: 1, matelas: 1 }, net = (html) => propres(html.replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]*data-n="(-?\d+)"[^>]*>/g, (_, n) => ` ${n / 100} € `).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").replace(/ ([.,])/g, "$1");
@@ -10,11 +10,11 @@ const L = (id, nom, montant, jour, x = {}) => ({ id, nom, icone: "tag", montant,
 // 6 000 € le 7 janvier, 2 000 € de paye le 29 : 8 000 € fin janvier. Le loyer de 800 € passe le 5 février, avant la paye du 28 (il n'y a pas de 29 en 2027).
 // Matelas 500 €, 800 € gardés pour février : 6 700 € conseillés. Avec 3 000 € déjà mis de côté, il en reste 3 700.
 const janvier = (mis = 0, x = {}) => ({ ...Bu.moisVide("2027-01"), comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: 600000 - mis }], etapes: { ...OK }, genere: +new Date(2027, 0, 2), matelas: 50000, charges: [L("l", "Loyer", 80000, 5, { etat: "inclus" })], revenus: [L("s", "Salaire", 200000, 29)], depenses: [], versements: mis ? [{ id: "v", montant: mis, inclus: true, date: "2027-01-02" }] : [], ...x });
-const poser = (m = janvier(), parcours = "epargne") => { monde("vide", parcours); E().mois = { [m.cle]: m }; E().courant = m.cle; nav.page = "mois"; nav.p = {}; nav.pile = []; nav.feuilles = []; taire(); };
+const poser = (m = janvier(), parcours = "epargne") => { monde("vide", parcours); E().mois = { [m.cle]: m }; E().courant = m.cle; figer(); nav.page = "mois"; nav.p = {}; nav.pile = []; nav.feuilles = []; taire(); };
 const dit = async (q, m = janvier(), parcours) => { poser(m, parcours); return fil().parle(q); }, avant = () => JSON.stringify(E());
 
 // --- T7-1 et T9-2 -------------------------------------------------------------------------------------
-test("T7-1 : « Geler cette épargne » gèle ce qui est affiché, en plus de ce qui est déjà mis de côté", () => {
+test("T7-1 : « Geler ce montant » gèle ce qui est affiché, en plus de ce qui est déjà mis de côté", () => {
   poser(janvier(300000)); const b = Etat.B(); assert.equal(b.fin, 500000); assert.equal(b.epargne, 670000); assert.equal(b.resteAPlacer, 370000); assert.match(carte(), /Déjà mis de côté : 3 000 €, encore 3 700 €/);
   faire("gel-ouvrir"); assert.match(feuille(), /3 700 € gelés, en plus des 3 000 € déjà mis de côté\. Fin de mois : 1 300 €/); faire("gel-ok", {}, el());
   const g = Etat.B(); assert.equal(M().gel, 670000); assert.equal(g.gelReste, 370000); assert.equal(g.finApres, 130000, "la fin du mois baisse vraiment de 3 700 €"); assert.match(carte(), /3700 € gelés.*Déjà mis de côté : 3 000 €\. Avec le gel : 6 700 € en tout/); assert.doesNotMatch(carte(), /c’est fait/);

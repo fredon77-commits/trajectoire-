@@ -32,7 +32,7 @@ function propre(s, ou) {
   assert.ok(!/[\u2012-\u2015]/.test(s), `tiret long : ${ou}`);
   assert.ok(!/\p{Extended_Pictographic}/u.test(s), `emoji : ${ou}`);
   assert.ok(!/ {2}|\.\.\./.test(s), `double espace ou points de suspension : ${ou}`);
-  if (!PLURIEL.has(String(ou).split(".")[0])) assert.ok(!/\b(vous|votre|vos)\b/i.test(s.replace(/vous contacter|vous vendez|rendez-vous/gi, "")), `vouvoiement : ${ou}`);
+  if (!PLURIEL.has(String(ou).split(".")[0])) assert.ok(!/\b(vous|votre|vos)\b/i.test(s.replace(/vous contacter|vous vendez|rendez-vous|« Résilier votre contrat »/gi, "")), `vouvoiement : ${ou}`);
   assert.ok(!/\d[%€]/.test(s), `espace manquante avant % ou € : ${ou}`);
   assert.ok(!/\d\.\d/.test(s.replace(/Starflit 1\.0/g, "")), `virgule décimale attendue : ${ou}`);
 }
@@ -123,7 +123,7 @@ test("faq : le thème budget ne parle jamais d'épargne", () => {
 
 test("faq : le thème appli couvre l'essentiel", () => {
   const tout = FAQ.filter((f) => f.theme === "appli").map((f) => f.q + f.r).join(" ");
-  for (const m of [/téléphone/, /Restaurer/, /parcours/, /import de tes relevés/, /Paiements et abonnements/, /mode démo/, /prestataire agréé/, /Pépite/, /n’est pas ouvert dans cette version/, /Renoncer au contrat ici/, /s’arrête tout seul au bout d’un an/, /contactmonpatrimoine1@gmail\.com/, /tu choisis où tu verses/]) assert.match(tout, m); assert.doesNotMatch(tout, /répartitions? types?|profil de risque/);
+  for (const m of [/téléphone/, /Restaurer/, /parcours/, /import de tes relevés/, /« Résilier votre contrat »/, /« Notification de la résiliation »/, /mode démo/, /ne se connecte pas à ta banque/, /Pépite/, /n’a pas d’espace de discussion/, /Renoncer au contrat ici/, /s’arrête tout seul au bout d’un an/, /contactmonpatrimoine1@gmail\.com/, /tu choisis où tu verses/]) assert.match(tout, m); assert.doesNotMatch(tout, /répartitions? types?|profil de risque/);
 });
 
 test("cohérence : la faq et les taux disent la même chose", () => {

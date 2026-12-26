@@ -20,9 +20,9 @@ test("1. une paye arrivée puis virée sur l'autre compte n'est comptée qu'une 
 });
 test("2. le solde recopié contient une partie de la paye : on demande, et le reste ne bouge pas (440,01 €)", () => {
   le(2026, 11, 10); poser({ ...Bu.moisVide("2026-11"), comptes: [C("a", 10000, "2026-11-10")], etapes: { ...OK }, genere: +new Date(2026, 10, 10, 10), charges: [L("e", "Électricité", 5000), L("t", "Téléphone", 999, { jour: 15 })], depenses: [P("co", "Courses", 20000)], revenus: [L("s", "Salaire", 60000)] }); assert.equal(fin(), 44001);
-  le(2026, 11, 20); faire("soldes", {}); solde("a", "350"); ok(); assert.match(feuille(), /Il reste 250 € arrivés à expliquer\. Rien de tout ça, continuer$/); ok();
-  assert.match(feuille(), /^250 € de plus que prévu .*Cet argent est arrivé sans être noté\. C’était quoi \?/); ok(); assert.equal(M().comptes[0].solde, 10000, "la réponse est attendue"); assert.match(bulle(), /Dis-moi d’où viennent ces 250 €/);
-  faire("arrive-de", { v: "partie:s" }); assert.match(feuille(), /J’attends encore 350 € de « Salaire »/); ok(); assert.equal(fin(), 44001); assert.deepEqual(M().revenus.map((r) => [r.montant, r.etat]).sort((a, b) => a[0] - b[0]), [[25000, "inclus"], [35000, "avenir"]]);
+  le(2026, 11, 20); faire("soldes", {}); solde("a", "350"); ok(); assert.match(feuille(), /Il reste 259,99 € arrivés à expliquer\. Continuer$/, "le téléphone du 15 est déjà coché"); ok();
+  assert.match(feuille(), /^259,99 € de plus que prévu .*Cet argent est arrivé sans être noté\. C’était quoi \?/); ok(); assert.equal(M().comptes[0].solde, 10000, "la réponse est attendue"); assert.match(bulle(), /Dis-moi d’où viennent ces 259,99 €/);
+  faire("arrive-de", { v: "partie:s" }); assert.match(feuille(), /J’attends encore 340,01 € de « Salaire »/); ok(); assert.equal(fin(), 44001); assert.deepEqual(M().revenus.map((r) => [r.montant, r.etat]).sort((a, b) => a[0] - b[0]), [[25999, "inclus"], [34001, "avenir"]]);
   assert.deepEqual(Bu.moisSuivant(M(), "2026-12").revenus.map((r) => r.montant), [60000], "le mois suivant attend le salaire entier");
 });
 test("3. l'argent en trop : une vente, un livret, et un revenu entier coché d'un geste", () => {
@@ -42,19 +42,19 @@ test("4. un compte sorti du rouge : 800 tapé sans signe n'est jamais lu −800 
 });
 test("5. une charge déjà partie du solde n'est pas retirée une deuxième fois : on pose la question", () => {
   le(2026, 11, 20); const m = () => ({ ...Bu.moisVide("2026-11"), comptes: [{ ...C("a", 27000, "2026-11-20"), relu: true }], etapes: { ...OK }, genere: +new Date(2026, 10, 10, 10), charges: [L("e", "Électricité", 5000)], depenses: [], revenus: [] });
-  poser(m()); faire("ligne-ouvrir", { l: "charges", v: "e" }); assert.doesNotMatch(feuille(), /la compte déjà/); faire("f-etat", { o: "1" }); assert.match(feuille(), /Ton solde de 270 €, recopié aujourd’hui, la compte déjà \?/); faire("f-ok", {}, el()); assert.equal(M().charges[0].etat, "avenir"); assert.match(bulle(), /Dis-moi si ton solde la compte déjà/);
+  poser(m()); faire("ligne-ouvrir", { l: "charges", v: "e" }); assert.doesNotMatch(feuille(), /cette charge était déjà partie/); faire("f-etat", { o: "1" }); assert.match(feuille(), /Quand ton compte affichait 270 €, aujourd’hui, cette charge était déjà partie \?/); faire("f-ok", {}, el()); assert.equal(M().charges[0].etat, "avenir"); assert.match(bulle(), /Dis-moi si ton solde la compte déjà/);
   faire("f-dedans", { o: "1" }); faire("f-ok", {}, el()); assert.equal(M().charges[0].etat, "inclus"); assert.equal(fin(), 27000);
   poser(m()); faire("ligne-ouvrir", { l: "charges", v: "e" }); faire("f-etat", { o: "1" }); faire("f-dedans", { o: "0" }); faire("f-ok", {}, el()); assert.equal(M().charges[0].etat, "passe"); assert.equal(fin(), 22000);
   // la même question depuis la liste de l'étape
-  poser(m()); nav.page = "etape"; faire("charge-etat", { v: "e" }); assert.match(feuille(), /Électricité Ton solde de 270 €.*la compte déjà/); assert.equal(M().charges[0].etat, "avenir"); faire("deja-ok", { o: "1" }); assert.equal(M().charges[0].etat, "inclus"); faire("charge-etat", { v: "e" }); assert.equal(M().charges[0].etat, "avenir");
+  poser(m()); nav.page = "etape"; faire("charge-etat", { v: "e" }); assert.match(feuille(), /Électricité Quand ton compte affichait 270 €.*cette charge était déjà partie/); assert.equal(M().charges[0].etat, "avenir"); faire("deja-ok", { o: "1" }); assert.equal(M().charges[0].etat, "inclus"); faire("charge-etat", { v: "e" }); assert.equal(M().charges[0].etat, "avenir");
   // solde jamais recopié depuis : rien à demander, elle est partie après
   poser({ ...m(), comptes: [C("a", 27000, "2026-11-10")] }); faire("charge-etat", { v: "e" }); assert.equal(M().charges[0].etat, "passe"); assert.equal(fin(), 22000);
 });
 test("5 bis. ajouter une charge « Déjà payée » : la date tranche, sinon on demande", () => {
   const avec = (jour) => { le(2026, 11, 20); poser({ ...Bu.moisVide("2026-11"), comptes: [C("a", 27000, "2026-11-10")], etapes: { ...OK }, genere: +new Date(2026, 10, 10, 10) }); faire("ligne-neuve", { l: "charges" }); faire("f-nom", {}, el("Eau")); faire("f-montant", {}, el("30")); faire("f-jour", {}, el(jour)); faire("f-etat", { o: "1" }); };
-  avec("5"); assert.doesNotMatch(feuille(), /la compte déjà/); faire("f-ok", {}, el()); assert.equal(M().charges[0].etat, "inclus"); assert.equal(fin(), 27000);
-  avec("15"); assert.doesNotMatch(feuille(), /la compte déjà/); faire("f-ok", {}, el()); assert.equal(M().charges[0].etat, "passe"); assert.equal(fin(), 24000);
-  avec(""); assert.match(feuille(), /la compte déjà/); faire("f-ok", {}, el()); assert.equal(M().charges.length, 0); faire("f-dedans", { o: "1" }); faire("f-ok", {}, el()); assert.equal(fin(), 27000);
+  avec("5"); assert.doesNotMatch(feuille(), /cette charge était déjà partie/); faire("f-ok", {}, el()); assert.equal(M().charges[0].etat, "inclus"); assert.equal(fin(), 27000);
+  avec("15"); assert.doesNotMatch(feuille(), /cette charge était déjà partie/); faire("f-ok", {}, el()); assert.equal(M().charges[0].etat, "passe"); assert.equal(fin(), 24000);
+  avec(""); assert.match(feuille(), /cette charge était déjà partie/); faire("f-ok", {}, el()); assert.equal(M().charges.length, 0); faire("f-dedans", { o: "1" }); faire("f-ok", {}, el()); assert.equal(fin(), 27000);
 });
 test("6. « Février est prêt à remplir » n'a plus de bouton Annuler", () => {
   le(2026, 12, 28); poser(duo()); faire("nouveau-mois", { v: "2027-01" }); assert.match(bulle(), /Janvier est prêt à remplir/); assert.doesNotMatch(bulle(), /Annuler/); assert.ok(E().mois["2027-01"]);
@@ -75,7 +75,7 @@ test("9. une dépense d'avant le remplissage des budgets ne fait pas monter le r
   const o = M().depenses[0].ops[0]; faire("op-ouvrir", { e: "co", v: o.id }); faire("op-date", {}, el("2027-01-14")); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops.find((x) => x.id === o.id).avant, undefined, "la date corrigée la remet dans le budget");
 });
 test("10. une charge vue en retard fin novembre est proposée en décembre", () => {
-  le(2026, 11, 29); const nov = { ...Bu.moisVide("2026-11"), comptes: [{ ...C("a", 50000, "2026-11-29"), relu: true }], etapes: { ...OK }, genere: +new Date(2026, 10, 3), charges: [L("t", "Téléphone", 999, { jour: 15 }), L("z", "Eau", 3000, { jour: 30 })], depenses: [], revenus: [] };
+  le(2026, 11, 29); const nov = { ...Bu.moisVide("2026-11"), comptes: [{ ...C("a", 50000, "2026-11-29"), relu: true }], etapes: { ...OK }, genere: +new Date(2026, 10, 3), dates: 1, charges: [L("t", "Téléphone", 999, { jour: 15, main: true }), L("z", "Eau", 3000, { jour: 30 })], depenses: [], revenus: [] };
   const sans = { ...nov, charges: [L("g", "Garage", 4000)] }; assert.deepEqual(Bu.chargesEnRetard(sans).map((x) => x.id), ["g"], "sans date, relue à la fin du mois"); assert.deepEqual(Bu.chargesEnRetard({ ...sans, comptes: [{ ...nov.comptes[0], soldeLe: "2026-11-12" }] }), [], "relue le 12 : elle peut encore passer");
   assert.deepEqual(Bu.chargesEnRetard(nov).map((x) => x.id), ["t"]); poser(nov); faire("nouveau-mois", { v: "2026-12" }); nav.p = { v: "charges" }; const p = net(Etapes.etape()); assert.match(p, /« Téléphone » n’était pas passé en novembre 9,99 €/);
   faire("retard-oui", {}); assert.deepEqual(M().charges.map((x) => [x.nom, x.montant, !!x.unefois]), [["Téléphone", 999, false], ["Eau", 3000, false], ["Téléphone (novembre)", 999, true]]); assert.doesNotMatch(net(Etapes.etape()), /n’était pas passé/);

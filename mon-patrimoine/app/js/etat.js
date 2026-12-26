@@ -1,4 +1,4 @@
-import { cleMois, decaler, moisVide, bilan, estimation, soldesDuJour, nonNote, jusquau, partsDe, secours } from "./calculs/budget.js";
+import { cleMois, decaler, moisVide, bilan, estimation, soldesDuJour, nonNote, jusquau, partsDe, secours, dater } from "./calculs/budget.js";
 import { prudent, passe } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions } from "./calculs/mouvements.js";
@@ -8,6 +8,7 @@ import { loyersCoches, suivreLoyers } from "./calculs/loyers.js";
 import { mensualitesCochees, suivreCredits } from "./calculs/credits.js";
 import { exemple } from "./demo.js";
 import * as Coffre from "./services/coffre.js";
+import { cheminVide, relireChemin } from "./calculs/chemin.js";
 
 const CLE = "mon-patrimoine", VERSION = 1;
 export const id = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
@@ -19,7 +20,7 @@ export const neuf = () => ({
   actifs: [], histo: [], objectifs: [], majAuto: true,
   reglages: { theme: "auto", discret: false, vibre: true, rappel: null, enligne: null },
   abo: { actif: false, source: null, base: null, expire: null, vu: null },
-  serie: { mois: [], medailles: {} }, salon: { compte: null, jeton: null, local: null, bloques: [] }, vus: {}, sauvegarde: null,
+  serie: { mois: [], medailles: {} }, chemin: cheminVide(), salon: { compte: null, jeton: null, local: null, bloques: [] }, vus: {}, sauvegarde: null,
 });
 
 const fusion = (base, x) => {
@@ -37,6 +38,7 @@ export function relire(brut) {
   const base = neuf(), e = fusion(base, x);
   // Une rubrique absente ou abîmée reprend sa valeur de départ : les écrans comptent dessus.
   for (const k of ["reglages", "abo", "serie", "salon", "vus"]) if (!objet(e[k])) e[k] = base[k];
+  e.chemin = relireChemin(e.chemin);
   if (!Array.isArray(e.serie.mois)) e.serie.mois = []; if (!objet(e.serie.medailles)) e.serie.medailles = {}; if (!Array.isArray(e.salon.bloques)) e.salon.bloques = [];
   if (!["auto", "clair", "sombre"].includes(e.reglages.theme)) e.reglages.theme = "auto"; if (typeof e.prenom !== "string") e.prenom = "";
   if (!objet(e.accord) || typeof e.accord.version !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.accord.date)) e.accord = null; // l'accord sur les conditions : abîmé, on le redemande
@@ -98,9 +100,13 @@ export function moisDOuverture(e, reel = cleMois()) {
   if (e.mois[e.courant] && e.courant >= reel) return e.courant;
   return e.mois[reel] ? reel : Object.keys(e.mois).sort().pop() || null;
 }
+// Chaque charge du mois en cours se range d'après son jour de départ (calculs/budget.js, dater). Vrai si quelque chose a bougé.
+function selonLaDate(e) { const k = cleMois(), m = e.mois[k], n = m && dater(m); if (!m || n === m) return false; e.mois[k] = n; return true; }
+/** À appeler avant de montrer ce qui est passé : l'appli a pu rester ouverte depuis hier. */
+export const alaDate = () => { if (selonLaDate(E)) enregistrer(); };
 function charger() {
   let t = null;
-  try { t = stock?.getItem(CLE); if (t) { const e = relire(t); e.courant = moisDOuverture(e); accorderComptes(e, null, auj()); return e; } }
+  try { t = stock?.getItem(CLE); if (t) { const e = relire(t); e.courant = moisDOuverture(e); accorderComptes(e, null, auj()); selonLaDate(e); return e; } }
   catch { try { stock?.setItem(CLE + ":illisible", t); } catch { /* plein */ } }
   return neuf();
 }
@@ -113,11 +119,11 @@ export const vraies = () => reel || E;
 const bascules = new Set(); let monde = 0;
 export const auChangement = (f) => bascules.add(f);
 const basculer = () => { monde++; enPhoto = []; bascules.forEach((f) => f()); };
-// Réglages, abonnement et profil du salon sont les mêmes dans la démo et en dehors.
-const partager = (de, vers) => { vers.reglages = de.reglages; vers.abo = de.abo; vers.salon = de.salon; };
+// Réglages, abonnement, leçons lues et profil du salon sont les mêmes dans la démo et en dehors.
+const partager = (de, vers) => { vers.chemin = de.chemin; vers.reglages = de.reglages; vers.abo = de.abo; vers.salon = de.salon; };
 export function entrerDemo() { if (!reel) { reel = E; E = exemple(neuf(), id); partager(reel, E); basculer(); } }
 export function quitterDemo() { if (reel) { partager(E, reel); E = reel; reel = null; basculer(); } }
-export function remplacer(x) { reel = null; E = x; E.courant = moisDOuverture(E); enregistrer(true); basculer(); }
+export function remplacer(x) { reel = null; E = x; E.courant = moisDOuverture(E); selonLaDate(E); enregistrer(true); basculer(); }
 
 let attente = 0, aSauver = false, sujets = new Set(), souci = false;
 export const abonner = (f) => sujets.add(f);
@@ -130,7 +136,7 @@ export function enregistrer(tout_de_suite) {
 // En partant, on n'écrit que s'il reste quelque chose à écrire : un vieil onglet effacerait sinon ce qui vient d'être noté dans un autre.
 const partir = () => { if (aSauver) enregistrer(true); };
 addEventListener("pagehide", partir);
-document.addEventListener("visibilitychange", () => document.hidden && partir());
+document.addEventListener("visibilitychange", () => { if (document.hidden) partir(); else if (selonLaDate(E)) { enregistrer(); sujets.forEach((s) => s()); } });
 // Avec un mot de passe, les données n'arrivent qu'une fois le coffre ouvert.
 Coffre.suivre((quoi) => {
   if (quoi === "ouvert") { reel = null; E = charger(); basculer(); }
@@ -142,7 +148,7 @@ let enPhoto = [];
 // Le total bouge aussi depuis « Mon mois » : la photo du jour suit, sinon la courbe perdrait un creux déjà affiché.
 function suivreTotal() { const x = E.parcours === "patrimoine" && E.histo.at(-1); if (!x) return; const s = avoir(); if (x.net + (x.comptes || 0) !== s.net) E.histo = archiver(E.histo, s, auj(), synthese(E.actifs)); }
 let comptesAvant = null; const accorder = () => { accorderComptes(E, comptesAvant, auj()); comptesAvant = photoComptes(E, auj()); };
-export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) suivreCredits(E, credits, auj()); /* un retour en arrière a déjà remis le crédit */ accorder(); suivreTotal(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
+export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) { suivreCredits(E, credits, auj()); selonLaDate(E); } /* un retour en arrière a déjà remis le crédit */ accorder(); suivreTotal(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
 // À prendre juste avant un geste : rend une fonction qui défait ce geste, et lui seul.
 export const photo = () => {
   const p = { avant: JSON.stringify(E), apres: null, monde }; enPhoto.push(p);
@@ -170,7 +176,6 @@ export const compteNom = (cid, m = M()) => { const c = m.comptes.find((x) => x.i
 export const moisNom = (cle, o = {}) => { const [a, m] = cle.split("-").map(Number); return new Date(a, m - 1, 1).toLocaleDateString("fr-FR", { month: "long", ...(o.annee ? { year: "numeric" } : {}) }); };
 export const deMois = (cle) => { const n = moisNom(cle); return /^[ao]/.test(n) ? `d’${n}` : `de ${n}`; }; // d'avril, d'août, d'octobre
 export const moisReel = () => cleMois();
-export const moisAPreparer = () => { const j = new Date(); return j.getDate() >= 25 ? decaler(cleMois(j), 1) : cleMois(j); };
 // Changer de téléphone sans copie fait tout perdre : on le rappelle une fois le premier mois généré, puis une fois par mois au plus.
 const instant = (x) => (typeof x === "number" ? x : Date.parse(x) || 0);
 export const copieAProposer = (e, jour = new Date()) => Object.values(e.mois).some((m) => m.genere) && jour.getTime() - Math.max(instant(e.sauvegarde), instant(e.vus.copie)) >= 30 * 864e5;

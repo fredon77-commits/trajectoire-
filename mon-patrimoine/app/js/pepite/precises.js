@@ -9,6 +9,7 @@ import { nu, serrer, petit } from "./mots.js";
 import { trouverLignes } from "./actions.js";
 import { vecu } from "./vecu.js";
 import { journee } from "./journee.js";
+import { apprends } from "./apprendre.js";
 
 const eur = (c) => ecrire(c, { clair: true }), dire = (texte, plus = {}) => ({ texte, ...plus }), enListe = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0] || "");
 const plat = (p) => sans(p).replace(/[^a-z0-9%€]+/g, " ").replace(/\s+/g, " ").trim(), jourDit = (j) => (j === 1 ? "1er" : j);
@@ -64,7 +65,7 @@ function refuse(s, phrase) {
   // « 18 000 CAD en euros » : aucun taux de change ici, donc aucune conversion.
   if (/\d ?(?:k )?(?:cad|usd|gbp|chf|jpy|aud|xof|mad|dzd|tnd|dollars?|livres sterling|dirhams?|dinars?|yens?)\b/.test(s) && /\b(?:en|combien d|ca fait|vaut|valent|font) (?:combien )?(?:en |d )?euros?\b|\bconver\w*/.test(s)) return { impossible: "devise" };
   // « Mets l'épargne en pause » : l'appli ne déplace rien, il n'y a rien à arrêter ici.
-  if (/\b(?:mets?|mettre|mettez) (?:\w+ ){0,3}en pause\b.*\b(?:epargne|mise de cote|virement (?:automatique|vers))\b|\b(?:epargne|virements? (?:automatique|programme)s?)\b.*\ben pause\b|\b(?:suspend\w*|stopp\w*|arrete\w*) (?:l |mon |ma |d |toute )*(?:epargne|epargner|mettre de cote)\b/.test(s) && !/\b(?:pourquoi|dois je|faut il|bonne idee|conseil\w*)\b/.test(s)) return dire("Rien ne part tout seul ici : l’épargne que je propose est un conseil, tu peux la laisser de côté le temps qu’il faut. Si tu as un virement automatique vers un livret ou un placement, c’est dans l’appli de ta banque que tu le mets en pause.\n\nS’il est noté dans tes charges, dis-moi son nom, par exemple « enlève le virement livret », et je le retire de ton mois.", { suites: ["geler-epargne"] });
+  if (/\b(?:mets?|mettre|mettez) (?:\w+ ){0,3}en pause\b.*\b(?:epargne|mise de cote|virement (?:automatique|vers))\b|\b(?:epargne|virements? (?:automatique|programme)s?)\b.*\ben pause\b|\b(?:suspend\w*|stopp\w*|arrete\w*) (?:l |mon |ma |d |toute )*(?:epargne|epargner|mettre de cote)\b/.test(s) && !/\b(?:pourquoi|dois je|faut il|bonne idee|conseil\w*)\b/.test(s)) return dire("Rien ne part tout seul ici : l’épargne que je propose est un simple calcul, tu peux la laisser de côté le temps qu’il faut. Si tu as un virement automatique vers un livret ou un placement, c’est dans l’appli de ta banque que tu le mets en pause.\n\nS’il est noté dans tes charges, dis-moi son nom, par exemple « enlève le virement livret », et je le retire de ton mois.", { suites: ["geler-epargne"] });
   // « J'ai changé de wallet, j'ai pas vendu » : un transfert entre ses portefeuilles.
   if (/\b(?:change|transfere|deplace|bouge|passe|migre)\w* .*\b(?:wallet|ledger|portefeuille crypto|cold wallet)\b/.test(s) && !/\b(?:comment|quel\w*|dois|faut|conseil\w*)\b/.test(s)) return dire("Déplacer tes cryptos d’un portefeuille à un autre, tous les deux à toi, ce n’est pas vendre : il n’y a pas de gain à déclarer pour ça. Ici, rien à changer non plus, ta quantité reste la même. Seuls les frais du transfert, payés en crypto, la baissent un peu.", { suites: ["impot-crypto", "compte-crypto-etranger"] });
   // « Les frais de notaire, ça compte dans la valeur ? »
@@ -136,4 +137,4 @@ function detravers(s, E) {
   }
   return null;
 }
-export function precise(phrase, E) { const s = plat(phrase); return vecu(s, phrase, E) || journee(s, phrase, E) || doublons(s, phrase, E) || vendre(s, phrase, E) || tableau(s) || aides(s) || refuse(s, phrase) || detravers(s, E) || lit(s, phrase) || preleve(s, phrase, E) || verse(phrase, E) || loue(phrase, E) || (VRAI.test(s) ? { id: "verifier-une-info" } : null) || dehors(s, E, phrase); }
+export function precise(phrase, E) { const s = plat(phrase); return apprends(s, E) || vecu(s, phrase, E) || journee(s, phrase, E) || doublons(s, phrase, E) || vendre(s, phrase, E) || tableau(s) || aides(s) || refuse(s, phrase) || detravers(s, E) || lit(s, phrase) || preleve(s, phrase, E) || verse(phrase, E) || loue(phrase, E) || (VRAI.test(s) ? { id: "verifier-une-info" } : null) || dehors(s, E, phrase); }

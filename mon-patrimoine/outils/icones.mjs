@@ -6,7 +6,7 @@ const lire = (d) => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.is
 const code = lire("app/js").join("\n");
 for (const m of code.matchAll(/"([a-z0-9]+(?:-[a-z0-9]+)*)"/g)) if (existsSync(join(src, m[1] + ".svg"))) noms.add(m[1]);
 for (const m of code.matchAll(/ico\(["'`]([a-z0-9-]+)["'`]/g)) { if (!existsSync(join(src, m[1] + ".svg"))) console.log("absente :", m[1]); else noms.add(m[1]); }
-const corps = (n) => readFileSync(join(src, n + ".svg"), "utf8").replace(/<!--[\s\S]*?-->/g, "").replace(/<svg[\s\S]*?>|<\/svg>/g, "").replace(/\s+/g, " ").replace(/> </g, "><").replace(/ \/>/g, "/>").trim();
+const corps = (n) => readFileSync(join(src, (n === "receipt" && existsSync(join(src, "receipt-euro.svg")) ? "receipt-euro" : n) + ".svg"), "utf8").replace(/<!--[\s\S]*?-->/g, "").replace(/<svg[\s\S]*?>|<\/svg>/g, "").replace(/\s+/g, " ").replace(/> </g, "><").replace(/ \/>/g, "/>").trim();
 const liste = [...noms].sort();
 writeFileSync("app/js/icones.js", `// Icônes Lucide, licence ISC (https://lucide.dev/license). Fichier produit par outils/icones.mjs.
 const T = {

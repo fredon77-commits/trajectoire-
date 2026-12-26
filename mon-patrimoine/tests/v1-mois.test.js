@@ -21,7 +21,7 @@ test("3 : novembre préparé le 28 octobre, on rouvre sur octobre jusqu'au 31, p
 test("3 : l'autre mois reste à un geste, dans les deux sens", () => {
   le(2026, 10, 30); poser("budget", "2026-10", mois("2026-10"), mois("2026-11")); assert.match(ecran(), /Novembre est prêt/); assert.match(Mois.mois(), /data-a="voir-mois" data-v="2026-11"/);
   faire("voir-mois", { v: "2026-11" }); assert.equal(E().courant, "2026-11"); assert.match(ecran(), /Tu regardes novembre Revenir à octobre, le mois en cours/); faire("voir-mois", { v: "2026-10" }); assert.equal(E().courant, "2026-10");
-  E().mois["2026-11"].genere = null; assert.match(ecran(), /Novembre est commencé/); faire("voir-mois", { v: "2026-11" }); assert.match(ecran(), /Tu prépares novembre/);
+  E().mois["2026-11"].genere = null; assert.match(ecran(), /Novembre à préparer/); faire("voir-mois", { v: "2026-11" }); assert.match(ecran(), /Tu prépares novembre/);
   poser("budget", "2026-10", mois("2026-10")); assert.doesNotMatch(ecran(), /Tu regardes|est prêt|est commencé/); le(2026, 12, 4); poser("budget", "2026-10", mois("2026-10"), mois("2026-11")); assert.match(ecran(), /Tu regardes octobre Revenir à novembre/);
 });
 

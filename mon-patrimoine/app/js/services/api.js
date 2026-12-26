@@ -18,7 +18,7 @@ export async function appel(methode, chemin, corps) {
   return j;
 }
 
-// Mode essai : les mêmes réponses, mais tout reste sur ce téléphone. Aucun faux membre.
+// Mode essai : les mêmes réponses, mais tout reste sur cet appareil. Aucun faux membre.
 const OFFICIELS = [["Budget du quotidien", "Finir le mois, réduire ses charges, s’organiser à deux ou en solo.", 1], ["Premiers pas en bourse", "PEA, ETF, frais, patience : comprendre avant d’investir.", 3], ["Livrets et assurance-vie", "Livret A, LEP, LDDS, fonds en euros : l’épargne tranquille.", 4], ["Immobilier et SCPI", "Acheter, louer, emprunter, ou investir dans la pierre à plusieurs.", 6], ["Crypto sans se brûler", "Comprendre, limiter la casse, déclarer correctement.", 8], ["Impôts et déclarations", "Cases, abattements, dates : on s’aide à y voir clair.", 2]];
 const L = () => (E.salon.local ??= { groupes: OFFICIELS.map(([nom, sujet, couleur], i) => ({ id: `o${i}`, nom, sujet, couleur, officiel: true })), sujets: [], reponses: [], avertissements: 0, pause: null, banni: false });
 const moi = () => { if (L().banni) throw new Refus("supprime", "Ce profil a été supprimé par la modération."); if (!E.salon.compte) throw new Refus("non-connecte", "Crée d’abord ton profil."); return E.salon.compte; };

@@ -1,2 +1,2 @@
-// Vrai seulement dans l’APK d’essai (android/app/src/debug) : l’abonnement y est simulé, comme dans le navigateur.
-export const ESSAI = false;
+// Vrai tant que Mon Cap s'essaie : l'abonnement est simulé, et l'écran le dit. Faux sur le site public tant que la vente n'est pas ouverte : ni prix, ni bouton pour payer.
+export const ESSAI = true;

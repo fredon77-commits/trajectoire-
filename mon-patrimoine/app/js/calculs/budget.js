@@ -96,19 +96,40 @@ export const estPassee = (x) => x.etat === "inclus" || x.etat === "passe";
 // Une charge ou un revenu dit passé : le solde noté le contient-il déjà ? true, false, ou null quand rien ne permet de le savoir (on le demande, sinon l'argent serait compté deux fois).
 //   Avant de générer, le solde vient d'être recopié : oui. Pas recopié depuis : la ligne était « pas encore passée », donc non. Recopié depuis : non si sa date est plus tard que le solde, sinon on ne sait pas.
 //   neuve : une ligne qu'on ajoute maintenant. Rien n'a jamais dit si elle était dans le solde : sa date tranche, et le même jour ou sans date on demande.
-export function dejaComptee(mois, x, { neuve = false } = {}) {
+export function dejaComptee(mois, x, { neuve = false, aujourdhui = dateIso(new Date()) } = {}) {
   if (!mois.genere || x.dedans) return true; const c = mois.comptes.find((y) => y.id === x.compte) || mois.comptes[0], jour = c?.soldeLe?.slice(0, 7) === mois.cle ? +c.soldeLe.slice(8) : 0;
   if (cloture(c, mois)) return true; if (mois.apres && !c?.soldeLe) return false; // rempli après coup, à partir du solde du début du mois
-  if (!neuve && !(c?.relu || (c?.soldeLe && c.soldeLe > dateIso(new Date(mois.genere))))) return false;
+  // Solde noté aujourd’hui, ou après la date de la ligne : elle a pu être oubliée au remplissage. On demande, sinon la dire passée ne changerait rien au chiffre.
+  if (!neuve && !(c?.relu || (c?.soldeLe && c.soldeLe > dateIso(new Date(mois.genere))))) return c?.soldeLe === aujourdhui || (x.jour && x.jour < jour) ? null : false;
   if (!x.jour || !jour || x.jour === jour) return null; return x.jour > jour ? false : neuve ? true : null;
 }
 const dateIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 // Dire qu'une ligne est passée, ou pas encore. Avant de générer, le solde vient d'être recopié : elle est dedans.
 // Après, elle est passée depuis ce solde, sauf si elle y était déjà avant un faux geste (dedans), ou si la personne dit que son solde la compte (solde : true ou false, sa réponse).
 export function marquer(mois, x, passee, solde) {
-  const { dedans, ...r } = x;
+  const { dedans, main, auto, ...r } = x;
   if (passee) return { ...r, etat: estPassee(x) && solde === undefined ? x.etat : (solde ?? (!mois.genere || dedans)) ? "inclus" : "passe" };
-  return { ...r, etat: "avenir", ...(mois.genere && (dedans || x.etat === "inclus") ? { dedans: true } : {}) };
+  return { ...r, etat: "avenir", ...(mois.genere && (dedans || x.etat === "inclus") ? { dedans: true } : {}), ...(dateDit(mois, x) ? { main: true } : {}) };
+}
+// Le jour où un prélèvement part vraiment : le samedi et le dimanche, la banque attend le lundi. Le 31 d'un mois de 30 jours, c'est le 30.
+export const jourReel = (cle, jour) => { const [a, m] = cle.split("-").map(Number), n = new Date(a, m, 0).getDate(), j = Math.min(jour, n), d = new Date(a, m - 1, j).getDay(); return Math.min(n, j + (d === 6 ? 2 : d === 0 ? 1 : 0)); };
+// Ce que la date dit toute seule d'une charge du mois en cours : "inclus" (partie avant que le solde soit noté, il en tient déjà compte), "passe" (partie depuis), ou "" (pas encore, ou on ne sait pas).
+//   Sans jour, une charge fixe part presque toujours avant le 15 : un mois rempli à partir de là la compte comme payée. Seulement au remplissage, jamais après (dates).
+export function dateDit(mois, x, jour = new Date()) {
+  const c = mois.comptes.find((y) => y.id === x.compte) || mois.comptes[0]; if (mois.apres || mois.cle !== cleMois(jour) || !Number.isFinite(c?.solde)) return "";
+  const le = c.soldeLe || dateIso(mois.genere ? new Date(mois.genere) : jour), k = le.slice(0, 7) === mois.cle ? +le.slice(8) : 0;
+  if (!x.jour) return !mois.dates && k >= 15 ? "inclus" : ""; const j = jourReel(mois.cle, x.jour); return j < k ? "inclus" : mois.genere && j < jour.getDate() ? "passe" : "";
+}
+// Le mois, chaque charge rangée d'après sa date. main : la personne a dit « pas encore », on la croit. auto : c'est la date qui l'a dit, elle peut encore se dédire.
+//   corrige : les charges qu'un mois déjà généré comptait encore à venir, dans une version qui ne regardait pas la date. L'écran le dit une fois.
+export function dater(mois, jour = new Date()) {
+  const L = [], charges = mois.charges.map((x) => {
+    if (x.main || x.reporte || !(x.montant > 0)) return x; const d = dateDit(mois, x, jour);
+    if (d && !estPassee(x)) { const { dedans, ...r } = x; if (d === "inclus") L.push(x.id); return { ...r, etat: dedans ? "inclus" : d, auto: true }; }
+    if (!d && x.auto && estPassee(x) && (x.jour || !mois.genere) && mois.cle === cleMois(jour)) { const { auto, ...r } = x; return { ...r, etat: "avenir" }; } return x;
+  });
+  const pose = !!mois.genere && !mois.dates && mois.cle === cleMois(jour); if (!pose && charges.every((x, i) => x === mois.charges[i])) return mois;
+  return { ...mois, charges, ...(pose ? { dates: 1, ...(L.length ? { corrige: L } : {}) } : {}) };
 }
 // Un revenu qui tombe en plusieurs fois : ce qui est reçu quitte le prévu, et grossit une ligne « reçu » à part. Le total du mois ne bouge pas tant que le prévu n'est pas dépassé.
 //   prevu : le montant d'un mois entier, repris le mois d'après. partDe : la ligne dont elle vient.
@@ -340,7 +361,7 @@ export const planRepris = (tous, cle) => { const de = Object.keys(tous).filter((
 export const habituel = ({ leger, ...d }) => (leger?.de && leger.a === d.budget ? { ...d, ...leger.de } : d);
 // suite : { des, champs }, un changement décidé pour plus tard (voir changerSuite).
 // habituel : le montant de tous les mois, quand celui-ci ne valait que pour ce mois. prevu : le revenu entier, avant d'arriver en plusieurs fois.
-const suivante = ({ dedans, suite, reporte, habituel: h, prevu, ...x }, cle) => { const y = { ...x, ...(Number.isFinite(h) ? { montant: h } : Number.isFinite(prevu) ? { montant: prevu } : {}) }; return !suite ? y : cle >= suite.des ? { ...y, ...suite.champs } : { ...y, suite }; };
+const suivante = ({ dedans, main, auto, suite, reporte, habituel: h, prevu, ...x }, cle) => { const y = { ...x, ...(Number.isFinite(h) ? { montant: h } : Number.isFinite(prevu) ? { montant: prevu } : {}) }; return !suite ? y : cle >= suite.des ? { ...y, ...suite.champs } : { ...y, suite }; };
 export function moisSuivant(p, cle) {
   return {
     ...moisVide(cle),
@@ -372,7 +393,7 @@ export const estimation = (mois, options) => Object.fromEntries(bilan({ ...mois,
 // passes : les lignes pas encore cochées que la personne dit passées en recopiant son solde.
 // garde : les dépenses notées que la banque n'a pas encore retirées. Elles restent à retirer.
 export function nouvellePhoto(mois, soldes, passes = [], garde = []) {
-  const vus = new Set(passes), ligne = ({ dedans, ...x }) => (x.etat === "passe" || vus.has(x.id) ? { ...x, etat: "inclus" } : x);
+  const vus = new Set(passes), ligne = ({ dedans, auto, ...x }) => (x.etat === "passe" || vus.has(x.id) ? { ...x, etat: "inclus" } : auto ? { ...x, auto } : x); // confirmée par le solde : ce n'est plus sa date qui le dit
   return {
     ...mois,
     comptes: mois.comptes.map((c) => ({ ...c, solde: soldes[c.id] ?? c.solde, ...(mois.genere ? { relu: true } : {}) })),
@@ -383,6 +404,8 @@ export function nouvellePhoto(mois, soldes, passes = [], garde = []) {
     virementsFaits: (mois.virementsFaits || []).map(({ vu, ...v }) => ({ ...v, inclus: true })),
   };
 }
+// La personne a regardé sa banque et laissé décochées des charges dont le jour est passé : elles sont en retard, la date ne les coche plus. Le mois est relu : plus rien n'est deviné pour les charges sans jour.
+export const laissees = (mois, jour = new Date()) => (mois.genere ? { ...mois, dates: 1, charges: mois.charges.map((x) => (!estPassee(x) && !x.main && x.montant > 0 && dateDit(mois, x, jour) ? { ...x, main: true } : x)) } : mois);
 // Ce qui est parti des comptes sans avoir été noté : le solde attendu, d'après ce qui est coché et noté, moins le solde recopié. passes : les lignes que la personne dit passées.
 //   Une charge cochée part maintenant, même en retard. S'il y a alors trop d'argent, c'est qu'elle était déjà sortie du solde d'avant : on ne la compte pas une deuxième fois. Rend { montant, compte } ; montant négatif : il y a plus que prévu.
 export function nonNote(mois, soldes, passes = [], options) {

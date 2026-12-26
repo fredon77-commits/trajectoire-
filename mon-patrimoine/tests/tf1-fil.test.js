@@ -50,7 +50,7 @@ test("10, 90. ce qui est dit pendant qu'une question attend est noté tout de su
   const R = ["courses du réveillon 142,30", "déjà payé", "et 38 de champagne"]; assert.match(await dire("simple", "epargne", R), /^38 € pour « Champagne », je les range où/); assert.deepEqual(ops(), ["Courses 142.3"]);
   for (const q of ["non, 48", "non 48", "en fait 48", "jme suis trompé 48", "mets plutôt 48", "48 pas 38", "le champagne c'était 48"]) { await dire("simple", "epargne", [...R, "déjà payé", q, "courses"]); assert.deepEqual(ops(), ["Courses 142.3", "Courses Champagne 48"], q); }
   await dire("simple", "epargne", [...R, "et 12 de fromage", "courses", "oui"]); assert.deepEqual(ops(), ["Courses 142.3", "Courses Fromage 12", "Courses Champagne 38"], "trois dépenses, aucune perdue"); assert.match(await dire("simple", "epargne", [...R, "et 12 de fromage", "non 14"]), /^Je n’ai pas noté « Champagne »\./);
-  assert.match(await muette("riche", "patrimoine", ["552 euros lvmh", "combien j'ai gagné aujourd'hui ?"]), /Je ne suis pas tes placements au jour le jour.+c’est quoi pour toi/s); assert.match(await muette("simple", "budget", ["chaussettes 9 euros", "bonjour"]), /c’est quoi pour toi/);
+  assert.match(await muette("riche", "patrimoine", ["552 euros lvmh", "combien j'ai gagné aujourd'hui ?"]), /Je n’ai pas de prix assez récents.+c’est quoi pour toi/s); assert.match(await muette("simple", "budget", ["chaussettes 9 euros", "bonjour"]), /c’est quoi pour toi/);
 });
 
 test("13, 46, 124, 143. « et en courses ? », « et hier ? » : le même calcul, pas un conseil", async () => {
@@ -108,7 +108,7 @@ test("78. « non, 5 » pendant un achat change la quantité, jamais l'ancien ach
 test("95. les placements : la pire ligne, une autre période, une autre ligne", async () => {
   for (const q of ["et la pire ?", "et la moins bonne ?", "la pire ?"]) assert.match(await muette("riche", "patrimoine", ["quelle est ma meilleure ligne ?", q], titres), /Le moins bon/, q); assert.match(await muette("riche", "patrimoine", ["quelle est ma meilleure ligne ?", "et apple ?"], titres), /^Apple : /);
   for (const q of ["et l'assurance vie ?", "et mon assurance vie"]) assert.match(await muette("riche", "patrimoine", ["combien vaut mon PEA ?", q]), /Je ne vois rien sur une assurance vie/, q); assert.match(await muette("riche", "patrimoine", ["combien vaut mon PEA ?", "et l'assurance vie ?", "et le bitcoin ?"]), /^Bitcoin : 3 000 €/);
-  for (const [q, r] of [["et cette semaine ?", /^Je ne suis pas tes placements au jour le jour/], ["et ce mois-ci ?", /sur un mois/], ["et sur un an ?", /sur un an/], ["et depuis le début ?", /depuis l’achat/]]) assert.match(await muette("riche", "patrimoine", ["combien mes placements ont gagné depuis hier ?", q]), r, q);
+  for (const [q, r] of [["et cette semaine ?", /^Je n’ai pas de prix assez récents/], ["et ce mois-ci ?", /sur un mois/], ["et sur un an ?", /sur un an/], ["et depuis le début ?", /depuis l’achat/]]) assert.match(await muette("riche", "patrimoine", ["combien mes placements ont gagné depuis hier ?", q]), r, q);
 });
 
 test("101. « et l'an dernier ? » dit ce qui manque, sans se contredire", async () => {

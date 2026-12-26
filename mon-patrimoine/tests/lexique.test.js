@@ -34,7 +34,7 @@ test("notions : les mots de base ont tous leur réponse, dite de cinq façons, d
   const { NOTIONS } = await import("../app/js/contenu/lexique.js"), { FAQ } = await import("../app/js/contenu/faq.js");
   for (const [noms, id] of NOTIONS) assert.ok(FAQ.some((f) => f.id === id), `${noms} → ${id}`);
   for (const m of ["le livret A", "le PEA", "l'assurance vie", "le LDDS", "la bourse", "le découvert", "un crédit conso", "la TVA", "la CAF", "un compte joint", "le chômage", "une fiche de paie"]) for (const t of [`c'est quoi ${m}`, `${m} c'est quoi ?`, `ça marche comment ${m} ?`, `explique-moi ${m}`]) for (const p of ["budget", "epargne", "patrimoine"]) { const r = (await dire(t, p)).reponse; assert.ok(r, `${t} (${p})`); assert.doesNotMatch(r.texte, /pas sûre d’avoir|pas compris|ne sais pas|habilitée|définitions/, `${t} (${p}) → ${r.texte}`); }
-  assert.equal((await dire("c'est quoi le PEA")).reponse.id, "cest-quoi-pea"); assert.match((await dire("c'est quoi le PEA", "budget")).reponse.texte, /^Ton parcours s’occupe seulement du budget/);
+  assert.equal((await dire("c'est quoi le PEA")).reponse.id, "cest-quoi-pea"); assert.equal((await dire("c'est quoi le PEA", "budget")).reponse.id, "cest-quoi-pea", "une question de finance a sa réponse dans tous les parcours");
   assert.equal((await dire("découvert ?")).actions[0]?.nom, "lire"); assert.equal((await dire("c'est quoi Pépite ?")).reponse.id, "qui-est-pepite");
 });
 test("un mot qu'elle n'a pas : elle le dit, sans l'inventer ni refuser un mot d'argent", async () => {

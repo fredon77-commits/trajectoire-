@@ -151,7 +151,7 @@ export function placement(t, s, X) {
   const lu = !vise ? {} : vise.id && E.actifs.filter((x) => nu(x.nom) === nu(vise.nom)).length === 1 ? { nom: vise.nom } : vise, mouvement = (v, args) => A("actif-mouvement", { ...v, ...args }), sur = (q) => { const { bizarre, dejaDit, nu: _, ...r } = q; return r; };
 
   // ----- une question, ou un projet : on répond avec ses chiffres, sans rien écrire
-  if (dit && a(/\brecupere\w*\b.*\b(?:mise|investi\w*|depart)\b|\bpart (?:deja )?recuperee?\b/)) return fini(A("impossible", { quoi: "bouclier" }));
+  if (dit && a(/\brecupere\w*\b.*\b(?:mise|investi\w*|depart)\b|\bpart (?:deja )?recuperee?\b/)) return fini(A("lire", { quoi: "bouclier" }));
   if ((a(/\bseuil\b|\bplafond\b|\b(?:avant|sans) (?:(?:de |d )?(?:payer|etre) )?(?:(?:l|d|les|des|de l) )?(?:impots?|taxes?|imposable|imposee?|taxee?|imposition)\b/) && a(/\bcryptos?\b|\bventes?\b/) && !vendu) || (mont.length === 1 && mont[0].centimes === 30500 && !vendu && !achete)) return fini(A("lire", { quoi: "seuil" }));
   if (a(IMPOT) && (dit || futur || a(/\bje (?:paie|paye|vais payer|dois)\b/)) && (nomme || a(/\b(?:vend\w*|ventes?|plus values?|placements?|bourse|cryptos?|dividendes?)\b/)) && !(mont.length && !a(/\bvend|\bretire/))) return fini(A("lire", { quoi: "impot", ...(vise ? { ...lu, ...sur(quantites(s, R)) } : {}) }));
   if (a(/\bva(?:s|is|ut mieux)? (?:pas )?(?:re)?(?:monter|baisser|chuter|grimper|exploser|augmenter|descendre|continuer)\b/) || (a(/\b(?:dois|devrais|devrait|doit|faut|faudrait|conseill\w*|interessant|bon moment|vaut mieux|mieux de|bonne idee|raison)\b/) && !a(IMPOT) && !mont.length)) return null; // un avis, une prévision : jamais ici

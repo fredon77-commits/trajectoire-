@@ -15,10 +15,11 @@ import { sens, prixUnite, trajet } from "./graphes.js";
 import { planResume } from "./plan.js";
 import { fiscalResume } from "./fiscal.js";
 import { carteRapporte } from "./rapporte.js";
-import { G, PERIODES, prixDe, lignes, periode, portefeuilles, choisie, enLettres, quandPeriode, pourquoiVide, barrePeriodes, ligneActif, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
+import { G, PERIODES, prixDe, lignes, portefeuilles, choisie, enLettres, quandPeriode, barrePeriodes, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
+import { RICHE, moisDe, de, gros, ligneCompte, doute, dejaCompte, rangeur, regards, filtre, gainPlaces, enBaisse, teteRegard, argent, tousMesBiens, recupere } from "./patrimoine-vues.js";
 import { ouvrirNeuf, enorme, avecDoute, probable } from "./actif.js";
 
-const S = { tout: {} }, moisDe = (k) => new Date(`${k}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "long" }), de = (x) => (/^[aeiouyéh]/i.test(x) ? `d’${x}` : `de ${x}`);
+const S = { tout: {} };
 const biens = () => lignes("biens", "tous"); // la page montre toujours tout le foyer : le grand chiffre, la courbe et la liste parlent de la même chose
 
 // --- le grand chiffre -----------------------------------------------------------------------------------------
@@ -39,28 +40,23 @@ function hauteur(s) {
   const T = Object.fromEntries(PERIODES.map(([c]) => [c, totalDepuis(E.histo, s, c)])), P = PERIODES.map((p) => p[0]).filter((c) => T[c]);
   if (!P.length) return `<p class="p-vide">${ico("chart-line", 18)}<span>Pas encore de courbe. Elle se dessine au fil de tes mises à jour, mois après mois.</span></p>`;
   const c = choisie(P), t = T[c], quand = t.complet ? quandPeriode(c) : `depuis le ${enLettres(t.depuis)}`;
-  return `<div class="p-courbe" data-suivi><p class="p-gain"><b>${t.g ? `${eur(t.g, { signe: true, rond: Math.abs(t.g) >= 100000 })} ${quand},` : `Le même total ${quand},`}</b> <span>ajouts et versements compris</span></p><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>
+  return `<div class="p-courbe" data-suivi><p class="p-gain">${t.g ? `<b>${eur(t.g, { signe: true, rond: Math.abs(t.g) >= 100000 })} ${quand}</b> <span>en comptant ce que tu as ajouté ou dépensé</span>` : `<b>Le même total ${quand}</b>`}</p><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>
   ${trajet(t.serie, { cle: `total-${c}`, nom: "Ce que je possède vraiment", haut: 130 })}${barrePeriodes(c, P, { achat: "Depuis le début" })}</div>`;
 }
 const tete = (s, B) => `<div class="carte-net pt-tete"><small class="p-titre">Ce que je possède vraiment</small>${B.length && B.every((p) => p.inconnue) && !s.comptes.length && !s.dette ? `<b class="tres-gros note" data-k="aucun">Prix à compléter</b>` : `<b class="tres-gros" data-k="total" data-n="${s.net}" data-rond></b><p class="p-dit">${phraseNet(s)}</p>`}<div class="p-etats" data-k="etats">${etats(s, B)}</div>${hauteur(s)}</div>`;
 
 // --- la liste : tout ce que j'ai, rangé par famille ------------------------------------------------------------
-const PAR = 8, gros = (v) => eur(v, { rond: Math.abs(v) >= 1000000 });
+const PAR = 8;
 const FAMILLES = [["dispo", "Comptes et épargne", (p) => p.groupe === "disponible"], ["places", "Placements", (p) => p.c.financier && p.groupe !== "disponible"], ["murs", "Immobilier", (p) => !p.c.financier && p.groupe === "immobilier"], ["autres", "Autres biens", (p) => !p.c.financier && p.groupe !== "immobilier"]];
-// Un compte du mois n'a pas de fiche : une petite feuille montre le même montant que la liste, et le met à jour.
-const ligneCompte = (c) => `<button class="actif" data-k="cm-${h(c.id)}" data-a="compte-mois" data-v="${h(c.id)}">${pastille("wallet", G.disponible.serie, 40)}<span><b>${h(c.nom)}</b><small>${h([c.cle < auj().slice(0, 7) ? `ton solde ${de(moisDe(c.cle))}` : "de ton mois", prenom(c.personne)].filter(Boolean).join(", "))}</small></span><span class="a-v"><b>${gros(c.solde)}</b></span></button>`;
 const Q = { v: null }, compteVu = () => avoir().comptes.find((c) => c.id === Q.v);
 function feuilleCompte() {
   const c = compteVu(); if (!c) return feuille("Mon compte", `<p class="doux">Ce compte n’est plus dans ton mois.</p>`); const ici = c.cle === auj().slice(0, 7), qui = prenom(c.personne);
   return feuille(h([c.nom, qui].filter(Boolean).join(", ")), `<div class="ac-total"><small>${ici ? "Sur ce compte aujourd’hui" : `Ton solde ${de(moisDe(c.cle))}, le dernier connu`}</small><b class="tres-gros" data-n="${c.solde}"></b></div>
   <p class="doux">C’est le solde de « Mon mois », avec ce que tu as coché et noté depuis.</p>`, { pied: (ici ? bouton("Mettre à jour mes soldes", "cm-soldes", { icone: "refresh-cw" }) : "") + bouton("Voir mon mois", "aller", { cl: "creux", d: { v: "mois", racine: 1 } }) });
 }
-// La même banque des deux côtés ? On demande : le même argent ne doit pas compter deux fois.
-const doute = (x) => { const a = E.actifs.find((y) => y.id === x.actif); return `<div class="p-doute" data-k="dt-${h(a.id)}"><p>« ${h(a.nom)} », ${eur(a.valeur)} : c’est un des comptes de ton mois ? En attendant, je ne le compte pas.</p><div class="puces">${x.comptes.map((c) => `<button class="puce" data-a="pat-lier" data-v="${h(a.id)}" data-o="${h(c.id)}">Oui, « ${h(c.nom)} »</button>`).join("")}<button class="puce" data-a="pat-lier" data-v="${h(a.id)}" data-o="autre">Non, un compte en plus</button></div></div>`; };
-function liste(s, B) {
+function liste(s, B, titre = "Tout ce que j’ai") {
   const V = new Map(s.lignes.map((l) => [l.a.id, l.valeur])), D = new Set(s.doutes.map((x) => x.actif)), L = B.filter((p) => !vendue(p)), finis = B.filter(vendue), vaut = (p) => V.get(p.id) ?? 0, tri = (a, b) => vaut(b) - vaut(a), corps = [];
-  // Deux lignes que rien ne distingue à l'écran : on les numérote.
-  const vus = {}, rang = (p, o = {}) => { const k = [p.nom, rangement(p.a, p.c), prenom(p.a.qui), o.sous === false ? combien(p.quantite) : ""].join("|"), n = (vus[k] = (vus[k] || 0) + 1); return ligneActif(p, "achat", { montre: V.has(p.id) ? vaut(p) : p.valeur, ...o, note: [o.note, n > 1 ? `ligne ${n}` : ""].filter(Boolean).join(", ") }); };
+  const { rang } = rangeur(s);
   const court = (k, X) => (S.tout[k] || X.length <= PAR + 1 ? X.join("") : `${X.slice(0, PAR).join("")}<button class="lien" data-a="pat-tout" data-v="${h(k)}">Voir les ${X.length - PAR} autres</button>`);
   // Sur deux colonnes, le nom d'une famille reste avec sa ligne du haut : les deux dans le même bloc.
   const famille = (k, nom, v, dedans) => { const i = dedans.startsWith("<button") ? dedans.indexOf("</button>") + 9 : 0; corps.push(`<div class="r-famille" data-k="fa-${k}"><div class="r-tete" data-k="ft-${k}"><p class="r-titre"><b>${nom}</b><b>${gros(v)}</b></p>${dedans.slice(0, i)}</div>${dedans.slice(i)}</div>`); };
@@ -72,17 +68,19 @@ function liste(s, B) {
     famille(k, nom, total, court(k, seules.map((p) => rang(p))) + groupes.map((x) => `<div class="r-groupe" data-k="rg-${h(x.cle)}"><button class="r-env" data-a="portefeuille" data-v="${h(x.cle)}"><span><b>${h(x.nom === "Livrets et comptes" ? "Épargne logement" : x.nom)}</b><small>${h([x.plateforme !== x.nom ? x.plateforme : "", prenom(x.qui)].filter(Boolean).join(", "))}</small></span><b>${gros(x.valeur)}</b>${ico("chevron-right", 18)}</button>${court(x.cle, [...x.positions].sort(tri).map((p) => rang(p, { sous: false })))}</div>`).join(""));
   }
   const dettes = [...s.dettes].sort((a, b) => b.valeur - a.valeur), deja = E.actifs.filter((a) => s.deja.includes(a.id));
-  if (dettes.length || deja.length) famille("dettes", "Crédits et dettes", -s.dette, court("dettes", dettes.map(ligneDette)) + deja.map((a) => `<button class="actif" data-k="${h(a.id)}" data-a="actif" data-v="${h(a.id)}">${pastille("wallet", 0, 40)}<span><b>${h(a.nom)}</b><small>déjà compté avec ton compte</small></span></button>`).join(""));
+  if (dettes.length || deja.length) famille("dettes", "Crédits et dettes", -s.dette, court("dettes", dettes.map(ligneDette)) + deja.map(dejaCompte).join(""));
   if (finis.length) corps.push(`<details class="r-famille vendus" data-k="vendus"><summary><b>Déjà vendus</b><small>${pluriel(finis.length, "ligne")}</small>${ico("chevron-down", 18)}</summary><div>${finis.map((p) => rang(p)).join("")}</div></details>`);
-  return `<div class="titre-bloc"><h2>Tout ce que j’ai</h2><span>gains depuis l’achat</span></div><div class="carte liste familles-l">${corps.join("")}</div>`;
+  return `<div class="titre-bloc"><h2>${titre}</h2><span>gains depuis l’achat</span></div><div class="carte liste familles-l">${corps.join("")}</div>`;
 }
 
 export function patrimoine() {
   const m = M(), dm = m ? bilanDe(m) : null, s = avoir(); if (!E.actifs.length) return debut(m, dm, s);
-  const B = biens(), C = constats(E, { jour: auj(), eur });
-  return `<section class="page-patrimoine"><div class="bande">${tete(s, B)}</div>
+  const B = biens(), C = constats(E, { jour: auj(), eur }), R = regards(s, B), tout = R.x.v === "tout", fourni = B.filter((p) => !vendue(p)).length + s.comptes.length >= RICHE, sien = { ...s, comptes: [], doutes: [], dettes: [], deja: [], duMois: {} };
+  // Peu de lignes : une simple liste. À partir de six, on voit d'abord où est l'argent, et la liste se lit de deux façons.
+  const rendu = recupere(R.P), corps = fourni ? `${argent(s, R.x)}${tousMesBiens(s, R.x)}` : tout ? liste(s, B) : liste(sien, R.x.L, "Dedans");
+  return `<section class="page-patrimoine"><div class="bande">${filtre(R)}${tout ? `${tete(s, B)}${gainPlaces(R)}${fourni ? enBaisse(B) : ""}` : teteRegard(R.x, etats(sien, R.x.L))}</div>
   <div class="duo p-gestes">${bouton("Ajouter", "actif-ajouter", { icone: "plus" })}${bouton("Actualiser mes montants", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
-  ${liste(s, B)}<div class="pt-suite">${m ? planResume(m, dm) || carteLigne("vers-plan", "check-check", 2, "Mes versements du mois", m.plan ? "Reprends ton plan là où tu l’as laissé" : "Écris ce que tu places, puis coche au fur et à mesure") : ""}${carteRapporte()}${fiscalResume()}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
+  ${corps}<div class="pt-suite">${m ? planResume(m, dm) || carteLigne("vers-plan", "check-check", 2, "Mes versements du mois", m.plan?.lignes.some((l) => l.montant > 0 || l.fait) ? "Reprends ton plan là où tu l’as laissé" : "Écris ce que tu places, puis coche au fur et à mesure") : ""}${carteRapporte()}${fiscalResume()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
 }
 const carteLigne = (a, icone, teinte, t, sous) => `<button class="carte vers-pf" data-k="cl-${a}" data-a="${a}">${pastille(icone, teinte, 44)}<span><b>${t}</b><small>${h(sous)}</small></span>${ico("chevron-right", 20)}</button>`;
 // Des lectures de plus, branchées par la version d'essai privée. Rien dans l'appli publiée.

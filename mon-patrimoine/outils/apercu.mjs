@@ -12,12 +12,18 @@ for (const f of readdirSync(beta)) writeFileSync(join(sortie, "js/beta", f), rea
 for (const f of ["consignes.js", "contenu.js", "outils.js"]) writeFileSync(join(sortie, "js/beta", f), readFileSync(new URL(`../serveur/src/${f}`, import.meta.url), "utf8").replaceAll('"../../app/js/', '"../'));
 const ix = join(sortie, "index.html");
 writeFileSync(ix, readFileSync(ix, "utf8")
-  .replace("<title>Mon Cap</title>", `<title>Mon Cap, version bêta</title>\n<meta name="claude:search" content="Application française de budget et de patrimoine, pensée pour le téléphone, en version d'essai. On choisit entre budget seul, budget avec épargne, ou patrimoine complet, on remplit ses étapes du rouge au vert, puis on génère son reste de fin de mois. Simulateurs, foire aux questions, salon et assistante Pépite, une pépite d'or. Autres noms : appli budget, reste à vivre, suivi de patrimoine, Mon Cap.">`)
+  .replace("<title>Mon Cap</title>", `<title>Mon Cap</title>\n<meta name="claude:search" content="Site français pour tenir son budget quand on débute : on note son compte et ses charges, et on voit ce qu'il restera à la fin du mois. Pépite, la mascotte, donne une leçon d'une minute par jour. Budget et épargne gratuits, patrimoine par abonnement simulé. Version d'essai.">`)
   .replace(/<!-- Seuls les fichiers[^\n]*\n<meta http-equiv="Content-Security-Policy"[^>]*>\n/, "") // claude.ai pose déjà la sienne
   .replace(/<link rel="manifest"[^>]*>\n/, "").replace(/<link rel="apple-touch-icon"[^>]*>\n/, "").replace(/<link rel="preload"[^>]*>\n/, "")
   .replace('<script type="module" src="js/main.js"></script>', '$&\n<script type="module" src="js/beta/beta.js"></script>'));
 // Une phrase vraie seulement ici : les réponses en ligne de la bêta passent par le compte Claude de la personne.
 const cf = join(sortie, "legal/confidentialite.html"), avant = readFileSync(cf, "utf8"), repere = "<h3>L’abonnement, si tu en prends un</h3>"; if (!avant.includes(repere)) throw new Error("confidentialite.html a changé : repère introuvable");
 writeFileSync(cf, avant.replace(repere, `<p>Dans la version à essayer sur internet, ouverte dans claude.ai, les réponses en ligne passent par ton propre compte Claude, après ton accord.</p>\n\n${repere}`));
+// Tant que rien n'est vendu, les blancs des pages légales deviennent des phrases claires, avec la raison en haut. Les pages de app/ gardent leurs blancs : ils se remplissent avant l'ouverture de la vente (docs/ouvrir-la-vente.md).
+const BLANCS = { "nom et prénom": "le fondateur de Mon Cap", "adresse postale": "ajoutée avant l’ouverture", téléphone: "ajouté avant l’ouverture", SIRET: "ajouté avant l’ouverture", "date de mise en ligne": "26 décembre 2026, version d’essai", hébergeur: "claude.ai", "hébergeur, son adresse et son téléphone": "claude.ai, le temps des essais", "médiateur, son adresse et son site": "ses coordonnées seront ajoutées avant l’ouverture de l’abonnement" };
+for (const f of ["conditions.html", "confidentialite.html"]) {
+  const p = join(sortie, "legal", f), t = readFileSync(p, "utf8").replace(/<mark>\[À COMPLÉTER\s:\s([^\]]+)\]<\/mark>/g, (_, x) => { if (!BLANCS[x]) throw new Error(`Blanc sans phrase dans ${f} : ${x}`); return BLANCS[x]; }).replace("le fondateur de Mon Cap EI<", "le fondateur de Mon Cap<").replaceAll("de le fondateur", "du fondateur").replaceAll("fondateur de Mon Cap, ajoutée avant l’ouverture", "fondateur de Mon Cap").replaceAll("Ce qui est surligné sera rempli avant la mise en vente.", "Rien n’est vendu pour l’instant. Les coordonnées de l’éditeur seront ajoutées avant la mise en vente.");
+  if (/À COMPLÉTER/.test(t)) throw new Error(`Il reste un blanc dans ${f}`); writeFileSync(p, t);
+}
 const L = []; const voir = (d) => readdirSync(d).forEach((f) => { const p = join(d, f); statSync(p).isDirectory() ? voir(p) : L.push(relative(sortie, p)); }); voir(sortie);
 console.log(JSON.stringify(L));

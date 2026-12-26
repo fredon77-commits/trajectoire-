@@ -1,4 +1,4 @@
-// L'historique des conversations avec Pépite. Il reste sur ce téléphone, à part des données : ni sauvegardé, ni envoyé, ni gardé pendant la démo.
+// L'historique des conversations avec Pépite. Il reste sur cet appareil, à part des données : ni sauvegardé, ni envoyé, ni gardé pendant la démo.
 // Un moment de détresse ou de danger n'y entre jamais : quelqu'un d'autre pourrait ouvrir cette liste.
 import { etagere, suivre } from "./coffre.js";
 const LS = () => etagere(globalThis.localStorage), CLE = "mon-patrimoine:pepite", RESTE = "mon-patrimoine:reprise", LONG = 200, TAILLE = 1500;

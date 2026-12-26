@@ -25,11 +25,11 @@ const CHERES = ["revolving", "decouvert", "credit-conso"];
 const REPARTIS = ["etf", "fonds", "unites-de-compte", "obligations", "monetaire", "opci", "residence"];
 function lourde({ c }) {
   if (REPARTIS.includes(c.id) || c.contrat || c.groupe === "crypto" || !["variable", "peu-liquide"].includes(c.nature)) return null;
-  if (c.id === "derives") return { seuil: 20, titre: "Un produit à effet de levier pèse lourd", suite: "Ce type de produit peut perdre toute sa valeur.", pourquoi: "Le levier multiplie les hausses comme les baisses. Une petite variation suffit à effacer la mise." };
+  if (c.id === "derives") return { seuil: 20, titre: "Un produit à effet de levier pèse lourd", suite: "Ce type de produit peut perdre toute sa valeur.", pourquoi: "Le levier multiplie les hausses comme les baisses. Une petite variation suffit à effacer la mise. Garder, vendre ou acheter reste ton choix." };
   if (["action", "siic"].includes(c.id)) return { seuil: 20, titre: "Une seule entreprise pèse lourd", suite: "Si elle va mal, une bonne partie de ton épargne baisse avec elle.", pourquoi: "Une entreprise peut décevoir ou disparaître, même une grande. Répartie sur beaucoup d’entreprises, une mauvaise nouvelle compte moins." };
   if (c.groupe === "metaux") return { seuil: 30, titre: "Les métaux précieux pèsent lourd", suite: "Leur prix monte et descend, et ils ne versent aucun revenu.", pourquoi: "Quand une seule matière prend cette place, c’est son prix qui décide en grande partie du tien. Garder, vendre ou acheter reste ton choix." };
   if (c.groupe === "immobilier") return { seuil: 60, titre: "Un seul bien pèse lourd", suite: "Il se revend lentement, et sa valeur dépend de son quartier.", pourquoi: "Ce n’est pas forcément un problème. Garde juste de quoi faire face à des travaux ou à un loyer impayé sans devoir vendre." };
-  if (c.id === "structure") return { seuil: 30, titre: "Un produit structuré pèse lourd", suite: "Son résultat dépend d’une formule écrite à l’avance et de la banque qui l’émet.", pourquoi: "Relis dans quel cas ton argent n’est pas rendu en entier : c’est écrit dans la fiche du produit." };
+  if (c.id === "structure") return { seuil: 30, titre: "Un produit structuré pèse lourd", suite: "Son résultat dépend d’une formule écrite à l’avance et de la banque qui l’émet.", pourquoi: "Relis dans quel cas ton argent n’est pas rendu en entier : c’est écrit dans la fiche du produit. Garder, vendre ou acheter reste ton choix." };
   return { seuil: 20, titre: "Un placement bloqué pèse lourd", suite: "L’argent peut rester bloqué plusieurs années, et une partie peut être perdue.", pourquoi: "Ce type de projet se revend difficilement avant la fin. Sur plusieurs projets, un échec compte moins." };
 }
 
@@ -69,7 +69,7 @@ export function constats(E, { jour = jourDe(), tous = false, eur = euros } = {})
       `Le plafond de ${euros(plafond)} concerne tes versements. Les intérêts peuvent le faire dépasser, c’est normal.`, voir(p.id), [p.id], p.id);
   }
   const lep = biens.find((p) => p.c.id === "lep");
-  if (lep) dire("lep-revenus", 25, "info", "LEP : une condition de revenus", "Ta banque vérifie chaque année que tu y as toujours droit. Si tes revenus dépassent la limite, elle te prévient.", `${TAUX.lep.conditions} C’est le livret garanti qui rapporte le plus : ${nombre(TAUX.lep.taux, 2)}${NB}% par an, sans impôt.`, voir(lep.id), [lep.id]);
+  if (lep) dire("lep-revenus", 25, "info", "LEP : une condition de revenus", "Ta banque vérifie chaque année que tu y as toujours droit. Si tes revenus dépassent la limite, elle te prévient.", `${TAUX.lep.conditions} Il rapporte plus que le Livret A : ${nombre(TAUX.lep.taux, 2)}${NB}% par an, sans impôt.`, voir(lep.id), [lep.id]);
 
   // Les garanties : seulement quand on s'en approche, et seulement si le nom de la banque est connu
   const parLieu = (classes) => { const G = {}; for (const p of biens) if (classes.includes(p.c.id) && plat(p.a.plateforme)) (G[`${plat(p.a.plateforme)}|${p.qui}`] ??= []).push(p); return Object.values(G).map((X) => ({ X, v: somme(X, (p) => p.valeur), lieu: X[0].a.plateforme })); };

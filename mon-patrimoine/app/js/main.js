@@ -2,10 +2,12 @@ import { E, abonner, auChangement, enDemo, parcours, premium, moisNom } from "./
 import { h, ico, bouton, poser, premier, nombres, nav, brancher, rendre, faire, connue, bulleVue, nonVue, fermer, lire, saisie, dire, taire, entrer, saisir, bloquee, MAL_LU, traverse, apres, arriere, echapper, saisieEnCours, secouer } from "./ui.js";
 import { rebond, recentrer } from "./gestes.js";
 import { pepite } from "./pepite.js";
+import { accueil } from "./ecrans/accueil.js";
 import { intro, choix } from "./ecrans/intro.js";
 import { mois } from "./ecrans/mois.js";
 import { etape } from "./ecrans/etapes.js";
 import { placer } from "./ecrans/placer.js";
+import { apprendre } from "./ecrans/apprendre.js";
 import { plan } from "./ecrans/plan.js";
 import { patrimoine, ajouter, actualiser } from "./ecrans/patrimoine.js";
 import { actif } from "./ecrans/actif.js";
@@ -34,21 +36,20 @@ import { menage } from "./services/fichiers.js";
 import { reveil } from "./services/reveil.js";
 import { surPartage } from "./services/partage.js";
 let outilVu = null, barresPosees = "DEFAULT", themePose = false; // sur « Auto », on ne touche jamais au thème choisi par le téléphone ou la page hôte
-import { restaurer, simulation } from "./services/achats.js";
 
 const PAGES = {
-  intro: { vue: intro, nu: true }, accord: { vue: accord, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 },
+  accueil: { vue: accueil, nu: true }, intro: { vue: intro, nu: true }, accord: { vue: accord, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 }, apprendre: { vue: apprendre, onglet: 1, titre: () => (nav.pile.length ? "Apprendre" : "") },
   plan: { vue: plan, niveau: 2, titre: () => "Mon épargne" }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
   actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, fiscal: { vue: fiscal, niveau: 2, titre: () => "Patrimoine" }, recherche: { vue: recherche, titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
   simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 }, proteger: { vue: proteger, titre: () => "Protéger" }, ...PAGES_PLUS,
 };
-const ONGLETS = { mois: ["calendar-days", "Mois"], placer: ["sprout", "Placements"], patrimoine: ["gem", "Patrimoine"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
-const PAR_PARCOURS = { budget: ["mois", "communaute", "plus"], epargne: ["mois", "placer", "communaute", "plus"], patrimoine: ["mois", "patrimoine", "simuler", "communaute", "plus"] };
+const ONGLETS = { mois: ["calendar-days", "Mois"], apprendre: ["graduation-cap", "Apprendre"], placer: ["sprout", "Placements"], patrimoine: ["gem", "Patrimoine"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
+const PAR_PARCOURS = { budget: ["mois", "apprendre", "communaute", "plus"], epargne: ["mois", "apprendre", "placer", "communaute", "plus"], patrimoine: ["mois", "patrimoine", "simuler", "communaute", "plus"] };
 if (!CONFIG.communaute) for (const k in PAR_PARCOURS) PAR_PARCOURS[k] = PAR_PARCOURS[k].filter((x) => x !== "communaute");
 const NIVEAU = { budget: 0, epargne: 1, patrimoine: 2 };
 // Le nom de la page dans le bandeau, avec sa petite ligne dessous.
 const leDate = () => premier(new Date().toLocaleDateString("fr-FR", { weekday: innerWidth < 345 ? "short" : "long", day: "numeric", month: "long" }));
-const TITRES = { mois: ["Mon mois", leDate], patrimoine: ["Mon patrimoine", leDate], simuler: ["Simuler", () => "C’est pour essayer"] };
+const TITRES = { mois: ["Mon mois", leDate], apprendre: ["Apprendre", () => "Une minute par jour"], patrimoine: ["Mon patrimoine", leDate], simuler: ["Simuler", () => "C’est pour essayer"] };
 
 function tete(p, onglets) {
   const sous = nav.pile.length > 0 || (p.titre && p.titre());
@@ -67,11 +68,13 @@ function rendu() {
     document.getElementById("app").innerHTML = `<main class="page-panne"><img src="img/logo.svg" alt="" width="72" height="72"><h1>Cet écran n’a pas voulu s’ouvrir</h1><p class="doux">Tes chiffres sont toujours là. Reviens à l’accueil ; si ça recommence, fais une sauvegarde et écris-nous.</p>${bouton("Revenir à l’accueil", "aller", { d: { v: "mois", racine: 1 } })}${bouton("Sauvegarder mes données", "sauver", { cl: "creux" })}${bouton("Nous écrire", "contact", { cl: "creux" })}</main>`;
   }
 }
+// Sans parcours choisi : la page d'accueil du site, ou la visite là où elle s'était arrêtée.
+const debut = () => (E.intro ? "choix" : E.vus.visite ? "intro" : "accueil");
 function peindre() {
   const titre = document.activeElement?.matches?.("#app h1"); // le salon se redessine quand ses sujets arrivent : le curseur ne doit pas tomber de son titre
   let p = PAGES[nav.page] || PAGES.mois; const pc = parcours();
   if (aDemander()) p = PAGES.accord;
-  else if (!E.parcours && !["intro", "choix", "abonnement"].includes(nav.page)) { nav.page = E.intro ? "choix" : "intro"; nav.pile = []; p = PAGES[nav.page]; }
+  else if (!E.parcours && !["accueil", "intro", "choix", "abonnement"].includes(nav.page)) { nav.page = debut(); nav.pile = []; p = PAGES[nav.page]; }
   else if (E.parcours && (p.niveau || 0) > NIVEAU[pc]) { nav.page = p.niveau === 2 && pc === "epargne" && !premium() ? "abonnement" : "mois"; nav.p = {}; p = PAGES[nav.page]; }
   else if (E.parcours && p.payant?.()) { nav.page = "abonnement"; nav.p = {}; p = PAGES.abonnement; }
   if (p === PAGES.communaute && !CONFIG.communaute) { nav.page = "mois"; nav.p = {}; nav.pile = []; p = PAGES.mois; }
@@ -125,11 +128,10 @@ document.addEventListener("pointermove", (ev) => { if (!prise) return; prise.d =
 for (const n of ["pointerup", "pointercancel"]) document.addEventListener(n, () => { if (!prise) return; const { f, d } = prise; prise = null; f.style.transition = ""; f.style.transform = ""; if (d > 90) { if (saisieEnCours()) garder(f); else fermer(); } });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", rendre);
 
-quandOuvert(() => { nav.page = E.parcours ? "mois" : E.intro ? "choix" : "intro"; nav.sens = "fond"; }); // données chiffrées : on attend le mot de passe pour savoir où aller
+quandOuvert(() => { nav.page = E.parcours ? "mois" : debut(); nav.sens = "fond"; }); // données chiffrées : on attend le mot de passe pour savoir où aller
 rendu();
 document.documentElement.setAttribute("data-pret", "");
 const App = globalThis.Capacitor?.Plugins?.App;
-if (!simulation()) { quandOuvert(() => restaurer().catch(() => {})); App?.addListener?.("resume", () => restaurer().catch(() => {})); }
 quandOuvert(() => setTimeout(reveil, 1200)); Dictee.preparer().then((oui) => oui && rendre()); quandOuvert(() => programmer().catch(() => {})); menage().catch(() => {});
 surPartage((x) => quandOuvert(() => { if (x.souci) dire(x.souci === "gros" ? "C’est trop gros pour moi (8 Mo au plus)." : "Je n’ai pas pu ouvrir ce que tu m’envoies.", { ton: "non" }); else if (x.fichier) faire("imp-recu", x); else dire("Envoie-moi plutôt un fichier : un relevé en CSV, PDF ou OFX.", { ton: "non" }); })); // partagé depuis une autre appli
 App?.addListener?.("backButton", () => { if (!arriere()) App.minimizeApp?.(); });

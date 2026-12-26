@@ -1,13 +1,13 @@
 // Les gestes dits avec des mots courants : crédits, mois prochain, comptes, renommer, supprimer, reprises. Un test par défaut : les phrases vues, d'autres façons de les dire, et des phrases voisines qui ne doivent pas bouger. Tout est inventé.
 import { test } from "node:test"; import assert from "node:assert/strict";
-import { E, M, CLE, monde, propres } from "./pepite-aide.js"; import { echange, ecrit, fil } from "./pepite-fil.js";
+import { E, M, CLE, monde, propres, figer } from "./pepite-aide.js"; import { echange, ecrit, fil } from "./pepite-fil.js";
 const { moisNom, moisReel } = await import("../app/js/etat.js"), { decaler } = await import("../app/js/calculs/budget.js");
 const SUIVANT = decaler(CLE, 1), SUIV = moisNom(SUIVANT), nomSuiv = SUIV.split(" ")[0], ICI = moisNom(CLE).split(" ")[0], AVANT = decaler(CLE, -1), nomAvant = moisNom(AVANT).split(" ")[0], cap = (s) => s[0].toUpperCase() + s.slice(1);
 const cent = (l, nom) => M()[l].find((x) => x.nom === nom)?.montant, solde = (nom) => M().comptes.find((c) => c.nom === nom)?.solde, noms = (l) => M()[l].map((x) => x.nom);
 /** Une conversation dans un monde neuf ; rend la dernière réponse. */
-async function dire(quoi, parcours, phrases, avant) { monde(quoi, parcours); avant?.(); return (await echange([phrases].flat())).at(-1); }
+async function dire(quoi, parcours, phrases, avant) { monde(quoi, parcours); avant?.(); figer(); return (await echange([phrases].flat())).at(-1); }
 /** Rien d'écrit, quelle que soit la réponse. */
-async function muette(quoi, parcours, phrases, avant) { monde(quoi, parcours); avant?.(); const x = ecrit(), R = await echange([phrases].flat()); assert.equal(ecrit(), x, [phrases].flat().join(" => ")); return R.at(-1); }
+async function muette(quoi, parcours, phrases, avant) { monde(quoi, parcours); avant?.(); figer(); const x = ecrit(), R = await echange([phrases].flat()); assert.equal(ecrit(), x, [phrases].flat().join(" => ")); return R.at(-1); }
 const REFUS = /habilitée/, PERDUE = /pas compris|pas sûre d’avoir bien compris|ne sais pas répondre/;
 const streaming = () => { M().charges.push({ id: "cs", nom: "Streaming", icone: "tv", montant: 1399, etat: "avenir", compte: "cc", jour: 12 }, { id: "cm", nom: "Mutuelle", icone: "heart", montant: 4500, etat: "avenir", compte: "cc" }); M().comptes.push({ id: "cv", personne: "p1", nom: "Vacances", solde: 120000 }); };
 

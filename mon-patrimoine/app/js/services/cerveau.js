@@ -24,9 +24,9 @@ import { precise } from "../pepite/precises.js";
 import { colle } from "../pepite/colle.js";
 import { redire } from "../pepite/redire.js";
 import { puisje } from "../pepite/puisje.js";
-import { questionDe } from "../pepite/mesquestions.js";
+import { galere, questionDe } from "../pepite/mesquestions.js";
 import { matelasDit } from "../pepite/epargnedite.js";
-import { tournure, redresser, ecartDit, posteCite, envieArret, etape } from "../pepite/tournures.js";
+import { tournure, redresser, noteSeche, ecartDit, posteCite, envieArret, etape } from "../pepite/tournures.js";
 import { avantTout } from "../pepite/phrases.js";
 import { quotidien } from "../pepite/quotidien.js";
 import { patrimoineDit } from "../pepite/patrimoinedit.js";
@@ -65,7 +65,7 @@ import { greffon } from "./natif.js";
 import { cEstUnCompte, demandeSiNote, semaine9 } from "../pepite/semaine2-9.js";
 import { reduire, recit, sansEntree, PASLA } from "../pepite/recit.js";
 import { ajouteSeulement } from "../pepite/possede.js";
-import { cible } from "../pepite/cible.js"; import { depouille } from "../pepite/paroles.js"; import { retire } from "../pepite/retires.js";
+import { cible } from "../pepite/cible.js"; import { depouille } from "../pepite/paroles.js"; import { retire, sensDe, MONTRES } from "../pepite/retires.js";
 import { nu, reconnaitre } from "../pepite/mots.js";
 import { aUnCode, oublie, perdu, rentree } from "../pepite/garde.js";
 
@@ -257,7 +257,7 @@ async function repondreA(p, phrase, contexte) {
   const ici = p.actions[q.i]; if (q.champ === "nom" && !q.choix.length && ici?.nom === "ligne-mettre" && !ici.args.montant && montants(phrase).length && /[a-zà-ÿ]{2}/i.test(phrase.replace(/euros?|balles/gi, "")) && !/\?/.test(phrase)) {
     const d = { charges: "ajoute la charge", revenus: "ajoute le revenu", depenses: "dépense prévue" }[ici.args.liste], r = d && (await demanderPlan(`${montants(phrase).length > 1 ? `${ici.args.liste === "depenses" ? "mes dépenses prévues" : `mes ${ici.args.liste}`} :` : d} ${phrase}`, contexte)); if (r?.actions?.length && r.actions.every((a) => a.nom === "ligne-mettre")) return r;
   }
-  const somme = p.actions[q.i]?.args?.montant; if (q.champ === "nom" && !q.choix.length && somme && !reponse(phrase) && !montants(phrase).length) return demanderPlan(`${phrase} ${somme / 100} euros`, contexte); // « mets 50 », « pour les courses »
+  const somme = p.actions[q.i]?.args?.montant; if (q.champ === "nom" && !q.choix.length && somme && !reponse(phrase) && !montants(phrase).length) return demanderPlan(ici.args.liste === "revenus" ? `je touche ${somme / 100} euros de ${phrase.trim().replace(/^(?:de |du |des |d[’'])/i, "")}${ici.args.jour ? ` le ${ici.args.jour}` : ""}` : `${phrase} ${somme / 100} euros`, contexte); // « mets 50 », « pour les courses »
   const c = trancher({ ...q, ...(q.champ.startsWith("t-") && (({ quantite, montant, brut }) => ({ quantite, montant, brut }))(p.actions[q.i]?.args || {})), choix: q.choix.map((x) => ({ ...x, args: x.suite?.[q.i]?.args })) }, phrase, E, null, contexte.maintenant);
   if (c?.suite) retiens(q.choix.find((x) => x.suite === c.suite));
   if (c?.suite && !c.suite.length) return vide({ sur: 1, lachee: true, reponse: { texte: "D’accord, je ne change rien." } }); // « Non, garde », « Aucune », écrits au lieu d'être touchés
@@ -379,11 +379,11 @@ export async function demanderPlan(phrase, contexte = {}) {
   if (tout && (tout.actions.length || tout.question)) return mots.length ? { ...tout, apres: [tout.apres, ...mots].filter(Boolean).join(" ") } : tout; dernier = avant; demandee = D; return p;
 }
 /** Pépite n'a rien trouvé à faire de la phrase : « je n'ai pas compris », un renvoi, ou « c'est pour quoi ? » alors que la phrase le dit. */
-const manquee = (p) => !p.actions?.some(ECRIT) && (!!p.reponse?.contact || (p.reponse?.lien && p.reponse.score === 0) || (!p.reponse && !p.question && !p.actions?.length) || /^Ton parcours s’occupe seulement/.test(p.reponse?.texte || "")) || /, c’est pour quoi \?$/.test(p.question?.texte || "");
+const manquee = (p) => !p.actions?.some(ECRIT) && (!!p.reponse?.contact || (p.reponse?.lien && p.reponse.score === 0) || (!p.reponse && !p.question && !p.actions?.length) || /^Ton parcours s’occupe seulement/.test(p.reponse?.texte || "")) || /, (?:c’est pour|ça vient de) quoi \?$/.test(p.question?.texte || "");
 async function planDe(phrase, contexte = {}) {
   phrase = depouille(droite(String(chacun(lisible(phrase) ?? "") ?? "").replace(/\bx[a-z]\d+x\b/gi, " "))); if (!E.mois[E.courant]?.comptes.some((c) => /ch[èe]que/i.test(c.nom))) phrase = phrase.replace(/(compte)[\s-]+ch[èe]ques?(?!\p{L})/giu, "$1"); if (REPETE.test(nu(phrase)) && contexte.historique) { const x = contexte.historique.findLast((y) => y.de === "pepite" && y.texte); return vide({ sur: 1, reponse: { texte: x?.texte || "Je n’ai encore rien dit." } }); }
   const fait = FAIT.test(nu(phrase)) && !contexte.dialogue; if (fait && sujetDe(contexte, phrase).lecture?.quoi === "virer") phrase = "c’est viré"; else if (fait) return vide({ sur: 1, reponse: { texte: "Dis-moi quoi, en une phrase, par exemple « j’ai payé 20 € de courses » : je le note." } });
-  const non = detresse(phrase) > 0 ? null : retire(phrase, parcours() === "patrimoine"); if (non) return tendre(vide({ sur: 1, actions: [{ nom: "impossible", args: { quoi: non } }] }));
+  const non = detresse(phrase) > 0 ? null : retire(phrase, parcours() === "patrimoine"); if (non) return tendre(vide({ sur: 1, actions: [{ nom: MONTRES.includes(non) ? "lire" : "impossible", args: { quoi: non, ...(non === "hausses" && sensDe(phrase)) } }] }));
   const dit3 = contexte.redit || contexte.dialogue || detresse(phrase) > 0 || secret(phrase) ? null : dernieres(phrase, E) || arrange(phrase, E, sujetDe(contexte, phrase).element, frais()); if (dit3) return dit3.redit ? { ...(await planDe(dit3.redit, contexte)), ...(dit3.apres && { apres: dit3.apres }) } : garderFil(rendu(dit3, contexte), phrase, contexte);
   phrase = sansEntree(aplanir(phrase)); const grave = contexte.redit || contexte.dialogue || detresse(phrase) > 0 || secret(phrase), etroit = grave ? null : cible(phrase, E, { etape: contexte.etape, avant: frais(), element: sujetDe(contexte, phrase).element }); if (etroit?.reponse) return garderFil(vide({ sur: 1, reponse: etroit.reponse }), phrase, contexte);
   const lu = etroit || (grave || contexte.suite ? null : recit(phrase, E, { deja, etape: contexte.etape })), conte = lu && !lu.tard ? lu : null; // plusieurs choses dites d'un trait (recit.js)
@@ -430,6 +430,9 @@ async function penser(phrase, contexte = {}) {
   if (garde) return vide({ sur: 1, reponse: { texte: `Ne m’écris jamais ${{ iban: "un IBAN", carte: "un numéro de carte", secu: "un numéro de sécurité sociale" }[garde]} : je n’en ai pas besoin, et je n’ai rien noté. Garde-le pour toi, comme tes codes. Si quelqu’un te l’a demandé par message ou au téléphone, ne réponds pas et appelle ta banque avec le numéro écrit sur ta carte.` } });
   // « J'ai touché un bouton et tout a disparu, au secours » : l'appli, pas un danger (vecu.js).
   const net1 = clair(dit); if (net1) return vide({ sur: 1, reponse: net1.id ? notion(net1.id) : { ...net1, ...(net1.suites && { suites: lier(...net1.suites) }) } });
+  const seche = !contexte.dialogue && !contexte.redit && contexte.etape !== "depenses" && !/\dh\d/i.test(phrase) && noteSeche(dit, E); if (seche) return demanderPlan(seche, { ...contexte, redit: true });
+  const rentre = !contexte.dialogue && !contexte.redit && /^ajoute un revenu de (\d+(?:[.,]\d{1,2})?) euros(?:\s+le\s+(\d{1,2})(?:er)?)?$/i.exec(dit); if (rentre) return retenir(tendre(vide({ sur: 1, actions: [{ nom: "ligne-mettre", args: { liste: "revenus", montant: Math.round(+rentre[1].replace(",", ".") * 100), ...(rentre[2] && { jour: +rentre[2] }) } }] })), contexte, null); // « je vais toucher 180 euros » : un revenu, elle demande d'où il vient
+  if (detresse(dit) < 2 && !contexte.dialogue && galere(dit)) return vide({ sur: 1, reponse: notion("decouvert-tous-les-mois") }); // « j'ai plus rien à la fin du mois, je fais comment ? » : par où commencer, pas un numéro d'urgence
   const envie = !detresse(dit) && (avantTout(dit, E) || envieArret(dit, E)); if (envie) return vide({ sur: 1, reponse: envie.id ? notion(envie.id) : envie }); // « je pense arrêter Netflix »
   // « Combien valent mes placements ? », « 5 € de frais sur Nvidia », « j'ai acheté 4 Apple avec l'argent de mon compte-titres » (semaine2-8.js).
   const titres = !detresse(dit) && !contexte.redit && !contexte.dialogue && placementsDits(dit, E); if (titres) return titres.redit ? retoucher(await demanderPlan(titres.redit, { ...contexte, redit: true }), titres, contexte) : rendu(titres, contexte);
