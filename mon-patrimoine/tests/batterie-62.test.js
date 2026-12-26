@@ -52,18 +52,17 @@ test("premier mois : choisir janvier n’emporte pas ce qui a été rempli pour 
   poser("budget", "2026-12", { ...Bu.moisVide("2026-12"), comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: null }], depenses: [P("c", "Courses", null)] }); faire("mois-cle", { v: "2027-01" }); assert.deepEqual(Object.keys(E().mois), ["2027-01"], "rien de rempli : le mois change simplement");
 });
 const deuxMois = (parcours = "epargne", x = {}) => { le(2026, 12, 28); poser(parcours, "2026-12", mois("2026-12", { charges: [L("e", "Électricité", 7450), L("l", "Loyer", 60000, { etat: "inclus" })], depenses: [P("c", "Courses", 5000)], revenus: [L("s", "Salaire", 170000, { etat: "inclus" })], ...x })); faire("nouveau-mois", { v: "2027-01" }); };
-const generer = () => { M().etapes = { ...OK }; M().genere = Date.now(); M().revenus.forEach((r) => { r.etat = "avenir"; }); };
-test("l’épargne gelée ne se retire qu’une fois quand janvier part de l’estimation", () => {
-  deuxMois("epargne", { gel: 10000 }); nav.page = "etape"; nav.p = { v: "comptes" }; assert.match(nu(Etapes.etape()), /Estimation : 875,5(?:0)? €, dont 100 € gelés/); faire("estimer"); generer(); const avant = Etat.B().finApres; nav.page = "mois"; assert.match(nu(Mois.mois()), /Tu gardes tes 100 € de côté/);
+const generer = (solde = 87550) => { M().etapes = { ...OK }; M().comptes.forEach((c) => { c.solde ??= solde; c.soldeLe = "2026-12-28"; }); M().genere = Date.now(); M().revenus.forEach((r) => { r.etat = "avenir"; }); };
+test("l’épargne gelée en décembre ne se retire qu’une fois en janvier", () => {
+  deuxMois("epargne", { gel: 10000 }); nav.page = "etape"; nav.p = { v: "comptes" }; generer(); const avant = Etat.B().finApres; nav.page = "mois"; assert.match(nu(Mois.mois()), /Tu gardes tes 100 € de côté/);
   faire("gel-garder", { v: 10000 }); assert.equal(Etat.B().finApres, avant - 10000); assert.equal(Etat.B().finApres, 87550 + 170000 - 7450 - 60000 - 5000 - 10000);
 });
-test("janvier parti d’une estimation suit décembre, jusqu’au vrai solde", () => {
-  deuxMois("budget"); faire("estimer"); generer(); const avant = Etat.B().finApres; Etat.maj(() => { E().mois["2026-12"].depenses[0].ops.push({ id: "z", montant: 9000, date: "2026-12-28", note: "" }); }); assert.equal(Etat.B().finApres, avant - 4000, "40 € au-dessus du budget de décembre");
-  Etat.maj(() => { const c = M().comptes[0]; c.solde = 50000; delete c.estime; }); Etat.maj(() => { E().mois["2026-12"].depenses[0].ops.push({ id: "y", montant: 1000, date: "2026-12-28", note: "" }); }); assert.equal(M().comptes[0].solde, 50000, "un vrai solde ne bouge plus");
+test("janvier préparé en décembre : pas de solde inventé, on prépare le reste, et le solde se recopie le moment venu", () => {
+  deuxMois("budget"); nav.page = "etape"; nav.p = { v: "comptes" }; const v = nu(Etapes.etape()); assert.match(v, /Tu les recopieras le moment venu/); assert.match(v, /Janvier n’a pas encore commencé Prépare tes charges/); assert.doesNotMatch(v, /estimation|Partir de/i); assert.equal(M().comptes[0].solde, null);
 });
 test("une charge ajoutée, corrigée ou supprimée à la main suit dans le mois déjà préparé", () => {
   const janvier = () => E().mois["2027-01"].charges, voir = (nom) => janvier().find((c) => c.nom === nom)?.montant, ici = () => { E().courant = "2026-12"; nav.page = "etape"; nav.p = { v: "charges" }; };
-  deuxMois("budget"); faire("estimer"); generer(); ici(); faire("ligne-neuve", { l: "charges", ou: "cc" }); faire("f-nom", {}, el("Internet")); faire("f-montant", {}, el("29,99")); faire("f-ok", {}, el()); assert.equal(voir("Internet"), 2999); assert.equal(janvier().find((c) => c.nom === "Internet").etat, "avenir");
+  deuxMois("budget"); generer(); ici(); faire("ligne-neuve", { l: "charges", ou: "cc" }); faire("f-nom", {}, el("Internet")); faire("f-montant", {}, el("29,99")); faire("f-ok", {}, el()); assert.equal(voir("Internet"), 2999); assert.equal(janvier().find((c) => c.nom === "Internet").etat, "avenir");
   faire("ligne-ouvrir", { l: "charges", v: "e" }); faire("f-montant", {}, el("90")); faire("f-ok", {}, el()); assert.equal(voir("Électricité"), 9000); assert.equal(E().mois["2026-12"].charges.find((c) => c.id === "e").montant, 9000);
   for (const t of ["", "9", "95", "95,5"]) faire("ligne-montant", { l: "charges", v: "e" }, el(t)); assert.equal(voir("Électricité"), 9550, "au clavier, dans la liste"); janvier().find((c) => c.id === "e").montant = 4000; faire("ligne-montant", { l: "charges", v: "e" }, el("97")); assert.equal(voir("Électricité"), 4000, "un montant choisi pour janvier reste le sien");
   const net = janvier().find((c) => c.nom === "Internet").id; Etapes.ligneSuppr("charges", net); assert.equal(voir("Internet"), undefined); faire("ligne-neuve", { l: "charges", ou: "cc" }); faire("f-nom", {}, el("Amende")); faire("f-montant", {}, el("35")); faire("f-unefois"); faire("f-ok", {}, el()); assert.equal(voir("Amende"), undefined, "seulement ce mois-ci");
@@ -73,7 +72,6 @@ test("retirer une personne en janvier laisse son prénom en décembre", () => {
   deuxMois("budget", { comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: 100000 }, { id: "ck", personne: "p2", nom: "Compte courant", solde: 20000 }] }); E().personnes = [{ id: "p1", nom: "Nora", couleur: 1 }, { id: "p2", nom: "Karim", couleur: 2 }, { id: "p3", nom: "Lou", couleur: 3 }];
   faire("personne-suppr", { v: "p2" }); assert.equal(Etat.compteNom("ck", E().mois["2026-12"]), "Karim · Compte courant"); assert.ok(!E().mois["2027-01"].comptes.some((c) => c.id === "ck"));
 });
-test("pas d’estimation possible : la phrase n’en promet pas", () => { le(2026, 12, 27); poser("budget", "2026-12", mois("2026-12")); faire("nouveau-mois", { v: "2027-02" }); nav.page = "etape"; nav.p = { v: "comptes" }; assert.doesNotMatch(nu(Etapes.etape()), /pars d’une estimation/); });
 
 // --- les mots ------------------------------------------------------------------------------------------
 test("« je suis dans le vert ? » parle du mois en « Mon budget »", async () => {

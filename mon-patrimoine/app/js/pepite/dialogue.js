@@ -11,6 +11,8 @@
 import * as Etat from "../etat.js";
 import { comprendre, rectifie, reponse, patience, avantFin, DEMANDE } from "./comprendre.js";
 import { ACTIONS, executer, trouverComptes, TITRE } from "./actions.js";
+import { lisible } from "./sms.js";
+import { REVIENT } from "./morceaux.js";
 import { droite, montants, reperer, abime, completer, rienQue, redis } from "./nombres.js";
 import { nu, reconnaitre } from "./mots.js";
 import { endirect } from "./puisje.js";
@@ -83,7 +85,12 @@ export function etat() {
 
 const nomme = (a) => nu([a.args?.note, a.args?.nom, a.args?.cherche].filter((x) => typeof x === "string").join(" ")), somme0 = (a) => (Number.isFinite(a.args?.montant) ? Math.abs(a.args.montant) : null);
 /** « En fait c'était 18 », quand rien n'est encore noté : la somme change dans ce qui attend. La ligne nommée, sinon celle qui avait cette somme, sinon la dernière dite. Rend les actions corrigées, ou null. */
-export function rectifier(actions, phrase, x = rectifie(phrase)) {
+export function rectifier(actions, phrase, x = rectifie(lisible(phrase))) {
+  phrase = lisible(phrase);
+  // « en tout ça vaut 1 010 », « non c'est 1 010 pas 12 », sur un placement pas encore noté : c'est ce qu'il vaut en tout, jamais une autre ligne.
+  const t = actions?.length === 1 && actions[0].nom === "titre-ajouter" ? actions[0].args : null, W = t && !t.vendus ? montants(phrase).map((m) => m.centimes) : []; if (W.length && W.length < 3) { const vu = t.valeur ?? (t.cours && t.quantite ? t.cours * t.quantite : null), dit = nu(phrase); if ((W.length === 1 && /\b(?:en tout|au total|le tout)\b/.test(dit)) || (W.length === 1 && t.quantite % 1 !== 0 && /\b(?:vaut|valent)\b/.test(dit) && !/\bun (?:bitcoin|ethereum|entier)\b/.test(dit)) || (W.length === 2 && vu !== null && /\bpas\b/.test(dit) && Math.abs(W[1] - vu) < 100)) return [{ nom: "titre-ajouter", args: { ...t, valeur: W[0], cours: null, achatVaut: null } }]; }
+  // « ça revient tous les mois », devant une ligne notée pour ce mois-ci seulement
+  if (REVIENT.test(nu(phrase).replace(/[^a-z0-9]+/g, " ").trim()) && actions?.some((a) => a.nom === "ligne-mettre" && a.args.unefois)) return actions.map((a) => (a.nom === "ligne-mettre" && a.args.unefois ? { ...a, args: { ...a.args, unefois: false } } : a));
   const seul = ajouteSeulement(actions, reduire(phrase)); if (seul) return seul; if (actions?.length === 1 && actions[0].args?.passee === true && !montants(phrase).length && PASLA.test(nu(phrase))) return [{ ...actions[0], args: { ...actions[0].args, passee: false } }];
   // « Le loyer augmente de 15 euros », « en fait 20 » : c'est l'augmentation qui change, ou le nouveau loyer si la somme est grande.
   const e = actions?.length === 1 && actions[0].nom === "ligne-mettre" && actions[0].args.plus && x?.montant > 0 && !x.nom ? actions[0].args : null; if (e) { const { plus, ...args } = e, avant = ecartDit(e, Etat.E).avant || 0; return [{ nom: "ligne-mettre", args: x.montant < avant / 2 ? { ...e, plus: plus < 0 ? -x.montant : x.montant } : { ...args, montant: x.montant } }]; }
@@ -102,6 +109,7 @@ function reposer(q, phrase) {
 export const porter = (p) => { const q = p.question, L = (q?.choix || []).map((c) => c.suite?.slice(p.actions.length)); return !q || q.i !== undefined || !L.length || !L.every((x) => x?.length) ? p.actions : [...p.actions, porte(q.texte, q.choix, L)]; };
 /** « Enlève la box », « sans la box », « pas la box » pendant un récapitulatif : la ligne nommée s'en va, les autres restent. { actions, otees }, ou null. */
 export function retirer(actions, phrase) {
+  phrase = lisible(phrase);
   if (montants(phrase).length) return null; const s = nu(phrase), x = /^(?:(?:non|euh|ah|oups|pardon|finalement|en fait|mais|bon|oui mais|ok mais) )*(?:(?:enleve|retire|oublie|laisse(?: tomber)?|supprime|vire|ote|barre|efface|saute|passe|annule|sans|pas|sauf|on enleve|on retire|tu peux (?:enlever|retirer|supprimer|oublier)|il faut (?:enlever|retirer)|note pas|ne note pas|mets? pas) )(?:de |d |pas )?(?:(?:le|la|les|l|mon|ma|mes|du|des|celle|celui|ligne|la ligne|de la|de l|cette|ce) )*([a-z0-9][a-z0-9 ]*?)(?: (?:stp|merci|s il te plait|de la liste|du coup|finalement|alors))*$/.exec(s) || /^(?:(?:non|euh|finalement|en fait) )*(?:le |la |les |l |mon |ma |mes )?([a-z][a-z ]*?) (?:non|pas ca|tu (?:l )?enleves?|tu oublies?|c est pas la peine|on oublie|laisse tomber)$/.exec(s);
   if (!x || /^(?:tout|ca|rien|celle la|celui la)$/.test(x[1])) return null; const sorte = reconnaitre(x[1])?.nom, vise = actions.filter((a) => { const n = nomme(a); return n && (` ${n} `.includes(` ${x[1]} `) || ` ${x[1]} `.includes(` ${n} `) || (sorte && nu(reconnaitre(n)?.nom || "") === nu(sorte))); }); if (!vise.length) return null;
   return { actions: actions.filter((a) => !vise.includes(a)), otees: vise };
@@ -250,7 +258,7 @@ const DEMANDEUR = /\?|^\s*(?:c.est quoi|qu.est[- ]ce|pourquoi|comment|est[- ]ce|
 const PLUSTARD = /^(?:(?:euh|bah|ben|non|oui) )*(?:(?:je|j) )?(?:(?:ne |n )?(?:sais|ai) (?:pas|plus)(?: encore| du tout)?|aucune idee|plus tard|passe|on verra(?: plus tard| ca| apres)?|laisse(?: (?:le|la|ca))?(?: de cote)?|pas (?:tout de suite|maintenant|encore)|apres|suivante?)$/, SEULE = /^(?:(?:euh|ben|bah|oui|non|c est|il y a|y a|j ai|j en ai pour|j en mets?|mets?|environ|a peu pres|dans les|disons|pour|ca|plutot|bon|alors|de|la|dessus|ce|mois|ci|par|je|prevois|compte) ?)*$/;
 const AUCUN = /^(?:(?:bah|ben|non|bon|la|je crois que) )*(?:(?:je|j|on|il|y|nous) (?:n )?(?:y )?(?:en )?(?:ai|a|avons) )?(?:pas|aucune?s?|zero|0|rien|plus)(?: (?:(?:de|d|du|des|une?|seule?) )*(?:charges?|revenus?|depenses?|comptes?|salaires?|rentrees?|matelas))?(?: (?:fixes?|prevue?s?|d argent))?(?: (?:ce mois(?: ci)?|du tout|pour l instant|pour le moment|en ce moment|a (?:noter|declarer|payer)))*$/;
 export function entendre(phrase, { provisoire = false, maintenant } = {}) {
-  if (!D) return null; phrase = enClair(endirect(droite(phrase), D.sujet)); if (D.sujet === "comptes") phrase = payeDite(phrase);
+  if (!D) return null; phrase = enClair(endirect(droite(lisible(phrase)), D.sujet)); if (D.sujet === "comptes") phrase = payeDite(phrase);
   if (!provisoire) D.unAUn = /\b(?:rien d autre|rien de plus|plus rien)\b/.test(nu(phrase)) || (D.unAUn && !!D.attente?.vide); // « rien d’autre » : les postes vides un par un ; « c’est tout » : 0 € partout, d’un seul oui
   const redite = !provisoire && nu(phrase), posee = D.attente?.question.texte, deja = redite && D.redite === redite && D.attente && (!D.face || D.face === posee) && redite.length > 5 && !montants(phrase).length && !reponse(phrase); if (redite) Object.assign(D, { redite, face: posee }); if (deja) { D.dit = `J’ai bien compris. ${D.attente.question.texte}`; return etat(); } // la même phrase redite pendant la question
   if (/^(?:(?:tu peux|peux tu|pardon|euh|stp) )*(?:(?:me |le |la )*(?:repete[rsz]?|redi[st]|redire)|j ai (?:pas|rien|mal) (?:bien )?entendu)(?: (?:moi|ca|le|la|stp|svp|s il te plait|encore|une fois|la question))*$/.test(nu(phrase))) return { ...etat(), ...(provisoire ? { provisoire: true } : {}) };

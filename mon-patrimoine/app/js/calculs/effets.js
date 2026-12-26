@@ -154,12 +154,21 @@ function vente(C) {
   const crypto = c.groupe === "crypto", paye = crypto && g.contre === "paiement", x = chiffrer(C, a, true); C.V.actif = a.id; C.V.paye = paye;
   const src = paye ? { t: "rien" } : trouverArgent(C, { montant: x.montant, ligne: a, sens: 1, garder: true }), i = noter(C, a, "vente", x, { ...(crypto && ["paiement", "non"].includes(g.contre) ? { contre: g.contre } : {}), ...(g.globale ? { globale: g.globale } : {}), ...(x.q === null && nb(g.cout) !== null ? { cout: g.cout } : {}), ...(x.q === null && nb(g.reste) !== null ? { reste: g.reste } : {}) }), lie = bouger(C, src, x.montant, { nom: `Vente ${a.nom}`, quoi: "repris" });
   if (FERMEES.includes(enveloppeDe(a))) { if (["banque", "actif"].includes(src.t)) lie.push(...impotRetrait(C, a, x.montant, x.montant)); } // vendu, et sorti de l'enveloppe d'un coup
-  else if (c.groupe === "metaux" && enveloppeDe(a) !== "cto") C.impot = { montant: part(x.montant, FISCAL.metauxTaxe.valeur), note: `Taxe de ${taux(FISCAL.metauxTaxe.valeur)} du prix de vente.` };
-  else if (a.classe === "residence") C.impot = { montant: 0, note: "La vente de ta résidence principale n’est pas imposée." };
-  else if (c.groupe === "immobilier") C.impot = impotBien(C, a, i);
-  else if (["droits", "creance"].includes(a.classe) || c.groupe === "projets") { if (!["creance", "pret-proche"].includes(a.classe)) C.impot = { montant: null, note: "Je ne le calcule pas pour ce type de bien." }; } // de l'argent prêté qui revient n'est pas un gain
-  else if (c.groupe === "objets") C.impot = impotObjet(a, x.montant);
+  else { const du = impotDuBien(C, a, i, x.montant); if (du) C.impot = du; }
   C.note = i; lier(C, a, i, lie, 1); C.op = enBref(C, x, { type: "vente", gain: gainPris(E, a, i) });
+}
+// Tout ce qui n'est pas un titre : { montant, note }, ou undefined quand il n'y a rien à en dire. La fiche, le jour de la vente, et Pépite, des mois plus tard, disent la même chose.
+function impotDuBien(C, a, i, montant) {
+  const c = classeDe(a); if (c.groupe === "metaux" && enveloppeDe(a) !== "cto") return { montant: part(montant, FISCAL.metauxTaxe.valeur), note: `Taxe de ${taux(FISCAL.metauxTaxe.valeur)} du prix de vente.` };
+  if (a.classe === "residence") return { montant: 0, note: "La vente de ta résidence principale n’est pas imposée." }; if (c.groupe === "immobilier") return impotBien(C, a, i);
+  if (["droits", "creance"].includes(a.classe) || c.groupe === "projets") return ["creance", "pret-proche"].includes(a.classe) ? undefined : { montant: null, note: "Je ne le calcule pas pour ce type de bien." }; // de l'argent prêté qui revient n'est pas un gain
+  return c.groupe === "objets" ? impotObjet(a, montant) : undefined;
+}
+/** Les biens et objets vendus dans l'année, hors titres et crypto : [{ actif, nom, d, montant, impot: { montant, note } }], et les enveloppes où quelque chose a été vendu (PEA, assurance vie…). */
+export function ventesBiens(E, annee) {
+  const de = (a) => opsDe(a).filter((o) => o.t === "vente" && o.d?.startsWith(String(annee)) && o.montant > 0);
+  const biens = E.actifs.flatMap((a) => (FERMEES.includes(enveloppeDe(a)) || classeDe(a).dette ? [] : de(a).map((o) => ({ actif: a.id, nom: a.nom || classeDe(a).nom, d: o.d, montant: o.montant, impot: impotDuBien({ E, d: o.d }, { ...a, ops: a.ops.filter((y) => y !== o) }, o.id, o.montant) })).filter((x) => x.impot))).sort((x, y) => (x.d < y.d ? 1 : -1));
+  return { biens, enveloppes: [...new Set(E.actifs.filter((a) => FERMEES.includes(enveloppeDe(a)) && classeDe(a).financier && de(a).length).map((a) => NOMS[enveloppeDe(a)]))] };
 }
 // Un objet : rien à payer jusqu'au seuil. Au-dessus, la règle change selon l'objet et sa preuve d'achat : la fiche officielle la dit, l'appli ne donne pas de chiffre.
 function impotObjet(a, montant) {

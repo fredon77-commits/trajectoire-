@@ -37,7 +37,6 @@ test("charge de demain : sans autre compte assez rempli, pas de virement invent�
   const C = [{ id: "a", personne: "p", nom: "Compte courant", solde: 41200 }, { id: "b", personne: "p", nom: "Autre", solde: 90000 }];
   assert.equal(de(idees(etat({ comptes: [C[0]], charges: [charge("l", "Loyer", 60000, 11)] }), le(10)), "trop-juste").action[0], "fiche-aide");
   assert.equal(de(idees(etat({ comptes: C, charges: [charge("l", "Loyer", 60000, 11), charge("x", "Crédit", 85000, 12, { compte: "b" })] }), le(10)), "trop-juste").action[0], "fiche-aide", "l'autre compte en a besoin pour lui");
-  assert.equal(de(idees(etat({ comptes: [{ ...C[0], estime: true }], charges: [charge("l", "Loyer", 60000, 11)] }), le(10)), "trop-juste"), undefined, "soldes estimés : on n'alerte pas");
 });
 test("ce qui est déjà payé ou noté compte dans le solde du jour", () => {
   const E = etat({ comptes: [{ id: "a", personne: "p", nom: "Compte courant", solde: 70000 }], charges: [charge("l", "Loyer", 60000, 11), charge("t", "Téléphone", 2000, 3, { etat: "passe" })], depenses: [poste("c", "Courses", 30000, [[9000, 4]])] });
@@ -60,11 +59,9 @@ test("poste qui file : dit le vrai budget par jour", () => {
   assert.equal(de(idees(etat({ depenses: [poste("c", "Courses", 40000, [[9000, 3], [6000, 9]])] }), le(12)), "vite"), undefined, "rythme normal");
   assert.equal(de(idees(etat({ depenses: [poste("c", "Courses", 40000, [[28000, 3]])] }), le(12)), "vite"), undefined, "un seul gros achat n'est pas un rythme");
 });
-test("poste qui déborde : l'équilibre proposé remet le même reste de fin de mois", () => {
-  const avant = [poste("c", "Courses", 30000), poste("l", "Loisirs", 10000)], E = etat({ depenses: [poste("c", "Courses", 30000, [[20000, 3], [12400, 9]]), poste("l", "Loisirs", 10000, [[2000, 4]])] });
-  const x = de(idees(E, le(12)), "depasse"); assert.deepEqual(x.action, ["pep-alleger", { v: "l", n: 2400 }]);
-  const m = E.mois[CLE], z = { ...m, depenses: m.depenses.map((d) => (d.id === "l" ? mettreBudget(d, d.budget - 2400) : d)) }; assert.equal(bilan(z).fin, bilan({ ...m, depenses: avant }).fin);
-  assert.equal(de(idees(etat({ depenses: [poste("c", "Courses", 30000, [[32400, 3]]), poste("l", "Loisirs", 2000)] }), le(12)), "depasse").action[0], "env", "pas de quoi compenser : on montre le poste");
+test("poste qui déborde, matelas entamé : Pépite montre, elle ne change aucun budget toute seule", () => {
+  assert.deepEqual(de(idees(etat({ depenses: [poste("c", "Courses", 30000, [[20000, 3], [12400, 9]]), poste("l", "Loisirs", 10000, [[2000, 4]])] }), le(12)), "depasse").action, ["env", { v: "c" }]);
+  assert.deepEqual(de(idees(etat({ comptes: [{ id: "a", personne: "p", nom: "C", solde: 30000 }], depenses: [poste("l", "Loisirs", 18000)] }), le(10)), "matelas").action, ["etape", { v: "depenses" }]);
 });
 
 test("épargne : seulement quand tout est rentré, et le montant est celui du bilan", () => {
@@ -72,10 +69,6 @@ test("épargne : seulement quand tout est rentré, et le montant est celui du bi
   assert.ok(i.texte.replace(/\s/g, "").includes(`${bilan(E.mois[CLE]).resteAPlacer / 100}€`)); assert.deepEqual(i.action, ["mis-neuf", {}]);
   assert.equal(de(idees(etat({ ...x, revenus: [{ ...paye, etat: "avenir" }] }), le(10)), "epargne"), undefined);
   assert.equal(de(idees(etat(x, { parcours: "patrimoine" }), le(10)), "epargne").action[0], "vers-plan");
-});
-test("matelas entamé : alléger le bon poste le remet exactement", () => {
-  const E = etat({ comptes: [{ id: "a", personne: "p", nom: "C", solde: 30000 }], depenses: [poste("l", "Loisirs", 18000)] }), x = de(idees(E, le(10)), "matelas");
-  assert.deepEqual(x.action, ["pep-alleger", { v: "l", n: 8000 }]); const m = E.mois[CLE]; assert.equal(bilan({ ...m, depenses: [mettreBudget(m.depenses[0], 10000)] }).finApres, m.matelas);
 });
 test("épargne gelée : elle n'est pas encore partie du compte, et l'écran gère déjà le manque", () => {
   const E = etat({ gel: 60000, revenus: [paye], charges: [charge("l", "Loyer", 60000, 11)] }), L = idees(E, le(10)); assert.equal(de(L, "trop-juste"), undefined); assert.equal(de(L, "rouge"), undefined);

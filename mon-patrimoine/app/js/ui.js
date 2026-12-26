@@ -192,12 +192,12 @@ function retenir(geste = "retour") {
 }
 export function arriere() {
   if (document.documentElement.hasAttribute("data-verrou")) return false; // verrouillée : rien ne bouge dessous
-  if (ouvertes().length) return retenir() || fermer();
+  if (ouvertes().length) return !!ouvertes().at(-1).recul?.() || retenir() || fermer(); // une feuille en plusieurs questions revient d’abord à celle d’avant
   const b = bouRetour(); if (!b) return retour();
   faire(b.dataset.a, { ...b.dataset }, b); return true;
 }
 // Échap ferme la feuille du dessus, sans jeter non plus une saisie commencée.
-export const echapper = () => { if (ouvertes().length && !document.documentElement.hasAttribute("data-verrou") && !retenir("Échap")) fermer(); };
+export const echapper = () => { if (ouvertes().length && !document.documentElement.hasAttribute("data-verrou") && !ouvertes().at(-1).recul?.() && !retenir("Échap")) fermer(); };
 addEventListener("popstate", () => { garde = false; if (muet) muet = false; else arriere(); setTimeout(garder, 0); });
 try { history.scrollRestoration = "manual"; } catch { /* bac à sable */ } // sinon le navigateur remet la page à l'ancienne hauteur, après nous
 const haut = () => document.scrollingElement?.scrollTo({ top: 0, behavior: "instant" });
@@ -301,7 +301,7 @@ export const mention = (t = "Repères pédagogiques, pas un conseil personnalis�
 const PIECE = `<span class="f-pep"><button data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 32 })}</button></span>`;
 /** Une saisie en cours dans la feuille du dessus, avec un bouton pour l'enregistrer : un doigt à côté ne doit pas la jeter. */
 export function saisieEnCours() {
-  const f = ouvertes().pop(); if (!f?.touchee) return false; const v = document.querySelector(`.voile[data-k="${CSS.escape(f.cle)}"]`);
+  const f = ouvertes().pop(); if (f?.pleine?.()) return true; if (!f?.touchee) return false; const v = document.querySelector(`.voile[data-k="${CSS.escape(f.cle)}"]`);
   return !!v?.querySelector(".f-pied .btn.plein, .f-pied .btn.danger") && [...v.querySelectorAll("input:not([type=range]), textarea")].some((e) => e.value && e.isConnected);
 }
 /** Ce que la personne regarde : la page, et l'élément de la feuille la plus haute qui en connaît un. */

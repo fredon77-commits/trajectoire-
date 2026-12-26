@@ -19,10 +19,16 @@ function vivre(graine, { comptes: nC }) {
   const noter = (d, montant, j, le2, inclus) => { faire("op-neuve", { v: d.id }); faire("op-montant", {}, el(euros(montant))); if (nC > 1) faire("op-compte", { v: d.compte }); if (le2 !== j) faire("op-date", {}, el(jourDe(le2))); faire("op-deja", { o: inclus ? "1" : "0" }); faire("op-ok", {}, el()); };
   const recopier = (j) => {
     const attendu = Etat.B().finApres; faire("soldes", {}); for (const c of CC) { const on = new RegExp(`class="signe on" data-a="solde-signe" data-v="${c.id}"`).test(nav.feuilles.at(-1).vue()); if (on !== banque[c.id] < 0) faire("solde-signe", { v: c.id }); faire("solde-neuf", { v: c.id }, el(euros(Math.abs(banque[c.id])))); if (new RegExp(`data-a="solde-sens" data-o="1" data-v="${c.id}"`).test(nav.feuilles.at(-1).vue())) faire("solde-sens", { v: c.id, o: banque[c.id] < 0 ? "-1" : "1" }); }
-    // La personne regarde sa banque : elle coche ce qui est vraiment passé, et décoche le reste.
-    const html = nav.feuilles.at(-1).vue(); for (const x of [...M().charges, ...M().revenus].filter((y) => y.etat === "avenir")) { const m = html.match(new RegExp(`data-v="${x.id}" role="checkbox" aria-checked="(true|false)"`)); assert.ok(m, `${x.id} proposé`); if ((m[1] === "true") !== passe.has(x.id)) faire("solde-passe", { v: x.id }); }
-    const f = nav.feuilles.at(-1).vue(), reste = f.includes('data-a="ecart-ou"'); if (reste) for (const d of M().depenses) if (oublis.has(d.id)) faire("ecart-ou", { v: d.id }); if (reste && !M().depenses.some((d) => oublis.has(d.id))) assert.fail(`${graine} le ${j} : un écart demandé sans oubli`);
-    faire("soldes-ok", {}, el()); for (const c of CC) { assert.equal(M().comptes.find((x) => x.id === c.id).solde, banque[c.id]); vues[c.id] = j; } if (!reste && oubli >= 100) assert.fail(`${graine} le ${j} : ${oubli} oubliés, rien demandé`);
+    // La personne regarde sa banque : elle coche ce qui est vraiment passé, puis dit d'où vient le reste.
+    const vue = () => nav.feuilles.filter((f) => !f.sort).at(-1)?.vue() || "", suite = () => faire("soldes-ok", {}, el()); suite();
+    if (vue().includes('role="checkbox"')) { for (const x of [...M().charges, ...M().revenus].filter((y) => y.etat === "avenir")) { const m = vue().match(new RegExp(`data-v="${x.id}" role="checkbox" aria-checked="(true|false)"`)); assert.ok(m, `${x.id} proposé`); assert.equal(m[1], "false", "rien n'est coché d'avance"); if (passe.has(x.id)) faire("solde-passe", { v: x.id }); } suite(); }
+    const reste = vue().includes('data-a="ecart-ou"'); if (reste) for (const d of M().depenses) if (oublis.has(d.id)) faire("ecart-ou", { v: d.id }); if (reste && !M().depenses.some((d) => oublis.has(d.id))) assert.fail(`${graine} le ${j} : un écart demandé sans oubli`);
+    if (vue().includes('data-a="solde-vu"')) { assert.ok(M().charges.some((x) => x.etat === "avenir"), "la question porte sur une vraie charge"); faire("solde-vu", {}); } if (vue()) suite(); assert.equal(vue(), "", `foyer ${graine}, le ${j} : la feuille se ferme`);
+    for (const c of CC) { assert.equal(M().comptes.find((x) => x.id === c.id).solde, banque[c.id]); vues[c.id] = j; } if (!reste && oubli >= 100) {
+      // Le hasard : un revenu arrivé vaut, à un euro près, ce qui a été oublié. Le solde tombe juste, rien n'est demandé. La fiche de la ligne et une dépense notée après coup remettent tout d'aplomb.
+      const C = [["revenus", ...M().revenus], ["charges", ...M().charges]].flatMap(([l, ...X]) => X.filter((x) => passe.has(x.id) && x.etat === "avenir").map((x) => [l, x.id])); assert.ok(C.length, `${graine} le ${j} : ${oubli} oubliés, rien demandé`); hasard++;
+      for (const [l, v] of C) { faire("ligne-ouvrir", { l, v }); faire("f-etat", { o: "1" }); faire("f-dedans", { o: "1" }); faire("f-ok", {}, el()); assert.equal(M()[l].find((x) => x.id === v).etat, "inclus"); } noter(M().depenses.find((d) => oublis.has(d.id)), oubli, j, j, true); oubli = 0; oublis.clear();
+    }
     if (reste) { oubli = 0; oublis.clear(); } assert.equal(tous(M().depenses, (d) => Bu.depense(d)), reel.depense - oubli, `foyer ${graine}, le ${j} : dépensé`); return attendu;
   };
   let oubli = 0; const oublis = new Set();
@@ -34,4 +40,5 @@ function vivre(graine, { comptes: nC }) {
   const total = tous(CC, (c) => banque[c.id]), b = Etat.B(); assert.equal(oubli, 0, `foyer ${graine} : tout est rangé`); assert.equal(tous(M().depenses, (d) => Bu.depense(d)), reel.depense, `foyer ${graine} : dépensé`);
   assert.equal(b.finApres + b.resteBudgets, total, `foyer ${graine} : le reste, budgets mis à part, est le solde de la banque`); assert.equal(tous(b.parCompte, (c) => c.apres), b.finApres); return doute;
 }
+let hasard = 0; test.after?.(() => assert.ok(hasard <= 2, `${hasard} coïncidences`));
 for (const comptes of [1, 2, 3]) test(`200 foyers vivent mars avec ${comptes} compte${comptes > 1 ? "s" : ""} : au 31, l'appli dit ce que dit la banque`, () => { for (let k = 1; k <= 200; k++) vivre(comptes * 1000 + k, { comptes }); });

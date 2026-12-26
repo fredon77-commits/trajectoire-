@@ -15,28 +15,28 @@ const duo = () => ({ ...Bu.moisVide("2026-12"), comptes: [C("a", 100000, "2026-1
 
 test("1. une paye arrivée puis virée sur l'autre compte n'est comptée qu'une fois : 3 810 €", () => {
   le(2026, 12, 2); poser(duo()); assert.equal(fin(), 388000); le(2026, 12, 8); faire("soldes", {}); solde("a", "1730"); solde("b", "900");
-  assert.match(brut(), /data-v="ss" role="checkbox" aria-checked="true"/, "la paye du 5 est reconnue, même répartie"); assert.match(brut(), /data-v="sj" role="checkbox" aria-checked="false"/); assert.match(feuille(), /Salaire le 5 · Compte b/, "deux « Salaire » : on dit lequel"); assert.match(feuille(), /70 € sont partis sans être notés/);
+  ok(); assert.match(feuille(), /1 130 € de plus que prévu/); assert.doesNotMatch(brut(), /aria-checked="true"/, "rien n'est coché à sa place"); assert.match(feuille(), /Salaire le 5 · Compte b/, "deux « Salaire » : on dit lequel"); faire("solde-passe", { v: "ss" }); assert.match(feuille(), /Il reste 70 € partis à expliquer/); ok(); assert.match(feuille(), /^70 € de moins que prévu/);
   faire("ecart-ou", { v: "autre" }); ok(); assert.equal(fin(), 381000); assert.deepEqual(M().revenus.map((r) => r.etat), ["avenir", "inclus"]);
 });
 test("2. le solde recopié contient une partie de la paye : on demande, et le reste ne bouge pas (440,01 €)", () => {
   le(2026, 11, 10); poser({ ...Bu.moisVide("2026-11"), comptes: [C("a", 10000, "2026-11-10")], etapes: { ...OK }, genere: +new Date(2026, 10, 10, 10), charges: [L("e", "Électricité", 5000), L("t", "Téléphone", 999, { jour: 15 })], depenses: [P("co", "Courses", 20000)], revenus: [L("s", "Salaire", 60000)] }); assert.equal(fin(), 44001);
-  le(2026, 11, 20); faire("soldes", {}); solde("a", "350"); if (/aria-checked="true"/.test(brut().match(/data-v="t"[^>]*/)?.[0] || "")) faire("solde-passe", { v: "t" });
-  assert.match(feuille(), /250 € sont arrivés sans être notés\. C’était quoi \?/); ok(); assert.equal(M().comptes[0].solde, 10000, "la réponse est attendue"); assert.match(bulle(), /Dis-moi d’où viennent ces 250 €/);
+  le(2026, 11, 20); faire("soldes", {}); solde("a", "350"); ok(); assert.match(feuille(), /Il reste 250 € arrivés à expliquer\. Rien de tout ça, continuer$/); ok();
+  assert.match(feuille(), /^250 € de plus que prévu .*Cet argent est arrivé sans être noté\. C’était quoi \?/); ok(); assert.equal(M().comptes[0].solde, 10000, "la réponse est attendue"); assert.match(bulle(), /Dis-moi d’où viennent ces 250 €/);
   faire("arrive-de", { v: "partie:s" }); assert.match(feuille(), /J’attends encore 350 € de « Salaire »/); ok(); assert.equal(fin(), 44001); assert.deepEqual(M().revenus.map((r) => [r.montant, r.etat]).sort((a, b) => a[0] - b[0]), [[25000, "inclus"], [35000, "avenir"]]);
   assert.deepEqual(Bu.moisSuivant(M(), "2026-12").revenus.map((r) => r.montant), [60000], "le mois suivant attend le salaire entier");
 });
 test("3. l'argent en trop : une vente, un livret, et un revenu entier coché d'un geste", () => {
   const depart = () => { le(2026, 12, 2); poser({ ...duo(), comptes: [C("a", 100000, "2026-12-02")], revenus: [L("r", "Remboursement", 4000, { jour: 28 })], charges: [] }); le(2026, 12, 8); faire("soldes", {}); };
-  depart(); const avant = fin(); solde("a", "1187,70"); assert.match(feuille(), /187,70 € sont arrivés/); faire("arrive-de", { v: "autre" }); ok(); assert.equal(fin(), avant + 18770); assert.deepEqual(M().revenus.at(-1).unefois, true); assert.equal(Bu.moisSuivant(M(), "2027-01").revenus.length, 1, "une rentrée à part ne revient pas");
-  depart(); solde("a", "1300"); faire("arrive-de", { v: "epargne" }); ok(); const b = Etat.B(); assert.equal(b.finApres, avant + 30000); assert.equal(b.repris, 30000, "repris d'un livret : pas un gain à remettre de côté");
-  depart(); solde("a", "1060"); assert.match(feuille(), /Remboursement, 40 €/); faire("solde-passe", { v: "r" }); assert.match(feuille(), /20 € sont arrivés/, "le reste se demande aussi"); faire("arrive-de", { v: "autre" }); ok(); assert.equal(fin(), avant + 2000); assert.equal(M().revenus[0].etat, "inclus");
-  depart(); solde("a", "1040"); assert.match(feuille(), /Remboursement le 28 · deviné/); assert.doesNotMatch(feuille(), /sont arrivés/); ok(); assert.equal(fin(), avant);
-  depart(); solde("a", "1003"); assert.doesNotMatch(feuille(), /sont arrivés/, "trois euros : pas de question");
+  depart(); const avant = fin(); solde("a", "1187,70"); ok(); ok(); assert.match(feuille(), /^187,70 € de plus/); faire("arrive-de", { v: "autre" }); ok(); assert.equal(fin(), avant + 18770); assert.deepEqual(M().revenus.at(-1).unefois, true); assert.equal(Bu.moisSuivant(M(), "2027-01").revenus.length, 1, "une rentrée à part ne revient pas");
+  depart(); solde("a", "1300"); ok(); ok(); faire("arrive-de", { v: "epargne" }); ok(); const b = Etat.B(); assert.equal(b.finApres, avant + 30000); assert.equal(b.repris, 30000, "repris d'un livret : pas un gain à remettre de côté");
+  depart(); solde("a", "1060"); ok(); ok(); assert.match(feuille(), /Remboursement, 40 €/); faire("solde-passe", { v: "r" }); assert.match(feuille(), /^20 € de plus/, "le reste se demande aussi"); faire("arrive-de", { v: "autre" }); ok(); assert.equal(fin(), avant + 2000); assert.equal(M().revenus[0].etat, "inclus");
+  depart(); solde("a", "1040"); ok(); faire("solde-passe", { v: "r" }); assert.match(feuille(), /Avec ça, il te restera .*Tout est expliqué\. Mettre à jour$/); ok(); assert.equal(fin(), avant);
+  depart(); solde("a", "1003"); assert.match(feuille(), /Mettre à jour$/, "trois euros : pas de question");
 });
 test("4. un compte sorti du rouge : 800 tapé sans signe n'est jamais lu −800 sans demander", () => {
   le(2026, 12, 2); poser({ ...duo(), comptes: [C("a", -5000, "2026-12-02")], charges: [], revenus: [L("s", "Salaire", 85000, { jour: 5 })] }); le(2026, 12, 8); faire("soldes", {}); solde("a", "800");
   assert.match(feuille(), /Il y a 800 € À découvert/); assert.doesNotMatch(feuille(), /sont partis|sont arrivés/); ok(); assert.equal(M().comptes[0].solde, -5000); assert.match(bulle(), /au-dessus de zéro, ou à découvert/);
-  faire("solde-sens", { v: "a", o: "1" }); assert.doesNotMatch(feuille(), /sont partis/); ok(); assert.equal(M().comptes[0].solde, 80000); assert.equal(M().revenus[0].etat, "inclus");
+  faire("solde-sens", { v: "a", o: "1" }); ok(); faire("solde-passe", { v: "s" }); assert.match(feuille(), /Tout est expliqué/); ok(); assert.equal(M().comptes[0].solde, 80000); assert.equal(M().revenus[0].etat, "inclus");
   faire("soldes", {}); solde("a", "60"); assert.doesNotMatch(feuille(), /À découvert Il|Il y a 60 €/, "plus dans le rouge : plus de question");
   poser({ ...duo(), comptes: [C("a", -5000, "2026-12-02")], charges: [] }); faire("soldes", {}); faire("solde-pareil", { v: "a" }); assert.doesNotMatch(feuille(), /Il y a 50 €/, "le même solde : rien à demander");
 });
@@ -76,6 +76,7 @@ test("9. une dépense d'avant le remplissage des budgets ne fait pas monter le r
 });
 test("10. une charge vue en retard fin novembre est proposée en décembre", () => {
   le(2026, 11, 29); const nov = { ...Bu.moisVide("2026-11"), comptes: [{ ...C("a", 50000, "2026-11-29"), relu: true }], etapes: { ...OK }, genere: +new Date(2026, 10, 3), charges: [L("t", "Téléphone", 999, { jour: 15 }), L("z", "Eau", 3000, { jour: 30 })], depenses: [], revenus: [] };
+  const sans = { ...nov, charges: [L("g", "Garage", 4000)] }; assert.deepEqual(Bu.chargesEnRetard(sans).map((x) => x.id), ["g"], "sans date, relue à la fin du mois"); assert.deepEqual(Bu.chargesEnRetard({ ...sans, comptes: [{ ...nov.comptes[0], soldeLe: "2026-11-12" }] }), [], "relue le 12 : elle peut encore passer");
   assert.deepEqual(Bu.chargesEnRetard(nov).map((x) => x.id), ["t"]); poser(nov); faire("nouveau-mois", { v: "2026-12" }); nav.p = { v: "charges" }; const p = net(Etapes.etape()); assert.match(p, /« Téléphone » n’était pas passé en novembre 9,99 €/);
   faire("retard-oui", {}); assert.deepEqual(M().charges.map((x) => [x.nom, x.montant, !!x.unefois]), [["Téléphone", 999, false], ["Eau", 3000, false], ["Téléphone (novembre)", 999, true]]); assert.doesNotMatch(net(Etapes.etape()), /n’était pas passé/);
 });
@@ -87,7 +88,7 @@ test("13. le reste doit tenir jusqu'à la paye du 5, pas jusqu'à celle du 28", 
   poser(m, "epargne"); const b = Etat.B(); assert.ok(b.jusqua, "il faut garder de quoi tenir"); assert.equal(b.jusqua.jour, 5);
 });
 test("« Mis de côté » : l'argent viré sur un livret est noté comme de l'épargne, pas comme une dépense", () => {
-  le(2026, 12, 2); poser(duo(), "epargne"); const avant = Etat.B(); le(2026, 12, 4); faire("soldes", {}); solde("a", "600"); solde("b", "500"); faire("ecart-ou", { v: "co" }); faire("ecart-ou", { v: "mis" }); assert.match(feuille(), /Je note 400 € mis de côté/); ok();
+  le(2026, 12, 2); poser(duo(), "epargne"); const avant = Etat.B(); le(2026, 12, 4); faire("soldes", {}); solde("a", "600"); solde("b", "500"); ok(); ok(); faire("ecart-ou", { v: "co" }); faire("ecart-ou", { v: "mis" }); assert.match(feuille(), /Je note 400 € mis de côté/); ok();
   assert.deepEqual(M().versements.map((x) => [x.montant, x.inclus]), [[40000, true]]); assert.equal(Etat.B().dejaPlace, avant.dejaPlace + 40000); assert.equal(fin(), avant.finApres - 40000); assert.equal(M().depenses[0].ops.length, 0);
 });
 test("une taxe ou une assurance annuelle : on demande sur place si elle revient chaque mois", () => {

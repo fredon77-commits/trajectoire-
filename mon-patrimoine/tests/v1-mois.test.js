@@ -30,8 +30,8 @@ const L = (id, nom, montant, etat, x = {}) => ({ id, nom, icone: "tag", montant,
 // Personne 6 : solde estimé 1 000 €, loyer 850 €, 350 € de budgets dont 22,50 € notés. Prévu : -200 €. Affiché après coup : 127,50 €.
 const P6 = (x = {}) => mois("2026-10", { comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: 100000, estime: true }], charges: [L("l", "Loyer", 85000, "avenir", { jour: 5 })], depenses: [P("c", "Courses", 35000, [2250])], ...x });
 test("12 : un mois fini jamais confirmé n'est ni félicité, ni présenté comme de l'argent restant", () => {
-  le(2026, 12, 15); poser("budget", "2026-10", P6()); const t = ecran(); assert.doesNotMatch(t, /bravo|il t’est resté/i); assert.match(t, /Fin octobre, il te serait resté/); assert.match(t, /d’après ce que tu as noté, pas d’après ton solde du 31/);
-  assert.match(t, /327,50 € de budgets n’ont jamais été notés\. Si tu les as dépensés, il t’a manqué 200 €/); assert.match(t, /Mettre mes soldes du 31/);
+  le(2026, 12, 15); poser("budget", "2026-10", P6()); const t = ecran(); assert.doesNotMatch(t, /bravo|il t’est resté/i); assert.match(t, /Fin octobre, il te serait resté/); assert.match(t, /d’après ce que tu as noté, pas d’après ta banque\. Pour le vrai chiffre, mets ton solde du 31/);
+  assert.doesNotMatch(t, /il t’a manqué|n’ont jamais été notés/, "un seul total à l'écran"); assert.match(t, /Mettre mes soldes du 31/);
 });
 test("12 : le solde du 31 confirme le mois, et le « bravo » revient seulement là", () => {
   le(2026, 12, 15); poser("budget", "2026-10", P6()); faire("soldes", {}); assert.match(feuille(), /Mes soldes du 31 octobre/); assert.match(feuille(), /Pas celui d’aujourd’hui/); assert.match(brut(), /placeholder="Solde"/); assert.doesNotMatch(brut(), /value="1/, "l'estimation n'est pas proposée comme le solde du 31");

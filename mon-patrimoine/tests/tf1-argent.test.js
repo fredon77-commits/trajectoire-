@@ -149,9 +149,7 @@ test("25 : un solde changé ne fait pas oublier les payes arrivées sur les autr
   const depart = unMois("2027-01", { comptes: { a: ["Compte A", 903, "2026-12-26"], b: ["Compte B", 349, "2026-12-26"], j: ["Commun", 1270, "2026-12-26"] }, revenus: [["Paye A", 1800, 28, { compte: "a", etat: "passe" }], ["Paye B", 1700, 28, { compte: "b", etat: "passe" }]], charges: [["Loyer", 700, 5, { compte: "j" }]], depenses: [["Courses", 300, [[150, "2026-12-30", { compte: "j" }]], { compte: "j" }]] }), m = Budget.virer(depart, { de: "a", vers: "j", montant: 20000 }, "v");
   poser("2027-01-01T10:00:00", "budget", m); const J = Etat.soldesDuJourDe(m), fin = Etat.bilanDe(m).finApres; assert.deepEqual(J, { a: 250300, b: 204900, j: 132000 });
   // La feuille part de ces soldes : seul le commun change, de 10 €
-  const S = { ...J, j: J.j + 1000 }, P = [...Budget.deviner(m, { j: S.j })]; assert.deepEqual(P, []); assert.equal(Etat.bilanDe(Budget.nouvellePhoto(m, S, P)).finApres, fin + 1000);
-  // Une vraie paye reste devinée
-  const n = { ...m, revenus: m.revenus.map((r) => ({ ...r, etat: "avenir" })) }; assert.deepEqual([...Budget.deviner(n, { a: 90300 + 180000 - 20000 })], ["r0"]);
+  const S = { ...J, j: J.j + 1000 }; assert.equal(Etat.nonNoteDe(m, S, []).montant, -1000, "dix euros, et rien d’autre"); assert.equal(Etat.bilanDe(Budget.nouvellePhoto(m, S, [])).finApres, fin + 1000);
 });
 
 /* --- 81, 99, 129 : le patrimoine --- */

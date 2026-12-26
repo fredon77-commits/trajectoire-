@@ -87,7 +87,7 @@ export function dejaDansSolde(mois, compte, date) {
   return date < c.soldeLe || (date === c.soldeLe && (cloture(c, mois) ? true : null));
 }
 // Le mois n'est pas encore généré et un solde date d'un autre jour : ce qui est arrivé ou parti depuis n'y est pas. Rend le plus vieux jour, ou null.
-export const soldeVieux = (mois, jour) => (mois.genere || mois.apres || mois.cle !== jour.slice(0, 7) ? null : mois.comptes.filter((c) => Number.isFinite(c.solde) && !c.estime && c.soldeLe && c.soldeLe < jour).map((c) => c.soldeLe).sort()[0] ?? null);
+export const soldeVieux = (mois, jour) => (mois.genere || mois.apres || mois.cle !== jour.slice(0, 7) ? null : mois.comptes.filter((c) => Number.isFinite(c.solde) && c.soldeLe && c.soldeLe < jour).map((c) => c.soldeLe).sort()[0] ?? null);
 
 export const estPassee = (x) => x.etat === "inclus" || x.etat === "passe";
 // Une charge ou un revenu dit passé : le solde noté le contient-il déjà ? true, false, ou null quand rien ne permet de le savoir (on le demande, sinon l'argent serait compté deux fois).
@@ -205,7 +205,7 @@ export function virements(parCompte, partage = "revenus", faits = []) {
 //   aVirer(mois, { jour, options, b }) rend { charge, compte, trou, maintenant, liste }. charge : la première charge qui coince, ou null. trou : ce qui manque ce jour-là, à l'euro au-dessus.
 //   maintenant : les virements à faire tout de suite, vide si aucun compte ne peut aider. liste : tous ceux du mois, { de, vers, montant, tard } ; tard, l'argent qui n'est pas encore là.
 export function aVirer(mois, { jour = new Date(), options = {}, b = bilan(mois, options) } = {}) {
-  const rien = { charge: null, compte: null, trou: 0, maintenant: [], liste: b.virements }, C = mois.comptes; if (mois.cle !== cleMois(jour) || C.some((c) => c.estime || !Number.isFinite(c.solde))) return rien;
+  const rien = { charge: null, compte: null, trou: 0, maintenant: [], liste: b.virements }, C = mois.comptes; if (mois.cle !== cleMois(jour) || C.some((c) => !Number.isFinite(c.solde))) return rien;
   const j = jour.getDate(), bout = j + joursRestants(mois.cle, jour) - 1, ou = (x) => (C.some((c) => c.id === x) ? x : C[0]?.id);
   // Le solde d'aujourd'hui : le même calcul que la fin de mois, avec seulement ce qui est déjà passé.
   const ici = soldesDuJour(mois, options);
@@ -270,7 +270,7 @@ export function noterAilleurs(mois, poste, op, fini = false) {
 }
 export const finDuMois = (cle) => { const [a, m] = cle.split("-").map(Number); return `${cle}-${new Date(a, m, 0).getDate()}`; };
 // Un mois fini est sûr quand ses soldes ont été recopiés à la fin, et que tout ce qui devait passer est passé. Sinon son reste n'est qu'un calcul.
-export const finSure = (mois) => mois.comptes.length > 0 && mois.comptes.every((c) => Number.isFinite(c.solde) && !c.estime && c.soldeLe >= finDuMois(mois.cle)) && [...mois.charges, ...mois.revenus].every((x) => estPassee(x) || !x.montant);
+export const finSure = (mois) => mois.comptes.length > 0 && mois.comptes.every((c) => Number.isFinite(c.solde) && c.soldeLe >= finDuMois(mois.cle)) && [...mois.charges, ...mois.revenus].every((x) => estPassee(x) || !x.montant);
 // Ce qui était prévu et n'a jamais été noté. Une fois le mois fini, le bilan le compte comme jamais dépensé.
 export const pasNote = (mois) => somme(mois.depenses, (d) => Math.max(0, (d.budget || 0) - depense(d)));
 export const parJour = (b, cle, jour) => { const j = joursRestants(cle, jour); return j ? Math.floor(Math.min(b.resteBudgets, Math.max(0, b.sansDepenser ?? b.resteBudgets)) / j) : 0; };
@@ -328,9 +328,7 @@ export function reporterPlan(p, de, cle) {
 // Le plan à reprendre pour un mois qui n'en a pas : celui du mois le plus proche avant lui, ou null.
 export const planRepris = (tous, cle) => { const de = Object.keys(tous).filter((k) => k < cle && tous[k].plan).sort().pop(); return de ? reporterPlan(tous[de].plan, de, cle) : null; };
 
-// Un budget baissé pour rattraper ce mois-ci seulement (« Oui, équilibre ») : leger garde le budget d'avant, et le mois suivant le reprend. Changé depuis à la main, c'est le nouveau qui compte.
-const sesBudgets = ({ budget, parts }) => ({ budget, ...(parts ? { parts } : {}) });
-export const alleger = (d, v) => { const y = mettreBudget(d, Math.max(0, (d.budget || 0) - v)); return { ...y, leger: { de: d.leger?.a === d.budget ? d.leger.de : sesBudgets(d), a: y.budget } }; };
+// Un budget baissé pour un seul mois dans une ancienne version : leger garde celui d'avant, et le mois suivant le reprend. Changé depuis à la main, c'est le nouveau qui compte.
 export const habituel = ({ leger, ...d }) => (leger?.de && leger.a === d.budget ? { ...d, ...leger.de } : d);
 // suite : { des, champs }, un changement décidé pour plus tard (voir changerSuite).
 // habituel : le montant de tous les mois, quand celui-ci ne valait que pour ce mois. prevu : le revenu entier, avant d'arriver en plusieurs fois.
@@ -338,7 +336,7 @@ const suivante = ({ dedans, suite, habituel: h, prevu, ...x }, cle) => { const y
 export function moisSuivant(p, cle) {
   return {
     ...moisVide(cle),
-    comptes: p.comptes.map(({ estime, neuf, soldeLe, relu, ...c }) => ({ ...c, solde: null })),
+    comptes: p.comptes.map(({ neuf, soldeLe, relu, ...c }) => ({ ...c, solde: null })),
     charges: p.charges.filter((c) => !c.unefois).map((c) => ({ ...suivante(c, cle), etat: "avenir" })),
     depenses: p.depenses.filter((d) => !d.unefois).map((d) => ({ ...suivante(habituel(d), cle), ops: [] })),
     revenus: p.revenus.filter((r) => !r.unefois && !p.revenus.some((x) => x.id === r.partDe)).map(({ partDe, ...r }) => r).map((r) => ({ ...suivante(r, cle), etat: null })),
@@ -347,8 +345,8 @@ export function moisSuivant(p, cle) {
   };
 }
 
-// Des charges que la personne a vues en retard : leur jour était passé quand elle a recopié son solde, et elle ne les a pas dites passées. On propose de les reporter, sinon elles disparaissent avec le mois.
-export const chargesEnRetard = (p) => p.charges.filter((x) => { const c = p.comptes.find((y) => y.id === x.compte) || p.comptes[0]; return p.genere && !estPassee(x) && x.montant > 0 && x.jour && c?.relu && c.soldeLe?.slice(0, 7) === p.cle && +c.soldeLe.slice(8) > x.jour; });
+// Des charges que la personne a vues en retard : leur jour était passé (sans date : le mois finissait) quand elle a recopié son solde, et elle ne les a pas dites passées. On propose de les reporter, sinon elles disparaissent avec le mois.
+export const chargesEnRetard = (p) => p.charges.filter((x) => { const c = p.comptes.find((y) => y.id === x.compte) || p.comptes[0]; return p.genere && !estPassee(x) && x.montant > 0 && c?.relu && c.soldeLe?.slice(0, 7) === p.cle && +c.soldeLe.slice(8) > (x.jour || 24); });
 // L'épargne gelée le mois d'avant et pas encore mise de côté : elle est toujours sur le compte, on propose de la garder. { cle, montant }, ou null si ce mois a déjà répondu (gel, gelVu).
 export function gelDAvant(tous, mois) {
   if (mois.gel > 0 || mois.gelVu) return null; const cle = tous[mois.reprise] ? mois.reprise : decaler(mois.cle, -1), p = cle < mois.cle ? tous[cle] : null, montant = p?.gel > 0 ? p.gel - somme(p.versements, (v) => v.montant) : 0;
@@ -360,9 +358,6 @@ export const moisModele = (cles, cle) => { const L = [...cles].sort(); return L.
 // Ce qu'il restera sur chaque compte à la fin du mois.
 // Une épargne gelée y est encore : le mois d’après propose de la garder, sans la retirer deux fois.
 export const estimation = (mois, options) => Object.fromEntries(bilan({ ...mois, gel: null }, options).parCompte.map((c) => [c.id, c.apres]));
-// Préparer un mois à venir sans attendre les vrais soldes. Ce qui reste fin février ne contient pas encore la paye de mars.
-export const estimer = (mois, montants) => ({ ...mois, comptes: mois.comptes.map((c) => (c.id in montants ? { ...c, solde: montants[c.id], estime: true } : c)), revenus: mois.revenus.map((r) => (r.etat ? r : { ...r, etat: "avenir" })) });
-
 // Mise à jour des soldes en cours de mois : tout ce qui est déjà passé est désormais dans la photo.
 // passes : les lignes pas encore cochées que la personne dit passées en recopiant son solde.
 // garde : les dépenses notées que la banque n'a pas encore retirées. Elles restent à retirer.
@@ -370,7 +365,7 @@ export function nouvellePhoto(mois, soldes, passes = [], garde = []) {
   const vus = new Set(passes), ligne = ({ dedans, ...x }) => (x.etat === "passe" || vus.has(x.id) ? { ...x, etat: "inclus" } : x);
   return {
     ...mois,
-    comptes: mois.comptes.map(({ estime, ...c }) => ({ ...c, solde: soldes[c.id] ?? c.solde, ...(mois.genere ? { relu: true } : {}) })),
+    comptes: mois.comptes.map((c) => ({ ...c, solde: soldes[c.id] ?? c.solde, ...(mois.genere ? { relu: true } : {}) })),
     charges: mois.charges.map(ligne),
     revenus: mois.revenus.map(ligne),
     depenses: mois.depenses.map((d) => inclure(d, (o) => !garde.includes(o.id))),
@@ -412,31 +407,6 @@ function combinaison(L, total) {
   for (let k = 0; k < 1 << L.length; k++) { let t = 0, c = 0; for (let i = 0; i < L.length; i++) if ((k >> i) & 1) { t += L[i].montant; c++; } if (t === total && c < n) { n = c; mieux = k; } }
   return mieux === null ? null : L.filter((_, i) => (mieux >> i) & 1);
 }
-// Ce que la hausse ou la baisse d'un solde laisse deviner : une paye arrivée, un loyer parti. Une proposition, jamais une décision.
-export function deviner(mois, soldes, jour = new Date()) {
-  const L = new Set(), seul = mois.comptes.length < 2, ceJour = mois.cle === cleMois(jour) ? jour.getDate() : 0; let trop = 0;
-  for (const c of mois.comptes) {
-    if (!Number.isFinite(soldes[c.id]) || !Number.isFinite(c.solde)) continue;
-    const ici = (x) => seul || x.compte === c.id, fait = (l) => somme(mois[l].filter((x) => ici(x) && x.etat === "passe"), (x) => x.montant), attente = (l) => mois[l].filter((x) => ici(x) && !estPassee(x) && x.montant > 0).sort((a, b) => b.montant - a.montant);
-    // Écart entre le solde recopié et celui qu'on attendait d'après ce qui est coché et noté.
-    let ecart = soldes[c.id] - c.solde - fait("revenus") + fait("charges") + somme(mois.depenses.flatMap((d) => d.ops.filter((o) => !o.inclus && (seul || (o.compte ?? d.compte) === c.id))), (o) => o.montant) + somme(mois.versements.filter((v) => !v.inclus && (seul || v.compte === c.id)), (v) => v.montant);
-    // Quelques lignes expliquent l'écart au centime : c'est presque sûrement elles.
-    const juste = combinaison([...attente("revenus"), ...attente("charges").map((x) => ({ ...x, montant: -x.montant })), ...(seul ? [] : mois.versements.filter((v) => !v.inclus && v.montant > 0 && !mois.comptes.some((y) => y.id === v.compte)).map((v) => ({ id: null, montant: -v.montant })))], ecart);
-    // Une charge dont la date est passée depuis plusieurs jours est presque sûrement partie, même si personne ne l'a cochée.
-    const tard = attente("charges").filter((x) => x.jour && ceJour && x.jour <= ceJour - 4), vieux = c.soldeLe?.slice(0, 7) === mois.cle ? +c.soldeLe.slice(8) : 0;
-    if (juste) { [...juste, ...tard.filter((x) => x.jour < vieux)].forEach((x) => x.id !== null && L.add(x.id)); continue; }
-    tard.forEach((x) => L.add(x.id));
-    ecart += somme(tard.filter((x) => x.jour >= vieux), (x) => x.montant);
-    // Une rentrée prévue bien plus tard dans le mois ne se devine que si le montant y est : sinon c'est autre chose qui est arrivé, et on le demande.
-    for (const r of attente("revenus")) if (ceJour && r.jour > ceJour + 4 ? Math.abs(ecart - r.montant) <= r.montant * 0.1 : ecart >= r.montant / 2) { L.add(r.id); ecart -= r.montant; }
-    for (const x of attente("charges").filter((y) => !L.has(y.id))) if (Math.abs(ecart + x.montant) <= 100 || (x.jour && x.jour <= ceJour && ecart <= -x.montant * 0.9)) { L.add(x.id); ecart += x.montant; }
-    trop += ecart;
-  }
-  // Un virement entre ses comptes cache une paye : arrivée ici, elle est déjà repartie là. On regarde alors tous les comptes ensemble, pour les revenus dont le jour est venu.
-  if (!seul && ceJour) for (const r of mois.revenus.filter((x) => !L.has(x.id) && !estPassee(x) && x.montant > 0 && x.jour && x.jour <= ceJour).sort((a, b) => b.montant - a.montant)) if (trop >= r.montant / 2) { L.add(r.id); trop -= r.montant; }
-  return L;
-}
-
 // --- postes de dépense ---------------------------------------------------------------------------
 // « Autres dépenses », même renommé : le poste de secours, celui qui range ce qui n'a pas de place.
 export const secours = (mois) => mois.depenses.find((d) => d.fin) || mois.depenses.find((d) => d.nom === "Autres dépenses");

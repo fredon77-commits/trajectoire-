@@ -48,7 +48,7 @@ export function relire(brut) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(k)) { delete e.mois[k]; continue; }
     const m = (e.mois[k] = { ...moisVide(k), ...e.mois[k], cle: k });
     for (const l of ["comptes", "charges", "depenses", "revenus", "versements", "virementsFaits"]) m[l] = (Array.isArray(m[l]) ? m[l] : []).filter((o) => o && typeof o === "object").map((o) => ({ ...o, id: String(o.id ?? id()) }));
-    m.comptes.forEach((c) => (c.solde = nombre(c.solde)));
+    m.comptes.forEach((c) => { c.solde = nombre(c.solde); if (c.estime && !m.genere) c.solde = null; delete c.estime; }); // un solde estimé par une ancienne version : il se recopie de la banque
     [...m.charges, ...m.revenus].forEach((c) => { c.montant = nombre(c.montant); if (!(Number.isInteger(c.jour) && c.jour >= 1 && c.jour <= 31)) delete c.jour; });
     m.charges.forEach((c) => { if (!ETATS.includes(c.etat)) c.etat = "avenir"; }); m.revenus.forEach((c) => { if (!ETATS.includes(c.etat)) c.etat = null; });
     m.versements.forEach((v) => (v.montant = nombre(v.montant) || 0)); m.virementsFaits = m.virementsFaits.filter((v) => v.de && v.vers && nombre(v.montant)).map((v) => ({ ...v, de: String(v.de), vers: String(v.vers), montant: nombre(v.montant) }));
@@ -138,11 +138,11 @@ Coffre.suivre((quoi) => {
 });
 
 let enPhoto = [];
-// Un mois à venir parti d'une estimation suit le mois d'avant, tant que les vrais soldes ne sont pas recopiés.
-function suivreEstimations() { for (const k of Object.keys(E.mois).sort()) { const m = E.mois[k], av = k > cleMois() && m.comptes?.some((c) => c.estime) ? E.mois[decaler(k, -1)] : null; if (!av?.genere) continue; const X = estimationDe(av); if (m.comptes.some((c) => c.estime && c.id in X && c.solde !== X[c.id])) E.mois[k] = { ...m, comptes: m.comptes.map((c) => (c.estime && c.id in X ? { ...c, solde: X[c.id] } : c)) }; } }
 // Une ligne « compte courant » du patrimoine et son compte du mois portent toujours le même montant (calculs/possede.js).
+// Le total bouge aussi depuis « Mon mois » : la photo du jour suit, sinon la courbe perdrait un creux déjà affiché.
+function suivreTotal() { const x = E.parcours === "patrimoine" && E.histo.at(-1); if (!x) return; const s = avoir(); if (x.net + (x.comptes || 0) !== s.net) E.histo = archiver(E.histo, s, auj(), synthese(E.actifs)); }
 let comptesAvant = null; const accorder = () => { accorderComptes(E, comptesAvant, auj()); comptesAvant = photoComptes(E, auj()); };
-export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) suivreCredits(E, credits, auj()); /* un retour en arrière a déjà remis le crédit */ accorder(); suivreEstimations(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
+export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) suivreCredits(E, credits, auj()); /* un retour en arrière a déjà remis le crédit */ accorder(); suivreTotal(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
 // À prendre juste avant un geste : rend une fonction qui défait ce geste, et lui seul.
 export const photo = () => {
   const p = { avant: JSON.stringify(E), apres: null, monde }; enPhoto.push(p);
@@ -161,7 +161,6 @@ export const bilanDe = (m) => { const V = vu(m), b = bilan(...V); return parcour
 export const soldesDuJourDe = (m = M()) => soldesDuJour(...vu(m));
 /** Ce qui est parti des comptes sans être noté, quand la personne recopie ses soldes. */
 export const nonNoteDe = (m, soldes, passes) => { const [x, o] = vu(m); return nonNote(x, soldes, passes, o); };
-export const estimationDe = (m) => estimation(...vu(m));
 export const B = () => bilanDe(M());
 // Est-ce qu'on tient jusqu'au prochain revenu, ou jusqu'au jour « au » ? Voir jusquau dans calculs/budget.js.
 export const jusquauDe = (m = M(), au = null) => jusquau(m, { au, b: bilanDe(m) });

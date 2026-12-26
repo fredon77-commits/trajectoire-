@@ -52,4 +52,4 @@ export function suivreCredits(E, avant, jour) {
   }
 }
 /** Le reste à payer est-il « à peu près » ? Oui quand une mensualité a été comptée en entier, faute de taux. */
-export const aPeuPres = (a) => tauxDe(a.taux, a) === null && (a.paye || []).some((p) => p.flou && p.capital > 0);
+export const aPeuPres = (a) => tauxDe(a.taux, a) === null && !a.compris && (a.paye || []).some((p) => p.flou && p.capital > 0);

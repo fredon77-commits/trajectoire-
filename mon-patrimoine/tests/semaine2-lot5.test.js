@@ -92,11 +92,10 @@ test("T5-R76 : « et 1 autre », « et 3 autres »", () => {
 });
 
 // --- T5-13 --------------------------------------------------------------------------------------------
-test("T5-13 : un budget baissé pour ce mois-ci reprend sa valeur le mois d’après", () => {
-  const poste = { id: "d", nom: "Courses", icone: "tag", budget: 32000, compte: "cc", ops: [] }, suite = (m) => Bu.moisSuivant(m).depenses.find((x) => x.nom === "Courses"); poser(janvier(0, { depenses: [poste] }));
-  faire("pep-alleger", { v: "d", n: "3700" }, el()); assert.equal(M().depenses[0].budget, 28300); assert.match(net(Ui.bulleVue()), /37 € retirés de « Courses », ce mois-ci seulement/); assert.equal(suite(M()).budget, 32000); assert.equal("leger" in suite(M()), false);
-  faire("pep-alleger", { v: "d", n: "1000" }, el()); assert.equal(M().depenses[0].budget, 27300); assert.equal(suite(M()).budget, 32000, "deux baisses de suite : le vrai budget revient"); assert.equal(suite(Etat.relire(JSON.parse(JSON.stringify(E()))).mois["2027-01"]).budget, 32000, "retenu après une vraie relecture");
-  M().depenses[0] = Bu.mettreBudget(M().depenses[0], 35000); assert.equal(suite(M()).budget, 35000, "changé à la main depuis : c’est ce choix qui compte"); assert.equal(suite(janvier(0, { depenses: [poste] })).budget, 32000);
+test("T5-13 : un budget baissé pour un seul mois par une ancienne version reprend sa valeur le mois d’après", () => {
+  const poste = { id: "d", nom: "Courses", icone: "tag", budget: 28300, compte: "cc", ops: [], leger: { de: { budget: 32000 }, a: 28300 } }, suite = (m) => Bu.moisSuivant(m).depenses.find((x) => x.nom === "Courses"); poser(janvier(0, { depenses: [poste] }));
+  assert.equal(suite(M()).budget, 32000); assert.equal("leger" in suite(M()), false); assert.equal(suite(Etat.relire(JSON.parse(JSON.stringify(E()))).mois["2027-01"]).budget, 32000, "retenu après une vraie relecture");
+  M().depenses[0] = Bu.mettreBudget(M().depenses[0], 35000); assert.equal(suite(M()).budget, 35000, "changé à la main depuis : c’est ce choix qui compte");
 });
 
 // --- T7-4 ---------------------------------------------------------------------------------------------

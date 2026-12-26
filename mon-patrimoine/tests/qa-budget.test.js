@@ -31,15 +31,10 @@ test("D1 : un faux geste sur une ligne déjà dans le solde se répare en la tou
 });
 
 // --- D2 : soldes recopiés sans avoir coché la paye --------------------------------------------------
-test("D2 : la hausse du solde fait proposer la paye, et le reste ne la compte plus deux fois", () => {
-  const m = cas(), neuf = { a: 60005 + 154000 - 44000 }, P = Bu.deviner(m, neuf, new Date(2026, 11, 23)); assert.deepEqual([...P], ["s"]);
+test("D2 : la paye arrivée se dit, et le reste ne la compte plus deux fois", () => {
+  const m = cas(), neuf = { a: 60005 + 154000 - 44000 }, P = ["s"]; assert.equal(Bu.nonNote(m, neuf, []).montant, -154000, "l’écart la montre"); assert.equal(Bu.nonNote(m, neuf, P).montant, 0);
   assert.equal(bilan(nouvellePhoto(m, neuf)).fin, FIN + 154000, "sans rien dire, la paye est comptée deux fois");
   assert.equal(bilan(nouvellePhoto(m, neuf, P)).fin, FIN); assert.equal(nouvellePhoto(m, neuf, P).revenus[0].etat, "inclus");
-});
-test("D2 : paye et loyer passés ensemble ; solde inchangé ; hausse trop petite ; date passée", () => {
-  const m = cas(), j = new Date(2026, 11, 23), d = (a, mois = m) => [...Bu.deviner(mois, { a }, j)].sort(), base = 60005 - 44000;
-  assert.deepEqual(d(base + 154000 - 72000), ["l", "s"]); assert.deepEqual(d(base), []); assert.deepEqual(d(base + 21000), []); assert.deepEqual(d(null), []); assert.deepEqual(d(NaN), []);
-  const date = { ...m, charges: [{ ...m.charges[0], jour: 5 }] }; assert.deepEqual(d(base - 80000, date), ["l"], "le loyer du 5 est passé, plus 80 € non notés"); assert.deepEqual(d(base - 80000), [], "sans date, je ne devine pas"); assert.deepEqual(d(base, date), [], "le solde n'a pas bougé : le loyer n'est pas passé");
 });
 test("D2 : 300 mois au hasard, ce qu'on coche dans la feuille des soldes laisse le reste juste", () => {
   for (let k = 0; k < 300; k++) {

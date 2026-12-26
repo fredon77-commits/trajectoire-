@@ -92,7 +92,7 @@ test("N1-9 : la première question est gardée, dite, et revient ; « c'est not�
 
 // Rien n'est plus « gardé » en silence pendant plusieurs phrases (essais simulés de décembre 2026) : c'est noté tout de suite, ou rendu à la personne.
 test("T7-3 : Pépite ne promet plus de garder, elle note ou elle rend", async () => {
-  const f = ouvre("riche", "patrimoine"); await f.dit("552 pour nvidia"); assert.match(await f.dit("bitcoin est à 76 800"), /^Je n’ai pas noté « Nvidia »\. C’est noté Bitcoin/); assert.match(await f.dit("ethereum est à 2550"), /^C’est noté Ethereum/); assert.match(await f.dit("resto 11 déjà payé"), /^C’est noté 11 €, dans Restaurant/); assert.ok(E().actifs.some((a) => /Ethereum/.test(a.nom)));
+  const f = ouvre("riche", "patrimoine"); await f.dit("552 pour nvidia"); assert.match(await f.dit("bitcoin est à 76 800"), /^Je n’ai pas noté « Nvidia »\. C’est noté Bitcoin/); assert.match(await f.dit("ethereum est à 2550"), /ce que tu possèdes en « Ethereum », ou le prix d’un seul/); assert.match(await f.dit("ce que je possède"), /^C’est noté Ethereum/); assert.match(await f.dit("resto 11 déjà payé"), /^C’est noté 11 €, dans Restaurant/); assert.ok(E().actifs.some((a) => /Ethereum/.test(a.nom)));
   for (const q of ["supprime le loyer", "supprime internet", "enlève le loyer", "retire internet", "supprime la charge loyer"]) { const g = ouvre("riche"); await dis(g, ["552 pour nvidia", "netflix 13,49"]); assert.match(await g.dit(q), /Supprimer/, q); assert.match(await g.dit("non"), /je ne touche à rien/, q); assert.ok(M().charges.some((c) => c.nom === "Netflix"), q); }
 });
 

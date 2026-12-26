@@ -4,17 +4,17 @@ import assert from "node:assert/strict";
 mock.timers.enable({ apis: ["Date"], now: new Date("2027-01-14T10:00:00") });
 globalThis.scrollY = 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
 const { monde, propres, E, M, CLE } = await import("./pepite-aide.js"), { faire, nav } = await import("../app/js/ui.js"), B = await import("../app/js/calculs/budget.js"), { finDite } = await import("../app/js/calculs/fiche.js"), { finDesCredits } = await import("../app/js/pepite/suites.js"), { executer } = await import("../app/js/pepite/actions.js");
-await import("../app/js/ecrans/mois.js"); const { actif } = await import("../app/js/ecrans/actif.js");
+document.querySelectorAll ??= () => []; await import("../app/js/ecrans/mois.js"); const { actif } = await import("../app/js/ecrans/actif.js");
 const texte = (h) => propres(String(h).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " "), feuille = (k) => nav.feuilles.find((f) => f.cle === k && !f.sort), bouton = { classList: { remove() {}, add() {} }, animate() {} };
 const depart = () => { nav.feuilles = []; monde("simple"); M().charges.forEach((c) => { c.jour = null; }); };
 
 test("un solde qui ne tombe pas juste : la feuille s'ouvre remplie, demande où est l'argent, et ne ferme pas sans réponse", () => {
   depart(); const r = executer([{ nom: "solde", args: { montant: 80000 } }]); assert.deepEqual(r.ecran, ["soldes-dits", { mois: CLE, cc: 80000 }]); assert.equal(r.annuler, null); faire(...r.ecran);
-  const v = feuille("soldes").vue(); assert.match(v, /value="800/); assert.match(texte(v), /58 €/); faire("soldes-ok", {}, bouton); assert.ok(feuille("soldes"), "sans réponse, rien n'est enregistré"); assert.equal(M().comptes[0].solde, 90000);
+  const v = feuille("soldes").vue(); assert.match(v, /value="800/); faire("soldes-ok", {}, bouton); assert.match(texte(feuille("soldes").vue()), /58 €/); faire("soldes-ok", {}, bouton); faire("soldes-ok", {}, bouton); assert.ok(feuille("soldes"), "sans réponse, rien n'est enregistré"); assert.equal(M().comptes[0].solde, 90000);
   const n = M().depenses.flatMap((d) => d.ops).length; faire("ecart-ou", { v: /data-a="ecart-ou" data-v="([^"]+)"/.exec(feuille("soldes").vue())[1] }); faire("soldes-ok", {}, bouton); assert.ok(!feuille("soldes")); assert.equal(B.soldeNote(M(), M().comptes[0]), 80000); assert.equal(M().comptes[0].soldeLe, "2027-01-14"); assert.ok(M().depenses.flatMap((d) => d.ops).length >= n);
 });
 test("plus d'argent que prévu : la feuille demande d'où il vient", () => {
-  depart(); M().revenus.pop(); faire(...executer([{ nom: "solde", args: { montant: 100000 } }]).ecran); assert.match(texte(feuille("soldes").vue()), /142 €/); faire("soldes-ok", {}, bouton); assert.ok(feuille("soldes")); assert.equal(M().comptes[0].solde, 90000);
+  depart(); M().revenus.pop(); faire(...executer([{ nom: "solde", args: { montant: 100000 } }]).ecran); faire("soldes-ok", {}, bouton); assert.match(texte(feuille("soldes").vue()), /142 €/); faire("soldes-ok", {}, bouton); faire("soldes-ok", {}, bouton); assert.ok(feuille("soldes")); assert.equal(M().comptes[0].solde, 90000);
 });
 test("deux soldes dits d'un coup : une seule feuille, une seule phrase", () => {
   nav.feuilles = []; monde("couple"); const r = executer([{ nom: "solde", args: { compte: "cc", montant: 50000 } }, { nom: "solde", args: { compte: "cn", montant: 60000 } }]); assert.equal(r.faits.length, 1); assert.match(propres(r.faits[0].phrase), /500 € sur « Alix · Compte courant », 600 € sur « Noa · Compte courant » : j’ouvre tes soldes, vérifie et valide$/); assert.deepEqual(r.ecran[1], { mois: CLE, cc: 50000, cn: 60000 });

@@ -13,7 +13,7 @@
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px 40px; align-items: start; } .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; } .col > .titre-bloc:first-child { margin-top: 6px; }
   .pt-suite { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 0 40px; } .p-gestes { max-width: 640px; } .pt-suite > .carte { margin-top: 0 !important; border-bottom: 0 !important; } .grille-familles { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); } .etat-vide + .grille-familles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   /* le patrimoine : les familles se partagent deux colonnes, aucune ligne n'est coupée en deux */
-  .carte.liste.familles-l { display: block; columns: 330px 2; column-gap: 40px; border-bottom: 0 !important; } .familles-l :is(.actif, .r-env, .p-doute, .lien) { break-inside: avoid; } .familles-l :is(.r-titre, .r-env) { break-after: avoid; }
+  .carte.liste.familles-l { display: block; columns: 330px 2; column-gap: 40px; border-bottom: 0 !important; } .familles-l :is(.r-tete, .actif, .r-env, .p-doute, .lien) { break-inside: avoid; } .familles-l :is(.r-titre, .r-env) { break-after: avoid; } .r-tete:has(> .r-titre:only-child) { break-after: avoid; }
   /* ce qui défilait de côté passe à la ligne : tout se voit sans glisser */
   .puces.glisse, .puces.comptes { flex-wrap: wrap; } .puces:is(.glisse, .comptes):not(.bande) { margin-inline: 0; padding-inline: 0; }
 

@@ -1,5 +1,5 @@
 import { E, M, maj, photo, parcours, enregistrer } from "../etat.js";
-import { marquer, alleger, estPassee } from "../calculs/budget.js";
+import { marquer, estPassee } from "../calculs/budget.js";
 import { h, ico, agir, faire, bouton, vibrer, dire, pluie, rendre, ouvrir, fermer, feuille, eur } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { idees, choisir, vue, plusTard, plusJamais, NIVEAUX } from "../pepite/idees.js";
@@ -32,7 +32,6 @@ agir({
   },
   "idee-tard": (d) => { const x = trouver(d.v); if (!x) return rendre(); vibrer(8); const r = photo(); calmer(x); dire(x.silence > 1 ? `D’accord, je t’en reparle dans ${x.silence} jours` : "D’accord, à demain", { annuler: r }); },
   "idee-non": (d) => { const x = trouver(d.v); if (!x) return rendre(); vibrer(8); const r = photo(); maj(() => { E.vus.pepite = plusJamais(E.vus.pepite, x); }); dire("Compris, je ne t’en parle plus", { annuler: r }); },
-  "pep-alleger": (d) => { const x = M().depenses.find((y) => y.id === d.v); if (!x) return; const r = photo(); maj(() => { const m = M(); m.depenses = m.depenses.map((y) => (y.id === d.v ? alleger(y, +d.n) : y)); }); dire(`${eur(+d.n)} retirés de « ${x.nom} », ce mois-ci seulement`, { annuler: r }); },
   "pep-notifs": async () => { let ok = false; try { ok = await Rappels.autoriser(); } catch { /* refusé */ } dire(ok ? "Promis, je te préviens" : "Autorise les notifications dans les réglages du téléphone.", ok ? {} : { ton: "non" }); },
 });
 // Barre du bas : Pépite au centre, les onglets de part et d'autre. Un point signale une idée pas encore vue ailleurs que sur l'écran du mois.

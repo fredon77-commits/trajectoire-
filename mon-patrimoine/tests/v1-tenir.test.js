@@ -63,5 +63,5 @@ test("1 : Pépite prévient avant la paye, sans montant dans le titre, et se tai
   const E = (m) => ({ parcours: "budget", courant: "2026-10", personnes: [{ id: "p", nom: "Alix" }], mois: { "2026-10": { ...m, genere: +J(1), etapes: { comptes: 1, charges: 1, depenses: 1, revenus: 1 } } }, actifs: [], histo: [], reglages: {} }), voir = (m, j) => idees(E(m), J(j)).filter((x) => ["tenir", "trop-juste"].includes(x.sujet));
   const a = voir(P13(4000), 21); assert.equal(a.length, 1); assert.match(a[0].titre, /avant « Salaire »/); assert.match(a[0].texte, /66\s€ avant le 28/); assert.doesNotMatch(a[0].titre, /€/); assert.equal(a[0].dit, false, "une carte visible sur l'accueil");
   const b = voir(P13(90000, { charges: [ligne("l", "Loyer", 38000, "avenir", 5), ligne("m", "Mutuelle", 4600, "avenir", 25), ligne("k", "Cantine", 6000, "avenir", 26)] }), 1); assert.equal(b.length, 1); assert.match(b[0].texte, /414\s€ jusqu’au 28, soit 15\s€ par jour/);
-  assert.deepEqual(voir(P13(300000), 10), []); assert.deepEqual(voir({ ...P13(4000), comptes: [compte(4000, { estime: true })] }, 21), [], "soldes estimés : pas d'alerte");
+  assert.deepEqual(voir(P13(300000), 10), []);
 });

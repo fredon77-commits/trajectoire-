@@ -40,7 +40,7 @@ export function rapporte(P, annee, jour) {
     const L = revenus(p).filter((o) => +o.d.slice(0, 4) === annee), m = Array(12).fill(0); for (const o of L) m[+o.d.slice(5, 7) - 1] += o.montant;
     let estime = 0, taux = null; if (annee === reel && !L.length && p.valeur > 0 && estLivret(p)) {
       taux = tauxDe(p); if (!taux) inconnus.push(p);
-      else { const part = p.depuis > `${annee}-01-01` ? Math.max(0, (Date.UTC(annee + 1, 0, 1) - Date.parse(p.depuis)) / 864e5 / 365) : 1; estime = Math.round(((p.valeur * taux.taux) / 100) * Math.min(1, part)); }
+      else { const part = p.depuis > `${annee}-01-01` ? Math.max(0, (Date.UTC(annee + 1, 0, 1) - Date.parse(p.depuis)) / 864e5 / 365) : 1; const passe = (o) => Math.min(1, Math.max(0, (Date.parse(o.d) - Date.UTC(annee, 0, 1)) / 864e5 / 365)), V = part === 1 ? p.ops.filter((o) => ["achat", "vente"].includes(o.t) && !o.initial && o.montant > 0 && o.d >= `${annee}-01-01` && o.d <= jour) : [], jusque = p.valeur * Math.min(1, part) - somme(V, (o) => (o.t === "achat" ? 1 : -1) * o.montant * passe(o)); estime = Math.max(0, Math.round((jusque * taux.taux) / 100)); }
     }
     const note = somme(m); m.forEach((x, i) => { mois[i].note += x; }); mois[11].estime += estime; if (note || estime) sources.push({ id: p.id, nom: p.nom, p, genre: genreDe(p), groupe: p.groupe, note, estime, total: note + estime, taux, mois: m, ops: L });
   }

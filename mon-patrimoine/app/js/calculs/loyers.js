@@ -17,7 +17,7 @@ export const louesDe = (E) => (E.actifs || []).filter((a) => { if (!seLoue(a)) r
 export function biensPayes(x, B) {
   if (!B.length || !(x.montant > 0)) return []; const W = parle(x.nom), loyer = estLoyer(x), S = B.map((a) => ({ a, n: parle(a.nom).filter((w) => W.includes(w)).length })), haut = Math.max(...S.map((y) => y.n)), T = S.filter((y) => y.n === haut).map((y) => y.a);
   if (haut > 0) { const L = T.length > 1 ? T.filter((a) => a.loyer > 0 && proche(x.montant, a.loyer)) : T; return L.length === 1 && (loyer || (L[0].loyer > 0 && proche(x.montant, L[0].loyer))) ? [{ a: L[0], montant: x.montant }] : []; }
-  if (!loyer || W.some((w) => SORTE.test(w))) return []; const P = B.filter((a) => a.loyer > 0), L = P.filter((a) => proche(x.montant, a.loyer)); if (L.length) return L.length === 1 ? [{ a: L[0], montant: x.montant }] : [];
+  if (!loyer || W.some((w) => SORTE.test(w))) return []; if (B.length === 1 && !W.length && !(B[0].loyer > 0)) return [{ a: B[0], montant: x.montant }]; const P = B.filter((a) => a.loyer > 0), L = P.filter((a) => proche(x.montant, a.loyer)); if (L.length) return L.length === 1 ? [{ a: L[0], montant: x.montant }] : [];
   return P.length > 1 && P.length === B.length && somme(P, (a) => a.loyer) === x.montant ? P.map((a) => ({ a, montant: a.loyer })) : []; // « Loyers », en une seule ligne pour tous les biens
 }
 const lienDe = (o) => o.lie?.find((l) => l.t === "marque" && l.par === LIEN), fin = (cle) => new Date(Date.UTC(+cle.slice(0, 4), +cle.slice(5), 0)).getUTCDate();

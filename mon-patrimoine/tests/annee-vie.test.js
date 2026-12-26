@@ -8,7 +8,7 @@ document.getElementById = () => ({ offsetHeight: 0, firstElementChild: null, que
 const Etat = await import("../app/js/etat.js"), { faire, nav, taire } = await import("../app/js/ui.js"), Bu = await import("../app/js/calculs/budget.js"); await import("../app/js/ecrans/mois.js"); await import("../app/js/ecrans/etapes.js");
 let g = 1; const alea = () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, entre = (a, b) => a + Math.floor(alea() * (b - a + 1)), chance = (p) => alea() < p, de = (L) => L[entre(0, L.length - 1)], tous = (L, f) => L.reduce((t, x) => t + f(x), 0);
 const el = (value = "") => ({ value, animate() {}, closest: () => ({ classList: { toggle() {} } }), getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) }), euros = (c) => String(c / 100).replace(".", ","), deux = (n) => String(n).padStart(2, "0");
-const POSTES = ["Courses", "Restaurant", "Essence", "Loisirs"], compte = { questions: 0, parties: 0, livret: 0, autre: 0, virements: 0, signes: 0, ajouts: 0, controles: 0 }; let hasards = 0;
+const POSTES = ["Courses", "Restaurant", "Essence", "Loisirs"], compte = { questions: 0, parties: 0, livret: 0, autre: 0, virements: 0, signes: 0, ajouts: 0, controles: 0, oublis: 0, routes: 0 }; let hasards = 0;
 
 function vivre(graine, nC, nbMois) {
   g = graine; const an = 2027, depart = entre(1, 9); let mois = 1, jour = depart; const cle = () => `${an}-${deux(mois)}`, le = (j) => { jour = j; mock.timers.setTime(+new Date(an, mois - 1, j, 12)); }, iso = (j) => `${cle()}-${deux(j)}`, long = () => new Date(an, mois, 0).getDate();
@@ -23,14 +23,26 @@ function vivre(graine, nC, nbMois) {
   const vue = () => nav.feuilles.filter((f) => !f.sort).at(-1)?.vue() || "", nomDe = (s) => s.replace(/&#39;/g, "’");
   // evt : ce que la personne sait de ce qui a bougé sans être noté depuis la dernière fois
   const recopier = (evt) => {
+    const prevu = Etat.soldesDuJourDe(M());
     faire("soldes", {}); for (const c of CC) { faire("solde-neuf", { v: c.id }, el(euros(Math.abs(banque[c.id])))); const s = new RegExp(`data-a="solde-sens" data-o="1" data-v="${c.id}"`).test(vue()); if (s) { compte.signes++; faire("solde-sens", { v: c.id, o: banque[c.id] < 0 ? "-1" : "1" }); } else if (new RegExp(`class="signe on" data-a="solde-signe" data-v="${c.id}"`).test(vue()) !== banque[c.id] < 0) faire("solde-signe", { v: c.id }); }
-    for (const x of [...M().charges, ...M().revenus].filter((y) => !Bu.estPassee(y))) { const m = vue().match(new RegExp(`data-v="${x.id}" role="checkbox" aria-checked="(true|false)"`)); assert.ok(m, `${ou()} : ${x.nom} proposé`); const vrai = (C[x.id] || R[x.id]).reste === 0; if ((m[1] === "true") !== vrai) faire("solde-passe", { v: x.id }); }
+    // Une question à la fois : les soldes, puis ce qui est passé (rien n'est coché d'avance), puis d'où vient le reste.
+    const suite = () => faire("soldes-ok", {}, el()); suite();
+    const cocher = () => { if (!vue().includes('role="checkbox"')) return; for (const x of [...M().charges, ...M().revenus].filter((y) => !Bu.estPassee(y))) { const m = vue().match(new RegExp(`data-v="${x.id}" role="checkbox" aria-checked="(true|false)"`)); assert.ok(m, `${ou()} : ${x.nom} proposé`); assert.equal(m[1], "false", `${ou()} : ${x.nom} coché d'avance`); if ((C[x.id] || R[x.id]).reste === 0) faire("solde-passe", { v: x.id }); } suite(); };
+    // « Ta banque l'a déjà retiré ? » : ici, oui, toujours. On passe alors aux autres questions.
+    const route = () => { if (!vue().includes('data-a="solde-hors"')) return; compte.routes++; faire("solde-hors", {}); }; route(); cocher(); route();
     const v = vue(), parti = v.includes('data-a="ecart-ou"'), venu = v.includes('data-k="arrivee"'); if (parti || venu) compte.questions++;
-    if (parti) { if (evt?.sens !== -1) { console.log(ou(), evt, v.replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), JSON.stringify(M().comptes), JSON.stringify([...M().charges, ...M().revenus]), JSON.stringify(M().depenses.map((d) => d.ops)), banque, JSON.stringify(Object.values(C).map((x) => [x.nom, x.jour, x.retard, x.reste]))); } assert.ok(evt?.sens === -1, `${ou()} : « partis sans être notés » sans raison (${JSON.stringify(evt)})`); for (const w of evt.vers) faire("ecart-ou", { v: w }); }
+    if (parti) { if (evt?.sens !== -1) { console.log(ou(), evt, v.replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), JSON.stringify(M().comptes), JSON.stringify([...M().charges, ...M().revenus]), JSON.stringify(M().depenses.map((d) => d.ops)), banque, JSON.stringify(Object.values(C).map((x) => [x.nom, x.jour, x.retard, x.reste]))); } assert.ok(evt?.sens === -1, `${ou()} : « partis sans être notés » sans raison (${JSON.stringify(evt)})`); for (const w of evt.vers) faire("ecart-ou", { v: w }); if (vue().includes('data-a="solde-vu"')) { compte.oublis++; assert.ok(Object.values(C).some((c) => c.reste), `${ou()} : la question porte sur une charge vraiment attendue`); faire("solde-vu", {}); } }
     if (venu) { assert.ok(evt?.sens === 1, `${ou()} : « arrivés sans être notés » sans raison (${JSON.stringify(evt)})`); assert.ok(vue().includes(`data-v="${evt.de}"`), `${ou()} : la réponse ${evt.de} est proposée`); faire("arrive-de", { v: evt.de }); }
-    // Le hasard : l'argent arrivé vaut au centime une charge en retard qu'on vient de cocher. L'appli la croit déjà partie avant, sans rien demander : la fin du mois reste juste, le contrôle qui suit le vérifie.
-    if (evt && !parti && !venu) { hasards++; assert.ok(evt.sens === 1 && !evt.de.startsWith("partie") && M().charges.some((c) => C[c.id]?.montant === evt.x || c.montant <= evt.x), `${ou()} : ${JSON.stringify(evt)}, rien demandé`); }
-    faire("soldes-ok", {}, el()); assert.equal(nav.feuilles.filter((f) => !f.sort).length, 0, `${ou()} : la feuille se ferme`); for (const c of CC) assert.equal(M().comptes.find((x) => x.id === c.id).solde, banque[c.id]);
+    if (vue()) suite(); assert.equal(nav.feuilles.filter((f) => !f.sort).length, 0, `${ou()} : la feuille se ferme`); for (const c of CC) assert.equal(M().comptes.find((x) => x.id === c.id).solde, banque[c.id]);
+    // Le hasard : ce qui est arrivé vaut, à moins de cinq euros près, ce qui est parti. Le solde tombe juste, rien n'est demandé. La fiche de chaque ligne remet tout d'aplomb.
+    const oubliees = [["revenus", ...M().revenus], ["charges", ...M().charges]].flatMap(([l, ...X]) => X.filter((x) => (C[x.id] || R[x.id])?.reste === 0 && !Bu.estPassee(x)).map((x) => [l, x.id]));
+    if (!parti && !venu && (evt || oubliees.length)) {
+      hasards++; assert.ok(Math.abs(tous(CC, (c) => banque[c.id] - prevu[c.id])) < 500, `${ou()} : ${JSON.stringify(evt)}, rien demandé`);
+      for (const [l, v] of oubliees) { faire("ligne-ouvrir", { l, v }); faire("f-etat", { o: "1" }); faire("f-dedans", { o: "1" }); faire("f-ok", {}, el()); }
+      if (evt?.de?.startsWith("partie:")) { const v = evt.de.slice(7); faire("ligne-ouvrir", { l: "revenus", v }); faire("f-montant", {}, el(euros(R[v].reste))); faire("f-ok", {}, el()); }
+      if (D[evt?.vers?.[0]]) { faire("op-neuve", { v: evt.vers[0] }); faire("op-montant", {}, el(euros(evt.x))); if (nC > 1) faire("op-compte", { v: D[evt.vers[0]].compte }); faire("op-deja", { o: "1" }); faire("op-ok", {}, el()); }
+      assert.equal(nav.feuilles.filter((f) => !f.sort).length, 0, `${ou()} : les fiches se ferment`);
+    }
     // un revenu arrivé en partie a été coupé en deux : le carnet suit la ligne qui reste
     for (const x of M().revenus) if (!R[x.id]) R[x.id] = { ...x, reste: 0 }; verifier("solde recopié");
   };
@@ -65,4 +77,4 @@ function vivre(graine, nC, nbMois) {
   }
 }
 for (const [nC, n, mois] of [[1, 60, 6], [2, 60, 6], [3, 40, 6]]) test(`${n} foyers, ${mois} mois, ${nC} compte${nC > 1 ? "s" : ""} : chaque solde recopié donne la bonne fin de mois`, async () => { for (let k = 1; k <= n; k++) { vivre(nC * 10000 + k, nC, mois); await new Promise((r) => minuterie(r, 0)); } });
-test("les pièges ont vraiment été joués", () => { for (const [k, v] of Object.entries(compte)) assert.ok(v > 20, `${k} : ${v}`); assert.ok(hasards < compte.questions / 50, `${hasards} hasards`); });
+test("les pièges ont vraiment été joués", () => { for (const [k, v] of Object.entries(compte)) assert.ok(v > (k === "routes" ? 0 : 20), `${k} : ${v}`); console.log(`${hasards} hasards sur ${compte.questions} questions`); assert.ok(hasards < compte.questions / 50, `${hasards} hasards`); });

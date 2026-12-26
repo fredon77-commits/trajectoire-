@@ -23,12 +23,12 @@ export function partCapital(reste, mensualite, taux, assurance = 0) {
   const interets = Math.round((reste * taux) / 1200), capital = Math.min(reste, Math.max(0, mensualite - interets - (assurance || 0))); return { interets, capital, reste: reste - capital };
 }
 /** Ce qu'il doit rester d'un crédit aujourd'hui, si toutes les mensualités sont passées depuis la dernière fois. Une proposition, jamais écrite sans la personne.
- * auPlus : sans taux, je ne sais pas ce qui part en intérêts, donc on a remboursé au plus cette somme. -> { mois, reste, rembourse, auPlus } ou null */
+ * auPlus : sans taux, je ne sais pas ce qui part en intérêts, donc on a remboursé au plus cette somme. compris : le montant noté est tout ce qui reste à verser, intérêts dedans (a.compris) ; chaque mensualité le baisse en entier. -> { mois, reste, rembourse, auPlus, compris } ou null */
 export function resteProbable(a, jour) {
   const depuis = a.maj || a.suivi?.at(-1)?.[0], du = a.valeur || 0; if (!depuis || !(a.mensualite > 0) || !(du > 0) || depuis >= jour) return null;
   const mois = (+jour.slice(0, 4) - +depuis.slice(0, 4)) * 12 + +jour.slice(5, 7) - +depuis.slice(5, 7) - (jour.slice(8) < depuis.slice(8) && !finDeMois(jour) ? 1 : 0); if (mois < 1) return null;
   const taux = tauxDe(a.taux, a); let reste = du; for (let i = 0; i < mois && reste > 0; i++) reste = taux === null ? Math.max(0, reste - a.mensualite) : partCapital(reste, a.mensualite, taux, a.assurance || 0).reste;
-  return reste < du ? { mois, reste, rembourse: du - reste, auPlus: taux === null } : null;
+  return reste < du ? { mois, reste, rembourse: du - reste, auPlus: taux === null && !a.compris, ...(a.compris ? { compris: true } : {}) } : null;
 }
 const finDeMois = (j) => new Date(Date.UTC(+j.slice(0, 4), +j.slice(5, 7), 0)).getUTCDate() === +j.slice(8);
 // Le gain pris par chaque vente : { id de la vente : centimes, ou null si le prix d'achat manque }. Une ligne suivie en euros n'a de gain que si la personne a dit ce que la part vendue avait coûté.

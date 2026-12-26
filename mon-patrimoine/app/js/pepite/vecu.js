@@ -106,6 +106,8 @@ function quotidien(s, phrase) {
 /** Une réponse juste pour une phrase qui partait de travers. */
 export function vecu(s, phrase, E) {
   const m = E.mois[E.courant]; let x = but(s, phrase) || reste(phrase, s) || quotidien(s, phrase); if (x) return x;
+  // « J'ai un compte en Suisse que je n'ai jamais déclaré »
+  if (/\bcomptes?\b.*\b(?:etranger|espagne|suisse|belgique|luxembourg|allemagne|italie|portugal|angleterre|irlande|maroc|algerie|tunisie|andorre|monaco|canada)\b/.test(s) && /\b(?:pas|jamais|rien|oublie)\b.*\bdeclar\w*/.test(s) && !/\b(?:comment (?:ne pas|eviter)|sans se faire|cacher)\b/.test(s)) return { id: "compte-etranger" };
   // Une suite de conversation, sans rien pour la comprendre
   if (/^(?:(?:oui|non|ok|et|mais|bah|ben|euh) )*(?:lequel|laquelle|lesquels|lesquelles|max|maximum|minimum|min|combien au (?:max|min)|pourquoi lui|celui la|celle la|et apres)$/.test(s)) return dire("De quoi parles-tu exactement ? Dis-le-moi en une phrase, par exemple « quel compte est dans le rouge ? » ou « c’est quoi le maximum du Livret A ? ».");
   if (/^(?:(?:mais|euh|non|attends?) )*(?:t es|tu es|es tu|t en es|vous etes|etes vous) (?:vraiment |bien |certain\w* |sure? )*(?:sure?|certaine?)s?\b/.test(s) && s.split(" ").length < 14 && !/\b(?:livret|pea|impots?|budget|compte)\b/.test(s)) return { id: "pepite-se-trompe" };

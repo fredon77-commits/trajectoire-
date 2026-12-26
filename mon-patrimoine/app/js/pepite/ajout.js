@@ -45,6 +45,8 @@ export function fabriquer({ demander, non, trouverActifs, portefeuilles, positio
     }
     // Ce qui reste vaut combien aujourd'hui ?
     const reste = parts ? Math.max(0, a.quantite - (vendus || 0)) : null, coutReste = est(mise) ? mise - (coutVendu || 0) : null, tout = a.vendu === "tout" || (parts && reste < 1e-9);
+    // Un bout de bitcoin : personne ne pense au prix d'un bitcoin entier, on demande ce que vaut le tout.
+    const bout = crypto && parts && reste % 1 !== 0; if (bout && !tout && !est(a.valeur) && !est(a.cours) && !a.achatVaut) return demander(`${vente ? "Les" : "Tes"} ${nbr(reste)} « ${nom} »${vente ? " qui te restent" : ""} valent combien en tout aujourd’hui ?`, "t-valeur", est(mise) ? [{ texte: `Je ne sais pas, garde ${eur(coutReste)}`, args: { achatVaut: true } }] : []);
     if (!tout && !est(a.valeur) && !est(a.cours) && !a.achatVaut) return demander(parts ? `${une[0].toUpperCase()}${une.slice(1)} « ${nom} » vaut combien aujourd’hui ?` : `${vente ? "Ce qu’il te reste de " : ""}« ${nom} » vaut combien aujourd’hui ?`, "t-valeur", est(mise) ? [{ texte: `Je ne sais pas, garde ${parts ? prixDit(Math.round(prixAchat)) : eur(coutReste)}`, args: { achatVaut: true } }] : []);
     const cours = parts ? (est(a.cours) ? a.cours : est(a.valeur) ? a.valeur / reste : prixAchat) : null, valeur = tout ? 0 : parts ? Math.round(reste * cours) : est(a.valeur) ? a.valeur : est(a.cours) ? a.cours : coutReste;
 

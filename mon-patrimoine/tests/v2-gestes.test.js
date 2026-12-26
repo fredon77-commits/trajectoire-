@@ -13,7 +13,8 @@ test("deux suppressions au même endroit : la seconde ne passe qu'après une sec
   for (const [ms, bloque] of [[150, true], [900, true], [1499, true], [1501, false]]) { loin(); assert.equal(rebond(a, appui(), t), false); assert.equal(rebond(b, appui(110, 95), t + ms), bloque, `${ms} ms`); }
 });
 test("un second appui ne valide pas l'étape suivante, ni un bouton rouge arrivé sous le doigt", () => {
-  loin(); rebond(bouton({ a: "valider-etape", v: "comptes" }), appui(), t); assert.equal(rebond(bouton({ a: "valider-etape", v: "charges" }), appui(), t + 1000), true);
+  loin(); rebond(bouton({ a: "valider-etape", v: "comptes" }), appui(), t); const suivant = bouton({ a: "valider-etape", v: "charges" }); assert.equal(rebond(suivant, appui(), t + 700), true); assert.equal(rebond(suivant, appui(), t + 1000), false, "une demi-seconde après la nouvelle question, le toucher est voulu");
+  loin(); rebond(bouton({ a: "soldes-ok", v: "1" }), appui(), t); assert.equal(rebond(bouton({ a: "soldes-ok", v: "2" }), appui(), t + 300), true);
   loin(); rebond(bouton({ a: "effacer" }), appui(), t); assert.equal(rebond(bouton({ a: "confirmer-oui" }, { cl: "btn danger" }), appui(), t + 1000), true);
 });
 test("ce qui se répète exprès passe : même bouton, flèches des mois, autre endroit, clavier", () => {

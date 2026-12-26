@@ -53,11 +53,11 @@ export function idees(E, maintenant, { notifs = false } = {}) {
   const m = ici.cle === reel && ici.genere ? ici : null, b = m && ((x) => (p === "budget" ? x : prudent(x, vu(m), { jour: maintenant, suite: E.mois[decaler(m.cle, 1)] })))(bilan(vu(m), options(false)));
   if (m) {
     const compte = (x) => (m.comptes.some((c) => c.id === x) ? x : m.comptes[0]?.id), nomCompte = (c) => { const x = m.comptes.find((y) => y.id === c), q = (E.personnes || []).find((y) => y.id === x?.personne); return `« ${(E.personnes || []).length > 1 && q ? `${q.nom} · ` : ""}${x?.nom || "Compte"} »`; };
-    const finMois = jour + joursRestants(m.cle, maintenant) - 1, rouge = b.finApres + (b.gelReste || 0) < 0, reste = (d) => (d.budget || 0) - depense(d), estime = m.comptes.some((c) => c.estime);
+    const finMois = jour + joursRestants(m.cle, maintenant) - 1, rouge = b.finApres + (b.gelReste || 0) < 0, reste = (d) => (d.budget || 0) - depense(d);
     const genere = new Date(m.genere), debut = cleMois(genere) === m.cle ? genere.getDate() : 1;
 
     // une charge passe bientôt et le compte sera trop juste
-    if (!estime) {
+    {
       const V = aVirer(m, { jour: maintenant, options: options(false), b }), x = V.charge;
       if (x) {
         const quand = x.jour === jour ? "aujourd’hui" : x.jour === jour + 1 ? "demain" : `dans ${x.jour - jour} jours`, W = V.maintenant, total = somme(W, (v) => v.montant), ou = nomCompte(V.compte);
@@ -66,7 +66,7 @@ export function idees(E, maintenant, { notifs = false } = {}) {
       }
     }
     // rien ne presse aujourd'hui, mais l'argent ne tient pas jusqu'au prochain revenu daté
-    const T = !estime && !de(L, "trop-juste") && jusquau(vu(m), { jour: maintenant, b });
+    const T = !de(L, "trop-juste") && jusquau(vu(m), { jour: maintenant, b });
     if (T?.serre && T.revenu) {
       const x = T.revenu, quel = leJour(T.au), flou = T.sansDate.length ? " en comptant tes charges sans date" : "", c = { id: `tenir-${x.id}-${m.cle}`, humeur: "inquiet", silence: 2 };
       // Loin de la date, c'est une carte (« tenir »), pas une notification. Tout près, c'est urgent.
@@ -76,20 +76,19 @@ export function idees(E, maintenant, { notifs = false } = {}) {
     // Un revenu ou des charges dont le jour est venu depuis le dernier solde recopié. Un seul endroit pour le dire : le solde, qui sait ce qui est vraiment passé. Un « oui » d'ici compterait la même paye deux fois.
     const recopie = (y) => { const c = m.comptes.find((z) => z.id === y.compte) || m.comptes[0]; return c?.soldeLe?.slice(0, 7) === m.cle ? +c.soldeLe.slice(8) : 0; }, venus = (L, bout) => L.filter((y) => !estPassee(y) && y.montant && y.jour && y.jour <= bout && y.jour > recopie(y)).sort((a, z) => z.montant - a.montant);
     const r = venus(m.revenus, jour)[0], C = venus(m.charges, jour - 1), majSolde = { action: ["soldes", {}], bouton: "Mettre à jour mes soldes" };
-    if (r) mettre("retard", 78, { id: `retard-${r.id}-${m.cle}`, silence: 2, titre: r.jour === jour ? `« ${r.nom} », c’est aujourd’hui` : `« ${r.nom} » a dû arriver`, texte: `${r.jour === jour ? "Dès qu’il est là" : `Tu l’attendais ${leJour(r.jour)}. S’il est là`}, recopie ton solde : je range le reste.`, ...majSolde });
+    if (r) mettre("retard", 78, { id: `retard-${r.id}-${m.cle}`, silence: 2, titre: r.jour === jour ? `« ${r.nom} », c’est aujourd’hui` : `« ${r.nom} » a dû arriver`, texte: `${r.jour === jour ? "Dès qu’il est là" : `Tu l’attendais ${leJour(r.jour)}. S’il est là`}, recopie ton solde et coche-le.`, ...majSolde });
     if (rouge) mettre("rouge", 70, { humeur: "inquiet", dit: true, silence: 2, titre: "Ce mois-ci coince un peu, on regarde ?", texte: `Il manquerait ${eur(-b.finApres - (b.gelReste || 0))} fin ${moisNom(m.cle)}. On a encore le temps de changer ça.`, action: ["aller", { v: "mois", racine: 1 }], bouton: "On regarde" });
-    if (C.length > 1 && !r) mettre("charges-passees", 58, { silence: 3, titre: `${C.length} charges ont dû passer`, texte: `${C.slice(0, 3).map((y) => y.nom).join(", ")}${C.length > 3 ? "…" : ""}. Recopie ton solde quand tu veux : je vois tout de suite lesquelles sont parties.`, ...majSolde });
+    if (C.length > 1 && !r) mettre("charges-passees", 58, { silence: 3, titre: `${C.length} charges ont dû passer`, texte: `${C.slice(0, 3).map((y) => y.nom).join(", ")}${C.length > 3 ? "…" : ""}. Recopie ton solde quand tu veux, et coche celles qui sont parties.`, ...majSolde });
 
     if (!rouge) {
-      // un poste dépasse, un autre a de la place
-      const gros = m.depenses.filter((d) => d.budget && reste(d) > 0).sort((a, z) => reste(z) - reste(a))[0];
+      // un poste dépasse
       const T = m.depenses.filter((d) => d.budget && reste(d) <= -500).sort((a, z) => reste(a) - reste(z))[0];
-      if (T) mettre("depasse", 66, { id: `depasse-${T.id}-${m.cle}`, titre: `« ${T.nom} » a débordé`, texte: `${eur(-reste(T))} de plus que prévu, ça arrive. ${gros && reste(gros) >= -reste(T) ? `Il reste ${eur(reste(gros))} dans « ${gros.nom} » : je pioche dedans, et ton mois revient comme avant ?` : "On regarde ce qui peut attendre ?"}`, ...(gros && reste(gros) >= -reste(T) ? { action: ["pep-alleger", { v: gros.id, n: -reste(T) }], bouton: "Oui, équilibre" } : { action: ["env", { v: T.id }], bouton: "Voir le poste" }) });
+      if (T) mettre("depasse", 66, { id: `depasse-${T.id}-${m.cle}`, titre: `« ${T.nom} » a débordé`, texte: `${eur(-reste(T))} de plus que prévu, ça arrive. On regarde ce qui peut attendre ?`, action: ["env", { v: T.id }], bouton: "Voir le poste" });
       // un poste file plus vite que le mois
       const part = (jour - debut + 1) / (finMois - debut + 1), V = m.depenses.filter((d) => d.budget >= 3000 && !d.unefois && (d.ops || []).length > 1 && reste(d) > 0 && depense(d) / d.budget >= 0.5 && depense(d) / d.budget >= part + 0.25).sort((a, z) => depense(z) / z.budget - depense(a) / a.budget)[0];
       if (V && jour - debut >= 2) { const x = parJour({ resteBudgets: reste(V) }, m.cle, maintenant); mettre("vite", 62, { id: `vite-${V.id}-${m.cle}`, titre: `« ${V.nom} » file un peu vite`, texte: `${eur(depense(V))} sur ${eur(V.budget)}, et on est ${leJour(jour)}. ${x >= 100 ? `Vise ${eur(euroDessous(x), true)} par jour et ça passe.` : `Il reste ${eur(reste(V))} jusqu’au ${finMois}.`}`, action: ["env", { v: V.id }], bouton: "Voir le poste" }); }
       // le matelas est entamé (jamais dans le parcours Budget)
-      if (p !== "budget" && !b.gel && b.matelas > 0 && b.finApres < b.matelas) { const trou = b.matelas - b.finApres, ok = gros && reste(gros) >= trou; mettre("matelas", 60, { titre: "Ton matelas est un peu entamé", texte: `Il te restera ${eur(b.finApres)}, pour un matelas de ${eur(b.matelas)}. ${ok ? `J’enlève ${eur(trou)} à « ${gros.nom} » pour le remettre d’aplomb ?` : "On regarde quelle dépense peut attendre ?"}`, ...(ok ? { action: ["pep-alleger", { v: gros.id, n: trou }], bouton: "Oui, fais-le" } : { action: ["etape", { v: "depenses" }], bouton: "On regarde" }) }); }
+      if (p !== "budget" && !b.gel && b.matelas > 0 && b.finApres < b.matelas) { mettre("matelas", 60, { titre: "Ton matelas est un peu entamé", texte: `Il te restera ${eur(b.finApres)}, pour un matelas de ${eur(b.matelas)}. On regarde quelle dépense peut attendre ?`, action: ["etape", { v: "depenses" }], bouton: "On regarde" }); }
       // le mois finit mieux que le précédent
       const av = E.mois[decaler(m.cle, -1)], y = av?.genere && bilan(vu(av), options(!(cleMois(new Date(av.genere)) > av.cle)));
       if (y && !b.gel && jour >= 15 && b.finApres - y.finApres >= 2000) mettre("bravo", 34, { humeur: "fete", silence: 60, titre: "Ce mois finit mieux que le dernier", texte: `Il te restera ${eur(b.finApres)} fin ${moisNom(m.cle)}, contre ${eur(y.finApres)} le mois d’avant. Bien joué.`, bouton: "Merci Pépite" });

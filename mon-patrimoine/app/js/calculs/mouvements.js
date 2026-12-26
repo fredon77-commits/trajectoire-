@@ -236,6 +236,7 @@ export function relireActif(a) {
   if ("ref" in r && !(r.ref && ["isin", "crypto", "metal"].includes(r.ref.type) && typeof r.ref.code === "string" && r.ref.code)) delete r.ref;
   if ("lien" in r && !(r.lien && typeof r.lien.source === "string" && typeof r.lien.id === "string")) delete r.lien;
   for (const k of ["maj", "depuis", "vu"]) if (k in r && !lisible(r[k])) delete r[k];
+  if ("compris" in r && !(r.compris === true && classeDe(r).dette)) delete r.compris; // un crédit compté avec ses intérêts, faute du reste exact
   for (const k of ["loyer", "charges"]) if (k in r) { if (nb(r[k]) >= 0 && nb(r[k]) !== null) r[k] = Math.round(r[k]); else delete r[k]; } // un bien loué, par mois
   if ("paye" in r) { r.paye = (Array.isArray(r.paye) ? r.paye : []).filter((p) => p && typeof p === "object" && /^\d{4}-\d\d$/.test(p.cle) && nb(p.capital) >= 0).slice(-36).map((p, i) => ({ ...p, id: String(p.id ?? `${p.cle}-${i}`), capital: Math.round(p.capital || 0) })); if (!r.paye.length) delete r.paye; } // les mensualités déjà comptées (credits.js)
   if ("fin" in r && !(Number.isInteger(r.fin) && r.fin > 1900 && r.fin < 2200)) delete r.fin; // la dernière année d'un crédit

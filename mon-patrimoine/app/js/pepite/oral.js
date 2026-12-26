@@ -24,7 +24,7 @@ const HEURE = re("‹(\\d{1,3})\\s?(?:h|:)\\s?(\\d{2})›(\\s*(?:€|euros?›))
 
 /* --- hésiter, redire, se reprendre --- */
 const EUH = re("(?:\\s*[,.…]*\\s*)‹(?:e+u+h+|h+eu+h*|hu+m+|hm+|mh+m*|bah|beh?n|b[ée])›(?:\\s*[,.…]+)?"), PAUSE = "…", ENTRE = `[\\s,.;:${PAUSE}]`;
-const REPRISE = `(?:ah\\s+|oh\\s+|mais\\s+|et\\s+|ou\\s+|euh\\s+)*(?:non|nan|pardon|enfin|plut[ôo]t|oups|zut|mince|attends?|excuse(?:-|\\s)moi|d[ée]sol[ée]e?|correction|je\\s+(?:veux|voulais)\\s+dire|je\\s+me\\s+(?:suis\\s+)?tromp\\p{L}*|je\\s+(?:rectifie|corrige)|j'ai\\s+dit\\s+n'importe\\s+quoi|(?:c'est\\s+)?pas\\s+[çc]a|en\\s+fait)`;
+const REPRISE = `(?:ah\\s+|oh\\s+|mais\\s+|et\\s+|ou\\s+|euh\\s+)*(?:non|nan|pardon|enfin|plut[ôo]t|oups|zut|mince|attends?|excuse[sz]?(?:-|\\s)moi|d[ée]sol[ée]e?|correction|je\\s+(?:veux|voulais)\\s+dire|je\\s+me\\s+(?:suis\\s+)?tromp\\p{L}*|je\\s+(?:rectifie|corrige)|j'ai\\s+dit\\s+n'importe\\s+quoi|(?:c'est\\s+)?pas\\s+[çc]a|en\\s+fait)`;
 const APRES = "(?:c'est|c'[ée]tait|c'est\\s+plut[ôo]t|plut[ôo]t|[àa]|de|d'|le|la|les|il\\s+est|ça\\s+fait|du\\s+coup|pour)", MARQUE = new RegExp(`^(.*?)${ENTRE}*(?<![\\p{L}'])${REPRISE}(?:${ENTRE}+${REPRISE})*(?:${ENTRE}+${APRES})*${ENTRE}*$`, "iu");
 const NOMBRE = re(`^${CHIFFRE}$`, "iu"), mots = (s) => s.split(/[\s'-]+/).filter(Boolean);
 // « le loyer le loyer », « j'ai j'ai » : dit deux fois. « Vingt vingt » est un prix, « nous nous » une vraie tournure.

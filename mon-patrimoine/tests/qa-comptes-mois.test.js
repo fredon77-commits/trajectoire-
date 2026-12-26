@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as Bu from "../app/js/calculs/budget.js";
 
-const { bilan, moisVide, nouvellePhoto, repartir, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, retirerComptes, garderOps, deviner } = Bu;
+const { bilan, moisVide, nouvellePhoto, repartir, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, retirerComptes, garderOps } = Bu;
 const tenir = new Map(), stock = { getItem: (k) => tenir.get(k) ?? null, setItem: (k, v) => tenir.set(k, v), removeItem: (k) => tenir.delete(k) };
 Object.assign(globalThis, { window: { localStorage: stock }, addEventListener() {}, document: { addEventListener() {} } });
 const Etat = await import("../app/js/etat.js");
@@ -83,10 +83,6 @@ test("17 : ranger les dépenses d'un poste ailleurs garde le compte qui a payé"
   const r = garderOps(m, "c", "neuf"); assert.deepEqual(r.depenses[0].ops, [{ id: "1", montant: 5000, compte: "b", note: "Courses" }, { id: "2", montant: 700, compte: "a", note: "Courses" }]);
   assert.deepEqual(garderOps(m, "c", "neuf", "s").depenses[1].ops.map((o) => o.id), ["1", "2"], "au choix de la personne"); assert.equal(garderOps(m, "c", "neuf", "s").depenses[0].ops.length, 0);
 });
-test("17 : deviner ce qui est passé regarde les dépenses du bon compte", () => {
-  const m = { ...deux([{ id: "1", montant: 30000, compte: "b" }]), revenus: [{ id: "s", montant: 200000, etat: "avenir", compte: "b" }] };
-  assert.deepEqual([...deviner(m, { a: 100000, b: 100000 + 200000 - 30000 })], ["s"]); assert.deepEqual([...deviner(m, { a: 100000, b: 70000 })], []);
-});
 test("17 : relire garde les comptes et les parts propres, répare le reste", () => {
   const R = (d) => Etat.relire({ v: 1, actifs: [], mois: { "2026-12": { ...deux(), depenses: [{ id: "c", nom: "Courses", budget: 80000, ops: [], compte: "a", ...d }] } } }).mois["2026-12"].depenses[0];
   assert.deepEqual(R({ comptes: ["a", "b"], parts: { a: 50000, b: 30000 } }).parts, { a: 50000, b: 30000 }); assert.deepEqual(R({ comptes: ["a", "b"] }).parts, { a: 40000, b: 40000 }); assert.deepEqual(R({ comptes: ["b", "b", "x", 3], parts: 5 }), { id: "c", nom: "Courses", budget: 80000, ops: [], compte: "b" });
@@ -111,13 +107,13 @@ test("19 : il y a toujours un poste de secours, même renommé", () => {
 test("20 : le modèle d'un nouveau mois est le mois existant le plus proche avant lui, sinon après", () => {
   const c = ["2026-08", "2026-12", "2027-05"]; assert.equal(Bu.moisModele(c, "2027-03"), "2026-12"); assert.equal(Bu.moisModele(c, "2026-09"), "2026-08"); assert.equal(Bu.moisModele(c, "2026-01"), "2026-08"); assert.equal(Bu.moisModele(c, "2028-01"), "2027-05"); assert.equal(Bu.moisModele([], "2028-01"), null);
 });
-test("20 : partir de l'estimation, compte par compte, versements compris, et la quitter en tapant le vrai solde", () => {
+test("20 : ce qu'il restera, compte par compte, versements compris", () => {
   const m = { ...deux([{ id: "1", montant: 60000, compte: "a" }, { id: "2", montant: 10000, compte: "b" }]), versements: [{ id: "v", montant: 25000 }] }, E1 = Bu.estimation(m); // 400 et 800 €, moins 250 € mis de côté
   assert.equal(S(Object.values(E1)), bilan(m).finApres); assert.deepEqual(E1, { a: 40000, b: 55000 });
-  const s = Bu.moisSuivant(m, "2027-01"), e = Bu.estimer(s, E1); assert.deepEqual(e.comptes.map((c) => [c.solde, c.estime]), [[40000, true], [55000, true]]);
-  const p = nouvellePhoto(e, { a: 5, b: 6 }); assert.ok(p.comptes.every((c) => !("estime" in c))); assert.ok(Bu.moisSuivant(e, "2027-02").comptes.every((c) => c.solde === null && !("estime" in c)));
-  assert.deepEqual(Bu.estimer({ ...s, comptes: [...s.comptes, { id: "n", solde: null }] }, E1).comptes[2], { id: "n", solde: null }, "un compte tout neuf reste à remplir");
-  assert.equal(Bu.estimer({ ...s, revenus: [{ id: "r", montant: 1, etat: null }] }, E1).revenus[0].etat, "avenir", "ce qui reste fin décembre ne contient pas encore la paye de janvier");
+});
+test("un solde estimé par une ancienne version se recopie de la banque, et ne sert plus jamais de départ", () => {
+  const lu = (x) => Etat.relire({ v: 1, actifs: [], mois: { "2027-01": { ...moisVide("2027-01"), comptes: [{ id: "a", nom: "A", solde: 5000, estime: true }, { id: "b", nom: "B", solde: 700 }], ...x } } }).mois["2027-01"].comptes;
+  assert.deepEqual(lu({}).map((c) => [c.solde, "estime" in c]), [[null, false], [700, false]]); assert.deepEqual(lu({ genere: 1 }).map((c) => [c.solde, "estime" in c]), [[5000, false], [700, false]], "un mois déjà généré garde ses chiffres");
 });
 test("20 : l'estimation suit un compte passé sous zéro sans changer le total", () => {
   const m = { ...deux([], { parts: { a: 80000, b: 0 }, budget: 80000 }), versements: [{ id: "v", montant: 190000 }] }; assert.equal(S(Object.values(Bu.estimation(m))), bilan(m).finApres);
@@ -127,11 +123,4 @@ test("20 : un mois rempli après coup compte ses budgets comme dépensés", () =
 });
 test("la date d'un solde saisi ne passe pas au mois suivant", () => {
   const n = Bu.moisSuivant({ ...moisVide("2026-12"), comptes: [{ id: "a", nom: "A", solde: 5000, soldeLe: "2026-12-20" }] }, "2027-01"); assert.deepEqual(n.comptes, [{ id: "a", nom: "A", solde: null }]);
-});
-test("deviner : plusieurs lignes qui expliquent l'écart au centime sont toutes proposées", () => {
-  const m = { ...moisVide("2026-12"), genere: 1, comptes: [{ id: "a", solde: 18250 }, { id: "b", solde: 173800 }], revenus: [{ id: "s", montant: 210000, compte: "a", etat: "avenir" }], charges: [{ id: "l", montant: 95000, compte: "b", etat: "avenir" }, { id: "e", montant: 8740, compte: "b", etat: "avenir" }, { id: "t", montant: 1599, compte: "a", etat: "avenir" }], versements: [{ id: "v", montant: 40000 }] }, d = (a, b) => [...deviner(m, { a, b }, new Date(2026, 11, 20))].sort();
-  assert.deepEqual(d(18250 + 210000 - 1599 - 40000, 173800 - 95000 - 8740), ["e", "l", "s", "t"]);        // paye, téléphone et 400 € mis de côté d'un côté, loyer et électricité de l'autre
-  assert.deepEqual(d(18250, 173800), []); assert.deepEqual(d(18250 + 210000 - 1599 - 5000, 173800), ["s"]);      // 50 € jamais notés : la paye seule reste probable
-  const plein = { ...m, comptes: [{ id: "a", solde: 10000 }], charges: [{ id: "g", montant: 130000, compte: "a", etat: "avenir" }], versements: [] };
-  assert.deepEqual([...deviner(plein, { a: 90000 }, new Date(2026, 11, 20))].sort(), ["g", "s"]);              // 2 100 arrivés et 1 300 partis : la hausse de 800 ne cache pas la paye
 });
