@@ -15,6 +15,7 @@ import { sens, prixUnite, trajet } from "./graphes.js";
 import { planResume } from "./plan.js";
 import { fiscalResume } from "./fiscal.js";
 import { carteRapporte, carteDividendes } from "./rapporte.js";
+import { carteImport } from "./importer.js";
 import { G, PERIODES, prixDe, lignes, portefeuilles, choisie, enLettres, quandPeriode, barrePeriodes, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
 import { RICHE, moisDe, de, gros, ligneCompte, doute, dejaCompte, rangeur, regards, filtre, gainPlaces, enBaisse, teteRegard, argent, tousMesBiens, recupere } from "./patrimoine-vues.js";
 import { ouvrirNeuf, enorme, avecDoute, probable } from "./actif.js";
@@ -80,13 +81,15 @@ export function patrimoine() {
   const rendu = recupere(R.P), corps = fourni ? `${argent(s, R.x)}${tousMesBiens(s, R.x)}` : tout ? liste(s, B) : liste(sien, R.x.L, "Dedans");
   return `<section class="page-patrimoine"><div class="bande">${filtre(R)}${tout ? `${tete(s, B)}${gainPlaces(R)}${fourni ? enBaisse(B) : ""}` : teteRegard(R.x, etats(sien, R.x.L))}</div>
   <div class="duo p-gestes">${bouton("Ajouter", "actif-ajouter", { icone: "plus" })}${bouton("Actualiser mes montants", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
-  ${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${m ? planResume(m, dm) || carteLigne("vers-plan", "check-check", 2, "Mes versements du mois", m.plan?.lignes.some((l) => l.montant > 0 || l.fait) ? "Reprends ton plan là où tu l’as laissé" : "Écris ce que tu places, puis coche au fur et à mesure") : ""}${carteRapporte()}${fiscalResume()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
+  ${importer()}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${m ? planResume(m, dm) || carteLigne("vers-plan", "check-check", 2, "Mes versements du mois", m.plan?.lignes.some((l) => l.montant > 0 || l.fait) ? "Reprends ton plan là où tu l’as laissé" : "Écris ce que tu places, puis coche au fur et à mesure") : ""}${carteRapporte()}${fiscalResume()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
 }
 const carteLigne = (a, icone, teinte, t, sous) => `<button class="carte vers-pf" data-k="cl-${a}" data-a="${a}">${pastille(icone, teinte, 44)}<span><b>${t}</b><small>${h(sous)}</small></span>${ico("chevron-right", 20)}</button>`;
+const importer = () => carteImport("portefeuille", "PEA, assurance vie, crypto, relevés : dépose tout, je range.");
 // Des lectures de plus, branchées par la version d'essai privée. Rien dans l'appli publiée.
 const lectures = () => sources.map((x) => [x, x.detail()]).filter(([, t]) => t !== null).map(([x, t]) => `<button class="carte vers-pf" data-k="so-${x.id}" data-a="${x.action}">${pastille(x.icone, 3, 44)}<span><b>${h(x.nom)}</b><small>${h(t)}</small></span>${ico("chevron-right", 20)}</button>`).join("");
 // Un plan validé avant la première ligne se coche ici aussi : on revient de sa banque, on retrouve ses versements.
 const debut = (m, dm, s) => `<section class="page-patrimoine">${m ? planResume(m, dm) : ""}<div class="etat-vide">${pepite({ t: 132, humeur: "content", cl: "flotte" })}<h1>Ton patrimoine commence ici</h1><p class="doux">${s.comptes.length ? `Les comptes de ton mois y sont déjà : ${eur(s.net)}. ` : ""}Une seule ligne suffit pour démarrer. Par quoi tu commences ?</p></div>
+  ${importer()}
   <div class="grille-familles">${[["disponible", "Un livret ou un compte"], ["bourse", "Des actions, un ETF"], ["crypto", "De la crypto"], ["immobilier", "Un logement"]].map(([g, t]) => `<button class="famille" data-a="aller" data-v="ajouter" data-g="${g}">${pastille(G[g].icone, G[g].serie, 52)}<b>${t}</b></button>`).join("")}</div>
   ${bouton("Chercher par son nom", "chercher", { icone: "search", d: { v: "ajout" } })}${bouton("Voir toutes les familles", "actif-ajouter", { cl: "creux", icone: "plus" })}${carteDividendes()}${lectures()}</section>`;
 
@@ -103,7 +106,7 @@ const feuilleSans = () => { const L = biens().filter((p) => p.inconnue); return 
 // --- ajouter : famille, puis classe, puis fiche -----------------------------------------------
 export function ajouter() {
   const g = nav.p.g && G[nav.p.g];
-  if (!g) return `<section class="page-ajouter" data-k="aj"><h1>Qu’est-ce que tu ajoutes ?</h1><button class="recherche faux" data-a="chercher" data-v="ajout">${ico("search", 20)}<span>Un nom, un code ISIN, un symbole…</span></button><p class="doux">Ou choisis une famille, je te montre tout ce qui existe dedans.</p><div class="grille-familles">${GROUPES.map((x) => { const n = E.actifs.filter((a) => classeDe(a).groupe === x.id).length; return `<button class="famille" data-a="aller" data-v="ajouter" data-g="${x.id}">${pastille(x.icone, x.serie, 56)}<b>${x.nom}</b><small>${n ? pluriel(n, "ligne") : x.phrase}</small></button>`; }).join("")}</div>${bouton("Importer un fichier", "importer", { cl: "creux", icone: "file-up", d: { v: "portefeuille" } })}</section>`;
+  if (!g) return `<section class="page-ajouter" data-k="aj"><h1>Qu’est-ce que tu ajoutes ?</h1><button class="recherche faux" data-a="chercher" data-v="ajout">${ico("search", 20)}<span>Un nom, un code ISIN, un symbole…</span></button>${importer()}<p class="doux">Ou choisis une famille, je te montre tout ce qui existe dedans.</p><div class="grille-familles">${GROUPES.map((x) => { const n = E.actifs.filter((a) => classeDe(a).groupe === x.id).length; return `<button class="famille" data-a="aller" data-v="ajouter" data-g="${x.id}">${pastille(x.icone, x.serie, 56)}<b>${x.nom}</b><small>${n ? pluriel(n, "ligne") : x.phrase}</small></button>`; }).join("")}</div></section>`;
   return `<section class="page-ajouter" data-k="aj-${g.id}"><h1>${g.nom}</h1><p class="doux">${g.phrase}</p>${["bourse", "crypto", "metaux", "assurance"].includes(g.id) ? `<button class="recherche faux" data-a="chercher" data-v="ajout">${ico("search", 20)}<span>Chercher par nom ou par code</span></button>` : ""}<div class="grille-classes">${CLASSES.filter((c) => c.groupe === g.id).map((c) => `<button class="classe" data-a="actif-classe" data-v="${c.id}">${pastille(c.icone, g.serie, 44)}<b>${c.nom}</b></button>`).join("")}</div></section>`;
 }
 

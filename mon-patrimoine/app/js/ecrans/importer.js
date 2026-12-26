@@ -8,32 +8,34 @@ import { h, ico, eur, agir, faire, bouton, aller, rendre, nav, dire, vibrer, sec
 import { valoriser, classeDe } from "../calculs/mouvements.js";
 import { parle } from "../pepite.js";
 import { appareil } from "../grand.js";
-import { apercuLignes, poserLignes, lignesLues, viderLignes } from "./importer-lignes.js";
+import { apercuLignes, poserDocs, lignesLues, viderLignes } from "./importer-lignes.js";
 
-// Importer un ou plusieurs relevés : lire, ranger tout seul, montrer le résumé, puis remplir le mois d'un seul geste.
+// Importer mes documents : relevés, listes de placements, tableaux, tous mélangés. Chacun est reconnu seul, rangé, et on montre le résumé avant de remplir.
 // Le fichier est lu sur le téléphone. Rien n'est écrit avant le dernier bouton.
 const S = {}; let jeton = 0, memo = new Map(); // memo : le calcul de chaque mois, refait à chaque réponse
 const oublierCalcul = () => { memo = new Map(); };
-const vider = () => { jeton++; oublierCalcul(); for (const k in S) delete S[k]; Object.assign(S, { etape: "choix", file: [], total: 0, lus: [], portes: [], sources: [], erreurs: [], corr: [], refus: new Set(), plus: new Set(), taux: {}, tauxSur: {}, formats: {}, mois: null, erreur: "", mdp: "" }); viderLignes(); };
-vider(); auChangement(vider);
+const vider = (lignes = true) => { jeton++; oublierCalcul(); for (const k in S) delete S[k]; Object.assign(S, { etape: "choix", file: [], total: 0, lus: [], portes: [], sources: [], erreurs: [], corr: [], refus: new Set(), plus: new Set(), taux: {}, tauxSur: {}, formats: {}, mois: null, erreur: "", mdp: "" }); if (lignes) viderLignes(); };
+vider(); auChangement(() => vider());
 // Essais offerts sans abonnement : réglable dans config.js.
 export const importPermis = () => premium() || Math.max(0, Math.round(+E.vus.imports) || 0) < CONFIG.importsOfferts;
 
-const MAX = 24, plusieurs = () => S.total > 1, rang = () => S.total - S.file.length + 1;
+const plusieurs = () => S.total > 1, rang = () => S.total - S.file.length + 1;
 // Où on en est quand il y a plusieurs fichiers, et la sortie : un fichier qui coince n'arrête jamais les autres.
 const avancee = () => (plusieurs() ? `<p class="imp-rang">Fichier ${rang()} sur ${S.total} : ${h(S.nom)}</p>` : "");
 const passer = () => (plusieurs() ? `<button class="lien" data-a="imp-passer">Passer ce fichier</button>` : `<button class="lien" data-a="imp-autre">Choisir un autre fichier</button>`);
-const encore = (t = "Ajouter un autre fichier") => `<label class="btn creux imp-encore">${ico("plus", 20)}<span>${t}</span><input type="file" multiple data-c="imp-encore" aria-label="${t}"></label>`;
+const encore = (t = "Ajouter un autre document") => `<label class="btn creux imp-encore">${ico("plus", 20)}<span>${t}</span><input type="file" multiple data-c="imp-encore" aria-label="${t}"></label>`;
 // Ce qui a été lu, fichier par fichier : on voit tout, on retire ce qu'on veut, on en ajoute.
-const fichiers = () => (S.lus.length + S.portes.length < 2 && !S.portes.length ? "" : `<details class="carte imp-groupe imp-fichiers" data-k="imp-fichiers"><summary>${pastille("file-up", 1, 40)}<span><b>${pluriel(S.lus.length + S.portes.length, "fichier lu", "fichiers lus")}</b><small>${S.portes.length ? `dont ${pluriel(S.portes.length, "liste de placements", "listes de placements")}, juste après` : "touche pour voir la liste"}</small></span>${ico("chevron-down", 18)}</summary>${[...S.lus.map((f) => ({ ...f, dit: pluriel(f.n, "opération") })), ...S.portes.map((f) => ({ ...f, dit: pluriel(f.lu.lignes.length, "placement") }))].map((f) => `<div class="ligne-info"><span><b>${h(f.nom)}</b><small>${f.dit}</small></span><button class="rond" data-a="imp-oter" data-v="${f.id}" aria-label="Retirer ${h(f.nom)}">${ico("x", 18)}</button></div>`).join("")}</details>`);
+const fichiers = () => (S.lus.length + S.portes.length < 2 && !S.portes.length ? "" : `<details class="carte imp-groupe imp-fichiers" data-k="imp-fichiers"><summary>${pastille("file-up", 1, 40)}<span><b>${pluriel(S.lus.length + S.portes.length, "document lu", "documents lus")}</b><small>${S.portes.length ? `dont ${pluriel(S.portes.length, "liste de placements", "listes de placements")}, juste après` : "touche pour voir la liste"}</small></span>${ico("chevron-down", 18)}</summary>${[...S.lus.map((f) => ({ ...f, dit: pluriel(f.n, "opération") })), ...S.portes.map((f) => ({ ...f, dit: pluriel(f.lu.lignes.length, "placement") }))].map((f) => `<div class="ligne-info"><span><b>${h(f.nom)}</b><small>${f.dit}</small></span><button class="rond" data-a="imp-oter" data-v="${f.id}" aria-label="Retirer ${h(f.nom)}">${ico("x", 18)}</button></div>`).join("")}</details>`);
 const cap = (s) => s[0].toUpperCase() + s.slice(1), nomMois = (k) => moisNom(k, { annee: k.slice(0, 4) !== auj().slice(0, 4) });
 const note = (icone, t) => `<p class="aide">${ico(icone, 16)} ${t}</p>`, alerte = (ton, icone, titre, t, plus = "") => `<div class="carte constat ${ton}">${ico(icone, 22)}<div><b>${titre}</b>${t ? `<p>${t}</p>` : ""}${plus}</div></div>`;
 const devisePropre = (m, d) => { try { return new Intl.NumberFormat("fr-FR", { style: "currency", currency: d, currencyDisplay: "narrowSymbol" }).format(m / 100); } catch { return `${(m / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${d}`; } };
 
+// Le gros bouton, le même sur la page du mois et sur le patrimoine : tout déposer d'un coup.
+export const carteImport = (v, dit) => `<button class="carte imp-gros" data-k="imp-gros" data-a="importer" data-v="${v}"><span class="imp-rond" aria-hidden="true">${ico("file-up", 26)}</span><span><b>Importer mes documents</b><small>${importPermis() ? "" : "Abonnement : "}${importPermis() ? dit : dit[0].toLowerCase() + dit.slice(1)}</small></span>${ico("chevron-right", 20)}</button>`;
+
 export function importer() {
-  const complet = parcours() === "patrimoine", t = complet && nav.p.v === "portefeuille" && (lignesLues() || S.etape === "choix") ? "portefeuille" : "releve", etape = t === "portefeuille" && lignesLues() ? "apercu" : S.etape;
-  const corps = t === "portefeuille" ? (lignesLues() ? apercuLignes() : choisir(t)) : ({ lecture: attente, mdp: motDePasse, question, colonnes, apercu }[S.etape] || (() => choisir(t)))();
-  return `<section class="page-importer" data-k="imp-${t}-${etape}"><h1>${{ lecture: t === "releve" ? (plusieurs() ? "Je lis tes fichiers" : "Je lis ton relevé") : "Je lis ton fichier", mdp: "Un mot de passe ?", question: "Une petite question", colonnes: "Montre-moi les colonnes", apercu: t === "releve" ? "Ton relevé" : "Ton portefeuille" }[etape] || "Importer"}</h1>${!complet || etape !== "choix" ? "" : segments("imp-type", [["releve", "Un relevé de compte"], ["portefeuille", "Un portefeuille"]], t, { nom: "Type de fichier" })}${corps}</section>`;
+  const lignes = S.etape === "lignes" && lignesLues(), corps = { lecture: attente, mdp: motDePasse, question, colonnes, apercu, ...(lignes ? { lignes: apercuLignes } : {}) }[S.etape] || choisir;
+  return `<section class="page-importer" data-k="imp-${S.etape}"><h1>${{ lecture: plusieurs() ? "Je lis tes documents" : "Je lis ton document", mdp: "Un mot de passe ?", question: "Une petite question", colonnes: "Montre-moi les colonnes", apercu: "Ton relevé", lignes: "Tes placements" }[S.etape] || "Importer mes documents"}</h1>${corps()}</section>`;
 }
 
 // Un fichier raté n'est jamais une impasse : montrer les colonnes, ou écrire au support avec la forme du fichier, sans aucune donnée.
@@ -41,13 +43,16 @@ const rate = (e, i) => { if (e.placements) return alerte("info", "gem", h(e.nom)
 
 // --- choisir ---------------------------------------------------------------------------------------------
 // Pas d'attribut accept : le sélecteur d'Android griserait les fichiers dont il ne connaît pas l'extension (OFX, QIF, 940…).
-function choisir(t) {
-  const n = Object.keys(E.appris?.marchands || {}).length, f = Object.keys(E.appris?.formats || {}).length, R = t === "releve";
-  return `${parle(R ? "Donne-moi tes relevés, tous d’un coup si tu veux. Je range tout, et tu vérifies juste ce dont je doute." : "Chez ton courtier ou ta plateforme, ouvre ton portefeuille et cherche « Exporter ». Un tableau CSV ou Excel marche le mieux, un PDF peut aller aussi.")}
+// Ce qu'on peut donner, en images : un coup d'œil suffit.
+const TYPES = () => [["file-text", 1, "Relevés de compte", "PDF, CSV, OFX"], ...(parcours() !== "patrimoine" ? [] : [["trending-up", 3, "Placements", "PEA, compte-titres, assurance vie, crypto"]]), ["sheet", 2, "Tableaux", "Excel ou ton fichier à toi"]];
+function choisir() {
+  const n = Object.keys(E.appris?.marchands || {}).length, f = Object.keys(E.appris?.formats || {}).length, tout = parcours() === "patrimoine";
+  return `${parle(`Donne-moi ${tout ? "tes relevés et tes listes de placements" : "tes relevés"}, tous d’un coup si tu veux. Je range chaque chose à sa place, et je te demande quand j’ai un doute.`)}
   ${S.erreurs.map(rate).join("")}
-  <label class="depot">${ico("file-up", 40)}<b>Choisir mes fichiers</b><small>${R ? "Un ou plusieurs à la fois, tu peux mélanger : PDF, Excel, CSV, OFX, QIF…" : "Un ou plusieurs à la fois : PDF, Excel ou CSV"}</small><input type="file" multiple data-c="imp-fichier" aria-label="Choisir mes fichiers"></label>
-  ${R ? `<button class="lien" data-a="imp-aide">Où trouver mon relevé ?</button>` : note("sheet", "Tu tiens ton propre tableau ? Une ligne par placement, avec ces titres de colonnes : Nom, ISIN, Quantité, Prix d’achat, Prix actuel.")}${note("lock", "Le fichier est lu sur ton téléphone. Il n’est envoyé nulle part.")}
-  ${R && (n || f) ? `<div class="carte imp-appris">${ico("lightbulb", 20)}<span>${n ? `Je connais ${pluriel(n, "commerçant")} grâce à toi.` : "Je me souviens des colonnes de ta banque."}</span>${n ? `<button class="lien" data-a="regles">Voir</button>` : `<button class="lien" data-a="imp-oublier">Oublier</button>`}</div>` : ""}`;
+  <label class="depot">${ico("file-up", 44)}<b>Choisir mes documents</b><small>Autant que tu veux, mélangés</small><input type="file" multiple data-c="imp-fichier" aria-label="Choisir mes documents"></label>
+  <div class="imp-types">${TYPES().map(([i, t, x, d]) => `<div>${pastille(i, t, 46)}<b>${x}</b><small>${d}</small></div>`).join("")}</div>
+  <button class="lien" data-a="imp-aide">Où trouver mes documents ?</button>${note("lock", `Ils sont lus sur ton ${appareil()}. Ils ne sont envoyés nulle part.`)}
+  ${n || f ? `<div class="carte imp-appris">${ico("lightbulb", 20)}<span>${n ? `Je connais ${pluriel(n, "commerçant")} grâce à toi.` : "Je me souviens des colonnes de ta banque."}</span>${n ? `<button class="lien" data-a="regles">Voir</button>` : `<button class="lien" data-a="imp-oublier">Oublier</button>`}</div>` : ""}`;
 }
 const attente = () => `${avancee()}${parle(`Je lis ${h(S.nom || "ton fichier")}…`, { humeur: "pense" })}<div class="imp-attente" role="status">${ico("loader-circle", 40)}<p class="doux">Quelques secondes, tout se passe sur ton ${appareil()}.</p></div><button class="lien" data-a="imp-autre">Arrêter</button>`;
 const motDePasse = () => `${avancee()}${parle("Ce fichier est protégé. Ta banque te donne souvent le mot de passe dans son message, ou c’est ta date de naissance.", { humeur: "pense" })}
@@ -93,11 +98,15 @@ async function lireSuite() {
 }
 function deCote(lu, nom) {
   S.mdp = ""; S.file.shift(); S.cours = null;
-  if (parcours() === "patrimoine") S.portes.push({ id: id(), nom, lu }); else { const e = S.erreurs.find((x) => x.placements); if (e) { e.nom += `, ${nom}`; e.texte = "Ce sont des listes de placements, pas des relevés de compte. Elles se rangent dans le parcours « Tout mon patrimoine »."; } else S.erreurs.push({ nom, texte: "C’est une liste de placements, pas un relevé de compte. Elle se range dans le parcours « Tout mon patrimoine ».", placements: true }); }
+  // Un classeur avec une feuille par compte : autant de documents.
+  if (parcours() === "patrimoine") for (const x of [lu, ...(lu.autres || [])]) S.portes.push({ id: id(), nom: x.titre ? `${nom}, ${x.titre}` : nom, lu: { ...x, produit: x.produit || x.titre || "" } }); else { const e = S.erreurs.find((x) => x.placements); if (e) { e.nom += `, ${nom}`; e.texte = "Ce sont des listes de placements, pas des relevés de compte. Elles se rangent dans le parcours « Tout mon patrimoine »."; } else S.erreurs.push({ nom, texte: "C’est une liste de placements, pas un relevé de compte. Elle se range dans le parcours « Tout mon patrimoine ».", placements: true }); }
 }
-// Les listes de placements mises de côté, l'une après l'autre. Vrai s'il en restait une.
-function suivante() { const p = S.portes.shift(); if (!p) return false; poserLignes(p.lu, p.nom, { suite: suivante, reste: S.portes.length, avant: S.erreurs.map(rate).join("") }); S.erreurs = []; S.etape = "choix"; if (nav.page === "importer") { nav.p = { v: "portefeuille" }; rendre(); } else aller("importer", { v: "portefeuille" }); return true; }
-function lancer(L) { S.file = L.slice(0, MAX); S.total = S.file.length; if (L.length > MAX) dire(`J’en lis ${MAX} à la fois : ajoute les autres juste après.`); return lireSuite(); }
+// Les listes de placements mises de côté : toutes sur un seul écran, chacune dans son compte. Vrai s'il y en avait.
+function suivante() {
+  if (!S.portes.length) return false; poserDocs(S.portes, { avant: () => S.erreurs.map(rate).join(""), encore: () => encore(), fini: () => vider() }); S.etape = "lignes";
+  if (nav.page === "importer") rendre(); else aller("importer", { v: "portefeuille" }); return true;
+}
+function lancer(L) { S.file = [...L]; S.total = S.file.length; return lireSuite(); }
 // Vrai quand il faut attendre une réponse de la personne.
 function traiter(r) {
   S.cours = r;
@@ -304,19 +313,20 @@ const AIDES = [
   ["Sur le site de ta banque", "C’est souvent plus simple que sur l’appli. Connecte-toi, ouvre ton compte, puis cherche « Télécharger », « Exporter » ou « Mes opérations ». Choisis la période, puis CSV, Excel ou OFX."],
   ["Dans l’appli de ta banque", "Ouvre ton compte, puis cherche les documents, les relevés ou le bouton de partage. Beaucoup d’applis donnent un PDF : je sais le lire quand c’est un vrai PDF, pas une photo."],
   ["Banque en ligne ou néobanque", "Cherche « Relevé » ou « Exporter » dans le compte ou dans les réglages. Demande de préférence le format CSV ou Excel."],
+  ["Tes placements", "Chez ton courtier ou ton assureur, ouvre ton portefeuille et cherche « Exporter » ou « Mes positions ». Un tableau CSV ou Excel marche le mieux, un PDF peut aller aussi."],
+  ["Ton propre tableau", "Une ligne par placement, avec ces titres de colonnes : Nom, ISIN, Quantité, Prix d’achat, Prix actuel."],
   ["Rien de tout ça ?", "Écris à ta banque : « Je voudrais mes opérations en CSV ou en OFX ». Presque toutes savent le faire."],
 ];
-const feuilleAide = () => feuille("Où trouver mon relevé ?", `<div class="liste-aide">${AIDES.map(([t, x]) => `<details class="carte imp-groupe" data-k="${h(t)}"><summary><span><b>${t}</b></span>${ico("chevron-down", 18)}</summary><p class="doux">${x}</p></details>`).join("")}</div>${note("info", "Les mots changent d’une banque à l’autre. Un mois entier suffit ; deux ou trois mois m’aident à deviner ce qui revient.")}${note("info", "Le fichier arrive en général dans « Téléchargements ».")}`);
+const feuilleAide = () => feuille("Où trouver mes documents ?", `<div class="liste-aide">${AIDES.map(([t, x]) => `<details class="carte imp-groupe" data-k="${h(t)}"><summary><span><b>${t}</b></span>${ico("chevron-down", 18)}</summary><p class="doux">${x}</p></details>`).join("")}</div>${note("info", "Les mots changent d’une banque à l’autre. Un mois entier suffit ; deux ou trois mois m’aident à deviner ce qui revient.")}${note("info", "Le fichier arrive en général dans « Téléchargements ».")}`);
 const DEVISES = "EUR GBP USD CHF CAD MAD DZD TND XOF XAF PLN RON TRY AUD JPY SEK NOK DKK CZK HUF UAH EGP ZAR INR CNY HKD SGD THB VND IDR NZD BRL MXN CLP COP ARS PEN AED SAR ILS XPF HTG MGA MUR CDF".split(" ");
 const feuilleDevise = () => feuille("Dans quelle monnaie ?", `<div class="puces">${DEVISES.map((d) => `<button class="puce" data-a="imp-devise-ok" data-v="${d}">${h(cap(nomDevise(d)))}</button>`).join("")}</div>`);
 
-const garderPortes = () => { const P = S.portes; vider(); S.portes = P; };
+const garderPortes = () => { const P = S.portes; vider(false); S.portes = P; };
 const redire = () => { oublierCalcul(); rendre(); };
 agir({
-  // Droit au choix du fichier. Si la personne referme le sélecteur, l'écran est là avec l'aide.
   // Sans abonnement, la page d'abonnement garde l'import demandé : il s'ouvre dès que l'achat est fait.
-  importer: (d) => { if (E.parcours && !importPermis()) return aller("abonnement", { suite: "importer", quoi: d.v || "releve" }); vider(); aller("importer", { v: d.v || "releve" }); if ((d.v || "releve") === "releve") document.querySelector(".page-importer .depot input")?.click(); },
-  "imp-type": (d) => { vider(); nav.p = { v: d.o }; rendre(); }, "imp-autre": () => { vider(); rendre(); }, "imp-aide": () => ouvrir("imp-aide", feuilleAide),
+  importer: (d) => { if (E.parcours && !importPermis()) return aller("abonnement", { suite: "importer", quoi: d.v || "releve" }); vider(); aller("importer", { v: d.v || "releve" }); },
+  "imp-autre": () => { vider(); rendre(); }, "imp-aide": () => ouvrir("imp-aide", feuilleAide),
   "imp-oublier": () => { const r = photo(); maj(() => { delete E.appris; }); dire("J’ai tout oublié", { annuler: r }); },
   // Un relevé envoyé par « Partager » depuis l'appli de la banque : comme s'il avait été choisi ici.
   "imp-recu": (x) => { if (!E.parcours) return dire("Choisis d’abord ton parcours, puis partage ton relevé.", { ton: "non" }); if (!importPermis()) return aller("abonnement", { suite: "importer", quoi: "releve" }); fermer(); vider(); oublierCalcul(); aller("importer", { v: "releve" }); return lancer([x.fichier]); },

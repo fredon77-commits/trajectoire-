@@ -14,15 +14,16 @@ const PHOTO = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 
 test("relevé, liste de placements, photo et PDF protégé ensemble : chacun à sa place, rien n’est perdu", async () => {
   monde("simple", "patrimoine"); partir(); const avant = E().actifs.length; await donner([F("releve.csv", RELEVE), F("placements.csv", LIGNES), F("photo.jpg", PHOTO), F("protege.pdf", vrai("./import-lecture/mdp.pdf")), F("placements-2.csv", LIGNES.replace("ETF Exemple", "Fonds Exemple").replace("FR0011869353", "FR0000120073"))]);
   assert.match(dit(), /Un mot de passe \? Fichier 4 sur 5 : protege\.pdf/); assert.match(dit(), /Passer ce fichier/); faire("imp-passer"); await attendre();
-  assert.match(dit(), /photo\.jpg .*photo ou une image/); assert.match(dit(), /3 fichiers lus dont 2 listes de placements, juste après/); assert.match(dit(), /Ajouter un autre fichier/); assert.match(dit(), /3 opérations/);
-  faire("imp-ok", {}, null); assert.ok(M().releves?.length, "le relevé est dans le mois"); assert.equal(nav.page, "importer"); assert.match(dit(), /ligne dans placements\.csv/, "la première liste s’ouvre juste après"); assert.match(dit(), /Passer, voir la suivante \(1\)/);
-  faire("imp-env", { v: "cto" }); faire("imp-lignes-ok"); assert.equal(E().actifs.length, avant + 1); assert.match(dit(), /ligne dans placements-2\.csv/); faire("imp-env", { v: "pea" }); faire("imp-lignes-ok"); assert.equal(E().actifs.length, avant + 2); assert.equal(nav.page, "patrimoine");
+  assert.match(dit(), /photo\.jpg .*photo ou une image/); assert.match(dit(), /3 documents lus dont 2 listes de placements, juste après/); assert.match(dit(), /Ajouter un autre document/); assert.match(dit(), /3 opérations/);
+  faire("imp-ok", {}, null); assert.ok(M().releves?.length, "le relevé est dans le mois"); assert.equal(nav.page, "importer"); assert.match(dit(), /Tes placements J’ai trouvé 2 lignes dans 2 documents/, "les listes s’ouvrent juste après, ensemble"); assert.match(dit(), /2 à vérifier/); assert.match(dit(), /Réponds d’abord en haut/);
+  const [un, deux] = [...new Set([...importer().matchAll(/data-k="imp-q([^"]+)"/g)].map((m) => m[1]))]; faire("imp-env", { v: "cto", d: un }); assert.match(dit(), /1 à vérifier/); faire("imp-lignes-ok"); assert.equal(E().actifs.length, avant, "rien n’est écrit tant qu’un compte manque"); faire("imp-env", { v: "pea", d: deux }); assert.match(dit(), /Ajouter à mon patrimoine \(2\)/); faire("imp-lignes-ok");
+  assert.equal(E().actifs.length, avant + 2); assert.deepEqual(E().actifs.slice(-2).map((a) => a.enveloppe), ["cto", "pea"]); assert.equal(nav.page, "patrimoine");
 });
 test("un fichier ajouté ensuite s’additionne, le même jour n’est pas compté deux fois, et un fichier se retire", async () => {
-  monde("simple", "budget"); E().abo = { actif: true, formule: "mensuel" }; partir(); await donner([F("a.csv", RELEVE)]); assert.match(dit(), /3 opérations/); assert.doesNotMatch(dit(), /fichiers lus/);
-  await donner([F("b.csv", SUITE)], "imp-encore"); assert.match(dit(), /2 fichiers lus/); const puces = [...importer().matchAll(/data-a="imp-compte" data-g="([^"]+)" data-v="([^"]+)"/g)].map((m) => ({ g: m[1], v: m[2] })), compte = M().comptes[0].id;
+  monde("simple", "budget"); E().abo = { actif: true, formule: "mensuel" }; partir(); await donner([F("a.csv", RELEVE)]); assert.match(dit(), /3 opérations/); assert.doesNotMatch(dit(), /documents lus/);
+  await donner([F("b.csv", SUITE)], "imp-encore"); assert.match(dit(), /2 documents lus/); const puces = [...importer().matchAll(/data-a="imp-compte" data-g="([^"]+)" data-v="([^"]+)"/g)].map((m) => ({ g: m[1], v: m[2] })), compte = M().comptes[0].id;
   for (const g of new Set(puces.map((p) => p.g))) faire("imp-compte", { g, v: compte }); assert.match(dit(), /J’ai rangé 4 opérations|Tout est rangé : 4 opérations|4 opérations/, "3 + 2, moins le même achat vu deux fois");
-  const b = importer().match(/data-a="imp-oter" data-v="([^"]+)" aria-label="Retirer b\.csv"/)[1]; faire("imp-oter", { v: b }); assert.doesNotMatch(dit(), /fichiers lus/); assert.doesNotMatch(dit(), /b\.csv/);
+  const b = importer().match(/data-a="imp-oter" data-v="([^"]+)" aria-label="Retirer b\.csv"/)[1]; faire("imp-oter", { v: b }); assert.doesNotMatch(dit(), /documents lus/); assert.doesNotMatch(dit(), /b\.csv/);
 });
 test("le compte déjà choisi le reste quand on ajoute un fichier", async () => {
   monde("simple", "budget"); M().comptes.push({ id: "c-bis", nom: "Compte joint", solde: 1000 }); partir(); await donner([F("a.csv", RELEVE)]); const g = importer().match(/data-a="imp-compte" data-g="([^"]+)" data-v="c-bis"/)[1]; faire("imp-compte", { g, v: "c-bis" });
@@ -34,4 +35,40 @@ test("sans le parcours patrimoine, les listes de placements sont expliquées en 
 test("depuis l’onglet des placements : un relevé glissé par erreur est reconnu, et un fichier inconnu ne parle pas de colonnes de banque", async () => {
   monde("simple", "patrimoine"); partir("portefeuille"); await donner([F("releve.csv", RELEVE)]); assert.match(dit(), /Ton relevé/); assert.match(dit(), /3 opérations/);
   partir("portefeuille"); await donner([F("placements.csv", LIGNES)]); assert.match(dit(), /1 ligne dans placements\.csv/); partir("portefeuille"); await donner([F("note.txt", "bonjour\nceci est une note\n")]); assert.match(dit(), /note\.txt/); assert.doesNotMatch(dit(), /undefined|\bnull\b/);
+});
+
+// --- un seul bouton pour tout ---------------------------------------------------------------------------------
+const LISTE = (L) => `Nom;ISIN;Quantité;PRU;Cours\n${L.join("\n")}\n`, MONDE = "ETF Exemple;FR0011869353;12;30,5;35,25", ACTION = "Action Exemple;FR0000120073;3;100;120", docs = () => [...new Set([...importer().matchAll(/data-k="imp-g([^"]+)"/g)].map((m) => m[1]))];
+test("chaque liste va seule dans son compte : Linxea en assurance vie, Trade Republic en compte-titres, PEA en PEA", async () => {
+  monde("vide", "patrimoine"); E().actifs = []; partir(); await donner([F("Linxea_export.csv", LISTE([MONDE])), F("trade_republic.csv", LISTE([ACTION, MONDE])), F("mon PEA.csv", LISTE([MONDE]))]);
+  assert.match(dit(), /4 lignes dans 3 documents/); assert.match(dit(), /Assurance vie, Linxea 1 placement/); assert.match(dit(), /Compte-titres, Trade Republic 2 placements/); assert.doesNotMatch(dit(), /à vérifier|undefined|\bnull\b/); assert.match(dit(), /Trade Republic propose surtout ce compte, alors je l’ai mis là/, "ce qui est déduit se dit");
+  faire("imp-lignes-ok"); assert.deepEqual(E().actifs.map((a) => [a.nom, a.enveloppe, a.plateforme]), [["ETF Exemple", "assurance-vie", "Linxea"], ["Action Exemple", "cto", "Trade Republic"], ["ETF Exemple", "cto", "Trade Republic"], ["ETF Exemple", "pea", ""]]);
+});
+test("le même document donné deux fois ne compte qu’une fois, et on peut choisir l’inverse", async () => {
+  monde("vide", "patrimoine"); E().actifs = []; partir(); await donner([F("PEA.csv", LISTE([MONDE, ACTION])), F("PEA (1).csv", LISTE([MONDE, ACTION]))]); assert.match(dit(), /Déjà lue dans PEA\.csv/); assert.match(dit(), /Ajouter à mon patrimoine \(2\)/);
+  const [, b] = docs(); faire("imp-l-a", { v: `${b}-0`, o: "" }); assert.match(dit(), /Ajouter à mon patrimoine \(3\)/); faire("imp-oter", { v: b }); assert.match(dit(), /2 lignes dans PEA\.csv/); faire("imp-lignes-ok"); assert.equal(E().actifs.length, 2);
+});
+test("un document ajouté après coup garde les réponses déjà données", async () => {
+  monde("vide", "patrimoine"); E().actifs = []; partir("portefeuille"); await donner([F("export.csv", LISTE([MONDE]))]); assert.match(dit(), /Choisis d’abord le portefeuille/); faire("imp-env", { v: "per" });
+  await donner([F("trade republic.csv", LISTE([ACTION]))], "imp-encore"); assert.match(dit(), /2 lignes dans 2 documents/); assert.match(dit(), /PER 1 placement, export\.csv/); await donner([F("releve.csv", RELEVE)], "imp-encore"); assert.match(dit(), /Ton relevé/); faire("imp-ok", {}, null); assert.match(dit(), /PER 1 placement, export\.csv/, "même après un relevé"); faire("imp-lignes-ok"); assert.deepEqual(E().actifs.map((a) => a.enveloppe), ["per", "cto"]);
+});
+test("à deux : le prénom écrit dans le document dit à qui il est, sinon on demande", async () => {
+  monde("vide", "patrimoine"); E().actifs = []; E().personnes = [{ id: "p1", nom: "Alix" }, { id: "p2", nom: "Camille" }]; partir(); await donner([F("PEA Camille.csv", LISTE([MONDE])), F("trade republic.csv", LISTE([ACTION]))]);
+  assert.match(dit(), /PEA, Camille/); assert.match(dit(), /1 à vérifier/); assert.match(dit(), /Il est à qui \? Alix Camille Sans réponse, je le mets chez Alix/); const q = importer().match(/data-k="imp-q([^"]+)"/)[1]; faire("imp-l-qui", { v: "p2", d: q }); assert.doesNotMatch(dit(), /à vérifier/); faire("imp-lignes-ok"); assert.deepEqual(E().actifs.map((a) => a.qui), ["p2", "p2"]);
+});
+test("une valeur seule, pour une ligne suivie en parts : les parts restent, et un grand saut se demande", async () => {
+  const VAL = (v) => `Nom;ISIN;Valeur\nETF Exemple;FR0011869353;${v}\n`, poser = async (v) => { monde("vide", "patrimoine"); E().actifs = [{ id: "x", classe: "etf", nom: "ETF Exemple", enveloppe: "pea", plateforme: "", quantite: 12, prix: 3500, prixAchat: 3000, valeur: null, cout: null, ref: { type: "isin", code: "FR0011869353" } }]; partir(); await donner([F("PEA.csv", VAL(v))]); };
+  await poser("426,00"); faire("imp-lignes-ok"); assert.equal(E().actifs[0].quantite, 12); assert.equal(Math.round(E().actifs[0].prix), 3550);
+  await poser("840,00"); assert.match(dit(), /Tu as toujours 12 parts \?/); faire("imp-l-parts", { v: importer().match(/data-a="imp-l-parts" data-v="([^"]+)"/)[1] }); assert.doesNotMatch(dit(), /à vérifier/); faire("imp-lignes-ok"); assert.equal(E().actifs[0].prix, 7000);
+});
+test("autant de documents qu’on veut : quarante relevés d’un coup", async () => {
+  monde("simple", "patrimoine"); partir(); await donner(Array.from({ length: 40 }, (_, i) => F(`r${i}.csv`, `Date;Libellé;Montant\n${j(1 + (i % 20))};CARTE MAGASIN ${i};-${10 + i},00\n${j(2 + (i % 20))};CARTE CAFE ${i};-3,00\n`))); assert.match(dit(), /40 documents lus/);
+});
+test("l’écran du choix : un seul bouton pour tout, et ce qu’on peut donner", () => {
+  monde("simple", "patrimoine"); partir(); assert.match(dit(), /Importer mes documents/); assert.match(dit(), /Choisir mes documents/); assert.match(dit(), /Placements PEA, compte-titres, assurance vie, crypto/); assert.equal((importer().match(/type="file"/g) || []).length, 1); assert.doesNotMatch(importer(), /imp-type"/);
+  monde("simple", "budget"); partir(); assert.doesNotMatch(dit(), /PEA|assurance vie/);
+});
+test("un classeur avec une feuille par compte donne un document par compte ; un résumé n’est pas compté en plus", async () => {
+  const feuille = (nom, L) => `<Worksheet ss:Name="${nom}"><Table>${[["Nom", "ISIN", "Quantité", "PRU", "Cours"], ...L].map((l) => `<Row>${l.map((c) => `<Cell><Data ss:Type="${typeof c === "number" ? "Number" : "String"}">${c}</Data></Cell>`).join("")}</Row>`).join("")}</Table></Worksheet>`, livre = (...X) => `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${X.join("")}</Workbook>`, A = ["ETF Exemple", "FR0011869353", 12, 30.5, 35.25], B = ["Action Exemple", "FR0000120073", 3, 100, 120];
+  monde("vide", "patrimoine"); E().actifs = []; partir(); await donner([F("mes comptes.xls", livre(feuille("Résumé", [A, B]), feuille("PEA", [A]), feuille("Compte-titres", [B])))]); assert.match(dit(), /2 lignes dans 2 documents/); assert.doesNotMatch(dit(), /à vérifier/); faire("imp-lignes-ok"); assert.deepEqual(E().actifs.map((a) => [a.nom, a.enveloppe]).sort(), [["Action Exemple", "cto"], ["ETF Exemple", "pea"]]);
 });

@@ -82,8 +82,8 @@ test("24 : écrit à la main dans les revenus, il est reconnu à son nom ; des i
 
 // --- 27 et 36 --------------------------------------------------------------------------------------
 test("27 et 36 : sans abonnement, l’import passe après les étapes, le dit, et se tait dans le rouge", () => {
-  le(2026, 12, 4); const vide = () => mois("2026-12", { genere: null, etapes: {}, matelas: null, comptes: [{ id: "cc", personne: "p1", nom: "C", solde: null }] }), rang = (t) => t.indexOf("Remplir avec mon relevé") - t.indexOf("Mes comptes");
-  for (const p of ["budget", "epargne"]) { poser(p, "2026-12", vide()); E().abo = { ...E().abo, actif: false, source: null }; const t = ecran(); assert.ok(t.includes("Mes comptes")); assert.ok(rang(t) > 0, `${p} : après les étapes`); assert.match(t, /Remplir avec mon relevé Abonnement :/); E().mois["2026-12"].comptes[0].solde = 10000; E().mois["2026-12"].charges = [L("l", "Loyer", 50000)]; assert.doesNotMatch(ecran(), /Remplir avec mon relevé/, "mois dans le rouge"); }
+  le(2026, 12, 4); const vide = () => mois("2026-12", { genere: null, etapes: {}, matelas: null, comptes: [{ id: "cc", personne: "p1", nom: "C", solde: null }] }), rang = (t) => t.indexOf("Importer mes documents") - t.indexOf("Mes comptes");
+  for (const p of ["budget", "epargne"]) { poser(p, "2026-12", vide()); E().abo = { ...E().abo, actif: false, source: null }; const t = ecran(); assert.ok(t.includes("Mes comptes")); assert.ok(rang(t) > 0, `${p} : après les étapes`); assert.match(t, /Importer mes documents Abonnement :/); E().mois["2026-12"].comptes[0].solde = 10000; E().mois["2026-12"].charges = [L("l", "Loyer", 50000)]; assert.doesNotMatch(ecran(), /Importer mes documents/, "mois dans le rouge"); }
   poser("patrimoine", "2026-12", vide()); assert.ok(rang(ecran()) < 0, "avec l’abonnement, toujours en premier"); assert.doesNotMatch(ecran(), /Abonnement :/);
 });
 test("27 et 36 : après l’achat, on arrive à l’import demandé", async () => {

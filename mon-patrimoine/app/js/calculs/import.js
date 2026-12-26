@@ -7,6 +7,7 @@ import { tableaux } from "./lecture/balises.js";
 import { banqueDe, deviseBanque } from "./lecture/banques.js";
 import { lireTablePortefeuille, estTitrePortefeuille } from "./lecture/portefeuille.js";
 import { roles } from "./lecture/mots.js";
+import { contratDe } from "./lecture/contrat.js";
 import { relireExport } from "./tableau-export.js";
 export function argent(t) {
   let s = String(t ?? "").replace(/[\s\u00a0\u202f€"]/g, "").replace(/EUR/i, "").replace(/\u2212/g, "-");
@@ -82,13 +83,14 @@ async function tabler(lignes, ctx, { formats = {}, montrer = false, aujourdhui, 
 }
 // Plusieurs feuilles ou plusieurs fichiers : chacun est lu à part, rien n'est compté deux fois.
 function reunir(R, format) {
-  if (R[0]?.lignes) return R.sort((a, b) => b.lignes.length - a.lignes.length)[0]; // portefeuille : la feuille la plus fournie
+  // Portefeuille : une feuille par compte (« PEA », « Compte-titres ») donne autant de documents. Sinon, la feuille la plus fournie, car les autres sont souvent des résumés.
+  if (R[0]?.lignes) { const L = R.sort((a, b) => b.lignes.length - a.lignes.length), C = L.filter((r) => r.ok && r.lignes.length && r.titre && contratDe({ produit: r.titre }).sur === "ecrit"); return C.length > 1 ? { ...C[0], autres: C.slice(1) } : L[0]; }
   const B = R.filter((r) => r.ok); if (!B.length) return R.sort((a, b) => (b.tableau?.lignes.length || 0) - (a.tableau?.lignes.length || 0))[0] || { ...VIDE, format, erreur: "Ce fichier ne contient aucune opération." }; if (B.length === 1) return B[0];
   const doute = B.find((r) => r.tableau); if (doute) return doute.avis.push("Ce fichier contient plusieurs tableaux : je t'en montre un à la fois."), doute;
   const comptes = [], vus = new Set(), cles = new Set(); for (const r of B) for (const c of r.comptes) { const k = JSON.stringify(c.ops); if (vus.has(k)) continue; vus.add(k); let cle = c.cle; while (cles.has(cle)) cle += "b"; cles.add(cle); comptes.push({ ...c, cle, nom: c.nom === "Compte" && r.titre ? r.titre : c.nom }); }
   return { ...B[0], format, comptes, verifie: B.some((r) => r.verifie === false) ? false : B.every((r) => r.verifie) ? true : null, sur: Math.min(...B.map((r) => r.sur)), avis: [...new Set(B.flatMap((r) => r.avis))] };
 }
-async function feuilles(F, format, nom, o) { const R = []; for (const f of F) if (f.lignes.length) { const r = await tabler(f.lignes, { format, nom }, o); r.titre = f.nom; R.push(r); } const r = reunir(R, format); delete r.titre; return r; }
+async function feuilles(F, format, nom, o) { const R = []; for (const f of F) if (f.lignes.length) { const r = await tabler(f.lignes, { format, nom }, o); r.titre = f.nom; R.push(r); } const r = reunir(R, format); if (!r.autres) delete r.titre; return r; }
 async function archive(b, nom, o, niveau) {
   const { ouvrirZip, lireXlsx, lireOds } = await import("./lecture/classeur.js"), z = ouvrirZip(b);
   if (z.noms.includes("xl/workbook.xml")) return feuilles(await lireXlsx(z, souffler), "xlsx", nom, o); if (z.noms.includes("xl/workbook.bin")) throw clair("Ce classeur est au format XLSB. Enregistre-le en XLSX ou en CSV."); if (z.noms.includes("content.xml")) return feuilles(lireOds(await z.texte("content.xml")), "xlsx", nom, o);
@@ -118,7 +120,7 @@ export function releve(texte) {
 }
 
 // lirePortefeuille(octets, nom, { motDePasse }) → Promise de { ok, format, banque, devise, date, lignes: [{ nom, isin, symbole, quantite, prix, prixAchat, valeur, cout, devise }],
-//   liquidites, total, verifie, sur, avis, erreur, motDePasse? }. prix et prixAchat : centimes par unité, avec décimales. valeur et cout : centimes entiers. Ce qui manque vaut null.
+//   liquidites, total, verifie, sur, avis, erreur, texte : ce qui est écrit au-dessus du tableau, autres? : les autres feuilles d'un classeur, motDePasse? }. prix et prixAchat : centimes par unité, avec décimales. valeur et cout : centimes entiers. Ce qui manque vaut null.
 export async function lirePortefeuille(octets, nom = "", options = {}) {
   const b = octets instanceof Uint8Array ? octets : new Uint8Array(octets), mien = b.length <= TAILLE_MAX ? relireExport(b) : null; if (mien) return mien; // le tableau que l'appli a écrit elle-même
   const r = await lireReleve(octets, nom, { ...options, portefeuille: true }); if (r.lignes) return r;
