@@ -1,6 +1,6 @@
 // Ce que mon argent me rapporte : revenus notés mois par mois, intérêts des livrets estimés. Montants inventés, calculs refaits à la main.
 import test from "node:test"; import assert from "node:assert/strict";
-import { rapporte, duMois, anneesDe, parGenre, tauxDe } from "../app/js/calculs/rapporte.js"; import { positions } from "../app/js/calculs/performance.js"; import { PLACEMENTS } from "../app/js/contenu/taux.js";
+import { rapporte, dividendes, duMois, anneesDe, parGenre, tauxDe } from "../app/js/calculs/rapporte.js"; import { positions } from "../app/js/calculs/performance.js"; import { PLACEMENTS } from "../app/js/contenu/taux.js";
 const a = (id, classe, valeur, o = {}) => ({ id, classe, nom: id, valeur, cout: null, quantite: null, prix: null, prixAchat: null, enveloppe: null, plateforme: "", ...o }), rev = (d, montant, id = d) => ({ id, d, t: "revenu", montant }), P = (...actifs) => positions({ personnes: [{ id: "p1", nom: "Moi" }], actifs }, { vue: "biens" }), J = "2026-12-24", taux = (id) => PLACEMENTS.find((p) => p.id === id).taux;
 
 test("loyers et dividendes, dans leur mois et par ligne", () => {
@@ -20,3 +20,23 @@ test("rien, mouvements sans date ou négatifs, très grands montants", () => {
   assert.equal(rapporte([], 2026, J).total, 0); assert.deepEqual(anneesDe([], 2026), [2026]); const r = rapporte(P(a("m", "locatif", 1, { ops: [rev(null, 500), rev("2026-05-05", -300), rev("2026-06-06", 99999999900)] })), 2026, J); assert.equal(r.note, 99999999900); assert.ok(Number.isSafeInteger(r.total));
 });
 test("la comparaison avec l’an dernier s’arrête à la même date", () => { const L = P(a("s", "locatif", 1, { ops: [rev("2025-03-01", 100), rev("2025-11-01", 1000), rev("2026-03-01", 150)] })); assert.equal(rapporte(L, 2026, "2026-04-10").avant, 100); assert.equal(rapporte(L, 2026, J).avant, 1100); });
+
+// --- mes dividendes ---
+const titre = (id, q, prix, o = {}) => a(id, "action", null, { quantite: q, prix, enveloppe: "cto", ...o });
+test("mes dividendes : reçus, prévus d’après la personne, sinon d’après les 12 derniers mois, jamais devinés", () => {
+  const L = P(titre("ecrit", 20, 5000, { divPart: 320.5 }), titre("recu", 10, 10000, { ops: [{ id: "x", d: "2024-01-01", t: "achat", q: 10, prix: 9000, montant: 90000 }, rev("2025-12-30", 700), rev("2026-06-10", 900), rev("2025-06-10", 800)] }), titre("rien", 5, 1000), a("scpi", "scpi", 300000, { divAn: 13500 }), a("l", "livret-a", 500000), a("btc", "bitcoin", null, { quantite: 1, prix: 100 })), D = dividendes(L, 2026, J);
+  assert.deepEqual(D.L.map((x) => [x.p.id, x.recu, x.prevu]), [["scpi", 0, 13500], ["ecrit", 0, 6410], ["recu", 900, 1600], ["rien", 0, null]]); assert.equal(D.recu, 900); assert.equal(D.prevu, 13500 + 6410 + 1600); assert.equal(D.suivi, true);
+  assert.equal(D.L[1].rend.toFixed(2), "6.41"); assert.equal(D.L[0].rend, 4.5); assert.equal(D.L[3].rend, null); assert.equal(dividendes(L, 2025, J).recu, 1500);
+});
+test("mes dividendes : zéro écrit, ligne vendue, PEA entier, rien du tout", () => {
+  const vendu = titre("vendu", null, 5000, { divPart: 100, ops: [{ id: "x", d: "2025-01-01", t: "achat", q: 4, prix: 4000, montant: 16000 }, rev("2026-03-01", 300), { id: "y", d: "2026-04-01", t: "vente", q: 4, prix: 5000, montant: 20000 }] });
+  const D = dividendes(P(titre("zero", 3, 1000, { divPart: 0, ops: undefined }), vendu, a("pea", "pea", 400000), a("pea2", "pea", 100000, { ops: [rev("2026-02-02", 450)] })), 2026, J), par = Object.fromEntries(D.L.map((x) => [x.p.id, x]));
+  assert.equal(par.zero.dit, 0); assert.equal(par.zero.prevu, 0); assert.equal(par.vendu.recu, 300); assert.equal(par.vendu.prevu, null); assert.equal(par.vendu.tenue, false); assert.equal(par.pea, undefined, "un PEA sans dividende noté n’est pas listé"); assert.equal(par.pea2.prevu, 450);
+  assert.deepEqual(dividendes([], 2026, J), { L: [], recu: 0, prevu: 0, suivi: false });
+});
+test("mes dividendes : un montant abîmé est retiré à la relecture, et l’export le garde", async () => {
+  const { relireActif } = await import("../app/js/calculs/mouvements.js"), { lignesExport, relireExport } = await import("../app/js/calculs/tableau-export.js");
+  assert.equal("divPart" in relireActif(titre("x", 1, 1, { divPart: -3 })), false); assert.equal("divAn" in relireActif(a("x", "scpi", 1, { divAn: "douze" })), false); assert.equal(relireActif(titre("x", 1, 1, { divPart: 12.25 })).divPart, 12.25);
+  const R = lignesExport({ parcours: "patrimoine", personnes: [{ id: "p1", nom: "Moi" }], actifs: [titre("Titre", 2, 1000, { divPart: 12.25 }), a("Pierre", "scpi", 300000, { divAn: 13500 })] }, { jour: J }), csv = R.map((l) => l.map((x) => `"${x}"`).join(";")).join("\n"), lu = relireExport(new TextEncoder().encode(csv));
+  assert.equal(lu.lignes[0].fiche.divPart, 12.25); assert.equal(lu.lignes[1].fiche.divAn, 13500);
+});

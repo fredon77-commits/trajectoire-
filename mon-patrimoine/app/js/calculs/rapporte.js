@@ -2,7 +2,7 @@
 // Pour un livret dont le taux est connu, les intérêts de l'année en cours sont estimés au 31 décembre, tant que la personne n'a pas noté les vrais.
 import { PLACEMENTS } from "../contenu/taux.js";
 import { somme } from "./budget.js";
-import { etatDe, opsDe } from "./mouvements.js";
+import { aParts, etatDe, opsDe } from "./mouvements.js";
 const PAR = Object.fromEntries(PLACEMENTS.map((p) => [p.id, p])), SANS = new Set(["compte-courant", "especes", "neobanque", "especes-titres", "compte-a-terme"]); // compte à terme : versé au trimestre, à la fin ou jamais, l'estimer serait souvent faux
 export const tauxValable = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 20;
 /** Le livret rapporte des intérêts connus d'avance. */
@@ -31,6 +31,22 @@ export function rendementLoyer(a, jour) {
   const debut = `${+jour.slice(0, 4) - 1}${jour.slice(4)}`, L = opsDe(a).filter((o) => o.d > debut && o.d <= jour), par = (t) => somme(L.filter((o) => o.t === t), (o) => o.montant || 0), long = !!e.depuis && e.depuis <= debut, notes = par("revenu"), frais = par("frais");
   const loyers = a.loyer > 0 ? a.loyer * 12 : long && notes ? notes : null, charges = a.charges >= 0 && typeof a.charges === "number" ? a.charges * 12 : loyers !== null && frais ? frais : null, base = e.mise > 0 ? e.mise : null, part = (x) => (x === null || base === null ? null : (x / base) * 100);
   return { base, loyers, charges, brut: part(loyers), net: part(loyers === null || charges === null ? null : loyers - charges), loyersDe: loyers === null ? null : a.loyer > 0 ? "mois" : "notes", chargesDe: charges === null ? null : typeof a.charges === "number" ? "mois" : "notes", manque: [loyers === null && "loyer", base === null && "cout", charges === null && "charges"].filter(Boolean) };
+}
+
+// --- les dividendes -----------------------------------------------------------------------------------------
+/** Ce qui peut verser un dividende, ou un revenu de parts (SCPI). */
+export const VERSEURS = ["action", "etf", "fonds", "siic", "scpi", "opci", "parts-societe"];
+const court = (d) => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
+/** Les dividendes, à part. Champs facultatifs de l'actif, en centimes par an : divPart (une part), divAn (toute la ligne, sans nombre de parts).
+ * recu : noté cette année-là. douze : noté ces 12 derniers mois. prevu : sur un an, ce que la personne a écrit, sinon ce qu'elle a reçu ces 12 derniers mois ; null si rien n'est connu. Rien n'est deviné.
+ * -> { L: [{ p, recu, douze, dit, prevu, rend, tenue }], recu, prevu, suivi } ; suivi : au moins une ligne en dit quelque chose. */
+export function dividendes(P, annee, jour) {
+  const L = P.filter((p) => VERSEURS.includes(p.c.id) || (genreDe(p) === "Dividendes" && revenus(p).length)).map((p) => {
+    const R = revenus(p), n = p.quantite, dit = aParts(p.a) ? p.a.divPart ?? null : p.a.divAn ?? null, douze = somme(R.filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant), tout = aParts(p.a) ? n > 0 : p.valeur > 0;
+    const prevu = !tout ? null : dit !== null ? Math.round(aParts(p.a) ? dit * n : dit) : douze || null;
+    return { p, recu: somme(R.filter((o) => +o.d.slice(0, 4) === annee), (o) => o.montant), douze, dit, prevu, rend: prevu && p.valeur > 0 ? (prevu / p.valeur) * 100 : null, tenue: tout };
+  }).filter((x) => x.recu || x.tenue).sort((a, b) => (b.prevu ?? -1) - (a.prevu ?? -1) || b.recu - a.recu || b.p.valeur - a.p.valeur);
+  return { L, recu: somme(L, (x) => x.recu), prevu: somme(L, (x) => x.prevu || 0), suivi: L.some((x) => x.recu || x.prevu) };
 }
 
 /** P : les positions (vue « biens »). jour : aujourd'hui, "AAAA-MM-JJ". */
