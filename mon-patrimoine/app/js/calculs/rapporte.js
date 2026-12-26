@@ -35,18 +35,28 @@ export function rendementLoyer(a, jour) {
 
 // --- les dividendes -----------------------------------------------------------------------------------------
 /** Ce qui peut verser un dividende, ou un revenu de parts (SCPI). Un PEA ou un compte-titres noté en un seul montant aussi : la personne écrit le total. */
-export const VERSEURS = ["action", "etf", "fonds", "siic", "scpi", "opci", "parts-societe", "pea", "pea-pme", "cto", "unites-de-compte"];
+export const VERSEURS = ["action", "etf", "fonds", "siic", "scpi", "opci", "parts-societe", "pea", "pea-pme", "cto", "unites-de-compte", "crowdfunding-immo", "crowdlending", "fractionne"];
+/** Un contrat noté en un seul montant : ce qu'il y a dedans et qui verse (une SCPI, par exemple) s'écrit à part, dans son champ verse : [{ id, nom, montant, mois }]. montant : ce qui tombe tous les « mois » mois (1, 3, 6 ou 12), en centimes. */
+export const CONTRATS = ["assurance-vie", "capitalisation", "assurance-vie-lux", "per"];
+export const sourcesDe = (a) => (Array.isArray(a?.verse) ? a.verse : []);
+export const parAn = (s) => Math.round((s.montant * 12) / s.mois);
 /** Les lignes à montrer dans « Mes dividendes ». */
-export const verseDividende = (p) => VERSEURS.includes(p.c.id) || (genreDe(p) === "Dividendes" && revenus(p).length > 0);
+export const verseDividende = (p) => VERSEURS.includes(p.c.id) || (genreDe(p) === "Dividendes" && revenus(p).length > 0) || sourcesDe(p.a).length > 0 || revenus(p).some((o) => o.src);
+/** Les positions de « Mes dividendes ». D'un contrat, seulement ce qui vient de ses SCPI : ses intérêts à lui n'en sont pas. */
+export const quiVersent = (P) => P.filter(verseDividende).map((p) => (CONTRATS.includes(p.c.id) ? { ...p, ops: p.ops.filter((o) => o.src) } : p));
 const court = (d) => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
 /** Les dividendes, à part. Champs facultatifs de l'actif, en centimes par an : divPart (une part), divAn (toute la ligne, sans nombre de parts).
  * recu : noté cette année-là. douze : noté ces 12 derniers mois. prevu : sur un an, ce que la personne a écrit, sinon ce qu'elle a reçu ces 12 derniers mois ; null si rien n'est connu. Rien n'est deviné.
- * -> { L: [{ p, recu, douze, dit, prevu, rend, tenue }], recu, prevu, suivi } ; suivi : au moins une ligne en dit quelque chose. */
+ * s : la SCPI d'un contrat (voir CONTRATS), qui a sa propre ligne.
+ * -> { L: [{ p, s, nom, recu, douze, dit, prevu, rend, tenue }], recu, prevu, suivi } ; suivi : au moins une ligne en dit quelque chose. */
 export function dividendes(P, annee, jour) {
-  const L = P.filter(verseDividende).map((p) => {
-    const R = revenus(p), n = p.quantite, dit = aParts(p.a) ? p.a.divPart ?? null : p.a.divAn ?? null, douze = somme(R.filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant), tout = aParts(p.a) ? n > 0 : p.valeur > 0;
-    const prevu = !tout ? null : dit !== null ? Math.round(aParts(p.a) ? dit * n : dit) : douze || null;
-    return { p, recu: somme(R.filter((o) => +o.d.slice(0, 4) === annee), (o) => o.montant), douze, dit, prevu, rend: prevu && p.valeur > 0 ? (prevu / p.valeur) * 100 : null, tenue: tout };
+  const L = quiVersent(P).flatMap((p) => {
+    const S = sourcesDe(p.a), T = revenus(p), global = CONTRATS.includes(p.c.id), an = (O) => somme(O.filter((o) => +o.d.slice(0, 4) === annee), (o) => o.montant);
+    const dedans = S.map((s) => { const O = T.filter((o) => o.src === s.id); return { p, s, nom: s.nom, recu: an(O), douze: 0, dit: s.montant, prevu: p.valeur > 0 ? parAn(s) : null, rend: null, tenue: p.valeur > 0 }; }), R = T.filter((o) => !S.some((s) => s.id === o.src));
+    if (global && !R.length && (p.a.divAn ?? null) === null) return dedans;
+    const n = p.quantite, dit = aParts(p.a) ? p.a.divPart ?? null : p.a.divAn ?? null, douze = somme(R.filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant), tout = aParts(p.a) ? n > 0 : p.valeur > 0;
+    const prevu = !tout ? null : dit !== null ? Math.round(aParts(p.a) ? dit * n : dit) : global ? null : douze || null;
+    return [...dedans, { p, s: null, nom: p.nom, recu: an(R), douze, dit, prevu, rend: prevu && p.valeur > 0 ? (prevu / p.valeur) * 100 : null, tenue: tout }];
   }).filter((x) => x.recu || x.tenue).sort((a, b) => (b.prevu ?? -1) - (a.prevu ?? -1) || b.recu - a.recu || b.p.valeur - a.p.valeur);
   return { L, recu: somme(L, (x) => x.recu), prevu: somme(L, (x) => x.prevu || 0), suivi: L.some((x) => x.recu || x.prevu) };
 }
@@ -60,7 +70,7 @@ export function rapporte(P, annee, jour) {
       taux = tauxDe(p); if (!taux) inconnus.push(p);
       else { const part = p.depuis > `${annee}-01-01` ? Math.max(0, (Date.UTC(annee + 1, 0, 1) - Date.parse(p.depuis)) / 864e5 / 365) : 1; const passe = (o) => Math.min(1, Math.max(0, (Date.parse(o.d) - Date.UTC(annee, 0, 1)) / 864e5 / 365)), V = part === 1 ? p.ops.filter((o) => ["achat", "vente"].includes(o.t) && !o.initial && o.montant > 0 && o.d >= `${annee}-01-01` && o.d <= jour) : [], jusque = p.valeur * Math.min(1, part) - somme(V, (o) => (o.t === "achat" ? 1 : -1) * o.montant * passe(o)); estime = Math.max(0, Math.round((jusque * taux.taux) / 100)); }
     }
-    const note = somme(m); m.forEach((x, i) => { mois[i].note += x; }); mois[11].estime += estime; if (note || estime) sources.push({ id: p.id, nom: p.nom, p, genre: genreDe(p), groupe: p.groupe, note, estime, total: note + estime, taux, mois: m, ops: L });
+    const note = somme(m); m.forEach((x, i) => { mois[i].note += x; }); mois[11].estime += estime; if (note || estime) sources.push({ id: p.id, nom: p.nom, p, genre: L.length && L.every((o) => o.src) ? "Dividendes" : genreDe(p), groupe: p.groupe, note, estime, total: note + estime, taux, mois: m, ops: L });
   }
   const note = somme(sources, (s) => s.note), estime = somme(sources, (s) => s.estime), limite = `${annee - 1}${annee === reel ? jour.slice(4) : "-12-31"}`, avant = somme(P.flatMap((p) => revenus(p).filter((o) => o.d >= `${annee - 1}-01-01` && o.d <= limite)), (o) => o.montant);
   return { annee, mois, sources: sources.sort((a, b) => b.total - a.total || a.nom.localeCompare(b.nom, "fr")), inconnus, note, estime, total: note + estime, avant };

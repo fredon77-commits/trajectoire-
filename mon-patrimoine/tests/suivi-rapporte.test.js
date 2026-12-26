@@ -1,6 +1,7 @@
 // Ce que mon argent me rapporte : revenus notés mois par mois, intérêts des livrets estimés. Montants inventés, calculs refaits à la main.
 import test from "node:test"; import assert from "node:assert/strict";
-import { rapporte, dividendes, duMois, anneesDe, parGenre, tauxDe } from "../app/js/calculs/rapporte.js"; import { positions } from "../app/js/calculs/performance.js"; import { PLACEMENTS } from "../app/js/contenu/taux.js";
+import { quiVersent, rapporte, dividendes, duMois, anneesDe, parGenre, tauxDe } from "../app/js/calculs/rapporte.js"; import { positions } from "../app/js/calculs/performance.js"; import { PLACEMENTS } from "../app/js/contenu/taux.js";
+import { mesurer } from "../app/js/calculs/patrimoine.js"; import { ajouterOp, modifierOp, relireActif } from "../app/js/calculs/mouvements.js";
 const a = (id, classe, valeur, o = {}) => ({ id, classe, nom: id, valeur, cout: null, quantite: null, prix: null, prixAchat: null, enveloppe: null, plateforme: "", ...o }), rev = (d, montant, id = d) => ({ id, d, t: "revenu", montant }), P = (...actifs) => positions({ personnes: [{ id: "p1", nom: "Moi" }], actifs }, { vue: "biens" }), J = "2026-12-24", taux = (id) => PLACEMENTS.find((p) => p.id === id).taux;
 
 test("loyers et dividendes, dans leur mois et par ligne", () => {
@@ -55,3 +56,21 @@ test("mes dividendes : en évidence sur Patrimoine et en haut de « Ce que mon a
   faire("rapporte", { v: "dividendes" }); const t = nu(mesRevenus()); assert.match(t, /Prévus sur un an .*Soit par mois ≈ 12 €/); assert.match(t, /Ligne par ligne ≈ 144 € par an/); assert.doesNotMatch(t, /Livret|LEP/);
   faire("rapporte", {}); assert.match(nu(mesRevenus()), /^Ce que mon argent me rapporte/); nav.page = "patrimoine"; nav.pile = []; nav.p = {};
 });
+
+// --- une SCPI dans une assurance vie, du crowdfunding (message 123) ---
+const av = (o = {}) => a("av", "assurance-vie", 1000000, { verse: [{ id: "s1", nom: "SCPI A", montant: 12000, mois: 3 }, { id: "s2", nom: "SCPI B", montant: 1000, mois: 1 }], ...o });
+test("les SCPI d’un contrat noté en un seul montant ont chacune leur ligne, sans rien ajouter au patrimoine", () => {
+  const L = P(av(), a("cf", "crowdfunding-immo", 200000, { divAn: 24000 }), a("autre", "assurance-vie", 300000), a("l", "livret-a", 500000)), D = dividendes(L, 2026, J);
+  assert.deepEqual(D.L.map((x) => [x.nom, x.p.id, x.prevu]), [["SCPI A", "av", 48000], ["cf", "cf", 24000], ["SCPI B", "av", 12000]]); assert.equal(D.prevu, 84000); assert.equal(D.L[0].rend, null, "on ne connaît pas sa valeur : pas de rendement"); assert.equal(L.reduce((t, p) => t + p.valeur, 0), 2000000);
+});
+test("d’un contrat, seuls les revenus de ses SCPI sont des dividendes, pas les intérêts de son fonds euros", () => {
+  const L = P(av({ ops: [{ ...rev("2026-04-10", 12000), src: "s1" }, rev("2026-01-02", 25000), { ...rev("2025-10-10", 11000), src: "s1" }] })), D = dividendes(L, 2026, J); assert.equal(D.recu, 12000); assert.equal(D.L.find((x) => x.s.id === "s1").recu, 12000); assert.equal(D.prevu, 60000); assert.equal(dividendes(L, 2025, J).recu, 11000);
+  assert.deepEqual(rapporte(quiVersent(L), 2026, J).mois.map((m) => m.note).filter(Boolean), [12000]); assert.equal(rapporte(L, 2026, J).note, 37000, "l’onglet Tout compte tout");
+  const O = P(a("av", "assurance-vie", 1000000, { ops: [{ ...rev("2026-04-10", 12000), src: "partie" }] })), E = dividendes(O, 2026, J); assert.deepEqual(E.L.map((x) => [x.s, x.recu]), [[null, 12000]], "une SCPI supprimée garde ce qu’elle a versé");
+});
+test("relu depuis le téléphone : les sources abîmées partent, les bonnes restent, et le mouvement garde sa SCPI", () => {
+  const E = { personnes: [{ id: "p1", nom: "Moi" }], actifs: [a("av", "assurance-vie", 1000000, { maj: "2026-01-01", verse: [{ id: "s1", nom: "A", montant: 12000, mois: 3 }, null, { nom: "x", montant: -5, mois: 1 }, { id: 4, nom: "B".repeat(90), montant: 10.4, mois: 5 }] }), a("vide", "assurance-vie", 1, { verse: "oups" })] }; E.actifs = E.actifs.map(relireActif);
+  assert.deepEqual(E.actifs[0].verse, [{ id: "s1", nom: "A", montant: 12000, mois: 3 }, { id: "4", nom: "B".repeat(40), montant: 10, mois: 12 }]); assert.equal("verse" in E.actifs[1], false);
+  const r = ajouterOp(E.actifs[0], { id: "o1", d: "2026-04-10", t: "revenu", montant: 12000, src: "s1" }, { jour: J }); assert.equal(r.ok, true); assert.equal(mesurer(r.a).valeur, 1012000, "le loyer reste dans le contrat"); assert.equal(r.a.ops.at(-1).src, "s1"); const m = modifierOp(r.a, "o1", { montant: 13000 }, { jour: J }); assert.equal(m.a.ops.at(-1).src, "s1"); assert.equal(mesurer(m.a).valeur, 1013000);
+});
+test("une SCPI supprimée ne compte plus dans ce qui est prévu", () => { const D = dividendes(P(a("av", "assurance-vie", 1000000, { ops: [{ ...rev("2026-04-10", 12000), src: "partie" }] })), 2026, J); assert.equal(D.recu, 12000); assert.equal(D.prevu, 0); });

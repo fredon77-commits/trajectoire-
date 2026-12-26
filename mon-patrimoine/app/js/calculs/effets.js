@@ -139,7 +139,7 @@ function chiffrer(C, a, vente) {
   return { q, prix, montant, prixDu };
 }
 function noter(C, a, t, x, plus = {}) { // écrit le mouvement sur la ligne
-  const { E, g, d, jour } = C, i = C.meme || C.id(), deja = opsDe(a).some((o) => !o.initial && o.t === t && o.d === d && (x.q ? Math.abs((o.q || 0) - x.q) < 1e-9 : o.montant === x.montant)); if (deja && !g.remplace) C.alertes.push({ cle: "doublon", texte: `Tu as déjà noté la même opération le ${leJour(d)} sur « ${a.nom} ». C’est bien une deuxième ?` });
+  const { E, g, d, jour } = C, i = C.meme || C.id(), deja = opsDe(a).some((o) => !o.initial && o.t === t && o.d === d && (o.src || null) === (plus.src || null) && (x.q ? Math.abs((o.q || 0) - x.q) < 1e-9 : o.montant === x.montant)); if (deja && !g.remplace) C.alertes.push({ cle: "doublon", texte: `Tu as déjà noté la même opération le ${leJour(d)} sur « ${a.nom} ». C’est bien une deuxième ?` });
   const r = ajouterOp(a, { id: i, d, t, q: x.q, prix: x.prix, montant: x.montant, ...plus }, { jour, prix: !x.prixDu }); if (!r.ok) refuser(r.erreur); C.meme = null; remplacer(E, r.a.maj ? r.a : { ...r.a, maj: d }); return i;
 }
 const gainPris = (E, a, i) => { const x = trouver(E, a.id); return gainsVentes(opsDe(x), aParts(x))[i] ?? null; };
@@ -246,7 +246,7 @@ function echange(C) {
 function revenu(C) {
   const { g } = C, a = ligneDe(C), c = classeDe(a), dedans = interetsDedans(a), loyer = c.groupe === "immobilier" && !["scpi", "opci"].includes(a.classe); if (c.dette) refuser("Un crédit ne rapporte rien."); if (LIQUIDE.has(a.classe)) refuser("Un revenu arrivé sur un compte se note dans ton mois."); if (!(g.montant > 0)) demander("montant");
   const x = { montant: g.montant }, src = dedans ? null : trouverArgent(C, { montant: g.montant, ligne: a, sens: 1 }); C.V.actif = a.id; C.V.genre = loyer ? /\bloyers?\b/ : /\b(dividendes?|coupons?)\b/;
-  const i = noter(C, a, "revenu", x); C.note = i; if (src) lier(C, a, i, bouger(C, src, g.montant, { nom: `${loyer ? "Loyer" : "Revenu"} ${a.nom}`, quoi: "revenu" })); C.V.op ??= i; C.op = enBref(C, x, { type: "revenu" });
+  const i = noter(C, a, "revenu", x, g.src ? { src: g.src } : {}); C.note = i; if (src) lier(C, a, i, bouger(C, src, g.montant, { nom: `${loyer ? "Loyer" : "Revenu"} ${a.nom}`, quoi: "revenu" })); C.V.op ??= i; C.op = enBref(C, x, { type: "revenu" });
 }
 function frais(C) { // pris dans le contrat, sinon sur les espèces du portefeuille, sinon sur le compte choisi
   const { E, g } = C, a = ligneDe(C), c = classeDe(a); if (c.dette) refuser("Les frais d’un crédit se notent dans tes charges."); if (!(g.montant > 0)) demander("montant"); const x = { montant: g.montant }, dedans = !aParts(a) && c.financier; C.V.actif = a.id;
