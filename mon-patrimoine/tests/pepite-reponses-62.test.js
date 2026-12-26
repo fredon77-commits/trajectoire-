@@ -142,7 +142,7 @@ test("supprimer un message de la communauté : où toucher", async () => {
 });
 test("« où je vois mes objectifs » : le chemin, ou l'absence de page dite franchement", async () => {
   const L = ["où je vois mes objectifs", "mes objectifs", "où sont mes projets", "comment voir mes projets", "voir mes objectifs", "montre moi mes objectifs", "je retrouve où mes projets", "afficher mes projets"];
-  for (const q of L) { const r = await dire(q); assert.match(r.texte, /^Il n’y a pas de page de projets dans l’appli\. Dans les simulateurs, « Atteindre un objectif »/, q); assert.deepEqual(r.reponse.action.slice(0, 2), ["aller", { v: "simuler", o: "objectif" }], q); assert.match((await dire(q, "budget")).texte, /^Il n’y a pas de page d’objectifs/, q); }
+  for (const q of L) { const r = await dire(q); assert.match(r.texte, /^Il n’y a pas de page de projets dans l’appli\. Dans les simulateurs, « Objectif »/, q); assert.deepEqual(r.reponse.action.slice(0, 2), ["aller", { v: "simuler", o: "objectif" }], q); assert.match((await dire(q, "budget")).texte, /^Il n’y a pas de page d’objectifs/, q); }
   await laisse(["comment atteindre mes objectifs", "crée un objectif vacances", "je veux 900 euros pour juin", "c'est quoi un objectif d'épargne", "mets un objectif de 900 euros pour juin"], /page d’objectifs|page des simulateurs/);
   assert.match((await dire("mets un objectif de 900 euros pour juin", "epargne")).texte, /900 € pour juin/, "l'exemple proposé marche");
 });

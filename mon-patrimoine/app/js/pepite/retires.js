@@ -6,14 +6,16 @@ export const ABSENTS = {
   frais: "Je ne calcule pas les frais de tes placements. Tu les trouves chez ton courtier, ta banque ou ton assureur.",
   comparateur: "L’appli ne compare pas les banques, les courtiers ni leurs tarifs.",
   projets: "L’appli ne suit pas de projets. Donne-moi la somme et la date, par exemple « mets un objectif de 900 euros pour juin » : je calcule combien mettre chaque mois.",
-  capital: "Je ne calcule pas combien de temps ton capital te ferait vivre.",
+  capital: "Je ne devine pas combien de temps ton capital te ferait vivre. Je peux te montrer « Me verser un revenu » : tu écris tes chiffres, et le calcul se fait. Un calcul, pas une promesse.",
   prix: "Je ne calcule pas l’effet de la hausse des prix sur ton argent.",
-  equilibre: "L’appli ne fait pas de rééquilibrage, et je ne dis pas quoi acheter ou vendre. Je peux te montrer comment ton argent est réparti.",
+  equilibre: "Je ne dis pas quoi acheter ou vendre. Je peux te montrer « Répartir » : tu écris les parts que toi tu veux, et tu vois comment un versement t’en rapproche.",
   voix: "Je réponds à l’écrit. Si un micro s’affiche à côté du champ, il sert à dicter ta phrase.",
   jour: "Je n’ai pas de prix assez récents pour te parler d’un jour ou d’une semaine. Demande-moi sur un mois, sur un an, ou depuis l’achat.",
 };
 export const MONTRES = ["bouclier", "hausses", "repartition"];
 /** Ce qu'elle propose à la place ne se dit que là où c'est vrai : sans parcours patrimoine, il n'y a ni placement ni répartition. */
+/** Ces deux-là ont leur calcul dans « Simuler » : dans le parcours patrimoine, il s'ouvre avec la réponse. */
+export const CALCULS = { capital: "revenu", equilibre: "equilibre" };
 export const absent = (cle, parcours) => (parcours === "patrimoine" ? ABSENTS[cle] : ABSENTS[cle].replace(/ (?:Je peux te |Demande-moi sur ).*$/, ""));
 const SAVOIR = /\b(?:c est quoi|ca veut dire|veut dire|signifie|definition|pourquoi|difference|a quoi (?:ca )?sert|explique\w*|faut il|dois je|doit on|risque\w*)\b/, SIENS = "(?:mon|ma|mes|notre|nos)";
 const VOIR = /^(?:(?:et|alors|pepite|stp|svp|tu|je|on|peux|veux|voudrais|ouvre\w*|montre\w*|affiche\w*|voir|vois|va|aller|donne\w*|calcule\w*|lance\w*|trouve\w*|ou|est|sont|quel|quelle|moi|me|a|sur|dans|la|le|les|l|mon|ma|mes|un|une|du|de|des|d|page|ecran|outil|simulateur|il|y|en|c|se) )*/;

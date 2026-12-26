@@ -22,7 +22,7 @@ test("hors de son parcours, une page n'est pas ouverte : elle le dit", () => {
 
 // Un bouton nommé dans une réponse, et la page où il doit se voir.
 const plus = () => { nav.page = "plus"; nav.p = {}; return Plus.plus(); }, mois = () => { nav.page = "mois"; nav.p = {}; return Mois.mois(); }, patrimoine = () => { nav.page = "patrimoine"; nav.p = {}; return Patri.patrimoine(); }, simuler = () => { nav.page = "simuler"; nav.p = {}; return Simuler.simuler(); };
-const BOUTONS = [["Exporter en tableau", plus, PARCOURS], ["Sauvegarder mes données", plus, PARCOURS], ["Mes données", plus, PARCOURS], ["Changer de parcours", plus, PARCOURS], ["Noter une dépense", mois, PARCOURS], ["Mettre à jour mes soldes", mois, PARCOURS], ["Compte par compte", mois, PARCOURS], ["Mes versements du mois", patrimoine, ["patrimoine"]], ["Atteindre un objectif", simuler, ["patrimoine"]]];
+const BOUTONS = [["Exporter en tableau", plus, PARCOURS], ["Sauvegarder mes données", plus, PARCOURS], ["Mes données", plus, PARCOURS], ["Changer de parcours", plus, PARCOURS], ["Noter une dépense", mois, PARCOURS], ["Mettre à jour mes soldes", mois, PARCOURS], ["Compte par compte", mois, PARCOURS], ["Mes versements du mois", patrimoine, ["patrimoine"]], ["Objectif", simuler, ["patrimoine"]]];
 test("chaque bouton qu'elle nomme se voit sur la page dite", () => {
   for (const [nom, page, P] of BOUTONS) for (const parcours of P) { monde(page === patrimoine ? "riche" : "couple", parcours); if (!M().genere) M().genere = Date.now(); assert.ok(propres(page()).includes(nom), `« ${nom} », parcours ${parcours}`); }
 });

@@ -69,6 +69,7 @@ import { cEstUnCompte, demandeSiNote, semaine9 } from "../pepite/semaine2-9.js";
 import { reduire, recit, sansEntree, PASLA } from "../pepite/recit.js";
 import { ajouteSeulement } from "../pepite/possede.js";
 import { cible } from "../pepite/cible.js"; import { depouille } from "../pepite/paroles.js"; import { retire, sensDe, MONTRES } from "../pepite/retires.js";
+import { outil } from "../pepite/outils.js";
 import { nu, reconnaitre } from "../pepite/mots.js";
 import { aUnCode, oublie, perdu, rentree } from "../pepite/garde.js";
 
@@ -395,6 +396,7 @@ const manquee = (p) => !p.actions?.some(ECRIT) && (!!p.reponse?.contact || (p.re
 async function planDe(phrase, contexte = {}) {
   phrase = depouille(droite(String(chacun(lisible(phrase) ?? "") ?? "").replace(/\bx[a-z]\d+x\b/gi, " "))); if (!E.mois[E.courant]?.comptes.some((c) => /ch[èe]que/i.test(c.nom))) phrase = phrase.replace(/(compte)[\s-]+ch[èe]ques?(?!\p{L})/giu, "$1"); if (REPETE.test(nu(phrase)) && contexte.historique) { const x = contexte.historique.findLast((y) => y.de === "pepite" && y.texte); return vide({ sur: 1, reponse: { texte: x?.texte || "Je n’ai encore rien dit." } }); }
   const fait = FAIT.test(nu(phrase)) && !contexte.dialogue; if (fait && sujetDe(contexte, phrase).lecture?.quoi === "virer") phrase = "c’est viré"; else if (fait) return vide({ sur: 1, reponse: { texte: "Dis-moi quoi, en une phrase, par exemple « j’ai payé 20 € de courses » : je le note." } });
+  const sim = detresse(phrase) > 0 || contexte.dialogue ? null : outil(phrase); if (sim) return garderFil(vide({ sur: 1, ...sim }), phrase, contexte);
   const non = detresse(phrase) > 0 ? null : retire(phrase, parcours() === "patrimoine"); if (non) return tendre(vide({ sur: 1, actions: [{ nom: MONTRES.includes(non) ? "lire" : "impossible", args: { quoi: non, ...(non === "hausses" && sensDe(phrase)) } }] }));
   const dit3 = contexte.redit || contexte.dialogue || detresse(phrase) > 0 || secret(phrase) ? null : dernieres(phrase, E) || arrange(phrase, E, sujetDe(contexte, phrase).element, frais()); if (dit3) return dit3.redit ? { ...(await planDe(dit3.redit, contexte)), ...(dit3.apres && { apres: dit3.apres }) } : garderFil(rendu(dit3, contexte), phrase, contexte);
   phrase = sansEntree(aplanir(phrase)); const grave = contexte.redit || contexte.dialogue || detresse(phrase) > 0 || secret(phrase), etroit = grave ? null : cible(phrase, E, { etape: contexte.etape, avant: frais(), element: sujetDe(contexte, phrase).element }); if (etroit?.reponse) return garderFil(vide({ sur: 1, reponse: etroit.reponse }), phrase, contexte);

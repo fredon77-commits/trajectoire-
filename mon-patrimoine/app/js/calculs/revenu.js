@@ -1,0 +1,33 @@
+// Investir, puis se verser un revenu. Montants en euros, un mois après l'autre : le rendement, les frais, le versement, puis le retrait.
+// Un calcul s'arrête 60 ans après le premier retrait, ou quand il n'y a plus rien.
+import { tauxMensuel } from "./simulations.js";
+
+export const LIMITE = 720;
+/**
+ * v : { capital, versement, taux, frais, debut (années), cible, pct, retrait, suite (versement gardé), pendant (années), inflation, impot, chute }
+ * quand : "date" | "somme" | "deux". combien : "depart" (part du départ, puis les prix) | "annuel" (part de ce qu'il reste, chaque année) | "fixe" (une somme, puis les prix).
+ * Rend { debut, fin, duree, capital, brut, net, reel, reel20, ans: [{ valeur, retire, brut }], reste }. debut et fin en mois ; null : jamais.
+ */
+export function revenu(v, { quand = "date", combien = "depart" } = {}) {
+  const r = tauxMensuel(v.taux), garde = (1 - v.frais / 100) ** (1 / 12), prix = 1 + v.inflation / 100, premier = Math.round(v.debut * 12), encore = Math.round(v.pendant * 12);
+  let b = v.capital, mis = b, brut = 0, retire = 0, net = 0; // mis : ce qui reste de l'argent versé, le seul que l'impôt ne touche pas
+  const x = { debut: null, fin: null, duree: null, capital: null, brut: null, net: null, reel: null, reel20: null, ans: [{ valeur: b, retire: 0, brut: 0 }], reste: b };
+  for (let m = 0; m < (x.debut === null ? Math.max(LIMITE, premier + 1) : x.debut + LIMITE); m++) {
+    if (x.debut === null) {
+      if ((quand === "somme" || m >= premier) && (quand === "date" || b >= v.cible)) { x.debut = m; x.capital = b; brut = x.brut = combien === "fixe" ? v.retrait : (b * v.pct) / 100 / 12; if (v.chute) b *= 1 - v.chute / 100; }
+    } else if ((m - x.debut) % 12 === 0) brut = combien === "annuel" ? (b * v.pct) / 100 / 12 : brut * prix;
+    b *= (1 + r) * garde; const plus = x.debut === null ? v.versement : m - x.debut < encore ? v.suite : 0; b += plus; mis += plus;
+    if (x.debut !== null) {
+      const t = Math.min(brut, b), gain = b > 0 ? Math.max(0, 1 - mis / b) : 0, reste = t * (1 - (gain * v.impot) / 100); mis -= b > 0 ? t * Math.min(1, mis / b) : 0; b -= t; retire += t; net = reste;
+      if (m === x.debut) x.net = net; if (m === x.debut + 240) x.reel20 = brut / prix ** (m / 12); if (b <= 0.005) { x.fin = m + 1; b = 0; }
+    }
+    if ((m + 1) % 12 === 0 || x.fin !== null) x.ans.push({ valeur: b, retire, brut: x.debut === null ? 0 : brut }); if (x.fin !== null) break;
+  }
+  if (x.debut !== null) { x.duree = x.fin === null ? Infinity : x.fin - x.debut; x.reel = x.brut / prix ** (x.debut / 12); } x.reste = b; return x;
+}
+
+/** Ce qu'il faut avoir pour se verser « voulu » par mois, en euros d'aujourd'hui, à cette part par an, et dans combien de mois (null : pas en 60 ans). */
+export function pourToucher(v, part) {
+  const r = tauxMensuel(v.taux), garde = (1 - v.frais / 100) ** (1 / 12), faut = (m) => (v.voulu * 12 * (1 + v.inflation / 100) ** (m / 12)) / (part / 100);
+  let b = v.capital; for (let m = 0; m <= LIMITE; m++) { if (b >= faut(m)) return { mois: m, capital: faut(m) }; b = b * (1 + r) * garde + v.versement; } return { mois: null, capital: null };
+}

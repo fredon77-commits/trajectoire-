@@ -141,9 +141,9 @@ test("cocher 200 € sur une ligne en parts ajoute des parts au dernier prix con
 });
 
 // --- les simulateurs et ce qui n'existe plus -----------------------------------------------------------------------------
-test("trois simulateurs, et un versement que seule la personne écrit", () => {
-  monde("riche"); M().depenses = []; nav.page = "simuler"; nav.p = {}; const t = Simuler.simuler(); assert.equal([...t.matchAll(/data-a="sim-outil"/g)].length, 3); assert.match(t, /data-k="sim-projection"/, "on arrive droit sur le premier, sans page de choix"); assert.match(nu(t), /Et si je continue \?.*Atteindre un objectif.*Emprunter pour un logement/); assert.doesNotMatch(nu(t), /Vivre de mon capital|Effet des prix|Rééquilibrer|Projets/);
-  nav.p = { o: "projection" }; const p = nu(Simuler.simuler()); assert.match(p, /Écris combien tu verses par mois/); for (const o of ["revenu", "inflation", "equilibre"]) { nav.p = { o }; assert.doesNotMatch(nu(Simuler.simuler()), /undefined|NaN/, `${o} : une ancienne adresse ne casse rien`); }
+test("sept simulateurs, et un versement que seule la personne écrit", () => {
+  monde("riche"); M().depenses = []; nav.page = "simuler"; nav.p = {}; const t = Simuler.simuler(); assert.equal([...t.matchAll(/data-a="sim-outil"/g)].length, 7); assert.match(t, /data-k="sim-projection"/, "on arrive droit sur le premier, sans page de choix"); assert.match(nu(t), /Projection.*Me verser un revenu.*Objectif.*Retraits.*Répartir.*Argent récupéré.*Emprunter/); assert.doesNotMatch(nu(t), /Vivre de mon capital|Effet des prix|Rééquilibrer|Bouclier|Projets/);
+  M().plan = null; nav.p = { o: "projection" }; const p = nu(Simuler.simuler()); assert.match(p, /Écris combien tu verses par mois/); for (const o of ["revenu", "inflation", "equilibre"]) { nav.p = { o }; assert.doesNotMatch(nu(Simuler.simuler()), /undefined|NaN/, `${o} : une ancienne adresse ne casse rien`); }
 });
 test("les écrans retirés n’existent plus, et aucun écran gardé n’y renvoie", () => {
   for (const f of ["ecrans/ma-repartition.js", "ecrans/mes-frais.js", "ecrans/patrimoine-plus.js", "calculs/parts.js", "calculs/frais.js", "contenu/plateformes.js"]) assert.equal(existsSync(new URL(`../app/js/${f}`, import.meta.url)), false, f); const sw = readFileSync(new URL("../app/sw.js", import.meta.url), "utf8"); assert.doesNotMatch(sw, /ma-repartition|mes-frais|patrimoine-plus|calculs\/parts/); assert.match(sw, /"calculs\/possede"/);

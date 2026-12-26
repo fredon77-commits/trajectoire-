@@ -8,7 +8,7 @@ const LISTE = [
   ["portrait-3-pepite", "800x1280", "pepite-reponse", "Une question ? Pépite t’explique", "Tu règles sa présence, ou tu la coupes", "or"],
   ["paysage-1-patrimoine", "1280x800", "patrimoine", "Tout ton patrimoine au même endroit", PLUS, "bleu"],
   ["paysage-2-ligne", "1280x800", "actif-etf", "Chaque ligne, en détail", PLUS, "clair"],
-  ["paysage-3-simuler", "1280x800", "simuler-projection", "Et si je continue ?", `Une simulation, pas une promesse. ${PLUS}`, "or"],
+  ["paysage-3-simuler", "1280x800", "simuler-projection", "Projection", `Une simulation, pas une promesse. ${PLUS}`, "or"],
 ];
 const FONDS = { bleu: ["radial-gradient(120% 70% at 20% 0,#1F5468,#123B4B 48%,#0A2430)", "#fff", "#C9DDE4"], or: ["linear-gradient(170deg,#F0A98C,#DE7F5E 58%,#C9674A)", "#1D0F09", "#3E1D10"], clair: ["linear-gradient(180deg,#ffffff,#DCE8EC)", "#0F2F3C", "#46616C"] };
 const police = (n, f, w) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${readFileSync(ici(`app/fonts/${f}.woff2`)).toString("base64")});font-weight:${w}}`;

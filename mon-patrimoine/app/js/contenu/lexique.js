@@ -83,6 +83,7 @@ export const LEXIQUE = [
   ["actions gratuites|action gratuite|aga|agas|rsu", "Actions gratuites", "Ce sont des actions que ton entreprise te donne, après un temps de présence. Elles ont leurs propres règles d’impôt au moment où tu les reçois et où tu les vends."],
   ["bspce|bspces", "BSPCE", "C’est le droit, donné aux salariés de jeunes entreprises, d’acheter plus tard des parts à un prix fixé d’avance. Ça ne vaut quelque chose que si l’entreprise prend de la valeur et que tu peux revendre."],
   ["~rente|rentes", "Rente", "C’est une somme versée régulièrement, chaque mois ou chaque trimestre, au lieu d’un capital touché d’un coup."],
+  ["revenu passif|revenus passifs", "Revenu passif", "C’est de l’argent qui arrive sans travailler pour l’avoir au moment où il tombe : des loyers, des intérêts, des dividendes. Il faut le plus souvent du temps ou une somme de départ, et ça peut baisser d’une année à l’autre."],
   ["rente viagere", "Rente viagère", "C’est une somme versée régulièrement jusqu’à la fin de la vie. En échange, tu ne récupères pas le capital."],
   ["pension de reversion|reversion", "Pension de réversion", "C’est une part de la retraite d’une personne décédée, versée à son époux ou son épouse. Il faut avoir été marié et la demander : le site officiel est info-retraite.fr."],
   ["prevoyance|contrat de prevoyance", "Prévoyance", "C’est l’assurance des coups durs : arrêt de travail, invalidité, décès. Regarde ce que couvre déjà ton entreprise avant d’en prendre une autre."],

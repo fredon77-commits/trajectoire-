@@ -37,6 +37,26 @@ export function objectif({ cible, capital, versement, annees, taux }) {
   return { necessaire, mois, aEcheance: capitaliser(capital, versement, taux, n) };
 }
 
+// Le rendement par an qu'il faudrait pour arriver à la somme à temps. 0 : les versements suffisent. null : plus de 100 % par an.
+export function rendementVoulu({ cible, capital, versement, annees }) {
+  const n = Math.round(annees) * 12, a = (t) => capitaliser(capital, versement, t, n); if (a(0) >= cible) return 0; if (!(a(100) >= cible)) return null;
+  let bas = 0, haut = 100; for (let i = 0; i < 60; i++) { const x = (bas + haut) / 2; if (a(x) < cible) bas = x; else haut = x; } return haut;
+}
+
+// Un retrait par mois qui suit les prix une fois par an. mois : quand il n'y a plus rien, null après cent ans.
+export function retraits({ capital, retrait, taux, inflation }) {
+  const g = 1 + tauxMensuel(taux), ans = [{ an: 0, valeur: capital, retire: 0 }]; let b = capital, w = retrait, retire = 0, mois = null;
+  for (let m = 1; m <= 1200; m++) { if (m > 1 && m % 12 === 1) w *= 1 + inflation / 100; b *= g; const t = Math.min(w, b); b -= t; retire += t; if (b <= 0.005) { b = 0; mois = m; } if (m % 12 === 0 || mois) ans.push({ an: m / 12, valeur: b, retire }); if (mois) break; }
+  return { mois, ans, apres: retrait * (1 + inflation / 100) };
+}
+
+// Un versement partagé pour se rapprocher des parts voulues par la personne, sans rien vendre. L : [{ valeur, part }], les parts sont ramenées à 100 %.
+export function rapprocher(L, versement) {
+  const tout = L.reduce((t, x) => t + x.valeur, 0) + versement, S = L.reduce((t, x) => t + x.part, 0); if (!(S > 0) || !(tout > 0)) return null;
+  const manque = L.map((x) => Math.max(0, (tout * x.part) / S - x.valeur)), M = manque.reduce((t, x) => t + x, 0);
+  return L.map((x, i) => { const plus = M > 0 ? (versement * manque[i]) / M : 0; return { ...x, voulue: (x.part / S) * 100, plus, apres: ((x.valeur + plus) / tout) * 100 }; });
+}
+
 export function credit({ montant, annees, taux, assurance = 0 }) {
   const n = Math.round(annees * 12), r = taux / 100 / 12;
   const hors = r ? (montant * r) / (1 - (1 + r) ** -n) : montant / n, ass = (montant * assurance) / 100 / 12;
