@@ -112,8 +112,8 @@ test("73. « dégèle mon épargne » propose de dégeler", async () => {
   await dites(gele, [["c'est quoi geler son épargne ?", /Geler/], ["comment dégeler mon épargne ?", /Geler|geler/]]); await dites(epargne, ["dégèle mon épargne"], /Ton épargne n’est pas gelée/); await dites(budget, ["dégèle mon épargne"], /Ton parcours s’occupe seulement du budget/);
 });
 test("102. ce qui manque avant de générer", async () => {
-  await dites(neuf, ["tu peux me dire où ça coince pour générer ?", "qu'est-ce qui bloque pour générer mon mois ?", "pourquoi je peux pas générer ?", "il manque quoi pour générer ?", "je n'arrive pas à générer, ça coince où ?", "qu'est-ce qu'il reste à valider avant de générer", "ça veut pas générer"], /^Avant de générer, il te reste 2 étapes :\n- Mes dépenses prévues : à valider\n- Mes revenus : à valider/);
-  await dites(budget, ["pourquoi je peux pas générer ?"], /ton mois est déjà généré/); await dites(neuf, [["génère mon mois", /Mes dépenses prévues/], ["où ça coince ce mois-ci ?", /./]]);
+  await dites(neuf, ["tu peux me dire où ça coince pour générer ?", "qu'est-ce qui bloque pour générer mon mois ?", "pourquoi je peux pas générer ?", "il manque quoi pour générer ?", "je n'arrive pas à générer, ça coince où ?", "qu'est-ce qu'il reste à valider avant de générer", "ça veut pas générer"], /^Avant de générer, il te reste 2 étapes :\n- Mes comptes : à valider\n- Mes dépenses prévues : à valider/);
+  await dites(budget, ["pourquoi je peux pas générer ?"], /ton mois est déjà généré/); await dites(neuf, [["génère mon mois", /Mes comptes/], ["où ça coince ce mois-ci ?", /./]]);
 });
 test("103. « courses du réveillon 142,30 » : une question au plus, et le bon poste", async () => {
   await suite(budget, [["courses du réveillon 142,30", PREVU], [">Déjà", /^\[noté\] 142,30 €, dans Courses/]]); await suite(budget, [["plein d'essence 78,30", PREVU], [">Déjà", /^\[noté\] 78,30 € pour Plein d'essence, dans Essence/]]);

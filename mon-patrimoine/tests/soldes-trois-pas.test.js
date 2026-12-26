@@ -46,5 +46,5 @@ test("la même dépense deux fois le même jour : on prévient, et un second tou
   noter("23,50"); faire("op-ok", {}, el()); assert.equal(n(), 3, "un autre montant passe tout de suite");
 });
 test("un poste qui déborde : le même total partout sur la page", () => {
-  le(12); poser(janvier({ depenses: [P("co", "Courses", 30000, [{ id: "o", montant: 48000, note: "", date: "2027-01-11" }]), P("re", "Restaurant", 10000)] })); const t = ecran(); assert.match(t, /Dépenses 580 €/); assert.match(t, /Mes dépenses 480 € sur 580 €/);
+  le(12); poser(janvier({ depenses: [P("co", "Courses", 30000, [{ id: "o", montant: 48000, note: "", date: "2027-01-11" }]), P("re", "Restaurant", 10000)] })); const t = ecran(); assert.match(t, /Dépenses 580 €/); assert.match(t, /Mes dépenses 480 € dépensés sur 580 €/);
 });

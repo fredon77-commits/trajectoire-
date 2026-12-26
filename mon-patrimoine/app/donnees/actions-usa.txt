@@ -910,56 +910,56 @@ a1	Pacific Gas and Electric Company		PCG-PI
 a1	Cboe Global Markets Inc		CBOE 0HQN.L C67.DE
 a1	Flex Ltd.	SG9999000020	FLEX
 a1	JFrog Ltd.	IL0011684185	FROG
-a1	Li Auto Inc.	KYG5479M1050	LI
+a1	Li Auto Inc.		LI
 a1	SailPoint Inc.		SAIL
 a1	Elbit Systems Ltd	IL0010811243	ESLT
-a1	FTAI Aviation Ltd.	KYG3730V1059	FTAI
+a1	FTAI Aviation Ltd.		FTAI
 p1	Ascendis Pharma A/S	DK0060615755	ASND
 a1	EchoStar Corporation		ECHO
-a1	GlobalFoundries Inc.	KYG393871085	GFS
+a1	GlobalFoundries Inc.		GFS
 p1	Bending Spoons S.p.A.	IT0005717696	BSP
-a1	Grab Holdings Limited	KYG4124C1096	GRAB
-a1	Roivant Sciences Ltd.	BMG762791017	ROIV
-a1	Arch Capital Group Ltd.	BMG0450A1053	ACGL
+a1	Grab Holdings Limited		GRAB
+a1	Roivant Sciences Ltd.		ROIV
+a1	Arch Capital Group Ltd.		ACGL
 a1	Tower Semiconductor Ltd	IL0010823792	TSEM
 a1	Enlight Renewable Energy Ltd	IL0007200111	ENLT
-a1	Brookfield Property Partners L.P.	BMG162491648	BPYPN
-a1	Brookfield Property Partners L.P.	BMG162491564	BPYPO
-a1	Brookfield Property Partners L.P.	BMG162491499	BPYPP
-a1	Credo Technology Group Holding Ltd	KYG254571055	CRDO
+a1	Brookfield Property Partners L.P.		BPYPN
+a1	Brookfield Property Partners L.P.		BPYPO
+a1	Brookfield Property Partners L.P.		BPYPP
+a1	Credo Technology Group Holding Ltd		CRDO
 p1	Millicom International Cellular S.A.	SE0001174970	TIGO
 a1	Strategy Inc Variable Rate Series A Perpetual Stretch Preferred Stock		STRC
-a1	Brookfield Property Partners L.P. 6.25% Class A Cumulative Redeemable Preferred Units Series 1	BMG1624R1079	BPYPM
+a1	Brookfield Property Partners L.P. 6.25% Class A Cumulative Redeemable Preferred Units Series 1		BPYPM
 a1	Meta Platforms Inc. Depositary Shares representing a 1/20th Interest in a Share of Series A Mandatory Convertible Preferred Stock		METAM
 p1	CRH plc	IE0001827041	CRH
-a1	Fabrinet	KYG3323L1005	FN
-a1	Slb N.V.	AN8068571086	SLB
+a1	Fabrinet		FN
+a1	Slb N.V.		SLB
 a1	Amcor plc	JE00BJ1F3079	AMCR
 a1	Moog Inc.		MOG.B
 a1	ORIX Corp.	JP3200450009	IX
 p1	STERIS plc	IE00BFY8C754	STE
 a1	Ferguson plc	JE00BJVNSS43	FERG
-a1	SharkNinja Inc.	KYG8068L1086	SN
-p1	Amer Sports Inc.	KYG0260P1028	AS
-a1	KE Holdings Inc.	KYG5223Y1089	BEKE
-a1	Nu Holdings Ltd.	KYG6683N1034	NU
+a1	SharkNinja Inc.		SN
+p1	Amer Sports Inc.		AS
+a1	KE Holdings Inc.		BEKE
+a1	Nu Holdings Ltd.		NU
 a1	nVent Electric plc	IE00BDVJJQ56	NVT
 a1	Fifth Third Bancorp		FITB^A FITB^I FITB^K
 a1	Venture Global Inc.		VG
-a1	Viking Holdings Ltd	BMG93A5A1010	VIK
+a1	Viking Holdings Ltd		VIK
 a1	Nomura Holdings, Inc.	JP3762600009	NMR
 a1	AngloGold Ashanti Limited	ZAE000043485	AU
 a1	Bio-Rad Laboratories Inc.		BIO-B
 a1	Flutter Entertainment plc	IE00BWT6H894	FLUT
 a1	Lennar Corporation Class B		LEN.B
 p1	James Hardie Industries plc	AU000000JHX1	JHX
-a1	RenaissanceRe Holdings Ltd.	BMG7496G1033	RNR
+a1	RenaissanceRe Holdings Ltd.		RNR
 a1	McCormick & Company Incorporated		MKC.V
 a1	Bright Horizon Energy Corporation		HZN
-a1	Tencent Music Entertainment Group	KYG875771134	TME
-a1	Brookfield Renewable Partners L.P.	BMG162581083	BEP
+a1	Tencent Music Entertainment Group		TME
+a1	Brookfield Renewable Partners L.P.		BEP
 a1	Teva Pharmaceutical Industries Limited	IL0006290147	TEVA
-a1	Brookfield Infrastructure Partners L.P.	BMG162521014	BIP
+a1	Brookfield Infrastructure Partners L.P.		BIP
 a1	DS Smith plc American Depositary Shares each representing five (5)		SMDS
 a1	Pacific Gas and Electric Company		PCG-PA
 a3	Bank OZK		OZK
@@ -1953,115 +1953,115 @@ a3	Grupo Simec, S.A.B. de C.V.		SIM
 a3	National HealthCare Corporation		NHC
 a3	GAMCO Global Gold, Natural Resources & Income Trust		GGN-PB
 p3	INNIO N.V.	NL00150745D9	INIO
-a3	Maase Inc.	KYG4453R1157	MAAS
+a3	Maase Inc.		MAAS
 a3	Camtek Ltd.	IL0010952641	CAMT
 a3	IREN Limited	AU0000185993	IREN
 a3	LivaNova PLC	GB00BYMT0J19	LIVN
 a3	Wix.com Ltd.	IL0011301780	WIX
-a3	Popular, Inc.	PR7331747001	BPOP
+a3	Popular, Inc.		BPOP
 a3	Amdocs Limited	GB0022569080	DOX
-a3	DLocal Limited	KYG290181018	DLO
+a3	DLocal Limited		DLO
 p3	Pharvaris N.V.	NL00150005Y4	PHVS
-a3	Marex Group plc	BMG5T40M1045	MRX
-a3	XP Inc. Class A	KYG982391099	XP
-a3	Zai Lab Limited	KYG9887T1168	ZLAB
+a3	Marex Group plc		MRX
+a3	XP Inc. Class A		XP
+a3	Zai Lab Limited		ZLAB
 a3	monday.com Ltd.	IL0011762130	MNDY
 a3	VinFast Auto Ltd.	SGXZ55111462	VFS
-a3	Aura Minerals Inc.	VGG069731120	AUGO
+a3	Aura Minerals Inc.		AUGO
 a3	Cellebrite DI Ltd.	IL0011794802	CLBT
-a3	Liberty Global plc	BMG611881191	LBTYB
+a3	Liberty Global plc		LBTYB
 a3	MakeMyTrip Limited	MU0295S00016	MMYT
-a3	Polibeli Group Ltd	KYG716041051	PLBL
-a3	Kyivstar Group Ltd.	BMG5331N1011	KYIV
+a3	Polibeli Group Ltd		PLBL
+a3	Kyivstar Group Ltd.		KYIV
 a3	Sportradar Group AG	CH1134239669	SRAD
 a3	Global-E Online Ltd.	IL0011741688	GLBE
 a3	Agility Robotics Inc.		AGLT
-a3	Bilibili Inc. Class Z	KYG1098A1013	BILI
+a3	Bilibili Inc. Class Z		BILI
 a3	Firefly Aerospace Inc.		FLY
 a3	Lycia Therapeutics Inc.		LYCA
 a3	Octave Intelligence plc	IE0003YHD8K8	OCTV
 a3	ReNew Energy Global plc	GB00BNQMPN80	RNW
 a3	Caris Life Sciences Inc.		CAI
-a3	Damora Therapeutics Inc.	KYG2646Y1044	DMRA
-a3	GigaCloud Technology Inc	KYG386441037	GCT
+a3	Damora Therapeutics Inc.		DMRA
+a3	GigaCloud Technology Inc		GCT
 a3	H2O America Equity Units		HTOEU
-p3	Star Bulk Carriers Corp.	MHY8162K2046	SBLK
+p3	Star Bulk Carriers Corp.		SBLK
 a3	Treeline Biosciences Inc.		TRLN
-a3	Mega Fortune Company Limited	KYG6005A1022	MGRT
-a3	OneSpaWorld Holdings Limited	BSP736841136	OSW
+a3	Mega Fortune Company Limited		MGRT
+a3	OneSpaWorld Holdings Limited		OSW
 a3	Kiniksa Pharmaceuticals, Ltd.	GB00BRXB0C07	KNSA
 p3	Weatherford International plc	IE00BLNN3691	WFRD
-a3	Kingsoft Cloud Holdings Limited	KYG5264S1012	KC
+a3	Kingsoft Cloud Holdings Limited		KC
 p3	NewAmsterdam Pharma Company N.V.	NL00150012L7	NAMS
-a3	Establishment Labs Holdings, Inc.	VGG312491084	ESTA
-a3	Regencell Bioscience Holdings Limited	KYG7487R1002	RGC
+a3	Establishment Labs Holdings, Inc.		ESTA
+a3	Regencell Bioscience Holdings Limited		RGC
 a3	Strive Inc. 15% Series A Perpetual SATS Preferred Stock		SATS
-a3	FTAI Aviation Ltd. 9.500% Fixed-Rate Reset Series D Cumulative Perpetual Redeemable Preferred Shares	KYG3730V1471	FTAIM
-a3	Liberty Latin America Ltd. 9.0% Fixed Rate Cumulative Perpetual Redeemable Series A Preference Shares	BMG9001E1443	LILAP
-a3	Bullish	KYG169101204	BLSH
-a3	NIO Inc.	KYG6525F1028	NIO
+a3	FTAI Aviation Ltd. 9.500% Fixed-Rate Reset Series D Cumulative Perpetual Redeemable Preferred Shares		FTAIM
+a3	Liberty Latin America Ltd. 9.0% Fixed Rate Cumulative Perpetual Redeemable Series A Preference Shares		LILAP
+a3	Bullish		BLSH
+a3	NIO Inc.		NIO
 p3	Aptiv PLC	JE00BTDN8H13	APTV
-a3	First Bancorp	PR3186727065	FBP
+a3	First Bancorp		FBP
 a3	ICL Group Ltd	IL0002810146	ICL
 a3	Versigent PLC	JE00BWK75100	VGNT
-a3	BBB Foods Inc.	VGG0896C1032	TBBB
+a3	BBB Foods Inc.		TBBB
 p3	Constellium SE	FR0013467479	CSTM
-a3	Genpact Limited	BMG3922B1072	G
-a3	Tecnoglass Inc.	KYG872641009	TGLS
+a3	Genpact Limited		G
+a3	Tecnoglass Inc.		TGLS
 a3	DPC Holdings PLC	JE00BPK4NV88	DPC
-a3	Seadrill Limited	BMG7997W1029	SDRL
-a3	SiriusPoint Ltd.	BMG8192H1060	SPNT
-a3	Essent Group Ltd.	BMG3198U1027	ESNT
+a3	Seadrill Limited		SDRL
+a3	SiriusPoint Ltd.		SPNT
+a3	Essent Group Ltd.		ESNT
 a3	MSG Rangers Corp.		MSGR
-a3	DHT Holdings, Inc.	MHY2065G1219	DHT
-p3	Danaos Corporation	MHY1968P1218	DAC
-a3	Safe Bulkers, Inc.	MHY7388L1294	SB-PC
-a3	Safe Bulkers, Inc.	MHY7388L1377	SB-PD
+a3	DHT Holdings, Inc.		DHT
+p3	Danaos Corporation		DAC
+a3	Safe Bulkers, Inc.		SB-PC
+a3	Safe Bulkers, Inc.		SB-PD
 a3	vVARDIS Holding AG		VVVV
-a3	Accelerant Holdings	KYG008941083	ARX
-a3	Copa Holdings, S.A.	PAP310761054	CPA
-a3	IHS Holding Limited	KYG4701H1092	IHS
+a3	Accelerant Holdings		ARX
+a3	Copa Holdings, S.A.		CPA
+a3	IHS Holding Limited		IHS
 a3	Kenon Holdings Ltd.	SG9999012629	KEN
-a3	Teekay Tankers Ltd.	MHY8565N3002	TNK
-a3	Scorpio Tankers Inc.	MHY7542C1306	STNG
+a3	Teekay Tankers Ltd.		TNK
+a3	Scorpio Tankers Inc.		STNG
 a3	Torex Resources Inc.		TXR
-a3	Assured Guaranty Ltd.	BMG0585R1060	AGO
-a3	Autohome Inc. Class A	KYG066341028	ATHM
+a3	Assured Guaranty Ltd.		AGO
+a3	Autohome Inc. Class A		ATHM
 p3	Ermenegildo Zegna N.V.	NL0015000PB5	ZGN
 a3	Greif Inc. Corporation		GEF.B
-a3	PagSeguro Digital Ltd.	KYG687071012	PAGS
+a3	PagSeguro Digital Ltd.		PAGS
 p3	Stevanato Group S.p.A.	IT0005452658	STVN
 a3	U-Haul Holding Company		UHAL.B
 a3	Birkenstock Holding plc	JE00BS44BN30	BIRK
-a3	Cushman & Wakefield plc	BMG2717C1064	CWK
+a3	Cushman & Wakefield plc		CWK
 a3	Noble Corporation plc A	GB00BMXNWH07	NE
-a3	Signet Jewelers Limited	BMG812761002	SIG
+a3	Signet Jewelers Limited		SIG
 a3	Via Transportation Inc.		VIA
 a3	MSG Knickerbockers Corp.		MSGK
 a3	Super Group (SGHC) Limited	GG00BMG42V42	SGHC
 p3	Ardagh Metal Packaging S.A.	LU2369833749	AMBP
-a3	International Seaways, Inc.	MHY410531021	INSW
+a3	International Seaways, Inc.		INSW
 a3	NIQ Global Intelligence plc		NIQ
-a3	MINISO Group Holding Limited	KYG6180F1081	MNSO
-a3	Triton International Limited	BMG9078F1234	TRTN-PA
-a3	Triton International Limited	BMG9078F1317	TRTN-PB
-a3	Triton International Limited	BMG9078F1499	TRTN-PC
-a3	Triton International Limited	BMG9078F2067	TRTN-PD
-a3	AXIS Capital Holdings Limited	BMG0692U1099	AXS
+a3	MINISO Group Holding Limited		MNSO
+a3	Triton International Limited		TRTN-PA
+a3	Triton International Limited		TRTN-PB
+a3	Triton International Limited		TRTN-PC
+a3	Triton International Limited		TRTN-PD
+a3	AXIS Capital Holdings Limited		AXS
 a3	Bread Financial Holdings Inc.		BFH^B
-a3	Hamilton Insurance Group Ltd.	BMG427061046	HG
-a3	Navios Maritime Partners L.P.	MHY622674098	NMM
+a3	Hamilton Insurance Group Ltd.		HG
+a3	Navios Maritime Partners L.P.		NMM
 a3	Neptune Insurance Holdings Inc.		NP
-a3	Aspen Insurance Holdings Limited	BMG053841620	AHL-PD
-a3	Aspen Insurance Holdings Limited	BMG053842040	AHL-PE
-a3	Gates Industrial Corporation plc	BMG391041073	GTES
+a3	Aspen Insurance Holdings Limited		AHL-PD
+a3	Aspen Insurance Holdings Limited		AHL-PE
+a3	Gates Industrial Corporation plc		GTES
 p3	Corporacion America Airports S.A.	LU1756447840	CAAP
-a3	Intercorp Financial Services Inc.	PAL2400671A3	IFS
-a3	Pelagos Insurance Capital Limited	BMG3398L1182	PLGO
-a3	Brookfield Renewable Partners L.P.	BMG162582313	BEP-PA
-a3	White Mountains Insurance Group, Ltd.	BMG9618E1075	WTM
+a3	Intercorp Financial Services Inc.		IFS
+a3	Pelagos Insurance Capital Limited		PLGO
+a3	Brookfield Renewable Partners L.P.		BEP-PA
+a3	White Mountains Insurance Group, Ltd.		WTM
 a3	ZIM Integrated Shipping Services Ltd.	IL0065100930	ZIM
-a3	Biohaven Pharmaceutical Holding Company Ltd.	VGG1110E1079	BHVN
+a3	Biohaven Pharmaceutical Holding Company Ltd.		BHVN
 a3	Comp En De Mn Cemig ADS American Depositary Receipts		CIG.C
 a3	LandBridge Company LLC Class A Shares Representing Limited Liability Company Interests		LB
 a5	CHS Inc.		CHSCP
@@ -3406,18 +3406,18 @@ a5	GAMCO Global Gold, Natural Resources & Income Trust		GGN
 a5	Neuberger Energy Infrastructure and Income Fund Inc.		NML
 a5	Wells Fargo Advantage Funds - Wells Fargo Income Opportunities Fund		EAD
 a5	Nayax	IL0011751166	NYAX
-a5	AIFU Inc.	KYG3314G1284	AIFU
-a5	OIO Group	KYG3R95P1244	OIO
+a5	AIFU Inc.		AIFU
+a5	OIO Group		OIO
 a5	PicS N.V.	NL0015073TP4	PICS
 a5	InMode Ltd.	IL0011595993	INMD
 a5	Kamada Ltd.	IL0010941198	KMDA
-a5	Mmtec, Inc.	VGG6181K1223	MTC
-a5	TROOPS Inc.	KYG9094C1042	TROO
+a5	Mmtec, Inc.		MTC
+a5	TROOPS Inc.		TROO
 a5	newcleo plc		NWCL
 p5	Cimpress plc	IE00BKYC3F77	CMPR
-a5	IBEX Limited	BMG4690M1010	IBEX
+a5	IBEX Limited		IBEX
 a5	Radware Ltd.	IL0010834765	RDWR
-p5	Euroseas Ltd.	MHY235921357	ESEA
+p5	Euroseas Ltd.		ESEA
 a5	Karooooo Ltd.	SGXZ19450089	KARO
 a5	NovoCure Ltd.	JE00BYSS4X48	NVCR
 a5	Powerus Corp.		PUSA
@@ -3429,223 +3429,223 @@ a5	CoinShares PLC	JE00BS6SC522	CSHR
 a5	Elroy Air Inc.		ELRY
 a5	Ferroglobe PLC	GB00BYW6GV68	GSM
 a5	Stratasys Ltd.	IL0011267213	SSYS
-a5	YD Bio Limited	KYG983011076	YDES
+a5	YD Bio Limited		YDES
 a5	Entera Bio Ltd.	IL0011429839	ENTX
 p5	GH Research PLC	IE000GID8VI0	GHRS
 a5	Talawar Tx Inc.		TLWR
-a5	WhiteFiber Inc.	KYG961151035	WYFI
-a5	Inter & Co. Inc.	KYG4R20B1074	INTR
+a5	WhiteFiber Inc.		WYFI
+a5	Inter & Co. Inc.		INTR
 a5	ODDITY Tech Ltd.	IL0011974909	ODD
 a5	Taboola.com Ltd.	IL0011754137	TBLA
-a5	eToro Group Ltd.	VGG320891077	ETOR
+a5	eToro Group Ltd.		ETOR
 p5	Pasqal Holding SA	FR0014019QW4	PSQL
 a5	Veraxa Biotech AG	CH1476899161	VRXA
 p5	ADS-TEC ENERGY PLC	IE000DU292E6	ADSE
-a5	BUUU Group Limited	VGG1739L1022	BUUU
+a5	BUUU Group Limited		BUUU
 a5	Lionheart Holdings		CUB
 a5	SOPHiA GENETICS SA	CH1125843347	SOPH
-a5	TJGC Group Limited	VGG2588N1160	TJGC
-a5	Webull Corporation	KYG9572D1034	BULL
-p5	Anbio Biotechnology	KYG0367B1059	NNNN
-a5	ECARX Holdings Inc.	KYG292011031	ECX
+a5	TJGC Group Limited		TJGC
+a5	Webull Corporation		BULL
+p5	Anbio Biotechnology		NNNN
+a5	ECARX Holdings Inc.		ECX
 a5	Forafric Global PLC	GI000A3DNK69	AFRI
 a5	Kornit Digital Ltd.	IL0011216723	KRNT
 a5	Perion Network Ltd.	IL0010958192	PERI
-a5	Qfin Holdings, Inc.	KYG8851G1001	QFIN
-a5	Talon Capital Corp.	KYG866521076	TLNC
-a5	Afya Limited Class A	KYG011251066	AFYA
-a5	HCM Acquisition Corp	KYG4365E1035	HCMA
-a5	Wen Acquisition Corp	KYG9R39C1036	WENN
-a5	BTC Development Corp.	KYG0701G1091	BDCI
+a5	Qfin Holdings, Inc.		QFIN
+a5	Talon Capital Corp.		TLNC
+a5	Afya Limited Class A		AFYA
+a5	HCM Acquisition Corp		HCMA
+a5	Wen Acquisition Corp		WENN
+a5	BTC Development Corp.		BDCI
 a5	Cognyte Software Ltd.	IL0011691438	CGNT
-a5	Critical Metals Corp.	VGG2662B1031	CRML
-a5	Gores Holdings X Inc.	KYG4002F1090	GTEN
-a5	Helen of Troy Limited	BMG4388N1065	HELE
-a5	Highview Merger Corp.	KYG4569C1015	HVMC
-a5	JX Luxventure Limited	MHY460024018	JXG
-a5	MeiraGTx Holdings plc	KYG596651029	MGTX
+a5	Critical Metals Corp.		CRML
+a5	Gores Holdings X Inc.		GTEN
+a5	Helen of Troy Limited		HELE
+a5	Highview Merger Corp.		HVMC
+a5	JX Luxventure Limited		JXG
+a5	MeiraGTx Holdings plc		MGTX
 a5	TAT Technologies Ltd.	IL0010827264	TATT
 a5	Windward Bio Group AG		WWB
 a5	Alpha Tau Medical Ltd.	IL0011839383	DRTS
 a5	City Therapeutics Inc.		CTY
-a5	Gores Holdings XI Inc.	KYG400081074	GHXI
-a5	Idea Acquisition Corp.	KYG4727U1004	IACO
-a5	RF Acquisition Corp II	KYG753891095	RFAI
+a5	Gores Holdings XI Inc.		GHXI
+a5	Idea Acquisition Corp.		IACO
+a5	RF Acquisition Corp II		RFAI
 a5	Ace Green Holdings Inc.		AGXI
 a5	Aebi Schmidt Holding AG	CH0027352993	AEBI
 a5	Aspen Neuroscience Inc.		ASPE
-a5	Berto Acquisition Corp.	KYG1051H1011	TACO
-a5	Bgin Blockchain Limited	KYG174291040	BGIN
-a5	GSR V Acquisition Corp.	KYG4R1021099	GSRV
-a5	OTG Acquisition Corp. I	KYG6791A1004	OTGA
-a5	Siddhi Acquisition Corp	KYG8118C1244	SDHI
-a5	Titan Acquisition Corp.	KYG8901A1031	TACH
+a5	Berto Acquisition Corp.		TACO
+a5	Bgin Blockchain Limited		BGIN
+a5	GSR V Acquisition Corp.		GSRV
+a5	OTG Acquisition Corp. I		OTGA
+a5	Siddhi Acquisition Corp		SDHI
+a5	Titan Acquisition Corp.		TACH
 a5	Avenzo Therapeutics Inc.		AVZO
 a5	Forge Nano Holdings Inc.		NANO
 a5	Iambic Therapeutics Inc.		IAM
 a5	Pagaya Technologies Ltd.	IL0011858912	PGY
-a5	mF International Limited	VGG6065C1216	MFI
-a5	Apex Treasury Corporation	KYG041041164	APXTU
+a5	mF International Limited		MFI
+a5	Apex Treasury Corporation		APXTU
 a5	Bambusa Therapeutics Inc.		BBTX
 a5	Mentari Therapeutics Inc.		MTRI
 a5	Sol-Gel Technologies Ltd.	IL0011417206	SLGL
-a5	Velos Acquisition I Corp.	KYG632121078	VLOS
+a5	Velos Acquisition I Corp.		VLOS
 a5	Apex Critical Metals Corp.		APXC
-a5	Berto Acquisition Corp. II	KYG1051M1006	GUAC
-a5	Bitdeer Technologies Group	KYG114481008	BTDR
-a5	Churchill Capital Corp XII	KYG2131M1024	CXII
-a5	Liberty Latin America Ltd.	BMG9001E1021	LILA
-a5	Meshflow Acquisition Corp.	KYG6032N1016	MESH
-a5	Patria Investments Limited	KYG694511059	PAX
-a5	Pioneer Acquisition I Corp	KYG7117W1078	PACH
-a5	B&R Technology Merger Corp.	KYG1535G1091	BRTM
-a5	Centurion Acquisition Corp.	KYG203151009	ALF
-a5	Churchill Capital Corp XIII	KYG2132G1047	XIII
-a5	Consolidated Water Co. Ltd.	KYG237731073	CWCO
-a5	Greenlight Capital Re, Ltd.	KYG4095J1094	GLRE
-a5	MoonLake Immunotherapeutics	KY61559X1045	MLTX
-a5	TOP Financial Group Limited	KYG989A61102	TOP
-a5	Blue Water Acquisition Corp.	KYG1368E1228	BLUWU
-a5	D. Boral Acquisition I Corp.	VGG2616T1012	DBCA
-a5	Fifth Era Acquisition Corp I	KYG3415K1013	FERA
-a5	GP-Act III Acquisition Corp.	KYG4035N1034	GPAT
+a5	Berto Acquisition Corp. II		GUAC
+a5	Bitdeer Technologies Group		BTDR
+a5	Churchill Capital Corp XII		CXII
+a5	Liberty Latin America Ltd.		LILA
+a5	Meshflow Acquisition Corp.		MESH
+a5	Patria Investments Limited		PAX
+a5	Pioneer Acquisition I Corp		PACH
+a5	B&R Technology Merger Corp.		BRTM
+a5	Centurion Acquisition Corp.		ALF
+a5	Churchill Capital Corp XIII		XIII
+a5	Consolidated Water Co. Ltd.		CWCO
+a5	Greenlight Capital Re, Ltd.		GLRE
+a5	MoonLake Immunotherapeutics		MLTX
+a5	TOP Financial Group Limited		TOP
+a5	Blue Water Acquisition Corp.		BLUWU
+a5	D. Boral Acquisition I Corp.		DBCA
+a5	Fifth Era Acquisition Corp I		FERA
+a5	GP-Act III Acquisition Corp.		GPAT
 a5	Georgia Banking Company Inc.		GBC
-a5	Launch One Acquisition Corp.	KYG5S86M1005	LPAA
-a5	Launch Two Acquisition Corp.	KYG5S87A1057	LPBB
-a5	Osprey Acquisition Corp. III	KYG6841G1073	OSPR
-a5	Agencia Comercial Spirits Ltd	KYG0206E1044	AGCC
-a5	Andretti Acquisition Corp. II	KYG267451022	POLE
-a5	Chaince Digital Holdings Inc.	KYG594672027	CD
+a5	Launch One Acquisition Corp.		LPAA
+a5	Launch Two Acquisition Corp.		LPBB
+a5	Osprey Acquisition Corp. III		OSPR
+a5	Agencia Comercial Spirits Ltd		AGCC
+a5	Andretti Acquisition Corp. II		POLE
+a5	Chaince Digital Holdings Inc.		CD
 p5	Codere Online Luxembourg S.A.	LU2405144788	CDRO
 a5	Gilat Satellite Networks Ltd.	IL0010825102	GILT
 a5	Horizon Quantum Holdings Ltd.	SGXZ31642911	HQ
-a5	Karbon Capital Partners Corp.	KYG5225W1006	KBON
-a5	Locust Walk Acquisition Corp.	KYG5490M1006	LWAC
-a5	Locust Walk Acquisition Corp.	KYG5490M1188	LWACU
-a5	Phoenix Asia Holdings Limited	KYG7075R1083	PHOE
-a5	Trailblazer Acquisition Corp.	KYG9009S1030	BLZR
+a5	Karbon Capital Partners Corp.		KBON
+a5	Locust Walk Acquisition Corp.		LWAC
+a5	Locust Walk Acquisition Corp.		LWACU
+a5	Phoenix Asia Holdings Limited		PHOE
+a5	Trailblazer Acquisition Corp.		BLZR
 a5	CAMP4 Therapeutics Corporation		CAMP
-a5	Cantor Equity Partners IV Inc.	KYG1828E1008	CEPF
-a5	Etoiles Capital Group Co. Ltd.	KYG3139J1094	EFTY
-a5	Hotel101 Global Holdings Corp.	KYG461271093	HBNB
-a5	JIN MEDICAL INTERNATIONAL LTD.	KYG5140V1207	ZJYL
-a5	RRE Ventures Acquisition Corp.	KYG770AL1036	RREV
-a5	K&F Growth Acquisition Corp. II	KYG522581118	KFII
-a5	M3-Brigade Acquisition VI Corp.	KYG632211085	MBVI
-a5	National Energy Services Reunit	VGG6375R1073	NESR
-a5	Vinci Partners Investments Ltd.	KYG9451V1095	VINP
-a5	Averin Capital Acquisition Corp.	KYG0679A1004	ACAA
-a5	Columbus Circle Capital Corp III	KYG2296W1015	CCCT
-a5	Infinite Eagle Acquisition Corp.	KYG4802J1031	IEAG
+a5	Cantor Equity Partners IV Inc.		CEPF
+a5	Etoiles Capital Group Co. Ltd.		EFTY
+a5	Hotel101 Global Holdings Corp.		HBNB
+a5	JIN MEDICAL INTERNATIONAL LTD.		ZJYL
+a5	RRE Ventures Acquisition Corp.		RREV
+a5	K&F Growth Acquisition Corp. II		KFII
+a5	M3-Brigade Acquisition VI Corp.		MBVI
+a5	National Energy Services Reunit		NESR
+a5	Vinci Partners Investments Ltd.		VINP
+a5	Averin Capital Acquisition Corp.		ACAA
+a5	Columbus Circle Capital Corp III		CCCT
+a5	Infinite Eagle Acquisition Corp.		IEAG
 a5	Ituran Location and Control Ltd.	IL0010818685	ITRN
-a5	Kestra Medical Technologies Ltd.	BMG524411052	KMTS
-a5	Kochav Defense Acquisition Corp.	KYG5304D1060	KCHV
-a5	Oxley Bridge Acquisition Limited	KYG6858G1073	OBA
-p5	Seanergy Maritime Holdings Corp.	MHY737604006	SHIP
-a5	Cohen Circle Acquisition Corp. II	KYG2254C1217	CCII
-a5	Crane Harbor Acquisition Corp. II	KYG250141044	CRAN
-a5	Evolution Global Acquisition Corp	KYG3226F1019	EVOX
-a5	Pangaea Logistics Solutions, Ltd.	BMG6891L1054	PANL
-a5	Daedalus Special Acquisition Corp.	KYG2616C1087	DSAC
-a5	PMA Graphene Technology Group Inc.	KYG614401068	PMA
-a5	Renatus Tactical Acquisition Corp I	KYG7490F1019	RTAC
-a5	Texas Ventures Acquisition III Corp	KYG8772L1059	TVA
-a5	New Providence Acquisition Corp. III	KYG6476A1022	NPAC
-a5	Republic Digital Acquisition Company	KYG7515A1031	RDAG
-a5	Alpha and Omega Semiconductor Limited	BMG6331P1041	AOSL
-a5	Archimedes Tech SPAC Partners III Co.	KYG0453R1056	ARCI
-a5	Axiom Intelligence Acquisition Corp 1	KYG0750N1043	AXIN
-a5	Lafayette Digital Acquisition Corp. I	KYG5345D1079	ZKP
+a5	Kestra Medical Technologies Ltd.		KMTS
+a5	Kochav Defense Acquisition Corp.		KCHV
+a5	Oxley Bridge Acquisition Limited		OBA
+p5	Seanergy Maritime Holdings Corp.		SHIP
+a5	Cohen Circle Acquisition Corp. II		CCII
+a5	Crane Harbor Acquisition Corp. II		CRAN
+a5	Evolution Global Acquisition Corp		EVOX
+a5	Pangaea Logistics Solutions, Ltd.		PANL
+a5	Daedalus Special Acquisition Corp.		DSAC
+a5	PMA Graphene Technology Group Inc.		PMA
+a5	Renatus Tactical Acquisition Corp I		RTAC
+a5	Texas Ventures Acquisition III Corp		TVA
+a5	New Providence Acquisition Corp. III		NPAC
+a5	Republic Digital Acquisition Company		RDAG
+a5	Alpha and Omega Semiconductor Limited		AOSL
+a5	Archimedes Tech SPAC Partners III Co.		ARCI
+a5	Axiom Intelligence Acquisition Corp 1		AXIN
+a5	Lafayette Digital Acquisition Corp. I		ZKP
 a5	American Coastal Insurance Corporation		ACIC
-a5	Oyster Enterprises II Acquisition Corp	KYG6861F1046	OYSE
-a5	Thunder Bridge Capital Partners V Ltd.	KYG8858A1067	TBCV
-a5	Thayer Ventures Acquisition Corporation	KYG8772L1216	TVACU
-a5	Daedalus Special Acquisition Corp. Units	KYG2616C1244	DSACU
-a5	Drugs Made In America Acquisition II Corp.	KYG2851K1040	DMII
-a5	Aldabra 4 Liquidity Opportunity Vehicle Inc.	KYG019001026	ALOV
-a5	International General Insurance Holdings Ltd.	BMG4809J1062	IGIC
-a5	General Catalyst Global Resilience Merger Corp.	KYG3793T1040	GCGR
-p5	Capital Clean Energy Carriers Corp. Common Share	MHY004081078	CCEC
+a5	Oyster Enterprises II Acquisition Corp		OYSE
+a5	Thunder Bridge Capital Partners V Ltd.		TBCV
+a5	Thayer Ventures Acquisition Corporation		TVACU
+a5	Daedalus Special Acquisition Corp. Units		DSACU
+a5	Drugs Made In America Acquisition II Corp.		DMII
+a5	Aldabra 4 Liquidity Opportunity Vehicle Inc.		ALOV
+a5	International General Insurance Holdings Ltd.		IGIC
+a5	General Catalyst Global Resilience Merger Corp.		GCGR
+p5	Capital Clean Energy Carriers Corp. Common Share		CCEC
 a5	Nexxen International Ltd. American Depository Shares	IL0012165630	NEXN
 p5	Polestar Automotive Holding UK PLC Class C-1 ADS (ADW)		PSNYW
 a5	Falcon's Beyond Global Inc. 8% Series A Preferred Stock		FBYDP
-p5	Imperial Petroleum Inc. 8.75% Series A Cumulative Redeemable Perpetual Preferred Shares	MHY3894J1120	IMPPP
+p5	Imperial Petroleum Inc. 8.75% Series A Cumulative Redeemable Perpetual Preferred Shares		IMPPP
 a5	Adamas Trust Inc. 8.00% Series D Fixed-to-Floating Rate Cumulative Redeemable Preferred Stock		ADAMN
 a5	Adamas Trust Inc. 7.875% Series E Fixed-to-Floating Rate Cumulative Redeemable Preferred Stock		ADAMM
 a5	Adamas Trust Inc. 7.000% Series G Cumulative Redeemable Preferred Stock $0.01 par value per share		ADAMZ
 a5	Adamas Trust Inc. 6.875% Series F Fixed-to-Floating Rate Cumulative Redeemable Preferred Stock $0.01 par value per share		ADAML
-a5	VTEX	KYG9470A1022	VTEX
-a5	AGI Inc	KYG0118C1050	AGBK
-a5	CI&T Inc	KYG213071064	CINT
+a5	VTEX		VTEX
+a5	AGI Inc		AGBK
+a5	CI&T Inc		CINT
 p5	Dole plc	IE0003LFZ4U7	DOLE
 p5	Adient plc	IE00BD845X29	ADNT
-a5	Sinda Ltd.	KYG815691087	SIND
+a5	Sinda Ltd.		SIND
 a5	Centerspace		CSR
-a5	OFG Bancorp	PR67103X1020	OFG
-a5	Bladex, Inc.	PAP169941328	BLX
+a5	OFG Bancorp		OFG
+a5	Bladex, Inc.		BLX
 a5	DRDGOLD Ltd.	ZAE000058723	DRD
 a5	Clarivate Plc	JE00BJJN4441	CLVT
-a5	EVERTEC, Inc.	PR30040P1032	EVTC
-a5	FLEX LNG Ltd.	BMG359472021	FLNG
-a5	Costamare Inc.	MHY1771G1026	CMRE
-a5	Costamare Inc.	MHY1771G1109	CMRE-PB
-a5	Costamare Inc.	MHY1771G1281	CMRE-PC
-a5	Costamare Inc.	MHY1771G1364	CMRE-PD
-a5	Herbalife Ltd.	KYG4412G1010	HLF
+a5	EVERTEC, Inc.		EVTC
+a5	FLEX LNG Ltd.		FLNG
+a5	Costamare Inc.		CMRE
+a5	Costamare Inc.		CMRE-PB
+a5	Costamare Inc.		CMRE-PC
+a5	Costamare Inc.		CMRE-PD
+a5	Herbalife Ltd.		HLF
 a5	Riskified Ltd.	IL0011786493	RSKD
 a5	Similarweb Ltd.	IL0011751653	SMWB
-a5	Nomad Foods Ltd.	VGG6564A1057	NOMD
-a5	SilverBox Corp V	KYG8148S1075	SBXE
+a5	Nomad Foods Ltd.		NOMD
+a5	SilverBox Corp V		SBXE
 a5	Titan America SA	BE6360403164	TTAM
 a5	Alexander's, Inc.	DE0005032007	ALX
 a5	Brightstar Lottery		BRSL
-p5	GasLog Partners LP	MHY2687W1167	GLOP-PA
-p5	GasLog Partners LP	MHY2687W1241	GLOP-PB
-p5	GasLog Partners LP	MHY2687W1324	GLOP-PC
-a5	Safe Bulkers, Inc.	MHY7388L1039	SB
-a5	Teekay Corporation	BMG8726T1053	TK
-p5	Diana Shipping Inc.	MHY2066G1044	DSX
+p5	GasLog Partners LP		GLOP-PA
+p5	GasLog Partners LP		GLOP-PB
+p5	GasLog Partners LP		GLOP-PC
+a5	Safe Bulkers, Inc.		SB
+a5	Teekay Corporation		TK
+p5	Diana Shipping Inc.		DSX
 p5	Nexa Resources S.A.	LU1701428291	NEXA
-a5	SFL Corporation Ltd	BMG7738W1064	SFL
+a5	SFL Corporation Ltd		SFL
 a5	The Southern Company		SONN
 a5	Genius Sports Limited	GG00BMF1JR16	GENI
-a5	Ardmore Shipping Corp.	MHY0207T1001	ASC
-a5	Capri Holdings Limited	VGG1890L1076	CPRI
-p5	Global Ship Lease, Inc.	MHY271836006	GSL
-a5	Global Ship Lease, Inc.	MHY271831213	GSL-PB
-a5	Metals Acquisition Corp	KYG604201098	MTAL
-a5	Navigator Holdings Ltd.	MHY621321089	NVGS
-a5	Expro Group Holdings N.V.	KYG3314M1096	XPRO
-a5	KNOT Offshore Partners LP	MHY481251012	KNOP
-a5	MOZAYYX Acquisition Corp.	KYG631131078	MZYX
+a5	Ardmore Shipping Corp.		ASC
+a5	Capri Holdings Limited		CPRI
+p5	Global Ship Lease, Inc.		GSL
+a5	Global Ship Lease, Inc.		GSL-PB
+a5	Metals Acquisition Corp		MTAL
+a5	Navigator Holdings Ltd.		NVGS
+a5	Expro Group Holdings N.V.		XPRO
+a5	KNOT Offshore Partners LP		KNOP
+a5	MOZAYYX Acquisition Corp.		MZYX
 a5	Shoulder Innovations Inc.		SI
-a5	Colombier Acquisition Corp.	KYG2284A1031	CLBR
+a5	Colombier Acquisition Corp.		CLBR
 a5	Presidio Production Company		FTW
-a5	Safeguard Acquisition Corp.	KYG776761077	SAC
-a5	Ares Acquisition Corporation	KYG3303U1040	AAC
-a5	Fresh Del Monte Produce Inc.	KYG367381053	DMC
-a5	FutureCrest Acquisition Corp.	KYG3730U1076	FCRS
-a5	Pyrophyte Acquisition Corp. II	KYG7309T1022	PAII
-a5	Rice Acquisition Corporation 3	KYG7553X1060	KRSP
-a5	Jena Acquisition Corporation II	KYG5093B1059	JENA
-a5	Genco Shipping & Trading Limited	MHY2685T1313	GNK
-p5	Tsakos Energy Navigation Limited	BMG9108L1735	TEN
-a5	Bain Capital GSS Investment Corp.	KYG0R78B1061	BCSS
-a5	EQV Ventures Acquisition Corp. II	KYG3106Q1029	EVAC
-a5	Alussa Energy Acquisition Corp. II	KYG0233J1004	ALUB
-a5	China Yuchai International Limited	BMG210821051	CYD
-a5	Costamare Bulkers Holdings Limited	MHY2001C1012	CMDB
-a5	ASA Gold and Precious Metals Limited	BMG3156P1032	ASA
-a5	Arcos Dorados Holdings, Inc. Class A	VGG0457F1071	ARCO
+a5	Safeguard Acquisition Corp.		SAC
+a5	Ares Acquisition Corporation		AAC
+a5	Fresh Del Monte Produce Inc.		DMC
+a5	FutureCrest Acquisition Corp.		FCRS
+a5	Pyrophyte Acquisition Corp. II		PAII
+a5	Rice Acquisition Corporation 3		KRSP
+a5	Jena Acquisition Corporation II		JENA
+a5	Genco Shipping & Trading Limited		GNK
+p5	Tsakos Energy Navigation Limited		TEN
+a5	Bain Capital GSS Investment Corp.		BCSS
+a5	EQV Ventures Acquisition Corp. II		EVAC
+a5	Alussa Energy Acquisition Corp. II		ALUB
+a5	China Yuchai International Limited		CYD
+a5	Costamare Bulkers Holdings Limited		CMDB
+a5	ASA Gold and Precious Metals Limited		ASA
+a5	Arcos Dorados Holdings, Inc. Class A		ARCO
 a5	Betterware de Mexico, S.A.B. de C.V.	MX00BW020002	BWMX
-a5	The Bank of N.T. Butterfield & Son Limited	BMG0772R2087	NTB
-a5	American Exceptionalism Acquisition Corp. A	KYG0273J1013	AEXA
+a5	The Bank of N.T. Butterfield & Son Limited		NTB
+a5	American Exceptionalism Acquisition Corp. A		AEXA
 a5	BlackRock Technology and Private Equity Term Trust		BTX
 a5	Mach Natural Resources LP Common Units representing Limited Partner Interests		MNR
 a5	Zoar Limited		ZOAR
-a5	Enigmatig Limited	KYG3066T1040	EGG
-a5	IMC Rare Earths Ltd	KYG472811036	IMC
-a5	Legato Merger Corp.	KYG7318R1056	LEGO
+a5	Enigmatig Limited		EGG
+a5	IMC Rare Earths Ltd		IMC
+a5	Legato Merger Corp.		LEGO
 a7	Arq Inc.		ARQ
 a7	CHS Inc.		CHSCL
 a7	CHS Inc.		CHSCM
@@ -4530,347 +4530,347 @@ a7	New England Realty Associates Limited Partnership		NEN
 a7	Wells Fargo Advantage Utilities and High Income Fund		ERH
 a7	Neuberger Berman Real Estate Securities Income Fund Inc.		NRO
 a7	Rantizo		RNTZ
-a7	FST Corp.	KYG3R23E1004	KBSX
-p7	GDEV Inc.	VGG6529J2092	GDEV
-a7	CTW Cayman	KYG2589A1058	CTW
-p7	Toro Corp.	MHY8900D1085	TORO
+a7	FST Corp.		KBSX
+p7	GDEV Inc.		GDEV
+a7	CTW Cayman		CTW
+p7	Toro Corp.		TORO
 a7	Amaero Inc.		AMRO
-a7	Aperture AC	KYG0474D1016	APUR
+a7	Aperture AC		APUR
 a7	Corvex Inc.		MOVE
 a7	Merlin Inc.		MRLN
 a7	RADCOM Ltd.	IL0010826688	RDCM
-a7	BitFuFu Inc.	KYG1152A1040	FUFU
-p7	EuroDry Ltd.	MHY235081079	EDRY
+a7	BitFuFu Inc.		FUFU
+p7	EuroDry Ltd.		EDRY
 p7	InflaRx N.V.	NL0012661870	IFRX
 a7	PolyPid Ltd.	IL0011326795	PYPD
-a7	Roadzen Inc.	VGG7606H1082	RDZN
-a7	Robo.ai Inc.	KYG6693P1220	AIIO
+a7	Roadzen Inc.		RDZN
+a7	Robo.ai Inc.		AIIO
 a7	Silicom Ltd.	IL0010826928	SILC
-a7	TOYO Co. Ltd	KYG8976D1079	TOYO
+a7	TOYO Co. Ltd		TOYO
 a7	Turbogen Ltd	IL0011817421	TRBG
 p7	AI OKTO CORP.		AIOK
 a7	Compugen Ltd.	IL0010852080	CGEN
-a7	UTime Limited	KYG9411M1574	FXHO
-a7	Xsolla SPAC 1	KYG9833K1022	XSLL
-a7	AIOS Tech Inc.	VGG6593L1307	AIOS
-a7	BGM Group Ltd.	KYG7307E1310	BGM
+a7	UTime Limited		FXHO
+a7	Xsolla SPAC 1		XSLL
+a7	AIOS Tech Inc.		AIOS
+a7	BGM Group Ltd.		BGM
 a7	Braiin Limited	AU0000424897	BRAI
 a7	MediWound Ltd.	IL0011316309	MDWD
 a7	MindForge Inc.		MF
-a7	Apollomics Inc.	KYG0411D1236	APLM
+a7	Apollomics Inc.		APLM
 a7	AudioCodes Ltd.	IL0010829658	AUDC
-a7	HomesToLife Ltd	KYG458061093	HTLM
-p7	StealthGas Inc.	MHY816691064	GASS
-a7	MasterBeef Group	KYG6001H1011	MB
+a7	HomesToLife Ltd		HTLM
+p7	StealthGas Inc.		GASS
+a7	MasterBeef Group		MB
 a7	StablecoinX Inc.		USDE
 a7	Superplanet Inc.		SUPA
-a7	Zura Bio Limited	KYG9TY5A1016	ZURA
-a7	Bit Digital, Inc.	KYG1144A1058	BTBT
-a7	GigCapital8 Corp.	KYG3864J1004	GIW
-a7	Hongli Group Inc.	KYG4594M1087	HLP
+a7	Zura Bio Limited		ZURA
+a7	Bit Digital, Inc.		BTBT
+a7	GigCapital8 Corp.		GIW
+a7	Hongli Group Inc.		HLP
 a7	Lion Copper Corp.		LCU
 a7	SCHMID Group N.V.	NL00150021T1	SHMD
-a7	Arqit Quantum Inc.	KYG0567U1278	ARQQ
-a7	Jyong Biotech Ltd.	KYG831161065	MENS
+a7	Arqit Quantum Inc.		ARQQ
+a7	Jyong Biotech Ltd.		MENS
 a7	QTREX Quantum Ltd.	IL0011715781	QTEX
 p7	Quantum Cyber N.V.		QUCY
-a7	Swvl Holdings Corp	VGG863021256	SWVL
-a7	Yatra Online, Inc.	KYG983381099	YTRA
+a7	Swvl Holdings Corp		SWVL
+a7	Yatra Online, Inc.		YTRA
 a7	Aptera Motors Corp.		SEV
-a7	BitVentures Limited	KYG4691A1141	BVC
+a7	BitVentures Limited		BVC
 a7	Huckleberry.ai Inc.		HUCK
 a7	OKYO Pharma Limited	GG00BMFG5F62	OKYO
-a7	Baozun, Inc. Class A	KYG0891M1069	BZUN
+a7	Baozun, Inc. Class A		BZUN
 p7	Coincheck Group N.V.	NL0015002BV9	CNCK
-a7	Garden Stage Limited	KYG3730L1317	GSIW
-a7	IG Acquisition Corp.	KYG4924G1029	IGAC
-a7	IG Acquisition Corp.	KYG4924G1284	IGACU
-a7	Kaixin Auto Holdings	KYG5223X1759	KXIN
-a7	Newegg Commerce Inc.	VGG6483G2099	NEGG
-a7	Wilco 63 Corporation	KYG9640P1046	WLCO
-a7	1RT Acquisition Corp.	KYG6757R1056	ONCH
-a7	ATIF Holdings Limited	VGG0602B1186	AUC
-a7	Able View Global Inc.	KYG1149B1086	ABLV
-a7	BHAV Acquisition Corp	KYG1R59W1019	BHAV
+a7	Garden Stage Limited		GSIW
+a7	IG Acquisition Corp.		IGAC
+a7	IG Acquisition Corp.		IGACU
+a7	Kaixin Auto Holdings		KXIN
+a7	Newegg Commerce Inc.		NEGG
+a7	Wilco 63 Corporation		WLCO
+a7	1RT Acquisition Corp.		ONCH
+a7	ATIF Holdings Limited		AUC
+a7	Able View Global Inc.		ABLV
+a7	BHAV Acquisition Corp		BHAV
 a7	Bradbury Capital Inc.		BBCI
 a7	Ceragon Networks Ltd.	IL0010851660	CRNT
-a7	EGH Acquisition Corp.	KYG2946P1000	EGHA
-a7	GIBO Holdings Limited	KYG386171337	GIBO
-a7	NMP Acquisition Corp.	KYG6375X1043	NMP
+a7	EGH Acquisition Corp.		EGHA
+a7	GIBO Holdings Limited		GIBO
+a7	NMP Acquisition Corp.		NMP
 a7	RedCloud Holdings plc	GB00BMCD0001	RCT
-a7	Xterax Corporation II	KYG5226N1097	XTER
-a7	Blue Acquisition Corp.	KYG1331A1085	BACC
-a7	JAB Acquisition Corp I	KYG500041036	ATLQ
-a7	Julong Holding Limited	KYG5500K1022	JLHL
-a7	Megan Holdings Limited	KYG5980E1136	MGN
-a7	Peace Acquisition Corp	KYG6956D1051	PECE
+a7	Xterax Corporation II		XTER
+a7	Blue Acquisition Corp.		BACC
+a7	JAB Acquisition Corp I		ATLQ
+a7	Julong Holding Limited		JLHL
+a7	Megan Holdings Limited		MGN
+a7	Peace Acquisition Corp		PECE
 a7	Pono Capital Four Inc.		PONO
-a7	QDRO Acquisition Corp.	KYG7310E1026	QADR
-a7	RMG ML Sports Holdings	KYG7610P1046	SHOT
-a7	TCGX Acquisition Corp.	KYG8708J1094	TCGX
-a7	Amanat Acquisition Corp	KYG0375M1015	AMAN
-a7	Apogee Acquisition Corp	KYG041261010	AACP
+a7	QDRO Acquisition Corp.		QADR
+a7	RMG ML Sports Holdings		SHOT
+a7	TCGX Acquisition Corp.		TCGX
+a7	Amanat Acquisition Corp		AMAN
+a7	Apogee Acquisition Corp		AACP
 a7	Avere Therapeutics Inc.		AVRX
 a7	Azora Therapeutics Inc.		AZR
 a7	Big Sky Industrial Inc.		BSIN
-a7	Cayson Acquisition Corp	KYG1993W1096	CAPN
-a7	Dynamix Corporation III	KYG2949T1094	DNMX
-a7	Emmis Acquisition Corp.	KYG3037D1051	EMIS
-a7	Eureka Acquisition Corp	KYG321681093	EURK
-a7	GCL Global Holdings Ltd	KYG3777K1031	GCL
-p7	Globus Maritime Limited	MHY272651263	GLBS
-p7	Imperial Petroleum Inc.	MHY3894J1872	IMPP
-a7	Long Table Growth Corp.	KYG5701H1065	LTGR
-a7	Miluna Acquisition Corp	KYG6180J1004	MMTX
-a7	Muzero Acquisition Corp	KYG8775A1067	MUZE
-a7	OneIM Acquisition Corp.	KYG6S74K1067	OIM
-a7	ProCap Acquisition Corp	KYG7257A1058	PCAP
+a7	Cayson Acquisition Corp		CAPN
+a7	Dynamix Corporation III		DNMX
+a7	Emmis Acquisition Corp.		EMIS
+a7	Eureka Acquisition Corp		EURK
+a7	GCL Global Holdings Ltd		GCL
+p7	Globus Maritime Limited		GLBS
+p7	Imperial Petroleum Inc.		IMPP
+a7	Long Table Growth Corp.		LTGR
+a7	Miluna Acquisition Corp		MMTX
+a7	Muzero Acquisition Corp		MUZE
+a7	OneIM Acquisition Corp.		OIM
+a7	ProCap Acquisition Corp		PCAP
 p7	ProQR Therapeutics N.V.	NL0010872495	PRQR
-a7	RF Acquisition Corp III	KYG7537X1079	RFAM
+a7	RF Acquisition Corp III		RFAM
 a7	Remix Therapeutics Inc.		RMTX
-a7	Soren Acquisition Corp.	KYG8274J1031	SORN
-a7	Stellar V Capital Corp.	KYG8475V1032	SVCC
-a7	Tavia Acquisition Corp.	KYG868801047	TAVI
-a7	ZJK Industrial Co. Ltd.	KYG98Y9E1025	ZJK
-a7	Aeon Acquisition I Corp.	KYG0R30P1021	AESP
-a7	BOA Acquisition Corp. II	KYG1R08A1017	THEO
-a7	FACT II Acquisition Corp	KYG329011038	FACT
-a7	GOWell Energy Technology	KYG4067B1005	GOW
-a7	GSR IV Acquisition Corp.	KYG4R12K1073	GSRF
-a7	HCM IV Acquisition Corp.	KYG4365S1021	HACQ
-a7	Indigo Acquisition Corp.	KYG4791J1067	INAC
-a7	Irenic Acquisition Corp.	KYG4939F1072	IACQ
+a7	Soren Acquisition Corp.		SORN
+a7	Stellar V Capital Corp.		SVCC
+a7	Tavia Acquisition Corp.		TAVI
+a7	ZJK Industrial Co. Ltd.		ZJK
+a7	Aeon Acquisition I Corp.		AESP
+a7	BOA Acquisition Corp. II		THEO
+a7	FACT II Acquisition Corp		FACT
+a7	GOWell Energy Technology		GOW
+a7	GSR IV Acquisition Corp.		GSRF
+a7	HCM IV Acquisition Corp.		HACQ
+a7	Indigo Acquisition Corp.		INAC
+a7	Irenic Acquisition Corp.		IACQ
 a7	Opportunity Bancorp Inc.		OBMT
-a7	Origin Investment Corp I	KYG677511001	ORIQ
-a7	Prenetics Global Limited	KYG722451229	PRE
-a7	Proem Acquisition Corp I	KYG7341A1031	PAAC
-a7	Sizzle Acquisition Corp.	KYG8193F1090	SZZL
-a7	Abony Acquisition Corp. I	KYG005821098	AACO
-a7	BurTech Acquisition Corp.	KYG1810A1085	BRKH
-a7	JATT III Acquisition Corp	KYG5080G1091	JTTT
+a7	Origin Investment Corp I		ORIQ
+a7	Prenetics Global Limited		PRE
+a7	Proem Acquisition Corp I		PAAC
+a7	Sizzle Acquisition Corp.		SZZL
+a7	Abony Acquisition Corp. I		AACO
+a7	BurTech Acquisition Corp.		BRKH
+a7	JATT III Acquisition Corp		JTTT
 a7	Narragansett Bancorp Inc.		NARA
-a7	Paloma Acquisition Corp I	KYG6881J1022	PALO
-a7	Patriot Acquisition Corp.	KYG6951A1067	PTAC
-a7	Plum Acquisition Corp. IV	KYG7134A1040	PLMK
+a7	Paloma Acquisition Corp I		PALO
+a7	Patriot Acquisition Corp.		PTAC
+a7	Plum Acquisition Corp. IV		PLMK
 a7	Sunrise Realty Trust Inc.		SUNS
-a7	Tiziana Life Sciences PLC	BMG889121031	TLSA
+a7	Tiziana Life Sciences PLC		TLSA
 a7	Valor Energy Incorporated		VAI
-a7	X3 Acquisition Corp. Ltd.	KYG9831H1011	XCBE
-a7	Armada Acquisition Corp. I	KYG0R38M1018	AACI
-a7	Atlas Trinity Tech Limited	VGG7385S1193	ATTT
-a7	Bluemount Holdings Limited	KYG1194L1187	BMHL
-a7	Bluerock Acquisition Corp.	KYG1352R1056	BLRK
-a7	Catalyst Acquisition Corp.	KYG1955J1040	CATL
-a7	Eastern International Ltd.	KYG2907P1072	ELOG
-a7	ITHAX Acquisition Corp III	KYG4977S1021	ITHA
-a7	Keystone Acquisition Corp.	KYG525391069	KEYY
-a7	Mercator Acquisition Corp.	KYG6004M1078	MRCO
-a7	NewHold Investment Corp IV	KYG6486G1073	NHIV
-a7	Roma Green Finance Limited	KYG7633Y1089	ROMA
-a7	SL Science Holding Limited	KYG8191L1169	SLBT
-a7	UY Scuti Acquisition Corp.	KYG93Y0A1045	UYSC
-a7	Cambridge Acquisition Corp.	KYG1871M1087	CAQ
-a7	Chenghe Acquisition III Co.	KYG2086N1051	CHEC
-a7	Flag Ship Acquisition Corp.	KYG3530C1096	FSHP
-a7	Galata Acquisition Corp. II	KYG3R25N1084	LATA
-a7	Gesher Acquisition Corp. II	KYG3852D1079	GSHR
-a7	Happy City Holdings Limited	VGG4337R1091	HCHL
-a7	Helix Acquisition Corp. III	KYG4444S1075	HLXC
-a7	Insight Digital Partners II	KYG4814G1055	DYOR
-p7	LaFayette Acquisition Corp.	KYG534261055	LAFA
-a7	Magnitude International Ltd	KYG57Y0E1004	MAGH
-a7	Maywood Acquisition Corp. 2	KYG5T1171020	MYX
-a7	Oceanhawk Acquisition Corp.	KYG6722R1074	OHAC
-a7	Starry Sea Acquisition Corp	KYG8559L1124	SSEA
+a7	X3 Acquisition Corp. Ltd.		XCBE
+a7	Armada Acquisition Corp. I		AACI
+a7	Atlas Trinity Tech Limited		ATTT
+a7	Bluemount Holdings Limited		BMHL
+a7	Bluerock Acquisition Corp.		BLRK
+a7	Catalyst Acquisition Corp.		CATL
+a7	Eastern International Ltd.		ELOG
+a7	ITHAX Acquisition Corp III		ITHA
+a7	Keystone Acquisition Corp.		KEYY
+a7	Mercator Acquisition Corp.		MRCO
+a7	NewHold Investment Corp IV		NHIV
+a7	Roma Green Finance Limited		ROMA
+a7	SL Science Holding Limited		SLBT
+a7	UY Scuti Acquisition Corp.		UYSC
+a7	Cambridge Acquisition Corp.		CAQ
+a7	Chenghe Acquisition III Co.		CHEC
+a7	Flag Ship Acquisition Corp.		FSHP
+a7	Galata Acquisition Corp. II		LATA
+a7	Gesher Acquisition Corp. II		GSHR
+a7	Happy City Holdings Limited		HCHL
+a7	Helix Acquisition Corp. III		HLXC
+a7	Insight Digital Partners II		DYOR
+p7	LaFayette Acquisition Corp.		LAFA
+a7	Magnitude International Ltd		MAGH
+a7	Maywood Acquisition Corp. 2		MYX
+a7	Oceanhawk Acquisition Corp.		OHAC
+a7	Starry Sea Acquisition Corp		SSEA
 p7	Terra Innovatum Global N.V.	NL0015002Q12	NKLR
 a7	VivoPower International PLC	GB00BD3VDH82	VIVO
-a7	Yorkville Acquisition Corp.	KYG986591165	MCGA
-a7	ARC Group Acquisition I Corp	VGG244981186	ARCL
-a7	AmperCap Acquisition Company	KYG0344N1079	APMC
-a7	Blue Water Acquisition Corp.	KYG1368E1061	BLUW
-a7	CBAK Energy Technology, Inc.	KYG200801002	CBAT
-a7	Collective Acquisition Corp.	KYG2867S1093	CCAQ
-a7	FG Imperii Acquisition Corp.	KYG3R41C1020	FGII
-a7	OMS Energy Technologies Inc.	KYG6755S1057	OMSE
-a7	Praetorian Acquisition Corp.	KYG7S17G1039	PTOR
-a7	Republic Power Group Limited	VGG7523E1390	RPGL
-a7	SPACSphere Acquisition Corp.	KYG8T0881094	SSAC
-a7	SUMA Acquisition Corporation	KYG8557R1039	SUMA
-a7	WISeSat.Space Holdings Corp.	VGG9723W1095	SAIQ
-a7	Alpex Acquisition Corporation	KYG633251072	ALPX
-a7	BEST SPAC I Acquisition Corp.	VGG1069P1036	BSAA
-a7	Cal Redwood Acquisition Corp.	KYG175641086	CRAQ
-a7	Cantor Equity Partners I Inc.	KYG1827K1076	CEPO
-a7	Cantor Equity Partners V Inc.	KYG1828S1093	CEPV
-a7	Future Money Acquisition Corp	KYG3700S1084	FMAC
-a7	Global Mofy Metaverse Limited	KYG3937M2059	GMM
-a7	Gorilla Technology Group Inc.	KYG4000K1756	GRRR
-a7	Iron Dome Acquisition I Corp.	KYG4949K1040	IDAC
-a7	Perimeter Acquisition Corp. I	KYG7010A1296	PMTR
-a7	Space Asset Acquisition Corp.	KYG8375S1012	SAAQ
-a7	Super X AI Technology Limited	VGG5294K1104	SUPX
-a7	Three Lions Acquisition Corp.	KYG887651050	TLAC
-a7	Wintergreen Acquisition Corp.	KYG9717M1096	WTG
-a7	ACP Holdings Acquisition Corp.	KYG0113G1010	ACGC
-a7	AMR Resources Acquisition Corp	KYG034561038	AMAC
-a7	Alpha Technology Group Limited	VGG0232G1155	ATGL
-a7	Cantor Equity Partners VI Inc.	KYG1828R1011	CEPS
-a7	ClearThink 1 Acquisition Corp.	KYG2294A1013	CTAA
-a7	FACT II Acquisition Corp. Unit	KYG329011111	FACTU
-a7	FIGX Capital Acquisition Corp.	KYG3473K1004	FIGX
-a7	Fifth Wall Acquisition Corp. I	KYG370731062	FWAC
-a7	Hall Chadwick Acquisition Corp	KYG423861056	HCAC
-a7	Origin Investment Corp I Units	KYG677511183	ORIQU
+a7	Yorkville Acquisition Corp.		MCGA
+a7	ARC Group Acquisition I Corp		ARCL
+a7	AmperCap Acquisition Company		APMC
+a7	Blue Water Acquisition Corp.		BLUW
+a7	CBAK Energy Technology, Inc.		CBAT
+a7	Collective Acquisition Corp.		CCAQ
+a7	FG Imperii Acquisition Corp.		FGII
+a7	OMS Energy Technologies Inc.		OMSE
+a7	Praetorian Acquisition Corp.		PTOR
+a7	Republic Power Group Limited		RPGL
+a7	SPACSphere Acquisition Corp.		SSAC
+a7	SUMA Acquisition Corporation		SUMA
+a7	WISeSat.Space Holdings Corp.		SAIQ
+a7	Alpex Acquisition Corporation		ALPX
+a7	BEST SPAC I Acquisition Corp.		BSAA
+a7	Cal Redwood Acquisition Corp.		CRAQ
+a7	Cantor Equity Partners I Inc.		CEPO
+a7	Cantor Equity Partners V Inc.		CEPV
+a7	Future Money Acquisition Corp		FMAC
+a7	Global Mofy Metaverse Limited		GMM
+a7	Gorilla Technology Group Inc.		GRRR
+a7	Iron Dome Acquisition I Corp.		IDAC
+a7	Perimeter Acquisition Corp. I		PMTR
+a7	Space Asset Acquisition Corp.		SAAQ
+a7	Super X AI Technology Limited		SUPX
+a7	Three Lions Acquisition Corp.		TLAC
+a7	Wintergreen Acquisition Corp.		WTG
+a7	ACP Holdings Acquisition Corp.		ACGC
+a7	AMR Resources Acquisition Corp		AMAC
+a7	Alpha Technology Group Limited		ATGL
+a7	Cantor Equity Partners VI Inc.		CEPS
+a7	ClearThink 1 Acquisition Corp.		CTAA
+a7	FACT II Acquisition Corp. Unit		FACTU
+a7	FIGX Capital Acquisition Corp.		FIGX
+a7	Fifth Wall Acquisition Corp. I		FWAC
+a7	Hall Chadwick Acquisition Corp		HCAC
+a7	Origin Investment Corp I Units		ORIQU
 a7	Rank One Computing Corporation		ROC
 a7	Retension Pharmaceuticals Inc.		RTSN
-a7	Tailwind 2.0 Acquisition Corp.	KYG8662J1114	TDWD
-a7	Cantor Equity Partners VII Inc.	KYG1828W1006	CAES
-a7	Cartesian Growth Corporation IV	KYG193161018	CGCF
-a7	Collective Acquisition Corp. II	KYG227411058	CAII
-a7	Digital Asset Acquisition Corp.	KYG2868C1033	DAAQ
-a7	Heidmar Maritime Holdings Corp.	MHY3130D1013	HMR
-a7	Illumination Acquisition Corp I	KYG470AU1004	ILLU
-a7	LF Capital Acquisition Corp. II	KYG5414D1034	LFAC
-a7	Lake Superior Acquisition Corp.	VGG5354C1077	LKSP
-a7	Lakeshore Acquisition III Corp.	KYG5353S1030	LCCC
-a7	Leishen Energy Holding Co. Ltd.	KYG5462C1069	LSE
-a7	NorthStrive Acquisition Corp I.	KYG6659W1033	NSAI
-a7	Quantumsphere Acquisition Corp.	KYG7387B1068	QUMS
-a7	Rainier Acquisition Corporation	KYG735911029	RNAQ
-a7	Range Capital Acquisition Corp.	KYG7375C1087	RANG
-a7	Roman DBDR Acquisition Corp. II	KYG7633M1042	DRDB
-a7	Silver Pegasus Acquisition Corp	KYG8192J1022	SPEG
-a7	Art Technology Acquisition Corp.	KYG0579E1035	ARTC
-a7	Concorde International Group Ltd	VGG2452S1002	CIGL
-a7	FortuneX Acquisition Corporation	KYG3645W1078	FXAC
-a7	Freedom Metals Acquisition Corp.	KYG255071071	FDMM
-a7	K-Tech Solutions Company Limited	VGG5321F1009	KMRK
-a7	M Evo Global Acquisition Corp II	KYG6071J1022	MEVO
-a7	McKinley Acquisition Corporation	KYG6005T1013	MKLY
-a7	Research Alliance Corporation IV	KYG752281090	RACD
-a7	Silicon Valley Acquisition Corp.	KYG813061218	SVAQ
-a7	Willow Lane Acquisition Corp. II	KYG9675K1031	WLII
-a7	ZK International Group Co., Ltd.	VGG9892K2092	ZKIN
-a7	Activate Energy Acquisition Corp.	KYG0081J1031	AEAQ
+a7	Tailwind 2.0 Acquisition Corp.		TDWD
+a7	Cantor Equity Partners VII Inc.		CAES
+a7	Cartesian Growth Corporation IV		CGCF
+a7	Collective Acquisition Corp. II		CAII
+a7	Digital Asset Acquisition Corp.		DAAQ
+a7	Heidmar Maritime Holdings Corp.		HMR
+a7	Illumination Acquisition Corp I		ILLU
+a7	LF Capital Acquisition Corp. II		LFAC
+a7	Lake Superior Acquisition Corp.		LKSP
+a7	Lakeshore Acquisition III Corp.		LCCC
+a7	Leishen Energy Holding Co. Ltd.		LSE
+a7	NorthStrive Acquisition Corp I.		NSAI
+a7	Quantumsphere Acquisition Corp.		QUMS
+a7	Rainier Acquisition Corporation		RNAQ
+a7	Range Capital Acquisition Corp.		RANG
+a7	Roman DBDR Acquisition Corp. II		DRDB
+a7	Silver Pegasus Acquisition Corp		SPEG
+a7	Art Technology Acquisition Corp.		ARTC
+a7	Concorde International Group Ltd		CIGL
+a7	FortuneX Acquisition Corporation		FXAC
+a7	Freedom Metals Acquisition Corp.		FDMM
+a7	K-Tech Solutions Company Limited		KMRK
+a7	M Evo Global Acquisition Corp II		MEVO
+a7	McKinley Acquisition Corporation		MKLY
+a7	Research Alliance Corporation IV		RACD
+a7	Silicon Valley Acquisition Corp.		SVAQ
+a7	Willow Lane Acquisition Corp. II		WLII
+a7	ZK International Group Co., Ltd.		ZKIN
+a7	Activate Energy Acquisition Corp.		AEAQ
 a7	Agassi Sports Entertainment Corp.		AASE
-a7	Breeze Holdings Acquisition Corp.	KYG132271068	BREZ
-a7	Crown Reserve Acquisition Corp. I	KYG2574F1191	CRAC
-a7	General Purpose Acquisition Corp.	KYG3810N1060	GPAC
+a7	Breeze Holdings Acquisition Corp.		BREZ
+a7	Crown Reserve Acquisition Corp. I		CRAC
+a7	General Purpose Acquisition Corp.		GPAC
 a7	Pine Tree Acquisition Corp. Units		PAXGU
-a7	Quartzsea Acquisition Corporation	KYG7314B1041	QSEA
-a7	Range Capital Acquisition Corp II	KYG7375J1031	RNGT
-a7	Research Alliance Corporation III	KYG752261035	RACC
-a7	Snow Rothschild Acquisition Corp.	KYG8251A1094	ISNR
-a7	Spartacus Acquisition Corporation	KYG8303R1002	TMTS
-a7	Twelve Seas Investment Company II	KYG9145D1016	TWLV
-a7	Twelve Seas Investment Company II	KYG9145D1271	TWLVU
-a7	Vendome Acquisition Corporation I	KYG9580A1094	VNME
-a7	ARC Group Securities Acquisition I	KYG0511G1091	FJDI
-a7	American Drive Acquisition Company	KYG0R91M1053	ADAC
-a7	Bleichroeder Acquisition Corp. III	KYG1170M1069	BCCQ
-a7	Fortress Value Acquisition Corp. V	KYG3645T1040	FVAV
-a7	K2 Capital Acquisition Corporation	KYG5226B1059	KTWO
-a7	Market Technology Acquisition Corp	KYG58A7W1045	MTAK
-a7	Mountain Crest Acquisition 6 Corp.	VGG629801009	MCAH
-a7	Mountain Lake Acquisition Corp. II	KYG6301L1095	MLAA
-a7	Newbury Street II Acquisition Corp	KYG6439S1093	NTWO
-a7	OceanLight Acquisition Corporation	KYG8280M1087	OCLT
-a7	Pelican Acquisition II Corporation	KYG698221077	PLCI
-a7	Planet Image International Limited	KYG7122D1025	YIBO
-a7	Solarius Capital Acquisition Corp.	KYG826171046	SOCA
-a7	Southern Cross Acquisition I Corp.	KYG829341034	NCO
-a7	Spring Valley Acquisition Corp. IV	KYG8377G1055	SVIV
+a7	Quartzsea Acquisition Corporation		QSEA
+a7	Range Capital Acquisition Corp II		RNGT
+a7	Research Alliance Corporation III		RACC
+a7	Snow Rothschild Acquisition Corp.		ISNR
+a7	Spartacus Acquisition Corporation		TMTS
+a7	Twelve Seas Investment Company II		TWLV
+a7	Twelve Seas Investment Company II		TWLVU
+a7	Vendome Acquisition Corporation I		VNME
+a7	ARC Group Securities Acquisition I		FJDI
+a7	American Drive Acquisition Company		ADAC
+a7	Bleichroeder Acquisition Corp. III		BCCQ
+a7	Fortress Value Acquisition Corp. V		FVAV
+a7	K2 Capital Acquisition Corporation		KTWO
+a7	Market Technology Acquisition Corp		MTAK
+a7	Mountain Crest Acquisition 6 Corp.		MCAH
+a7	Mountain Lake Acquisition Corp. II		MLAA
+a7	Newbury Street II Acquisition Corp		NTWO
+a7	OceanLight Acquisition Corporation		OCLT
+a7	Pelican Acquisition II Corporation		PLCI
+a7	Planet Image International Limited		YIBO
+a7	Solarius Capital Acquisition Corp.		SOCA
+a7	Southern Cross Acquisition I Corp.		NCO
+a7	Spring Valley Acquisition Corp. IV		SVIV
 a7	Texas Ventures Acquisition IV Corp		TVIV
 p7	Altisource Portfolio Solutions S.A.	LU0445408270	ASPS
 a7	American Ocean Minerals Corporation		AOMC
-a7	Bluerock Acquisition Corp. II Units	KYG1195W1217	BRRKU
+a7	Bluerock Acquisition Corp. II Units		BRRKU
 a7	Clywedog Therapeutics Holdings Inc.		CLYD
-a7	Globa Terra Acquisition Corporation	KYG3933N1161	GTERA
-a7	Harvard Ave Acquisition Corporation	KYG4330A1031	HAVA
-a7	Hennessy Capital Investment Corp. V	KYG440551045	HCIC
-a7	Hennessy Capital Investment Corp. V	KYG440551128	HCICU
-a7	New Century Logistics (BVI) Limited	VGG646271137	NCEW
-a7	StoneBridge Acquisition Corporation	KYG850961080	APAC
-a7	Tribeca Strategic Acquisition Corp.	KYG904201038	BID
-a7	Antelope Enterprise Holdings Limited	VGG041JN1552	AEHL
-a7	Launchpad Cadenza Acquisition Corp I	KYG6001S1075	LPCV
-a7	Social Commerce Partners Corporation	KYG8254P1037	SCPQ
-a7	TRG Latin America Acquisitions Corp.	KYG9037S1093	TRGS
-a7	ChampionsGate Acquisition Corporation	KYG2124S1084	CHPG
-a7	Charlton Aria Acquisition Corporation	KYG9877L1077	CHAR
-a7	Jones Ventures INTL Acquisition1 Corp	KYG517761055	JONE
-a7	Meridian3 Industrials Aquisition Corp	KYG6029D1088	MIAC
-a7	Star Fashion Culture Holdings Limited	KYG8437Q1275	STFS
-a7	Vine Hill Capital Investment Corp. II	KYG9709D1097	VHCP
-a7	Yorkville International Capital Corp.	KYG986651050	YICC
-a7	Zhengye Biotechnology Holding Limited	KYG989MS1016	ZYBT
-a7	Drugs Made In America Acquisition Corp.	KYG2847J1040	DMAA
-a7	General Purpose Acquisition Corp. Units	KYG3810N1227	GPACU
-a7	Inflection Point Acquisition Corp. VIII	KYG479181003	IPHX
-a7	InterPrivate Investment Partners V Inc.	KYG490971010	IPVV
-a7	Forefront Tech Holdings Acquisition Corp	KYG3624C1069	FTHA
-a7	Future Vision II Acquisition Corporation	KYG370681069	FVN
-a7	Pantages Capital Acquisition Corporation	KYG8089R1002	PGAC
-a7	E-Home Household Service Holdings Limited	KYG2952X1613	EJH
-a7	Future Money Acquisition Corporation Units	KYG3700S1241	FMACU
-a7	Thayer Ventures Acquisition Corporation II	KYG878901027	TVAI
-a7	Oaktree Acquisition Corp. III Life Sciences	KYG6717R1048	OACC
-a7	Translational Development Acquisition Corp.	KYG9008W1050	TDAC
-a7	Translational Development Acquisition Corp.	KYG9008W1217	TDACU
-a7	Bitcoin Infrastructure Acquisition Corp Ltd.	KYG1143H1011	BIXI
+a7	Globa Terra Acquisition Corporation		GTERA
+a7	Harvard Ave Acquisition Corporation		HAVA
+a7	Hennessy Capital Investment Corp. V		HCIC
+a7	Hennessy Capital Investment Corp. V		HCICU
+a7	New Century Logistics (BVI) Limited		NCEW
+a7	StoneBridge Acquisition Corporation		APAC
+a7	Tribeca Strategic Acquisition Corp.		BID
+a7	Antelope Enterprise Holdings Limited		AEHL
+a7	Launchpad Cadenza Acquisition Corp I		LPCV
+a7	Social Commerce Partners Corporation		SCPQ
+a7	TRG Latin America Acquisitions Corp.		TRGS
+a7	ChampionsGate Acquisition Corporation		CHPG
+a7	Charlton Aria Acquisition Corporation		CHAR
+a7	Jones Ventures INTL Acquisition1 Corp		JONE
+a7	Meridian3 Industrials Aquisition Corp		MIAC
+a7	Star Fashion Culture Holdings Limited		STFS
+a7	Vine Hill Capital Investment Corp. II		VHCP
+a7	Yorkville International Capital Corp.		YICC
+a7	Zhengye Biotechnology Holding Limited		ZYBT
+a7	Drugs Made In America Acquisition Corp.		DMAA
+a7	General Purpose Acquisition Corp. Units		GPACU
+a7	Inflection Point Acquisition Corp. VIII		IPHX
+a7	InterPrivate Investment Partners V Inc.		IPVV
+a7	Forefront Tech Holdings Acquisition Corp		FTHA
+a7	Future Vision II Acquisition Corporation		FVN
+a7	Pantages Capital Acquisition Corporation		PGAC
+a7	E-Home Household Service Holdings Limited		EJH
+a7	Future Money Acquisition Corporation Units		FMACU
+a7	Thayer Ventures Acquisition Corporation II		TVAI
+a7	Oaktree Acquisition Corp. III Life Sciences		OACC
+a7	Translational Development Acquisition Corp.		TDAC
+a7	Translational Development Acquisition Corp.		TDACU
+a7	Bitcoin Infrastructure Acquisition Corp Ltd.		BIXI
 a7	FG Communities Holdings Inc. 8.00% Cumulative Preferred Stock		FGCPP
 a7	Auna SA	LU2791994721	AUNA
 p7	Orion S.A.	LU1092234845	OEC
-a7	Paysafe Limited	BMG6964L2062	PSFE
+a7	Paysafe Limited		PSFE
 a7	ADC Therapeutics SA	CH0499880968	ADCT
-p7	Diana Shipping Inc.	MHY2066G1127	DSX-PB
-a7	Scully Royalty Ltd.	KYG7T96K1077	SRL
+p7	Diana Shipping Inc.		DSX-PB
+a7	Scully Royalty Ltd.		SRL
 a7	Tronox Holdings plc	GB00BJT16S69	TROX
-a7	Copley Acquisition Corp	KYG242431008	COPL
-p7	Dynagas LNG Partners LP	MHY2188B1083	DLNG
-p7	Dynagas LNG Partners LP	MHY2188B1166	DLNG-PA
+a7	Copley Acquisition Corp		COPL
+p7	Dynagas LNG Partners LP		DLNG
+p7	Dynagas LNG Partners LP		DLNG-PA
 a7	Lifezone Metals Limited	IM00BLCY1J27	LZM
 a7	Nth Cycle Holdings Inc.		NTH
-a7	Rithm Acquisition Corp.	KYG757511004	RAC
-a7	Iris Acquisition Corp II	KYG4940M1096	IRAB
-a7	Shreya Acquisition Group	KYG8116J1058	SAGU
-a7	XFLH Capital Corporation	KYG9834D1079	XFLH
+a7	Rithm Acquisition Corp.		RAC
+a7	Iris Acquisition Corp II		IRAB
+a7	Shreya Acquisition Group		SAGU
+a7	XFLH Capital Corporation		XFLH
 a7	Fiverr International Ltd.	IL0011582033	FVRR
 a7	Rithm Property Trust Inc.		RPT RPT^C
 a7	Valens Semiconductor Ltd.	IL0011796880	VLN
-a7	West Enclave Merger Corp.	KYG9600E1070	WENC
-a7	APEX Tech Acquisition Inc.	KYG0R21F1057	TRAD
+a7	West Enclave Merger Corp.		WENC
+a7	APEX Tech Acquisition Inc.		TRAD
 a7	Quantum Space Inc. Class A-1		QSPC
-a7	Lanvin Group Holdings Limited	KYG5380J1004	LANV
-a7	Plutonian Acquisition Corp II	KYG713821083	PLUN
-a7	Quantum Leap Acquisition Corp	KYG731671015	QLEP
-a7	White Pearl Acquisition Corp.	VGG961931000	WPAC
-a7	Black Spade Acquisition III Co	KYG1154S1030	BIII
-a7	FutureCorp Space Acquisition 1	KYG373071086	FTRA
-a7	AA Mission Acquisition Corp. II	KYG1000S1093	YCY
-a7	Blue Water Acquisition Corp. IV	KYG1368A1040	BWIV
-a7	KPET Ultra Paceline Corporation	KYG531571068	KPET
-a7	Pinnacle Acquisition Corporation	KYG7115W1096	PNAQ
-a7	Vernal Capital Acquisition Corp.	KYG93Y7F1068	VECA
-a7	CH4 Natural Solutions Corporation	KYG2104X1016	MTNE
-a7	Soulpower Acquisition Corporation	KYG827451033	SOUL
+a7	Lanvin Group Holdings Limited		LANV
+a7	Plutonian Acquisition Corp II		PLUN
+a7	Quantum Leap Acquisition Corp		QLEP
+a7	White Pearl Acquisition Corp.		WPAC
+a7	Black Spade Acquisition III Co		BIII
+a7	FutureCorp Space Acquisition 1		FTRA
+a7	AA Mission Acquisition Corp. II		YCY
+a7	Blue Water Acquisition Corp. IV		BWIV
+a7	KPET Ultra Paceline Corporation		KPET
+a7	Pinnacle Acquisition Corporation		PNAQ
+a7	Vernal Capital Acquisition Corp.		VECA
+a7	CH4 Natural Solutions Corporation		MTNE
+a7	Soulpower Acquisition Corporation		SOUL
 a7	TGE Value Creative Solutions Corp		BEBE
-a7	GalaxyEdge Acquisition Corporation	KYG3710B1032	GLED
-a7	QuasarEdge Acquisition Corporation	KYG7315L1014	QRED
-a7	AI Infrastructure Acquisition Corp.	KYG013361095	AIIA
-a7	Starlink AI Acquisition Corporation	KYG8443M1024	OTAI
-a7	Samos Energy Acquisition Corporation	KYG7862H1074	SAMO
-a7	Ocean Capital Acquisition Corporation	VGG669031087	OCAC
-a7	Energy Transition Special Opportunities	KYG230171095	ETSS
-a7	Disciplined Growth Acquisition Corporation	KYG2775W1015	DGAC
-a7	Ticketplus Ltd.	KYG886131070	TP
-a7	Graf Global Corp.	KYG4036C1069	TONT
+a7	GalaxyEdge Acquisition Corporation		GLED
+a7	QuasarEdge Acquisition Corporation		QRED
+a7	AI Infrastructure Acquisition Corp.		AIIA
+a7	Starlink AI Acquisition Corporation		OTAI
+a7	Samos Energy Acquisition Corporation		SAMO
+a7	Ocean Capital Acquisition Corporation		OCAC
+a7	Energy Transition Special Opportunities		ETSS
+a7	Disciplined Growth Acquisition Corporation		DGAC
+a7	Ticketplus Ltd.		TP
+a7	Graf Global Corp.		TONT
 a7	Ellomay Capital Ltd.	IL0010826357	ELLO
 a7	Gunnison Copper Corp.		GUNN
-a7	United Acquisition Corp. I	KYG92ALM1085	UAC
-a7	Luda Technology Group Limited	KYG570191042	LUD
+a7	United Acquisition Corp. I		UAC
+a7	Luda Technology Group Limited		LUD
 a7	Modern Mining Technology Corp.		MDRN
-a7	Logistic Properties of the Americas	KYG5557R1092	LPA
+a7	Logistic Properties of the Americas		LPA
 a8	9F Inc.		JFU
 a8	FiEE Inc		FIEE
 a8	Xos Inc.		XOS
@@ -5617,568 +5617,568 @@ a8	American Shared Hospital Services		AMS
 a8	Southport Acquisition Corporation		PORT
 a8	Stablecoin Development Corporation		SDEV
 a8	Credit Suisse High Yield Bond Fund, Inc.		DHY
-a8	PTL LTD	VGG7377S1276	ZYN
-p8	C3is Inc.	MHY182844099	CISS
-a8	OFA Group	KYG6713S1140	OFAL
-a8	STAK Inc.	KYG840921160	STAK
-a8	Agroz Inc.	KYG0136M1197	AGRZ
+a8	PTL LTD		ZYN
+p8	C3is Inc.		CISS
+a8	OFA Group		OFAL
+a8	STAK Inc.		STAK
+a8	Agroz Inc.		AGRZ
 a8	BrenX Ltd.	IL0012008152	BRNX
 a8	Eltek Ltd.	IL0010828411	ELTK
 a8	Gauzy Ltd.	IL0012050121	GAUZ
-a8	Nexpu Ltd.	KYG8923U1296	DPU
+a8	Nexpu Ltd.		DPU
 p8	SVRN, Inc.		SVRN
 a8	Eocene Ltd.	IL0011313900	EOCN
-a8	Gogoro Inc.	KYG9491K1397	GGR
-p8	Rubico Inc.	MHY1250N1316	RUBI
-a8	Anghami Inc.	KYG0369L2004	ANGH
-a8	AsiaStrategy	KYG8946B1086	SORA
-a8	Datasea Inc.	VGG2659M1041	DTSS
+a8	Gogoro Inc.		GGR
+p8	Rubico Inc.		RUBI
+a8	Anghami Inc.		ANGH
+a8	AsiaStrategy		SORA
+a8	Datasea Inc.		DTSS
 a8	Enlivex Ltd.	IL0011319527	ENLV
 a8	Evogene Ltd.	IL0011050551	EVGN
-a8	Farmmi, Inc.	KYG332771495	FAMI
+a8	Farmmi, Inc.		FAMI
 a8	Giftify Inc.		GIFT
 a8	Immutep Ltd.	AU000000IMM6	IMMP
 p8	MDxHealth SA	BE0003844611	MDXH
 a8	NewcelX Ltd.	CH1442297896	NCEL
-a8	SANGRIX INC.	KYG216212095	SGRX
-a8	SIMPPLE LTD.	KYG8192U1159	SPPL
-a8	Taoping Inc.	VGG8675V1351	TAOP
-a8	YYForce Inc.	VGG9888Q1292	YFOR
+a8	SANGRIX INC.		SGRX
+a8	SIMPPLE LTD.		SPPL
+a8	Taoping Inc.		TAOP
+a8	YYForce Inc.		YFOR
 a8	Arbe Robotics	IL0011796625	ARBE
-a8	Aurelion Inc.	KYG7244A1278	AURE
-a8	DarkIris Inc.	KYG2657S1113	DKI
-a8	Eshallgo Inc.	KYG3121H1112	EHGO
-a8	INLIF LIMITED	KYG4808M1261	INLF
-a8	JIADE LIMITED	KYG7396L1370	JDZG
+a8	Aurelion Inc.		AURE
+a8	DarkIris Inc.		DKI
+a8	Eshallgo Inc.		EHGO
+a8	INLIF LIMITED		INLF
+a8	JIADE LIMITED		JDZG
 a8	Lifeward Ltd.	IL0011331076	LFWD
 a8	MBody AI Ltd.		MBAI
-a8	Nano Labs Ltd	KYG6391Y1281	NA
-a8	Quhuo Limited	KYG732641140	QH
+a8	Nano Labs Ltd		NA
+a8	Quhuo Limited		QH
 a8	SciSparc Ltd.	IL0010951403	SPRC
 a8	SuperCom Ltd.	IL0010830961	SPCB
-a8	TNL Mediagene	KYG8924F1393	TNMG
+a8	TNL Mediagene		TNMG
 a8	ALPS Group Inc		ALPS
 a8	Gelteq Limited	AU0000218109	GELS
 a8	InterCure Ltd.	IL0011063760	INCR
 a8	Locafy Limited	AU0000254476	LCFY
-a8	MicroAlgo Inc.	KYG6077Y4005	MLGO
-a8	Namib Minerals	KYG636381033	NAMM
+a8	MicroAlgo Inc.		MLGO
+a8	Namib Minerals		NAMM
 a8	Polyrizon Ltd.	IL0011814113	PLRZ
-a8	Ridgetech Inc.	KYG2124G2037	RDGT
-a8	Zhongchao Inc.	KYG9897X1566	ZCMD
-a8	Abits Group Inc	VGG6S34K1136	ABTS
-a8	BeLive Holdings	KYG096751022	BLIV
+a8	Ridgetech Inc.		RDGT
+a8	Zhongchao Inc.		ZCMD
+a8	Abits Group Inc		ABTS
+a8	BeLive Holdings		BLIV
 a8	CDT Equity Inc.		CDT
-a8	Diginex Limited	KYG286871127	DGNX
+a8	Diginex Limited		DGNX
 a8	MIND C.T.I. Ltd	IL0010851827	MNDO
 a8	Maris-Tech Ltd.	IL0011789042	MTEK
 a8	Pulsenmore Ltd.	IL0011767006	PLSM
-a8	SAIHEAT Limited	KYG7852T2021	SAIH
+a8	SAIHEAT Limited		SAIH
 p8	Sono Group N.V.	NL0015002AM0	SSM
 a8	T3 Defense Inc.		DFNS
-a8	U Power Limited	KYG9520U1325	UCAR
+a8	U Power Limited		UCAR
 a8	Valion Bio Inc.		VBIO
-a8	iOThree Limited	KYG4940T1123	IOTR
-a8	BTC Digital Ltd.	KYG6055H1552	BTCT
+a8	iOThree Limited		IOTR
+a8	BTC Digital Ltd.		BTCT
 a8	Caesarstone Ltd.	IL0011259137	CSTE
 a8	DataMeds AI Inc.		MEDS
 a8	Gix Internet Ltd	IL0007440113	GIXI
-a8	Lucas GC Limited	KYG570371222	LGCL
+a8	Lucas GC Limited		LGCL
 a8	Rail Vision Ltd.	IL0011475949	RVSN
-a8	Solowin Holdings	KYG827591044	AXG
-a8	BeyondSpring Inc.	KYG108301006	BYSI
-a8	Blue Gold Limited	KYG1331C1042	BGL
-a8	Cheche Group Inc.	KYG207071245	CCG
-a8	Dreamland Limited	KYG283851213	TDIC
-p8	Euroholdings Ltd.	MHY234DY1099	EHLD
-a8	Freightos Limited	KYG514051013	CRGO
+a8	Solowin Holdings		AXG
+a8	BeyondSpring Inc.		BYSI
+a8	Blue Gold Limited		BGL
+a8	Cheche Group Inc.		CCG
+a8	Dreamland Limited		TDIC
+p8	Euroholdings Ltd.		EHLD
+a8	Freightos Limited		CRGO
 a8	Fusemachines Inc.		FUSE
 a8	GigCapital9 Corp.		GIX
 a8	GigaMedia Limited	SG9999014831	GIGM
-a8	ICZOOM Group Inc.	KYG4760B1187	IZM
+a8	ICZOOM Group Inc.		IZM
 p8	Icon Energy Corp.		ICON
-a8	Infobird Co., Ltd	KYG477243003	IFBD
-a8	MKDWELL Tech Inc.	VGG6209W1243	MKDW
+a8	Infobird Co., Ltd		IFBD
+a8	MKDWELL Tech Inc.		MKDW
 a8	Mobilicom Limited	AU000000MOB7	MOB
-a8	MoneyHero Limited	KYG6202B1014	MNY
+a8	MoneyHero Limited		MNY
 a8	Ohmyswift Limited		OMSW
-p8	Robin Energy Ltd.	MHY731181209	RBNE
-a8	WEBUY GLOBAL LTD.	KYG9513S1104	WBUY
-a8	YSX Tech. Co. Ltd	KYG9877T1004	YSXT
+p8	Robin Energy Ltd.		RBNE
+a8	WEBUY GLOBAL LTD.		WBUY
+a8	YSX Tech. Co. Ltd		YSXT
 a8	rYojbaba Co. Ltd.	JP3976100002	RYOJ
-a8	Alpha Compute Corp	VGG7185A1443	ALP
+a8	Alpha Compute Corp		ALP
 a8	Beamr Imaging Ltd.	IL0011832438	BMR
-a8	CLPS Incorporation	KYG316421042	CLPS
-a8	Cheer Holding Inc.	KYG399731390	CHR
-a8	Decent Holding Inc	KYG2748R2055	DXST
-a8	FBS Global Limited	KYG3337S1176	FBGL
+a8	CLPS Incorporation		CLPS
+a8	Cheer Holding Inc.		CHR
+a8	Decent Holding Inc		DXST
+a8	FBS Global Limited		FBGL
 a8	Fold Holdings Inc.		FLD
 a8	Formind Group Inc.		FMND
 a8	Grandstand Limited	JE00BL970N11	GRSD
-a8	Helport AI Limited	VGG4R52R1030	HPAI
-a8	Jowell Global Ltd.	KYG5194C1197	JWEL
-a8	Kestrel Group Ltd.	BMG5260K1027	KG
-a8	Masonglory Limited	KYG6007A1186	FFTT
-a8	Powell Max Limited	VGG7200G1265	PMAX
-p8	Pyxis Tankers Inc.	MHY717261306	PXS
-a8	TDH Holdings, Inc.	VGG870841100	PETZ
-a8	VCI Global Limited	VGG982181296	VCIG
-a8	WF Holding Limited	KYG9627R1157	WFF
+a8	Helport AI Limited		HPAI
+a8	Jowell Global Ltd.		JWEL
+a8	Kestrel Group Ltd.		KG
+a8	Masonglory Limited		FFTT
+a8	Powell Max Limited		PMAX
+p8	Pyxis Tankers Inc.		PXS
+a8	TDH Holdings, Inc.		PETZ
+a8	VCI Global Limited		VCIG
+a8	WF Holding Limited		WFF
 a8	ZOOZ Strategy Ltd.	IL0011741845	ZOOZ
-a8	Zeta Network Group	KYG2287A1590	ZNB
-a8	FGI Industries Ltd.	KYG3302D2024	FGI
-a8	Jiuzi Holdings Inc.	KYG514001513	JZXN
-a8	Linkage Global Inc.	KYG5500B1361	UZX
+a8	Zeta Network Group		ZNB
+a8	FGI Industries Ltd.		FGI
+a8	Jiuzi Holdings Inc.		JZXN
+a8	Linkage Global Inc.		UZX
 a8	Nano-X Imaging Ltd.	IL0011681371	NNOX
-a8	OBOOK Holdings Inc.	KYG671871070	OWLS
-a8	Xsolla SPAC 1 Units	KYG9833K1287	XSLLU
+a8	OBOOK Holdings Inc.		OWLS
+a8	Xsolla SPAC 1 Units		XSLLU
 a8	iTonic Holdings Ltd		ITOC
-p8	Castor Maritime Inc.	MHY1146L1258	CTRM
-a8	E-Power Inc. Class A	KYG3091B1023	EPOW
-a8	Grande Group Limited	VGG4R53M1034	GRAN
+p8	Castor Maritime Inc.		CTRM
+a8	E-Power Inc. Class A		EPOW
+a8	Grande Group Limited		GRAN
 a8	IceCure Medical Ltd.	IL0011224156	ICCM
-a8	J-Long Group Limited	KYG5191U1206	JL
-a8	Lichen China Limited	KYG5479G1165	LICN
+a8	J-Long Group Limited		JL
+a8	Lichen China Limited		LICN
 a8	Slate Medicines Inc.		SLTE
-a8	Tantech Holdings Ltd	VGG8675X1649	TANH
+a8	Tantech Holdings Ltd		TANH
 a8	Treasure Global Inc.		TSGB
-a8	ARB IOT Group Limited	KYG0447T1186	ARBB
-a8	CN Energy Group. Inc.	VGG2181K2048	CNEY
+a8	ARB IOT Group Limited		ARBB
+a8	CN Energy Group. Inc.		CNEY
 p8	Davion Healthcare Plc		DAVI
-a8	Energys Group Limited	KYG3040B1041	ENGS
-a8	Founder Group Limited	VGG3662E1473	FGL
+a8	Energys Group Limited		ENGS
+a8	Founder Group Limited		FGL
 p8	Fusion Fuel Green PLC	IE00045C7B38	HTOO
 a8	JBDI Holdings Limited		ZYMX
 a8	PRF Technologies Ltd.	IL0011651580	PRFX
 a8	PowerBank Corporation		POWB
 a8	Primech Holdings Ltd.	SGXZ14489751	PMEC
-a8	SAGTEC GLOBAL LIMITED	VGG7779D1087	SAGT
-a8	Sentage Holdings Inc.	KYG8062B1142	SNTG
+a8	SAGTEC GLOBAL LIMITED		SAGT
+a8	Sentage Holdings Inc.		SNTG
 a8	Wearable Devices Ltd.	IL0012118043	WLDS
-a8	Youxin Technology Ltd	KYG9876W1380	YAAS
-a8	Yueda Digital Holding	KYG0137L1106	YDKG
-a8	Aeries Technology Inc.	KYG0136H1285	AERT
-a8	Click Holdings Limited	VGG2R09D1107	CLIK
-a8	EZGO Technologies Ltd.	VGG5279F3007	EZGO
-a8	Fenbo Holdings Limited	KYG3413G1029	FEBO
-a8	Gamehaus Holdings Inc.	KYG3731B1086	GMHS
+a8	Youxin Technology Ltd		YAAS
+a8	Yueda Digital Holding		YDKG
+a8	Aeries Technology Inc.		AERT
+a8	Click Holdings Limited		CLIK
+a8	EZGO Technologies Ltd.		EZGO
+a8	Fenbo Holdings Limited		FEBO
+a8	Gamehaus Holdings Inc.		GMHS
 p8	Genenta Science S.p.A.		GNTA
-a8	Recon Technology, Ltd.	KYG7415M1244	RCON
-a8	Rectitude Holdings Ltd	KYG7445R1011	RECT
+a8	Recon Technology, Ltd.		RCON
+a8	Rectitude Holdings Ltd		RECT
 a8	Stratum Holdings Corp.		SRTM
-a8	Texxon Holding Limited	KYG8772G1064	NPT
-a8	Zhibao Technology Inc.	KYG989MC1063	ZBAO
-a8	AGM Group Holdings Inc.	VGG0132V1215	AGMH
+a8	Texxon Holding Limited		NPT
+a8	Zhibao Technology Inc.		ZBAO
+a8	AGM Group Holdings Inc.		AGMH
 a8	Axonex AI Group Limited		AXNX
-a8	Basel Medical Group Ltd	VGG0864B1114	BMGL
-a8	Black Titan Corporation	KYG1156E1026	BTTC
-a8	Cre8 Enterprise Limited	VGG2R63D1134	CRE
-a8	Delixy Holdings Limited	KYG2703G1111	DLXY
+a8	Basel Medical Group Ltd		BMGL
+a8	Black Titan Corporation		BTTC
+a8	Cre8 Enterprise Limited		CRE
+a8	Delixy Holdings Limited		DLXY
 a8	Evernorth Holdings Inc.		XRPN
-a8	GigCapital8 Corp. Units	KYG3864J1269	GIWWU
-a8	GigCapital9 Corp. Units	KYG3865B1068	GIXXU
-a8	Haoxin Holdings Limited	KYG4290D1051	HXHX
+a8	GigCapital8 Corp. Units		GIWWU
+a8	GigCapital9 Corp. Units		GIXXU
+a8	Haoxin Holdings Limited		HXHX
 a8	Hub Cyber Security Ltd.		HUBC
-a8	J-Star Holding Co. Ltd.	KYG812371360	YMAT
-a8	Lionheart Holdings Unit	KYG5501C1252	CUBWU
-a8	NETCLASS TECHNOLOGY INC	KYG6427C1160	NTCL
-a8	NewGenIvf Group Limited	VGG0544E1549	NIVF
+a8	J-Star Holding Co. Ltd.		YMAT
+a8	Lionheart Holdings Unit		CUBWU
+a8	NETCLASS TECHNOLOGY INC		NTCL
+a8	NewGenIvf Group Limited		NIVF
 a8	Nexera Technologies Ltd	IL0011808354	NEXR
-a8	Origin Agritech Limited	VGG678282051	SEED
+a8	Origin Agritech Limited		SEED
 a8	PN Smart Energy Limited		PN
-a8	Ribbon Acquisition Corp	KYG7552W1096	RIBB
-a8	SC II Acquisition Corp.	KYG7866D1025	SCII
-a8	Springview Holdings Ltd	KYG837611170	SPHL
-a8	Waton Financial Limited	VGG9548D1042	WTF
-a8	WeShop Holdings Limited	VGG1472N1252	WSHP
-a8	Wetour Robotics Limited	KYG9513A1195	WETO
+a8	Ribbon Acquisition Corp		RIBB
+a8	SC II Acquisition Corp.		SCII
+a8	Springview Holdings Ltd		SPHL
+a8	Waton Financial Limited		WTF
+a8	WeShop Holdings Limited		WSHP
+a8	Wetour Robotics Limited		WETO
 a8	BHAV Acquisition Corp II		BHAI
 a8	Biddance AI Systems Inc.		BDAI
 a8	Blueport Acquisition Ltd		BPAC
-a8	Bon Natural Life Limited	KYG144922047	BON
-a8	Deswell Industries, Inc.	VG2506391011	DSWL
-a8	Highway Holdings Limited	VGG4481U1066	HIHO
-a8	INNEOVA Holdings Limited	KYG7776G1047	INEO
-a8	Kandal M Venture Limited	KYG5225N1007	FMFC
-a8	MicroCloud Hologram Inc.	KYG550321742	HOLO
-a8	ReTo Eco-Solutions, Inc.	VGG752711587	RETO
-a8	TH International Limited	KYG8656L1308	THCH
-a8	TryHard Holdings Limited	KYG9107K2003	THH
-a8	Tungray Technologies Inc	KYG9124M1069	TRSG
-a8	UTStarcom Holdings Corp.	KYG9310A1224	UTSI
-a8	WF International Limited	KYG9627S1131	WXM
-a8	WiMi Hologram Cloud Inc.	KYG9687V2040	WIMI
-a8	CBL International Limited	KYG1991X1337	BANL
+a8	Bon Natural Life Limited		BON
+a8	Deswell Industries, Inc.		DSWL
+a8	Highway Holdings Limited		HIHO
+a8	INNEOVA Holdings Limited		INEO
+a8	Kandal M Venture Limited		FMFC
+a8	MicroCloud Hologram Inc.		HOLO
+a8	ReTo Eco-Solutions, Inc.		RETO
+a8	TH International Limited		THCH
+a8	TryHard Holdings Limited		THH
+a8	Tungray Technologies Inc		TRSG
+a8	UTStarcom Holdings Corp.		UTSI
+a8	WF International Limited		WXM
+a8	WiMi Hologram Cloud Inc.		WIMI
+a8	CBL International Limited		BANL
 a8	Cizzle Brands Corporation		CZZL
-a8	Epsium Enterprise Limited	VGG3090S1065	EPSM
-a8	Fangdd Network Group Ltd.	KYG331471287	DUO
+a8	Epsium Enterprise Limited		EPSM
+a8	Fangdd Network Group Ltd.		DUO
 a8	Foodverse Holding Limited		FDVS
 a8	Forcendra Holding Limited		FCDH
-a8	Freight Technologies Inc.	VGG514131629	FRGT
-a8	GMEX ROBOTICS CORPORATION	VGG3514S1618	GMEX
-a8	Guardforce AI Co. Limited	KYG4236L1389	GFAI
-a8	HCM Acquisition Corp Unit	KYG4365E1290	HCMAU
+a8	Freight Technologies Inc.		FRGT
+a8	GMEX ROBOTICS CORPORATION		GMEX
+a8	Guardforce AI Co. Limited		GFAI
+a8	HCM Acquisition Corp Unit		HCMAU
 a8	Innoviz Technologies Ltd.	IL0011745804	INVZ
-a8	Intelligent Group Limited	VGG480471157	INTJ
-a8	LOBO EV TECHNOLOGIES LTD.	VGG003501191	LOBO
-p8	Performance Shipping Inc.	MHY673051543	PSHG
+a8	Intelligent Group Limited		INTJ
+a8	LOBO EV TECHNOLOGIES LTD.		LOBO
+p8	Performance Shipping Inc.		PSHG
 a8	Pop Culture Group Co. Ltd		CPOP
-a8	SU Group Holdings Limited	KYG8552M1419	SUGP
+a8	SU Group Holdings Limited		SUGP
 a8	TCGX Acquisition Corp. II		TCXB
-a8	Talon Capital Corp. Units	KYG866521159	TLNCU
-a8	Wen Acquisition Corp Unit	KYG9R39C1291	WENNU
-a8	Air Water Ventures Limited	KYG0180H1074	WATR
-a8	BTC Development Corp. Unit	KYG0701G1257	BDCIU
-a8	EGH Acquisition Corp. Unit	KYG2946P1265	EGHAU
+a8	Talon Capital Corp. Units		TLNCU
+a8	Wen Acquisition Corp Unit		WENNU
+a8	Air Water Ventures Limited		WATR
+a8	BTC Development Corp. Unit		BDCIU
+a8	EGH Acquisition Corp. Unit		EGHAU
 p8	Football Manager SPAC Inc.		FBLL
-a8	Globavend Holdings Limited	KYG3R39B1165	GVH
-a8	Intercont (Cayman) Limited	KYG480491292	NCT
-a8	Linkers Industries Limited	VGG5496W1106	LNKS
+a8	Globavend Holdings Limited		GVH
+a8	Intercont (Cayman) Limited		NCT
+a8	Linkers Industries Limited		LNKS
 a8	ParaZero Technologies Ltd.	IL0011857013	PRZO
-a8	Real Messenger Corporation	KYG7410G1064	RMSG
-a8	Silexion Therapeutics Ltd.	KYG1281K1489	SLXN
-a8	Ucommune International Ltd	KYG9449A1426	UK
-a8	Uni-Fuels Holdings Limited	KYG92Y4F1006	UFG
-a8	Wilco 63 Corporation Units	KYG9640P1202	WLCOU
-a8	1RT Acquisition Corp. Units	KYG6757R1213	ONCHU
-a8	707 Cayman Holdings Limited	KYG8071C1371	JEM
-a8	Acco Group Holdings Limited	KYG0069D1108	ACCL
+a8	Real Messenger Corporation		RMSG
+a8	Silexion Therapeutics Ltd.		SLXN
+a8	Ucommune International Ltd		UK
+a8	Uni-Fuels Holdings Limited		UFG
+a8	Wilco 63 Corporation Units		WLCOU
+a8	1RT Acquisition Corp. Units		ONCHU
+a8	707 Cayman Holdings Limited		JEM
+a8	Acco Group Holdings Limited		ACCL
 a8	Aetherion Technologies Inc.		AETR
-a8	BHAV Acquisition Corp Units	KYG1R59W1274	BHAVU
-a8	Blue Acquisition Corp. Unit	KYG1331A1242	BACCU
-a8	Elong Power Holding Limited	KYG3016G1376	ELPW
+a8	BHAV Acquisition Corp Units		BHAVU
+a8	Blue Acquisition Corp. Unit		BACCU
+a8	Elong Power Holding Limited		ELPW
 a8	Everli Global Holdings Inc.		EVRL
-a8	Gores Holdings X Inc. Units	KYG4002F1173	GTENU
-a8	Highview Merger Corp. Units	KYG4569C1270	HVMCU
-a8	JAB Acquisition Corp I Unit	KYG500041291	ATLQU
-a8	Magic Empire Global Limited	VGG5865E1218	MEGL
-a8	NMP Acquisition Corp. Units	KYG6375X1209	NMPAU
-a8	Orangekloud Technology Inc.	KYG6781F1191	ORKT
-a8	PS International Group Ltd.	KYG7308J1132	PSIG
+a8	Gores Holdings X Inc. Units		GTENU
+a8	Highview Merger Corp. Units		HVMCU
+a8	JAB Acquisition Corp I Unit		ATLQU
+a8	Magic Empire Global Limited		MEGL
+a8	NMP Acquisition Corp. Units		NMPAU
+a8	Orangekloud Technology Inc.		ORKT
+a8	PS International Group Ltd.		PSIG
 a8	Pine Tree Acquisition Corp.		PAXG
-a8	Ping An Biomedical Co. Ltd.	KYG5880S1131	PASW
-a8	Pinnacle Food Group Limited	KYG7173H1011	PFAI
-a8	RF Acquisition Corp II Unit	KYG753891251	RFAIU
-a8	RMG ML Sports Holdings Unit	KYG7610P1202	SHOTU
-p8	United Maritime Corporation	MHY923351016	USEA
-a8	Virax Biolabs Group Limited	KYG9495L1335	VRAX
-a8	Xterax Corporation II Units	KYG5226N1253	XTERU
-a8	Zenta Group Company Limited	KYG988921055	ZTG
-a8	Berto Acquisition Corp. Unit	KYG1051H1276	TACOU
-a8	Cayson Acquisition Corp Unit	KYG1993W1252	CAPNU
+a8	Ping An Biomedical Co. Ltd.		PASW
+a8	Pinnacle Food Group Limited		PFAI
+a8	RF Acquisition Corp II Unit		RFAIU
+a8	RMG ML Sports Holdings Unit		SHOTU
+p8	United Maritime Corporation		USEA
+a8	Virax Biolabs Group Limited		VRAX
+a8	Xterax Corporation II Units		XTERU
+a8	Zenta Group Company Limited		ZTG
+a8	Berto Acquisition Corp. Unit		TACOU
+a8	Cayson Acquisition Corp Unit		CAPNU
 a8	CytoMed Therapeutics Limited	SGXZ17669631	GDTC
-a8	Dynamix Corporation III Unit	KYG2949T1250	DNMXU
-a8	EUDA Health Holdings Limited	VGG3142E1473	EUDA
-a8	Eureka Acquisition Corp Unit	KYG321681176	EURKU
-a8	Galaxy Payroll Group Limited	VGG376921117	GLXG
-a8	Gores Holdings XI Inc. Units	KYG400081231	GHXIU
-a8	Idea Acquisition Corp. Units	KYG4727U1269	IACOU
-a8	Muzero Acquisition Corp Unit	KYG8775A1224	MUZEU
+a8	Dynamix Corporation III Unit		DNMXU
+a8	EUDA Health Holdings Limited		EUDA
+a8	Eureka Acquisition Corp Unit		EURKU
+a8	Galaxy Payroll Group Limited		GLXG
+a8	Gores Holdings XI Inc. Units		GHXIU
+a8	Idea Acquisition Corp. Units		IACOU
+a8	Muzero Acquisition Corp Unit		MUZEU
 a8	NeuroSense Therapeutics Ltd.	IL0011809592	NRSN
-a8	OTG Acquisition Corp. I Unit	KYG6791A1269	OTGAU
-a8	Oriental Culture Holding LTD	KYG6796W1318	OCG
-a8	Oxbridge Re Holdings Limited	KYG6856M1069	OXBR
+a8	OTG Acquisition Corp. I Unit		OTGAU
+a8	Oriental Culture Holding LTD		OCG
+a8	Oxbridge Re Holdings Limited		OXBR
 a8	Parabolic Technologies, Inc.		PARA
-a8	Peace Acquisition Corp Units	KYG6956D1218	PECEU
-a8	Pono Capital Four Inc. Units	KYG717021235	PONOU
-a8	ProCap Acquisition Corp Unit	KYG7257A1132	PCAPU
-a8	QDRO Acquisition Corp. Units	KYG7310E1281	QADRU
-a8	Ribbon Acquisition Corp Unit	KYG7552W1252	RIBBU
-a8	SIM Acquisition Corp. I Unit	KYG8431T1278	SIMAU
+a8	Peace Acquisition Corp Units		PECEU
+a8	Pono Capital Four Inc. Units		PONOU
+a8	ProCap Acquisition Corp Unit		PCAPU
+a8	QDRO Acquisition Corp. Units		QADRU
+a8	Ribbon Acquisition Corp Unit		RIBBU
+a8	SIM Acquisition Corp. I Unit		SIMAU
 a8	SPACCircle Acquisition Corp.		SCQC
-a8	Scienjoy Holding Corporation	VGG7864D1125	SJ
-a8	Siddhi Acquisition Corp Unit	KYG8118C1087	SDHIU
-a8	Soren Acquisition Corp. Unit	KYG8274J1296	SORNU
-a8	Stellar V Capital Corp. Unit	KYG8475V1297	SVCCU
-a8	SunCar Technology Group Inc.	KYG857271087	SDA
-a8	Tavia Acquisition Corp. Unit	KYG868801385	TAVIU
-a8	Universe Pharmaceuticals INC	KYG9442G1385	UPC
-a8	Apogee Acquisition Corp Units	KYG041261275	AACPU
+a8	Scienjoy Holding Corporation		SJ
+a8	Siddhi Acquisition Corp Unit		SDHIU
+a8	Soren Acquisition Corp. Unit		SORNU
+a8	Stellar V Capital Corp. Unit		SVCCU
+a8	SunCar Technology Group Inc.		SDA
+a8	Tavia Acquisition Corp. Unit		TAVIU
+a8	Universe Pharmaceuticals INC		UPC
+a8	Apogee Acquisition Corp Units		AACPU
 a8	BHAV Acquisition Corp II Unit		BHAIU
-a8	Bioceres Crop Solutions Corp.	KYG1117K1141	BIOX
+a8	Bioceres Crop Solutions Corp.		BIOX
 a8	Bluerock Acquisition Corp. II		BRRK
-a8	Chanson International Holding	KYG2104U1159	CHSN
-a8	China Natural Resources, Inc.	VGG2110U1259	CHNR
+a8	Chanson International Holding		CHSN
+a8	China Natural Resources, Inc.		CHNR
 a8	CollPlant Biotechnologies Ltd		OPHI
-a8	GSR V Acquisition Corp. Units	KYG4R1021255	GSRVU
+a8	GSR V Acquisition Corp. Units		GSRVU
 a8	Goodvision AI Holding Limited		GVAI
-a8	HCM IV Acquisition Corp. Unit	KYG4365S1286	HACQU
-a8	Indigo Acquisition Corp. Unit	KYG4791J1224	INACU
-a8	Irenic Acquisition Corp. Unit	KYG4939F1155	IACQU
-a8	JE Cleantech Holdings Limited	KYG508752055	JCSE
+a8	HCM IV Acquisition Corp. Unit		HACQU
+a8	Indigo Acquisition Corp. Unit		INACU
+a8	Irenic Acquisition Corp. Unit		IACQU
+a8	JE Cleantech Holdings Limited		JCSE
 a8	Live Oak Acquisition Corp. VI		LOVI
-a8	Long Table Growth Corp. Units	KYG5701H1222	LTGRU
-a8	Miluna Acquisition Corp Units	KYG6180J1269	MMTXU
+a8	Long Table Growth Corp. Units		LTGRU
+a8	Miluna Acquisition Corp Units		MMTXU
 a8	Murano Global Investments PLC	JE00BQ7X4L23	MRNO
-a8	Newbridge Acquisition Limited	VGG6464L1022	NBRG
-a8	OneConstruction Group Limited	KYG6826S1003	ONEG
-a8	OneIM Acquisition Corp. Units	KYG6S74K1224	OIMAU
-a8	RF Acquisition Corp III Units	KYG7537X1152	RFAMU
-a8	Rich Sparkle Holdings Limited	VGG7555P1018	ANPA
-a8	SC II Acquisition Corp. Units	KYG7866D1280	SCIIU
-a8	Shengfeng Development Limited	KYG8117B1196	SFWL
-a8	Sizzle Acquisition Corp. Unit	KYG8193F1256	SZZLU
-a8	Titan Acquisition Corp. Units	KYG8901A1296	TACHU
-a8	Westin Acquisition Corp Units	KYG9584S1223	WSTNU
-a8	Aeon Acquisition I Corp. Units	KYG0R30P1369	AESPU
-a8	BOA Acquisition Corp. II Units	KYG1R08A1272	THEOU
-a8	Baiya International Group Inc.	KYG070641272	BIYA
-a8	BurTech Acquisition Corp. Unit	KYG1810A1242	BRKHU
-a8	Cellyan Biotechnology Co., Ltd	KYG6365B1041	HKPD
-a8	GSR IV Acquisition Corp. Units	KYG4R12K1230	GSRFU
-a8	Haymaker Acquisition Corp. III	KYG4375F1081	HYAC
-a8	High-Trend International Group	KYG1901X1161	HTCO
-a8	Jayud Global Logistics Limited	KYG5084H1112	JYD
-a8	Kandi Technologies Group, Inc.	VGG5214E1034	KNDI
-a8	LZ Technology Holdings Limited	KYG57Y3D1176	LZMH
-a8	Plum Acquisition Corp. IV Unit	KYG7134A1123	PLMKU
-a8	Plutus Financial Group Limited	KYG7144S1030	PLUT
-a8	Proem Acquisition Corp I Units	KYG7341A1296	PAACU
-a8	Smart Logistics Global Limited	KYG821951012	SLGB
-a8	Wah Fu Education Group Limited	VGG941841014	WAFU
-a8	X3 Acquisition Corp. Ltd. Unit	KYG9831H1276	XCBEU
-a8	Abony Acquisition Corp. I Units	KYG005821254	AACOU
-a8	Armada Acquisition Corp. I Unit	KYG0R38M1273	AACIU
-a8	Berto Acquisition Corp. II Unit	KYG1051M1261	GUACU
-a8	Big Tree Cloud Holdings Limited	KYG1263B1326	DSY
-a8	Bluerock Acquisition Corp. Unit	KYG1352R1213	BLRKU
-a8	China SXT Pharmaceuticals, Inc.	VGG2161P1734	SXTC
-a8	Fitness Champs Holdings Limited	KYG3580P3070	FCHL
-a8	Haoxi Health Technology Limited	KYG4290F1349	HAO
-a8	Keystone Acquisition Corp. Unit	KYG525391143	KEYYU
-a8	Mobile-health Network Solutions	KYG622641333	MNDR
-a8	Ostin Technology Group Co. Ltd.	KYG679271224	OST
-a8	Paloma Acquisition Corp I Units	KYG6881J1287	PALOU
-a8	Patriot Acquisition Corp. Units	KYG6951A1224	PTACU
-a8	Reitar Logtech Holdings Limited	KYG7486B1068	RITR
+a8	Newbridge Acquisition Limited		NBRG
+a8	OneConstruction Group Limited		ONEG
+a8	OneIM Acquisition Corp. Units		OIMAU
+a8	RF Acquisition Corp III Units		RFAMU
+a8	Rich Sparkle Holdings Limited		ANPA
+a8	SC II Acquisition Corp. Units		SCIIU
+a8	Shengfeng Development Limited		SFWL
+a8	Sizzle Acquisition Corp. Unit		SZZLU
+a8	Titan Acquisition Corp. Units		TACHU
+a8	Westin Acquisition Corp Units		WSTNU
+a8	Aeon Acquisition I Corp. Units		AESPU
+a8	BOA Acquisition Corp. II Units		THEOU
+a8	Baiya International Group Inc.		BIYA
+a8	BurTech Acquisition Corp. Unit		BRKHU
+a8	Cellyan Biotechnology Co., Ltd		HKPD
+a8	GSR IV Acquisition Corp. Units		GSRFU
+a8	Haymaker Acquisition Corp. III		HYAC
+a8	High-Trend International Group		HTCO
+a8	Jayud Global Logistics Limited		JYD
+a8	Kandi Technologies Group, Inc.		KNDI
+a8	LZ Technology Holdings Limited		LZMH
+a8	Plum Acquisition Corp. IV Unit		PLMKU
+a8	Plutus Financial Group Limited		PLUT
+a8	Proem Acquisition Corp I Units		PAACU
+a8	Smart Logistics Global Limited		SLGB
+a8	Wah Fu Education Group Limited		WAFU
+a8	X3 Acquisition Corp. Ltd. Unit		XCBEU
+a8	Abony Acquisition Corp. I Units		AACOU
+a8	Armada Acquisition Corp. I Unit		AACIU
+a8	Berto Acquisition Corp. II Unit		GUACU
+a8	Big Tree Cloud Holdings Limited		DSY
+a8	Bluerock Acquisition Corp. Unit		BLRKU
+a8	China SXT Pharmaceuticals, Inc.		SXTC
+a8	Fitness Champs Holdings Limited		FCHL
+a8	Haoxi Health Technology Limited		HAO
+a8	Keystone Acquisition Corp. Unit		KEYYU
+a8	Mobile-health Network Solutions		MNDR
+a8	Ostin Technology Group Co. Ltd.		OST
+a8	Paloma Acquisition Corp I Units		PALOU
+a8	Patriot Acquisition Corp. Units		PTACU
+a8	Reitar Logtech Holdings Limited		RITR
 a8	Research Alliance Corporation V		RACV
-a8	Rising Dragon Acquisition Corp.	KYG7576K1076	RDAC
-a8	Velos Acquisition I Corp. Units	KYG632121235	VLOSU
-a8	3 E Network Technology Group Ltd	VGG8849D1289	MASK
-a8	Cambridge Acquisition Corp. Unit	KYG1871M1244	CAQUU
-a8	Catalyst Acquisition Corp. Units	KYG1955J1206	CATLU
-a8	Centurion Acquisition Corp. Unit	KYG203151264	ALFUU
-a8	Churchill Capital Corp XII Units	KYG2131M1289	CXIIU
-a8	Erayak Power Solution Group Inc.	KYG3109F1292	RAYA
-a8	Flag Ship Acquisition Corp. Unit	KYG3530C1336	FSHPU
+a8	Rising Dragon Acquisition Corp.		RDAC
+a8	Velos Acquisition I Corp. Units		VLOSU
+a8	3 E Network Technology Group Ltd		MASK
+a8	Cambridge Acquisition Corp. Unit		CAQUU
+a8	Catalyst Acquisition Corp. Units		CATLU
+a8	Centurion Acquisition Corp. Unit		ALFUU
+a8	Churchill Capital Corp XII Units		CXIIU
+a8	Erayak Power Solution Group Inc.		RAYA
+a8	Flag Ship Acquisition Corp. Unit		FSHPU
 p8	Football Manager SPAC Inc. Units		FBLLU
-a8	ITHAX Acquisition Corp III Units	KYG4977S1286	ITHAU
-p8	LaFayette Acquisition Corp. Unit	KYG534261212	LAFAU
-a8	Mercator Acquisition Corp. Units	KYG6004M1235	MRCOU
-a8	Meshflow Acquisition Corp. Units	KYG6032N1271	MESHU
-a8	NewHold Investment Corp IV Units	KYG6486G1230	NHIVU
-a8	Nexus Advanced Technologies Inc.	KYG531511338	NXAT
-a8	Pioneer Acquisition I Corp Units	KYG7117W1235	PACHU
-a8	Starry Sea Acquisition Corp Unit	KYG8559L1041	SSEAU
-a8	Top Wealth Group Holding Limited	KYG8945S1104	TWG
-a8	UY Scuti Acquisition Corp. Units	KYG93Y0A1201	UYSCU
-a8	Yorkville Acquisition Corp. Unit	KYG986591082	MCGAU
-a8	ARC Group Acquisition I Corp Unit	VGG244981004	ARCLU
-a8	AmperCap Acquisition Company Unit	KYG0344N1236	APMCU
-a8	Antalpha Platform Holding Company	KYG0395R1065	ANTA
-a8	Apex Treasury Corporation Class A	KYG041041081	APXT
-a8	Atlas Technical Consultants, Inc.	MHG5211G2009	ATCX
-a8	B&R Technology Merger Corp. Units	KYG1535G1257	BRTMU
-a8	Chenghe Acquisition III Co. Units	KYG2086N1135	CHECU
-a8	Churchill Capital Corp XIII Units	KYG2132G1203	XIIIU
-a8	Cuprina Holdings (Cayman) Limited	KYG2592E1109	CUPR
-a8	D. Boral Acquisition I Corp. Unit	VGG2616T1277	DBCAU
-a8	Ebang International Holdings Inc.	KYG3R33A2053	EBON
-a8	Galata Acquisition Corp. II Units	KYG3R25N1241	LATAU
-a8	Gesher Acquisition Corp. II Units	KYG3852D1236	GSHRU
-a8	Golden Heaven Group Holdings Ltd.	KYG3959D1337	GDHG
-a8	HUHUTECH International Group Inc.	KYG464401143	HUHU
+a8	ITHAX Acquisition Corp III Units		ITHAU
+p8	LaFayette Acquisition Corp. Unit		LAFAU
+a8	Mercator Acquisition Corp. Units		MRCOU
+a8	Meshflow Acquisition Corp. Units		MESHU
+a8	NewHold Investment Corp IV Units		NHIVU
+a8	Nexus Advanced Technologies Inc.		NXAT
+a8	Pioneer Acquisition I Corp Units		PACHU
+a8	Starry Sea Acquisition Corp Unit		SSEAU
+a8	Top Wealth Group Holding Limited		TWG
+a8	UY Scuti Acquisition Corp. Units		UYSCU
+a8	Yorkville Acquisition Corp. Unit		MCGAU
+a8	ARC Group Acquisition I Corp Unit		ARCLU
+a8	AmperCap Acquisition Company Unit		APMCU
+a8	Antalpha Platform Holding Company		ANTA
+a8	Apex Treasury Corporation Class A		APXT
+a8	Atlas Technical Consultants, Inc.		ATCX
+a8	B&R Technology Merger Corp. Units		BRTMU
+a8	Chenghe Acquisition III Co. Units		CHECU
+a8	Churchill Capital Corp XIII Units		XIIIU
+a8	Cuprina Holdings (Cayman) Limited		CUPR
+a8	D. Boral Acquisition I Corp. Unit		DBCAU
+a8	Ebang International Holdings Inc.		EBON
+a8	Galata Acquisition Corp. II Units		LATAU
+a8	Gesher Acquisition Corp. II Units		GSHRU
+a8	Golden Heaven Group Holdings Ltd.		GDHG
+a8	HUHUTECH International Group Inc.		HUHU
 a8	Innovation Beverage Group Limited	AU0000226177	IBG
-a8	Insight Digital Partners II Units	KYG4814G1212	DYORU
-a8	Launch One Acquisition Corp. Unit	KYG5S86M1187	LPAAU
-a8	Launch Two Acquisition Corp. Unit	KYG5S87A1214	LPBBU
-a8	Maywood Acquisition Corp. 2 Units	KYG5T1171285	MYXXU
-a8	Oceanhawk Acquisition Corp. Units	KYG6722R1157	OHACU
-a8	SPACSphere Acquisition Corp. Unit	KYG8T0881250	SSACU
-a8	Spartacus Acquisition Corporation	KYG8303R1267	TMTSU
-a8	WORK Medical Technology Group LTD	KYG9767H1332	WOK
-a8	Alpex Acquisition Corporation Unit	KYG633251239	ALPXU
-a8	Andretti Acquisition Corp. II Unit	KYG267451105	POLEU
-a8	BEST SPAC I Acquisition Corp. Unit	VGG1069P1374	BSAAU
-a8	Bold Eagle Acquisition Corp. Units	KYG2003N1135	BEAGU
-a8	Collective Acquisition Corp. Units	KYG2867S1259	CCAQU
-a8	Connect Biopharma Holdings Limited	KYG235491019	CNTB
-a8	Digital Currency X Technology Inc.	KYG4465R1450	DCX
-a8	DirectBooking Technology Co., Ltd.	KYG7241B1445	ZDAI
-a8	Euro Tech Holdings Company Limited	VGG320301275	CLWT
-a8	Everbright Digital Holding Limited	KYG322121131	EDHL
-a8	FG Imperii Acquisition Corp. Units	KYG3R41C1285	FGIIU
-a8	Fifth Era Acquisition Corp I Units	KYG3415K1278	FERAU
-a8	GP-Act III Acquisition Corp. Units	KYG4035N1117	GPATU
-a8	Golden Sun Education Group Limited	KYG4013A1159	GSUN
-a8	Newbridge Acquisition Limited Unit	VGG6464L1105	NBRGU
-a8	Osprey Acquisition Corp. III Units	KYG6841G1230	OSPRU
-a8	Perimeter Acquisition Corp. I Unit	KYG7010A1031	PMTRU
-a8	Praetorian Acquisition Corp. Units	KYG7S17G1112	PTORU
+a8	Insight Digital Partners II Units		DYORU
+a8	Launch One Acquisition Corp. Unit		LPAAU
+a8	Launch Two Acquisition Corp. Unit		LPBBU
+a8	Maywood Acquisition Corp. 2 Units		MYXXU
+a8	Oceanhawk Acquisition Corp. Units		OHACU
+a8	SPACSphere Acquisition Corp. Unit		SSACU
+a8	Spartacus Acquisition Corporation		TMTSU
+a8	WORK Medical Technology Group LTD		WOK
+a8	Alpex Acquisition Corporation Unit		ALPXU
+a8	Andretti Acquisition Corp. II Unit		POLEU
+a8	BEST SPAC I Acquisition Corp. Unit		BSAAU
+a8	Bold Eagle Acquisition Corp. Units		BEAGU
+a8	Collective Acquisition Corp. Units		CCAQU
+a8	Connect Biopharma Holdings Limited		CNTB
+a8	Digital Currency X Technology Inc.		DCX
+a8	DirectBooking Technology Co., Ltd.		ZDAI
+a8	Euro Tech Holdings Company Limited		CLWT
+a8	Everbright Digital Holding Limited		EDHL
+a8	FG Imperii Acquisition Corp. Units		FGIIU
+a8	Fifth Era Acquisition Corp I Units		FERAU
+a8	GP-Act III Acquisition Corp. Units		GPATU
+a8	Golden Sun Education Group Limited		GSUN
+a8	Newbridge Acquisition Limited Unit		NBRGU
+a8	Osprey Acquisition Corp. III Units		OSPRU
+a8	Perimeter Acquisition Corp. I Unit		PMTRU
+a8	Praetorian Acquisition Corp. Units		PTORU
 a8	SPACCircle Acquisition Corp. Units		SCQCU
-a8	SUMA Acquisition Corporation Units	KYG8557R1294	SUMAU
-a8	Trailblazer Acquisition Corp. Unit	KYG9009S1295	BLZRU
+a8	SUMA Acquisition Corporation Units		SUMAU
+a8	Trailblazer Acquisition Corp. Unit		BLZRU
 a8	Vesicor Therapeutics Holdings Inc.		VESI
-a8	Wintergreen Acquisition Corp. Unit	KYG9717M1252	WTGUU
+a8	Wintergreen Acquisition Corp. Unit		WTGUU
 a8	B.O.S. Better Online Solutions Ltd.	IL0010828171	BOSC
-a8	Cal Redwood Acquisition Corp. Units	KYG175641243	CRAQU
-a8	Dogness (International) Corporation	VGG2788T1113	DOGZ
+a8	Cal Redwood Acquisition Corp. Units		CRAQU
+a8	Dogness (International) Corporation		DOGZ
 a8	First Digital Acquisition Corp Ltd.		FDGX
-a8	Global Engine Group Holding Limited	VGG397111094	GLE
-a8	Huadi International Group Co., Ltd.	KYG4645E1052	HUDI
+a8	Global Engine Group Holding Limited		GLE
+a8	Huadi International Group Co., Ltd.		HUDI
 a8	Integrated Media Technology Limited	AU000000ITL3	IMTE
-a8	Iron Dome Acquisition I Corp. Units	KYG4949K1206	IDACU
-a8	Karbon Capital Partners Corp. Units	KYG5225W1261	KBONU
-a8	Live Oak Acquisition Corp. VI Units	KYG5509W1235	LOVIU
-a8	Metalpha Technology Holding Limited	KYG283651076	MATH
-a8	One and One Green Technologies. Inc	KYG6772F1028	YDDL
-a8	Premium Catering (Holdings) Limited	KYG722282012	PC
+a8	Iron Dome Acquisition I Corp. Units		IDACU
+a8	Karbon Capital Partners Corp. Units		KBONU
+a8	Live Oak Acquisition Corp. VI Units		LOVIU
+a8	Metalpha Technology Holding Limited		MATH
+a8	One and One Green Technologies. Inc		YDDL
+a8	Premium Catering (Holdings) Limited		PC
 a8	Southern Cross Acquisition II Corp.		SCAT
-a8	Space Asset Acquisition Corp. Units	KYG8375S1277	SAAQU
-a8	Tailwind 2.0 Acquisition Corp. Unit	KYG8662J1031	TDWDU
-a8	Three Lions Acquisition Corp. Units	KYG887651217	TLACU
-a8	Wellchange Holdings Company Limited	KYG9545M1318	WCT
-a8	ACP Holdings Acquisition Corp. Units	KYG0113G1275	ACGCU
-a8	AMR Resources Acquisition Corp Units	KYG034561293	AMACU
-a8	Australian Oilseeds Holdings Limited	KYG070411098	COOT
-a8	Cartesian Growth Corporation IV Unit	KYG193161273	CGCFU
-a8	ClearThink 1 Acquisition Corp. Units	KYG2294A1278	CTAAU
-a8	FIGX Capital Acquisition Corp. Units	KYG3473K1269	FIGXU
-a8	Hall Chadwick Acquisition Corp. Unit	KYG423861213	HCACU
-a8	K&F Growth Acquisition Corp. II Unit	KYG522581035	KFIIU
-a8	Lakeshore Acquisition III Corp. Unit	KYG5353S1295	LCCCU
+a8	Space Asset Acquisition Corp. Units		SAAQU
+a8	Tailwind 2.0 Acquisition Corp. Unit		TDWDU
+a8	Three Lions Acquisition Corp. Units		TLACU
+a8	Wellchange Holdings Company Limited		WCT
+a8	ACP Holdings Acquisition Corp. Units		ACGCU
+a8	AMR Resources Acquisition Corp Units		AMACU
+a8	Australian Oilseeds Holdings Limited		COOT
+a8	Cartesian Growth Corporation IV Unit		CGCFU
+a8	ClearThink 1 Acquisition Corp. Units		CTAAU
+a8	FIGX Capital Acquisition Corp. Units		FIGXU
+a8	Hall Chadwick Acquisition Corp. Unit		HCACU
+a8	K&F Growth Acquisition Corp. II Unit		KFIIU
+a8	Lakeshore Acquisition III Corp. Unit		LCCCU
 a8	Leader's Advantage Acquisition Corp.		LEDR
 a8	Professional Diversity Network, Inc.		IPDN
-a8	RRE Ventures Acquisition Corp. Units	KYG770AL1119	RREVU
-a8	Rising Dragon Acquisition Corp. Unit	KYG7576K1233	RDACU
-a8	Roman DBDR Acquisition Corp. II Unit	KYG7633M1208	DRDBU
-a8	Silver Pegasus Acquisition Corp Unit	KYG8192J1287	SPEGU
-a8	Baird Medical Investment Holdings Ltd	KYG0705H1039	BDMD
-a8	Baosheng Media Group Holdings Limited	KYG089081247	BAOS
-a8	Collective Acquisition Corp. II Units	KYG227411215	CAIIU
-a8	DT Cloud Star Acquisition Corporation	KYG2853N1060	DTSQ
-a8	Digital Asset Acquisition Corp. Units	KYG2868C1298	DAAQU
-a8	Illumination Acquisition Corp I Units	KYG470AU1269	ILLUU
-a8	Infinite Eagle Acquisition Corp. Unit	KYG4802J1296	IEAGU
-a8	LF Capital Acquisition Corp. II Units	KYG5414D1299	LFACU
-a8	Lake Superior Acquisition Corp. Units	VGG5354C1317	LKSPU
-a8	Lianhe Sowell International Group Ltd	KYG5480C1125	LHSW
-a8	M3-Brigade Acquisition VI Corp. Units	KYG632211242	MBVIU
-a8	NorthStrive Acquisition Corp I. Units	KYG6659W1371	NSAIU
-a8	Oxley Bridge Acquisition Limited Unit	KYG6858G1230	OBAWU
-a8	Quantumsphere Acquisition Corp. Units	KYG7387B1225	QUMSU
-a8	Rainier Acquisition Corporation Units	KYG735911102	RNAQU
-a8	Range Capital Acquisition Corp. Units	KYG7375C1244	RANGU
-a8	Willow Lane Acquisition Corp. II Unit	KYG9675K1296	WLIIU
-a8	Wunong Net Technology Company Limited	VGG9604C1317	WNW
-a8	Activate Energy Acquisition Corp. Unit	KYG0081J1296	AEAQU
-a8	Art Technology Acquisition Corp. Units	KYG0579E1290	ARTCU
-a8	Averin Capital Acquisition Corp. Units	KYG0679A1269	ACAAU
-a8	Cohen Circle Acquisition Corp. II Unit	KYG2254C1050	CCIIU
-a8	Columbus Circle Capital Corp III Units	KYG2296W1270	CCCTU
-a8	FortuneX Acquisition Corporation Units	KYG3645W1235	FXACU
-a8	Freedom Metals Acquisition Corp. Units	KYG255071238	FDMMU
-a8	Kochav Defense Acquisition Corp. Units	KYG5304D1227	KCHVU
-a8	Li Bang International Corporation Inc.	KYG5480M1289	LBGJ
-a8	M Evo Global Acquisition Corp II Units	KYG6071J1287	MEVOU
-a8	McKinley Acquisition Corporation Units	KYG6005T1278	MKLYU
-a8	Park Ha Biological Technology Co. Ltd.	KYG6925R1285	BYAH
-a8	Silicon Valley Acquisition Corp. Units	KYG813061051	SVAQU
-a8	Skyline Builders Group Holding Limited	KYG8193D1043	CRMN
-a8	Vendome Acquisition Corporation I Unit	KYG9580A1250	VNMEU
-a8	Bullpen Parlay Acquisition Company Unit	KYG1196A1287	BPACU
-a8	Crane Harbor Acquisition Corp. II Units	KYG250141200	CRANU
-a8	Crown Reserve Acquisition Corp. I Units	KYG2574F1019	CRACU
-a8	Evolution Global Acquisition Corp Units	KYG3226F1274	EVOXU
-a8	Market Technology Acquisition Corp Unit	KYG58A7W1201	MTAKU
-a8	Mingteng International Corporation Inc.	KYG6S85D1170	MTEN
-a8	Newbury Street II Acquisition Corp Unit	KYG6439S1259	NTWOU
-a8	Paranovus Entertainment Technology Ltd.	KYG4289N1557	PAVS
-a8	Pelican Acquisition II Corporation Unit	KYG698221234	PLCIU
-a8	Quartzsea Acquisition Corporation Units	KYG7314B1124	QSEAU
-a8	Range Capital Acquisition Corp II Units	KYG7375J1296	RNGTU
-a8	Samfine Creation Holdings Group Limited	KYG7785M1261	SFHG
+a8	RRE Ventures Acquisition Corp. Units		RREVU
+a8	Rising Dragon Acquisition Corp. Unit		RDACU
+a8	Roman DBDR Acquisition Corp. II Unit		DRDBU
+a8	Silver Pegasus Acquisition Corp Unit		SPEGU
+a8	Baird Medical Investment Holdings Ltd		BDMD
+a8	Baosheng Media Group Holdings Limited		BAOS
+a8	Collective Acquisition Corp. II Units		CAIIU
+a8	DT Cloud Star Acquisition Corporation		DTSQ
+a8	Digital Asset Acquisition Corp. Units		DAAQU
+a8	Illumination Acquisition Corp I Units		ILLUU
+a8	Infinite Eagle Acquisition Corp. Unit		IEAGU
+a8	LF Capital Acquisition Corp. II Units		LFACU
+a8	Lake Superior Acquisition Corp. Units		LKSPU
+a8	Lianhe Sowell International Group Ltd		LHSW
+a8	M3-Brigade Acquisition VI Corp. Units		MBVIU
+a8	NorthStrive Acquisition Corp I. Units		NSAIU
+a8	Oxley Bridge Acquisition Limited Unit		OBAWU
+a8	Quantumsphere Acquisition Corp. Units		QUMSU
+a8	Rainier Acquisition Corporation Units		RNAQU
+a8	Range Capital Acquisition Corp. Units		RANGU
+a8	Willow Lane Acquisition Corp. II Unit		WLIIU
+a8	Wunong Net Technology Company Limited		WNW
+a8	Activate Energy Acquisition Corp. Unit		AEAQU
+a8	Art Technology Acquisition Corp. Units		ARTCU
+a8	Averin Capital Acquisition Corp. Units		ACAAU
+a8	Cohen Circle Acquisition Corp. II Unit		CCIIU
+a8	Columbus Circle Capital Corp III Units		CCCTU
+a8	FortuneX Acquisition Corporation Units		FXACU
+a8	Freedom Metals Acquisition Corp. Units		FDMMU
+a8	Kochav Defense Acquisition Corp. Units		KCHVU
+a8	Li Bang International Corporation Inc.		LBGJ
+a8	M Evo Global Acquisition Corp II Units		MEVOU
+a8	McKinley Acquisition Corporation Units		MKLYU
+a8	Park Ha Biological Technology Co. Ltd.		BYAH
+a8	Silicon Valley Acquisition Corp. Units		SVAQU
+a8	Skyline Builders Group Holding Limited		CRMN
+a8	Vendome Acquisition Corporation I Unit		VNMEU
+a8	Bullpen Parlay Acquisition Company Unit		BPACU
+a8	Crane Harbor Acquisition Corp. II Units		CRANU
+a8	Crown Reserve Acquisition Corp. I Units		CRACU
+a8	Evolution Global Acquisition Corp Units		EVOXU
+a8	Market Technology Acquisition Corp Unit		MTAKU
+a8	Mingteng International Corporation Inc.		MTEN
+a8	Newbury Street II Acquisition Corp Unit		NTWOU
+a8	Paranovus Entertainment Technology Ltd.		PAVS
+a8	Pelican Acquisition II Corporation Unit		PLCIU
+a8	Quartzsea Acquisition Corporation Units		QSEAU
+a8	Range Capital Acquisition Corp II Units		RNGTU
+a8	Samfine Creation Holdings Group Limited		SFHG
 a8	Silver Pegasus Acquisition Corp Rights.		SPEGR
-a8	Snow Rothschild Acquisition Corp. Units	KYG8251A1250	ISNRU
-a8	ARC Group Securities Acquisition I Units	KYG0511G1257	FJDIU
-a8	American Drive Acquisition Company Units	KYG0R91M1210	ADACU
-a8	Autozi Internet Technology (Global) Ltd.	KYG063821329	AZI
-a8	Bleichroeder Acquisition Corp. III Units	KYG1170M1226	BCCQU
-a8	Futurewave Acquisition Corporation Units	KYG370731229	FWACU
-a8	Hang Feng Technology Innovation Co. Ltd.	KYG4290G1082	FOFO
-a8	Harvard Ave Acquisition Corporation Unit	KYG4330A1296	HAVAU
-a8	K2 Capital Acquisition Corporation Units	KYG5226B1216	KTWOU
-a8	Mountain Crest Acquisition 6 Corp. Units	VGG629801264	MCAHU
-a8	Mountain Lake Acquisition Corp. II Units	KYG6301L1251	MLAAU
-a8	OceanLight Acquisition Corporation Units	KYG8280M1327	OCLTU
-a8	Renatus Tactical Acquisition Corp I Unit	KYG7490F1191	RTACU
-a8	Solarius Capital Acquisition Corp. Units	KYG826171202	SOCAU
-a8	Southern Cross Acquisition I Corp. Units	KYG829341299	NCOOU
-a8	Spring Valley Acquisition Corp. IV Units	KYG8377G1212	SVIVU
-a8	StoneBridge Acquisition Corporation Unit	KYG850961247	APACU
-a8	Texas Ventures Acquisition IV Corp Units	KYG8773A1168	TVIVU
-a8	Tribeca Strategic Acquisition Corp. Unit	KYG904201293	BIDWU
-a8	Ambitions Enterprise Management Co. L.L.C	KYG0262A1031	AHMA
+a8	Snow Rothschild Acquisition Corp. Units		ISNRU
+a8	ARC Group Securities Acquisition I Units		FJDIU
+a8	American Drive Acquisition Company Units		ADACU
+a8	Autozi Internet Technology (Global) Ltd.		AZI
+a8	Bleichroeder Acquisition Corp. III Units		BCCQU
+a8	Futurewave Acquisition Corporation Units		FWACU
+a8	Hang Feng Technology Innovation Co. Ltd.		FOFO
+a8	Harvard Ave Acquisition Corporation Unit		HAVAU
+a8	K2 Capital Acquisition Corporation Units		KTWOU
+a8	Mountain Crest Acquisition 6 Corp. Units		MCAHU
+a8	Mountain Lake Acquisition Corp. II Units		MLAAU
+a8	OceanLight Acquisition Corporation Units		OCLTU
+a8	Renatus Tactical Acquisition Corp I Unit		RTACU
+a8	Solarius Capital Acquisition Corp. Units		SOCAU
+a8	Southern Cross Acquisition I Corp. Units		NCOOU
+a8	Spring Valley Acquisition Corp. IV Units		SVIVU
+a8	StoneBridge Acquisition Corporation Unit		APACU
+a8	Texas Ventures Acquisition IV Corp Units		TVIVU
+a8	Tribeca Strategic Acquisition Corp. Unit		BIDWU
+a8	Ambitions Enterprise Management Co. L.L.C		AHMA
 a8	First Digital Acquisition Corp Ltd. Units		FDGXU
-a8	Globa Terra Acquisition Corporation Units	KYG3933N1088	GTERU
-a8	Intelligent Living Application Group Inc.	KYG4804S1194	ILAG
-a8	Launchpad Cadenza Acquisition Corp I Unit	KYG6001S1232	LPCVU
+a8	Globa Terra Acquisition Corporation Units		GTERU
+a8	Intelligent Living Application Group Inc.		ILAG
+a8	Launchpad Cadenza Acquisition Corp I Unit		LPCVU
 a8	Rain Enhancement Technologies Holdco Inc.		RAIN
-a8	Republic Digital Acquisition Company Unit	KYG7515A1114	RDAGU
-a8	Social Commerce Partners Corporation Unit	KYG8254P1292	SCPQU
-a8	Southern Cross Acquisition II Corp. Units	KYG829411324	SCATU
-a8	Ten-League International Holdings Limited	KYG8763W2014	TLIH
-a8	ChampionsGate Acquisition Corporation Unit	KYG2124S1241	CHPGU
+a8	Republic Digital Acquisition Company Unit		RDAGU
+a8	Social Commerce Partners Corporation Unit		SCPQU
+a8	Southern Cross Acquisition II Corp. Units		SCATU
+a8	Ten-League International Holdings Limited		TLIH
+a8	ChampionsGate Acquisition Corporation Unit		CHPGU
 a8	Frazier Life Sciences Acquisition Corp. II		FLSC
-a8	Greenland Technologies Holding Corporation	VGG4095T1075	GTEC
-a8	Lafayette Digital Acquisition Corp. I Unit	KYG5345D1236	ZKPU
-a8	Leader's Advantage Acquisition Corp. Units	KYG540931287	LEDRU
-a8	New Providence Acquisition Corp. III Units	KYG6476A1287	NPACU
-a8	TRG Latin America Acquisitions Corp. Units	KYG9037S1259	TRGSU
-a8	Archimedes Tech SPAC Partners III Co. Units	KYG0453R1213	ARCIU
-a8	Axiom Intelligence Acquisition Corp 1 Units	KYG0750N1209	AXINU
-a8	Charlton Aria Acquisition Corporation Units	KYG9877L1234	CHARU
-a8	Creative Global Technology Holdings Limited	KYG2563P1101	CGTL
-a8	DT Cloud Star Acquisition Corporation Units	KYG2853N1227	DTSQU
-a8	Elite Education Group International Limited	VGG3104J1425	EEIQ
-a8	Jones Ventures INTL Acquisition1 Corp Units	KYG517761212	JONEU
-a8	Vine Hill Capital Investment Corp. II Units	KYG9709D1253	VHCPU
-a8	Yorkville International Capital Corp. Units	KYG986651217	YICCU
-a8	Inflection Point Acquisition Corp. VIII Unit	KYG479181268	IPHXU
+a8	Greenland Technologies Holding Corporation		GTEC
+a8	Lafayette Digital Acquisition Corp. I Unit		ZKPU
+a8	Leader's Advantage Acquisition Corp. Units		LEDRU
+a8	New Providence Acquisition Corp. III Units		NPACU
+a8	TRG Latin America Acquisitions Corp. Units		TRGSU
+a8	Archimedes Tech SPAC Partners III Co. Units		ARCIU
+a8	Axiom Intelligence Acquisition Corp 1 Units		AXINU
+a8	Charlton Aria Acquisition Corporation Units		CHARU
+a8	Creative Global Technology Holdings Limited		CGTL
+a8	DT Cloud Star Acquisition Corporation Units		DTSQU
+a8	Elite Education Group International Limited		EEIQ
+a8	Jones Ventures INTL Acquisition1 Corp Units		JONEU
+a8	Vine Hill Capital Investment Corp. II Units		VHCPU
+a8	Yorkville International Capital Corp. Units		YICCU
+a8	Inflection Point Acquisition Corp. VIII Unit		IPHXU
 a8	Instinct Bio Technical Company Holdings Inc.		BIOT
-a8	Meridian3 Industrials Acquisition Corp Units	KYG6029D1245	MIACU
-a8	Oyster Enterprises II Acquisition Corp Units	KYG6861F1202	OYSEU
-a8	Thunder Bridge Capital Partners V Ltd. Units	KYG8858A1224	TBCVU
-a8	Asia Pacific Wire & Cable Corporation Limited	BMG0535E1066	APWC
-a8	Drugs Made In America Acquisition Corp. Units	KYG2847J1206	DMAAU
-a8	Forefront Tech Holdings Acquisition Corp Unit	KYG3624C1226	FTHAU
-a8	InterPrivate Investment Partners V Inc. Units	KYG490971275	IPVVU
-a8	Pantages Capital Acquisition Corporation Unit	KYG8089R1267	PGACU
+a8	Meridian3 Industrials Acquisition Corp Units		MIACU
+a8	Oyster Enterprises II Acquisition Corp Units		OYSEU
+a8	Thunder Bridge Capital Partners V Ltd. Units		TBCVU
+a8	Asia Pacific Wire & Cable Corporation Limited		APWC
+a8	Drugs Made In America Acquisition Corp. Units		DMAAU
+a8	Forefront Tech Holdings Acquisition Corp Unit		FTHAU
+a8	InterPrivate Investment Partners V Inc. Units		IPVVU
+a8	Pantages Capital Acquisition Corporation Unit		PGACU
 p8	SMX (Security Matters) Public Limited Company	IE000CNLGHH1	SMX
 p8	Solmate Infrastructure Public Limited Company	IE0009876H30	SLMT
-a8	CCSC Technology International Holdings Limited	KYG1993R1184	CCTG
-a8	Future Vision II Acquisition Corporation Units	KYG370681226	FVNNU
-a8	Drugs Made In America Acquisition II Corp. Unit	KYG2851K1206	DMIIU
-a8	Millennium Group International Holdings Limited	KYG6169A1040	MGIH
-a8	Skillful Craftsman Education Technology Limited	KYG8211A1085	EDTK
-a8	Thayer Ventures Acquisition Corporation II Unit	KYG878901282	TVAIU
-a8	Neo-Concept International Group Holdings Limited	KYG6421C1380	NCI
-a8	Oaktree Acquisition Corp. III Life Sciences Unit	KYG6717R1204	OACCU
-a8	Bitcoin Infrastructure Acquisition Corp Ltd. Unit	KYG1143H1276	BIXIU
-a8	Aldabra 4 Liquidity Opportunity Vehicle Inc. Units	KYG019002016	ALOVU
-a8	General Catalyst Global Resilience Merger Corp. Units	KYG3793T1123	GCGRU
-a8	CDT Environmental Technology Investment Holdings Limited	KYG2030P1155	CDTG
-a8	Huachen AI Parking Management Technology Holding Co. Ltd.	KYG4645R1222	HCAI
-a8	Trident Digital Tech Holdings Ltd American Depository Shares	KYG904751156	TDTH
+a8	CCSC Technology International Holdings Limited		CCTG
+a8	Future Vision II Acquisition Corporation Units		FVNNU
+a8	Drugs Made In America Acquisition II Corp. Unit		DMIIU
+a8	Millennium Group International Holdings Limited		MGIH
+a8	Skillful Craftsman Education Technology Limited		EDTK
+a8	Thayer Ventures Acquisition Corporation II Unit		TVAIU
+a8	Neo-Concept International Group Holdings Limited		NCI
+a8	Oaktree Acquisition Corp. III Life Sciences Unit		OACCU
+a8	Bitcoin Infrastructure Acquisition Corp Ltd. Unit		BIXIU
+a8	Aldabra 4 Liquidity Opportunity Vehicle Inc. Units		ALOVU
+a8	General Catalyst Global Resilience Merger Corp. Units		GCGRU
+a8	CDT Environmental Technology Investment Holdings Limited		CDTG
+a8	Huachen AI Parking Management Technology Holding Co. Ltd.		HCAI
+a8	Trident Digital Tech Holdings Ltd American Depository Shares		TDTH
 a8	Harvard Ave Acquisition Corporation Rights that convert on a 1/10th of 1 basis to		HAVAR
 a8	QXO Inc.		QXO^B
-a8	Cango Inc.	KYG1820C1107	CANG
-a8	SOS Limited	KYG8274W1042	SOS
+a8	Cango Inc.		CANG
+a8	SOS Limited		SOS
 a8	SCE Trust VI		SCE^L
 p8	Wallbox N.V.	NL0015002J03	WBX
 a8	KKR & Co. Inc.		KKR^D
 a8	Rithm Acquisition Corp.		RAC-WS
-a8	Vertical Aerospace Ltd.	KYG9471C2068	EVTL
+a8	Vertical Aerospace Ltd.		EVTL
 a8	The Allstate Corporation		ALL^J
 a8	Robinhood Ventures Fund I		RVI
 a8	Tennessee Valley Authority		TVC TVE
@@ -6186,7 +6186,7 @@ a8	Viking Acquisition Corp. II		VII
 a8	Triton International Limited		TRTN^F TRTN^G
 a8	Citizens Financial Group Inc.		CFG^I
 a8	Annaly Capital Management Inc.		NLY^J
-a8	The Generation Essentials Group	KYG382681016	TGE
+a8	The Generation Essentials Group		TGE
 a8	Pinnacle Financial Partners Inc.		PNFP^A PNFP^B PNFP^C
 a8	Vornado Realty Trust Pfd Ser L %		VNO^L
 a8	El Paso Corporation Preferred Stock		EP^C
@@ -6506,32 +6506,32 @@ a8	Bank of America Corporation Bank of America Corporation Depositary Shares (Ea
 a8	Bank of America Corporation Bank of America Corporation Depositary Shares (Each representing a 1/1200th interest in a share of Floating Rate Non-Cumulative Preferred Stock Series 1)		BML^G
 a8	Kimco Realty Corporation Class M Depositary Shares each of which represents a one-one thousandth fractional interest in a share of 5.25% Class M Cumulative Redeemable Preferred Stock liquidation preference $25000.00 per share		KIM^M
 a8	Kimco Realty Corporation Class L Depositary Shares each of which represents a one-one thousandth fractional interest in a share of 5.125% Class L Cumulative Redeemable Preferred Stock liquidation preference $25000.00 per share		KIM^L
-a8	BrilliA Inc	KYG1645N1016	BRIA
-a8	NFT Limited	KYG6363T1233	MI
-a8	Vantage Corp	KYG7486J1094	VNTG
+a8	BrilliA Inc		BRIA
+a8	NFT Limited		MI
+a8	Vantage Corp		VNTG
 a8	Silynxcom Ltd.	IL0011990749	SYNX
-p8	Top Ships Inc.	MHY8897Y2307	TOPS
-a8	Ryde Group Ltd.	KYG7733R1020	RYDE
+p8	Top Ships Inc.		TOPS
+a8	Ryde Group Ltd.		RYDE
 a8	LogProstyle Inc.	JP3984070007	LGPS
-a8	Mega Matrix Corp.	KYG6005C1087	MPU
+a8	Mega Matrix Corp.		MPU
 a8	Nasus Pharma Ltd.	IL0012181553	NSRX
-a8	TMD Energy Limited	KYG889531078	TMDE
+a8	TMD Energy Limited		TMDE
 a8	Flyte Aviation Inc.		VJET
 a8	Genius Group Limited	SGXZ81555062	GNS
 a8	AIB Data Centers Inc.		AIB
-a8	Boqii Holding Limited	KYG1311F1191	BQ
-a8	DDC Enterprise Limited	KYG276AC1192	DDC
-a8	SunScout Holding Limited	KYG8589M1069	SNSC
+a8	Boqii Holding Limited		BQ
+a8	DDC Enterprise Limited		DDC
+a8	SunScout Holding Limited		SNSC
 a8	DeFi Capital Markets Inc.		DCM
-a8	Micropolis Holding Company	KYG6083M1015	MCRP
+a8	Micropolis Holding Company		MCRP
 a8	Regentis Biomaterials Ltd.	IL0012190968	RGNT
-a8	Multi Ways Holdings Limited	KYG6362F1164	MWG
-a8	SMJ International Holdings Inc.	KYG824541026	SMJF
+a8	Multi Ways Holdings Limited		MWG
+a8	SMJ International Holdings Inc.		SMJF
 a8	Mixed Martial Arts Group Limited	AU0000319329	MMA
-a8	Indonesia Energy Corporation Limited	KYG4760X1025	INDO
-a8	Phaos Technology Holdings (Cayman) Limited	KYG7049C1042	POAS
+a8	Indonesia Energy Corporation Limited		INDO
+a8	Phaos Technology Holdings (Cayman) Limited		POAS
 a8	Howmet Aerospace Inc. $3.75 Preferred Stock		HWM^
-a8	ChowChow Cloud International Holdings Limited	KYG2124J1085	CHOW
+a8	ChowChow Cloud International Holdings Limited		CHOW
 a8	Pacific Gas & Electric Co. 6% Preferred Stock		PCG^A
 a8	Pacific Gas & Electric Co. 5 1/2% Preferred Stock		PCG^B
 a8	Pacific Gas & Electric Co. 5% 1st Preferred Stock		PCG^C

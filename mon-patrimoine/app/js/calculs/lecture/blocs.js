@@ -15,10 +15,15 @@ export function recouper(P) {
   const L = P.flat(), n = L.filter((l) => l.C.some((c) => estMontant(c.s) || c.I.some((m) => estMontant(m.s.trim())))).length, assez = Math.max(3, n * 0.12);
   const forts = (V) => bords(V).filter((g) => g.n >= assez), dedans = (test) => L.flatMap((l) => l.C.flatMap((c) => c.I.slice(1).filter((m, i) => m.x - c.I[i].x1 > 0.3 * m.h && test(m.s.trim(), c.I[i].s.trim())).map((m) => m.x))), gauches = [...forts([...L.flatMap((l) => l.C.map((c) => c.x)), ...dedans((m, p) => estMontant(p) || estDate(p))]), ...bords(dedans((m) => estDate(m))).filter((g) => g.n >= Math.max(3, n * 0.45))], droits = forts(L.flatMap((l) => l.C.flatMap((c) => c.I.filter((m) => estMontant(m.s.trim())).map((m) => m.x1))));
   const sur = (G, v) => G.some((g) => v > g.a - 1.5 && v < g.b + 1.5), role = (s) => (roles(s)[0]?.note || 0) >= 100;
-  for (const l of L) l.C = l.C.flatMap((c) => {
+  // « ENTRÉE D'ARGENT SORTIE D'ARGENT » écrit d'un seul tenant : deux titres de montants connus, qu'on sépare là où commence la colonne.
+  const exact = (s) => { const r = roles(s)[0]; return r?.note >= 200 && "m-+s".includes(r.role) ? r.role : null; }, coupe2 = (s) => { let bon = null; for (let k = 4; k < s.length - 3; k++) { const g = s.slice(0, k).trim(), d = s.slice(k).trim(), a = exact(g), b = a && (exact(d) || (d.length > 8 && coupe2(d) && "x")); if (a && b && a !== b && !/^\P{L}/u.test(d)) { bon = [g, d, k / s.length]; if (/\s$/.test(s.slice(0, k))) break; } } return bon; }, tenant = (c) => {
+    if (c.s.length < 9 || c.s.length > 80 || /\d/.test(c.s) || exact(c.s)) return [c]; const bon = coupe2(c.s);
+    if (!bon) return [c]; const vers = c.x + (c.x1 - c.x) * bon[2], x = gauches.map((g) => g.a).filter((v) => Math.abs(v - vers) < 16).sort((a, b) => Math.abs(a - vers) - Math.abs(b - vers))[0] ?? vers; return [{ x: c.x, x1: x - 1, s: bon[0], I: [{ ...c.I[0], x1: x - 1, s: bon[0] }] }, { x, x1: c.x1, s: bon[1], I: [{ ...c.I[0], x, x1: c.x1, s: bon[1] }] }].flatMap((m, i) => (i ? tenant(m) : [m])); };
+  for (const l of L) l.C = l.C.flatMap(tenant).flatMap((c) => {
     if (c.I.length < 2) return [c]; const R = [[c.I[0]]], dit = (X) => X.map((m, i) => (i && m.x - X[i - 1].x1 > 0.12 * m.h && !/\s$/.test(X[i - 1].s) && !/^\s/.test(m.s) ? " " : "") + m.s).join("").replace(/\s+/g, " ").trim();
     c.I.slice(1).forEach((m, j) => { const p = c.I[j], ecart = m.x - p.x1, gche = dit(R.at(-1)), drte = dit(c.I.slice(j + 1)), un = m.s.trim(), typ = (s) => estMontant(s) || estDate(s) || SENS.test(s) || AN.test(s); let coupe = false; if (ecart < 0.45 * m.h && /(?:^|[\s+-])\d{1,3}\s*$/.test(gche) && /^\s*\d{3}(?:[ .,\u202f]|$)/.test(m.s)) { R.at(-1).push(m); return; } // « 1 » « 468,88 » : un seul nombre
-      if (ecart > 0.1 * m.h || /\s$/.test(p.s) || /^\s/.test(m.s)) { if (sur(gauches, m.x) && (typ(un) || typ(drte) || typ(gche))) coupe = true; else if (estMontant(un) && sur(droits, m.x1) && !/^[-+]$/.test(gche)) coupe = true; else if (estMontant(p.s.trim()) && sur(droits, p.x1) && ecart > 0.3 * m.h && !/^(?:\p{Sc}|[A-Z]{3})$/u.test(un)) coupe = true; else if (!/\d/.test(c.s) && role(gche) && role(drte) && (sur(gauches, m.x) || sur(droits, p.x1))) coupe = true; }
+      if (ecart > 0.1 * m.h || /\s$/.test(p.s) || /^\s/.test(m.s)) { if (sur(gauches, m.x) && (typ(un) || typ(drte) || typ(gche))) coupe = true; else if (estMontant(un) && sur(droits, m.x1) && !/^[-+]$/.test(gche)) coupe = true; else if (estMontant(p.s.trim()) && sur(droits, p.x1) && ecart > 0.3 * m.h && !/^(?:\p{Sc}|[A-Z]{3})$/u.test(un)) coupe = true; }
+      if (!coupe && !/\d/.test(c.s) && role(gche) && role(drte) && (sur(gauches, m.x) || sur(droits, p.x1))) coupe = true; // deux titres qui se touchent
       if (coupe && !(estDate(`${gche} ${drte}`) && !estDate(drte))) R.push([m]); else R.at(-1).push(m); });
     return R.length < 2 ? [c] : R.map((X) => ({ x: X[0].x, x1: Math.max(...X.map((m) => m.x1)), s: dit(X), I: X })).filter((x) => x.s);
   });
@@ -41,6 +46,24 @@ export function dater(L) {
   // Le signe « € » passé à la ligne sous son montant : on le recolle.
   for (let i = 0; i < L.length - 1; i++) for (const c of [...L[i].C]) if (estMontant(c.s) && !/\p{Sc}|[A-Z]{3}/u.test(c.s)) for (let q = i + 1; q < i + 4 && L[q] && L[q].y - L[i].y < 1.8 * L[i].h; q++) { const k = L[q].C.findIndex((x) => /^(?:\p{Sc}|EUR|CHF)$/u.test(x.s) && recouvre(c, x)); if (k >= 0) { c.s += ` ${L[q].C[k].s}`; L[q].C.splice(k, 1); n++; break; } }
   return n ? L.filter((l) => l.C.length) : L;
+}
+
+// En-tête et pied de page : le même texte, à la même hauteur, sur plusieurs pages. Il ne doit pas se coller au nom de la dernière opération. Les titres de colonnes restent.
+export function sansReperes(P) {
+  if (P.length < 2) return P; const cleL = (l) => `${Math.round(l.y / 4)}|${joindre(l).replace(/\d+/g, "9").toLowerCase()}`, V = new Map();
+  P.forEach((L, p) => { for (const l of L) { const k = cleL(l); (V.get(k) ?? V.set(k, new Set()).get(k)).add(p); } });
+  const titre = (l) => l.C.filter((c) => (roles(c.s)[0]?.note || 0) >= 150).length > 1, op = (l) => l.C.some((c) => estMontant(c.s)) && l.C.some((c) => dateDe(c));
+  return P.map((L, p) => (p ? L.filter((l) => V.get(cleL(l)).size < 2 || titre(l) || op(l)) : L.filter((l, i) => V.get(cleL(l)).size < 2 || titre(l) || op(l) || i < L.length / 2)));
+}
+// Lignes centrées : le montant est au milieu de la hauteur, le début du libellé dépasse donc au-dessus de lui. On remonte ce début dans la bonne opération.
+export function recentrer(P) {
+  const op = (l) => l.C.some((c) => estMontant(c.s)) && l.C.some((c) => dateDe(c)), texte = (l) => !l.C.some((c) => estMontant(c.s) || dateDe(c)) && l.C.length < 4;
+  let n = 0; for (const L of P) for (let i = 0; i + 1 < L.length; i++) if (texte(L[i]) && op(L[i + 1]) && L[i + 1].y - L[i].y < 0.8 * L[i].h) n++; if (n < 2) return P;
+  return P.map((L) => { const R = []; let i = 0; while (i < L.length) {
+    if (!texte(L[i])) { R.push(L[i++]); continue; } let j = i; while (j < L.length && texte(L[j])) j++; if (j >= L.length || !op(L[j])) { while (i < j) R.push(L[i++]); continue; }
+    const pas = []; for (let k = i; k <= j; k++) pas.push(k ? L[k].y - L[k - 1].y : 1e9); const max = Math.max(...pas), ou = pas.lastIndexOf(max), dernier = pas.at(-1); let de = j; if (max > 1.2 * dernier && dernier < 1.6 * L[j].h) de = i + ou; if (L[j].y - (L[de]?.y ?? 0) > 6 * L[j].h) de = j;
+    for (let k = i; k < de; k++) R.push(L[k]); const B = L[j]; for (let k = j - 1; k >= de; k--) for (const c of [...L[k].C].reverse()) { const v = B.C.filter((x) => !estMontant(x.s) && !dateDe(x) && Math.abs(x.x - c.x) < 14).sort((a, b) => Math.abs(a.x - c.x) - Math.abs(b.x - c.x))[0]; if (v) { v.s = `${c.s} ${v.s}`; v.x = Math.min(v.x, c.x); v.x1 = Math.max(v.x1, c.x1); } else B.C.push({ ...c }); }
+    B.C.sort((a, b) => a.x - b.x); R.push(B); i = j + 1; } return R; });
 }
 
 // Le jour écrit une fois, puis ses opérations : « Mardi 2 décembre 2026 », avec parfois le total du jour à droite.
@@ -98,7 +121,7 @@ export function enBlocs(P) {
       if (seule(b[0])) { jour = b[0].dt[0].s; poserTitres(); continue; } // le total du jour n'est pas une opération
       const estOp = (l) => l.mt.some((c) => groupe(c) >= 0), n = b.filter(estOp).length; if (!n) { b.forEach(dehors); continue; }
       let r = null; const avant = []; for (const l of b) {
-        if (!estOp(l) && horsOp(l.C[0].s)) { dehors(l); continue; } if (!estOp(l)) { if (r) r[1] = `${r[1]} ${texte(l)}`.trim(); else avant.push(l); continue; }
+        if (!estOp(l) && (horsOp(l.C[0].s) || enTitre.has(l))) { if (!enTitre.has(l)) dehors(l); continue; } if (!estOp(l)) { if (r) r[1] = `${r[1]} ${texte(l)}`.trim(); else avant.push(l); continue; }
         // Montants d'une même opération posés sur deux lignes voisines : ils se complètent, ils ne font pas deux opérations.
         const G2 = l.mt.map(groupe).filter((g) => g >= 0), libre = r && G2.every((g) => !r[g + 2]), nue = !l.dt.length && !texte(l); if (libre && (nue || (!r[1] && !r[0]))) { if (!nue) { r[0] = l.dt[0]?.s || ""; r[1] = texte(l); } for (const c of l.mt) if (groupe(c) >= 0) r[groupe(c) + 2] = c.s; continue; }
         poserTitres(); if (horsOp(l.C[0].s)) { r = vide(); r[0] = ""; r[1] = texte(l); } else { const d = l.dt[0]?.s || (n === 1 ? b.find((x) => x.dt.length)?.dt[0].s : "") || (sections ? jour : ""); r = vide(); r[0] = d; r[1] = [...avant.splice(0).map(texte), texte(l)].filter(Boolean).join(" "); }

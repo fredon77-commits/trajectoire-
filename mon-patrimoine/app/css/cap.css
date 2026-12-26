@@ -106,3 +106,5 @@ main:has(> section > .collant) { display: flex; flex-direction: column; } main:h
 /* La visite, petit écran ou texte agrandi : quatre lignes courtes, l’état à droite, pour que le titre et le bouton restent visibles. */
 .mini-etapes .etape { flex-wrap: nowrap; } .mini-etapes .etape .e-nom { flex-basis: 0; } .mini-etapes .etape .etat { margin-left: auto; }
 @media (max-width: 340px) { .mini-etapes .etape { gap: 8px; padding: 7px 0; } .mini-etapes .pastille { width: 32px !important; height: 32px !important; } .mini-etapes .etape .etat { padding: 6px 9px; font-size: 13px; } .mini-etapes .e-nom b { font-size: 15px; } }
+/* « Mes comptes » : le solde, puis ce qui rentre, et l’addition des deux. */
+[data-k="rentrees"] { scroll-margin-top: 80px; } .addition .fort > * { font-weight: 700; }

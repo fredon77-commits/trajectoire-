@@ -8,7 +8,7 @@ import { CONFIG } from "../config.js";
 
 // Visite guidée obligatoire : on apprend en touchant, pas en lisant.
 const V = { n: 0, essais: {}, dit: 0, genere: false }, DIT = [["Loyer", "house", 60000], ["Internet", "wifi", 2500], ["Téléphone", "smartphone", 1500]];
-const MINI = [["comptes", "Mes comptes", "wallet"], ["charges", "Mes charges", "receipt"], ["depenses", "Mes dépenses", "shopping-cart"], ["revenus", "Mes revenus", "banknote"]];
+const MINI = [["comptes", "Mes comptes", "wallet"], ["charges", "Mes charges", "receipt"], ["depenses", "Mes dépenses", "shopping-cart"]];
 
 const pages = [
   () => ({
@@ -19,7 +19,7 @@ const pages = [
     const n = MINI.filter(([k]) => V.essais[k]).length;
     return {
       haut: `<div class="mini-etapes">${MINI.map(([k, t, i]) => `<button class="etape ${V.essais[k] ? "ok" : ""}" data-a="intro-essai" data-v="${k}">${pastille(i, V.essais[k] ? 3 : 8, 40)}<span class="e-nom"><b>${t}</b></span>${etat(V.essais[k])}</button>`).join("")}</div>`,
-      titre: n < 4 ? "Du rouge au vert" : "Voilà, tout est vert", texte: n < 4 ? `Chaque début de mois, après ta paye ou ta pension, tu remplis quatre étapes. Essaie : touche-les une par une.` : "C’est exactement ce que tu feras avec tes vrais chiffres.", bouton: "Suivant", attend: n < 4 && `Encore ${4 - n} à toucher`,
+      titre: n < MINI.length ? "Du rouge au vert" : "Voilà, tout est vert", texte: n < MINI.length ? "Chaque début de mois, après ta paye ou ta pension, tu remplis tes étapes. Essaie : touche-les une par une." : "C’est exactement ce que tu feras avec tes vrais chiffres.", bouton: "Suivant", attend: n < MINI.length && `Encore ${MINI.length - n} à toucher`,
     };
   },
   () => {
@@ -53,7 +53,7 @@ export function intro() {
 }
 
 export const PARCOURS = [
-  { id: "budget", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Comptes, charges, dépenses, revenus", "Un reste de fin de mois clair"], prix: "Gratuit", teinte: 1 },
+  { id: "budget", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Ton solde, ce qui rentre, ce qui sort", "Un reste de fin de mois clair"], prix: "Gratuit", teinte: 1 },
   { id: "epargne", nom: "Budget et épargne", icone: "piggy-bank", phrase: "Je veux aussi savoir combien je peux mettre de côté.", points: ["Tout « Mon budget »", "Un matelas de fin de mois à toi", "L’épargne possible, et un guide des placements"], prix: "Gratuit", teinte: 3 },
   { id: "patrimoine", nom: "Tout mon patrimoine", icone: "gem", phrase: "Je veux suivre tout ce que je possède.", points: ["Tout « Budget et épargne »", "Onglets Patrimoine et Simuler", "Ton plan de versements et ta check-list du mois", "Import de tes relevés"], prix: "Abonnement", abo: true, teinte: 4 },
 ];

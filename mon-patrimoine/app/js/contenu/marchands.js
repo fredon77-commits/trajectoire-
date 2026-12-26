@@ -32,6 +32,7 @@ export const CATEGORIES = {
   achats: { genre: "depense", nom: "Achats en ligne", icone: "shopping-bag", alias: "achats en ligne,achats,shopping,internet achats" },
   etudes: { genre: "depense", nom: "Études", icone: "graduation-cap", alias: "etudes,ecole,scolarite,formation" },
   dons: { genre: "depense", nom: "Dons", icone: "heart", alias: "dons,don,associations" },
+  proches: { genre: "depense", nom: "Envoyé à des proches", icone: "send", alias: "envoye a des proches,envoye a un proche,proches,virements aux proches,argent envoye" },
   autres: { genre: "depense", nom: "Autres dépenses", icone: "package", alias: "autres,autres depenses,divers,imprevus" },
 
   loyer: { genre: "charge", nom: "Loyer", icone: "house", alias: "loyer,logement,hlm" },
@@ -73,6 +74,7 @@ export const CATEGORIES = {
   rembourse: { genre: "remboursement", nom: "Remboursement", icone: "refresh-cw", alias: "remboursement,remboursements", unefois: true },
   "rembourse-sante": { genre: "remboursement", nom: "Santé", icone: "heart-pulse", alias: "", vers: "sante", unefois: true },
   depot: { genre: "revenu", nom: "Dépôt", icone: "banknote", alias: "depot", unefois: true },
+  placements: { genre: "revenu", nom: "Intérêts et dividendes", icone: "trending-up", alias: "interets et dividendes,interets,dividendes,dividende,coupons", unefois: true },
   rentree: { genre: "revenu", nom: "Autre rentrée", icone: "banknote", alias: "autre rentree,autres rentrees,autre revenu", unefois: true },
 
   interne: { genre: "virement-interne", nom: "Entre mes comptes", icone: "arrow-left-right", alias: "" },
@@ -209,6 +211,7 @@ export const MOTS = {
   "loyer-percu": `loyer*,rent received,rental income,mieteinnahme*,miete*,alquiler*,affitto*,aluguel*,huur*,czynsz*`,
   independant: `honoraires*,facture n*,note d honoraires,versement ventes,invoice*,rechnung*,factura*,fattura*,fatura*,factuur*,faktura*,recette*,merchant payout*`,
   bourse: `bourse crous,bourse etudiant*,bourse sur criteres,bourse d etudes,scholarship*,stipendium*,bafog*,beca@v,becas,borsa di studio,bolsa de estudo*,studiebeurs*,stypendi*,studiebidrag*,opintotuki*,burs@v,стипенди*,منحة,奖学金,奨学金`,
+  placements: `saveback*,interest payment*,interest paid,interest received,credit interest,gross interest,interets,interets crediteurs*,interets acquis,dividende*,dividend*,cash dividend,zinsen,habenzinsen,zinszahlung*,intereses,dividendo*,interessi,dividendi,juros,rente ontvangen`,
   rembourse: `remboursement*,rembourst*,rembt*,rbt,avoir@c,avoir carte*,annulation*,annul carte*,credit carte,retrocession*,indemnisation*,refund*,reversal*,cashback*,cash back,returned item,merchandise return,ruckerstattung*,rueckerstattung*,erstattung*,gutschrift karte,reembolso*,devolucion*,abono compra,rimborso*,storno*,estorno*,devolucao*,terugbetaling*,retour betaling,zwrot*,vraceni*,vratka*,rambursare*,visszaterites*,aterbetalning*,refusjon*,refusion*,hyvitys*,palautus*,επιστροφη*,iade*,возврат*,استرداد,استرجاع,退款*,返金*,払戻*`,
   "rembourse-sante": `remboursement sante,remb soins,remboursement soins,securite sociale,secu sociale,prestations sante,assurance maladie,mutuelle*,complementaire sante,krankenkasse*,health claim*`,
   depot: `remise de cheque*,remise cheque*,remise cheq*,rem chq*,remise chq*,rem cheque*,depot de cheque*,depot cheque*,versement especes,vers especes,depot especes,depot d especes,cash deposit*,check deposit*,cheque deposit*,mobile deposit*,counter credit,einzahlung*,bareinzahlung*,ingreso efectivo,ingreso cheque,ingreso en efectivo,versamento contant*,versamento assegn*,deposito em dinheiro,deposito*,storting*,wplata wlasna,wplatomat*,vklad*,depunere*,keszpenz befizet*,insattning*,indbetaling*,talletus*,καταθεση*,para yatirma,внесение наличных,взнос наличных,إيداع*,存款,现金存入,預入*,入金`,

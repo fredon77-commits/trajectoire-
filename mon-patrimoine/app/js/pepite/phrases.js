@@ -140,8 +140,8 @@ function dedans(s, phrase, E) {
 const COINCE = /\b(?:coince|bloque|manque\w*|empeche|cloche|reste a (?:faire|valider|remplir)|(?:peux|peut|arrive|marche|veut) (?:pas|plus)|pourquoi)\b.*\bgener\w*\b|\bgener\w*\b.*\b(?:coince|bloque|manque\w*|empeche|cloche|(?:peux|peut|arrive|marche|veut) (?:pas|plus))\b/;
 function coince(s, E) {
   const M = mois(E); if (!M || !COINCE.test(s) || /\d/.test(s)) return null; if (M.genere) return dit("Rien ne coince : ton mois est déjà généré. Demande-moi « combien il me reste ? » et je te donne le chiffre.");
-  const L = Budget.etapesDe(parcours()).filter((e) => !M.etapes[e] || Budget.manquePour(e, M)); if (!L.length) return dit("Rien ne coince : toutes tes étapes sont validées. Dis-moi « génère mon mois » et je calcule.");
-  return dit(`Avant de générer, il te reste ${L.length > 1 ? `${L.length} étapes` : "une étape"} :\n${L.map((e) => `- ${ETAPE[e]} : ${(Budget.manquePour(e, M) || "à valider").replace(/^./, (c) => c.toLowerCase())}`).join("\n")}`);
+  const L = Budget.pagesDe(parcours()).filter((p) => Budget.dansPage(p).some((e) => !M.etapes[e] || Budget.manquePour(e, M))); if (!L.length) return dit("Rien ne coince : toutes tes étapes sont validées. Dis-moi « génère mon mois » et je calcule.");
+  return dit(`Avant de générer, il te reste ${L.length > 1 ? `${L.length} étapes` : "une étape"} :\n${L.map((e) => `- ${ETAPE[e]} : ${(Budget.dansPage(e).map((x) => Budget.manquePour(x, M)).filter(Boolean).join(", ") || "à valider").replace(/^./, (c) => c.toLowerCase())}`).join("\n")}`);
 }
 // « Coiffeur à 15h30 », « rdv dentiste demain 9h » : un rendez-vous, sans prix. Rien n'est noté.
 function agenda(s, phrase) {

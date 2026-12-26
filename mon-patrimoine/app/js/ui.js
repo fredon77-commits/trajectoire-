@@ -1,6 +1,6 @@
 // Petit moteur d'affichage : on écrit du HTML, seules les différences touchent la page. Le clavier, le focus et les animations restent en place.
 import { ico } from "./icones.js";
-import { E } from "./etat.js";
+import { E, M } from "./etat.js";
 import { pepite } from "./pepite.js";
 import { recentrer, versAnnuler, surAnnuler } from "./gestes.js";
 
@@ -306,7 +306,7 @@ export function saisieEnCours() {
 }
 /** Ce que la personne regarde : la page, et l'élément de la feuille la plus haute qui en connaît un. */
 export function ouvertSur() {
-  const c = { page: N.page, actif: N.page === "actif" ? N.p.v : null, ligne: null, liste: null, enveloppe: null, portefeuille: N.page === "portefeuille" ? N.p.v : null, ...(N.page === "etape" && { etape: N.p.v }) };
+  const c = { page: N.page, actif: N.page === "actif" ? N.p.v : null, ligne: null, liste: null, enveloppe: null, portefeuille: N.page === "portefeuille" ? N.p.v : null, ...(N.page === "etape" && { etape: N.p.v === "comptes" && M()?.comptes.every((x) => Number.isFinite(x.solde)) ? "revenus" : N.p.v }) }; // les soldes sont là : ce qu'on écrit sur cette page parle de ce qui rentre
   for (const f of ouvertes()) { const x = f.sur?.() || {}; if (x.actif || x.portefeuille) { c.actif = c.portefeuille = null; } if (x.actif || x.enveloppe || x.ligne || x.portefeuille) Object.assign(c, { ligne: null, liste: null, enveloppe: null }); for (const k in x) if (x[k]) c[k] = x[k]; if (!c.ligne) c.liste = null; }
   return c;
 }

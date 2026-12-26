@@ -1,7 +1,7 @@
 // Relevés PDF : on retrouve les lignes et les colonnes par la position des textes. pdf.js (Mozilla, Apache 2.0) n'est chargé qu'au premier PDF.
 import { morceaux, selon, moisDe } from "./nombres.js";
 import { roles, ligneSolde } from "./mots.js";
-import { AN, dater, enBlocs, estMontant, recouper } from "./blocs.js";
+import { AN, dater, enBlocs, estMontant, recentrer, recouper, sansReperes } from "./blocs.js";
 class Refus extends Error {}
 let lib = null;
 async function charger() { if (!lib) { const m = await import("../../../lib/pdf.js"); m.GlobalWorkerOptions.workerSrc = new URL("../../../lib/pdf.worker.js", import.meta.url).href; lib = m; } return lib; }
@@ -67,7 +67,7 @@ function enGrille(pages, reconnait) {
 }
 const joindre = (l) => l.C.map((c) => c.s).join(" "), ENTIER = /^[-+]?\s?(?:\d{1,3}(?:[ .,'\u2019]\d{3})+|\d{1,7})\s?-?$/;
 export function enTableau(pages) {
-  const P = recouper(pages.map((M) => enLignes(M, true))).map((L) => { for (const l of L) l.C = l.C.flatMap(detacher); return dater(L); }), T = [], dates = [], dehors = (l) => T.push([...(modele ? cols.map(() => "") : []), joindre(l)]); let modele = null, entete = "";
+  const P = recentrer(sansReperes(recouper(pages.map((M) => enLignes(M, true))).map((L) => { for (const l of L) l.C = l.C.flatMap(detacher); return dater(L); }))), T = [], dates = [], dehors = (l) => T.push([...(modele ? cols.map(() => "") : []), joindre(l)]); let modele = null, entete = "";
   const tetes = P.map(titresDe), premier = tetes.findIndex(Boolean); if (premier >= 0) modele = tetes[premier].C; const droites = []; let cols;
   // Monnaie sans centimes : les nombres entiers comptent, s'ils sont sous un titre de montant.
   const zones = (modele || []).filter((c) => NUM.has(roles(c.s)[0]?.role)), sous = (c) => ENTIER.test(c.s) && zones.some((z) => c.x < z.x1 + 4 && c.x1 > z.x - 4); let ent = 0, vir = 0; P.forEach((L, i) => L.forEach((l, k) => { if (!tetes[i] || k > tetes[i].bas) for (const c of l.C) estMontant(c.s) ? vir++ : sous(c) && ent++; }));

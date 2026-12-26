@@ -17,11 +17,11 @@ a0	SoftBank Group Corp.	JP3436100006	SFT.VI 0R15.L
 a0	Bank of China Limited	CNE1000001Z5	BOCN.VI
 a0	Bank of China Limited	CNE1000003G1	ICK.VI
 a0	Exxon Mobil Corporation		XOM.VI
-a0	Tencent Holdings Limited	KYG875721634	NNND.VI 0LEA.L
+a0	Tencent Holdings Limited		NNND.VI 0LEA.L
 a0	Tencent Holdings Limited		NNN1.VI
 a0	Toyota Motor Corporation	JP3633400001	TOM.VI TYT.L
 a0	PetroChina Company Limited	CNE1000003W8	PECN.VI
-a0	Alibaba Group Holding Limited	KYG017191142	AHLA.VI BABA
+a0	Alibaba Group Holding Limited		AHLA.VI BABA
 a0	Agricultural Bank of China Limited	CNE100000Q43	EK7.VI
 a0	China Construction Bank Corporation	CNE1000002H1	CNCB.VI
 a0	Samsung Electronics Co., Ltd. Sponsored GDR		SSU.VI BC94.L
@@ -80,9 +80,9 @@ p1	Compagnie Generale des Etablissements Michelin Societe en commandite par acti
 p1	Csg N.V.	NL0015073TS8	CSG.AS NW0.DE
 a1	RELX Plc	GB00B2B0DG97	REN.AS RDEB.DE REL.L
 p1	Exor N.V.	NL0012059018	EXO.AS EXO.VI EYX.DE
-a1	HAL Trust	BMG455841020	HAL.AS
+a1	HAL Trust		HAL.AS
 p1	Adyen N.V.	NL0012969182	ADYEN.AS 1N8.DE ADYE.VI
-p1	Aegon Ltd.	BMG0112X1056	AGN.AS AGN.VI
+p1	Aegon Ltd.		AGN.AS AGN.VI
 p1	Prosus N.V.	NL0013654783	PRX.AS 1TY.DE PRX.VI
 p1	Ferrovial SE	NL0015001FS8	FER.AS 8ZQ.DE FER
 a1	Unilever PLC	GB00BVZK7T90	UNA.AS UL ULVR.L
@@ -360,10 +360,10 @@ p1	Telia Company AB (publ)	SE0000667925	TELIA1.HE TELIA.ST
 a1	Canon Inc.	JP3242800005	CNN1.VI
 p1	Daimler AG		DAI.VI
 p1	Vonovia SE		MT00.VI NJ54.VI
-a1	Baidu, Inc.	KYG070341048	BIDU.VI BIDU
+a1	Baidu, Inc.		BIDU.VI BIDU
 p1	Ceconomy AG		CEC.VI
 p1	Covestro AG	DE0006062144	1COV.VI
-a1	Netease Inc	KYG6427A1022	NTES.VI NTES
+a1	Netease Inc		NTES.VI NTES
 a1	Nidec Corp.	JP3734800000	NIB.VI
 p1	Atlantia SpA		ATL.VI
 p1	Ferrovial SE		FER.VI
@@ -377,16 +377,16 @@ a1	Japan Tobacco Inc.	JP3726800000	JAT.VI
 a1	Nintendo Co., Ltd.	JP3756600007	NTO.VI 0R1E.L
 a1	Keyence Corporation	JP3236200006	KEE.VI
 a1	Tata Motors Limited		TATB.VI
-a1	JD.com, Inc. Class A	KYG8208B1014	JD.VI JD
+a1	JD.com, Inc. Class A		JD.VI JD
 a1	Panasonic Corporation	JP3866800000	MAT1.VI 0QYR.L
 p1	Telecom Italia S.p.A.		TIT.VI
 a1	Daikin Industries,Ltd.	JP3481800005	DKI.VI
 a1	Sony Group Corporation	JP3435000009	SON1.VI
-a1	Trip.com Group Limited	KYG9066F1019	TCOM.VI TCOM
+a1	Trip.com Group Limited		TCOM.VI TCOM
 p1	Fresenius SE & Co. KGaA		FRE.VI
 a1	Weichai Power Company Ltd.	CNE1000004L9	WI4.VI
 a1	FUJIFILM Holdings Corporation	JP3814000000	FJI.VI
-a1	Geely Automobile Holdings Ltd.	KYG3777B1032	GRU.VI
+a1	Geely Automobile Holdings Ltd.		GRU.VI
 a1	Takeda Pharmaceutical Co. Ltd.	JP3463000004	TKD.VI TAK
 p1	Bayerische Motoren Werke AG Pref	DE0005190037	BMW.VI BMW.BD
 a1	Great Wall Motor Company Limited	CNE100000338	GRV.VI
@@ -433,10 +433,10 @@ a1	ONEOK, Inc.		0KCI.L
 a1	Pentair plc	IE00BLS09M33	0Y5X.L PNR
 a1	Glencore plc		0IVW.L
 a1	Glencore plc	JE00B4T3BW64	GLEN.L
-a1	Invesco Ltd.	BMG491BT1088	0UAN.L IVZ
+a1	Invesco Ltd.		0UAN.L IVZ
 a1	Rio Tinto plc		0KWZ.L
 a1	Schroders plc	GB00BP9LHF23	SDR.L
-a1	Credicorp Ltd.	BMG2519Y1084	0U8N.L BAP
+a1	Credicorp Ltd.		0U8N.L BAP
 a1	Bombardier Inc.		0QZP.L
 a1	South32 Limited	AU000000S320	S32.L
 a1	Coca-Cola HBC AG	CH0198251305	CCH.L
@@ -448,11 +448,11 @@ a1	Airtel Africa Plc	GB00BKDRYJ47	AAF.L
 a1	Compass Group PLC	GB00BD6K4575	CPG.L
 a1	Nintendo Co., Ltd.		0K85.L
 a1	The Sage Group plc	GB00B8C3BL03	SGE.L
-a1	Kuaishou Technology	KYG532631028	0A74.L
+a1	Kuaishou Technology		0A74.L
 a1	Honda Motor Co., Ltd.	JP3854600008	0J5T.L HMC
-a1	Royal Caribbean Group	LR0008862868	0I1W.L RCL
+a1	Royal Caribbean Group		0I1W.L RCL
 a1	Samsung SDI Co., Ltd.		0L2T.L
-a1	Everest Re Group, Ltd.	BMG3223R1088	0U96.L EG
+a1	Everest Re Group, Ltd.		0U96.L EG
 a1	Great-West Lifeco Inc.		0AH3.L
 a1	Trip.com Group Limited		0I50.L
 a1	Valterra Platinum Limited	ZAE000013181	VALT.L
@@ -464,15 +464,15 @@ a1	Marks and Spencer Group plc	GB0031274896	MKS.L
 a1	Reckitt Benckiser Group plc	GB00B24CGK77	RKT.L
 a1	Westpac Banking Corporation	AU000000WBC1	0LVV.L
 a1	Associated British Foods plc	GB0006731235	ABF.L
-a1	Hongkong Land Holdings Limited	BMG4587L1090	HKLD.L
+a1	Hongkong Land Holdings Limited		HKLD.L
 a1	Polar Capital Technology Trust	GB0004220025	PCT.L
 a1	Nova Measuring Instruments Ltd.	IL0010845571	0YAA.L NVMI
 a1	Impala Platinum Holdings Limited		0S2J.L
-a1	Jardine Matheson Holdings Limited	BMG507361001	JAR.L
-a1	CK Infrastructure Holdings Limited	BMG2178K1009	CKI.L
+a1	Jardine Matheson Holdings Limited		JAR.L
+a1	CK Infrastructure Holdings Limited		CKI.L
 a1	Scottish Mortgage Investment Trust PLC	GB00BLDYK618	SMT.L
 p1	Skandinaviska Enskilda Banken AB Class A	SE0000148884	0GUX.L SEB-A.ST
-a1	Sunny Optical Technology (Group) Company Limited	KYG8586D1097	0Z4I.L
+a1	Sunny Optical Technology (Group) Company Limited		0Z4I.L
 p1	AB SKF (publ)	SE0000108201	SKF-A.ST
 p1	Atlas Copco AB	SE0017486897	ATCO-B.ST
 p1	AB Volvo (publ)	SE0000115420	VOLV-A.ST
@@ -727,7 +727,7 @@ p3	Dermapharm Hldg SE	DE000A2GS5D8	DMP.DE
 p3	Deutsche Wohnen SE	DE000A0HN5C6	DWNI.DE DWNI.VI
 p3	Fincantieri S.p.A.	IT0005599938	1F80.DE FCT.MI
 a3	Harbour Energy plc	GB00BMBVGQ36	PQQ0.DE HBR.L
-a3	Joby Aviation Inc.	KYG651631007	8TQ.DE JOBY
+a3	Joby Aviation Inc.		8TQ.DE JOBY
 p3	Nokian Renkaat Oyj	FI0009005318	NRE.DE NRE1.VI TYRES.HE
 p3	United Internet AG	DE0005089031	UTDI.DE DE0005089031.SW UTDI.VI
 p3	Zealand Pharma A/S	DK0060257814	22Z.DE ZEAL.CO
@@ -867,7 +867,7 @@ a3	PAO Severstal		SVST.VI
 p3	Schaeffler AG	DE000SHA0159	SHA.VI
 p3	OSRAM Licht AG	DE000LED4000	OSR.VI
 p3	H. Lundbeck A/S	DK0061804770	LUN.VI HLUN-B.CO
-a3	Liberty Global plc	BMG611881019	LBTA.VI LBTYA
+a3	Liberty Global plc		LBTA.VI LBTYA
 a3	Liberty Global plc	GB00B8W67B19	LBTC.VI LBTYK
 p3	Telekom Austria AG	AT0000720008	TKA.VI
 a3	IWATANI Corporation	JP3151600008	IWA.VI
@@ -879,7 +879,7 @@ p3	CA Immobilien Anlagen AG	AT0000641352	CAI.VI AT0000641352.SW
 p3	DO & CO Aktiengesellschaft	AT0000818802	DOC.VI
 p3	Bank fur Tirol und Vorarlberg AG		BTV.VI
 p3	Flughafen Wien Aktiengesellschaft	AT00000VIE62	FLU.VI 0RHU.L
-a3	Norwegian Cruise Line Holdings Ltd.	BMG667211046	NCLH.VI 0UC3.L NCLH
+a3	Norwegian Cruise Line Holdings Ltd.		NCLH.VI 0UC3.L NCLH
 a3	Public Joint-Stock Company PhosAgro		PHOR.VI
 a3	VTB Bank (public joint-stock company)		VTBR.VI
 a3	Public Joint Stock Company Novolipetsk Steel		NLMK.VI
@@ -890,7 +890,7 @@ a3	Emmi AG	CH0012829898	EMMN.SW 0QM5.L
 a3	Avolta AG	CH0023405456	AVOL.SW
 p3	Catena AB	SE0001664707	SE0001664707.SW CATE.ST
 p3	Orkla ASA	NO0003733800	NO0003733800.SW ORK.OL
-a3	Hiscox Ltd	BMG4593F1389	BMG4593F1389.SW HSX.L
+a3	Hiscox Ltd		BMG4593F1389.SW HSX.L
 p3	Saipem SpA	IT0005252140	IT0005252140.SW
 a3	Sulzer Ltd	CH0038388911	SUN.SW
 a3	Temenos AG	CH0012453913	TEMN.SW
@@ -904,7 +904,7 @@ a3	Cranswick plc	GB0002318888	GB0002318888.SW CWK.L
 a3	Georg Fischer	CH1169151003	GF.SW
 a3	VZ Holding AG	CH0528751586	VZN.SW
 a3	Whitbread PLC	GB00B1KJJ408	GB00B1KJJ408.SW WTB.L
-a3	BW LPG Limited	BMG173841013	BMG173841013.SW
+a3	BW LPG Limited		BMG173841013.SW
 p3	Peab AB (publ)	SE0000106205	SE0000106205.SW PEAB-B.ST
 p3	AB Sagax (publ)	SE0004635878	SE0004635878.SW SAGA-A.ST
 p3	AB Sagax (publ)	SE0005127818	SE0005127818.SW SAGA-B.ST
@@ -933,7 +933,7 @@ a3	Cembra Money Bank AG	CH0225173167	CMBN.SW 0QPJ.L
 a3	EFG International AG	CH0022268228	EFGN.SW 0QJX.L
 a3	Siegfried Holding AG	CH1429326825	SFZN.SW 0QQO.L
 a3	PSP Swiss Property AG	CH0018294154	PSPN.SW 0QO8.L
-a3	Stolt-Nielsen Limited	BMG850801025	BMG850801025.SW 0OHK.L SNI.OL
+a3	Stolt-Nielsen Limited		BMG850801025.SW 0OHK.L SNI.OL
 a3	Walliser Kantonalbank	CH0305951201	WKBN.SW 0RE6.L
 a3	Berner Kantonalbank AG	CH0009691608	BEKN.SW 0QM2.L
 p3	Clas Ohlson AB Class B	SE0000584948	SE0000584948.SW CLAS-B.ST
@@ -991,11 +991,11 @@ p3	AF Gruppen ASA	NO0003078107	0DH7.L AFG.OL
 a3	Bellway p.l.c.	GB0000904986	BWY.L
 a3	Drax Group plc	GB00B1VNSX38	DRX.L
 a3	Weir Group PLC	GB0009465807	WEIR.L
-a3	Ambarella, Inc.	KYG037AX1015	0YU1.L AMBA
+a3	Ambarella, Inc.		0YU1.L AMBA
 p3	Bufab AB (publ)	SE0025010671	0QRA.L BUFAB.ST
 a3	CMC Markets Plc	GB00B14SKR37	CMCX.L
 a3	Coats Group plc	GB00B4YZN328	COA.L
-a3	Dorian LPG Ltd.	MHY2106R1100	0A8W.L LPG
+a3	Dorian LPG Ltd.		0A8W.L LPG
 a3	J Sainsbury plc	GB00B019KW72	SBRY.L
 a3	Ocado Group plc	GB00B3MBS747	OCDO.L
 a3	Serco Group plc	GB0007973794	SRP.L
@@ -1010,7 +1010,7 @@ p3	Sparebanken Vest	NO0006000900	0G67.L SBNOR.OL
 p3	Alleima AB (publ)	SE0017615644	0ABJ.L ALLEI.ST
 p3	Camurus AB (publ)	SE0007692850	0RD1.L CAMX.ST
 a3	Frasers Group plc	GB00B1QH8P22	FRAS.L
-a3	Golar LNG Limited	BMG9456A1009	0HDY.L GLNG
+a3	Golar LNG Limited		0HDY.L GLNG
 p3	Grafton Group plc	IE00B00MZ448	GFTU.L
 a3	Helios Towers plc	GB00BJVQC708	HTWS.L
 a3	OR Royalties Inc.		0VBE.L
@@ -1034,7 +1034,7 @@ p3	Perrigo Company plc	IE00BGH1M568	0Y5E.L PRGO
 a3	Rathbones Group Plc	GB0002148343	RAT.L
 a3	Ricoh Company, Ltd.	JP3973400009	RICO.L
 a3	Shawbrook Group PLC	GB00BV9DPV21	SHAW.L
-a3	Teekay Tankers Ltd.	BMG8726X1065	0EAQ.L
+a3	Teekay Tankers Ltd.		0EAQ.L
 a3	The Unite Group plc	GB0006928617	UTG.L
 a3	Big Yellow Group PLC	GB0002869419	BYG.L
 p3	HORNBACH Baumarkt AG	DE0006084403	0ENN.L
@@ -1045,7 +1045,7 @@ a3	Bridgepoint Group PLC	GB00BND88V85	BPT.L
 a3	Greencoat UK Wind PLC	GB00B8SC6K54	UKW.L
 a3	IG Group Holdings plc	GB00B06QFB75	IGG.L
 a3	JD Sports Fashion plc	GB00BM8Q5M07	JD.L
-a3	Manchester United plc	KYG5784H1065	0Z1Q.L MANU
+a3	Manchester United plc		0Z1Q.L MANU
 a3	Nostrum Oil & Gas PLC		NOG.L
 a3	Personal Assets Trust	GB00BM8B5H06	PNL.L
 p3	Sparebank 1 Ostlandet	NO0010751910	0RU6.L SPOL.OL
@@ -1061,7 +1061,7 @@ a3	Tritax Big Box REIT plc	GB00BG49KP99	BBOX.L
 a3	Wesdome Gold Mines Ltd.		0VOA.L
 a3	British Land Company Plc	GB0001367019	BLND.L
 a3	F&C Investment Trust PLC	GB00BS88V647	FCIT.L
-a3	HUTCHMED (China) Limited	KYG4672N1198	HCM.L
+a3	HUTCHMED (China) Limited		HCM.L
 a3	Howden Joinery Group Plc	GB0005576813	HWDN.L
 a3	Morgan Sindall Group plc	GB0008085614	MGNS.L
 p3	Wallenius Wilhelmsen ASA	NO0010571680	0N0B.L WAWI.OL
@@ -1078,9 +1078,9 @@ a3	Countryside Properties PLC	GB00BYPHNG03	CSP.L
 a3	Monks Investment Trust Plc	GB0030517261	MNKS.L
 a3	Pantheon International PLC	GB00BP37WF17	PIN.L
 p3	ROCKWOOL International A/S	DK0010219153	0M09.L
-a3	Axalta Coating Systems Ltd.	BMG0750C1082	0U6C.L AXTA
+a3	Axalta Coating Systems Ltd.		0U6C.L AXTA
 a3	Fidelity European Trust PLC	GB00BK1PKQ95	FEV.L
-a3	Lancashire Holdings Limited	BMG5361W1047	LRE.L
+a3	Lancashire Holdings Limited		LRE.L
 a3	Mercantile Investment Trust	GB00BF4JDH58	MRC.L
 a3	Allianz Technology Trust Plc	GB00BNG2M159	ATT.L
 a3	Pershing Square Holdings Ord	GG00BPFJTF46	PSH.L PSHD.L
@@ -1156,7 +1156,7 @@ p3	ROCKWOOL International A/S	DK0063855085	ROCK-A.CO
 p3	Ringkjobing Landbobank A/S	DK0060854669	RILBA.CO
 p3	Aktieselskabet Schouw & Co.	DK0010253921	SCHO.CO
 p3	TGS ASA	NO0003078800	TGS.OL
-p3	AutoStore	BMG0670A1099	AUTO.OL
+p3	AutoStore		AUTO.OL
 p3	Orkla ASA		ORKO.OL
 p3	Kitron ASA		KITO.OL
 p3	SalMar ASA	NO0010310956	SALM.OL
@@ -1180,7 +1180,7 @@ p3	Tomra Systems ASA	NO0012470089	TOM.OL
 p3	Aker Solutions ASA	NO0010716582	AKSO.OL
 p3	Aker Solutions ASA		AKSOO.OL
 p3	Hoegh Autoliners ASA	NO0011082075	HAUTO.OL
-a3	Odfjell Drilling Ltd.	BMG671801022	ODL.OL
+a3	Odfjell Drilling Ltd.		ODL.OL
 p3	Vend Marketplaces ASA	NO0010736879	VEND.OL
 p3	Kongsberg Maritime ASA	NO0013697029	KMAR.OL
 p3	Leroy Seafood Group ASA	NO0003096208	LSG.OL
@@ -1189,7 +1189,7 @@ p3	Protector Forsikring ASA	NO0010209331	PROT.OL
 p3	Protector Forsikring ASA		PROTO.OL
 p3	SpareBank 1 Sørøst-Norge	NO0010631567	SB1NO.OL
 p3	Wallenius Wilhelmsen ASA		WAWIO.OL
-p3	Okeanis Eco Tankers Corp.	MHY641771016	OET.OL ECO
+p3	Okeanis Eco Tankers Corp.		OET.OL ECO
 p3	Okeanis Eco Tankers Corp.		OETO.OL
 p3	Enea S.A.	PLENEA000013	ENA.WA
 p3	Energa S.A.	PLENERG00022	ENG.WA
@@ -1251,7 +1251,7 @@ p5	Eramet S.a.	FR0000131757	ERA.PA ER7.DE
 p5	Lumibird SA	FR0000038242	LBIRD.PA 0FRI.L FR0000038242.SW
 p5	Robertet SA	FR0000039091	RBT.PA 0NZN.L
 p5	Robertet SA	FR0000045601	CBE.PA
-a5	SEALSQ Corp	VGG794831062	LAES.PA LAES
+a5	SEALSQ Corp		LAES.PA LAES
 p5	Savencia SA	FR0000120107	SAVE.PA 0DTK.L
 p5	Synergie SE	FR0000032658	SDG.PA 0HDQ.L
 a5	Total Gabon	GA0000121459	EC.PA 0IUV.L
@@ -1338,7 +1338,7 @@ a5	Ferrari Group	GB00BN0VZ646	FERGR.AS
 p5	Kendrion N.V.	NL0000852531	KENDR.AS 0G68.L
 p5	ForFarmers N.V.	NL0011832811	FFARM.AS
 p5	Wereldhave N.V.	NL0000289213	WHA.AS
-p5	Flow Traders N.V.	BMG3602E1084	FLOW.AS
+p5	Flow Traders N.V.		FLOW.AS
 p5	Triodos Bank N.V.	NL0010407946	TRIO.AS
 p5	Pharming Group N.V.	NL0010391025	PHARM.AS PHAR PHGN.DE
 p5	Hydratec Industries NV	NL0009391242	HYDRA.AS
@@ -1673,7 +1673,7 @@ p5	EuroTeleSites AG	AT000000ETS9	ETS.VI
 p5	Klockner & Co SE	DE000KC01000	KCO.VI
 p5	Tele Columbus AG	DE000TCAG172	TC1.VI
 p5	Hamborner REIT AG		HAB2.VI
-a5	Weibo Corporation	KYG9515T1085	WBO.VI WB
+a5	Weibo Corporation		WBO.VI WB
 p5	RHI Magnesita N.V.	NL0012650360	RHIM.VI RHIM.L
 p5	ADLER Real Estate AG	DE0005008007	ADL.VI
 a5	FuelCell Energy, Inc.		FCEL.VI
@@ -1842,7 +1842,7 @@ p5	Napatech A/S	DK0060520450	0QJ4.L NAPA.OL
 a5	PayPoint plc	GB00B02QND93	PAY.L
 a5	Playtech plc	IM00B7S9G985	PTEC.L
 a5	SigmaRoc plc	GB00BYX5K988	SRC.L
-a5	StoneCo Ltd.	KYG851581069	0A4H.L STNE
+a5	StoneCo Ltd.		0A4H.L STNE
 a5	WH Smith PLC	GB00B2PDGW16	SMWH.L
 a5	Yü Group PLC	GB00BYQDPD80	YU.L
 p5	uniQure N.V.	NL0010696654	0EE0.L QURE
@@ -1872,13 +1872,13 @@ a5	S4 Capital plc	GB00BFZZM640	SFOR.L
 a5	Wilmington plc	GB0009692319	WIL.L
 p5	Arion banki hf.	SE0010413567	0YTA.L ARION-SDB.ST
 p5	Boozt AB (publ)	SE0009888738	0RPY.L BOOZT-DKK.CO BOOZT.ST
-a5	Capital Limited	BMG022411000	CAPD.L
+a5	Capital Limited		CAPD.L
 p5	CropEnergies AG	DE000A0LAUP1	0DXG.L
 a5	Dr. Martens plc	GB00BL6NGV24	DOCS.L
 p5	Eltel AB (publ)	SE0006509949	0R53.L ELTEL.ST
 p5	Evli Pankki Oyj		0RD4.L
-a5	GeoPark Limited	BMG383271050	0MDP.L GPRK
-a5	Hansa Trust Plc	BMG428941162	HAN.L
+a5	GeoPark Limited		0MDP.L GPRK
+a5	Hansa Trust Plc		HAN.L
 a5	Living REIT plc	GB00BF0P7H59	LIVE.L
 a5	Mears Group PLC	GB0005630420	MER.L
 a5	RTW Venture LTD	GG00BKTRRM22	RTW.L
@@ -1920,7 +1920,7 @@ a5	The Gym Group plc	GB00BZBX0P70	GYM.L
 a5	Tungsten West PLC	GB00BP6QM557	TUN.L
 a5	Weibo Corporation		0LUG.L
 a5	4imprint Group plc	GB0006640972	FOUR.L
-a5	ACG Metals Limited	VGG0056A1030	ACG.L
+a5	ACG Metals Limited		ACG.L
 p5	AddLife AB Class B	SE0014401378	0REZ.L ALIF-B.ST
 p5	Admie Holding S.A.	GRS518003009	0RQM.L
 a5	Chemring Group PLC	GB00B45C9X44	CHG.L
@@ -1955,14 +1955,14 @@ p5	Schroder UK Mid Cap	GB0006108418	SCP.L
 p5	Systemair AB (publ)	SE0016609499	0HDK.L SYSR.ST
 a5	Workspace Group plc	GB00B67G5X01	WKP.L
 a5	AVI Global Trust plc	GB00BLH3CY60	AGT.L
-a5	AdvancedAdvT Limited	VGG0103J1075	ADVT.L
+a5	AdvancedAdvT Limited		ADVT.L
 a5	Amaroq Minerals Ltd.		AMRQ.L AMRQ.IC
 a5	Big Technologies plc	GB00BN2TR932	BIG.L
 a5	BioPharma Credit PLC	GB00BDGKMY29	BPCR.L
 a5	Fevertree Drinks Plc	GB00BRJ9BJ26	FEVR.L
 a5	Franchise Brands plc	GB00BD6P7Y24	FRAN.L
-a5	Hansa Trust A Shares	BMG428941089	HANA.L
-a5	Ichor Holdings, Ltd.	KYG4740B1059	0Z0F.L ICHR
+a5	Hansa Trust A Shares		HANA.L
+a5	Ichor Holdings, Ltd.		0Z0F.L ICHR
 a5	M.P. Evans Group plc	GB0007538100	MPE.L
 a5	MS INTERNATIONAL plc	GB0005957005	MSI.L
 a5	NextEnergy Solar Ord	GG00BJ0JVY01	NESF.L
@@ -1975,21 +1975,21 @@ a5	Worldwide Healthcare	GB00BN455J50	WWH.L
 a5	discoverIE Group plc	GB0000055888	DSCV.L
 a5	Applied Nutrition Plc	GB00BPVDXX64	APN.L
 p5	Beijer Alma AB (publ)	SE0011090547	0YG7.L BEIA-B.ST
-a5	Empire Metals Limited	VGG3036T1012	EEE.L
+a5	Empire Metals Limited		EEE.L
 a5	Hilton Food Group plc	GB00B1V9NW54	HFG.L
 a5	Judges Scientific plc	GB0032398678	JDG.L
-a5	Ocean Outdoor Limited	VGG6702A1084	OOUT.L
+a5	Ocean Outdoor Limited		OOUT.L
 a5	Octopus Titan VCT plc	GB00B28V9347	OTV2.L
 a5	Secure Trust Bank PLC	GB00B6TKHP66	STB.L
 a5	TwentyFour Income Ord	GG00B90J5Z95	TFIF.L
 a5	Wizz Air Holdings Plc	JE00BN574F90	WIZZ.L
 a5	Anglo Asian Mining PLC	GB00B0C18177	AAZ.L
 a5	FRP Advisory Group plc	GB00BL9BW044	FRP.L
-a5	Griffin Mining Limited	BMG319201049	GFM.L
+a5	Griffin Mining Limited		GFM.L
 p5	Karnov Group AB (publ)	SE0012323715	0A39.L KAR.ST
 p5	LiveChat Software S.A.		0QTE.L
 a5	Metals Exploration plc	GB00B0394F60	MTL.L
-a5	Nabors Industries Ltd.	BMG6359F1370	0A6M.L NBR
+a5	Nabors Industries Ltd.		0A6M.L NBR
 a5	Octopus Apollo VCT plc	GB00B17B3479	OAP3.L
 a5	Pets At Home Group Plc	GB00BJ62K685	PETS.L
 a5	Safestore Holdings plc	GB00B1N7Z094	SAFE.L
@@ -2009,7 +2009,7 @@ a5	Rosebank Industries Plc	JE00BSBJ5M88	ROSE.L
 a5	The Merchants Trust Plc	GB0005800072	MRCH.L
 a5	Allergy Therapeutics plc	GB00B02LCQ05	AGY.L
 a5	Close Brothers Group plc	GB0007668071	CBG.L
-a5	Conduit Holdings Limited	BMG243851091	CRE.L
+a5	Conduit Holdings Limited		CRE.L
 a5	Domino's Pizza Group plc	GB00BYN59130	DOM.L
 a5	Gamma Communications plc	GB00BQS10J50	GAMA.L
 a5	Hollywood Bowl Group plc	GB00BD0NVK62	BOWL.L
@@ -2032,14 +2032,14 @@ a5	Johnson Service Group PLC	GB0004762810	JSG.L
 a5	LSL Property Services plc	GB00B1G5HX72	LSL.L
 p5	NP3 Fastigheter AB (publ)	SE0006342333	0R43.L NP3.ST
 a5	Paragon Banking Group PLC	GB00B2NGPM57	PAG.L
-a5	Sylvania Platinum Limited	BMG864081044	SLP.L
+a5	Sylvania Platinum Limited		SLP.L
 a5	The Beauty Tech Group plc	GB00BTWSXB68	TBTG.L
 p5	Bergman & Beving AB (publ)	SE0000101362	0I5O.L BERG-B.ST
 a5	Bytes Technology Group PLC	GB00BMH18Q19	BYIT.L
 a5	Galliford Try Holdings PLC	GB00BKY40Q38	GFRD.L
 a5	Gore Street Energy Storage	GB00BG0P0V73	GSF.L
 a5	Great Portland Estates Plc	GB00BF5H9P87	GPE.L
-a5	Liberty Latin America Ltd.	BMG9001E1286	0MDS.L LILAK
+a5	Liberty Latin America Ltd.		0MDS.L LILAK
 a5	ME Group International plc	GB0008481250	MEGP.L
 a5	Polar Capital Holdings Plc	GB00B1GCLT25	POLR.L
 a5	Rockhopper Exploration Plc	GB00B0FVQX23	RKH.L
@@ -2093,8 +2093,8 @@ a5	Ashtead Technology Holdings Plc	GB00BLH42507	AT.L
 a5	Baillie Gifford Japan Trust PLC	GB0000485838	BGFD.L
 a5	Beximco Pharmaceuticals Limited		BXP.L
 a5	BlackRock Throgmorton Trust plc	GB0008910555	THRG.L
-a5	Gulf Keystone Petroleum Limited	BMG4209G2077	GKP.L GKP.OL
-a5	Nordic American Tankers Limited	BMG657731060	0UC0.L NAT
+a5	Gulf Keystone Petroleum Limited		GKP.L GKP.OL
+a5	Nordic American Tankers Limited		0UC0.L NAT
 a5	Pinewood Technologies Group PLC	GB00BSB7BS06	PINE.L
 p5	Schroder Income Growth Fund plc	GB0007915860	SCF.L
 a5	Temple Bar Investment Trust PLC	GB00BMV92D64	TMPL.L
@@ -2119,7 +2119,7 @@ a5	CC Japan Income & Growth Trust plc	GB00BYSRMH16	CCJI.L
 a5	Finsbury Growth & Income Trust Plc	GB0007816068	FGT.L
 a5	JPMorgan Japanese Investment Trust	GB0001740025	JFJ.L
 a5	NB Private Equity Partners Limited	GG00B1ZBD492	NBPE.L NBPU.L
-p5	Oakley Capital Investments Limited	BMG670131058	OCI.L
+p5	Oakley Capital Investments Limited		OCI.L
 a5	Albion Technology & General VCT Plc	GB0005581672	AATG.L
 a5	Baillie Gifford US Growth Trust PLC	GB00BDFGHW41	USA.L
 a5	City of London Investment Group PLC	GB00B104RS51	CLIG.L
@@ -2140,7 +2140,7 @@ a5	Schroder Oriental Income Fund Limited	GB00B0CRWN59	SOI.L
 p5	Dunedin Income Growth Investment Trust	GB0003406096	DIG.L
 a5	GCP Infrastructure Investments Limited	JE00B6173J15	GCP.L
 a5	Real Estate Credit Investments Limited	GB00B0HW5366	RECI.L
-a5	Vietnam Enterprise Investments Limited	KYG9361H1092	VEIL.L
+a5	Vietnam Enterprise Investments Limited		VEIL.L
 a5	Aberdeen New India Investment Trust Plc	GB0006048770	ANII.L
 a5	Cordiant Digital Infrastructure Limited	GG00BMC7TM77	CORD.L
 a5	Princess Private Equity Holding Limited	GG00B28C2R28	PEY.L PEYS.L
@@ -2321,8 +2321,8 @@ p5	poLight ASA	NO0012535832	PLT.OL
 p5	Europris ASA	NO0010735343	EPR.OL
 p5	Europris ASA		EPRO.OL
 p5	Medistim ASA		MEDIO.OL
-a5	AHTS GROUP LTD	BMG9156K1018	AHTS.OL
-a5	BW Energy Ltd.	BMG0702P1086	BWE.OL
+a5	AHTS GROUP LTD		AHTS.OL
+a5	BW Energy Ltd.		BWE.OL
 p5	BW Energy Ltd.		BWEO.OL
 p5	Borregaard ASA	NO0010657505	BRG.OL
 p5	Borregaard ASA		BRGO.OL
@@ -2336,25 +2336,25 @@ p5	Pexip Holding ASA		PEXIPO.OL
 p5	Polaris Media ASA	NO0010466022	POL.OL
 p5	Circio Holding ASA	NO0013033795	CRNA.OL
 p5	Rogaland Sparebank	NO0006001007	ROGS.OL
-p5	Sea1 Offshore Inc.	KYG812291253	SEA1.OL
-a5	BW Offshore Limited	BMG1738J1247	BWO.OL
+p5	Sea1 Offshore Inc.		SEA1.OL
+a5	BW Offshore Limited		BWO.OL
 a5	BW Offshore Limited		BWOO.OL
 p5	Smartoptics Group AS	NO0011012502	SMOP.OL
 p5	Solstad Offshore ASA		SOFFO.OL
 p5	Austevoll Seafood ASA	NO0010073489	AUSS.OL
 p5	Austevoll Seafood ASA		AUSSO.OL
-a5	Borr Drilling Limited	BMG1466R1732	BORR.OL BORR
+a5	Borr Drilling Limited		BORR.OL BORR
 a5	Borr Drilling Limited		BORRO.OL
 p5	SpareBank 1 Helgeland	NO0010029804	HELG.OL
 p5	Hexagon Composites ASA	NO0003067902	HEX.OL
 p5	Hexagon Composites ASA		HEXO.OL
-a5	Himalaya Shipping Ltd.	BMG4660A1036	HSHP.OL HSHP
+a5	Himalaya Shipping Ltd.		HSHP.OL HSHP
 p5	MPC Container Ships ASA		MPCCO.OL
 p5	SED Energy Holdings Plc	CY0101162119	ENH.OL
 p5	Andfjord Salmon Group AS	NO0010829765	ANDF.OL
 p5	Norwegian Air Shuttle ASA		NASO.OL
 p5	Cloudberry Clean Energy AS	NO0010876642	CLOUD.OL
-a5	Paratus Energy Services Ltd.	BMG6904D1083	PLSV.OL
+a5	Paratus Energy Services Ltd.		PLSV.OL
 p5	SpareBank 1 Ostfold Akershus	NO0010285562	SOAG.OL
 p5	ABG Sundal Collier Holding ASA		ABGO.OL
 p5	SpareBank 1 Ringerike Hadeland	NO0006390400	RING.OL
@@ -2580,7 +2580,7 @@ p7	Sif Holding N.V.	NL0011660485	SIFG.AS 0RHT.L
 p7	Azerion Group N.V.	NL00150006Z9	AZRN.AS
 p7	Holland Colours NV	NL0000440311	HOLCO.AS
 p7	Envipco Holding N.V.	NL0015000GX8	ENVI.AS ENVIP.OL
-a7	Morefield Group N.V.	CWN814651014	MORE.AS
+a7	Morefield Group N.V.		MORE.AS
 a7	Volta Finance Limited	GG00B1GHHH78	VTA.AS VTA.L VTAS.L
 a7	Accsys Technologies PLC	GB00BQQFX454	AXS.AS AXS.L
 p7	New Amsterdam Invest N.V.	NL0015000CG2	NAI.AS
@@ -2937,7 +2937,7 @@ p7	Gyldendal A/S	DK0010247527	DK0010247527.SW GYLD-A.CO
 p7	Gyldendal A/S	DK0010247600	DK0010247600.SW GYLD-B.CO
 p7	Mons Bank A/S	DK0060133841	DK0060133841.SW MNBA.CO
 p7	Saga Pure ASA	NO0010572589	NO0010572589.SW SAGA.OL
-a7	WISeQey Corp.	VGG9724F1053	WQEY.SW WQEY
+a7	WISeQey Corp.		WQEY.SW WQEY
 p7	capsensixx AG	DE000A2G9M17	DE000A2G9M17.SW
 p7	CTT Systems AB	SE0000418923	SE0000418923.SW CTT.ST
 a7	GAM Holding AG	CH0102659627	GAM.SW
@@ -3028,7 +3028,7 @@ a7	Pensana Plc	GB00BKM0ZJ18	PRE.L
 a7	Supreme Plc	GB00BDT89C08	SUP.L
 a7	Tracsis plc	GB00B28HSF71	TRCS.L
 a7	Tristel plc	GB00B07RVT99	TSTL.L
-a7	UIL Limited	BMG917071026	UTL.L
+a7	UIL Limited		UTL.L
 a7	Volvere plc	GB0032302688	VLE.L
 p7	Zalaris ASA	NO0010708910	0QWF.L ZAL.OL
 p7	BioPorto A/S	DK0011048619	0JJM.L BIOPOR.CO
@@ -3101,7 +3101,7 @@ a7	ActiveOps Limited	GB00BLH37Y17	AOM.L
 a7	Amcomri Group plc	GB00BMBWCV32	AMCO.L
 a7	Ceiba Investments	GG00BFMDJH11	CBA.L
 a7	Colefax Group PLC	GB0002090453	CFX.L
-a7	Cora Gold Limited	VGG2423W1077	CORA.L
+a7	Cora Gold Limited		CORA.L
 a7	CytRx Corporation		0I5R.L
 a7	Enwell Energy plc	GB0031775819	ENW.L
 a7	Foxtons Group plc	GB00BCKFY513	FOXT.L
@@ -3200,7 +3200,7 @@ p7	Net Insight AB (publ)	SE0000366098	0H14.L NETI-B.ST
 a7	Octopus AIM VCT 2 plc	GB00B0JQZZ80	OSEC.L
 a7	Ramsdens Holdings PLC	GB00BDR6V192	RFX.L
 a7	Scancell Holdings plc	GB00B63D3314	SCLP.L
-a7	Shaires Holdings Ltd.	VGG4S09E1392	SHR.L
+a7	Shaires Holdings Ltd.		SHR.L
 a7	The Alumasc Group plc	GB0000280353	ALU.L
 a7	Ultimate Products Plc	GB00BYX7MG58	ULTP.L
 a7	Andrada Mining Limited	GG00BD95V148	ATM.L
@@ -3231,7 +3231,7 @@ a7	East Star Resources Plc	GB00BN92HZ16	EST.L
 a7	Flowtech Fluidpower plc	GB00BM4NR742	FLO.L
 a7	Gemfields Group Limited	GG00BG0KTL52	GEM.L
 a7	Helios Underwriting Plc	GB00B23XLS45	HUW.L
-a7	InvestAcc Group Limited	VGG5877D1033	INAC.L
+a7	InvestAcc Group Limited		INAC.L
 a7	Laramide Resources Ltd.		0V3P.L
 a7	Majedie Investments Plc	GB0005555221	MAJE.L
 a7	Mirriad Advertising plc	GB00BF52QY14	MIRI.L
@@ -3260,13 +3260,13 @@ a7	Somero Enterprises, Inc.		SOM.L
 a7	Sovereign Metals Limited	AU000000SVM6	SVML.L
 a7	Upland Resources Limited	JE00BJXN4P16	UPL.L
 p7	AAC Clyde Space AB (publ)	SE0021020716	0GFN.L AAC.ST
-a7	Asiamet Resources Limited	BM04521V1038	ARS.L
+a7	Asiamet Resources Limited		ARS.L
 a7	Aurrigo International plc	GB00BNG73286	AURR.L
 a7	CAB Payments Holdings plc	GB00BMCYKB41	CABP.L
 a7	Chariot Oil & Gas Limited	GG00B2R9PM06	CHAR.L
 a7	Frontier Developments plc	GB00BBT32N39	FDEV.L
 a7	Gear4music (Holdings) plc	GB00BW9PJQ87	G4M.L
-a7	Helium One Global Limited	VGG4392T1075	HE1.L
+a7	Helium One Global Limited		HE1.L
 a7	James Fisher and Sons plc	GB0003395000	FSJ.L
 a7	Real Estate Investors plc	GB00B45XLP34	RLE.L
 a7	Riverstone Energy Limited	GG00BWZ6KH33	RSE.L
@@ -3305,7 +3305,7 @@ a7	Crest Nicholson Holdings plc	GB00B8VZXT93	CRST.L
 a7	EKF Diagnostics Holdings plc	GB0031509804	EKF.L
 a7	Inovio Pharmaceuticals, Inc.		0A43.L
 a7	MIGO Opportunities Trust plc	GB0034365949	MIGO.L
-a7	Malibu Life Holdings Limited	KYG8827C1006	MLHL.L
+a7	Malibu Life Holdings Limited		MLHL.L
 a7	ProVen Growth and Income VCT	GB00B5B7YS03	PGOO.L
 a7	Strategic Equity Capital Plc	GB00B0BDCB21	SEC.L
 a7	accesso Technology Group plc	GB0001771426	ACSO.L
@@ -3318,8 +3318,8 @@ a7	Maven Income and Growth VCT 5	GB0002057536	MIG5.L
 p7	New Star Investment Trust Plc	GB0002631041	NSI.L
 a7	Beeks Trading Corporation Ltd.	GB00BZ0X8W18	BKS.L
 a7	Liontrust Asset Management PLC	GB0007388407	LIO.L
-a7	Marwyn Value Investors Limited	KYG5897M1740	MVI.L
-p7	Marwyn Value Investors Limited	KYG5897M2326	MVIR.L
+a7	Marwyn Value Investors Limited		MVI.L
+p7	Marwyn Value Investors Limited		MVIR.L
 a7	Michelmersh Brick Holdings PLC	GB00B013H060	MBH.L
 a7	Oryx International Growth Fund	GG00B3BTVQ94	OIG.L
 a7	Pebble Beach Systems Group plc	GB0001482891	PEB.L
@@ -3334,7 +3334,7 @@ a7	Borders & Southern Petroleum plc	GB00B08F4599	BOR.L
 a7	Impax Asset Management Group plc	GB0004905260	IPX.L
 a7	J. Smart & Co. (Contractors) PLC	GB00B76BK617	SMJ.L
 a7	WISeKey International Holding AG	CH1276062754	0RF1.L
-a7	EPE Special Opportunities Limited	BMG3163K1053	ESO.L
+a7	EPE Special Opportunities Limited		ESO.L
 a7	Maven Income and Growth VCT 3 PLC	GB0031153769	MIG3.L
 a7	Phoenix Spree Deutschland Limited	JE00BT7JKP71	PSDL.L
 p7	Beijer Electronics Group AB (publ)		0GT8.L
@@ -3343,7 +3343,7 @@ a7	JPMorgan China Growth & Income plc	GB0003435012	JCGI.L
 a7	Schroder British Opportunities Ltd	GB00BN7JZR28	SBO.L
 a7	Baronsmead Second Venture Trust Plc	GB0030028103	BMD.L
 a7	Ecclesiastical Insurance Office plc	GB0003035382	ELLA.L
-p7	Livermore Investments Group Limited	VGG550931015	LIV.L
+p7	Livermore Investments Group Limited		LIV.L
 a7	Taylor Maritime Investments Limited	GG00BQ0H1P47	TMI.L
 a7	abrdn European Logistics Income PLC	GB00BD9PXH49	ASLI.L
 a7	Golden Prospect Precious Metals Ltd.	GG00B1G9T992	GPM.L
@@ -3359,7 +3359,7 @@ a7	M&G Credit Income Investment Trust plc	GB00BFYYL325	MGCI.L
 a7	Riverstone Credit Opportunities Income	GB00BRBWLX34	RCOI.L
 a7	Barings Emerging EMEA Opportunities Plc	GB0032273343	BEMO.L
 a7	Schroder European Real Estate Inv Trust	GB00BY7R8K77	SERE.L
-a7	Symphony International Holdings Limited	VGG548121059	SIHL.L
+a7	Symphony International Holdings Limited		SIHL.L
 a7	Sherborne Investors (Guernsey) C Limited	GG00BZ3C3B94	SIGC.L
 a7	Distribution Finance Capital Holdings plc	GB00BJ7HMR72	DFCH.L
 a7	Value and Indexed Property Income Trust PLC	GB0008484718	VIP.L
@@ -3533,7 +3533,7 @@ p7	Inin Group AS	NO0010864036	ININ.OL
 p7	Instabank ASA	NO0010762792	INSTA.OL
 p7	Nordhealth AS	NO0011002651	NORDH.OL
 p7	Photocure ASA		PHOO.OL
-a7	Archer Limited	BMG0451H2087	ARCH.OL ARCHO.OL
+a7	Archer Limited		ARCH.OL ARCHO.OL
 p7	Awilco LNG ASA		ALNGO.OL
 p7	Kraft Bank ASA	NO0010815103	KRAB.OL
 p7	Skue Sparebank	NO0006001809	SKUE.OL
@@ -3557,7 +3557,7 @@ p7	Norse Atlantic ASA	NO0012885252	NORSE.OL
 p7	Haugesund Sparebank	NO0010764053	HGSB.OL
 p7	Hofseth BioCare ASA		HBCO.OL
 p7	Icelandic Salmon AS	NO0010724701	ISLAX.OL ISLAX.IC
-a7	Northern Ocean Ltd.	BMG6682J1036	NOL.OL
+a7	Northern Ocean Ltd.		NOL.OL
 a7	Northern Ocean Ltd.		NOLO.OL
 p7	Trøndelag Sparebank	NO0010788268	TRSB.OL
 a7	PetroNor E&P Limited	NO0012942525	PNOR.OL
@@ -3574,7 +3574,7 @@ p7	Otello Corporation ASA		OTECO.OL
 p7	Xplora Technologies AS	NO0010895782	XPLRA.OL
 p7	Lumi Education Group AS	NO0010927288	LUMI.OL
 p7	MPC Energy Solutions NV	NL0015268814	MPCES.OL
-a7	Odfjell Technology Ltd.	BMG6716L1081	OTL.OL
+a7	Odfjell Technology Ltd.		OTL.OL
 p7	Kongsberg Automotive ASA		KOAO.OL
 p7	Nordic Aqua Partners A/S	NO0012928805	NOAP.OL
 p7	The Kingfish Company N.V.	NL00150001S5	KING.OL
@@ -3584,7 +3584,7 @@ p7	Western Bulk Chartering AS	NO0010768096	WEST.OL
 p7	ArcticZymes Technologies ASA		AZTO.OL
 p7	Integrated Wind Solutions AS	NO0013461350	IWS.OL
 p7	Voss Veksel- og Landmandsbank ASA	NO0003025009	VVL.OL
-a7	Jinhui Shipping and Transportation Limited	BMG5137R1088	JIN.OL
+a7	Jinhui Shipping and Transportation Limited		JIN.OL
 p7	IMC S.A.	LU0607203980	IMC.WA
 p7	MCR S.A.	PLMRCOR00016	MCR.WA
 p7	MFO S.A.	PLMFO0000013	MFO.WA
@@ -3793,7 +3793,7 @@ p8	Spartoo SAS	FR00140043Y1	ALSPT.PA
 p8	Toosla S.A.	FR00140062B9	ALTOO.PA
 p8	UV Germi SA	FR0011898584	ALUVI.PA
 a8	VIRTUALWARE	ES0105704003	ALVIR.PA
-a8	ZCI LIMITED	BMG9887P1068	CV.PA
+a8	ZCI LIMITED		CV.PA
 p8	Audacia S.A.	FR00140059B5	ALAUD.PA
 p8	Biophytis SA	FR001400OLP5	ALBPS.PA
 p8	Claranova SE	FR0013426004	ALCLA.PA
@@ -4057,10 +4057,10 @@ p8	Societe Anonyme Immobilier Parisienne De La Perle Et Des Pierres Precieuses	F
 p8	Societe De Conseil En Externalisation Et En Marketing Internet Societe Anonyme	FR0010972091	MLCMI.PA
 a8	GIG	GG00BMB5XZ39	CABLE.AS
 a8	QEV	NL0015000NM7	QEV.AS
-a8	BM3EAC	KYG137071075	BACE.AS
+a8	BM3EAC		BACE.AS
 p8	Ctac N.V.	NL0000345577	CTAC.AS 0E2F.L
 p8	Alumexx N.V.	NL0012194724	ALX.AS
-a8	PPLA CLASS B	BMG7209L1182	PPLAB.AS
+a8	PPLA CLASS B		PPLAB.AS
 p8	Avantium N.V.	NL0015002IE0	AVTX.AS 0RNP.L 27V0.DE
 a8	CABKA DSC2 TS	NL00150002R5	DSC2S.AS
 a8	CABKA EUR 12W	NL00150000U3	DSCW2.AS
@@ -4080,8 +4080,8 @@ a8	SWI CAPITAL HOLDING LTD	SGXPZ11CH7U7	SWICH.AS
 p8	Almunda Professionals N.V.	NL0010696704	AMUND.AS NL0010696704.SW
 p8	Vivoryon Therapeutics N.V.	NL00150002Q7	VVY.AS 0R3M.L
 a8	PPLA PARTICIPATIONS LTD-BTU		PPLA.AS
-a8	Agility Capital Holding Inc.	VGG885761301	AGIL.AS
-a8	BTG PACTUAL PARTICIPAT-A-NEW	BMG7209L1000	PPLAA.AS BMG7209L1000.SW
+a8	Agility Capital Holding Inc.		AGIL.AS
+a8	BTG PACTUAL PARTICIPAT-A-NEW		PPLAA.AS BMG7209L1000.SW
 a8	Eurocastle Investment Limited	GB00B94QM994	ECT.AS
 p8	B.V. Delftsch Aardewerkfabriek De Porceleyne Fles Anno 1653	NL0000378669	PORF.AS
 a8	MONNI NV	BE0974503352	MONNI.BR
@@ -4683,7 +4683,7 @@ p8	CLERE AG	DE000A2AA402	DE000A2AA402.SW
 p8	CRESCENT	BE0003836534	BE0003836534.SW
 p8	KAMPA AG	DE0006269103	DE0006269103.SW
 p8	SIAS SPA	IT0003201198	IT0003201198.SW
-a8	VEON LTD	BMG9349W1038	BMG9349W1038.SW
+a8	VEON LTD		BMG9349W1038.SW
 p8	Voim ASA	NO0010358484	NO0010358484.SW VOIM.OL
 p8	FUNCOM NV	NL0012756266	NL0012756266.SW
 p8	ITS GROUP	FR0000073843	FR0000073843.SW
@@ -4701,7 +4701,7 @@ p8	ATLANTIA SPA	IT0003506190	IT0003506190.SW
 p8	BINCKBANK NV	NL0000335578	NL0000335578.SW
 a8	BioVersys AG	CH0210362643	BIOV.SW
 p8	CAVERION OYJ	FI4000062781	FI4000062781.SW
-a8	Polarcus Ltd	KYG7153K1085	KYG7153K1085.SW
+a8	Polarcus Ltd		KYG7153K1085.SW
 p8	SOLVL 61 ANR		SOL1.SW
 p8	Traumhaus AG	DE000A2NB7S2	DE000A2NB7S2.SW
 p8	UniDevice AG	DE000A11QLU3	DE000A11QLU3.SW
@@ -4712,7 +4712,7 @@ p8	Balco Group AB	SE0010323998	SE0010323998.SW 0RUW.L BALCO.ST
 p8	EKOTECHNIKA AG	DE000A161234	DE000A161234.SW
 p8	EOS IMAGING SA	FR0011191766	FR0011191766.SW
 p8	IND PAST SUD A	BE0011537918	BE0011537918.SW
-a8	PURECIRCLE LTD	BMG7300G1096	BMG7300G1096.SW
+a8	PURECIRCLE LTD		BMG7300G1096.SW
 a8	ROSS GROUP PLC	GB0002192606	GB0002192606.SW
 p8	SILMAASEMA OYJ	FI4000243399	FI4000243399.SW
 p8	Eniro AB (publ)	SE0011256312	SE0011256312.SW
@@ -4748,7 +4748,7 @@ p8	AYIMA GROUP AB-B SHS	SE0009888506	SE0009888506.SW
 p8	BANCA CARIGE SPA-RSP	IT0005108771	IT0005108771.SW
 a8	ENR Russia Invest SA	CH0034476959	RUS.SW
 p8	FALCK RENEWABLES SPA	IT0003198790	IT0003198790.SW
-a8	Formulafirst Limited	VGG3637V1094	FFI.SW
+a8	Formulafirst Limited		FFI.SW
 a8	MCCARTHY & STONE PLC	GB00BYNVD082	GB00BYNVD082.SW
 p8	PION Group AB (publ)	SE0000567539	SE0000567539.SW PION-B.ST
 a8	Adval Tech Holding AG	CH0008967926	ADVN.SW
@@ -4844,7 +4844,7 @@ a8	Nexteq plc	GB00B99PCP71	NXQ.L
 p8	Publity AG	DE0006972508	0VZS.L
 a8	ValiRx plc	GB00BLH13C52	VAL.L
 p8	Vivesto AB	SE0028925701	0N4A.L VIVE.ST
-a8	AIQ Limited	KYG0180A1022	AIQ.L
+a8	AIQ Limited		AIQ.L
 a8	Aterian plc	GB00BPJMN573	ATN.L
 a8	Bisichi PLC	GB0001012045	BISI.L
 a8	Catenai PLC	GB00BN7DVG54	CTAI.L
@@ -4954,7 +4954,7 @@ a8	TomCo Energy Plc	IM00BZBXMN96	TOM.L
 a8	Vianet Group plc	GB00B13YVN56	VNET.L
 a8	Wellnex Life Ltd	AU0000162281	WNX.L
 a8	Woodbois Limited	GG00B4WJSD17	WBI.L
-a8	Worldsec Limited	BMG9774L1019	WSL.L
+a8	Worldsec Limited		WSL.L
 a8	iomart Group plc	GB0004281639	IOM.L
 a8	88 Energy Limited	AU00000088E2	88E.L
 a8	Aptamer Group plc	GB00BNRRP542	APTA.L
@@ -4989,7 +4989,7 @@ a8	EnergyPathways plc	GB00BM9M0884	EPP.L
 a8	Everest Global Plc	GB00BVD9DK18	EVST.L
 a8	Fulcrum Metals plc	GB00BPCPPZ79	FMET.L
 a8	Futura Medical plc	GB0033278473	FUM.L
-a8	Lexington Gold Ltd	BMG5479L1072	LEX.L
+a8	Lexington Gold Ltd		LEX.L
 a8	Mila Resources Plc	GB00BD4FCK53	MILA.L
 a8	NeoTerra Group PLC	GB00BFZNKV91	TERA.L
 a8	Ondo InsurTech Plc	GB00BNVVGD77	ONDO.L
@@ -5007,7 +5007,7 @@ a8	SpaceandPeople plc	GB00BPQDJM21	SAL.L
 a8	Tanfield Group PLC	GB00B4QHFM95	TAN.L
 a8	Time Out Group plc	GB00BYYV0629	TMO.L
 a8	Triumph Gold Corp.		0VLY.L
-a8	URU Metals Limited	VGG930042012	URU.L
+a8	URU Metals Limited		URU.L
 a8	Union Jack Oil plc	GB00BLH1S316	UJO.L
 a8	Vast Resources plc	GB00BXNRYG27	VAST.L
 a8	Zenith Energy Ltd.		ZEN.L ZENA.OL
@@ -5022,7 +5022,7 @@ a8	CloudCoCo Group plc	GB00B8GRBX01	CLCO.L
 a8	Critical Metals Plc	GB00BPP06126	CRTM.L
 a8	Dajin Lithium Corp.		0URM.L
 a8	Empyrean Energy Plc	GB00B09G2351	EME.L
-a8	GSTechnologies Ltd.	VGG4164C1005	GST.L
+a8	GSTechnologies Ltd.		GST.L
 a8	Georgina Energy PLC	GB00BSMN5L80	GEX.L
 p8	IDEX Biometrics ASA	NO0013536078	0MTP.L IDEX.OL
 a8	Keras Resources Plc	GB00BMY2T534	KRS.L
@@ -5034,14 +5034,14 @@ a8	Plexus Holdings plc	GB00B0MDF233	POS.L
 a8	Skillcast Group plc	GB00BNLXS042	SKL.L
 a8	Synergia Energy Ltd	AU0000233538	SYN.L
 a8	Tower Resources plc	GB00BZ6D6J81	TRP.L
-a8	UIL Finance Limited	BMG916102079	UTLG.L
-a8	UIL Finance Limited	BMG916101402	UTLH.L
-a8	UIL Finance Limited	BMG916101576	UTLI.L
+a8	UIL Finance Limited		UTLG.L
+a8	UIL Finance Limited		UTLH.L
+a8	UIL Finance Limited		UTLI.L
 a8	UK Energy Group PLC	GB00BS3D4G58	UKEN.L
 a8	Virgin Wines UK PLC	GB00BN33TR63	VINO.L
 p8	XMReality AB (publ)	SE0009664188	0GGL.L XMR.ST
-a8	Alien Metals Limited	VGG017351021	UFO.L
-a8	Arc Minerals Limited	VGG045791016	ARCM.L
+a8	Alien Metals Limited		UFO.L
+a8	Arc Minerals Limited		ARCM.L
 a8	Buccaneer Energy PLC	GB00BZ76F335	BUCE.L
 a8	Cadence Minerals Plc	GB00BJP0B151	KDNC.L
 a8	Cardiff Property Plc	GB0001754257	CDFF.L
@@ -5050,7 +5050,7 @@ a8	Corpus Resources Plc	GB00BD97ND60	COR.L
 a8	Defence Holdings PLC	GB00BMWVF760	ALRT.L
 a8	Dillistone Group Plc	GB00B13QQB40	DSG.L
 a8	Empresaria Group plc	GB00B0358N07	EMR.L
-a8	Gem Diamonds Limited	VGG379591065	GEMD.L
+a8	Gem Diamonds Limited		GEMD.L
 a8	Jersey Oil & Gas PLC	GB00BYN5YK77	JOG.L
 a8	Maintel Holdings Plc	GB00B046YG73	MAI.L
 a8	Nativo Resources plc	GB00BRYPS729	NTVO.L
@@ -5107,15 +5107,15 @@ a8	Blencowe Resources Plc	GB00BFCMVS34	BRES.L
 a8	CanAlaska Uranium Ltd.		0UNV.L
 a8	Chill Brands Group PLC	GB00BX017R92	CHLL.L
 a8	First Class Metals PLC	GB00BPJGTF16	FCM.L
-a8	Hamak Strategy Limited	VGG4256S1048	HAMA.L
+a8	Hamak Strategy Limited		HAMA.L
 a8	Harena Rare Earths Plc	GB00BMGRFP88	HREE.L
 a8	Investment Company plc	GB00BV4FKD05	INV.L
 a8	Kendrick Resources PLC	GB00BNBQZW49	KEN.L
 a8	MULTI UNITS LUXEMBOURG		0DW5.L
 a8	One Media iP Group Plc	GB00B1DRDZ07	OMIP.L
 a8	Oxford BioDynamics Plc	GB00BD5H8572	OBD.L
-a8	Petra Diamonds Limited	BMG702782084	PDL.L
-a8	Phoenix Copper Limited	VGG7060R1139	PXC.L
+a8	Petra Diamonds Limited		PDL.L
+a8	Phoenix Copper Limited		PXC.L
 a8	Quantum Helium Limited	AU0000473282	QHE.L
 a8	Red Rock Resources plc	GB00BYWKBV38	RRR.L
 a8	Rockfire Resources plc	GB00B42TN250	ROCK.L
@@ -5149,7 +5149,7 @@ a8	Tinka Resources Limited		0VKV.L
 a8	Velocity Composites plc	GB00BF339H01	VEL.L
 a8	Wynnstay Properties Plc	GB0009842898	WSP.L
 a8	Advanced Oncotherapy plc	GB00BD6SX109	AVO.L
-a8	African Minerals Limited	VGG7223M1187	PREM.L
+a8	African Minerals Limited		PREM.L
 a8	BMO UK High Income Units		BHIU.L
 a8	Catalyst Media Group plc	GB00B282R334	CMX.L
 a8	Clean Power Hydrogen Plc	GB00BP371R64	CPH2.L
@@ -5179,19 +5179,19 @@ a8	Power Metal Resources plc	GB00BMFSSJ73	POW.L
 a8	Seneca Growth Capital VCT	GB0031256109	HYG.L
 a8	Solvonis Therapeutics plc	GB00BMD1Z199	SVNS.L
 a8	Tavistock Investments Plc	GB00BLNMLS43	TAVI.L
-a8	Thalassa Holdings Limited	VGG878801114	THAL.L
+a8	Thalassa Holdings Limited		THAL.L
 a8	The Heavitree Brewery PLC	GB0004182506	HVT.L
 a8	The Heavitree Brewery PLC	GB0004182720	HVTA.L
-a8	Vox Valor Capital Limited	KYG9507A1094	VOX.L
+a8	Vox Valor Capital Limited		VOX.L
 a8	Worsley Investors Limited	GG00BHXH0C87	WINV.L
 a8	Aeorema Communications plc	GB00B4QHH456	AEO.L
 a8	Global Opportunities Trust	GB0033862573	GOT.L
-a8	London BTC Company Limited	VGG9520B1004	BTC.L
+a8	London BTC Company Limited		BTC.L
 a8	Strip Tinning Holdings plc	GB00BMHN9M05	STG.L
 a8	Tortilla Mexican Grill plc	GB00BNYDGZ21	MEX.L
 a8	Transense Technologies plc	GB00BDHDTH21	TRT.L
 a8	Xeros Technology Group plc	GB00BMGYBJ57	XSG.L
-a8	Bradda Head Lithium Limited	VGG154091083	BHL.L
+a8	Bradda Head Lithium Limited		BHL.L
 a8	CVC Income & Growth Limited	JE00B9MRHZ51	CVCG.L
 a8	Goldstone Resources Limited	JE00BRJ8YF63	GRL.L
 a8	Pacific Global Holdings Plc	GB00BKXP5L71	PCH.L
@@ -5200,10 +5200,10 @@ a8	Revolution Beauty Group plc	GB00BP7L1T61	REVB.L
 a8	Sabien Technology Group Plc	GB00BN6JG812	SNT.L
 a8	Syros Pharmaceuticals, Inc.		0LC7.L
 a8	Touchstone Exploration Inc.		TXP.L
-a8	Anemoi International Limited	VGG0419A1057	AMOI.L
+a8	Anemoi International Limited		AMOI.L
 a8	Caerus Mineral Resources Plc	GB00BMDQ4L78	CMRS.L
 a8	Chelverton UK Dividend Trust	GB0006615826	SDV.L
-a8	Coastal Africa Group Limited	VGG1963P1009	CAGL.L
+a8	Coastal Africa Group Limited		CAGL.L
 a8	Digital 9 Infrastructure PLC	JE00BPH3HM76	DGI9.L
 a8	European Metals Holdings Ltd	AU000000EMH5	EMH.L
 a8	Ground Rents Income Fund Plc	GB00B715WG26	GRIO.L
@@ -5216,9 +5216,9 @@ a8	New Frontier Minerals Limited	AU0000368748	NFM.L
 a8	Residential Secure Income plc	GB00BYSX1508	RESI.L
 a8	Rosslyn Data Technologies plc	GB00BMV2DB09	RDT.L
 a8	Alkemy Capital Investments Plc	GB00BMD6C023	ALK.L
-a8	CRISM Therapeutics Corporation	VGG042401262	CRTX.L
+a8	CRISM Therapeutics Corporation		CRTX.L
 p8	Karelian Diamond Resources Plc	IE00BD09HK61	KDR.L
-a8	Sealand Capital Galaxy Limited	KYG7948E1026	SCGL.L
+a8	Sealand Capital Galaxy Limited		SCGL.L
 a8	Surgical Innovations Group plc	GB0004016704	SUN.L
 a8	t42 IoT Tracking Solutions PLC	JE00BKVDPL34	TRAC.L
 a8	Aura Renewable Acquisitions plc	GB00BKPH9N11	ARA.L
@@ -5229,7 +5229,7 @@ a8	Haydale Graphene Industries plc	GB00BKWQ1135	HAYD.L
 a8	MYCELX Technologies Corporation		MYX.L
 a8	Pennant International Group plc	GB0002570660	PEN.L
 a8	Predator Oil & Gas Holdings Plc	JE00BFZ1D698	PRD.L
-a8	Zanaga Iron Ore Company Limited	VGG9888M1023	ZIOC.L
+a8	Zanaga Iron Ore Company Limited		ZIOC.L
 a8	Blue Planet Investment Trust plc	GB0005327076	BLP.L
 a8	Cambridge Cognition Holdings Plc	GB00B8DV9647	COG.L
 a8	GreenRoc Strategic Materials Plc	GB00BLD3C518	GROC.L
@@ -5237,11 +5237,11 @@ a8	Inspiration Healthcare Group plc	GB00BXDZL105	IHC.L
 a8	Superconductor Technologies Inc.		0ZB6.L
 a8	Cambium Global Timberland Limited	JE00B1NNWQ21	TREE.L
 a8	Cizzle Biotechnology Holdings Plc	GB00BNG2VN02	CIZ.L
-a8	EPE Special Opportunities Limited	BMG3163K1137	ESOZ.L
+a8	EPE Special Opportunities Limited		ESOZ.L
 a8	The Artisanal Spirits Company plc	GB00BNXM3P96	ART.L
 a8	The Scottish Investment Trust PLC	GB0007826091	SCIN.L
 a8	Alternative Liquidity Fund Limited	GG00BYRGPD65	ALF.L
-a8	Bluebird Merchant Ventures Limited	VGG118701058	BMV.L
+a8	Bluebird Merchant Ventures Limited		BMV.L
 a8	CT Global Managed Portfolio Growth	GB00B2PP2527	CMPG.L
 a8	Cambridge Nutritional Sciences plc	GB00B1VCP282	CNSL.L
 a8	Croma Security Solutions Group plc	GB00B5MJV178	CSSG.L
@@ -5251,7 +5251,7 @@ a8	British & American Investment Trust	GB0000653112	BAF.L
 a8	Quantum Blockchain Technologies Plc	GB00B50P5B53	QBT.L
 a8	abrdn Property Income Trust Limited	GB0033875286	API.L
 a8	Foresight Solar & Technology VCT plc	GB00B640GZ49	FTSV.L
-a8	Fragrant Prosperity Holdings Limited	VGG368811037	FPP.L
+a8	Fragrant Prosperity Holdings Limited		FPP.L
 a8	JPMorgan Global Core Real Assets Ltd	GG00BWPKR307	JARA.L
 a8	Mercantile Ports & Logistics Limited	GG00BKSH7R87	MPL.L
 a8	Visionary Copper and Gold Mines Inc.		0A4V.L
@@ -5262,7 +5262,7 @@ a8	VPC Specialty Lending Investments PLC	GB00BVG6X439	VSL.L
 p8	Compagnia Immobiliare Azionaria S.p.A.		0DZ8.L
 a8	Abacus Mining & Exploration Corporation		0UFP.L
 a8	Light Science Technologies Holdings Plc	GB00BNDQJN14	LST.L
-a8	Mineral & Financial Investments Limited	KYG6181G1055	MAFL.L
+a8	Mineral & Financial Investments Limited		MAFL.L
 a8	Oxford Technology Venture Capital Trust	GB0006640204	OXT.L
 a8	Symphony Environmental Technologies plc	GB0009589168	SYM.L
 a8	Aberdeen UK Smaller Cos Growth Trust plc	GB0002959582	AUSC.L
@@ -5670,10 +5670,10 @@ p8	Sogn Sparebank	NO0006000603	SOGN.OL
 p8	Aasen Sparebank	NO0010672181	AASB.OL
 p8	Grong Sparebank	NO0010636491	GRONG.OL
 a8	OMC TANKERS LTD	NO0013759159	OMC.OL
-a8	RomReal Limited	BMG763301022	ROM.OL
+a8	RomReal Limited		ROM.OL
 a8	TINDE SPAREBANK	NO0010759988	TINDE.OL
 p8	North Energy ASA	NO0010550056	NORTH.OL
-a8	VENTURA OFFSHORE	BMG730931091	VTURA.OL
+a8	VENTURA OFFSHORE		VTURA.OL
 a8	AKOBO MINERALS AB	SE0015193412	AKOBO.OL
 a8	CONSTELLATION OIL	NO0013597419	COSH.OL
 a8	GENERAL OCEANS AS	NO0013713115	GENO.OL
@@ -5702,7 +5702,7 @@ p8	Proximar Seafood AS	NO0010893902	PROXI.OL
 p8	SoftOx Solutions AS	NO0010811961	SOFTX.OL
 p8	5th Planet Games A/S	DK0060945467	5PG.OL
 p8	Arctic Bioscience AS	NO0010859580	ABS.OL
-a8	CAPITAL TANKERS CORP	MHY1096C1093	CAPT.OL
+a8	CAPITAL TANKERS CORP		CAPT.OL
 a8	Odfjell Drilling Ltd		ODLO.OL
 a8	AJAX RESOURCES PLC-DI	GB00BLNBD412	AJAXR.OL
 p8	Atlantic Sapphire ASA	NO0013464750	ASA.OL
@@ -5717,7 +5717,7 @@ p8	Ayfie International AS	NO0012861683	AIX.OL
 p8	Cavendish Hydrogen ASA	NO0013219535	CAVEN.OL
 p8	Huddlestock Fintech AS	NO0010859648	HUDL.OL
 a8	NORD GAS SOLUTIONS ASA	NO0013773242	NGS.OL
-a8	SHAMARAN PETROLEUM LTD	BMG8080M1001	SNM.OL
+a8	SHAMARAN PETROLEUM LTD		SNM.OL
 a8	AQUA BIO TECHNOLOGY ASA	NO0013735894	ABTEC.OL
 p8	Arribatec Solutions ASA	NO0013682948	ARR.OL
 p8	ContextVision AB (publ)	SE0014731154	CONTX.OL
@@ -5733,7 +5733,7 @@ p8	Elliptic Laboratories ASA	NO0010722283	ELABS.OL
 p8	NEXT Biometrics Group ASA	NO0013740142	NEXT.OL
 a8	NORDIC TECHNOLOGY GROUP AS	NO0011018434	NTG.OL
 p8	Pioneer Property Group ASA	NO0010735681	PPG.OL
-a8	CETUS MARITIME HOLDINGS LTD	KYG203121077	CTUS.OL
+a8	CETUS MARITIME HOLDINGS LTD		CTUS.OL
 a8	GOLD ROAD INTERNATIONAL PLC	MT0003060101	GOLDR.OL
 p8	Holand og Setskog Sparebank	NO0010012636	HSPG.OL
 p8	Norwegian Block Exchange AS	NO0010984966	NBX.OL

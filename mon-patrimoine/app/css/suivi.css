@@ -35,3 +35,11 @@
 
 /* « à compléter » et « Préciser », dans la carte « Ce qui a bougé » */
 .bouge li .lien { display: inline-flex; align-items: center; width: auto; min-height: 44px; margin: 0; padding: 0; text-align: left; } .bouge li .bo-v .lien { margin-block: -10px; }
+/* Mieux ranger : la carte sur le mois, puis la feuille. Et le compteur de chaque poste. */
+.carte.piste-carte { display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; text-align: left; background: var(--or-f); box-shadow: none; } .piste-carte > span { flex: 1; min-width: 0; } .piste-carte b, .piste-carte small { display: block; } .piste-carte b { font-weight: 600; } .piste-carte > .i { flex: none; }
+.mr { padding-bottom: 12px; border-bottom: 1px solid var(--trait); } .mr:last-of-type { border-bottom: 0; } .mr > .lien { padding: 4px 0; justify-self: start; width: auto; min-height: 44px; } .mr .puces { margin-top: 8px; }
+.env-c > small { color: var(--doux); font-size: 14px; } .mis-replie summary { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; list-style: none; } .mis-replie summary::-webkit-details-marker { display: none; } .mis-replie summary > span { flex: 1; } .mis-replie summary small { margin-left: 8px; } .mis-replie[open] summary > .i { transform: rotate(180deg); }
+/* Plusieurs fichiers d'un coup : où on en est, ce qui est lu, en ajouter un. */
+.imp-rang { margin: 0; font-size: 14px; font-weight: 600; color: var(--doux); overflow-wrap: anywhere; }
+.imp-encore { position: relative; cursor: pointer; } .imp-encore input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 16px; } .imp-encore:focus-within { outline: 3px solid var(--bleu-t); outline-offset: 2px; }
+.imp-fichiers .ligne-info { gap: 10px; } .imp-fichiers .ligne-info b { overflow-wrap: anywhere; }

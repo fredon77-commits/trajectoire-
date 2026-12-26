@@ -313,8 +313,13 @@ export const etonnant = (montant, { repere, avant } = {}) => !!montant && ((!!re
 export const parDate = (a, b) => (a.jour || 99) - (b.jour || 99);
 export const leJour = (j) => (j ? `le ${j === 1 ? "1er" : j}` : "");
 
-export const ETAPES = ["comptes", "charges", "depenses", "revenus", "matelas"];
+export const ETAPES = ["comptes", "revenus", "charges", "depenses", "matelas"];
 export const etapesDe = (parcours) => (parcours === "budget" ? ETAPES.slice(0, 4) : ETAPES);
+// À l'écran, le solde et ce qui rentre se disent au même endroit : deux étapes séparées faisaient double emploi. Une page peut donc réunir plusieurs étapes.
+export const pagesDe = (parcours) => etapesDe(parcours).filter((e) => e !== "revenus");
+export const pageDe = (e) => (e === "revenus" ? "comptes" : e);
+export const dansPage = (page) => (page === "comptes" ? ["comptes", "revenus"] : [page]);
+export const manqueSur = (page, mois) => dansPage(page).map((e) => manquePour(e, mois)).find(Boolean) || "";
 
 export const moisVide = (cle) => ({ cle, comptes: [], charges: [], depenses: [], revenus: [], versements: [], virementsFaits: [], matelas: null, etapes: {}, genere: null, plan: null });
 

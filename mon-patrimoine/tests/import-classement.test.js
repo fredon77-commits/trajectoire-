@@ -118,13 +118,14 @@ test("entre deux comptes à la maison : ni dépense ni revenu, et le mot épargn
   for (const t of ["VIR LIVRET A", "VIR SEPA PEL", "VIR TRADE REPUBLIC"]) assert.doesNotMatch(un(t, -50).raison, /épargn|plac/i);
 });
 
-test("une correction s'applique au même commerçant et se retient ; un nom de personne jamais", () => {
+test("une correction s'applique au même commerçant et se retient ; d’une personne, on retient la réponse, jamais le nom", () => {
   const R = classer(lire("02|-12|CARTE 01/11 CHEZ LILY PARIS CB*1\n09|-15|CARTE 08/11 CHEZ LILY PARIS CB*1\n10|15|AVOIR CARTE CHEZ LILY\n11|-40|VIR INST VERS KARIM BENALI")), choix = { genre: "depense", poste: "p1", nom: "Restaurants" };
   assert.deepEqual(R.map((o) => o.sur), [false, false, true, false]);
   const C = corriger(R, R[0], choix); assert.deepEqual(C.slice(0, 2).map((o) => [o.poste, o.sur]), [["p1", true], ["p1", true]]); assert.equal(C[3].sur, false);
   const appris = assainir(JSON.parse(JSON.stringify(retenir({ marchands: {}, formats: {} }, R[0], choix)))); assert.deepEqual(Object.keys(appris.marchands), ["chez-lily"]);
   const x = un("CARTE 03/12 CHEZ LILY 2 CB*1", -9, {}, { appris, postes: depart().depenses }); assert.deepEqual([x.genre, x.poste, x.sur], ["depense", "p1", true]);
-  assert.equal(R[3].apprenable, false); assert.deepEqual(retenir(appris, R[3], choix), appris);
+  assert.equal(R[3].apprenable, false); const proche = assainir(JSON.parse(JSON.stringify(retenir({ marchands: {}, formats: {} }, R[3], { genre: "virement-interne" })))); // une personne : la réponse est retenue, son nom jamais
+  assert.doesNotMatch(JSON.stringify(proche), /karim|benali/i); assert.deepEqual(["genre", "sur"].map((k) => un("VIR INST VERS KARIM BENALI", -55, {}, { appris: proche })[k]), ["virement-interne", true]); assert.equal(un("VIR INST VERS NADIA FOURNIER", -55, {}, { appris: proche }).sur, false);
   assert.equal(un("CARTE CARREFOUR", -9, {}, { appris: { marchands: { carrefour: { genre: "depense", nom: "Resto du midi" } } } }).poste, "Resto du midi"); // la personne a toujours raison
 });
 

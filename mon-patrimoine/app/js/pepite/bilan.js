@@ -1,7 +1,7 @@
 // « Fais-moi un bilan » : où la personne en est, avec ses chiffres à elle, puis la chose la plus utile à regarder.
 // bilan(dit, E) -> une réponse, ou null si la phrase demande autre chose. Aucun chiffre n'est calculé ici : tout vient du mois et du patrimoine.
 import { bilanDe, parcours } from "../etat.js";
-import { cleMois, etapesDe, manquePour, parJour, tenable } from "../calculs/budget.js";
+import { cleMois, pagesDe, dansPage, manquePour, parJour, tenable } from "../calculs/budget.js";
 import { possede } from "../calculs/possede.js";
 import { constats } from "../calculs/constats.js"; import { dureeMois } from "../calculs/epargne.js";
 import { GROUPES } from "../contenu/classes.js";
@@ -50,9 +50,9 @@ function duMois(m, E) {
   if (suivi && b.dejaPlace) L.push(`Déjà mis de côté : ${eur(b.dejaPlace)}`);
   return `Ton mois ${de(nomDe(m.cle))} :\n${L.map((x) => `- ${x}`).join("\n")}`;
 }
-const ETAPE = { comptes: "tes comptes", charges: "tes charges fixes", depenses: "tes dépenses prévues", revenus: "tes revenus", matelas: "ton matelas" };
+const ETAPE = { comptes: "tes comptes", charges: "tes charges fixes", depenses: "tes dépenses prévues", matelas: "ton matelas" };
 function pasPret(m) {
-  const L = m ? etapesDe(parcours()).filter((e) => !m.etapes[e] || manquePour(e, m)).map((e) => ETAPE[e]) : [], quoi = L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0];
+  const L = m ? pagesDe(parcours()).filter((p) => dansPage(p).some((e) => !m.etapes[e] || manquePour(e, m))).map((e) => ETAPE[e]) : [], quoi = L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0];
   return `Ton mois ${m ? `${de(nomDe(m.cle))} ` : ""}n’est pas encore calculé. ${quoi ? `Il reste à remplir : ${quoi}. Je peux le faire avec toi, et ton bilan sera prêt.` : "Tout est rempli : dis-moi « génère mon mois », et ton bilan sera prêt."}`;
 }
 function duPatrimoine(E, depenses) {

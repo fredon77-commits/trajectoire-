@@ -48,12 +48,32 @@ const NATURES = [
   ["cheque", /(?:^| )(?:cheques?|chq|check|cheque emis|scheck|assegno)(?= |$)/],
   ["prelevement", /(?:^| )(?:prlvt?|prelevements?|prelevt|prelev|direct debit|dd|sdd|lastschrift|basislastschrift|einzug|domiciliation|recibo|adeudo|addebito|incasso|debito direto|polecenie zaplaty|inkaso|autogiro|debit order|echeance|ech|directdebit)(?= |$)/],
   ["virement", /(?:^| )(?:vir|virt|vrt|virements?|transfers?|transfert|xfer|zelle|venmo|interac|faster payment|fps|bacs|bgc|standing order|ordre permanent|dauerauftrag|uberweisung|ueberweisung|gutschrift|transferencia|transf|bizum|pix|bonifico|giroconto|overboeking|przelew|prevod|platba|atutalas|overforing|overforsel|tilisiirto|havale|eft|wero|paylib|lydia|twint|swish|directdep|sepa credit|credit transfer)(?= |$)|^(?:to|from|vers|sent to|received from|payment from|payment to|sent from) |перевод|تحويل|حوالة|转账|汇款|振込/],
-  ["carte", /(?:^| )(?:cartes?|cb|card|pos|tpe|psc|visa|mastercard|contactless|sans contact|kartenzahlung|girocard|karte|kreditkarte|compra|tarjeta|tarj|pagamento pos|pagamento carta|betaalautomaat|bea|pinbetaling|platnosc karta|karta|kartou|bankkort|kortkop|korttiosto|achat|purchase|checkcard|point of sale|card payment|(?:apple|google|samsung|garmin|fitbit|huawei|xiaomi|swatch|wechat|amazon|amzn|shop) ?pay|kauf dienstleistung|einkauf)(?= |$)|оплата|покупка|شراء|消费|カード/],
+  ["carte", /(?:^| )(?:transaction par|cartes?|cb|card|pos|tpe|psc|visa|mastercard|contactless|sans contact|kartenzahlung|girocard|karte|kreditkarte|compra|tarjeta|tarj|pagamento pos|pagamento carta|betaalautomaat|bea|pinbetaling|platnosc karta|karta|kartou|bankkort|kortkop|korttiosto|achat|purchase|checkcard|point of sale|card payment|(?:apple|google|samsung|garmin|fitbit|huawei|xiaomi|swatch|wechat|amazon|amzn|shop) ?pay|kauf dienstleistung|einkauf)(?= |$)|оплата|покупка|شراء|消费|カード/],
 ];
 function natureDe(o, t) {
   const type = plat(String(o.type ?? "").replace(/[_-]/g, " ")); for (const n of ["retrait", "carte"]) if (NATURES.find((x) => x[0] === n)[1].test(type)) return n; // « Platba kartou » : une carte, pas un virement
   for (const s of [type, t, plat(o.detail)]) { let r = null; for (const [n, x] of NATURES) { const i = s.search(x); if (i >= 0 && (!r || i < r.i)) r = { n, i }; } if (r) return r.n; }
   return null;
+}
+
+// --- achats et ventes de placements ----------------------------------------------------------------------
+// Un relevé de courtier mélange cartes, virements et ordres de bourse. Acheter un placement n'est pas une dépense : l'argent change de place.
+const ISIN = /(?<![A-Z0-9])[A-Z]{2}[A-Z0-9]{9}\d(?![A-Z0-9])/g;
+const vraiIsin = (s) => { const d = [...s].map((c) => parseInt(c, 36)).join(""); let t = 0; [...d].reverse().forEach((c, i) => { const v = +c * (i % 2 ? 2 : 1); t += v > 9 ? v - 9 : v; }); return t % 10 === 0; };
+const isinDe = (s) => (String(s ?? "").match(ISIN) || []).find(vraiIsin) ?? null;
+const TITRES = "(?:titres?|actions?|etf|trackers?|parts?|opc|opcvm|sicav|fcp|fonds|scpi|obligations?|cryptos?|bitcoin|valeurs mobilieres)", BOURSE = {
+  achat: new RegExp(`(?:^| )(?:buy trade|buy order|savings? plan (?:execution|trade|order)|round ?ups?(?: savings?)?|saveback (?:execution|trade)|achat (?:de |d )?${TITRES}|achat bourse|ordre (?:d )?achat|execution (?:d |de )?(?:ordre|plan)|ordre (?:de )?bourse|ord bourse|souscription (?:de |d )?${TITRES}|investissement programme|wertpapier(?:kauf|abrechnung)|kauf wertpapiere?|sparplanausfuhrung|compra (?:de )?(?:valores|acciones|fondos|titulos)|acquisto titoli|effectenaankoop|aankoop effecten)(?= |$)`),
+  vente: new RegExp(`(?:^| )(?:sell trade|sell order|vente (?:de |d )?${TITRES}|vente bourse|ordre (?:de )?vente|rachat (?:de |d )?${TITRES}|wertpapierverkauf|verkauf wertpapiere?|venta (?:de )?(?:valores|acciones|fondos|titulos)|vendita titoli|effectenverkoop|verkoop effecten)(?= |$)`),
+  gain: /(?:^| )(?:dividend\S*|coupon|coupons|distribution|interets?|interest|zinsen|ertrag\S*|cedola)(?= |$)/, frais: /(?:^| )(?:frais|fee|fees|commission|taxe?s?|impots?|steuer\S*|courtage|droits? de garde|prelevements? sociaux|withholding)(?= |$)/ };
+function bourseDe(o, t, nature) {
+  const x = `${plat(o.type)} ${t}`, code = isinDe(`${o.libelle} ${o.detail ?? ""}`); if (nature === "carte" || nature === "retrait") return null;
+  if (o.montant < 0) return BOURSE.frais.test(x) && !BOURSE.achat.test(x) ? null : BOURSE.achat.test(x) || (code && !BOURSE.gain.test(x)) ? "achat" : null;
+  return BOURSE.vente.test(x) ? "vente" : code && BOURSE.gain.test(x) ? "gain" : code && !BOURSE.frais.test(x) ? "vente" : null;
+}
+// « Buy trade IE00… VANGUARD FTSE ALL WORLD, quantity: 3.5 » : le nom du placement, sans le code ni la quantité.
+function titreDe(libelle) {
+  const code = isinDe(libelle), s = String(libelle ?? ""), apres = (code ? s.slice(s.indexOf(code) + code.length) : s.replace(/^.*?\b(?:buy|sell) trade\b/i, " ")).split(/[,;]?\s*(?:quantity|quantit[ée]|qt[ée]|menge|st(?:ü|u)ck)\b/i)[0].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu, "").trim();
+  return /\p{L}{2}/u.test(apres) && plat(apres) !== plat(s) ? beau(apres.split(/\s+/).slice(0, 7)).slice(0, 40).trim() : "";
 }
 
 // --- nettoyer un libellé --------------------------------------------------------------------------------
@@ -63,9 +83,11 @@ const L = (s) => new Set(s.split(" "));
 const PORTEFEUILLES = /(?<![\p{L}\d])(?:apple|google|samsung|garmin|fitbit|huawei|xiaomi|swatch|wechat|amazon|amzn|shop)[ .-]?pay(?![\p{L}\d])\s*[*:]?/giu;
 const RELAIS = /\b(?:PAYPAL|PP|SQ|TST|SUMUP|ZETTLE|IZETTLE|STRIPE|SP|CKO|WLY|KLARNA|ALMA|ADYEN|MOLLIE|PAYPLUG|WORLDPAY|MYPOS|VIVA(?: WALLET)?|DOJO|NYX|SMP|LYF|EB|FS|DLO|PADDLE(?:\.NET)?)\s?[*_]\s*(\S.*)$/i;
 const MIXTES = /^(?:twint|wero|bizum|swish|mobilepay|vipps|payconiq|bancontact|satispay|lydia|paylib)(?= |$)/;
-const sansPortefeuille = (s) => String(s ?? "").replace(PORTEFEUILLES, " ").replace(/\s+/g, " ").trim();
-const AVANT = L("avoir refund rimborso reembolso erstattung carte cartes cb card paiement paiements paiemt achat achats facture fact par psc sc sans contact visa mastercard mc electron debit credit purchase pos tpe internet prlv prlvt prelevement prelevements prelevt prelev sepa europeen direct core b2b vir virt vrt virement virements inst instantane instant emis emise recu recus recue web mobile permanent echeance ech avis operation op transaction trans checkcard contactless payment payments online recurring withdrawal standing order faster bill dd sdd kartenzahlung lastschrift basislastschrift folgelastschrift uberweisung gutschrift dauerauftrag girocard karte compra compras tarjeta tarj pago pagos recibo adeudo transferencia transf bizum favor pagamento pagamenti carta addebito diretto bonifico betaalautomaat bea incasso overboeking ideal pin platnosc karta przelew zakup prevod platba nakup kortkop wero paylib en votre faveur ordre logitel wise vers from to sent received xfer ach pos num numero n no kauf dienstleistung einkauf karten vom nr belastung ebanking twint swish vipps mobilepay payconiq bancontact satispay"), avant = (x) => { const m = plat(x).split(" ").filter(Boolean); return m.length > 0 && m.every((y) => AVANT.has(y)); };
-const LIAISON = L("de du des d a au pour le par en con a via of at the from to von an bei da do"), PETITS = L("de du des d la le les l et a au aux en sur sous of the and und der die das van von del della di da do y e");
+// « TransactionCARREFOUR » : le type de l'opération collé au nom, quand les deux colonnes du relevé se touchent.
+const COLLES = /^(Virement|Transaction|Ex[ée]cution|Rendement|Bonus|Int[ée]r[êe]ts|Pr[ée]l[èe]vement|Paiement|Carte|Transfer|Trade|Interest|Dividend|Card)(?=\p{Lu})/u;
+const sansPortefeuille = (s) => String(s ?? "").replace(COLLES, "$1 ").replace(PORTEFEUILLES, " ").replace(/\s+/g, " ").trim();
+const AVANT = L("avoir refund rimborso reembolso erstattung carte cartes cb card paiement paiements paiemt achat achats facture fact par psc sc sans contact visa mastercard mc electron debit credit purchase pos tpe internet prlv prlvt prelevement prelevements prelevt prelev sepa europeen direct core b2b vir virt vrt virement virements inst instantane instant emis emise recu recus recue web mobile permanent echeance ech avis operation op transaction trans checkcard contactless payment payments online recurring withdrawal standing order faster bill dd sdd kartenzahlung lastschrift basislastschrift folgelastschrift uberweisung gutschrift dauerauftrag girocard karte compra compras tarjeta tarj pago pagos recibo adeudo transferencia transf bizum favor pagamento pagamenti carta addebito diretto bonifico betaalautomaat bea incasso overboeking ideal pin platnosc karta przelew zakup prevod platba nakup kortkop wero paylib en votre faveur ordre logitel wise vers from to sent received xfer ach pos num numero n no outgoing incoming transfer transfers kauf dienstleistung einkauf karten vom nr belastung ebanking twint swish vipps mobilepay payconiq bancontact satispay"), avant = (x) => { const m = plat(x).split(" ").filter(Boolean); return m.length > 0 && m.every((y) => AVANT.has(y)); };
+const LIAISON = L("for de du des d a au pour le par en con a via of at the from to von an bei da do"), PETITS = L("de du des d la le les l et a au aux en sur sous of the and und der die das van von del della di da do y e");
 const FORMES = L("sarl sas sasu eurl sa ste societe ets selarl snc m mme mr mrs mlle ms"), CIVIL = /(?:^| )(?:m|mr|mme|mlle|monsieur|madame|mrs|ms|miss|herr|frau|sr|sra|sig|sigra)(?= |$)/;
 const MOTIFS = L("salaire salaires paie paye loyer allocations allocation prestations remboursement cotisation echeance facture abonnement gehalt miete lohn salary rent wages nomina alquiler stipendio affitto salaris huur");
 const VILLES = L("paris lyon marseille toulouse nice nantes montpellier strasbourg bordeaux lille rennes reims toulon grenoble dijon angers nimes clermont limoges tours amiens metz perpignan besancon orleans rouen mulhouse caen nancy argenteuil montreuil avignon poitiers versailles pau rochelle calais antibes cannes annecy chambery lorient brest quimper valence troyes bayonne colmar vannes creteil nanterre courbevoie levallois boulogne bruxelles brussels geneve lausanne zurich london londres berlin madrid barcelona barcelone milano roma lisboa amsterdam luxembourg casablanca dakar abidjan alger tunis montreal");
@@ -78,11 +100,11 @@ const beau = (mots) => mots.map((m, i) => (/[\p{Ll}]/u.test(m) ? m : i && PETITS
 
 // « CARTE 12/12 CARREFOUR CITY 75011 PARIS CB*1234 » devient « Carrefour City ». entete : texte où chercher l'enseigne, sans la ville ni les références.
 export function nettoyer(libelle) {
-  let s = sansPortefeuille(libelle); const q = s.match(QUI)?.[1], intermediaire = s.match(RELAIS);
+  let s = sansPortefeuille(libelle).replace(/\s*\(?\b[A-Z]{2}\d{2}[A-Z0-9]{8,30}\b\)?/g, (x) => (vraiIsin(x.replace(/[^A-Z0-9]/g, "")) && x.trim().length < 15 ? x : " ")).trim() || sansPortefeuille(libelle); const q = s.match(QUI)?.[1], intermediaire = s.match(RELAIS);
   if (q) s = q; else if (intermediaire) s = intermediaire[1];
   // « PAIEMENT PAR CARTE X1234 LA TABLE DU PORT 01/01 » : ici le commerçant vient après le numéro de carte, pas avant.
   const apres = s.match(CARTE_DEVANT); if (apres && apres[1].split(" ").every((x) => !plat(x) || avant(x) || REF.test(x))) s = apres[2];
-  s = s.replace(FIN, " ").replace(FIN, " ").trim();
+  s = s.replace(FIN, " ").replace(FIN, " ").replace(/(\S)\s+(?:par carte|by card)$/i, "$1").trim();
   let m = s.split(/[\s|;]+/).filter(Boolean);
   const zip = m.findIndex((x, i) => i > 0 && /^(?:\d{5}|[A-Z]-?\d{4,5})$/.test(x) && m.slice(0, i).some((y) => /\p{L}{3}/u.test(y) && !AVANT.has(plat(y))));
   if (zip > 0) m = m.slice(0, zip);
@@ -107,7 +129,8 @@ export function analyser(o) {
   const t = plat(sansPortefeuille(o.libelle)), nom = nettoyer(o.libelle), n = plat(nom), nature = natureDe(o, plat(o.libelle)), dit = plat(`${o.detail ?? ""} ${o.type ?? ""}`), motif = plat(String(o.libelle).match(/(?:\/\s*MOTIF\s|\bMOTIF\s*:|\bOMSCHRIJVING\s*:|\bVERWENDUNGSZWECK\s*:?)\s*(.+?)(?=\s*(?:\/\s*REF|\bREF\b|$))/i)?.[1] ?? "");
   const societe = estSociete(n) || JURIDIQUE.test(t), lettres = n.split(" ").filter((m) => /^\p{L}+$/u.test(m)), courant = nature !== "carte" && nature !== "prelevement" && !COLLE.test(n);
   const personne = courant && lettres.length > 0 && !societe && (nature === "virement" || nature === "cheque" ? true : (CIVIL.test(t) || (lettres.length === 2 || lettres.length === 3) && prenoms.has(lettres[0])));
-  return { t, n, nom, nature, motif, dit, personne, societe, mixte: MIXTES.test(t), suite: n.replace(/(?: \d+)+$/, "") };
+  const bourse = bourseDe(o, t, nature);
+  return { t, n, nom, nature, motif, dit, bourse, personne: personne && !bourse, societe, mixte: MIXTES.test(t), suite: n.replace(/(?: \d+)+$/, "") };
 }
 
 // --- classer ---------------------------------------------------------------------------------------------
@@ -124,6 +147,7 @@ export function categorieDe(nom, genre) {
 // Un assureur vend de tout : le mot à côté de son nom dit quoi.
 const ASSURE = [["mutuelle", /(?:^| )(?:sante|complementaire|health|gesundheit\S*|kranken\S*|salud|salute|saude|zdrow\S*)(?= |$)/], ["assurance-auto", /(?:^| )(?:auto|automobile|vehicule|voiture|moto|car|kfz|motor|coche)(?= |$)/], ["assurance-logement", /(?:^| )(?:habitation|logement|maison|mrh|home|hausrat|hogar|casa)(?= |$)/]];
 const GROSSE = 30000; // 300 € : au-dessus, un remboursement d'achat est assez rare pour poser la question, et une petite paye assez courante
+const LIEN_NOMS = L("ou et und and oder y e compte courant cheque cheques joint perso personnel principal");
 const GENERIQUE = /^(?:(?:mon|ma|le|notre|compte|compter|courant|courants|commun|joint|perso|personnel|principal|cheque|cheques|banque|\d+)(?: |$))+$/;
 
 export function classer(ops, { postes = [], charges = [], revenus = [], comptes = [], appris = {}, personnes = [], titulaires = [] } = {}) {
@@ -135,6 +159,9 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
   const miens = comptes.map((c) => ({ id: c.id, t: plat(c.nom) })).filter((c) => c.t.length > 3 && !GENERIQUE.test(c.t)), prenomsMaison = [...new Set(personnes.filter((p) => !p?.commun).map((p) => plat(p?.nom ?? p)))].filter((p) => p.length > 2 && p !== "moi");
   // Le nom du titulaire : celui écrit en tête du relevé (titulaires), ou celui qu'on a donné au compte. Tous ses mots doivent y être, dans n'importe quel ordre.
   const complets = [...titulaires, ...comptes.map((c) => c.nom)].map((x) => plat(x).split(" ").filter((m) => m.length > 1 && !FORMES.has(m))).filter((L) => L.length > 1 && !GENERIQUE.test(L.join(" ")));
+  // Écrit en tête du relevé et seul bénéficiaire du virement : c'est bien un compte à soi. « SALAIRE DUPONT JEAN » versé par une société n'en est pas un.
+  const maisons = titulaires.map((x) => new Set(plat(x).split(" ").filter((m) => m.length > 1 && !FORMES.has(m) && !LIEN_NOMS.has(m)))).filter((S) => S.size > 1);
+  const versMoi = (r) => { if (["carte", "prelevement", "retrait", "cheque"].includes(r.nature) || r.bourse || r.societe) return false; const N = r.n.split(" ").filter((m) => m.length > 1 && !FORMES.has(m) && !LIEN_NOMS.has(m)); return N.length > 1 && maisons.some((S) => N.every((m) => S.has(m))); };
   // Un virement vers soi, ou vers quelqu'un du foyer. Un paiement par carte « Chez Yann » n'en est pas un. On propose, on ne décide pas : un ami peut avoir le même prénom.
   const chezMoi = (r) => !["carte", "prelevement", "retrait", "cheque"].includes(r.nature) && (prenomsMaison.some((p) => contient(r.t, p)) || complets.some((L) => L.every((m) => contient(r.t, m)))), entreNous = prenomsMaison.length > 1 ? "Entre vos comptes ?" : "Entre tes comptes ?";
 
@@ -195,14 +222,15 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
     const { o } = r, plus = o.montant > 0, e = indice(r), marque = e?.nom && !e.faible ? e.nom : null; r.marque = marque ? plat(marque) : "";
     // Le nom affiché : l'enseigne quand elle est sûre, sinon le libellé nettoyé.
     const seulement = { retrait: "Retrait", cheque: "Chèque", virement: "Virement", prelevement: "Prélèvement", carte: "Paiement par carte" }[r.nature], court = marque && CATEGORIES[e.cat].genre === "depense" && r.n.startsWith(`${r.marque} `) && r.nom.length <= 24 && !/\d/.test(r.nom);
-    const nom = r.nature === "retrait" || r.nature === "cheque" ? seulement : marque ? (court ? marque + r.nom.slice(r.nom.split(" ").slice(0, r.marque.split(" ").length).join(" ").length) : marque) : r.nom || relais(o.libelle) || seulement || "Opération";
-    const apprenable = !!r.n && (!!marque || !(r.personne || (r.nature === "virement" && !r.societe) || r.nature === "cheque" || r.nature === "retrait")), cle = r.nature === "cheque" ? cleDe(`cheque ${o.id}`) : marque ? cleDe(marque) : cleDe(r.n || r.nature || "operation");
+    const nom = r.nature === "retrait" || r.nature === "cheque" ? seulement : r.bourse === "gain" || (plus && e?.cat === "placements") ? (/dividend|coupon|distribution|cedola/.test(r.t) ? "Dividendes" : /saveback/.test(r.t) ? "Saveback" : "Intérêts") : r.bourse ? titreDe(o.libelle) || { achat: "Achat de placement", vente: "Vente de placement" }[r.bourse] : marque ? (court ? marque + r.nom.slice(r.nom.split(" ").slice(0, r.marque.split(" ").length).join(" ").length) : marque) : r.nom || relais(o.libelle) || seulement || "Opération";
+    const apprenable = !!r.n && !r.bourse && (!!marque || !(r.personne || (r.nature === "virement" && !r.societe) || r.nature === "cheque" || r.nature === "retrait")), cle = r.nature === "cheque" ? cleDe(`cheque ${o.id}`) : marque ? cleDe(marque) : cleDe(r.n || r.nature || "operation");
     const rendre = (genre, poste, sur, raison, cat = null) => ({ ...o, nom: genre === "epargne" ? nom.split(/ (?:M|Mr|Mme|Mlle|Monsieur|Madame) /i)[0] : nom, cle, nature: r.nature, apprenable, genre, poste, sur, raison, cat });
     if (!o.montant) return rendre("a-ignorer", null, true, "Montant nul");
     if (/annule|refuse|rejete|declined|reverted|cancelled/.test(plat(o.type))) return rendre("a-ignorer", null, true, "Opération annulée");
 
     // 1. Ce que la personne a déjà corrigé.
     let k = cle, su = null; if (apprenable) for (;;) { if (Object.hasOwn(retenus, k)) { su = retenus[k]; break; } const j = k.lastIndexOf("-"); if (j < 6 || marque) break; k = k.slice(0, j); }
+    if (!su && r.n && r.nature === "virement" && r.personne && Object.hasOwn(retenus, clePersonne(cle))) su = retenus[clePersonne(cle)];
     if (su) {
       const v = typeof su === "string" ? { genre: null, nom: su } : su, liste = v.genre === "charge" ? charges : v.genre === "revenu" ? revenus : postes, x = [...liste, ...(v.genre ? [] : charges)].find((y) => y.id === v.nom || plat(y.nom) === plat(v.nom));
       let genre = GENRES.has(v.genre) ? v.genre : charges.includes(x) ? "charge" : "depense"; if (plus && (genre === "depense" || genre === "charge")) genre = r.nature === "carte" || !grosse(r) ? "remboursement" : null; if (!plus && (genre === "revenu" || genre === "remboursement")) genre = null;
@@ -211,6 +239,11 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
     // 2. Entre ses propres comptes.
     if (jumelles.has(i)) return rendre("virement-interne", null, true, "Même somme sur ton autre compte", "interne");
     if (miens.some((c) => c.id !== o.compte && contient(r.t, c.t))) return rendre("virement-interne", null, true, "Vers un de tes comptes", "interne");
+    // Acheter ou vendre un placement : l'argent change de place, ce n'est ni une dépense ni un gain.
+    if (r.bourse === "achat") return rendre("epargne", null, true, "Achat d’un placement", "epargne");
+    if (r.bourse === "vente") return rendre("epargne", null, true, "Vente d’un placement", "epargne");
+    if (r.bourse === "gain") return rendre("revenu", CATEGORIES.placements.nom, true, "Intérêts ou dividendes", "placements");
+    if (versMoi(r)) return rendre("virement-interne", null, true, plus ? "Depuis un compte à ton nom" : "Vers un compte à ton nom", "interne");
 
     // 3. L'indice le plus fort, dans l'ordre : rubrique de la banque, code commerçant, enseigne ou mot. « Shopping » est trop vague pour l'emporter sur une enseigne connue.
     const b = rubrique(o), mcc = PAR_MCC.get(String(o.mcc ?? (/^\d{3,4}$/.test(o.categorie ?? "") ? o.categorie : ""))), fort = e && !e.faible, special = fort && SPECIAUX.has(e.cat) && e.cat !== "rembourse";
@@ -238,7 +271,7 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
       const n = revient(r); if (maison) return rendre("virement-interne", null, false, entreNous);
       if (!cat && n > 1 && !r.personne) return rendre("charge", nom, r.nature === "prelevement" || n > 2, "Revient chaque mois au même montant");
       if (r.nature === "prelevement") return rendre("charge", cat && g === "charge" ? CATEGORIES[cat].nom : nom, false, "Prélèvement que je ne connais pas", cat);
-      if (r.nature === "virement") return rendre("depense", cat && g === "depense" ? posteDe(cat) : null, false, n > 1 ? "Virement qui revient chaque mois" : r.personne ? "Virement à une personne" : "Virement", cat);
+      if (r.nature === "virement") { const proche = !cat && r.personne && /^\p{L}+(?: \p{L}+){1,3}$/u.test(r.n); return rendre("depense", cat && g === "depense" ? posteDe(cat) : proche ? posteDe("proches") : null, false, n > 1 ? "Virement qui revient chaque mois" : r.personne ? "Virement à une personne" : "Virement", proche ? "proches" : cat); }
       if (r.nature === "cheque") return rendre("depense", null, false, "Toi seul sais pour quoi");
       return rendre(g === "charge" ? "charge" : "depense", !cat ? null : g === "charge" ? CATEGORIES[cat].nom : posteDe(cat), false, cat ? "Je ne suis pas sûre" : "Commerçant inconnu", cat);
     }
@@ -266,7 +299,11 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
 const adapter = (o, c) => { const plus = o.montant > 0; if (plus && (c.genre === "depense" || c.genre === "charge" || c.genre === "retrait")) return { genre: "remboursement", poste: c.genre === "charge" ? null : c.poste }; if (!plus && (c.genre === "revenu" || c.genre === "remboursement")) return null; return { genre: c.genre, poste: c.poste ?? null }; };
 // « flous » : la réponse à une question ne touche que les lignes en question, pas celles déjà bien rangées.
 export const corriger = (ops, cible, choix, { toutes = true, flous = false } = {}) => ops.map((o) => { if (o.id !== cible.id && !(toutes && !(flous && o.sur) && o.cle === cible.cle && o.nature === cible.nature)) return o; const x = adapter(o, choix); return x ? { ...o, ...x, sur: true, raison: "Rangé par toi", cat: choix.nom ? categorieDe(choix.nom, choix.genre) : null, main: true } : o; });
+// Une personne : la réponse est retenue (« c'est moi », « un proche »), jamais son nom. La clé est une empreinte, qui ne se relit pas.
+export const clePersonne = (cle) => `personne-${empreinteDe(cle)}`;
+export const retenable = (op) => !!op.cle && (op.apprenable || (op.nature === "virement" && op.genre !== "epargne" && op.cle !== cleDe("virement")));
 export function retenir(appris, op, choix) {
+  if (!op.apprenable && retenable(op)) op = { ...op, apprenable: true, cle: clePersonne(op.cle), nom: "Une personne" };
   if (!op.apprenable || !op.cle) return appris; const { [op.cle]: _, ...M } = appris?.marchands || {}, L = Object.entries(M);
   return { formats: {}, ...appris, marchands: { ...(L.length > 2999 ? Object.fromEntries(L.slice(-2999)) : M), [op.cle]: { genre: choix.genre, ...(op.nom ? { titre: String(op.nom).slice(0, 40) } : {}), ...(choix.nom ? { nom: choix.nom } : {}), ...(choix.icone ? { icone: choix.icone } : {}) } } };
 }
@@ -343,7 +380,7 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
   // Remboursements : ils diminuent leur poste s'il a dépensé au moins autant ce mois-ci, sinon c'est une rentrée à part.
   const refus = new Set(["virement-interne", "a-ignorer", "epargne"]), sortie = (o) => o.montant < 0 && !refus.has(o.genre) && !(o.genre === "charge" && o.sur);
   let depenses = [...mois.depenses]; const defaut = () => { let d = secours({ depenses }) || depenses.find((x) => /^autres?\b/.test(plat(x.nom))); if (!d) { d = { id: `d-autres-${mois.cle}`, nom: POSTE_SECOURS, icone: "package", budget: null, compte: ou, ops: [], fin: true, neuf: true }; depenses.push(d); } return d.id; };
-  const posteDe = (o) => { if (!o.poste || !o.sur || !["depense", "retrait", "remboursement"].includes(o.genre)) return defaut(); const x = depenses.find((d) => d.id === o.poste) || depenses.find((d) => plat(d.nom) === plat(o.poste)); if (x) return x.id; const d = { id: `d-${o.id}`, nom: String(o.poste).slice(0, 40), icone: o.icone || iconeDe(o.poste) || "tag", budget: null, compte: ou, ops: [], neuf: true }; depenses.push(d); return d.id; };
+  const posteDe = (o) => { if (!o.poste || !(o.sur || o.cat === "proches") || !["depense", "retrait", "remboursement"].includes(o.genre)) return defaut(); const x = depenses.find((d) => d.id === o.poste) || depenses.find((d) => plat(d.nom) === plat(o.poste)); if (x) return x.id; const d = { id: `d-${o.id}`, nom: String(o.poste).slice(0, 40), icone: o.icone || iconeDe(o.poste) || "tag", budget: null, compte: ou, ops: [], neuf: true }; depenses.push(d); return d.id; };
   const ranger = new Map(); for (const o of neuves) if (sortie(o)) { const p = posteDe(o), L = ranger.get(p) ?? ranger.set(p, []).get(p); L.push(o); ligneDe.set(o.id, p); }
   for (const o of dedans) if (!o.genre && o.montant < 0 && o.poste) (ranger.get(o.poste) ?? ranger.set(o.poste, []).get(o.poste)).push(o);
   const aPart = [];
@@ -412,7 +449,7 @@ export function remplir(mois, { releves, epargne = false, aujourdhui, refus = ne
     let total = 0, trouve = false;
     for (const r of releves) {
       const D = r.ops.map((o) => o.date).sort(), M = [...new Set(D.map((x) => x.slice(0, 7)))].filter((k) => k < cle).map((k) => { const du = D[0] > `${k}-01` ? +D[0].slice(8) : 1, au = D[D.length - 1].startsWith(k) ? +D[D.length - 1].slice(8) : nbJours(k); return { k, jours: au - (du <= 5 ? 1 : du) + 1 }; }).filter((x) => x.jours >= 20).slice(-3); if (!M.length) continue; trouve = true;
-      total += M.reduce((t, { k, jours: j }) => { const O = r.ops.filter((o) => o.date.startsWith(k) && ["depense", "retrait", "remboursement"].includes(o.genre) && (o.montant < 0 || o.poste) && idDe(o.sur ? o : { poste: null }) === d.id), s = -O.reduce((u, o) => u + o.montant, 0); return t + Math.max(0, O.length > 2 && j < 28 ? (s * nbJours(k)) / j : s); }, 0) / M.length;
+      total += M.reduce((t, { k, jours: j }) => { const O = r.ops.filter((o) => o.date.startsWith(k) && ["depense", "retrait", "remboursement"].includes(o.genre) && (o.montant < 0 || o.poste) && idDe(o.sur || o.cat === "proches" ? o : { poste: null }) === d.id), s = -O.reduce((u, o) => u + o.montant, 0); return t + Math.max(0, O.length > 2 && j < 28 ? (s * nbJours(k)) / j : s); }, 0) / M.length;
     }
     return trouve ? total : null;
   };

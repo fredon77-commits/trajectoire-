@@ -28,12 +28,14 @@ export const forceVue = (mdp, mots) => { const j = juger(mdp, mots); return `<di
 export const rate = (r, quoi) => (r.attente ? `Trop d’essais. Réessaie dans ${duree(r.attente)}.` : r.deja ? "Ce code a déjà servi. Attends le suivant, il arrive dans moins de 30 secondes." : `${quoi} Encore ${r.reste} essai${r.reste > 1 ? "s" : ""}.`);
 
 /* --- l'écran --- */
-const vide = () => ({ panneau: "cle", code: "", premier: "", texte: "", voir: false, mot: "", info: "", calcul: false, refaire: false, deux: false, passe: 0, pour: "cle", doigtVu: 0, doigt: false, sauvegarde: null, mots: [] });
+const vide = () => ({ panneau: "cle", code: "", premier: "", texte: "", voir: false, mot: "", info: "", calcul: false, refaire: false, deux: false, passe: 0, pour: "cle", doigtVu: 0, doigt: false, activer: false, sauvegarde: null, mots: [] });
 const S = vide(); let libre = !Code.actif(), parti = null, montre = 0, releve = null;
 const zone = () => document.getElementById("verrou"), mdp = () => Code.genre() === "mdp", aller = (panneau, x = {}) => { Object.assign(S, { panneau, code: "", premier: "", texte: "", voir: false, mot: "", calcul: false }, x); peindre(); compter(); foyer(); };
 const logo = `<img src="img/logo.svg" alt="" width="64" height="64">`, revenir = (v, t = "Revenir") => `<button class="lien" data-a="verrou-panneau" data-v="${v}">${t}</button>`;
 const valider = (t) => `<button type="submit" class="btn plein large"${S.calcul ? ' aria-disabled="true"' : ""}><span>${S.calcul ? "Un instant…" : t}</span></button>`;
-const doigt = () => (Code.empreinte() && Empreinte.etat() !== "absent" ? bouton("Ouvrir avec mon empreinte", "verrou-doigt", { cl: "creux", icone: "fingerprint" }) : "");
+// Pas encore activée, mais le téléphone sait faire : on la propose ici aussi. Il faut d'abord le code ou le mot de passe.
+const aActiver = () => !Code.empreintePosee() && Empreinte.etat() === "pret";
+const doigt = () => (Code.empreinte() && Empreinte.etat() !== "absent" ? bouton("Ouvrir avec mon empreinte", "verrou-doigt", { cl: "creux", icone: "fingerprint" }) : !aActiver() ? "" : S.activer ? `<p class="doux v-doigt" role="status">${ico("fingerprint", 30)}<span>Entre ${mdp() ? "ton mot de passe" : "ton code"} une fois, puis pose ton doigt.</span></p>` : bouton("Activer mon empreinte", "verrou-activer", { cl: "creux", icone: "fingerprint" }));
 const PANNEAUX = {
   cle: () => (mdp()
     ? `${logo}<h1>Entre ton mot de passe</h1><form class="v-form" data-s="verrou-valider" novalidate>${nomCache}${champSecret("verrou-texte", S.texte, { voir: S.voir, focus: !Code.empreinte() })}${mot(S.mot)}${valider("Ouvrir")}</form>${doigt()}${S.info ? `<p class="doux">${S.info}</p>` : ""}${revenir("oubli", "Mot de passe oublié ?")}`
@@ -55,7 +57,7 @@ const foyer = () => (zone()?.querySelector("[data-focus]") || zone())?.focus({ p
 function montrer() {
   if (zone()) return; document.activeElement?.blur?.(); Object.assign(S, vide(), { info: Code.empreintePosee() && !Code.empreinte() ? "On te le redemande toutes les deux semaines, pour que tu ne l’oublies pas." : "" });
   const z = Object.assign(document.createElement("div"), { id: "verrou" }); z.setAttribute("role", "dialog"); z.setAttribute("aria-modal", "true"); z.setAttribute("aria-label", "Mon Cap est verrouillé"); z.tabIndex = -1;
-  document.body.append(z); dessous(true); peindre(); foyer(); releve = Code.relever().then(compter); if (Code.empreintePosee()) Empreinte.regarder().then(() => { peindre(); presenter(true); });
+  document.body.append(z); dessous(true); peindre(); foyer(); releve = Code.relever().then(compter); Empreinte.regarder().then(() => { peindre(); presenter(true); });
 }
 function liberer() { libre = true; clearInterval(montre); zone()?.remove(); dessous(false); Object.assign(S, vide()); rendre(); }
 // Le compte à rebours, tant qu'il faut attendre. Chaque étape a le sien.
@@ -75,13 +77,14 @@ const non = (r, phrase) => { vibrer([30, 40, 30]); Object.assign(S, { code: "", 
 async function suite() {
   if (Code.doubleDu() && !S.deux) return aller("double", { passe: Date.now(), pour: "double" });
   if (S.refaire) return aller("refaire", { passe: Date.now(), mots: await Code.prenoms() });
-  if ((await Code.entrer()) === "abime") return aller("abime"); liberer();
+  const r = S.activer && aActiver() ? await Code.poserEmpreinte() : null; if ((await Code.entrer()) === "abime") return aller("abime"); liberer();
+  if (r) dire(r.ok ? "Empreinte activée. La prochaine fois, pose juste ton doigt." : r.raison === "bloquee" ? "Trop d’essais avec l’empreinte. Tu pourras l’activer plus tard, dans Plus." : "L’empreinte n’est pas activée. Tu peux réessayer quand tu veux.", r.ok ? {} : { ton: "non" });
 }
 /** Un seul calcul à la fois : le bouton attend, et l'essai suivant aussi. */
 async function calculer(f) { if (S.calcul) return; S.calcul = true; S.mot = ""; peindre(); await new Promise((ok) => setTimeout(ok, 30)); await releve; try { await f(); } finally { if (S.calcul) { S.calcul = false; peindre(); } } }
 async function essayer() {
   const { panneau: p, texte: t, code } = S;
-  if (p === "cle") { const r = await Code.verifier(mdp() ? t : code); return r.ok ? suite() : non(r, mdp() ? "Ce n’est pas ce mot de passe." : "Ce n’est pas ce code."); }
+  if (p === "cle") { const r = await Code.verifier(mdp() ? t : code, Date.now(), { outils: S.activer }); return r.ok ? suite() : non(r, mdp() ? "Ce n’est pas ce mot de passe." : "Ce n’est pas ce code."); }
   if (p === "double") { const r = await Code.verifierDouble(t); if (!r.ok) return non(r, "Ce n’est pas ce code."); S.deux = true; return suite(); }
   if (p === "secours") { const r = await Code.utiliserCode(t, S.pour); if (!r.ok) return non(r, "Ce code n’est pas dans ta liste."); if (S.pour === "cle") S.refaire = true; else S.deux = true; return suite(); }
 }
@@ -110,7 +113,7 @@ async function presenter(seule) {
 }
 
 agir({
-  "verrou-chiffre": (d) => taper(d.v), "verrou-gomme": gommer, "verrou-doigt": () => presenter(),
+  "verrou-chiffre": (d) => taper(d.v), "verrou-gomme": gommer, "verrou-doigt": () => presenter(), "verrou-activer": () => { if (S.calcul) return; vibrer(6); S.activer = true; S.mot = ""; peindre(); foyer(); },
   "verrou-texte": (d, el) => { S.texte = el.value; if (S.panneau === "refaire") { S.mot = ""; peindre(); } else if (S.panneau === "double" && !S.calcul && S.texte.replace(/\D/g, "").length === 6 && !Code.attente(Date.now(), "2")) calculer(essayer); },
   "verrou-encore": (d, el) => { S.premier = el.value; }, "verrou-voir": () => { S.voir = !S.voir; peindre(); },
   "verrou-valider": () => { if (S.panneau === "refaire") return calculer(refaire); if (!S.texte || Code.attente(Date.now(), file())) return; calculer(essayer); },

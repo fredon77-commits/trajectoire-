@@ -18,7 +18,7 @@ test("rien à dire sans parcours ou sans mois", () => {
 });
 
 test("mois à remplir : une seule idée, la première étape rouge, avec un bouton qui ouvre Pépite", () => {
-  const E = etat({ genere: null, etapes: { comptes: 1 }, charges: [] }), L = idees(E, le(2));
+  const E = etat({ genere: null, etapes: { comptes: 1, revenus: 1 }, charges: [] }), L = idees(E, le(2));
   assert.equal(L.length, 1); assert.deepEqual(L[0].action, ["pepite", { sujet: "charges" }]);
   E.mois[CLE].etapes.charges = 1; assert.equal(idees(E, le(2))[0].id, L[0].id, "l'étape suivante n'est pas une nouvelle idée"); assert.deepEqual(idees(E, le(2))[0].action, ["pepite", { sujet: "depenses" }]);
   const r = etat({ genere: null, etapes: { comptes: 1, charges: 1, depenses: 1 }, revenus: [{ ...paye, etat: null }] }); assert.deepEqual(idees(r, le(2))[0].action, ["etape", { v: "revenus" }]);

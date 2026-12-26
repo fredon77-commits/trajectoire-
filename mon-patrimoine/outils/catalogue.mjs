@@ -2,7 +2,7 @@
 // <dossier> contient equities.bz2, etfs.bz2 et cryptos.bz2, à prendre dans le dossier « compression » de https://github.com/JerBouma/FinanceDatabase (licence MIT).
 // Une ligne : type et notoriété (« p0 »), nom, ISIN, symboles, séparés par des tabulations.
 // À refaire de temps en temps. Aucun cours là-dedans : seulement des noms, des codes et des places.
-// Retirés exprès : les codes CUSIP, et les ISIN américains et canadiens qui les contiennent (codes sous licence payante).
+// Retirés exprès : les codes CUSIP, et tous les ISIN qui en contiennent un (États-Unis, Canada, Caïmans, Bermudes… : codes sous licence payante).
 import { execFileSync } from "node:child_process"; import { writeFileSync, mkdirSync } from "node:fs"; import { join } from "node:path"; import { fileURLToPath } from "node:url"; import { gzipSync } from "node:zlib";
 
 const dossier = process.argv[2], sortie = fileURLToPath(new URL("../app/donnees/", import.meta.url)); if (!dossier) throw new Error("Donne le dossier qui contient equities.bz2, etfs.bz2 et cryptos.bz2.");
@@ -22,7 +22,7 @@ const EUROPE = ["XPAR", "ALXP", "XAMS", "XBRU", "XETR", "XMIL", "XMAD", "XLIS", 
 const EEE = new Set("France Germany Netherlands Belgium Italy Spain Portugal Ireland Finland Austria Sweden Denmark Norway Poland Greece Luxembourg Hungary Iceland Romania Bulgaria Croatia Slovenia Slovakia Estonia Latvia Lithuania Malta Cyprus Liechtenstein".split(" ").concat("Czech Republic", "Czechia"));
 const TAILLES = ["Mega Cap", "Large Cap", "Mid Cap", "Small Cap", "Micro Cap", "Nano Cap"], net = (s) => s.replace(/[\t\n\r]+/g, " ").replace(/ {2,}/g, " ").trim();
 const valide = (isin) => /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin) && [...[...isin].map((c) => parseInt(c, 36)).join("")].reverse().reduce((s, c, i) => { const n = +c * (i % 2 ? 2 : 1); return s + (n > 9 ? n - 9 : n); }, 0) % 10 === 0;
-const interdit = (isin) => /^(US|CA)/.test(isin);
+const interdit = (isin) => /^(US|CA)/.test(isin), cache = (isin) => /^(US|CA|PR|VI|BM|KY|VG|MH|LR|PA|BS|AN|CW|BB|BZ|AG|VC|TC)/.test(isin);
 
 function titres(f, etf) {
   const G = new Map();
@@ -44,7 +44,7 @@ function titres(f, etf) {
   const connu = (g) => (g.t === "l" ? 9 : etf ? (g.us ? 7 : Math.max(0, Math.min(8, 7 - g.places - (/\bPEA\b/.test(g.nom) ? 3 : 0) - (g.eur ? 1 : 0) + (g.isin ? 0 : 3)))) : [0, 1, 3, 5, 7, 8][g.taille] ?? 8);
   const L = [...G.values()].map((g) => { const x = { ...g, us: g.rang < 0 || g.rang >= EUROPE.length }; x.t = type(x); return { ...x, connu: connu(x) }; }).sort((a, b) => a.connu - b.connu || a.rang - b.rang || a.nom.length - b.nom.length || (a.nom < b.nom ? -1 : 1));
   // Le symbole affiché d'abord, puis deux autres au plus.
-  const texte = (g) => [g.t + g.connu, g.nom, interdit(g.isin) ? "" : g.isin, [g.sym, ...g.syms.filter((s) => s !== g.sym)].slice(0, 3).join(" ")].join("\t"); return { europe: L.filter((g) => !g.us).map(texte), usa: L.filter((g) => g.us).map(texte) };
+  const texte = (g) => [g.t + g.connu, g.nom, cache(g.isin) ? "" : g.isin, [g.sym, ...g.syms.filter((s) => s !== g.sym)].slice(0, 3).join(" ")].join("\t"); return { europe: L.filter((g) => !g.us).map(texte), usa: L.filter((g) => g.us).map(texte) };
 }
 const STABLES = new Set("USDT USDC DAI EURC EURT EURS USDE FDUSD PYUSD TUSD USDP GUSD USDD FRAX LUSD USDS BUSD RLUSD USD1 EURI EURCV".split(" ")), ALIAS = { GRAM: "TON" }, CONNUES = "BTC ETH USDT BNB SOL USDC XRP DOGE ADA TRX AVAX LINK GRAM DOT LTC BCH XLM ATOM UNI AAVE NEAR SUI HYPE PAXG EURC".split(" ");
 function cryptos() {
@@ -53,4 +53,4 @@ function cryptos() {
 }
 const a = titres("equities.bz2", false), e = titres("etfs.bz2", true), F = { cryptos: cryptos(), "etf-europe": e.europe, "actions-europe": a.europe, "actions-usa": a.usa, "etf-usa": e.usa };
 mkdirSync(sortie, { recursive: true });
-for (const [n, L] of Object.entries(F)) { const t = L.join("\n"); if (/\t(US|CA)[A-Z0-9]{9}\d\t/.test(t)) throw new Error(`ISIN américain resté dans ${n}`); writeFileSync(join(sortie, `${n}.txt`), t); console.log(`${n} : ${L.length} lignes, ${Math.round(t.length / 1024)} Ko, ${Math.round(gzipSync(t).length / 1024)} Ko compressés`); }
+for (const [n, L] of Object.entries(F)) { const t = L.join("\n"); if (t.split("\n").some((l) => cache(l.split("\t")[2]))) throw new Error(`Code sous licence resté dans ${n}`); writeFileSync(join(sortie, `${n}.txt`), t); console.log(`${n} : ${L.length} lignes, ${Math.round(t.length / 1024)} Ko, ${Math.round(gzipSync(t).length / 1024)} Ko compressés`); }

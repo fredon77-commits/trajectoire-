@@ -4,7 +4,7 @@ import { signe } from "./logo.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright"), SITE = "http://localhost:4173/", S = "play-store/images/";
 mkdirSync(S, { recursive: true });
 const police = (n, f, w) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${readFileSync(`app/fonts/${f}.woff2`).toString("base64")});font-weight:${w}}`;
-const BASE = `${police("G", "source-serif", "200 900")}${police("F", "inter", "100 900")}*{box-sizing:border-box;margin:0}body{font-family:F;overflow:hidden}`;
+const BASE = `${police("G", "titres", "200 900")}${police("F", "inter", "100 900")}*{box-sizing:border-box;margin:0}body{font-family:F;overflow:hidden}`;
 const FONDS = { bleu: ["radial-gradient(120% 70% at 20% 0,#1F5468,#123B4B 48%,#0A2430)", "#fff", "#C9DDE4"], or: ["linear-gradient(170deg,#F0A98C,#DE7F5E 58%,#C9674A)", "#1D0F09", "#3E1D10"], clair: ["linear-gradient(180deg,#ffffff,#DCE8EC)", "#0F2F3C", "#46616C"] };
 const LISTE = [
   ["1-reste", "Sache ce qu’il te restera", "Un montant clair, dès le début du mois", "bleu"],

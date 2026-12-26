@@ -102,8 +102,9 @@ async function nouveauMdp() {
 }
 async function nouveauCode() {
   if (!F.premier) return Object.assign(F, { premier: F.code, code: "" }); if (F.code !== F.premier) { F.premier = F.code = ""; return faute("Les deux codes sont différents. On recommence."); }
-  if (!(await Code.poser(F.code))) { F.premier = F.code = ""; return faute("Le code n’a pas pu être enregistré ici."); }
-  clore("Code enregistré");
+  const code = F.code; if (!(await Code.poser(code))) { F.premier = F.code = ""; return faute("Le code n’a pas pu être enregistré ici."); }
+  // Le bon moment pour l'empreinte, c'est maintenant : « outils » prépare la clé dont elle a besoin.
+  if (!Code.empreintePosee() && (await Empreinte.regarder()) === "pret" && (await Code.verifier(code, Date.now(), { outils: true })).ok) return etape("empreinte", { neuf: true }); clore("Code enregistré");
 }
 // Des codes copiés ou enregistrés doivent marcher tout de suite : si l'appli se ferme avant le dernier bouton, la personne croit les avoir.
 async function activerCodes() {

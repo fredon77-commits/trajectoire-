@@ -1,7 +1,7 @@
 // Lecture des relevés et des portefeuilles sur le téléphone. Rien n'est envoyé.
 import { decoder } from "./lecture/texte.js";
 import { separer } from "./lecture/csv.js";
-import { lireTableau, nettoyer, derouler, deroulerEnDouceur } from "./lecture/tableau.js";
+import { lireTableau, nettoyer, nomsEnTete, derouler, deroulerEnDouceur } from "./lecture/tableau.js";
 import { lireOfx, lireCamt, lireMt940, lireCfonb, tableQif, tableJson } from "./lecture/structures.js";
 import { tableaux } from "./lecture/balises.js";
 import { banqueDe, deviseBanque } from "./lecture/banques.js";
@@ -52,7 +52,7 @@ const aNous = (t) => /^\s*\{/.test(t) && /"parcours"\s*:/.test(t) && /"mois"\s*:
 const clair = (message, plus = {}) => Object.assign(new Error(message), { clair: true, ...plus }), souffler = () => new Promise((r) => setTimeout(r));
 async function ouvrir(b, nom, o, niveau) {
   const s = String.fromCharCode(...b.subarray(0, 1024)), debut = s.trimStart(), commence = (...x) => x.every((v, i) => b[i] === v);
-  if (s.includes("%PDF-")) { const { lirePdf } = await import("./lecture/pdf.js"); const x = await lirePdf(b, { motDePasse: o.motDePasse, titres: o.portefeuille && estTitrePortefeuille }); const ctx = { format: "pdf", nom, banque: banqueDe({ nom, texte: x.entete }), dates: x.dates }, r = await tabler(x.lignes, ctx, o), bis = o.portefeuille || (r.ok && r.verifie !== false && r.sur >= 0.8) ? null : x.autre?.(); return bis ? mieux(r, await tabler(bis.lignes, { ...ctx, avis: bis.avis }, o)) : r; }
+  if (s.includes("%PDF-")) { const { lirePdf } = await import("./lecture/pdf.js"); const x = await lirePdf(b, { motDePasse: o.motDePasse, titres: o.portefeuille && estTitrePortefeuille }); const ctx = { format: "pdf", nom, banque: banqueDe({ nom, texte: x.entete }), dates: x.dates }, r = await tabler(x.lignes, ctx, o), bis = o.portefeuille || (r.ok && r.verifie !== false && r.sur >= 0.8) ? null : x.autre?.(); const lu = bis ? mieux(r, await tabler(bis.lignes, { ...ctx, avis: bis.avis }, o)) : r, noms = nomsEnTete(x.lignes); if (noms.length) for (const c of lu.comptes || []) c.noms ??= noms; return lu; }
   if (commence(0xff, 0xd8, 0xff) || commence(0x89, 0x50, 0x4e, 0x47) || s.startsWith("GIF8") || /^RIFF.{4}WEBP/s.test(s) || /^.{4}ftyp(heic|heix|mif1|avif)/s.test(s) || commence(0x49, 0x49, 0x2a) || commence(0x4d, 0x4d, 0x00, 0x2a)) throw clair(IMAGE);
   if (commence(0x50, 0x4b, 3, 4)) return archive(b, nom, o, niveau);
   if (commence(0xd0, 0xcf, 0x11, 0xe0) || (b[0] === 9 && (b[1] === 8 || b[1] === 4 || b[1] === 2 || b[1] === 0) && b[2] < 32 && b[3] === 0)) { const { lireXls } = await import("./lecture/classeur.js"); return feuilles(lireXls(b), "xls", nom, o); }
