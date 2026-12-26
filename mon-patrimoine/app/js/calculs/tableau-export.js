@@ -7,7 +7,7 @@
 import { classeDe, coutVendu, enveloppeDe, etatDe, fraisOp, opsDe } from "./mouvements.js";
 import { mesurer } from "./patrimoine.js";
 import { partsDe } from "./budget.js";
-import { parAn } from "./rapporte.js";
+import { aLoyer, parAn } from "./rapporte.js";
 import { CLASSES, ENVELOPPES } from "../contenu/classes.js";
 import { decoder } from "./lecture/texte.js";
 import { decouper } from "./lecture/csv.js";
@@ -29,7 +29,7 @@ export function lignesExport(E, { jour, compteNom = () => "", bilanDe = null }) 
     const A = E.actifs.map((a, i) => ({ a, n: String(i + 1), c: classeDe(a) })), biens = A.filter((x) => !x.c.dette), cree = (a) => (a.ref && a.ref.type !== "isin" ? a.ref.code : "");
     bloc(BIENS, ["N°", "Nom", "Type", "Portefeuille", "Plateforme", "À qui", "ISIN", "Symbole", "Quantité", "Prix d’achat moyen", "Prix actuel", "Valeur", "Coût total", "Vu le", "Acheté le", "Loyer par mois", "Charges par mois", "Dividende d’une part, sur un an", "Dividendes de la ligne, sur un an"], biens.map(({ a, n, c }) => {
       const e = etatDe(a), x = mesurer(a);
-      return [n, a.nom, c.nom, envNom(a.enveloppe), a.plateforme || "", qui(a), a.ref?.type === "isin" ? a.ref.code : "", cree(a), e.parts ? nb(e.q) : "", e.parts ? unite(e.pru) : "", e.parts ? unite(e.prix) : "", eur(x.valeur), eur(e.cout), leJour(a.maj), leJour(e.depuis), eur(a.loyer), eur(a.charges), e.parts ? unite(a.divPart) : "", e.parts ? "" : eur(a.verse?.length ? (a.divAn || 0) + a.verse.reduce((t, s) => t + parAn(s), 0) : a.divAn)];
+      return [n, a.nom, c.nom, envNom(a.enveloppe), a.plateforme || "", qui(a), a.ref?.type === "isin" ? a.ref.code : "", cree(a), e.parts ? nb(e.q) : "", e.parts ? unite(e.pru) : "", e.parts ? unite(e.prix) : "", eur(x.valeur), eur(e.cout), leJour(a.maj), leJour(e.depuis), eur(a.loyer), eur(a.charges), e.parts ? unite(a.divPart) : "", e.parts || aLoyer(a) ? "" : eur(a.verse?.length ? (a.divAn || 0) + a.verse.reduce((t, s) => t + parAn(s), 0) : a.divAn)];
     }));
     bloc(DETTES, ["N°", "Nom", "Type", "Reste à payer", "Mensualité", "Taux par an", "Emprunté", "Organisme", "À qui"], A.filter((x) => x.c.dette).map(({ a, n, c }) => [n, a.nom, c.nom, eur(a.valeur), eur(a.mensualite), nb(a.taux), eur(a.emprunte), a.plateforme || "", qui(a)]));
     bloc(GESTES, ["N°", "Date", "Nom", "Portefeuille", "Mouvement", "Quantité", "Prix", "Montant", "Dont frais", "Contre", "Toutes mes cryptos ce jour-là", "Coût de la part vendue"], biens.flatMap(({ a, n }) => opsDe(a).filter((o) => o.d || o.q || nb(o.montant) !== null).map((o) => [n, leJour(o.d), a.nom, envNom(a.enveloppe), MOUV[o.t], nb(o.q), unite(o.prix), eur(o.montant), fraisOp(o) > 0 ? eur(fraisOp(o)) : "", CONTRE[o.contre] || "", eur(o.globale), eur(coutVendu(o))])));

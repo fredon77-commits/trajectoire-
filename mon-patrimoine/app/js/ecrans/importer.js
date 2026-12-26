@@ -8,13 +8,14 @@ import { h, ico, eur, agir, faire, bouton, aller, rendre, nav, dire, vibrer, sec
 import { valoriser, classeDe } from "../calculs/mouvements.js";
 import { parle, pepite } from "../pepite.js";
 import { appareil } from "../grand.js";
+import * as Oeil from "../services/oeil.js";
 import { apercuLignes, poserDocs, lignesLues, viderLignes } from "./importer-lignes.js";
 
 // Importer mes documents : relevés, listes de placements, tableaux, tous mélangés. Chacun est reconnu seul, rangé, et on montre le résumé avant de remplir.
 // Le fichier est lu sur le téléphone. Rien n'est écrit avant le dernier bouton.
 const S = {}; let jeton = 0, memo = new Map(); // memo : le calcul de chaque mois, refait à chaque réponse
 const oublierCalcul = () => { memo = new Map(); };
-const vider = (lignes = true) => { jeton++; oublierCalcul(); for (const k in S) delete S[k]; Object.assign(S, { etape: "choix", file: [], total: 0, lus: [], portes: [], sources: [], erreurs: [], corr: [], refus: new Set(), plus: new Set(), taux: {}, tauxSur: {}, formats: {}, mois: null, erreur: "", mdp: "" }); if (lignes) viderLignes(); };
+const vider = (lignes = true) => { jeton++; S.stop?.abort(); (S.images || []).forEach((x) => x.url && URL.revokeObjectURL?.(x.url)); oublierCalcul(); for (const k in S) delete S[k]; Object.assign(S, { etape: "choix", file: [], total: 0, lus: [], portes: [], images: [], sources: [], erreurs: [], corr: [], refus: new Set(), plus: new Set(), taux: {}, tauxSur: {}, formats: {}, mois: null, erreur: "", mdp: "" }); if (lignes) viderLignes(); };
 vider(); auChangement(() => vider());
 // Essais offerts sans abonnement : réglable dans config.js.
 export const importPermis = () => premium() || Math.max(0, Math.round(+E.vus.imports) || 0) < CONFIG.importsOfferts;
@@ -37,27 +38,55 @@ export const depots = () => ({ permis: importPermis(), releve: E.vus.depots?.rel
 export const carteImport = (v, dit) => `<button class="carte imp-gros" data-k="imp-gros" data-a="importer" data-v="${v}"><span class="imp-rond" aria-hidden="true">${ico("file-up", 26)}</span><span><b>Importer mes documents</b><small>${importPermis() ? "" : "Abonnement : "}${importPermis() ? dit : dit[0].toLowerCase() + dit.slice(1)}</small></span>${depots()[v] ? ico("chevron-right", 20) : `<i class="imp-pep" aria-hidden="true">${pepite({ t: 52 })}</i>`}</button>`;
 
 export function importer() {
-  const lignes = S.etape === "lignes" && lignesLues(), corps = { lecture: attente, mdp: motDePasse, question, colonnes, apercu, ...(lignes ? { lignes: apercuLignes } : {}) }[S.etape] || choisir;
-  return `<section class="page-importer" data-k="imp-${S.etape}"><h1>${{ lecture: plusieurs() ? "Je lis tes documents" : "Je lis ton document", mdp: "Un mot de passe ?", question: "Une petite question", colonnes: "Montre-moi les colonnes", apercu: "Ton relevé", lignes: "Tes placements" }[S.etape] || "Importer mes documents"}</h1>${corps()}</section>`;
+  const lignes = S.etape === "lignes" && lignesLues(), corps = { lecture: attente, mdp: motDePasse, photos, oeil: regarde, question, colonnes, apercu, ...(lignes ? { lignes: apercuLignes } : {}) }[S.etape] || choisir;
+  return `<section class="page-importer" data-k="imp-${S.etape}"><h1>${{ lecture: plusieurs() ? "Je lis tes documents" : "Je lis ton document", mdp: "Un mot de passe ?", photos: S.images.length > 1 ? "Tes images" : "Ton image", oeil: S.images.length > 1 ? "Je lis tes images" : "Je lis ton image", question: "Une petite question", colonnes: "Montre-moi les colonnes", apercu: "Ton relevé", lignes: "Tes placements" }[S.etape] || "Importer mes documents"}</h1>${corps()}</section>`;
 }
 
 // Un fichier raté n'est jamais une impasse : montrer les colonnes, ou écrire au support avec la forme du fichier, sans aucune donnée.
-const rate = (e, i) => { if (e.placements) return alerte("info", "gem", h(e.nom), h(e.texte), `<div class="imp-rate">${bouton("Voir ce parcours", "aller", { d: { v: "abonnement" }, cl: "creux", icone: "gem" })}</div>`); if (e.nous) return alerte("info", "info", h(e.nom), h(e.texte), `<div class="imp-rate">${bouton("Ouvrir « Plus »", "aller", { d: { v: "plus", racine: 1 }, cl: "creux", icone: "upload" })}</div>`); const T = e.tableau?.lignes?.length > 1 ? e.tableau : null, f = T ? Lecture.forme(T.lignes) : ""; return alerte("alerte", "triangle-alert", h(e.nom), h(e.texte), `<div class="imp-rate">${T ? bouton("Montrer les colonnes", "imp-montrer", { d: { v: i }, cl: "creux", icone: "sheet" }) : ""}<a class="btn creux" href="${h(`mailto:${CONFIG.mail}?subject=${encodeURIComponent("Mon Cap : un relevé que l’appli ne lit pas")}&body=${encodeURIComponent(`Bonjour,\n\nMon relevé n’est pas reconnu.\nMa banque : (à remplir)\nMessage : ${e.texte}${f ? `\n\nVoici sa forme, sans mes chiffres ni mon nom :\n${f}` : ""}`)}`)}" target="_blank" rel="noopener">${ico("mail", 20)}<span>Écrire au support</span></a></div>${f ? "<small>Le mail montre seulement la forme du relevé : chaque lettre devient « a », chaque chiffre « 9 ».</small>" : ""}`); };
+const rate = (e, i) => { if (e.image) return alerte("alerte", "image", h(e.nom), h(e.texte)); if (e.placements) return alerte("info", "gem", h(e.nom), h(e.texte), `<div class="imp-rate">${bouton("Voir ce parcours", "aller", { d: { v: "abonnement" }, cl: "creux", icone: "gem" })}</div>`); if (e.nous) return alerte("info", "info", h(e.nom), h(e.texte), `<div class="imp-rate">${bouton("Ouvrir « Plus »", "aller", { d: { v: "plus", racine: 1 }, cl: "creux", icone: "upload" })}</div>`); const T = e.tableau?.lignes?.length > 1 ? e.tableau : null, f = T ? Lecture.forme(T.lignes) : ""; return alerte("alerte", "triangle-alert", h(e.nom), h(e.texte), `<div class="imp-rate">${T ? bouton("Montrer les colonnes", "imp-montrer", { d: { v: i }, cl: "creux", icone: "sheet" }) : ""}<a class="btn creux" href="${h(`mailto:${CONFIG.mail}?subject=${encodeURIComponent("Mon Cap : un relevé que l’appli ne lit pas")}&body=${encodeURIComponent(`Bonjour,\n\nMon relevé n’est pas reconnu.\nMa banque : (à remplir)\nMessage : ${e.texte}${f ? `\n\nVoici sa forme, sans mes chiffres ni mon nom :\n${f}` : ""}`)}`)}" target="_blank" rel="noopener">${ico("mail", 20)}<span>Écrire au support</span></a></div>${f ? "<small>Le mail montre seulement la forme du relevé : chaque lettre devient « a », chaque chiffre « 9 ».</small>" : ""}`); };
 
 // --- choisir ---------------------------------------------------------------------------------------------
 // Pas d'attribut accept : le sélecteur d'Android griserait les fichiers dont il ne connaît pas l'extension (OFX, QIF, 940…).
 // Ce qu'on peut donner, en images : un coup d'œil suffit.
-const TYPES = () => [["file-text", 1, "Relevés de compte", "PDF, CSV, OFX"], ...(parcours() !== "patrimoine" ? [] : [["trending-up", 3, "Placements", "PEA, compte-titres, assurance vie, crypto"]]), ["sheet", 2, "Tableaux", "Excel ou ton fichier à toi"]];
+const TYPES = () => [["file-text", 1, "Relevés de compte", "PDF, CSV, OFX"], ...(Oeil.possible() ? [["image", 4, "Photos et captures", "Une capture d’écran de ton appli suffit"]] : []), ...(parcours() !== "patrimoine" ? [] : [["trending-up", 3, "Placements", "PEA, compte-titres, assurance vie, crypto"]]), ["sheet", 2, "Tableaux", "Excel ou ton fichier à toi"]];
 function choisir() {
   const n = Object.keys(E.appris?.marchands || {}).length, f = Object.keys(E.appris?.formats || {}).length, tout = parcours() === "patrimoine";
   return `${parle(`Donne-moi ${tout ? "tes relevés et tes listes de placements" : "tes relevés"}, tous d’un coup si tu veux. Je range chaque chose à sa place, et je te demande quand j’ai un doute.`)}
   ${S.erreurs.map(rate).join("")}
-  <label class="depot">${ico("file-up", 44)}<b>Choisir mes documents</b><small>Autant que tu veux, mélangés</small><input type="file" multiple data-c="imp-fichier" aria-label="Choisir mes documents"></label>
+  <label class="depot">${ico("file-up", 44)}<b>Choisir mes documents</b><small>Autant que tu veux, mélangés</small><input type="file" multiple data-c="imp-fichier" aria-label="Choisir mes documents"></label>${Oeil.possible() ? `
+  <label class="btn creux large imp-encore">${ico("image", 20)}<span>Choisir des photos ou des captures</span><input type="file" accept="image/*" multiple data-c="imp-fichier" aria-label="Choisir des photos ou des captures"></label>` : ""}
   <div class="imp-types">${TYPES().map(([i, t, x, d]) => `<div>${pastille(i, t, 46)}<b>${x}</b><small>${d}</small></div>`).join("")}</div>
-  <button class="lien" data-a="imp-aide">Où trouver mes documents ?</button>${note("lock", `Ils sont lus sur ton ${appareil()}. Ils ne sont envoyés nulle part.`)}
+  <button class="lien" data-a="imp-aide">Où trouver mes documents ?</button>${note("lock", Oeil.possible() ? `Tes fichiers sont lus sur ton ${appareil()}. Pour une image, je te demande d’abord : c’est ${h(Oeil.nom())} qui la lit.` : `Ils sont lus sur ton ${appareil()}. Ils ne sont envoyés nulle part.`)}
   ${n || f ? `<div class="carte imp-appris">${ico("lightbulb", 20)}<span>${n ? `Je connais ${pluriel(n, "commerçant")} grâce à toi.` : "Je me souviens des colonnes de ta banque."}</span>${n ? `<button class="lien" data-a="regles">Voir</button>` : `<button class="lien" data-a="imp-oublier">Oublier</button>`}</div>` : ""}`;
 }
 const attente = () => `${avancee()}${parle(`Je lis ${h(S.nom || "ton fichier")}…`, { humeur: "pense" })}<div class="imp-attente" role="status">${ico("loader-circle", 40)}<p class="doux">Quelques secondes, tout se passe sur ton ${appareil()}.</p></div><button class="lien" data-a="imp-autre">Arrêter</button>`;
+// --- les images : montrées d'abord, envoyées seulement sur un bouton ------------------------------------------
+const mot = (n) => (n > 1 ? `mes ${n} images` : "mon image"), rates = () => S.erreurs.map(rate).join("");
+const vignettes = () => `<div class="imp-vues">${S.images.map((x) => `<figure data-k="im-${x.id}">${x.url ? `<img src="${x.url}" alt="${h(x.nom)}">` : `<span class="imp-vue-pdf">${ico(x.genre === "pdf" ? "file-text" : "image", 30)}</span>`}${x.url ? "" : `<figcaption>${h(x.nom)}</figcaption>`}<button class="rond" data-a="imp-im-oter" data-v="${x.id}" aria-label="Retirer ${h(x.nom)}">${ico("x", 18)}</button></figure>`).join("")}</div>`;
+function photos() {
+  const n = S.images.length, ia = h(Oeil.nom()), oui = Oeil.accord();
+  return `${rates()}${S.refusImages ? alerte("alerte", "triangle-alert", "Rien n’a été lu", h(S.refusImages)) : ""}${parle(oui ? `${n > 1 ? `J’ai ${n} images` : "J’ai une image"}. Je les fais lire à ${ia}, puis je range tout à sa place.`.replace("Je les fais", n > 1 ? "Je les fais" : "Je la fais") : `Les images, je ne sais pas les lire toute seule. ${ia} peut le faire, si tu es d’accord.`, { humeur: oui ? "content" : "clin" })}
+  ${vignettes()}
+  ${oui ? "" : `<div class="carte imp-accord"><b>Ton accord</b><p>J’accepte que Mon Cap envoie mes photos et PDF scannés à ${ia} (Anthropic, États-Unis), avec mon compte ${ia}, pour les lire. Tout ce qu’on y voit part avec, même un nom, un IBAN ou une dépense de santé, et je peux changer d’avis dans Plus.</p></div>`}
+  <div class="imp-choix">${bouton(S.refusImages ? "Réessayer" : oui ? `Lire ${mot(n)} avec ${ia}` : `J’accepte, lire ${mot(n)}`, "imp-im-lire", { icone: S.refusImages ? "refresh-cw" : "sparkles" })}${bouton("Non, ne rien envoyer", "imp-im-non", { cl: "creux" })}</div>
+  ${note("info", "Le PDF de ta banque reste plus sûr qu’une image : prends-le si tu l’as. Cache ce qui ne sert pas.")}<button class="lien" data-a="legal" data-v="confidentialite">Ce qui est envoyé, en détail</button>`;
+}
+const regarde = () => `${parle(`${S.vues ? `${S.vues} sur ${S.images.length}, je continue…` : S.images.length > 1 ? "Je regarde tes images…" : "Je regarde ton image…"}`, { humeur: "pense" })}<div class="imp-attente" role="status">${ico("loader-circle", 40)}<p class="doux">Entre 10 secondes et une minute. Reste sur cette page.</p></div><button class="lien" data-a="imp-im-stop">Arrêter</button>`;
+async function lireImages() {
+  const j = jeton, L = S.images; S.stop = new AbortController(); S.vues = 0; S.refusImages = ""; S.etape = "oeil"; rendre();
+  let r; try { r = await Oeil.lire(L, { signal: S.stop.signal, suivre: (n) => { if (j === jeton && S.etape === "oeil" && S.vues !== n) { S.vues = n; rendre(); } } }); } catch (e) { r = { documents: [], rates: [], arret: "panne", e }; }
+  if (j !== jeton || S.etape !== "oeil") return; if (r.arret === "stop") { S.etape = "photos"; return rendre(); }
+  if (!r.documents.length && r.arret) { S.refusImages = Oeil.raison(r.e || { code: r.arret }); S.etape = "photos"; return rendre(); }
+  // Rien n'est jamais perdu en silence : chaque image sans résultat est dite, et celles qu'un refus a laissées de côté aussi.
+  for (const x of r.rates) S.erreurs.push({ nom: x.nom, texte: x.texte, image: true }); if (r.arret) S.erreurs.push({ nom: "Il reste des images", texte: Oeil.raison({ code: r.arret }), image: true });
+  oublierImages(); let hors = [];
+  for (const d of r.documents) {
+    if (d.genre === "operations") { S.nom = d.nom; prendre(d.releve, false); continue; }
+    if (parcours() !== "patrimoine") { hors.push(d.nom); continue; } S.portes.push({ id: id(), nom: d.nom, lu: { ...d.lu, texte: d.noms.join(" ") } });
+  }
+  if (hors.length) refuserPlacements(hors.join(", ")); finir(); rendre();
+}
+const oublierImages = () => { S.images.forEach((x) => x.url && URL.revokeObjectURL?.(x.url)); S.images = []; S.stop = null; };
 const motDePasse = () => `${avancee()}${parle("Ce fichier est protégé. Ta banque te donne souvent le mot de passe dans son message, ou c’est ta date de naissance.", { humeur: "pense" })}
   <label class="champ"><span class="et">Mot de passe du fichier</span><input class="saisie" type="password" autocomplete="off" maxlength="80" value="${h(S.mdp)}" data-i="imp-mdp" data-focus="1">${S.cours?.motDePasse === "faux" ? "<small>Ce n’est pas le bon, essaie encore.</small>" : ""}</label>${note("lock", "Il sert à ouvrir le fichier, je ne le garde pas.")}<div class="collant">${bouton("Ouvrir le fichier", "imp-mdp-ok", { icone: "lock-open" })}${passer()}</div>`;
 
@@ -93,17 +122,23 @@ async function lireSuite() {
     let r, b; const o = () => ({ formats: { ...E.appris?.formats, ...S.formats }, ...(S.mdp || S.cle ? { motDePasse: S.mdp || S.cle } : {}) });
     try { b = new Uint8Array(await f.arrayBuffer()); r = await Lecture.lireReleve(b, f.name, o()); if (r.motDePasse && !S.mdp) r = { ...r, motDePasse: "requis" }; if (!r.motDePasse && S.mdp) S.cle = S.mdp; } catch { r = { ok: false, erreur: "Je n’arrive pas à lire ce fichier. Télécharge-le à nouveau, ou essaie un autre format." }; }
     if (j !== jeton) return;
+    if (b && r.image && Oeil.possible()) { mettreImage(f, b, r.format === "pdf" ? "pdf" : "image"); continue; }
     // Ni opération sûre, ni mot de passe demandé : c'est peut-être une liste de placements. Elle est rangée après les relevés.
     if (b && !r.motDePasse && (!r.ok || r.tableau?.questions?.length)) { const t = await Lecture.lirePortefeuille(b, f.name, o()).catch(() => null); if (j !== jeton) return; if (t?.ok && (t.lignes.length || t.liquidites > 0)) { deCote(t, f.name); continue; } if (t && !t.motDePasse && !r.ok && nav.p.v === "portefeuille" && parcours() === "patrimoine") r = { ok: false, erreur: t.erreur || "Je ne trouve aucun placement dans ce fichier." }; }
+    // Un PDF que je ne comprends ni comme relevé, ni comme liste : ses pages peuvent se regarder.
+    if (b && r.format === "pdf" && !r.ok && !r.motDePasse && !r.nous && Oeil.possible()) { mettreImage(f, b, "pdf"); continue; }
     if (traiter(r)) return rendre();
   }
-  finir(); rendre();
+  if (S.images.length) S.etape = "photos"; else finir(); rendre();
 }
+function mettreImage(f, octets, genre) { let url = null; if (genre === "image" && [0xff, 0x89, 0x47, 0x52].includes(octets[0])) try { url = URL.createObjectURL(new Blob([octets])); } catch { url = null; } S.images.push({ id: id(), nom: f.name, octets, genre, url, motDePasse: S.mdp || S.cle || undefined }); S.mdp = ""; S.file.shift(); S.cours = null; }
 function deCote(lu, nom) {
   S.mdp = ""; S.file.shift(); S.cours = null;
+  if (parcours() !== "patrimoine") return refuserPlacements(nom);
   // Un classeur avec une feuille par compte : autant de documents.
-  if (parcours() === "patrimoine") for (const x of [lu, ...(lu.autres || [])]) S.portes.push({ id: id(), nom: x.titre ? `${nom}, ${x.titre}` : nom, lu: { ...x, produit: x.produit || x.titre || "" } }); else { const e = S.erreurs.find((x) => x.placements); if (e) { e.nom += `, ${nom}`; e.texte = "Ce sont des listes de placements, pas des relevés de compte. Elles se rangent dans le parcours « Tout mon patrimoine »."; } else S.erreurs.push({ nom, texte: "C’est une liste de placements, pas un relevé de compte. Elle se range dans le parcours « Tout mon patrimoine ».", placements: true }); }
+  for (const x of [lu, ...(lu.autres || [])]) S.portes.push({ id: id(), nom: x.titre ? `${nom}, ${x.titre}` : nom, lu: { ...x, produit: x.produit || x.titre || "" } });
 }
+function refuserPlacements(nom) { const e = S.erreurs.find((x) => x.placements); if (e) { e.nom += `, ${nom}`; e.texte = "Ce sont des listes de placements, pas des relevés de compte. Elles se rangent dans le parcours « Tout mon patrimoine »."; } else S.erreurs.push({ nom, texte: "C’est une liste de placements, pas un relevé de compte. Elle se range dans le parcours « Tout mon patrimoine ».", placements: true }); }
 // Les listes de placements mises de côté : toutes sur un seul écran, chacune dans son compte. Vrai s'il y en avait.
 function suivante() {
   if (!S.portes.length) return false; poserDocs(S.portes, { avant: () => S.erreurs.map(rate).join(""), encore: () => encore(), fini: () => vider() }); S.etape = "lignes";
@@ -117,14 +152,14 @@ function traiter(r) {
   if (r.tableau?.questions?.length) { if (poser()) S.etape = "question"; else ouvrirColonnes(); return true; }
   prendre(r); return false;
 }
-function prendre(r) {
+function prendre(r, dansLaFile = true) {
   const C = (r.comptes || []).filter((c) => c.ops.length || Number.isFinite(c.soldeFin)); S.mdp = "";
   if (!r.ok || !C.length) S.erreurs.push({ nom: S.nom, texte: r.erreur || "Je n’ai trouvé aucune opération dans ce fichier.", tableau: r.tableau || null, banque: r.banque, nous: !!r.nous });
   // Une monnaie devinée d’après la banque, ou un signe « $ » sans pays : on demande avant de compter.
   const avis = r.avis || [], flou = avis.some((a) => /signe de monnaie/.test(a)), sens = avis.some((a) => SANS_SENS.test(a)), O = C.flatMap((c) => c.ops), retenu = !sens && r.verifie !== true && O.length > 1 && Object.values({ ...E.appris?.formats, ...S.formats }).some((f) => f.sansSens) && O.every((o) => o.montant < 0 === O[0].montant < 0);
-  const fid = id(); for (const c of C) S.sources.push({ id: id(), fid, aDire: !!r.deviseSupposee || (flou && !(c.devise || r.devise)), sansSens: sens || retenu, fichier: S.nom, banque: r.banque, nom: c.nom, fin4: c.fin4, devise: c.devise || r.devise || null, soldeDebut: c.soldeDebut ?? null, soldeFin: c.soldeFin ?? null, dateSolde: c.dateSolde || null, titulaire: c.titulaire || null, noms: c.noms || [], verifie: r.verifie, avis: [...avis.filter((a) => !/ne dit pas [ls]a monnaie|signe de monnaie/.test(a)), ...(retenu ? [`Comme la dernière fois, j’ai compté toutes les lignes comme des ${O[0].montant < 0 ? "sorties : vérifie les rentrées" : "rentrées : vérifie les sorties"}.`] : [])], tableau: r.tableau || null, ops: signer(c.ops.map((o) => ({ ...o, id: id() }))) });
+  const fid = id(); for (const [rg, c] of C.entries()) S.sources.push({ id: id(), fid, aDire: !!r.deviseSupposee || (flou && !(c.devise || r.devise)), sansSens: sens || retenu, fichier: S.nom, banque: r.banque, nom: c.nom, fin4: c.fin4, devise: c.devise || r.devise || null, soldeDebut: c.soldeDebut ?? null, soldeFin: c.soldeFin ?? null, dateSolde: c.dateSolde || null, titulaire: c.titulaire || null, noms: c.noms || [], verifie: r.verifie, avis: [...(rg && r.format === "photo" ? [] : avis).filter((a) => !/ne dit pas [ls]a monnaie|signe de monnaie/.test(a)), ...(retenu ? [`Comme la dernière fois, j’ai compté toutes les lignes comme des ${O[0].montant < 0 ? "sorties : vérifie les rentrées" : "rentrées : vérifie les sorties"}.`] : [])], tableau: r.tableau || null, ops: signer(c.ops.map((o) => ({ ...o, id: id() }))) });
   if (C.length) S.lus.push({ id: fid, nom: S.nom, n: C.reduce((t, c) => t + c.ops.length, 0) });
-  S.file.shift(); S.cours = null;
+  if (dansLaFile) S.file.shift(); S.cours = null;
 }
 // Ce qui vaut pour la banque est retenu. Le sens de la première ligne et l’année ne valent que pour ce fichier.
 const SANS_SENS = /ne dit si l'argent entre ou sort/;
@@ -235,7 +270,7 @@ function demandes() {
     const plusieurs = monde || g.flou || !g.compte || (g.connu && !C.some((c) => c.id === g.connu.compte)), K = g.connu && !C.some((c) => c.id === g.connu.compte) ? [...C, { id: g.connu.compte, nom: g.connu.nom }] : C, nomDe = (c) => (C.includes(c) ? compteNom(c.id) : c.nom), total = g.sources.reduce((t, x) => t + x.ops.length, 0);
     const s = g.sources[0], D = dates(g), qui = [s.banque, s.nom !== "Compte" && s.nom, s.fin4 && `se termine par ${s.fin4}`].filter(Boolean).join(" · ") || s.fichier, puce = (v, t, p) => `<button class="puce ${g.compte === v && (p === undefined || g.personne === p) ? "on" : ""}" aria-pressed="${g.compte === v && (p === undefined || g.personne === p)}" data-a="imp-compte" data-g="${g.id}" data-v="${v}" ${p === undefined ? "" : `data-p="${h(p)}"`}>${t}</button>`;
     const ko = g.sources.find((x) => x.verifie === false), okk = g.sources.every((x) => x.verifie === true), avis = [...new Set(g.sources.flatMap((x) => x.avis))];
-    return `<div class="carte imp-source" data-k="s-${g.id}"><div class="ligne-info"><span><b>${h(qui)}</b><small>${pluriel(total, "opération")}${D.length ? `, ${periodeDite(D[0], D[D.length - 1])}` : ""}</small></span></div>
+    return `<div class="carte imp-source" data-k="s-${g.id}"><div class="ligne-info"><span><b>${h(qui)}</b><small>${total ? pluriel(total, "opération") : Number.isFinite(s.soldeFin) ? `Solde lu : ${eur(s.soldeFin)}` : "Aucune opération"}${D.length ? `, ${periodeDite(D[0], D[D.length - 1])}` : ""}</small></span></div>
     ${okk ? `<p class="note-ok">${ico("circle-check", 18)} Vérifié : le compte tombe juste</p>` : ko ? `<p class="aide alerte">${ico("triangle-alert", 16)} Il manque peut-être une ligne : les montants ne tombent pas juste avec le solde.</p>` : ""}${avis.map((a) => note("info", h(a))).join("")}
     ${plusieurs ? `<div><p class="et">${g.compte ? "Compte" : "C’est quel compte ?"}</p><div class="puces">${K.map((c) => puce(c.id, h(nomDe(c)))).join("")}${E.personnes.length > 1 ? E.personnes.map((p) => puce("neuf", `${ico("plus", 16)}Créer un compte, ${h(p.nom || "sans nom")}`, p.id)).join("") : puce("neuf", `${ico("plus", 16)}${g.livret ? "Créer un compte courant" : "Créer un compte"}`)}${g.livret && rangeable(g) ? puce("livret", dejaLigne(g) ? `Mon ${h(dejaLigne(g).nom)}, dans mon patrimoine` : "Dans mon patrimoine") : ""}${puce("non", "Ne pas importer")}</div>${g.livret ? note("info", g.compte === "livret" ? dejaLigne(g)?.maj > soldeLivret(g).d ? "C’est de l’épargne. Ton patrimoine a déjà un solde plus récent : je n’y touche pas." : `C’est de l’épargne : ${eur(soldeLivret(g).v)} dans ton patrimoine, rien dans ton mois.` : g.compte === "non" ? "C’est de l’épargne : je ne le compte pas dans ton mois." : "Attention, compté comme un compte courant, cet argent gonfle ta fin de mois.") : g.compte === "neuf" && !g.connu ? note("info", `Il s’appellera « ${h(nomNeuf(g))} ». Tu pourras changer son nom.`) : ""}</div>` : ""}
     ${g.connu && g.compte && !["non", g.connu.compte].includes(g.compte) ? `<div><p class="aide alerte">${ico("triangle-alert", 16)} Je connais déjà ${g.connu.n >= total ? (total > 1 ? `ces ${total} opérations` : "cette opération") : `${g.connu.n} de ces ${total} opérations`}, sur « ${h(g.connu.nom)} ». Ici, ${g.connu.n > 1 ? "elles compteraient" : "elle compterait"} une deuxième fois.</p><div class="puces"><button class="puce" data-a="imp-compte" data-g="${g.id}" data-v="${h(g.connu.compte)}">${ico("check", 16)}C’est « ${h(g.connu.nom)} »</button></div></div>` : ""}
@@ -314,7 +349,7 @@ function rangerLivrets() {
 // --- aide --------------------------------------------------------------------------------------------------------------------------
 const AIDES = [
   ["Sur le site de ta banque", "C’est souvent plus simple que sur l’appli. Connecte-toi, ouvre ton compte, puis cherche « Télécharger », « Exporter » ou « Mes opérations ». Choisis la période, puis CSV, Excel ou OFX."],
-  ["Dans l’appli de ta banque", "Ouvre ton compte, puis cherche les documents, les relevés ou le bouton de partage. Beaucoup d’applis donnent un PDF : je sais le lire quand c’est un vrai PDF, pas une photo."],
+  ["Dans l’appli de ta banque", "Ouvre ton compte, puis cherche les documents, les relevés ou le bouton de partage. Beaucoup d’applis donnent un PDF : c’est le plus sûr. Sinon, fais une capture d’écran de tes opérations."],
   ["Banque en ligne ou néobanque", "Cherche « Relevé » ou « Exporter » dans le compte ou dans les réglages. Demande de préférence le format CSV ou Excel."],
   ["Tes placements", "Chez ton courtier ou ton assureur, ouvre ton portefeuille et cherche « Exporter » ou « Mes positions ». Un tableau CSV ou Excel marche le mieux, un PDF peut aller aussi."],
   ["Ton propre tableau", "Une ligne par placement, avec ces titres de colonnes : Nom, ISIN, Quantité, Prix d’achat, Prix actuel."],
@@ -337,6 +372,10 @@ agir({
     const L = [...(el.files || [])]; el.value = ""; if (!L.length) return; vider(); oublierCalcul();
     return lancer(L);
   },
+  "imp-im-lire": () => { if (!S.images.length || S.etape !== "photos") return; if (!Oeil.accord()) Oeil.accorder(true); vibrer(8); return lireImages(); },
+  "imp-im-non": () => { const L = S.images.map((x) => x.nom); oublierImages(); S.refusImages = ""; S.erreurs.push({ nom: L.join(", "), texte: "Je n’ai rien envoyé, donc rien lu. Prends plutôt le PDF ou le CSV de ta banque : je les lis ici, sans rien envoyer.", image: true }); finir(); rendre(); },
+  "imp-im-oter": (d) => { const x = S.images.find((y) => y.id === d.v); if (x?.url) URL.revokeObjectURL?.(x.url); S.images = S.images.filter((y) => y !== x); vibrer(); if (!S.images.length) finir(); rendre(); },
+  "imp-im-stop": () => { S.stop?.abort(); },
   "imp-encore": (d, el) => { const L = [...(el.files || [])]; el.value = ""; if (!L.length) return; S.erreurs = []; oublierCalcul(); return lancer(L); },
   "imp-passer": () => { jeton++; S.file.shift(); S.cours = null; S.mdp = ""; vibrer(); return lireSuite(); },
   "imp-oter": (d) => { S.lus = S.lus.filter((f) => f.id !== d.v); S.portes = S.portes.filter((f) => f.id !== d.v); S.sources = S.sources.filter((s) => s.fid !== d.v); S.corr = S.corr.filter((c) => S.sources.some((s) => s.ops.some((o) => o.id === c.op.id))); vibrer(); oublierCalcul(); finir(); rendre(); },

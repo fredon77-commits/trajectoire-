@@ -85,7 +85,7 @@ export function patrimoine() {
   ${carteDepot("patrimoine", ...DEPOSE)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${m ? planResume(m, dm) || carteLigne("vers-plan", "check-check", 2, "Mes versements du mois", m.plan?.lignes.some((l) => l.montant > 0 || l.fait) ? "Reprends ton plan là où tu l’as laissé" : "Écris ce que tu places, puis coche au fur et à mesure") : ""}${carteRapporte()}${fiscalResume()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
 }
 const carteLigne = (a, icone, teinte, t, sous) => `<button class="carte vers-pf" data-k="cl-${a}" data-a="${a}">${pastille(icone, teinte, 44)}<span><b>${t}</b><small>${h(sous)}</small></span>${ico("chevron-right", 20)}</button>`;
-const DEPOSE = ["portefeuille", "PEA, assurance vie, crypto, relevés : dépose tout, je range."], importer = () => carteImport(...DEPOSE);
+const DEPOSE = ["portefeuille", "Captures d’écran, PDF, relevés, PEA, crypto : dépose tout, je range."], importer = () => carteImport(...DEPOSE);
 // Des lectures de plus, branchées par la version d'essai privée. Rien dans l'appli publiée.
 const lectures = () => sources.map((x) => [x, x.detail()]).filter(([, t]) => t !== null).map(([x, t]) => `<button class="carte vers-pf" data-k="so-${x.id}" data-a="${x.action}">${pastille(x.icone, 3, 44)}<span><b>${h(x.nom)}</b><small>${h(t)}</small></span>${ico("chevron-right", 20)}</button>`).join("");
 // Un plan validé avant la première ligne se coche ici aussi : on revient de sa banque, on retrouve ses versements.

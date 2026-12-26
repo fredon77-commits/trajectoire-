@@ -40,7 +40,7 @@ export function relire(brut) {
   for (const k of ["reglages", "abo", "serie", "salon", "vus"]) if (!objet(e[k])) e[k] = base[k];
   e.chemin = relireChemin(e.chemin);
   if (!Array.isArray(e.serie.mois)) e.serie.mois = []; if (!objet(e.serie.medailles)) e.serie.medailles = {}; if (!Array.isArray(e.salon.bloques)) e.salon.bloques = [];
-  if (!["auto", "clair", "sombre"].includes(e.reglages.theme)) e.reglages.theme = "auto"; if (typeof e.prenom !== "string") e.prenom = "";
+  if (!["auto", "clair", "sombre"].includes(e.reglages.theme)) e.reglages.theme = "auto"; if ("photos" in e.reglages && !(objet(e.reglages.photos) && e.reglages.photos.oui === true && Number.isInteger(e.reglages.photos.v) && /^\d{4}-\d{2}-\d{2}$/.test(e.reglages.photos.le))) delete e.reglages.photos; if (typeof e.prenom !== "string") e.prenom = "";
   if (!objet(e.accord) || typeof e.accord.version !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.accord.date)) e.accord = null; // l'accord sur les conditions : abîmé, on le redemande
   if (e.accord?.refus && !(objet(e.accord.refus) && typeof e.accord.refus.version === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.accord.refus.fin))) delete e.accord.refus;
   if ("cessions" in e) e.cessions = relireCessions(e.cessions);

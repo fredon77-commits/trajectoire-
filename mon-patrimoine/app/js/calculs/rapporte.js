@@ -29,8 +29,8 @@ const vendu = (e) => !e.valeur && e.recupere > 0;
 export function rendementLoyer(a, jour) {
   if (!seLoue(a)) return null; const e = etatDe(a); if (vendu(e)) return null;
   const debut = `${+jour.slice(0, 4) - 1}${jour.slice(4)}`, L = opsDe(a).filter((o) => o.d > debut && o.d <= jour), par = (t) => somme(L.filter((o) => o.t === t), (o) => o.montant || 0), long = !!e.depuis && e.depuis <= debut, notes = par("revenu"), frais = par("frais");
-  const loyers = a.loyer > 0 ? a.loyer * 12 : long && notes ? notes : null, charges = a.charges >= 0 && typeof a.charges === "number" ? a.charges * 12 : loyers !== null && frais ? frais : null, base = e.mise > 0 ? e.mise : null, part = (x) => (x === null || base === null ? null : (x / base) * 100);
-  return { base, loyers, charges, brut: part(loyers), net: part(loyers === null || charges === null ? null : loyers - charges), loyersDe: loyers === null ? null : a.loyer > 0 ? "mois" : "notes", chargesDe: charges === null ? null : typeof a.charges === "number" ? "mois" : "notes", manque: [loyers === null && "loyer", base === null && "cout", charges === null && "charges"].filter(Boolean) };
+  const dit = loyerDe(a), loyers = dit ? parAn(dit) : long && notes ? notes : null, charges = a.charges >= 0 && typeof a.charges === "number" ? a.charges * 12 : loyers !== null && frais ? frais : null, base = e.mise > 0 ? e.mise : null, part = (x) => (x === null || base === null ? null : (x / base) * 100);
+  return { base, loyers, charges, brut: part(loyers), net: part(loyers === null || charges === null ? null : loyers - charges), loyersDe: loyers === null ? null : dit ? "mois" : "notes", chargesDe: charges === null ? null : typeof a.charges === "number" ? "mois" : "notes", manque: [loyers === null && "loyer", base === null && "cout", charges === null && "charges"].filter(Boolean) };
 }
 
 // --- les dividendes -----------------------------------------------------------------------------------------
@@ -40,17 +40,24 @@ export const VERSEURS = ["action", "etf", "fonds", "siic", "scpi", "opci", "part
 export const CONTRATS = ["assurance-vie", "capitalisation", "assurance-vie-lux", "per"];
 export const sourcesDe = (a) => (Array.isArray(a?.verse) ? a.verse : []);
 export const parAn = (s) => Math.round((s.montant * 12) / s.mois);
-/** Les lignes à montrer dans « Mes dividendes ». */
-export const verseDividende = (p) => VERSEURS.includes(p.c.id) || (genreDe(p) === "Dividendes" && revenus(p).length > 0) || sourcesDe(p.a).length > 0 || revenus(p).some((o) => o.src);
+/** Une ligne à part dans « Mes dividendes », avec ce qu'elle verse et tous les combien : un bien loué, ou un autre bien ajouté à la main (« Autre bien » avec un champ verse). */
+export const aLoyer = (a) => seLoue(a) || (a?.classe === "autre" && sourcesDe(a).length > 0);
+/** Ce qu'elle verse : { montant, mois }, en centimes tous les « mois » mois. Écrit dans « Mes dividendes » (son champ verse), sinon son loyer du mois. null : inconnu. */
+export function loyerDe(a) { if (!aLoyer(a)) return null; const s = sourcesDe(a)[0]; return s ? { montant: s.montant, mois: s.mois } : a.loyer > 0 ? { montant: a.loyer, mois: 1 } : null; }
+/** Le prochain loyer attendu, "AAAA-MM" : le dernier reçu, plus son rythme. null sans rythme ou sans loyer reçu. */
+export function prochainLoyer(a) { const l = loyerDe(a), d = opsDe(a).filter((o) => o.t === "revenu" && o.montant > 0 && o.d).map((o) => o.d).sort().at(-1); if (!l || !d) return null; const n = +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1 + l.mois; return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`; }
+/** Les lignes à montrer dans « Mes dividendes ». Un bien loué dès que son loyer est connu, ou noté une fois. */
+export const verseDividende = (p) => (aLoyer(p.a) && (loyerDe(p.a) || revenus(p).length > 0)) || VERSEURS.includes(p.c.id) || (genreDe(p) === "Dividendes" && revenus(p).length > 0) || sourcesDe(p.a).length > 0 || revenus(p).some((o) => o.src);
 /** Les positions de « Mes dividendes ». D'un contrat, seulement ce qui vient de ses SCPI : ses intérêts à lui n'en sont pas. */
 export const quiVersent = (P) => P.filter(verseDividende).map((p) => (CONTRATS.includes(p.c.id) ? { ...p, ops: p.ops.filter((o) => o.src) } : p));
 const court = (d) => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
 /** Les dividendes, à part. Champs facultatifs de l'actif, en centimes par an : divPart (une part), divAn (toute la ligne, sans nombre de parts).
  * recu : noté cette année-là. douze : noté ces 12 derniers mois. prevu : sur un an, ce que la personne a écrit, sinon ce qu'elle a reçu ces 12 derniers mois ; null si rien n'est connu. Rien n'est deviné.
- * s : la SCPI d'un contrat (voir CONTRATS), qui a sa propre ligne.
+ * s : la SCPI d'un contrat (voir CONTRATS), qui a sa propre ligne. loue : un bien loué, ou ajouté à la main (dit : ce qui tombe tous les « mois » mois).
  * -> { L: [{ p, s, nom, recu, douze, dit, prevu, rend, tenue }], recu, prevu, suivi } ; suivi : au moins une ligne en dit quelque chose. */
 export function dividendes(P, annee, jour) {
   const L = quiVersent(P).flatMap((p) => {
+    if (aLoyer(p.a)) { const T = revenus(p), l = loyerDe(p.a), tenue = !vendu(etatDe(p.a)), douze = somme(T.filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant); return [{ p, s: null, loue: true, nom: p.nom, recu: somme(T.filter((o) => +o.d.slice(0, 4) === annee), (o) => o.montant), douze, dit: l?.montant ?? null, mois: l?.mois ?? null, prevu: !tenue ? null : l ? parAn(l) : douze || null, rend: null, tenue }]; }
     const S = sourcesDe(p.a), T = revenus(p), global = CONTRATS.includes(p.c.id), an = (O) => somme(O.filter((o) => +o.d.slice(0, 4) === annee), (o) => o.montant);
     const dedans = S.map((s) => { const O = T.filter((o) => o.src === s.id); return { p, s, nom: s.nom, recu: an(O), douze: 0, dit: s.montant, prevu: p.valeur > 0 ? parAn(s) : null, rend: null, tenue: p.valeur > 0 }; }), R = T.filter((o) => !S.some((s) => s.id === o.src));
     if (global && !R.length && (p.a.divAn ?? null) === null) return dedans;

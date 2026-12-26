@@ -1,6 +1,6 @@
 // Ce que mon argent me rapporte : revenus notés mois par mois, intérêts des livrets estimés. Montants inventés, calculs refaits à la main.
 import test from "node:test"; import assert from "node:assert/strict";
-import { quiVersent, rapporte, dividendes, duMois, anneesDe, parGenre, tauxDe } from "../app/js/calculs/rapporte.js"; import { positions } from "../app/js/calculs/performance.js"; import { PLACEMENTS } from "../app/js/contenu/taux.js";
+import { quiVersent, rapporte, dividendes, rendementLoyer, duMois, anneesDe, parGenre, tauxDe } from "../app/js/calculs/rapporte.js"; import { positions } from "../app/js/calculs/performance.js"; import { PLACEMENTS } from "../app/js/contenu/taux.js";
 import { mesurer } from "../app/js/calculs/patrimoine.js"; import { ajouterOp, modifierOp, relireActif } from "../app/js/calculs/mouvements.js";
 const a = (id, classe, valeur, o = {}) => ({ id, classe, nom: id, valeur, cout: null, quantite: null, prix: null, prixAchat: null, enveloppe: null, plateforme: "", ...o }), rev = (d, montant, id = d) => ({ id, d, t: "revenu", montant }), P = (...actifs) => positions({ personnes: [{ id: "p1", nom: "Moi" }], actifs }, { vue: "biens" }), J = "2026-12-24", taux = (id) => PLACEMENTS.find((p) => p.id === id).taux;
 
@@ -74,3 +74,31 @@ test("relu depuis le téléphone : les sources abîmées partent, les bonnes res
   const r = ajouterOp(E.actifs[0], { id: "o1", d: "2026-04-10", t: "revenu", montant: 12000, src: "s1" }, { jour: J }); assert.equal(r.ok, true); assert.equal(mesurer(r.a).valeur, 1012000, "le loyer reste dans le contrat"); assert.equal(r.a.ops.at(-1).src, "s1"); const m = modifierOp(r.a, "o1", { montant: 13000 }, { jour: J }); assert.equal(m.a.ops.at(-1).src, "s1"); assert.equal(mesurer(m.a).valeur, 1013000);
 });
 test("une SCPI supprimée ne compte plus dans ce qui est prévu", () => { const D = dividendes(P(a("av", "assurance-vie", 1000000, { ops: [{ ...rev("2026-04-10", 12000), src: "partie" }] })), 2026, J); assert.equal(D.recu, 12000); assert.equal(D.prevu, 0); });
+
+// --- une ligne ajoutée à la main, avec son titre à soi : un parking, un loyer, autre chose (message 128) ---
+test("un loyer et son rythme : attendu sur un an, déjà reçu, prochain", async () => {
+  const { loyerDe, prochainLoyer, aLoyer } = await import("../app/js/calculs/rapporte.js"), v = (montant, mois) => ({ verse: [{ id: "loyer", nom: "x", montant, mois }] });
+  const pk = a("pk", "parking", 0, { ...v(12000, 4), loyer: 3000, ops: [rev("2025-11-02", 12000), rev("2026-03-02", 12000)] }), livre = a("li", "autre", 0, v(5000, 6)), nu1 = a("vo", "autre", 900000), st = a("st", "locatif", 9000000, { loyer: 60000 });
+  assert.deepEqual([pk, livre, nu1].map(aLoyer), [true, true, false]); assert.deepEqual(loyerDe(st), { montant: 60000, mois: 1 }); assert.equal(prochainLoyer(pk), "2026-07"); assert.equal(prochainLoyer(a("p", "parking", 0, { ...v(100, 4), ops: [rev("2026-10-02", 100)] })), "2027-02"); assert.equal(prochainLoyer(livre), null);
+  const D = dividendes(P(pk, livre, nu1, st, a("vide", "parking", 1000000)), 2026, J), x = Object.fromEntries(D.L.map((y) => [y.p.id, [y.loue, y.recu, y.prevu]])); assert.deepEqual(x, { st: [true, 0, 720000], pk: [true, 12000, 36000], li: [true, 0, 10000] }); assert.equal(D.recu, 12000);
+  assert.equal(rendementLoyer({ ...pk, cout: 600000, valeur: 600000 }, J)?.loyers, 36000, "le rendement suit le rythme");
+});
+test("le titre est libre et range la ligne ; sans valeur, elle ne change pas le patrimoine", async () => {
+  const { rangerTitre } = await import("../app/js/ecrans/verse.js"); for (const [t, c] of [["Parking de Camille", "parking"], ["Mon garage", "parking"], ["Studio rue Haute", "locatif"], ["T2 Lyon", "locatif"], ["Local du bas", "commerce"], ["Droits de mon livre", "autre"], ["", "autre"]]) assert.equal(rangerTitre(t), c, t);
+  const { monde, E, propres } = await import("./pepite-aide.js"), { faire, nav } = await import("../app/js/ui.js"), { mesRevenus, carteRapporte } = await import("../app/js/ecrans/rapporte.js"), { mesurer } = await import("../app/js/calculs/patrimoine.js"), nu = (s) => propres(s).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), el = (value) => ({ value, closest: () => null }), noter = async (id) => { faire("rap-ligne", { v: id }); faire("mv-ok", {}, null); await new Promise((o) => setTimeout(o, 20)); nav.feuilles = []; };
+  monde("vide", "patrimoine"); nav.feuilles = []; E().actifs = [a("l", "livret-a", 100000)]; faire("rapporte", { v: "dividendes" }); assert.match(nu(mesRevenus()), /Ajouter à la main/);
+  faire("verse-neuf", {}); faire("verse-montant", {}, el("75")); faire("verse-ok", {}, null); assert.equal(E().actifs.length, 1, "sans titre, rien ne s’ajoute"); faire("verse-nom", {}, el("Parking de Camille")); faire("verse-mois", { o: "4" }); faire("verse-ok", {}, null);
+  const p = E().actifs[1]; assert.deepEqual([p.classe, p.nom, p.loyer, p.verse[0].montant, p.verse[0].mois, mesurer(p).valeur], ["parking", "Parking de Camille", 1875, 7500, 4, 0]);
+  assert.match(nu(mesRevenus()), /Parking de Camille 75 € tous les 4 mois 0 € reçus sur 225 € attendus en \d{4}\. Reste 225 €\. J’ai reçu 75 €/); await noter(p.id); assert.equal(E().actifs[1].ops.at(-1).montant, 7500); assert.match(nu(mesRevenus()), /75 € reçus sur 225 € attendus en \d{4}\. Reste 150 €\. Prochain :/);
+  E().actifs.push(titre("e", 10, 5000, { divPart: 240 })); assert.match(nu(mesRevenus()), /Loyers et autres ≈ 225 € par an .*Dividendes, ligne par ligne ≈ 24 € par an/); assert.match(nu(carteRapporte()), /75 € notés/);
+  faire("verse-voir", { v: p.id, s: "loyer" }); faire("verse-nom", {}, el("Mon parking")); faire("verse-montant", {}, el("90")); faire("verse-mois", { o: "3" }); faire("verse-ok", {}, null); assert.deepEqual([E().actifs[1].nom, E().actifs[1].loyer, E().actifs[1].verse[0].mois, E().actifs[1].ops.length], ["Mon parking", 3000, 3, 1]);
+  faire("verse-voir", { v: p.id, s: "loyer" }); faire("verse-suppr", {}, null); assert.equal(E().actifs.some((x) => x.id === p.id), false, "sans valeur, la ligne part en entier");
+  E().actifs.push(a("st", "locatif", 9000000, { loyer: 60000 })); faire("verse-voir", { v: "st", s: "loyer" }); faire("verse-suppr", {}, null); const s = E().actifs.find((x) => x.id === "st"); assert.deepEqual([s.valeur, "loyer" in s, "verse" in s], [9000000, false, false], "un bien qui a une valeur reste"); nav.feuilles = []; nav.page = "patrimoine"; nav.pile = []; nav.p = {};
+});
+test("un loyer qui tombe tous les quatre mois ne se propose dans le mois que quand il est attendu", async () => {
+  const { biensPayes } = await import("../app/js/calculs/loyers.js"), pk = a("pk", "parking", 0, { nom: "Parking Lilas", verse: [{ id: "loyer", nom: "x", montant: 7500, mois: 4 }], loyer: 1875 });
+  assert.equal(biensPayes({ nom: "Virement parking Lilas", montant: 7500 }, [pk]).length, 1); assert.equal(biensPayes({ nom: "Virement parking Lilas", montant: 1875 }, [pk]).length, 0);
+});
+test("l’export ne compte pas un loyer deux fois : dans les loyers, pas dans les dividendes", async () => {
+  const { lignesExport } = await import("../app/js/calculs/tableau-export.js"), L = lignesExport({ parcours: "patrimoine", personnes: [{ id: "p", nom: "Alix" }], mois: {}, actifs: [a("pk", "parking", 0, { nom: "Parking Lilas", verse: [{ id: "loyer", nom: "x", montant: 7500, mois: 4 }], loyer: 1875 })] }, { jour: "2026-12-26" }), tete = L.find((x) => x.includes("Loyer par mois")), r = L[L.indexOf(tete) + 1]; assert.equal(r[tete.indexOf("Loyer par mois")], "18,75"); assert.equal(r[tete.indexOf("Dividendes de la ligne, sur un an")], "");
+});

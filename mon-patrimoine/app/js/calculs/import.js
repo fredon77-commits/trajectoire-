@@ -43,10 +43,10 @@ const rendre = (r, plus) => {
   return d ? { ...y, devise: d, deviseSupposee: true, comptes: y.comptes.map((c) => ({ ...c, devise: d })), avis: [...y.avis, `Le fichier ne dit pas sa monnaie. ${y.banque} compte d'habitude en ${d} : à confirmer.`] } : y;
 };
 const RIEN = "Je ne reconnais pas ce fichier. Demande à ta banque un export CSV, OFX ou Excel, ou ton relevé en PDF.";
-const IMAGE = "C'est une photo ou une image : je ne sais pas la lire. Télécharge le relevé depuis le site de ta banque, en PDF, CSV ou OFX.";
+const IMAGE = "C’est une photo ou une image : je ne sais pas la lire ici. Télécharge le relevé depuis le site de ta banque, en PDF, CSV ou OFX."; // image : l'écran peut la confier à l'œil de Pépite (services/oeil.js)
 export async function lireReleve(octets, nom = "", options = {}) {
   try { const b = octets instanceof Uint8Array ? octets : new Uint8Array(octets); if (!b.length) return { ...VIDE, erreur: "Ce fichier est vide." }; if (b.length > TAILLE_MAX) return { ...VIDE, erreur: "Ce fichier est trop gros (20 Mo au plus). Demande une période plus courte à ta banque." }; return await ouvrir(b, String(nom || ""), options, 0); }
-  catch (e) { return { ...VIDE, format: e?.format || VIDE.format, erreur: e?.constructor?.name === "Refus" || e?.clair ? e.message : "Je n'arrive pas à lire ce fichier. Télécharge-le à nouveau, ou essaie le format CSV ou OFX.", ...(e?.nous && { nous: true }), ...(e?.motDePasse && { motDePasse: e.motDePasse }) }; }
+  catch (e) { return { ...VIDE, format: e?.format || VIDE.format, erreur: e?.constructor?.name === "Refus" || e?.clair ? e.message : "Je n'arrive pas à lire ce fichier. Télécharge-le à nouveau, ou essaie le format CSV ou OFX.", ...(e?.nous && { nous: true }), ...(e?.image && { image: true }), ...(e?.motDePasse && { motDePasse: e.motDePasse }) }; }
 }
 // Nos propres fichiers ne sont pas des relevés : leurs montants sont en centimes, les lire comme une banque les multiplierait par cent.
 const aNous = (t) => /^\s*\{/.test(t) && /"parcours"\s*:/.test(t) && /"mois"\s*:/.test(t) && /"actifs"\s*:/.test(t) ? "C’est une sauvegarde de Mon Cap, pas un relevé de banque. Pour la remettre dans l’appli, va dans « Plus », puis « Restaurer une sauvegarde »." : /^\s*"?Mon Cap"?[;,\t]"?Export en tableau/.test(t) ? "C’est un tableau exporté de Mon Cap, pas un relevé de banque. Pour retrouver tes chiffres sur un autre téléphone, utilise plutôt la sauvegarde : « Plus », puis « Restaurer une sauvegarde »." : null;
@@ -54,7 +54,7 @@ const clair = (message, plus = {}) => Object.assign(new Error(message), { clair:
 async function ouvrir(b, nom, o, niveau) {
   const s = String.fromCharCode(...b.subarray(0, 1024)), debut = s.trimStart(), commence = (...x) => x.every((v, i) => b[i] === v);
   if (s.includes("%PDF-")) { const { lirePdf } = await import("./lecture/pdf.js"); const x = await lirePdf(b, { motDePasse: o.motDePasse, titres: o.portefeuille && estTitrePortefeuille }); const ctx = { format: "pdf", nom, banque: banqueDe({ nom, texte: x.entete }), dates: x.dates }, r = await tabler(x.lignes, ctx, o), bis = o.portefeuille || (r.ok && r.verifie !== false && r.sur >= 0.8) ? null : x.autre?.(); const lu = bis ? mieux(r, await tabler(bis.lignes, { ...ctx, avis: bis.avis }, o)) : r, noms = nomsEnTete(x.lignes); if (noms.length) for (const c of lu.comptes || []) c.noms ??= noms; return lu; }
-  if (commence(0xff, 0xd8, 0xff) || commence(0x89, 0x50, 0x4e, 0x47) || s.startsWith("GIF8") || /^RIFF.{4}WEBP/s.test(s) || /^.{4}ftyp(heic|heix|mif1|avif)/s.test(s) || commence(0x49, 0x49, 0x2a) || commence(0x4d, 0x4d, 0x00, 0x2a)) throw clair(IMAGE);
+  if (commence(0xff, 0xd8, 0xff) || commence(0x89, 0x50, 0x4e, 0x47) || s.startsWith("GIF8") || /^RIFF.{4}WEBP/s.test(s) || /^.{4}ftyp(heic|heix|mif1|avif)/s.test(s) || commence(0x49, 0x49, 0x2a) || commence(0x4d, 0x4d, 0x00, 0x2a)) throw clair(IMAGE, { image: true });
   if (commence(0x50, 0x4b, 3, 4)) return archive(b, nom, o, niveau);
   if (commence(0xd0, 0xcf, 0x11, 0xe0) || (b[0] === 9 && (b[1] === 8 || b[1] === 4 || b[1] === 2 || b[1] === 0) && b[2] < 32 && b[3] === 0)) { const { lireXls } = await import("./lecture/classeur.js"); return feuilles(lireXls(b), "xls", nom, o); }
   if (commence(0x1f, 0x8b) || s.startsWith("Rar!") || s.startsWith("7z")) throw clair("C'est une archive compressée. Ouvre-la d'abord, puis choisis le relevé qui est dedans.");
@@ -124,7 +124,7 @@ export function releve(texte) {
 export async function lirePortefeuille(octets, nom = "", options = {}) {
   const b = octets instanceof Uint8Array ? octets : new Uint8Array(octets), mien = b.length <= TAILLE_MAX ? relireExport(b) : null; if (mien) return mien; // le tableau que l'appli a écrit elle-même
   const r = await lireReleve(octets, nom, { ...options, portefeuille: true }); if (r.lignes) return r;
-  return { ok: false, format: r.format, banque: null, devise: null, date: null, lignes: [], liquidites: null, total: null, verifie: null, sur: 0, avis: [], erreur: r.erreur || RIEN, ...(r.motDePasse && { motDePasse: r.motDePasse }) };
+  return { ok: false, format: r.format, banque: null, devise: null, date: null, lignes: [], liquidites: null, total: null, verifie: null, sur: 0, avis: [], erreur: r.erreur || RIEN, ...(r.image && { image: true }), ...(r.motDePasse && { motDePasse: r.motDePasse }) };
 }
 // Forme courte, pour l'écran actuel.
 export function portefeuille(texte) {

@@ -13,7 +13,7 @@ import { cols } from "../grand.js";
 import { envNom } from "./plan.js";
 import { essai, passer, champArgent, avecDoute } from "./bouge.js";
 import { contratSeul } from "./completer.js";
-import { LOUES, seLoue, rendementLoyer } from "../calculs/rapporte.js";
+import { LOUES, seLoue, rendementLoyer, loyerDe, aLoyer } from "../calculs/rapporte.js";
 export { avecDoute };
 import { evolution, trajet, sens, prixUnite } from "./graphes.js";
 import { G, V, vieuxPrix, prixDu, enParts, prixDe, lignes, position, periode, portefeuilles, cle, quand, enBref, gain, courbeGain, horsGain, pc, pourquoiVide, onVerse, barrePeriodes, periodesVues, enLettres, prenom } from "./periodes.js";
@@ -145,7 +145,7 @@ const pret = () => O.montant !== null && O.montant >= 0 && (!O.libre || O.q > 0)
 function ouvrirOp(a, t, o, s) { // s : la SCPI d’un contrat qui vient de verser (rapporte.js)
   A.argent = A.solde = null;
   const parts = aParts(a), libre = parts && ["achat", "vente"].includes(t);
-  Object.assign(O, { coupe: false, v: a.id, t, id: o?.id || null, initial: !!o?.initial, src: o?.src || s?.id || null, d: o ? o.d : auj(), q: o?.q ?? null, prix: o ? o.prix ?? null : libre ? a.prix ?? null : null, montant: o?.montant ?? s?.montant ?? null, cout: o?.pro ? null : o?.cout ?? null, tape: {}, ordre: [], frais: Math.max(0, (o && fraisOp(o)) || 0), tq: o?.q ? quantite(o.q) : "", partie: (o?.reste ?? null) !== null, reste: o?.reste ?? null, parts, libre, crypto: classeDe(a).groupe === "crypto", contre: o?.contre || (t === "vente" && !o?.auto && !(o && a.classe === "nft") ? "euros" : null), vers: null, recu: null, trecu: "" }); O.source = { q: O.q, prix: O.prix, montant: O.montant, d: O.d, contre: O.contre || null, cout: O.cout, reste: O.reste }; ouvrir("mv", feuilleOp, { sur: () => ({ actif: O.v, ligne: O.id }) });
+  Object.assign(O, { coupe: false, v: a.id, t, id: o?.id || null, initial: !!o?.initial, src: o?.src || (aLoyer(a) ? null : s?.id) || null, d: o ? o.d : auj(), q: o?.q ?? null, prix: o ? o.prix ?? null : libre ? a.prix ?? null : null, montant: o?.montant ?? s?.montant ?? (t === "revenu" && !o ? loyerDe(a)?.montant : null) ?? null, cout: o?.pro ? null : o?.cout ?? null, tape: {}, ordre: [], frais: Math.max(0, (o && fraisOp(o)) || 0), tq: o?.q ? quantite(o.q) : "", partie: (o?.reste ?? null) !== null, reste: o?.reste ?? null, parts, libre, crypto: classeDe(a).groupe === "crypto", contre: o?.contre || (t === "vente" && !o?.auto && !(o && a.classe === "nft") ? "euros" : null), vers: null, recu: null, trecu: "" }); O.source = { q: O.q, prix: O.prix, montant: O.montant, d: O.d, contre: O.contre || null, cout: O.cout, reste: O.reste }; ouvrir("mv", feuilleOp, { sur: () => ({ actif: O.v, ligne: O.id }) });
 }
 const brouillon = () => ({ d: O.d || null, t: O.t, ...(O.src ? { src: O.src } : {}), q: O.libre ? O.q : null, prix: O.libre ? O.prix : null, montant: O.montant, ...(O.cout !== null && !O.parts && O.t === "vente" ? { cout: O.cout } : {}), ...(O.partie && O.t === "vente" ? { reste: resteDe(trouver(O.v)) } : {}), ...(O.crypto && ["achat", "vente"].includes(O.t) ? { contre: O.contre || undefined } : {}) });
 const essayer = () => { const a = trouver(O.v); return O.id ? modifierOp(a, O.id, brouillon()) : ajouterOp(a, { id: id(), ...brouillon() }); };
@@ -394,7 +394,7 @@ agir({
     const juste = x && F.ou === "erreur" ? corrigerValeur(vieux, a.valeur, auj()) : null; if (juste) a = { ...a, maj: juste.a.maj, suivi: juste.a.suivi };
     else if (x && (x.quoi === "versement" || (x.quoi === "demander" && F.ou === "versement"))) { const y = changerValeur({ ...a, valeur: vieux.valeur }, a.valeur, "versement", id(), auj()); if (!y.ok) return non(el, y.erreur); a = y.a; }
     if (!a.fin) delete a.fin; else if (a.fin < +auj().slice(0, 4) || a.fin > +auj().slice(0, 4) + 60) return non(el, "La dernière année du crédit est à revoir.");
-    if (classeDe(a).dette && neuf) a.maj ??= auj(); if (!(a.loyer > 0)) delete a.loyer; if (a.charges === null) delete a.charges; if (!a.depuis) delete a.depuis; const v = aParts(a) ? a.prix : a.valeur, avant = vieux && (aParts(vieux) ? vieux.prix : vieux.valeur); if (!suivi && !juste && !a.ops?.length && v !== null && v !== undefined && (neuf || v !== avant)) a = valoriser(a, v, auj());
+    if (classeDe(a).dette && neuf) a.maj ??= auj(); if (!(a.loyer > 0)) delete a.loyer; if (seLoue(a) && a.verse && (a.loyer ?? null) !== (vieux?.loyer ?? null)) delete a.verse; if (a.charges === null) delete a.charges; if (!a.depuis) delete a.depuis; const v = aParts(a) ? a.prix : a.valeur, avant = vieux && (aParts(vieux) ? vieux.prix : vieux.valeur); if (!suivi && !juste && !a.ops?.length && v !== null && v !== undefined && (neuf || v !== avant)) a = valoriser(a, v, auj());
     const c = classeDe(a), dette = neuf && aCredit(c); let credit = null;
     if (neuf && logementDe(c) && !(partDe() > 0 && partDe() <= 100)) return non(el, "Quelle part est à toi, en pour cent ?");
     if (dette && !F.credit) return non(document.querySelector(".voile:not(.sort) .segments[aria-label='Reste-t-il un crédit dessus']") || el, "Reste-t-il un crédit dessus ? Oui ou non.");

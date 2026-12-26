@@ -8,6 +8,7 @@ import { appel, raison, rafraichir, horsClaude } from "./pont.js";
 import { brancherCryptos, actualiser } from "./crypto.js";
 import { brancherIA } from "./ia.js";
 import { brancherMicro } from "./dictee.js";
+import { brancherOeil } from "./oeil.js";
 import { brancherDepart, proposer } from "./depart.js";
 import { preparer } from "../../app/js/services/dictee.js";
 
@@ -28,7 +29,7 @@ const feuilleCours = () => feuille("Cours des cryptos", `${K.erreur ? alerte("Le
 agir({ cours: () => ouvrir("cours", feuilleCours), "ck-lire": () => { K.erreur = ""; lireCryptos(true); } });
 
 // --- brancher -------------------------------------------------------------------------------------------
-brancherCryptos(); brancherIA().then((oui) => { if (oui) rendre(); }); brancherMicro().then(async (oui) => { if (oui && await preparer()) rendre(); });
+brancherCryptos(); brancherIA().then((oui) => { if (oui) rendre(); }); brancherOeil().then((oui) => { if (oui) rendre(); }); brancherMicro().then(async (oui) => { if (oui && await preparer()) rendre(); });
 sources.push({ id: "cours", icone: "refresh-cw", nom: "Cours des cryptos", action: "cours", detail: () => (!cryptos().length || enDemo() ? null : K.enCours ? "Lecture en cours…" : K.erreur || (K.lu ? `Lus ${quand(K.lu)}` : "Pas encore lus")) });
 // On ne lit rien pendant que la personne écrit ou vérifie quelque chose.
 const libre = () => document.visibilityState === "visible" && !nav.feuilles.length && !["actualiser", "importer"].includes(nav.page) && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");

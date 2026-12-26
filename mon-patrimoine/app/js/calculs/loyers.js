@@ -2,7 +2,7 @@
 // suivreLoyers(E, avant, jour) passe après chaque changement (etat.js, maj). Dans l'autre sens, la fiche coche déjà le mois (effets.js, noterMois).
 import { estPassee, somme } from "./budget.js";
 import { ajouterOp, retirerOp, etatDe } from "./mouvements.js";
-import { seLoue } from "./rapporte.js";
+import { seLoue, loyerDe } from "./rapporte.js";
 
 const nu = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), mots = (s) => nu(s).split(" ").filter(Boolean);
 const LOYER = /\b(?:loyers?|locataires?|locations?|locatifs?)\b/, VIDES = new Set("loyer loyers locataire locataires location locations locatif locatifs revenu revenus recu recus percu percus rue avenue boulevard place chemin allee impasse quai des les aux par bis ter mois mon mes".split(" "));
@@ -10,15 +10,16 @@ const SORTE = /^(?:studio|maison|garage|parking|box|cave|bureaux?|commerce|local
 /** Une ligne de revenus qui parle d'un loyer reçu. */
 export const estLoyer = (x) => LOYER.test(nu(x.nom)) && !/\b(?:rembours\w*|trop percu|depot|caution|aide|apl|alloc\w*)\b/.test(nu(x.nom));
 const parle = (nom) => mots(nom).filter((w) => (w.length > 2 || /^[tf]\d$/.test(w)) && !VIDES.has(w));
+const loyer1 = (a) => loyerDe(a)?.montant ?? (a.loyer || 0); // un loyer, tel qu'il tombe
 const proche = (a, b) => Math.abs(a - b) <= Math.max(100, b * 0.02);
 /** Les biens loués, pas encore vendus. */
 export const louesDe = (E) => (E.actifs || []).filter((a) => { if (!seLoue(a)) return false; const e = etatDe(a); return e.valeur > 0 || !(e.recupere > 0); });
 /** Les biens que paie cette ligne de revenus : [{ a, montant }]. Le nom d'abord, puis la somme exacte. Au moindre doute, aucun. */
 export function biensPayes(x, B) {
   if (!B.length || !(x.montant > 0)) return []; const W = parle(x.nom), loyer = estLoyer(x), S = B.map((a) => ({ a, n: parle(a.nom).filter((w) => W.includes(w)).length })), haut = Math.max(...S.map((y) => y.n)), T = S.filter((y) => y.n === haut).map((y) => y.a);
-  if (haut > 0) { const L = T.length > 1 ? T.filter((a) => a.loyer > 0 && proche(x.montant, a.loyer)) : T; return L.length === 1 && (loyer || (L[0].loyer > 0 && proche(x.montant, L[0].loyer))) ? [{ a: L[0], montant: x.montant }] : []; }
-  if (!loyer || W.some((w) => SORTE.test(w))) return []; if (B.length === 1 && !W.length && !(B[0].loyer > 0)) return [{ a: B[0], montant: x.montant }]; const P = B.filter((a) => a.loyer > 0), L = P.filter((a) => proche(x.montant, a.loyer)); if (L.length) return L.length === 1 ? [{ a: L[0], montant: x.montant }] : [];
-  return P.length > 1 && P.length === B.length && somme(P, (a) => a.loyer) === x.montant ? P.map((a) => ({ a, montant: a.loyer })) : []; // « Loyers », en une seule ligne pour tous les biens
+  if (haut > 0) { const L = T.length > 1 ? T.filter((a) => loyer1(a) > 0 && proche(x.montant, loyer1(a))) : T; return L.length === 1 && (loyer || (loyer1(L[0]) > 0 && proche(x.montant, loyer1(L[0])))) ? [{ a: L[0], montant: x.montant }] : []; }
+  if (!loyer || W.some((w) => SORTE.test(w))) return []; if (B.length === 1 && !W.length && !(loyer1(B[0]) > 0)) return [{ a: B[0], montant: x.montant }]; const P = B.filter((a) => loyer1(a) > 0), L = P.filter((a) => proche(x.montant, loyer1(a))); if (L.length) return L.length === 1 ? [{ a: L[0], montant: x.montant }] : [];
+  return P.length > 1 && P.length === B.length && somme(P, loyer1) === x.montant ? P.map((a) => ({ a, montant: loyer1(a) })) : []; // « Loyers », en une seule ligne pour tous les biens
 }
 const lienDe = (o) => o.lie?.find((l) => l.t === "marque" && l.par === LIEN), fin = (cle) => new Date(Date.UTC(+cle.slice(0, 4), +cle.slice(5), 0)).getUTCDate();
 const cochees = (E, cle) => (E.mois?.[cle]?.revenus || []).filter((x) => estPassee(x) && x.montant > 0 && !x.repris && !x.le); // le : noté sur la fiche, un jour d'après ce mois

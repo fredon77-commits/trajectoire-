@@ -50,7 +50,7 @@ let vuLe = auj(); document.addEventListener("visibilitychange", () => { if (docu
 const supprimer = (m) => (Object.keys(E.mois).length > 1 ? `<button class="lien discret" data-a="mois-suppr">${ico("trash-2", 16)} Supprimer ce mois</button>` : "");
 
 // L'import remplit tout, mais il est dans l'abonnement : sans lui, il passe après les étapes et il le dit. Quand le mois est dans le rouge, on ne propose rien de payant.
-const relever = (m, reel, fait, libre) => (fait || m.cle > reel || libre !== importPermis() || (!libre && m.comptes.every((c) => Number.isFinite(c.solde)) && B().finApres < 0) ? "" : carteImport("releve", "Dépose tes relevés, je remplis tes étapes et tu vérifies."));
+const relever = (m, reel, fait, libre) => (fait || m.cle > reel || libre !== importPermis() || (!libre && m.comptes.every((c) => Number.isFinite(c.solde)) && B().finApres < 0) ? "" : carteImport("releve", "Relevés ou captures d’écran : je remplis tes étapes, tu vérifies."));
 function preparation(m) {
   const L = pagesDe(parcours()), n = L.filter((e) => estOk(e, m)).length, fait = n === L.length, reel = moisReel(), pleines = remplies(m);
   const mot = fait ? "Tout est vert. Il ne reste qu’un geste." : n ? "Continue, tu avances bien." : m.apres ? "Ce mois est déjà passé : remplis-le comme tu t’en souviens." : m.cle > reel ? "Prépare-le tranquillement, tout reste modifiable." : joursRestants(m.cle) <= 10 ? "On part de ton solde d’aujourd’hui, jusqu’à la fin du mois." : "Ta paye ou ta pension est arrivée ? C’est le bon moment pour remplir tes étapes.";
@@ -119,7 +119,7 @@ function tableau(m) {
   ${cols(`${retourBandeau(m)}${suiteBandeau(m)}${invite ? inviter() : ""}
   ${trous.map((e) => `<button class="bandeau rouge" data-k="t-${e}" data-a="etape" data-v="${e}">${ico("circle-alert", 22)}<span><b>${manquePour(e, m)}</b><small>${/confirmer$/.test(manquePour(e, m)) ? "Déjà sur ton compte, ou pas encore ? Touche pour répondre." : "Compté 0 € en attendant. Touche pour compléter."}</small></span>${ico("chevron-right", 20)}</button>`).join("")}
   <div class="gestes">${[["op-neuve", "plus", "Noter une dépense"], ...(!fini ? [["soldes", "refresh-cw", "Mettre à jour mes soldes"]] : moisFini(m) && !sur ? [["soldes", "refresh-cw", `Mettre mes soldes ${finDe(m)}`]] : [])].map(([a, i, x], k) => `<button class="${k ? "" : "fort"}" data-a="${a}">${ico(i, 24)}<span>${x}</span></button>`).join("")}</div>
-  ${importPermis() || b.finApres >= 0 ? carteDepot("mois", "releve", "Relevés PDF, Excel, CSV : dépose tout, je range.") : ""}
+  ${importPermis() || b.finApres >= 0 ? carteDepot("mois", "releve", "Captures d’écran, PDF, Excel, CSV : dépose tout, je range.") : ""}
   ${corrigeCarte(m)}
   ${carteRanger(m)}
   ${cartePepite("mois")}

@@ -4,6 +4,7 @@ import { classeDe } from "../calculs/mouvements.js";
 import { rebaser, oublierQuestion, h, ico, eur, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel, dateCourte, confirmer, lireSolde, rangAnnuler } from "../ui.js";
 import { parle } from "../pepite.js";
 import { IDEES, nomIcone } from "../contenu/classes.js";
+import { loyerDe, prochainLoyer } from "../calculs/rapporte.js";
 
 export const INFO = {
   comptes: { nom: "Mes comptes", icone: "wallet", teinte: 1, phrase: "Combien il y a sur chaque compte courant, là, maintenant ? Regarde ta banque et recopie. Ensuite, dis-moi ce qui rentre." },
@@ -65,8 +66,8 @@ export function duPatrimoine(m = M()) {
   }
   const ajouter = (l, L, lignes) => { const { neuves, vides } = relier(L, lignes); R[l].push(...vides, ...neuves.map((x) => ({ x, y: null }))); };
   const D = E.actifs.filter((a) => classeDe(a).dette && a.mensualite > 0 && a.valeur !== 0).map((a) => ({ nom: a.nom, montant: Math.round(a.mensualite), qui: qui(a), icone: classeDe(a).icone, sorte: sorte(sans(`${a.classe} ${a.nom}`)) })); ajouter("charges", D, m.charges.filter((c) => credit(sans(c.nom)) || D.some((x) => sans(x.nom) === sans(c.nom))));
-  const biens = E.actifs.filter((a) => LOUES.includes(a.classe)).map((a) => ({ a, o: (a.ops || []).filter((o) => o.t === "revenu" && o.montant > 0 && recent(o.d)).sort((x, y) => (x.d < y.d ? 1 : -1))[0] })).filter((x) => x.o || x.a.loyer > 0); // sans loyer noté, celui écrit sur la fiche du bien
-  ajouter("revenus", biens.map(({ a, o }) => ({ nom: biens.length > 1 ? `Loyer ${a.nom}`.slice(0, 40) : "Loyer perçu", montant: Math.round(o ? o.montant : a.loyer), qui: qui(a), icone: "key-round", le: o?.d || null, sorte: "loyer" })), m.revenus.filter((r) => /loyer/.test(sans(r.nom)) || biens.some(({ a }) => sans(r.nom).includes(sans(a.nom)))));
+  const biens = E.actifs.filter((a) => LOUES.includes(a.classe)).map((a) => ({ a, o: (a.ops || []).filter((o) => o.t === "revenu" && o.montant > 0 && recent(o.d)).sort((x, y) => (x.d < y.d ? 1 : -1))[0] })).filter((x) => (x.o || x.a.loyer > 0) && (!(loyerDe(x.a)?.mois > 1) || (prochainLoyer(x.a) || "9") <= m.cle)); // sans loyer noté, celui écrit sur la fiche du bien. Un loyer qui tombe tous les quatre mois ne se propose que le mois où il est attendu
+  ajouter("revenus", biens.map(({ a, o }) => ({ nom: biens.length > 1 ? `Loyer ${a.nom}`.slice(0, 40) : "Loyer perçu", montant: Math.round(loyerDe(a)?.mois > 1 ? loyerDe(a).montant : o ? o.montant : a.loyer), qui: qui(a), icone: "key-round", le: o?.d || null, sorte: "loyer" })), m.revenus.filter((r) => /loyer/.test(sans(r.nom)) || biens.some(({ a }) => sans(r.nom).includes(sans(a.nom)))));
   return R;
 }
 // Un solde recopié aujourd'hui contient déjà ce qui était passé avant : on ne le compte pas une deuxième fois.
