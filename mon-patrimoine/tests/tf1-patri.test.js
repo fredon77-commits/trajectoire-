@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { monde, E, M, propres } from "./pepite-aide.js";
 const { demanderPlan, suivre, oublier } = await import("../app/js/services/cerveau.js"), { ACTIONS } = await import("../app/js/pepite/actions.js");
-const { finCredit } = await import("../app/js/calculs/fiche.js"), { netDepuis, positions, portefeuilles } = await import("../app/js/calculs/performance.js"), { synthese } = await import("../app/js/calculs/patrimoine.js"), { auj } = await import("../app/js/etat.js");
+const { possede } = await import("../app/js/calculs/possede.js"), { finCredit } = await import("../app/js/calculs/fiche.js"), { periode, positions, portefeuilles } = await import("../app/js/calculs/performance.js"), { synthese } = await import("../app/js/calculs/patrimoine.js"), { auj } = await import("../app/js/etat.js");
 
 const A = (id, classe, nom, o = {}) => ({ id, classe, nom, valeur: null, cout: null, quantite: null, prix: null, prixAchat: null, enveloppe: null, plateforme: "", maj: auj(), ...o }), T = (id, nom, quantite, prix, prixAchat, o = {}) => A(id, "action", nom, { quantite, prix, prixAchat, enveloppe: "pea", plateforme: "Courtier Boréal", ...o });
 const CTO = { enveloppe: "cto", plateforme: "Trade Republic" };
@@ -102,12 +102,12 @@ test("94 : « combien d'actions Nvidia j'ai ? » donne le nombre", async () => {
   await vu(["combien vaut nvidia ?"], /^Nvidia trade republic : 3 773 €/); await vu(["combien de courses il me reste ?"], /Courses/); await jamais(["combien d'actions nvidia je peux acheter avec 500 € ?", "combien d'essence j'ai ce mois-ci ?", "combien j'ai de charges ?"], /^Tu as \d+ (?:actions|parts)/);
 });
 
-test("96 : l'évolution du patrimoine est celle de l'écran", async () => {
-  chez(BOURSE()); const hier = new Date(Date.now() - 864e5), k = `${hier.getFullYear()}-${String(hier.getMonth() + 1).padStart(2, "0")}-${String(hier.getDate()).padStart(2, "0")}`, net = synthese(E().actifs).net; E().histo = [{ d: k, net: net - 141390, brut: net - 141390 }];
-  assert.equal(netDepuis(E().histo, net, "1j").g, 141390); const dit = `Depuis hier, ton patrimoine net a pris 1 413,90 €. Il est à ${propres((net / 100).toLocaleString("fr-FR"))} €, versements compris.`;
-  await pareil(["combien mon patrimoine a pris depuis hier ?", "mon patrimoine a bougé de combien depuis hier ?", "mon patrimoine a changé de combien depuis hier", "combien mon patrimoine a perdu depuis hier ?", "mon patrimoine a monté de combien aujourd'hui ?", "de combien mon patrimoine a augmenté depuis hier ?", "mon patrimoine a varié de combien depuis hier ?"], dit); await vu(["mon patrimoine a pris combien cette semaine ?"], /^Je n’ai rien d’aussi ancien\. Depuis le/);
-  await vu(["combien vaut mon patrimoine ?"], /^Ton patrimoine net est de/); await vu(["combien mes placements ont gagné depuis hier ?"], /^Tes placements, aujourd’hui/); await jamais(["mon patrimoine sera de combien dans un an ?", "pourquoi mon patrimoine a baissé depuis hier ?", "combien j'ai dépensé depuis hier ?"], /ton patrimoine net a/);
-  E().histo = []; await vu(["combien mon patrimoine a pris depuis hier ?"], /^Je ne peux pas encore te le dire/);
+test("96 : l'évolution du patrimoine est celle de la page, et rien au jour le jour", async () => {
+  chez(BOURSE()); const net = possede(E()).net, tout = `Tu possèdes ${propres((net / 100).toLocaleString("fr-FR"))} € en tout.`, r = periode(positions(E(), { vue: "biens" }), "achat"); assert.notEqual(r.g, null);
+  await vu(["combien mon patrimoine a pris depuis l'achat ?", "mon patrimoine a gagné combien depuis l'achat"], new RegExp(`^Depuis l’achat, tes biens ont (?:gagné|perdu) ${propres((Math.abs(r.g) / 100).toLocaleString("fr-FR", { minimumFractionDigits: r.g % 100 ? 2 : 0 }))} €, sans compter ce que tu as ajouté ou retiré\\. .*${tout.replace(/[.]/g, "\\.")}$`));
+  await pareil(["combien mon patrimoine a pris depuis hier ?", "mon patrimoine a bougé de combien depuis hier ?", "mon patrimoine a changé de combien depuis hier", "combien mon patrimoine a perdu depuis hier ?", "mon patrimoine a monté de combien aujourd'hui ?", "de combien mon patrimoine a augmenté depuis hier ?", "mon patrimoine a varié de combien depuis hier ?", "mon patrimoine a pris combien cette semaine ?"], `Je ne suis pas tes placements au jour le jour. Demande-moi sur un mois, sur un an, ou depuis l’achat. ${tout}`);
+  await vu(["combien vaut mon patrimoine ?"], /^Ton patrimoine net est de/); await vu(["combien mes placements ont gagné depuis hier ?"], /^Je ne suis pas tes placements au jour le jour/); await jamais(["mon patrimoine sera de combien dans un an ?", "pourquoi mon patrimoine a baissé depuis hier ?", "combien j'ai dépensé depuis hier ?"], /ton patrimoine net a/);
+  E().histo = []; await vu(["combien mon patrimoine a pris depuis hier ?"], /^Je ne suis pas tes placements au jour le jour/); await vu(["combien mon patrimoine a pris depuis l'achat ?"], /^Depuis l’achat, tes biens ont /);
 });
 
 test("111 : le crédit d'un autre bien ne remplace jamais celui de la maison", async () => {
@@ -126,7 +126,7 @@ test("un bien et son crédit portent le même mot : jamais l'un pour l'autre", a
 
 test("112 : « compte locatif » est un compte du mois, pas un logement", async () => {
   chez(LOUES(), () => { M().comptes.push({ id: "cl", personne: "p1", nom: "Compte locatif", solde: 124000 }); });
-  for (const q of ["mets le compte locatif à 1500 euros", "mon compte locatif est à 1500 euros", "compte locatif 1500", "il y a 1500 € sur le compte locatif", "j'ai 1500 sur mon compte locatif", "passe le compte locatif à 1500", "le solde du compte locatif est de 1500 €", "mon compte locatif est à 1500 maintenant"]) { assert.equal(await dire(q), "Compte locatif, 1 500 €", q); assert.deepEqual([plan.actions[0].nom, plan.actions[0].args.montant], ["solde", 150000], q); }
+  for (const q of ["mets le compte locatif à 1500 euros", "mon compte locatif est à 1500 euros", "compte locatif 1500", "il y a 1500 € sur le compte locatif", "j'ai 1500 sur mon compte locatif", "passe le compte locatif à 1500", "le solde du compte locatif est de 1500 €", "mon compte locatif est à 1500 maintenant"]) { assert.equal(await dire(q), "1 500 € sur « Compte locatif » : j’ouvre tes soldes, vérifie et valide", q); assert.deepEqual([plan.actions[0].nom, plan.actions[0].args.montant], ["solde", 150000], q); }
   await dire("mets le compte courant à 2000"); assert.deepEqual([plan.actions[0].nom, plan.actions[0].args.montant], ["solde", 200000]); await vu(["mon studio est à 97000", "mets le studio à 97000"], /^Studio rue des Tilleuls : 97 000 €$/); await vu(["le compte locatif est à combien ?"], /^Sur « Compte locatif », ton dernier solde est de 1 240 €/); await dire("si mon compte locatif passe à 1500 ?"); assert.deepEqual(ecrits(), []);
 });
 
@@ -144,7 +144,7 @@ test("115 : un studio, un T2, un parking entrent dans le patrimoine en le disant
 });
 
 test("119 : « combien j'ai en tout ? » donne les comptes et le patrimoine", async () => {
-  chez([MAISON(), CREDIT()]); const dit = "Sur ton compte, d’après ce qui est noté : 858 €. À côté, ton patrimoine net est de 142 541,40 € : 310 000 € de biens, moins 167 458,60 € de crédits.";
+  chez([MAISON(), CREDIT()]); const dit = "Sur ton compte, d’après ce qui est noté : 858 €. En tout, tu possèdes 143 399,40 € : 310 858 € de biens et de comptes, moins 167 458,60 € de crédits.";
   await pareil(["combien j'ai en tout ?", "j'ai combien en tout", "combien d'argent j'ai au total ?", "combien j'ai d'argent en tout ?", "cb j'ai en tout", "combien on a en tout ?", "en tout j'ai combien ?", "j'ai combien au total ?"], dit); await vu(["combien j'ai dépensé en tout ?"], /dépenses/); await vu(["combien j'ai de charges en tout ?"], /charges/); await vu(["combien j'ai sur mes comptes ?"], /858 € sur « Compte courant » aujourd’hui/); await vu(["j'ai combien de crédits en tout ?"], /^Tu dois encore|^Il te reste/);
   monde("simple", "budget"); oublier(); const r = await dire("combien j'ai en tout ?"); assert.match(r, /858 € sur « Compte courant » aujourd’hui/); assert.doesNotMatch(r, /patrimoine|épargne|placement/i);
 });
@@ -158,14 +158,14 @@ test("120 : « c'est quoi le mieux pour placer 50 euros par mois ? » ne parle p
 
 test("125 : « et les loyers ? » d'un bailleur parle de ses loyers", async () => {
   const loue = () => chez(LOUES(), () => { M().revenus.push({ id: "r8", nom: "Loyer studio", icone: "house", montant: 48000, etat: "avenir", compte: "cc", jour: 5 }, { id: "r9", nom: "Loyer T2", icone: "house", montant: 69000, etat: "avenir", compte: "cc", jour: 5 }); }); loue();
-  const dit = "Pas encore notés comme arrivés : Loyer studio 480 € (attendu le 5) et Loyer T2 690 € (attendu le 5). Quand l’un d’eux arrive, dis-moi « loyer studio arrivé » : je le coche."; await dire("mon salaire est arrivé"); assert.equal(await dire("> et les loyers ?"), dit); await pareil(["et les loyers ?", "les loyers sont arrivés ?", "j'ai reçu mes loyers ?", "et mes loyers ?", "les loyers sont tombés ?", "est-ce que les loyers sont passés ?", "mes loyers ils sont arrivés ou pas ?"], dit); await vu(["loyer studio arrivé"], /^Loyer studio, 480 € : arrivé/);
+  const dit = "Pas encore notés comme arrivés : Loyer studio 480 € (attendu le 5) et Loyer T2 690 € (attendu le 5). Quand l’un d’eux arrive, dis-moi « loyer studio arrivé » : je le note."; await dire("mon salaire est arrivé"); assert.equal(await dire("> et les loyers ?"), dit); await pareil(["et les loyers ?", "les loyers sont arrivés ?", "j'ai reçu mes loyers ?", "et mes loyers ?", "les loyers sont tombés ?", "est-ce que les loyers sont passés ?", "mes loyers ils sont arrivés ou pas ?"], dit); await vu(["loyer studio arrivé"], /^Loyer studio, 480 € : arrivé/);
   M().revenus.find((x) => x.id === "r8").etat = "inclus"; await vu(["et les loyers ?"], /^Loyer studio 480 € : c’est arrivé\. Pas encore noté comme arrivé : Loyer T2 690 €/); M().revenus.find((x) => x.id === "r9").etat = "inclus"; await vu(["et les loyers ?"], /^Oui, ils sont notés comme arrivés/);
   await vu(["c'est quoi un loyer ?", "c'est quoi les loyers ?"], /occuper un logement/); await vu(["et le loyer ?"], /^Loyer : 600 €\. C’est noté comme payé\.$/); await vu(["le loyer est passé ?"], /^Loyer : 600 €/); monde("simple", "patrimoine"); M().charges = []; oublier(); await vu(["et les loyers ?"], /occuper un logement/);
 });
 
 test("une hésitation, un projet, l'argent d'un autre : rien n'est écrit", async () => {
   chez([...BOURSE(), ...LOUES(), CREDIT()]);
-  for (const q of ["je pense vendre mon studio 95000", "si je vends 10 nvidia à 172", "mon frère a acheté 15 airbus à 172", "j'hésite à acheter 10 apple à 230", "j'aurais dû vendre lvmh à 700", "le studio de mon frère vaut 95000", "lvmh est à 552 ?", "mon T2 vaut 148000 ?", "il me reste 87500 à rembourser sur le T2 ?"]) { await dire(q); assert.deepEqual(ecrits(), [], q); }
+  for (const q of ["je pense vendre mon studio 95000", "si je vends 10 nvidia à 172", "mon frère a acheté 15 airbus à 172", "j'hésite à acheter 10 apple à 230", "j'aurais dû vendre lvmh à 700", "le studio de mon frère vaut 95000", "l'appart de mes parents vaut 200000", "la maison de ma soeur vaut 310000", "le studio de ma mère est à 95000", "lvmh est à 552 ?", "mon T2 vaut 148000 ?", "il me reste 87500 à rembourser sur le T2 ?"]) { await dire(q); assert.deepEqual(ecrits(), [], q); }
 });
 
 test("« c'est quoi pour toi ? », « c'est quel crédit ? » : la réponse avec ses mots", async () => {

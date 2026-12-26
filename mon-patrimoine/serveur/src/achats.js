@@ -5,7 +5,7 @@ import { base64url, HEURE, indisponible, invalide, iso, JOUR, MINUTE, sha256 } f
 import { compter, limiter } from "./limites.js";
 
 const JETONS_GOOGLE = "https://oauth2.googleapis.com/token";
-const API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications";
+export const API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications";
 const PORTEE = "https://www.googleapis.com/auth/androidpublisher";
 // « Annulé » veut dire : ne se renouvellera pas, mais reste ouvert jusqu'à la date payée.
 const ETATS_ACTIFS = ["SUBSCRIPTION_STATE_ACTIVE", "SUBSCRIPTION_STATE_IN_GRACE_PERIOD", "SUBSCRIPTION_STATE_CANCELED"];
@@ -43,8 +43,20 @@ export async function verifierAchat({ env, db, corps, compte, ip }) {
     if (!c.ok) console.error("google confirmation", c.status);
   }
 
+  await noterAccord(db, corps.accord, await sha256(jetonAchat), actif ? expire : null);
   if (compte) await noterAbonnement(db, compte, await sha256(jetonAchat), actif ? expire : null);
-  return { actif, expire: iso(expire), renouvelle };
+  // debut : le jour de l'achat, d'où part le droit de changer d'avis. formule : « mensuel » ou « annuel », comme dans la Play Console.
+  const formule = lignes.map((l) => l.offerDetails?.basePlanId).find((f) => /^[a-z0-9-]{1,63}$/.test(f ?? "")) ?? null;
+  return { actif, expire: iso(expire), renouvelle, debut: iso(Date.parse(achat.startTime) || 0), ...(formule ? { formule } : {}) };
+}
+
+/** La preuve de l'accord sur les conditions : version, moment et empreinte du texte, liés à l'empreinte de l'achat. Ni nom, ni mail. */
+async function noterAccord(db, accord, achat, fin) {
+  const quand = Date.parse(accord?.date);
+  if (!/^[\w.]{1,12}$/.test(accord?.version ?? "") || !quand || quand > Date.now() + JOUR) return;
+  const texte = /^[0-9a-f]{64}$/.test(accord.empreinte ?? "") ? accord.empreinte : null;
+  await db.prepare("INSERT INTO accords (achat, version, texte, accepte, recu, fin) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (achat, version) DO UPDATE SET fin = MAX(fin, excluded.fin)")
+    .bind(achat, accord.version, texte, quand, Date.now(), fin ?? Date.now()).run();
 }
 
 /** Un abonnement donne ses avantages à un seul profil : le dernier qui l'a présenté. */
@@ -70,7 +82,7 @@ async function achatInconnu(reponse) {
 
 let acces = { pour: null, jeton: null, fin: 0 };
 
-async function appelerGoogle(env) {
+export async function appelerGoogle(env) {
   const service = compteDeService(env);
   if (acces.pour !== service.client_email || acces.fin < Date.now()) {
     const r = await joindre(JETONS_GOOGLE, {

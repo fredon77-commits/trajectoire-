@@ -2,8 +2,13 @@
 const mem = {}; Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } } });
 globalThis.window ??= globalThis; globalThis.addEventListener ??= () => {}; globalThis.matchMedia ??= () => ({ matches: true });
 globalThis.document ??= { addEventListener() {}, documentElement: { toggleAttribute() {}, setAttribute() {}, dataset: {} }, querySelector: () => null, getElementById: () => null };
-const etat = await import("../app/js/etat.js"), { cleMois, mettreComptes } = await import("../app/js/calculs/budget.js");
+const etat = await import("../app/js/etat.js"), { cleMois, mettreComptes, nouvellePhoto } = await import("../app/js/calculs/budget.js");
 export const E = () => etat.E, M = () => etat.M(), CLE = cleMois();
+/** La personne regarde la feuille « Mettre à jour mes soldes » que Pépite vient de remplir, et valide. La feuille elle-même a ses essais à part. */
+export function feuilleValidee(ecran) {
+  if (ecran?.[0] !== "soldes-dits") return; const { mois, ...V } = ecran[1], m = etat.E.mois[mois]; feuilleValidee.dits = Object.keys(V); for (const id of Object.keys(V)) if (!m.comptes.some((c) => c.id === id)) throw new Error(`compte inconnu : ${id}`);
+  const n = nouvellePhoto(m, { ...etat.soldesDuJourDe(m), ...V }, []); etat.E.mois[mois] = { ...n, comptes: n.comptes.map((c) => ({ ...c, soldeLe: etat.auj() })) };
+}
 export const propres = (s) => String(s ?? "").replace(/[\u00a0\u202f]/g, " ");
 const L = (id, nom, montant, o = {}) => ({ id, nom, icone: "receipt", montant, etat: "avenir", compte: "cc", ...o }), P = (id, nom, budget, o = {}) => ({ id, nom, icone: "tag", budget, compte: "cc", ops: [], ...o });
 /** vide : rien n'est rempli. simple : un compte, un mois généré. couple : trois comptes, deux personnes. riche : le parcours complet. */
@@ -34,7 +39,8 @@ export function court({ nom, args }) {
   if (!Object.hasOwn(registre.ACTIONS, nom)) return `INCONNUE ${nom}`; const p = registre.ACTIONS[nom].preparer(args, etat.E), compte = args.compte && (M().comptes.find((c) => c.id === args.compte)?.id ?? args.compte);
   if (!p.ok) return p.hors ? "hors parcours" : p.question ? `?${p.question.champ}` : `non ${nom}`;
   const plus = [args.jour && `j${args.jour}`, compte && !/^(solde|compte-)/.test(nom) && `@${compte}`, args.passee === true && nom === "ligne-mettre" && "passé", args.passee === false && nom === "ligne-mettre" && "à venir", /ce mois-ci seulement/.test(p.detail) && "une fois"].filter(Boolean).map((x) => ` ${x}`).join("");
-  if (nom === "ligne-mettre") return `${p.liste} ${p.nom} ${p.montant === null ? "" : p.montant / 100}`.trim() + plus; if (nom === "depense-noter") return `dépense ${p.montant / 100} ${p.detail}${p.nom === p.detail ? "" : ` (${p.nom})`}${args.date && args.date !== etat.auj() ? " avant" : ""}${plus}`;
+  const poste = String(p.detail || "").replace(/, (?:le \d|déjà comptée|pas encore sortie).*$/, ""); // la carte dit aussi le jour, et si le solde compte déjà la dépense
+  if (nom === "ligne-mettre") return `${p.liste} ${p.nom} ${p.montant === null ? "" : p.montant / 100}`.trim() + plus; if (nom === "depense-noter") return `dépense ${p.montant / 100} ${poste}${p.nom === poste ? "" : ` (${p.nom})`}${args.date && args.date !== etat.auj() ? " avant" : ""}${plus}`;
   return `${nom} ${COURT[nom]?.(args, p) ?? Object.values(args).join(" ")}`.trim() + (["compte-ajouter"].includes(nom) ? "" : plus);
 }
 /** Ce que Pépite comprend, en une ligne. Une phrase non comprise donne « rien ». */

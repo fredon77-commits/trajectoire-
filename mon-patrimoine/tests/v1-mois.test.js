@@ -52,7 +52,7 @@ test("14 : jamais une étape vide, incomplète ou douteuse, et « validerRemplie
   le(2026, 10, 20); poser("epargne", "2026-10", dicte({ charges: [], depenses: [P("c", "Courses", 30000), P("r", "Restaurant", null)], revenus: [L("s", "Salaire", 142000, null)] })); const t = ecran(); assert.match(t, /2 postes · encore 300 €, 1 budget sans montant À compléter/); assert.match(t, /1 revenu à confirmer À compléter/);
   assert.deepEqual(Etapes.validerRemplies(), { faites: ["comptes"], restent: [{ etape: "charges", manque: "" }, { etape: "depenses", manque: "1 budget sans montant" }, { etape: "revenus", manque: "1 revenu à confirmer" }, { etape: "matelas", manque: "Choisis ton matelas" }] });
   poser("budget", "2026-10", dicte({ comptes: [{ id: "cc", personne: "p1", nom: "C", solde: null }] })); assert.deepEqual(Etapes.validerRemplies().faites, [], "sans solde, rien"); assert.doesNotMatch(ecran(), /Valider ce qui/);
-  poser("budget", "2026-10", dicte({ charges: [L("l", "Loyer", 62000000, "avenir")] })); assert.match(ecran(), /À vérifier/); assert.deepEqual(Etapes.validerRemplies().faites, ["comptes", "depenses", "revenus"], "un loyer de 620 000 € se regarde d'abord"); assert.equal(M().partiel, true, "le 20, ce sont des dépenses de fin de mois");
+  poser("budget", "2026-10", dicte({ charges: [L("l", "Loyer", 62000000, "avenir")] })); assert.match(ecran(), /À vérifier/); assert.deepEqual(Etapes.validerRemplies().faites, ["comptes", "depenses", "revenus"], "un loyer de 620 000 € se regarde d'abord"); assert.match(M().partiel, /^2026-10-20$/, "le 20, ce sont des dépenses de fin de mois");
 });
 
 // --- 27 -------------------------------------------------------------------------------------------
@@ -61,7 +61,7 @@ const JAN = (x = {}) => ({ ...mois("2026-10"), cle: "2027-01", genere: null, eta
 test("27 : « encore 100 € d'ici le 31 » laisse 100 € à sortir, en plus de ce qui est déjà payé", async () => {
   for (const [v, fin] of [["100", 257495], ["300", 237495]]) {
     le(2027, 1, 12); poser("epargne", "2027-01", JAN()); nav.page = "etape"; nav.p = { v: "depenses" }; assert.match(net(Etapes.etape()), /Total d’ici le 31 0 €/, "ce qui est déjà payé n'est pas « d'ici le 31 »"); assert.match(net(Etapes.etape()), /déjà 139,59 € payés/);
-    faire("ligne-montant", { l: "depenses", v: "c" }, el(v)); assert.match(net(Etapes.etape()), new RegExp(`Total d’ici le 31 ${v} €`)); faire("depenses-zero", {}); faire("valider-etape", {}, el()); assert.equal(M().partiel, true); M().etapes = { ...OK }; M().genere = Date.now();
+    faire("ligne-montant", { l: "depenses", v: "c" }, el(v)); assert.match(net(Etapes.etape()), new RegExp(`Total d’ici le 31 ${v} €`)); faire("depenses-zero", {}); faire("valider-etape", {}, el()); assert.match(M().partiel, /^2027-01-12$/); M().etapes = { ...OK }; M().genere = Date.now();
     nav.page = "mois"; nav.p = {}; assert.equal(Etat.B().finApres, fin, `${v} €`); assert.equal(Etat.B().resteBudgets, +v * 100); assert.doesNotMatch(ecran(), /de trop/); await new Promise((f) => setTimeout(f, 480)); // le temps du petit « OK »
   }
 });
@@ -81,7 +81,7 @@ const A = (id, classe, nom, o) => ({ id, classe, nom, valeur: null, cout: null, 
 const BIENS = () => [A("b", "compte-courant", "Banque Soleil", { valeur: 487000, maj: "2026-10-02" }), A("k1", "credit-immo", "Crédit maison", { valeur: 15000000, mensualite: 78000 }), A("k2", "credit-immo", "Crédit studio", { valeur: 8000000, mensualite: 54000 }), A("i", "locatif", "Studio", { valeur: 11000000, ops: [{ id: "o1", d: "2026-08-04", t: "revenu", montant: 60000 }, { id: "o2", d: "2026-10-01", t: "revenu", montant: 62000 }] })];
 const neuve = (x = {}) => mois("2026-10", { genere: null, etapes: {}, comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: null }], ...x });
 test("25 : solde, crédits et loyer connus dans Patrimoine se reprennent d'un geste, à vérifier, et ça s'annule", () => {
-  le(2026, 10, 3); poser("patrimoine", "2026-10", neuve()); E().actifs = BIENS(); const t = ecran(); assert.match(t, /Reprendre un solde, 2 mensualités et un loyer de ton patrimoine/); assert.match(t, /Banque Soleil 4 870 € \(vu le 2 oct\.\), Crédit maison 780 €, Crédit studio 540 €, Loyer perçu 620 € \(reçu le 1 oct\.\)/);
+  le(2026, 10, 3); poser("patrimoine", "2026-10", neuve()); E().actifs = BIENS(); const t = ecran(); assert.match(t, /Reprendre un solde, 2 mensualités et un loyer de ton patrimoine/); assert.match(t, /Banque Soleil 4 870 € \(vu le 2 oct\.\), Crédit maison 780 €, Crédit studio 540 €, Loyer perçu 620 € \(reçu le 1er oct\.\)/);
   assert.equal(M().charges.length, 0, "rien n'est repris en silence"); faire("reprendre", {}); assert.deepEqual(M().comptes.map((c) => [c.nom, c.solde, c.soldeLe]), [["Banque Soleil", 487000, "2026-10-02"]]); assert.deepEqual(M().charges.map((c) => [c.nom, c.montant, c.etat, c.jour]), [["Crédit maison", 78000, "avenir", undefined], ["Crédit studio", 54000, "avenir", undefined]]);
   assert.deepEqual(M().revenus.map((r) => [r.nom, r.montant, r.etat, r.jour]), [["Loyer perçu", 62000, null, undefined]]); assert.deepEqual(M().etapes, {}, "la personne valide elle-même"); assert.doesNotMatch(ecran(), /Reprendre/); assert.match(ui.bulleVue(), /bulle-annuler/);
 });
@@ -105,7 +105,7 @@ test("15 : « Tout effacer » et la fiche sur les données ne parlent pas de pat
 });
 test("16 : la première saisie des charges n'est pas « en moins sur un an »", async () => {
   const { bouge, phrase } = await import("../app/js/ecrans/bouge.js"), { comparer } = await import("../app/js/calculs/effets.js"); le(2026, 10, 3); poser("budget", "2026-10", mois("2026-10", { genere: null, etapes: {} }));
-  const voir = (f) => net(bouge(comparer(E(), f).lignes)), k = (F) => F.mois["2026-10"]; assert.match(voir((F) => { k(F).charges = [L("l", "Loyer", 25000, "avenir"), L("m", "Mutuelle", 5106, "avenir")]; }), /Tes charges sur un an 3 612,72 €/); assert.match(voir((F) => { k(F).revenus = [L("s", "Salaire", 142000, "avenir")]; }), /Tes revenus sur un an 17 040 €/);
+  const voir = (f) => net(bouge(comparer(E(), f).lignes)), k = (F) => F.mois["2026-10"]; assert.match(voir((F) => { k(F).charges = [L("l", "Loyer", 25000, "avenir"), L("m", "Mutuelle", 5106, "avenir")]; }), /Tes charges sur un an 3 612,72 €/); assert.match(voir((F) => { k(F).revenus = [L("s", "Salaire", 142000, "avenir")]; }), /Tes revenus du mois/); assert.doesNotMatch(voir((F) => { k(F).revenus = [L("s", "Salaire", 142000, "avenir")]; }), /sur un an/);
   const deux = (F) => { k(F).charges = [L("l", "Loyer", 25000, "avenir")]; k(F).revenus = [L("s", "Salaire", 142000, "avenir")]; }; assert.doesNotMatch(voir(deux), /sur un an/); assert.doesNotMatch(phrase("Noté", comparer(E(), deux).lignes), /sur un an/);
   M().charges = [L("l", "Loyer", 25000, "avenir")]; assert.match(voir((F) => { k(F).charges = [...k(F).charges, L("n", "Streaming", 1000, "avenir")]; }), /En moins sur un an 120 €/, "un ajout ensuite pèse bien en moins");
 });

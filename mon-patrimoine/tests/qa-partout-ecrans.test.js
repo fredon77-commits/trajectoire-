@@ -39,8 +39,8 @@ test("la bulle « Annuler » attend sous une feuille ouverte après elle, et rev
   ui.dire("Il manque un montant.", { ton: "non" }); assert.match(ui.bulleVue(), /Il manque un montant/); assert.doesNotMatch(ui.bulleVue(), /bulle-annuler/);
   ui.nav.feuilles = []; assert.match(ui.bulleVue(), /bulle-annuler/); ui.taire();
 });
-test("Pépite et la pastille du micro sont dans l'en-tête de chaque feuille", () => {
-  monde("riche"); const f = ui.feuille("Titre", "corps"); assert.match(f, /data-a="pepite"/); assert.match(f, /micro-ouvert/); assert.match(f, /data-a="fermer"/);
+test("Pépite est dans l'en-tête de chaque feuille, et aucune pastille n'y annonce un micro ouvert en fond", () => {
+  monde("riche"); const f = ui.feuille("Titre", "corps"); assert.match(f, /data-a="pepite"/); assert.doesNotMatch(f, /micro/); assert.match(f, /data-a="fermer"/);
 });
 test("le contexte suit la feuille la plus haute qui porte sur quelque chose", () => {
   Object.assign(ui.nav, { page: "actif", p: { v: "a2" }, feuilles: [] }); assert.equal(ui.ouvertSur().actif, "a2");
@@ -73,8 +73,8 @@ const { bouge, phrase, champArgent } = await import("../app/js/ecrans/bouge.js")
 const haute = () => propres(ui.nav.feuilles.filter((f) => !f.sort).at(-1)?.vue() || ""), seul = () => { ui.taire(); ui.nav.feuilles = []; }, saisir = (i, v, d = {}) => { const el = champ("", { i, euro: "true", ...d }); el.value = v; ui.faire(i, el.dataset, el); return propres(el.value); };
 const L6 = [{ cle: "quantite", nom: "ETF Monde", avant: 10, apres: 5, unite: "parts" }, { cle: "encaisse", nom: "Gain encaissé", avant: 0, apres: 12000, unite: "eur" }, { cle: "net", nom: "Patrimoine net", avant: 100000, apres: 100000, unite: "eur" }, { cle: "impot", nom: "Impôt", avant: null, apres: 3600, unite: "eur", estime: true }, { cle: "x", nom: "Espèces", avant: null, apres: 60000, unite: "eur" }, { cle: "y", nom: "Sixième", avant: 1, apres: 2, unite: "parts" }];
 
-test("la carte montre avant et après, cinq lignes puis « Voir tout », et dit « estimation » près d'un impôt", () => {
-  monde("riche"); const t = propres(bouge(L6, "essai")); assert.equal(t.match(/<li/g).length, 5); assert.match(t, /Voir tout \(6\)/); assert.match(t, /10.*devient.*5/s); assert.match(t, /1 000 €<\/b><small>ne change pas/); assert.match(t, /Impôt<\/b><em>estimation/);
+test("la carte montre avant et après, trois lignes puis « Voir tout », et dit « estimation » près d'un impôt", () => {
+  monde("riche"); const t = propres(bouge(L6, "essai")); assert.equal(t.match(/<li/g).length, 3); assert.match(t, /Voir tout \(6\)/); assert.match(t, /10.*devient.*5/s); assert.match(t, /1 000 €<\/b><small>ne change pas/); assert.match(t, /Impôt<\/b><em>estimation/);
   ui.faire("bouge-tout", { v: "essai" }); assert.equal(propres(bouge(L6, "essai")).match(/<li/g).length, 6); assert.equal(bouge([], "vide"), "");
 });
 test("la carte se lit en une phrase, sans ce qui n'a pas bougé", () => { const t = propres(phrase("Vente, ETF Monde", L6)); assert.match(t, /^Vente, ETF Monde : etf monde passe à 5, 120 € de gain et impôt estimé à 36 €\.$/); });
@@ -93,13 +93,13 @@ test("la recherche connaît les surnoms, pardonne une faute, et ne trouve pas n'
   const A = [{ id: "b", classe: "bitcoin", nom: "Mes pièces", quantite: 1, prix: 5 }, { id: "p", classe: "etf", nom: "ETF Monde", quantite: 1, prix: 5, enveloppe: "pea" }, { id: "l", classe: "livret-a", nom: "Livret A", valeur: 5 }], noms = (q) => { const r = chezMoi(q, A); return (Array.isArray(r) ? r : [...(r.surs || []), ...(r.proches || [])]).map((x) => (x.a || x).id); };
   assert.deepEqual(noms("btc"), ["b"]); assert.ok(noms("pea").includes("p")); assert.ok(noms("livert").includes("l"), "petite faute"); assert.deepEqual(noms("zzzzzz"), []);
 });
-test("neuf périodes, et une ligne sans prix n'affiche ni 0 € ni gain", () => {
-  assert.deepEqual(P.PERIODES.map((p) => p[0]), ["1j", "7j", "1m", "3m", "an", "1a", "5a", "10a", "achat"]); monde("riche"); E().actifs = [{ id: "z", classe: "action", nom: "Action", quantite: 12 }];
+test("cinq périodes au plus, et une ligne sans prix n'affiche ni 0 € ni gain", () => {
+  assert.deepEqual(P.PERIODES.map((p) => p[0]), ["1m", "1a", "5a", "10a", "achat"]); monde("riche"); E().actifs = [{ id: "z", classe: "action", nom: "Action", quantite: 12 }];
   const t = propres(P.ligneActif(P.position("z"), "1m")); assert.match(t, /prix à noter/i); assert.doesNotMatch(t, /\b0 €/);
 });
 test("le plan du mois est rangé par plateforme et dit toujours ce qui manque", () => {
   monde("riche"); const l = (id, plateforme, montant, fait) => ({ id, nom: id, enveloppe: "pea", plateforme, montant, fait, poche: "monde", actif: null }), m = M(); m.plan = { montant: 30000, valide: true, lignes: [l("A", "Courtier Exemple", 12000, true), l("B", "Courtier Exemple", 8000, false), l("C", "Banque Exemple", 10000, false)], dernier: { cle: "2026-11", faits: 2, sur: 3, place: 20000 } };
-  const t = propres(plan()); assert.equal(t.match(/class="pl-bloc"/g).length, 2); assert.match(t, /Courtier Exemple<\/h2><span>200 € · 1 sur 2 faits/); assert.match(t, /Il manque 180 €/); assert.match(t, /En novembre : 200 € placés, 2 sur 3/);
+  const t = propres(plan()); assert.equal(t.match(/class="pl-bloc"/g).length, 2); assert.match(t, /Courtier Exemple<\/h2><span>200 €, 1 sur 2 faits/); assert.match(t, /Encore 2 versements à faire, il manque 180 €/); assert.match(t, /En novembre : 200 € placés, 2 sur 3/);
   m.plan.valide = false; m.plan.lignes[2].montant = 4000; assert.match(propres(plan()), /pl-reste.*Il manque 60 €.*Ajuster/s);
 });
 test("ventes crypto : deux années au moins, et ce qui est prévu ou à vérifier compte dans l'alerte", () => {

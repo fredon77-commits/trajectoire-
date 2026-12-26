@@ -1,0 +1,65 @@
+# deja-dans-mon-solde
+ma dépense est déjà partie de mon compte, elle compte deux fois ?
+j'ai noté mes courses mais la banque les a déjà débitées, ça compte double ?
+le solde que j'ai mis compte déjà cette dépense, je réponds quoi ?
+ça veut dire quoi « la compte déjà » quand je note une dépense
+quand je note une dépense on me demande si mon solde la compte déjà
+j'ai peur que l'appli retire deux fois ma dépense
+est-ce que la dépense va être enlevée deux fois de mon compte
+j'ai déjà payé et mon solde est à jour, je note quand même la dépense ?
+faut il noter une depense deja debitee
+oui déjà partie ou pas encore, je choisis quoi ?
+ma carte n'est pas encore passée à la banque je mets quoi
+je me suis trompé j'ai mis déjà partie alors que non
+la question deja partie je comprend pas
+si j'ai recopié mon solde ce matin et payé hier, ça fait doublon ?
+depense deja preleve elle se deduit encore ?
+! j'ai été débité deux fois par le magasin
+! le commerçant m'a prélevé deux fois la même somme
+! j'ai deux lignes loyer en double
+# paye-en-plusieurs-fois
+ma paye arrive en plusieurs fois, je la note comment ?
+je reçois mon salaire en deux fois comment je fais
+mon patron me donne un acompte puis le reste, je note quoi
+j'ai touché la moitié de ma paye, l'autre arrive plus tard
+comment noter un revenu reçu en partie
+mes indemnités tombent en trois versements je mets une ou trois lignes
+j'ai reçu qu'une partie de mon chômage pour l'instant
+le bouton j'en ai reçu une partie ça sert à quoi
+la caf m'a versé une partie seulement, où je l'écris dans l'appli
+salaire verser en 2 fois
+j'attends encore le reste de ma paye, ça change mon reste ?
+un client a payé la moitié de la facture je note comment
+acompte recu le 15 et solde le 30, comment le mettre dans l'appli
+le reste de ma paye n'est jamais venu je corrige où
+! comment demander un acompte à mon employeur
+! payer en plusieurs fois sans frais
+! mon patron ne m'a pas payé
+# debite-deux-fois
+j'ai été débité deux fois par le magasin
+le commerçant m'a prélevé deux fois la même somme
+j'ai été prélevé deux fois
+on m'a débité deux fois le même achat
+mon abonnement a été prélevé deux fois ce mois-ci, je fais quoi
+le magasin a passé ma carte deux fois
+paiement en double sur mon relevé comment me faire rembourser
+edf m'a prélevé en double
+deux fois le meme debit sur mon compte
+j'ai payé deux fois la même facture
+double prélèvement de mon assurance
+! ma dépense compte deux fois dans l'appli
+! j'ai deux lignes loyer en double dans l'appli
+! c'est quoi un prélèvement
+# action
+loyer studio arrivé
+loyer du studio tombé
+salaire arrivé
+paye tombée
+caf arrivée ce matin
+pension arrivée
+loyer du T2 reçu
+# inconnu
+combien coûte une mutuelle ?
+c'est combien une mutuelle pour deux
+ça coûte combien une assurance habitation
+quel prix pour une mutuelle senior

@@ -1,6 +1,7 @@
 // Starflit 1.0 : le cerveau de Pépite, montré agent par agent. On tape une phrase, chacun dit ce qu'il en fait. Rien n'est noté, rien ne sort du téléphone.
 import { h, ico, agir, aller, bouton, pastille, rendre, faire, vibrer } from "../ui.js";
 import { pepite } from "../pepite.js";
+import { appareil } from "../grand.js";
 import { equipe, observer } from "../services/equipe.js";
 import { parcours } from "../etat.js";
 
@@ -9,7 +10,7 @@ const essais = () => [parcours() === "patrimoine" ? "cest koi un pea" : "cb il m
 export const NOM_CERVEAU = "Starflit 1.0";
 export function starflit() {
   const R = V.R;
-  return `<section class="page-starflit"><div class="sf-tete">${pepite({ t: 76, humeur: "content" })}<div><h1>${NOM_CERVEAU}</h1><p class="doux">Le cerveau de Pépite, dans ton téléphone.</p></div></div>
+  return `<section class="page-starflit"><div class="sf-tete">${pepite({ t: 76, humeur: "content" })}<div><h1>${NOM_CERVEAU}</h1><p class="doux">Le cerveau de Pépite, dans ton ${appareil()}.</p></div></div>
   <p>Quand tu me parles, huit petits agents travaillent ensemble. Chacun a son métier, et ils ne se servent pas d’internet.</p>
   <form class="carte sf-essai" data-s="sf-voir"><label class="champ"><span class="et">Regarde-les travailler</span><input class="saisie" name="q" maxlength="200" autocomplete="off" enterkeyhint="go" placeholder="Écris une phrase" value="${h(V.phrase)}" data-i="sf-phrase"></label>
   <div class="puces">${essais().map((t) => `<button type="button" class="puce" data-a="sf-essai" data-v="${h(t)}">${h(t)}</button>`).join("")}</div><button class="btn plein large" ${V.phrase.trim() && !V.attente ? "" : 'aria-disabled="true"'}>Voir l’équipe au travail</button><small>C’est un essai : rien n’est noté.</small></form>

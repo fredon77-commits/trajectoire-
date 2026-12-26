@@ -534,9 +534,9 @@ test("une rafale est arrêtée avant même la base de données", async () => {
 
 test("santé : ce qui est branché, sans rien dévoiler", async () => {
   const b = monter();
-  assert.deepEqual((await b.envoyer("GET", "/sante")).services, { assistant: true, moderation: true, secondAvis: true, achats: false });
+  assert.deepEqual((await b.envoyer("GET", "/sante")).services, { assistant: true, moderation: true, secondAvis: true, achats: false, salon: true, accuses: false });
   const c = monter({ sansCle: true });
-  assert.deepEqual((await c.envoyer("GET", "/sante")).services, { assistant: false, moderation: true, secondAvis: false, achats: false });
+  assert.deepEqual((await c.envoyer("GET", "/sante")).services, { assistant: false, moderation: true, secondAvis: false, achats: false, salon: true, accuses: false });
 });
 
 test("rien d'interdit par Cloudflare au démarrage : ni hasard, ni réseau, ni minuterie", () => {

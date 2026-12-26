@@ -118,9 +118,9 @@ test("dans le rouge : ce qui est tenable par jour, jamais négatif", () => {
   const j = new Date(2026, 11, 23), m = { ...moisVide("2026-12"), genere: 1, comptes: [compte("a", 20000)], depenses: [{ id: "c", budget: 40000, ops: [], compte: "a" }] }, b = bilan(m); assert.equal(b.fin, -20000); assert.equal(b.sansDepenser, 20000); assert.equal(Bu.tenable(b, "2026-12", j), 2200, "200 € sur 9 jours : 22 €, à l'euro inférieur");
   const pire = bilan({ ...m, comptes: [compte("a", -5000)] }); assert.equal(pire.sansDepenser, -5000); assert.equal(Bu.tenable(pire, "2026-12", j), 0); assert.equal(Bu.tenable(b, "2026-11", j), 0);
 });
-test("revenu en retard : seuls comptent ceux qui auraient dû arriver", () => {
+test("revenu en retard : dès qu’il y en a un, on retire tout ce qui n’est pas arrivé", () => {
   const j = new Date(2026, 11, 23), m = { ...cas(), revenus: [{ montant: 21000, etat: "avenir" }, { montant: 5000, etat: null, jour: 10 }, { montant: 700, etat: "avenir", jour: 28 }, { montant: 9, etat: "passe" }, { montant: 9, etat: "inclus" }] };
-  assert.equal(Bu.enRetard(m, j), 26000); assert.equal(Bu.enRetard({ ...m, cle: "2027-01" }, j), 0, "un mois à venir n'est pas en retard");
+  assert.equal(Bu.enRetard(m, j), 26700); assert.equal(Bu.enRetard({ ...m, revenus: m.revenus.slice(2) }, j), 0, "rien en retard : rien à dire"); assert.equal(Bu.enRetard({ ...m, cle: "2027-01" }, j), 0, "un mois à venir n'est pas en retard");
 });
 test("montant étonnant : repère large, ou trois fois le mois d'avant et 50 € de plus", () => {
   assert.equal(Bu.etonnant(85000, { repere: 500 }), true); assert.equal(Bu.etonnant(12000, { repere: 500 }), false); assert.equal(Bu.etonnant(12000, { avant: 3000 }), true); assert.equal(Bu.etonnant(4000, { avant: 1000 }), false); assert.equal(Bu.etonnant(null, { repere: 1 }), false); assert.equal(Bu.etonnant(99900000), false);

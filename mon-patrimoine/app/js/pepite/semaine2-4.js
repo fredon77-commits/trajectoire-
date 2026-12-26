@@ -50,7 +50,7 @@ const enClair = (L) => (L.length < 2 ? L.join("") : `${L.slice(0, -1).join(", ")
 /** « Les deux assurances sont passées », « la mutuelle a été prélevée avant-hier » : ce sont ces charges-là, et elles sont payées. */
 function passees(phrase, s, E) {
   if (/\?|\d+[.,]\d|€/.test(phrase)) return null; const m = mois(E), z = DEVRAIT.exec(s), Z = z ? trouverLignes(z[1], m).filter((y) => y.sur && !y.x.fin) : [];
-  if (Z.length === 1 && Z[0].l === "charges") return dit(passe(Z[0].x) ? `« ${Z[0].x.nom} » est déjà notée comme passée.` : `« ${Z[0].x.nom} » est encore à venir dans ton mois. Je ne la coche pas sans être sûre : regarde ton compte, puis dis-moi « ${Z[0].x.nom} est passée ».`);
+  if (Z.length === 1 && Z[0].l === "charges") return dit(passe(Z[0].x) ? `« ${Z[0].x.nom} » est déjà notée comme passée.` : `« ${Z[0].x.nom} » est encore à venir dans ton mois. Je ne la note pas sans être sûre : regarde ton compte, puis dis-moi « ${Z[0].x.nom} est passée ».`);
   const x = EST.exec(s) || ACTIF.exec(s) || SEUL.exec(s); if (!x || VAGUE.test(x[3]) || / (?:et|pas|plus|jamais|puis) | (?:pas|plus|jamais)$/.test(` ${x[3]}`)) return null;
   const quand = `${x[1] || ""}${x[4] || ""}`, n = NB[x[2]] || 0, actif = !EST.test(s); if (actif && !quand && !n && !/s$/.test(x[3])) return null;
   const sur = trouverLignes(x[3], m).filter((y) => y.sur && !y.x.fin), W = x[3].split(" ").map((w) => (w.length > 3 ? w.replace(/s$/, "") : w)), T = m.charges.filter((c) => { const K = nu(c.nom).split(" ").map((w) => w.replace(/s$/, "")); return W.every((w) => K.includes(w)); });

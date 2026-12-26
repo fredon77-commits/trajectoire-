@@ -2,7 +2,7 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 mock.timers.enable({ apis: ["Date"], now: new Date("2027-01-05T10:00:00") });
-await import("./pepite-aide.js"); const etat = await import("../app/js/etat.js"), { fil } = await import("./pepite-fil.js"), { loyersAttendus } = await import("../app/js/calculs/rapporte.js"), { biensPayes } = await import("../app/js/calculs/loyers.js"), { simuler } = await import("../app/js/calculs/effets.js");
+await import("./pepite-aide.js"); const etat = await import("../app/js/etat.js"), { fil } = await import("./pepite-fil.js"), { biensPayes } = await import("../app/js/calculs/loyers.js"), { simuler } = await import("../app/js/calculs/effets.js");
 const A = (id, classe, nom, o) => ({ id, classe, nom, valeur: null, cout: null, quantite: null, prix: null, prixAchat: null, enveloppe: null, plateforme: "", ...o }), L = (id, nom, euros, o = {}) => ({ id, nom, montant: euros * 100, etat: "avenir", ...o });
 const achat = (d, euros, id = "depart") => ({ id, d, t: "achat", q: null, prix: null, montant: euros * 100, ...(id === "depart" ? { initial: true } : {}) });
 /** Un foyer inventé : une maison, deux logements loués, deux crédits, un livret, une SCPI. */
@@ -21,7 +21,7 @@ async function jamais(phrases, refuse, { avant = [], ...o } = {}) { for (const p
 test("T9-1 : un loyer coché dans le mois est noté sur le bien, et Pépite le compte", async () => {
   const f = pose(); await f.parle("le loyer du studio est tombé"); assert.equal(ligne("r2").etat, "passe"); assert.deepEqual(revenus("studio").map((o) => [o.d, o.montant]), [["2027-01-05", 45000]]);
   etat.maj((E) => { E.mois["2027-01"].revenus.find((x) => x.id === "r3").etat = "passe"; }); // la carte de « Mon mois »
-  assert.equal(revenus("t2").length, 1); assert.deepEqual(loyersAttendus(etat.E.actifs, "2027-01-05"), [], "la fiche ne demande plus le loyer"); const d = donnees();
+  assert.equal(revenus("t2").length, 1); const d = donnees();
   for (const p of ["j'ai touché combien de loyers en janvier", "combien de loyers j'ai touchés ce mois-ci", "cb de loyer j'ai recu ce mois", "jai encaissé combien de loyers cette année", "combien de loyers sont arrivés", "combien m'ont rapporté mes loyers en janvier", "j'ai reçu combien de loyers en 2027", "combien de loyers sont tombés ce mois ci"]) assert.match(await f.parle(p), /Tu as touché 1 100 € de loyers .*: T2 avenue Hugo 650 €, Studio rue des Lilas 450 €\./, p);
   for (const p of ["combien de loyers je touche par mois", "je touche combien de loyer chaque mois", "mes loyers me rapportent combien par mois"]) assert.match(await f.parle(p), /^1 100 € de loyers par mois : Loyer studio 450 €, Loyer T2 650 €\. Ce mois-ci, 1 100 € sont notés comme arrivés\.$/, p);
   assert.equal(donnees(), d);

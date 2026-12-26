@@ -9,11 +9,12 @@ export function controler(base) {
   const lire = (f) => { try { return readFileSync(join(base, f), "utf8"); } catch { return ""; } }, un = (f, r) => lire(f).match(r)?.[1] ?? null, P = [];
   for (const f of [...lister(base, "app"), ...lister(base, "play-store")]) {
     if (EXCLUS.includes(f)) continue; const n = lire(f).split(TROU).length - 1; if (n) P.push(`${f} : ${n} passage${n > 1 ? "s" : ""} « ${TROU}] » à remplir.`);
+    if (/class="essai"/.test(lire(f))) P.push(`${f} : retire la ligne « Version d’essai » en haut de la page.`);
   }
   if (un("app/js/essai.js", /ESSAI\s*=\s*(\w+)/) !== "false") P.push("Abonnement simulé : app/js/essai.js doit contenir ESSAI = false.");
   if (lire("android/app/src/main/assets/public/js/essai.js").includes("ESSAI = true")) P.push("Abonnement simulé dans les fichiers Android : relance « npx cap sync android ».");
   const serveur = un("app/js/config.js", /\bserveur:\s*"([^"]*)"/);
-  if (!serveur) P.push("Serveur vide : app/js/config.js, « serveur ». Sans lui, aucun achat n’est vérifié.", "Salon en mode essai : personne ne se voit tant que le serveur est vide.");
+  if (!serveur) P.push("Serveur vide : app/js/config.js, « serveur ». Sans lui, aucun achat n’est vérifié.", "Rétractation : sans serveur, la demande passe par un mail que la personne envoie elle-même. Aucun remboursement ne part tout seul.");
   else if (!/^https:\/\/[^/]+\.[a-z]+/.test(serveur) || /localhost|exemple|example/.test(serveur)) P.push(`Adresse du serveur à corriger : « ${serveur} ». Elle doit commencer par https://.`);
   const code = +un("android/app/build.gradle", /versionCode\s+(\d+)/), nom = un("android/app/build.gradle", /versionName\s+"([^"]+)"/); let avant = { code: 0 }; try { avant = JSON.parse(lire(MEMOIRE)); } catch { /* jamais publié */ }
   if (!code) P.push("Code de version introuvable dans android/app/build.gradle.");

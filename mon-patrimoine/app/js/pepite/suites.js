@@ -5,7 +5,7 @@ import { eur, pluriel } from "../ui.js";
 import { auj, parcours, moisNom } from "../etat.js";
 import { classeDe } from "../calculs/patrimoine.js";
 import { comptesDe } from "../calculs/budget.js";
-import { finCredit } from "../calculs/fiche.js";
+import { finDite } from "../calculs/fiche.js";
 import { nu, bien, propre, reconnaitre } from "./mots.js";
 import { montants } from "./nombres.js";
 import { periodeDe } from "./periodes.js";
@@ -58,7 +58,7 @@ function precis(s, m, E) {
   const dit = nu(s), exact = m.comptes.filter((c) => nu(c.nom) === dit); if (exact.length === 1) return exact; const nb = m.comptes.filter((c) => nu(c.nom).split(" ").some((w) => /^\d{1,}$/.test(w) && new RegExp(`\\b${w}\\b`).test(dit))); if (nb.length) return nb; const W = dit.split(" ").filter((w) => w.length > 2 && !/^(?:compte|comptes|combien|sur|mon|mes|les|charges?|solde|tout|reste|dans|j|ai|courants?)$/.test(w)); if (!W.length) return []; const C = trouverComptes(W.join(" "), m, E); return C.length === 1 && W.some((w) => nu(`${C[0].nom} ${E.personnes.find((p) => p.id === C[0].personne)?.nom || ""}`).split(" ").includes(w)) ? C : [];
 }
 // Un placement : sa valeur, son gain, la meilleure ligne.
-const DUREES = [[/\b(?:hier|aujourd hui|ce matin)\b/, "1j"], [/\b(?:semaine|7 jours|sept jours|8 jours)\b/, "7j"], [/\b(?:3|trois) mois\b|\btrimestre\b/, "3m"], [/\bmois\b|\b30 jours\b/, "1m"], [/\bjanvier\b|\bcette annee\b/, "an"], [/\b(?:un|1) an\b|\b12 mois\b|\ban dernier\b|\bannee\b/, "1a"], [/\b(?:5|cinq) ans\b/, "5a"], [/\b(?:10|dix) ans\b/, "10a"], [/\b(?:debut|achat|toujours|total|en tout)\b/, "achat"]];
+const DUREES = [[/\b(?:hier|aujourd hui|ce matin|semaine|7 jours|sept jours|8 jours)\b/, "court"], [/\b(?:3|trois) mois\b|\btrimestre\b/, "3m"], [/\bmois\b|\b30 jours\b/, "1m"], [/\bjanvier\b|\bcette annee\b/, "an"], [/\b(?:un|1) an\b|\b12 mois\b|\ban dernier\b|\bannee\b/, "1a"], [/\b(?:5|cinq) ans\b/, "5a"], [/\b(?:10|dix) ans\b/, "10a"], [/\b(?:debut|achat|toujours|total|en tout)\b/, "achat"]];
 function placement(o, phrase, vu, v, E) {
   if (parcours() !== "patrimoine") return null; const g = lit(vu, "gain"), val = lit(vu, "patrimoine"), mieux = /\b(?:meilleur\w*|pires?|moins bon\w*|plus mauvais\w*|monte le plus|baisse le plus|gagne le plus|perd le plus)\b/;
   if (mieux.test(v) && /\b(?:pires?|moins bon\w*|plus mauvais\w*|flop|derniere?|mauvaise?)\b/.test(o)) return { redit: "quelle est ma pire ligne ?" }; if (mieux.test(v) && /\b(?:meilleur\w*|top|premiere?)\b/.test(o)) return { redit: "quelle est ma meilleure ligne ?" };
@@ -78,8 +78,8 @@ const FINIT = /\b(?:fini\w*|termine\w*|jusqu a quand|jusque quand|jusqu en|s arr
 // « Et celui de la maison ? » : le crédit que ces mots désignent.
 const creditDit = (s, E) => { const W = nu(s).split(" ").filter((w) => (w.length > 3 || /^[tf]\d$/.test(w)) && !/^(?:credits?|prets?|celui|celle|quand|fini\w*|termine\w*|jusqu\w*|encore|combien|temps|dans|pour|autres?)$/.test(w)), L = W.length ? E.actifs.filter((a) => classeDe(a).dette && a.valeur > 0 && nu(a.nom).split(" ").some((w) => W.includes(w))) : []; return L; };
 export function finDesCredits(E, vises = []) {
-  const L = vises.length ? vises : E.actifs.filter((a) => classeDe(a).dette && a.valeur > 0); if (!L.length) return null; const dite = (a) => { const f = finCredit(a.valeur, a.mensualite, a.taux); return f.jamais ? `« ${a.nom} » : à ce rythme, ta mensualité ne couvre pas les intérêts. Vérifie les montants` : f.mois ? `« ${a.nom} » : vers ${f.fin.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}, encore ${pluriel(f.mois, "mensualité")}` : `« ${a.nom} » : il me manque ta mensualité pour te le dire`; };
-  return dire(L.length === 1 ? `${dite(L[0])}.${L[0].mensualite ? " C’est si rien ne change." : ""}` : `Si rien ne change :\n${L.map((a) => `- ${dite(a)}`).join("\n")}`);
+  const L = vises.length ? vises : E.actifs.filter((a) => classeDe(a).dette && a.valeur > 0); if (!L.length) return null; const dite = (a) => { const f = finDite(a); return f.jamais ? `« ${a.nom} » : à ce rythme, ta mensualité ne couvre pas les intérêts. Vérifie les montants` : f.quand ? `« ${a.nom} » : ${f.annee ? `en ${f.quand}, la dernière année que tu m’as donnée` : `vers ${f.quand}, encore ${pluriel(f.mois, "mensualité")}`}` : `« ${a.nom} » : je ne peux pas encore te le dire. Ajoute ${f.manque} sur sa fiche`; };
+  return dire(L.length === 1 ? `${dite(L[0])}.${finDite(L[0]).mois ? " C’est si rien ne change." : ""}` : `Si rien ne change :\n${L.map((a) => `- ${dite(a)}`).join("\n")}`);
 }
 const DETTE = /\b(?:credits?|prets?|emprunts?|dettes?)\b/;
 // Le risque d'un placement, sans chiffre et sans conseil. Les fiches de contenu/faq.js disent la suite.
@@ -132,7 +132,7 @@ function unSeulCompte(phrase, E) {
 // « Combien j'ai gagné aujourd'hui ? », avec des placements : ce qu'ils ont pris. Sur un mois, ce serait plutôt sa paye.
 function gainDuJour(phrase, E) {
   const s = nu(phrase); if (parcours() !== "patrimoine" || !/^(?:(?:et|alors|pepite) )*(?:combien|cb|cmb|conbien) (?:est ce que )?(?:j ai|jai|g|on a) (?:gagne\w*|perdu\w*) (?:aujourd hui|auj|ajd|hier|depuis hier|cette semaine|la semaine|depuis ce matin)$/.test(s) || !E.actifs.some((a) => ["bourse", "crypto", "metaux"].includes(classeDe(a).groupe))) return null;
-  return { actions: [A("lire", { quoi: "gain", periode: /semaine/.test(s) ? "7j" : "1j" })] };
+  return { actions: [A("lire", { quoi: "gain", periode: "court" })] };
 }
 // « Autres dépenses » est un poste comme un autre : « autres » fait partie de son nom.
 export const autresDepenses = (phrase, E) => (/(?<!\p{L})autres?\s+d[ée]penses?(?!\p{L})/iu.test(phrase) ? (E.mois[E.courant]?.depenses || []).find((d) => /^autres? depenses?$/.test(nu(d.nom))) || null : null);

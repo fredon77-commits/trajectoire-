@@ -12,10 +12,12 @@ export const serrer = (s) => nu(s).split(" ").filter((m) => m && !PETITS.has(m))
 const TABLE = `
 charges|Loyer|loyer,loyers,logement,appart,appartement,hlm,loyer appart,loyer appartement,loyer maison,loyer studio
 charges|Crédit immobilier|credit immobilier,credit immo,credit maison,credit appart,credit appartement,credit logement,pret immobilier,pret immo,pret maison,pret appart,pret appartement,emprunt immobilier,emprunt maison,mensualite maison,credit habitation
-charges|Électricité, gaz|electricite,elec,electricite gaz,gaz,gaz electricite,energie,lumiere,chauffage,courant electrique,facture electricite,jus
+charges|Électricité/zap//Électricité, gaz|electricite,elec,lumiere,courant electrique,facture electricite,jus,hydro,hydro quebec
+charges|Gaz/zap//Électricité, gaz|gaz,facture gaz,gaz ville
+charges|Électricité, gaz|electricite gaz,gaz electricite,energie,chauffage
 charges|Eau|eau,facture eau
 charges|Internet|internet,box,box internet,fibre,wifi,adsl,fibre internet,internet box,connexion internet
-charges|Téléphone|telephone,telephones,telephone portable,telephones portables,portable,portables,mobile,mobiles,forfait,forfaits,forfait telephone,forfait mobile,forfait portable,forfaits telephone,tel,abonnement telephone,ligne telephone,forfait tel,abonnement tel,abo tel,abo telephone,abonnement mobile,forfait telephonique,abonnement portable,ligne mobile,ligne portable,telephone mobile,tel portable,forfait gsm
+charges|Téléphone|telephone,cellulaire,cellulaires,telephones,telephone portable,telephones portables,portable,portables,mobile,mobiles,forfait,forfaits,forfait telephone,forfait mobile,forfait portable,forfaits telephone,tel,abonnement telephone,ligne telephone,forfait tel,abonnement tel,abo tel,abo telephone,abonnement mobile,forfait telephonique,abonnement portable,ligne mobile,ligne portable,telephone mobile,tel portable,forfait gsm
 charges|*Téléphone, internet|box telephone,telephone box,internet telephone,telephone internet
 charges|Assurance logement|assurance habitation,assurance maison,assurance logement,assurance appartement,assurance appart,assurance habitat,habitation
 charges|Assurance auto|assurance auto,assurance voiture,assurance vehicule,assurance bagnole,assurance automobile
@@ -26,7 +28,7 @@ charges|Crédit auto|credit auto,credit voiture,credit bagnole,pret voiture,pret
 charges|Crédit conso|credit conso,credit consommation,credit renouvelable,pret perso,pret personnel,pret conso,credit perso
 charges|*Crédit|credit,credits,pret,emprunt,pret etudiant,credit etudiant,credit travaux,pret travaux
 charges|Transports (abonnement)|transports abonnement,abonnement transport,abonnement transports,abonnement bus,abonnement metro,abonnement train,abonnement tram,abonnement sncf,carte transport,carte bus,pass transport
-charges|*Navigo|navigo,pass navigo,passe navigo
+charges|*Navigo/train-front//Transports (abonnement)|navigo,pass navigo,passe navigo
 charges|Streaming|streaming
 charges|*Netflix/tv|netflix,spotify,disney,disney plus,canal,canal plus,prime video,amazon prime,prime amazon,deezer,youtube,youtube premium,apple music,apple tv,icloud,hbo,hbo max,paramount,molotov,ocs,crunchyroll,qobuz,audible,twitch,tele,television,abonnement tele
 charges|*Abonnement/refresh-cw|abonnement,abonnements,xbox,game pass,playstation,ps plus,playstation plus,nintendo,chatgpt,adobe,office,microsoft,google one,dropbox,journal,abonnement journal,abonnement presse,alarme,telesurveillance,abonnement jeu,abonnement jeux
@@ -52,7 +54,7 @@ charges|*Dons/heart|don,dons,association,parrainage
 charges|*Surendettement/landmark|surendettement,plan surendettement,huissier,echeancier
 depenses|Courses|courses,course,alimentation,alimentaire,nourriture,bouffe,supermarche,manger,epicerie,pain,baguette,croissants,marche,boucherie,boucher,primeur,legumes,fruits,viande,fromage,poisson,courses alimentaires,faire courses,courses alimentation
 depenses|Restaurant|restaurant,restaurants,resto,restos,restau,restaus,sorties resto,fast food,macdo,mcdo,mac do,mc do,macdonald,mcdonald,mcdonalds,mcdonald s,burger king,kfc,kebab,pizzeria,snack,repas,repas midi,midi,restauration
-depenses|Essence|essence,carburant,gasoil,gazole,diesel,plein,pleins,plein essence,sans plomb,recharge voiture
+depenses|Essence|essence,gaz char,carburant,gasoil,gazole,diesel,plein,pleins,plein essence,sans plomb,recharge voiture
 depenses|Transport|transport,transports,bus,metro,train,trains,taxi,taxis,uber,tram,ticket bus,tickets metro
 depenses|Santé|sante,pharmacie,medecin,medecins,docteur,medicaments,medicament,dentiste,kine,osteo,soins
 depenses|Vêtements|vetements,vetement,habits,fringues,chaussures,vetements chaussures,mode,sapes
@@ -75,7 +77,7 @@ depenses|*Jeux d’argent/coins|jeux argent,loto,pmu,paris sportifs
 depenses|Impôts ponctuels|impots ponctuels
 depenses|Autres dépenses|autres,autres depenses,autre,divers,reste depenses,autres trucs,extras
 depenses|*Imprévus/package|imprevus,imprevu
-revenus|Salaire|salaire,salaires,paye,paie,paies,salaire net,fiche paie,traitement
+revenus|Salaire|salaire,cheque paye,cheque paie,salaires,paye,paie,paies,salaire net,fiche paie,traitement
 revenus|*Intérim/banknote|interim,interimaire,paie interim,paye interim,salaire interim,mission interim,missions interim,manpower,adecco,randstad
 revenus|Prime|prime,primes,bonus,prime annuelle,prime exceptionnelle,interessement,participation
 revenus|*Treizième mois/sparkles/1|13e mois,13eme mois,treizieme mois,13 mois,prime noel,prime vacances
@@ -123,11 +125,12 @@ const HABITS = /^(facture|factures|abonnement|abonnements|mensualite|mensualites
 export function reconnaitre(texte, liste = null) {
   const k = serrer(texte); if (!k) return null;
   const ok = (L) => { const M = (L || []).filter((x) => !liste || x.liste === liste); return M.length ? M[0] : null; };
-  const rendre = (x, exact, faute = false) => { const nom = x.garde || !exact ? propre(exact ? propre(texte).replace(DEBUT, "") : texte) : x.nom; return { liste: x.liste, nom, icone: x.icone, unefois: x.unefois, exact, faute, sorte: x.garde || !exact ? nu(nom) : x.nom, parent: exact ? x.parent : null }; };
+  const rendre = (x, exact, faute = false) => { const nom = x.garde || !exact ? propre(exact ? propre(texte).replace(DEBUT, "") : texte) : x.nom; return { liste: x.liste, nom, icone: x.icone, unefois: x.unefois, exact, faute, sorte: x.garde || !exact ? nu(nom) : x.nom, parent: exact ? x.parent : null, marque: x.garde }; };
   if (VAGUES.has(k)) return liste && liste !== "depenses" ? { liste, nom: liste === "charges" ? "Pension versée" : "Pension reçue", icone: "users", exact: true, sorte: liste === "charges" ? "Pension versée" : "Pension reçue" } : { vague: VAGUES.get(k), nom: "Pension", icone: "users", exact: true };
   let x = ok(MOTS.get(k)); if (x) return rendre(x, true);
   const L = k.split(" "), court = L.filter((m) => !HABITS.test(m)).join(" "); if (court && court !== k && (x = ok(MOTS.get(court)))) return rendre(x, true);
-  for (const [a, y] of MOTS) if (a.length >= 5 && (x = ok(y)) && proche(court || k, a)) return rendre(x, true, true);
+  const un = (court || k).replace(/(?<=[a-z]{3})s\b/g, ""); if (un !== k && (x = ok(MOTS.get(un)))) return rendre(x, true); // « pains » : du pain, pas une faute pour « paies »
+  if (!MOTS.has(k) && !MOTS.has(un)) for (const [a, y] of MOTS) if (a.length >= 5 && (x = ok(y)) && proche(court || k, a)) return rendre(x, true, true);
   // Un mot connu au milieu d'autres : « assurance habitation du studio ». On garde ce que la personne a dit.
   let mieux = null; for (let i = 0; i < L.length; i++) for (let j = L.length; j > i; j--) { const m = L.slice(i, j).join(" "); if (m.length > 2 && (x = ok(MOTS.get(m))) && (!mieux || j - i > mieux.n || (j - i === mieux.n && i < mieux.i))) mieux = { x, n: j - i, i }; }
   return mieux && L.length <= 6 ? rendre(mieux.x, false) : null;

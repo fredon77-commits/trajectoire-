@@ -18,6 +18,8 @@
  *   MAIL_FRED    l’adresse où prévenir l’humain, jamais dans le code
  *   MODELE       facultatif, le modèle Claude à utiliser
  *   MODE         brouillon ou automatique, géré par les fonctions ci-dessus
+ *   CLE_RELAIS   facultatif, la clé partagée avec le serveur de l’appli : elle
+ *                ouvre le relais des accusés de réception (doPost, plus bas)
  */
 
 /* @@BASE-DE-CONNAISSANCES@@ */
@@ -45,6 +47,7 @@ const REGLAGES = {
   APPELS_PAR_JOUR: 200,
   ALERTES_PAR_JOUR: 30,
   RESERVE_ENVOIS: 5,
+  RELAIS_PAR_JOUR: 60,
   ESSAIS_SI_PANNE: 3,
 
   LONGUEUR_RECUE: 8000,
@@ -67,6 +70,7 @@ const CATEGORIES = {
   question: { nom: 'Question sur l’appli', humain: false, repond: true },
   bug: { nom: 'Bug', humain: false, repond: true },
   abonnement: { nom: 'Abonnement ou remboursement', humain: false, repond: true },
+  retractation: { nom: 'Rétractation dans les 14 jours : à traiter tout de suite', humain: true, repond: true },
   idee: { nom: 'Idée', humain: false, repond: true },
   communaute: { nom: 'Communauté ou sanction contestée', humain: true, repond: true },
   donnees: { nom: 'Données personnelles', humain: true, repond: true },
@@ -591,7 +595,8 @@ function consignes_() {
     '# Les catégories',
     '- question : comment marche l’appli.',
     '- bug : quelque chose ne marche pas. Demande ce qui manque parmi : le modèle du téléphone, la version d’Android, la version de l’appli, les étapes qui mènent au problème. Ne promets pas de date de correction. humain à true si la personne a déjà tout donné, ou si elle a perdu des données ou de l’argent.',
-    '- abonnement : prix, résiliation, remboursement. Donne la marche à suivre Google Play. Ne promets, n’accorde et ne refuse jamais un remboursement. Mets humain à true dès qu’il y a une demande de remboursement, un droit de rétractation ou un paiement contesté.',
+    '- abonnement : prix, résiliation, remboursement. Donne la marche à suivre. Ne promets, n’accorde et ne refuse jamais un remboursement. Mets humain à true dès qu’il y a une demande de remboursement ou un paiement contesté.',
+    '- retractation : la personne veut renoncer à son contrat, se rétracter ou changer d’avis peu après l’achat, même sans employer ces mots. Toujours un humain. Écris que sa demande de rétractation est bien reçue ce jour, que c’est sa date d’envoi qui compte et qu’elle n’a aucune raison à donner. Demande le numéro de commande Google Play (il commence par GPA) s’il manque. Indique aussi le chemin dans l’appli, qui est le plus rapide. Ne dis jamais que le délai est dépassé : un humain vérifie.',
     '- idee : une suggestion. Remercie, sans promettre de la faire.',
     '- communaute : groupes, messages, sanction contestée. Toujours un humain. Accuse réception, sans juger ni annoncer l’issue.',
     '- donnees : accès, correction, suppression de données, RGPD. Toujours un humain. Accuse réception et dis que la réponse arrive dans un délai d’un mois au plus.',
@@ -927,6 +932,76 @@ function ecrireJour_(ctx) {
   ecrire_(ctx, cleDuJour_(), JSON.stringify(ctx.jour));
 }
 
+/* ------------------------------------------------------------------ */
+/* Le relais : les accusés de réception demandés par le serveur        */
+/* ------------------------------------------------------------------ */
+
+// Quand une personne renonce à son contrat dans l’appli, la loi veut un accusé
+// de réception écrit et daté. Le serveur n’a pas de boîte mail : il demande à
+// ce script, déployé en application web, d’envoyer l’un de ces deux mails.
+// Le relais n’accepte aucun texte : seulement des champs, vérifiés un par un.
+const SUITES = {
+  rembourse: 'Google Play a accepté le remboursement complet, et ton abonnement est arrêté. L’argent revient sur le moyen de paiement que tu as utilisé, dans le délai de Google et de ta banque.',
+  recue: 'Nous te remboursons tout ce que tu as payé, au plus tard 14 jours après ta demande, sur le moyen de paiement que tu as utilisé. Tu n’as rien d’autre à faire.',
+  verifier: 'D’après la date d’achat, ta demande semble arriver après le délai. Un humain vérifie et te répond par mail.',
+};
+
+function doPost(e) {
+  const rendre = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
+  const magasin = PropertiesService.getScriptProperties();
+  const props = magasin.getProperties();
+  const cle = String(props.CLE_RELAIS || '').trim();
+  let d;
+  try { d = JSON.parse(e.postData.contents) || {}; } catch (erreur) { return rendre({ ok: false, raison: 'illisible' }); }
+  if (cle.length < 32 || empreinte_(String(d.cle || '')) !== empreinte_(cle)) return rendre({ ok: false, raison: 'cle' });
+
+  const mail = String(d.mail || '').trim();
+  const reference = String(d.reference || '');
+  const equipe = d.modele === 'equipe';
+  if (!/^MC-[A-Z0-9-]{4,20}$/.test(reference) || Object.keys(SUITES).indexOf(d.etat) < 0 || (!equipe && d.modele !== 'accuse') || !/^[^\s@<>"',;:]{1,64}@[^\s@<>"',;:]{1,190}\.[a-z]{2,24}$/i.test(mail)) return rendre({ ok: false, raison: 'champs' });
+  // Le nom est tapé par la personne : ni lien, ni retour à la ligne, ni symbole.
+  const net = function (t) { return sansLiens_(t).replace(/[^\p{L}\p{N} .,’'():-]/gu, '').replace(/\.(?=\S)/g, ' ').trim().slice(0, 80); };
+  const verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(8000)) return rendre({ ok: false, raison: 'occupe' });
+  try {
+    const marque = 'r_' + d.modele + '_' + reference;
+    if (magasin.getProperty(marque)) return rendre({ ok: true }); // déjà parti : jamais deux fois
+    const jour = lireJour_(props);
+    jour.relais = (jour.relais || 0) + 1;
+    if (jour.relais > REGLAGES.RELAIS_PAR_JOUR || MailApp.getRemainingDailyQuota() < 1) return rendre({ ok: false, raison: 'plafond' });
+    const declaration = [
+      'Je renonce à mon contrat d’abonnement à Mon Cap (droit de rétractation).',
+      'Nom : ' + net(d.nom),
+      'Mail : ' + mail,
+      /^GPA\.[\d.-]{10,60}$/.test(String(d.commande || '')) ? 'Commande Google Play : ' + d.commande : '',
+      d.achat ? 'Achat du : ' + net(d.achat) : '',
+      'Demande du : ' + net(d.demande) + ' (heure de Paris)',
+    ].filter(Boolean).join('\n');
+    if (equipe) {
+      const destinataire = String(props.MAIL_FRED || '').trim();
+      if (!destinataire) return rendre({ ok: false, raison: 'MAIL_FRED' });
+      MailApp.sendEmail(destinataire, 'Mon Cap : rétractation à traiter, ' + reference, [
+        d.etat === 'verifier' ? 'Cette demande semble arriver après les 14 jours. Vérifie les dates, puis réponds à la personne.' : 'Le remboursement n’est pas passé tout seul. Fais-le dans la Play Console, page Commandes, au plus tard 14 jours après la demande.',
+        '', declaration, '', 'Référence : ' + reference,
+      ].join('\n'), { name: 'Serveur de Mon Cap' });
+    } else {
+      MailApp.sendEmail(mail, 'Ta rétractation est bien reçue, référence ' + reference, [
+        'Bonjour,', '', 'Nous avons bien reçu ta déclaration. La voici, telle qu’elle est enregistrée :', '',
+        declaration, '', 'Référence : ' + reference, '', SUITES[d.etat], '',
+        'Garde ce mail : c’est ton accusé de réception. Une question ? Réponds simplement ici, un humain te lira.', '', 'Mon Cap',
+      ].join('\n'), { name: REGLAGES.NOM_AFFICHE, replyTo: REGLAGES.ADRESSE_SUPPORT });
+    }
+    magasin.setProperty(marque, String(Date.now()));
+    magasin.setProperty(cleDuJour_(), JSON.stringify(jour));
+    return rendre({ ok: true });
+  } catch (erreur) {
+    console.error('Relais : ' + (erreur && erreur.message));
+    return rendre({ ok: false, raison: 'envoi' });
+  } finally {
+    verrou.releaseLock();
+  }
+}
+
 function menage_(ctx) {
   const limite = Date.now() - REGLAGES.JOURS_DE_MEMOIRE * 86400000;
   const aujourdhui = cleDuJour_();
@@ -934,6 +1009,7 @@ function menage_(ctx) {
     let vieux = false;
     if (cle.indexOf('jour_') === 0) vieux = cle !== aujourdhui;
     else if (cle.indexOf('f_') === 0) vieux = Number(ctx.props[cle]) < limite;
+    else if (cle.indexOf('r_') === 0) vieux = Number(ctx.props[cle]) < limite - 10 * 86400000; // le serveur réessaie pendant 14 jours
     else if (cle.indexOf('m_') === 0) {
       try { vieux = JSON.parse(ctx.props[cle]).t < limite; } catch (erreur) { vieux = true; }
     }

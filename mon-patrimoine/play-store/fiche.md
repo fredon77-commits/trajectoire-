@@ -43,7 +43,7 @@ Livrets, assurance vie, PEA, compte titres, PER, SCPI, crowdfunding, crypto, imm
 Ce qui est gratuit, ce qui est payant
 
 Les parcours 1 et 2 sont gratuits, sans limite de durée.
-Le parcours 3 demande un abonnement, au mois ou à l’année. Il n’y a pas d’essai gratuit, mais un mode démo te montre tout avec des chiffres d’exemple avant de te décider. Le prix est affiché dans l’appli avant tout achat. L’abonnement se renouvelle tout seul et se résilie à tout moment dans Google Play.
+Le parcours 3 demande un abonnement, au mois ou à l’année. Il n’y a pas d’essai gratuit, mais un mode démo te montre tout avec des chiffres d’exemple avant de te décider. Le prix est affiché dans l’appli avant tout achat. Au mois, il se renouvelle tout seul et se résilie à tout moment. À l’année, tu paies une fois et il s’arrête tout seul. Tu as 14 jours pour changer d’avis et être remboursé.
 
 Ce que l’appli ne fait pas encore
 
@@ -51,11 +51,11 @@ La connexion automatique à ta banque n’est pas ouverte. Tu saisis tes comptes
 
 Tes chiffres restent sur ton téléphone
 
-Tes comptes, tes dépenses et tes placements ne sont pas envoyés chez nous. Seuls la communauté, l’assistante en ligne et la vérification d’un achat passent par internet.
+Tes comptes, tes dépenses et tes placements ne sont pas envoyés chez nous. Seuls l’assistante en ligne, si tu l’acceptes, et ton abonnement passent par internet.
 
 Pépite remplit l’appli pour toi
 
-Écris-lui « Remplis mes charges fixes : loyer 600 €, box 25 € ». Pépite te montre ce qu’elle a compris, tu valides, c’est noté. Elle n’hésite pas à te contredire si une idée te met en danger. Elle te signale aussi ce qui mérite un coup d’œil, et tu peux couper ses idées. C’est une intelligence artificielle : elle peut se tromper, et elle répond seulement sur l’argent et sur l’appli. Tes chiffres ne quittent ton téléphone que si tu acceptes.
+Écris-lui « Remplis mes charges fixes : loyer 600 €, box 25 € ». Pépite te montre ce qu’elle a compris, tu valides, c’est noté. Elle n’hésite pas à te contredire si une idée te met en danger. Elle te signale aussi ce qui mérite un coup d’œil, et tu peux couper ses idées. C’est une intelligence artificielle : elle peut se tromper, et elle répond seulement sur l’argent et sur l’appli. Tes chiffres ne quittent pas ton téléphone.
 
 Un œil sur tes dépenses
 
@@ -64,10 +64,6 @@ L’appli repère tes abonnements et tes frais bancaires, suit tes remboursement
 À l’abri
 
 Mot de passe, code, empreinte ou double authentification : tu choisis. Avec un mot de passe, tes données sont chiffrées sur ton téléphone.
-
-Une communauté, avec des règles
-
-Il faut avoir 18 ans pour y écrire. Des groupes par sujet, sous pseudo. Les messages sont relus par une modération automatique, chacun peut signaler un contenu, et toute sanction se conteste auprès d’un humain.
 
 À savoir avant d’investir
 
@@ -122,7 +118,18 @@ Google demande de 2 à 8 captures pour téléphone. Vise 6 captures en 1080 × 1
 
 Sur les captures 4 et 5, ajoute en petit : « Parcours patrimoine, sur abonnement. Chiffres d’exemple. »
 
-Une capture de la communauté montrerait des membres inventés tant que personne n’y écrit : ne la fais que plus tard, avec de vrais messages et l’accord de leurs auteurs.
+### Tablettes
+
+Google accepte jusqu’à 8 captures par format de tablette (7 et 10 pouces) et en conseille 4 au moins, en 9:16 debout ou en 16:9 couché, 1080 px au plus petit côté. Les six images de `play-store/images/tablette/` vont dans les deux emplacements. Pour les refaire : `node outils/captures-tablette.mjs`.
+
+| Image | Titre | Sous-titre |
+|---|---|---|
+| portrait-1-reste | Sache ce qu’il te restera | Un montant clair, dès le début du mois |
+| portrait-2-etapes | Une étape à la fois | Rouge à renseigner, vert c’est fait |
+| portrait-3-pepite | Une question ? Pépite t’explique | Tu règles sa présence, ou tu la coupes |
+| paysage-1-patrimoine | Tout ton patrimoine au même endroit | Parcours patrimoine, sur abonnement. Chiffres d’exemple. |
+| paysage-2-ligne | Chaque ligne, en détail | Parcours patrimoine, sur abonnement. Chiffres d’exemple. |
+| paysage-3-simuler | Et si je continue ? | Une simulation, pas une promesse. Parcours patrimoine, sur abonnement. Chiffres d’exemple. |
 
 ## Images
 
@@ -130,7 +137,8 @@ Une capture de la communauté montrerait des membres inventés tant que personne
 |---|---|
 | Icône | 512 × 512, PNG, 1 Mo au plus |
 | Bannière | 1024 × 500, JPEG ou PNG 24 bits sans transparence |
-| Captures | JPEG ou PNG 24 bits sans transparence, format 9:16 |
+| Captures téléphone | JPEG ou PNG 24 bits sans transparence, format 9:16 |
+| Captures tablette | JPEG ou PNG 24 bits sans transparence, format 9:16 ou 16:9 |
 
 Source : https://support.google.com/googleplay/android-developer/answer/9866151. Les images fournies sont dans `play-store/images/`.
 
@@ -144,7 +152,7 @@ Première version de Mon Cap.
 Calcule ton reste de fin de mois en quelques étapes.
 Choisis ton matelas et découvre combien tu peux mettre de côté.
 Réunis tout ton patrimoine, avec un mode démo pour essayer.
-Écris à Pépite, pose tes questions à la communauté.
+Écris à Pépite : elle remplit l’appli avec toi.
 Protège ton appli par mot de passe ou empreinte.
 
 Un souci, une idée ? Écris-nous : contactmonpatrimoine1@gmail.com

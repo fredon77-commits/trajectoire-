@@ -42,11 +42,12 @@ nav a{display:inline-block;padding:.6rem 0}
   <p class="date">En vigueur depuis le <mark>[À COMPLÉTER : date de mise en ligne]</mark></p>
 </header>
 <main>
+<p class="essai"><mark>Version d’essai.</mark> Ce qui est surligné sera rempli avant la mise en vente.</p>
 <div class="bref">
 <p><strong>L’essentiel</strong></p>
 <ul>
   <li>Tes comptes, tes dépenses et tes placements restent sur ton téléphone. Nous ne les voyons pas.</li>
-  <li>Trois services passent par internet : la communauté, l’assistante en ligne et la vérification d’un achat. Un quatrième envoi n’existe que si tu actives l’IA de ton téléphone : des mesures techniques vont à Google. Tu peux utiliser l’appli sans rien de tout cela.</li>
+  <li>Deux services seulement passent par internet : l’assistante en ligne, si tu l’acceptes, et ce qui touche à ton abonnement. Un troisième envoi n’existe que si tu actives l’IA de ton téléphone : des mesures techniques vont à Google. Tu peux utiliser l’appli sans rien de tout cela.</li>
   <li>Aucune publicité, aucune mesure d’audience, aucune vente de données.</li>
 </ul>
 </div>
@@ -58,39 +59,27 @@ nav a{display:inline-block;padding:.6rem 0}
 <p>Si tu crées une sauvegarde, tu obtiens un fichier. Tu choisis où le ranger, et tu es seul à l’avoir. Il contient tes chiffres et il n’est pas chiffré, même si tu as mis un mot de passe. Garde-le en lieu sûr. Si tu effaces l’appli sans sauvegarde, tes données sont perdues et nous ne pouvons pas les retrouver.</p>
 <p>Les rappels sont gérés par ton téléphone.</p>
 
+<h2>Quand tu dictes à Pépite</h2>
+<p>Quand tu touches le micro, l’appli ouvre la fenêtre d’écoute de ton téléphone. C’est lui qui écoute, avec le service choisi dans ses réglages, souvent celui de Google, et ce service peut envoyer ta voix sur internet. Mon Cap ne reçoit que le texte compris, jamais ta voix, et ne demande pas l’accès au micro.</p>
+<p>Le texte s’écrit dans le champ. Tu le relis, et rien ne part tant que tu ne touches pas « Envoyer ». Tu peux aussi tout écrire au clavier.</p>
+
 <h2>Quand tu écris à Pépite</h2>
-<p>Tu lui parles par écrit. L’appli ne demande pas le micro et n’enregistre aucun son. Si tu dictes avec le micro de ton clavier, c’est ton clavier qui écoute, avec ses propres règles : Mon Cap reçoit seulement le texte.</p>
 <p>Pépite réfléchit dans ton téléphone. Ta phrase n’en sort pas, sauf si tu acceptes l’aide en ligne.</p>
 <p>Si ton téléphone a sa propre IA et que tu acceptes qu’elle aide Pépite, ta phrase est traitée sur ton téléphone. L’outil de Google qui la fait marcher (ML Kit) envoie à Google des mesures techniques : modèle du téléphone, identifiant d’installation, durée des réponses. Ni ta phrase, ni tes chiffres. Cette aide est éteinte au départ.</p>
 <p>Tes conversations écrites avec Pépite se gardent sur ton téléphone, pour que tu puisses les relire : les 40 dernières, dans son écran, en touchant les deux bulles en haut. Elles ne sont ni envoyées, ni mises dans ta sauvegarde. Les échanges sur un moment difficile ne sont jamais gardés, et un numéro de carte ou un IBAN y est masqué. Tu peux en supprimer une, ou toutes les effacer, quand tu veux.</p>
 
 <h2>Ce qui passe par internet</h2>
 
-<h3>La communauté, si tu crées un profil</h3>
-<p>Le même profil sert à la communauté et à l’assistante en ligne.</p>
-<dl>
-  <dt>Ce que nous gardons</dt>
-  <dd>Ton pseudo, ton avatar, tes groupes, tes messages, tes mercis, tes signalements, tes avertissements et tes pauses. Pour te reconnaître sans mot de passe, l’appli garde un jeton secret ; le serveur n’en garde qu’une empreinte, qui ne permet pas de retrouver le jeton. Nous ne demandons ni ton nom ni ton mail.</dd>
-  <dt>Qui le voit</dt>
-  <dd>Les autres membres voient ton pseudo, ton avatar et tes messages. N’y écris rien qui permette de t’identifier.</dd>
-  <dt>L’adresse IP</dt>
-  <dd>Pour bloquer les abus, le serveur transforme ton adresse IP en empreinte. Cette empreinte est effacée en moins de 24 heures. Après une sanction, elle empêche aussi de recréer aussitôt un profil depuis la même connexion.</dd>
-  <dt>La modération</dt>
-  <dd>Chaque message est vérifié automatiquement avant de paraître, d’abord par un filtre, puis par une intelligence artificielle fournie par Anthropic, qui reçoit seulement le texte à vérifier. Une sanction peut donc être décidée automatiquement. Tu en reçois la raison, et tu peux toujours demander qu’un humain la réexamine.</dd>
-  <dt>Combien de temps</dt>
-  <dd>Jusqu’à ce que tu effaces un message ou ton compte. Le journal de modération est gardé 6 mois. Si tu supprimes ton compte toi-même, il est effacé aussi. Si la modération supprime un profil, l’empreinte de son jeton et son pseudo sont gardés 6 mois pour empêcher son retour. Un message que l’intelligence artificielle n’a pas pu relire reste caché jusqu’à sa vérification.</dd>
-  <dt>Pourquoi nous en avons le droit</dt>
-  <dd>Pour te fournir le service que tu demandes, et pour protéger les membres (intérêt légitime).</dd>
-</dl>
-
 <h3>Pépite en ligne, si tu l’acceptes</h3>
 <dl>
   <dt>Comment ça marche</dt>
   <dd>Pépite répond d’abord depuis ton téléphone. Si tu as activé les réponses en ligne, ta question, ton parcours et les derniers messages de l’échange passent par notre serveur, puis par Anthropic, qui fournit l’intelligence artificielle.</dd>
   <dt>Tes chiffres</dt>
-  <dd>Ils ne partent que si tu choisis de les joindre. Dans ce cas, c’est un court résumé : ton reste de fin de mois, tes totaux et la répartition de ton patrimoine. Le trajet est chiffré. Tu changes d’avis quand tu veux dans l’appli.</dd>
+  <dd>Ils ne partent pas. Seul ce que tu écris est transmis, et le trajet est chiffré. Tu changes d’avis quand tu veux dans l’appli.</dd>
+  <dt>Un profil sans nom</dt>
+  <dd>Pour limiter les abus, notre serveur crée un identifiant tiré au hasard : ni nom, ni mail, ni téléphone. L’appli garde un jeton secret, le serveur seulement son empreinte. Ton adresse IP est transformée en empreinte, effacée en moins de 24 heures. Tu effaces ce profil dans l’onglet Plus, « Supprimer mon profil en ligne ».</dd>
   <dt>Combien de temps</dt>
-  <dd>Nous ne gardons aucune conversation. Si tu signales une réponse, l’extrait signalé et ta raison nous sont envoyés pour vérification. Tu n’as pas besoin de profil pour le faire.</dd>
+  <dd>Nous ne gardons aucune conversation. Si tu signales une réponse, l’extrait signalé et ta raison nous sont envoyés pour vérification, et effacés au bout de 6 mois.</dd>
   <dt>Pourquoi nous en avons le droit</dt>
   <dd>Parce que tu donnes ton accord, que tu peux retirer à tout moment.</dd>
 </dl>
@@ -104,9 +93,13 @@ nav a{display:inline-block;padding:.6rem 0}
   <dt>Qui encaisse</dt>
   <dd>Google Play. Nous ne voyons ni ton nom, ni ta carte bancaire.</dd>
   <dt>Ce que nous recevons</dt>
-  <dd>Une preuve d’achat, que notre serveur fait vérifier par Google. Si tu as un profil de communauté, nous y gardons seulement une empreinte de cette preuve et la date de fin de l’abonnement.</dd>
+  <dd>Une preuve d’achat, que notre serveur fait vérifier par Google. Si tu as un profil en ligne, nous y gardons seulement une empreinte de cette preuve et la date de fin de l’abonnement.</dd>
+  <dt>La preuve de ton accord</dt>
+  <dd>Quand tu t’abonnes, nous gardons la version des conditions que tu as acceptée, l’empreinte de leur texte et le moment, à côté de l’empreinte de l’achat. Sans ton nom ni ton mail. C’est gardé 5 ans après la fin de l’abonnement, le temps pendant lequel un litige reste possible.</dd>
+  <dt>Si tu renonces au contrat</dt>
+  <dd>Nous gardons ton nom, ton mail, le numéro de commande et la date de ta demande : la loi nous demande de t’envoyer un accusé de réception, et de pouvoir prouver que nous t’avons remboursé. La preuve d’achat complète est effacée dès que l’argent est rendu. Le reste est gardé 5 ans.</dd>
   <dt>Pourquoi nous en avons le droit</dt>
-  <dd>Pour exécuter le contrat d’abonnement.</dd>
+  <dd>Pour exécuter le contrat d’abonnement, pour respecter la loi sur la rétractation, et pour garder une preuve en cas de litige (intérêt légitime).</dd>
 </dl>
 
 <h3>Le support, si tu nous écris</h3>
@@ -114,7 +107,7 @@ nav a{display:inline-block;padding:.6rem 0}
   <dt>Qui lit ton mail</dt>
   <dd>Notre boîte est hébergée par Gmail. Un assistant automatique lit ton message et prépare une réponse. Pour cela, le texte, l’objet et ton prénom sont transmis à Anthropic, sans ton adresse. Les pièces jointes ne sont pas transmises.</dd>
   <dt>Un humain, quand tu veux</dt>
-  <dd>Réponds simplement HUMAIN. Les demandes sur tes données, les sanctions contestées et les situations difficiles sont toujours confiées à un humain.</dd>
+  <dd>Réponds simplement HUMAIN. Les demandes sur tes données, les rétractations et les situations difficiles sont toujours confiées à un humain.</dd>
   <dt>Combien de temps</dt>
   <dd>Le temps de traiter ta demande, puis un an au plus après le dernier message.</dd>
   <dt>Pourquoi nous en avons le droit</dt>
@@ -123,7 +116,7 @@ nav a{display:inline-block;padding:.6rem 0}
 
 <h2>Nos prestataires</h2>
 <ul>
-  <li><strong>Cloudflare</strong> héberge le serveur de la communauté, de l’assistante et des achats.</li>
+  <li><strong>Cloudflare</strong> héberge le serveur de l’assistante et des achats.</li>
   <li><strong>Anthropic</strong> fournit l’intelligence artificielle. Elle peut conserver les textes reçus jusqu’à 30 jours, et plus longtemps si un usage contraire à ses règles est détecté : <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" rel="noopener">ses durées de conservation</a>.</li>
   <li><strong>Google</strong> gère Google Play, les paiements et notre boîte mail.</li>
 </ul>
@@ -133,13 +126,13 @@ nav a{display:inline-block;padding:.6rem 0}
 <h2>Tes droits</h2>
 <p>Tu peux demander à voir tes données, les corriger, les effacer, les récupérer, limiter leur usage ou t’y opposer. Tu peux aussi retirer ton accord et décider de ce qu’elles deviennent après ta mort.</p>
 <ul>
-  <li>Dans l’appli : efface tes messages ou ton compte de communauté. La marche à suivre est sur la page <a href="supprimer-mon-compte.html">Supprimer mon compte</a>.</li>
+  <li>Dans l’appli : efface ton profil en ligne. La marche à suivre est sur la page <a href="supprimer-mon-compte.html">Supprimer mon compte</a>.</li>
   <li>Par mail : <a href="mailto:contactmonpatrimoine1@gmail.com">contactmonpatrimoine1@gmail.com</a>. Un humain te répond dans un délai d’un mois au plus. Si ta demande est complexe, la loi permet deux mois de plus, et nous te prévenons.</li>
 </ul>
 <p>Si notre réponse ne te convient pas, tu peux saisir la CNIL : <a href="https://www.cnil.fr/fr/plaintes" rel="noopener">cnil.fr</a>.</p>
 
 <h2>Les mineurs</h2>
-<p>L’appli s’adresse aux adultes. La communauté est réservée aux personnes de 18 ans et plus.</p>
+<p>L’appli s’adresse aux personnes de 18 ans et plus.</p>
 
 <h2>La sécurité</h2>
 <p>Les échanges avec le serveur sont chiffrés. Aucune adresse IP et aucun jeton n’y sont gardés en clair. Protège aussi ton téléphone par un code : tes chiffres s’y trouvent.</p>

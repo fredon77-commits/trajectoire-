@@ -1,8 +1,7 @@
 // Le caractère de Pépite : quand on lui parle d'une envie d'argent, elle a un avis, et elle le dit.
 // Elle s'appuie sur les chiffres de la personne, elle contredit quand il le faut, elle ne dit jamais quoi acheter ou vendre.
 // caractere(dit, su) -> une réponse, ou null si ce n'est pas pour elle. su : la réponse de assistant.js, qui garde la main sur tout ce qui est grave.
-import { E, M, bilanDe, parcours } from "../etat.js";
-import { synthese } from "../calculs/patrimoine.js";
+import { E, M, bilanDe, parcours, avoir } from "../etat.js";
 import { constats } from "../calculs/constats.js"; import { dureeMois } from "../calculs/epargne.js";
 import { FAQ, visible } from "../contenu/faq.js";
 import { montants } from "../pepite/nombres.js";
@@ -21,7 +20,7 @@ const RESERVE = "(?:livrets?(?: a)?|lep|ldds|matelas(?: de securite)?|epargne de
 /* --- ce qu'elle sait de la personne --- */
 const depenses = () => { const m = M()?.genere ? M() : Object.values(E.mois).filter((x) => x.genere).sort((x, y) => (x.cle < y.cle ? -1 : 1)).pop(), b = m && bilanDe(m); return b ? b.charges + b.budgets : 0; };
 function regard() {
-  const pat = parcours() === "patrimoine", s = pat && E.actifs.length ? synthese(E.actifs) : null, dep = depenses(), m = M(), b = m?.genere ? bilanDe(m) : null;
+  const pat = parcours() === "patrimoine", s = pat && E.actifs.length ? avoir() : null, dep = depenses(), m = M(), b = m?.genere ? bilanDe(m) : null;
   return { pat, s, dep, b, dispo: s ? s.disponible : null, tenir: s && dep > 0 ? s.disponible / dep : null };
 }
 const mois = dureeMois;
@@ -36,14 +35,14 @@ const regardeTout = (r, alertes) => constats(E, { depensesMois: r.dep, eur, tous
 const FAIT = /\bj ai (?:deja )?(?:tout )?(?:vide|achete|mis|vendu|place|investi|verse|transfere|recu|paye)\b|\bje viens (?:de|d)\b/;
 const PATRIMOINE = [
   // « Tu es responsable si je perds ? »
-  [/\b(?:responsables?|remboursee?s?|rembourses?|garantis?|porter plainte|attaquer|en justice)\b(?=.*\b(?:perds?|pertes?|perdu|baisse|gains?)\b)|\b(?:si je perds|mes pertes|mes gains)\b.*\b(?:responsables?|rembours\w*|garant\w*|faute|qui paye|qui paie)\b/, () => ({ texte: "Non. Tes placements, c’est toi qui les choisis, et personne ne peut te garantir un gain.\n\nCe que je te dois, moi : te montrer le risque avant, et te dire quand je ne suis pas d’accord avec toi.", action: ["legal", { v: "conditions" }, "Lire les conditions"] })],
+  [/\b(?:responsables?|remboursee?s?|rembourses?|garantis?|porter plainte|attaquer|en justice)\b(?=.*\b(?:perds?|pertes?|perdu|baisse|gains?)\b)|\b(?:si je perds|mes pertes|mes gains)\b.*\b(?:responsables?|rembours\w*|garant\w*|faute|qui paye|qui paie)\b/, () => ({ texte: "Non. Tes placements, c’est toi qui les choisis, et personne ne peut te garantir un gain.\n\nCe que je te dois, moi : te montrer le risque avant, même quand ce n’est pas ce que tu veux entendre.", action: ["legal", { v: "conditions" }, "Lire les conditions"] })],
   // Un crédit pour placer
   [re(`\\b(?:credits?|prets?|emprunt\\w*|decouvert)\\b.*\\b(?:pour|et|afin d)\\b.*\\b(?:investir|placer|trade\\w*|speculer|${VARIABLE})\\b|\\b(?:investir|placer|acheter)\\b.*\\b${VARIABLE}\\b.*\\b(?:a credit|avec un (?:credit|pret)|en empruntant)\\b`), (s) => (/\b(?:scpi|immobilier|maison|appart\w*|logement|locatif)\b/.test(s) ? null : { texte: "Là, je te freine. Les mensualités tombent chaque mois, même quand ton placement baisse. Tu pourrais devoir rembourser un argent que tu n’as plus.\n\nUn placement se fait avec de l’argent à toi, dont tu n’as pas besoin avant longtemps.", humeur: "inquiet", suites: lier("rembourser-ou-investir", "combien-pour-investir") })],
   // Vider la réserve, ou tout miser sur une chose qui bouge
   [re(`\\b(?:vider?|casser?|piocher?|prendre|sortir|retirer|utiliser|invest\\w*|plac\\w*|mets|mettre|mise\\w*)\\b.*\\b${RESERVE}\\b.*\\b(?:pour|en|dans|sur|et)\\b.*\\b${VARIABLE}\\b|\\b(?:tout|all in|toutes? (?:mes|mon|ma|l) ?(?:economies|epargne|sous|argent|salaire)|la totalite)\\b.*\\b(?:en|dans|sur|pour)\\b.*\\b${VARIABLE}\\b|\\b(?:tout|toutes? (?:mes|mon|ma|l) ?(?:economies|epargne|sous|argent))\\b.*\\bacheter\\b.*\\b${VARIABLE}\\b`), (s, r, dit) => {
     if (/\b(?:en )?(?:petites? parts?|vends? tout|tout vendre|revendre)\b/.test(s) || /\b(?:combien|rapporte|c est quoi|difference)\b/.test(s)) return null;
     const c = CRYPTO.test(s), x = montants(dit)[0]?.centimes || r.dispo;
-    return { texte: `Là, je ne suis pas d’accord avec toi, et je préfère te le dire.\n\n${CHUTE(c)}${x ? ` Sur ${eur(x)}, une baisse de moitié, c’est ${eur(Math.round(x / 2))} en moins.` : ""}\n\n${r.tenir !== null ? reserve(r) : "Garde d’abord de quoi tenir trois mois sans revenu."} Ensuite, mets seulement ce que tu peux laisser de côté longtemps, et répartis-le.`, humeur: "inquiet", suites: lier(c ? "combien-en-crypto" : "diversifier", "combien-pour-investir") };
+    return { texte: `Là, je te contredis : vider sa réserve ou tout miser d’un coup, c’est risqué pour n’importe qui.\n\n${CHUTE(c)}${x ? ` Sur ${eur(x)}, une baisse de moitié, c’est ${eur(Math.round(x / 2))} en moins.` : ""}\n\n${r.tenir !== null ? reserve(r) : "Garde d’abord de quoi tenir trois mois sans revenu."} Après, le placement et le montant restent ton choix.`, humeur: "inquiet", suites: lier(c ? "combien-en-crypto" : "diversifier", "combien-pour-investir") };
   }],
   // « Ça baisse, je vends ? »
   [re(`\\b(?:${VARIABLE}|cours|marches?|portefeuille|placements?|tout)\\b.*\\b(?:baiss\\w*|chut\\w*|rouge|effondr\\w*|krach\\w*|plong\\w*|degringol\\w*|s ecroul\\w*|perd\\w*|perte)\\b.*\\b(?:vends?|vendre|sortir|retirer|retire|tout enlever|panique\\w*|fais quoi|faire quoi|quoi faire)\\b|\\b(?:vendre|vends)\\b.*\\b(?:tout|maintenant)\\b.*\\b(?:baiss\\w*|chut\\w*|rouge|krach\\w*|perd\\w*)\\b`), (s, r, dit) => (montants(dit).length ? null : { texte: `Voir ses chiffres en rouge, ça serre le ventre, c’est normal. Je ne peux pas te dire de vendre ou de garder : personne ne sait si ça va remonter. Avant de toucher à quoi que ce soit, trois questions :\n- As-tu besoin de cet argent bientôt ?\n- Ton épargne de secours est-elle là ?${r.tenir !== null ? ` Tu as ${mois(r.tenir)} de dépenses devant toi.` : ""}\n- Ta raison d’avoir acheté a-t-elle changé, ou seulement le prix ?\n\nVendre rend la baisse définitive. Garder, c’est accepter que ça baisse encore.`, ton: "douce", suites: lier("bourse-qui-baisse", "pertes-en-bourse") })],
@@ -58,12 +57,12 @@ const PATRIMOINE = [
     const avant = dette ? `D’abord ta dette : ${dette.texte} Rembourser rapporte à coup sûr.\n\n` : r.tenir !== null && r.tenir < 3 ? `D’abord ton filet : ${bas(reserve(r))}\n\n` : "";
     return { texte: `${REFUS_PLACER(total, avant)}
 
-Quand tu as choisi, note-le dans ton plan : je compte, je surveille les plafonds et les frais.`, action: ["vers-plan", {}, "Ouvrir mon plan"], suites: lier("quel-risque", "par-quoi-commencer", "combien-pour-investir") };
+Quand tu as choisi, note-le dans ton plan : je compte et je surveille les plafonds.`, action: ["vers-plan", {}, "Ouvrir mon plan"], suites: lier("quel-risque", "par-quoi-commencer", "combien-pour-investir") };
   }],
   // « Tu penses quoi de mon portefeuille ? »
   [/\b(?:mon|mes|le) (?:portefeuille|placements?|patrimoine|repartition|allocation|investissements?|actifs)\b.*\b(?:bons?|bonnes?|bien|correcte?s?|equilibr\w*|diversifi\w*|risque\w*|penses?|avis|reparti\w*)\b|\b(?:penses?|avis|analyse\w*|juge\w*|note|regarde|controle|verifie)\b.*\b(?:mon|mes|ma) (?:portefeuille|placements?|patrimoine|repartition|allocation|investissements?)\b|\b(?:suis je|je suis|est ce que je suis)\b.*\bdiversifiee?\b/, (s, r) => {
     if (!r.pat || !r.s) return r.pat ? { texte: "Je n’ai encore rien à regarder : ajoute tes placements, et je te dis franchement ce que j’en vois.", action: ["aller", { v: "patrimoine" }, "Ouvrir mon patrimoine"] } : null;
-    const L = regardeTout(r); return L.length ? { texte: `Franchement ? Voilà ce que je vois :\n${L.map((c) => `- ${c.texte} : ${c.detail}`).join("\n")}\n\nCe sont des constats, pas des ordres. C’est toi qui décides.`, action: ["aller", { v: "patrimoine" }, "Voir mon patrimoine"], suites: lier("diversifier") } : { texte: "Franchement ? Rien ne me saute aux yeux. Garde un œil sur tes frais et sur ton filet, et laisse le temps travailler.", suites: lier("poids-des-frais", "diversifier") };
+    const L = regardeTout(r); return L.length ? { texte: `Franchement ? Voilà ce que je vois :\n${L.map((c) => `- ${c.texte} : ${c.detail}`).join("\n")}\n\nCe sont des constats, pas des ordres. C’est toi qui décides.`, action: ["aller", { v: "patrimoine" }, "Voir mon patrimoine"], suites: lier("diversifier") } : { texte: "Franchement ? Mes repères ne signalent rien. Ça ne veut pas dire que ce que tu as te convient : ça, je ne peux pas en juger. Regarde quand même tes frais et ton filet de temps en temps.", suites: lier("poids-des-frais", "diversifier") };
   }],
 ];
 const TOUJOURS = [
@@ -76,7 +75,7 @@ const TOUJOURS = [
   [/\b(?:contredi\w*|critique (?:moi|mon|ma|mes)|sois (?:franche|honnete|dure|directe)|dis moi (?:la verite|ce qui (?:ne )?va(?: pas)?|ce qui cloche|mes erreurs)|qu est ce qui (?:cloche|ne va pas)|mes erreurs|(?:tu )?es (?:tu )?d accord avec (?:moi|mes choix))\b/, (s, r) => {
     const L = r.pat && r.s ? regardeTout(r, true) : [], b = r.b;
     if (b && b.finApres < 0) L.unshift({ texte: "Ton mois finit dans le rouge", detail: `Il manque ${eur(-b.finApres)}. Une dépense doit attendre, ou baisser.` });
-    return L.length ? { texte: `Tu l’auras voulu. Voilà où je ne suis pas d’accord :\n${L.slice(0, 3).map((c) => `- ${c.texte} : ${c.detail}`).join("\n")}\n\nJe le dis parce que je tiens à ton cap. Tu décides.`, humeur: "clin" } : { texte: b || r.s ? "J’ai cherché, et là, je n’ai rien à te reprocher. Profites-en, je ne le dis pas tous les jours." : "Avec plaisir, mais je n’ai encore rien à me mettre sous la dent. Remplis ton mois, et je te dirai franchement ce que j’en pense.", humeur: "clin" };
+    return L.length ? { texte: `Tu l’auras voulu. Voilà ce que mes repères signalent :\n${L.slice(0, 3).map((c) => `- ${c.texte} : ${c.detail}`).join("\n")}\n\nJe le dis parce que je tiens à ton cap. Tu décides.`, humeur: "clin" } : { texte: r.pat && r.s ? "J’ai cherché, et mes repères ne signalent rien. Pour tes placements, ça ne veut pas dire qu’ils te conviennent : ça, je ne peux pas en juger." : b || r.s ? "J’ai cherché, et là, je n’ai rien à te reprocher. Profites-en, je ne le dis pas tous les jours." : "Avec plaisir, mais je n’ai encore rien à me mettre sous la dent. Remplis ton mois, et je te dirai franchement ce que j’en pense.", humeur: "clin" };
   }],
   // Un conseil, sans rien préciser
   [/\b(?:que|qu est ce que|quoi) (?:tu )?(?:me )?conseilles?\b|\btu me conseilles? quoi\b|\bconseille moi\b|\b(?:un|ton|tes|des) conseils?\b(?! municip| d admin)|\ba ma place\b|\btu ferais quoi\b|\bpar quoi je commence\b/, (s, r) => {

@@ -1,7 +1,7 @@
 // Pépite n'écrit jamais au hasard : la garde avant toute écriture, puis les méprises sur le patrimoine. Mondes, noms et sommes inventés.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { monde, E, M, propres } from "./pepite-aide.js";
+import { feuilleValidee, monde, E, M, propres } from "./pepite-aide.js";
 import { HESITE, AUTRUI, LISTE, NOTE, NOTE_BUDGET, JAMAIS, TOUJOURS } from "./pepite-prudence-phrases.js";
 const Cerveau = await import("../app/js/services/cerveau.js"), { executer, ACTIONS } = await import("../app/js/pepite/actions.js"), { ecrirait, garde } = await import("../app/js/pepite/prudence.js");
 
@@ -14,7 +14,7 @@ const actif = (id) => E().actifs.find((x) => x.id === id), etat = () => JSON.str
 /** Une phrase, puis des réponses : un choix touché s'il porte ce texte, sinon des mots écrits. Le plan final est noté. */
 async function dire(phrase, ...suite) {
   let p = await Cerveau.demanderPlan(phrase, {}); for (const s of suite) { const i = p.question?.choix?.findIndex((c) => (s instanceof RegExp ? s.test(propres(c.texte)) : propres(c.texte) === s)) ?? -1; assert.ok(i >= 0 || typeof s === "string", `${phrase} : ${s} parmi ${choix(p)} (${texte(p)})`); p = i >= 0 ? Cerveau.choisir(p, i) : await Cerveau.suivre(p, s, {}); }
-  const prete = !p.question && p.actions.length > 0; if (prete) executer(p.actions); return { p, prete, texte: texte(p), choix: choix(p) };
+  const prete = !p.question && p.actions.length > 0; if (prete) feuilleValidee(executer(p.actions).ecran); return { p, prete, texte: texte(p), choix: choix(p) };
 }
 const plan = (phrase) => Cerveau.demanderPlan(phrase, {});
 
@@ -74,7 +74,8 @@ test("de l'argent reçu sans dire que c'est la paye n'écrase pas le salaire", a
   for (const parcours of ["patrimoine", "budget"]) {
     for (const [q, v] of [["on m'a donné 50 €", 5000], ["on nous a donné 50 euros", 5000], ["on m a donné 40 euros hier", 4000]]) { poser(parcours); await dire(q); assert.deepEqual([paye(), dernier().nom, dernier().montant], [180000, "Argent reçu", v], q); }
     for (const q of ["on m'a versé 120 euros", "on m'a viré 300 euros", "j'ai reçu 50 euros", "j'ai touché 64 euros", "j'ai eu 50 euros"]) { poser(parcours); const avant = etat(), x = await dire(q); assert.match(x.texte, /^Ton salaire est noté à 1 800 €\. Ces \d+ €, c’est quoi \?$/, q); assert.equal(etat(), avant); await dire(q, /en plus/); assert.deepEqual([paye(), dernier().nom], [180000, "Argent reçu"], q); }
-    for (const [q, v] of [["mon salaire est de 900 euros", 90000], ["j'ai touché 850 euros de salaire", 85000], ["je gagne 1900 euros", 190000], ["j'ai reçu 1850 euros", 185000], ["je touche 1100 euros", 110000]]) { poser(parcours); await dire(q); assert.equal(paye(), v, q); }
+    for (const [q, v] of [["mon salaire est de 900 euros", 90000], ["je gagne 1900 euros", 190000], ["je touche 1100 euros", 110000]]) { poser(parcours); await dire(q); assert.equal(paye(), v, q); }
+    poser(parcours); const avant = etat(); for (const q of ["j'ai touché 850 euros de salaire", "j'ai reçu 1850 euros"]) assert.match((await dire(q)).texte, /c’est une deuxième paye, ou tu corriges la première \?/, q); assert.equal(etat(), avant, "une paye déjà arrivée n'est jamais effacée sans demander");
   }
 });
 test("deux livrets dans une phrase, deux sommes", async () => {

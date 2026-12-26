@@ -65,7 +65,7 @@ test("T9-9 : les questions voisines gardent leur réponse, et « Mon budget » n
 // --- T9-3 ---------------------------------------------------------------------------------------------
 test("T9-3 : tant que rien n’est choisi, la répartition reprend l’épargne du jour", () => {
   const plan = (p) => { poser(janvier(0, { plan: p })); faire("vers-plan"); return M().plan; }, vieux = { montant: 900000, valide: false, rythme: "deux", mensuel: 400000, lignes: [] }, ligne = [{ id: "x", classe: "livret-a", nom: "Livret A", montant: 50000 }];
-  poser(); faire("vers-plan"); const neuf = structuredClone(M().plan), p = plan(vieux); assert.equal(neuf.montant, 670000); assert.deepEqual([p.montant, p.rythme, p.mensuel], [neuf.montant, neuf.rythme, neuf.mensuel]);
+  poser(); faire("vers-plan"); const neuf = structuredClone(M().plan), p = plan(vieux); assert.equal(neuf.montant, 670000); assert.deepEqual([p.montant, p.rythme, p.mensuel], [neuf.montant, "mois", undefined]);
   assert.equal(plan({ ...vieux, ecrit: true, montant: 100000 }).montant, 100000, "un montant écrit à la main reste"); assert.equal(plan({ ...vieux, lignes: ligne }).montant, 900000, "des supports déjà choisis restent"); assert.equal(plan({ ...vieux, valide: true, lignes: ligne }).montant, 900000, "un plan validé ne bouge pas");
   poser(); faire("vers-plan"); faire("plan-montant", {}, el("1000")); assert.equal(M().plan.ecrit, true); faire("vers-plan"); assert.equal(M().plan.montant, 100000);
 });
@@ -100,16 +100,16 @@ test("T5-13 : un budget baissé pour ce mois-ci reprend sa valeur le mois d’ap
 });
 
 // --- T7-4 ---------------------------------------------------------------------------------------------
-test("T7-4 : sur 7 jours, « Tout » est la somme de « Sans crypto » et de « Crypto »", () => {
+test("T7-4 : sur 7 jours, le tout est la somme de ses parties", () => {
   const NOW = new Date(2027, 0, 8, 15).getTime(), a = (id, classe, nom, quantite, suivi) => ({ id, classe, nom, quantite, prix: suivi.at(-1)[1], prixAchat: suivi[0][1], depuis: "2026-06-01", maj: suivi.at(-1)[0], suivi, enveloppe: classe === "bitcoin" ? "crypto" : "cto", plateforme: "Courtier A" });
   // Alpha n'a pas de prix entre le 28 décembre et le 2 janvier. Les deux autres ont un prix le 1er janvier.
   const T = { personnes: [{ id: "p1" }], actifs: [a("n", "action", "Alpha", 10, [["2026-12-20", 16000], ["2026-12-28", 17000], ["2027-01-02", 17500], ["2027-01-08", 18000]]), a("p", "action", "Beta", 10, [["2026-12-28", 23500], ["2027-01-01", 23000], ["2027-01-08", 23200]]), a("b", "bitcoin", "Bitcoin", 0.1, [["2026-12-28", 7900000], ["2027-01-01", 7700000], ["2027-01-08", 7600000]])] };
-  const tout = positions(T), r = periode(tout, "7j", NOW), vue = (v) => periode(positions(T, { vue: v }), "7j", NOW, null, tout), s = vue("sans-crypto"), c = vue("crypto");
+  const tout = positions(T), r = periode(tout, "7j", NOW), part = (crypto) => periode(tout.filter((p) => (p.groupe === "crypto") === crypto), "7j", NOW, null, tout), s = part(false), c = part(true);
   assert.equal(s.g, 12000, "10 × 10 € pour Alpha, 10 × 2 € pour Beta"); assert.equal(c.g, -10000); assert.equal(r.g, 2000); assert.equal(r.g, s.g + c.g); assert.equal(r.melange, "2026-12-28", "un vieux prix de départ se dit"); assert.equal(c.melange, null);
 });
 test("T7-4 : l’écran et Pépite disent la même période", async () => {
   const { quand } = await import("../app/js/ecrans/periodes.js"), { dureeVraie } = await import("../app/js/pepite/semaine2-5.js"), r = { g: 100, depuis: "2026-12-28", complet: false, raison: "cours", melange: "2026-12-28" };
-  assert.equal(propres(quand(r, "7j")), "en 7 jours, avec un prix du 28 décembre"); assert.equal(dureeVraie(r, "7j", "sur 7 jours"), "sur 7 jours, avec un prix du 28 décembre"); assert.equal(dureeVraie({ ...r, melange: null }, "7j", "sur 7 jours"), "depuis le 28 décembre"); assert.equal(dureeVraie({ ...r, melange: null, complet: true, raison: null }, "7j", "sur 7 jours"), "sur 7 jours");
+  assert.equal(propres(quand(r, "1m")), "en 1 mois, avec un prix du 28 décembre"); assert.equal(dureeVraie(r, "7j", "sur 7 jours"), "sur 7 jours, avec un prix du 28 décembre"); assert.equal(dureeVraie({ ...r, melange: null }, "7j", "sur 7 jours"), "depuis le 28 décembre"); assert.equal(dureeVraie({ ...r, melange: null, complet: true, raison: null }, "7j", "sur 7 jours"), "sur 7 jours");
 });
 
 // --- T7-5 ---------------------------------------------------------------------------------------------
@@ -124,5 +124,13 @@ test("T7-5 : deux prix changés ensemble, un gain par ligne avec son nom", async
 test("N1-13 : un crédit immobilier sans logement propose d’ajouter le logement", () => {
   const vu = (...actifs) => constats({ personnes: [{ id: "p1" }], actifs: actifs.map((a, i) => ({ id: `a${i}`, nom: a.classe, maj: "2027-01-05", ...a })), histo: [] }, { jour: "2027-01-07", tous: true }).map((x) => x.regle), credit = { classe: "credit-immo", nom: "Crédit maison", valeur: 14000000 }, livret = { classe: "livret-a", valeur: 450000 };
   const x = constats({ personnes: [{ id: "p1" }], actifs: [{ id: "a", ...credit }, { id: "b", nom: "Livret A", ...livret }], histo: [] }, { jour: "2027-01-07", tous: true }).find((y) => y.regle === "logement-manquant"); assert.match(propres(x.texte), /« Crédit maison », 140 000 € à rembourser, mais pas le bien/); assert.deepEqual(x.action, { texte: "Ajouter le logement", a: "aller", d: { v: "ajouter", g: "immobilier" } });
-  assert.ok(!vu(credit, livret).includes("endettement")); assert.ok(!vu(credit, livret, { classe: "residence", valeur: 20000000 }).includes("logement-manquant")); assert.ok(vu(credit, { classe: "residence", valeur: 15000000 }).includes("endettement"), "avec le logement, un crédit trop lourd se dit toujours"); assert.ok(vu({ classe: "credit-conso", valeur: 900000 }, livret).includes("endettement"));
+  assert.ok(!vu(credit, livret, { classe: "residence", valeur: 20000000 }).includes("logement-manquant"));
+});
+test("l’inverse : un logement et une mensualité dans le mois, sans crédit noté", () => {
+  const vu = (actifs, ...charges) => constats({ personnes: [{ id: "p1" }], courant: "2027-01", mois: { "2027-01": { charges: charges.map(([nom, montant]) => ({ nom, montant })) } }, actifs: actifs.map((a, i) => ({ id: `a${i}`, nom: a.classe, maj: "2027-01-05", ...a })), histo: [] }, { jour: "2027-01-07", tous: true }).find((x) => x.regle === "credit-manquant"), toit = { classe: "residence", valeur: 21000000 };
+  const x = vu([toit], ["Eau", 3000], ["Crédit immobilier", 85000]); assert.match(propres(x.texte), /« Crédit immobilier », 850 €, mais aucun crédit immobilier/); assert.deepEqual(x.action, { texte: "Ajouter le crédit", a: "actif-classe", d: { v: "credit-immo" } });
+  assert.ok(vu([toit], ["Prêt maison", 70000]));
+  assert.ok(!vu([toit, { classe: "credit-immo", valeur: 9000000 }], ["Crédit immobilier", 85000]), "le crédit est noté");
+  for (const c of [["Crédit auto", 20000], ["Assurance prêt maison", 3000], ["Assurance habitation", 2000], ["Loyer", 70000], ["Crédit immobilier", 0]]) assert.ok(!vu([toit], c), c[0]);
+  assert.ok(!vu([{ classe: "scpi", valeur: 500000 }], ["Crédit immobilier", 85000]), "une SCPI n’est pas un logement");
 });

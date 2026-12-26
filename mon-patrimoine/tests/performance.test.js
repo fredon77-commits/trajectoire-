@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { positions, periode, serieCours, portefeuilles, bouclier, debutDe, PERIODES } from "../app/js/calculs/performance.js";
+import { positions, periode, serieCours, portefeuilles, debutDe, PERIODES } from "../app/js/calculs/performance.js";
 import { ajouterOp, valoriser, jourDe } from "../app/js/calculs/mouvements.js";
 
 const NOW = new Date(2026, 11, 24, 15).getTime(), JOUR = "2026-12-24", o = { jour: JOUR }, il = (n) => { const d = new Date(NOW); d.setDate(d.getDate() - n); return jourDe(d.getTime()); };
@@ -72,11 +72,11 @@ test("les cours du marché remplacent un prix plus ancien et donnent l'historiqu
 });
 test("filtres : personne, crypto, biens ; les dettes n'y sont jamais", () => {
   const E = { personnes: [{ id: "p1" }, { id: "p2" }], actifs: [etf(), etf({ id: "b", qui: "p2" }), { id: "c", classe: "bitcoin", quantite: 1, prix: 100 }, { id: "d", classe: "residence", valeur: 9 }, { id: "e", classe: "credit-immo", valeur: 9 }] }, ids = (f) => positions(E, f).map((p) => p.id).join("");
-  assert.equal(ids({}), "abc"); assert.equal(ids({ vue: "biens" }), "abcd"); assert.equal(ids({ vue: "crypto" }), "c"); assert.equal(ids({ vue: "sans-crypto" }), "ab"); assert.equal(ids({ qui: "p1" }), "ac"); assert.equal(ids({ qui: "p2" }), "b");
+  assert.equal(ids({}), "abc"); assert.equal(ids({ vue: "biens" }), "abcd"); assert.equal(ids({ vue: "crypto" }), "c"); assert.equal(ids({ qui: "p1" }), "ac"); assert.equal(ids({ qui: "p2" }), "b");
 });
-test("cours d'une part, portefeuilles et bouclier", () => {
+test("cours d'une part, portefeuilles", () => {
   const a = suite(etf(), [{ id: "1", d: il(15), t: "vente", q: 5, prix: 12300 }]), P = pos(a, etf({ id: "b", enveloppe: "cto" })), s = serieCours(P[0], "1m", NOW); assert.equal(s.serie[0].v, 12000); assert.equal(s.serie.at(-1).v, 13000); assert.equal(s.ops.length, 1); assert.equal(s.pru, 8000); assert.equal(s.complet, true); assert.equal(serieCours(P[0], "10a", NOW).raison, "recent");
-  const G = portefeuilles(P); assert.deepEqual(G.map((g) => g.cle), ["cto|courtier-a|p1", "pea|courtier-a|p1"]); assert.equal(Math.round(G[0].part + G[1].part), 100); const b = bouclier(P); assert.deepEqual([b.mise, b.recupere], [160000, 61500]); assert.equal(rond(b.part), 38.44); assert.equal(bouclier([]).part, null);
+  const G = portefeuilles(P); assert.deepEqual(G.map((g) => g.cle), ["cto|courtier-a|p1", "pea|courtier-a|p1"]); assert.equal(Math.round(G[0].part + G[1].part), 100);
 });
 test("rapide avec 200 lignes et beaucoup d'historique", () => {
   const L = Array.from({ length: 200 }, (_, i) => etf({ id: `x${i}`, suivi: Array.from({ length: 130 }, (_, k) => [il(130 - k), 10000 + k]) })), t = performance.now(), P = pos(...L); for (const [c] of PERIODES) per(P, c); assert.ok(performance.now() - t < 1500, `${Math.round(performance.now() - t)} ms`);

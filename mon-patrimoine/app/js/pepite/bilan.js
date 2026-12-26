@@ -2,7 +2,7 @@
 // bilan(dit, E) -> une réponse, ou null si la phrase demande autre chose. Aucun chiffre n'est calculé ici : tout vient du mois et du patrimoine.
 import { bilanDe, parcours } from "../etat.js";
 import { cleMois, etapesDe, manquePour, parJour, tenable } from "../calculs/budget.js";
-import { synthese } from "../calculs/patrimoine.js";
+import { possede } from "../calculs/possede.js";
 import { constats } from "../calculs/constats.js"; import { dureeMois } from "../calculs/epargne.js";
 import { GROUPES } from "../contenu/classes.js";
 import { eur as montant } from "../ui.js";
@@ -56,10 +56,10 @@ function pasPret(m) {
   return `Ton mois ${m ? `${de(nomDe(m.cle))} ` : ""}n’est pas encore calculé. ${quoi ? `Il reste à remplir : ${quoi}. Je peux le faire avec toi, et ton bilan sera prêt.` : "Tout est rempli : dis-moi « génère mon mois », et ton bilan sera prêt."}`;
 }
 function duPatrimoine(E, depenses) {
-  const s = synthese(E.actifs), L = [`${eur(s.net)} en tout${s.dette ? `, crédits de ${eur(s.dette)} déjà retirés` : ""}`];
+  const s = possede(E), L = [`${eur(s.net)} en tout${s.dette ? `, crédits de ${eur(s.dette)} déjà retirés` : ""}`];
   if (s.gain !== null) L.push(`${s.gain < 0 ? "Moins-value" : "Plus-value"} de ${eur(Math.abs(s.gain))}${s.connus < s.lignes.length - s.dettes.length ? ", là où tu as noté ton prix d’achat" : ""}`);
   if (s.disponible) { const n = depenses > 0 ? s.disponible / depenses : 0; L.push(`${eur(s.disponible)} disponibles tout de suite${n ? `, ${dureeMois(n)} de dépenses` : ""}`); }
-  const g = s.parGroupe[0], nom = g && GROUPES.find((x) => x.id === g.id)?.nom; if (nom && s.parGroupe.length > 1) L.push(`Ta plus grosse part : ${nom.toLowerCase()}, ${Math.round(g.part)} %`);
+  const g = s.parGroupe[0], nom = g && GROUPES.find((x) => x.id === g.id)?.nom; if (nom && s.parGroupe.length > 1) L.push(`Ta plus grosse part : ${nom.toLowerCase()}, ${Math.round((g.valeur / s.brut) * 100)} %`);
   return `Ton patrimoine :\n${L.map((x) => `- ${x}`).join("\n")}`;
 }
 /** Une seule chose à regarder : d'abord ce qui coince, sinon ce qui aide. */
@@ -91,7 +91,7 @@ export function bilan(dit, E) {
   const bilanMois = m?.genere ? bilanDe(m) : null, depenses = bilanMois ? bilanMois.charges + bilanMois.budgets : 0;
   if (d.annee) P.push("Je n’ai pas encore de bilan sur l’année entière. Voilà où tu en es aujourd’hui.");
   if (veut.mois) P.push(m?.genere ? duMois(m, { ...E, courant: m.cle }) : pasPret(m));
-  if (veut.patrimoine) P.push(E.actifs.length ? duPatrimoine(E, depenses) : "Ton patrimoine est encore vide : ajoute une première ligne, et je l’ajoute au bilan.");
+  if (veut.patrimoine) P.push(E.actifs.length ? duPatrimoine(E, depenses) : possede(E).net ? `Ton patrimoine :\n- ${eur(possede(E).net)} sur tes comptes du mois\n- Rien d’autre pour l’instant : ni livret, ni placement, ni logement` : "Ton patrimoine est encore vide : ajoute une première ligne, et je l’ajoute au bilan.");
   else if (d.patrimoine && !complet) P.push("Ton patrimoine n’est pas dans ce parcours : je te donne donc ton mois. Tu peux changer de parcours dans les réglages.");
   const fin = regarder(m, E, veut, depenses); if (fin) P.push(fin);
   const vers = seulPat ? ["aller", { v: "patrimoine" }, "Voir mon patrimoine"] : ["aller", { v: "mois" }, m?.genere ? "Voir mon mois" : "Remplir mon mois"];

@@ -1,7 +1,7 @@
 import { E, neuf, relire } from "../etat.js";
 import * as Code from "../services/verrou.js";
 import * as Empreinte from "../services/empreinte.js";
-import * as Voix from "../services/voix.js";
+import * as Dictee from "../services/dictee.js";
 import { enLigne } from "../services/api.js";
 import { CONFIG } from "../config.js";
 import { lireFichier } from "../services/fichiers.js";
@@ -44,8 +44,8 @@ const PANNEAUX = {
   refaire: () => (mdp()
     ? `${logo}<h1>Choisis un nouveau mot de passe</h1><form class="v-form" data-s="verrou-valider" novalidate>${nomCache}${champSecret("verrou-texte", S.texte, { nom: "Nouveau mot de passe", auto: "new-password", voir: S.voir, focus: true })}${forceVue(S.texte, MOTS())}${champSecret("verrou-encore", S.premier, { nom: "Encore une fois", auto: "new-password", voir: S.voir })}${mot(S.mot)}${valider("Enregistrer et ouvrir")}</form>`
     : `${logo}<h1>${S.premier ? "Encore une fois" : "Choisis un nouveau code"}</h1>${pave(S.code, S.mot)}`),
-  effacer: () => `${logo}<h1>Tout effacer ?</h1><p class="doux">Tes mois, ton budget, tes conversations avec Pépite et tes réglages seront supprimés de ce téléphone. C’est définitif.${E.abo.source === "play" ? " Ton abonnement Google Play continue." : ""}${enLigne() ? " Un profil du salon reste en ligne : écris-nous si tu veux le supprimer." : ""}</p>${bouton("Oui, tout effacer", "verrou-effacer", { cl: "danger", icone: "trash-2" })}${bouton("Non, revenir", "verrou-panneau", { cl: "creux", d: { v: "oubli" } })}`,
-  restaurer: () => `${logo}<h1>Restaurer cette sauvegarde ?</h1><p class="doux">Elle contient ${Object.keys(S.sauvegarde.mois).length} mois. Elle remplace tout ce qui est dans l’appli, efface tes conversations avec Pépite${enLigne() ? ", détache ton profil du salon" : ""} et retire ${mdp() ? "le mot de passe" : "le code"}.</p>${bouton("Restaurer", "verrou-restaurer", { icone: "upload" })}${bouton("Non, revenir", "verrou-panneau", { cl: "creux", d: { v: "oubli" } })}`,
+  effacer: () => `${logo}<h1>Tout effacer ?</h1><p class="doux">Tes mois, ton budget, tes conversations avec Pépite et tes réglages seront supprimés de ce téléphone. C’est définitif.${E.abo.source === "play" ? " Ton abonnement Google Play continue." : ""}${enLigne() ? " Un profil en ligne reste chez nous : écris-nous si tu veux le supprimer." : ""}</p>${bouton("Oui, tout effacer", "verrou-effacer", { cl: "danger", icone: "trash-2" })}${bouton("Non, revenir", "verrou-panneau", { cl: "creux", d: { v: "oubli" } })}`,
+  restaurer: () => `${logo}<h1>Restaurer cette sauvegarde ?</h1><p class="doux">Elle contient ${Object.keys(S.sauvegarde.mois).length} mois. Elle remplace tout ce qui est dans l’appli, efface tes conversations avec Pépite${enLigne() ? ", détache ton profil en ligne" : ""} et retire ${mdp() ? "le mot de passe" : "le code"}.</p>${bouton("Restaurer", "verrou-restaurer", { icone: "upload" })}${bouton("Non, revenir", "verrou-panneau", { cl: "creux", d: { v: "oubli" } })}`,
   abime: () => `${logo}<h1>Tes chiffres ne se relisent pas</h1><p class="doux">Ton mot de passe est bon, mais ce qui est écrit sur ce téléphone est abîmé. Rien n’a été effacé. Restaure une sauvegarde, ou écris-nous.</p>${S.mot ? mot(S.mot) : ""}${bouton("Restaurer une sauvegarde", "verrou-fichier", { icone: "upload" })}<a class="btn creux large" href="mailto:${CONFIG.mail}">${ico("mail", 20)}<span>Nous écrire</span></a>${bouton("Effacer et repartir de zéro", "verrou-panneau", { cl: "creux", icone: "trash-2", d: { v: "effacer" } })}`,
 };
 // « data-verrou » rend l'appli dessous invisible (app.css) : ni lue, ni touchée, ni atteinte au clavier.
@@ -53,7 +53,7 @@ const dessous = (oui) => document.documentElement.toggleAttribute("data-verrou",
 const peindre = () => { if (zone()) poser(zone(), PANNEAUX[S.panneau]()); };
 const foyer = () => (zone()?.querySelector("[data-focus]") || zone())?.focus({ preventScroll: true });
 function montrer() {
-  if (zone()) return; document.activeElement?.blur?.(); Voix.taire(); Object.assign(S, vide(), { info: Code.empreintePosee() && !Code.empreinte() ? "On te le redemande toutes les deux semaines, pour que tu ne l’oublies pas." : "" });
+  if (zone()) return; document.activeElement?.blur?.(); Object.assign(S, vide(), { info: Code.empreintePosee() && !Code.empreinte() ? "On te le redemande toutes les deux semaines, pour que tu ne l’oublies pas." : "" });
   const z = Object.assign(document.createElement("div"), { id: "verrou" }); z.setAttribute("role", "dialog"); z.setAttribute("aria-modal", "true"); z.setAttribute("aria-label", "Mon Cap est verrouillé"); z.tabIndex = -1;
   document.body.append(z); dessous(true); peindre(); foyer(); releve = Code.relever().then(compter); if (Code.empreintePosee()) Empreinte.regarder().then(() => { peindre(); presenter(true); });
 }
@@ -125,9 +125,9 @@ if (globalThis.document?.body) {
   if (Code.actif()) { montrer(); Empreinte.voiler(true); }
   // En partant : verrou immédiat si c'est le choix de la personne. Au retour : selon le temps passé, mesuré par deux horloges, car celle du téléphone se règle à la main.
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { parti = { t: Date.now(), p: performance.now() }; if (Code.delai() === 0) verrouiller(); return; }
-    const d = parti ? Math.max(Date.now() - parti.t, performance.now() - parti.p) : 0, recule = parti && Date.now() < parti.t; parti = null;
-    if (zone()) { if (S.passe && Date.now() - S.passe > 3e5) aller("cle", { pour: "cle", passe: 0, refaire: false, deux: false }); presenter(true); } else if (recule || d > Code.delai() * 1000) verrouiller();
+    if (document.hidden) { parti = { t: Date.now(), p: performance.now(), dicte: Dictee.enCours() }; if (Code.delai() === 0 && !parti.dicte) verrouiller(); return; }
+    const d = parti ? Math.max(Date.now() - parti.t, performance.now() - parti.p) : 0, recule = parti && Date.now() < parti.t, delai = Math.max(Code.delai(), parti?.dicte ? 60 : 0) * 1000; parti = null; // la fenêtre d'écoute passe devant l'appli : une minute pour dicter
+    if (zone()) { if (S.passe && Date.now() - S.passe > 3e5) aller("cle", { pour: "cle", passe: 0, refaire: false, deux: false }); presenter(true); } else if (recule || d > delai) verrouiller();
   });
   // Clavier physique : les chiffres et la touche d'effacement. L'appli dessous ne reçoit rien.
   addEventListener("keydown", (ev) => {

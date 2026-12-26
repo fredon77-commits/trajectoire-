@@ -3,7 +3,7 @@ import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-26T10:00:00") });
 const { monde, propres } = await import("./pepite-aide.js"), { fil, ecrit } = await import("./pepite-fil.js"), Etat = await import("../app/js/etat.js"), Budget = await import("../app/js/calculs/budget.js");
-const { reperer } = await import("../app/js/pepite/nombres.js"), { positions, periode } = await import("../app/js/calculs/performance.js"), { constats } = await import("../app/js/calculs/constats.js"), { dureeMois, aMettre } = await import("../app/js/calculs/epargne.js");
+const { reperer } = await import("../app/js/pepite/nombres.js"), { positions, periode } = await import("../app/js/calculs/performance.js"), { dureeMois, aMettre } = await import("../app/js/calculs/epargne.js");
 
 const le = (jour) => mock.timers.setTime(new Date(jour).getTime()), nb = (n) => Math.round(n * 100);
 const ligne = (l) => ([nom, montant, jour, o = {}], i) => ({ id: `${l}${i}`, nom, icone: "receipt", montant: nb(montant), etat: "avenir", compte: "cc", ...(jour ? { jour } : {}), ...o });
@@ -174,5 +174,4 @@ test("99 : en 1 J, le texte et la courbe partent du même jour", () => {
 });
 test("129 : 1,9 mois est « presque 2 mois »", () => {
   assert.deepEqual([0.4, 1, 1.2, 1.5, 1.9, 2.75, 3.1].map(dureeMois), ["moins d’un mois", "environ 1 mois", "environ 1 mois", "environ 1 mois et demi", "presque 2 mois", "presque 3 mois", "environ 3 mois"]);
-  const L = constats({ personnes: [{ id: "p1" }], actifs: [actif({ id: "l", classe: "livret-a", nom: "Livret A", valeur: 240000 })] }, { depensesMois: 127950, jour: "2026-12-30", tous: true }); assert.match(L.find((x) => x.regle === "secours").texte, /tenir presque 2 mois sans revenu/);
 });

@@ -1,9 +1,11 @@
-import { cleMois, decaler, moisVide, bilan, estimation, soldesDuJour, jusquau, partsDe, secours } from "./calculs/budget.js";
+import { cleMois, decaler, moisVide, bilan, estimation, soldesDuJour, nonNote, jusquau, partsDe, secours } from "./calculs/budget.js";
 import { prudent } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions } from "./calculs/mouvements.js";
+import { possede, photoComptes, accorderComptes } from "./calculs/possede.js";
 import { assainir, defaire } from "./calculs/surete.js";
 import { loyersCoches, suivreLoyers } from "./calculs/loyers.js";
+import { mensualitesCochees, suivreCredits } from "./calculs/credits.js";
 import { exemple } from "./demo.js";
 import * as Coffre from "./services/coffre.js";
 
@@ -15,7 +17,7 @@ export const neuf = () => ({
   v: VERSION, parcours: null, intro: false, prenom: "", accord: null,
   personnes: [], mois: {}, courant: null,
   actifs: [], histo: [], objectifs: [], majAuto: true,
-  reglages: { theme: "auto", discret: false, voix: false, vibre: true, rappel: null, enligne: null },
+  reglages: { theme: "auto", discret: false, vibre: true, rappel: null, enligne: null },
   abo: { actif: false, source: null, base: null, expire: null, vu: null },
   serie: { mois: [], medailles: {} }, salon: { compte: null, jeton: null, local: null, bloques: [] }, vus: {}, sauvegarde: null,
 });
@@ -38,6 +40,7 @@ export function relire(brut) {
   if (!Array.isArray(e.serie.mois)) e.serie.mois = []; if (!objet(e.serie.medailles)) e.serie.medailles = {}; if (!Array.isArray(e.salon.bloques)) e.salon.bloques = [];
   if (!["auto", "clair", "sombre"].includes(e.reglages.theme)) e.reglages.theme = "auto"; if (typeof e.prenom !== "string") e.prenom = "";
   if (!objet(e.accord) || typeof e.accord.version !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.accord.date)) e.accord = null; // l'accord sur les conditions : abîmé, on le redemande
+  if (e.accord?.refus && !(objet(e.accord.refus) && typeof e.accord.refus.version === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.accord.refus.fin))) delete e.accord.refus;
   if ("cessions" in e) e.cessions = relireCessions(e.cessions);
   if (objet(e.appris)) e.appris = { marchands: objet(e.appris.marchands) ? e.appris.marchands : {}, formats: objet(e.appris.formats) ? e.appris.formats : {} }; else delete e.appris;
   const nombre = (n) => (typeof n === "number" && Number.isFinite(n) ? Math.round(n) : null);
@@ -75,6 +78,7 @@ export function relire(brut) {
   // Avant la version 6.2, l'appli gardait un profil et proposait une répartition. Tout ça part ; un plan que la personne a validé ou changé reste le sien.
   delete e.profil; delete e.reponses; delete e.vus.relais;
   for (const m of Object.values(e.mois)) if (m?.plan) { if (!m.plan.valide && !m.plan.perso && !m.plan.lignes?.some((l) => l.fait)) { if ("niveau" in m.plan) m.plan = null; } else { for (const k of ["niveau", "profil", "note", "garde"]) delete m.plan[k]; for (const l of m.plan.lignes || []) delete l.pourquoi; } }
+  e.majAuto = true; delete e.puiser; // cocher un versement met toujours le patrimoine à jour : sinon l’argent sortirait du compte sans arriver nulle part
   e.histo = e.histo.filter((o) => /^\d{4}-\d\d-\d\d$/.test(o.d) && Number.isFinite(o.net));
   // Une ligne d'avant les dates de prix : son prix a été vu au plus tard le jour de la dernière photo du patrimoine.
   const vue = e.histo.at(-1)?.d; if (vue) for (const a of e.actifs) if (!a.maj && !a.suivi) a.maj = vue;
@@ -96,7 +100,7 @@ export function moisDOuverture(e, reel = cleMois()) {
 }
 function charger() {
   let t = null;
-  try { t = stock?.getItem(CLE); if (t) { const e = relire(t); e.courant = moisDOuverture(e); return e; } }
+  try { t = stock?.getItem(CLE); if (t) { const e = relire(t); e.courant = moisDOuverture(e); accorderComptes(e, null, auj()); return e; } }
   catch { try { stock?.setItem(CLE + ":illisible", t); } catch { /* plein */ } }
   return neuf();
 }
@@ -136,7 +140,9 @@ Coffre.suivre((quoi) => {
 let enPhoto = [];
 // Un mois à venir parti d'une estimation suit le mois d'avant, tant que les vrais soldes ne sont pas recopiés.
 function suivreEstimations() { for (const k of Object.keys(E.mois).sort()) { const m = E.mois[k], av = k > cleMois() && m.comptes?.some((c) => c.estime) ? E.mois[decaler(k, -1)] : null; if (!av?.genere) continue; const X = estimationDe(av); if (m.comptes.some((c) => c.estime && c.id in X && c.solde !== X[c.id])) E.mois[k] = { ...m, comptes: m.comptes.map((c) => (c.estime && c.id in X ? { ...c, solde: X[c.id] } : c)) }; } }
-export function maj(f) { const coches = loyersCoches(E), r = f?.(E); suivreLoyers(E, coches, auj()); suivreEstimations(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
+// Une ligne « compte courant » du patrimoine et son compte du mois portent toujours le même montant (calculs/possede.js).
+let comptesAvant = null; const accorder = () => { accorderComptes(E, comptesAvant, auj()); comptesAvant = photoComptes(E, auj()); };
+export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) suivreCredits(E, credits, auj()); /* un retour en arrière a déjà remis le crédit */ accorder(); suivreEstimations(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
 // À prendre juste avant un geste : rend une fonction qui défait ce geste, et lui seul.
 export const photo = () => {
   const p = { avant: JSON.stringify(E), apres: null, monde }; enPhoto.push(p);
@@ -153,6 +159,8 @@ const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null, gel: null } 
 export const bilanDe = (m) => { const V = vu(m), b = bilan(...V); return parcours() === "budget" || !m.genere || moisFini(m) ? b : prudent(b, V[0], { suite: E.mois[decaler(m.cle, 1)] }); };
 /** Ce qu'il y a sur chaque compte aujourd'hui, d'après ce qui est coché et noté. */
 export const soldesDuJourDe = (m = M()) => soldesDuJour(...vu(m));
+/** Ce qui est parti des comptes sans être noté, quand la personne recopie ses soldes. */
+export const nonNoteDe = (m, soldes, passes) => { const [x, o] = vu(m); return nonNote(x, soldes, passes, o); };
 export const estimationDe = (m) => estimation(...vu(m));
 export const B = () => bilanDe(M());
 // Est-ce qu'on tient jusqu'au prochain revenu, ou jusqu'au jour « au » ? Voir jusquau dans calculs/budget.js.
@@ -167,4 +175,6 @@ export const moisAPreparer = () => { const j = new Date(); return j.getDate() >=
 // Changer de téléphone sans copie fait tout perdre : on le rappelle une fois le premier mois généré, puis une fois par mois au plus.
 const instant = (x) => (typeof x === "number" ? x : Date.parse(x) || 0);
 export const copieAProposer = (e, jour = new Date()) => Object.values(e.mois).some((m) => m.genere) && jour.getTime() - Math.max(instant(e.sauvegarde), instant(e.vus.copie)) >= 30 * 864e5;
-export function noterPatrimoine() { photographier(E.actifs, auj()); const s = synthese(E.actifs); if (E.actifs.length || E.histo.length) E.histo = archiver(E.histo, s, auj()); return s; }
+/** Le seul grand chiffre du patrimoine, comptes courants compris : le même sur tous les écrans. */
+export const avoir = () => possede(E, { jour: auj() });
+export function noterPatrimoine() { accorder(); photographier(E.actifs, auj()); const s = avoir(); if (E.actifs.length || E.histo.length) E.histo = archiver(E.histo, s, auj(), synthese(E.actifs)); return s; }

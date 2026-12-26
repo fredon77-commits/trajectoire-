@@ -1,6 +1,5 @@
 package fr.moncap.app;
 
-import android.content.pm.ActivityInfo;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import androidx.core.content.ContextCompat;
@@ -10,9 +9,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // Portrait sur téléphone, libre sur tablette et écran pliant ouvert.
-        if (getResources().getConfiguration().smallestScreenWidthDp < 600) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-        if (BuildConfig.VOCAL) registerPlugin(Oreille.class);
+        registerPlugin(Dictee.class);
         registerPlugin(CerveauLocal.class);
         registerPlugin(Protection.class);
         registerPlugin(Partage.class);

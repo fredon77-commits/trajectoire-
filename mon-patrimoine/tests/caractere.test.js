@@ -7,8 +7,8 @@ const dit = async (t) => (await demanderPlan(t, { page: "chat" })).reponse || {}
 
 test("elle contredit quand on veut tout miser, avec les chiffres de la personne", async () => {
   monde("riche");
-  for (const t of ["je veux mettre toutes mes économies sur le bitcoin", "j'ai envie de tout mettre en crypto", "je vide mon livret A pour acheter du bitcoin"]) { const r = await dit(t); assert.match(r.texte, /pas d’accord avec toi/, t); assert.match(propres(r.texte), /Sur 3 000 €, une baisse de moitié, c’est 1 500 € en moins/, t); assert.equal(r.risque, true, t); }
-  assert.match(await texte("j'investis mon matelas de sécurité en bourse, bonne idée ?"), /pas d’accord/); assert.match(await texte("je vais faire un crédit pour investir en bourse"), /je te freine/);
+  for (const t of ["je veux mettre toutes mes économies sur le bitcoin", "j'ai envie de tout mettre en crypto", "je vide mon livret A pour acheter du bitcoin"]) { const r = await dit(t); assert.match(r.texte, /je te contredis/, t); assert.match(propres(r.texte), /Sur 3 000 €, une baisse de moitié, c’est 1 500 € en moins/, t); assert.equal(r.risque, true, t); }
+  assert.match(await texte("j'investis mon matelas de sécurité en bourse, bonne idée ?"), /je te contredis/); assert.match(await texte("je vais faire un crédit pour investir en bourse"), /je te freine/);
   assert.match(await texte("un ami m'a dit que cette crypto va faire x10"), /Je me méfie/); assert.match(await texte("je veux acheter une rolex à crédit"), /payer comptant/);
 });
 test("elle ne dit jamais d'acheter, de vendre ou de garder, et rappelle qui décide", async () => {

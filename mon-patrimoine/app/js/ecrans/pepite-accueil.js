@@ -28,17 +28,17 @@ agir({
     const x = trouver(d.v); if (!x) return rendre();
     vibrer(); if (!x.action) { calmer(x); return pluie(18, el); }
     if (x.sujet !== "etapes") calmer(x);
-    faire(x.action[0], { ...x.action[1], ...(x.action[0] === "pepite" && x.action[1]?.sujet ? { micro: 1 } : {}) }, el); // avec le vocal, le micro s'ouvre dans ce toucher
+    faire(x.action[0], x.action[1], el);
   },
   "idee-tard": (d) => { const x = trouver(d.v); if (!x) return rendre(); vibrer(8); const r = photo(); calmer(x); dire(x.silence > 1 ? `D’accord, je t’en reparle dans ${x.silence} jours` : "D’accord, à demain", { annuler: r }); },
   "idee-non": (d) => { const x = trouver(d.v); if (!x) return rendre(); vibrer(8); const r = photo(); maj(() => { E.vus.pepite = plusJamais(E.vus.pepite, x); }); dire("Compris, je ne t’en parle plus", { annuler: r }); },
-  "pep-passees": (d) => { const V = new Set(d.v.split(" ")), r = photo(); maj(() => { const m = M(); m.charges = m.charges.map((x) => (V.has(x.id) && !estPassee(x) ? marquer(m, x, true) : x)); }); dire(V.size > 1 ? "C’est coché, ton solde suit" : "C’est coché", { annuler: r }); },
   "pep-alleger": (d) => { const x = M().depenses.find((y) => y.id === d.v); if (!x) return; const r = photo(); maj(() => { const m = M(); m.depenses = m.depenses.map((y) => (y.id === d.v ? alleger(y, +d.n) : y)); }); dire(`${eur(+d.n)} retirés de « ${x.nom} », ce mois-ci seulement`, { annuler: r }); },
   "pep-notifs": async () => { let ok = false; try { ok = await Rappels.autoriser(); } catch { /* refusé */ } dire(ok ? "Promis, je te préviens" : "Autorise les notifications dans les réglages du téléphone.", ok ? {} : { ton: "non" }); },
 });
 // Barre du bas : Pépite au centre, les onglets de part et d'autre. Un point signale une idée pas encore vue ailleurs que sur l'écran du mois.
-export function barreDuBas(L, page, nom) {
+// Sur tablette couchée et ordinateur, la même barre passe sur le côté (grand.css) : elle porte le nom de l’appli et reste sur toutes les pages.
+export function barreDuBas(L, page, nom, bord = false) {
   const m = Math.floor(L.length / 2), x = page === "mois" ? null : ideePour("mois"), dit = x && !E.vus.pepite?.i?.[x.id];
   const cote = (l) => `<div class="cote">${l.map((o) => `<button data-a="aller" data-v="${o}" data-racine="1" ${o === page ? 'aria-current="page"' : ""}>${ico(nom[o][0], 23)}<span>${nom[o][1]}</span></button>`).join("")}</div>`;
-  return `<nav class="onglets avec-pepite" data-k="nav" aria-label="Navigation">${cote(L.slice(0, m))}<button class="piece-or" data-a="pepite" aria-label="Écrire à Pépite${dit ? ", elle a une idée" : ""}"${dit ? " data-dit" : ""}><i>${pepite({ t: 50 })}</i><span>Pépite</span></button>${cote(L.slice(m))}</nav>`;
+  return `<nav class="onglets avec-pepite" data-k="nav" aria-label="Navigation">${bord ? `<span class="n-marque"><img src="img/logo.svg" alt="" width="36" height="36"><b>Mon Cap</b></span>` : ""}${cote(L.slice(0, m))}<button class="piece-or" data-a="pepite" aria-label="Écrire à Pépite${dit ? ", elle a une idée" : ""}"${dit ? " data-dit" : ""}><i>${pepite({ t: 50 })}</i><span>Pépite</span></button>${cote(L.slice(m))}</nav>`;
 }

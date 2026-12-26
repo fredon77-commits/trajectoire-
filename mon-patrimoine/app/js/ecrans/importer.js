@@ -7,6 +7,7 @@ import { CONFIG } from "../config.js";
 import { h, ico, eur, agir, faire, bouton, aller, rendre, nav, dire, vibrer, secouer, pluie, dateCourte, pluriel, segments, inter, pastille, ouvrir, fermer, feuille, nombre } from "../ui.js";
 import { valoriser, classeDe } from "../calculs/mouvements.js";
 import { parle } from "../pepite.js";
+import { appareil } from "../grand.js";
 import { apercuLignes, poserLignes, lignesLues, viderLignes } from "./importer-lignes.js";
 
 // Importer un ou plusieurs relevés : lire, ranger tout seul, montrer le résumé, puis remplir le mois d'un seul geste.
@@ -41,7 +42,7 @@ function choisir(t) {
   ${R ? `<button class="lien" data-a="imp-aide">Où trouver mon relevé ?</button>` : note("sheet", "Tu tiens ton propre tableau ? Une ligne par placement, avec ces titres de colonnes : Nom, ISIN, Quantité, Prix d’achat, Prix actuel.")}${note("lock", "Le fichier est lu sur ton téléphone. Il n’est envoyé nulle part.")}
   ${R && (n || f) ? `<div class="carte imp-appris">${ico("lightbulb", 20)}<span>${n ? `Je connais ${pluriel(n, "commerçant")} grâce à toi.` : "Je me souviens des colonnes de ta banque."}</span>${n ? `<button class="lien" data-a="regles">Voir</button>` : `<button class="lien" data-a="imp-oublier">Oublier</button>`}</div>` : ""}`;
 }
-const attente = () => `${parle(`Je lis ${h(S.nom || "ton fichier")}…`, { humeur: "pense" })}<div class="imp-attente" role="status">${ico("loader-circle", 40)}<p class="doux">Quelques secondes, tout se passe sur ton téléphone.</p></div><button class="lien" data-a="imp-autre">Arrêter</button>`;
+const attente = () => `${parle(`Je lis ${h(S.nom || "ton fichier")}…`, { humeur: "pense" })}<div class="imp-attente" role="status">${ico("loader-circle", 40)}<p class="doux">Quelques secondes, tout se passe sur ton ${appareil()}.</p></div><button class="lien" data-a="imp-autre">Arrêter</button>`;
 const motDePasse = () => `${parle("Ce fichier est protégé. Ta banque te donne souvent le mot de passe dans son message, ou c’est ta date de naissance.", { humeur: "pense" })}
   <label class="champ"><span class="et">Mot de passe du fichier</span><input class="saisie" type="password" autocomplete="off" maxlength="80" value="${h(S.mdp)}" data-i="imp-mdp" data-focus="1">${S.cours?.motDePasse === "faux" ? "<small>Ce n’est pas le bon, essaie encore.</small>" : ""}</label>${note("lock", "Il sert à ouvrir le fichier, je ne le garde pas.")}<div class="collant">${bouton("Ouvrir le fichier", "imp-mdp-ok", { icone: "lock-open" })}<button class="lien" data-a="imp-autre">Choisir un autre fichier</button></div>`;
 

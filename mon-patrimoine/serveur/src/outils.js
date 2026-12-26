@@ -4,6 +4,7 @@ export const MAIL = "contactmonpatrimoine1@gmail.com";
 export const EQUIPE = "equipe-moncap"; // compte qui signe les sujets épinglés ; personne ne peut s'y connecter
 export const MINUTE = 60_000, HEURE = 60 * MINUTE, JOUR = 24 * HEURE;
 export const SIX_MOIS = 183 * JOUR;
+export const CINQ_ANS = 1827 * JOUR;
 
 /** Erreur prévue, envoyée telle quelle à l'application. Les codes sont ceux du contrat. */
 export class Erreur extends Error {
@@ -98,3 +99,6 @@ export const repere = (valeur) => (/^\d{1,3}$/.test(valeur) ? Number(valeur) : v
 /** Les dates sortent toujours au format ISO : new Date(…) les lit partout. */
 export const iso = (ms) => (ms ? new Date(ms).toISOString() : null);
 export const nombre = (valeur, defaut) => (Number(valeur) > 0 ? Number(valeur) : defaut);
+
+/** Le salon ne vit que si COMMUNAUTE vaut « oui » dans wrangler.toml. */
+export const salonOuvert = (env) => String(env.COMMUNAUTE ?? "").trim().toLowerCase() === "oui";

@@ -716,3 +716,38 @@ test("le ménage efface les traces de plus de dix jours, sans adresse en clair",
   m.passer();
   assert.ok(![...m.props.keys()].some((c) => /^(m|f|jour)_/.test(c)));
 });
+
+/* ---------------- rétractation ---------------- */
+
+const CLE = "k".repeat(40), DEMANDE = { cle: CLE, modele: "accuse", reference: "MC-ABCD-2345", nom: "Camille Martin", mail: "camille@example.com", etat: "recue", commande: "GPA.3344-5566-7788-99001", demande: "26 décembre 2026 à 10:42", achat: "20 décembre 2026" };
+const relais = (m, d) => m.script.doPost({ postData: { contents: JSON.stringify(d) } });
+
+test("rétractation par mail : accusé, étoile et humain, même si le modèle dit que non", () => {
+  const m = monde();
+  m.parDefaut = () => fiche({ categorie: "retractation", humain: false, reponse: "Bonjour Camille,\n\nTa demande de rétractation est bien reçue ce jour, et c’est sa date qui compte. Tu n’as aucune raison à donner. Fred va lire ton message.\n\nÀ bientôt" });
+  const fil = m.recevoir("J’ai changé d’avis, je me rétracte de mon abonnement pris hier.");
+  m.passer(); assert.equal(m.envoyes.length, 1); passeAFred(m, fil); assert.match(m.alertes[0].corps, /Rétractation/);
+});
+
+test("relais : l’accusé reprend la déclaration, avec sa date et sa référence, une seule fois", () => {
+  const m = monde({ proprietes: { CLE_RELAIS: CLE } });
+  assert.deepEqual({ ...relais(m, DEMANDE) }, { ok: true }); assert.deepEqual({ ...relais(m, DEMANDE) }, { ok: true });
+  assert.equal(m.alertes.length, 1); const { a, sujet, corps } = m.alertes[0]; assert.equal(a, "camille@example.com"); assert.match(sujet, /MC-ABCD-2345/);
+  for (const t of ["Je renonce à mon contrat", "Camille Martin", "GPA.3344-5566-7788-99001", "20 décembre 2026", "26 décembre 2026 à 10:42", "au plus tard 14 jours"]) assert.ok(corps.includes(t), t);
+  assert.deepEqual({ ...relais(m, { ...DEMANDE, modele: "equipe" }) }, { ok: true }); assert.equal(m.alertes[1].a, FRED); assert.match(m.alertes[1].corps, /Play Console/);
+});
+
+test("relais : sans la bonne clé, ou avec un champ étrange, rien ne part", () => {
+  const m = monde({ proprietes: { CLE_RELAIS: CLE } });
+  for (const d of [{ ...DEMANDE, cle: "x" }, { ...DEMANDE, cle: undefined }, { ...DEMANDE, modele: "autre" }, { ...DEMANDE, etat: "constructor" }, { ...DEMANDE, mail: "a@b.fr, c@d.fr" }, { ...DEMANDE, mail: "a@b.fr\nBcc: c@d.fr" }, { ...DEMANDE, reference: "gagné" }, null]) assert.equal(relais(m, d).ok, false, JSON.stringify(d));
+  assert.equal(m.script.doPost({}).ok, false); assert.equal(m.alertes.length, 0);
+  const ferme = monde(); assert.equal(relais(ferme, { ...DEMANDE, cle: "" }).ok, false); assert.equal(relais(ferme, DEMANDE).ok, false); assert.equal(ferme.alertes.length, 0);
+});
+
+test("relais : un nom ne peut pas glisser de lien dans le mail d’un inconnu, et le jour a un plafond", () => {
+  const m = monde({ proprietes: { CLE_RELAIS: CLE } });
+  relais(m, { ...DEMANDE, nom: "Gagne https://piege.example/x et www.piege.example ou piege.example\nClique" });
+  assert.doesNotMatch(m.alertes[0].corps, /https?:|www\.|piege\.example/); m.quota = 0;
+  assert.deepEqual({ ...relais(m, { ...DEMANDE, reference: "MC-ZZZZ-2345" }) }, { ok: false, raison: "plafond" }); m.quota = 100;
+  for (let i = 0; i < 80; i++) relais(m, { ...DEMANDE, reference: `MC-AAAA-${1000 + i}` }); assert.equal(m.alertes.length, 60);
+});

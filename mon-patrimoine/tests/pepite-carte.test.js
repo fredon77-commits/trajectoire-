@@ -5,14 +5,14 @@ import { readFileSync } from "node:fs";
 import { monde, E, M, propres } from "./pepite-aide.js";
 import { maj } from "../app/js/etat.js";
 import { decaler } from "../app/js/calculs/budget.js";
-import { faire } from "../app/js/ui.js";
+import { faire, nav, fermer } from "../app/js/ui.js";
 document.getElementById = () => ({ offsetHeight: 0, firstElementChild: null, querySelector: () => null }); await import("../app/js/ecrans/mois.js"); // les gestes « passer », « virer »… vivent là
 const { cartePepite, barreDuBas, mesIdees } = await import("../app/js/ecrans/pepite-accueil.js");
 const jour = new Date().getDate(), carte = () => propres(cartePepite("mois")), attendu = () => { monde("simple"); maj(() => { M().comptes[0].solde = 300000; M().charges = []; M().revenus = [{ id: "rx", nom: "Prime", montant: 12000, compte: "cc", etat: "avenir", jour: 1 }]; }); };
 
 test("une seule carte, trois réponses possibles, et le bouton fait la chose", { skip: jour < 4 && "début de mois" }, () => {
   attendu(); const c = carte(); assert.match(c, /Prime/); assert.equal(c.match(/data-k="idee-/g).length, 1); for (const a of ["idee-faire", "idee-tard", "idee-non"]) assert.match(c, new RegExp(`data-a="${a}"`));
-  faire("idee-faire", { v: c.match(/data-v="([^"]+)"/)[1] }); assert.equal(M().revenus[0].etat, "passe"); assert.doesNotMatch(carte(), /Prime/);
+  faire("idee-faire", { v: c.match(/data-v="([^"]+)"/)[1] }); assert.equal(nav.feuilles.at(-1)?.cle, "soldes"); assert.equal(M().revenus[0].etat, "avenir", "elle ouvre les soldes, elle ne coche rien seule"); assert.doesNotMatch(carte(), /Prime/); fermer("soldes");
 });
 test("« Plus tard » et « Ne plus me le dire » font taire, sans toucher aux chiffres", { skip: jour < 4 && "début de mois" }, () => {
   for (const a of ["idee-tard", "idee-non"]) { attendu(); const v = carte().match(/data-v="(retard[^"]+)"/)[1], avant = JSON.stringify(M()); faire(a, { v }); assert.doesNotMatch(carte(), /Prime/, a); assert.equal(JSON.stringify(M()), avant, a); }

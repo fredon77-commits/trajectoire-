@@ -16,10 +16,10 @@ Document de référence pour tous ceux (humains ou agents) qui touchent au proje
 
 ## Règles qui ne bougent pas
 
-1. **Les données financières restent sur le téléphone.** Rien ne part sans un geste explicite de la personne. La communauté, l'assistant en ligne et la vérification d'achat sont les seuls appels réseau.
+1. **Les données financières restent sur le téléphone.** Rien ne part sans un geste explicite de la personne. L'assistant en ligne (question seule, sans chiffres), la vérification d'achat et la rétractation sont les seuls appels réseau.
 2. **Aucun conseil en investissement personnalisé.** Ni questionnaire, ni profil, ni répartition, ni placement proposé (décision du 25/12/2026) : la personne choisit ses supports, ses plateformes et ses montants. On montre des critères (frais, plafond, fiscalité). Chaque écran concerné affiche la mention courte. La personne remplace tout librement.
 3. **Aucun chiffre inventé.** Tout taux, plafond, frais ou règle fiscale vit dans `app/js/contenu/`, avec `source` (URL officielle de préférence) et `verifie` (date AAAA-MM-JJ). Inconnu = `null`, et l'écran dit « à vérifier ».
-4. **Jamais de faux utilisateurs, avis ou témoignages.** Sans serveur branché, la communauté fonctionne en « mode essai » sur le téléphone, et c'est écrit.
+4. **Jamais de faux utilisateurs, avis ou témoignages.** La communauté est fermée au lancement (`CONFIG.communaute`, décision du 26/12/2026) : aucun écran ne la montre.
 5. **Une fonction pas encore ouverte s'appelle « Bientôt »** et n'est jamais un argument de vente de l'abonnement.
 6. Français, tutoiement, phrases courtes. Pas d'emoji dans l'interface (icônes SVG). Pas de majuscules partout.
 7. Aucun secret dans le dépôt.
@@ -37,8 +37,8 @@ mon-patrimoine/
       calculs/  budget.js  patrimoine.js  simulations.js  repartition.js  import.js
       contenu/  taux.js  plateformes.js  faq.js  classes.js
       ecrans/   …
-      services/ api.js  moderation.js  assistant.js  voix.js  achats.js  rappels.js
-  serveur/                Cloudflare Worker + D1 : communauté, modération, assistant, achats
+      services/ api.js  moderation.js  assistant.js  oreille.js  voix.js  achats.js  rappels.js
+  serveur/                Cloudflare Worker + D1 : assistant, achats, rétractations ; communauté et modération prêtes, fermées
   agent-mail/             Google Apps Script : réponses automatiques du support
   android/ + capacitor…   paquet Play Store
   play-store/             fiche, textes légaux, images, mode d'emploi
@@ -100,28 +100,37 @@ Une vente, un achat ou un versement change plusieurs choses à la fois. Une seul
 - Champs en plus, selon la question posée : `solde` (le vrai solde du compte, juste avant), `quoi` (`"versement"` ou `"gain"`), `ouverture`, `verse`, `foyer` (1 ou 2), `tranche` (0, 11, 30, 41, 45), `taux`, `assurance`, `reste` (nouveau reste dû), `anticipe`, `note`.
 
 Réponse :
-- `ok` : vrai si le geste peut être enregistré. Sinon `manque` (ce qu'il faut demander, dans l'ordre) ou `refus` (une phrase toute prête). `manque` peut contenir : `actif`, `montant`, `quantite`, `prix`, `depasse`, `argent`, `solde`, `recu`, `contre`, `quoi`, `taux`.
+- `ok` : vrai si le geste peut être enregistré. Sinon `manque` (ce qu'il faut demander, dans l'ordre) ou `refus` (une phrase toute prête). `manque` peut contenir : `actif`, `montant`, `quantite`, `prix`, `depasse`, `argent`, `solde`, `recu`, `contre`, `quoi`.
 - `dernierPrix` : `{ prix, jour }` quand un prix existe mais est trop vieux pour servir seul (plus de 7 jours, 2 pour une crypto). `possede` : ce qu'il y a sur la ligne, avec `depasse`. `argents` : `[{ id, nom, solde }]`, les réponses possibles à `argent`. `argent` : celle qui est retenue (`"courtier"`, un id, `"rien"`), ou null si aucun argent ne bouge.
 - `suppose` : ce qui a été choisi sans demander (`"argent"`). À montrer, et à laisser changer.
 - `operation` : `{ type, q, prix, montant, gain, prixDu, date }`. `prixDu` : date du dernier prix noté s'il a servi, sinon null.
 - `alertes` : `[{ cle, texte, place }]`, phrases prêtes. `place` (centimes) : ce qui rentre encore, seulement pour `plafond`. Clés : `doublon`, `prix-loin`, `plafond`, `pea-jeune`, `deja-compte`, `ancien`, `sans-compte`, `credit-fini`, `global-et-detail`.
 - `facultatif` : questions qui ne servent qu'à calculer l'impôt (`ouverture`, `verse`, `foyer`, `tranche`). Jamais bloquantes.
-- `lignes` : `[{ cle, nom, avant, apres, ecart, unite, note, estime }]`, de la plus utile à la moins utile. `unite` : `"eur"` (centimes), `"parts"`, `"pct"`. `avant` null : la ligne n'existait pas. `avant` et `apres` null : je ne peux pas le calculer, `note` dit ce qu'il manque. `estime` : écrire « estimation ». Clés : `quantite`, `encaisse`, `bouclier`, `argent`, `impot`, `seuil`, `net`, `valeur`, `gain`, `finMois`, `epargne`, `revenus`, `du`, `place`, `abattement`, `economie`.
+- `lignes` : `[{ cle, nom, avant, apres, ecart, unite, note, estime }]`, de la plus utile à la moins utile. `unite` : `"eur"` (centimes), `"parts"`, `"pct"`. `avant` null : la ligne n'existait pas. `avant` et `apres` null : je ne peux pas le calculer, `note` dit ce qu'il manque. `estime` : écrire « estimation ». Clés : `quantite`, `encaisse`, `argent`, `impot`, `seuil`, `net`, `valeur`, `gain`, `finMois`, `epargne`, `revenus`, `du`, `place`, `abattement`, `economie`.
 - `appliquer(E)` : refait le geste sur le vrai état, d'un bloc. À appeler dans `maj()`, avec `photo()` juste avant et `noterPatrimoine()` juste après. Rend `{ actif, op }`.
 
 `comparer(E, f, { jour }) -> { lignes, appliquer }` : la même carte avant, après, pour n'importe quel geste du mois. `f(E)` fait le changement (ajouter une charge, changer un salaire, noter une dépense).
 
 Mémoire facultative : `E.contrats = [{ id, enveloppe, plateforme, qui, vente, achat, ouverture, verse, foyer, retraits }]`. `vente` et `achat` : où va et d'où vient l'argent de ce portefeuille, pour ne le demander qu'une fois. Une clé `pea|banque|p1` ne survivrait pas à une sauvegarde : d'où une liste.
 
-Budget (`calculs/budget.js`) : `ajouterSuite`, `changerSuite`, `arreterSuite` font suivre une charge, un budget ou un revenu dans les mois déjà préparés. `planRepris(E.mois, cle)` rend le plan d'épargne à reprendre pour un mois qui n'en a pas.
+Budget (`calculs/budget.js`) : `ajouterSuite`, `changerSuite`, `arreterSuite` font suivre une charge, un budget ou un revenu dans les mois déjà préparés. `planRepris(E.mois, cle)` rend le plan d'épargne à reprendre pour un mois qui n'en a pas : mêmes lignes, mêmes montants, cases vides. Rien ne recalcule un montant du plan : seule la personne le change.
 
-Plafonds (`calculs/plafonds.js`, `calculs/patrimoine.js`, `calculs/repartition.js`) : `repartir`, `completer` et `ajuster(plan, existant(…))` ne dépassent jamais la place d'un livret ni les versements restants d'un PEA. `cocherLigne(E, m, l, { cible, id, montant, sur, eur })` rend `{ ok: true }`, ou `{ ok: false, place, max, nom, texte }` sans rien changer : montrer `texte`, puis rappeler avec `montant: place` ou `sur: true` (la personne l'a vraiment versé). `refusPlafond` pose la même question sans rien écrire. `versePea` : le total versé s'il est noté (`E.contrats`), sinon le coût des lignes, donc une estimation.
+**Le net** (`calculs/possede.js`) : `possede(E, { jour })` rend `{ net, brut, dette, comptes, duMois, doutes, … }`. Le même chiffre partout (`avoir()` dans `etat.js`) : biens et comptes du mois en cours (ou du dernier mois rempli, s'il n'est pas préparé), moins crédits et dettes. `poserSolde` met à jour le solde d'un compte du mois. La courbe du haut de page est celle de ce chiffre (`totalDepuis` de `calculs/performance.js`, lue dans `E.histo` : `net + comptes`), jamais un gain. Un compte du mois relié à une ligne « compte courant » (`mois`, sur la ligne) compte une seule fois, et `accorderComptes` garde les deux montants pareils. Si on ne sait pas lequel c'est, `doutes` porte la question et rien n'est compté deux fois.
+
+**Fiches** : `resteProbable(credit, jour)` (`calculs/fiche.js`) propose un reste dû, il ne l'écrit jamais. Une vente partielle d'un bien porte `reste` (ce que vaut ce qui reste). `prix` avec `quoi: "erreur"` corrige une valeur et réécrit l'histoire (`corrigerValeur`). Un versement sans quantité devient des parts au dernier prix connu (montant ÷ prix, `partsAchetees` et `compterAttente`) : le total ne bouge pas, et « vu le » ne change que si le prix a été montré.
+
+**Mensualité cochée** (`calculs/credits.js`) : `maj()` compare les charges cochées avant et après. Une charge dont le nom et le montant désignent un seul crédit du patrimoine le fait baisser, une fois par mois (`a.paye`), et la décocher le remonte. Avec le taux, seule la part de capital baisse ; sinon toute la mensualité, et `aPeuPres(a)` le dit. Au moindre doute, rien ne bouge. `a.fin` : la dernière année donnée par la personne, toujours affichée telle quelle.
+
+Plafonds (`calculs/plafonds.js`, `calculs/patrimoine.js`, `calculs/repartition.js`) : `repartir`, `completer` et `ajuster(plan, existant(…))` ne dépassent jamais la place d'un livret ni les versements restants d'un PEA. `cocherLigne(E, m, l, { cible, id, montant, sur, eur })` rend `{ ok: true }`, ou `{ ok: false, place, max, nom, texte }` sans rien changer : montrer `texte`, puis rappeler avec `montant: place` ou `sur: true` (la personne l'a vraiment versé). `refusPlafond` pose la même question sans rien écrire. `E.payeur` : le compte d'où part l'argent d'un versement, demandé une fois par personne quand il y en a plusieurs (`payeurDe`). `versePea` : le total versé s'il est noté (`E.contrats`), sinon le coût des lignes, donc une estimation.
 
 **Un mois du budget** (`calculs/budget.js`)
 - `bilan(m)` rend aussi `rentre` (ce qui rentre, sans l'argent repris d'un livret), `coute` (ce qui revient tous les mois), `creux` (rien ne rentre, ou moins de la moitié de ce que le mois coûte) et `garde` (ce qu'il manquerait à un autre mois pareil, retiré du conseil d'épargne). `gelPossible` garde d'abord le matelas ; `sansMatelas` est vrai quand ce n'est plus possible.
 - `estRepris(revenu)` : de l'argent revenu d'un livret (`repris: true`, ou le nom le dit). Il compte dans le compte, jamais dans l'épargne conseillée.
 - `jusquau(m)` : le creux le plus profond avant la rentrée qui remet vraiment le compte au-dessus de zéro. `premier` est la première date où il passe dessous (pour dire si ça presse).
 - `aVirer(m, { jour, options, b })` rend `{ charge, compte, trou, maintenant, liste }`. Seule source des montants de virement : Pépite et « Compte par compte » lisent la même.
+- Le solde recopié fait foi. `soldeVieux(m, jour)` : le mois ne se génère pas sur un solde d'un autre jour. `dejaDansSolde(m, compte, date)` : `true` (payé avant, donc `inclus`), `false`, ou `null` le même jour (l'écran demande). `nonNote(m, soldes, passes)` : ce qui est parti sans être noté ; `rangerEcart` le range dans les postes choisis. `enRoute` : dépenses notées que la banque n'a pas encore retirées. `tests/solde-vie.test.js` fait vivre 600 foyers à travers les écrans : au 31, l'appli doit dire ce que dit la banque.
+- `recevoirPartie(m, id, montant, neuf)` : un revenu qui tombe en plusieurs fois. La ligne garde le reste attendu (`prevu` : le mois entier), une ligne « reçu » (`partDe`) grossit. Le mois d'après repart entier.
+- `habituel` sur une charge ou un revenu : le montant de tous les mois, quand celui-ci ne vaut que pour ce mois.
 - `gelDAvant(E.mois, m)` : la somme gelée le mois d'avant, ou `null` si ce mois a déjà répondu (`gelVu`).
 
 **Lire un relevé** (`calculs/lecture`, `calculs/classement.js`) : une opération peut porter `detail` (le texte des autres colonnes), un compte `titulaire`. `classer(ops, { personnes, titulaires })` : un crédit gros, régulier ou qui parle de paye n'est jamais un remboursement sûr, et un virement au nom du titulaire propose « Entre mes comptes ». `E.vus.taux = { CHF: { v, d } }` : dernier taux de change utilisé et sa date.
@@ -146,8 +155,6 @@ Les informations d'une enveloppe suivent son portefeuille quand il change de nom
 
 **Tableau** (`calculs/tableau-export.js`) : `lignesExport(E, …)`, `texteCsv(lignes)`, `cellule(x)` (une formule reçoit toujours une apostrophe), et `relireExport(octets)` pour relire son propre tableau.
 
-**Minimums** (`contenu/plateformes.js`, champ `mini`) : `minimums(pf, { enveloppe, classe, montant, unefois, ouvert })` rend `{ sur, ailleurs, inconnu }`. Un minimum inconnu se dit, il ne s'invente pas.
-
 ## Modération (`app/js/services/moderation.js`)
 
 Module pur, partagé entre l'appli et le serveur, sans dépendance ni accès au DOM.
@@ -167,8 +174,8 @@ JSON, préfixe `/v1`, jeton `Authorization: Bearer`. Erreurs : `{ erreur: { code
 
 | Méthode et chemin | Corps | Réponse |
 |---|---|---|
-| `GET /sante` | | `{ ok, services: { assistant, moderation, achats } }` |
-| `POST /v1/compte` | `{ pseudo, avatar, majeur: true, regles: true }` | `{ compte: {id, pseudo, avatar}, jeton }` |
+| `GET /sante` | | `{ ok, services: { assistant, moderation, secondAvis, achats, salon, accuses } }` |
+| `POST /v1/compte` | `{ technique: true }`, ou `{ pseudo, avatar, majeur: true, regles: true }` si le salon est ouvert | `{ compte: {id, pseudo, avatar}, jeton }` |
 | `GET /v1/compte` | | `{ compte: {id,pseudo,avatar,avertissements,pauseJusqua} }` |
 | `DELETE /v1/compte` | | `{ ok }` efface profil et messages |
 | `GET /v1/groupes` | | `{ groupes: [{id,nom,sujet,couleur,officiel,membres,sujets,dernier,aMoi}] }` |
@@ -182,13 +189,18 @@ JSON, préfixe `/v1`, jeton `Authorization: Bearer`. Erreurs : `{ erreur: { code
 | `DELETE /v1/sujets/:id`, `DELETE /v1/reponses/:id` | | `{ ok }` auteur seulement |
 | `POST /v1/signalements` | `{ type: "sujet"\|"reponse"\|"compte"\|"groupe"\|"assistant", id, raison, extrait? }` | `{ ok }` |
 | `POST /v1/assistant` | `{ question, historique: [{de:"moi"\|"pepite",texte}], contexte?: string }` | `{ reponse }` |
-| `POST /v1/achats/verifier` | `{ produit, jetonAchat }` | `{ actif, expire, renouvelle }` |
+| `POST /v1/achats/verifier` | `{ produit, jetonAchat, accord?: {version, date, empreinte} }` | `{ actif, expire, renouvelle, debut, formule }` |
+| `POST /v1/retractation` | `{ produit, nom, mail, jetonAchat?, commande? }` | `{ reference, recu, etat: "rembourse"\|"recue"\|"verifier", accuse, texte }` |
+
+Tant que `COMMUNAUTE` vaut `"non"`, toutes les routes du salon (groupes, sujets, réponses, merci) répondent `ferme` (403).
 
 `attente: true` : l'IA de modération n'a pas pu donner son avis. Le contenu reste caché, il paraît après relecture. L'appli ne l'affiche pas et prévient son auteur.
 
-Codes d'erreur : `modere` (422, avec `regle, motif, gravite, sanction`), `pause` (403, `jusqua`), `supprime` (403), `limite` (429, `attendre` en secondes), `non-connecte` (401), `invalide` (400), `introuvable` (404), `indisponible` (503).
+Codes d'erreur : `modere` (422, avec `regle, motif, gravite, sanction`), `pause` (403, `jusqua`), `supprime` (403), `ferme` (403), `limite` (429, `attendre` en secondes), `non-connecte` (401), `invalide` (400), `introuvable` (404), `indisponible` (503).
 
 L'assistante s'appelle **Pépite** : une pépite d'or à facettes, chaleureuse, simple, honnête, au féminin. Le logo, lui, ne porte aucun visage. Elle répond quand on l'appelle, et propose une idée à la fois, que la personne peut repousser ou couper. Elle répond seulement à la finance et à l'usage de l'appli : tout autre sujet reçoit la phrase type. La sécurité (détresse, violences, arnaques) passe toujours avant.
+
+**Lui dicter.** Le micro, à côté du champ, ouvre la fenêtre d'écoute du téléphone (`services/dictee.js`, `Dictee.java`). Le texte compris s'écrit dans le champ, remis au propre par `pepite/oral.js`. La personne relit et envoie : rien ne part ni ne se note avant. Pas de fenêtre d'écoute sur l'appareil : le bouton n'existe pas, et rien n'en parle. L'appli n'a pas accès au micro, Pépite ne parle pas. La conversation parlée a été retirée en 6.3 : elle comprenait mal une phrase sur cinq pendant les essais. `CONFIG.dictee` l'enlève.
 
 ## Contact
 

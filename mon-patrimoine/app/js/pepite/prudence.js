@@ -68,7 +68,7 @@ const FAIT = `(?:(?:a|ont|avait|avaient|aurait|as) (?:deja |bien |encore |aussi 
 const SONBIEN = "\\b(?:son|sa|ses|leurs?) (?:livrets?|comptes?|pea|cto|per|pel|cel|lep|ldds?|assurances? vie|epargne|bitcoins?|actions?|portefeuille|placements?|scpi)\\b";
 const AUTRE = re(`^((?:(?:et|mais|au fait|hier|ce matin|aujourd hui|tu sais|tu savais|savais tu|sinon|dis|bon|alors|la|que|qu|parce que|car|en fait|figure toi|je crois|je sais|sais tu|il parait|apparemment) )*)(${SUJET}) (?:(?:n |ne |y |en |s )?${FAIT}|c est .*${SONBIEN})`);
 // « Le livret A de ma mère est à 20 000 € », « le salaire de mon frère ».
-const BIENS_DE = "(?:livrets?(?: \\w+)?|comptes?(?: \\w+)?|salaires?|paies?|payes?|epargne|economies|patrimoine|pea|per|pel|cel|lep|ldds?|assurances? vie|bitcoins?|cryptos?|actions?(?: \\w+)?|titres?|etfs?(?: \\w+)?|scpi|portefeuille|placements?|retraite|pension|argent|heritage|bourse|or)";
+const BIENS_DE = "(?:livrets?(?: \\w+)?|comptes?(?: \\w+)?|salaires?|paies?|payes?|epargne|economies|patrimoine|pea|per|pel|cel|lep|ldds?|assurances? vie|bitcoins?|cryptos?|actions?(?: \\w+)?|titres?|etfs?(?: \\w+)?|scpi|portefeuille|placements?|retraite|pension|argent|heritage|bourse|or|studio|appart\\w*|maison|villa|logement|immeuble|garage|parking|terrain|chalet|[tf]\\d|voiture|moto)";
 const DE_QUI = re(`^(?:(?:et|mais|au fait|bon|dis|sinon|alors|mets?|met|note|passe|change|ajoute|actualise) )*(?:(?:le|la|les|l|du|un|une) )?${BIENS_DE} (?:de |d )((?:mon|ma|mes|un|une|notre|nos) ${GENS}(?: (?:a moi|de (?:mon|ma|mes) ${GENS}))?|leurs? \\w+)\\b.*\\b(?:est|sont|c est|vaut|valent|fait|font|etait|passe|a|:|\\d)`);
 // « avec ma carte », « sur mon livret », « m'a donné » : là, l'argent est bien le sien.
 const SIEN = /\b(?:m|me|moi|nous|mon|ma|mes|notre|nos|j|je)\b/, PAIE = /\b(?:paye|paie|salaire|prime|loyer|pension|caution|participation|facture|note)\b/;
@@ -85,9 +85,10 @@ function autrui(s, E, b = s) {
   const F = foyer(E), connu = F.some((p) => ` ${s} `.includes(` ${nu(p.nom)} `)); if (connu) return null; const x = AUTRE.exec(s), y = !x && DE_QUI.exec(s), z = !x && !y && INCONNU.exec(s);
   if (!x && !y && !z && A_LUI.test(s) && !A_MOI.test(s) && /\d/.test(s)) return { qui: "quelqu’un d’autre" };
   if (z && /gagné|touché/i.test(b)) return null; if (z) return PASPRENOM.test(z[1]) || PLACE.test(z[1]) ? null : { qui: z[1][0].toUpperCase() + z[1].slice(1), nomme: true };
-  const qui = (x ? x[2] : y?.[1])?.trim(); if (!qui) return null; if (x) { const suite = s.slice(x[1].length + x[2].length).replace(re(`\\b(?:mon|ma|mes) ${GENS}\\b`), " "); if (SIEN.test(suite) || (/\b(?:patron\w*|boss|chef|employeur|ex|client|locataire|proprio\w*|banquiere?)\b/.test(qui) && PAIE.test(suite)) || (/\bcoloc\w*/.test(qui) && PAIE.test(suite) && /\b(?:part|moitie|loyer|dette|du)\b/.test(suite)) || (/\b(?:fils|filles?|enfants?|gosses?)\b/.test(qui) && /^ (?:a|ont) eu\b/.test(suite))) return null; }
+  const qui = (x ? x[2] : y?.[1])?.trim(); if (!qui) return null; if (y && (E?.actifs || []).some((a) => ` ${nu(a.nom)} `.includes(` ${qui.split(" ").at(-1)} `))) return null; // « Maison de mes parents » est dans ses propres lignes
+  if (x) { const suite = s.slice(x[1].length + x[2].length).replace(re(`\\b(?:mon|ma|mes) ${GENS}\\b`), " "); if (SIEN.test(suite) || (/\b(?:patron\w*|boss|chef|employeur|ex|client|locataire|proprio\w*|banquiere?)\b/.test(qui) && PAIE.test(suite)) || (/\bcoloc\w*/.test(qui) && PAIE.test(suite) && /\b(?:part|moitie|loyer|dette|du)\b/.test(suite)) || (/\b(?:fils|filles?|enfants?|gosses?)\b/.test(qui) && /^ (?:a|ont) eu\b/.test(suite))) return null; }
   const proche = re(`^(?:mon|ma) (?:${AMOUR})\\b`).test(qui) && !/ de (?:mon|ma|mes) /.test(qui); if (proche && F.length) return null; // son conjoint est déjà dans le foyer
-  return { qui: joli(qui), proche };
+  return { qui: joli(qui), proche, ...(y ? { bien: true } : {}) }; // « l'appart de mes parents vaut 200000 » : elle le dit, même quand une fiche ressemble
 }
 
 // --- « propose-moi 3 ETF » : choisir à sa place ------------------------------------------------------------------------------------------------

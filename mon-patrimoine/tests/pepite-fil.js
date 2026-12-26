@@ -1,14 +1,14 @@
 // Une conversation avec Pépite sans écran : les messages s'enchaînent comme dans ecrans/chat.js (question qui attend, récapitulatif, « oui », saisie guidée). Tout est inventé.
-import { E, propres } from "./pepite-aide.js";
+import { E, feuilleValidee, propres } from "./pepite-aide.js";
 const Cerveau = await import("../app/js/services/cerveau.js"), Dialogue = await import("../app/js/pepite/dialogue.js"), { ACTIONS, executer, aConfirmer } = await import("../app/js/pepite/actions.js"), { reponse } = await import("../app/js/pepite/comprendre.js"), { carte, claire, lasse } = await import("../app/js/pepite/attente.js");
-const LIRE = new Set(["lire", "ouvrir"]), risque = (f) => ACTIONS[f.nom]?.risque;
+const LIRE = new Set(["lire", "ouvrir"]), risque = (f) => (f.ouvre ? "ouvrir" : ACTIONS[f.nom]?.risque);
 /** parle(phrase) rend ce que Pépite répond, en une ligne. toucher(texte) choisit un bouton. attend() : la question ou la carte en cours. page : l'écran sous la conversation. */
 export function fil(contexte = {}) {
-  Cerveau.oublier(); Dialogue.annuler(); let dits = [], annuler = null, plan = null, question = null; const dire = (...t) => dits.push(...t.filter(Boolean));
+  Cerveau.oublier(); Dialogue.annuler(); let dits = [], annuler = null, plan = null, question = null; const historique = []; const dire = (...t) => dits.push(...t.filter(Boolean));
   const ouvre = (sujet) => { const D = Dialogue.ouvrir(sujet); dire(D?.dit); };
   function noter(r) {
     const F = r?.faits || [], notes = F.filter((f) => !LIRE.has(risque(f)) && f.nom !== "annuler"), rates = r?.rates || []; if (notes.length) { annuler = r.annuler; dire(`[noté] ${notes.map((f) => f.phrase).join(" ")}`); } dire(...F.filter((f) => !notes.includes(f)).map((f) => f.phrase));
-    const Q = rates.some((x) => x.question) ? Cerveau.relire({ actions: rates.filter((x) => x.question).map((x) => ({ nom: x.nom, args: x.args || {} })) }) : null; if (r?.ecran) dire(`[écran ${r.ecran[0]} ${JSON.stringify(r.ecran[1] || {})}]`); if (Q?.question) { question = Q; return poser(Q.question); } dire(...rates.map((x) => x.phrase));
+    const Q = rates.some((x) => x.question) ? Cerveau.relire({ actions: rates.filter((x) => x.question).map((x) => ({ nom: x.nom, args: x.args || {} })) }) : null; if (r?.ecran) dire(`[écran ${r.ecran[0]} ${JSON.stringify(r.ecran[1] || {})}]`); feuilleValidee(r?.ecran); if (Q?.question) { question = Q; return poser(Q.question); } dire(...rates.map((x) => x.phrase));
   }
   const poser = (q) => dire(`${q.texte}${q.choix?.length ? ` [${q.choix.map((c) => c.texte).join(" | ")}]` : ""}`);
   function suivre(r) {
@@ -27,12 +27,12 @@ export function fil(contexte = {}) {
     if (!r.question?.attend && simples(mes) && simples(r.actions || [])) { plan = null; if (Q && mes.length) dire("Je garde aussi…"); return suivre({ ...(r.question && r.question.i === undefined ? Cerveau.joindre({ actions: mes }, r) : Cerveau.relire({ ...r, actions: [...mes, ...r.actions] })), relance: Q ? X.relance : 0 }); }
     plan = null; dire("Je laisse ma question de côté."); return suivre(r);
   }
-  const avancer = (r) => { if (r?.reponse) return dire(r.reponse.texte); if (r?.fini) { if (r.fait?.faits.length || r.fait?.rates.length) noter(r.fait); return dire(r.dit); } dire(r?.dit); };
-  const fini = () => { const x = propres(dits.join(" ")); dits = []; return x; };
+  const avancer = (r) => { if (r?.reponse) return dire(r.reponse.texte); if (r?.fini) { if (r.ecran) dire(`[écran ${r.ecran[0]}]`); if (r.fait?.faits.length || r.fait?.rates.length) noter(r.fait); return dire(r.dit); } dire(r?.dit); };
+  const fini = () => { const x = propres(dits.join(" ")); dits = []; historique.push({ de: "pepite", texte: x }); return x; };
   return {
     async parle(q) {
       const court = reponse(q) || carte(q, plan); if (Dialogue.etat()) { avancer(Dialogue.entendre(q)); return fini(); } if (plan && court) { const P = plan; plan = null; if (court === "oui" || court === "tout") noter(executer(P.actions)); else { Cerveau.laisser(); dire("D’accord, je ne touche à rien."); } return fini(); }
-      if (court && court !== "annuler" && !question) { dire(court === "oui" ? "Je t’écoute." : "D’accord."); return fini(); } const P = plan, Q = question, ctx = { page: "mois", depense: !!P?.actions?.some((a) => a.nom === "depense-noter"), ...contexte, maintenant: contexte.maintenant || new Date() };
+      if (court && court !== "annuler" && !question) { dire(court === "oui" ? "Je t’écoute." : "D’accord."); return fini(); } const P = plan, Q = question, ctx = { page: "mois", depense: !!P?.actions?.some((a) => a.nom === "depense-noter"), ...contexte, historique, maintenant: contexte.maintenant || new Date() };
       const change = P && Dialogue.rectifier(P.actions, q), ote = P && !change && Dialogue.retirer(P.actions, q); if (change || ote) { plan = null; suivre(Cerveau.relire({ actions: change || ote.actions, reste: P.reste, sur: 0 })); return fini(); }
       const r = await (Q ? Cerveau.suivre(Q, q, ctx) : Cerveau.demanderPlan(q, ctx)), Q2 = Q && r.ailleurs ? Q : null; question = null; if (Q && !Q2) r.relance = r.question && r.question.texte === Q.question.texte ? lasse(Q.relance, r, !r.mot?.startsWith("Je corrige")) : 0; concilier(P, Q2, r, q); return fini();
     },

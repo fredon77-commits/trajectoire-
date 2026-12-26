@@ -4,6 +4,9 @@ import { examiner, sanctionFiltre, sansFaute, motifDe } from "./moderation.js";
 
 export class Refus extends Error { constructor(code, message, d = {}) { super(message); Object.assign(this, { code, ...d }); } }
 export const enLigne = () => !!CONFIG.serveur;
+/** Ce que la personne peut accepter d'envoyer. Ses totaux ne passent par notre serveur que si CONFIG.chiffresEnLigne le permet. */
+export const chiffresPermis = () => !enLigne() || CONFIG.chiffresEnLigne;
+export const choixEnLigne = () => [["non", "Non"], ["question", "Ma question"], ...(chiffresPermis() ? [["chiffres", "Avec mes chiffres"]] : [])];
 
 // Appel au vrai serveur.
 export async function appel(methode, chemin, corps) {
@@ -54,6 +57,7 @@ const local = {
 };
 const distant = {
   compte: async (c) => { const r = await appel("POST", "/v1/compte", { ...c, majeur: true, regles: true }); maj(() => { E.salon.compte = r.compte; E.salon.jeton = r.jeton; }); return r; },
+  technique: async () => { const r = await appel("POST", "/v1/compte", { technique: true }); maj(() => { E.salon.compte = r.compte; E.salon.jeton = r.jeton; }); return r; },
   moi: () => appel("GET", "/v1/compte"),
   partir: async () => { const r = await appel("DELETE", "/v1/compte"); maj(() => { E.salon.compte = null; E.salon.jeton = null; }); return r; },
   groupes: () => appel("GET", "/v1/groupes"), creerGroupe: (g) => appel("POST", "/v1/groupes", g),

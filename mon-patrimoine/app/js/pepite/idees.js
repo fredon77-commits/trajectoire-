@@ -73,13 +73,12 @@ export function idees(E, maintenant, { notifs = false } = {}) {
       if (T.reste < 0) mettre(T.premier.jours <= 4 ? "trop-juste" : "tenir", T.premier.jours <= 4 ? 92 : 76, { ...c, titre: `Ça risque de coincer avant « ${x.nom} »`, texte: `Il manquerait ${eur(-T.reste)} avant ${quel}${flou}. Mieux vaut le voir maintenant : il y a des solutions.`, action: ["fiche-aide", { v: "solutions" }], bouton: "Voir les solutions" });
       else mettre("tenir", 74, { ...c, humeur: "content", dit: true, titre: `C’est serré jusqu’à « ${x.nom} »`, texte: `Il te reste ${eur(T.reste)} jusqu’${quel === "le 1er" ? "au 1er" : `au ${T.au}`}${flou}, soit ${eur(euroDessous(T.parJour), true)} par jour. À ce rythme, ça passe.`, action: ["etape", { v: "depenses" }], bouton: "Voir mes dépenses" });
     }
-    // un revenu attendu, pas encore coché
-    const r = m.revenus.filter((y) => !estPassee(y) && y.montant && y.jour && y.jour <= jour).sort((a, z) => z.montant - a.montant)[0];
-    if (r) mettre("retard", 78, { id: `retard-${r.id}-${m.cle}`, silence: 2, titre: `« ${r.nom} » est arrivé ?`, texte: r.jour === jour ? "C’est aujourd’hui que tu l’attendais. Dis-moi oui, et je le coche." : `Tu l’attendais ${leJour(r.jour)}. Dis-moi oui, et je le coche.`, action: ["passer", { l: "revenus", v: r.id }], bouton: "Oui, il est là" });
+    // Un revenu ou des charges dont le jour est venu depuis le dernier solde recopié. Un seul endroit pour le dire : le solde, qui sait ce qui est vraiment passé. Un « oui » d'ici compterait la même paye deux fois.
+    const recopie = (y) => { const c = m.comptes.find((z) => z.id === y.compte) || m.comptes[0]; return c?.soldeLe?.slice(0, 7) === m.cle ? +c.soldeLe.slice(8) : 0; }, venus = (L, bout) => L.filter((y) => !estPassee(y) && y.montant && y.jour && y.jour <= bout && y.jour > recopie(y)).sort((a, z) => z.montant - a.montant);
+    const r = venus(m.revenus, jour)[0], C = venus(m.charges, jour - 1), majSolde = { action: ["soldes", {}], bouton: "Mettre à jour mes soldes" };
+    if (r) mettre("retard", 78, { id: `retard-${r.id}-${m.cle}`, silence: 2, titre: r.jour === jour ? `« ${r.nom} », c’est aujourd’hui` : `« ${r.nom} » a dû arriver`, texte: `${r.jour === jour ? "Dès qu’il est là" : `Tu l’attendais ${leJour(r.jour)}. S’il est là`}, recopie ton solde : je range le reste.`, ...majSolde });
     if (rouge) mettre("rouge", 70, { humeur: "inquiet", dit: true, silence: 2, titre: "Ce mois-ci coince un peu, on regarde ?", texte: `Il manquerait ${eur(-b.finApres - (b.gelReste || 0))} fin ${moisNom(m.cle)}. On a encore le temps de changer ça.`, action: ["aller", { v: "mois", racine: 1 }], bouton: "On regarde" });
-    // des charges dont le jour est passé
-    const C = m.charges.filter((y) => !estPassee(y) && y.montant && y.jour && y.jour < jour);
-    if (C.length) mettre("charges-passees", 58, { silence: 3, titre: C.length > 1 ? `${C.length} charges ont dû passer` : `« ${C[0].nom} » est passé ?`, texte: C.length > 1 ? `${C.slice(0, 3).map((y) => y.nom).join(", ")}${C.length > 3 ? "…" : ""} Je les coche pour toi ?` : `C’était prévu ${leJour(C[0].jour)}. Je coche la ligne pour toi ?`, action: ["pep-passees", { v: C.map((y) => y.id).join(" ") }], bouton: C.length > 1 ? "Oui, coche-les" : "Oui, coche-la" });
+    if (C.length > 1 && !r) mettre("charges-passees", 58, { silence: 3, titre: `${C.length} charges ont dû passer`, texte: `${C.slice(0, 3).map((y) => y.nom).join(", ")}${C.length > 3 ? "…" : ""}. Recopie ton solde quand tu veux : je vois tout de suite lesquelles sont parties.`, ...majSolde });
 
     if (!rouge) {
       // un poste dépasse, un autre a de la place
@@ -95,9 +94,6 @@ export function idees(E, maintenant, { notifs = false } = {}) {
       const av = E.mois[decaler(m.cle, -1)], y = av?.genere && bilan(vu(av), options(!(cleMois(new Date(av.genere)) > av.cle)));
       if (y && !b.gel && jour >= 15 && b.finApres - y.finApres >= 2000) mettre("bravo", 34, { humeur: "fete", silence: 60, titre: "Ce mois finit mieux que le dernier", texte: `Il te restera ${eur(b.finApres)} fin ${moisNom(m.cle)}, contre ${eur(y.finApres)} le mois d’avant. Bien joué.`, bouton: "Merci Pépite" });
     }
-    // une charge a augmenté depuis le mois dernier
-    const avant = E.mois[m.reprise] || E.mois[decaler(m.cle, -1)], H = avant && avant !== m && m.charges.map((x) => ({ x, y: avant.charges.find((z) => z.id === x.id) || avant.charges.find((z) => z.nom === x.nom) })).filter(({ x, y }) => y?.montant && x.montant - y.montant >= 100 && x.montant < y.montant * 2).sort((a, z) => z.x.montant - z.y.montant - (a.x.montant - a.y.montant))[0];
-    if (H) mettre("hausse", 48, { id: `hausse-${H.x.id}-${H.x.montant}`, silence: 90, titre: `« ${H.x.nom} » a augmenté`, texte: `De ${eur(H.y.montant)} à ${eur(H.x.montant)}. Sur un an, ça fait ${eur((H.x.montant - H.y.montant) * 12)} de plus. C’était prévu ?`, action: ["ligne-ouvrir", { l: "charges", v: H.x.id }], bouton: "Voir la charge" });
     // plus rien de noté depuis plusieurs jours
     if (m.depenses.length) {
       const D = m.depenses.flatMap((d) => d.ops || []).map((o) => o.date).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d || "")).sort().pop(), depuis = numero(maintenant) - (D ? numero(duJour(D)) : numero(new Date(m.genere)));
@@ -115,8 +111,6 @@ export function idees(E, maintenant, { notifs = false } = {}) {
   if (p === "patrimoine" && E.actifs?.length) {
     const plein = existant(E.actifs, { personnes: E.personnes || [] }).places.find((x) => !x.reste);
     if (plein) mettre("livret-plein", 46, { id: `livret-plein-${plein.classe}-${plein.qui || ""}`, silence: 60, pages: ["patrimoine"], titre: `${plein.nom} plein${plein.de ? ` pour ${plein.de}` : ""}, bravo`, texte: "Il ne prend plus de versement, seulement des intérêts. Je peux te montrer ce qui existe d’autre, et c’est toi qui choisis.", humeur: "fete", action: ["fiche-aide", { v: "livret-a-plein" }], bouton: "Et la suite ?" });
-    const d = E.histo?.at(-1)?.d, vieux = d ? numero(maintenant) - numero(duJour(d)) : 0;
-    if (vieux >= 30) mettre("valeurs", 38, { silence: 10, pages: ["patrimoine"], titre: "On met tes valeurs à jour ?", texte: `Elles datent du ${duJour(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. Deux minutes, et ta courbe repart.`, action: ["aller", { v: "actualiser" }], bouton: "On y va" });
   }
   return L.sort((a, z) => z.poids - a.poids);
 }

@@ -2,10 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mesurer, enMode, synthese, pourcents, partsTexte, quantite, existant, pocheDe, classeDuNom, destination, cocherLigne, cleSupport } from "../app/js/calculs/patrimoine.js";
-import { constats } from "../app/js/calculs/constats.js";
-import { ajuster, ecart, fraisLigne, moinsCheres, ciblesDuPlan } from "../app/js/calculs/repartition.js";
+import { ajuster, ecart } from "../app/js/calculs/repartition.js";
 import { borner, effort, creditsConnus, credit } from "../app/js/calculs/simulations.js";
-import { PLATEFORMES } from "../app/js/contenu/plateformes.js";
 import { CLASSES } from "../app/js/contenu/classes.js";
 
 const proche = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} au lieu de ${b}`);
@@ -26,9 +24,9 @@ test("prix actuel et prix d'achat facultatifs : on compte au prix d'achat, sans 
   const x = mesurer({ classe: "etf", quantite: 10, prix: null, prixAchat: 4000 }); assert.equal(x.valeur, 40000); assert.equal(x.gain, null); assert.equal(x.sansPrix, true);
   assert.equal(mesurer({ classe: "etf", quantite: 10, prix: null, prixAchat: null }).valeur, 0); assert.equal(mesurer({ classe: "etf", quantite: 10, prix: 5000 }).sansPrix, false);
 });
-test("D4 : la crypto n'est pas une épargne de secours", () => {
-  const actifs = [{ id: "b", classe: "bitcoin", quantite: 1, prix: 8000000 }, { id: "l", classe: "livret-a", valeur: 100000 }, { id: "t", classe: "compte-a-terme", valeur: 500000 }], c = constats({ personnes: [], actifs }, { depensesMois: 100000 })[0];
-  assert.equal(synthese(actifs).disponible, 100000); assert.deepEqual([c.regle, c.ton], ["secours", "alerte"]);
+test("D4 : la crypto ne compte pas dans l'argent disponible tout de suite", () => {
+  const actifs = [{ id: "b", classe: "bitcoin", quantite: 1, prix: 8000000 }, { id: "l", classe: "livret-a", valeur: 100000 }, { id: "t", classe: "compte-a-terme", valeur: 500000 }];
+  assert.equal(synthese(actifs).disponible, 100000);
 });
 test("D14 : les pourcentages font 100, et une petite part n'est pas « 0 % »", () => {
   assert.deepEqual(pourcents([1, 1, 1]), [34, 33, 33]);
@@ -41,9 +39,8 @@ test("T8 : une quantité de crypto se lit jusqu'à 8 décimales, jamais en 1e-7"
 });
 
 // --- ce que la personne a déjà ---------------------------------------------------------------------
-const X = (actifs, depensesMois = 0, personnes = [{ id: "a", nom: "Lou" }]) => existant(actifs, { depensesMois, personnes });
+const X = (actifs, personnes = [{ id: "a", nom: "Lou" }]) => existant(actifs, { personnes });
 test("T6 : épargne de secours et part d'immobilier, la résidence principale à part", () => {
-  assert.equal(Math.floor(X([{ classe: "livret-a", valeur: 800000 }], 100000).secours), 8);
   proche(X([{ classe: "locatif", valeur: 7400000 }, { classe: "etf", valeur: 2600000 }, { classe: "residence", valeur: 90000000 }]).parts.scpi, 74, 1e-9);
 });
 test("D12 : une petite somme ne donne pas de lignes à 1 ou 2 €, et rien n'est perdu en revenant en arrière", () => {
@@ -77,7 +74,7 @@ test("support renommé « LEP » : il ne part plus sur le Livret A", () => {
 test("argent compté deux fois : le versement quitte le compte courant du patrimoine, et y revient si on décoche", () => {
   const E = monde(); E.actifs.push({ id: "cc", classe: "compte-courant", nom: "Compte courant", valeur: 200000 }); const avant = synthese(E.actifs).net, l = L1({ poche: "livret", nom: "Livret A", enveloppe: "livret" }), m = mois();
   cocherLigne(E, m, l, { cible: "la", id: idn }); assert.equal(synthese(E.actifs).net, avant); assert.equal(E.actifs.at(-1).valeur, 190000); cocherLigne(E, m, l, { id: idn }); assert.equal(E.actifs.at(-1).valeur, 200000); assert.equal(E.actifs[0].valeur, 100000);
-  E.puiser = false; cocherLigne(E, m, l, { cible: "la", id: idn }); assert.equal(E.actifs.at(-1).valeur, 200000); assert.equal(synthese(E.actifs).net, avant + 10000);
+  const avecMois = { ...mois(), comptes: [{ id: "m1", nom: "Compte courant", solde: 200000 }] }; cocherLigne(E, avecMois, l, { cible: "la", id: idn }); assert.equal(E.actifs.at(-1).valeur, 200000, "le mois a ses soldes : c’est lui qui retire l’argent, une seule fois");
 });
 test("rembourser un crédit coché fait baisser la dette, et décocher la remet", () => {
   const E = { actifs: [{ id: "d", classe: "credit-conso", nom: "Crédit conso", valeur: 6000 }], cibles: {}, majAuto: true }, l = L1({ poche: "dette", nom: "Remboursement", classe: null, enveloppe: "autre", montant: 10000 }), m = mois();
@@ -85,39 +82,6 @@ test("rembourser un crédit coché fait baisser la dette, et décocher la remet"
   const vide = { actifs: [], cibles: {}, majAuto: true }; cocherLigne(vide, m, l, { cible: null, id: idn }); assert.deepEqual(vide.actifs, [], "pas de dette connue : rien n'est inventé"); assert.equal(m.versements.length, 1);
 });
 test("les cibles gardées résistent au nettoyage d'une sauvegarde", () => { assert.match(cleSupport("Livret A, LDDS ou LEP « été » <b>"), /^[\w.:-]{1,64}$/); assert.match(cleSupport("…"), /^[\w.:-]{1,64}$/); });
-
-// --- frais ----------------------------------------------------------------------------------------------
-const pf = (id) => PLATEFORMES.find((x) => x.id === id);
-test("T7 : les nombres calculés à 100 € par mois redonnent le coutAn déjà sourcé", () => {
-  for (const p of PLATEFORMES.filter((x) => x.coutAn !== null)) { const env = p.enveloppes[0]; proche(fraisLigne(p, { enveloppe: env, classe: "etf", montant: 10000 }).premiere, p.coutAn, 0.06); }
-});
-test("T7 : frais au montant réel, 0,99 € sur 30 € font 3,3 %", () => {
-  const f = fraisLigne(pf("bourse-direct"), { enveloppe: "pea", classe: "action", montant: 3000 }); assert.equal(f.achat, 0.99); proche(f.part, 3.3, 1e-9); assert.equal(f.cher, true); assert.equal(f.regrouper, true);
-  const etf = fraisLigne(pf("bourse-direct"), { enveloppe: "pea", classe: "etf", montant: 3000 }); assert.equal(etf.achat, 0); assert.equal(etf.sinon, 0.99); assert.equal(etf.cher, false);
-  const btc = fraisLigne(pf("bitstack"), { enveloppe: "crypto", classe: "bitcoin", montant: 5000 }); proche(btc.part, 1.5, 1e-9); assert.equal(btc.regrouper, false); proche(fraisLigne(pf("saxo"), { enveloppe: "pea", classe: "action", montant: 3000 }).achat, 0.15, 1e-9);
-  assert.equal(fraisLigne(pf("trade-republic"), { enveloppe: "crypto", classe: "bitcoin", montant: 5000 }), null, "tarif crypto non sourcé : à vérifier");
-});
-test("T7 : une gestion déléguée n'est pas proposée pour un support choisi soi-même", () => {
-  for (const classe of ["scpi", "fonds-euros"]) assert.notEqual(moinsCheres(PLATEFORMES, { enveloppe: "assurance-vie", classe, montant: 1000000 })[0].id, "yomoni", classe);
-});
-test("T7 : le classement suit le montant de la ligne, tarifs inconnus à la fin", () => {
-  const ordre = (o) => moinsCheres(PLATEFORMES, o).map((x) => x.id); assert.equal(ordre({ enveloppe: "pea", classe: "etf", montant: 10000 })[0], "bourse-direct");
-  const c = ordre({ enveloppe: "crypto", classe: "bitcoin", montant: 5000 }); assert.equal(c[0], "bitpanda"); assert.equal(c.at(-1), "trade-republic"); assert.equal(c.length, 6);
-  const or = ordre({ enveloppe: "cto", classe: "or-papier", montant: 5500 }); assert.notEqual(or[0], "bourse-direct", "0,99 € sur 55 €, ce n'est pas le moins cher");
-  for (const e of ["pea", "cto", "assurance-vie", "per", "crypto", "crowdfunding", "scpi", "metaux"]) for (const montant of [100, 3000, 10000, 5000000]) { const L = moinsCheres(PLATEFORMES, { enveloppe: e, classe: null, montant }), F = L.map((p) => fraisLigne(p, { enveloppe: e, classe: null, montant })?.premiere ?? null), n = F.filter((x) => x !== null); assert.deepEqual(n, [...n].sort((a, b) => a - b), e); assert.ok(F.slice(n.length).every((x) => x === null)); }
-});
-test("T7 : aucun texte de PEA pour une crypto, et les textes par usage sont propres", () => {
-  for (const p of PLATEFORMES) for (const [e, s] of Object.entries(p.selon || {})) { assert.ok(p.enveloppes.includes(e), `${p.id} ${e}`); assert.ok(s.length > 20 && !/['—–]|\d[%€]|\d\.\d/.test(s), s); }
-  for (const p of PLATEFORMES.filter((x) => x.enveloppes.includes("crypto"))) assert.ok(!/PEA|ETF/.test(p.selon?.crypto ?? p.attention), p.id);
-  for (const p of PLATEFORMES) for (const c of p.calcul || []) assert.ok(c.env.every((e) => p.enveloppes.includes(e)), p.id);
-});
-
-// --- rééquilibrer --------------------------------------------------------------------------------------------
-test("T5 : le rééquilibrage part du plan validé (or retiré, bitcoin ajouté)", () => {
-  const plan = { valide: true, lignes: [{ nom: "ETF Monde", poche: "monde", enveloppe: "pea", montant: 60000 }, { nom: "Fonds en euros", poche: "euros", enveloppe: "assurance-vie", montant: 30000 }, { nom: "Bitcoin", enveloppe: "crypto", montant: 10000 }, { nom: "Mon PER", enveloppe: "per", montant: 5000 }] };
-  const c = ciblesDuPlan(plan); assert.deepEqual(c.cibles, { monde: 60, euros: 30, crypto: 10 }); assert.equal(c.hors, 5000); assert.equal(ciblesDuPlan(null), null); assert.equal(ciblesDuPlan({ lignes: [] }), null);
-  assert.equal(pocheDe("assurance-vie"), null); assert.equal(pocheDe("etf", "ETF Marchés Émergents"), "emergents"); assert.equal(pocheDe("residence"), null);
-});
 
 // --- simulateurs ------------------------------------------------------------------------------------------------
 test("D9 : une valeur hors limite est ramenée, et on dit laquelle", () => {

@@ -15,7 +15,7 @@ const UNITES = table("0:zero; 1:un une; 2:deux; 3:trois troi; 4:quatre quattre q
 const DIZAINES = table("20:vingt vingts vint vints vinght; 30:trente trent trante; 40:quarante quarente quarant carante; 50:cinquante cinquente cinquant cincante sinquante; 60:soixante soixente soixant soisante; 70:septante; 80:huitante octante; 90:nonante");
 const GROS = table("10:dizaine dizaines; 15:quinzaine; 20:vingtaine; 30:trentaine; 40:quarantaine; 50:cinquantaine; 60:soixantaine; 100:centaine centaines; 1000:millier milliers");
 const CENT = /^(cents?|cen)$/, MILLE = /^(milles?|mil)$/, MILLION = /^millions?$/;
-const DEVISE = /^(€|euros?|eur|eurs|euro|balles?|e|ros|roros?)$/, CENTIMES = /^(centimes?|cts?|cents)$/, ETRANGER = /^(\$|£|dollars?|francs?|chf|usd|gbp|dirhams?|dinars?)$/;
+const DEVISE = /^(€|euros?|eur|eurs|euro|balles?|e|ros|roros?|piass?es?|dollars?|\$)$/, CENTIMES = /^(centimes?|cts?|cents)$/, ETRANGER = /^(£|francs?|chf|usd|gbp|dirhams?|dinars?)$/;
 const DUREE = { an: "ans", ans: "ans", annee: "ans", annees: "ans", mois: "mois", semaine: "semaines", semaines: "semaines", jour: "jours", jours: "jours" };
 const COMPTER = /^(fois|comptes?|charges|personnes?|enfants?|litres?|km|kilometres?|kilos?|kg|grammes?|onces?|parts?|actions?|titres?|tokens?|lingots?|pieces?|bitcoins?|btc|ethereums?|ethers?|eth|heures?|h|minutes?|min|lignes?|postes|revenus|depenses|etapes?|livrets|metres?|m2|go|giga|ampoules?|trimestres?)$/;
 const SECABLE = /^(bitcoins?|btc|ethereums?|ethers?|eth|tokens?)$/, PARTS = /^(parts?|actions?|titres?|onces?|grammes?|lingots?)$/; // « 1,005 bitcoin » n'est pas mille cinq
@@ -58,17 +58,18 @@ export function reperer(texte) {
     const x = d === 60 ? dixPlus(k) : { v: u, j: k + 1 }; return { v: d + x.v, j: x.j };
   }
   function dixPlus(i) { const u = UNITES.get(t(i)), k = saute(i + 1), v = UNITES.get(t(k)); return u === 10 && v >= 7 && v <= 9 ? { v: 10 + v, j: k + 1 } : { v: u, j: i + 1 }; }
-  function centaine(i) {
+  function centaine(i, bas) {
     let v = 0, j = i, n = 0;
     if (CENT.test(t(i))) { v = 100; j = i + 1; n = 1; }
     else {
       const u = chiffre(i) && /^[2-9]$/.test(t(i)) ? +t(i) : UNITES.get(t(i)), k = saute(i + 1);
       if (u >= 2 && u <= 9 && CENT.test(t(k)) && !(chiffre(i) && CENTIMES.test(t(k)) && t(k) !== "cents")) { v = u * 100; j = k + 1; n = 1; }
+      else if (u >= 10 && !chiffre(i) && !bas) { const d = dixPlus(i), c = saute(d.j); if (d.v > 10 && CENT.test(t(c))) { v = d.v * 100; j = c + 1; n = 1; } } // onze cents à dix-neuf cents
     }
     const k = n ? saute(j) : j, x = n && chiffre(k) ? null : dizaine(k); if (x) return { v: v + x.v, j: x.j, autre: n ? null : x.autre }; return n ? { v, j } : null;
   }
-  function enLettres(i) {
-    let x = MILLE.test(t(i)) ? { v: 1, j: i } : centaine(i); if (!x) return null; let v = x.v, j = x.j, autre = null, doute = x.autre; const k = saute(j);
+  function enLettres(i, bas) {
+    let x = MILLE.test(t(i)) ? { v: 1, j: i } : centaine(i, bas); if (!x) return null; let v = x.v, j = x.j, autre = null, doute = x.autre; const k = saute(j);
     if (MILLION.test(t(k))) { v *= 1e6; j = k + 1; }
     else if (MILLE.test(t(k))) {
       v *= 1000; j = k + 1; doute = null; const y = saute(j), z = chiffre(y) && /^\d{1,3}$/.test(t(y)) ? { v: +t(y), j: y + 1 } : centaine(y);
@@ -76,7 +77,7 @@ export function reperer(texte) {
     }
     return { v, j, autre, doute, entier: true, lettres: true, seul: j === i + 1 };
   }
-  function lire(i) {
+  function lire(i, bas) {
     if (GROS.has(t(i))) return null;
     if (chiffre(i)) {
       const c = /^[2-9]$/.test(t(i)) && CENT.test(t(saute(i + 1))) && t(i + 1) !== "centimes" ? centaine(i) : null; if (c) return { ...c, entier: true };
@@ -86,9 +87,9 @@ export function reperer(texte) {
       if (MILLE.test(t(k)) && x.v < 1000) { const y = saute(k + 1), z = /^\d{1,3}$/.test(t(y)) ? { v: +t(y), j: y + 1 } : centaine(y); return { ...x, v: dix(1000) + (z?.v || 0), j: z?.j ?? k + 1, entier: true, decimales: false }; }
       return x;
     }
-    return enLettres(i);
+    return enLettres(i, bas);
   }
-  const petits = (i) => { const x = lire(i); return x && x.entier && !x.k && !x.autre && x.v >= 1 && x.v <= 99 && !(chiffre(i) && !/^\d\d$/.test(t(i))) ? x : null; };
+  const petits = (i) => { const x = lire(i, true); return x && x.entier && !x.k && !x.autre && x.v >= 1 && x.v <= 99 && !(chiffre(i) && !/^\d\d$/.test(t(i))) ? x : null; };
   const unite = (i) => DEVISE.test(t(i)) || CENTIMES.test(t(i)) || t(i) === "%" || DUREE[t(i)] || COMPTER.test(t(i)) || (t(i) === "pour" && /^(cents?|100)$/.test(t(i + 1))) || MOIS.includes(t(i));
   const poser = (type, i, j, o) => { R.push({ type, debut: T[i].d, fin: T[j - 1].f, texte: texte.slice(T[i].d, T[j - 1].f), ...o }); return j; };
 
@@ -129,13 +130,13 @@ export function reperer(texte) {
     if (/^\d{1,2}$/.test(w) && MOIS.includes(fin) && x.v >= 1 && x.v <= 31) { i = poser("jour", i, j + 1, { jour: x.v, mois: MOIS.indexOf(fin) + 1 }); continue; } // 5 janvier
     if (fin === "%" || (fin === "pour" && /^(cents?|100)$/.test(t(j + 1))) || /^pourcents?$/.test(fin)) { i = poser("taux", i, fin === "pour" ? j + 2 : j + 1, { valeur: v }); continue; }
     // décimales dites : « douze virgule cinq »
-    let decimales = x.decimales, autre = x.autre ?? null, devise = false;
+    let decimales = x.decimales, autre = x.autre ?? null, devise = false, colles = false;
     if ((fin === "virgule" || (fin === "," && colle(j) && colle(j + 1))) && x.entier) { let k = j + 1, zero = 0; while (UNITES.get(t(k)) === 0 || t(k) === "0") { zero++; k++; } const y = lire(k); if (y && y.entier && y.v < 100) { const s = "0".repeat(zero) + y.v; v += +`0.${s}`; j = y.j; decimales = true; } else if (zero) j = k; if (t(j) === "%" || (t(j) === "pour" && /^(cents?|100)$/.test(t(j + 1)))) { i = poser("taux", i, t(j) === "%" ? j + 1 : j + 2, { valeur: v }); continue; } }
     if (CENTIMES.test(t(j)) && x.entier && v < 100 && !(x.lettres && t(j) === "cents")) { i = poser("montant", i, j + 1, { centimes: v, devise: true, moins: false, environ: false, autre: null }); continue; }
     if (ETRANGER.test(t(j)) || (/^livres?$/.test(t(j)) && t(j + 1) === "sterling")) { i = poser("nombre", i, j + 1, { valeur: v, unite: "etranger" }); continue; }
     const e = t(j) === "e" && !colle(j) && T[j + 1] && colle(j + 1) && /^['’]$/.test(t(j + 1));
     if (DEVISE.test(t(j)) && !e) {
-      devise = true; j++; const et = t(j) === "et" ? j + 1 : j, z = decimales ? null : lire(et), y = decimales ? null : z?.entier && z.v < 100 && CENTIMES.test(t(z.j)) ? z : petits(et), demi = t(j) === "et" && /^demie?$/.test(t(j + 1));
+      devise = true; j++; const et = t(j) === "et" ? j + 1 : j, z = decimales ? null : lire(et, true), y = decimales ? null : z?.entier && z.v < 100 && CENTIMES.test(t(z.j)) ? z : petits(et), demi = t(j) === "et" && /^demie?$/.test(t(j + 1));
       if (demi) { v += 0.5; j += 2; }
       // 41 euros 50 ; « 3 euros 5 » reste lisible de deux façons
       else if (y && (CENTIMES.test(t(y.j)) || (et === j && !unite(y.j) && !(y.lettres && y.seul && y.v < 10)))) { v += y.v / 100; j = CENTIMES.test(t(y.j)) ? y.j + 1 : y.j; }
@@ -146,16 +147,22 @@ export function reperer(texte) {
     else if (x.entier && !x.k && !autre) { // 25 99, « vingt-cinq quatre-vingt-dix-neuf » : euros puis centimes
       if (x.seul && x.lettres && (x.v === 1 || (w === "neuf" && lire(j)?.v >= 100))) { i = j; continue; } // un, une, un ordinateur neuf
       const y = petits(j), suite = y && !CENTIMES.test(t(y.j)) && !(unite(y.j) && !DEVISE.test(t(y.j))) && !petits(y.j);
-      if (suite && y.v >= 10 && v < 100000) { if (x.doute) autre = Math.round((x.doute[0] + 0.2) * 100) / 100; v += y.v / 100; j = y.j; if (DEVISE.test(t(j))) { devise = true; j++; } }
+      if (suite && y.v >= 10 && v < 100000) { if (x.doute) autre = Math.round((x.doute[0] + 0.2) * 100) / 100; else if (y.v < 100 && (v % 100 === 0 || ((v === 60 || v === 80) && y.v < 20))) autre = v + y.v; v += y.v / 100; j = y.j; colles = true; if (DEVISE.test(t(j))) { devise = true; j++; } } // « 600 40 » : 600,40 ou 640, elle demande
     }
     let de = i, moins = false; if (/^[-−]$/.test(avant) && colle(i) && (i < 2 || !colle(i - 1))) { moins = true; de = i - 1; } else if (avant === "moins" && !/^(au|le|du|de)$/.test(t(i - 2))) { moins = true; de = i - 1; }
-    i = poser("montant", de, j, { centimes: Math.round(v * 100), devise, moins, environ: /^(environ|vers|presque|approximativement)$/.test(avant), autre: autre === null ? x.large && !devise ? Math.round(+x.brut.slice(-3) * 100) : null : Math.round(autre * 100), ...(Math.abs(v * 100 - Math.round(v * 100)) > 1e-7 ? { valeur: v } : {}) }); // « 0,0015 » : une quantité, trop fine pour des centimes
+    i = poser("montant", de, j, { centimes: Math.round(v * 100), devise, moins, environ: /^(environ|vers|presque|approximativement)$/.test(avant), ...(colles ? { colles } : {}), autre: autre === null ? x.large && !devise ? Math.round(+x.brut.slice(-3) * 100) : null : Math.round(autre * 100), ...(Math.abs(v * 100 - Math.round(v * 100)) > 1e-7 ? { valeur: v } : {}) }); // « 0,0015 » : une quantité, trop fine pour des centimes
   }
   return R;
 }
 
 /** Les sommes seulement, en centimes, avec leur place dans la phrase. */
 export const montants = (texte) => reperer(texte).filter((x) => x.type === "montant");
+
+/** « 46 euros 30 » devient « 46,30 euros », et « pis » devient « et » : la même phrase, telle que tous les lecteurs la lisent. */
+export function droite(phrase) {
+  let p = String(phrase ?? ""); if (/(?<!\p{L})pis(?!\p{L})/iu.test(p)) p = p.replace(/(?<!(?:tant|en|au|de)\s+)(?<!\p{L})pis(?=\s+\S)/giu, "et"); if (!/\d\s*(?:€|euros?|balles?|piass?es?|dollars?|\$)\s+\d\d(?!\s*[/%])/iu.test(p)) return p;
+  for (const x of montants(p).reverse()) { const m = /^(\d+)\s*(?:€|euros?|balles?|piass?es?|dollars?|\$)\s+(\d\d)$/iu.exec(x.texte); if (m && x.centimes === +m[1] * 100 + +m[2]) p = `${p.slice(0, x.debut)}${m[1]},${m[2]} euros${p.slice(x.fin)}`; } return p;
+}
 
 // --- un nombre abîmé : « 12..5 », « 7 00 », « 70O », « ,50 ». Jamais deviné : on le fait redire. -----------------------------------------
 const EUROS = "(?=\\s*(?:€|euros?(?!\\p{L})))", BLANC = "[ \\u00a0\\u202f]";

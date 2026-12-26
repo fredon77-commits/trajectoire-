@@ -1,6 +1,6 @@
 # Sources du contenu
 
-Vérification du 23/12/2026. Ce fichier accompagne `app/js/contenu/taux.js`, `plateformes.js` et `faq.js`.
+Vérification du 23/12/2026. Ce fichier accompagne `app/js/contenu/taux.js` et `faq.js`.
 
 **Méthode, à lire avant de s’y fier.** Le réseau de la session bloquait l’ouverture directe des sites. Tout a été vérifié par un moteur de recherche qui résume les pages, en visant d’abord les sites officiels. Aucune page n’a donc été relue en entier à l’écran. Avant la publication, ouvrir à la main au moins les liens des livrets, du prélèvement forfaitaire et des six courtiers.
 
@@ -73,6 +73,8 @@ Le taux du Livret A au 1er février 2027 n’est pas fixé. Le gouverneur de la 
 | inflation | 2,8 % | Hausse des prix sur un an en novembre 2026. | https://www.insee.fr/fr/statistiques/9161375 | 23/12/2026 | élevé, valeur mensuelle à rafraîchir |
 
 ## 4. Plateformes
+
+Le classement n’est plus dans l’appli. Ce tableau reste pour mémoire, plus rien ne s’en sert.
 
 Critères : frais d’abord, puis achat programmé confirmé en cas d’égalité. Aucun lien rémunéré. BoursoBank a deux lignes, car ses frais n’ont rien à voir entre la bourse et l’assurance vie : 22 lignes, 21 acteurs. Quand `coutAn` est inconnu, l’ordre du fichier sert de classement, du moins cher au plus cher pour un achat d’ETF.
 

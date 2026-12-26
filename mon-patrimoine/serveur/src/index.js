@@ -1,15 +1,19 @@
 // Serveur de « Mon Cap » : communauté, modération, assistant Pépite, vérification des achats.
 // Cloudflare Worker + base D1. L'API est décrite dans ../../CONTRAT.md.
 
-import { Erreur, HEURE, SIX_MOIS, entetes, introuvable, invalide, indisponible, sha256 } from "./outils.js";
+import { CINQ_ANS, Erreur, HEURE, SIX_MOIS, entetes, introuvable, invalide, indisponible, salonOuvert, sha256 } from "./outils.js";
 import { empreinteIp, freinerRafale, limiter } from "./limites.js";
 import { relire } from "./moderation.js";
 import { creerCompte, lireCompte, supprimerCompte } from "./compte.js";
 import * as salon from "./communaute.js";
 import { demanderAPepite } from "./assistant.js";
 import { achatsPrets, verifierAchat } from "./achats.js";
+import { mailsPrets, reprendreRetractations, seRetracter } from "./retractation.js";
 
 const CORPS_MAX = 32 * 1024;
+
+// Le salon ne répond que si COMMUNAUTE vaut "oui" : voir play-store/ouvrir-le-salon.md avant de l'ouvrir.
+const SALON = /^\/v1\/(?:groupes|sujets|reponses|merci)\b/;
 
 // Accès : "libre" = sans compte ; "option" = ouvert à tous, le compte est lu s'il est donné ; sinon, compte obligatoire.
 const ROUTES = [
@@ -30,6 +34,7 @@ const ROUTES = [
   ["POST", /^\/v1\/signalements$/, salon.signaler, "option"],
   ["POST", /^\/v1\/assistant$/, demanderAPepite],
   ["POST", /^\/v1\/achats\/verifier$/, verifierAchat, "option"],
+  ["POST", /^\/v1\/retractation$/, seRetracter, "libre"],
 ];
 
 export default {
@@ -52,6 +57,7 @@ export default {
   async scheduled(_evenement, env) {
     await purger(env.DB);
     await relire(env);
+    await reprendreRetractations(env);
   },
 };
 
@@ -59,6 +65,7 @@ async function traiter(requete, env, contexte) {
   const url = new URL(requete.url);
   const route = ROUTES.map(([methode, chemin, action, acces]) => ({ methode, action, acces, m: url.pathname.match(chemin) })).find((x) => x.m && x.methode === requete.method);
   if (!route) throw introuvable("Cette adresse n’existe pas.");
+  if (SALON.test(url.pathname) && !salonOuvert(env)) throw new Erreur(403, "ferme", "Le salon n’est pas ouvert dans cette version.");
 
   const ip = await empreinteIp(requete, env);
   freinerRafale(ip, 120);
@@ -104,15 +111,18 @@ async function sante({ env, db }) {
   try { await db.prepare("SELECT id FROM groupes LIMIT 1").first(); } catch { throw indisponible("La base de données n’est pas prête."); }
   const claude = Boolean(env.ANTHROPIC_API_KEY);
   // moderation : le filtre immédiat marche toujours ; secondAvis dit si Claude relit aussi.
-  return { ok: true, services: { assistant: claude, moderation: true, secondAvis: claude, achats: achatsPrets(env) } };
+  return { ok: true, services: { assistant: claude, moderation: true, secondAvis: claude, achats: achatsPrets(env), salon: salonOuvert(env), accuses: mailsPrets(env) } };
 }
 
 async function purger(db) {
-  const maintenant = Date.now(), vieux = maintenant - SIX_MOIS;
+  const maintenant = Date.now(), vieux = maintenant - SIX_MOIS, preuve = maintenant - CINQ_ANS;
   await db.batch([
     db.prepare("DELETE FROM limites WHERE fin <= ?").bind(maintenant),
     db.prepare("DELETE FROM journal WHERE date < ?").bind(vieux),
     db.prepare("DELETE FROM signalements WHERE date < ?").bind(vieux),
     db.prepare("DELETE FROM bannis WHERE date < ?").bind(vieux),
+    // Les preuves servent en cas de litige : cinq ans, la durée pendant laquelle on peut agir (article 2224 du code civil).
+    db.prepare("DELETE FROM accords WHERE fin < ?").bind(preuve),
+    db.prepare("DELETE FROM retractations WHERE date < ?").bind(preuve),
   ]);
 }

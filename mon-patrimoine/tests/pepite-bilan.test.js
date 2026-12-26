@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { monde, propres, M, E } from "./pepite-aide.js";
-const { demanderPlan } = await import("../app/js/services/cerveau.js"), { bilanDe } = await import("../app/js/etat.js"), { synthese } = await import("../app/js/calculs/patrimoine.js");
+const { demanderPlan } = await import("../app/js/services/cerveau.js"), { bilanDe } = await import("../app/js/etat.js"), { possede } = await import("../app/js/calculs/possede.js");
 const NUMERO = /\b(?:3114|3919|119|112|114|17|15)\b(?! ?(?:€|%|mois))/, dire = async (t) => (await demanderPlan(t, { page: "mois" })), rep = async (t) => (await dire(t)).reponse || {};
 const eur = (c) => propres(Math.abs(c / 100).toLocaleString("fr-FR", { maximumFractionDigits: Number.isInteger(c / 100) ? 0 : 2 }) + " €");
 
@@ -11,7 +11,7 @@ for (const [quoi, p] of [["simple", "budget"], ["couple", "epargne"], ["riche", 
   for (const t of BILAN) { monde(quoi, p); const r = await rep(t); assert.ok(r.bilan, `${t} : ${r.texte}`); assert.ok(!r.appui && !r.urgence && !r.secours && !r.contact, t); assert.doesNotMatch(propres(r.texte), NUMERO, t); assert.ok(r.action, "un bouton pour aller voir"); }
 });
 test("ses chiffres sont ceux du mois et du patrimoine", async () => {
-  monde("riche"); const b = bilanDe(M()), s = synthese(E().actifs), x = propres((await rep("fais-moi un bilan")).texte);
+  monde("riche"); const b = bilanDe(M()), s = possede(E()), x = propres((await rep("fais-moi un bilan")).texte);
   for (const c of [b.finApres, b.revenus, b.charges, b.depense, b.budgets, b.matelas, s.net, s.gain, s.disponible]) assert.ok(x.includes(eur(c)), `${eur(c)} manque dans : ${x}`);
 });
 test("le parcours budget ne parle ni d'épargne, ni de matelas, ni de patrimoine", async () => { monde("simple", "budget"); assert.doesNotMatch((await rep("fais-moi un bilan")).texte, /épargne|matelas|de côté|patrimoine/i); });

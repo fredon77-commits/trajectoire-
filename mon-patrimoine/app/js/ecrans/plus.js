@@ -5,15 +5,13 @@ import { CONFIG } from "../config.js";
 import { PARCOURS } from "./intro.js";
 import { ligneAccord } from "./accord.js";
 import * as Rappels from "../services/rappels.js";
-import * as Voix from "../services/voix.js";
-import * as Oreille from "../services/oreille.js";
 import { niveau } from "./pepite-accueil.js";
 import { greffon } from "../services/natif.js";
 import { enregistrer as fichier, lireFichier } from "../services/fichiers.js";
 import { decaler } from "../calculs/budget.js";
 import { lignesExport, texteCsv } from "../calculs/tableau-export.js";
 import { legal } from "./legal.js";
-import { enLigne, salon } from "../services/api.js";
+import { enLigne, salon, choixEnLigne } from "../services/api.js";
 import * as IA from "../services/ia.js";
 import * as Verrou from "../services/verrou.js";
 import { ligneProteger } from "./connexion.js";
@@ -30,13 +28,12 @@ export function medailles() {
 }
 const PRESENCE = { discrete: "Elle attend que tu l’appelles.", normale: "Une idée par jour, quand elle sert vraiment.", presente: "Elle te propose tout ce qui peut t’aider, sujet par sujet." };
 function reglagesPepite() {
-  const n = niveau(), O = Oreille.etat(), app = Rappels.possible(), coupees = Object.keys(E.vus.pepite?.non || {}).length, ligne = E.reglages.voixEnLigne;
+  const n = niveau(), app = Rappels.possible(), coupees = Object.keys(E.vus.pepite?.non || {}).length;
   return `<h2 class="h3">Pépite</h2><div class="carte reglages"><div class="champ"><span class="et">Sa présence</span>${segments("pep-niveau", [["discrete", "Discrète"], ["normale", "Normale"], ["presente", "Très présente"]], n, { nom: "Présence de Pépite" })}<small>${PRESENCE[n]}</small></div>
-  ${Voix.sonPose() ? `<p class="aide">${ico("volume-2", 16)}<span>Pour l’entendre, ouvre Pépite et touche le haut-parleur en haut.</span></p>` : Voix.parlePossible() ? inter("voix", E.reglages.voix, "Elle me répond à voix haute") : ""}${O.hey ? inter("pep-hey", E.reglages.hey, "L’appeler avec « Hey Pépite »", { aide: "Le micro reste ouvert tant que Mon Cap est à l’écran, jamais en arrière-plan." }) : ""}${ligne ? inter("pep-ligne-voix", ligne !== "non", "M’écouter avec un service en ligne", { aide: "Celui de ton téléphone ou de ton navigateur. Sans lui, écris-moi ou garde ta voix sur ton téléphone." }) : ""}
   ${inter("pep-prevenir", app && E.reglages.notifs && n !== "discrete", "Me prévenir au bon moment", { aide: !app ? "Disponible dans l’appli Android" : n === "discrete" ? "Seulement si elle n’est pas « Discrète »" : "Une notification, jamais de montant dedans" })}${inter("rappel", E.reglages.rappel, "Me rappeler chaque mois", { aide: app ? (E.reglages.rappel ? `Le ${E.reglages.rappel} à 18 h 30` : "Le jour où ta paye arrive") : "Disponible dans l’appli Android" })}
   ${greffon("CerveauLocal") ? inter("pep-ia", E.reglages.iaTelephone, "M’aider avec l’IA de ton téléphone", { aide: "Quand je ne comprends pas une phrase. Ta phrase reste sur ton téléphone, mais Google reçoit des mesures techniques d’usage." }) : ""}
-  ${IA.possible() ? `<div class="champ"><span class="et">Une IA connectée, si tu veux</span>${segments("chat-accord", [["non", "Non"], ["question", "Ma question"], ["chiffres", "Avec mes chiffres"]], E.reglages.enligne || "non", { nom: "IA connectée" })}<small>Pépite réfléchit d’abord dans ton téléphone. Quand elle ne sait pas, elle peut demander à ${h(IA.nom())}.</small></div>` : ""}${bouton("Demander à mon IA", "mon-ia", { cl: "creux", icone: "sparkles" })}
-  ${O.francais === "telechargeable" ? bouton("Garder ma voix sur mon téléphone", "pep-francais", { cl: "creux", icone: "download" }) : ""}${coupees ? bouton(`Réentendre les idées coupées (${coupees})`, "pep-reentendre", { cl: "creux", icone: "lightbulb" }) : ""}${bouton("Voir son équipe d’agents", "starflit", { cl: "creux", icone: "users" })}</div>`;
+  ${IA.possible() ? `<div class="champ"><span class="et">Une IA connectée, si tu veux</span>${segments("chat-accord", choixEnLigne(), E.reglages.enligne || "non", { nom: "IA connectée" })}<small>Pépite réfléchit d’abord dans ton téléphone. Quand elle ne sait pas, elle peut demander à ${h(IA.nom())}.</small></div>` : ""}${bouton("Demander à mon IA", "mon-ia", { cl: "creux", icone: "sparkles" })}
+  ${coupees ? bouton(`Réentendre les idées coupées (${coupees})`, "pep-reentendre", { cl: "creux", icone: "lightbulb" }) : ""}${bouton("Voir son équipe d’agents", "starflit", { cl: "creux", icone: "users" })}</div>`;
 }
 export function plus() {
   const p = PARCOURS.find((x) => x.id === parcours()), { suite, L } = medailles(), eu = L.filter((x) => x[3]).length;
@@ -50,8 +47,8 @@ export function plus() {
   ${inter("discret", E.reglages.discret, "Cacher mes montants", { aide: "Pratique dans le bus. L’œil en haut fait pareil." })}${inter("vibre", E.reglages.vibre, "Petites vibrations")}</div>
   ${reglagesPepite()}
   <h2 class="h3">Protéger</h2><div class="carte rangs">${ligneProteger(rang)}</div>
-  <h2 class="h3">Mes données</h2>${enDemo() ? `<p class="aide">${ico("info", 16)} Quitte la démo pour sauvegarder, restaurer ou effacer tes vraies données.</p>` : `<div class="carte rangs">${rang("download", 3, "Sauvegarder mes données", E.sauvegarde ? `Dernière sauvegarde le ${dateCourte(E.sauvegarde)}` : "Un fichier à garder en lieu sûr", "sauver")}${rang("upload", 1, "Restaurer une sauvegarde", "", "restaurer")}${premium() ? rang("sheet", 2, "Exporter en tableau", parcours() === "budget" ? "Tes mois, au format CSV" : "Mois et patrimoine, au format CSV", "exporter") : ""}${rang("trash-2", 8, "Tout effacer", "", "effacer")}</div>`}
-  <div class="liens">${legal("confidentialite")}${legal("conditions")}${legal("regles-communaute")}${legal("supprimer-mon-compte")}${legal("sources")}</div><p class="petites-lignes">${ligneAccord()} Mon Cap ${CONFIG.version}. Icônes Lucide, polices Inter et Source Serif 4.</p></section>`;
+  <h2 class="h3">Mes données</h2>${enDemo() ? `<p class="aide">${ico("info", 16)} Quitte la démo pour sauvegarder, restaurer ou effacer tes vraies données.</p>` : `<div class="carte rangs">${rang("download", 3, "Sauvegarder mes données", E.sauvegarde ? `Dernière sauvegarde le ${dateCourte(E.sauvegarde)}` : "Un fichier à garder en lieu sûr", "sauver")}${rang("upload", 1, "Restaurer une sauvegarde", "", "restaurer")}${premium() ? rang("sheet", 2, "Exporter en tableau", parcours() === "budget" ? "Tes mois, au format CSV" : "Mois et patrimoine, au format CSV", "exporter") : ""}${!CONFIG.communaute && enLigne() && E.salon.compte ? rang("users", 6, "Supprimer mon profil en ligne", "L’identifiant de Pépite en ligne", "profil-partir") : ""}${rang("trash-2", 8, "Tout effacer", "", "effacer")}</div>`}
+  <div class="liens">${legal("confidentialite")}${legal("conditions")}${CONFIG.communaute ? legal("regles-communaute") : ""}${legal("supprimer-mon-compte")}${legal("sources")}</div><p class="petites-lignes">${ligneAccord()} Mon Cap ${CONFIG.version}. Icônes Lucide, polices Inter et Source Serif 4.</p></section>`;
 }
 // Le fichier peut être envoyé n'importe où : il ne contient ni la clé du salon ni l'abonnement. En démo, on sauvegarde les vraies données.
 const aSauver = () => { const v = vraies(), { abo, ...x } = v; return { ...x, salon: { ...v.salon, jeton: null, ...(enLigne() ? { compte: null } : {}) } }; };
@@ -67,8 +64,6 @@ agir({
   "rappel-jour": (d) => { jour = +d.v; rendre(); }, "rappel-ok": async () => { let ok = false; try { ok = await Rappels.poser(jour); } catch { /* refusé */ } fermer("rappel"); dire(ok ? `Rappel le ${jour} de chaque mois` : "Autorise les notifications dans les réglages du téléphone.", ok ? {} : { ton: "non" }); },
   "pep-niveau": (d) => { vibrer(8); maj(() => { E.reglages.pepite = d.o; }); },
   "pep-prevenir": async () => { if (!Rappels.possible()) return dire("Les notifications arrivent avec l’appli Android.", { ton: "non" }); if (niveau() === "discrete") return dire("Passe d’abord Pépite sur « Normale »."); if (E.reglages.notifs) return Rappels.couper(); const ok = await Rappels.autoriser().catch(() => false); dire(ok ? "Promis, je te préviens" : "Autorise les notifications dans les réglages du téléphone.", ok ? {} : { ton: "non" }); },
-  "pep-hey": async () => { if (E.reglages.hey) return maj(() => { E.reglages.hey = false; }); if ((await Oreille.autoriser({ encore: true })) !== true) return dire("Autorise le micro dans les réglages du téléphone.", { ton: "non" }); maj(() => { E.reglages.hey = true; }); dire("Dis « Hey Pépite » pour essayer"); },
-  "pep-ligne-voix": () => { Oreille.accepter(E.reglages.voixEnLigne === "non"); rendre(); }, "pep-francais": async () => dire((await Oreille.telecharger()) ? "Le français se télécharge" : "Le téléchargement n’a pas démarré.", {}),
   "pep-ia": async () => {
     if (E.reglages.iaTelephone) return maj(() => { E.reglages.iaTelephone = false; }); const G = greffon("CerveauLocal"), e = await G.etat({ accord: true }).catch(() => null);
     if (e?.etat === "telechargeable") G.telecharger({ accord: true }).catch(() => {}); else if (e?.etat !== "pret") return dire("Ton téléphone n’a pas cette IA.", { ton: "non" });
@@ -84,10 +79,11 @@ agir({
     if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" });
     const inscrit = enLigne() && E.salon.compte;
     const vider = repartir;
-    confirmer({ titre: "Tout effacer ?", texte: `${parcours() === "patrimoine" ? "Tes mois, ton patrimoine" : "Tout ce que tu as noté"}, tes réglages et tes conversations avec Pépite seront supprimés de ce téléphone${inscrit ? ", et ton profil du salon avec ses messages" : ""}. C’est définitif.${E.abo.source === "play" ? " Ton abonnement Google Play continue : annule-le dans Google Play si tu n’en veux plus." : ""}`, oui: "Tout effacer", coche: "Je comprends que je perds tout" }, async () => {
-      if (inscrit) try { await salon.partir(); } catch (x) { if (!["supprime", "non-connecte"].includes(x.code)) return setTimeout(() => confirmer({ titre: "Le salon ne répond pas", texte: `Ton profil du salon n’a pas pu être supprimé. Réessaie avec du réseau. Si tu effaces quand même, écris à ${CONFIG.mail} pour qu’on le supprime.`, oui: "Effacer quand même" }, vider), 260); }
+    confirmer({ titre: "Tout effacer ?", texte: `${parcours() === "patrimoine" ? "Tes mois, ton patrimoine" : "Tout ce que tu as noté"}, tes réglages et tes conversations avec Pépite seront supprimés de ce téléphone${inscrit ? `${CONFIG.communaute ? ", et ton profil du salon avec ses messages" : ", et ton profil en ligne"}` : ""}. C’est définitif.${E.abo.source === "play" ? " Ton abonnement Google Play continue : annule-le dans Google Play si tu n’en veux plus." : ""}`, oui: "Tout effacer", coche: "Je comprends que je perds tout" }, async () => {
+      if (inscrit) try { await salon.partir(); } catch (x) { if (!["supprime", "non-connecte"].includes(x.code)) return setTimeout(() => confirmer({ titre: "Le serveur ne répond pas", texte: `Ton profil en ligne n’a pas pu être supprimé. Réessaie avec du réseau. Si tu effaces quand même, écris à ${CONFIG.mail} pour qu’on le supprime.`, oui: "Effacer quand même" }, vider), 260); }
       vider();
     });
   },
+  "profil-partir": () => confirmer({ titre: "Supprimer ton profil en ligne ?", texte: "L’identifiant qui sert à Pépite en ligne est effacé de notre serveur. Pépite continue de te répondre depuis ton téléphone.", oui: "Supprimer" }, async () => { try { await salon.partir(); maj(() => { E.reglages.enligne = "non"; }); dire("Profil supprimé"); } catch (e) { dire(e.message, { ton: "non" }); } }),
   "demo-quitter": () => { quitterDemo(); maj(); if (E.parcours) aller("mois", {}, { racine: true }); else aller("choix", {}, { racine: true }); dire("Tu retrouves tes chiffres"); },
 });

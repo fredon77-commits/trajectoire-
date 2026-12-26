@@ -100,6 +100,7 @@ export function monde({ mode = "automatique", proprietes = {}, installe = true }
       getRemainingDailyQuota: () => m.quota,
       sendEmail: (a, sujet, corps, options) => m.alertes.push({ a, sujet, corps, options }),
     },
+    ContentService: { MimeType: { JSON: "json" }, createTextOutput: (t) => ({ setMimeType: () => JSON.parse(t) }) },
     ScriptApp: {
       getProjectTriggers: () => [...m.declencheurs],
       deleteTrigger: (d) => { m.declencheurs = m.declencheurs.filter((x) => x !== d); },

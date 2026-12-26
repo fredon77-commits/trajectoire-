@@ -6,7 +6,6 @@ import { sources } from "../../app/js/services/cours.js";
 import { classeDe, jourDe } from "../../app/js/calculs/mouvements.js";
 import { appel, raison, rafraichir, horsClaude } from "./pont.js";
 import { brancherCryptos, actualiser } from "./crypto.js";
-import { brancherVoix } from "./voix.js";
 import { brancherIA } from "./ia.js";
 
 const CINQ = 5 * 6e4, K = { erreur: "", lu: null, enCours: false, inconnus: [], faits: 0 };
@@ -26,7 +25,7 @@ const feuilleCours = () => feuille("Cours des cryptos", `${K.erreur ? alerte("Le
 agir({ cours: () => ouvrir("cours", feuilleCours), "ck-lire": () => { K.erreur = ""; lireCryptos(true); } });
 
 // --- brancher -------------------------------------------------------------------------------------------
-brancherCryptos(); Promise.all([CONFIG.vocal && brancherVoix(), brancherIA()]).then((L) => { if (L.some(Boolean)) rendre(); });
+brancherCryptos(); brancherIA().then((oui) => { if (oui) rendre(); });
 sources.push({ id: "cours", icone: "refresh-cw", nom: "Cours des cryptos", action: "cours", detail: () => (!cryptos().length ? null : K.enCours ? "Lecture en cours…" : K.erreur || (K.lu ? `Lus ${quand(K.lu)}` : enDemo() ? "Pas dans la démo" : "Pas encore lus")) });
 // On ne lit rien pendant que la personne écrit ou vérifie quelque chose.
 const libre = () => document.visibilityState === "visible" && !nav.feuilles.length && !["actualiser", "importer"].includes(nav.page) && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");

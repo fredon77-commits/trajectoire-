@@ -7,7 +7,7 @@
 // et on recolle a-coller/Code.gs dans Apps Script.
 
 export const CONNAISSANCES = {
-  misAJour: "2026-12-25",
+  misAJour: "2026-12-26",
 
   faits: [
     {
@@ -34,11 +34,12 @@ export const CONNAISSANCES = {
         "Il concerne seulement le parcours 3. Les parcours 1 et 2 sont gratuits.",
         "Prix en France : 2,99 € par mois, ou 24,99 € par an payés en une fois.",
         "Il n’y a pas d’essai gratuit. Un mode démo gratuit montre le parcours 3 avec des chiffres d’exemple.",
-        "L’achat, le renouvellement et la résiliation passent par Google Play. Nous ne voyons jamais la carte bancaire.",
-        "L’abonnement se renouvelle tout seul jusqu’à la résiliation.",
-        "Désinstaller l’appli ne résilie pas l’abonnement.",
-        "Résilier : ouvrir Google Play, page Abonnements (https://play.google.com/store/account/subscriptions), choisir Mon Cap, puis Résilier l’abonnement. L’accès reste ouvert jusqu’à la fin de la période déjà payée.",
-        "Demander un remboursement : la demande se fait dans Google Play, sur la commande, avec « Signaler un problème ». La marche à suivre de Google est ici : https://support.google.com/googleplay/answer/15575720?hl=fr",
+        "L’achat et la résiliation passent par Google Play. Nous ne voyons jamais la carte bancaire.",
+        "L’abonnement au mois se renouvelle tout seul jusqu’à la résiliation. L’abonnement à l’année est payé une fois et s’arrête tout seul au bout d’un an : rien à résilier.",
+        "Désinstaller l’appli ne résilie pas l’abonnement au mois.",
+        "Résilier l’abonnement au mois : dans l’appli, onglet Plus, « Mon abonnement », puis « Résilier mon abonnement », qui ouvre Google Play. Ou directement dans Google Play, page Abonnements (https://play.google.com/store/account/subscriptions), choisir Mon Cap, puis Résilier l’abonnement. L’accès reste ouvert jusqu’à la fin de la période déjà payée.",
+        "Changer d’avis dans les 14 jours après l’achat (droit de rétractation) : dans l’appli, onglet Plus, « Mon abonnement », « Renoncer au contrat ici », puis « Confirmer la rétractation ». Aucune raison à donner, tout est remboursé, et un accusé de réception arrive par mail. Un simple mail au support compte aussi.",
+        "Demander un remboursement dans un autre cas : la demande se fait dans Google Play, sur la commande, avec « Signaler un problème ». La marche à suivre de Google est ici : https://support.google.com/googleplay/answer/15575720?hl=fr",
         "La décision de remboursement revient à Google ou à Fred. L’assistant ne peut ni l’accorder, ni la promettre, ni la refuser.",
       ],
     },
@@ -57,23 +58,17 @@ export const CONNAISSANCES = {
         "Sauvegarde : dans l’onglet Plus, « Sauvegarder mes données » donne un fichier à ranger en lieu sûr. « Restaurer » le recharge, par exemple sur un nouveau téléphone. Sans sauvegarde, un téléphone perdu veut dire des données perdues : nous n’en avons aucune copie.",
         "Nous ne demandons jamais d’identifiants bancaires, de mot de passe ni de code.",
         "Protection : dans l’onglet Plus, « Protéger mon appli » propose un mot de passe, un code à 4 chiffres, l’empreinte ou le visage si le téléphone en a, et une double authentification. Avec un mot de passe, les données sont chiffrées sur le téléphone. Le code seul protège des regards, ce n’est pas un coffre-fort. Mot de passe ou code oublié : on peut restaurer une sauvegarde ou tout effacer. Nous ne les connaissons pas et ne pouvons pas les retrouver.",
-        "Seuls trois services passent par internet : la communauté, l’assistante en ligne Pépite et la vérification d’un achat.",
-        "Avec Pépite en ligne, la question part vers notre serveur, puis vers Anthropic, qui fournit l’intelligence artificielle. Nous ne gardons pas les conversations. Les chiffres de la personne ne sont joints que si elle l’accepte.",
-        "Dans la communauté, nous gardons le pseudo, l’avatar et les messages. Le journal de modération est gardé 6 mois.",
-        "Supprimer son compte de communauté : onglet Salon, avatar en haut, « Supprimer mon profil et mes messages ». L’effacement est immédiat. On peut aussi le demander par mail.",
+        "Seuls deux services passent par internet : l’assistante en ligne Pépite, si la personne l’accepte, et ce qui touche à l’abonnement (vérification de l’achat, preuve de l’accord sur les conditions, rétractation).",
+        "Avec Pépite en ligne, la question part vers notre serveur, puis vers Anthropic, qui fournit l’intelligence artificielle. Nous ne gardons pas les conversations. Les chiffres de la personne ne partent pas.",
+        "Pépite en ligne utilise un profil tiré au hasard, sans nom ni mail, pour limiter les abus. Pour l’effacer : onglet Plus, « Supprimer mon profil en ligne ». On peut aussi le demander par mail.",
         "Une demande sur les données personnelles est traitée par un humain, dans un délai d’un mois au plus.",
       ],
     },
     {
       sujet: "La communauté",
       lignes: [
-        "Elle s’appelle le Salon dans l’appli. Elle est réservée aux personnes de 18 ans et plus. On y participe avec un pseudo.",
-        "Des groupes avec leurs sujets, créés par les membres. Chacun peut signaler un contenu et effacer ses propres messages.",
-        "Une modération automatique relit les messages. Selon la gravité : avertissement, pause de 24 heures, pause de 7 jours, puis suppression du profil. Pour les faits les plus graves (menaces, haine, exploitation, incitation au suicide) : pause immédiate de 7 jours, puis suppression dès que la faute est confirmée.",
-        "Un message de détresse n’est jamais puni : il n’est pas publié, et l’appli donne le 3114.",
-        "On peut supprimer soi-même un groupe que l’on a créé.",
-        "Chaque refus est expliqué, et chaque sanction se conteste par mail, avec le pseudo, la date et la référence affichée. C’est toujours un humain qui réexamine.",
-        "Quand l’écran affiche « mode essai », la communauté en ligne n’est pas ouverte : les messages restent sur le téléphone et personne d’autre ne les lit.",
+        "La communauté, appelée le Salon, n’est pas ouverte dans la version actuelle. Personne d’autre ne lit ce que la personne écrit dans l’appli.",
+        "Elle est prévue pour plus tard. Aucune date n’est annoncée.",
       ],
     },
     {

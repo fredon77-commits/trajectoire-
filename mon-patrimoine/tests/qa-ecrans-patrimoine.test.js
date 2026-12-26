@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { finCredit, gainsVentes, eclaircir, carreler } from "../app/js/calculs/fiche.js";
+import { finCredit, gainsVentes, eclaircir } from "../app/js/calculs/fiche.js";
 import { patrimoineExemple } from "../app/js/demo-patrimoine.js";
-import { positions, periode, portefeuilles, bouclier } from "../app/js/calculs/performance.js";
+import { positions, periode, portefeuilles } from "../app/js/calculs/performance.js";
 import { mesurer, synthese } from "../app/js/calculs/patrimoine.js";
 import { CLASSES } from "../app/js/contenu/classes.js";
 
@@ -26,12 +26,6 @@ test("courbe : allégée sans perdre ni les bouts ni les extrêmes", () => {
   assert.ok(L.length < 300); assert.equal(L[0].t, 0); assert.equal(L.at(-1).t, 899); assert.ok(L.some((x) => x.v === 9999) && L.some((x) => x.v === -50));
   assert.ok(L.every((x, i) => !i || x.t > L[i - 1].t), "toujours dans l'ordre du temps");
 });
-test("météo : les cases remplissent le cadre, sans se chevaucher, à la taille de l'argent", () => {
-  const L = [50, 30, 10, 5, 3, 2].map((valeur, i) => ({ id: i, valeur })), R = carreler(L, 100, 70); assert.equal(R.length, 6);
-  assert.ok(Math.abs(R.reduce((t, c) => t + c.w * c.h, 0) - 7000) < 0.01);
-  for (const c of R) { assert.ok(c.x >= -1e-9 && c.y >= -1e-9 && c.x + c.w <= 100.0001 && c.y + c.h <= 70.0001); assert.ok(Math.abs(c.w * c.h - c.valeur * 70) < 0.01); }
-  for (const a of R) for (const b of R) if (a.id < b.id) assert.ok(a.x + a.w <= b.x + 1e-6 || b.x + b.w <= a.x + 1e-6 || a.y + a.h <= b.y + 1e-6 || b.y + b.h <= a.y + 1e-6);
-});
 test("démo : des classes connues, et des montants qui sortent des mouvements", () => {
   const E = exemple(), C = new Set(CLASSES.map((c) => c.id));
   for (const a of E.actifs) { assert.ok(C.has(a.classe), a.classe); assert.ok(mesurer(a).valeur > 0, a.nom); }
@@ -46,7 +40,7 @@ test("démo : toutes les périodes ont une réponse, un livret ne perd jamais", 
 });
 test("démo : le total des portefeuilles est celui des placements, et l'historique suit le net", () => {
   const E = exemple(), L = positions(E), T = L.reduce((t, p) => t + p.valeur, 0), s = synthese(E.actifs);
-  assert.equal(portefeuilles(L).reduce((t, x) => t + x.valeur, 0), T); const b = bouclier(L); assert.ok(b.part > 0 && b.part < 100);
+  assert.equal(portefeuilles(L).reduce((t, x) => t + x.valeur, 0), T);
   const net = s.net ?? s.brut - s.dette, dernier = E.histo.at(-1); assert.ok(Math.abs(dernier.net - net) / net < 0.03, `${dernier.net} contre ${net}`);
   assert.ok(E.histo.every((x, i) => !i || x.d > E.histo[i - 1].d) && E.histo.every((x) => Number.isInteger(x.net)));
 });

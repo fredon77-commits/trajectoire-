@@ -1,16 +1,18 @@
 # Le serveur de Mon Cap
 
-Il fait quatre choses : le salon (groupes, sujets, réponses), la modération, les réponses de Pépite et la vérification des abonnements Google Play. Il ne garde ni nom, ni mail, ni chiffre de budget.
+Il fait trois choses au lancement : les réponses de Pépite en ligne, la vérification des abonnements Google Play et les rétractations (remboursement et accusé de réception). Le salon et sa modération sont prêts mais **fermés** (`COMMUNAUTE = "non"` dans `wrangler.toml`, voir `play-store/ouvrir-le-salon.md`).
+
+Il ne garde aucun chiffre de budget. Un nom et un mail ne sont gardés que si la personne renonce à son contrat, parce que la règle le demande : cinq ans, puis effacés.
 
 Il tourne chez Cloudflare. Le palier gratuit suffit pour démarrer. Compte une petite heure la première fois.
 
-Tant que le serveur n'est pas en ligne, l'application marche quand même : le budget et le patrimoine restent sur le téléphone, le salon est en mode essai.
+Tant que le serveur n'est pas en ligne, l'application marche quand même : le budget et le patrimoine restent sur le téléphone.
 
 ## Ce qu'il te faut
 
 - Un ordinateur avec [Node.js](https://nodejs.org) (bouton « LTS »).
 - Un compte [Cloudflare](https://dash.cloudflare.com/sign-up), gratuit, sans carte bancaire.
-- Une clé [Claude Console](https://platform.claude.com), payante à l'usage (voir « Ce que ça coûte »). Sans elle, Pépite répond depuis la foire aux questions et seul le premier filtre modère.
+- Une clé [Claude Console](https://platform.claude.com), payante à l'usage (voir « Ce que ça coûte »). Sans elle, Pépite répond seulement avec ce qu’elle sait dans l’appli.
 - Plus tard, pour les abonnements : ton compte Google Play Console.
 
 ## Mise en ligne, pas à pas
@@ -40,7 +42,7 @@ Si on te propose de modifier le fichier de réglages à ta place, réponds non. 
 npm run base
 ```
 
-Réponds oui. Tu dois voir deux lignes avec une coche.
+Réponds oui. Tu dois voir trois lignes avec une coche.
 
 **4. Poser les secrets**
 
@@ -62,7 +64,7 @@ Au premier secret, on te demande si tu veux créer le serveur « mon-cap » : r�
 npm run deploy
 ```
 
-L'adresse s'affiche à la fin, du type `https://mon-cap.TON-NOM.workers.dev`. Ouvre-la dans ton navigateur en ajoutant `/sante` au bout. Tu dois lire `"ok":true`. `assistant` et `secondAvis` valent `true` si la clé Claude est posée.
+L'adresse s'affiche à la fin, du type `https://mon-cap.TON-NOM.workers.dev`. Ouvre-la dans ton navigateur en ajoutant `/sante` au bout. Tu dois lire `"ok":true`. `assistant` vaut `true` si la clé Claude est posée. `salon` vaut `false`, c’est voulu.
 
 **6. Brancher l'application**
 
@@ -72,7 +74,7 @@ Ouvre `app/js/config.js` et colle l'adresse, sans `/sante`, dans le champ `serve
 serveur: "https://mon-cap.TON-NOM.workers.dev",
 ```
 
-Reconstruis l'application : le salon passe en ligne.
+Reconstruis l'application : Pépite en ligne et les abonnements sont branchés.
 
 **7. Brancher les abonnements** (quand l'application est dans Google Play Console)
 
@@ -82,6 +84,16 @@ Reconstruis l'application : le salon passe en ligne.
 4. Dans Cloudflare, ouvre « Workers », `mon-cap`, « Settings », « Variables and Secrets ». Ajoute un secret nommé `GOOGLE_COMPTE_SERVICE` et colle tout le contenu du fichier. Puis supprime le fichier de ton ordinateur.
 
 `/sante` affiche alors `"achats":true`. Sans ce secret, le serveur répond « indisponible » et n'ouvre aucun droit.
+
+**8. Brancher les accusés de réception**
+
+Quand une personne renonce à son contrat dans les 14 jours, elle doit recevoir un mail daté. Suis `agent-mail/INSTALLER.md`, point 6 : il te donne une adresse et une clé. L’adresse va dans `wrangler.toml`, ligne `RELAIS_MAIL`. La clé se pose comme un secret :
+
+```
+npx wrangler secret put CLE_RELAIS
+```
+
+`/sante` affiche alors `"accuses":true`. Le remboursement marche sans ce réglage, mais l’accusé reste à envoyer à la main, étiquette « à vérifier ».
 
 ## Régler
 

@@ -142,7 +142,7 @@ test("supprimer un message de la communauté : où toucher", async () => {
 });
 test("« où je vois mes objectifs » : le chemin, ou l'absence de page dite franchement", async () => {
   const L = ["où je vois mes objectifs", "mes objectifs", "où sont mes projets", "comment voir mes projets", "voir mes objectifs", "montre moi mes objectifs", "je retrouve où mes projets", "afficher mes projets"];
-  for (const q of L) { const r = await dire(q); assert.match(r.texte, /en bas de la page des simulateurs, sous « Mes projets »/, q); assert.deepEqual(r.reponse.action.slice(0, 2), ["aller", { v: "simuler" }], q); assert.match((await dire(q, "budget")).texte, /^Il n’y a pas de page d’objectifs/, q); }
+  for (const q of L) { const r = await dire(q); assert.match(r.texte, /^Il n’y a pas de page de projets dans l’appli\. Dans les simulateurs, « Atteindre un objectif »/, q); assert.deepEqual(r.reponse.action.slice(0, 2), ["aller", { v: "simuler", o: "objectif" }], q); assert.match((await dire(q, "budget")).texte, /^Il n’y a pas de page d’objectifs/, q); }
   await laisse(["comment atteindre mes objectifs", "crée un objectif vacances", "je veux 900 euros pour juin", "c'est quoi un objectif d'épargne", "mets un objectif de 900 euros pour juin"], /page d’objectifs|page des simulateurs/);
   assert.match((await dire("mets un objectif de 900 euros pour juin", "epargne")).texte, /900 € pour juin/, "l'exemple proposé marche");
 });
@@ -190,9 +190,9 @@ test("« nvidia va s'effondrer ? » ne commence pas par « Non »", async () => 
   for (const q of ["nvidia va s'effondrer ?", "quelle crypto va exploser en 2027"]) assert.match((await dire(q)).texte, /^Je n’en sais rien, et personne ne le sait/, q);
   for (const q of ["la bourse va s'écrouler ?", "le bitcoin va remonter ?", "tesla va monter ?", "l'or va encore monter ?", "le marché va chuter", "nvidia va baisser"]) assert.doesNotMatch((await dire(q)).texte, /^(?:Non|Oui)\b/, q);
 });
-test("aucune phrase n'invite à parler ou à dicter", async () => {
-  for (const q of ["tu peux me parler à voix haute ?", "je peux te dicter mes dépenses ?", "tu m'entends quand je parle ?", "je peux te parler au micro", "c'est quoi le bouton micro", "tu as mal écrit mon mot dans la dictée"]) for (const p of PARCOURS) assert.doesNotMatch((await dire(q, p)).texte, /touche le micro|préfères parler|micro de ton clavier|parle-moi|dicte/i, q);
-  assert.match((await dire("tu peux me parler à voix haute ?")).texte, /^Tout se passe à l’écrit/); for (const f of FAQ) assert.doesNotMatch(f.r, /micro de ton clavier|dicte-|tu préfères parler/i, f.id);
+test("la dictée est dite simplement : elle écrit, on relit, et rien ne promet que Pépite parle", async () => {
+  for (const q of ["tu peux me parler à voix haute ?", "je peux te dicter mes dépenses ?", "tu m'entends quand je parle ?", "je peux te parler au micro", "c'est quoi le bouton micro", "tu as mal écrit mon mot dans la dictée"]) for (const p of PARCOURS) assert.doesNotMatch((await dire(q, p)).texte, /je te réponds (?:aussi )?à voix haute|préfères parler|parle-moi/i, q);
+  assert.match((await dire("je peux te dicter mes dépenses ?")).texte, /micro[^]*tu la relis/); for (const f of FAQ) assert.doesNotMatch(f.r, /elle te répond (?:par écrit et )?à voix haute|tu préfères parler/i, f.id);
 });
 
 /* --- les calculs --- */

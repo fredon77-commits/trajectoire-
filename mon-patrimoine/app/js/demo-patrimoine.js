@@ -1,4 +1,5 @@
 // Le patrimoine de la démo : un foyer, des prix et des dates inventés, mais des calculs vrais. Ne dépend ni d'etat.js ni d'ui.js.
+import { soldesDuJour } from "./calculs/budget.js";
 const JOUR = 864e5, dd = (n) => String(n).padStart(2, "0"), iso = (d) => `${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}`;
 
 export function patrimoineExemple(e, id, jour = new Date()) {
@@ -35,7 +36,8 @@ export function patrimoineExemple(e, id, jour = new Date()) {
     ligne("voiture", "Voiture", { valeur: 750000, cout: 1190000, depuis: iso(il_y_a(1000)), suivi: [[iso(il_y_a(1000)), 1190000], [iso(il_y_a(640)), 960000], [iso(il_y_a(300)), 830000], [iso(il_y_a(220)), 810000], [iso(il_y_a(150)), 790000], [iso(il_y_a(90)), 775000], [iso(il_y_a(45)), 760000], [iso(il_y_a(12)), 752000], [maj, 750000]] }),
     ligne("credit-auto", "Crédit auto", { valeur: 310000, mensualite: 14500, taux: 4.2, plateforme: banque }),
   ];
-  // La photo du patrimoine net, reconstruite à partir des mêmes achats et des mêmes prix.
+  // La photo du total, reconstruite à partir des mêmes achats et des mêmes prix. comptes : l'argent sur les comptes du mois, le même qu'aujourd'hui.
   const vaut = (a, n) => { const d = iso(il_y_a(n)), p = (a.suivi || []).filter(([x]) => x <= d).pop(); if (!p) return 0; if (!(a.quantite > 0)) return p[1]; return Math.round((a.ops || []).filter((o) => o.d <= d && o.q).reduce((t, o) => t + (o.t === "achat" ? o.q : -o.q), 0) * p[1]); };
-  e.histo = releves(990).filter((n) => n).map((n) => { const brut = e.actifs.filter((a) => a.classe !== "credit-auto").reduce((t, a) => t + vaut(a, n), 0); return { d: iso(il_y_a(n)), brut, net: brut - 310000 - Math.round((n / 30.4) * 13200) }; });
+  const m = e.mois?.[e.courant], comptes = m ? Object.values(soldesDuJour(m, { personnes: e.personnes })).reduce((t, v) => t + v, 0) : 0;
+  e.histo = releves(990).filter((n) => n).map((n) => { const brut = e.actifs.filter((a) => a.classe !== "credit-auto").reduce((t, a) => t + vaut(a, n), 0); return { d: iso(il_y_a(n)), brut, net: brut - 310000 - Math.round((n / 30.4) * 13200), comptes }; });
 }

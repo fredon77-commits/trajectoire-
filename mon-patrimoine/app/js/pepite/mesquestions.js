@@ -68,9 +68,9 @@ function soldeA(phrase, s, m, avant, E) {
   const suite = avant && ["soldes", "solde-jour"].includes(avant.quoi) && /^(?:et|puis|alors)\b/.test(s) && s.split(" ").length <= 6;
   if (!suite && !(ARGENT_LA.test(s) && /\b(?:combien|cb|cmb|conbien|quel(?:s|le|les)?|quoi|soldes? prevu)\b/.test(s))) return null;
   if (/\b(?:jusqu\w*|avant|d ici|depuis|hier|dernier|depens\w*|depasse\w*|livret|pea|epargne|de cote|depenser|paye\w*|payer|tombe\w*|arrive\w*|preleve\w*|si|sans|par jour|loyer|charges?)\b/.test(s)) return null;
-  const j = jourDit(phrase, s, m); if (!j || `${j.cle}-${String(j.jour).padStart(2, "0")}` <= auj()) return null; const c = compteCite(s, m, E);
+  const j = jourDit(phrase, s, m); if (!j) return null; const la = `${j.cle}-${String(j.jour).padStart(2, "0")}`; if (la === auj() && !suite) return lire("soldes"); if (la <= auj()) return null; const c = compteCite(s, m, E);
   // « il me restera combien le 31 ? » : la fin du mois, c’est le reste, pas un solde
-  if (!suite && !/\b(?:comptes?|soldes?|banque)\b/.test(s) && j.jour >= new Date(+j.cle.slice(0, 4), +j.cle.slice(5), 0).getDate() - 1) return null; return lire("solde-jour", { ...j, ...(c ? { nom: c.id } : suite && avant.nom ? { nom: avant.nom } : {}) });
+  if (!suite && /\breste/.test(s) && !/\b(?:comptes?|soldes?|banque)\b/.test(s) && j.jour >= new Date(+j.cle.slice(0, 4), +j.cle.slice(5), 0).getDate() - 1) return null; return lire("solde-jour", { ...j, ...(c ? { nom: c.id } : suite && avant.nom ? { nom: avant.nom } : {}) });
 }
 
 /* --- « il me reste combien si Studio bleu paye pas ? » --- */

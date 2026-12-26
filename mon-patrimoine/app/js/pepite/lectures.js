@@ -51,11 +51,11 @@ export function decouvert(a, m0, E) {
   const J = m.comptes.every((c) => Number.isFinite(c.solde)) && m.cle >= moisReel() ? soldesDuJourDe(m) : null, rouges = J ? m.comptes.filter((c) => J[c.id] < 0) : [], total = J ? somme(m.comptes, (c) => J[c.id]) : 0, avant = creux ? `avant ${sien(creux.revenu.nom)}, ${leJourDe(creux.au, m)}, il te manquerait ${eur(-creux.reste)}` : "";
   const deja = rouges.length ? (plusieurs ? enListe(rouges.map((c) => `« ${compteNom(c.id, m)} » est à ${eur(J[c.id])}`)) : `ton compte est à ${eur(J[rouges[0].id])}`) : "";
   if (a.quand === "ici" && J) return `${deja ? `Oui, d’après ce qui est noté : ${deja} aujourd’hui.` : `Non, d’après ce qui est noté : il y a ${eur(total)} sur ${plusieurs ? "tes comptes" : "ton compte"} aujourd’hui.`}${avant ? ` ${deja ? cap(avant) : `Mais ${avant}`}.` : ""} ${cap(finMois(m))}, ${finira(v)}.`;
-  const sous = b.parCompte.filter((c) => c.apres < 0 && b.parCompte.length > 1), lim = a.montant ? Math.abs(a.montant) : 0, trou = Math.max(v < 0 ? -v : 0, creux ? -creux.reste : 0), limite = lim ? ` ${trou <= lim ? "Ça reste dans" : "Ça dépasse"} les ${eur(lim, { clair: true })} de ton découvert autorisé. Je m’en sers pour répondre, je ne le garde pas.` : "";
+  const sous = b.parCompte.filter((c) => c.apres < 0 && b.parCompte.length > 1), lim = a.montant ? Math.abs(a.montant) : 0, trou = Math.max(v < 0 ? -v : 0, creux ? -creux.reste : 0), limite = lim ? `${trou > lim ? ` C’est plus que les ${eur(lim, { clair: true })} de ton découvert autorisé.` : ""} Même autorisé, un découvert peut te coûter des intérêts.` : ""; // jamais « ça reste dans les 400 € » : elle ne sait pas ce qui n’est pas noté
   const enPlus = deja ? ` Et aujourd’hui, ${deja}.` : "";
   if (avant) return `Oui, d’après ce que tu as noté : ${avant}, charges payées. ${cap(finMois(m))}, ${finira(v)}.${enPlus}${limite}`;
   if (v < 0) return `Oui, d’après ce que tu as noté : ${finMois(m)}, il te manquera ${eur(-v)}.${enPlus}${limite}`;
-  const tete = lim ? `Tu n’en aurais pas besoin d’après ce que tu as noté : ${finMois(m)}, il te restera ${eur(v)}. Tes ${eur(lim, { clair: true })} autorisés, je ne les garde pas.` : `Non, d’après ce que tu as noté : ${finMois(m)}, il te restera ${eur(v)}.`;
+  const tete = lim ? `D’après ce que tu as noté : ${finMois(m)}, il te restera ${eur(v)}. Tes ${eur(lim, { clair: true })} autorisés, je ne les garde pas.` : `Non, d’après ce que tu as noté : ${finMois(m)}, il te restera ${eur(v)}.`;
   return `${tete}${enPlus}${sous.length ? ` Mais il manquera ${enListe(sous.map((c) => `${eur(-c.apres)} sur « ${compteNom(c.id, m)} »`))} : un virement entre tes comptes suffit.` : ""}`;
 }
 

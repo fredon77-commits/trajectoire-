@@ -16,9 +16,9 @@ test("un placement qui peut baisser n'annonce jamais un gain à 1 an ou à 5 ans
   for (const id of ["pea-monde", "cto-monde"]) { const i = h.indexOf(`data-k="${id}"`), bloc = texte(h.slice(i, h.indexOf("</button>", i))); assert.match(bloc, /Gain ou perte possible/, id); assert.doesNotMatch(bloc, /\+\d/, id); }
 });
 test("« salaire 1800 » pendant la question des comptes ajoute un revenu, sans toucher au solde", async () => {
-  const D = await import("../app/js/pepite/dialogue.js"); monde("simple", "budget"); const m = Etat.M(), c = m.comptes[0], avant = c.solde;
+  const D = await import("../app/js/pepite/dialogue.js"); monde("simple", "budget"); Etat.M().genere = null; const m = Etat.M(), c = m.comptes[0], avant = c.solde;
   for (const [phrase, liste] of [["salaire 1950", "revenus"], ["loyer 610", "charges"]]) { D.annuler(); D.ouvrir("comptes"); const e = D.entendre(phrase); assert.ok(!e.lignes.some((l) => l.liste === "comptes" && l.montant !== avant), phrase); assert.ok(e.lignes.some((l) => l.liste === liste), phrase); }
-  D.annuler(); D.ouvrir("comptes"); assert.match(D.entendre("1800").dit, /sur « Compte courant »/, "un montant seul reste le solde");
+  D.annuler(); D.ouvrir("comptes"); assert.match(D.entendre("1800").dit, /^Compte courant 1\s800/, "un montant seul reste le solde");
 });
 test("« combien coûte l'abonnement ? » : celui de l'appli, dans les trois parcours", async () => {
   for (const p of ["budget", "epargne", "patrimoine"]) for (const q of ["combien coûte l'abonnement ?", "c'est combien l'abonnement", "l'abo coute combien"]) { monde("riche", p); const r = await demanderPlan(q, { essai: true }); const t = JSON.stringify(r).replace(/[\u00a0\u202f]/g, " "); assert.match(t, /2,99 €/, `${p} : ${q}`); assert.match(t, /24,99 €/, `${p} : ${q}`); }

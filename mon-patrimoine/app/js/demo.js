@@ -18,6 +18,5 @@ export function exemple(e, id) {
     matelas: 20000, etapes: { comptes: 1, charges: 1, depenses: 1, revenus: 1, matelas: 1 }, genere: Date.now(),
   };
   patrimoineExemple(e, id, jour);
-  e.objectifs = [{ id: id(), nom: "Voyage au Japon", icone: "plane", cible: 350000, deja: 120000 }];
   return e;
 }

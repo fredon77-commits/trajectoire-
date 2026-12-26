@@ -8,8 +8,8 @@ const tous = (e, o = {}) => constats(e, { jour: JOUR, tous: true, ...o }), regle
 const MENACE = /peut baisser|elle baisse|tout baisse|baisse avec|risque|perdre|perdue|pèse lourd|monte et descend/i;
 
 test("le LEP : beaucoup dessus n'est jamais une alarme, et on ne dit jamais qu'il peut baisser", () => {
-  const e = E({ classe: "lep", valeur: eu(9000) }, { classe: "etf", valeur: eu(500), cout: eu(400) }), L = tous(e, { depensesMois: eu(1000) }), x = regle(L, "garanti-beaucoup");
-  assert.ok(x); assert.equal(x.ton, "info"); assert.match(x.texte, /ne baisse pas/); assert.match(x.texte, /prix peuvent monter plus vite/); assert.match(x.pourquoi, /C’est toi qui décides/); assert.doesNotMatch(`${x.texte} ${x.pourquoi} ${x.action?.texte || ""}`, /surplus|travailler ailleurs|où placer/i); assert.equal(regle(L, "ligne-lourde"), undefined);
+  const e = E({ classe: "lep", valeur: eu(9000) }, { classe: "etf", valeur: eu(500), cout: eu(400) }), L = tous(e, { depensesMois: eu(1000) }); assert.equal(regle(L, "ligne-lourde"), undefined);
+  assert.ok(!L.some((c) => /répartition|travailler ailleurs|où placer|variété/i.test(`${c.titre} ${c.texte} ${c.pourquoi}`)), "aucun avis sur la répartition");
   for (const c of L.filter((y) => y.sur.includes("a0"))) { assert.notEqual(c.ton, "alerte"); assert.doesNotMatch(c.texte, MENACE); }
 });
 test("toutes les classes, une par une, en très grosse ligne : aucun placement garanti n'est dit risqué", () => {
@@ -35,8 +35,8 @@ test("plafond : intérêts normaux, montant à vérifier, place restante de la m
   assert.doesNotMatch(regle(tous(E({ classe: "livret-a", valeur: eu(23000) })), "livret-plafond").texte, /LEP/, "la place du LEP n'est dite qu'à qui en a déjà un");
 });
 test("LEP : la condition de revenus est rappelée", () => { const x = regle(tous(E({ classe: "lep", valeur: eu(3000) })), "lep-revenus"); assert.match(x.texte, /chaque année/); assert.match(x.pourquoi, /23\s028/); });
-test("épargne de secours : légère, en place, ou rien quand on ne connaît pas les dépenses", () => {
-  const e = E({ classe: "livret-a", valeur: eu(2500) }); assert.equal(regle(tous(e, { depensesMois: eu(1000) }), "secours").ton, "alerte"); assert.equal(regle(tous(e, { depensesMois: eu(800) }), "secours").ton, "ok"); assert.equal(regle(tous(e), "secours"), undefined);
+test("ni leçon sur l’épargne de secours, ni sur le poids des crédits : on ne juge que ce qui se voit", () => {
+  for (const L of [[{ classe: "livret-a", valeur: eu(2500) }], [{ classe: "livret-a", valeur: eu(10000) }], [{ classe: "voiture", valeur: eu(10000) }, { classe: "credit-auto", valeur: eu(9000) }], [{ classe: "residence", valeur: eu(200000) }, { classe: "credit-immo", valeur: eu(180000) }]]) { const c = tous(E(...L), { depensesMois: eu(1087) }); assert.equal(regle(c, "secours"), undefined); assert.equal(regle(c, "endettement"), undefined); assert.doesNotMatch(JSON.stringify(c), /secours|pèsent lourd/i); }
 });
 test("garantie des dépôts : par personne et par banque, Livret A, LDDS et LEP à part", () => {
   const c = (v, x = {}) => ({ classe: "livret-bancaire", valeur: eu(v), plateforme: "Banque A", ...x }), r = (...L) => regle(tous(E(...L)), "garantie-depots");
@@ -44,12 +44,10 @@ test("garantie des dépôts : par personne et par banque, Livret A, LDDS et LEP 
   assert.equal(r(c(79000), { classe: "livret-a", valeur: eu(22950), plateforme: "Banque A" }), undefined); assert.equal(r(c(200000, { plateforme: "" })), undefined, "banque inconnue : on ne suppose rien");
   const av = (v) => regle(tous(E({ classe: "assurance-vie", valeur: eu(v), cout: 1, plateforme: "Assureur A" })), "garantie-assurance"); assert.ok(av(60000)); assert.equal(av(50000), undefined);
 });
-test("crypto, dettes chères, endettement, une seule plateforme, variété", () => {
+test("crypto, dettes chères, une seule plateforme", () => {
   assert.ok(regle(tous(E({ classe: "bitcoin", valeur: 1100 }, { classe: "etf", valeur: 8900 })), "crypto")); assert.equal(regle(tous(E({ classe: "bitcoin", valeur: 1000 }, { classe: "etf", valeur: 9000 })), "crypto"), undefined);
   assert.match(regle(tous(E({ classe: "revolving", valeur: eu(900), taux: 21.5 })), "dettes-cheres").texte, /21,5\u00a0% par an/); assert.equal(regle(tous(E({ classe: "credit-conso", valeur: eu(900), taux: 2 })), "dettes-cheres"), undefined); assert.equal(regle(tous(E({ classe: "credit-immo", valeur: eu(900) })), "dettes-cheres"), undefined);
-  assert.equal(regle(tous(E({ classe: "residence", valeur: eu(200000) }, { classe: "credit-immo", valeur: eu(180000) })), "endettement").ton, "info"); assert.equal(regle(tous(E({ classe: "voiture", valeur: eu(10000) }, { classe: "credit-auto", valeur: eu(9000) })), "endettement").ton, "alerte");
   const t = (p) => ["etf", "fonds", "obligations"].map((classe) => ({ classe, valeur: eu(12000), cout: 1, plateforme: p })); assert.ok(regle(tous(E(...t("Courtier A"))), "une-plateforme")); assert.equal(regle(tous(E(...t("Courtier A"), { classe: "etf", valeur: 1, plateforme: "Courtier B" })), "une-plateforme"), undefined);
-  assert.equal(regle(tous(E({ classe: "livret-a", valeur: 100 }, { classe: "etf", valeur: 100 }, { classe: "locatif", valeur: 100 }, { classe: "voiture", valeur: 100 })), "variete")?.ton, "ok");
 });
 test("ce qui manque : prix du jour, prix ancien, prix d'achat, date, frais", () => {
   const p = { classe: "etf", quantite: 2, prix: 5000, prixAchat: 4000, depuis: "2025-01-01" }, r = (x, n) => regle(tous(E({ ...p, ...x })), n); assert.deepEqual(tous(E(p)), []);
@@ -60,9 +58,7 @@ test("ce qui manque : prix du jour, prix ancien, prix d'achat, date, frais", () 
 test("trois au plus, les plus utiles d'abord, jamais deux qui se contredisent", () => {
   const riche = E({ classe: "livret-a", valeur: eu(22950) }, { classe: "lep", valeur: eu(10000) }, { classe: "bitcoin", quantite: 1, prix: eu(9000), prixAchat: null }, { classe: "revolving", valeur: eu(2000), taux: 20 }, { classe: "action", nom: "Alpha", quantite: 9, prix: eu(3000), prixAchat: 1, maj: "2026-01-01" }), L = constats(riche, { jour: JOUR, depensesMois: eu(2000) });
   assert.equal(L.length, 3); assert.equal(L[0].regle, "dettes-cheres"); assert.equal(new Set(L.map((x) => x.regle)).size, 3); assert.equal(L[0].poids, undefined);
-  for (const depensesMois of [eu(500), eu(5000), eu(50000)]) assert.ok(!regle(tous(riche, { depensesMois }), "garanti-beaucoup"), "une dette chère passe avant tout placement");
-  const sage = constats(E({ classe: "livret-a", valeur: eu(22950) }, { classe: "lep", valeur: eu(10000) }), { jour: JOUR, depensesMois: eu(1000) }).map((x) => x.regle); assert.ok(sage.includes("livret-plafond")); assert.ok(!sage.includes("garanti-beaucoup"));
-  assert.ok(!regle(tous(E({ classe: "livret-a", valeur: eu(3000) }), { depensesMois: eu(2000) }), "garanti-beaucoup"), "épargne de secours légère : on ne parle pas de surplus");
+  const sage = constats(E({ classe: "livret-a", valeur: eu(22950) }, { classe: "lep", valeur: eu(10000) }), { jour: JOUR, depensesMois: eu(1000) }).map((x) => x.regle); assert.ok(sage.includes("livret-plafond"));
 });
 test("« C'est noté » range un conseil trois mois", () => {
   const e = E({ classe: "bitcoin", valeur: 5000, cout: 1 }, { classe: "etf", valeur: 5000, cout: 1 }), voit = (jour) => constats(e, { jour }).some((x) => x.id === "crypto"); assert.ok(voit(JOUR)); noterConstat(e, "crypto", JOUR); assert.ok(!voit(JOUR)); assert.ok(!voit("2027-03-01")); assert.ok(voit("2027-03-25")); assert.ok(regle(tous(e), "crypto"));

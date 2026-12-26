@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { E, M, monde, propres, court } from "./pepite-aide.js";
 import { jusquauDe } from "../app/js/etat.js";
-const C = await import("../app/js/services/cerveau.js"), { ACTIONS, executer } = await import("../app/js/pepite/actions.js"), D = await import("../app/js/pepite/dialogue.js"), { reponse, patience } = await import("../app/js/pepite/comprendre.js"), { prononcer } = await import("../app/js/services/voix.js");
+const C = await import("../app/js/services/cerveau.js"), { ACTIONS, executer } = await import("../app/js/pepite/actions.js"), D = await import("../app/js/pepite/dialogue.js"), { reponse, patience } = await import("../app/js/pepite/comprendre.js");
 const plan = (q) => { C.oublier(); return C.demanderPlan(q, { maintenant: new Date() }); }, dit = (p) => p.actions.map(court).join(" + ");
 const texte = (p) => propres([p.reponse?.texte, p.question?.texte, ...p.actions.map((a) => { const x = ACTIONS[a.nom].preparer(a.args || {}, E()); return (typeof x.phrase === "function" ? x.phrase() : x.phrase) || x.question?.texte; })].filter(Boolean).join(" / "));
 const ECRIT = (p) => p.actions.some((a) => a.nom !== "lire");
@@ -60,7 +60,8 @@ test("du compte pro vers le compte perso, et l'inverse", async () => {
   await dis(["j'ai viré du pro vers le perso", "je me suis viré 800 de mon compte pro"], /\?$/); assert.equal(M().comptes[0].solde, 90000);
 });
 test("une autre monnaie : elle ne convertit pas, le dit, et demande les euros", async () => {
-  monde("simple", "budget"); for (const q of ["40 francs suisses chez Migros", "j'ai payé 40 CHF de resto", "j'ai dépensé 25 dollars sur amazon", "15 livres sterling de taxi", "100 CHF en euros", "combien font 100 dollars en euros"]) { const p = await plan(q); assert.match(texte(p), /ne convertis pas/, q); assert.doesNotMatch(dit(p), /dépense \d/, q); }
+  monde("simple", "budget"); for (const q of ["40 francs suisses chez Migros", "j'ai payé 40 CHF de resto", "j'ai dépensé 25 dinars sur amazon", "15 livres sterling de taxi", "100 CHF en euros", "combien font 100 francs suisses en euros"]) { const p = await plan(q); assert.match(texte(p), /ne convertis pas/, q); assert.doesNotMatch(dit(p), /dépense \d/, q); }
+  for (const q of ["j'ai dépensé 25 dollars de courses", "25 piasses de courses déjà payé", "j'ai payé 25 $ de courses"]) { const p = await plan(q); assert.equal(p.actions[0]?.args.montant, 2500, q); assert.doesNotMatch(texte(p) || "", /ne convertis pas/, q); } // au Québec, on dit « dollars » et « piasses » : le même mot qu'« euros »
   await fait([["j'ai acheté 3 livres 25 euros", "?poste"]]); monde("riche", "patrimoine"); await fait([["j'ai acheté 3 livres 25 euros", dit(await plan("j'ai acheté 3 livres 25 euros"))]]); assert.doesNotMatch(dit(await plan("j'ai acheté 3 livres 25 euros")), /Livret/);
 });
 test("un paiement à la Banque de France coche la charge du plan, si elle existe", async () => {
@@ -82,7 +83,4 @@ test("les réponses courtes : oui, non, c'est tout, et le temps qu'on prend", ()
   for (const q of ["oui", "vas-y", "on continue", "ok", "allez", "c'est parti", "valide tout", "note tout", "on enchaîne", "ça marche"]) assert.equal(reponse(q), "oui", q); for (const q of ["c'est tout", "rien d'autre", "j'ai rien d'autre", "j'ai fini", "c'est bon c'est tout", "voilà", "non c'est tout"]) assert.equal(reponse(q), "tout", q);
   for (const q of ["non", "nan", "non merci"]) assert.equal(reponse(q), "non", q); for (const q of ["annule", "laisse tomber"]) assert.equal(reponse(q), "annuler", q); for (const q of ["attends", "deux secondes", "attends deux secondes", "minute", "bouge pas"]) assert.equal(patience(q), "attends", q); for (const q of ["hum", "euh", "bah euh"]) assert.equal(patience(q), "hesite", q);
   for (const q of ["loyer 600", "oui mais le loyer 620", "non le loyer c'est 640", "c'est tout ce que j'ai payé en courses 40"]) assert.deepEqual([reponse(q), patience(q)], [null, null], q);
-});
-test("45 · les centimes se disent justes", () => {
-  for (const [t, a] of [["162,01 €", "162 euros et 1 centime"], ["1 586,02 €", "1586 euros et 2 centimes"], ["0,60 €", "60 centimes"], ["41,50 €", "41 euros 50"], ["1 €", "1 euro"], ["18,05 €", "18 euros et 5 centimes"], ["0,01 €", "1 centime"]]) assert.equal(propres(prononcer(t)).replace(/(\d) (?=\d{3}\b)/g, "$1"), a, t);
 });

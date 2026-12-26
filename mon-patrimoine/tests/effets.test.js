@@ -5,7 +5,7 @@ import { simuler, comparer, impotTitres } from "../app/js/calculs/effets.js";
 import { etatDe, clePortefeuille } from "../app/js/calculs/mouvements.js";
 import { synthese, photographier } from "../app/js/calculs/patrimoine.js";
 import { moisVide, ajouterSuite, changerSuite, arreterSuite, moisSuivant, bilan } from "../app/js/calculs/budget.js";
-import { positions, bouclier } from "../app/js/calculs/performance.js";
+import { positions } from "../app/js/calculs/performance.js";
 
 const JOUR = "2026-12-24"; let n = 0; const o = () => ({ jour: JOUR, id: () => `t${n++}` }), copie = (x) => JSON.parse(JSON.stringify(x));
 const action = (x = {}) => ({ id: "alpha", classe: "action", nom: "Société Alpha", quantite: 2, prix: 15000, prixAchat: 10000, valeur: null, cout: null, enveloppe: "cto", plateforme: "Courtier A", depuis: "2026-02-01", maj: JOUR, ...x });
@@ -19,8 +19,8 @@ const ligne = (s, cle, i = 0) => s.lignes.filter((l) => l.cle === cle)[i], va = 
 test("1. « j'ai vendu 30 € d'Alpha » en compte-titres : tout suit, et le patrimoine net ne bouge pas", () => {
   const e = E([action(), compte()]), s = ok(e, { type: "vente", actif: "alpha", montant: 3000 });
   assert.deepEqual([s.operation.q, s.operation.prix, s.operation.montant, s.operation.gain, s.operation.prixDu], [0.2, 15000, 3000, 1000, JOUR]);
-  va(s, "quantite", 2, 1.8); va(s, "encaisse", 0, 1000); va(s, "bouclier", 0, 15); va(s, "argent", null, 3000); va(s, "impot", 0, 314); va(s, "net", 120000, 120000); va(s, "valeur", 30000, 27000); va(s, "gain", 10000, 9000);
-  assert.deepEqual(s.lignes.slice(0, 5).map((l) => l.cle), ["quantite", "encaisse", "bouclier", "argent", "impot"]); assert.equal(ligne(s, "impot").estime, true); assert.match(ligne(s, "argent").nom, /Courtier A/); assert.deepEqual(s.suppose, ["argent"]);
+  va(s, "quantite", 2, 1.8); va(s, "encaisse", 0, 1000); va(s, "argent", null, 3000); va(s, "impot", 0, 314); va(s, "net", 120000, 120000); va(s, "valeur", 30000, 27000); va(s, "gain", 10000, 9000);
+  assert.deepEqual(s.lignes.slice(0, 5).map((l) => l.cle), ["quantite", "encaisse", "argent", "impot", "net"]); assert.equal(ligne(s, "impot").estime, true); assert.match(ligne(s, "argent").nom, /Courtier A/); assert.deepEqual(s.suppose, ["argent"]);
   assert.equal(net(e), 120000); const x = e.actifs.find((a) => a.classe === "especes-titres"); assert.deepEqual([x.valeur, x.enveloppe, x.plateforme], [3000, "cto", "Courtier A"]); assert.equal(trouver(e, "cc").valeur, 90000);
   const t = ok(e, { type: "vente", actif: "alpha", quantite: 0.1, prix: 15000 }); va(t, "argent", 3000, 4500); assert.equal(e.actifs.length, 3, "une seule ligne d'espèces");
 });
@@ -28,8 +28,8 @@ test("1. vendre à perte : la perte se retire des gains de l'année, l'impôt ne
   const e = E([action(), compte()]), s = ok(e, { type: "vente", actif: "alpha", quantite: 0.5, prix: 8000 }); va(s, "encaisse", 0, -1000); assert.equal(ligne(s, "encaisse").nom, "Perte encaissée"); va(s, "impot", 0, 0); assert.match(ligne(s, "impot").note, /10 suivantes/);
   const f = E([action(), action({ id: "beta", nom: "Société Bêta", prixAchat: 20000 }), compte()]); ok(f, { type: "vente", actif: "alpha", part: 0.5 }); assert.equal(impotTitres(f, 2026, "p1").impot, 1570); const t = ok(f, { type: "vente", actif: "beta", part: 0.5 }); va(t, "impot", 1570, 0);
 });
-test("2. tout vendre : zéro part, gain entier, bouclier à 100 %", () => {
-  const e = E([action(), compte()]), s = ok(e, { type: "vente", actif: "alpha", part: 1 }); va(s, "quantite", 2, 0); va(s, "encaisse", 0, 10000); va(s, "bouclier", 0, 100); va(s, "impot", 0, 3140); va(s, "argent", null, 30000); assert.equal(net(e), 120000);
+test("2. tout vendre : zéro part, gain entier", () => {
+  const e = E([action(), compte()]), s = ok(e, { type: "vente", actif: "alpha", part: 1 }); va(s, "quantite", 2, 0); va(s, "encaisse", 0, 10000); va(s, "impot", 0, 3140); va(s, "argent", null, 30000); assert.equal(net(e), 120000);
   assert.equal(simuler(E([action()]), { type: "vente", actif: "alpha", montant: 30100 }, o()).operation.q, 2, "à 0,5 % près, c'est tout");
 });
 test("3. PEA : vendre dedans ne coûte rien, en sortir après 5 ans coûte les prélèvements sociaux", () => {
@@ -54,21 +54,21 @@ test("5. PER : l'économie d'impôt seulement si la tranche est connue, la sorti
 });
 const btc = (x = {}) => ({ id: "btc", classe: "bitcoin", nom: "Bitcoin", quantite: 0.04, prix: 5000000, prixAchat: 2500000, valeur: null, cout: null, enveloppe: "crypto", plateforme: "Plateforme A", depuis: "2025-06-01", maj: JOUR, ...x });
 test("6. vendre 100 € de bitcoin : le seuil de 305 € avance, l'impôt ne naît qu'au-dessus", () => {
-  const e = E([btc(), compte()]), s = ok(e, { type: "vente", actif: "btc", montant: 10000 }); va(s, "quantite", 0.04, 0.038); va(s, "valeur", 200000, 190000); va(s, "encaisse", 0, 5000); va(s, "gain", 100000, 95000); va(s, "bouclier", 0, 10); va(s, "seuil", 0, 10000); assert.equal(ligne(s, "impot"), undefined); va(s, "net", 290000, 290000);
+  const e = E([btc(), compte()]), s = ok(e, { type: "vente", actif: "btc", montant: 10000 }); va(s, "quantite", 0.04, 0.038); va(s, "valeur", 200000, 190000); va(s, "encaisse", 0, 5000); va(s, "gain", 100000, 95000); va(s, "seuil", 0, 10000); assert.equal(ligne(s, "impot"), undefined); va(s, "net", 290000, 290000);
   const t = ok(e, { type: "vente", actif: "btc", montant: 25000 }); va(t, "seuil", 10000, 35000); va(t, "impot", 0, 5495); assert.equal(ligne(t, "impot").estime, true);
   const p = ok(E([btc(), compte()]), { type: "vente", actif: "btc", montant: 10000, contre: "paiement" }); va(p, "net", 290000, 280000); va(p, "seuil", 0, 10000); assert.match(ligne(p, "net").note, /dépensé/);
 });
 test("7. acheter 0,001 bitcoin pour 90 € : prix moyen refait, le compte paie", () => {
   const e = E([btc({ quantite: 0.01, prixAchat: 8000000, prix: 9000000 }), compte()]), s = ok(e, { type: "achat", actif: "btc", quantite: 0.001, montant: 9000 }); va(s, "quantite", 0.01, 0.011); va(s, "valeur", 90000, 99000); assert.equal(ligne(s, "gain"), undefined, "acheter ne fait rien gagner"); assert.equal(etatDe(trouver(e, "btc")).latent, 10000); assert.equal(etatDe(trouver(e, "btc")).cout, 89000); assert.equal(trouver(e, "cc").valeur, 81000); assert.equal(net(e), 180000);
 });
-test("8. échanger du bitcoin contre de l'ethereum : ni impôt, ni seuil, ni bouclier", () => {
+test("8. échanger du bitcoin contre de l'ethereum : ni impôt, ni seuil", () => {
   const e = E([btc(), compte()]), s = ok(e, { type: "echange", actif: "btc", montant: 20000, contre: { classe: "ethereum", nom: "Ethereum", enveloppe: "crypto", plateforme: "Plateforme A" }, recu: 0.1 });
-  va(s, "quantite", 0.04, 0.036); va(s, "recu", null, 0.1); va(s, "net", 290000, 290000); va(s, "seuil", 0, 0); va(s, "impot", 0, 0); assert.equal(ligne(s, "bouclier"), undefined); const L = positions(e, { vue: "crypto" }), b = bouclier(L); assert.deepEqual([b.recupere, b.mise, b.part], [0, 100000, 0]);
+  va(s, "quantite", 0.04, 0.036); va(s, "recu", null, 0.1); va(s, "net", 290000, 290000); va(s, "seuil", 0, 0); va(s, "impot", 0, 0);
   assert.deepEqual(simuler(E([btc()]), { type: "echange", actif: "btc", montant: 20000, contre: { classe: "ethereum", nom: "Ethereum", enveloppe: "crypto", plateforme: "Plateforme A" } }, o()).manque, ["recu"]); assert.deepEqual(simuler(E([btc()]), { type: "echange", actif: "btc", montant: 20000 }, o()).manque, ["contre"]);
 });
-test("9. acheter 50 € d'Alpha : le compte et le mois suivent, le bouclier se dilue", () => {
+test("9. acheter 50 € d'Alpha : le compte et le mois suivent", () => {
   const a = action({ quantite: 2, ops: [{ id: "x1", d: "2026-02-01", t: "achat", q: 2.2, prix: 9090.909090909, montant: 20000 }, { id: "x2", d: "2026-06-01", t: "vente", q: 0.2, prix: 15000, montant: 3000 }] }), e = E([a, compte()], { mois: { "2026-12": mois() }, courant: "2026-12" }), s = ok(e, { type: "achat", actif: "alpha", montant: 5000 });
-  assert.equal(s.operation.q, 0.33333333); va(s, "argent", 90000, 85000); va(s, "finMois", 32500, 27500); va(s, "epargne", 12500, 7500); va(s, "net", 120000, 120000); assert.equal(+ligne(s, "bouclier").avant.toFixed(2), 15); assert.equal(+ligne(s, "bouclier").apres.toFixed(2), 12); assert.equal(e.mois["2026-12"].versements[0].montant, 5000);
+  assert.equal(s.operation.q, 0.33333333); va(s, "argent", 90000, 85000); va(s, "finMois", 32500, 27500); va(s, "epargne", 12500, 7500); va(s, "net", 120000, 120000); assert.equal(e.mois["2026-12"].versements[0].montant, 5000);
   const f = E([action(), compte()]); ok(f, { type: "achat", actif: "alpha", montant: 5000 }); assert.equal(Math.round(etatDe(trouver(f, "alpha")).pru), 10714); assert.equal(etatDe(trouver(f, "alpha")).valeur, 35000);
 });
 test("10. un dividende : il arrive en espèces, imposé en compte-titres, pas dans un PEA", () => {
@@ -106,13 +106,13 @@ test("17. résilier un abonnement déjà passé : il reste ce mois-ci, et dispar
   assert.equal(e.mois["2026-12"].charges.length, 2); assert.equal(e.mois["2027-01"].charges.length, 1); assert.equal(moisSuivant(e.mois["2026-12"], "2027-02").charges.length, 1);
 });
 test("18 à 20. salaire, dépense, remboursement : la même carte", () => {
-  const e = E([], { mois: { "2026-12": mois({ revenus: [{ id: "sal", nom: "Salaire", montant: 180000, etat: "avenir", compte: "m1" }] }) }, courant: "2026-12" }), s = comparer(e, (F) => changerSuite(F.mois, "2026-12", "revenus", "sal", { montant: 185000 }), { jour: JOUR }); assert.equal(ligne(s, "finMois").ecart, 5000); assert.equal(ligne(s, "an").apres, 60000);
+  const e = E([], { mois: { "2026-12": mois({ revenus: [{ id: "sal", nom: "Salaire", montant: 180000, etat: "avenir", compte: "m1" }] }) }, courant: "2026-12" }), s = comparer(e, (F) => changerSuite(F.mois, "2026-12", "revenus", "sal", { montant: 185000 }), { jour: JOUR }); assert.equal(ligne(s, "finMois").ecart, 5000); assert.equal(ligne(s, "an"), undefined, "un salaire ne se multiplie pas par douze");
   const f = E([], { mois: { "2026-12": mois() }, courant: "2026-12" }), depenser = (v, i) => (F) => F.mois["2026-12"].depenses[0].ops.push({ id: i, montant: v }); comparer(f, depenser(4200, "d1")).appliquer(f); const d = comparer(f, depenser(16700, "d2"), { jour: JOUR }); va(d, "finMois", 32500, 24100); d.appliquer(f); const r = comparer(f, depenser(-2500, "d3"), { jour: JOUR }); va(r, "finMois", 24100, 26600); va(r, "depense", 20900, 18400);
 });
 test("21. une mensualité de crédit : les intérêts d'abord, le capital ensuite", () => {
   const cr = (x = {}) => ({ id: "cr", classe: "credit-immo", nom: "Crédit maison", valeur: 10000000, mensualite: 60000, taux: 3, ...x }), m = () => ({ "2026-12": mois({ charges: [...mois().charges, { id: "mc", nom: "Crédit maison", montant: 60000, etat: "avenir", compte: "m1" }] }) }), e = E([cr(), compte()], { mois: m(), courant: "2026-12" });
   const s = ok(e, { type: "credit", actif: "cr" }); va(s, "du", 10000000, 9965000); va(s, "argent", 90000, 30000); va(s, "net", -9910000, -9935000); assert.deepEqual([s.operation.interets, s.operation.capital], [25000, 35000]); assert.equal(e.mois["2026-12"].charges.find((c) => c.id === "mc").etat, "passe"); assert.equal(e.mois["2026-12"].charges.length, 2);
-  assert.deepEqual(simuler(E([cr({ taux: null }), compte()]), { type: "credit", actif: "cr" }, o()).manque, ["taux"]); const r = ok(E([cr({ taux: null }), compte()]), { type: "credit", actif: "cr", reste: 9964000 }); va(r, "du", 10000000, 9964000); const a = ok(E([cr(), compte()]), { type: "credit", actif: "cr", montant: 80000, anticipe: true }); va(a, "du", 10000000, 9920000); va(a, "net", -9910000, -9910000);
+  const flou = ok(E([cr({ taux: null }), compte()]), { type: "credit", actif: "cr" }); va(flou, "du", 10000000, 9940000); assert.match(flou.alertes.find((x) => x.cle === "au-plus").texte, /au plus/); /* un taux vide ne bloque jamais */ const famille = ok(E([cr({ classe: "pret-familial", taux: null }), compte()]), { type: "credit", actif: "cr" }); va(famille, "du", 10000000, 9940000); assert.deepEqual([famille.operation.interets, famille.alertes.some((x) => x.cle === "au-plus")], [0, false]); const r = ok(E([cr({ taux: null }), compte()]), { type: "credit", actif: "cr", reste: 9964000 }); va(r, "du", 10000000, 9964000); const a = ok(E([cr(), compte()]), { type: "credit", actif: "cr", montant: 80000, anticipe: true }); va(a, "du", 10000000, 9920000); va(a, "net", -9910000, -9910000);
   assert.ok(ok(E([cr({ valeur: 30000 }), compte()]), { type: "credit", actif: "cr" }).alertes.some((x) => x.cle === "credit-fini"));
 });
 
@@ -156,10 +156,10 @@ test("mille gestes au hasard : le patrimoine net ne bouge que des revenus et des
   for (let i = 0; i < 400; i++) { const m = 100 + Math.floor(alea() * 5000), t = ["vente", "achat", "versement", "retrait", "revenu", "frais"][Math.floor(alea() * 6)], actif = ["versement", "retrait"].includes(t) ? "la" : alea() < 0.5 ? "alpha" : "btc", s = simuler(e, { type: t, actif, montant: m, ...(["achat", "versement"].includes(t) ? { argent: "cc" } : {}) }, o()); if (!s.ok) continue; const a = net(e); s.appliquer(e); if (i % 7 === 0) photographier(e.actifs, JOUR); const d = net(e) - a; if (t === "revenu") { assert.equal(d, m); attendu += m; } else if (t === "frais") { assert.ok(d === -m || d === 0); attendu += d; } else { assert.ok(Math.abs(d) <= 1, `${t} ${d}`); attendu += d; } assert.ok(e.actifs.every((x) => (x.valeur ?? 0) >= 0)); }
   assert.equal(net(e) - depart, attendu);
 });
-test("compte du mois absent du patrimoine : le net bouge, et la carte dit pourquoi", () => {
+test("compte du mois absent du patrimoine : il compte quand même, le net ne bouge que de ce qui est gagné ou perdu", () => {
   const seul = (a, x = {}) => E([a], { mois: { "2026-12": mois(x) }, courant: "2026-12" }), dit = (s) => ligne(s, "net").note, cr = { id: "cr", classe: "credit-conso", nom: "Crédit auto", valeur: 500000, mensualite: 15000, taux: 3 };
-  const c = ok(seul({ ...cr }), { type: "credit", actif: "cr", argent: "m1" }); va(c, "net", -500000, -486250); assert.match(dit(c), /pas dans ton patrimoine/); assert.doesNotMatch(dit(c), /intérêts/); // 5 000 € à 3 % : 12,50 € d'intérêts, 137,50 € de capital
-  const v = ok(seul(livret()), { type: "versement", actif: "la", montant: 10000, argent: "m1" }); va(v, "net", 280000, 290000); assert.match(dit(v), /pas dans ton patrimoine/); const a = ok(seul(action()), { type: "vente", actif: "alpha", montant: 3000, argent: "m1" }); va(a, "net", 30000, 27000); assert.match(dit(a), /pas dans ton patrimoine/);
-  const r = ok(seul(action()), { type: "revenu", actif: "alpha", montant: 1000, argent: "m1" }); va(r, "net", 30000, 30000); assert.match(dit(r), /pas dans ton patrimoine/, "un dividende n'a pas « changé de place »");
+  const c = ok(seul({ ...cr }), { type: "credit", actif: "cr", argent: "m1" }); va(c, "net", -410000, -411250); assert.match(dit(c), /Seuls les intérêts/); // 5 000 € à 3 % : 12,50 € d'intérêts, 137,50 € de capital
+  const v = ok(seul(livret()), { type: "versement", actif: "la", montant: 10000, argent: "m1" }); va(v, "net", 370000, 370000); const a = ok(seul(action()), { type: "vente", actif: "alpha", montant: 3000, argent: "m1" }); va(a, "net", 120000, 120000);
+  const r = ok(seul(action()), { type: "revenu", actif: "alpha", montant: 1000, argent: "m1" }); va(r, "net", 120000, 121000);
   const lie = ok(E([cr, compte()], { mois: { "2026-12": mois() }, courant: "2026-12" }), { type: "credit", actif: "cr" }); va(lie, "net", -410000, -411250); assert.match(dit(lie), /Seuls les intérêts/);
 });

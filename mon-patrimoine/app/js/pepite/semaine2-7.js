@@ -39,7 +39,7 @@ function loyersTouches(s, phrase, E, P0 = null) {
     return dit(`${eur(somme(L, (x) => x.montant))} de loyers par mois${L.length > 1 ? ` : ${noms(L)}` : ` : ${L[0].nom}`}. ${ici.length ? `Ce mois-ci, ${eur(somme(ici, (x) => x.montant))} sont notés comme arrivés.` : "Ce mois-ci, rien n’est encore noté comme arrivé."}`);
   }
   const du = P ? P.du : `${an}-01-01`, au = P ? P.au : auj(), quand = P ? P.dit : "cette année", L = recus(E, du || "2000-01-01", au), la = au.slice(0, 7) >= auj().slice(0, 7), pas = la ? (E.mois[auj().slice(0, 7)] || m).revenus.filter((x) => estLoyer(x) && x.montant > 0 && !estPassee(x)) : [];
-  const attendus = pas.length ? ` Pas encore ${pas.length > 1 ? "arrivés" : "arrivé"} : ${enListe(pas.map((x) => `${x.nom} ${eur(x.montant)}`))}.${L.length ? "" : ` Quand un loyer arrive, dis-moi « ${pas[0].nom.toLowerCase().replace(/\bt(?=\d)/, "T")} arrivé » : je le coche.`}` : "";
+  const attendus = pas.length ? ` Pas encore ${pas.length > 1 ? "arrivés" : "arrivé"} : ${enListe(pas.map((x) => `${x.nom} ${eur(x.montant)}`))}.${L.length ? "" : ` Quand un loyer arrive, dis-moi « ${pas[0].nom.toLowerCase().replace(/\bt(?=\d)/, "T")} arrivé » : je le note.`}` : "";
   return dit(L.length ? `Tu as touché ${eur(somme(L, (x) => x.montant))} de loyers ${quand}${L.length > 1 ? ` : ${noms(L)}` : ` : ${L[0].nom}`}.${attendus}` : `Aucun loyer noté comme arrivé ${quand}.${attendus}`);
 }
 

@@ -1,7 +1,7 @@
 // Ranger un relevé : nettoyer les libellés, trouver la place de chaque opération, remplir le mois. Rien n'est envoyé.
 // Règle d'or : sans indice, « à vérifier ». Jamais de rangement au hasard, jamais une opération comptée deux fois.
 import { CATEGORIES, ENSEIGNES, MOTS, MCC, RUBRIQUES, SOCIETE, PRENOMS } from "../contenu/marchands.js";
-import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estRepris, virementsVus } from "./budget.js";
+import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estRepris, virementsVus, avantBudget } from "./budget.js";
 
 // --- mots ---------------------------------------------------------------------------------------------
 const PLIS = { ł: "l", ø: "o", æ: "ae", œ: "oe", ß: "ss", ı: "i", đ: "d", ð: "d", þ: "th" };
@@ -99,6 +99,9 @@ const JURIDIQUE = /(?:^| )(?:sarl|sasu?|eurl|sa|selarl|snc|sci|gmbh|ltd|limited|
 const estSociete = (t) => { const x = ` ${t} `; return societes.some((s) => x.includes(` ${s} `)); };
 const estPrenom = (t) => t.split(" ").some((m) => prenoms.has(m));
 
+// « PAYPAL *XT7741 » : derrière le relais, rien que l'on sache lire. On garde le texte du relevé, pour que la personne reconnaisse son achat.
+const relais = (l) => { const x = sansPortefeuille(l).match(RELAIS); return x ? x[0].replace(/\s+/g, " ").trim().slice(0, 40) : ""; };
+
 // Tout ce qu'on sait d'une opération sans regarder le mois.
 export function analyser(o) {
   const t = plat(sansPortefeuille(o.libelle)), nom = nettoyer(o.libelle), n = plat(nom), nature = natureDe(o, plat(o.libelle)), dit = plat(`${o.detail ?? ""} ${o.type ?? ""}`), motif = plat(String(o.libelle).match(/(?:\/\s*MOTIF\s|\bMOTIF\s*:|\bOMSCHRIJVING\s*:|\bVERWENDUNGSZWECK\s*:?)\s*(.+?)(?=\s*(?:\/\s*REF|\bREF\b|$))/i)?.[1] ?? "");
@@ -192,7 +195,7 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
     const { o } = r, plus = o.montant > 0, e = indice(r), marque = e?.nom && !e.faible ? e.nom : null; r.marque = marque ? plat(marque) : "";
     // Le nom affiché : l'enseigne quand elle est sûre, sinon le libellé nettoyé.
     const seulement = { retrait: "Retrait", cheque: "Chèque", virement: "Virement", prelevement: "Prélèvement", carte: "Paiement par carte" }[r.nature], court = marque && CATEGORIES[e.cat].genre === "depense" && r.n.startsWith(`${r.marque} `) && r.nom.length <= 24 && !/\d/.test(r.nom);
-    const nom = r.nature === "retrait" || r.nature === "cheque" ? seulement : marque ? (court ? marque + r.nom.slice(r.nom.split(" ").slice(0, r.marque.split(" ").length).join(" ").length) : marque) : r.nom || seulement || "Opération";
+    const nom = r.nature === "retrait" || r.nature === "cheque" ? seulement : marque ? (court ? marque + r.nom.slice(r.nom.split(" ").slice(0, r.marque.split(" ").length).join(" ").length) : marque) : r.nom || relais(o.libelle) || seulement || "Opération";
     const apprenable = !!r.n && (!!marque || !(r.personne || (r.nature === "virement" && !r.societe) || r.nature === "cheque" || r.nature === "retrait")), cle = r.nature === "cheque" ? cleDe(`cheque ${o.id}`) : marque ? cleDe(marque) : cleDe(r.n || r.nature || "operation");
     const rendre = (genre, poste, sur, raison, cat = null) => ({ ...o, nom: genre === "epargne" ? nom.split(/ (?:M|Mr|Mme|Mlle|Monsieur|Madame) /i)[0] : nom, cle, nature: r.nature, apprenable, genre, poste, sur, raison, cat });
     if (!o.montant) return rendre("a-ignorer", null, true, "Montant nul");
@@ -359,7 +362,7 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
     if (i >= 0) revenus[i] = x; else revenus.push(x); ligneDe.set(o.id, x.id);
   }
   const importees = new Set(), sigs = new Set(dedans.map((o) => o.sig).filter(Boolean));
-  depenses = depenses.map((d) => { const L = ranger.get(d.id) || []; if (!L.length) return d; L.forEach((o) => importees.add(o.id)); return { ...(L.some((o) => o.genre) ? rattacher(d, seul ? null : compte) : d), ops: [...(d.ops || []), ...L.map((o) => ({ id: o.id, montant: -o.montant, note: String(o.note || o.nom || o.libelle).slice(0, 40), date: o.date, sig: o.sig, ...(o.genre && !seul ? { compte } : {}), ...(dansSolde && o.genre ? { inclus: true } : {}) }))] }; });
+  depenses = depenses.map((d) => { const L = ranger.get(d.id) || []; if (!L.length) return d; L.forEach((o) => importees.add(o.id)); return { ...(L.some((o) => o.genre) ? rattacher(d, seul ? null : compte) : d), ops: [...(d.ops || []), ...L.map((o) => ({ id: o.id, montant: -o.montant, note: String(o.note || o.nom || o.libelle).slice(0, 40), date: o.date, sig: o.sig, ...(o.genre && !seul ? { compte } : {}), ...(dansSolde && o.genre ? { inclus: true } : {}), ...(o.genre && avantBudget(mois, o.date) ? { avant: true } : {}) }))] }; });
   // Une dépense notée à la main et retrouvée prend la signature du relevé : elle ne sera plus proposée.
   if (jumeaux.size) { const parId = new Map(dedans.map((o) => [o.id, o])); depenses = depenses.map((d) => ({ ...d, ops: (d.ops || []).map((o) => { const j = parId.get(jumeaux.get(o.id)); return j ? { ...o, ...(j.genre ? { sig: j.sig, ...(seul ? {} : { compte }) } : {}), ...(dansSolde ? { inclus: true } : {}) } : o; }) })); }
   // Tout ce qui est dans le fichier est dans son solde, même un achat rangé dans un poste lié à un autre compte. Ce qui est noté après la date du solde n'y est pas.

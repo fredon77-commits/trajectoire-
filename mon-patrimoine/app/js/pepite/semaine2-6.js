@@ -118,20 +118,21 @@ function acompte(s, phrase, E) {
 
 /* --- « spotify, canal et eau sont passés », « coche l'électricité » --- */
 const PASSEE = "(?:pass[ée]e?s?|pr[ée]lev[ée]e?s?|d[ée]bit[ée]e?s?|pay[ée]e?s?|r[ée]gl[ée]e?s?|partie?s?|sortie?s?|coch[ée]e?s?|tomb[ée]e?s?|arriv[ée]e?s?)", SONT = new RegExp(`^(.+?)\\s+(?:(?:ne\\s+|n['’]\\s*)?(?:sont|est|ont\\s+[ée]t[ée])(\\s+pas(?:\\s+encore)?)?)(?:\\s+(?:d[ée]j[àa]|bien|enfin|tous|toutes|encore))*\\s+${PASSEE}(?:\\s+(?:hier|aujourd['’ ]?hui|ce\\s+matin|cette\\s+nuit|ce\\s+mois(?:[- ]ci)?))?[\\s.!]*$`, "iu"), COCHE = /^\s*(?:(?:tu\s+peux|peux[- ]tu|stp|svp|pépite|pepite|et|je\s+veux|merci\s+de)[\s,]+)*(d[ée])?coch(?:e|er|ez|es)(?:[- ]moi)?\s+(.+?)(?:\s+(?:stp|svp|merci|s['’ ]?il\s+te\s+pla[iî]t))*[\s.!?]*$/iu;
+const VERBAL = new RegExp(`\\s+(?:sont|est|ont\\s+[ée]t[ée]|a\\s+[ée]t[ée])(?:\\s+(?:d[ée]j[àa]|bien|enfin))*\\s+${PASSEE}$`, "iu"); // « le crédit est passé et le loyer est passé »
 function plusieurs(phrase, E) {
   if (/\d+\s*(?:€|euros?)|(?<!\p{L})(?:sauf|mais|à part|a part|hormis|aussi|tout|toutes|tous)(?!\p{L})/iu.test(phrase)) return null; const c = COCHE.exec(phrase), x = !c && !/\?/.test(phrase) && SONT.exec(phrase); if (!c && !x) return null; const m = mois(E), oui = c ? !c[1] : !x[2];
-  const brut = (c ? c[2] : x[1]).replace(/^(?:(?:et|bon|alors|ça y est|ca y est|voilà|voila|ok)[\s,]+)+/iu, "").split(/\s*,\s*(?:et\s+)?|\s+(?:et|puis|ainsi que)\s+|\s*\+\s*/iu).map((t) => t.trim()).filter(Boolean); if (!brut.length || (!c && brut.length < 2) || brut.length > 15) return null;
+  const brut = (c ? c[2] : x[1]).replace(/^(?:(?:et|bon|alors|ça y est|ca y est|voilà|voila|ok)[\s,]+)+/iu, "").split(/\s*,\s*(?:et\s+)?|\s+(?:et|puis|ainsi que)\s+|\s*\+\s*/iu).map((t) => t.replace(VERBAL, "").trim()).filter(Boolean); if (!brut.length || (!c && brut.length < 2) || brut.length > 15) return null;
   const F = ["charges", "revenus"], L = [], perdus = [], plan = (m.plan?.lignes || []).map((l) => nu(l.nom)); for (let i = 0; i < brut.length; i++) { const deux = brut[i + 1] && trouverLignes(`${brut[i]} et ${brut[i + 1]}`, m, F).find((y) => nu(y.x.nom) === nu(`${brut[i]} et ${brut[i + 1]}`)), y = deux || ligne(nu(brut[i]), E, F); if (deux) i++; if (y) { if (!L.some((z) => z.x === y.x)) L.push(y); } else perdus.push(brut[i]); }
   if (!L.length || (c && [...L.map((y) => nu(y.x.nom)), ...perdus.map(nu)].some((n) => plan.includes(n)))) return null; const nets = perdus.map((n) => propre(n.replace(/^(?:l['’]|(?:le|la|les|mon|ma|mes)\s+)/iu, ""))); if (nets.some((n) => n.split(" ").length > 4)) return null;
   const change = L.filter((y) => vaut(y) && estPassee(y.x) !== oui), manque = nets.length ? `Je ne trouve pas ${enListe(nets.map((n) => `« ${n} »`))} dans ton mois : je n’y touche pas.` : ""; if (!change.length) return dit(`${enListe(L.map((y) => sien(y.x)))} : c’est déjà noté comme ça, je ne change rien.${manque ? ` ${manque}` : ""}`);
   return { actions: change.map((y) => A("ligne-passee", { liste: y.l, id: y.x.id, nom: y.x.nom, passee: oui })), ...(manque ? { apres: manque } : {}) };
 }
-// « Le loyer est passé ? » : ce qui est noté, et le bouton pour le cocher.
+// « Le loyer est passé ? » : ce qui est noté, et la question pour le noter.
 const PASSEELE = r(`^${DEB}(?:il|elle|c) est (?:bien |deja )?(?:passee?|prelevee?|parti|sortie?) ${LE}${NOM}$`);
 const ESTPASSEE = r(`^${DEB}(?:est ce que? )?${LE}${NOM} (?:est|sont|a ete|ont ete)(?: t)?(?: ?(?:il|elle|ils|elles))? ?(?:deja |bien )?(?:passee?s?|prelevee?s?|debitee?s?|partie?s?|sortie?s?|cochee?s?|payee?s?|reglee?s?)$`);
 function passee(s, phrase, E) {
   const x = /\?/.test(phrase) && (ESTPASSEE.exec(s) || PASSEELE.exec(s)), y = x && ligne(x[1], E, ["charges"]), m = mois(E); if (!y || !m.genere || !vaut(y) || trouverLignes(x[1], m, ["revenus"]).length) return null; const base = `${sien(y.x)}, ${eur(vaut(y))}`; if (estPassee(y.x)) return dit(`Oui, ${base}, c’est noté comme déjà passé.`);
-  const j = y.x.jour, avant = m.cle === moisReel() && j && j <= +auj().slice(8); return choix(`Pas encore coché : ${base}${j ? `, ${avant ? "c’était prévu" : "c’est prévu"} ${leJour(j)}` : ""}. Je ne vois pas ta banque. Je le coche ?`, [{ texte: "Oui, c’est passé", actions: [A("ligne-passee", { liste: "charges", id: y.x.id, nom: y.x.nom, passee: true })] }, { texte: "Non, pas encore", actions: [] }]);
+  const j = y.x.jour, avant = m.cle === moisReel() && j && j <= +auj().slice(8); return choix(`Pas encore noté comme passé : ${base}${j ? `, ${avant ? "c’était prévu" : "c’est prévu"} ${leJour(j)}` : ""}. Je ne vois pas ta banque. Je le note comme passé ?`, [{ texte: "Oui, c’est passé", actions: [A("ligne-passee", { liste: "charges", id: y.x.id, nom: y.x.nom, passee: true })] }, { texte: "Non, pas encore", actions: [] }]);
 }
 
 /* --- la même demande, dite plus court --- */

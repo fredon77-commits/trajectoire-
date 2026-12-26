@@ -44,14 +44,14 @@ test("ce qui est déjà payé ou noté compte dans le solde du jour", () => {
   assert.match(de(idees(E, le(10)), "trop-juste").texte, /manquerait 10\s€/); // 700 - 20 - 90 = 590
 });
 
-test("revenu attendu : le bouton coche la bonne ligne", () => {
+test("revenu attendu : Pépite invite à recopier le solde, elle ne coche rien elle-même", () => {
   const E = etat({ revenus: [{ ...paye, etat: "avenir", jour: 5 }] }), x = de(idees(E, le(7)), "retard");
-  assert.deepEqual(x.action, ["passer", { l: "revenus", v: "r" }]); assert.match(x.texte, /le 5/); assert.equal(de(idees(E, le(4)), "retard"), undefined);
+  assert.deepEqual(x.action, ["soldes", {}]); assert.match(x.texte, /le 5.*recopie ton solde/); assert.equal(de(idees(E, le(4)), "retard"), undefined);
   const m = E.mois[CLE]; m.revenus = m.revenus.map((r) => marquer(m, r, true)); assert.equal(de(idees(E, le(7)), "retard"), undefined);
 });
 test("charges dont le jour est passé : toutes proposées ensemble", () => {
   const x = de(idees(etat({ charges: [charge("l", "Loyer", 60000, 3), charge("t", "Téléphone", 1200, 5), charge("z", "Eau", 2000, 25)] }), le(10)), "charges-passees");
-  assert.deepEqual(x.action, ["pep-passees", { v: "l t" }]); assert.match(x.titre, /^2 charges/);
+  assert.deepEqual(x.action, ["soldes", {}]); assert.match(x.titre, /^2 charges/); const m = etat({ comptes: [{ id: "a", personne: "p", nom: "C", solde: 1, soldeLe: `${CLE}-09` }], charges: [charge("l", "Loyer", 60000, 3), charge("t", "Téléphone", 1200, 5)] }); assert.equal(de(idees(m, le(10)), "charges-passees"), undefined, "le solde a été recopié depuis : rien à redire");
 });
 
 test("poste qui file : dit le vrai budget par jour", () => {
@@ -94,14 +94,14 @@ test("mois qui coince : l'écran le dit déjà, Pépite n'ajoute que ce qui pres
 test("mois suivant, charge en hausse, bonne nouvelle, oubli", () => {
   const E = etat({ charges: [charge("s", "Streaming", 1399, null)], revenus: [paye] }), m2 = { ...moisSuivant(E.mois[CLE], "2027-04"), genere: +le(1, 10, 3), etapes: OK, comptes: [{ id: "a", personne: "p", nom: "C", solde: 200000 }], charges: [charge("s", "Streaming", 1599, null)], revenus: [paye] };
   assert.equal(de(idees(E, le(24)), "mois-suivant"), undefined); assert.deepEqual(de(idees(E, le(26)), "mois-suivant").action, ["nouveau-mois", { v: "2027-04" }]); assert.deepEqual(de(idees(E, le(3, 10, 3)), "mois-suivant").action, ["nouveau-mois", { v: "2027-04" }]);
-  const F = { ...E, courant: "2027-04", mois: { ...E.mois, "2027-04": m2 } }, L = idees(F, le(16, 10, 3)); assert.match(de(L, "hausse").texte, /13,99.*15,99.*24\s€/); assert.equal(de(L, "bravo").action, null); assert.equal(de(idees(F, le(10, 10, 3)), "bravo"), undefined);
+  const F = { ...E, courant: "2027-04", mois: { ...E.mois, "2027-04": m2 } }, L = idees(F, le(16, 10, 3)); assert.equal(de(L, "hausse"), undefined, "« a augmenté » contredisait la réponse déjà donnée dans l’étape"); assert.equal(de(L, "bravo").action, null); assert.equal(de(idees(F, le(10, 10, 3)), "bravo"), undefined);
   const O = etat({ depenses: [poste("c", "Courses", 40000, [[2000, 3]])] }); assert.equal(de(idees(O, le(7)), "oubli"), undefined); assert.match(de(idees(O, le(8)), "oubli").texte, /3 mars/);
 });
-test("patrimoine : livret plein sans proposer un autre placement, versements et valeurs anciennes", () => {
+test("patrimoine : livret plein sans proposer un autre placement, versements", () => {
   const plan = { valide: true, lignes: [{ id: "1", nom: "A", montant: 5000 }, { id: "2", nom: "B", montant: 10000 }, { id: "3", nom: "C", montant: 4000, fait: true }] };
   const E = etat({ plan }, { parcours: "patrimoine", actifs: [{ id: "x", classe: "livret-a", nom: "Livret A", valeur: 2295000 }, { id: "y", classe: "ldds", nom: "LDDS", valeur: 300000 }], histo: [{ d: "2027-01-20", net: 1 }] }), L = idees(E, le(12));
-  assert.match(de(L, "livret-plein").texte, /ne prend plus de versement.*c’est toi qui choisis/); assert.doesNotMatch(de(L, "livret-plein").texte, /LDDS|€/); assert.match(de(L, "versement").texte, /150/); assert.match(de(L, "valeurs").texte, /20 janvier/);
-  assert.equal(choisir(L, null, { page: "patrimoine", maintenant: le(12) }).sujet, "versement"); assert.deepEqual(L.filter((x) => x.pages.includes("mois") && ["livret-plein", "valeurs"].includes(x.sujet)), []);
+  assert.match(de(L, "livret-plein").texte, /ne prend plus de versement.*c’est toi qui choisis/); assert.doesNotMatch(de(L, "livret-plein").texte, /LDDS|€/); assert.match(de(L, "versement").texte, /150/);
+  assert.equal(choisir(L, null, { page: "patrimoine", maintenant: le(12) }).sujet, "versement"); assert.deepEqual(L.filter((x) => x.pages.includes("mois") && x.sujet === "livret-plein"), []);
 });
 
 test("œil fermé : plus un seul montant de la personne", () => {

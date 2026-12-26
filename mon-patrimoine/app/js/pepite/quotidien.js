@@ -4,7 +4,8 @@ import { parcours, bilanDe, moisReel, moisNom, auj } from "../etat.js";
 import { eur as ecrire } from "../ui.js";
 import { decaler } from "../calculs/budget.js";
 import { CLASSES, GROUPES } from "../contenu/classes.js";
-import { classeDe, mesurer, synthese } from "../calculs/patrimoine.js";
+import { classeDe, mesurer } from "../calculs/patrimoine.js";
+import { possede } from "../calculs/possede.js";
 import { nu, propre, reconnaitre } from "./mots.js";
 import { montants } from "./nombres.js";
 import { trouverLignes } from "./actions.js";
@@ -166,8 +167,10 @@ function copie(s, E) {
   return dit(avant ? `C’est déjà fait : quand je prépare un mois, je reprends tes charges, tes dépenses prévues et tes revenus du mois d’avant. En ${moisNom(m.cle)}, il ne reste qu’à changer ce qui bouge.` : `Je n’ai pas de mois avant ${moisNom(m.cle)}, alors il n’y a rien à reprendre. Le mois suivant, je reprendrai tes lignes toute seule.`);
 }
 const SIPEU = /^(?:(?:et|mais|bon|alors|dis) )*(?:pourquoi (?:il (?:ne )?me reste(?:ra|rait)? (?:que |seulement |si |aussi )?(?:peu|\d[\d ]*(?: ?euros?)?|ca)|j ai si peu|c est si peu)(?: (?:a la fin|en fin) (?:du|de) mois)?|(?:explique|expliquer?|montre)(?: moi)? (?:le|ton|ce|mon) (?:calcul|chiffre|reste|resultat|fin de mois)|comment tu (?:calcules?|trouves?|arrives? a) (?:ca|ce chiffre|ce resultat|mon reste|le reste|ma fin de mois|\d[\d ]*(?: ?euros?)?))$/;
-function siPeu(s, E) {
-  const m = mois(E); if (!SIPEU.test(s) || !m?.genere || m.cle < moisReel()) return null; const b = bilanDe(m), L = [`Tes comptes, au dernier solde noté : ${eur(b.soldes)}`, b.aRecevoir > 0 && `Ce qui doit encore arriver : + ${eur(b.aRecevoir)}`, b.chargesAVenir > 0 && `Les charges à venir : − ${eur(b.chargesAVenir)}`, b.depensesAVenir > 0 && `Ce que tu dépenses ou prévois, comme les courses : − ${eur(b.depensesAVenir)}`, b.aSortir + b.gelReste > 0 && `L’argent à mettre de côté : − ${eur(b.aSortir + b.gelReste)}`].filter(Boolean);
+const siPeu = (s, E) => (SIPEU.test(s) ? detailReste(E) : null);
+/** Le reste du mois, terme par terme. Null si le mois n'est pas généré, ou déjà fini. */
+export function detailReste(E) {
+  const m = mois(E); if (!m?.genere || m.cle < moisReel()) return null; const b = bilanDe(m), L = [`Tes comptes, au dernier solde noté : ${eur(b.soldes)}`, b.aRecevoir > 0 && `Tes revenus encore à venir : + ${eur(b.aRecevoir)}`, b.chargesAVenir > 0 && `Tes charges à venir : − ${eur(b.chargesAVenir)}`, b.depensesAVenir > 0 && `Ce qui reste de tes dépenses prévues, comme les courses : − ${eur(b.depensesAVenir)}`, b.aSortir + b.gelReste > 0 && `L’argent à mettre de côté : − ${eur(b.aSortir + b.gelReste)}`].filter(Boolean);
   return dit(`Fin ${moisNom(m.cle)}, il te reste ${eur(b.finApres)}. Voilà comment :\n${L.map((x) => `- ${x}`).join("\n")}\nSi une ligne te paraît fausse, dis-moi laquelle et on la corrige.`);
 }
 
@@ -177,8 +180,8 @@ const FAMILLES = [["crypto", /^(?:mes |les )?cryptos?(?:monnaies?)?$/], ["bourse
 const ENFAMILLE = /^(?:(?:et|bon|alors|dis) )*(?:(?:j ai|on a|je possede) combien|combien (?:j ai|ai je|on a|est ce que j ai|je possede)|c est combien|combien) (?:d argent |d euros )?(?:place |investi )?(?:en|de|dans|sur|pour) (.{2,24}?)(?: (?:en tout|au total|actuellement|aujourd hui|maintenant))*$/;
 function famille(s, E) {
   const x = riche() && ENFAMILLE.exec(s), k = x && FAMILLES.find(([, t]) => t.test(x[1]))?.[0]; if (!k) return null; const G = GROUPES.find((g) => g.id === k), L = E.actifs.filter((a) => classeDe(a).groupe === k && mesurer(a).valeur > 0).sort((a, b) => mesurer(b).valeur - mesurer(a).valeur), t = L.reduce((n, a) => n + mesurer(a).valeur, 0);
-  if (!L.length) return dit(`Je ne vois rien en « ${G.nom} » dans ton patrimoine. Si tu en as, dis-le-moi avec le montant et je l’ajoute.`); const y = synthese(E.actifs), part = y.brut ? Math.round((t / y.brut) * 100) : 0;
-  return dit(`${G.nom} : ${eur(t)}${part ? `, soit ${part} % de tes biens` : ""}.${L.length > 1 ? `\n${L.slice(0, 6).map((a) => `- ${a.nom} : ${eur(mesurer(a).valeur)}`).join("\n")}${L.length > 6 ? `\n- ${etAutres(L.length - 6)}` : ""}` : ` C’est « ${L[0].nom} ».`}`);
+  if (!L.length) return dit(`Je ne vois rien en « ${G.nom} » dans ton patrimoine. Si tu en as, dis-le-moi avec le montant et je l’ajoute.`); const y = possede(E), part = y.brut > 0 ? Math.round((t / y.brut) * 100) : 0;
+  return dit(`${G.nom} : ${eur(t)}${part ? `, soit ${part} % de ce que tu possèdes` : ""}.${L.length > 1 ? `\n${L.slice(0, 6).map((a) => `- ${a.nom} : ${eur(mesurer(a).valeur)}`).join("\n")}${L.length > 6 ? `\n- ${etAutres(L.length - 6)}` : ""}` : ` C’est « ${L[0].nom} ».`}`);
 }
 const NET = /^(?:(?:et|bon|alors|dis|donne moi|montre moi|c est quoi|quel est|c est combien|combien) )*mon patrimoine(?: (?:net|total|brut))?(?: (?:c est combien|combien|aujourd hui|actuel|maintenant))*$/, BOUGE = /^(?:(?:et|bon|alors|comment) )*(?:mon patrimoine (?:a (?:evolue|bouge|change)|evolue|il a evolue)(?: comment| comme|)|(?:a evolue|evolue) mon patrimoine|(?:quelle est )?l evolution de mon patrimoine)(?: (?:ces derniers temps|depuis le debut|en ce moment))?$/;
 const net = (s, E) => (!riche() || !E.actifs.length ? null : NET.test(s) ? { actions: [A("lire", { quoi: "patrimoine" })] } : BOUGE.test(s) ? { actions: [A("lire", { quoi: "patrimoine", evolution: "1m" })] } : null);
@@ -217,7 +220,7 @@ function ouvert(s, phrase) {
 // « Coche tous mes versements », « note que j'ai fait mon versement DCA » : ceux du plan du mois.
 const COCHE = r(`^${POLI}(?:(?:coche|valide|note)[rz]?(?: que)? )?(?:(?:j ai|on a) (?:bien )?(?:fait|verse|passe) )?(?:tous |toutes )?(?:mes|les|mon|le|ce) (?:versements?|dca|versements? (?:dca|du plan|du mois|prevus?))(?: (?:du mois|du plan|dca|programmes?|de ce mois(?: ci)?|prevus?))*$`);
 function coche(s, E) {
-  if (!riche() || !COCHE.test(s) || !/\b(?:coche|valide|fait|verse|passe)/.test(s)) return null; const L = mois(E).plan?.lignes || [], libres = L.filter((l) => !l.fait); if (!L.length) return dit("Tu n’as pas encore de versements prévus ce mois-ci. Dans « Simuler », choisis tes supports et tes montants : ensuite tu les coches, ici ou là-bas."); if (!libres.length) return dit("Tes versements du mois sont déjà tous cochés.");
+  if (!riche() || !COCHE.test(s) || !/\b(?:coche|valide|fait|verse|passe)/.test(s)) return null; const L = mois(E).plan?.lignes || [], libres = L.filter((l) => !l.fait); if (!L.length) return dit("Tu n’as pas encore de versements prévus ce mois-ci. Dans « Mes versements du mois », en bas de ton patrimoine, ajoute ce que tu veux verser : ensuite tu le coches, ici ou là-bas."); if (!libres.length) return dit("Tes versements du mois sont déjà tous cochés.");
   return libres.length === 1 || /\b(?:tous|toutes|versements)\b/.test(s) ? { actions: libres.map((l) => A("versement-cocher", { nom: l.nom, id: l.id })) } : { question: { texte: "Lequel tu as fait ?", attend: null, choix: libres.slice(0, 6).map((l) => ({ texte: `${l.nom}, ${eur(l.montant)}`, actions: [A("versement-cocher", { nom: l.nom, id: l.id })] })) } };
 }
 

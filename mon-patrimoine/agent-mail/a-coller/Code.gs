@@ -18,6 +18,8 @@
  *   MAIL_FRED    l’adresse où prévenir l’humain, jamais dans le code
  *   MODELE       facultatif, le modèle Claude à utiliser
  *   MODE         brouillon ou automatique, géré par les fonctions ci-dessus
+ *   CLE_RELAIS   facultatif, la clé partagée avec le serveur de l’appli : elle
+ *                ouvre le relais des accusés de réception (doPost, plus bas)
  */
 
 // Base de connaissances de l’agent mail de Mon Cap.
@@ -29,7 +31,7 @@
 // et on recolle a-coller/Code.gs dans Apps Script.
 
 const CONNAISSANCES = {
-  misAJour: "2026-12-25",
+  misAJour: "2026-12-26",
 
   faits: [
     {
@@ -56,11 +58,12 @@ const CONNAISSANCES = {
         "Il concerne seulement le parcours 3. Les parcours 1 et 2 sont gratuits.",
         "Prix en France : 2,99 € par mois, ou 24,99 € par an payés en une fois.",
         "Il n’y a pas d’essai gratuit. Un mode démo gratuit montre le parcours 3 avec des chiffres d’exemple.",
-        "L’achat, le renouvellement et la résiliation passent par Google Play. Nous ne voyons jamais la carte bancaire.",
-        "L’abonnement se renouvelle tout seul jusqu’à la résiliation.",
-        "Désinstaller l’appli ne résilie pas l’abonnement.",
-        "Résilier : ouvrir Google Play, page Abonnements (https://play.google.com/store/account/subscriptions), choisir Mon Cap, puis Résilier l’abonnement. L’accès reste ouvert jusqu’à la fin de la période déjà payée.",
-        "Demander un remboursement : la demande se fait dans Google Play, sur la commande, avec « Signaler un problème ». La marche à suivre de Google est ici : https://support.google.com/googleplay/answer/15575720?hl=fr",
+        "L’achat et la résiliation passent par Google Play. Nous ne voyons jamais la carte bancaire.",
+        "L’abonnement au mois se renouvelle tout seul jusqu’à la résiliation. L’abonnement à l’année est payé une fois et s’arrête tout seul au bout d’un an : rien à résilier.",
+        "Désinstaller l’appli ne résilie pas l’abonnement au mois.",
+        "Résilier l’abonnement au mois : dans l’appli, onglet Plus, « Mon abonnement », puis « Résilier mon abonnement », qui ouvre Google Play. Ou directement dans Google Play, page Abonnements (https://play.google.com/store/account/subscriptions), choisir Mon Cap, puis Résilier l’abonnement. L’accès reste ouvert jusqu’à la fin de la période déjà payée.",
+        "Changer d’avis dans les 14 jours après l’achat (droit de rétractation) : dans l’appli, onglet Plus, « Mon abonnement », « Renoncer au contrat ici », puis « Confirmer la rétractation ». Aucune raison à donner, tout est remboursé, et un accusé de réception arrive par mail. Un simple mail au support compte aussi.",
+        "Demander un remboursement dans un autre cas : la demande se fait dans Google Play, sur la commande, avec « Signaler un problème ». La marche à suivre de Google est ici : https://support.google.com/googleplay/answer/15575720?hl=fr",
         "La décision de remboursement revient à Google ou à Fred. L’assistant ne peut ni l’accorder, ni la promettre, ni la refuser.",
       ],
     },
@@ -79,23 +82,17 @@ const CONNAISSANCES = {
         "Sauvegarde : dans l’onglet Plus, « Sauvegarder mes données » donne un fichier à ranger en lieu sûr. « Restaurer » le recharge, par exemple sur un nouveau téléphone. Sans sauvegarde, un téléphone perdu veut dire des données perdues : nous n’en avons aucune copie.",
         "Nous ne demandons jamais d’identifiants bancaires, de mot de passe ni de code.",
         "Protection : dans l’onglet Plus, « Protéger mon appli » propose un mot de passe, un code à 4 chiffres, l’empreinte ou le visage si le téléphone en a, et une double authentification. Avec un mot de passe, les données sont chiffrées sur le téléphone. Le code seul protège des regards, ce n’est pas un coffre-fort. Mot de passe ou code oublié : on peut restaurer une sauvegarde ou tout effacer. Nous ne les connaissons pas et ne pouvons pas les retrouver.",
-        "Seuls trois services passent par internet : la communauté, l’assistante en ligne Pépite et la vérification d’un achat.",
-        "Avec Pépite en ligne, la question part vers notre serveur, puis vers Anthropic, qui fournit l’intelligence artificielle. Nous ne gardons pas les conversations. Les chiffres de la personne ne sont joints que si elle l’accepte.",
-        "Dans la communauté, nous gardons le pseudo, l’avatar et les messages. Le journal de modération est gardé 6 mois.",
-        "Supprimer son compte de communauté : onglet Salon, avatar en haut, « Supprimer mon profil et mes messages ». L’effacement est immédiat. On peut aussi le demander par mail.",
+        "Seuls deux services passent par internet : l’assistante en ligne Pépite, si la personne l’accepte, et ce qui touche à l’abonnement (vérification de l’achat, preuve de l’accord sur les conditions, rétractation).",
+        "Avec Pépite en ligne, la question part vers notre serveur, puis vers Anthropic, qui fournit l’intelligence artificielle. Nous ne gardons pas les conversations. Les chiffres de la personne ne partent pas.",
+        "Pépite en ligne utilise un profil tiré au hasard, sans nom ni mail, pour limiter les abus. Pour l’effacer : onglet Plus, « Supprimer mon profil en ligne ». On peut aussi le demander par mail.",
         "Une demande sur les données personnelles est traitée par un humain, dans un délai d’un mois au plus.",
       ],
     },
     {
       sujet: "La communauté",
       lignes: [
-        "Elle s’appelle le Salon dans l’appli. Elle est réservée aux personnes de 18 ans et plus. On y participe avec un pseudo.",
-        "Des groupes avec leurs sujets, créés par les membres. Chacun peut signaler un contenu et effacer ses propres messages.",
-        "Une modération automatique relit les messages. Selon la gravité : avertissement, pause de 24 heures, pause de 7 jours, puis suppression du profil. Pour les faits les plus graves (menaces, haine, exploitation, incitation au suicide) : pause immédiate de 7 jours, puis suppression dès que la faute est confirmée.",
-        "Un message de détresse n’est jamais puni : il n’est pas publié, et l’appli donne le 3114.",
-        "On peut supprimer soi-même un groupe que l’on a créé.",
-        "Chaque refus est expliqué, et chaque sanction se conteste par mail, avec le pseudo, la date et la référence affichée. C’est toujours un humain qui réexamine.",
-        "Quand l’écran affiche « mode essai », la communauté en ligne n’est pas ouverte : les messages restent sur le téléphone et personne d’autre ne les lit.",
+        "La communauté, appelée le Salon, n’est pas ouverte dans la version actuelle. Personne d’autre ne lit ce que la personne écrit dans l’appli.",
+        "Elle est prévue pour plus tard. Aucune date n’est annoncée.",
       ],
     },
     {
@@ -168,6 +165,7 @@ const REGLAGES = {
   APPELS_PAR_JOUR: 200,
   ALERTES_PAR_JOUR: 30,
   RESERVE_ENVOIS: 5,
+  RELAIS_PAR_JOUR: 60,
   ESSAIS_SI_PANNE: 3,
 
   LONGUEUR_RECUE: 8000,
@@ -190,6 +188,7 @@ const CATEGORIES = {
   question: { nom: 'Question sur l’appli', humain: false, repond: true },
   bug: { nom: 'Bug', humain: false, repond: true },
   abonnement: { nom: 'Abonnement ou remboursement', humain: false, repond: true },
+  retractation: { nom: 'Rétractation dans les 14 jours : à traiter tout de suite', humain: true, repond: true },
   idee: { nom: 'Idée', humain: false, repond: true },
   communaute: { nom: 'Communauté ou sanction contestée', humain: true, repond: true },
   donnees: { nom: 'Données personnelles', humain: true, repond: true },
@@ -714,7 +713,8 @@ function consignes_() {
     '# Les catégories',
     '- question : comment marche l’appli.',
     '- bug : quelque chose ne marche pas. Demande ce qui manque parmi : le modèle du téléphone, la version d’Android, la version de l’appli, les étapes qui mènent au problème. Ne promets pas de date de correction. humain à true si la personne a déjà tout donné, ou si elle a perdu des données ou de l’argent.',
-    '- abonnement : prix, résiliation, remboursement. Donne la marche à suivre Google Play. Ne promets, n’accorde et ne refuse jamais un remboursement. Mets humain à true dès qu’il y a une demande de remboursement, un droit de rétractation ou un paiement contesté.',
+    '- abonnement : prix, résiliation, remboursement. Donne la marche à suivre. Ne promets, n’accorde et ne refuse jamais un remboursement. Mets humain à true dès qu’il y a une demande de remboursement ou un paiement contesté.',
+    '- retractation : la personne veut renoncer à son contrat, se rétracter ou changer d’avis peu après l’achat, même sans employer ces mots. Toujours un humain. Écris que sa demande de rétractation est bien reçue ce jour, que c’est sa date d’envoi qui compte et qu’elle n’a aucune raison à donner. Demande le numéro de commande Google Play (il commence par GPA) s’il manque. Indique aussi le chemin dans l’appli, qui est le plus rapide. Ne dis jamais que le délai est dépassé : un humain vérifie.',
     '- idee : une suggestion. Remercie, sans promettre de la faire.',
     '- communaute : groupes, messages, sanction contestée. Toujours un humain. Accuse réception, sans juger ni annoncer l’issue.',
     '- donnees : accès, correction, suppression de données, RGPD. Toujours un humain. Accuse réception et dis que la réponse arrive dans un délai d’un mois au plus.',
@@ -1050,6 +1050,76 @@ function ecrireJour_(ctx) {
   ecrire_(ctx, cleDuJour_(), JSON.stringify(ctx.jour));
 }
 
+/* ------------------------------------------------------------------ */
+/* Le relais : les accusés de réception demandés par le serveur        */
+/* ------------------------------------------------------------------ */
+
+// Quand une personne renonce à son contrat dans l’appli, la loi veut un accusé
+// de réception écrit et daté. Le serveur n’a pas de boîte mail : il demande à
+// ce script, déployé en application web, d’envoyer l’un de ces deux mails.
+// Le relais n’accepte aucun texte : seulement des champs, vérifiés un par un.
+const SUITES = {
+  rembourse: 'Google Play a accepté le remboursement complet, et ton abonnement est arrêté. L’argent revient sur le moyen de paiement que tu as utilisé, dans le délai de Google et de ta banque.',
+  recue: 'Nous te remboursons tout ce que tu as payé, au plus tard 14 jours après ta demande, sur le moyen de paiement que tu as utilisé. Tu n’as rien d’autre à faire.',
+  verifier: 'D’après la date d’achat, ta demande semble arriver après le délai. Un humain vérifie et te répond par mail.',
+};
+
+function doPost(e) {
+  const rendre = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
+  const magasin = PropertiesService.getScriptProperties();
+  const props = magasin.getProperties();
+  const cle = String(props.CLE_RELAIS || '').trim();
+  let d;
+  try { d = JSON.parse(e.postData.contents) || {}; } catch (erreur) { return rendre({ ok: false, raison: 'illisible' }); }
+  if (cle.length < 32 || empreinte_(String(d.cle || '')) !== empreinte_(cle)) return rendre({ ok: false, raison: 'cle' });
+
+  const mail = String(d.mail || '').trim();
+  const reference = String(d.reference || '');
+  const equipe = d.modele === 'equipe';
+  if (!/^MC-[A-Z0-9-]{4,20}$/.test(reference) || Object.keys(SUITES).indexOf(d.etat) < 0 || (!equipe && d.modele !== 'accuse') || !/^[^\s@<>"',;:]{1,64}@[^\s@<>"',;:]{1,190}\.[a-z]{2,24}$/i.test(mail)) return rendre({ ok: false, raison: 'champs' });
+  // Le nom est tapé par la personne : ni lien, ni retour à la ligne, ni symbole.
+  const net = function (t) { return sansLiens_(t).replace(/[^\p{L}\p{N} .,’'():-]/gu, '').replace(/\.(?=\S)/g, ' ').trim().slice(0, 80); };
+  const verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(8000)) return rendre({ ok: false, raison: 'occupe' });
+  try {
+    const marque = 'r_' + d.modele + '_' + reference;
+    if (magasin.getProperty(marque)) return rendre({ ok: true }); // déjà parti : jamais deux fois
+    const jour = lireJour_(props);
+    jour.relais = (jour.relais || 0) + 1;
+    if (jour.relais > REGLAGES.RELAIS_PAR_JOUR || MailApp.getRemainingDailyQuota() < 1) return rendre({ ok: false, raison: 'plafond' });
+    const declaration = [
+      'Je renonce à mon contrat d’abonnement à Mon Cap (droit de rétractation).',
+      'Nom : ' + net(d.nom),
+      'Mail : ' + mail,
+      /^GPA\.[\d.-]{10,60}$/.test(String(d.commande || '')) ? 'Commande Google Play : ' + d.commande : '',
+      d.achat ? 'Achat du : ' + net(d.achat) : '',
+      'Demande du : ' + net(d.demande) + ' (heure de Paris)',
+    ].filter(Boolean).join('\n');
+    if (equipe) {
+      const destinataire = String(props.MAIL_FRED || '').trim();
+      if (!destinataire) return rendre({ ok: false, raison: 'MAIL_FRED' });
+      MailApp.sendEmail(destinataire, 'Mon Cap : rétractation à traiter, ' + reference, [
+        d.etat === 'verifier' ? 'Cette demande semble arriver après les 14 jours. Vérifie les dates, puis réponds à la personne.' : 'Le remboursement n’est pas passé tout seul. Fais-le dans la Play Console, page Commandes, au plus tard 14 jours après la demande.',
+        '', declaration, '', 'Référence : ' + reference,
+      ].join('\n'), { name: 'Serveur de Mon Cap' });
+    } else {
+      MailApp.sendEmail(mail, 'Ta rétractation est bien reçue, référence ' + reference, [
+        'Bonjour,', '', 'Nous avons bien reçu ta déclaration. La voici, telle qu’elle est enregistrée :', '',
+        declaration, '', 'Référence : ' + reference, '', SUITES[d.etat], '',
+        'Garde ce mail : c’est ton accusé de réception. Une question ? Réponds simplement ici, un humain te lira.', '', 'Mon Cap',
+      ].join('\n'), { name: REGLAGES.NOM_AFFICHE, replyTo: REGLAGES.ADRESSE_SUPPORT });
+    }
+    magasin.setProperty(marque, String(Date.now()));
+    magasin.setProperty(cleDuJour_(), JSON.stringify(jour));
+    return rendre({ ok: true });
+  } catch (erreur) {
+    console.error('Relais : ' + (erreur && erreur.message));
+    return rendre({ ok: false, raison: 'envoi' });
+  } finally {
+    verrou.releaseLock();
+  }
+}
+
 function menage_(ctx) {
   const limite = Date.now() - REGLAGES.JOURS_DE_MEMOIRE * 86400000;
   const aujourdhui = cleDuJour_();
@@ -1057,6 +1127,7 @@ function menage_(ctx) {
     let vieux = false;
     if (cle.indexOf('jour_') === 0) vieux = cle !== aujourdhui;
     else if (cle.indexOf('f_') === 0) vieux = Number(ctx.props[cle]) < limite;
+    else if (cle.indexOf('r_') === 0) vieux = Number(ctx.props[cle]) < limite - 10 * 86400000; // le serveur réessaie pendant 14 jours
     else if (cle.indexOf('m_') === 0) {
       try { vieux = JSON.parse(ctx.props[cle]).t < limite; } catch (erreur) { vieux = true; }
     }

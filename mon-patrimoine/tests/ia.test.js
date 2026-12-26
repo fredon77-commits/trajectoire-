@@ -1,8 +1,8 @@
-// L'IA connectée : rien ne part sans un oui, la réponse est relue, et la voix de la bêta attend la fin de la dictée. Un faux Claude, aucune vraie requête.
+// L'IA connectée : rien ne part sans un oui, la réponse est relue. Un faux Claude, aucune vraie requête.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { monde, E, propres } from "./pepite-aide.js";
-const IA = await import("../app/js/services/ia.js"), { demanderPlan } = await import("../app/js/services/cerveau.js"), { source } = await import("../outils/beta/ia.js"), { source: voix, VOIX } = await import("../outils/beta/voix.js");
+const IA = await import("../app/js/services/ia.js"), { demanderPlan } = await import("../app/js/services/cerveau.js"), { source } = await import("../outils/beta/ia.js");
 const INCONNU = "comment marche le rachat de trimestres pour les années d'études à l'étranger ?";
 const faux = (r, limites = {}) => { const vus = [], s = async (texte, o) => { vus.push({ texte, o }); const x = typeof r === "function" ? r(vus.length) : r; if (x instanceof Error) throw x; return typeof x === "string" ? { text: x } : x; }; s.limits = async () => limites; return { s, vus }; }, code = (c) => Object.assign(new Error(c), { code: c });
 
@@ -30,9 +30,4 @@ test("hors sujet, ordre d'achat, refus ou panne : elle reste honnête et locale"
 test("la question à coller : claire, sans chiffre par défaut, sans nom quand on les ajoute", () => {
   monde("riche"); const a = IA.preparer("Je rembourse mon prêt ou je place ?", false), b = propres(IA.preparer("Je rembourse ?", true)); assert.match(a, /Ma question : Je rembourse mon prêt/); assert.ok(!/Mes chiffres/.test(a)); assert.match(b, /Mes chiffres :\nParcours/); assert.ok(!/Loyer/.test(b));
   monde("simple", "budget"); assert.ok(!/acheter|placement/.test(IA.preparer("x", false)));
-});
-test("la voix de la bêta : une seule, elle attend la fin de la dictée, et se tait net", async () => {
-  const dits = []; let n = 0; const t = { speak: async (L) => { if (n++ < 2) throw code("busy"); dits.push(...L); }, stop: () => dits.push("stop") }, v = voix(t, async () => {});
-  assert.equal(await v.parler([{ texte: "Bonjour !", rate: 1.1 }, { texte: "Ça va ?", rate: 3 }], () => true), true); assert.deepEqual(dits.map((x) => [x.voice, x.language, x.rate]), [[VOIX, "fr", 1.1], [VOIX, "fr", 1.5]]);
-  const u = voix({ speak: async () => { throw code("not_granted"); }, stop() {} }, async () => {}); assert.equal(await u.parler([{ texte: "a", rate: 1 }], () => true), false); v.taire(); assert.equal(dits.at(-1), "stop");
 });

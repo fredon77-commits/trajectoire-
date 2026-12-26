@@ -32,14 +32,11 @@ test("« Ajuster » garde les proportions choisies, et remplit une ligne encore 
   const V = (montant, ...M) => ajuster({ montant, lignes: M.map((m, i) => ({ id: `${i}`, nom: "x", enveloppe: "cto", montant: m })) }).lignes.map((l) => l.montant);
   assert.deepEqual(V(50000, 30000, 10000), [37500, 12500]); assert.deepEqual(V(70000, 30000, 10000), [52500, 17500]); assert.deepEqual(V(50000, 30000, 0), [30000, 20000]); assert.deepEqual(V(50000, 0, 0), [25000, 25000]); assert.deepEqual(V(20000, 30000, 0), [20000, 0]);
 });
-test("« chaque mois » : rien tant que le total est faux, puis les mêmes sommes à l’écran, après une coche et le mois suivant", () => {
-  monde("riche"); const m = M(); nav.page = "plan"; nav.p = {}; nav.feuilles = []; E().majAuto = false;
-  m.plan = { montant: 60900, rythme: "deux", mensuel: 52500, valide: false, lignes: [ligne("a", "ETF Monde", "pea", 10000)] }; assert.doesNotMatch(nu(Plan.plan()), /à programmer chaque mois\. /, "une ligne de 100 € ne peut pas en programmer 525");
-  m.plan.lignes = [ligne("a", "ETF Monde", "pea", 40600), ligne("b", "Fonds en euros", "assurance-vie", 20300)]; m.plan.valide = true; const dits = () => [...nu(Plan.plan()).matchAll(/Dont (\d+) € chaque mois/g)].map((x) => +x[1]);
-  assert.deepEqual(dits(), [350, 175]); faire("plan-cocher", { v: "a" }); assert.deepEqual(dits(), [350, 175]); assert.deepEqual(Bu.reporterPlan(M().plan, m.cle, "2099-01").lignes.map((l) => l.montant), [35000, 17500]);
-  for (let i = 0; i < 300; i++) { const A = [1 + i * 37, 5000 + i * 11, 700 + i * 131].map((x) => x * 100), t = A.reduce((x, y) => x + y), p = { montant: t, rythme: "deux", mensuel: Math.round(t / 100 / 3) * 100, lignes: A.map((x, j) => ligne(`${j}`, "x", "cto", x)) }, R = Bu.partMensuelle(p, p.mensuel); assert.equal(R.reduce((x, y) => x + y), p.mensuel); assert.ok(R.every((x) => x % 100 === 0)); assert.deepEqual(Bu.reporterPlan({ ...p, valide: true }, "2026-12", "2027-01").lignes.map((l) => l.montant), R); }
+test("un plan préparé avec l’ancienne règle « une part chaque mois » revient au montant de la personne", () => {
+  const p = { montant: 60900, rythme: "deux", mensuel: 52500, valide: true, lignes: [ligne("a", "ETF Monde", "pea", 40600), ligne("b", "Fonds en euros", "assurance-vie", 20300)] }, q = Bu.reporterPlan(p, "2026-12", "2027-01");
+  assert.deepEqual([q.montant, q.lignes.map((l) => l.montant), q.rythme, "mensuel" in q], [60900, [40600, 20300], "mois", false]);
 });
-test("plan vide : le gros bouton du bas ajoute un support", () => { monde("riche"); M().plan = { montant: 20000, valide: false, lignes: [] }; nav.page = "plan"; const t = Plan.plan(); assert.match(t.split("pl-pied")[1], /data-a="plan-ligne-neuve"[^>]*>.*Ajouter un support/s); assert.doesNotMatch(t, /plan-valider|aria-disabled/); });
+test("plan vide : le gros bouton du bas ajoute un versement", () => { monde("riche"); M().plan = { montant: 20000, valide: false, lignes: [] }; nav.page = "plan"; const t = Plan.plan(); assert.match(t.split("pl-pied")[1], /data-a="plan-ligne-neuve"[^>]*>.*Ajouter un versement/s); assert.doesNotMatch(t, /plan-valider|aria-disabled/); });
 test("deux lignes du même PEA partagent un seul plafond, et la check-list prévient aussi", () => {
   monde("riche"); E().actifs = [{ id: "p", classe: "pea", nom: "PEA", enveloppe: "pea", plateforme: "Courtier A", valeur: 14900000, cout: 14900000 }, { id: "l", classe: "livret-a", nom: "Livret A", valeur: 2295000 }]; const lignes = [ligne("a", "ETF Monde", "pea", 60000), ligne("b", "ETF Europe", "pea", 60000), ligne("c", "Livret A", "livret", 10000)];
   M().plan = { montant: 130000, valide: false, lignes }; let t = nu(Plan.plan()); assert.match(t, /Avec « ETF Monde », tu dépasses le plafond : il ne reste que 1000 € en tout sur ton PEA|Avec « ETF Monde », tu dépasses le plafond : il ne reste que 1 000 € en tout sur ton PEA/); assert.match(t, /Le plafond de versements est déjà atteint/);
@@ -85,10 +82,6 @@ test("« je suis dans le vert ? » parle du mois en « Mon budget »", async () 
 test("« Mon budget » : ni placement dans les exemples de Starflit, ni « livret » dans les revenus", async () => {
   const { starflit } = await import("../app/js/ecrans/starflit.js"); monde("simple", "budget"); assert.doesNotMatch(nu(starflit()), /\bpea\b|bourse|placement/i); monde("simple", "patrimoine"); assert.match(nu(starflit()), /cest koi un pea/);
   monde("simple", "epargne"); faire("repris-neuf"); faire("repris-montant", {}, el("60")); faire("repris-ok", {}, el()); assert.doesNotMatch(M().revenus.map((r) => r.nom).join(), /livret/i);
-});
-test("rééquilibrer : le compte courant et les espèces ne passent pas pour un livret", () => {
-  monde("riche"); E().actifs = [{ id: "c", classe: "compte-courant", nom: "Compte courant", valeur: 500000 }, { id: "l", classe: "livret-a", nom: "Livret A", valeur: 100000 }, { id: "e", classe: "especes-titres", nom: "Espèces en attente", enveloppe: "pea", valeur: 30000 }, { id: "m", classe: "etf", nom: "ETF Monde", enveloppe: "pea", quantite: 10, prix: 10000 }];
-  M().plan = { montant: 20000, valide: true, lignes: [ligne("a", "ETF Monde", "pea", 10000, { classe: "etf", poche: "monde" }), ligne("b", "Livret A", "livret", 10000, { classe: "livret-a", poche: "livret" })] }; nav.page = "simuler"; nav.p = { o: "equilibre" }; const t = nu(Sim.simuler()); assert.match(t, /Livret 50 % aujourd’hui/); assert.match(t, /Comptes et espèces.*5 300 €/);
 });
 // --- import et affichage --------------------------------------------------------------------------------
 test("la sauvegarde ou l’export de l’appli, donnés comme un relevé : rien d’importé, et le bon chemin est dit", async () => {

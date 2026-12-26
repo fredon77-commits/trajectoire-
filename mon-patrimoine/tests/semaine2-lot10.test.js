@@ -36,8 +36,8 @@ test("installée fin décembre, l'appli commence en janvier : le solde dit se no
 test("reste des rapports : le gain d'une période, une charge payée, une fiche ouverte par un bout de nom", async () => {
   const { demanderPlan } = await import("../app/js/services/cerveau.js"), Etat = await import("../app/js/etat.js"), args = async (q) => (await demanderPlan(q, {})).actions[0]?.args;
   monde("riche", "patrimoine");
-  for (const [q, p] of [["mes placements ont gagné combien ce mois-ci ?", "1m"], ["mes placements sur 7 jours", "7j"], ["combien mes placements ont rapporté cette année", "an"], ["mes placements ont perdu combien depuis hier", "1j"]]) { const a = await args(q); assert.equal(a?.quoi, "gain", q); assert.equal(a.periode, p, q); }
-  { const a = await args("etf monde sur 7 jours"); assert.deepEqual([a.quoi, a.nom, a.periode], ["gain", "ETF Monde", "7j"]); } assert.equal((await args("combien j'ai payé internet"))?.nom, "Internet");
+  for (const [q, p] of [["mes placements ont gagné combien ce mois-ci ?", "1m"], ["mes placements sur 7 jours", "court"], ["combien mes placements ont rapporté cette année", "an"], ["mes placements ont perdu combien depuis hier", "court"]]) { const a = await args(q); assert.equal(a?.quoi, "gain", q); assert.equal(a.periode, p, q); }
+  { const a = await args("etf monde sur 7 jours"); assert.deepEqual([a.quoi, a.nom, a.periode], ["gain", "ETF Monde", "court"]); } assert.equal((await args("combien j'ai payé internet"))?.nom, "Internet");
   Etat.E.actifs.push({ ...structuredClone(Etat.E.actifs[0]), id: "st", nom: "Studio rue des Lilas", classe: "locatif", enveloppe: null, valeur: 9000000 });
   assert.equal((await demanderPlan("ouvre la fiche du studio", {})).actions[0]?.nom, "actif-fiche"); assert.equal((await args("combien vaut mon studio ?"))?.nom, "Studio rue des Lilas");
   for (const q of ["combien j'ai gagné ce mois-ci ?", "mes revenus ce mois-ci"]) assert.notEqual((await args(q))?.quoi, "gain", q);

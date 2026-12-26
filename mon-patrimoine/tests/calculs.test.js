@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { bilan, moisSuivant, nouvellePhoto, manquePour, virements, joursRestants, parJour, decaler, meteo, moisVide, resteASortir, depense } from "../app/js/calculs/budget.js";
 import { constats } from "../app/js/calculs/constats.js";
 import { mesurer, synthese, archiver } from "../app/js/calculs/patrimoine.js";
-import { projection, objectif, revenu, credit, inflation, equilibrer, capitaliser, gainPlafonne } from "../app/js/calculs/simulations.js";
+import { projection, objectif, credit, capitaliser, gainPlafonne } from "../app/js/calculs/simulations.js";
 import { partager, ajuster, ecart } from "../app/js/calculs/repartition.js";
 import { releve, portefeuille, argent, jour } from "../app/js/calculs/import.js";
 import { classer, dejaNotees, soldeDuMois, appliquerReleve } from "../app/js/calculs/classement.js";
@@ -147,17 +147,9 @@ test("objectif : la mensualité trouvée atteint la cible, et la date annoncée 
   const r = 1.05 ** (1 / 12); let x = 5000, m = 0; while (x < 50000) { x = x * r + 200; m++; } assert.equal(o.mois, m);
   assert.equal(objectif({ cible: 100, capital: 500, versement: 0, annees: 3, taux: 0 }).necessaire, 0); assert.equal(objectif({ cible: 1e6, capital: 0, versement: 0, annees: 5, taux: 0 }).mois, null);
 });
-test("revenu tiré du capital : durée refaite à part", () => {
-  const R = revenu({ capital: 20000, versement: 300, annees: 25, taux: 5, retrait: 4, inflation: 2 }), r = 1.05 ** (1 / 12); let d = 20000; for (let i = 0; i < 300; i++) d = d * r + 300; proche(R.depart, d, 0.01); proche(R.parMois, (d * 0.04) / 12, 0.01);
-  let v = d, m = 0; while (v > 0 && m < 720) { const an = Math.floor(m / 12); v = v * r - ((d * 0.04) / 12) * 1.02 ** an; m++; } assert.equal(R.vide, v <= 0 ? m : null); proche(R.aujourdhui, R.parMois / 1.02 ** 25, 1e-9);
-});
 test("crédit : 200 000 € sur 20 ans à 3,5 % font 1 159,92 € par mois", () => {
   const c = credit({ montant: 200000, annees: 20, taux: 3.5 }); proche(c.mensualite, 1159.92, 0.005); let k = 200000, i = 0; for (let m = 0; m < 240; m++) { const x = (k * 0.035) / 12; i += x; k -= c.mensualite - x; } proche(k, 0, 0.01); proche(c.interets, i, 0.01);
   proche(credit({ montant: 200000, annees: 20, taux: 3.5, assurance: 0.3 }).mensualite, 1209.92, 0.005); proche(credit({ montant: 12000, annees: 1, taux: 0 }).mensualite, 1000, 1e-9);
-});
-test("inflation et rééquilibrage", () => {
-  const I = inflation({ montant: 10000, annees: 15, taux: 2 }); proche(I.reste, 7430.15, 0.01); proche(I.faut, 13458.68, 0.01);
-  const L = equilibrer([{ valeur: 600, cible: 50 }, { valeur: 100, cible: 50 }], 300); assert.deepEqual(L.map((x) => Math.round(x.ajout)), [0, 300]); proche(equilibrer([{ valeur: 10, cible: 60 }, { valeur: 5, cible: 40 }], 100).reduce((t, x) => t + x.ajout, 0), 100, 1e-9);
 });
 
 // --- le plan de versements ---------------------------------------------------------------------------

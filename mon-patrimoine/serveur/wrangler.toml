@@ -27,6 +27,10 @@ PLAFOND_MODERATION_JOUR = "1500"
 # Adresse de la version web, si tu en publies une. Plusieurs : séparées par une virgule.
 ORIGINES_WEB = ""
 PAQUET_ANDROID = "fr.moncap.app"
+# Le salon : "oui" l'ouvre. À lire avant : ../play-store/ouvrir-le-salon.md
+COMMUNAUTE = "non"
+# Adresse du relais qui envoie les accusés de réception (voir ../agent-mail/INSTALLER.md). Sa clé, CLE_RELAIS, est un secret.
+RELAIS_MAIL = ""
 
 # Journal technique : erreurs seulement, sans les adresses ni le détail des requêtes.
 [observability]

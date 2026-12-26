@@ -37,37 +37,10 @@ export function objectif({ cible, capital, versement, annees, taux }) {
   return { necessaire, mois, aEcheance: capitaliser(capital, versement, taux, n) };
 }
 
-// Je place, puis je me verse un revenu qui suit l'inflation. Combien de temps ça tient ?
-export function revenu({ capital, versement, annees, taux, retrait, inflation = 2 }) {
-  const depart = capitaliser(capital, versement, taux, Math.round(annees) * 12), r = tauxMensuel(taux);
-  const parMois = (depart * retrait) / 100 / 12;
-  let v = depart, w = parMois, vide = null;
-  const points = [{ an: 0, valeur: v }];
-  for (let m = 1; m <= 720 && vide === null; m++) {
-    if (m > 1 && m % 12 === 1) w *= 1 + inflation / 100;
-    v = v * (1 + r) - w;
-    if (v <= 0) { vide = m; v = 0; }
-    if (m % 12 === 0 || vide) points.push({ an: Math.ceil(m / 12), valeur: v });
-  }
-  return { depart, parMois, aujourdhui: parMois / (1 + inflation / 100) ** annees, vide, points };
-}
-
 export function credit({ montant, annees, taux, assurance = 0 }) {
   const n = Math.round(annees * 12), r = taux / 100 / 12;
   const hors = r ? (montant * r) / (1 - (1 + r) ** -n) : montant / n, ass = (montant * assurance) / 100 / 12;
   return { mensualite: hors + ass, interets: hors * n - montant, assurance: ass * n, total: (hors + ass) * n };
-}
-
-export function inflation({ montant, annees, taux }) {
-  return { reste: montant / (1 + taux / 100) ** annees, faut: montant * (1 + taux / 100) ** annees };
-}
-
-// Où mettre le prochain versement pour se rapprocher de poids cibles, sans rien vendre.
-export function equilibrer(poches, budget) {
-  const total = poches.reduce((t, p) => t + p.valeur, 0), W = poches.reduce((t, p) => t + p.cible, 0);
-  if (!W) return poches.map((p) => ({ ...p, ajout: 0 }));
-  const besoin = poches.map((p) => Math.max(0, ((total + budget) * p.cible) / W - p.valeur)), B = besoin.reduce((t, x) => t + x, 0);
-  return poches.map((p, i) => ({ ...p, ajout: B ? (budget * besoin[i]) / B : 0 }));
 }
 
 // Une valeur tapée hors limites est ramenée dedans, et on dit laquelle.

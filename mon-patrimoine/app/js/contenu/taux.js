@@ -100,6 +100,7 @@ export const FISCAL = {
   perDeduction: r({ part: 10, maximum: 37680, minimum: 4710 }, "% et €/an", "Versements de 2026 : 10 % des revenus professionnels de 2025, dans ces bornes. Ton plafond exact est sur ton avis d’impôt.", IMPOTS + "epargne-retraite"),
   cryptoSeuil: r(305, "€/an", "Total des ventes, pas des gains, sous lequel rien n’est taxé.", IMPOTS + "questions/comment-declarer-les-plus-ou-moins-values-sur-cessions-dactifs-numeriques"),
   metauxTaxe: r(11.5, "%", "Taxe forfaitaire sur le prix de vente de l’or et des métaux précieux.", "https://www.economie.gouv.fr/particuliers/impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/vente-dobjets-precieux-quelle"),
+  objetsSeuil: r(5000, "€ par vente", "Vente d’un bien à toi, d’un bijou ou d’un objet d’art : rien à payer jusqu’à ce prix. Au-dessus, la règle dépend de l’objet.", SP + "vosdroits/F31725"),
   microFoncier: r({ plafond: 15000, abattement: 30 }, "€/an et %", "Location vide : loyers bruts maximum et abattement forfaitaire.", SP + "vosdroits/F1991"),
   microBicMeuble: r({ revenus2025: 77700, revenus2026: 83600, abattement: 50 }, "€/an et %", "Location meublée de longue durée au régime micro.", "https://bofip.impots.gouv.fr/bofip/14765-PGP.html/ACTU-2025-00127"),
   plusValueImmobiliere: r({ impot: 19, sociaux: 17.2, exonerationImpot: 22, exonerationSociaux: 30 }, "% et ans", "Hors résidence principale, qui est exonérée.", SP + "vosdroits/F10864"),

@@ -18,9 +18,10 @@ export function monter(options = {}) {
     logs: [],
     claude: () => OK, // reçoit le corps envoyé à l'API ; rend un verdict, un texte, une Response, ou lève une erreur
     google: null,
+    relais: null, // le script de la boîte du support, qui envoie les accusés de réception
     attente: [],
   };
-  banc.env = { DB: banc.db, SEL_IP: "sel de test", PAQUET_ANDROID: "fr.moncap.app", ...(options.sansCle ? {} : { ANTHROPIC_API_KEY: "cle-de-test" }), ...options.env };
+  banc.env = { DB: banc.db, SEL_IP: "sel de test", PAQUET_ANDROID: "fr.moncap.app", COMMUNAUTE: "oui", ...(options.sansCle ? {} : { ANTHROPIC_API_KEY: "cle-de-test" }), ...options.env };
 
   mock.method(console, "error", (...a) => banc.logs.push(a.join(" ")));
   mock.method(globalThis, "fetch", async (adresse, options) => {
@@ -31,6 +32,7 @@ export function monter(options = {}) {
       return r instanceof Response ? r : messageClaude(typeof r === "string" ? r : JSON.stringify(r));
     }
     if (url.includes("googleapis.com") && banc.google) return banc.google(url, options);
+    if (url === banc.env.RELAIS_MAIL && banc.relais) return banc.relais(JSON.parse(options.body));
     throw new Error(`Appel réseau imprévu : ${url}`);
   });
 

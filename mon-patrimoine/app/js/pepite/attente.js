@@ -56,8 +56,8 @@ const TOUT_DE_SUITE = new Set(["ligne-passee", "lignes-passees", "depense-noter"
 // « Prime de 52 euros le 28 », « j’ai repris 40 euros sur mon livret » : de l’argent qui rentre une fois, noté tout de suite lui aussi.
 /** Une demande claire, dite pendant qu'une question attend : elle est notée tout de suite, elle ne se perd pas en route. Tout ce qui se relit d'habitude attend son oui. */
 export const claire = (r, mefie = false) => !mefie && !r.reste && r.sur >= 0.75 && r.actions.every((a) => ACTIONS[a.nom]?.risque === "simple" && (TOUT_DE_SUITE.has(a.nom) || (a.nom === "ligne-mettre" && a.args.montant > 0 && (a.args.liste || reconnaitre(a.args.nom || "")?.liste) === "revenus"))) && r.actions.every((a) => ACTIONS[a.nom].preparer(a.args || {}).ok) && !aConfirmer(r.actions);
-/** Combien de fois Pépite a redit sa question sans être suivie : une phrase comprise entre-temps compte peu, une phrase perdue compte plein. Trop de fois : elle la laisse. */
-export const lasse = (avant, r, perdue) => (avant || 0) + (perdue || r.reponse?.contact ? 1 : r.reponse ? 0.5 : 0.25);
+/** Combien de fois Pépite a redit sa question sans être suivie : la même question ne se pose jamais plus de deux fois (au-delà de 2, chat.js la laisse). */
+export const lasse = (avant, r, perdue) => (avant || 0) + (perdue || r.reponse?.contact ? 2 : r.reponse ? 1.5 : 0.25);
 /** « Loyer, ça part de quel compte ? », puis « non, 790 », « le loyer c'est 790 », « non, 65 » (l'électricité à 64) : la somme change, la question reste. Rend les actions, ou null. */
 export function sommeCorrigee(p, phrase, E) {
   const M = montants(phrase), i = p.question.i, x = lireCorrection(phrase); if (M.length !== 1 && !(x?.ancien ?? null)) return null; if (!x || x.nom || x.ancien) return surCarte(p.actions, x ? phrase : `non ${phrase}`, E); if (!x.montant || x.prix || !(p.actions[i]?.args.montant > 0)) return null;

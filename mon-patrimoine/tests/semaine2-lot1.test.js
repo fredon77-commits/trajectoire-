@@ -106,8 +106,8 @@ test("T1-8 : « et le mois dernier ? » après les revenus donne les revenus", a
 test("T1-9 : un solde dit à Pépite prend la date du jour", async () => {
   for (const q of ["mets mon solde compte courant a 541,20", "mon compte est à 541,20 euros", "j'ai 541,20 euros sur mon compte", "mon solde est de 541,20", "mon compte courant est à 541,20 €", "il y a 541,20 sur mon compte courant", "solde compte courant 541,20", "mets mon compte à 541,20"]) { const R = await suite([q, "oui"]), c = M().comptes[0]; assert.deepEqual([c.solde, c.soldeLe], [54120, "2027-01-08"], `${q} : ${R.join(" / ")}`); }
   const R = await suite(["mets mon solde compte courant a 541,20", "oui", "j'ai combien sur mon compte courant ?"]); assert.match(R[2], /541,20 €/); assert.doesNotMatch(R[2], /1er janvier/);
-  poser("epargne", unMois("2027-01", { comptes: [["cc", "Compte courant", 1790, "2027-01-01"], ["c2", "Lydia", 5, "2027-01-07"]], matelas: 0 })); await suite(["j'ai 12 euros sur Lydia", "oui"], { garde: 1 }); assert.deepEqual(M().comptes.map((c) => c.soldeLe), ["2027-01-01", "2027-01-08"], "seul le compte dit change de date");
-  await suite(["j'ai combien sur mon compte ?", "mon compte est à combien ?"]); assert.equal(M().comptes[0].soldeLe, "2027-01-01");
+  poser("epargne", unMois("2027-01", { comptes: [["cc", "Compte courant", 1790, "2027-01-01"], ["c2", "Lydia", 5, "2027-01-07"]], matelas: 0 })); await suite(["j'ai 12 euros sur Lydia", "oui"], { garde: 1 }); assert.deepEqual(M().comptes.map((c) => c.soldeLe), ["2027-01-08", "2027-01-08"], "les comptes se relisent ensemble, dans la même feuille");
+  poser(); await suite(["j'ai combien sur mon compte ?", "mon compte est à combien ?"], { garde: 1 }); assert.equal(M().comptes[0].soldeLe, "2027-01-01", "demander ne change pas la date");
 });
 
 /* --- T1-R4 --- */
@@ -119,12 +119,13 @@ test("T1-R4 : une dépense bien notée ne demande pas si quelque chose pèse", a
 });
 
 /* --- T1-R10 --- */
+// Essais simulés de décembre 2026 : la question d'avant tombe, et Pépite dit ce qu'elle n'a pas noté.
 test("T1-R10 : pendant une question, une rentrée d'argent claire est notée tout de suite", async () => {
   const avant = ["j'ai payé 9 euros de coiffeur"];
-  await dites(["prime de 52 euros le 28", "j'ai repris 40 euros sur mon livret", "j'ai repris 40 euros de mon livret"], /^\[noté\][\s\S]*9 € pour « Coiffeur », je les range où/, { avant, ecrire: true, pas: /Je garde aussi/ });
-  await suite([...avant, "prime de 52 euros le 28", "autres"]); assert.equal(revenu("Prime").montant, 5200); assert.deepEqual(ops(), ["Autres dépenses Coiffeur 9 01-08"], "la dépense qui attendait se range ensuite");
+  await dites(["prime de 52 euros le 28", "j'ai repris 40 euros sur mon livret", "j'ai repris 40 euros de mon livret"], /^Je n’ai pas noté « Coiffeur »\. \[noté\]/, { avant, ecrire: true, pas: /Je garde aussi/ });
+  await suite([...avant, "et une prime de 52 euros le 28", "autres"]); assert.equal(revenu("Prime").montant, 5200); assert.deepEqual(ops(), ["Autres dépenses Coiffeur 9 01-08"], "« et… » continue la même liste : la dépense qui attendait se range ensuite");
   // Un montant qui revient chaque mois change plus que la phrase : elle montre sa carte, et le « oui » suffit.
-  const R = await suite([...avant, "la cantine passe à 84", "oui"]); assert.match(R[1], /Cantine 64 € → 84 €/); assert.equal(M().charges[3].montant, 8400); assert.match(R[2], /9 € pour « Coiffeur », je les range où/);
+  const R = await suite([...avant, "la cantine passe à 84", "oui"]); assert.match(R[1], /^Je n’ai pas noté « Coiffeur »\..*Cantine 64 € → 84 €/s); assert.equal(M().charges[3].montant, 8400);
   await dites(["je voudrais une prime de 52 euros", "une prime de 52 euros c'est bien ?", "combien j'ai repris sur mon livret ?", "je vais peut-être avoir une prime de 52 euros"], /./, { avant });
   // En fermant, elle dit que rien n'est encore noté.
   const chat = fs.readFileSync(new URL("../app/js/ecrans/chat.js", import.meta.url), "utf8"); assert.match(chat, /C\.demande\?\.actions\?\.some\(\(a\) => !LIRE\.has\(risque\(a\)\)\)\) dire\("Pas encore noté/);

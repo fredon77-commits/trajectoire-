@@ -3,21 +3,23 @@
 // loyers(phrase, E) -> { texte } | null. creditDit, porteDite, partsDites et netDit écrivent les réponses, avec les mêmes calculs que les écrans.
 import { creditPlus } from "./semaine2-7.js";
 import { duJour } from "./lectures.js";
-import { parcours, moisNom } from "../etat.js";
+import { parcours } from "../etat.js";
 import { eur as ecrire, pluriel } from "../ui.js";
 import { CLASSES } from "../contenu/classes.js";
-import { classeDe, mesurer, synthese } from "../calculs/patrimoine.js";
+import { classeDe, mesurer } from "../calculs/patrimoine.js";
+import { possede } from "../calculs/possede.js";
 import { enveloppeDe, clePortefeuille, aParts } from "../calculs/mouvements.js";
 import { simuler } from "../calculs/effets.js";
-import { positions, periode, netDepuis } from "../calculs/performance.js";
-import { finCredit, partCapital } from "../calculs/fiche.js";
+import { positions, periode, totalDepuis } from "../calculs/performance.js";
+import { instantane } from "../services/cours.js";
+import { ABSENTS } from "./retires.js";
+import { finCredit, finDite, partCapital, tauxDe } from "../calculs/fiche.js";
 import { somme, estPassee } from "../calculs/budget.js";
 import { citer, quand } from "./placements.js";
 import { jetons, precisions } from "./comprendre.js";
 import { trouverLignes, trouverComptes } from "./actions.js";
 import { nu, propre, bien } from "./mots.js";
 import { nommes } from "./titres-connus.js";
-import { instantane } from "../services/cours.js";
 
 const eur = (c) => ecrire(c, { clair: true }), rond = (c) => ecrire(c, { rond: true }), nbr = (q) => (q ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 8 }), enListe = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0] || "");
 const plat = (p) => nu(p).replace(/[^a-z0-9]+/g, " ").trim(), mots = (t) => new Set(t.split(/\s+/).filter(Boolean)), dans = (s, M) => s.split(" ").every((w) => !w || M.has(w)), dette = (x) => !!classeDe(x).dette;
@@ -77,16 +79,19 @@ export function partsDites(L) {
 }
 const enveloppeAction = (x) => /^(?:pea|cto|bourse)$/.test(x.classe) && !/\b(?:etf|fonds|tracker|msci|ucits)\b/.test(nu(x.nom));
 
-/* --- « combien mon patrimoine a pris depuis hier ? » : la même courbe que l'écran --- */
-const DUREE = [["1j", /\b(?:depuis hier|hier|aujourd hui|(?:en |sur )?(?:un|1) jour|24 ?h(?:eures)?)\b/, "Depuis hier"], ["7j", /\b(?:(?:une|1|la|cette) semaine|7 jours|sept jours|semaine derniere)\b/, "En 7 jours"], ["1m", /\b(?:(?:un|1) mois|30 jours|mois dernier)\b/, "En un mois"], ["3m", /\b(?:trois|3) mois\b/, "En trois mois"], ["an", /\b(?:janvier|cette annee|debut de l annee|debut d annee)\b/, "Depuis le 1er janvier"], ["1a", /\b(?:(?:un|1) an|l an dernier|l annee derniere|douze mois|12 mois)\b/, "En un an"]];
+const enLettres = (d) => { const [a, m, j] = d.split("-").map(Number); return new Date(a, m - 1, j).toLocaleDateString("fr-FR", { month: "long", year: "numeric", day: "numeric" }).replace(/^1 /, "1er "); };
+/* --- « combien mon patrimoine a pris en un mois ? » : le gain écrit en haut de la page Patrimoine --- */
+const DUREE = [["court", /\b(?:depuis hier|hier|aujourd hui|(?:en |sur )?(?:un|1) jour|24 ?h(?:eures)?|(?:une|1|la|cette) semaine|7 jours|sept jours|semaine derniere)\b/], ["1m", /\b(?:(?:un|1) mois|30 jours|mois dernier)\b/, "En un mois"], ["3m", /\b(?:trois|3) mois\b/, "En trois mois"], ["an", /\b(?:janvier|cette annee|debut de l annee|debut d annee)\b/, "Depuis le 1er janvier"], ["1a", /\b(?:(?:un|1) an|l an dernier|l annee derniere|douze mois|12 mois)\b/, "En un an"], ["achat", /\bdepuis (?:l |mon |mes |le )?(?:achats?|debut|toujours)\b/, "Depuis l’achat"]];
 function net(s) {
-  if (!/\bpatrimoine\b/.test(s) || !/\b(?:combien|cb|comment|evolution|evolue|variation|difference)\b/.test(s) || !/\b(?:pris|perdu|bouge|evolue|evolution|monte|baisse|augmente|change|varie|variation|difference|progresse|grossi)\b/.test(s) || /\b(?:si|quand|pourquoi|aura|sera|va|moyenne|placements?|livrets?|impots?)\b/.test(s)) return null;
+  if (!/\bpatrimoine\b/.test(s) || !/\b(?:combien|cb|comment|evolution|evolue|variation|difference)\b/.test(s) || !/\b(?:pris|gagne|perdu|bouge|evolue|evolution|monte|baisse|augmente|change|varie|variation|difference|progresse|grossi)\b/.test(s) || /\b(?:si|quand|pourquoi|aura|sera|va|moyenne|placements?|livrets?|impots?)\b/.test(s)) return null;
   const p = DUREE.find(([, r]) => r.test(s)); return p ? { actions: [{ nom: "lire", args: { quoi: "patrimoine", evolution: p[0] } }] } : null;
 }
+/** Le total et son évolution sont ceux du haut de la page Patrimoine (calculs/possede.js, calculs/performance.js) : ajouts et versements compris, donc ni un gain ni une perte. */
 export function netDit(cle, E, maintenant = Date.now()) {
-  if (!E.actifs.length) return "Tu n’as encore rien noté dans ton patrimoine."; const v = synthese(E.actifs).net, r = netDepuis(E.histo, v, cle, maintenant), quand = DUREE.find((x) => x[0] === cle)[2];
-  if (r.g === null) return `Je ne peux pas encore te le dire : le suivi de ton patrimoine commence aujourd’hui. Il est à ${eur(v)} net.`; const j = r.depuis, depuis = r.complet ? quand : `Je n’ai rien d’aussi ancien. Depuis le ${j.getDate() === 1 ? "1er" : j.getDate()} ${moisNom(`${j.getFullYear()}-${String(j.getMonth() + 1).padStart(2, "0")}`, { annee: j.getFullYear() !== new Date(maintenant).getFullYear() })}`;
-  return `${depuis}, ton patrimoine net ${r.g === 0 ? "n’a pas bougé" : `a ${r.g > 0 ? "pris" : "perdu"} ${eur(Math.abs(r.g))}`}. Il est à ${eur(v)}, versements compris.`;
+  if (!E.actifs.length) return "Tu n’as encore rien noté dans ton patrimoine."; const tout = `Tu possèdes ${eur(possede(E).net)} en tout.`; if (cle === "court") return `${ABSENTS.jour} ${tout}`;
+  if (cle === "achat") { const g = periode(positions(E, { vue: "biens", cours: instantane() }), cle, maintenant).g; return g === null ? `Je n’ai pas les prix d’achat qu’il faut pour te dire ce que tes biens ont gagné. ${tout}` : `Depuis l’achat, tes biens ont ${g === 0 ? "gardé la même valeur" : `${g > 0 ? "gagné" : "perdu"} ${eur(Math.abs(g))}`}, sans compter ce que tu as ajouté ou retiré. ${tout}`; }
+  const r = totalDepuis(E.histo, possede(E), cle, maintenant); if (!r) return `Je n’ai pas de total noté assez ancien pour te le dire. ${tout}`;
+  return `${r.complet ? DUREE.find((x) => x[0] === cle)[2] : `Depuis le ${enLettres(r.depuis)}`}, ton total ${r.g === 0 ? "n’a pas bougé" : `a ${r.g > 0 ? "augmenté" : "baissé"} de ${eur(Math.abs(r.g))}`}, ajouts et versements compris. ${tout} Le gain de chaque placement est sur sa ligne, dans Patrimoine.`;
 }
 
 /* --- un crédit : ce qu'il reste, quand il finit, ce qu'il coûte encore --- */
@@ -125,11 +130,11 @@ export function sesInterets(dit, E, { element = null } = {}) {
 export function creditDit(L, sur, jour = new Date()) {
   const plus = creditPlus(L, sur); if (plus) return plus;
   const un = (x) => {
-    const du = mesurer(x).valeur, f = finCredit(du, x.mensualite, x.taux, jour), nom = `« ${x.nom} »`, fin = f.fin && f.fin.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }), manque = !x.mensualite;
-    const quand = f.jamais ? "À ce rythme, ta mensualité ne couvre pas les intérêts : le reste ne baisse pas. Vérifie les montants sur sa fiche." : fin ? `Il finit vers ${fin}, encore ${pluriel(f.mois, "mensualité")} si rien ne change.` : "Pour la date de fin, il me manque la mensualité : ajoute-la sur sa fiche.";
-    if (sur !== "interets") return sur === "fin" && fin ? `${nom} finit vers ${fin}, encore ${pluriel(f.mois, "mensualité")} si rien ne change. Il te reste ${eur(du)} à rembourser.` : `Il te reste ${eur(du)} à rembourser sur ${nom}. ${quand}`;
-    if (f.jamais) return `${nom} : ${quand}`; const p = partCapital(du, x.mensualite, x.taux); if (f.interets === null || !p) return `${nom} : je ne peux pas compter les intérêts, il me manque ${typeof x.taux === "number" ? "la mensualité" : manque ? "le taux et la mensualité" : "le taux"}. Ajoute ça sur sa fiche.`;
-    return `${nom} : environ ${rond(f.interets)} d’intérêts encore à payer, d’ici ${fin}. Sur ta mensualité de ${eur(x.mensualite)}, environ ${eur(p.interets)} sont des intérêts ce mois-ci. C’est une estimation, sans l’assurance.`;
+    const du = mesurer(x).valeur, f = finCredit(du, x.mensualite, tauxDe(x.taux, x), jour), D = finDite({ ...x, valeur: du }, jour), nom = `« ${x.nom} »`, fin = D.quand, le = D.annee ? `en ${fin}, la dernière année que tu m’as donnée` : `vers ${fin}, encore ${pluriel(D.mois, "mensualité")} si rien ne change`, manque = !x.mensualite;
+    const quand = D.jamais ? "À ce rythme, ta mensualité ne couvre pas les intérêts : le reste ne baisse pas. Vérifie les montants sur sa fiche." : fin ? `Il finit ${le}.` : `Pour la date de fin, ajoute ${D.manque} sur sa fiche.`;
+    if (sur !== "interets") return sur === "fin" && fin ? `${nom} finit ${le}. Il te reste ${eur(du)} à rembourser.` : `Il te reste ${eur(du)} à rembourser sur ${nom}. ${quand}`;
+    if (D.jamais) return `${nom} : ${quand}`; const p = partCapital(du, x.mensualite, tauxDe(x.taux, x)); if (tauxDe(x.taux, x) === 0) return `${nom} est noté sans intérêts : il te reste ${eur(du)} à rendre, et rien de plus.`; if (f.interets === null || !p) return `${nom} : je ne peux pas compter les intérêts, il me manque ${tauxDe(x.taux, x) !== null ? "la mensualité" : manque ? "le taux et la mensualité" : "le taux"}. Ajoute ça sur sa fiche.`;
+    return `${nom} : environ ${rond(f.interets)} d’intérêts encore à payer, d’ici ${f.fin.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}. Sur ta mensualité de ${eur(x.mensualite)}, environ ${eur(p.interets)} sont des intérêts ce mois-ci. C’est une estimation, sans l’assurance.`;
   };
   return L.slice(0, 5).map(un).join("\n");
 }
@@ -138,8 +143,8 @@ export function creditDit(L, sur, jour = new Date()) {
 const TOUT = mots(`${POLIS} combien cb j ai je on a est ce que d argent de sous thunes thune ble en tout au total totale possede possedes me moi maintenant aujourd hui la vraiment euros y t il additionne tous comptes confondus et`);
 function enTout(s, E) {
   if (!/\b(?:combien|cb)\b/.test(s) || !/\b(?:en tout|au total)\b/.test(s) || !/\b(?:ai|a|possede)\b/.test(s) || !dans(s, TOUT)) return null; const m = E.mois[E.courant], K = (m?.comptes || []).filter((c) => c.solde !== null && c.solde !== undefined), riche = parcours() === "patrimoine" && E.actifs.length;
-  if (!riche) return m?.comptes.length ? { actions: [{ nom: "lire", args: { quoi: "soldes" } }] } : null; const J = duJour(m, K), y = synthese(E.actifs), P = `ton patrimoine net est de ${eur(y.net)}${y.dette ? ` : ${eur(y.brut)} de biens, moins ${eur(y.dette)} de crédits` : ""}`;
-  return { reponse: { texte: K.length ? `Sur ${K.length > 1 ? `tes ${K.length} comptes` : "ton compte"}, d’après ${J.bouge ? "ce qui est noté" : K.length > 1 ? "tes derniers soldes" : "ton dernier solde"} : ${eur(somme(K, (c) => J.V[c.id]))}. À côté, ${P}.` : `${P[0].toUpperCase()}${P.slice(1)}. Tes comptes du mois n’ont pas encore de solde.` } };
+  if (!riche) return m?.comptes.length ? { actions: [{ nom: "lire", args: { quoi: "soldes" } }] } : null; const J = duJour(m, K), y = possede(E), P = `tu possèdes ${eur(y.net)}${y.dette ? ` : ${eur(y.brut)} de biens et de comptes, moins ${eur(y.dette)} de crédits` : ""}`;
+  return { reponse: { texte: K.length ? `Sur ${K.length > 1 ? `tes ${K.length} comptes` : "ton compte"}, d’après ${J.bouge ? "ce qui est noté" : K.length > 1 ? "tes derniers soldes" : "ton dernier solde"} : ${eur(somme(K, (c) => J.V[c.id]))}. En tout, ${P}.` : `${P[0].toUpperCase()}${P.slice(1)}. Tes comptes du mois n’ont pas encore de solde.` } };
 }
 
 /* --- « et les loyers ? » : ceux qu'elle touche, s'ils sont dans ses revenus --- */
@@ -152,7 +157,7 @@ export function loyers(dit, E) {
   if (!/\bloyers\b/.test(s) && m.charges.some((x) => /\bloyer\b/.test(nu(x.nom))) && !L.some((x) => plat(x.nom).split(" ").some((w) => w !== "loyer" && w.length > 1 && s.split(" ").includes(w)))) return null; // « et le loyer ? » : celui qu'elle paie
   const nomme = L.filter((x) => plat(x.nom).split(" ").some((w) => !/^(?:loyers?|du|de|la|le|des|l|d)$/.test(w) && ` ${s} `.includes(` ${w} `))), V = nomme.length ? nomme : L, la = V.filter(estPassee), pas = V.filter((x) => !la.includes(x)), jour = (j) => (j ? ` (attendu le ${j === 1 ? "1er" : j})` : ""), dite = (x) => `${x.nom} ${eur(x.montant)}`;
   if (!pas.length) return { texte: `Oui, ${V.length > 1 ? "ils sont notés comme arrivés" : "il est noté comme arrivé"} : ${enListe(la.map(dite))}.` };
-  return { texte: `${la.length ? `${enListe(la.map(dite))} : c’est arrivé. ` : ""}${pas.length > 1 ? "Pas encore notés comme arrivés" : "Pas encore noté comme arrivé"} : ${enListe(pas.map((x) => `${dite(x)}${jour(x.jour)}`))}. ${pas.length > 1 ? "Quand l’un d’eux arrive" : "Quand il arrive"}, dis-moi « ${pas[0].nom.toLowerCase().replace(/\bt(?=\d)/, "T")} arrivé » : je le coche.` };
+  return { texte: `${la.length ? `${enListe(la.map(dite))} : c’est arrivé. ` : ""}${pas.length > 1 ? "Pas encore notés comme arrivés" : "Pas encore noté comme arrivé"} : ${enListe(pas.map((x) => `${dite(x)}${jour(x.jour)}`))}. ${pas.length > 1 ? "Quand l’un d’eux arrive" : "Quand il arrive"}, dis-moi « ${pas[0].nom.toLowerCase().replace(/\bt(?=\d)/, "T")} arrivé » : je le note.` };
 }
 
 // « le loyer du studio est à 500 » : la ligne du loyer, jamais la valeur du studio

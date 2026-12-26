@@ -2,11 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { VERIFIE, PLACEMENTS, ANNONCES, FISCAL } from "../app/js/contenu/taux.js";
-import { PLATEFORMES } from "../app/js/contenu/plateformes.js";
 import { THEMES, FAQ } from "../app/js/contenu/faq.js";
 import { CONFIG } from "../app/js/config.js";
 
-const ENVELOPPES = ["pea", "cto", "assurance-vie", "per", "crypto", "crowdfunding", "scpi", "metaux"];
 const ids = (l) => l.map((x) => x.id);
 const uniques = (l, nom) => assert.equal(new Set(ids(l)).size, l.length, `ids en double dans ${nom}`);
 const texte = (x, ou) => assert.ok(typeof x === "string" && x.trim() === x && x.length > 1, `texte vide ou mal coupé : ${ou}`);
@@ -79,27 +77,6 @@ test("taux : règles fiscales et annonces sourcées", () => {
   for (const a of ANNONCES) { slug(a.id); propre(a.texte, a.id); source(a, a.id); assert.match(a.date, /^\d{4}-\d{2}$/); assert.ok(ids(PLACEMENTS).includes(a.placement)); }
 });
 
-test("plateformes : champs, formats et couverture", () => {
-  uniques(PLATEFORMES, "PLATEFORMES");
-  assert.ok(PLATEFORMES.length >= 14 && PLATEFORMES.length <= 22, `${PLATEFORMES.length} plateformes`);
-  for (const p of PLATEFORMES) {
-    slug(p.id); propre(p.nom, p.id); propre(p.bon, `${p.id}.bon`);
-    propre(p.attention, `${p.id}.attention`); assert.ok(p.attention.length > 40, `limite trop vague : ${p.id}`);
-    assert.ok(p.enveloppes.length && p.enveloppes.every((e) => ENVELOPPES.includes(e)), `enveloppes : ${p.id}`);
-    assert.deepEqual(Object.keys(p.frais), ["ordre", "garde", "gestion", "versement"], p.id);
-    for (const [k, f] of Object.entries(p.frais)) if (f !== null) propre(f, `${p.id}.${k}`);
-    assert.ok(Object.values(p.frais).some((f) => f !== null), `aucun frais connu : ${p.id}`);
-    assert.ok(p.coutAn === null || (Number.isFinite(p.coutAn) && p.coutAn >= 0 && p.coutAn < 100), `coutAn : ${p.id}`);
-    source(p, p.id);
-  }
-  const mini = { pea: 3, cto: 3, "assurance-vie": 3, per: 3, crypto: 3, crowdfunding: 2, scpi: 2, metaux: 2 };
-  for (const [e, n] of Object.entries(mini)) assert.ok(PLATEFORMES.filter((p) => p.enveloppes.includes(e)).length >= n, `pas assez d'acteurs : ${e}`);
-});
-
-test("plateformes : ton neutre, sans promesse ni publicité", () => {
-  for (const p of PLATEFORMES) for (const s of [p.bon, p.attention]) assert.ok(!/meilleur|idéal|parfait|incontournable|numéro 1|parrain|bonus|garanti sans/i.test(s), `ton publicitaire : ${p.id}`);
-});
-
 test("faq : thèmes, nombre et ids", () => {
   assert.deepEqual(ids(THEMES), ["budget", "epargne", "patrimoine", "bourse", "fiscalite", "immobilier", "crypto", "retraite", "appli"]);
   THEMES.forEach((t) => propre(t.nom, t.id));
@@ -146,7 +123,7 @@ test("faq : le thème budget ne parle jamais d'épargne", () => {
 
 test("faq : le thème appli couvre l'essentiel", () => {
   const tout = FAQ.filter((f) => f.theme === "appli").map((f) => f.q + f.r).join(" ");
-  for (const m of [/téléphone/, /Restaurer/, /parcours/, /import de tes relevés/, /Paiements et abonnements/, /mode démo/, /prestataire agréé/, /Pépite/, /pause de 24 heures/, /contactmonpatrimoine1@gmail\.com/, /tu choisis tes supports/]) assert.match(tout, m); assert.doesNotMatch(tout, /répartitions? types?|profil de risque/);
+  for (const m of [/téléphone/, /Restaurer/, /parcours/, /import de tes relevés/, /Paiements et abonnements/, /mode démo/, /prestataire agréé/, /Pépite/, /n’est pas ouvert dans cette version/, /Renoncer au contrat ici/, /s’arrête tout seul au bout d’un an/, /contactmonpatrimoine1@gmail\.com/, /tu choisis où tu verses/]) assert.match(tout, m); assert.doesNotMatch(tout, /répartitions? types?|profil de risque/);
 });
 
 test("cohérence : la faq et les taux disent la même chose", () => {
@@ -160,8 +137,8 @@ test("cohérence : la faq et les taux disent la même chose", () => {
   assert.ok(r("donner-aux-enfants").includes(fr(FISCAL.donArgent.valeur.montant)) && r("assurance-vie-deces").includes(fr(FISCAL.assuranceVieDeces.valeur.avant70)));
 });
 
-test("SOURCES.md : cite chaque placement et chaque plateforme, et avoue ses limites", () => {
+test("SOURCES.md : cite chaque placement, et avoue ses limites", () => {
   const md = readFileSync(new URL("../play-store/SOURCES.md", import.meta.url), "utf8");
-  for (const u of [...PLACEMENTS, ...PLATEFORMES, ...ANNONCES].map((x) => x.source)) assert.ok(md.includes(u), `source absente du tableau : ${u}`);
+  for (const u of [...PLACEMENTS, ...ANNONCES].map((x) => x.source)) assert.ok(md.includes(u), `source absente du tableau : ${u}`);
   assert.match(md, /Ce que je n’ai pas pu confirmer/); assert.match(md, /Pour Fred/);
 });

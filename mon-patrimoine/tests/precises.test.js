@@ -1,7 +1,8 @@
 // Un calcul posé, un prix du dehors, un doublon, une vente imaginée : la réponse est exacte, ou elle ne vient pas.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { monde, propres } from "./pepite-aide.js";
+import { monde, propres, E } from "./pepite-aide.js";
+import { ACTIONS } from "../app/js/pepite/actions.js";
 import { calcul } from "../app/js/pepite/calculs.js";
 import { demandeSeule } from "../app/js/services/lexique.js";
 import { demanderPlan, oublier } from "../app/js/services/cerveau.js";
@@ -50,7 +51,7 @@ test("arnaques : une approche, un lien déjà cliqué, un gain qui double", asyn
 test("une crise en cours : les secours d'abord", async () => assert.match(await texte("il fait une crise il tremble de partout"), /112 ou le 15/));
 test("posé de travers, mais entier : une moyenne, une répartition, un solde, un resto ce soir, un pourcentage", async () => {
   const { monde: m2, propres: p2 } = await import("./pepite-aide.js"), { demanderPlan: dp } = await import("../app/js/services/cerveau.js"), dit = async (t) => { m2("riche"); const r = await dp(t, {}); return { t: p2(r.reponse?.texte), a: r.actions }; };
-  assert.match((await dit("combien pour l'électricité par mois en moyenne")).t, /Électricité, gaz » : 80 € par mois, dans tes charges fixes/); assert.match((await dit("combien pour l'eau en moyenne par mois")).t, /Je ne vois rien à « Eau »/); assert.match((await dit("mon patrimoine est réparti comment")).t, /^Ta répartition :/);
+  assert.match((await dit("combien pour l'électricité par mois en moyenne")).t, /Électricité, gaz » : 80 € par mois, dans tes charges fixes/); assert.match((await dit("combien pour l'eau en moyenne par mois")).t, /Je ne vois rien à « Eau »/); { const p = await demanderPlan("mon patrimoine est réparti comment", {}); assert.deepEqual(p.actions, [{ nom: "lire", args: { quoi: "repartition" } }]); assert.match(propres(ACTIONS.lire.preparer(p.actions[0].args, E()).phrase), /^Ta répartition :/); }
   assert.match((await dit("c'est quoi les 900 euros sur mon compte")).t, /noté sur « Compte courant » : 900 €/); assert.match((await dit("c'est quoi les 400 euros sur mon compte ?")).t, /Je ne retrouve pas 400 €/); assert.deepEqual((await dit("combien je peux dépenser pour un resto ce soir")).a[0].args, { quoi: "depense", nom: "Resto" });
   assert.match((await dit("loyer 700, salaire 2100, combien de pourcent")).t, /Loyer 700 € sur salaire 2 100 €, c’est 33,3 %/); assert.match((await dit("salaire 2100 loyer 700 ça fait combien de pourcent ?")).t, /33,3 %/);
 });

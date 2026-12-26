@@ -23,7 +23,10 @@ export const euros = (x, o) => eur(Math.round(x * 100), { rond: true, ...o });
 export const pct = (x, { signe = false, d = 1 } = {}) => (x === null || !Number.isFinite(x) ? "–" : (signe && x > 0 ? "+" : "") + x.toLocaleString("fr-FR", { maximumFractionDigits: d }).replace("-", "\u2212") + "\u00a0%");
 // "2026-12-23" se lit à l'heure du téléphone : lu en heure universelle, il reculerait d'un jour aux Antilles.
 export const jourLocal = (d) => new Date(/^\d{4}-\d\d-\d\d$/.test(d) ? `${d}T00:00` : d);
-export const dateCourte = (d) => jourLocal(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+// Le premier du mois s'écrit « 1er janvier », ce que le téléphone ne sait pas faire seul.
+export const premier = (t) => t.replace(/(^|\s)1(?=\s\p{L})/u, "$11er");
+export const dateCourte = (d) => premier(jourLocal(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }));
+export const dateLongue = (d) => premier(jourLocal(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }));
 
 // "1 234,56", "12+8,5", "-20" vers des centimes. null = vide, NaN = illisible.
 export function lire(t, fin = 0) {
@@ -162,7 +165,7 @@ export function nombres(racine) {
 // --- actions ----------------------------------------------------------------
 const actions = {};
 export const agir = (o) => { for (const k in o) { if (actions[k]) console.warn("action en double", k); actions[k] = o[k]; } };
-export const faire = (nom, d = {}, el = null, ev = null) => actions[nom]?.(d, el, ev);
+export const faire = (nom, d = {}, el = null, ev = null) => { if (bulles.length) bulles = bulles.filter((b) => b.ton !== "non"); return actions[nom]?.(d, el, ev); }; // un geste de plus : l'ancien refus s'efface
 export const connue = (nom) => nom in actions;
 
 // --- navigation : pages, feuilles, retour Android ----------------------------
@@ -182,10 +185,10 @@ function garder() {
   try { if (n && !garde) { history.pushState({ mp: 1 }, ""); garde = true; } else if (!n && garde && !muet) { muet = true; history.back(); } } catch { /* bac à sable */ }
 }
 // Le retour du téléphone sur une saisie commencée : la première fois on la garde, la deuxième ferme.
-let retenu = 0; const GARDE = "Je garde ce que tu as écrit. Refais retour pour fermer sans enregistrer.";
-function retenir() {
-  if (!saisieEnCours() || Date.now() - retenu < 5000) { retenu = 0; bulles = bulles.filter((b) => b.texte !== GARDE); return false; }
-  retenu = Date.now(); secouer([...document.querySelectorAll(".voile:not(.sort) .feuille")].pop()); dire(GARDE); return true;
+let retenu = 0; const GARDE = "Je garde ce que tu as écrit. Refais";
+function retenir(geste = "retour") {
+  if (!saisieEnCours() || Date.now() - retenu < 5000) { retenu = 0; bulles = bulles.filter((b) => !b.texte.startsWith(GARDE)); return false; }
+  retenu = Date.now(); secouer([...document.querySelectorAll(".voile:not(.sort) .feuille")].pop()); dire(`${GARDE} ${geste} pour fermer sans enregistrer.`); return true;
 }
 export function arriere() {
   if (document.documentElement.hasAttribute("data-verrou")) return false; // verrouillée : rien ne bouge dessous
@@ -193,6 +196,8 @@ export function arriere() {
   const b = bouRetour(); if (!b) return retour();
   faire(b.dataset.a, { ...b.dataset }, b); return true;
 }
+// Échap ferme la feuille du dessus, sans jeter non plus une saisie commencée.
+export const echapper = () => { if (ouvertes().length && !document.documentElement.hasAttribute("data-verrou") && !retenir("Échap")) fermer(); };
 addEventListener("popstate", () => { garde = false; if (muet) muet = false; else arriere(); setTimeout(garder, 0); });
 try { history.scrollRestoration = "manual"; } catch { /* bac à sable */ } // sinon le navigateur remet la page à l'ancienne hauteur, après nous
 const haut = () => document.scrollingElement?.scrollTo({ top: 0, behavior: "instant" });
@@ -229,17 +234,21 @@ export function fermer(cle) {
 let bulles = [], nb = 0;
 // Une feuille ouverte après une bulle a besoin de tous ses boutons : la bulle attend dessous, « Annuler » revient à la fermeture.
 const attend = (b) => N.feuilles.some((f) => !f.sort && f.rang > b.t);
-export const bulleVue = () => bulles.filter((b) => !attend(b)).map((b) => `<div class="bulle ${b.ton || ""}" data-k="b${b.t}">${ico(b.ton === "non" ? "circle-alert" : b.ton === "demande" ? "circle-question-mark" : "check", 20)}<span>${h(b.texte)}</span>${b.annuler ? `<button data-a="bulle-annuler">Annuler</button>` : ""}</div>`).join("");
+// Ce qui manque dans une feuille s'écrit au-dessus de son bouton : une bulle cacherait la question à laquelle il faut répondre.
+export const nonVue = () => { const b = bulles.filter((x) => x.ton === "non" && !attend(x)).at(-1); return b ? `<p class="f-non" data-k="non${b.t}" role="alert">${ico("circle-alert", 18)}<span>${h(b.texte)}</span></p>` : ""; };
+export const bulleVue = (sansNon) => bulles.filter((b) => !attend(b) && !(sansNon && b.ton === "non")).map((b) => `<div class="bulle ${b.ton || ""}" data-k="b${b.t}">${ico(b.ton === "non" ? "circle-alert" : b.ton === "demande" ? "circle-question-mark" : "check", 20)}<span>${h(b.texte)}</span>${b.annuler ? `<button data-a="bulle-annuler">Annuler</button>` : ""}</div>`).join("");
+/** Le dernier geste qu'« Annuler » peut rendre. */
+export const rangAnnuler = () => bulles.find((b) => b.annuler)?.t ?? 0;
 export const taire = () => { bulles = []; };
-// Une question posée sur une page n'a plus de sens sur la suivante : « il y a des charges ? » s'en va avec l'étape.
-export const oublierQuestion = () => { bulles = bulles.filter((b) => b.ton !== "demande"); };
+// Une question ou un « c'est ajouté » n'ont plus de sens sur la page suivante. Un message né avec le changement de page, lui, reste.
+export const oublierQuestion = () => { bulles = bulles.filter((b) => b.ton !== "demande" && (b.annuler || Date.now() - b.ne < 600)); };
 // « Annuler » reste 8 secondes, même si un autre message arrive entre-temps.
 export function dire(texte, { annuler, ton } = {}) {
-  const b = { texte, annuler, ton, t: ++nb, avant: annuler ? bulles.find((x) => x.annuler) : null }; bulles = annuler ? [b] : [...bulles.filter((x) => x.annuler), b]; montrer(b);
+  const b = { texte, annuler, ton, ne: Date.now(), t: ++nb, avant: annuler ? bulles.find((x) => x.annuler) : null }; bulles = annuler ? [b] : [...bulles.filter((x) => x.annuler), b]; montrer(b);
 }
 function montrer(b) {
   const finir = () => { if (bulles.includes(b) && b.annuler && (attend(b) || surAnnuler())) return void setTimeout(finir, 4000); bulles = bulles.filter((x) => x !== b); rendre(); };
-  setTimeout(finir, b.annuler ? 8000 : Math.max(3200, b.texte.length * 70)); rendre(); setTimeout(placerBulle, 340); if (b.annuler) setTimeout(versAnnuler, 30);
+  setTimeout(finir, b.annuler ? 8000 : b.ton === "non" ? 7000 : Math.max(2200, b.texte.length * 60)); rendre(); setTimeout(placerBulle, 340); if (b.annuler) setTimeout(versAnnuler, 30);
 }
 // Deux suppressions coup sur coup : après avoir rendu la dernière, « Annuler » propose de rendre celle d'avant.
 agir({ "bulle-annuler": () => { const b = bulles.find((x) => x.annuler); taire(); b?.annuler(); if (b?.avant) { b.avant.t = ++nb; bulles = [b.avant]; montrer(b.avant); } else { rendre(); setTimeout(recentrer, 30); } } });
@@ -248,7 +257,7 @@ const replacer = () => { if (bulles.length) setTimeout(() => { const z = documen
 function placerBulle() {
   const z = document.getElementById("bulles"), k = z?.firstElementChild?.dataset.k; if (!k) return; const H = z.offsetHeight; if (z._k !== k) { z._k = k; z._y = NaN; }
   const f = [...document.querySelectorAll(".voile:not(.sort) .feuille")].pop(), zone = f || document.getElementById("app"), R = (e) => e.getBoundingClientRect();
-  const bas = Math.min(innerHeight, ...[...zone.querySelectorAll(f ? ".f-pied, .chat-saisie" : ".onglets, .onglets *, .collant > :first-child, .repondre")].map((e) => R(e).top).filter((y) => y > innerHeight / 3)) - H - 10;
+  const bas = Math.min(innerHeight, ...[...zone.querySelectorAll(f ? ".f-pied, .chat-saisie" : document.body.classList.contains("avec-cote") ? ".collant > :first-child, .repondre" : ".onglets, .onglets *, .collant > :first-child, .repondre")].map((e) => R(e).top).filter((y) => y > innerHeight / 3)) - H - 10;
   const tete = f ? R(f).top - H - 10 : (zone.querySelector(".haut") ? R(zone.querySelector(".haut")).bottom : 0) + 8;
   const poids = (e) => (e.matches("input, select, textarea, .recherche") ? 30 : e.matches("h1, h2, .gros, .tres-gros") ? 25 : 10);
   const C = [...zone.querySelectorAll("button, a[href], input, select, textarea, summary, h1, h2, .gros, .tres-gros")].map((e) => [R(e), e]).filter(([b]) => b.width && b.bottom > 0 && b.top < innerHeight).map(([b, e]) => [b, poids(e)]);
@@ -271,7 +280,7 @@ export function pluie(n = 26, pres) {
   }
   setTimeout(() => zone.remove(), 1600);
 }
-export const secouer = (el) => { if (el && !calme()) el.animate([{ transform: "translateX(0)" }, { transform: "translateX(-7px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-4px)" }, { transform: "translateX(0)" }], { duration: 320 }); vibrer([20, 40, 20]); };
+export const secouer = (el) => { if (el?.closest?.(".f-corps")) el.scrollIntoView?.({ block: "center", behavior: "instant" }); if (el && !calme()) el.animate([{ transform: "translateX(0)" }, { transform: "translateX(-7px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-4px)" }, { transform: "translateX(0)" }], { duration: 320 }); vibrer([20, 40, 20]); };
 
 // --- briques communes ---------------------------------------------------------
 const attrs = (o) => Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== false).map(([k, v]) => ` ${k}${v === true ? "" : `="${h(v)}"`}`).join("");
@@ -281,13 +290,15 @@ export const pastille = (icone, teinte = 1, t = 44) => `<span class="pastille t$
 export const champ = (etiquette, corps, aide = "") => `<label class="champ"><span class="et">${etiquette}</span>${corps}${aide ? `<small>${aide}</small>` : ""}</label>`;
 const SEULS = { prenom: "Ton prénom", "personne-nom": "Prénom", "compte-nom": "Nom du compte" }; // champs sans étiquette visible : leur nom pour le lecteur d'écran
 export const texte = (i, valeur, { ph = "", max = 40, d = {}, type = "text", auto = "off", focus, nom = SEULS[i] } = {}) => `<input class="saisie" type="${type}" value="${h(valeur)}"${attrs({ "aria-label": nom })} placeholder="${h(ph)}" maxlength="${max}" autocomplete="${auto}"${data({ i, focus, ...d })}>`;
-export const montant = (i, c, { d = {}, ph = "0", focus, gros = false, fin = 0, nom = "Montant en euros" } = {}) => `<span class="euro ${gros ? "gros" : ""}"><input inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="${h(nom)}" placeholder="${h(ph)}" value="${h(saisie(c, fin))}" maxlength="24"${data({ i, focus, euro: fin || true, vrai: E.reglages.discret ? enClair(c, fin) : null, ...d })}><b>€</b></span>`;
+export const montant = (i, c, { d = {}, ph = "0", focus, gros = false, fin = 0, nom = "Montant en euros", moins = false } = {}) => `<span class="euro ${gros ? "gros" : ""} ${moins ? "moins" : ""}"><input inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="${h(nom)}" placeholder="${h(ph)}" value="${h(saisie(c, fin))}" maxlength="24"${data({ i, focus, euro: fin || true, vrai: E.reglages.discret ? enClair(c, fin) : null, ...d })}><b>€</b></span>`;
+/** Un solde tapé dans un champ qui a son bouton « Découvert ». Le signe vit dans S[k] : tapé avec un moins, le bouton s'allume ; allumé, il reste sur le montant suivant. */
+export function lireSolde(el, S, k) { const t = String(el.value ?? ""), tape = /^\s*[-−–]/.test(t), nu = t.replace(/^\s*[-−–]/, ""), v = lire(nu); if (tape) { S[k] = true; if (el.matches && !E.reglages.discret) el.value = nu; } return v === null || Number.isNaN(v) ? v : S[k] ? -Math.abs(v) : v; }
 export const inter = (a, on, etiquette, { aide = "", d = {} } = {}) => `<button type="button" class="inter" role="switch" aria-checked="${!!on}"${data({ a, ...d })}><span><b>${etiquette}</b>${aide ? `<small>${aide}</small>` : ""}</span><i></i></button>`;
 export const segments = (a, choix, actif, { d = {}, nom = "" } = {}) => `<div class="segments" role="radiogroup" aria-label="${h(nom)}">${choix.map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === actif}"${data({ a, o: v, ...d })}>${t}</button>`).join("")}</div>`;
 export const barre = (part, { cl = "", nom = "" } = {}) => `<span class="barre ${cl}" ${nom ? `role="img" aria-label="${h(nom)}"` : 'aria-hidden="true"'}><i style="width:${Math.max(0, Math.min(100, part)).toFixed(1)}%"></i></span>`;
 export const mention = (t = "Repères pédagogiques, pas un conseil personnalisé. Un placement peut perdre de la valeur.") => `<p class="mention">${ico("info", 16)}<span>${t}</span></p>`;
 // Pépite reste joignable depuis une feuille : elle s'ouvre par-dessus, la saisie attend dessous.
-const PIECE = `<span class="f-pep"><button data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 32 })}</button><span class="micro-ouvert" role="img" aria-label="Micro ouvert, dis Hey Pépite">${ico("mic", 12)}</span></span>`;
+const PIECE = `<span class="f-pep"><button data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 32 })}</button></span>`;
 /** Une saisie en cours dans la feuille du dessus, avec un bouton pour l'enregistrer : un doigt à côté ne doit pas la jeter. */
 export function saisieEnCours() {
   const f = ouvertes().pop(); if (!f?.touchee) return false; const v = document.querySelector(`.voile[data-k="${CSS.escape(f.cle)}"]`);

@@ -1,7 +1,7 @@
 // Ce qui faussait ou perdait une donnée, et le même périmètre partout : total, courbe, pourcentages. Montants et noms inventés.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { positions, periode, serieCours, bouclier } from "../app/js/calculs/performance.js";
+import { positions, periode, serieCours } from "../app/js/calculs/performance.js";
 import { ajouterOp, etatDe, modifierLigne, suivre, prixLoin, jourDe } from "../app/js/calculs/mouvements.js";
 import { synthese, destination, cocherLigne, photographier } from "../app/js/calculs/patrimoine.js";
 import { constats } from "../app/js/calculs/constats.js";
@@ -15,7 +15,7 @@ const suite = (a, L) => L.reduce((x, op) => { const r = ajouterOp(x, op, o); ass
 
 test("compte courant, espèces et néobanque ne sont pas des placements, les espèces d'un courtier si", () => {
   const A = [etf(), cc(), { id: "es", classe: "especes", nom: "Espèces", valeur: 1000 }, { id: "nb", classe: "neobanque", nom: "Compte de poche", valeur: 2000 }, { id: "et", classe: "especes-titres", nom: "Espèces en attente", enveloppe: "pea", plateforme: "Courtier A", valeur: 3000 }], ids = (vue) => positions(E(...A), { vue }).map((p) => p.id).join();
-  assert.equal(ids("tout"), "a,et"); assert.equal(ids("sans-crypto"), "a,et"); assert.equal(ids("biens"), "a,cc,es,nb,et"); const s = synthese(A); assert.equal(s.financier, 113000); assert.equal(s.net, 636000);
+  assert.equal(ids("tout"), "a,et"); assert.equal(ids("biens"), "a,cc,es,nb,et"); const s = synthese(A); assert.equal(s.financier, 113000); assert.equal(s.net, 636000);
 });
 test("la courbe finit sur le total affiché, même avec un compte courant ou une ligne sans cours", () => {
   const a = etf({ suivi: [["2026-11-20", 10000], [JOUR, 11000]] }), muette = etf({ id: "m", nom: "Fonds B", quantite: 5, prix: 2000, prixAchat: 1500, maj: "2026-06-01", depuis: "2024-01-01" }), voiture = { id: "v", classe: "vehicule", nom: "Voiture", valeur: 700000, maj: "2026-10-01" }, L = biens(a, cc(), muette, voiture), T = L.reduce((t, p) => t + p.valeur, 0);
@@ -32,9 +32,9 @@ test("un même gain n'a qu'un pourcentage : 5 ans, 10 ans et depuis l'achat", ()
 test("le prix d'une part a sa propre variation, pas le gain de la personne", () => {
   const a = suite(etf({ suivi: [["2025-12-20", 5000], [JOUR, 6000]], prix: 6000 }), [{ id: "1", d: "2026-11-01", t: "achat", q: 90, prix: 5900 }]), [p] = pos(a), s = serieCours(p, "1a", NOW); assert.equal(s.g, 1000); assert.equal(s.p, 20); assert.notEqual(rond(per([p], "1a").p), 20); assert.equal(serieCours(p, "1j", NOW).g, null);
 });
-test("bouclier : ce qui est échangé n'est pas revenu, et chaque ligne dit ce qu'il reste", () => {
-  const b = suite({ id: "b", classe: "bitcoin", nom: "Bitcoin", quantite: 0.04, prix: 5000000, prixAchat: 2500000, depuis: "2025-06-01", maj: JOUR }, [{ id: "1", d: "2026-12-01", t: "vente", q: 0.004, prix: 5000000, contre: "echange" }, { id: "2", d: "2026-12-02", t: "vente", q: 0.002, prix: 5000000 }]), e = suite({ id: "e", classe: "ethereum", nom: "Ethereum", quantite: null, prix: 200000, prixAchat: null, valeur: null }, [{ id: "3", d: "2026-12-01", t: "achat", q: 0.1, prix: 200000, contre: "echange" }]), r = bouclier(pos(b, e));
-  assert.deepEqual([r.mise, r.recupere, r.part, r.reste, r.surplus], [100000, 10000, 10, 90000, 0]); assert.deepEqual(r.lignes.map((x) => x.p.id), ["b"]); const t = bouclier(pos(etf(), { id: "per", classe: "per", nom: "PER", valeur: 5000, cout: 4000 })); assert.equal(t.mise, 80000, "un contrat sans parts ne fausse pas le total"); assert.equal(per(pos(b, e), "achat").base, 100000, "l'argent échangé n'est pas compté deux fois");
+test("une crypto échangée contre une autre : le même argent n'est pas compté deux fois", () => {
+  const b = suite({ id: "b", classe: "bitcoin", nom: "Bitcoin", quantite: 0.04, prix: 5000000, prixAchat: 2500000, depuis: "2025-06-01", maj: JOUR }, [{ id: "1", d: "2026-12-01", t: "vente", q: 0.004, prix: 5000000, contre: "echange" }, { id: "2", d: "2026-12-02", t: "vente", q: 0.002, prix: 5000000 }]), e = suite({ id: "e", classe: "ethereum", nom: "Ethereum", quantite: null, prix: 200000, prixAchat: null, valeur: null }, [{ id: "3", d: "2026-12-01", t: "achat", q: 0.1, prix: 200000, contre: "echange" }]);
+  assert.equal(per(pos(b, e), "achat").base, 100000);
 });
 test("vendre puis racheter le même jour garde l'ordre noté", () => {
   const a = suite(etf({ prixAchat: 10000 }), [{ id: "1", d: "2026-05-04", t: "vente", q: 10, prix: 15000 }, { id: "2", d: "2026-05-04", t: "achat", q: 10, prix: 16000 }]), e = etatDe(a); assert.equal(e.encaisse, 50000); assert.equal(e.pru, 16000); const b = etatDe({ ...etf({ quantite: null, prixAchat: null, depuis: null }), ops: [{ id: "v", d: "2026-05-04", t: "vente", q: 5, prix: 12000 }, { id: "a", d: "2026-05-04", t: "achat", q: 10, prix: 10000 }] }); assert.equal(b.q, 5); assert.equal(b.encaisse, 10000);

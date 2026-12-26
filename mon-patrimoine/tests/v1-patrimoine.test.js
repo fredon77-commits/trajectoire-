@@ -131,19 +131,6 @@ test("34. l’appli relit son propre tableau : le même patrimoine dans un tél�
   E().actifs = []; poser(); faire("imp-lignes-ok", {}, {}); assert.deepEqual(f(E().actifs), f(avant), "dans un téléphone vide, tout revient");
 });
 
-// --- minimums des plateformes ---------------------------------------------------------------------------------
-const Plan = await import("../app/js/ecrans/plan.js"), { minimums } = await import("../app/js/calculs/repartition.js"), { PLATEFORMES } = await import("../app/js/contenu/plateformes.js"), pf = (i) => PLATEFORMES.find((x) => x.id === i);
-test("36. une petite somme : le minimum connu se dit, celui que l’appli ne connaît pas aussi", () => {
-  const m = (i, o) => minimums(pf(i), { classe: null, montant: 1000, ...o });
-  assert.deepEqual(m("lucya", { enveloppe: "assurance-vie", classe: "obligations" }).sur, [{ quand: "programme", euros: 50, mot: "sur les ETF", dessous: true }]); assert.equal(m("lucya", { enveloppe: "assurance-vie", classe: "obligations", montant: 5000 }).sur[0].dessous, false);
-  const euros = m("lucya", { enveloppe: "assurance-vie", classe: "fonds-euros" }); assert.ok(euros.inconnu && !euros.sur.length && euros.ailleurs[0].euros === 50, "connu pour les ETF, pas pour le fonds en euros"); assert.ok(m("trade-republic", { enveloppe: "pea" }).inconnu);
-  assert.equal(m("yomoni", { enveloppe: "pea", montant: 300000 }).sur[0].dessous, true); assert.deepEqual([m("yomoni", { enveloppe: "pea", ouvert: true }).sur, m("yomoni", { enveloppe: "pea", ouvert: true }).inconnu], [[], false], "un compte déjà ouvert n’a plus de minimum pour commencer");
-  for (const p of PLATEFORMES) for (const x of p.mini || []) { const dit = `${p.bon} ${p.attention}`.replace(/\u00a0|\u202f/g, " "); assert.ok(dit.includes(`${String(x.euros).replace(/\B(?=(\d{3})+$)/, " ")} €`), `${p.nom} : ${x.euros} € doit être dans ses textes`); assert.ok(x.env.every((e) => p.enveloppes.includes(e))); }
-  ouvrirMonde("vide", "patrimoine"); const mienne = (id, nom, classe, enveloppe, plateforme, montant) => ({ id, nom, classe, enveloppe, plateforme, montant, poids: 10, fixe: true, fait: false, actif: null }); M().plan = { montant: 5000, valide: false, perso: true, rythme: "mois", mensuel: 5000, lignes: [mienne("fe", "Fonds en euros", "fonds-euros", "assurance-vie", pf("lucya").nom, 2000), mienne("et", "ETF Monde", "etf", "pea", "Trade Republic", 3000)] }; partir("plan"); const page = nu(Plan.plan());
-  assert.match(page, /Je ne le connais pas pour ce plan chez .*Lucya Cardif/); const l = M().plan.lignes.find((x) => x.nom === "Fonds en euros"); faire("plan-ligne", { v: l.id }, {}); assert.match(feuilleDite(), /Minimum pas connu ici pour ce placement \(50 € par mois sur les ETF\) : vérifie-le avant d’ouvrir/); assert.match(feuilleDite(), /Au moins 1 000 € pour commencer/);
-  M().plan.lignes.push({ ...l, id: "ob", nom: "ETF obligations", classe: "obligations", montant: 1000 }); assert.match(nu(Plan.plan()), /demande au moins 50 € par mois sur les ETF. Avec 10 €, tu peux regrouper plusieurs mois/); partir(); // une feuille restée ouverte garderait un message en attente, et le fichier de test ne finirait pas
-});
-
 // --- ce qui manque se complète, et l'impôt de l'année ----------------------------------------------------------
 const { noterContrat, contratPour, impotAnnee, impotLoyers, noterCharges } = await import("../app/js/calculs/effets.js"), { fiscal, fiscalResume } = await import("../app/js/ecrans/fiscal.js"), { portefeuille } = await import("../app/js/ecrans/portefeuille.js");
 await import("../app/js/ecrans/completer.js"); const { recherche } = await import("../app/js/ecrans/recherche.js"), Mouv = await import("../app/js/calculs/mouvements.js"), { relire: rouvrir } = await import("../app/js/etat.js");
@@ -210,31 +197,26 @@ test("20. un seul endroit, retrouvable depuis Patrimoine, la fiche et la recherc
   partir("recherche"); faire("rech-q", {}, { value: "impot" }); assert.match(nu(recherche()), /Mes ventes et mon impôt de l’année/); faire("rech-q", {}, { value: "" }); partir();
 });
 
-// --- un bien loué : rendement, et le loyer du mois en un geste ---------------------------------------------------
-const { rendementLoyer, loyersAttendus } = await import("../app/js/calculs/rapporte.js"), { mesRevenus } = await import("../app/js/ecrans/rapporte.js"), un = (x) => x === null ? null : Math.round(x * 10) / 10;
+// --- un bien loué : son rendement ---------------------------------------------------
+const { rendementLoyer } = await import("../app/js/calculs/rapporte.js"), { mesRevenus } = await import("../app/js/ecrans/rapporte.js"), un = (x) => x === null ? null : Math.round(x * 10) / 10;
 test("24. le rendement d’un bien loué : brut sur l’achat et les travaux, net charges retirées, et rien d’inventé", () => {
   const r = rendementLoyer(T2note(), JOUR); assert.deepEqual([un(r.brut), un(r.net), r.base, r.loyersDe, r.chargesDe], [5.8, 5.1, 15600000, "notes", "notes"], "9 000 € sur 156 000 €, puis 7 900 €");
   const m = rendementLoyer({ ...T2note(), loyer: 80000, charges: 10000 }, JOUR); assert.deepEqual([m.loyers, m.charges, un(m.brut), un(m.net)], [960000, 120000, 6.2, 5.4], "le loyer du mois passe avant les loyers notés");
   assert.deepEqual([rendementLoyer(T2({ loyer: 75000 }), JOUR).net, rendementLoyer(T2({ loyer: 75000 }), JOUR).manque], [null, ["charges"]]); assert.equal(rendementLoyer(T2({ loyer: 75000, charges: 0 }), JOUR).net, 6); assert.deepEqual(rendementLoyer(T2({ loyer: 75000, cout: null }), JOUR).manque, ["cout", "charges"]);
   assert.equal(rendementLoyer(suite(T2({ depuis: "2026-10-01" }), [{ t: "revenu", montant: 70000, d: "2026-11-05" }]), JOUR).brut, null, "un mois de loyer n’est pas un an de loyers"); assert.equal(rendementLoyer({ ...T2(), classe: "residence" }, JOUR), null); assert.equal(rendementLoyer(suite(T2({ loyer: 75000 }), [{ t: "vente", montant: 18000000, d: JOUR }]), JOUR), null, "vendu");
 });
-test("24. les loyers à confirmer : le mois en cours, le mois d’avant quand on en notait déjà, jamais deux fois", () => {
-  const a = T2({ loyer: 75000 }), mois = (x, j = JOUR) => loyersAttendus([x], j).map((l) => [l.mois, l.date]); assert.deepEqual(mois(a), [["2026-12", JOUR]]); assert.deepEqual(mois(T2()), [], "sans loyer donné, rien à demander");
-  const b = suite(a, [{ t: "revenu", montant: 75000, d: "2026-10-04" }]); assert.deepEqual(mois(b), [["2026-11", "2026-11-30"], ["2026-12", JOUR]]); assert.deepEqual(mois(suite(b, [{ t: "revenu", montant: 74000, d: "2026-12-03" }])), [["2026-11", "2026-11-30"]]); assert.deepEqual(mois(b, "2027-01-02"), [["2026-12", "2026-12-31"], ["2027-01", "2027-01-02"]]); assert.deepEqual(mois(T2({ loyer: 75000, depuis: "2027-03-01" })), []);
-  const lu = Mouv.relireActif({ ...a, loyer: "abc", charges: 12.4 }); assert.deepEqual(["loyer" in lu, lu.charges], [false, 12]);
+test("24. un loyer ou des charges illisibles sont écartés à la relecture", () => {
+  const lu = Mouv.relireActif({ ...T2({ loyer: 75000 }), loyer: "abc", charges: 12.4 }); assert.deepEqual(["loyer" in lu, lu.charges], [false, 12]);
+  assert.deepEqual(Mouv.relireActif(T2({ sansLoyer: ["2026-12", 5, "x"] })).sansLoyer, ["2026-12"]); assert.equal("sansLoyer" in Mouv.relireActif(T2({ sansLoyer: "?" })), false);
 });
 test("24. la fiche d’un logement demande le loyer et les charges, sans « Quantité × prix » ni banque", () => {
   ouvrirMonde("vide", "patrimoine"); partir(); E().actifs = [T2({ maj: auj() }), compteCourant()]; faire("actif-modifier", { v: "t2" }); const f = feuilleDite(); assert.match(f, /Loyer par mois/); assert.match(f, /Charges par mois/); assert.doesNotMatch(f, /Quantité × prix|Banque ou plateforme/);
   saisirNb("ac-loyer", "750"); saisirNb("ac-charges", "95"); faire("ac-ok", {}, {}); assert.deepEqual([E().actifs[0].loyer, E().actifs[0].charges, E().actifs[0].ops], [75000, 9500, undefined], "rien n’est noté en silence");
   partir("actif", { v: "t2" }); const t = nu(Actif.actif()); assert.match(t, /Rendement brut 6 % par an/); assert.match(t, /Rendement net 5,2 % par an/); assert.match(t, /Brut : un an de loyers, divisé par le prix d’achat et les travaux/);
-  toucher(Actif.actif(), "J’ai reçu 750 €"); assert.equal(E().actifs[0].ops.filter((o) => o.t === "revenu").length, 1); assert.equal(E().actifs[1].valeur, 175000, "le loyer arrive sur le seul compte"); partir("actif", { v: "t2" }); assert.doesNotMatch(nu(Actif.actif()), /J’ai reçu/); partir();
+  assert.doesNotMatch(t, /à confirmer|J’ai reçu 750/, "le loyer se note dans le mois, une seule fois"); partir();
   faire("actif-modifier", { v: "t2" }); saisirNb("ac-loyer", ""); saisirNb("ac-charges", ""); faire("ac-ok", {}, {}); assert.deepEqual(["loyer" in E().actifs[0], "charges" in E().actifs[0]], [false, false], "et ça s’efface"); partir();
 });
-test("24. un logement vide : le mois se passe, sans revenir ni rien noter, et ça s’annule", () => {
-  ouvrirMonde("vide", "patrimoine"); partir("rapporte"); E().actifs = [T2({ maj: auj(), loyer: 75000 }), compteCourant()]; toucher(mesRevenus(), "Passer"); assert.doesNotMatch(nu(mesRevenus()), /Loyers? à confirmer/); assert.deepEqual([E().actifs[0].sansLoyer, E().actifs[0].ops, E().actifs[1].valeur], [[auj().slice(0, 7)], undefined, 100000]); partir();
-  assert.deepEqual(Mouv.relireActif(T2({ sansLoyer: ["2026-12", 5, "x"] })).sansLoyer, ["2026-12"]); assert.equal("sansLoyer" in Mouv.relireActif(T2({ sansLoyer: "?" })), false);
-});
-test("24. plusieurs loyers se confirment ensemble, et le rendement se lit dans « Ce que mon argent me rapporte »", () => {
-  ouvrirMonde("vide", "patrimoine"); partir("rapporte"); E().actifs = [T2({ maj: auj(), loyer: 75000, charges: 0 }), T2({ id: "st", nom: "Studio", maj: auj(), loyer: 52000 }), compteCourant()];
-  assert.match(nu(mesRevenus()), /Loyers à confirmer/); faire("loyers-recus", {}); assert.equal(E().actifs[2].valeur, 227000); assert.deepEqual(E().actifs.slice(0, 2).map((a) => a.ops.filter((o) => o.t === "revenu").length), [1, 1]); const t = nu(mesRevenus()); assert.doesNotMatch(t, /Loyers? à confirmer/); assert.match(t, /6 % brut, 6 % net par an/); partir();
+test("24. le rendement se lit dans « Ce que mon argent me rapporte », sans rien redemander", () => {
+  ouvrirMonde("vide", "patrimoine"); partir("rapporte"); E().actifs = [ajouterOp(T2({ maj: auj(), loyer: 75000, charges: 0 }), { id: "l1", t: "revenu", montant: 75000, d: auj() }, { jour: auj() }).a, compteCourant()];
+  const t = nu(mesRevenus()); assert.doesNotMatch(t, /à confirmer/); assert.match(t, /6 % brut, 6 % net par an/); partir();
 });

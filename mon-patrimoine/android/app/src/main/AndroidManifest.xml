@@ -20,6 +20,7 @@
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:resizeableActivity="true"
             android:exported="true">
 
             <intent-filter>
@@ -65,4 +66,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Le rappel mensuel n'a pas besoin d'une alarme à la seconde près : on retire cette autorisation sensible. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+
+    <!-- Savoir si le téléphone a une fenêtre d’écoute, pour montrer ou non le micro de Pépite. Aucune autorisation du micro. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
 </manifest>

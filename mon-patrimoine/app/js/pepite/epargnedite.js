@@ -11,7 +11,7 @@ const debutDe = (m) => (m.cle === moisReel() ? "Ce mois-ci" : `En ${moisNom(m.cl
 const laPaye = (p, m) => `« ${p.nom} »${p.jour ? `, ${leJourDe(p.jour, m)}` : ""}`;
 /** Ce qui est possible maintenant, puis ce qui attend. b : bilanDe(m). */
 export function combien(b, m, { encore = false } = {}) {
-  const mat = eur(b.matelas), x = b.maintenant ?? b.resteAPlacer, y = b.attend || 0, plus = encore ? "encore " : "", garde = b.jusqua ? ` Le reste doit te servir jusqu’à « ${b.jusqua.nom} », ${leJour(b.jusqua.jour)} ${moisNom(b.jusqua.cle)}.` : "";
+  const mat = eur(b.matelas), x = b.maintenant ?? b.resteAPlacer, y = b.attend || 0, plus = encore ? "encore " : "", garde = b.jusqua ? ` Le reste doit te servir jusqu’à « ${b.jusqua.nom} », ${leJour(b.jusqua.jour)} ${moisNom(b.jusqua.cle)}.` : b.sansJour ? ` Je garde de quoi tenir le mois d’après : dis-moi quel jour arrive « ${b.sansJour.nom} » et j’affine.` : "";
   // Un mois préparé d'avance, alors que celui du calendrier est là : rien ne peut partir aujourd'hui.
   if (m.cle > moisReel() && E.mois[moisReel()]) return x + y ? `En ${moisNom(m.cle)}, tu pourras mettre ${eur(x + y)} de côté en gardant ton matelas de ${mat}.${garde}` : "";
   if (x && !y) return `${encore ? "Tu" : `${debutDe(m)}, tu`} peux ${plus}mettre ${eur(x)} de côté en gardant ton matelas de ${mat}.${garde}`;
@@ -29,7 +29,7 @@ export function direEpargne(m, { voulu = 0, fait = false } = {}) {
   if (voulu > 0) return `Non, pas ${eur(voulu)}. ${rien(b)}`;
   return `${b.dejaPlace && !b.trop ? `${eur(b.dejaPlace)} déjà mis de côté. ` : ""}${dit || rien(b)}`;
 }
-const rien = (b) => (b.trop ? `Tu as déjà mis ${eur(b.dejaPlace)} de côté. ${motDuTrop(b)}` : b.dejaPlace ? `Tu as déjà mis ${eur(b.dejaPlace)} de côté : c’est le montant conseillé, ou plus.` : b.jusqua && b.finApres > b.matelas ? `Rien ce mois-ci : ce qui reste doit te servir jusqu’à « ${b.jusqua.nom} », ${leJour(b.jusqua.jour)} ${moisNom(b.jusqua.cle)}, en gardant ton matelas de ${eur(b.matelas)}.` : `Rien ce mois-ci : on protège d’abord ton matelas de ${eur(b.matelas)}.`);
+const rien = (b) => (b.trop ? `Tu as déjà mis ${eur(b.dejaPlace)} de côté. ${motDuTrop(b)}` : b.dejaPlace ? `Tu as déjà mis ${eur(b.dejaPlace)} de côté : c’est le montant conseillé, ou plus.` : b.jusqua && b.finApres > b.matelas ? `Rien ce mois-ci : ce qui reste doit te servir jusqu’à « ${b.jusqua.nom} », ${leJour(b.jusqua.jour)} ${moisNom(b.jusqua.cle)}, en gardant ton matelas de ${eur(b.matelas)}.` : b.sansJour ? `Rien pour l’instant : je garde de quoi tenir le mois d’après. Dis-moi quel jour arrive « ${b.sansJour.nom} » et j’affine.` : `Rien ce mois-ci : on protège d’abord ton matelas de ${eur(b.matelas)}.`);
 /** « 200 euros », répondu à « tu veux toujours garder combien ? » : c’est le matelas, puis la réponse attendue (qui garde la somme : sinon elle redemanderait). */
 export const matelasDit = (a) => (a.nom === "lire" && a.args.quoi === "epargne" && a.args.montant > 0 ? [{ nom: "matelas", args: { montant: a.args.montant } }, a] : a);
 /** Pas encore de matelas : sans lui, aucun chiffre n'est juste. */

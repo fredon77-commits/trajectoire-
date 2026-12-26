@@ -2,7 +2,7 @@
 // Montants en centimes entiers, prix à l'unité en centimes (décimales permises), t en millisecondes, d = "AAAA-MM-JJ".
 //
 // positions(E, { qui = "tous", vue = "tout", cours }) -> une position par actif, sans les dettes.
-//   vue : "tout" (placements, sans compte courant, espèces ni néobanque), "sans-crypto", "crypto", "biens" (placements, logements et objets). cours : ce que rend cours.js, facultatif.
+//   vue : "tout" (placements, sans compte courant, espèces ni néobanque), "crypto", "biens" (placements, logements et objets). cours : ce que rend cours.js, facultatif.
 //   { id, a (l'actif), c (sa classe), nom, nature, groupe, qui, portefeuille (clé), parts (true : quantité × prix),
 //     valeur, quantite, prix, prixJour ("AAAA-MM-JJ" du dernier prix, ou null), pru (prix de revient moyen, ou null),
 //     cout (des parts encore détenues, ou null si inconnu), latent, latentPct, encaisse (gain déjà pris par des ventes), revenus, frais, total (gain total), totalPct,
@@ -12,13 +12,12 @@
 //   cle : "1j" "7j" "1m" "3m" "an" (depuis le 1er janvier) "1a" "5a" "10a" "achat". positions : une seule, un portefeuille, une famille ou tout.
 //   g : gain hors versements, ou null. p : en % de l'argent engagé sur la période, ou null.
 //   depuis : "AAAA-MM-JJ", vrai début du calcul (null si la date d'achat manque). complet : toute la période, pour toutes les lignes.
-//   serie : [{ t, v, g }], v = valeur des lignes suivies à cet instant, g = gain depuis le début. Vide s'il y a moins de deux points.
+//   serie : [{ t, v, g }], v = valeur des lignes suivies à cet instant, g = gain depuis le début, en ligne droite entre deux montants notés. Vide s'il y a moins de deux points.
 //   raison : null, "cours" (pas de prix assez ancien), "recent" (tout a été acheté pendant la période : depuis = premier achat), "date" (date d'achat inconnue), "mise" (prix d'achat inconnu), "partiel" (certaines lignes manquent), "interets" (que des livrets, sans intérêts notés), "vide".
 //   Un prix de départ trop vieux pour la période se dit : raison "cours", depuis = son vrai jour. La courbe finit toujours sur le total de L : une ligne laissée de côté y compte à sa valeur connue, sans gain.
 //   part : 0 à 1, valeur des lignes comptées sur la valeur totale. manquent : [id] des lignes laissées de côté.
 // serieCours(position, cle, maintenant) -> { serie: [{ t, v }], g, p (de combien une part a bougé, en centimes et en %), pru, ops: [{ t, prix, type, q, montant }], depuis, complet, raison } : le prix d'une part, pour la courbe de la fiche.
 // portefeuilles(positions) -> [{ cle, enveloppe, plateforme, qui, nom, valeur, part, positions }], du plus gros au plus petit.
-// bouclier(positions) -> { mise, recupere, part, reste, surplus, lignes: [{ p, mise, recupere, part, reste, surplus }] } : la part de la mise déjà récupérée par des ventes, 0 à 100, ou null. Seulement les placements qui bougent, avec des parts.
 import { classeDe, enPlacement, etatDe, enveloppeDe, clePortefeuille, interetsDedans, fraisAPart, jourDe } from "./mouvements.js";
 import { somme } from "./budget.js";
 
@@ -35,10 +34,13 @@ export function debutDe(cle, maintenant = Date.now()) {
   else { const n = { "1m": 1, "3m": 3, "1a": 12, "5a": 60, "10a": 120 }[cle]; if (!n) return null; d.setDate(1); d.setMonth(d.getMonth() - n); d.setDate(Math.min(jour, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
   return jourDe(d.getTime());
 }
-// Ce que le patrimoine net a pris depuis une période, versements compris : la dernière photo d'avant (ou, à défaut, la plus ancienne), comparée à maintenant. L'écran et Pépite lisent la même.
-export function netDepuis(histo, net, cle, maintenant = Date.now()) {
-  const jour = (d) => +new Date(/^\d{4}-\d\d-\d\d$/.test(d) ? `${d}T00:00` : d), L = (histo || []).map((x) => ({ t: jour(x.d), v: x.net })).filter((x) => x.t < maintenant - 6e4), d0 = debutDe(cle, maintenant), t0 = d0 ? jour(d0) : -Infinity, avant = L.filter((x) => x.t <= t0).pop(), serie = [...(avant ? [{ t: t0, v: avant.v }] : []), ...L.filter((x) => x.t > t0), { t: maintenant, v: net }];
-  return serie.length < 2 ? { g: null, p: null, serie: [], raison: "photo" } : { g: net - serie[0].v, p: null, serie, complet: !!avant || !d0, depuis: L.length ? new Date(serie[0].t) : null, raison: null };
+// La courbe du grand chiffre lui-même, au fil des photos connues (E.histo) : versements, retraits et lignes ajoutées compris. s : ce que rend possede().
+// null si aucune photo n'est assez près du début de la période. Une vieille photo sans les comptes du mois ne se compare pas à un total qui les compte.
+const PRES = { "1m": [3, 8], "3m": [8, 20], an: [8, 20], "1a": [15, 31], "5a": [46, 92], "10a": [46, 92] };
+export function totalDepuis(histo, s, cle, maintenant = Date.now()) {
+  const jour = jourDe(maintenant), seul = !s.comptes.length && !Object.keys(s.duMois).length, L = (histo || []).filter((x) => x.d < jour && (seul || typeof x.comptes === "number")).map((x) => ({ d: x.d, v: x.net + (x.comptes || 0) })), debut = debutDe(cle, maintenant); let i = 0, loin = 0;
+  if (debut) { const [juste, max] = PRES[cle]; i = L.findLastIndex((x) => x.d <= debut); if (i < 0 || ecart(L[i].d, debut) > max) i = L.findIndex((x) => x.d > debut); if (!L[i] || (loin = Math.abs(ecart(L[i].d, debut))) > max) return null; loin = loin > juste; }
+  return L[i] ? { g: s.net - L[i].v, depuis: L[i].d, complet: !!debut && !loin, serie: [...L.slice(i).map((x) => ({ t: ms(x.d), v: x.v })), { t: maintenant, v: s.net }] } : null;
 }
 export const cleRef = (r) => (r?.code ? `${r.type}:${String(r.code).toUpperCase()}` : null);
 
@@ -48,7 +50,8 @@ function pointsDe(a, parts, histo) {
   if (parts) for (const o of a.ops || []) if (["achat", "vente"].includes(o.t) && !o.auto && !o.seul && o.prix > 0) poser(o.d, o.prix);
   if (parts && !a.ops?.length && a.depuis && a.prixAchat) poser(a.depuis, a.prixAchat);
   for (const [d, v] of histo || []) poser(d, v); for (const [d, v] of a.suivi || []) poser(d, v);
-  if (a.maj) poser(a.maj, parts ? a.prix : a.valeur);
+  // La valeur vue ce jour-là : sans les versements, retraits et ventes notés depuis. Sinon un retrait serait compté deux fois, et se lirait comme un gain.
+  if (a.maj) poser(a.maj, parts ? a.prix : Number.isFinite(a.valeur) ? Math.max(0, a.valeur - somme((a.ops || []).filter((o) => !o.initial && o.d > a.maj), (o) => o.dv || 0)) : a.valeur);
   return [...J].sort((x, y) => (x[0] < y[0] ? -1 : 1));
 }
 
@@ -56,9 +59,9 @@ export function positions(E, { qui = "tous", vue = "tout", cours = null } = {}) 
   const premier = E.personnes?.[0]?.id || "";
   return E.actifs.flatMap((brut) => {
     const c = classeDe(brut), crypto = c.groupe === "crypto"; if (c.dette || (qui !== "tous" && (brut.qui || premier) !== qui)) return [];
-    if (vue !== "biens" && !enPlacement(c)) return []; if (vue === "crypto" && !crypto) return []; if (vue === "sans-crypto" && crypto) return [];
+    if (vue !== "biens" && !enPlacement(c)) return []; if (vue === "crypto" && !crypto) return [];
     const m = cours?.[cleRef(brut.ref)], frais = m?.p > 0 && m.d >= (brut.maj || ""), a = frais ? { ...brut, prix: m.p, maj: m.d } : brut, e = etatDe(a), points = pointsDe(a, e.parts, e.parts ? m?.histo : null);
-    return [{ id: a.id, a: brut, c, nom: a.nom || c.nom, nature: c.nature, groupe: c.groupe, qui: a.qui || premier, portefeuille: clePortefeuille(a, premier), parts: e.parts, valeur: e.valeur, quantite: e.q, prix: e.prix, prixJour: a.maj || (e.prix !== null || !e.parts ? points.at(-1)?.[0] : null) || null, pru: e.pru, cout: e.cout, latent: e.latent, latentPct: e.latentPct, encaisse: e.encaisse, revenus: e.revenus, frais: e.frais, total: e.total, totalPct: e.totalPct, mise: e.mise, recupere: e.recupere, echVendu: e.echVendu, echRecu: e.echRecu, inconnue: e.inconnue, depuis: e.depuis, ops: e.ops, points }];
+    return [{ id: a.id, a: brut, c, nom: a.nom || c.nom, nature: c.nature, groupe: c.groupe, qui: a.qui || premier, portefeuille: clePortefeuille(a, premier), parts: e.parts, valeur: e.valeur, quantite: e.q, prix: e.prix, prixJour: a.maj || (e.prix !== null || !e.parts ? points.at(-1)?.[0] : null) || null, pru: e.pru, cout: e.cout, latent: e.latent, latentPct: e.latentPct, encaisse: e.encaisse, revenus: e.revenus, attente: e.attente, frais: e.frais, total: e.total, totalPct: e.totalPct, mise: e.mise, recupere: e.recupere, echVendu: e.echVendu, echRecu: e.echRecu, inconnue: e.inconnue, depuis: e.depuis, ops: e.ops, points }];
   });
 }
 
@@ -67,12 +70,19 @@ const flux = (p) => p.ops.filter((o) => ["achat", "vente"].includes(o.t)).map((o
 const hors = (p) => (interetsDedans(p.a) ? [] : p.ops.filter((o) => o.t === "revenu" || (o.t === "frais" && fraisAPart(p.a))).map((o) => ({ d: o.d, m: o.t === "revenu" ? o.montant || 0 : -(o.montant || 0) })));
 const avant = (d, jour) => !d || d <= jour;
 const parQuantite = (p, jour) => (p.ops.length === 1 && p.ops[0].initial ? (avant(p.ops[0].d, jour) ? p.quantite : 0) : Math.max(0, somme(p.ops.filter((o) => o.q && avant(o.d, jour)), (o) => (o.t === "achat" ? o.q : o.t === "vente" ? -o.q : 0))));
+// Un montant versé sur une ligne avec des parts, sans quantité connue : il compte pour ce montant dès son jour.
+const enAttente = (p, jour) => (p.parts ? somme(p.ops.filter((o) => o.t === "achat" && !o.initial && !(o.q > 0) && avant(o.d, jour)), (o) => o.montant || 0) : 0);
 function valeurA(p, jour, fin) {
   if (jour >= fin) return p.valeur;
   const i = p.points.findLastIndex(([d]) => d <= jour);
   if (i < 0 && garanti(p) && !(p.depuis > jour)) { const [d, v] = p.points[0] || [fin, p.valeur]; return Math.max(0, v - somme(p.ops.filter((o) => o.d > jour && o.d <= d && o.t !== "frais"), (o) => (o.t === "vente" ? -1 : 1) * (o.montant || 0))); }
-  if (i < 0) return p.parts ? 0 : somme(flux(p).filter((f) => f.d && f.d <= jour), (f) => f.m || 0);
-  const [d, v] = p.points[i]; return p.parts ? Math.round(parQuantite(p, jour) * v) : Math.max(0, v + somme(flux(p).filter((f) => f.d && f.d > d && f.d <= jour), (f) => f.m || 0));
+  if (i < 0) return p.parts ? enAttente(p, jour) : somme(flux(p).filter((f) => f.d && f.d <= jour), (f) => f.m || 0);
+  const [d, v] = p.points[i]; return p.parts ? Math.round(parQuantite(p, jour) * v) + enAttente(p, jour) : Math.max(0, v + somme(flux(p).filter((f) => f.d && f.d > d && f.d <= jour), (f) => f.m || 0));
+}
+/** L'argent ajouté et retiré après un jour : ni un gain, ni une perte. Une sortie et une entrée du même jour se compensent, c'est le même argent qui change de ligne. */
+export function apports(L, des, maintenant = Date.now()) {
+  const fin = jourDe(maintenant), J = {}; for (const p of L) if (!SANS_GAIN.includes(p.c.id)) for (const f of flux(p)) if (f.d && f.d > des && f.d <= fin) J[f.d] = (J[f.d] || 0) + (f.m || 0);
+  const V = Object.values(J); return { ajoute: somme(V.filter((x) => x > 0), (x) => x), retire: -somme(V.filter((x) => x < 0), (x) => x) };
 }
 // Le gain accumulé entre deux jours, le premier non compris. Un livret garanti ne gagne que ses intérêts notés : tout autre écart est un versement.
 function gainEntre(p, de, a, fin) {
@@ -95,7 +105,7 @@ const eclaircir = (L, n = 140) => (L.length <= n ? L : L.filter((_, i) => i === 
 const baseAchat = (L) => somme(L, miseDe) - Math.min(somme(L, (p) => p.echRecu || 0), somme(L, (p) => p.echVendu || 0));
 const RIEN = { g: null, p: null, depuis: null, complet: false, serie: [], part: 0, manquent: [], base: null };
 
-// Le premier jour où la moitié de l'argent est suivie. Avec tous, c'est le même pour chaque partie d'un tout : « Sans crypto » et « Crypto » s'additionnent.
+// Le premier jour où la moitié de l'argent est suivie. Avec tous, c'est le même pour chaque partie d'un tout : les parties s'additionnent.
 function communDe(L, cle, maintenant) {
   const debut = debutDe(cle, maintenant); if (!debut) return null; const fin = jourDe(maintenant), V = L.filter((p) => !SANS_GAIN.includes(p.c.id) && !garanti(p)), C = V.map((p) => ({ p, x: departDe(p, debut, TOLERE[cle], fin) })).filter((o) => o.x && !flux(o.p).some((f) => f.m === null && f.d > o.x.d)), T = somme(V, (p) => p.valeur);
   const jours = [...new Set(C.map((o) => o.x.d))].sort(); return jours.find((d) => somme(C.filter((o) => o.x.d <= d), (o) => o.p.valeur) >= T / 2) || jours.at(-1) || null;
@@ -144,11 +154,14 @@ const entree = (p) => p.depuis || p.points[0]?.[0] || jourDe();
 // Des espèces nées d'une vente n'existaient pas avant elle : le même argent était encore dans la ligne vendue.
 const pasEncore = (p, d) => p.c.id === "especes-titres" && !!p.a.compte && p.points.length > 0 && d < p.points[0][0];
 // Une ligne qu'on ne sait pas suivre garde sa première valeur connue avant ce jour-là : elle ne fait pas une fausse marche.
-const plate = (p, d, fin) => (pasEncore(p, d) ? 0 : d >= fin || !p.points.length || p.points[0][0] <= d || (garanti(p) && !(p.depuis > d)) ? (p.depuis > d ? 0 : valeurA(p, p.points.length ? d : fin, fin)) : p.depuis > d ? 0 : p.parts ? Math.round(parQuantite(p, d) * p.points[0][1]) : Math.max(0, p.points[0][1] - somme(flux(p).filter((f) => f.d > d && f.d <= p.points[0][0]), (f) => f.m || 0)));
+const plate = (p, d, fin) => (pasEncore(p, d) ? 0 : d >= fin || !p.points.length || p.points[0][0] <= d || (garanti(p) && !(p.depuis > d)) ? (p.depuis > d ? 0 : valeurA(p, p.points.length ? d : fin, fin)) : p.depuis > d ? 0 : p.parts ? Math.round(parQuantite(p, d) * p.points[0][1]) + enAttente(p, d) : Math.max(0, p.points[0][1] - somme(flux(p).filter((f) => f.d > d && f.d <= p.points[0][0]), (f) => f.m || 0)));
 function tracer(L, debut, fin, maintenant, achat, fige, autres = []) {
   const J = eclaircir([...new Set([debut, ...[...L, ...autres].flatMap((p) => [...p.points.map(([d]) => d), ...p.ops.map((o) => o.d)]), fin].filter((d) => d && d >= debut && d <= fin))].sort()); if (J.length < 2) return [];
   const dedans = (p, d) => !achat || (garanti(p) && !p.depuis) || entree(p) <= d, gain = (p, d) => (fige?.has(p) ? 0 : achat ? totalDe(p) - gainEntre(p, d, fin, fin) : gainEntre(p, debut, d, fin));
-  return J.map((d) => { const X = L.filter((p) => dedans(p, d)); return { t: d === fin ? maintenant : ms(d), v: somme(X, (p) => valeurA(p, d, fin)) + somme(autres, (p) => plate(p, d, fin)), g: somme(X, (p) => gain(p, d)) }; });
+  // Entre deux montants notés, le gain avance en ligne droite : une maison réévaluée au bout de dix ans n'a pas pris toute sa valeur ce jour-là.
+  const sus = new Map(L.map((p) => [p, [...new Set([achat && entree(p) > debut ? entree(p) : debut, ...p.points.map(([d]) => d).filter((d) => d > debut && d < fin), fin])].sort()]));
+  const suivi = (p, d) => { const D = sus.get(p), i = D.findLastIndex((x) => x <= d), a = D[i], b = D[i + 1]; if (!a || !b || a === d) return gain(p, d); const x = gain(p, a); return x + Math.round(((gain(p, b) - x) * (ms(d) - ms(a))) / (ms(b) - ms(a))); };
+  return J.map((d) => { const X = L.filter((p) => dedans(p, d)); return { t: d === fin ? maintenant : ms(d), v: somme(X, (p) => valeurA(p, d, fin)) + somme(autres, (p) => plate(p, d, fin)), g: somme(X, (p) => suivi(p, d)) }; });
 }
 
 export function serieCours(p, cle, maintenant = Date.now()) {
@@ -165,9 +178,4 @@ export function portefeuilles(L) {
   const T = somme(L, (p) => p.valeur), G = {};
   for (const p of L) { const e = enveloppeDe(p.a); (G[p.portefeuille] ??= { cle: p.portefeuille, enveloppe: e, plateforme: p.a.plateforme || "", qui: p.qui, nom: NOMS[e] || NOMS.autre, valeur: 0, part: 0, positions: [] }).positions.push(p); G[p.portefeuille].valeur += p.valeur; }
   return Object.values(G).map((g) => ({ ...g, part: T ? (g.valeur / T) * 100 : 0 })).sort((a, b) => b.valeur - a.valeur);
-}
-// Une crypto échangée contre une autre n'est pas revenue en euros : ni sa vente ni son achat ne comptent. lignes : le même calcul ligne par ligne, du plus récupéré au moins.
-export function bouclier(L) {
-  const dire = (mise, recupere) => ({ mise, recupere, part: mise > 0 ? Math.min(100, (recupere / mise) * 100) : null, reste: Math.max(0, mise - recupere), surplus: Math.max(0, recupere - mise) }), lignes = L.filter((p) => p.parts && p.mise && p.nature === "variable").map((p) => ({ p, ...dire(p.mise - (p.echRecu || 0), p.recupere - (p.echVendu || 0)) })).filter((x) => x.mise > 0).sort((a, b) => b.part - a.part);
-  return { ...dire(somme(lignes, (x) => x.mise), somme(lignes, (x) => x.recupere)), lignes };
 }

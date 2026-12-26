@@ -15,6 +15,10 @@ const DEBUT = "^(?:(?:et|alors|bon|dis|pepite|stp|svp|je veux|j aimerais|je voud
 // Le mot tel que la personne l'a écrit, accents compris.
 const nu = (x) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), ecrit = (nom, phrase) => nom.split(" ").map((w) => (String(phrase).match(/\p{L}+|\d+/gu) || []).find((v) => nu(v) === w) || w).join(" ");
 
+const net = (v) => (v % 100 ? (v / 100).toFixed(2).replace(".", ",") : String(v / 100)); // 19650 : « 196,50 »
+const DEUX = /^\s*(?:(?:le|la|les|mon|ma|mes|du|des)\s+|l['’]\s*|de\s+la\s+|de\s+l['’]\s*)?(\p{L}[\p{L}' ’-]{2,24}?)\s+(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:€|euros?)?\s+(?:et|puis|plus)\s+(?:encore\s+)?(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:€|euros?)?(\s+(?:hier|avant[- ]hier|aujourd['’]hui|ce\s+matin|ce\s+midi|ce\s+soir))?\s*[.!]*$/iu;
+const ENTRE = /^\s*(?:(?:le|la|les|mon|ma|mes|du|des)\s+|l['’]\s*|de\s+la\s+|de\s+l['’]\s*)?(\p{L}[\p{L}' ’-]{2,24}?)\s*:?\s+entre\s+(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:€|euros?)?\s+et\s+(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:€|euros?)?(?:\s+(?:par|chaque|ce)\s+mois(?:[- ]ci)?)?\s*[.!]*$/iu;
+
 /* --- un but et une date : « crée un objectif canapé 900 balles pour avril », « combien mettre de côté par mois pour avoir 900 euros en avril » --- */
 const BUT = new RegExp(`${DEBUT}(?:cree\\w*|ajoute\\w*|mets?|fais|fixe\\w*|note|lance|ouvre) (?:moi )?(?:un |mon |une )?(?:objectif|projet|cagnotte|tirelire|but)(?: (?:de |d |pour )?(?:un |une |le |la |mon |ma )?([a-z][a-z ]{2,24}?))?(?: (?:de|a))? ${N} (?:pour|en|avant|d ici|fin) (?:le mois d |le mois de |debut |fin |d )?(${MOIS.join("|")})\\b`);
 const PAR_MOIS = new RegExp(`\\b(?:combien|cb)\\b.*\\b(?:mettre|mets|epargner|economiser|garder)\\b.*\\b(?:par mois|chaque mois|tous les mois)\\b.*\\b(?:pour|afin d) (?:avoir |atteindre |arriver a |reunir )?${N} (?:pour|en|avant|d ici) (?:le mois d |le mois de |debut |fin |d )?(${MOIS.join("|")})\\b`);
@@ -135,6 +139,14 @@ export function vecu(s, phrase, E) {
   // « Mets pas encore la maison de maman » : ne rien faire, et le dire
   if (/^(?:non |alors |et |bon )*(?:ne |n )?(?:mets?|note|ajoute|rajoute|compte|inscris|enregistre|rentre)\w* (?:surtout )?pas (?:encore |tout de suite |maintenant )/.test(s)) return dire("D’accord, je ne note rien pour l’instant. Dis-le-moi quand ce sera le moment.");
   if (/^(?:(?:passe|mets?|change|monte|augmente|baisse|modifie)\w* )(?:mon |l |ton )?objectif\b/.test(s)) return dire("Je n’ai pas d’objectif d’épargne à régler, je ne veux pas te faire croire le contraire. Ce que je peux faire : noter ce que tu as sur ton livret, ou calculer combien mettre de côté par mois si tu me donnes une somme et une date.", { essais: ["Combien mettre de côté par mois pour avoir 1000 euros en juin ?"], suites: ["epargner-pour-projet"] });
+  // « Non, c'est compris dans les 4200 » : rien de plus à noter
+  if (/^(?:(?:non|nan|mais|ben|bah|si|oui|ah) )*(?:(?:c|ca|il|elle|ils|elles|tout) )?(?:(?:est|sont) )?(?:deja )?(?:compris\w*|inclus\w*|comptee?s?) (?:dedans|(?:dans|avec) (?:les |la |le |l |mes |mon |ma )?[a-z0-9 ]{1,20})$/.test(s)) return dire("D’accord, c’est déjà compté : je ne note rien de plus.");
+  // « Loyer 600 et 45 », « l'épicerie 164 et 32 » : un seul nom, deux sommes. Aucune ne se perd, et l'addition se confirme.
+  if ((x = DEUX.exec(phrase)) && !/\b(?:combien|cb|entre|livret|ldds?|lep|pea|per|pel|cto|jour|mois|an|ans|annee|le|la|les|du|des|au|aux|en|et|ou|de|a|pas|suis|est|ai|as|sur|par|vers|dans|plus|moins|taux|part\w*|action\w*|numero|code)\b/.test(nu(x[1]))) {
+    const c = [x[2], x[3]].map((y) => Math.round(parseFloat(y.replace(",", ".")) * 100)), t = c[0] + c[1], nom = haut(x[1].trim()), quand = x[4] || ""; if (c[0] > 0 && c[1] > 0) return dire(`« ${nom} », ${eur(c[0])} et ${eur(c[1])} : ça fait ${eur(t)} en tout ?`, { essais: [`${nom} ${net(t)} euros${quand}`, `${nom} ${net(c[0])} euros${quand}`] });
+  }
+  // « Courses entre 20 et 30 » : l'appli garde un seul montant
+  if ((x = ENTRE.exec(phrase)) && !/\b(?:combien|cb|virement|difference|ecart|age|mois|ans?|livret|ldds?|lep|pea|per|pel|cto|est|ai|le|du|des|au|en|et|de|a|pas|taux|jour|mets?|note|ajoute|coute\w*)\b/.test(nu(x[1]))) { const c = [x[2], x[3]].map((y) => Math.round(parseFloat(y.replace(",", ".")) * 100)), nom = haut(x[1].trim()); if (c[0] > 0 && c[1] > c[0]) return dire(`Pour « ${nom} », je garde un seul montant. Le plus haut est le plus prudent. Tu prends lequel ?`, { essais: [`${nom} ${net(c[1])} euros`, `${nom} ${net(c[0])} euros`] }); }
   // « Effacez la ligne Orange » : ce nom n'est pas noté, une autre ligne lui ressemble
   if (m && !/\d/.test(s) && (x = /^(?:\w+ )?(?:efface|supprime|enleve|retire|vire)\w* (?:donc |moi )?(?:la |le |ma |mon )(?:ligne|charge|depense) ([a-z]{4,20})\b/.exec(s))) { const T = trouverLignes(x[1], m); if (T.length === 1 && !serrer(T[0].x.nom).includes(serrer(x[1]))) return dire(`Je n’ai pas de ligne « ${haut(x[1])} ». La plus proche est « ${T[0].x.nom} », ${eur((T[0].l === "depenses" ? T[0].x.budget : T[0].x.montant) || 0)}. C’est elle ?`, { essais: [`Supprime ${T[0].x.nom}`] }); }
   return null;

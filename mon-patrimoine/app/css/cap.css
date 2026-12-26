@@ -30,22 +30,22 @@ h1 { font-size: 29px; line-height: 1.12; font-weight: 600; } h2 { font-size: 24p
 .parle p { background: var(--creux); } .bande .parle p { background: var(--deep-2); color: var(--sur-deep); }
 
 /* patrimoine : filtres, chiffre, courbe, périodes, vues */
-.bande .p-filtre button { min-height: 62px; border-radius: 14px; background: var(--deep-2); color: var(--sur-deep); box-shadow: none; } .bande .p-filtre small { font-weight: 600; } .bande .p-filtre .plus { color: #8FE0B1 !important; } .bande .p-filtre .moins { color: #FFB3A8 !important; } .bande .p-filtre [aria-checked="true"] { background: var(--corail); color: var(--sur-corail); } .bande .p-filtre [aria-checked="true"] small { color: var(--sur-corail) !important; }
-.bande .pt-tete > *:not(.trajet) { margin-inline: 0; } .bande .pt-tete .trajet { margin-inline: -16px; } .bande .pt-tete .trajet figcaption { padding-inline: 16px; } .bande .s-lu { inset: 0 0 auto; } .s-lu b { font-size: 40px; } .pt-tete .nul, .pt-tete .p-gain b:not([class]) { color: var(--sur-deep); } .pt-tete .t-bout, .pt-tete .t-doigt circle { stroke: var(--sur-deep); }
+
+.bande .pt-tete > *:not(.trajet) { margin-inline: 0; } .bande .p-courbe > *:not(.trajet, .periodes) { margin-inline: 0; } .bande .pt-tete .trajet { margin-inline: -16px; } .bande .pt-tete .trajet figcaption { padding-inline: 16px; } .bande .s-lu { inset: 0 0 auto; } .s-lu b { font-size: 40px; } .pt-tete .nul, .pt-tete .p-gain b:not([class]) { color: var(--sur-deep); } .pt-tete .t-bout, .pt-tete .t-doigt circle { stroke: var(--sur-deep); }
 .periodes { gap: 5px; } .periodes button { background: var(--creux); font-weight: 600; border-radius: 13px; } .bande .pt-tete .periodes { margin: 14px 0 0; } .pt-tete .periodes button { background: var(--deep-2); color: var(--sur-deep); } .pt-tete .periodes .vide { color: var(--deep-d); } .pt-tete .periodes [aria-checked="true"] { background: var(--corail); color: var(--sur-corail); }
-.p-vues { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; margin-top: 12px !important; border: 0; } .p-vues button, .p-vues.faits span { min-height: 62px; padding: 9px 6px; border-radius: 14px; background: var(--deep-2); color: var(--sur-deep); } .p-vues button + button, .p-vues.faits span + span { border: 0; } .p-vues b { font: 600 15.5px var(--sans); } .p-vues [aria-checked="true"] { background: var(--corail); color: var(--sur-corail); } .p-vues [aria-checked="true"] small { color: inherit; } .p-vues [aria-checked="true"]::after { display: none; }
-.empile { height: 26px; } .familles .empile { height: 26px; } .bande .p-vide { margin-block: 16px 4px !important; }
+
+.empile { height: 26px; } .bande .p-vide { margin-block: 16px 4px !important; }
 
 /* les cartes : un fond doux quand elles disent quelque chose, aucune boîte quand elles listent */
 .carte { background: var(--panneau); border-radius: 14px; }
-.carte:where(:not(.liste, .familles, .rangs, .ranges, .rangs-r, .sv-liste, .volet, .imp-groupe, .sv-contrat, .vers-pf, .bouclier, .fc-resume, .dets, .place, .msg, .sujet, .medailles, .mia, .ac-valeur, .vendus, .meteo-a, .plan-resume, .projet)) { --creux: var(--fond); --carte: var(--fond); }
+
 :root[data-theme="dark"] .carte { --carte: #22323A; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .carte { --carte: #22323A; } }
-.carte:is(.liste, .familles, .rangs, .ranges, .rangs-r, .sv-liste, .volet, .imp-groupe, .sv-contrat, .vers-pf, .bouclier, .fc-resume, .place, .msg, .sujet, .medailles, .mia, .ac-valeur, .vendus, .meteo-a, .plan-resume, .projet), .f-corps .carte:is(.liste, .familles, .rangs, .ranges, .rangs-r, .sv-liste, .volet, .vers-pf) { background: none; border-radius: 0; padding: 0; }
-.carte:is(.liste, .rangs, .ranges, .rangs-r, .sv-liste, .imp-groupe, .sv-contrat, .vers-pf, .bouclier, .fc-resume, .sujet, .msg, .medailles, .mia, .vendus, .plan-resume, .projet, .place) { border-block: 1px solid var(--trait); } .carte:is(.liste, .rangs, .ranges, .rangs-r, .sv-liste, .imp-groupe, .sv-contrat, .vers-pf, .bouclier, .fc-resume, .sujet, .msg, .medailles, .mia, .vendus, .plan-resume, .projet, .place) + .carte:is(.liste, .rangs, .ranges, .rangs-r, .sv-liste, .imp-groupe, .sv-contrat, .vers-pf, .bouclier, .fc-resume, .sujet, .msg, .medailles, .mia, .vendus, .plan-resume, .projet, .place) { margin-top: -17px; } .carte.familles { border-bottom: 1px solid var(--trait); }
-.carte:is(.vers-pf, .bouclier, .fc-resume, .place, .sujet, .msg, .plan-resume, .projet, .medailles, .mia, .vendus, .sv-contrat, .imp-groupe) { padding-block: 14px; } .volets { gap: 0; } .liste-cartes { gap: 16px; } .p-haut + .carte.medailles { border-top: 0; margin-top: -6px; }
+.carte:is(.liste, .rangs, .rangs-r, .sv-liste, .volet, .imp-groupe, .vers-pf, .fc-resume, .place, .msg, .sujet, .medailles, .mia, .ac-valeur, .vendus, .plan-resume), .f-corps .carte:is(.liste, .rangs, .rangs-r, .sv-liste, .volet, .vers-pf) { background: none; border-radius: 0; padding: 0; }
+.carte:is(.liste, .rangs, .rangs-r, .sv-liste, .imp-groupe, .vers-pf, .fc-resume, .sujet, .msg, .medailles, .mia, .vendus, .plan-resume, .place) { border-block: 1px solid var(--trait); } .carte:is(.liste, .rangs, .rangs-r, .sv-liste, .imp-groupe, .vers-pf, .fc-resume, .sujet, .msg, .medailles, .mia, .vendus, .plan-resume, .place) + .carte:is(.liste, .rangs, .rangs-r, .sv-liste, .imp-groupe, .vers-pf, .fc-resume, .sujet, .msg, .medailles, .mia, .vendus, .plan-resume, .place) { margin-top: -17px; }
+.carte:is(.vers-pf, .fc-resume, .place, .sujet, .msg, .plan-resume, .medailles, .mia, .vendus, .imp-groupe) { padding-block: 14px; } .volets { gap: 0; } .liste-cartes { gap: 16px; } .p-haut + .carte.medailles { border-top: 0; margin-top: -6px; }
 .carte.volet { border-top: 1px solid var(--trait); } .volets > .carte.volet:last-child { border-bottom: 1px solid var(--trait); }
-.carte.carte:is(.liste, .familles, .rangs, .ranges, .rangs-r, .sv-liste, .volet, .imp-groupe, .sv-contrat, .vers-pf, .bouclier, .fc-resume, .place, .msg, .sujet, .medailles, .mia, .ac-valeur, .vendus, .meteo-a, .plan-resume, .projet), .f-corps .carte.carte:is(.liste, .familles, .rangs, .ranges, .rangs-r, .sv-liste, .volet, .vers-pf) { --carte: var(--panneau); --creux: var(--panneau); }
-.f-rang > .liste, .solde-fige { background: var(--creux); }
+.carte.carte:is(.liste, .rangs, .rangs-r, .sv-liste, .volet, .imp-groupe, .vers-pf, .fc-resume, .place, .msg, .sujet, .medailles, .mia, .ac-valeur, .vendus, .plan-resume), .f-corps .carte.carte:is(.liste, .rangs, .rangs-r, .sv-liste, .volet, .vers-pf) { --carte: var(--panneau); --creux: var(--panneau); }
+.solde-fige { background: var(--creux); }
 .barre { height: 6px; background: var(--trait); } .env .barre { height: 5px; } .barre.double u { top: -4px; height: 14px; }
 
 .ac-valeur > *:not(.ac-courbe) { margin-inline: 0; } .ac-courbe > .ac-per { padding-inline: 0; } .ac-courbe .periodes { margin-inline: 0; } .ac-courbe .trajet { margin-inline: -16px; }
@@ -71,7 +71,7 @@ h1 { font-size: 29px; line-height: 1.12; font-weight: 600; } h2 { font-size: 24p
 
 /* listes de gestes, groupes, questions : des lignes aussi */
 .liste-gestes { padding: 0; border-radius: 0; background: none; border-block: 1px solid var(--trait); } .groupes, .faq { gap: 0; border-top: 1px solid var(--trait); } .grp, .faq details { border-radius: 0; background: none; border-bottom: 1px solid var(--trait); } .grp { padding: 14px 0; } .faq summary { padding: 12px 0; } .faq details > div { padding: 0 0 16px; }
-.reponse, .famille, .outil, .classe, .vers, .ex { border-radius: 14px; } .mosaique { border-radius: 14px; } .me-ciel { background: var(--deep); }
+.reponse, .famille, .outil, .classe, .vers, .ex { border-radius: 14px; }
 .graphe .c1 { stroke: var(--l1); } .graphe .c2 { stroke: var(--l2); } .graphe .c3 { stroke: var(--l3); } .graphe .f1 { fill: var(--l1); } .graphe .f2 { fill: var(--l2); } .graphe .f3 { fill: var(--l3); } .graphe :is(figcaption, .infobulle) .s1 { background: var(--l1); } .graphe :is(figcaption, .infobulle) .s2 { background: var(--l2); } .graphe :is(figcaption, .infobulle) .s3 { background: var(--l3); } .graphe .c2 { stroke-dasharray: 5 5; }
 
 /* la barre du bas : un trait corail sur la page ouverte */
@@ -79,11 +79,11 @@ h1 { font-size: 29px; line-height: 1.12; font-weight: 600; } h2 { font-size: 24p
 
 /* Pépite garde son or */
 .pep .chat-saisie .saisie { background: var(--creux); } .pep .chat-saisie .saisie:focus { background: var(--fond); }
-.idee { background: var(--or-f); box-shadow: none; --creux: var(--fond); } .piece-or > i { box-shadow: 0 0 0 3px #EDB23A, 0 0 0 7px var(--fond), 0 8px 14px 2px rgb(138 91 0 / .16); }
+.idee { background: var(--or-f); box-shadow: none; --creux: var(--fond); } 
 .feuille { background: var(--carte); } .f-tete h2 { font-size: 25px; } .scene { background: var(--deep); } .scene > small { color: var(--deep-d); }
 .intro .carte-reste.mini, .i-haut .carte-reste { padding: 20px; }
 
-@media (min-width: 700px) { .bande, .page-com > .tete-mois:first-child, .page-plus > .p-haut:first-child, .page-placer > h1:first-child { margin-inline: -24px; padding-inline: 24px; } .bande.puces.glisse { margin-inline: -24px; padding-inline: 24px; } }
+@media (min-width: 600px) { .bande, .page-com > .tete-mois:first-child, .page-plus > .p-haut:first-child, .page-placer > h1:first-child { margin-inline: -24px; padding-inline: 24px; } .bande.puces.glisse { margin-inline: -24px; padding-inline: 24px; } }
 @media (max-width: 345px) { .periodes { gap: 3px; } .titre-bloc h2, h2 { font-size: 22px; } }
 .collant.abo-achat { display: grid; gap: 8px; padding-top: 12px; background: var(--fond); border-top: 1px solid var(--trait); } .abo-achat p { margin: 0; font-size: 14px; line-height: 1.35; text-align: center; color: var(--doux); text-wrap: balance; }
 .choix-raison { display: grid; gap: 8px; } .choix-raison .puce { width: 100%; min-height: 48px; justify-content: flex-start; text-align: left; } .signale { display: inline-flex; align-items: center; gap: 6px; color: var(--doux); }
@@ -95,3 +95,14 @@ h1 { font-size: 29px; line-height: 1.12; font-weight: 600; } h2 { font-size: 24p
 .pep .chat-fil { padding-top: 18px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18px); mask-image: linear-gradient(to bottom, transparent, #000 18px); }
 .pep .bot > .btn { justify-content: flex-start; text-align: left; text-wrap: wrap; }
 .pep .bot > .btn.creux { padding-left: 0; } .ac-vide { margin: 14px 0 8px; }
+a.aide { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+
+/* retours de la deuxième vague d'essais (tablettes, ordinateurs, petits écrans) */
+.carte .saisie:not(:focus), .carte .euro:not(:focus-within):not(.faux), .f-corps .saisie:not(:focus), .f-corps .euro:not(:focus-within):not(.faux) { background: var(--fond); border-color: var(--trait); }
+.f-non { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--rouge-f); color: var(--rouge-t); font-weight: 600; font-size: 15px; line-height: 1.3; } .f-non svg { flex: none; margin-top: 1px; }
+main:has(> section > .collant) { display: flex; flex-direction: column; } main:has(> section > .collant) > section { flex: 1; }
+.pt-suite { display: grid; gap: 16px; } @media (max-width: 599px) { .pt-suite > .vers-pf + .vers-pf { margin-top: -17px; } }
+@media (max-width: 345px) { .etape { flex-wrap: wrap; } .etape .e-nom { flex-basis: calc(100% - 62px); } .etape .etat { margin-left: 60px; } .gestes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gestes button { font-size: 13px; padding-inline: 4px; } }
+/* La visite, petit écran ou texte agrandi : quatre lignes courtes, l’état à droite, pour que le titre et le bouton restent visibles. */
+.mini-etapes .etape { flex-wrap: nowrap; } .mini-etapes .etape .e-nom { flex-basis: 0; } .mini-etapes .etape .etat { margin-left: auto; }
+@media (max-width: 340px) { .mini-etapes .etape { gap: 8px; padding: 7px 0; } .mini-etapes .pastille { width: 32px !important; height: 32px !important; } .mini-etapes .etape .etat { padding: 6px 9px; font-size: 13px; } .mini-etapes .e-nom b { font-size: 15px; } }

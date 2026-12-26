@@ -8,11 +8,29 @@ export function finCredit(reste, mensualite, taux, jour = new Date()) {
   const n = t ? -Math.log(1 - (reste * t) / mensualite) / Math.log(1 + t) : reste / mensualite, mois = Math.max(1, Math.ceil(n - 1e-9));
   return { mois, interets: taux === null || taux === undefined ? null : Math.max(0, Math.round(n * mensualite - reste)), fin: new Date(jour.getFullYear(), jour.getMonth() + mois, 1), jamais: false };
 }
+/** Quand ce crédit finit, dit pareil par sa fiche et par Pépite. L'année que la personne a donnée d'abord. Sinon une date calculée, avec le taux seulement : sans lui, elle serait fausse de plusieurs mois.
+ * -> { quand: "2031" ou "mars 2031", annee, mois } ; { jamais: true } si la mensualité ne couvre pas les intérêts ; { manque: "le taux…" } si on ne peut pas le dire. */
+export function finDite(a, jour = new Date()) {
+  const taux = tauxDe(a.taux, a), f = finCredit(a.valeur || 0, a.mensualite, taux, jour); if (f.jamais && taux !== null) return { jamais: true }; if (a.fin >= jour.getFullYear()) return { quand: `${a.fin}`, annee: true, mois: null };
+  return taux !== null && f.mois ? { quand: f.fin.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }), annee: false, mois: f.mois } : { manque: a.mensualite ? "le taux, ou la dernière année" : "la mensualité et le taux, ou la dernière année" };
+}
+// Un prêt entre proches sans taux écrit est à 0 %, comme un découvert ou un impôt à payer : tout ce qui est payé fait baisser la dette. Pour les autres crédits, un taux vide reste inconnu : null.
+const SANS_INTERET = ["pret-familial", "impots-dus", "decouvert"];
+export const tauxDe = (taux, a) => (typeof taux === "number" ? taux : SANS_INTERET.includes(a.classe) ? 0 : null);
 // Une mensualité paie d'abord les intérêts, puis l'assurance si on la connaît. Seul le reste rembourse le capital. null : taux inconnu.
 export function partCapital(reste, mensualite, taux, assurance = 0) {
   if (typeof taux !== "number" || !(reste > 0) || !(mensualite > 0)) return null;
   const interets = Math.round((reste * taux) / 1200), capital = Math.min(reste, Math.max(0, mensualite - interets - (assurance || 0))); return { interets, capital, reste: reste - capital };
 }
+/** Ce qu'il doit rester d'un crédit aujourd'hui, si toutes les mensualités sont passées depuis la dernière fois. Une proposition, jamais écrite sans la personne.
+ * auPlus : sans taux, je ne sais pas ce qui part en intérêts, donc on a remboursé au plus cette somme. -> { mois, reste, rembourse, auPlus } ou null */
+export function resteProbable(a, jour) {
+  const depuis = a.maj || a.suivi?.at(-1)?.[0], du = a.valeur || 0; if (!depuis || !(a.mensualite > 0) || !(du > 0) || depuis >= jour) return null;
+  const mois = (+jour.slice(0, 4) - +depuis.slice(0, 4)) * 12 + +jour.slice(5, 7) - +depuis.slice(5, 7) - (jour.slice(8) < depuis.slice(8) && !finDeMois(jour) ? 1 : 0); if (mois < 1) return null;
+  const taux = tauxDe(a.taux, a); let reste = du; for (let i = 0; i < mois && reste > 0; i++) reste = taux === null ? Math.max(0, reste - a.mensualite) : partCapital(reste, a.mensualite, taux, a.assurance || 0).reste;
+  return reste < du ? { mois, reste, rembourse: du - reste, auPlus: taux === null } : null;
+}
+const finDeMois = (j) => new Date(Date.UTC(+j.slice(0, 4), +j.slice(5, 7), 0)).getUTCDate() === +j.slice(8);
 // Le gain pris par chaque vente : { id de la vente : centimes, ou null si le prix d'achat manque }. Une ligne suivie en euros n'a de gain que si la personne a dit ce que la part vendue avait coûté.
 export function gainsVentes(ops, parts) {
   const R = {}; if (!parts) { for (const o of ops) if (coutVendu(o) !== null) R[o.id] = (o.montant || 0) - coutVendu(o); return R; } let avant = 0;
@@ -28,17 +46,4 @@ export function eclaircir(S, n = 180) {
     const b = T.reduce((m, x) => (x.v < m.v ? x : m)), k = T.reduce((m, x) => (x.v > m.v ? x : m)); L.push(...(b === k ? [b] : b.t < k.t ? [b, k] : [k, b]));
   }
   return [...L, dernier];
-}
-// Rectangles d'une mosaïque, les plus carrés possible. La surface suit la valeur.
-export function carreler(L, W = 100, H = 70) {
-  const T = L.reduce((t, x) => t + x.valeur, 0), R = [], A = [...L].sort((a, b) => b.valeur - a.valeur).map((x) => ({ x, s: (x.valeur / T) * W * H }));
-  let x = 0, y = 0, w = W, hh = H;
-  const total = (B) => B.reduce((t, b) => t + b.s, 0), pire = (B, c) => { const s = total(B), S = B.map((b) => b.s), M = Math.max(...S), m = Math.min(...S); return Math.max((c * c * M) / (s * s), (s * s) / (c * c * m)); };
-  while (A.length) {
-    const c = Math.min(w, hh), B = [A.shift()]; while (A.length && pire([...B, A[0]], c) <= pire(B, c)) B.push(A.shift());
-    const e = total(B) / c; let k = 0;
-    for (const b of B) { const l = b.s / e; R.push(w >= hh ? { ...b.x, x, y: y + k, w: e, h: l } : { ...b.x, x: x + k, y, w: l, h: e }); k += l; }
-    if (w >= hh) { x += e; w -= e; } else { y += e; hh -= e; }
-  }
-  return R;
 }

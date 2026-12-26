@@ -20,10 +20,11 @@ test("N1-1 : une paye dite pendant les comptes est un revenu, le solde ne bouge 
   assert.equal(payeDite("je touche plus 1450"), "je touche plus 1450");
 });
 
-test("N1-2 : une dépense écrite pendant « je les range où ? » est une autre dépense, la première attend toujours", async () => {
+// Essais simulés de décembre 2026 : une question meurt dès qu'on parle d'autre chose, sauf « et… » qui continue la même liste. Ce qui n'est pas noté est dit.
+test("N1-2 : une dépense écrite pendant « je les range où ? » est une autre dépense, et la première est rendue", async () => {
   const L = [["35 de restaurant hier", "Restaurant 35"], ["35 de resto hier", "Restaurant 35"], ["jai mis 35e d'essence", "Essence 35"], ["j'ai payé 35 d'essence", "Essence 35"], ["restaurant 35 hier", "Restaurant 35"], ["courses 35 ce matin", "Courses 35"], ["35 de courses déjà payé", "Courses 35"], ["et j'ai payé 35 euros de resto", "Restaurant 35"], ["resto 35 déjà payé", "Restaurant 35"]];
-  for (const [q, a] of L) { const f = ouvre(), r = await dis(f, ["j'ai payé 60 de chaussures", q]); assert.match(r, /C’est noté 35 €.*60 € pour « Chaussures », je les range où/, q); await f.dit("autres dépenses"); assert.deepEqual(toutes().slice(-2).sort(), [a, "Autres dépenses Chaussures 60"].sort(), q); }
-  await dis(ouvre(), ["clopes 12,50", "payé", "jai mis 40e d'essence", "autres dépenses"]); assert.deepEqual(toutes(), ["Courses 42", "Essence 40", "Autres dépenses Clopes 12.5"]);
+  for (const [q, a] of L) { const f = ouvre(), r = await dis(f, ["j'ai payé 60 de chaussures", q]); const et = /^et /.test(q); assert.match(r, et ? /C’est noté 35 €.*60 € pour « Chaussures », je les range où/ : /^Je n’ai pas noté « Chaussures »\. C’est noté 35 €/, q); if (et) await f.dit("autres dépenses"); assert.deepEqual(toutes().slice(et ? -2 : -1).sort(), et ? [a, "Autres dépenses Chaussures 60"].sort() : [a], q); }
+  await dis(ouvre(), ["clopes 12,50", "payé", "et jai mis 40e d'essence", "autres dépenses"]); assert.deepEqual(toutes(), ["Courses 42", "Essence 40", "Autres dépenses Clopes 12.5"]);
   await dis(ouvre("couple"), ["j'ai payé 45 euros de cadeau", "et 32 d'essence avec le compte de Noa", "déjà payé", "autres dépenses", "oui"]); assert.deepEqual(toutes(), ["Courses 42", "Essence 32", "Autres dépenses Cadeau 45"]);
   for (const [q, a] of [["restaurant", "Restaurant Chaussures 60"], ["c'était au restaurant", "Restaurant Chaussures 60"], ["dans autres dépenses", "Autres dépenses Chaussures 60"], ["non, 65", null], ["60 dans restaurant", "Restaurant Chaussures 60"]]) { await dis(ouvre(), ["j'ai payé 60 de chaussures", q]); assert.deepEqual(toutes().slice(1), a ? [a] : [], q); }
   assert.match(await dis(ouvre(), ["j'ai payé 60 de chaussures", "non, 65"]), /65 € pour « Chaussures »/);
@@ -89,22 +90,21 @@ test("N1-9 : la première question est gardée, dite, et revient ; « c'est not�
   const h = ouvre("vide", "budget", null, "charges"); assert.match(await dis(h, ["loyer 480", "c'est noté ?"]), /Pas encore/); assert.equal(M().charges.length, 0);
 });
 
-test("T7-3 : ce que Pépite promet de garder revient toujours", async () => {
-  const f = ouvre("riche", "patrimoine"); await dis(f, ["552 pour nvidia", "bitcoin est à 76 800", "ethereum est à 2550"]); assert.match(await f.dit("resto 11 déjà payé"), /C’est noté 11 €.*« Nvidia »/); let r = ""; for (let i = 0; i < 12 && !/Je note/.test(r); i++) r = await f.dit(["bof", "je sais pas trop", "resto 12 hier", "courses 5 hier"][i % 4]);
-  assert.match(r, /Je reviens à ce que je gardais\..*Bitcoin.*76 800 €.*Ethereum.*2 550 €.*Je note/); await f.dit("oui"); assert.ok(E().actifs.some((a) => /Ethereum/.test(a.nom)));
-  for (const q of ["supprime le loyer", "supprime internet", "enlève le loyer", "retire internet", "supprime la charge loyer"]) { const g = ouvre("riche"); await dis(g, ["552 pour nvidia", "netflix 13,49"]); assert.match(await g.dit(q), /Supprimer/, q); assert.match(await g.dit("non"), /Je reviens à ce que je gardais\..*Netflix.*13,49 €.*Je note/, q); }
-  const g = ouvre("riche"); await dis(g, ["552 pour nvidia", "netflix 13,49", "une dépense déjà faite", "courses"]); assert.ok(M().charges.some((c) => c.nom === "Netflix")); assert.deepEqual(ops("Courses"), ["Courses 42", "Nvidia 552"]);
+// Rien n'est plus « gardé » en silence pendant plusieurs phrases (essais simulés de décembre 2026) : c'est noté tout de suite, ou rendu à la personne.
+test("T7-3 : Pépite ne promet plus de garder, elle note ou elle rend", async () => {
+  const f = ouvre("riche", "patrimoine"); await f.dit("552 pour nvidia"); assert.match(await f.dit("bitcoin est à 76 800"), /^Je n’ai pas noté « Nvidia »\. C’est noté Bitcoin/); assert.match(await f.dit("ethereum est à 2550"), /^C’est noté Ethereum/); assert.match(await f.dit("resto 11 déjà payé"), /^C’est noté 11 €, dans Restaurant/); assert.ok(E().actifs.some((a) => /Ethereum/.test(a.nom)));
+  for (const q of ["supprime le loyer", "supprime internet", "enlève le loyer", "retire internet", "supprime la charge loyer"]) { const g = ouvre("riche"); await dis(g, ["552 pour nvidia", "netflix 13,49"]); assert.match(await g.dit(q), /Supprimer/, q); assert.match(await g.dit("non"), /je ne touche à rien/, q); assert.ok(M().charges.some((c) => c.nom === "Netflix"), q); }
 });
 
 test("T7-R90 : « 45 d'essence déjà payé », pendant « je l'annule aussi ? », est noté", async () => {
-  for (const q of ["45 d'essence déjà payé", "j'ai payé 45 d'essence", "essence 45 déjà payé", "45 euros d'essence hier", "essence 45 hier", "45e d'essence ce matin", "jai mis 45 d'essence", "et 45 d'essence déjà payé"]) { const f = ouvre(), r = await dis(f, ["resto 20 déjà payé", "courses 30 déjà payé", "annule", "annule", q]); assert.match(r, /C’est noté 45 €, dans Essence.*« Restaurant », noté avant : je l’annule aussi/, q); assert.deepEqual([ops("Essence"), ops("Restaurant")], [["Essence 45"], ["Restaurant 20"]], q); }
+  for (const q of ["45 d'essence déjà payé", "j'ai payé 45 d'essence", "essence 45 déjà payé", "45 euros d'essence hier", "essence 45 hier", "45e d'essence ce matin", "jai mis 45 d'essence", "et 45 d'essence déjà payé"]) { const f = ouvre(), r = await dis(f, ["resto 20 déjà payé", "courses 30 déjà payé", "annule", "annule", q]); assert.match(r, /C’est noté 45 €, dans Essence/, q); assert.deepEqual([ops("Essence"), ops("Restaurant")], [["Essence 45"], ["Restaurant 20"]], q); }
   for (const [q, n] of [["oui", 0], ["annule", 0], ["non", 1], ["non garde", 1], ["oui annule", 0]]) { await dis(ouvre(), ["resto 20 déjà payé", "courses 30 déjà payé", "annule", "annule", q]); assert.equal(ops("Restaurant").length, n, q); }
 });
 
 test("T7-14, T7-24 : « déjà payé » est dit dans la phrase, rien n'est redemandé", async () => {
   for (const [q, a] of [["60 de resto déjà payé", "Restaurant 60"], ["25 de courses déjà payé", "Courses 25"], ["resto 64 déjà payé", "Restaurant 64"], ["25 de courses payées", "Courses 25"], ["60 € de resto, c'est payé", "Restaurant 60"], ["60 de resto deja payer", null], ["40e d'essence déjà payée", "Essence 40"], ["essence 52,30 ce midi, payé", "Essence 52.3"], ["boulangerie 4,20 ce matin, payé", "Courses Boulangerie 4.2"], ["60 de resto c déjà réglé", "Restaurant 60"]].filter((x) => x[1])) { const r = await dis(ouvre(), [q]); assert.match(r, /C’est noté/, q); assert.doesNotMatch(r, /à ta place|c’est déjà payé, ou/, q); assert.equal(toutes().includes(a), true, `${q} ${toutes()}`); }
   assert.match(await dis(ouvre(), ["30 de pharmacie déjà payé"]), /je les range où/); assert.match(await dis(ouvre(), ["uber 18,40 et courses 63,25 déjà payé"]), /18,40 € pour « Uber », je les range où/);
-  for (const q of ["boulangerie 4,20 ce matin, payé", "essence 52,30 ce midi, payé"]) { const r = await dis(ouvre("riche"), ["552 pour nvidia", q]); assert.match(r, /C’est noté.*552 € pour « Nvidia »/, q); assert.doesNotMatch(r, /à ta place/, q); }
+  for (const q of ["boulangerie 4,20 ce matin, payé", "essence 52,30 ce midi, payé"]) { const r = await dis(ouvre("riche"), ["552 pour nvidia", q]); assert.match(r, /^Je n’ai pas noté « Nvidia »\. C’est noté/, q); assert.doesNotMatch(r, /à ta place/, q); }
   for (const [q, a] of [["60 de resto pas encore payé", /c’est déjà payé, ou/], ["40 de cinema", /./], ["paye mon loyer", /à ta place/], ["le loyer est payé", /déjà noté/], ["netflix 13,49 déjà payé", /Netflix, 13,49 €, déjà passée/]]) { assert.match(await dis(ouvre(), [q]), a, q); assert.deepEqual(toutes(), ["Courses 42"], q); }
 });
 
@@ -115,8 +115,7 @@ test("T9-4 : « kebab 9,50 hier soir » est une dépense", async () => {
 
 test("T9-12 : le dernier solde dit remplace le premier, sans ligne vide ni compte en double", async () => {
   const loc = () => { M().comptes.push({ id: "cl", personne: "p1", nom: "Compte locatif", solde: 90000 }); M().revenus.push({ id: "rl", nom: "Loyer studio", montant: 60000, jour: 3, etat: "attendu", compte: "cl" }); M().genere = true; }, solde = () => M().comptes.find((c) => c.id === "cl").solde;
-  for (const q of ["mon compte locatif est à 1450 euros", "le compte locatif est à 1450", "mets le compte locatif à 1450 euros", "compte locatif 1450", "j'ai 1450 sur le compte locatif", "non, mets le compte locatif à 1450", "sur le compte locatif j'ai 1450", "il y a 1450 sur le compte locatif"]) { const f = ouvre("simple", "epargne", loc), r = await dis(f, ["mets le compte locatif à 1500 euros", q]); assert.doesNotMatch(r, /1 500 €.*1 450 €|« cl »|2 changements/, q); const s = await dis(f, ["non"]); assert.match(s, /1 450 €/, q); assert.doesNotMatch(s, /1 500 €|2 changements/, q); await f.dit("oui"); assert.equal(solde(), 145000, q); }
-  const f = ouvre("simple", "epargne", loc); assert.match(await dis(f, ["mets le compte locatif à 1500 euros", "oui"]), /Loyer studio : déjà passé/); assert.doesNotMatch(await dis(f, ["oui", "mon compte locatif est à 1240 euros"]), /(?:^|[ .])\s*: déjà passé|Pas compris/); assert.equal(solde(), 150000); await f.dit("oui"); assert.equal(solde(), 124000);
+  for (const q of ["mon compte locatif est à 1450 euros", "le compte locatif est à 1450", "mets le compte locatif à 1450 euros", "compte locatif 1450", "j'ai 1450 sur le compte locatif", "non, mets le compte locatif à 1450", "sur le compte locatif j'ai 1450", "il y a 1450 sur le compte locatif"]) { const f = ouvre("simple", "epargne", loc); await dis(f, ["mets le compte locatif à 1500 euros"]); await attends(); assert.equal(solde(), 150000, q); f.ouvre(); const r = await dis(f, [q]); assert.doesNotMatch(r, /« cl »|2 changements/, q); await attends(); assert.equal(solde(), 145000, q); }
 });
 
 test("le mécanisme : une somme et un nom à elle, c'est une autre dépense ; sinon c'est la réponse", () => {

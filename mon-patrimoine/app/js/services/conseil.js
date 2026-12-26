@@ -167,7 +167,7 @@ function refus(genre, dit) {
   if (p === "budget") return { texte: "Je ne te dirai pas où mettre ton argent : ce choix est le tien, et personne ici ne le fera à ta place.\n\nMoi, je m’occupe de ton mois : ce qui rentre, ce qui sort, et ce qu’il te reste.", ...oui };
   if (genre === "titre") return { ...REFUS_CONSEIL(), suites: ["quel-risque", "poids-des-frais", "conseil-ou-repartition"], ...oui, risque: true };
   const total = montants(dit).map((x) => x.centimes).find((c) => c >= 5000) || null, plan = p === "patrimoine" && genre === "place";
-  return { texte: `${REFUS_PLACER(total, AVANT[genre])}\n\n${plan ? "Quand tu as choisi, note-le dans ton plan : je compte, je surveille les plafonds et les frais. " : ""}${PRECIS}`, ...(plan && { action: ["vers-plan", {}, "Ouvrir mon plan"] }), suites: ["quel-risque", "par-quoi-commencer", "conseil-ou-repartition"], ...oui, risque: true };
+  return { texte: `${REFUS_PLACER(total, AVANT[genre])}\n\n${plan ? "Quand tu as choisi, note-le dans ton plan : je compte et je surveille les plafonds. " : ""}${PRECIS}`, ...(plan && { action: ["vers-plan", {}, "Ouvrir mon plan"] }), suites: ["quel-risque", "par-quoi-commencer", "conseil-ou-repartition"], ...oui, risque: true };
 }
 /** @returns {object|null} la réponse, avec ses suites en identifiants de fiches */
 export function conseil(dit) { const g = analyse(dit); if (g?.fiche) return { id: g.fiche }; const f = g && parcours() !== "budget" && traitee(dit), r = g && refus(g, dit); return r ? { ...r, ...(f && { suites: [f, ...r.suites.filter((x) => x !== f)].slice(0, 3) }) } : null; }

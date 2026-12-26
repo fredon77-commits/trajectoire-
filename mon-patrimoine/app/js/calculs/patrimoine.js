@@ -2,7 +2,7 @@ import { somme } from "./budget.js";
 import { CLASSES } from "../contenu/classes.js";
 import { PLACEMENTS } from "../contenu/taux.js";
 import { plafondDe, plafondDeClasse } from "./plafonds.js";
-import { classeDe, etatDe, enPlacement, enveloppeDe, ajouterOp, retirerOp, jourDe, suivre, accorder } from "./mouvements.js";
+import { classeDe, etatDe, enPlacement, enveloppeDe, ajouterOp, retirerOp, jourDe, suivre, accorder, prixCompte } from "./mouvements.js";
 
 const PAR_ID = Object.fromEntries(CLASSES.map((c) => [c.id, c]));
 export { classeDe };
@@ -45,12 +45,16 @@ export function synthese(actifs) {
 const remplacer = (a, x) => { for (const k in a) if (!(k in x)) delete a[k]; return Object.assign(a, x); };
 // Le prix ou la valeur de chaque ligne ce jour-là, pour ses performances. Une ligne qui n'a pas bougé garde sa date.
 export function photographier(actifs, jour) { for (const a of actifs) { const x = suivre(accorder(a, jour), jour); if (x !== a) remplacer(a, x); } }
-// Une photo par jour au plus, pour tracer la courbe.
-export function archiver(historique, s, jour) {
-  const point = { d: jour, net: s.net, brut: s.brut };
+// Une photo par jour au plus. net et brut : les lignes du patrimoine. comptes : ce que les comptes courants du mois ajoutent à ce net ; une vieille photo ne l'a pas.
+export function archiver(historique, s, jour, seules = s) {
+  const point = { d: jour, net: seules.net, brut: seules.brut, ...(s === seules ? {} : { comptes: s.net - seules.net }) };
   const reste = historique.filter((h) => h.d !== jour);
-  return [...reste, point].sort((a, b) => (a.d < b.d ? -1 : 1)).slice(-730);
+  const L = [...reste, point].sort((a, b) => (a.d < b.d ? -1 : 1)); if (L.length <= 730) return L;
+  const an = `${+jour.slice(0, 4) - 1}${jour.slice(4)}`; return L.filter((h, i) => h.d >= an || h.d.slice(0, 7) !== L[i - 1]?.d.slice(0, 7)).slice(-730); // au-delà d'un an, une photo par mois suffit : dix ans tiennent
 }
+
+// Une valeur notée par erreur était dans les photos depuis ce jour-là : on la retire de l'histoire, il n'y a ni gain ni perte.
+export function corrigerHisto(E, des, dif) { if (dif && Array.isArray(E.histo)) E.histo = E.histo.map((h) => (des && h.d < des ? h : { ...h, net: h.net + dif, ...(typeof h.brut === "number" ? { brut: h.brut + dif } : {}) })); }
 
 // --- le patrimoine vu par la répartition ---------------------------------------------------------------
 // Dans quelle poche tombe une ligne. null : on ne sait pas (contrat entier, PER) ou ça ne se complète pas chaque mois (logement).
@@ -71,8 +75,8 @@ export function versePea(actifs, contrats, qui, premier = "") {
   return L.length ? { verse: somme(L, (a) => { const e = etatDe(a); return e.cout ?? e.valeur; }), estime: true } : null;
 }
 const PEA = plafondDeClasse("pea").max;
-// Parts en % du patrimoine hors résidence principale, mois de dépenses déjà de côté, place restante sur les livrets et les PEA, crédits chers. contrats : E.contrats.
-export function existant(actifs, { depensesMois = 0, personnes = [], contrats = [] } = {}) {
+// Parts en % du patrimoine hors résidence principale, place restante sur les livrets et les PEA, crédits chers. contrats : E.contrats.
+export function existant(actifs, { personnes = [], contrats = [] } = {}) {
   const s = synthese(actifs), biens = s.lignes.filter((l) => !l.c.dette && l.c.id !== "residence"), base = somme(biens, (l) => l.valeur), parts = {};
   for (const l of biens) {
     let k = pocheDe(l.a.classe, l.a.nom); if (k === "monde" || k === "emergents") k = "actions"; if (!k && l.c.groupe === "immobilier") k = "scpi";
@@ -83,7 +87,7 @@ export function existant(actifs, { depensesMois = 0, personnes = [], contrats = 
   const places = ["livret-a", "ldds", ...(actifs.some((a) => a.classe === "lep") ? ["lep"] : [])].flatMap((classe) => { const x = PLACEMENTS.find((y) => y.id === classe); return qui.flatMap((p) => {
     const L = actifs.filter((a) => a.classe === classe && (qui.length < 2 || (a.qui || premier) === p.id)); if (classe === "lep" && !L.length) return []; return { classe, nom: x.nom, qui: qui.length > 1 ? p.id : null, de: qui.length > 1 ? p.nom || "" : "", reste: Math.max(0, x.plafond * 100 - somme(L, (a) => mesurer(a).valeur)) }; }); });
   const V = qui.map((p) => versePea(actifs, contrats, p.id ?? premier ?? "", premier ?? "")).filter(Boolean), pea = V.length ? Math.max(...V.map((v) => Math.max(0, PEA - v.verse))) : PEA; // à deux, le PEA qui a le plus de place
-  return { parts, base, pea, secours: depensesMois > 0 ? s.disponible / depensesMois : null, places, dettes: somme(s.dettes.filter((l) => CHERES.includes(l.c.id)), (l) => l.valeur) };
+  return { parts, base, pea, places, dettes: somme(s.dettes.filter((l) => CHERES.includes(l.c.id)), (l) => l.valeur) };
 }
 
 // --- cocher un versement : quelle ligne du patrimoine l'accueille ? ------------------------------------------
@@ -104,6 +108,7 @@ export function destination(l, actifs, cibles = {}) {
   const dette = l.poche === "dette", c = classeSupport(l), types = new Set([c, ...PROCHES.filter((x) => x.includes(c)).flat(), ...(CONTRATS[l.enveloppe] || [])]), meme = (a) => plat(a.nom) === plat(l.nom);
   const choix = actifs.filter((a) => (dette ? CHERES.includes(a.classe) || a.classe === "credit-auto" : !classeDe(a).dette && (types.has(a.classe) || meme(a)))).sort((a, b) => meme(b) - meme(a) || (b.classe === c) - (a.classe === c));
   // Le même support chez un autre courtier n'est pas la même ligne : on ne range jamais là sans demander.
+  const sien = !dette && actifs.find((a) => a.id === l.vers); if (sien) return { choix, cible: sien.id, conseil: sien.id, demander: false }; // choisie dans son patrimoine, au moment d'écrire le plan
   const ailleurs = (a) => !!plat(l.plateforme) && !!plat(a.plateforme) && plat(a.plateforme) !== plat(l.plateforme), ici = cibles?.[cleLigne(l)], memo = ici === undefined ? cibles?.[cleSupport(l.nom)] : ici, retenue = actifs.find((a) => a.id === memo);
   if (retenue && (ici !== undefined || !ailleurs(retenue))) return { choix, cible: retenue.id, conseil: retenue.id, demander: false };
   const exact = choix.filter((a) => meme(a) && !ailleurs(a)), seul = dette ? choix : exact;
@@ -124,14 +129,23 @@ const phrasePlafond = (P, v, eur) => (P.sur === "versements" ? (P.place ? `D’a
 export function refusPlafond(E, l, cible = null, montant = l.montant, eur = enEuros) { const P = placeVersement(E, l, cible); return P && montant > P.place ? { ok: false, ...P, texte: phrasePlafond(P, montant, eur) } : null; }
 
 // Coche ou décoche : le versement est noté dans le mois et, si voulu, dans le patrimoine. cible : l'id de la ligne, null pour en créer une.
-const cleLigne = (l) => cleSupport(l.plateforme ? `${l.nom} ${l.plateforme}` : l.nom);
+const cleLigne = (l) => cleSupport([l.nom, l.plateforme, l.qui].filter(Boolean).join(" "));
+// Le compte d'où part un versement. E.payeur retient la réponse de la personne : une par propriétaire de la ligne, un couple a souvent un compte chacun.
+const payePour = (E, l, cible) => ((E.personnes || []).length > 1 ? E.actifs.find((a) => a.id === cible)?.qui || l.qui || "" : "");
+/** { compte : celui qui paie, ou null, demander : plusieurs comptes sont possibles et la personne n'a rien dit }. cible : comme dans cocherLigne. */
+export function payeurDe(E, m, l, cible = null) {
+  const C = m.comptes || [], dit = E.payeur?.[payePour(E, l, cible)], retenu = C.find((c) => c.id === dit); if (retenu || C.length < 2) return { compte: (retenu || C[0])?.id ?? null, demander: false };
+  return { compte: [...C].sort((a, b) => (b.solde || 0) - (a.solde || 0))[0].id, demander: !l.inclus };
+}
+// compte : celui d'où part l'argent, dit par la personne et retenu. Sans lui, payeurDe choisit, et le même compte baisse sur tous les écrans.
 // Rend { ok: true }. Au-dessus d'un plafond, rien n'est noté : { ok: false, place, max, nom, texte }. Ensuite, montant : la somme acceptée (la place qui reste) ; sur : true si la personne l'a vraiment versé.
-export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = null, sur = false, eur }) {
+export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = null, sur = false, eur, compte: dit = null }) {
   const refus = l.fait || sur ? null : refusPlafond(E, l, cible, montant ?? l.montant, eur); if (refus) return refus;
   l.fait = !l.fait;
   if (!l.fait) { decocher(E, m, l); if (l.voulu) { l.montant = l.voulu; delete l.voulu; } return { ok: true }; }
   if (montant !== null && montant !== l.montant) { l.voulu = l.montant; l.montant = montant; } // le reste du plan reste à placer
-  m.versements.push({ id: l.id, montant: l.montant });
+  if (dit) E.payeur = { ...E.payeur, [payePour(E, l, cible)]: dit }; const de = dit || payeurDe(E, m, l, cible).compte;
+  m.versements.push({ id: l.id, montant: l.montant, ...(de ? { compte: de } : {}), ...(l.inclus ? { inclus: true } : {}) }); // inclus : déjà parti quand le solde a été recopié
   if (!E.majAuto) return { ok: true };
   let a = E.actifs.find((x) => x.id === cible);
   if (!a && l.poche === "dette") return { ok: true };
@@ -140,20 +154,21 @@ export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = nul
     a = { id: id(), classe, nom, enveloppe: l.enveloppe, plateforme: l.plateforme || "", valeur: 0, cout: l.enveloppe === "livret" ? null : 0, ...(l.qui ? { qui: l.qui } : {}) }; E.actifs.push(a); l.cree = true;
   }
   l.actif = a.id; E.cibles = { ...E.cibles, [cleLigne(l)]: a.id };
-  const prix = a.prix || a.prixAchat;
   if (classeDe(a).dette) { l.avant = { valeur: a.valeur }; a.valeur = Math.max(0, (a.valeur || 0) - l.montant); l.apres = { valeur: a.valeur }; }
   else { // un achat daté : la performance ne prendra jamais ce versement pour un gain
-    const r = ajouterOp(a, { id: `v${l.id}`, d: jour, t: "achat", q: a.quantite > 0 && prix ? l.montant / prix : null, prix: a.quantite > 0 && prix ? prix : null, montant: l.montant }, { jour, prix: false });
+    const { q, prix } = partsAchetees(a, l.montant), r = ajouterOp(a, { id: `v${l.id}`, d: jour, t: "achat", q, prix, montant: l.montant, ...(a.quantite > 0 && !q ? { attente: true } : {}) }, { jour, prix: false });
     if (r.ok) remplacer(a, r.a); else if (!(a.quantite > 0)) a.valeur = (a.valeur || 0) + l.montant;
   }
-  // L'argent sort du compte courant : s'il est aussi dans le patrimoine, il ne doit pas y rester.
-  const compte = E.puiser === false ? null : comptes(E.actifs, a.id).sort((x, y) => y.valeur - x.valeur)[0];
+  // L'argent sort du compte courant : s'il est aussi dans le patrimoine, il ne doit pas y rester. Quand le mois a ses soldes, c'est lui qui le compte (possede.js), une seule fois.
+  const compte = m.comptes?.some((c) => typeof c.solde === "number") ? null : comptes(E.actifs, a.id).sort((x, y) => y.valeur - x.valeur)[0];
   if (compte) { l.pris = { id: compte.id, montant: Math.min(compte.valeur, l.montant) }; compte.valeur -= l.pris.montant; }
   return { ok: true };
 }
+// Les parts achetées avec ce montant, au dernier prix connu : le total ne bouge pas d'un centime, et la personne corrige la quantité dans la fiche si elle veut. Sans aucun prix, le montant attend.
+function partsAchetees(a, montant) { const prix = a.quantite > 0 ? prixCompte(a) : null; return prix ? { q: montant / prix, prix } : { q: null, prix: null }; }
 export const comptes = (actifs, sauf) => actifs.filter((x) => x.classe === "compte-courant" && x.id !== sauf && x.valeur > 0);
 function decocher(E, m, l) {
-  m.versements = m.versements.filter((v) => v.id !== l.id);
+  m.versements = m.versements.filter((v) => v.id !== l.id); if (E.payeur) { const { [payePour(E, l, l.actif)]: _, ...reste } = E.payeur; E.payeur = reste; } // la prochaine fois, on redemande quel compte paie
   const a = E.actifs.find((x) => x.id === l.actif), pareil = (k) => (a[k] ?? null) === (l.apres?.[k] ?? null);
   if (a) {
     const r = a.ops?.some((o) => o.id === `v${l.id}`) && retirerOp(a, `v${l.id}`);

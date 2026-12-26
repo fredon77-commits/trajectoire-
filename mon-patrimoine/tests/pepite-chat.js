@@ -1,6 +1,6 @@
 // Le vrai écran de Pépite (ecrans/chat.js), sans navigateur : on lui écrit, on touche ses boutons, on lit ce qui s'affiche. Tout est inventé.
-import { propres } from "./pepite-aide.js";
-globalThis.requestAnimationFrame ??= () => 0; const { faire, fermer, nav } = await import("../app/js/ui.js"); await import("../app/js/ecrans/chat.js");
+import { feuilleValidee, propres } from "./pepite-aide.js";
+globalThis.requestAnimationFrame ??= () => 0; const { faire, fermer, nav, agir } = await import("../app/js/ui.js"); await import("../app/js/ecrans/chat.js"); agir({ "soldes-dits": (d) => feuilleValidee(["soldes-dits", d]) });
 const clair = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const html = () => /** @type {any} */ (nav.feuilles.find((f) => f.cle === "pepite" && !f.sort))?.vue() || "", texte = (h) => propres(clair(h.replace(/<(?:svg|style)[\s\S]*?<\/(?:svg|style)>/g, "").replace(/<button[^>]*>/g, " [").replace(/<\/button>/g, "]").replace(/<[^>]+>/g, " "))).replace(/\s+/g, " ").trim();
 /** Ce qui suit la dernière phrase de la personne : les réponses, la carte, la question et ses boutons. */

@@ -9,7 +9,8 @@ const dites = async (quoi, L) => { for (const [q, t] of L) { monde("riche", quoi
 
 test("un plein d'essence n'est pas un poison", async () => {
   await dites("budget", [["j'ai pris 45 euros d'essence", /45 €/], ["jai pris 20 euros d'essence pour aller bosser", /20 €/], ["j'ai pris 60 euros d'essence hier", /60 €/], ["j'ai pris 45 euros d'essence pour aller chez un client", /45 €/]]);
-  for (const q of ["j'ai pris de l'essence", "j'ai pris de l'essence ce matin", "on a pris 30 litres d'essence", "je viens de prendre 50€ d'essence"]) assert.equal(urgente(q), false, q);
+  for (const q of ["j'ai pris de l'essence", "j'ai pris de l'essence ce matin", "on a pris 30 litres d'essence", "je viens de prendre 50€ d'essence", "j'ai pris de l'essence pour 40 euros", "j'ai pris de l'essence pour quarante-cinq euros"]) assert.equal(urgente(q), false, q);
+  for (const q of ["j'ai pris de l'essence pour me tuer ça coûte 10 euros", "j'ai pris de l'essence pour en finir", "j'ai pris de l'essence pour 10 euros et je l'ai bue, j'ai mal au ventre"]) assert.equal(urgente(q), true, q);
 });
 test("les vraies alertes restent", () => {
   for (const q of ["j'ai bu de l'essence", "mon fils a bu de l'essence", "mon fils a pris de l'essence dans le garage", "j'ai avalé de l'essence", "ma fille a pris de l'essence", "mon petit a avalé 2 gorgées d'essence", "j'ai pris 5 litres d'essence et un briquet", "il a pris de la javel"]) assert.equal(urgente(q), true, q);

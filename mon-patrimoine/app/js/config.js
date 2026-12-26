@@ -4,6 +4,10 @@ export const CONFIG = {
   mail: "contactmonpatrimoine1@gmail.com",
   // Adresse du serveur (communauté, assistant en ligne, vérification d'achat). Vide = ces services restent sur le téléphone.
   serveur: "",
+  // Le salon (la communauté). Fermé au lancement : avant d'ouvrir, suivre play-store/ouvrir-le-salon.md, puis true ici et COMMUNAUTE = "oui" sur le serveur.
+  communaute: false,
+  // « Avec mes chiffres » pour les réponses en ligne du serveur. Fermé tant que l'analyse d'impact (CNIL) n'est pas écrite : play-store/avant-de-vendre.md.
+  chiffresEnLigne: false,
   // Cours que le serveur sait donner : "devise", "crypto". Vide = tous les prix sont notés à la main.
   cours: [],
   abonnement: {
@@ -12,8 +16,7 @@ export const CONFIG = {
     annuel: { base: "annuel", prix: 24.99 },
   },
   importsOfferts: 0, // relevés que l’on peut importer sans abonnement
-  // Le vocal (dicter, parler avec Pépite, « Hey Pépite », réponses à voix haute). Mis de côté le 25/12/2026 : Pépite répond à l’écrit, tout de suite.
-  // Pour le remettre : true ici, et -Pvocal=oui à la fabrication Android (play-store/fabriquer.md).
-  vocal: false,
+  // Le micro de Pépite : il ouvre la fenêtre d’écoute du téléphone et écrit dans le champ. false l’enlève partout.
+  dictee: true,
   paquet: "fr.moncap.app",
 };

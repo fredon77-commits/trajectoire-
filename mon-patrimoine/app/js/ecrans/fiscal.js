@@ -7,7 +7,7 @@ import { classeDe } from "../calculs/patrimoine.js";
 import { aParts, opsDe } from "../calculs/mouvements.js";
 import { FISCAL } from "../contenu/taux.js";
 import { enregistrer as fichier } from "../services/fichiers.js";
-import { h, ico, eur, pct, agir, faire, bouton, aller, rendre, vibrer, nav, montant, texte, lire, dire, secouer, ouvrir, fermer, feuille, champ, pastille, pluriel, barre, inter, mention, confirmer } from "../ui.js";
+import { h, ico, eur, pct, agir, faire, bouton, aller, rendre, vibrer, montant, texte, lire, dire, secouer, ouvrir, fermer, feuille, champ, pastille, pluriel, barre, inter, mention, confirmer } from "../ui.js";
 import { enBref, enLettres } from "./periodes.js";
 
 const S = { annee: null, qui: null }, F = {};
@@ -19,21 +19,17 @@ const teinte = (c) => (c.etat === "tranquille" ? "verte" : c.etat === "depasse" 
 const seuil = (c) => eur(c.seuil, { rond: true });
 
 // Sur la page Patrimoine : une seule ligne, seulement si elle apprend quelque chose. Sans vente cette année, celle de l'an dernier reste là : c'est elle qui se déclare.
-export function fiscalResume(vue) {
-  const an = +auj().slice(0, 4), c = compteur(E, { jour: auj() });
-  if (vue !== "crypto") {
-    const X = [an, an - 1].map((a) => annuel(a, null)).find((x) => x.titres.liste.length || (vue !== "sans-crypto" && x.crypto.ventes)), t = X?.titres, i = X && (vue === "sans-crypto" ? t.impot : X.impot);
-    if (X && (t.liste.length || i)) return `<button class="carte fc-resume" data-a="fiscal" data-an="${X.annee}">${pastille("landmark", 8, 44)}<span><b>Mes ventes et mon impôt ${X.annee}</b><small>${i === null ? "Impôt à compléter" : i ? `≈ ${eur(i)} d’impôt à prévoir` : "Pas d’impôt à prévoir pour l’instant"}</small></span>${ico("chevron-right", 20)}</button>`;
-  }
-  if (vue === "sans-crypto" || (!c.liste.length && !(vue === "crypto" && cryptos().length))) return "";
-  return `<button class="carte fc-resume" data-a="fiscal">${pastille("landmark", 8, 44)}<span><b>Ventes crypto ${c.annee}</b><small>${eur(c.total)} sur ${seuil(c)}${c.etat === "depasse" ? ", seuil dépassé" : c.liste.some((x) => x.statut === "verif") ? ", à vérifier" : ""}</small></span>${ico("chevron-right", 20)}${barre(c.part, { cl: teinte(c), nom: `${eur(c.total)} sur ${seuil(c)}` })}</button>`;
+export function fiscalResume() {
+  const an = +auj().slice(0, 4), X = [an, an - 1].map((a) => annuel(a, null)).find((x) => x.titres.liste.length || x.crypto.ventes), c = X ? null : compteur(E, { jour: auj() }); if (!X && !c.liste.length) return "";
+  const dit = X ? (X.impot === null ? "Impôt à compléter" : X.impot ? `≈ ${eur(X.impot)} d’impôt à prévoir` : "Pas d’impôt à prévoir pour l’instant") : c.liste.some((x) => x.statut === "verif") ? "Une vente à vérifier" : "Tes ventes notées cette année";
+  return `<button class="carte fc-resume" data-a="fiscal" data-an="${X ? X.annee : c.annee}">${pastille("landmark", 8, 44)}<span><b>Mes ventes et mon impôt ${X ? X.annee : c.annee}</b><small>${dit}</small></span>${ico("chevron-right", 20)}</button>`;
 }
 
 const phrase = (c) => c.etat === "depasse" ? `<b>${eur(-c.reste)} au-dessus du seuil.</b> Le gain de toutes les ventes de l’année est taxé, pas seulement ce qui dépasse.`
   : c.annee < +auj().slice(0, 4) ? `<b>${c.total ? "Sous le seuil." : "Aucune vente comptée."}</b> Rien n’est taxé pour ${c.annee}.`
   : !c.reste ? `<b>Pile au seuil.</b> Rien n’est taxé, mais la moindre vente en plus fait passer au-dessus.`
   : c.total ? `<b>Encore ${eur(c.reste)}</b> avant le seuil de ${seuil(c)}. Tant que tu es en dessous, rien n’est taxé.` : `Aucune vente comptée. Jusqu’à ${seuil(c)} de ventes dans l’année, rien n’est taxé.`;
-const sous = (x) => [x.d ? enBref(x.d) : x.annee ? String(x.annee) : "date à préciser", CONTRE[x.contre], x.plateforme].filter(Boolean).join(" · ");
+const sous = (x) => [x.d ? enBref(x.d) : x.annee ? String(x.annee) : "date à préciser", CONTRE[x.contre], x.plateforme].filter(Boolean).join(", ");
 const etatDe = (x) => (x.statut === "verif" ? '<small class="fc-verif">à vérifier</small>' : `<small>${x.statut === "prevu" ? "prévue" : x.compte ? "comptée" : "pas comptée"}</small>`);
 const ligne = (x) => `<button class="actif" data-k="${h(x.id)}" data-a="fc-voir" data-v="${h(x.id)}"><span><b>${h(x.nom || CONTRE[x.contre])}</b><small>${h(sous(x))}</small></span><span class="a-v"><b>${x.montant === null ? "montant ?" : eur(x.montant)}</b>${etatDe(x)}</span></button>`;
 

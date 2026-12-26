@@ -30,14 +30,11 @@ motDePasse=…
 alias=moncap
 ```
 
-## Le vocal, mis de côté
+## La dictée
 
-La version 1 est à l’écrit : pas de micro, pas de voix, pas de modèle vocal. L’appli est plus légère et demande une autorisation de moins. Le code du vocal est gardé. Pour le remettre un jour :
+Un seul bouton, le micro, à côté du champ de Pépite. Il ouvre la fenêtre d’écoute du téléphone et écrit le texte compris dans le champ. L’appli n’a pas l’autorisation du micro et n’en a pas besoin. Pépite ne parle pas.
 
-1. Dans `app/js/config.js`, `vocal: true`.
-2. Télécharger `vosk-model-small-fr-0.22.zip` sur https://alphacephei.com/vosk/models (licence Apache 2.0), puis `node outils/modele-voix.mjs vosk-model-small-fr-0.22.zip`. Sans lui, tout marche sauf « Hey Pépite ».
-3. Fabriquer avec `-Pvocal=oui` : c’est ce qui ajoute l’autorisation du micro.
-4. Remettre les textes sur la voix dans `app/legal/confidentialite.html`, `app/legal/sources.html` et `play-store/securite-des-donnees.md` (ils sont dans l’historique du dépôt, version 6.1).
+Pour l’enlever un jour : `dictee: false` dans `app/js/config.js`, puis les passages sur la dictée dans `app/legal/confidentialite.html`, `play-store/securite-des-donnees.md` et la question « parler-a-pepite » de `app/js/contenu/faq.js`.
 
 ## Les commandes
 
@@ -55,10 +52,11 @@ cd android
 
 1. Monter `versionCode` (1, 2, 3…) et `versionName` dans `android/app/build.gradle`, et `version` dans `app/js/config.js`.
 2. Changer `VERSION` dans `app/sw.js`.
-3. Lancer `npm test`, puis les commandes ci-dessus.
+3. Si `app/legal/conditions.html` a changé : garder l’ancien texte dans un dossier à part, daté, et monter `CONDITIONS.version` dans `app/js/contenu/risque.js`.
+4. Lancer `npm test`, puis les commandes ci-dessus.
 
 ## Le contrôle avant d’envoyer à Google
 
-1. Lancer `npm run publier:controle` : il donne la liste de ce qui manque (textes à compléter, abonnement simulé, serveur vide, salon en mode essai, version pas montée).
+1. Lancer `npm run publier:controle` : il donne la liste de ce qui manque (textes à compléter, abonnement simulé, serveur vide, version pas montée).
 2. Tant qu’il affiche une croix, ne rien envoyer à Google.
 3. Une fois la version en ligne, lancer `npm run publier:controle -- publiee` : il retient son numéro pour la fois suivante.

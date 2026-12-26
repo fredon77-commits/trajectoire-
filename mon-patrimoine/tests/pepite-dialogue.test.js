@@ -9,9 +9,9 @@ const etape = (nom) => { M().etapes[nom] = 1; };
 test("l'exemple du client, du début à la fin : l'étape passe au vert et tout s'annule d'un coup", () => {
   monde("vide"); M().comptes[0].solde = 100000; etape("comptes"); const avant = photo(); let e = D.ouvrir("charges");
   assert.match(e.dit, /^Dis-moi chaque charge et son montant/); assert.deepEqual([e.lignes, e.total, e.pret], [[], 0, false]);
-  e = dire("loyer 600, box 25, l'électricité 80 le 12 et l'assurance de la voiture 41 euros 50"); assert.equal(voir(e), "Loyer 600, Internet 25, Électricité, gaz 80 j12, Assurance auto 41.5"); assert.equal(e.total, 74650);
-  e = dire("Non, l'électricité c'est 90"); assert.equal(voir(e), "Loyer 600, Internet 25, Électricité, gaz 90 j12, Assurance auto 41.5");
-  e = dire("Enlève la box"); assert.equal(voir(e), "Loyer 600, Électricité, gaz 90 j12, Assurance auto 41.5"); assert.equal(e.total, 73150);
+  e = dire("loyer 600, box 25, l'électricité 80 le 12 et l'assurance de la voiture 41 euros 50"); assert.equal(voir(e), "Loyer 600, Internet 25, Électricité 80 j12, Assurance auto 41.5"); assert.equal(e.total, 74650);
+  e = dire("Non, l'électricité c'est 90"); assert.equal(voir(e), "Loyer 600, Internet 25, Électricité 90 j12, Assurance auto 41.5");
+  e = dire("Enlève la box"); assert.equal(voir(e), "Loyer 600, Électricité 90 j12, Assurance auto 41.5"); assert.equal(e.total, 73150);
   e = dire("Remets la box à 25"); assert.equal(e.total, 75650); assert.equal(photo(), avant, "rien n'est écrit avant le oui");
   e = dire("C'est tout"); assert.equal(propres(e.dit), "4 charges, 756,50 €. Je note ?"); assert.equal(e.pret, true); assert.equal(e.question.choix[0].texte, "Ajouter le téléphone");
   e = dire("oui"); assert.deepEqual([e.fini, e.fait.faits.length, e.fait.rates.length, e.fait.etape], [true, 4, 0, "charges"]); assert.ok(M().etapes.charges); assert.equal(M().charges.reduce((s, x) => s + x.montant, 0), 75650); assert.equal(D.etat(), null);
@@ -32,9 +32,9 @@ test("ce qu'on dit s'affiche en direct sans rien garder", () => {
   D.entendre("c'est tout", { provisoire: true }); assert.ok(!D.etat().pret); dire("c'est tout"); D.entendre("oui", { provisoire: true }); assert.equal(M().charges.length, 0, "un oui provisoire ne note rien"); assert.ok(D.etat().pret);
 });
 test("plusieurs comptes : toutes les lignes sont gardées, et le compte se demande une seule fois, à la fin", () => {
-  monde("couple"); M().charges = []; D.ouvrir("charges"); let e = dire("loyer 600, box 25", "l'électricité 80 euros le 12"); assert.equal(voir(e), "Loyer 600, Internet 25, Électricité, gaz 80 j12"); assert.equal(e.question, null); assert.deepEqual(e.lignes.map((l) => l.compte), [null, null, null], "le compte n'est pas encore connu, et ça se voit");
+  monde("couple"); M().charges = []; D.ouvrir("charges"); let e = dire("loyer 600, box 25", "l'électricité 80 euros le 12"); assert.equal(voir(e), "Loyer 600, Internet 25, Électricité 80 j12"); assert.equal(e.question, null); assert.deepEqual(e.lignes.map((l) => l.compte), [null, null, null], "le compte n'est pas encore connu, et ça se voit");
   e = dire("c'est tout"); assert.equal(e.dit, "Ces 3 lignes partent de quel compte ?"); assert.equal(e.question.choix.length, 3); assert.ok(!e.pret); assert.equal(D.valider().pret, false, "pas de oui tant que le compte manque");
-  e = dire("sur le compte joint"); assert.equal(propres(e.dit), "3 charges, 705 €. Je note ?"); assert.ok(e.lignes.every((l) => l.compte === "cj")); dire("oui"); assert.deepEqual(M().charges.map((x) => [x.nom, x.montant, x.compte]), [["Loyer", 60000, "cj"], ["Internet", 2500, "cj"], ["Électricité, gaz", 8000, "cj"]]);
+  e = dire("sur le compte joint"); assert.equal(propres(e.dit), "3 charges, 705 €. Je note ?"); assert.ok(e.lignes.every((l) => l.compte === "cj")); dire("oui"); assert.deepEqual(M().charges.map((x) => [x.nom, x.montant, x.compte]), [["Loyer", 60000, "cj"], ["Internet", 2500, "cj"], ["Électricité", 8000, "cj"]]);
 });
 test("un compte dit pour une ligne vaut pour elle, le reste se demande, un toucher suffit", () => {
   monde("couple"); D.ouvrir("charges"); let e = dire("mutuelle 40", "cantine 30", "la mutuelle sur le compte de Noa"); assert.deepEqual(e.lignes.map((l) => l.compte), ["cn", null]);
@@ -58,7 +58,7 @@ test("les autres sujets : revenus, dépenses, comptes, matelas", () => {
   D.ouvrir("depenses"); dire("courses 300 essence 80 resto 60", "enlève le resto", "c'est tout", "oui"); assert.deepEqual(M().depenses.map((x) => [x.nom, x.budget]), [["Courses", 30000], ["Essence", 8000]]);
   D.ouvrir("comptes"); let e = dire("1250", "c'est tout"); assert.equal(propres(e.dit), "1 compte, 1 250 €. Je note ?"); dire("oui"); assert.equal(M().comptes[0].solde, 125000);
   D.ouvrir("matelas"); e = dire("200"); assert.equal(propres(e.dit), "Matelas de 200 €. Je note ?"); dire("oui"); assert.equal(M().matelas, 20000);
-  monde("couple"); D.ouvrir("comptes"); dire("le mien 950 et le joint 300", "Noa 450", "c'est tout", "oui"); assert.deepEqual(M().comptes.map((c) => c.solde), [95000, 45000, 30000]);
+  monde("couple"); assert.deepEqual(D.ouvrir("comptes").ecran, ["soldes"], "mois calculé : la feuille des soldes"); M().genere = null; D.ouvrir("comptes"); dire("le mien 950 et le joint 300", "Noa 450", "c'est tout", "oui"); assert.deepEqual(M().comptes.map((c) => c.solde), [95000, 45000, 30000]);
 });
 test("en parcours budget, le matelas reste hors sujet", () => { monde("simple", "budget"); const e = D.ouvrir("matelas"); assert.ok(e.fini); assert.ok(!/épargne|matelas/i.test(e.dit)); assert.equal(D.etat(), null); });
 test("la détresse passe avant les charges, et rien ne se perd", () => {

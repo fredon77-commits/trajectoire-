@@ -50,18 +50,31 @@ Dans Gmail, les réponses préparées portent l’étiquette « Mon Cap/Brouillo
 
 Pour revenir en arrière à tout moment : `passerEnBrouillon`.
 
+## 6. Le jour où tu vends : les accusés de réception
+
+La loi donne 14 jours au client pour changer d’avis, avec un accusé de réception écrit. L’appli s’en occupe, le serveur rembourse, et c’est cette boîte qui envoie l’accusé. À faire une seule fois, une fois le serveur en ligne :
+
+1. Dans « Propriétés du script », ajoute `CLE_RELAIS` : une longue suite au hasard, 40 caractères ou plus. Le serveur reçoit la même, avec `npx wrangler secret put CLE_RELAIS`.
+2. En haut à droite, « Déployer », « Nouveau déploiement », type « Application Web ». Exécuter en tant que : **Moi**. Qui a accès : **Tout le monde**. Sans la clé, le relais ne fait rien.
+3. Copie l’adresse qui finit par `/exec` dans `RELAIS_MAIL`, dans `serveur/wrangler.toml`, puis redéploie le serveur.
+4. Vérifie avec un achat de test : renonce dans l’appli, et regarde si le mail arrive.
+
+Quand tu recolles un nouveau script, refais « Déployer », « Gérer les déploiements », crayon, « Nouvelle version » : sinon le relais garde l’ancien code.
+
+Si le remboursement ne passe pas tout seul, tu reçois « rétractation à traiter » : fais-le dans la Play Console, page Commandes, sous 14 jours.
+
 ## Ce qui arrive chez toi
 
 Tu reçois un mail d’alerte et le fil porte l’étiquette « Mon Cap/À traiter par Fred » avec une étoile dans ces cas :
 
-- la personne demande un humain, un remboursement, ses données ou conteste une sanction ;
+- la personne demande un humain, un remboursement, ses données, ou renonce à son contrat ;
 - un journaliste ou un partenaire écrit ;
 - quelqu’un va mal, avec [URGENT] dans l’objet : lis celui-là tout de suite ;
 - l’assistant doute, tombe en panne, ou sa réponse n’a pas passé le contrôle.
 
 Tu réponds depuis Gmail, dans le fil. L’assistant se tait dès que tu prends la main.
 
-Deux délais comptent. Une demande sur les données personnelles demande une réponse sous un mois : https://www.cnil.fr/fr/repondre-une-demande-de-droit-dacces. Et une contestation de sanction mérite une réponse en quelques jours.
+Deux délais comptent. Une demande sur les données personnelles demande une réponse sous un mois : https://www.cnil.fr/fr/repondre-une-demande-de-droit-dacces. Une rétractation se rembourse sous 14 jours : traite-la le jour même.
 
 ## Combien ça coûte
 

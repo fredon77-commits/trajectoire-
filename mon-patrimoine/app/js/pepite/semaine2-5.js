@@ -60,11 +60,11 @@ export function pourquoiEpargne(s, E) {
 export function direPourquoi(m) {
   const b = bilanDe(m), avant = b.fin + (b.dejaPlace - b.aSortir), suite = pourLaSuite(b), x = b.epargne;
   if (b.gel) return dire(`${eur(b.gelReste || b.gel)}, c’est la somme que tu as gelée toi-même. Dis « dégèle » et je recalcule l’épargne possible.`);
-  return dire(`Sans rien mettre de côté, il te resterait ${eur(avant)} à la fin du mois. J’en garde ${eur(b.matelas)}, ton matelas.${b.repris ? ` J’enlève aussi ${eur(b.repris)}, que tu avais repris sur ton épargne.` : ""}${b.garde ? ` Ce mois-ci, il rentre peu : je garde encore ${eur(b.garde)} de réserve.` : ""}${suite ? ` Je garde aussi ${eur(suite)} pour payer ce qui passe avant « ${b.jusqua.nom} », ${leJour(b.jusqua.jour)} ${moisNom(b.jusqua.cle)}.` : ""} Le reste, c’est ce que tu peux mettre de côté : ${eur(x)}${b.dejaPlace ? `, dont ${eur(Math.min(x, b.dejaPlace))} déjà mis` : ""}. Si ton matelas change, ce chiffre change aussi.`);
+  return dire(`Sans rien mettre de côté, il te resterait ${eur(avant)} à la fin du mois. J’en garde ${eur(b.matelas)}, ton matelas.${b.repris ? ` J’enlève aussi ${eur(b.repris)}, que tu avais repris sur ton épargne.` : ""}${b.garde ? ` Ce mois-ci, il rentre peu : je garde encore ${eur(b.garde)} de réserve.` : ""}${suite ? ` Je garde aussi ${eur(suite)} pour payer ce qui passe avant « ${b.jusqua.nom} », ${leJour(b.jusqua.jour)} ${moisNom(b.jusqua.cle)}.` : ""}${b.sansJour ? ` Je ne sais pas quel jour arrive « ${b.sansJour.nom} », alors je garde aussi ${eur(b.sansJour.retenu)} pour tenir le mois d’après.` : ""} Le reste, c’est ce que tu peux mettre de côté : ${eur(x)}${b.dejaPlace ? `, dont ${eur(Math.min(x, b.dejaPlace))} déjà mis` : ""}. Si ton matelas change, ce chiffre change aussi.`);
 }
 
 /* --- les effets d'une carte, quand plusieurs gestes se suivent --- */
-const TOTAUX = ["finMois", "net", "epargne", "impot", "seuil"], A_ELLE = ["gain", "encaisse", "revenus", "bouclier", "place"], est = (x) => x !== null && x !== undefined;
+const TOTAUX = ["finMois", "net", "epargne", "impot", "seuil"], A_ELLE = ["gain", "encaisse", "revenus", "place"], est = (x) => x !== null && x !== undefined;
 /** Une seule liste d'effets. Le gain d'une ligne ne se mélange jamais avec celui d'une autre : chacun garde son nom. */
 export function fusionnerEffets(P) {
   const M = new Map(), sienne = (l) => A_ELLE.includes(l.cle) && l.de; for (const l of P.flat()) { const k = `${l.cle} ${TOTAUX.includes(l.cle) ? "" : sienne(l) ? l.de.id : l.nom}`, v = M.get(k); M.set(k, v ? { ...l, avant: v.avant, ecart: est(v.avant) && est(l.apres) ? l.apres - v.avant : l.ecart, estime: v.estime || l.estime } : l); }

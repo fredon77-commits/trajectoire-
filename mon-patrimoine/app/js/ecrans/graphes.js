@@ -1,7 +1,8 @@
-import { h, eur, euros, pct, ico } from "../ui.js";
+import { h, eur, euros, pct, ico, premier } from "../ui.js";
 import { E } from "../etat.js";
 import { partsTexte } from "../calculs/patrimoine.js";
-import { eclaircir, carreler } from "../calculs/fiche.js";
+import { eclaircir } from "../calculs/fiche.js";
+import { cadre } from "../grand.js";
 
 // Barre empilée avec sa légende chiffrée : l'identité ne repose jamais sur la couleur seule.
 export function empile(parts, { total, part = false, action } = {}) {
@@ -18,8 +19,8 @@ export const court = (v) => { if (E.reglages.discret) return "•••"; const 
 
 // Courbes en euros. series : [{nom, serie, valeurs:[{x, y}], aire}]. Le doigt suit la courbe et lit les valeurs.
 let nb = 0;
-export function courbe(series, { x = (v) => v, zero = true, haut = 190, repere } = {}) {
-  const W = 340, H = haut, g = 46, d = 12, t = 12, b = 24, tous = series.flatMap((s) => s.valeurs), xs = tous.map((p) => p.x), ys = tous.map((p) => p.y).concat(repere ? [repere.y] : []);
+export function courbe(series, { x = (v) => v, zero = true, haut = 190, repere, demi } = {}) {
+  const [W, H] = cadre(haut, demi), g = 46, d = 12, t = 12, b = 24, tous = series.flatMap((s) => s.valeurs), xs = tous.map((p) => p.x), ys = tous.map((p) => p.y).concat(repere ? [repere.y] : []);
   if (tous.length < 2) return "";
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y = jolis(zero ? Math.min(0, ...ys) : Math.min(...ys), Math.max(...ys, zero ? 1 : -Infinity)), y0 = y[0], y1 = y[y.length - 1];
   const px = (v) => g + ((v - x0) / (x1 - x0 || 1)) * (W - g - d), py = (v) => H - b - ((v - y0) / (y1 - y0 || 1)) * (H - t - b);
@@ -42,7 +43,7 @@ export function courbe(series, { x = (v) => v, zero = true, haut = 190, repere }
 }
 function viser(ev) {
   const f = ev.target.closest?.(".graphe"); if (!f || ev.pointerType === "mouse" ? !f : !f) return;
-  const D = JSON.parse(f.dataset.graphe), svg = f.querySelector("svg"), r = svg.getBoundingClientRect(), k = 340 / r.width, X = (ev.clientX - r.left) * k;
+  const D = JSON.parse(f.dataset.graphe), svg = f.querySelector("svg"), r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width, X = (ev.clientX - r.left) * k;
   const b = D[0].v; let i = 0; for (let j = 1; j < b.length; j++) if (Math.abs(b[j][0] - X) < Math.abs(b[i][0] - X)) i = j;
   const v = svg.querySelector(".viseur"), info = f.querySelector(".infobulle"); v.classList.add("on");
   v.querySelector("line").setAttribute("x1", b[i][0]); v.querySelector("line").setAttribute("x2", b[i][0]);
@@ -59,30 +60,32 @@ export const sens = (g) => (Math.round(g || 0) > 0 ? "plus" : Math.round(g || 0)
 export const evolution = (g, p) => (g === null || g === undefined ? "" : `<span class="evo ${sens(g)}">${ico({ plus: "trending-up", moins: "trending-down", nul: "minus" }[sens(g)], 16)}${eur(g, { signe: true, rond: Math.abs(g) >= 100000 })}${p === null || p === undefined ? "" : ` (${pct(p, { signe: true, d: Math.abs(p) < 10 ? 2 : 1 })})`}</span>`);
 
 // --- la courbe qu'on suit du doigt ----------------------------------------------------------------------------
+// mini : la plus petite hauteur d'échelle. Par défaut 10 % de la valeur : une baisse de 1,5 % ne doit pas ressembler à une falaise. signe : la série est un gain, écrit avec + ou −.
 // serie : [{ t: ms, v: centimes }]. Pas d'échelle : le montant et la date se lisent sous le doigt, dans la zone data-suivi la plus proche.
-const jourLong = (t, heure) => new Date(t).toLocaleDateString("fr-FR", heure ? { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "long", year: "numeric" });
-export const jourBref = (t, ref = Date.now()) => { const d = new Date(t), j = new Date(ref); return d.toDateString() === j.toDateString() ? "aujourd’hui" : d.toLocaleDateString("fr-FR", (j - d) / 864e5 > 330 ? { month: "short", year: "numeric" } : { day: "numeric", month: "short" }); };
-export function trajet(serie, { ton = "nul", cle = "", haut = 150, repere, points = [], nom = "Valeur", unite = false } = {}) {
+const jourLong = (t, heure) => premier(new Date(t).toLocaleDateString("fr-FR", heure ? { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "long", year: "numeric" }));
+export const jourBref = (t, ref = Date.now()) => { const d = new Date(t), j = new Date(ref); return d.toDateString() === j.toDateString() ? "aujourd’hui" : premier(d.toLocaleDateString("fr-FR", (j - d) / 864e5 > 330 ? { month: "short", year: "numeric" } : { day: "numeric", month: "short" })); };
+export function trajet(serie, { ton = "nul", cle = "", haut = 150, repere, points = [], nom = "Valeur", unite = false, mini = null, signe = false } = {}) {
   const S = eclaircir(serie || []); if (S.length < 2) return "";
-  const W = 340, m = 10, hb = 14, V0 = S.map((x) => x.v), b0 = Math.min(...V0), h0 = Math.max(...V0), ecartV = (h0 - b0) || h0 * 0.1 || 1, loin = !!repere && (repere.v < b0 - ecartV * 0.8 || repere.v > h0 + ecartV * 0.8), V = V0.concat(repere && !loin ? [repere.v] : [], points.filter((x) => x.v >= b0 - ecartV && x.v <= h0 + ecartV).map((x) => x.v)); // un prix d’achat très loin écraserait la courbe : on l’écrit sans le tracer
+  const [W, H] = cadre(haut), m = 10, hb = 14, V0 = S.map((x) => x.v), b0 = Math.min(...V0), h0 = Math.max(...V0), ecartV = (h0 - b0) || h0 * 0.1 || 1, loin = !!repere && (repere.v < b0 - ecartV * 0.8 || repere.v > h0 + ecartV * 0.8), V = V0.concat(repere && !loin ? [repere.v] : [], points.filter((x) => x.v >= b0 - ecartV && x.v <= h0 + ecartV).map((x) => x.v)); // un prix d’achat très loin écraserait la courbe : on l’écrit sans le tracer
   let bas = Math.min(...V), max = Math.max(...V); const t0 = S[0].t, t1 = S[S.length - 1].t, marge = (max - bas) * 0.06 || Math.abs(max) * 0.02 || 1; bas -= marge; max += marge;
-  const px = (t) => m + ((t - t0) / (t1 - t0 || 1)) * (W - 2 * m), py = (v) => haut - hb - ((v - bas) / (max - bas)) * (haut - 2 * hb), P = S.map((x, i) => [+px(x.t).toFixed(1), +py(x.v).toFixed(1), x.v, x.t, unite ? (repere?.v ? (x.v / repere.v - 1) * 100 : null) : i && x.g !== undefined ? x.g : null]);
-  const d = P.map((x, i) => `${i ? "L" : "M"}${x[0]} ${x[1]}`).join(""), f = P[P.length - 1], heure = t1 - t0 < 3 * 864e5, dire = (v) => montre(v, unite), id = `d${++nb}`, V2 = S.map((x) => x.v);
+  const manque = (mini ?? Math.max(...V0.map(Math.abs)) * 0.1) - (max - bas); if (manque > 0) { bas -= manque / 2; max += manque / 2; }
+  const px = (t) => m + ((t - t0) / (t1 - t0 || 1)) * (W - 2 * m), py = (v) => H - hb - ((v - bas) / (max - bas)) * (H - 2 * hb), P = S.map((x, i) => [+px(x.t).toFixed(1), +py(x.v).toFixed(1), x.v, x.t, unite ? (repere?.v ? (x.v / repere.v - 1) * 100 : null) : i && x.g !== undefined ? x.g : null]);
+  const d = P.map((x, i) => `${i ? "L" : "M"}${x[0]} ${x[1]}`).join(""), f = P[P.length - 1], heure = t1 - t0 < 3 * 864e5, dire = (v) => montre(v, unite, signe), id = `d${++nb}`, V2 = S.map((x) => x.v);
   const lu = `${nom}, du ${jourLong(t0)} au ${jourLong(t1)} : de ${dire(V2[0])} à ${dire(V2[V2.length - 1])}, au plus bas ${dire(Math.min(...V2))}, au plus haut ${dire(Math.max(...V2))}.`;
-  return `<figure class="trajet ${ton}" data-k="tr-${h(cle)}" data-trajet="${h(JSON.stringify({ P, heure, unite }))}"><svg viewBox="0 0 ${W} ${haut}" role="slider" tabindex="0" aria-label="${h(lu)}" aria-valuemin="0" aria-valuemax="${P.length - 1}" aria-valuenow="${P.length - 1}" aria-valuetext="${h(`${dire(f[2])}, ${jourLong(f[3])}`)}">
+  return `<figure class="trajet ${ton}" data-k="tr-${h(cle)}" data-trajet="${h(JSON.stringify({ P, heure, unite, signe }))}"><svg viewBox="0 0 ${W} ${H}" role="slider" tabindex="0" aria-label="${h(lu)}" aria-valuemin="0" aria-valuemax="${P.length - 1}" aria-valuenow="${P.length - 1}" aria-valuetext="${h(`${dire(f[2])}, ${jourLong(f[3])}`)}">
   <defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".34"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
-  <path d="${d}L${f[0]} ${haut}L${P[0][0]} ${haut}Z" fill="url(#${id})" class="t-aire"/>
+  <path d="${d}L${f[0]} ${H}L${P[0][0]} ${H}Z" fill="url(#${id})" class="t-aire"/>
   ${repere && !loin ? `<line x1="${m}" x2="${W - m}" y1="${py(repere.v).toFixed(1)}" y2="${py(repere.v).toFixed(1)}" class="t-rep"/>` : ""}
   <path d="${d}" class="t-trait" pathLength="1"/>${points.filter((x) => x.t >= t0 && x.t <= t1 && x.v >= bas && x.v <= max).map((x) => `<circle cx="${px(x.t).toFixed(1)}" cy="${py(x.v).toFixed(1)}" r="5" class="t-op ${x.type}"/>`).join("")}
-  <g class="t-doigt"><line y1="0" y2="${haut}"/><circle r="6.5"/></g><circle cx="${f[0]}" cy="${f[1]}" r="6" class="t-bout"/></svg>
+  <g class="t-doigt"><line y1="0" y2="${H}"/><circle r="6.5"/></g><circle cx="${f[0]}" cy="${f[1]}" r="6" class="t-bout"/></svg>
   <figcaption><span>${jourBref(t0)}</span><span>${jourBref(t1)}</span></figcaption>${repere ? `<p class="t-leg">${loin ? "" : "<i></i>"}${h(repere.nom)}${loin ? `, ${repere.v < b0 ? "bien en dessous" : "bien au-dessus"} de la courbe` : ""}</p>` : ""}</figure>`;
 }
 // Un prix à l'unité peut être minuscule (0,00000349 €) : on garde alors ses chiffres utiles.
 export const prixUnite = (c) => { if (c === null || c === undefined || !Number.isFinite(c)) return "–"; if (E.reglages.discret) return eur(c); const x = Math.abs(c / 100); return x >= 10 || !x ? eur(c) : x >= 1 ? `${(c / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}\u00a0€` : `${(c / 100).toLocaleString("fr-FR", { maximumSignificantDigits: 4, maximumFractionDigits: 10 })}\u00a0€`; };
-const montre = (v, unite) => (unite ? prixUnite(v) : eur(v, { rond: Math.abs(v) >= 100000 }));
+const montre = (v, unite, signe) => (unite ? prixUnite(v) : eur(v, { signe, rond: Math.abs(v) >= 100000 }));
 // Sous le doigt (ou avec les flèches du clavier), la zone « suivi » voisine montre la valeur et la date de ce point.
 function pointer(f, i) {
-  const { P, heure, unite } = JSON.parse(f.dataset.trajet), svg = f.querySelector("svg"), x = P[Math.max(0, Math.min(P.length - 1, i))], g = f.querySelector(".t-doigt"), zone = f.closest("[data-suivi]"), v = montre(x[2], unite), q = jourLong(x[3], heure);
+  const { P, heure, unite, signe } = JSON.parse(f.dataset.trajet), svg = f.querySelector("svg"), x = P[Math.max(0, Math.min(P.length - 1, i))], g = f.querySelector(".t-doigt"), zone = f.closest("[data-suivi]"), v = montre(x[2], unite, signe), q = jourLong(x[3], heure);
   f.classList.add("on"); for (const a of ["x1", "x2"]) g.querySelector("line").setAttribute(a, x[0]); g.querySelector("circle").setAttribute("cx", x[0]); g.querySelector("circle").setAttribute("cy", x[1]);
   svg.setAttribute("aria-valuenow", P.indexOf(x)); svg.setAttribute("aria-valuetext", `${v}, ${q}`);
   const b = zone?.querySelector(".s-lu"); if (b) { zone.classList.add("suivi"); const T = zone.querySelector(".tres-gros"), n = x[4]; b.innerHTML = `<small>${h(q)}</small><b>${h(v)}</b> ${n === null ? "" : `<em class="${unite ? (n > 0 ? "plus" : n < 0 ? "moins" : "nul") : sens(n)}">${unite ? pct(n, { signe: true, d: 1 }) : eur(n, { signe: true, rond: Math.abs(n) >= 100000 })}</em> <span>${unite ? "sur le prix d’achat moyen" : `depuis le ${h(jourLong(P[0][3]))}`}</span>`}`; if (T) b.children[1].style.fontSize = `${Math.floor(parseFloat(getComputedStyle(T).fontSize) * Math.min(1, (T.textContent.length + 1) / v.length))}px`; }
@@ -90,17 +93,10 @@ function pointer(f, i) {
 function lacherTrajet() { const L = document.querySelectorAll(".trajet.on"); L.forEach((f) => { f.classList.remove("on"); const z = f.closest("[data-suivi]"), b = z?.querySelector(".s-lu"); z?.classList.remove("suivi"); if (b) b.innerHTML = ""; }); }
 const surTrajet = (ev) => {
   const f = ev.target.closest?.(".trajet svg")?.closest(".trajet"); if (!f) return lacherTrajet();
-  const r = f.querySelector("svg").getBoundingClientRect(), X = ((ev.clientX - r.left) * 340) / r.width, { P } = JSON.parse(f.dataset.trajet); let i = 0;
+  const svg = f.querySelector("svg"), r = svg.getBoundingClientRect(), X = ((ev.clientX - r.left) * svg.viewBox.baseVal.width) / r.width, { P } = JSON.parse(f.dataset.trajet); let i = 0;
   for (let j = 1; j < P.length; j++) if (Math.abs(P[j][0] - X) < Math.abs(P[i][0] - X)) i = j; pointer(f, i);
 };
 document.addEventListener("pointermove", surTrajet); document.addEventListener("pointerdown", surTrajet);
 for (const n of ["pointerup", "pointercancel"]) document.addEventListener(n, (ev) => { if (ev.pointerType !== "mouse") lacherTrajet(); });
 document.addEventListener("keydown", (ev) => { const f = ev.target.closest?.(".trajet"), s = { ArrowLeft: -1, ArrowRight: 1, PageDown: -10, PageUp: 10, Home: -1e6, End: 1e6 }[ev.key]; if (!f || !s) return; ev.preventDefault(); pointer(f, +f.querySelector("svg").getAttribute("aria-valuenow") + s); });
 document.addEventListener("focusout", (ev) => { if (ev.target.closest?.(".trajet")) lacherTrajet(); });
-
-// --- mosaïque : la surface dit la valeur, la couleur dit si ça monte ou si ça baisse ---------------------------
-const HM = 92; // hauteur de la mosaïque pour 100 de large, la même dans patrimoine.css
-export const mosaique = (L) => `<div class="mosaique">${carreler(L, 100, HM).map((c) => { const t = c.w * c.h; return `<button class="${c.teinte} ${t > 900 && c.w > 30 ? "g" : c.w > 23 && c.h > 17 ? (c.h > 25 ? "m" : "m u") : c.w > 15 && c.h > 9 ? "s" : "p"}" data-k="mo-${h(c.id)}" data-a="${c.a || "actif"}" data-v="${h(c.id)}" aria-label="${h(c.lu)}" style="left:${c.x.toFixed(2)}%;top:${((c.y / HM) * 100).toFixed(2)}%;width:${c.w.toFixed(2)}%;height:${((c.h / HM) * 100).toFixed(2)}%"><i><b>${h(c.nom)}</b><small>${h(c.texte)}</small></i></button>`; }).join("")}</div>`;
-
-// Anneau : une part de 0 à 100 %.
-export const anneau = (part, { t = 96, texte = "" } = {}) => `<span class="pt-anneau" style="--t:${t}px"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42"/>${part > 0 ? `<circle cx="50" cy="50" r="42" pathLength="100" style="stroke-dasharray:${Math.min(100, part).toFixed(1)} 100" class="a-p"/>` : ""}</svg><b>${texte}</b></span>`;

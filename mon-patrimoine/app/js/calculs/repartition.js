@@ -1,10 +1,8 @@
-// Le plan de versements, composé par la personne : le compte juste, les plafonds, les frais. Rien ici ne choisit un support, une part ou une plateforme à sa place.
+// Le plan de versements, composé par la personne : le compte juste, les plafonds, les doublons. Rien ici ne choisit un support, une part ou une plateforme à sa place.
 import { somme } from "./budget.js";
-import { pocheDe, classeSupport, classeDuNom } from "./patrimoine.js";
+import { classeSupport, classeDuNom } from "./patrimoine.js";
 import { plafondDeClasse } from "./plafonds.js";
 
-// Les familles de supports, pour les noms et les couleurs.
-export const POCHES = { dette: { nom: "Crédit à rembourser" }, livret: { nom: "Livret" }, euros: { nom: "Fonds euros" }, oblig: { nom: "Obligations" }, scpi: { nom: "Immobilier" }, monde: { nom: "Actions monde" }, emergents: { nom: "Actions émergentes" }, or: { nom: "Or" }, crypto: { nom: "Crypto" } };
 
 // Partage un montant (centimes) selon des poids, en euros entiers, au centime près sur le total.
 export function partager(montant, lignes, pas = 100) {
@@ -49,37 +47,15 @@ export function ajuster(plan, x = null) {
   return { ...plan, lignes: plan.lignes.map((l) => { if (l.fixe || l.fait) return l; const y = parts.find((z) => z.id === l.id), m = y ? y.montant : 0; return { ...l, montant: m, ...(choisi(l) && m !== choisi(l) ? { base: choisi(l) } : {}) }; }) };
 }
 
-// Les parts d'un plan validé, par poche. hors : ce que je ne sais pas ranger (PER, crowdfunding…).
-export function ciblesDuPlan(plan) {
-  const c = {}; let hors = 0;
-  for (const l of plan?.lignes || []) { const k = l.poche === "dette" ? null : pocheDe(classeSupport(l), l.nom); if (k) c[k] = (c[k] || 0) + l.montant; else hors += l.montant; }
-  const T = somme(Object.values(c)); return T ? { cibles: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, (v / T) * 100])), hors } : null;
-}
-
-// --- frais : comparés au vrai montant de la ligne --------------------------------------------------------------
-export const GENRES = { "fonds-euros": "euros", scpi: "scpi", opci: "scpi", or: "or", "or-papier": "or", argent: "argent", etf: "etf", obligations: "etf", "unites-de-compte": "etf", action: "action", bitcoin: "bitcoin", ethereum: "crypto", altcoin: "crypto" };
-const GENRE_ENV = { pea: "etf", cto: "etf", "assurance-vie": "etf", per: "etf", crypto: "crypto", metaux: "or", scpi: "scpi" };
-function cout(tarif, m) {
-  const t = [tarif].flat().find((x) => x && m <= (x.jusqua ?? Infinity)); if (!t) return null;
-  const c = Math.max((t.fixe || 0) + (m * (t.pct || 0)) / 100, t.mini || 0); return t.maxi ? Math.min(c, (m * t.maxi) / 100) : c;
-}
-// montant en centimes, résultat en euros. null si aucun tarif sourcé pour cet usage.
-// premiere : tout ce que la plateforme prend la première année, pour ce montant chaque mois (ou une seule fois).
-export function fraisLigne(pf, { enveloppe, classe, montant, unefois = false }) {
-  const genre = GENRES[classe] || (classe ? null : GENRE_ENV[enveloppe]), va = (x) => !x?.pour || x.pour.includes(genre), t = pf.calcul?.find((x) => x.env.includes(enveloppe) && va(x)); if (!t) return null;
-  const m = montant / 100, prog = va(t.prog) ? cout(t.prog, m) : null, un = cout(t.achat, m), achat = prog ?? un, an = (prog !== null ? t.prog.an : null) ?? t.an ?? 0, part = achat !== null && m > 0 ? (achat / m) * 100 : null;
-  const seuil = (c) => c !== null && m > 0 && (c / m) * 100 > 1 + 1e-9;
-  return { achat, programme: prog !== null, mot: prog !== null ? t.prog.mot || "" : "", sinon: prog !== null ? un : null, an, part, cher: seuil(achat), regrouper: seuil(achat) && (cout(prog !== null ? t.prog : t.achat, m * 2) ?? achat * 2) / (m * 2) < achat / m - 1e-9,
-    premiere: achat === null ? null : (unefois ? achat + (an / 100) * m : 12 * achat + (an / 100) * 6.5 * m) + (t.garde || 0) };
-}
-// Les minimums connus d'une plateforme pour cette ligne -> { sur: [{ quand, euros, mot, dessous }], ailleurs: [ceux connus pour un autre support], inconnu }. dessous : la ligne n'y arrive pas.
-// ouvert : la personne y a déjà un compte, le minimum pour commencer ne la concerne plus et elle connaît le reste.
-export function minimums(pf, { enveloppe, classe, montant, unefois = false, ouvert = false }) {
-  const genre = GENRES[classe] || (classe ? null : GENRE_ENV[enveloppe]), L = (pf.mini || []).filter((x) => x.env.includes(enveloppe) && !(ouvert && x.quand === "ouverture")), va = (x) => (!x.pour || x.pour.includes(genre)) && !(unefois && x.quand === "programme");
-  const sur = L.filter(va).map(({ quand, euros, mot = "" }) => ({ quand, euros, mot, dessous: montant > 0 && montant < euros * 100 })); return { sur, ailleurs: L.filter((x) => !va(x)), inconnu: !sur.length && !ouvert };
-}
-// Même règle pour tout le monde : le moins cher d'abord, tarif inconnu à la fin. À égalité, l'achat programmé confirmé passe devant.
-export function moinsCheres(plateformes, { enveloppe, classe = null, montant = 10000, unefois = false }) {
-  const L = plateformes.filter((p) => p.enveloppes.includes(enveloppe)).map((p) => ({ p, f: fraisLigne(p, { enveloppe, classe, montant: montant || 10000, unefois }) }));
-  return L.sort((a, b) => (a.f?.premiere ?? 1e9) - (b.f?.premiere ?? 1e9) || (b.f?.programme ?? 0) - (a.f?.programme ?? 0)).map((x) => x.p);
+// --- le même versement dans les charges et dans le plan : il serait retiré deux fois --------------------------------------
+const plat = (t) => ` ${String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `, MOTS_ENV = { pea: ["pea"], cto: ["compte titres", "cto"], "assurance-vie": ["assurance vie"], per: ["per"], crypto: ["crypto", "bitcoin"], livret: ["livret"], scpi: ["scpi"], metaux: ["or"] }, EPARGNE = / (?:virements?|versements?|epargne|placements?|bourse|investissements?|livret|pea|per|scpi|crypto|assurance vie) /;
+/** Les charges du mois qui ressemblent à une ligne du plan -> [{ charge, lignes: [ids] }]. Le nom de la ligne, ou son enveloppe et le même montant. l.deux : la personne a déjà dit que ce sont deux versements différents. */
+export function chargesEnDouble(plan, mois) {
+  const L = (plan?.lignes || []).filter((l) => !l.deux && l.montant > 0 && !l.fait), R = [], pris = new Set(), libre = () => L.filter((l) => !pris.has(l.id));
+  for (const c of mois?.charges || []) {
+    if (!(c.montant > 0)) continue; const n = plat(c.nom), env = (l) => (MOTS_ENV[l.enveloppe] || []).some((x) => n.includes(` ${x} `)), dit = libre().filter((l) => plat(l.nom).trim().length > 1 && n.includes(plat(l.nom))), E = libre().filter(env), egal = libre().filter((l) => l.montant === c.montant);
+    const meme = E.filter((l) => l.montant === c.montant).slice(0, 1), y = dit.length ? dit.slice(0, 1) : meme.length ? meme : E.length > 1 && somme(E, (l) => l.montant) === c.montant ? E : !E.length && EPARGNE.test(n) && egal.length === 1 ? egal : [];
+    if (y.length) { const ids = y.map((l) => l.id); ids.forEach((i) => pris.add(i)); R.push({ charge: c.id, lignes: ids }); }
+  }
+  return R;
 }

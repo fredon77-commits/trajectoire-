@@ -21,7 +21,7 @@ export function biensPayes(x, B) {
   return P.length > 1 && P.length === B.length && somme(P, (a) => a.loyer) === x.montant ? P.map((a) => ({ a, montant: a.loyer })) : []; // « Loyers », en une seule ligne pour tous les biens
 }
 const lienDe = (o) => o.lie?.find((l) => l.t === "marque" && l.par === LIEN), fin = (cle) => new Date(Date.UTC(+cle.slice(0, 4), +cle.slice(5), 0)).getUTCDate();
-const cochees = (E, cle) => (E.mois?.[cle]?.revenus || []).filter((x) => estPassee(x) && x.montant > 0 && !x.repris);
+const cochees = (E, cle) => (E.mois?.[cle]?.revenus || []).filter((x) => estPassee(x) && x.montant > 0 && !x.repris && !x.le); // le : noté sur la fiche, un jour d'après ce mois
 /** Ce qui est déjà coché avant un changement : dans un mois passé, seul un loyer coché maintenant est ajouté. */
 export function loyersCoches(E) { const s = new Set(); if (louesDe(E).length) for (const cle of Object.keys(E.mois || {})) for (const x of cochees(E, cle)) s.add(`${cle} ${x.id}`); s.liens = louesDe(E).flatMap((a) => (a.ops || []).filter(lienDe).map((o) => ({ actif: a.id, op: o.id, lien: lienDe(o), ops: new Set(a.ops.map((y) => y.id)) }))); return s; }
 const numero = (ops) => { let n = ops.length; const pris = new Set(ops.map((o) => o.id)); while (pris.has(`loyer-${n}`)) n++; return `loyer-${n}`; };
