@@ -11,7 +11,7 @@ import { etat } from "./intro.js";
 import { dernierCompte } from "../calculs/payeur.js";
 import { riche, source } from "./aide.js";
 import { planResume } from "./plan.js";
-import { leRelais } from "../pepite/moisparle.js"; import { cartePepite, carteDepot } from "./pepite-accueil.js"; import { carteApprendre } from "./apprendre.js"; import { motDuMis, motDuTrop } from "../pepite/semaine2-1.js";
+import { leRelais } from "../pepite/moisparle.js"; import { cartePepite, carteDepot } from "./pepite-accueil.js"; import { carteIA } from "./baguette.js"; import { carteApprendre } from "./apprendre.js"; import { motDuMis, motDuTrop } from "../pepite/semaine2-1.js";
 import { carteAbos } from "./mes-abos.js";
 import { gelerReste, dejaMis, pourLaSuite, motSuite, motRythme } from "../pepite/semaine2-5.js";
 import { boutonRembourse, motRembourse } from "./remboursement.js"; import { accorderLies } from "../calculs/rembourser.js";
@@ -58,6 +58,7 @@ function preparation(m) {
   <div class="avancee"><div><h2>${E.prenom ? `Bonjour ${h(E.prenom)}` : "On prépare ton mois"}</h2><p>${mot}</p></div><div class="anneau" style="--p:${(n / L.length) * 100}" role="img" aria-label="${n} étapes sur ${L.length}"><b>${n}/${L.length}</b></div></div></div>
   ${retourBandeau(m)}${suiteBandeau(m)}${m.cle < reel && m.cle === dernier() ? inviter() : choixMois(m)}
   ${relever(m, reel, fait, true)}
+  ${fait ? "" : carteIA()}
   ${reprendreBandeau(m)}
   ${pleines.includes(L.find((e) => !estOk(e, m))) ? "" : cartePepite("mois")}
   ${pleines.length ? `<button class="bandeau valider" data-a="tout-valider">${pastille("check-check", 3, 40)}<span><b>Valider ce qui est déjà rempli</b><small>${pleines.map((e) => INFO[e].nom).join(", ")}. Tout reste modifiable.</small></span>${ico("chevron-right", 20)}</button>` : ""}
@@ -125,6 +126,7 @@ function tableau(m) {
   ${cols(`${retourBandeau(m)}${suiteBandeau(m)}${invite ? inviter() : ""}
   ${trous.map((e) => `<button class="bandeau rouge" data-k="t-${e}" data-a="etape" data-v="${e}">${ico("circle-alert", 22)}<span><b>${manquePour(e, m)}</b><small>${/confirmer$/.test(manquePour(e, m)) ? "Déjà sur ton compte, ou pas encore ? Touche pour répondre." : "Compté 0 € en attendant. Touche pour compléter."}</small></span>${ico("chevron-right", 20)}</button>`).join("")}
   <div class="gestes">${[["op-neuve", "plus", "Noter une dépense"], ...(!fini ? [["soldes", "refresh-cw", "Mettre à jour mes soldes"]] : moisFini(m) && !sur ? [["soldes", "refresh-cw", `Mettre mes soldes ${finDe(m)}`]] : [])].map(([a, i, x], k) => `<button class="${k ? "" : "fort"}" data-a="${a}">${ico(i, 24)}<span>${x}</span></button>`).join("")}</div>
+  ${carteIA()}
   ${importPermis() || b.finApres >= 0 ? carteDepot("mois", "releve", "Captures d’écran, PDF, Excel, CSV : dépose tout, je range.") : ""}
   ${corrigeCarte(m)}
   ${carteRanger(m)}

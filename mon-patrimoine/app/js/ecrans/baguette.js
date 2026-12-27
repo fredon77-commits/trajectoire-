@@ -16,10 +16,10 @@ const catalogue = (isin) => (["pret", "partiel"].includes(Catalogue.etat()) ? Ca
 const relire = (ou) => (ou === "patrimoine" ? ausculterPatrimoine(E, { catalogue }) : ausculterMois(E, M()));
 const pretes = (L) => L.filter((t) => (t.choix ? B.dits.has(t.cle) : !B.non.has(t.cle)));
 
-/** Le bouton, juste au-dessus de Pépite. Sur le côté, il est dans la barre. */
-export const boutonBaguette = (page, bord = false) => (!["mois", "patrimoine"].includes(page) || !M() ? "" : bord ? `<button class="n-baguette" data-a="baguette" data-v="${page}">${ico("wand-sparkles", 22)}<span>Baguette</span></button>` : `<button class="baguette" data-k="baguette" data-a="baguette" data-v="${page}" aria-label="Baguette magique : vérifier que tout est à sa place">${ico("wand-sparkles", 24)}</button>`);
-// Elle s'efface quand on descend dans la page, et revient dès qu'on remonte : elle ne cache jamais ce qu'on lit.
-let haut = 0; if (typeof document !== "undefined") globalThis.addEventListener?.("scroll", () => { const y = globalThis.scrollY || 0; if (Math.abs(y - haut) < 12) return; document.body?.classList.toggle("descend", y > haut && y > 120); haut = y; }, { passive: true });
+/** Le bouton, en haut, à gauche de la loupe. Il ne bouge pas et ne cache rien : c'est la même taille, avec de l'or et un éclat. */
+export const boutonBaguette = (page) => (!M() ? "" : `<button class="rond nu h-bag" data-k="baguette" data-a="baguette" data-v="${patrimoine() && page !== "mois" ? "patrimoine" : "mois"}" aria-label="Baguette magique : tout vérifier, et tout remplir avec mon IA">${ico("wand-sparkles", 22)}</button>`);
+/** La carte qui la met en avant : ton IA te connaît, elle met tout le site à jour. */
+export const carteIA = () => `<button class="carte bag-carte" data-k="bag-carte" data-a="baguette" data-o="ia"><span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 26)}</span><span><b>Tout mettre à jour avec mon IA</b><small>Elle te connaît déjà ? Un clic prépare le message, et sa réponse met tout le site à jour.</small></span>${ico("chevron-right", 20)}</button>`;
 
 export function baguette() {
   if (!M()) return `<section class="page-baguette"><h1>Baguette magique</h1>${parle("Commence ton mois, et je pourrai tout relire.")}${bouton("Commencer", "aller", { d: { v: "mois", racine: 1 } })}</section>`; const ou = nav.p.v === "patrimoine" && patrimoine() ? "patrimoine" : "mois"; if (B.ou !== ou && B.etape === "rapport") B.ou = ou;
@@ -35,7 +35,9 @@ const doute = (t) => `<div class="mr bag-t" data-k="t-${h(t.cle)}"><div class="l
 function rapport() {
   const { vus, L } = relire(B.ou), surs = L.filter((t) => !t.choix), douteux = L.filter((t) => t.choix), n = pretes(L).length, autre = B.ou === "mois" ? patrimoine() && E.actifs.length && "patrimoine" : "mois", la = autre ? relire(autre).L.length : 0;
   const dit = !L.length ? `J’ai relu ${pluriel(vus, "ligne")} de ${OU[B.ou]}. ${vus ? "Tout est à sa place." : "Il n’y a encore rien à ranger."}` : `J’ai relu ${pluriel(vus, "ligne")} de ${OU[B.ou]}. ${[surs.length && (surs.length > 1 ? `${surs.length} choses à remettre à leur place` : "1 chose à remettre à sa place"), douteux.length && `${pluriel(douteux.length, "question")} pour toi`].filter(Boolean).join(", et ")}. Rien ne change avant que tu valides.`;
-  return `<h1>Baguette magique</h1>${parle(dit)}
+  if (B.ia) return `<h1>Tout mettre à jour avec mon IA</h1>${parle("Ton IA te connaît déjà ? Je prépare le message, elle répond, et je remplis tout le site avec ce qu’elle sait. Toi, tu vérifies.")}${remplir()}
+  ${L.length ? `<button class="carte bag-autre" data-k="bag-ranger" data-a="baguette" data-v="${B.ou}">${ico("wand-sparkles", 22)}<span><b>Vérifier ce que j’ai déjà noté</b><small>${pluriel(L.length, "chose")} à regarder dans ${OU[B.ou]}</small></span>${ico("chevron-right", 18)}</button>` : ""}`;
+  return `<h1>Baguette magique</h1>${parle(dit)}${L.length ? carteIA() : ""}
   ${surs.length ? `<div class="titre-bloc"><h2>À remettre à ${surs.length > 1 ? "leur" : "sa"} place</h2></div><div class="carte">${surs.map(sure).join("")}</div>` : ""}
   ${douteux.length ? `<div class="titre-bloc"><h2>À vérifier avec toi</h2></div><div class="carte">${douteux.map(doute).join("")}</div>` : ""}
   ${L.length ? bouton(n ? `Corriger (${n})` : "Rien à corriger", "bag-ok", { icone: "check", off: !n }) : vus ? `<div class="etat-vide bag-bien">${pastille("check", 3, 56)}<b>Tout est à sa place</b></div>` : ""}
@@ -47,7 +49,7 @@ function rapport() {
 const NOMS = { solde: "le solde", montant: "le montant", jour: "le jour", reste: "ce qu’il reste à payer", mensualite: "la mensualité", taux: "le taux", etablissement: "la banque ou la plateforme", quantite: "la quantité", valeur: "ce qu’il vaut", prix_achat: "ce que tu as payé", compte: "le compte", isin: "le code ISIN" };
 function remplir() {
   const Q = manques(E, M(), parcours()), n = Q.reduce((t, x) => t + x.quoi.length, 0), v = absents(E, M(), parcours()).reduce((t, x) => t + x.noms.length, 0);
-  return `<div class="titre-bloc"><h2>Remplir avec mon IA</h2></div><div class="carte bag-ia"><p>${n ? `Il manque <b>${pluriel(n, "information")}</b> dans ce que tu as noté, et tu peux encore ajouter bien d’autres choses.` : "Ce que tu as noté est complet. Tu peux encore ajouter bien d’autres choses."} ${v ? "Si une IA te connaît déjà, comme ChatGPT, Claude ou Gemini, elle peut remplir le site à ta place." : ""}</p>
+  return `${B.ia ? "" : `<div class="titre-bloc"><h2>Tout mettre à jour avec mon IA</h2></div>`}<div class="carte bag-ia"><p>${n ? `Il manque <b>${pluriel(n, "information")}</b> dans ce que tu as noté, et tu peux encore ajouter bien d’autres choses.` : "Ce que tu as noté est complet. Tu peux encore ajouter bien d’autres choses."} ${v ? "Si une IA te connaît déjà, comme ChatGPT, Claude ou Gemini, elle peut remplir le site à ta place." : ""}</p>
   ${n ? `<details class="det" data-k="bag-manque"><summary><span>Voir ce qui manque</span></summary><div class="liste">${Q.slice(0, 30).map((x) => `<button class="ligne-info" data-a="${x.action[0]}" data-v="${h(x.action[1].v)}"><span><b>${h(x.nom)}</b><small>Il manque ${x.quoi.map((y) => NOMS[y] || y).join(", ")}</small></span>${ico("chevron-right", 18)}</button>`).join("")}</div></details>` : ""}
   <ol class="bag-pas"><li><b>Copie mon message</b>${bouton(B.copie ? "Message copié" : "Copier le message", "bag-copier", { icone: B.copie ? "check" : "copy", cl: B.copie ? "creux" : "plein" })}<small>Il contient les noms que tu as notés, jamais tes montants.</small></li>
   <li><b>Colle-le dans ton IA</b><small>Elle retrouve ce qu’elle sait de toi, te pose ses questions, puis te donne un bloc à copier.</small></li>
@@ -88,8 +90,8 @@ export const collee = (texte) => { if (!recevoir(texte)) return false; ouvrirRep
 let minuteur = null;
 agir({
   baguette: (d, el) => {
-    const ou = (d.v || nav.pile[0]?.page) === "patrimoine" && patrimoine() ? "patrimoine" : "mois", ici = nav.page === "baguette"; remettre(ou); viderLignes(); vibrer(12); if (ou === "patrimoine") Catalogue.ouvrir(() => {}).then(() => { if (nav.page === "baguette" && B.etape === "rapport") rendre(); }).catch(() => {});
-    if (ici) { nav.p.v = ou; rendre(); globalThis.scrollTo?.(0, 0); } else aller("baguette", { v: ou }); clearTimeout(minuteur); const fin = () => { if (B.etape !== "scan") return; B.etape = "rapport"; if (nav.page === "baguette") rendre(); }; if (calme()) fin(); else minuteur = setTimeout(fin, 1100); void el;
+    const ou = (d.v || nav.pile[0]?.page) === "patrimoine" && patrimoine() ? "patrimoine" : "mois", ici = nav.page === "baguette"; remettre(ou); viderLignes(); vibrer(12); if (d.o === "ia") { B.ia = true; B.etape = "rapport"; } if (ou === "patrimoine") Catalogue.ouvrir(() => {}).then(() => { if (nav.page === "baguette" && B.etape === "rapport") rendre(); }).catch(() => {});
+    if (ici) { nav.p.v = ou; nav.p.o = d.o; rendre(); globalThis.scrollTo?.(0, 0); } else aller("baguette", { v: ou, o: d.o }); clearTimeout(minuteur); const fin = () => { if (B.etape !== "scan") return; B.etape = "rapport"; if (nav.page === "baguette") rendre(); }; if (calme()) fin(); else minuteur = setTimeout(fin, 1100); void el;
   },
   "bag-voir": (d) => { B.voir.add(d.v); rendre(); }, "bag-oui": (d) => { if (!B.non.delete(d.v)) B.non.add(d.v); vibrer(8); rendre(); }, "bag-dit": (d) => { if (B.dits.get(d.v) === d.o) B.dits.delete(d.v); else B.dits.set(d.v, d.o); vibrer(8); rendre(); },
   "bag-ok": (d, el) => {
@@ -98,6 +100,6 @@ agir({
   },
   "bag-copier": async (d, el) => { const suite = copierVite(message(E, M(), parcours(), auj())); vibrer(); const ok = await suite; if (!ok) { secouer(el); return dire("Ton navigateur refuse la copie. Touche encore, ou essaie depuis un autre navigateur.", { ton: "non" }); } B.copie = true; rendre(); dire("Copié. Colle-le maintenant dans ton IA"); },
   "bag-colle": (d, el) => { B.colle = el.value; if (el.value.length > 40 && /^\s*FIN\s*[`\s]*$/im.test(el.value) && recevoir(el.value)) ouvrirReponse(); }, "bag-lire": (d, el) => lire(document.querySelector(".bag-ia textarea")?.value ?? B.colle, el),
-  "bag-prend": (d) => { if (!B.pris.delete(d.v)) B.pris.add(d.v); vibrer(8); rendre(); }, "bag-retour": () => { viderLignes(); remettre(B.ou); B.etape = "rapport"; if (nav.page === "baguette") rendre(); else retour(); globalThis.scrollTo?.(0, 0); },
+  "bag-prend": (d) => { if (!B.pris.delete(d.v)) B.pris.add(d.v); vibrer(8); rendre(); }, "bag-retour": () => { const ia = B.ia; viderLignes(); remettre(B.ou); B.ia = ia; B.etape = "rapport"; if (nav.page === "baguette") rendre(); else retour(); globalThis.scrollTo?.(0, 0); },
   "bag-remplir": (d, el) => { const ou = B.ou, r = photo(); let n = 0; if (!cochees().length) return; maj(() => { n = faireMois(); }); remettre(ou); vibrer(); if (n) pluie(20, el); aller(ou, {}, { racine: true }); dire(bravo(n) || "Rien n’a changé", { annuler: r }); },
 });
