@@ -15,7 +15,7 @@ import { leRelais } from "../pepite/moisparle.js"; import { cartePepite, carteDe
 import { carteAbos } from "./mes-abos.js";
 import { gelerReste, dejaMis, pourLaSuite, motSuite, motRythme } from "../pepite/semaine2-5.js";
 import { boutonRembourse, motRembourse } from "./remboursement.js"; import { accorderLies } from "../calculs/rembourser.js";
-import { proposerRegle } from "./mes-regles.js"; import { carteRanger, pasDepense } from "./mieux-ranger.js";
+import { proposerRegle } from "./mes-regles.js"; import { carteManques, carteRanger, pasDepense } from "./mieux-ranger.js";
 import { importPermis, carteImport } from "./importer.js";
 import { carteAlertes, couleurPoste, ligneSeuil, phraseSeuil } from "./alertes-budget.js";
 
@@ -148,7 +148,7 @@ function tableau(m) {
   ${p === "budget" ? "" : epargne(m, b, fini)}
   ${p === "patrimoine" ? planResume(m, b) : ""}
   ${carteAlertes(m)}
-  <div class="titre-bloc"><h2>Mes dépenses</h2><span>${eur(depenseDe(m))} ${fini ? `dépensé${depenseDe(m) >= 200 ? "s" : ""}` : `dépensés sur ${eur(budgetsDe(m))}`}</span></div>
+  <div class="titre-bloc"><h2>Mes dépenses</h2><span>${eur(depenseDe(m))} ${fini ? `dépensé${depenseDe(m) >= 200 ? "s" : ""}` : `dépensés sur ${eur(budgetsDe(m))}`}</span></div>${importPermis() ? carteManques(m) : ""}
   <div class="carte liste">${postes(m)}<div class="ajouts"><button class="ajout" data-a="ligne-neuve" data-l="depenses">${ico("plus", 18)} Ajouter un poste</button><button class="ajout" data-a="categories">${ico("layers", 18)} Gérer</button></div></div>
   ${carteAbos()}`, `${fini ? "" : avenir(m)}
   ${m.comptes.length > 1 ? parCompte(m, b, fini) : ""}

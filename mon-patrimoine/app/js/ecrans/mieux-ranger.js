@@ -1,6 +1,6 @@
 // Mieux ranger le mois : les transferts et les placements sortent des dépenses, chaque ligne importée va dans son poste.
-import { E, M, maj, photo, id, parcours } from "../etat.js";
-import { aRevoir, deplacerVers, pareilles, retenirPour } from "../calculs/ranger.js";
+import { E, M, maj, photo, id, parcours, auj, compteNom, moisReel } from "../etat.js"; import { decaler } from "../calculs/budget.js";
+import { aRevoir, deplacerVers, manques, pareilles, retenirPour } from "../calculs/ranger.js";
 import { SORTES } from "../calculs/classement.js";
 import { accorderLies } from "../calculs/rembourser.js";
 import { h, ico, eur, agir, bouton, feuille, ouvrir, fermer, dire, vibrer, pluie, rendre, inter, pastille, pluriel, dateCourte } from "../ui.js";
@@ -20,6 +20,11 @@ export const aRanger = (m) => (m ? nombre(trouver(m)) : 0);
 export function carteRanger(m) {
   const x = trouver(m), n = nombre(x); if (!n) return ""; const T = [...x.groupes, ...x.personnes].reduce((t, g) => t + g.total, 0);
   return `<button class="carte piste-carte" data-k="mieux-ranger" data-a="mieux-ranger">${ico("layers", 22)}<span><b>${n > 1 ? `${n} lignes à mieux ranger` : "1 ligne à mieux ranger"}</b><small>${eur(T)} ${x.groupes.some((g) => g.vers !== "depense") ? "qui ne sont peut-être pas des dépenses" : "à mettre dans le bon poste"}</small></span>${ico("chevron-right", 18)}</button>`;
+}
+/** Des jours que ses relevés ne montrent pas : le détail des dépenses n'est pas complet, on le dit plutôt que de le laisser croire. */
+export function carteManques(m) {
+  const L = m.cle < decaler(moisReel(), -1) ? [] : manques(m, auj()); if (!L.length) return ""; const le = (j) => (j === 1 ? "1er" : j), hier = m.cle === moisReel() ? +auj().slice(8) - 1 : null;
+  return `<button class="carte piste-carte" data-k="manques" data-a="importer" data-v="releve">${ico("calendar-days", 22)}<span><b>Il manque des jours dans tes relevés</b>${L.map((x) => `<small>${m.comptes.length > 1 ? `${h(compteNom(x.compte, m))} : ` : ""}${x.trous.map(([a, b]) => (b === hier ? `depuis le ${le(a)}` : `du ${le(a)} au ${b}`)).join(", ")}</small>`).join("")}</span>${ico("chevron-right", 18)}</button>`;
 }
 function vue() {
   const x = trouver(M()); if (!nombre(x)) return feuille("Mieux ranger", `<div class="etat-vide">${pastille("check", 3, 64)}<h2>Tout est à sa place</h2></div>`, { pied: bouton("Fermer", "fermer") });

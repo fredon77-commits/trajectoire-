@@ -13,6 +13,13 @@ export function importees(m) {
   for (const r of m.releves || []) for (const o of r.ops || []) { const x = o.ligne && o.montant > 0 && (m.revenus || []).find((y) => y.id === o.ligne && !y.repris); if (x) poser(o.sig, { id: o.id, quoi: "revenu", x }); }
   return L;
 }
+const VIDE = 5; // jours de suite sans relevé avant de le dire : une semaine calme n'est pas un trou
+/** Les jours que les relevés importés ne montrent pas, compte par compte : [{ compte, trous: [[du, au]] }] (jours du mois). Un compte sans relevé n'y est pas : la personne le remplit à la main. */
+export function manques(m, jour) {
+  if (!m?.releves?.length || m.cle > jour.slice(0, 7)) return []; const [a, mo] = m.cle.split("-").map(Number), fin = m.cle === jour.slice(0, 7) ? +jour.slice(8) - 1 : new Date(a, mo, 0).getDate(), par = new Map();
+  for (const r of m.releves) { const c = r.compte ?? m.comptes[0]?.id; if (r.du && r.au && m.comptes.some((x) => x.id === c)) (par.get(c) ?? par.set(c, []).get(c)).push([+r.du.slice(8), +r.au.slice(8)]); }
+  return [...par].map(([compte, L]) => { const trous = []; let j = 1; for (const [du, au] of [...L.sort((x, y) => x[0] - y[0]), [fin + 1, fin + 1]]) { if (du - j >= VIDE) trous.push([j, du - 1]); j = Math.max(j, au + 1); } return { compte, trous }; }).filter((x) => x.trous.length);
+}
 const relire = (e, m, L) => classer(L, { postes: m.depenses, charges: m.charges, revenus: m.revenus, comptes: m.comptes, personnes: [...(e.personnes || []), { nom: e.prenom }], appris: e.appris });
 
 /** Ce qui n'est pas à sa place : { groupes: [{ cle, vers, poste, L, total }], personnes: [{ cle, nom, L, total }] }. */
