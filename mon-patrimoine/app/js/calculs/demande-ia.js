@@ -1,0 +1,97 @@
+// La baguette, côté message : ce qui manque dans le site, puis un texte prêt à coller dans n'importe quelle IA. Module pur : rien ne part d'ici, c'est la personne qui copie et qui colle.
+//
+// manques(E, m, parcours) -> [{ zone, id, nom, quoi: [mots], action }] : les lignes déjà notées à qui il manque quelque chose.
+// absents(E, m, parcours) -> [{ zone, noms }] : ce que le site peut recevoir et qui n'y est pas encore, même si la personne n'est pas concernée.
+// message(E, m, parcours, jour) -> le texte. Il porte les noms des comptes et des lignes, jamais un montant.
+import { IDEES, CLASSES, GROUPES, ENVELOPPES } from "../contenu/classes.js";
+import { classeDe, aParts } from "./mouvements.js";
+
+const NIV = { budget: 0, epargne: 1, patrimoine: 2 }, plat = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const vide = (x) => x === null || x === undefined || x === "", propre = (s) => String(s ?? "").replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+const envNom = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "";
+const COMPTES = ["Compte courant", "Compte joint", "Compte professionnel", "Néobanque", "Espèces"];
+
+export function manques(E, m, parcours) {
+  const L = [], mettre = (zone, x, quoi, action) => { const Q = quoi.filter(Boolean); if (Q.length) L.push({ zone, id: x.id, nom: propre(x.nom), quoi: Q, action }); };
+  if (m) {
+    for (const c of m.comptes) mettre("comptes", { ...c, nom: nomCompte(E, c) }, [vide(c.solde) && "solde"], ["etape", { v: "comptes" }]);
+    for (const x of m.revenus) mettre("revenus", x, [vide(x.montant) && "montant", !x.jour && "jour"], ["etape", { v: "revenus" }]);
+    for (const x of m.charges) mettre("charges", x, [vide(x.montant) && "montant", !x.jour && "jour"], ["etape", { v: "charges" }]);
+    for (const x of m.depenses) if (!x.fin) mettre("depenses", x, [vide(x.budget) && "montant"], ["etape", { v: "depenses" }]);
+    if (NIV[parcours] > 0 && vide(m.matelas)) mettre("matelas", { id: "matelas", nom: "Matelas de fin de mois" }, ["montant"], ["etape", { v: "matelas" }]);
+  }
+  if (parcours === "patrimoine") for (const a of E.actifs || []) {
+    const c = classeDe(a), v = ["actif", { v: a.id }];
+    if (c.dette) { mettre("dettes", a, [vide(a.valeur) && "reste", vide(a.mensualite) && "mensualite", vide(a.taux) && "taux", vide(a.plateforme) && "etablissement"], v); continue; }
+    const parts = aParts(a) || c.saisie === "quantite", logee = ["bourse", "assurance", "crypto"].includes(c.groupe) && !c.contrat;
+    mettre("placements", a, [parts && !(a.quantite > 0) && vide(a.valeur) && "quantite", parts ? vide(a.prix) && vide(a.valeur) && "valeur" : vide(a.valeur) && "valeur", c.financier && c.nature !== "garanti" && vide(a.prixAchat) && vide(a.cout) && !(a.ops || []).some((o) => o.t === "achat") && "prix_achat", logee && vide(a.enveloppe) && "compte", c.financier && vide(a.plateforme) && "etablissement", ["action", "etf", "fonds"].includes(c.id) && !a.ref?.code && "isin"], v);
+  }
+  return L;
+}
+export const nomCompte = (E, c) => { const p = E.personnes?.length > 1 && E.personnes.find((x) => x.id === c.personne)?.nom; return p && !plat(c.nom).includes(plat(p)) ? `${c.nom} (${p})` : c.nom; };
+
+export function absents(E, m, parcours) {
+  const R = [], reste = (zone, noms, deja) => { const D = deja.map(plat), L = noms.filter((n) => !D.some((d) => d === plat(n) || d.includes(plat(n)))); if (L.length) R.push({ zone, noms: L }); };
+  reste("comptes", COMPTES, (m?.comptes || []).map((c) => c.nom)); reste("revenus", IDEES.revenus.map((x) => x[0]), (m?.revenus || []).map((x) => x.nom)); reste("charges", IDEES.charges.map((x) => x[0]), (m?.charges || []).map((x) => x.nom)); reste("depenses", IDEES.depenses.map((x) => x[0]), (m?.depenses || []).map((x) => x.nom));
+  if (parcours === "patrimoine") for (const g of GROUPES) { const pris = new Set((E.actifs || []).map((a) => a.classe)), L = CLASSES.filter((c) => c.groupe === g.id && !pris.has(c.id) && c.id !== "compte-courant" && c.id !== "decouvert").map((c) => c.nom); if (L.length) R.push({ zone: g.id === "dettes" ? "dettes" : "placements", titre: g.nom, noms: L }); }
+  return R;
+}
+
+const TYPE = { comptes: "COMPTE", revenus: "REVENU", charges: "CHARGE", depenses: "DEPENSE", matelas: "MATELAS", placements: "PLACEMENT", dettes: "DETTE" };
+const FORMES = [
+  [0, "PERSONNE | nom=Camille", "une par adulte du foyer, seulement si nous gérons nos comptes ensemble"],
+  [0, "COMPTE | nom=Compte courant | personne=Camille | solde=1250,40 | date=2026-01-15", "ce qu’il y a aujourd’hui sur chaque compte bancaire"],
+  [0, "REVENU | nom=Salaire | montant=1900 | jour=28 | compte=Compte courant", "ce qui rentre chaque mois"],
+  [0, "CHARGE | nom=Loyer | montant=650 | jour=5 | compte=Compte courant", "ce qui part tout seul chaque mois : une ligne par prélèvement ou abonnement"],
+  [0, "DEPENSE | nom=Courses | montant=400 | compte=Compte courant", "ce que je prévois de dépenser par mois, par catégorie"],
+  [1, "MATELAS | montant=200", "la somme sous laquelle je ne veux pas finir le mois"],
+  [2, "PLACEMENT | nom=Nom du placement | type=ETF | compte=PEA | etablissement=Nom du courtier | personne=Camille | isin= | quantite=12 | prix_achat=80,50 | prix=95,10 | valeur=1141,20 | date=2026-01-15 | investi=966 | date_achat=2025-03-10 | dividendes_an=30", "une ligne par placement, par livret, par bien ou par objet de valeur"],
+  [2, "DETTE | nom=Crédit maison | type=Crédit immobilier | reste=120000 | date=2026-01-15 | mensualite=780 | taux=1,9 | etablissement=Nom de la banque | personne=Camille", "ce qu’il reste à rembourser"],
+];
+
+export function message(E, m, parcours, jour) {
+  const n = NIV[parcours] ?? 0, M = manques(E, m, parcours), A = absents(E, m, parcours), F = FORMES.filter((f) => f[0] <= n), deja = [];
+  if (E.personnes?.length > 1) deja.push(`- Personnes : ${E.personnes.map((p) => propre(p.nom)).filter(Boolean).join(", ")}`);
+  const ligne = (zone, nom, plus, id) => { const x = M.find((y) => y.zone === zone && y.id === id); deja.push(`- ${TYPE[zone]} « ${propre(nom)} »${plus ? ` (${plus})` : ""}${x ? ` : il manque ${x.quoi.join(", ")}` : ""}`); };
+  if (m) { for (const c of m.comptes) ligne("comptes", c.nom, E.personnes?.length > 1 && propre(E.personnes.find((p) => p.id === c.personne)?.nom), c.id); for (const z of ["revenus", "charges"]) for (const x of m[z]) ligne(z, x.nom, "", x.id); for (const x of m.depenses) if (!x.fin) ligne("depenses", x.nom, "", x.id); if (n > 0 && vide(m.matelas)) ligne("matelas", "Matelas de fin de mois", "", "matelas"); }
+  if (n === 2) for (const a of E.actifs || []) ligne(classeDe(a).dette ? "dettes" : "placements", a.nom || classeDe(a).nom, [classeDe(a).nom, envNom(a.enveloppe), propre(a.plateforme)].filter(Boolean).join(", "), a.id);
+  const vides = []; for (const x of A) vides.push(`- ${TYPE[x.zone]}${x.titre ? `, ${x.titre}` : ""} : ${x.noms.join(", ")}`);
+  const types = n === 2 ? `\n- « type » : un de ces mots, écrit pareil : ${CLASSES.filter((c) => !["compte-courant", "decouvert"].includes(c.id)).map((c) => c.nom).join(" ; ")}.\n- « compte » d’un placement : ${ENVELOPPES.map((e) => e.nom).join(" ; ")}.\n- Un placement par ligne et par compte. Si tu connais le détail d’un compte, donne ses lignes, pas son total en plus.` : "";
+  return `Aide-moi à remplir Mon Cap, le site où je suis ${n === 2 ? "mon budget et mon patrimoine" : "mon budget"}. Nous sommes le ${jour}.
+
+TA MISSION
+Retrouve tout ce que tu sais déjà de moi sur ce sujet : nos conversations, ta mémoire, les documents que je t’ai donnés, les services que je t’ai connectés. Puis rends-le dans le format demandé plus bas, que je recopierai dans le site.
+
+TES RÈGLES
+1. N’invente rien et n’estime rien. Une information que tu n’as pas : laisse le champ de côté. Une ligne dont tu ne sais rien : ne l’écris pas.
+2. S’il te manque des choses utiles, pose-moi d’abord tes questions, cinq au plus à la fois, simples et courtes. Si tu ne sais encore rien de moi, commence par là. Quand je dis « c’est bon », donne la réponse finale.
+3. Si deux informations se contredisent, prends la plus récente, ou demande-moi.
+4. Garde exactement les noms déjà notés dans le site : c’est ainsi qu’il les retrouve et les met à jour, sans doublon.
+5. Aucun conseil, aucun avis sur mes choix : je veux seulement mes informations, bien rangées.
+6. N’écris jamais un mot de passe, un code, un numéro de carte, un IBAN ou un numéro fiscal, même si tu les connais.
+
+CE QUI EST DÉJÀ NOTÉ
+${deja.length ? `Complète ce qui manque, et corrige seulement ce qui a changé.\n${deja.join("\n")}` : "Rien pour l’instant : tout est à remplir."}
+
+CE QUI N’EST PAS ENCORE REMPLI
+Le site peut aussi recevoir tout ceci. Donne ce que tu connais, ignore ce qui ne me concerne pas. D’autres noms sont possibles.
+${vides.join("\n")}
+
+LE FORMAT DE TA RÉPONSE FINALE
+Un seul bloc de code, sans rien dedans que ces lignes. La première est MON CAP, la dernière est FIN. Une information par ligne, les champs séparés par « | », chacun écrit champ=valeur. Voici un exemple de chaque ligne possible, avec des valeurs inventées à ne pas recopier :
+
+\`\`\`
+MON CAP
+${F.map((f) => f[1]).join("\n")}
+FIN
+\`\`\`
+
+Ce que veut dire chaque ligne :
+${F.map((f) => `- ${f[1].split(" ")[0]} : ${f[2]}.`).join("\n")}
+- Les montants sont en euros, sans espace ni symbole, avec une virgule pour les centimes. Une dépense s’écrit sans signe moins, un compte à découvert avec.
+- Les dates s’écrivent AAAA-MM-JJ. « jour » est un jour du mois, de 1 à 31. « date » dit de quand date ${n === 2 ? "le solde, la valeur ou le reste à payer" : "le solde"} : mets la vraie date, car le site garde toujours le chiffre le plus récent.
+- « compte » reprend le nom d’un COMPTE.${n === 2 ? " Pour un placement, c’est l’endroit où il est logé." : ""}${types}
+- Laisse de côté les champs que tu ne connais pas.
+
+Après le bloc, écris seulement : « Copie ce bloc et colle-le dans Mon Cap, avec la baguette ou chez Pépite. »`;
+}

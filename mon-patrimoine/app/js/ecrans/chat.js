@@ -21,6 +21,7 @@ import { montants } from "../pepite/nombres.js";
 import { nu } from "../pepite/mots.js";
 import { reponse, patience } from "../pepite/comprendre.js";
 import { importPermis } from "./importer.js";
+import { collee } from "./baguette.js"; import { estReponse } from "../calculs/reponse-ia.js";
 import { ouvertes } from "../pepite/idees.js";
 import { ecrit, autrement } from "../pepite/oral.js";
 import { portefeuilles, lignes as positions } from "./periodes.js";
@@ -104,7 +105,7 @@ function bulle(m, i) {
 
 /* --- le champ : écrire, ou toucher le micro et dicter --- */
 function saisie(D) {
-  return `<form class="chat-saisie" data-k="saisie" data-s="chat-envoi"><textarea class="saisie" rows="1" placeholder="${Dictee.visible() ? "Je t’écoute…" : D?.lignes.length ? "Dis-moi ce qui change" : C.exemple || "Écris-moi"}" maxlength="${LONG}" autocomplete="off" enterkeyhint="send" aria-label="Ton message pour Pépite" name="q" data-i="chat-frappe"${Dictee.visible() ? ' data-a="pep-taire"' : ""}${C.haut ? ` style="${h(C.haut)}"` : ""}>${h(C.brouillon)}</textarea>${Dictee.possible() ? `<button type="button" class="micro${Dictee.visible() ? " ecoute" : ""}" data-a="pep-dicter" aria-label="${Dictee.visible() ? "J’ai fini de parler" : "Parler à Pépite"}">${ico(Dictee.visible() ? "check" : "mic", 26)}</button>` : ""}<button class="rond plein envoyer" aria-label="Envoyer">${ico("arrow-up", 24)}</button></form>`;
+  return `<form class="chat-saisie" data-k="saisie" data-s="chat-envoi"><textarea class="saisie" rows="1" placeholder="${Dictee.visible() ? "Je t’écoute…" : D?.lignes.length ? "Dis-moi ce qui change" : C.exemple || "Écris-moi"}" maxlength="${COLLE}" autocomplete="off" enterkeyhint="send" aria-label="Ton message pour Pépite" name="q" data-i="chat-frappe"${Dictee.visible() ? ' data-a="pep-taire"' : ""}${C.haut ? ` style="${h(C.haut)}"` : ""}>${h(C.brouillon)}</textarea>${Dictee.possible() ? `<button type="button" class="micro${Dictee.visible() ? " ecoute" : ""}" data-a="pep-dicter" aria-label="${Dictee.visible() ? "J’ai fini de parler" : "Parler à Pépite"}">${ico(Dictee.visible() ? "check" : "mic", 26)}</button>` : ""}<button class="rond plein envoyer" aria-label="Envoyer">${ico("arrow-up", 24)}</button></form>`;
 }
 
 function vue() {
@@ -139,7 +140,7 @@ let colle = true, large = globalThis.innerWidth;
 document.addEventListener("scroll", (ev) => { const f = ev.target; if (f.classList?.contains("chat-fil") && globalThis.innerWidth === large) colle = f.scrollHeight - f.scrollTop - f.clientHeight < 60; }, true);
 globalThis.addEventListener?.("resize", () => { const tourne = globalThis.innerWidth !== large; requestAnimationFrame(() => { large = globalThis.innerWidth; const f = document.querySelector(".pep:not(.vide) .chat-fil"), b = f && [...f.querySelectorAll(".bot")].at(-1); if (!f) return; if (colle) f.scrollTo({ top: f.scrollHeight, behavior: "instant" }); else if (tourne && b) f.scrollTo({ top: f.scrollTop + b.getBoundingClientRect().top - f.getBoundingClientRect().top - 12, behavior: "instant" }); }); });
 // Le champ grandit avec ce qu'on écrit, jusqu'à six lignes ; ensuite il défile.
-const LONG = 1500, zone = () => document.querySelector(".chat-saisie .saisie"), grandir = (i = zone()) => { if (!i?.style || !i.scrollHeight) return; i.style.height = "auto"; const S = getComputedStyle(i), ligne = parseFloat(S.lineHeight) || 24, bords = i.offsetHeight - i.clientHeight, marge = (parseFloat(S.paddingTop) || 0) + (parseFloat(S.paddingBottom) || 0), max = Math.round(ligne * 6 + marge + bords); i.style.height = `${Math.min(max, i.scrollHeight + bords)}px`; i.style.overflowY = i.scrollHeight + bords > max ? "auto" : "hidden"; C.haut = i.value ? i.style.cssText : ""; }; // C.haut : la page se redessine sans que le champ rapetisse
+const LONG = 1500, COLLE = 60000, zone = () => document.querySelector(".chat-saisie .saisie"), grandir = (i = zone()) => { if (!i?.style || !i.scrollHeight) return; i.style.height = "auto"; const S = getComputedStyle(i), ligne = parseFloat(S.lineHeight) || 24, bords = i.offsetHeight - i.clientHeight, marge = (parseFloat(S.paddingTop) || 0) + (parseFloat(S.paddingBottom) || 0), max = Math.round(ligne * 6 + marge + bords); i.style.height = `${Math.min(max, i.scrollHeight + bords)}px`; i.style.overflowY = i.scrollHeight + bords > max ? "auto" : "hidden"; C.haut = i.value ? i.style.cssText : ""; }; // C.haut : la page se redessine sans que le champ rapetisse
 // La touche « envoyer » du clavier envoie : dans une zone de plusieurs lignes, elle ferait un retour à la ligne.
 document.addEventListener("beforeinput", (ev) => { if (!/^insert(?:LineBreak|Paragraph)$/.test(ev.inputType) || !ev.target.matches?.(".chat-saisie .saisie")) return; ev.preventDefault(); ev.target.form.requestSubmit(); });
 const champ = (t = "", vise) => setTimeout(() => { C.brouillon = t; const i = zone(); if (!i) return; i.value = t; grandir(i); i.focus({ preventScroll: true }); const c = vise && t.match(vise); i.setSelectionRange(c ? c.index : t.length, c ? c.index + c[0].length : t.length); }, 60);
@@ -193,8 +194,10 @@ async function dicter() {
 }
 /** La personne reprend la main : ce qui est encore écouté n'écrit plus rien, et rien ne part. */
 const taire = () => { if (!C.ecoute) return; C.ecoute = null; if (C.brouillon) C.oral = true; Dictee.arreter(); };
+/** La réponse d’une autre IA, collée ici : elle se remplit dans la page de la baguette, pas dans la conversation. */
+const recu = (i) => { if (i.value.length < 20 || !estReponse(i.value)) return false; const t = i.value; i.value = C.brouillon = ""; grandir(i); fermer("pepite"); return collee(t) || (dire("Commence d’abord ton mois, puis recolle la réponse.", { ton: "non" }), true); };
 /** Le message quitte le champ. */
-const partir = (i) => { const q = i.value; i.value = C.brouillon = ""; grandir(i); const oral = C.oral; C.oral = false; traiter(q, null, oral ? autrement(q) : q); };
+const partir = (i) => { if (recu(i)) return; const q = i.value.slice(0, LONG); i.value = C.brouillon = ""; grandir(i); const oral = C.oral; C.oral = false; traiter(q, null, oral ? autrement(q) : q); };
 
 /* --- comprendre, montrer, faire --- */
 // Une étape remplie, Pépite propose la suivante ; quand tout est vert, elle propose de générer.
@@ -343,7 +346,7 @@ agir({
   "conv-retirer": (d) => { Fils.retirer(d.v); if (C.conv === d.v) { poserFil(null); deCote(); } vibrer(8); rendre(); },
   "conv-vider": () => confirmer({ titre: "Effacer nos conversations ?", texte: "Elles disparaissent de cet appareil, c’est définitif. Tes chiffres, eux, ne bougent pas.", oui: "Tout effacer" }, () => { Fils.oublier(); poserFil(null); fermer("pepite-fils"); dire("Conversations effacées"); }),
   "pep-oublier": () => { C.sur = { page: C.sur?.page }; rendre(); },
-  "pep-dicter": dicter, "pep-taire": taire, "chat-frappe": (d, el) => { taire(); C.brouillon = el.value; grandir(el); },
+  "pep-dicter": dicter, "pep-taire": taire, "chat-frappe": (d, el) => { taire(); if (el.value.length > 40 && /(?:^|\n)[\s>*`]*FIN[\s`]*$/i.test(el.value) && recu(el)) return; C.brouillon = el.value; grandir(el); },
   "chat-envoi": (d, el) => { taire(); partir(el.elements.q); }, "chat-idee": (d) => traiter(d.v, d.id),
   "pep-faire": (d) => { const t = C.fil[+d.n]?.faire; if (t) traiter(t); }, // la phrase repart comme si la personne l'avait dite : mêmes questions, même accord
   "pep-essai": (d) => { if (!/\d/.test(d.v)) return traiter(d.v); champ(d.v, /\d[\d ]*/); }, // un montant d'exemple se complète, il ne part jamais tout seul
