@@ -17,11 +17,11 @@ const F0 = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", 
 
 const euroDessous = (c) => Math.floor(c / 100) * 100; // par jour, à l’euro inférieur, comme l’écran
 const EXEMPLES = {
-  comptes: ["Dis-moi ce qu’il y a sur ton compte", "« Compte courant, 1 200 euros. » Je note, et on passe à la suite."],
-  charges: ["Écris-moi tes charges fixes", "« Loyer 600, box 25, téléphone 12. » Je remplis les lignes, tu vérifies."],
-  depenses: ["Tes dépenses prévues, en une phrase", "« Courses 350, essence 80, restaurant 60. » Je range tout au bon endroit."],
-  revenus: ["Qu’est-ce qui rentre ce mois-ci ?", "« Salaire 1 800, arrivé le 28. » Je m’occupe du reste."],
-  matelas: ["On choisit ton matelas ?", "La somme sous laquelle tu ne veux pas descendre. « Garde-moi 200 euros. »"],
+  comptes: ["Combien il y a sur ton compte ?", "Un montant à recopier de ta banque, et on passe à la suite."],
+  charges: ["On remplit tes charges fixes ?", "Loyer, box, téléphone. À la main, avec ton relevé ou avec ton IA : tu choisis."],
+  depenses: ["On prévoit tes dépenses ?", "Courses, essence, restaurant : un montant pour le mois entier, à peu près juste."],
+  revenus: ["Qu’est-ce qui rentre ce mois-ci ?", "Salaire, aides, pension : le montant et le jour, et je m’occupe du reste."],
+  matelas: ["On choisit ton matelas ?", "La somme sous laquelle tu ne veux pas descendre. Elle te garde des mauvaises surprises."],
 };
 
 // Déposer ses documents au lieu de tout taper : le mot change tous les dix jours, pour ne pas radoter.
@@ -46,7 +46,7 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
     const manque = manquePour(e, ici), pleine = !manque && (ici[e]?.length || e === "matelas"), confirmer = /confirmer/.test(manque);
     if (confirmer) mettre("etapes", 80, { silence: 1, titre: "Tes revenus sont arrivés ?", texte: `${accord(ici.revenus.filter((r) => !r.etat).length, "revenu")} à confirmer, et ton reste sera juste.`, action: ["etape", { v: "revenus" }], bouton: "On regarde" });
     else if (pleine) mettre("etapes", 80, { silence: 1, titre: "Cette étape est prête", texte: "Un coup d’œil, tu valides, et elle passe au vert.", action: ["etape", { v: e }], bouton: "Je vérifie" });
-    else mettre("etapes", 80, { silence: 1, titre: EXEMPLES[e][0], texte: EXEMPLES[e][1], action: ["pepite", { sujet: e }], bouton: "Je t’écris" });
+    else mettre("etapes", 80, { silence: 1, titre: EXEMPLES[e][0], texte: EXEMPLES[e][1], action: ["pepite", { sujet: e }], bouton: "On remplit" });
     return L;
   }
 
@@ -54,7 +54,7 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
   const cles = Object.keys(E.mois).sort(), dernier = E.mois[cles.at(-1)];
   if (dernier.genere && dernier.cle < reel) {
     const cle = reel;
-    mettre("mois-suivant", 72, { id: `mois-suivant-${cle}`, silence: 2, dit: true, titre: `On prépare ${moisNom(cle)} ?`, texte: "Je reprends tes lignes. Tu me dis tes soldes, et c’est prêt.", action: ["nouveau-mois", { v: cle }], bouton: "C’est parti" });
+    mettre("mois-suivant", 72, { id: `mois-suivant-${cle}`, silence: 2, dit: true, titre: `On prépare ${moisNom(cle)} ?`, texte: "Je reprends tes lignes. Tu mets tes soldes, et c’est prêt.", action: ["nouveau-mois", { v: cle }], bouton: "C’est parti" });
   }
 
   // Le reste parle du mois en cours. Les gestes portent sur le mois affiché : ailleurs, Pépite se tait.
@@ -104,7 +104,7 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
     // plus rien de noté depuis plusieurs jours
     if (m.depenses.length) {
       const D = m.depenses.flatMap((d) => d.ops || []).map((o) => o.date).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d || "")).sort().pop(), depuis = numero(maintenant) - (D ? numero(duJour(D)) : numero(new Date(m.genere)));
-      if (depuis >= 5) mettre("oubli", 42, { silence: 4, titre: "Raconte-moi tes dernières dépenses", texte: `${D ? `La dernière que j’ai date du ${duJour(D).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.` : "Je n’en ai encore aucune."} « 42 euros de courses, 12 au café » : je range tout.`, action: ["pepite", { amorce: "depense" }], bouton: "Je te raconte" });
+      if (depuis >= 5) mettre("oubli", 42, { silence: 4, titre: "Tes dernières dépenses, on les note ?", texte: `${D ? `La dernière que j’ai date du ${duJour(D).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.` : "Je n’en ai encore aucune."} Un montant, un poste, et ton reste redevient juste.`, action: ["pepite", { amorce: "depense" }], bouton: "Noter une dépense" });
     }
     // tout est rentré : le bon moment pour mettre de côté
     if (p !== "budget" && !rouge && !b.gelManque && m.matelas !== null && b.maintenant >= 1000 && b.parMois && m.revenus.length && m.revenus.every(estPassee) && !m.plan?.valide) mettre("epargne", 52, { silence: 5, titre: "C’est le bon moment pour mettre de côté", texte: `Tes revenus sont là. En gardant ton matelas de ${eur(b.matelas)}, tu peux mettre ${eur(b.maintenant)} à l’abri.`, action: p === "patrimoine" ? ["vers-plan", {}] : ["mis-neuf", {}], bouton: p === "patrimoine" ? "On répartit" : "C’est fait, note-le" });

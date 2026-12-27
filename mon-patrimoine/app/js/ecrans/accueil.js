@@ -26,7 +26,7 @@ function essai() {
 const GESTES = [["wallet", "Note ton compte", "Le solde d’aujourd’hui, et ce qui va rentrer : salaire, aides, retraite.", 1], ["receipt", "Ajoute ce qui part", "Loyer, box, courses. Tu donnes la date, et ce qui est déjà passé se coche tout seul.", 5], ["sun", "Vois ce qu’il te reste", "Un seul chiffre. Il bouge quand tu changes quelque chose, et tu sais où tu vas.", 3]];
 const SUR = [["lock", "Dans ton navigateur", "Tes chiffres restent sur ton appareil. Il n’y a pas de compte à créer."], ["eye-off", "Sans pub ni revente", "Nous ne voyons pas tes montants. Personne ne nous paie pour apparaître ici."], ["landmark", "Sans accès à ta banque", "Mon Cap ne te demande jamais tes codes, et ne peut pas toucher à ton argent."]];
 const QUESTIONS = () => [
-  ["Je n’y connais rien, c’est pour moi ?", "Oui, c’est fait pour ça. Pépite part de zéro, une idée à la fois, avec des mots simples et une petite question à la fin."],
+  ["Je n’y connais rien, c’est pour moi ?", "Oui, c’est fait pour ça. Pépite part de zéro et te guide avec des choix à toucher. Ses leçons ont des mots simples, et une petite question à la fin."],
   ["Il faut y passer du temps ?", "Compte cinq minutes pour commencer. Ensuite, une minute par jour suffit : une dépense notée, ou une leçon."],
   ["Ça marche sur mon téléphone ?", "Sur téléphone, tablette et ordinateur, dans le navigateur. L’affichage s’adapte tout seul, et il n’y a rien à télécharger."],
   ["Mon Cap me dit où placer mon argent ?", "Non. Pépite explique comment ça marche et ce que ça coûte. C’est toi qui choisis, et un placement peut perdre de la valeur."],
@@ -39,7 +39,8 @@ export function accueil() {
   <header class="ac-barre"><span class="marque"><img src="img/logo.svg" alt="" width="36" height="36"><b>Mon Cap</b></span><nav aria-label="Dans cette page"><button data-a="ac-vers" data-v="comment">Comment ça marche</button><button data-a="ac-vers" data-v="questions">Questions</button></nav></header>
   <div class="ac-bande ac-heros"><div class="ac-mots"><h1>Sache ce qu’il te restera à la fin du mois.</h1><p>Jamais tenu un budget ? Tu notes quelques montants, le calcul se fait tout seul, et Pépite t’explique le reste avec des mots simples.</p>${go()}<button class="lien" data-a="restaurer">J’ai déjà une sauvegarde</button></div>${calcul()}</div>
 
-  <div class="ac-bloc" data-bloc="comment"><h2>Trois gestes, et tu y vois clair</h2><div class="ac-trois">${GESTES.map(([i, t, x, c]) => `<div>${pastille(i, c, 48)}<h3>${t}</h3><p>${x}</p></div>`).join("")}</div></div>
+  <div class="ac-bloc" data-bloc="comment"><h2>Trois gestes, et tu y vois clair</h2><div class="ac-trois">${GESTES.map(([i, t, x, c]) => `<div>${pastille(i, c, 48)}<h3>${t}</h3><p>${x}</p></div>`).join("")}</div>
+  <div class="ac-bag"><span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 28)}</span><div><h3>Encore plus vite, avec ton IA</h3><p>Tu utilises ChatGPT, Claude ou une autre IA ? La baguette magique prépare le message à lui coller. Sa réponse remplit ton mois, et tu valides chaque ligne.</p></div></div></div>
 
   <div class="ac-bande ac-prof"><div class="ac-mots">${pepite({ t: 116, humeur: S.dit === null ? "content" : S.dit === LECON.q[2] ? "fete" : "clin", cl: "flotte" })}<h2>Pépite, ta prof de budget</h2><p>Une leçon d’une minute par jour, une question, parfois un geste pour la semaine. Voici la deuxième : « ${LECON.titre} ».</p></div>${essai()}</div>
 

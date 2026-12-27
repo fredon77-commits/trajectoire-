@@ -64,9 +64,8 @@ test("40 · une étape qui ne peut pas passer dit ce qui lui manque, et le deman
   await scene([["plus tard", /./]]);
   await ouvrir("vide", "epargne", { prepare: postes }); await scene([["remplis mes charges", null], ["loyer 600", null], ["c'est tout", null], ["oui", /Pour valider l’étape, il me faut d’abord tes comptes/]]); assert.equal(rangs("charges"), "Loyer 600", "la ligne est gardée");
 });
-test("42 · « Je t’écris » et l'ouverture de Pépite n'ouvrent jamais la dictée : il faut toucher le micro", async () => {
-  const { mesIdees } = await import("../app/js/ecrans/pepite-accueil.js"), avant = F.ouvertures; await ouvrir("vide", "budget"); const x = mesIdees().find((y) => y.bouton === "Je t’écris"); assert.ok(x, "l'idée est là");
-  await faire("idee-faire", { v: x.id }); assert.match(ecran(), /data-a="pep-dicter"/); assert.match(ecran(), /<textarea/); assert.equal(F.ouvertures, avant, "la fenêtre d'écoute n'est pas ouverte");
+test("42 · l'ouverture de Pépite n'ouvre jamais la dictée : il faut toucher le micro", async () => {
+  const avant = F.ouvertures; await ouvrir("vide", "budget"); await calme(); await faire("pepite", {}); assert.match(ecran(), /data-a="pep-dicter"/); assert.match(ecran(), /<textarea/); assert.equal(F.ouvertures, avant, "la fenêtre d'écoute n'est pas ouverte");
 });
 test("43 · le champ a plusieurs lignes, s'envoie, et garde ce qui est écrit quand la page se redessine", async () => {
   await ouvrir("simple", "budget"); assert.match(ecran(), /<textarea class="saisie" rows="1"[^>]*name="q"/); await faire("chat-frappe", {}, { value: "une longue\nphrase" }); assert.match(ecran(), />une longue\nphrase<\/textarea>/);

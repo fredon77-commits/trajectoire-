@@ -55,7 +55,7 @@ import { dernieres } from "../pepite/dernieres.js";
 import { arrange, autreGeste, prixDUn, autrement, melange, morceaux, deuxChoses, chacun } from "../pepite/morceaux.js";
 import { droite, montants, abime, completer, rienQue, redis, sans } from "../pepite/nombres.js";
 import { periodeDe } from "../pepite/periodes.js"; import { leJourSeul } from "../pepite/moisparle.js";
-import { HESITE, repondre, notion, lier, avisUtile, misDeCote, contexte as chiffres, tarif } from "./assistant.js";
+import { HESITE, repondre, notion, lier, avisUtile, misDeCote, tarif } from "./assistant.js";
 import { conseil, filet, formes, propose } from "./conseil.js";
 import { avant as devant, faim } from "../pepite/avant.js";
 import { caractere } from "./caractere.js";
@@ -63,7 +63,7 @@ import { detresse, intime, secret } from "./moderation.js";
 import { classer } from "./classer.js";
 import { intention } from "./intentions.js";
 import { chiffres as sesChiffres, ecrit, enQuoi, lequel, pistes } from "../pepite/chiffres.js";
-import { appel, enLigne, chiffresPermis } from "./api.js";
+import { appel, enLigne } from "./api.js";
 import * as IA_EN_LIGNE from "./ia.js";
 import { greffon } from "./natif.js";
 import { cEstUnCompte, demandeSiNote, semaine9 } from "../pepite/semaine2-9.js";
@@ -308,14 +308,12 @@ async function telephone(phrase) {
     const actions = relireIA(r?.texte, phrase); return actions.length ? vide({ actions, sur: IA, niveau: 2 }) : null;
   } catch { return null; } finally { clearTimeout(t); }
 }
-// Le geste proposé par l'IA n'a son bouton que si les règles de l'appli le comprennent.
-const faisable = (t) => { const n = titre(t, E); if (n) return true; const r = comprendre(t, { E }); return r.actions.length > 0 || !!r.question; };
+/** Ce qui ne part jamais à une IA connectée : un appel à l'aide, un code ou un numéro secret, une arnaque en cours. Et ce que l'appli fait ou calcule elle-même sans hésiter. */
+export const resteIci = (phrase, r) => detresse(phrase) > 0 || !!secret(phrase) || !!(r.reponse?.urgence || r.reponse?.appui || r.reponse?.secours || ARNAQUES.has(r.reponse?.id)) || r.niveau === 3 || (r.reponse?.perso && !r.reponse.sur) || (!r.reponse && !r.reste && (r.sur ?? 0) >= SUR && (r.question ? montants(phrase).length < 2 : r.actions?.length > 0)); // plusieurs sommes et une hésitation : l’IA connectée range le tout
 async function ligne(phrase, historique = []) {
-  const accord = E.reglages.enligne; if (!IA_EN_LIGNE.accordee()) return null;
-  if (!enLigne()) try { const r = await IA_EN_LIGNE.demander(phrase, historique); if (!r) return null; const { faire, ...x } = r; return vide({ reponse: { ...x, ia: true, ...(faire && faisable(faire) ? { faire } : {}) }, niveau: 3 }); } catch { return null; }
-  const m = E.mois[E.courant], noms = m && ["comptes", "charges", "depenses", "revenus"].map((l) => `${l} : ${m[l].map((x) => x.nom).join(", ")}`).join("\n");
+  if (!IA_EN_LIGNE.accordee() || !enLigne()) return null; // une IA branchée se demande depuis la conversation (ecrans/chat.js), jamais d'ici
   try {
-    const x = await appel("POST", "/v1/assistant", { question: phrase, plan: parcours() || "budget", historique: historique.slice(-8).map(({ de, texte }) => ({ de, texte })), ...(accord === "chiffres" && chiffresPermis() ? { contexte: [chiffres(), noms].filter(Boolean).join("\n").slice(0, 2000) } : {}) });
+    const x = await appel("POST", "/v1/assistant", { question: phrase, plan: parcours() || "budget", historique: historique.slice(-8).map(({ de, texte }) => ({ de, texte })), ...(IA_EN_LIGNE.montreBudget() && IA_EN_LIGNE.budgetDuMois() ? { contexte: IA_EN_LIGNE.budgetDuMois() } : {}) });
     if (x?.alerte && x.reponse) return vide({ reponse: { texte: x.reponse, ia: true, urgence: true, ...(x.alerte === "violences" && { secours: "violence", muet: true }), ...(x.alerte === "mineur" && { secours: "enfant", muet: true }) }, niveau: 3 });
     const actions = relireIA(x, phrase); if (actions.length) return vide({ actions, sur: IA, niveau: 3, ...(x.reponse ? { apres: x.reponse } : {}) }); return x?.reponse ? vide({ reponse: { texte: x.reponse, ia: true }, niveau: 3 }) : null;
   } catch { return null; }

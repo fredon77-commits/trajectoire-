@@ -13,9 +13,9 @@ function ecrire() {
 const masquer = (t) => String(t ?? "").replace(/\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){3,7}(?:[ -]?[A-Z0-9]{1,3})?\b/gi, "••••").replace(/(?<!\d[.,]?)(?:\d[ -]?){13,19}(?![.,]?\d)/g, "•••• ").slice(0, TAILLE);
 const grave = (m) => !!(m.urgence || m.appui || m.secours || m.muet);
 const net = (m) => {
-  if (m.de === "moi") return { de: "moi", texte: masquer(m.texte) }; const r = { de: "pepite" };
+  if (m.de === "moi") return { de: "moi", texte: masquer(m.texte), ...(m.ia && { ia: true }) }; const r = { de: "pepite" };
   if (m.texte) r.texte = masquer(m.texte); if (Array.isArray(m.faits)) r.faits = m.faits.map((f) => ({ nom: f.nom, phrase: masquer(f.phrase), ...(typeof f.avant === "string" ? { avant: f.avant } : {}) }));
-  for (const k of ["defait", "perso", "ia", "mien", "risque"]) if (m[k]) r[k] = true; for (const k of ["source", "verifie"]) if (typeof m[k] === "string") r[k] = m[k];
+  for (const k of ["defait", "perso", "ia", "mien", "risque"]) if (m[k]) r[k] = true; for (const k of ["source", "verifie", "nomIA"]) if (typeof m[k] === "string") r[k] = m[k];
   return r;
 };
 /** Ce qui se garde d'un fil : tout, sauf ce qui est grave et la phrase qui l'a amené. */

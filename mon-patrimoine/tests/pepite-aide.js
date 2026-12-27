@@ -13,6 +13,9 @@ export const propres = (s) => String(s ?? "").replace(/[\u00a0\u202f]/g, " ");
 /** Les charges « à venir » de ces mondes le restent, quel que soit le jour où l'essai tourne : la personne les a dites pas encore passées. La règle de la date a ses essais (deja-parti). */
 export const figer = () => { for (const m of Object.values(etat.E.mois)) { if (m.genere) m.dates = 1; for (const c of m.charges) if (c.etat === "avenir" && !c.reporte) c.main = true; } };
 const L = (id, nom, montant, o = {}) => ({ id, nom, icone: "receipt", montant, etat: "avenir", compte: "cc", ...o }), P = (id, nom, budget, o = {}) => ({ id, nom, icone: "tag", budget, compte: "cc", ops: [], ...o });
+// On n'écrit à Pépite qu'avec une IA connectée. Ici elle se tait : tout ce qui s'affiche vient de l'appli. sansIA() : le guide à choix.
+const IA = await import("../app/js/services/ia.js"), MUETTE = { nom: "Claude", demander: async () => null }, AVEC = { ia: true };
+export const sansIA = () => { AVEC.ia = false; IA.brancher(null); };
 /** vide : rien n'est rempli. simple : un compte, un mois généré. couple : trois comptes, deux personnes. riche : le parcours complet. */
 export function monde(quoi = "simple", parcours = quoi === "riche" ? "patrimoine" : "epargne") {
   const x = etat.neuf(); x.parcours = parcours; x.intro = true; x.abo = { ...x.abo, actif: true, source: "simulation" }; x.personnes = [{ id: "p1", nom: "Moi", couleur: 1 }];
@@ -30,7 +33,7 @@ export function monde(quoi = "simple", parcours = quoi === "riche" ? "patrimoine
     x.actifs = [a("a1", "livret-a", "Livret A", { valeur: 300000 }), a("a2", "etf", "ETF Monde", { quantite: 10, prix: 50000, prixAchat: 40000, enveloppe: "pea" }), a("a3", "bitcoin", "Bitcoin", { quantite: 0.05, prix: 6000000, prixAchat: 5000000, enveloppe: "crypto" })];
     m.plan = { lignes: [{ id: "l1", nom: "Livret A", montant: 10000, enveloppe: "livret", classe: "livret-a", fait: false }, { id: "l2", nom: "ETF Monde", montant: 20000, enveloppe: "pea", classe: "etf", fait: false }] };
   }
-  x.mois = { [CLE]: m }; for (const c of m.charges) if (c.etat === "avenir") c.main = true; etat.remplacer(x); etat.E.courant = CLE; figer(); return etat.E;
+  x.mois = { [CLE]: m }; for (const c of m.charges) if (c.etat === "avenir") c.main = true; etat.remplacer(x); etat.E.courant = CLE; figer(); if (AVEC.ia) { IA.brancher(MUETTE); IA.choisir("question"); } else IA.brancher(null); return etat.E;
 }
 
 // Un plan en une ligne courte, une fois passé par le registre : « charges Loyer 600 j5 », « dépense 42 Courses », « ?compte » pour une question.

@@ -44,5 +44,5 @@ agir({
 export function barreDuBas(L, page, nom, bord = false) {
   const m = Math.floor(L.length / 2), x = page === "mois" ? null : ideePour("mois"), dit = x && !E.vus.pepite?.i?.[x.id];
   const cote = (l) => `<div class="cote">${l.map((o) => `<button data-a="aller" data-v="${o}" data-racine="1" ${o === page ? 'aria-current="page"' : ""}>${ico(nom[o][0], 23)}<span>${nom[o][1]}</span></button>`).join("")}</div>`;
-  return `<nav class="onglets avec-pepite" data-k="nav" aria-label="Navigation">${bord ? `<span class="n-marque"><img src="img/logo.svg" alt="" width="36" height="36"><b>Mon Cap</b></span>` : ""}${cote(L.slice(0, m))}<button class="piece-or" data-a="pepite" aria-label="Écrire à Pépite${dit ? ", elle a une idée" : ""}"${dit ? " data-dit" : ""}><i>${pepite({ t: 50 })}</i><span>Pépite</span></button>${cote(L.slice(m))}</nav>`;
+  return `<nav class="onglets avec-pepite" data-k="nav" aria-label="Navigation">${bord ? `<span class="n-marque"><img src="img/logo.svg" alt="" width="36" height="36"><b>Mon Cap</b></span>` : ""}${cote(L.slice(0, m))}<button class="piece-or" data-a="pepite" aria-label="Ouvrir Pépite${dit ? ", elle a une idée" : ""}"${dit ? " data-dit" : ""}><i>${pepite({ t: 50 })}</i><span>Pépite</span></button>${cote(L.slice(m))}</nav>`;
 }

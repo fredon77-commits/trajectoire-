@@ -298,7 +298,7 @@ export const segments = (a, choix, actif, { d = {}, nom = "" } = {}) => `<div cl
 export const barre = (part, { cl = "", nom = "" } = {}) => `<span class="barre ${cl}" ${nom ? `role="img" aria-label="${h(nom)}"` : 'aria-hidden="true"'}><i style="width:${Math.max(0, Math.min(100, part)).toFixed(1)}%"></i></span>`;
 export const mention = (t = "Repères pédagogiques, pas un conseil personnalisé. Un placement peut perdre de la valeur.") => `<p class="mention">${ico("info", 16)}<span>${t}</span></p>`;
 // Pépite reste joignable depuis une feuille : elle s'ouvre par-dessus, la saisie attend dessous.
-const PIECE = `<span class="f-pep"><button data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 32 })}</button></span>`;
+const PIECE = `<span class="f-pep"><button data-a="pepite" aria-label="Ouvrir Pépite">${pepite({ t: 32 })}</button></span>`;
 /** Une saisie en cours dans la feuille du dessus, avec un bouton pour l'enregistrer : un doigt à côté ne doit pas la jeter. */
 export function saisieEnCours() {
   const f = ouvertes().pop(); if (f?.pleine?.()) return true; if (!f?.touchee) return false; const v = document.querySelector(`.voile[data-k="${CSS.escape(f.cle)}"]`);

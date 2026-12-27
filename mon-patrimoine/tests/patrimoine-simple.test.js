@@ -30,9 +30,8 @@ test("deux comptes possibles : une question, et rien n’est compté en double e
   assert.equal(net(), eu(300)); assert.match(page(), /c’est un des comptes de ton mois \? En attendant, je ne le compte pas/); faire("pat-lier", { v: "x", o: "autre" }); assert.equal(net(), eu(600)); assert.doesNotMatch(page(), /En attendant, je ne le compte pas/);
   faire("pat-lier", { v: "x", o: "b" }); assert.equal(net(), eu(300));
 });
-test("le même net partout : page, Actualiser, Pépite sur le téléphone", async () => {
+test("le même net partout : page, Actualiser", async () => {
   const e = foyer([{ id: "l", classe: "livret-a", nom: "Livret A", valeur: eu(5000), maj: JOUR }]); e.parcours = "patrimoine"; assert.match(Page.patrimoine(), new RegExp(`data-n="${eu(6000)}"`)); assert.match(Page.actualiser(), new RegExp(`data-n="${eu(6000)}"`));
-  const { contexte } = await import("../app/js/services/assistant.js"); assert.match(contexte(), /Patrimoine net : 6000 €/);
 });
 test("une montre à 9 500 € vendue 8 800 € : le net baisse de 700 €, pas de 9 500 €", () => {
   for (const dedans of [false, true]) {

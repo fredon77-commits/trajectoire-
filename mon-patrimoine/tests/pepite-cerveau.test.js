@@ -1,12 +1,12 @@
 // Le cerveau : ce qui passe avant tout, les trois niveaux, et ce qu'une IA n'a pas le droit de faire. Aucun réseau, aucune vraie IA.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { E, M, monde, propres, court } from "./pepite-aide.js";
-const { demanderPlan, choisir, suivre, SUR } = await import("../app/js/services/cerveau.js"), { aConfirmer, executer } = await import("../app/js/pepite/actions.js"), { CONFIG } = await import("../app/js/config.js");
+import { E, M, monde, propres, court, sansIA } from "./pepite-aide.js"; sansIA();
+const { demanderPlan, choisir, suivre, SUR } = await import("../app/js/services/cerveau.js"), IA = await import("../app/js/services/ia.js"), { aConfirmer, executer } = await import("../app/js/pepite/actions.js"), { CONFIG } = await import("../app/js/config.js");
 const dit = (p) => p.actions.map(court).join(" + "), photo = () => JSON.stringify(E()), SERVEUR = CONFIG.serveur;
 /** Un faux serveur : note ce qui part, rend ce qu'on veut. */
 async function enLigne(reponse, f, accord = "question") {
-  const envois = [], vrai = globalThis.fetch; CONFIG.serveur = "https://serveur.test"; E().reglages.enligne = accord; globalThis.fetch = async (url, o) => { envois.push({ url, corps: JSON.parse(o.body) }); const r = typeof reponse === "function" ? reponse() : reponse; return new Response(JSON.stringify(r), { status: 200 }); };
+  const envois = [], vrai = globalThis.fetch; CONFIG.serveur = "https://serveur.test"; IA.choisir(accord || "non"); globalThis.fetch = async (url, o) => { envois.push({ url, corps: JSON.parse(o.body) }); const r = typeof reponse === "function" ? reponse() : reponse; return new Response(JSON.stringify(r), { status: 200 }); };
   try { await f(envois); } finally { globalThis.fetch = vrai; CONFIG.serveur = SERVEUR; }
 }
 const paires = (o) => Object.entries(o).map(([champ, valeur]) => ({ champ, valeur })), propose = (nom, args, plus = {}) => ({ reponse: "", reste: "", actions: [{ nom, args: paires(args) }], ...plus }), INCONNUE = "tu pourrais bidouiller pour que mon forfait machin soit comme 39 euros";
@@ -58,7 +58,7 @@ test("en ligne : seulement avec un oui, seulement si l'appli n'a pas compris, et
     assert.deepEqual([envois[0].url, envois[0].corps.plan, envois[0].corps.question, "contexte" in envois[0].corps], ["https://serveur.test/v1/assistant", "epargne", INCONNUE, false]);
   });
   await enLigne({ reponse: "Bonjour.", actions: [] }, async (envois) => { await demanderPlan(INCONNUE); assert.ok(!("contexte" in envois[0].corps), "tant que le réglage est fermé, aucun chiffre ne part, même avec un ancien accord"); }, "chiffres");
-  CONFIG.chiffresEnLigne = true; try { await enLigne({ reponse: "Bonjour.", actions: [] }, async (envois) => { const p = await demanderPlan(INCONNUE); assert.deepEqual(p.reponse, { texte: "Bonjour.", ia: true }); assert.match(envois[0].corps.contexte, /charges : Loyer, Internet/); assert.ok(envois[0].corps.contexte.length <= 2000); }, "chiffres"); } finally { CONFIG.chiffresEnLigne = false; }
+  CONFIG.chiffresEnLigne = true; try { await enLigne({ reponse: "Bonjour.", actions: [] }, async (envois) => { const p = await demanderPlan(INCONNUE); assert.deepEqual(p.reponse, { texte: "Bonjour.", ia: true }); assert.match(envois[0].corps.contexte, /Total des charges fixes/); assert.doesNotMatch(envois[0].corps.contexte, /Loyer|Internet|Livret/, "des totaux, jamais un nom de ligne"); }, "chiffres"); } finally { CONFIG.chiffresEnLigne = false; }
 });
 test("le serveur signale une alerte : aucune action, et rien n'est lu à voix haute s'il s'agit de violences", async () => {
   monde("simple"); await enLigne({ ...propose("ligne-supprimer", { nom: "Loyer" }), reponse: "Le 3919 t’écoute.", alerte: "violences" }, async () => { const p = await demanderPlan(INCONNUE); assert.deepEqual([p.actions, p.reponse.urgence, p.reponse.muet, p.reponse.secours], [[], true, true, "violence"]); });

@@ -6,12 +6,12 @@ import { cols } from "../grand.js";
 import { annoncer, recentrer } from "../gestes.js";
 import { pepite, meteoDessin } from "../pepite.js";
 import { FAQ, texteDe } from "../contenu/faq.js";
-import { INFO, estOk, toutVert, resume, surprise, ligneNeuve, auPasse, avantDebut, avancement, remplies, validerRemplies, reprendreBandeau } from "./etapes.js";
+import { INFO, estOk, toutVert, resume, surprise, ligneNeuve, auPasse, avantDebut, avancement, remplies, validerRemplies, reprendreBandeau, sorties, sansBudget } from "./etapes.js";
 import { etat } from "./intro.js";
 import { dernierCompte } from "../calculs/payeur.js";
 import { riche, source } from "./aide.js";
 import { planResume } from "./plan.js";
-import { leRelais } from "../pepite/moisparle.js"; import { cartePepite, carteDepot } from "./pepite-accueil.js"; import { carteIA } from "./baguette.js"; import { carteApprendre } from "./apprendre.js"; import { motDuMis, motDuTrop } from "../pepite/semaine2-1.js";
+import { leRelais } from "../pepite/moisparle.js"; import { cartePepite, carteDepot } from "./pepite-accueil.js"; import { carteIA, viseIA } from "./baguette.js"; import { carteApprendre } from "./apprendre.js"; import { motDuMis, motDuTrop } from "../pepite/semaine2-1.js";
 import { carteAbos } from "./mes-abos.js";
 import { gelerReste, dejaMis, pourLaSuite, motSuite, motRythme } from "../pepite/semaine2-5.js";
 import { boutonRembourse, motRembourse } from "./remboursement.js"; import { accorderLies } from "../calculs/rembourser.js";
@@ -51,8 +51,10 @@ const supprimer = (m) => (Object.keys(E.mois).length > 1 ? `<button class="lien 
 
 // L'import remplit tout, mais il est dans l'abonnement : sans lui, il passe après les étapes et il le dit. Quand le mois est dans le rouge, on ne propose rien de payant.
 const relever = (m, reel, fait, libre) => (fait || m.cle > reel || libre !== importPermis() || (!libre && m.comptes.every((c) => Number.isFinite(c.solde)) && B().finApres < 0) ? "" : carteImport("releve", "Relevés ou captures d’écran : je remplis tes étapes, tu vérifies."));
+// Il ne manque qu'un mot : ces postes-là, tu n'y dépenses rien, ou tu les remplis ?
+const carteVides = (V) => `<div class="carte vides"><p><b>${pluriel(V.length, "poste")} sans montant</b><small>${V.map((d) => h(d.nom)).join(", ")}</small></p><div class="duo">${bouton("Je mets 0 €", "depenses-zero", { d: { v: "mois" }, icone: "check" })}${bouton("Je les remplis", "etape", { cl: "creux", d: { v: "depenses" } })}</div></div>`;
 function preparation(m) {
-  const L = pagesDe(parcours()), n = L.filter((e) => estOk(e, m)).length, fait = n === L.length, reel = moisReel(), pleines = remplies(m);
+  const L = pagesDe(parcours()), n = L.filter((e) => estOk(e, m)).length, fait = n === L.length, reel = moisReel(), pleines = remplies(m), suivante = L.find((e) => !estOk(e, m)), vides = sansBudget(m);
   const mot = fait ? "Tout est vert. Il ne reste qu’un geste." : n ? "Continue, tu avances bien." : m.apres ? "Ce mois est déjà passé : remplis-le comme tu t’en souviens." : m.cle > reel ? "Prépare-le tranquillement, tout reste modifiable." : joursRestants(m.cle) <= 10 ? "On part de ton solde d’aujourd’hui, jusqu’à la fin du mois." : "Ta paye ou ta pension est arrivée ? C’est le bon moment pour remplir tes étapes.";
   return `<div class="bande">${tete(m)}
   <div class="avancee"><div><h2>${E.prenom ? `Bonjour ${h(E.prenom)}` : "On prépare ton mois"}</h2><p>${mot}</p></div><div class="anneau" style="--p:${(n / L.length) * 100}" role="img" aria-label="${n} étapes sur ${L.length}"><b>${n}/${L.length}</b></div></div></div>
@@ -60,7 +62,7 @@ function preparation(m) {
   ${relever(m, reel, fait, true)}
   ${fait ? "" : carteIA()}
   ${reprendreBandeau(m)}
-  ${pleines.includes(L.find((e) => !estOk(e, m))) ? "" : cartePepite("mois")}
+  ${suivante === "depenses" && vides.length ? carteVides(vides) : pleines.includes(suivante) ? "" : cartePepite("mois")}
   ${pleines.length ? `<button class="bandeau valider" data-a="tout-valider">${pastille("check-check", 3, 40)}<span><b>Valider ce qui est déjà rempli</b><small>${pleines.map((e) => INFO[e].nom).join(", ")}. Tout reste modifiable.</small></span>${ico("chevron-right", 20)}</button>` : ""}
   <div class="etapes">${L.map((e) => { const x = avancement(e, m), i = INFO[e]; return `<button class="etape ${x.ok ? "ok" : x.pleine ? "pleine" : ""}" data-k="${e}" data-a="etape" data-v="${e}">${pastille(i.icone, i.teinte, 48)}<span class="e-nom"><b>${i.nom}</b><small>${x.dit ?? ((m.apres && auPasse(m, e)) || avantDebut(m, e) || i.phrase).split(/[.?]/)[0].trim()}</small></span>${etat(x.ok, x.mot)}</button>`; }).join("")}</div>
   ${m.cle >= reel ? carteApprendre() : ""}
@@ -70,7 +72,6 @@ function preparation(m) {
 }
 
 // Valider d'un coup ne laisse pas des charges non cochées sans le dire. Même question que dans l'étape, posée une fois pour tous les comptes.
-const sorties = (m) => { const j = new Date().getDate(); return !m.genere && m.cle === moisReel() && j > 5 && !m.charges.some(estPassee) && remplies(m).includes("charges") ? m.charges.filter((c) => c.montant && (!c.jour || c.jour <= j)) : []; };
 function passeesFeuille() {
   const m = M(), L = sorties(m), reste = m.charges.filter((c) => c.montant).length - L.length; if (!L.length) return feuille("C’est noté", "");
   return feuille(`On est le ${new Date().getDate()} : tout est déjà passé ?`, `<p class="doux">Si ces charges sont déjà sorties de ton compte, je ne les retire pas une deuxième fois.</p><div class="liste">${L.map((c) => `<div class="ligne-info" data-k="${c.id}"><span>${h(c.nom)}${c.jour ? `<small>${leJour(c.jour)}</small>` : ""}</span><b>${eur(c.montant)}</b></div>`).join("")}</div>${reste ? `<p class="aide">${ico("info", 16)} ${pluriel(reste, "autre charge", "autres charges")} plus tard dans le mois : je ${reste > 1 ? "les" : "la"} garde à venir.</p>` : ""}`, { pied: bouton("Oui, tout est passé", "tout-valider", { icone: "check", d: { v: "oui" } }) + bouton("Non, pas encore", "tout-valider", { cl: "creux", d: { v: "non" } }) + `<button class="lien" data-a="tout-valider" data-v="voir">Ça dépend, je regarde une par une</button>` });
@@ -460,7 +461,7 @@ function moisFeuille() {
 }
 function preparerFeuille(cle) {
   const p = E.mois[moisModele(Object.keys(E.mois), cle)], nom = moisNom(cle), L = [["charges", "charge"], ["depenses", "poste"], ["revenus", "revenu"]].filter(([l]) => p[l].length).map(([l, s]) => pluriel(p[l].length, s));
-  return feuille(`Préparer ${moisNom(cle, { annee: true })}`, `<p class="doux">Je reprends tes lignes ${deMois(p.cle)}${L.length ? ` : ${L.join(", ")}` : ""}. Tu revois les montants et tu mets tes soldes.</p>${cle < moisReel() ? `<p class="aide">${ico("info", 16)} Ce mois est déjà passé : tu le remplis comme tu t’en souviens.</p>` : ""}`, { pied: bouton(`Préparer ${nom}`, "nouveau-mois", { icone: "calendar-plus", d: { v: cle } }) });
+  return feuille(`Préparer ${moisNom(cle, { annee: true })}`, `<p class="doux">Je reprends tes lignes ${deMois(p.cle)}${L.length ? ` : ${L.join(", ")}` : ""}. Tu revois les montants et tu mets tes soldes.</p>${cle < moisReel() ? `<p class="aide">${ico("info", 16)} Ce mois est déjà passé : tu le remplis comme tu t’en souviens.</p>` : ""}`, { pied: `${bouton(`Préparer ${nom}`, "nouveau-mois", { icone: "calendar-plus", d: { v: cle } })}${viseIA(cle) ? bouton("Le remplir avec mon IA", "baguette", { cl: "creux", icone: "wand-sparkles", d: { o: "ia", m: cle } }) : ""}` });
 }
 // Pépite peut proposer ces gestes avant même le choix du parcours : on y ramène d'abord.
 const sansMois = () => { if (M()) return false; dire("Choisis d’abord ton parcours."); aller(E.intro ? "choix" : "intro", {}, { racine: true }); return true; };

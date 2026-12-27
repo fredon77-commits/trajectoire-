@@ -24,8 +24,9 @@ export function reparer(tous, cle, { total, sans }) {
   return m;
 }
 
+const FAUSSE = "2026-12"; // l’ancienne baguette n’a servi que ce mois-là : les mois suivants n’ont rien à réparer
 const S = { cle: null, total: new Set(), sans: new Set(), vue: false }, vu = () => !!E.vus?.repare?.[M()?.cle];
-const aFaire = () => { const m = M(); if (enDemo() || !m || vu()) return null; const R = reparations(m); if (!R.budgets.length && !R.doubles.length) return null; if (S.cle !== m.cle) Object.assign(S, { cle: m.cle, total: new Set(R.budgets.filter((x) => x.total).map((x) => x.id)), sans: new Set(R.doubles.filter((x) => x.sur).map((x) => x.id)) }); return R; };
+const aFaire = () => { const m = M(); if (enDemo() || !m || vu()) return null; if (m.cle !== FAUSSE) return null; const R = reparations(m); if (!R.budgets.length && !R.doubles.some((x) => x.sur)) return null; if (S.cle !== m.cle) Object.assign(S, { cle: m.cle, total: new Set(R.budgets.filter((x) => x.total).map((x) => x.id)), sans: new Set(R.doubles.filter((x) => x.sur).map((x) => x.id)) }); return R; };
 const apres = () => { const X = Object.fromEntries(Object.entries(E.mois).filter(([k]) => k >= M().cle).map(([k, m]) => [k, JSON.parse(JSON.stringify(m))])); return bilanDe(reparer(X, M().cle, S)).finApres; };
 function vue() {
   const R = aFaire(); if (!R) return feuille("Ton mois est réparé", "<p>Il n’y a plus rien à corriger.</p>"); const m = M(), a = bilanDe(m).finApres, b = apres(), n = [...S.total].length + [...S.sans].length;

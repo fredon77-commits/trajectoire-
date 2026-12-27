@@ -21,7 +21,7 @@ test("l'appli n'a pas accès au micro et ne parle pas : ni autorisation, ni synt
   assert.match(lire("android/app/src/main/java/fr/moncap/app/MainActivity.java"), /registerPlugin\(Dictee\.class\)/); assert.doesNotMatch(lire("package.json"), /text-to-speech/);
   const suivre = (d) => readdirSync(new URL(d, racine), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? suivre(`${d}${x.name}/`) : /\.(?:js|html|css|java|gradle|pro|xml|md)$/.test(x.name) ? [`${d}${x.name}`] : [])), F = [...suivre("app/js/"), ...suivre("app/css/"), ...suivre("app/legal/"), ...suivre("android/app/src/main/java/"), ...suivre("play-store/"), "android/app/build.gradle", "android/app/proguard-rules.pro", "app/index.html"];
   for (const f of F) assert.doesNotMatch(lire(f), /Hey,? Pépite|[Vv]osk|modele-voix|speechSynthesis|webkitSpeechRecognition|getUserMedia|-Pvocal/, f);
-  assert.match(lire("app/legal/confidentialite.html"), /ne reçoit que le texte compris, jamais ta voix/); assert.match(lire("play-store/securite-des-donnees.md"), /L’appli n’a pas l’autorisation du micro/);
+  assert.match(lire("app/legal/confidentialite.html"), /Mon Cap reçoit le texte, jamais ta voix/); assert.match(lire("play-store/securite-des-donnees.md"), /L’appli n’a pas l’autorisation du micro/);
   const java = lire("android/app/src/main/java/fr/moncap/app/Dictee.java"), js = lire("app/js/services/dictee.js"); for (const [, nom] of js.matchAll(/D\(\)\??\.(\w+)\(/g)) assert.match(java, new RegExp(`public void ${nom}\\(PluginCall`), nom);
 });
 test("« peut-on ajouter un compte courant ? » : compris du premier coup, une seule question", async () => {

@@ -1,0 +1,44 @@
+// « Connecter mon IA » : ce qui part, ce qui ne part pas, puis un oui. La seule porte pour écrire à Pépite.
+// Le texte et ce qui part vraiment vont ensemble (services/ia.js) : changer l'un, c'est augmenter IA.OUI, et la question est reposée.
+import { E, maj, parcours } from "../etat.js";
+import { h, ico, agir, bouton, dire, inter, ouvrir, fermer, feuille, rendre, vibrer, faire } from "../ui.js";
+import * as IA from "../services/ia.js";
+import { enLigne } from "../services/api.js";
+import { besoin } from "./communaute.js";
+import { legal } from "./legal.js";
+
+const REGLES = "https://www.anthropic.com/legal/privacy", S = { budget: false, voir: false, autre: false };
+const point = (i, titre, t) => `<li>${ico(i, 20)}<div><b>${titre}</b><p>${t}</p></div></li>`;
+const part = () => (IA.budgetDuMois() ? `<p class="mia-texte">${h(IA.budgetDuMois())}</p>` : `<p class="aide">${ico("info", 16)} <span>Ton mois n’est pas encore prêt : rien ne partirait.</span></p>`);
+const caseBudget = () => (IA.budgetPermis() ? `${inter("ia-budget", IA.accordee() ? IA.montreBudget() : S.budget, "Lui montrer mon budget du mois", { aide: `Le reste prévu et le total de mes revenus, de mes charges, de mes dépenses${parcours() === "budget" ? "" : " et de ce que je peux mettre de côté"}. Aucun nom, aucun placement.` })}
+  <button class="lien" data-a="ia-voir" aria-expanded="${S.voir}">${ico(S.voir ? "eye-off" : "eye", 18)} Voir ce qui part</button>${S.voir ? part() : ""}` : "");
+// Les autres IA ne se branchent pas ici : la baguette fait passer un message et sa réponse, à la main.
+const autres = (seule) => `<div class="carte ia-autre">${ico("wand-sparkles", 24)}<div><b>${seule ? "Avec l’IA que tu utilises" : "Tu utilises une autre IA ?"}</b><p>ChatGPT, Gemini, Mistral… ${seule ? "Elle" : "Elles"} ne se branche${seule ? "" : "nt"} pas directement ici. Tu copies un message, elle répond, tu colles sa réponse.</p>
+  <div class="duo">${bouton("Remplir le site", "ia-baguette", { cl: "creux", icone: "wand-sparkles" })}${bouton("Poser une question", "ia-question", { cl: "creux", icone: "copy" })}</div></div></div>`;
+function vue() {
+  if (!IA.possible()) return feuille("Mon IA", `<p>Pour écrire librement à Pépite, il faut une IA qui répond vraiment. Elle n’est pas reliée sur cette page pour l’instant.</p>${autres(true)}`);
+  const claude = IA.branchee(), qui = h(IA.nom());
+  if (IA.accordee()) return feuille("Mon IA", `<div class="carte constat ia-on">${ico("circle-check", 24)}<div><b>${claude ? `${qui} est connecté` : "Connectée"}</b><p>Tu peux écrire à Pépite. ${claude ? "Tes messages passent par ton compte Claude." : ""}</p></div></div>${caseBudget()}
+  <p class="aide">${ico("info", 16)} <span>Si tu débranches, plus rien ne part. Ce qui est déjà parti ne revient pas.</span></p>${autres()}`, { pied: `${bouton("Écrire à Pépite", "ia-ecrire", { icone: "message-circle" })}${bouton("Débrancher", "ia-non", { cl: "creux", icone: "unplug" })}` });
+  return feuille("Connecter mon IA", `<p>Pour écrire librement à Pépite, tu peux connecter ${claude ? "<b>Claude</b>, une intelligence artificielle de la société Anthropic" : qui}.</p>
+  <ul class="ia-points">${point("send", "Ce qui part", claude ? "Tes phrases et tes derniers messages avec Claude. Ils passent par ton compte Claude, comptent dans ton forfait et peuvent être traités hors d’Europe. Claude peut aussi chercher sur internet." : "Tes phrases et tes derniers messages avec elle.")}
+  ${point("lock", "Ce que Mon Cap n’envoie pas", `Tes comptes, tes montants et tes placements. Sauf si tu les écris toi-même${IA.budgetPermis() ? ", ou si tu coches la case plus bas" : ""}.`)}
+  ${claude ? point("clock", "Ensuite", `Anthropic applique <a href="${REGLES}" target="_blank" rel="noopener">ses règles</a>. Selon les réglages de ton compte, tes échanges peuvent servir à améliorer ses modèles.`) : ""}
+  ${point("shield", "À savoir", "Une IA peut se tromper. N’écris jamais un code, un mot de passe, un numéro de carte ou un IBAN. Évite ta santé, ta religion, tes opinions et le nom de tes proches.")}</ul>
+  ${caseBudget()}<p class="aide">${ico("info", 16)} <span>C’est toi qui choisis : sans IA, le reste de Mon Cap marche pareil. Tu débranches quand tu veux, mais ce qui est déjà parti ne revient pas.</span></p>
+  <div class="liens">${legal("confidentialite")}</div>${autres()}`, { pied: `${bouton(claude ? `Oui, connecter ${qui}` : "Oui, connecter", "ia-oui", { icone: "plug" })}${bouton("Non merci", "fermer", { cl: "creux" })}` });
+}
+/** @param v "question", "chiffres" ou "non" */
+const poser = (v) => maj(() => IA.choisir(v));
+export const connecter = () => { Object.assign(S, { budget: false, voir: false }); ouvrir("connecter", vue); };
+agir({
+  "ia-connecter": () => { vibrer(8); connecter(); }, "ia-voir": () => { S.voir = !S.voir; rendre(); },
+  "ia-budget": () => { vibrer(8); if (IA.accordee()) { const v = IA.montreBudget() ? "question" : "chiffres"; faire("ia-neuve", {}, document.body); poser(v); } else { S.budget = !S.budget; rendre(); } },
+  "ia-oui": () => {
+    const f = () => { poser(S.budget && IA.budgetPermis() ? "chiffres" : "question"); fermer("connecter"); vibrer([15, 40, 25]); faire("ia-neuve", { dit: 1 }, document.body); };
+    if (!enLigne() || IA.branchee() || besoin(f)) f();
+  },
+  "ia-non": () => { poser("non"); fermer("connecter"); faire("ia-neuve", {}, document.body); dire("Débranché. Plus rien ne part"); },
+  "ia-ecrire": () => { fermer("connecter"); faire("pepite", {}, document.body); },
+  "ia-baguette": () => { fermer("connecter"); fermer("pepite"); setTimeout(() => faire("baguette", { o: "ia" }, document.body), 60); }, "ia-question": () => { fermer("connecter"); faire("mon-ia", { v: "" }, document.body); },
+});

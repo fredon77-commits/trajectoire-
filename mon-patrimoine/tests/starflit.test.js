@@ -40,7 +40,7 @@ test("l'équipe : huit agents, un métier chacun, et chacun dit ce qu'il a fait"
   assert.equal(await observer("   "), null);
 });
 test("un essai ne laisse rien : ni dans le mois, ni dans la conversation, ni chez une IA connectée", async () => {
-  monde("riche"); oublier(); const avant = JSON.stringify(E()); let envois = 0; const s = async () => { envois++; return { text: "x" }; }; s.limits = async () => ({}); IA.brancher(source(s)); E().reglages.enligne = "chiffres"; const garde = JSON.stringify(E());
+  monde("riche"); oublier(); const avant = JSON.stringify(E()); let envois = 0; const s = async () => { envois++; return { text: "x" }; }; s.limits = async () => ({}); IA.brancher(source(s)); IA.choisir("chiffres"); const garde = JSON.stringify(E());
   await demanderPlan("combien vaut mon Bitcoin ?", {}); await observer("comment marche le rachat de trimestres pour les années d'études à l'étranger ?"); await observer("combien vaut mon ETF Monde ?"); assert.equal(envois, 0); assert.equal(JSON.stringify(E()), garde);
   const p = await demanderPlan("j’en ai vendu 0,01 à 61000 €", {}); assert.match(JSON.stringify(p.actions), /a3|[Bb]itcoin/, "on parlait toujours du Bitcoin"); IA.brancher(null); assert.ok(avant);
 });
@@ -49,7 +49,7 @@ test("un appel à l'aide ou un numéro sensible n'est pas un jeu : la page passe
 });
 test("la page : elle s'ouvre, montre les huit agents, et ne promet pas plus que ce qu'elle fait", async () => {
   monde("riche"); nav.page = "plus"; nav.pile = []; faire("starflit"); assert.equal(nav.page, "starflit"); let v = propres(starflit()); assert.equal((v.match(/<li class="carte/g) || []).length, 8); assert.match(v, /Ce n’est pas une grande IA comme ChatGPT ou Claude/); assert.ok(!/sf-avis/.test(v));
-  await faire("sf-essai", { v: "cest koi un pea" }); await attendre(); v = propres(starflit()); assert.equal((v.match(/class="sf-avis"/g) || []).length, 8); assert.match(v, /Le demander à Pépite/);
+  await faire("sf-essai", { v: "cest koi un pea" }); await attendre(); v = propres(starflit()); assert.equal((v.match(/class="sf-avis"/g) || []).length, 8); assert.equal(/Le demander à Pépite/.test(v), IA.accordee()); assert.doesNotMatch(v, /<input|<textarea/, "rien à écrire ici : on touche");
   const t = lire("js/ecrans/starflit.js") + lire("js/services/equipe.js"); assert.doesNotMatch(t, /[—–·]/); assert.doesNotMatch(v, /meilleure|première IA|seule|unique|infaillible|100 ?%/); for (const m of t.matchAll(/data-a="([\w-]+)"|bouton\([^)]*?", "([\w-]+)"/g)) assert.ok(connue(m[1] || m[2]), m[1] || m[2]);
   assert.match(lire("js/ecrans/plus.js"), /Voir son équipe d’agents", "starflit"/); assert.ok(HORS_FICHES.has("inconnu") && motsDe("a").length);
 });

@@ -1,8 +1,7 @@
-import { CONFIG } from "../config.js";
 import { bouge } from "./bouge.js";
 import { E, M, maj, parcours, compteNom, auChangement, enDemo, id as neufId } from "../etat.js";
 import { leJour, manquePour, estPassee } from "../calculs/budget.js";
-import { enLigne, salon, choixEnLigne, chiffresPermis } from "../services/api.js";
+import { enLigne, salon } from "../services/api.js";
 import * as IA from "../services/ia.js";
 import { demanderAMonIA } from "./mon-ia.js";
 import * as Cerveau from "../services/cerveau.js";
@@ -25,16 +24,18 @@ import { collee } from "./baguette.js"; import { estReponse } from "../calculs/r
 import { ouvertes } from "../pepite/idees.js";
 import { ecrit, autrement } from "../pepite/oral.js";
 import { portefeuilles, lignes as positions } from "./periodes.js";
-import { ouvertSur, relire, premier, h, ico, eur, agir, bouton, aller, rendre, ouvrir, fermer, dire, faire, calme, vibrer, segments, pastille, pluie, feuille, confirmer, pluriel } from "../ui.js";
+import { ouvertSur, relire, premier, h, ico, eur, agir, bouton, aller, rendre, ouvrir, fermer, dire, faire, calme, vibrer, pastille, pluie, feuille, confirmer, pluriel } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { appareil } from "../grand.js";
 import { riche, source, numeros, besoinDeParler, support, signalement } from "./aide.js";
-import { estRefus } from "../services/sujet.js";
-import { besoin } from "./communaute.js";
+import { estRefus, phraseSujet } from "../services/sujet.js";
+import { guide, placer } from "./guide.js";
+import "./connecter.js";
 import { INFO, toutVert } from "./etapes.js";
 import { mesIdees, carteIdee } from "./pepite-accueil.js";
 
-// L'écran de Pépite : on lui écrit, ou on touche le micro pour dicter. Elle répond et remplit l'appli. Rien ne s'enregistre sans passer par pepite/actions.js.
+// L'écran de Pépite. Sans IA connectée : le guide (guide.js), des choix à toucher, ni champ ni micro. Avec elle : on lui écrit ou on dicte.
+// Ce que l'appli comprend sans hésiter se fait ici, tout de suite ; le reste va à l'IA. Rien ne s'enregistre sans passer par pepite/actions.js.
 const C = { fil: [], file: [], attente: false, lent: false, tour: 0, haut: "", dit: "", plan: null, demande: null, garde: null, gare: null, mot: "", oral: false, humeur: "", brouillon: "" };
 const IDEES = { budget: ["Combien il me reste ?", "Comment ajouter un compte ?", ["Comment réduire mes courses ?", "reduire-courses"], ["C’est quoi une charge fixe ?", "charge-ou-depense"]], epargne: ["Combien je peux mettre de côté ?", ["Livret A ou LDDS ?", "livret-a-ou-ldds"], "C’est quoi le matelas ?", ["C’est quoi un placement ?", "cest-quoi-placement"]], patrimoine: ["Combien il me reste ?", ["C’est quoi un ETF ?", "cest-quoi-etf"], ["PEA ou compte-titres ?", "pea-ou-compte-titres"], ["Comment sont taxés mes gains ?", "flat-tax"]] };
 // Une suggestion touchée mène à sa fiche par son identifiant, jamais par une nouvelle recherche.
@@ -89,7 +90,7 @@ const completer = (reste) => `<div class="suites"><button class="puce" data-a="p
 const recap = (P) => `<section class="carnet recap ${P.danger ? "danger" : ""}" data-k="recap"><div class="pc-tete"><b>${h(titreDe(P))}</b></div><div class="pc-liste">${P.lignes.map((l, i) => ligne(sansAlertes(l), i) + alertes(l)).join("")}</div>${P.reste ? `<p class="pc-reste">${ico("info", 16)} Pas compris : « ${h(cacherDit(P.reste))} »</p>${completer(P.reste)}` : ""}${P.engage ? risque_ : ""}<div class="pc-pied">${bouton(h(P.oui || "Je note"), "pep-oui", { cl: P.danger ? "danger" : "plein", icone: P.danger ? "trash-2" : "check" })}${bouton(P.danger ? "On garde" : "Corriger", "pep-non", { cl: "creux" })}</div>${P.danger ? "" : `<button class="lien" data-a="pep-lacher">Laisser tomber</button>`}</section>`;
 const blocSuite = (m, i) => (m.suite && !m.defait && i === utile() && suiteOuverte() ? `<div class="bot" data-k="s${i}"><p>${h(cacher(m.suite.texte))}</p>${bouton(h(m.suite.bouton), "pep-suite", { d: { n: i }, large: false, icone: "arrow-right" })}</div>` : "");
 const note = (m, i) => `<div class="fait-carte ${m.defait ? "defait" : ""}" data-k="m${i}"><b class="f-c-titre">${m.defait ? "Annulé, tout est comme avant" : m.faits.length > 1 ? `C’est noté, ${m.faits.length} lignes` : "C’est noté"}</b>${m.faits.map((f, k) => `<div class="f-c-l" data-k="${k}">${ico(m.defait ? "x" : "check", 18)}<span>${h(cacher(f.phrase))}${f.avant && !m.lignes?.length && !f.phrase.includes(f.avant) ? `<small>avant : ${h(cacher(f.avant))}</small>` : ""}</span></div>`).join("")}${!m.defait && m.lignes?.length ? bouge(m.lignes, `p${i}`) : ""}${m.defait ? "" : (m.infos || []).map((t) => `<p class="aide pc-al">${ico("info", 16)}<span>${h(cacher(t))}</span></p>`).join("")}${m.risque && !m.defait ? risque_ : ""}${!m.defait && m.annuler ? `<button class="lien" data-a="pep-defaire" data-n="${i}">${ico("undo-2", 17)} Annuler</button>` : m.defait && m.refaire ? `<button class="lien tout" data-a="pep-refaire" data-n="${i}">${ico("redo-2", 17)} Remettre</button>` : ""}</div>${blocSuite(m, i)}`;
-const venueDeLIA = (m) => `<p class="aide pep-ia">${ico("sparkles", 16)}<span>Réponse d’une IA en ligne, à vérifier.</span></p>${m.sources?.length ? `<ul class="pep-sources">${m.sources.map((s) => `<li><a href="${h(s.url)}" target="_blank" rel="noopener">${h(s.titre)}</a></li>`).join("")}</ul>` : ""}`;
+const venueDeLIA = (m) => `<p class="aide pep-ia" data-ia="genere">${ico("sparkles", 16)}<span>Réponse de ${h(m.nomIA || "une IA en ligne")}, une IA, à vérifier.</span></p>${m.sources?.length ? `<ul class="pep-sources">${m.sources.map((s) => `<li><a href="${h(s.url)}" target="_blank" rel="noopener">${h(s.titre)}</a></li>`).join("")}</ul>` : ""}`;
 // Signaler une réponse, sans quitter l'appli : le serveur la transmet à l'équipe. Sans serveur, on dit que l'équipe ne la voit que si la personne l'écrit.
 const RAISONS = ["Elle est fausse", "Elle répond à côté", "Elle est choquante ou blessante", "Elle pourrait faire du mal"];
 function signaler() {
@@ -100,7 +101,7 @@ function signaler() {
 function bulle(m, i) {
   if (m.de === "moi") return `<div class="toi" data-k="m${i}"><p>${h(discret(m))}</p></div>`; if (m.faits) return note(m, i);
   const seule = m.urgence || m.appui, dernier = i === utile(); // à côté d'une urgence, ni relance, ni idée
-  return `<div class="bot" data-k="m${i}">${riche(discret(m))}${m.source ? source(m) : ""}${m.faire && !m.urgence ? `<p class="aide">${ico("pencil", 16)}<span>« ${h(cacher(m.faire))} »</span></p>${dernier ? bouton("Oui, fais-le", "pep-faire", { d: { n: i }, large: false, icone: "check" }) : ""}` : ""}${m.ia ? venueDeLIA(m) : ""}${m.risque ? risque_ : ""}${pied(m)}${m.action && !m.urgence ? bouton(m.action[2], "chat-action", { d: { n: i }, large: false, icone: "arrow-right" }) : ""}${dernier ? choix(m.choix, "pep-choix") : ""}${dernier && m.reste ? completer(m.reste) : ""}${m.suites?.length && !m.urgence ? `<div class="suites">${m.suites.map(puce).join("")}</div>` : ""}${m.essais?.length && !seule ? `<small>Tu peux me dire :</small><div class="suites">${m.essais.map((x) => `<button class="puce" data-a="pep-essai" data-v="${h(x)}">${h(x)}</button>`).join("")}</div>` : ""}${m.contact ? ((m.score === 0 || m.portes) && !seule && C.fil[i - 1]?.de === "moi" ? `<a class="btn creux" href="${h(support(C.fil[i - 1].texte))}" target="_blank" rel="noopener">${ico("mail", 20)}<span>Envoyer ma question au support</span></a><button class="btn creux" data-a="pep-mon-ia" data-n="${i}">${ico("sparkles", 20)}<span>Demander à mon IA</span></button>` : bouton("Écrire au support", "contact", { cl: "creux", large: false, icone: "mail" })) : ""}${!seule && (m.texte.length > 60 || m.ia || C.fil[i - 1]?.de === "moi") ? `<span class="bot-pied">${m.signale ? `<span class="signale">${ico("check", 16)} Signalée</span>` : `<button data-a="chat-signaler" data-n="${i}" aria-label="Signaler cette réponse">${ico("flag", 16)}${dernier ? " Signaler" : ""}</button>`}</span>` : ""}${!seule && (m.lien || estRefus(m.texte)) ? besoinDeParler() : ""}</div>${blocSuite(m, i)}`;
+  return `<div class="bot" data-k="m${i}">${riche(discret(m))}${m.source ? source(m) : ""}${m.faire && !m.urgence ? `<p class="aide">${ico("pencil", 16)}<span>« ${h(cacher(m.faire))} »</span></p>${dernier ? bouton("Oui, fais-le", "pep-faire", { d: { n: i }, large: false, icone: "check" }) : ""}` : ""}${m.bloc ? bouton("Voir les lignes, et valider", "pep-bloc", { d: { n: i }, large: false, icone: "wand-sparkles" }) : ""}${m.ia ? venueDeLIA(m) : ""}${m.risque ? risque_ : ""}${pied(m)}${m.action && !m.urgence ? bouton(m.action[2], "chat-action", { d: { n: i }, large: false, icone: "arrow-right" }) : ""}${dernier ? choix(m.choix, "pep-choix") : ""}${dernier && m.reste ? completer(m.reste) : ""}${m.suites?.length && !m.urgence ? `<div class="suites">${m.suites.map(puce).join("")}</div>` : ""}${m.essais?.length && !seule ? `<small>Tu peux me dire :</small><div class="suites">${m.essais.map((x) => `<button class="puce" data-a="pep-essai" data-v="${h(x)}">${h(x)}</button>`).join("")}</div>` : ""}${m.contact ? ((m.score === 0 || m.portes) && !seule && C.fil[i - 1]?.de === "moi" ? `<a class="btn creux" href="${h(support(C.fil[i - 1].texte))}" target="_blank" rel="noopener">${ico("mail", 20)}<span>Envoyer ma question au support</span></a><button class="btn creux" data-a="pep-mon-ia" data-n="${i}">${ico("sparkles", 20)}<span>Demander à mon IA</span></button>` : bouton("Écrire au support", "contact", { cl: "creux", large: false, icone: "mail" })) : ""}${!seule && (m.texte.length > 60 || m.ia || C.fil[i - 1]?.de === "moi") ? `<span class="bot-pied">${m.signale ? `<span class="signale">${ico("check", 16)} Signalée</span>` : `<button data-a="chat-signaler" data-n="${i}" aria-label="Signaler cette réponse">${ico("flag", 16)}${dernier ? " Signaler" : ""}</button>`}</span>` : ""}${!seule && (m.lien || estRefus(m.texte)) ? besoinDeParler() : ""}</div>${blocSuite(m, i)}`;
 }
 
 /* --- le champ : écrire, ou toucher le micro et dicter --- */
@@ -108,21 +109,22 @@ function saisie(D) {
   return `<form class="chat-saisie" data-k="saisie" data-s="chat-envoi"><textarea class="saisie" rows="1" placeholder="${Dictee.visible() ? "Je t’écoute…" : D?.lignes.length ? "Dis-moi ce qui change" : C.exemple || "Écris-moi"}" maxlength="${COLLE}" autocomplete="off" enterkeyhint="send" aria-label="Ton message pour Pépite" name="q" data-i="chat-frappe"${Dictee.visible() ? ' data-a="pep-taire"' : ""}${C.haut ? ` style="${h(C.haut)}"` : ""}>${h(C.brouillon)}</textarea>${Dictee.possible() ? `<button type="button" class="micro${Dictee.visible() ? " ecoute" : ""}" data-a="pep-dicter" aria-label="${Dictee.visible() ? "J’ai fini de parler" : "Parler à Pépite"}">${ico(Dictee.visible() ? "check" : "mic", 26)}</button>` : ""}<button class="rond plein envoyer" aria-label="Envoyer">${ico("arrow-up", 24)}</button></form>`;
 }
 
+// Sous le champ, toujours : à qui on parle, ce qu'elle voit, et comment l'arrêter.
+const pied_ = () => `<p class="ia-pied" data-k="ia-pied">Tu parles à ${h(IA.nom())}, une IA, pas à une personne. Elle peut se tromper : vérifie avant de décider.<span>${IA.budgetPermis() ? `Mon budget du mois : ${IA.montreBudget() ? "visible" : "caché"} <button data-a="ia-budget">${IA.montreBudget() ? "Cacher" : "Montrer"}</button>` : ""} <button data-a="ia-non">Débrancher</button></span></p>`;
 function vue() {
   const D = dictee(), vide = !C.fil.length && !D && !C.plan && !C.attente;
   const x = vide && ouvertes(mesIdees(), E.vus.pepite).find((y) => y.sujet !== "etapes");
   const depot = x?.sujet === "depots" || !parcours() ? "" : `<button class="ex" data-a="importer" data-v="${parcours() === "patrimoine" ? "portefeuille" : "releve"}">${pastille("file-up", 3, 38)}<span>Importer mes documents<small>${importPermis() ? "Je lis, je range, tu vérifies" : "Dans l’abonnement : je lis, je range, tu vérifies"}</small></span></button>`;
-  const parIA = x || !M() ? "" : `<button class="ex" data-a="baguette" data-o="ia">${pastille("wand-sparkles", 4, 38)}<span>Tout mettre à jour avec mon IA<small>Elle te connaît : sa réponse remplit le site</small></span></button>`;
+  const racont = !M() || !IA.branchee() ? "" : `<button class="ex" data-a="pep-raconter">${pastille("message-circle", 2, 38)}<span>Raconte-moi ton mois d’un coup<small>Salaire, loyer, courses… Je range, tu vérifies</small></span></button>`, parIA = x || !M() ? "" : `<button class="ex" data-a="baguette" data-o="ia">${pastille("wand-sparkles", 4, 38)}<span>La baguette, avec une autre IA<small>Un message à copier, sa réponse à coller</small></span></button>`;
   const ex = exemples().map((y) => `<button class="ex" data-a="pep-essai" data-v="${h(y[0])}">${pastille(y[1], y[2], 38)}<span>${h(y[0])}</span></button>`).join("");
-  return `<div class="chat pep ${vide ? "vide" : ""}"><div class="chat-tete"><button class="rond nu" data-a="fermer" aria-label="Fermer">${ico("chevron-down", 24)}</button><div><h2>Pépite</h2><small>${enLigne() && !["non", null].includes(E.reglages.enligne) ? `IA, sur ton ${appareil()} et en ligne` : `IA, sur ton ${appareil()}`}</small></div><button class="rond nu" data-a="conv-voir" aria-label="Nos conversations">${ico("messages-square", 22)}</button></div>
+  return `<div class="chat pep ${vide ? "vide" : ""}"><div class="chat-tete"><button class="rond nu" data-a="fermer" aria-label="Fermer">${ico("chevron-down", 24)}</button><div><h2>Pépite</h2><button class="ia-etat" data-a="ia-connecter">${ico("plug", 14)} ${h(IA.nom())}, connecté${IA.branchee() ? "" : "e"}</button></div><button class="rond nu" data-a="conv-voir" aria-label="Nos conversations">${ico("messages-square", 22)}</button></div>
   <div class="pep-scene" data-k="scene"><div class="aura">${pepite({ t: 168, humeur: C.lent ? "pense" : grave() ? "inquiet" : C.humeur || "content", cl: "bavarde" })}</div></div>
-  <div class="chat-fil">${vide ? `<div class="accueil"><h3>${E.prenom ? `Salut ${h(E.prenom)}, on` : "On"} fait quoi ?</h3><p>${Dictee.possible() ? "Écris-moi ou dicte-moi" : "Écris-moi ce que tu veux"} : je remplis l’appli pour toi.</p></div>
-    ${x ? carteIdee(x) : ""}${ex || depot || parIA ? `<div class="exemples">${depot}${parIA}${ex ? `<small>Tu peux me dire</small>${ex}` : ""}</div>` : ""}<div class="exemples"><small>Ou me demander</small><div class="puces">${IDEES[parcours() || "budget"].map(puce).join("")}</div></div>` : ""}
+  <div class="chat-fil">${vide ? `<div class="accueil"><h3>${E.prenom ? `Salut ${h(E.prenom)}, on` : "On"} fait quoi ?</h3><p>${Dictee.possible() ? "Écris-moi ou dicte-moi" : "Écris-moi"} : je te réponds, et je remplis le site avec toi.</p></div>
+    ${x ? carteIdee(x) : ""}${ex || depot || parIA || racont ? `<div class="exemples">${racont}${depot}${parIA}${ex ? `<small>Tu peux me dire</small>${ex}` : ""}</div>` : ""}<div class="exemples"><small>Ou me demander</small><div class="puces">${IDEES[parcours() || "budget"].map(puce).join("")}</div></div>` : ""}
   ${C.fil.map(bulle).join("")}
   ${D && C.dit ? `<div class="bot" data-k="dit"><p>${h(cacher(C.dit))}</p></div>` : ""}${D ? carnet(D) : C.plan ? recap(C.plan) : ""}${((C.pause && Dialogue.etat()?.lignes.length) || C.gare) && !C.plan && !C.demande && !C.attente ? `<button class="lien pep-reprise" data-k="reprise" data-a="pep-reprendre">Reprendre ma saisie, quand tu veux</button>` : ""}
-  ${C.lent ? `<div class="bot ecrit" data-k="attente"><i></i><i></i><i></i></div>` : ""}</div><p class="lu" role="status" data-k="lu">${h(C.annonce || "")}</p>
-  ${IA.possible() && E.reglages.enligne === null && !vide && !D && !C.plan && !grave() ? `<div class="carte accord"><b>Me laisser chercher en ligne ?</b><p>Quand je ne sais pas, je peux demander à ${h(IA.nom())}. Ta question part alors sur internet${chiffresPermis() ? ", tes totaux seulement si tu le veux" : ", jamais tes chiffres"}.${!enLigne() ? "" : CONFIG.communaute ? " Il faut un profil du salon : il sert à limiter les abus." : " Un identifiant au hasard est créé pour limiter les abus : ni nom, ni mail."}</p>${segments("chat-accord", choixEnLigne(), null, { nom: "Autorisation" })}</div>` : ""}
-  ${cible()}${saisie(D)}</div>`;
+  ${C.direct ? `<div class="bot" data-k="direct">${riche(cacher(C.direct))}</div>` : C.lent ? `<div class="bot ecrit" data-k="attente"><i></i><i></i><i></i></div>` : ""}</div><p class="lu" role="status" data-k="lu">${h(C.annonce || "")}</p>
+  ${cible()}${saisie(D)}${pied_()}</div>`;
 }
 // Ce que la personne regardait en appelant Pépite : « j'en ai vendu 30 € », « passe-la à 25 » parlent de ça. Écrit au-dessus du champ, et ça s'enlève.
 function vise() {
@@ -280,10 +282,24 @@ async function traiter(q, id, dit = q) {
   const penser = async () => (change ? Cerveau.relire({ actions: change, reste: avant.reste, sur: 0 }) : ote ? (ote.actions.length ? Cerveau.relire({ actions: ote.actions, reste: avant.reste, sur: 0, mot: `J’enlève ${Dialogue.citees(ote.otees.map(nom_))}.` }) : { actions: [], reponse: { texte: "D’accord, je ne note rien." } }) : capable || (id ? { reponse: repondre(q, id) } : question ? Cerveau.suivre(question, dit, contexte) : Cerveau.demanderPlan(dit, contexte)));
   // Tac au tac : la réponse s’affiche dès qu’elle est prête. Les trois points n’arrivent que si ça dure.
   const long = setTimeout(() => { if (C.attente && tour === C.tour) { C.lent = true; rendre(); bas(); } }, 200); await new Promise((ok) => setTimeout(ok, 0)); // d’abord la phrase de la personne à l’écran
-  const r = await penser().catch((e) => { console.error(e); return { reponse: { texte: "Je n’ai pas réussi à répondre. Réessaie dans un instant." } }; }); clearTimeout(long);
-  if (tour !== C.tour) return; C.attente = C.lent = false; const P = C.plan === avant ? avant : null, Q = question && C.demande === question && r.ailleurs ? question : null; C.demande = null; if (question && !Q) r.relance = r.question && r.question.texte === question.question.texte ? lasse(question.relance, r, !r.mot?.startsWith("Je corrige")) : 0; if (change || ote) C.plan = null; // un bouton a pu être touché entre-temps
+  let r = await penser().catch((e) => { console.error(e); return { reponse: { texte: "Je n’ai pas réussi à répondre. Réessaie dans un instant." } }; });
+  if (tour === C.tour && IA.branchee() && IA.accordee() && !id && !capable && !change && !ote && !avant && !question && !Cerveau.resteIci(q, r)) r = await parIA(q, r, moi, tour);
+  clearTimeout(long); if (tour !== C.tour) return; C.attente = C.lent = false; const P = C.plan === avant ? avant : null, Q = question && C.demande === question && r.ailleurs ? question : null; C.demande = null; if (question && !Q) r.relance = r.question && r.question.texte === question.question.texte ? lasse(question.relance, r, !r.mot?.startsWith("Je corrige")) : 0; if (change || ote) C.plan = null; // un bouton a pu être touché entre-temps
   if (change || ote) suivre(r); else concilier(P, Q, r, q); ramener(); tenir();
   const f = C.file.shift(); if (f) traiter(...f);
+}
+// L'IA connectée répond à ce que l'appli ne sait pas faire elle-même. Un changement qu'elle propose n'est qu'une phrase : l'appli la relit, demande ce qui manque et montre toujours sa carte.
+const PANNES = { rate_limited: "Ton forfait Claude a atteint sa limite pour l’instant. Réessaie plus tard, ou touche la baguette.", session_expired: "Claude t’a déconnecté. Reconnecte-toi à claude.ai, puis réessaie." };
+// Une réponse d'IA qui parle de placements porte toujours la mention de risque.
+const PLACE = /\b(?:bourse|actions?|etf|cryptos?|bitcoin|scpi|pea|cto|compte titres|assurance vie|unites de compte|fonds|obligations?|crowdfunding|placements?|invest\w*|private equity|rendements?|plus values?|dividendes?)\b/;
+async function parIA(q, ici, moi, tour) {
+  moi.ia = true; let x = null, panne = ""; const direct = (t) => { if (tour !== C.tour) return; C.direct = t; if (!C.peint) C.peint = requestAnimationFrame(() => { C.peint = 0; if (tour === C.tour && C.direct) { rendre(); bas(); } }); };
+  try { x = await IA.demander(q, C.fil.slice(0, -1), { direct }); } catch (e) { panne = e?.code || "inconnue"; } finally { C.direct = ""; }
+  if (tour !== C.tour) return ici; if (x?.hors) return { reponse: { texte: phraseSujet(parcours()) } };
+  if (x) { const { faire, ...dite } = x, nomIA = IA.nom(); if (faire) { const p = await Cerveau.demanderPlan(faire, { page: "mois", maintenant: new Date(), historique: [] }); if (!p.reponse && (p.actions?.length || p.question)) return { ...p, sur: 0, apres: dite.texte, niveau: 3, nomIA }; } return { reponse: { ...dite, ia: true, nomIA, ...(PLACE.test(nu(dite.texte)) ? { risque: true } : {}) } }; }
+  if (panne === "not_granted" || panne === "sampling_disabled") { maj(() => IA.choisir("non")); return { reponse: { texte: "Claude n’a pas reçu ton accord, alors rien n’est parti. Touche « Connecter mon IA » pour recommencer." } }; }
+  moi.ia = false; const sait = ici.reponse && !ici.reponse.contact && ici.reponse.score !== 0 && !ici.exemples?.length; if ((sait && !PANNES[panne]) || (!ici.reponse && (ici.actions?.length || ici.question))) return ici; // Claude se tait : ce que l’appli avait compris seule reste proposé, avec sa carte
+  return { reponse: { texte: PANNES[panne] || "Claude n’a pas répondu. Réessaie dans un instant.", essais: [q] } };
 }
 const nom_ = (a) => (a?.nom === "solde" && M()?.comptes.some((c) => c.id === a.args?.compte) ? compteNom(a.args.compte) : Cerveau.nomDe(a)), court_ = (q) => (q.length > 60 ? `${q.slice(0, 58)}…` : q), simples = (L) => L.every((a) => risque(a) === "simple");
 // Ce qui décrit un état (un loyer, un solde) se remplace ; ce qui s'est passé (une dépense, un achat) s'ajoute, sauf si la personne se reprend.
@@ -319,7 +335,7 @@ function relireRecap(c, reste) {
 }
 function suivre(r) {
   if (r.mot) glisser(r.mot); if (r.reponse) { if (repondGrave(r.reponse)) return; const perdue = r.exemples?.length > 0; return repond({ ...r.reponse, ...(perdue ? { essais: r.exemples, humeur: "inquiet" } : {}) }); }
-  if (r.apres) { ajoute({ de: "pepite", texte: r.apres, mien: true, ...(r.niveau === 3 ? { ia: true } : {}) }); C.mot = [C.mot, r.niveau === 3 ? "" : r.apres].filter(Boolean).join(" "); r = { ...r, apres: null }; } // un mélange : l'argent est noté, l'autre sujet reçoit la phrase de sujet.js
+  if (r.apres) { ajoute({ de: "pepite", texte: r.apres, mien: true, ...(r.niveau === 3 ? { ia: true, nomIA: r.nomIA } : {}) }); C.mot = [C.mot, r.niveau === 3 ? "" : r.apres].filter(Boolean).join(" "); r = { ...r, apres: null }; } // un mélange : l'argent est noté, l'autre sujet reçoit la phrase de sujet.js
   if (r.question?.attend) return lire(guider(r.question.attend, r.question.ajout));
   C.engage = engage(r.actions);
   if (r.question) { C.demande = { ...r, ailleurs: false, mot: "" }; return repond({ texte: r.question.texte, choix: r.question.choix, mien: true }); }
@@ -332,13 +348,19 @@ function reprendre() {
   C.pause = false; const G = C.gare; C.gare = null; if (G) { C.plan = G.plan; C.demande = G.demande; if (G.demande) ajoute({ de: "pepite", texte: G.demande.question.texte, choix: G.demande.question.choix, mien: true }); }
   const D = dictee(); if (D) C.dit = D.dit; rendre(); bas(); lire(cacher(D ? D.dit : rappel(C.plan, C.demande)));
 }
+// Sans IA connectée, la même porte ouvre le guide, posé sur ce que la personne regardait.
+const page_ = () => (IA.accordee() ? vue() : guide());
+function ouvrirGuide(d = {}) {
+  const s = ouvertSur(); if (d.amorce === "depense" && M()?.genere) return faire("op-neuve", {}, document.body);
+  placer(d.sujet ? `etape:${d.sujet}` : s.actif ? `actif:${s.actif}` : s.etape && M() && !M().genere ? `etape:${s.etape}` : "accueil"); if (!ouverte()) ouvrir("pepite", page_, { chat: true }); rendre();
+}
 const agirSur = ([nom, p]) => { fermer("pepite"); setTimeout(() => { if (E.parcours) return faire(nom, p, document.body); dire("Choisis d’abord ton parcours."); aller("choix", {}, { racine: true }); }, 60); };
 
 agir({
   // sujet : une étape à remplir ensemble ; amorce : le début d'une phrase.
   pepite: (d = {}) => {
-    vibrer(8); reprendreFil(); if (d.sujet && Dialogue.etat()?.sujet === d.sujet) C.pause = false; else if (d.sujet) guider(d.sujet);
-    if (!ouverte()) { C.sur = ouvertSur(); ouvrir("pepite", vue, { chat: true, auRevoir: () => { taire(); C.exemple = ""; relire(); deCote(); if (dictee() && !dictee().lignes.length) { Dialogue.annuler(); C.dit = ""; } if (C.plan || dictee()?.lignes.length || C.demande?.actions?.some((a) => !LIRE.has(risque(a)))) dire("Pas encore noté. Je garde tout, reviens me voir."); } }); }
+    vibrer(8); if (!IA.accordee()) return ouvrirGuide(d); reprendreFil(); if (d.sujet && Dialogue.etat()?.sujet === d.sujet) C.pause = false; else if (d.sujet) guider(d.sujet);
+    if (!ouverte()) { C.sur = ouvertSur(); ouvrir("pepite", page_, { chat: true, auRevoir: () => { taire(); C.exemple = ""; relire(); deCote(); if (dictee() && !dictee().lignes.length) { Dialogue.annuler(); C.dit = ""; } if (C.plan || dictee()?.lignes.length || C.demande?.actions?.some((a) => !LIRE.has(risque(a)))) dire("Pas encore noté. Je garde tout, reviens me voir."); } }); }
     if (d.sujet) lire(cacher(C.dit)); rendre(); bas(); if (d.amorce === "depense") { C.exemple = "Par exemple : courses 42 €"; rendre(); champ(""); }
   },
   "conv-voir": () => { ouvrir("pepite-fils", historique); },
@@ -348,10 +370,11 @@ agir({
   "conv-vider": () => confirmer({ titre: "Effacer nos conversations ?", texte: "Elles disparaissent de cet appareil, c’est définitif. Tes chiffres, eux, ne bougent pas.", oui: "Tout effacer" }, () => { Fils.oublier(); poserFil(null); fermer("pepite-fils"); dire("Conversations effacées"); }),
   "pep-oublier": () => { C.sur = { page: C.sur?.page }; rendre(); },
   "pep-dicter": dicter, "pep-taire": taire, "chat-frappe": (d, el) => { taire(); if (el.value.length > 40 && /(?:^|\n)[\s>*`]*FIN[\s`]*$/i.test(el.value) && recu(el)) return; C.brouillon = el.value; grandir(el); },
-  "chat-envoi": (d, el) => { taire(); partir(el.elements.q); }, "chat-idee": (d) => traiter(d.v, d.id),
+  "chat-envoi": (d, el) => { taire(); partir(el.elements.q); }, "chat-idee": (d) => (IA.accordee() ? traiter(d.v, d.id) : ouvrirGuide()),
   "pep-faire": (d) => { const t = C.fil[+d.n]?.faire; if (t) traiter(t); }, // la phrase repart comme si la personne l'avait dite : mêmes questions, même accord
   "pep-essai": (d) => { if (!/\d/.test(d.v)) return traiter(d.v); champ(d.v, /\d[\d ]*/); }, // un montant d'exemple se complète, il ne part jamais tout seul
-  "pep-completer": (d) => champ(d.v),
+  "pep-completer": (d) => champ(d.v), "pep-bloc": (d) => { const t = C.fil[+d.n]?.bloc; if (!t) return; fermer("pepite"); if (!collee(t, C.fil[+d.n - 1]?.texte)) dire("Commence d’abord ton mois, puis reviens ici.", { ton: "non" }); },
+  "pep-raconter": () => { vibrer(8); C.exemple = "Je gagne 1 800 €, loyer 600 €, courses 350 €…"; rendre(); champ(""); },
   "pep-choix": (d) => { const p = C.demande, c = p?.question.choix[+d.n]; if (!c) return; C.demande = null; ajoute({ de: "moi", texte: c.texte }); suivre(Cerveau.choisir(p, c.valeur)); ramener(); tenir(); }, "pep-choix-d": (d) => avancer(Dialogue.choisir(+d.n)),
   "pep-reprendre": reprendre, "pep-noter": () => { if (dictee()?.lignes.length) avancer(Dialogue.valider()); }, "pep-lacher": lacher,
   "pep-corriger": () => { C.dit = "Touche une ligne pour la changer, ou dis-moi : « non, le loyer c’est 620 »."; rendre(); bas(); },
@@ -361,7 +384,8 @@ agir({
   "pep-refaire": (d) => { const m = C.fil[+d.n]; if (!m?.defait || !m.refaire) return; const annuler = m.refaire(); m.refaire = null; if (annuler) Object.assign(m, { defait: false, annuler }); garder(); vibrer(8); rendre(); if (annuler) lire("C’est remis."); }, // toute la carte annulée se touche
   "pep-suite": (d) => { const s = C.fil[+d.n].suite, [nom, p] = s.action; if (nom === "pepite") return poursuivre(s); ailleurs(nom, p); },
   "chat-action": (d) => agirSur(C.fil[+d.n].action),
-  "chat-accord": (d) => { const f = () => maj(() => { E.reglages.enligne = d.o; }); if (d.o === "non" || !enLigne() || besoin(f)) f(); }, "pep-mon-ia": (d) => demanderAMonIA(C.fil[+d.n - 1]?.texte || ""),
+  // Connectée, débranchée, ou ses chiffres montrés puis cachés : la conversation repart de zéro. Ce qui s'est dit avant ne part pas avec la suite.
+  "ia-neuve": (d) => { if (C.conv) Fils.clore(C.conv); Dialogue.annuler(); C.pause = false; C.dit = ""; poserFil(null); deCote(); placer(); if (d.dit) { if (!ouverte()) faire("pepite", {}, document.body); dire(`${IA.nom()} est connecté. Écris-moi`); } rendre(); requestAnimationFrame(() => { const f = document.querySelector(".pep .chat-fil"); if (f) f.scrollTop = 0; }); }, "pep-mon-ia": (d) => demanderAMonIA(C.fil[+d.n - 1]?.texte || ""),
   "chat-signaler": (d) => { C.plainte = { n: +d.n, m: C.fil[+d.n], raison: null, fait: false }; ouvrir("signaler", signaler); },
   "plainte-raison": (d) => { C.plainte.raison = d.v; rendre(); },
   "plainte-envoyer": async () => {

@@ -12,7 +12,6 @@ import { examiner, detresse, intime, raconte, violence, veiller } from "./modera
 import { DOUCEUR, JEUNE } from "./veille.js";
 import { sujet, parle, argent, phraseMot, phraseSujet } from "./sujet.js";
 import { eur as montant, pct } from "../ui.js";
-import { appel, enLigne, chiffresPermis } from "./api.js";
 import { causer } from "./causerie.js";
 import { soi, autreAppli, prixAppli } from "./soi.js";
 import { classer } from "./classer.js";
@@ -291,7 +290,7 @@ export function repondre(question, id) {
   if (subie || v.detresse) { const plus = ensuite(question), enfant = v.enfant && !subie ? " Si tu as moins de 18 ans, le 119 t’écoute aussi, jour et nuit." : ""; return { ...(subie || { urgence: true }), texte: [subie ? subie.texte + (v.detresse ? " Et si tu n’en peux plus, le 3114 répond aussi, jour et nuit." : "") : (plus ? DABORD : LOURD) + enfant, plus].filter(Boolean).join("\n\n") }; }
   // « Je veux parler à quelqu'un maintenant » : les deux portes, sans deviner laquelle.
   if (/\b(?:veux|voudrais|besoin (?:de|d)|peux|pourrais|aimerais)\b.{0,12}\bparler a (?:quelqu ?un|une (?:vraie )?personne|qqn|un humain)\b.{0,12}\b(?:maintenant|vite|tout de suite|la|urgent\w*|ce soir|immediatement)\b/.test(urgent)) return { texte: "Si tu ne vas pas bien, appelle le 3114 : quelqu’un te répond tout de suite, jour et nuit, gratuitement. En danger, c’est le 17 ou le 112.\n\nSi c’est pour l’appli, écris à l’équipe depuis Plus : une vraie personne te lira, mais pas dans la minute.", contact: true, appui: true, id: "vraie-personne", sur: true };
-  const r = trouver(question, c), concret = argent(question);
+  const r = trouver(question, c), concret = argent(question) || /\b(?:mon|ma|notre) (?:\w+ )?(?:entreprise|boite|commerce|societe|magasin|restaurant)\b.{0,20}\b(?:surviv\w*|coule\w*|tien\w* pas|ferme\w*|faillite)\b/.test(urgent);
   // Le classeur ne change rien à la sécurité : elle juge sur ce que les règles et la recherche par mots avaient reconnu (connu), même quand Pépite préfère finalement dire « je ne suis pas sûre ».
   const k = classer(question), mots = c.trim().split(/\s+/).length, seule = !concret && !(r.connu ?? !!(r.sur || r.perso)) && !r.suites?.length && !r.action, signal = signe(question, v, seule, concret), fort = k.alerte.score > 0.2 && k.alerte.score > k.fiches[0].score + 0.3 && !concret && !v.image && mots > 2;
   // Une réponse de la conversation (causerie.js) reste entière : un signe ajoute l'aide dessous, il ne l'efface pas.
@@ -405,16 +404,3 @@ function trouver(question, s) {
   return { texte: SECHE, contact: true, portes: true, ...vu };
 }
 
-// Résumé chiffré, envoyé seulement si la personne l'a autorisé.
-export function contexte() {
-  const m = M(), L = [`Parcours : ${parcours()}`]; if (m?.genere) { const b = B(); L.push(`Mois : ${m.cle}`, `Reste prévu fin de mois : ${b.finApres / 100} €`, `Revenus : ${b.revenus / 100} €, charges : ${b.charges / 100} €, dépenses prévues : ${b.budgets / 100} €`); if (parcours() !== "budget") L.push(`Matelas : ${b.matelas / 100} €, épargne conseillée : ${b.epargne / 100} €`); }
-  if (parcours() === "patrimoine" && E.actifs.length) { const s = avoir(); L.push(`Patrimoine net : ${s.net / 100} €`, ...s.parGroupe.map((g) => `${g.id} : ${Math.round(g.part)} %`)); }
-  return L.join("\n");
-}
-export async function demander(question, historique, id) {
-  const r = repondre(question, id);
-  // En ligne seulement quand la réponse locale hésite, et jamais pour une urgence ou une arnaque.
-  if (!enLigne() || E.reglages.enligne === null || E.reglages.enligne === "non" || id || r.sur || r.urgence || r.appui) return r;
-  // Dans un mélange, seule la partie qui parle d'argent part en ligne.
-  try { const x = await appel("POST", "/v1/assistant", { question: r.finance || question, parcours: parcours() || "budget", historique: historique.slice(-8).map(({ de, texte }) => ({ de, texte })), ...(E.reglages.enligne === "chiffres" && chiffresPermis() ? { contexte: contexte() } : {}) }); return { texte: r.apres ? `${x.reponse}\n\n${r.apres}` : x.reponse, ia: true }; } catch { return r; }
-}

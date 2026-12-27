@@ -225,3 +225,4 @@ html[data-verrou] { overflow: hidden; } html[data-verrou] :is(#app, #feuilles, #
 .cg-non { display: grid; gap: 8px; margin-top: 4px; } .petites-lignes .lien { display: inline-flex; min-height: 44px; padding: 0 4px; font-size: inherit; vertical-align: middle; }
 .fin-annee span { display: inline-flex; align-items: center; gap: 8px; }
 .jours-mois { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; } .jours-mois button { min-height: 46px; border-radius: 12px; background: var(--creux); font-weight: 600; font-variant-numeric: tabular-nums; } .aide .lien { display: inline; padding: 0; min-height: 0; }
+.vides { display: grid; gap: 12px; } .vides p { margin: 0; } .vides b, .vides small { display: block; } .vides small { margin-top: 2px; color: var(--doux); }

@@ -4,9 +4,6 @@ import { examiner, sanctionFiltre, sansFaute, motifDe } from "./moderation.js";
 
 export class Refus extends Error { constructor(code, message, d = {}) { super(message); Object.assign(this, { code, ...d }); } }
 export const enLigne = () => !!CONFIG.serveur;
-/** Ce que la personne peut accepter d'envoyer. Ses totaux ne passent par notre serveur que si CONFIG.chiffresEnLigne le permet. */
-export const chiffresPermis = () => !enLigne() || CONFIG.chiffresEnLigne;
-export const choixEnLigne = () => [["non", "Non"], ["question", "Ma question"], ...(chiffresPermis() ? [["chiffres", "Avec mes chiffres"]] : [])];
 
 // Appel au vrai serveur.
 export async function appel(methode, chemin, corps) {

@@ -34,6 +34,10 @@ export function avancement(e, m = M()) {
   const manque = manqueSur(e, m) || (e === "comptes" && !m.revenus.length && !m.etapes.revenus ? "note ce qui rentre" : ""), pleine = remplies(m).includes(e), la = garnie(e, m);
   return { ok: false, pleine, mot: pleine ? "À valider" : la ? (manque ? "À compléter" : "À vérifier") : "À renseigner", dit: la ? `${resume(e, m)}${manque ? `, ${manque}` : ""}` : null };
 }
+/** Des charges déjà passées, d'après la date, mais jamais cochées : la question se pose avant de valider. */
+export const sorties = (m) => { const j = new Date().getDate(); return !m.genere && m.cle === moisReel() && j > 5 && !m.charges.some(estPassee) && remplies(m).includes("charges") ? m.charges.filter((c) => c.montant && (!c.jour || c.jour <= j)) : []; };
+/** Les postes restés sans montant quand d'autres en ont un : il ne manque plus qu'un mot. */
+export const sansBudget = (m) => (m.depenses.some((d) => d.budget > 0 || d.ops?.length) ? m.depenses.filter((d) => d.budget === null && !d.ops?.length) : []);
 /** Valide d'un coup les étapes déjà remplies, sans les ouvrir. Rend { faites: [étapes passées au vert], restent: [{ etape, manque }] }, « manque » vide si l'étape est seulement à ouvrir. */
 export function validerRemplies() {
   const m = M(), faites = m ? remplies(m) : []; if (faites.length) maj(() => { E.mois[m.cle] = validerEtapes(m, faites.flatMap(dansPage)); });
@@ -415,7 +419,10 @@ agir({
     v = v === null ? null : Math.abs(v); if (d.l !== "depenses") { const x = trouver(d.l, d.v), la = S.suivi?.id === x.id && S.suivi.lu === x.montant ? S.suivi.v : x.montant; if (v !== null && x.habituel === undefined) suivreLigne(E.mois, M().cle, d.l, { ...x, montant: la }, { ...x, montant: v }); S.suivi = { id: x.id, lu: v, v: v ?? la }; x.montant = v; return; } if (d.ou) return changer(d.v, (y) => poserPart(y, d.ou, v));
     changer(d.v, (y) => { if (S.base?.id !== y.id || S.base.parts !== y.parts) S.base = { id: y.id, poids: y.parts, budget: y.budget }; const z = poser({ ...y, parts: S.base.poids, budget: S.base.budget }, v); S.base.parts = z.parts; return z; }); // le partage d’avant la frappe sert de repère
   })),
-  "depenses-zero": () => maj(() => { const m = M(); m.depenses = m.depenses.map((d) => (d.budget === null ? poser(d, 0) : d)); }),
+  "depenses-zero": (x, el) => {
+    const r = photo(); maj(() => { const m = M(); m.depenses = m.depenses.map((d) => (d.budget === null ? poser(d, 0) : d)); });
+    if (x?.v !== "mois") return; const { restent } = sorties(M()).length ? { restent: [1] } : validerRemplies(); vibrer(); if (!restent.length) pluie(16, el); dire(restent.length ? "C’est noté : 0 € prévu" : "Tout est vert : touche Générer", { annuler: r });
+  },
   "depenses-comptes": () => { P.L = melange(M()) ? [] : [...comptesDepenses()]; ouvrir("comptes-dep", comptesFeuille); },
   dc: (d) => { P.L = bascule(P.L, d.v, M()); vibrer(8); rendre(); },
   "dc-ok": (d, el) => { if (!P.L.length) { secouer(el); return dire("Choisis au moins un compte.", { ton: "non" }); } const r = photo(), m = M(), n = P.L.length; vibrer(); maj(() => { m.depenses = m.depenses.map((x) => partager(x, P.L)); }); fermer("comptes-dep"); dire(n > 1 ? `Dépenses partagées sur ${n} comptes` : `Dépenses payées depuis « ${compteNom(P.L[0])} »`, { annuler: r }); },

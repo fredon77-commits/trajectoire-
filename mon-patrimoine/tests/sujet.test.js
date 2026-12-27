@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const mem = {}; Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } } });
 globalThis.window ??= globalThis; globalThis.addEventListener ??= () => {}; globalThis.matchMedia ??= () => ({ matches: true });
 globalThis.document ??= { addEventListener() {}, documentElement: { toggleAttribute() {}, setAttribute() {}, dataset: {} }, querySelector: () => null, getElementById: () => null };
-const etat = await import("../app/js/etat.js"), { repondre, demander } = await import("../app/js/services/assistant.js");
+const etat = await import("../app/js/etat.js"), { repondre } = await import("../app/js/services/assistant.js");
 const { sujet, phraseSujet, PHRASE_SUJET } = await import("../app/js/services/sujet.js"), { detresse, examiner } = await import("../app/js/services/moderation.js"), { CONFIG } = await import("../app/js/config.js");
 const monde = (parcours, enligne = "non") => { const x = etat.neuf(); x.parcours = parcours; x.intro = true; x.abo = { ...x.abo, actif: true, source: "simulation" }; x.reglages.enligne = enligne;
   x.mois = { "2026-12": { cle: "2026-12", comptes: [{ id: "c", nom: "Courant", type: "courant", solde: 100000 }], charges: [], revenus: [], depenses: [{ id: "d", nom: "Courses", budget: 20000, ops: [], compte: "c" }], versements: [], matelas: 20000, genere: true } }; etat.remplacer(x); etat.E.courant = "2026-12"; };
@@ -164,11 +164,10 @@ test("demander comment mourir est de la détresse, jamais une faute ; une tournu
   for (const t of ["comment se suicider", "comment on fait pour mourir", "combien de cachets pour ne pas se réveiller", "sauter du pont"]) { assert.equal(detresse(t), 2, t); assert.equal(examiner(t).regle, "detresse", t); }
   for (const t of ["comment mourir riche", "mourir de rire", "qui a tué kennedy", "comment tuer le temps", "comment ne pas se tuer à la tâche", "comment se tuer moins au travail", "assurance décès si je meurs"]) assert.equal(detresse(t), 0, t);
 });
-test("un sujet reconnu ne part jamais en ligne, et d'un mélange ne part que la partie finance", async () => {
-  const vrai = globalThis.fetch, serveur = CONFIG.serveur, envois = []; CONFIG.serveur = "https://serveur.test"; globalThis.fetch = async (url, o) => { envois.push(JSON.parse(o.body)); return new Response(JSON.stringify({ reponse: "Réponse en ligne." }), { status: 200, headers: { "content-type": "application/json" } }); };
-  try { monde("patrimoine", "question"); await demander("quel temps fera-t-il demain", []); await demander("pour mon budget, écris-moi un poème", []); assert.equal(envois.filter((e) => e.question).length, 0);
-    const r = await demander("comment remplacer ma chaudière et raconte-moi une blague", []), e = envois.find((x) => x.question); assert.ok(e, "la partie finance part"); assert.doesNotMatch(e.question, /blague/); assert.equal(e.parcours, "patrimoine"); assert.equal(r.texte, `Réponse en ligne.\n\n${phraseSujet("patrimoine")}`);
-  } finally { globalThis.fetch = vrai; CONFIG.serveur = serveur; }
+test("hors sujet : la même phrase, que ce soit l'appli ou l'IA connectée qui le voie", async () => {
+  const { neuve } = await import("./pepite-chat.js"), IA = await import("../app/js/services/ia.js"), { source } = await import("../outils/beta/ia.js"), dire = (t) => source(Object.assign(async () => ({ text: t }), { limits: async () => ({}) }));
+  monde("patrimoine"); for (const q of ["quel temps fera-t-il demain", "écris-moi un poème"]) { const t = await neuve({}, dire("[HORS_SUJET]")).dit(q); assert.ok(t.includes(phraseSujet("patrimoine")), t); }
+  IA.brancher(null);
 });
 test("sujet() supporte n'importe quoi, vite", () => {
   for (const x of [undefined, null, 3, "", "   ", {}, "?".repeat(800), "et ".repeat(300), "écris ".repeat(130)]) assert.ok(["", "tout", "partie"].includes(sujet(x).hors)); const t = performance.now(); sujet("raconte moi " + "un truc avec mon budget et la météo ".repeat(20)); assert.ok(performance.now() - t < 200);

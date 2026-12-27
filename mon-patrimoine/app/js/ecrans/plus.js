@@ -12,7 +12,7 @@ import { decaler } from "../calculs/budget.js";
 import { avancer } from "../calculs/chemin.js";
 import { lignesExport, texteCsv } from "../calculs/tableau-export.js";
 import { legal } from "./legal.js";
-import { enLigne, salon, choixEnLigne } from "../services/api.js";
+import { enLigne, salon } from "../services/api.js";
 import * as IA from "../services/ia.js";
 import * as Verrou from "../services/verrou.js";
 import { ligneProteger } from "./connexion.js";
@@ -35,7 +35,7 @@ function reglagesPepite() {
   return `<h2 class="h3">Pépite</h2><div class="carte reglages"><div class="champ"><span class="et">Sa présence</span>${segments("pep-niveau", [["discrete", "Discrète"], ["normale", "Normale"], ["presente", "Très présente"]], n, { nom: "Présence de Pépite" })}<small>${PRESENCE[n]}</small></div>
   ${!app ? "" : inter("pep-prevenir", E.reglages.notifs && n !== "discrete", "Me prévenir au bon moment", { aide: n === "discrete" ? "Seulement si elle n’est pas « Discrète »" : "Une notification, jamais de montant dedans" }) + inter("rappel", E.reglages.rappel, "Me rappeler chaque mois", { aide: E.reglages.rappel ? `Le ${E.reglages.rappel} à 18 h 30` : "Le jour où ta paye arrive" })}
   ${greffon("CerveauLocal") ? inter("pep-ia", E.reglages.iaTelephone, "M’aider avec l’IA de ton téléphone", { aide: "Quand je ne comprends pas une phrase. Ta phrase reste sur ton appareil, mais Google reçoit des mesures techniques d’usage." }) : ""}
-  ${IA.possible() ? `<div class="champ"><span class="et">Une IA connectée, si tu veux</span>${segments("chat-accord", choixEnLigne(), E.reglages.enligne || "non", { nom: "IA connectée" })}<small>Pépite réfléchit d’abord sur ton appareil. Quand elle ne sait pas, elle peut demander à ${h(IA.nom())}.</small></div>` : ""}<details class="det" data-k="pep-plus"><summary><span>Pour aller plus loin</span></summary>${bouton("Demander à mon IA", "mon-ia", { cl: "creux", icone: "sparkles" })}
+  ${inter("ia-connecter", IA.accordee(), IA.accordee() ? `Mon IA : ${h(IA.nom())}` : "Connecter mon IA", { aide: IA.accordee() ? "Connectée. Tu peux écrire à Pépite. Touche pour régler ou débrancher." : "Pour écrire à Pépite et lui poser toutes tes questions. Sans IA, elle te guide avec des choix à toucher." })}<details class="det" data-k="pep-plus"><summary><span>Pour aller plus loin</span></summary>${bouton("Demander à mon IA", "mon-ia", { cl: "creux", icone: "sparkles" })}
   ${coupees ? bouton(`Réentendre les idées coupées (${coupees})`, "pep-reentendre", { cl: "creux", icone: "lightbulb" }) : ""}${bouton("Voir son équipe d’agents", "starflit", { cl: "creux", icone: "users" })}</details></div>`;
 }
 export function plus() {
@@ -55,8 +55,8 @@ export function plus() {
 // Le fichier peut être envoyé n'importe où : il ne contient ni la clé du salon ni l'abonnement. En démo, on sauvegarde les vraies données.
 const aSauver = () => { const v = vraies(), { abo, ...x } = v; return { ...x, salon: { ...v.salon, jeton: null, ...(enLigne() ? { compte: null } : {}) } }; };
 const sauvegarder = async () => { try { await fichier(`mon-cap-${auj()}.json`, JSON.stringify(aSauver(), null, 1)); maj(() => { vraies().sauvegarde = Date.now(); }); dire("Sauvegarde prête"); } catch (x) { if (!/cancel|annul|abort/i.test(String(x?.message))) dire("La sauvegarde n’a pas pu être créée ici.", { ton: "non" }); } };
-// Mettre une sauvegarde à la place de tout, ou repartir de zéro. L'abonnement ne part pas avec une sauvegarde.
-export function remettre(x) { x.abo = E.abo; x.accord = E.accord; x.reglages.rappel = E.reglages.rappel; x.reglages.notifs = E.reglages.notifs; if (enLigne() || E.salon.compte) x.salon = E.salon; remplacer(x); maj(); aller(x.parcours ? "mois" : "choix", {}, { racine: true }); dire("Données restaurées"); }
+// Mettre une sauvegarde à la place de tout, ou repartir de zéro. L'abonnement ne part pas avec une sauvegarde, et l'accord pour l'IA se redemande.
+export function remettre(x) { x.abo = E.abo; x.accord = E.accord; x.reglages.rappel = E.reglages.rappel; x.reglages.notifs = E.reglages.notifs; Object.assign(x.reglages, { enligne: null, iaOui: null, iaLe: null }); if (enLigne() || E.salon.compte) x.salon = E.salon; remplacer(x); maj(); aller(x.parcours ? "mois" : "choix", {}, { racine: true }); dire("Données restaurées"); }
 export function repartir() { const x = neuf(); Rappels.retirer().catch(() => {}); Rappels.couper().catch(() => {}); Verrou.effacer(); Fils.oublier(); remplacer(x); maj(); aller("accueil", {}, { racine: true }); }
 let jour = 1;
 agir({

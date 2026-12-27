@@ -21,15 +21,15 @@ const pages = [
   () => {
     const fini = V.dit > DIT.length;
     return {
-      haut: `<div class="scene-dire"><div class="aura ${V.dit && !fini ? "vif" : ""}">${pepite({ t: 104, humeur: fini ? "fete" : "content" })}</div><p class="dite">« Loyer 600, box 25, téléphone 15 »</p><div class="carnet mini">${V.dit ? DIT.slice(0, V.dit).map(([n, i, v]) => `<div class="pc-l neuf" data-k="${n}">${pastille(i, 1, 34)}<span class="pc-n"><b>${n}</b></span><em>${eur(v, { clair: true })}</em></div>`).join("") : `<button class="micro" data-a="intro-dire" aria-label="L’envoyer à Pépite">${ico("arrow-up", 26)}</button>`}</div></div>`,
-      titre: fini ? "Et hop, c’est rempli" : "Écris-le, je le note", texte: fini ? "Je suis toujours en bas de ton écran. Demande-moi ce que tu veux, avec tes mots." : "Pas envie de taper dans des cases ? Tu écris, je remplis. Touche la flèche pour voir.", bouton: "Suivant", attend: !fini && (V.dit ? "Je note" : "Touche la flèche"),
+      haut: `<div class="scene-dire"><div class="aura ${V.dit && !fini ? "vif" : ""}">${pepite({ t: 104, humeur: fini ? "fete" : "content" })}</div><p class="dite">${fini ? "La réponse de ton IA est rangée" : "Ton IA te connaît déjà ?"}</p><div class="carnet mini">${V.dit ? DIT.slice(0, V.dit).map(([n, i, v]) => `<div class="pc-l neuf" data-k="${n}">${pastille(i, 1, 34)}<span class="pc-n"><b>${n}</b></span><em>${eur(v, { clair: true })}</em></div>`).join("") : `<button class="bag-or i-bag" data-a="intro-dire" aria-label="Toucher la baguette magique">${ico("wand-sparkles", 34)}</button>`}</div></div>`,
+      titre: fini ? "Et hop, c’est rempli" : "La baguette magique", texte: fini ? "Tu vérifies chaque ligne, puis tu valides. Pas d’IA ? Touche-moi, en bas de l’écran : je te guide, une question à la fois." : "Un message à copier dans ChatGPT, Claude ou une autre IA, sa réponse à coller ici, et ton mois se remplit. Touche-la pour voir.", bouton: "Suivant", attend: !fini && (V.dit ? "Je range" : "Touche la baguette"),
     };
   },
   () => {
     const n = PILE.filter(([k]) => V.poses[k]).length, fini = n === PILE.length;
     return {
       haut: `<div class="scene-depot"><div class="depot-pile">${PILE.map(([k, t, s, i]) => `<button class="depot-doc ${V.poses[k] ? "pris" : ""}" data-a="intro-poser" data-v="${k}" aria-pressed="${!!V.poses[k]}">${ico(V.poses[k] ? "check" : i, 26)}<b>${t}</b><small>${s}</small></button>`).join("")}</div><div class="depot-pep">${pepite({ t: fini ? 84 : 72, humeur: fini ? "fete" : "content" })}</div><div class="carnet mini">${n ? TROUVE.slice(0, n).map(([t, i, v]) => `<div class="pc-l neuf" data-k="d-${i}">${pastille(i, 1, 34)}<span class="pc-n"><b>${t}</b></span><em>${eur(v, { clair: true })}</em></div>`).join("") : `<p class="doux">Rien à taper. Donne-moi tes documents.</p>`}</div></div>`,
-      titre: fini ? "Rangé, sans rien taper" : "Dépose, je range", texte: fini ? `Des chiffres venus de ta banque, et un temps fou de gagné. Toi, tu vérifies.${CONFIG.importsOfferts ? "" : "<small>C’est dans l’abonnement. Sans lui, tu me dis tes chiffres et je les note.</small>"}` : "Relevés, tableaux, exports : tu peux tout mélanger. Touche-les, je les attrape.", bouton: "Suivant", attend: !fini && `Encore ${PILE.length - n} à me donner`,
+      titre: fini ? "Rangé, sans rien taper" : "Dépose, je range", texte: fini ? `Des chiffres venus de ta banque, et un temps fou de gagné. Toi, tu vérifies.${CONFIG.importsOfferts ? "" : "<small>C’est dans l’abonnement. Sans lui, tu remplis avec la baguette, ou à la main.</small>"}` : "Relevés, tableaux, exports : tu peux tout mélanger. Touche-les, je les attrape.", bouton: "Suivant", attend: !fini && `Encore ${PILE.length - n} à me donner`,
     };
   },
   () => ({

@@ -7,7 +7,7 @@ const page = readFileSync(new URL("../app/legal/conditions.html", import.meta.ur
 
 test("les conditions en vigueur portent la même version et la même phrase de risque que l’appli", () => {
   assert.match(page, new RegExp(`Version ${CONDITIONS.version}, en vigueur`)); assert.ok(page.includes(RISQUE));
-  for (const mot of ["médiateur de la consommation", "14 jours", "Rien dans cette page ne limite les droits que la loi te donne", "force majeure", "une intelligence artificielle, pas une personne"]) assert.ok(page.includes(mot), mot);
+  for (const mot of ["médiateur de la consommation", "14 jours", "Rien dans cette page ne limite les droits que la loi te donne", "force majeure", "une intelligence artificielle qui te répond, pas une personne"]) assert.ok(page.includes(mot), mot);
   // une exclusion totale de responsabilité serait nulle, et abusive envers un consommateur
   assert.doesNotMatch(page, /en aucun cas|quelle qu’en soit la cause|aucune responsabilité|renonce[sz]? à (?:tout|agir)/i);
 });

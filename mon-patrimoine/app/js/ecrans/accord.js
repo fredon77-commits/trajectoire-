@@ -18,7 +18,7 @@ export const ligneAccord = () => { const a = vraies().accord; return !a ? "" : `
 export async function empreinteTexte() { try { const r = await fetch("legal/conditions.html"); if (!r.ok) return null; return [...new Uint8Array(await crypto.subtle.digest("SHA-256", await r.arrayBuffer()))].map((o) => o.toString(16).padStart(2, "0")).join(""); } catch { return null; } }
 const POINTS = [
   ["wallet", "Mon Cap t’aide à tenir ton budget", "Ce sont des repères, pas un conseil personnalisé. Mon Cap n’est ni une banque, ni un conseiller en investissements financiers, ni un conseiller fiscal."],
-  ["sparkles", "Pépite est une intelligence artificielle", "Elle peut se tromper. Vérifie avant une décision importante."],
+  ["sparkles", "Pépite est une aide automatique", "Si tu connectes Claude, c’est une intelligence artificielle qui te répond. Dans les deux cas, elle peut se tromper : vérifie avant une décision importante."],
   ["target", "C’est toi qui décides", RISQUE],
 ];
 export function accord() {

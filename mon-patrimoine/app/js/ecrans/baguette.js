@@ -4,13 +4,14 @@ import { ausculterMois, ausculterPatrimoine, appliquer } from "../calculs/baguet
 import { message, manques, absents } from "../calculs/demande-ia.js";
 import { lireReponse, estReponse, proposer, appliquerMois, peser, finAvec } from "../calculs/reponse-ia.js";
 import { decaler, moisModele, moisSuivant, prevuVu } from "../calculs/budget.js";
-import { reconnaitre } from "../pepite/mots.js";
+import { nu, reconnaitre } from "../pepite/mots.js";
 import * as Catalogue from "../services/catalogue.js";
 import { copierVite } from "../services/fichiers.js";
 import { garder, versions, revenirA } from "../services/versions.js";
 import { poserDocs, apercuLignes, viderLignes, lignesLues } from "./importer-lignes.js";
-import { h, ico, eur, agir, bouton, aller, retour, rendre, nav, dire, faire, vibrer, secouer, pluie, pluriel, inter, pastille, segments, calme, dateCourte } from "../ui.js";
+import { h, ico, eur, agir, bouton, aller, retour, rendre, nav, dire, faire, fermer, vibrer, secouer, pluie, pluriel, inter, pastille, segments, calme, dateCourte } from "../ui.js";
 import { parle, pepite } from "../pepite.js";
+import { validerRemplies, sorties, toutVert } from "./etapes.js";
 
 const B = {}, remettre = (ou = "mois") => { for (const k in B) delete B[k]; Object.assign(B, { ou, etape: "scan", non: new Set(), dits: new Map(), voir: new Set(), colle: "", copie: false, faits: 0, P: null, pris: new Set() }); }; remettre();
 const epargne = () => parcours() !== "budget", patrimoine = () => parcours() === "patrimoine", OU = { mois: "ton mois", patrimoine: "ton patrimoine" }, note = (i, t) => `<p class="aide">${ico(i, 16)} <span>${t}</span></p>`;
@@ -37,8 +38,15 @@ const pretes = (L) => L.filter((t) => (t.choix ? B.dits.has(t.cle) : !B.non.has(
 
 /** Le bouton, en haut, à gauche de la loupe. Il ne bouge pas et ne cache rien : c'est la même taille, avec de l'or et un éclat. */
 export const boutonBaguette = (page) => (!M() ? "" : `<button class="rond nu h-bag" data-k="baguette" data-a="baguette" data-v="${patrimoine() && page !== "mois" ? "patrimoine" : "mois"}" aria-label="Baguette magique : tout vérifier, et tout remplir avec mon IA">${ico("wand-sparkles", 22)}</button>`);
-/** La carte qui la met en avant : ton IA te connaît, elle met tout le site à jour. */
-export const carteIA = () => `<button class="carte bag-carte" data-k="bag-carte" data-a="baguette" data-o="ia"><span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 26)}</span><span><b>Tout mettre à jour avec mon IA</b><small>Elle te connaît déjà ? Un clic prépare le message, et sa réponse met tout le site à jour.</small></span>${ico("chevron-right", 20)}</button>`;
+/** La carte qui la met en avant. Elle dit le mois qu'elle va remplir : celui qui se prépare, le suivant en fin de mois, ou celui en cours à compléter. */
+export function carteIA(ou = "mois") {
+  const k = cibles()[0]; if (!k) return ""; const nom = moisNom(k), [t, s] = ou === "patrimoine" ? ["Mettre à jour avec mon IA", "Elle te connaît déjà ? Un clic prépare le message, et sa réponse met tout ton patrimoine à jour."]
+    : E.mois[k]?.genere ? [`Compléter ${nom} avec mon IA`, "Un oubli, un abonnement en plus ? Sa réponse l’ajoute, et tu vois l’effet avant de valider."]
+      : [`${k === M().cle ? "Remplir" : "Préparer"} ${nom} avec mon IA`, "Elle te connaît déjà ? Un clic prépare le message, et sa réponse remplit tout le mois."];
+  return `<button class="carte bag-carte" data-k="bag-carte" data-a="baguette" data-o="ia" data-v="${ou}"><span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 26)}</span><span><b>${t}</b><small>${s}</small></span>${ico("chevron-right", 20)}</button>`;
+}
+/** Le mois que l'on s'apprête à créer peut être rempli par elle, d'un coup. */
+export const viseIA = (cle) => cibles().includes(cle);
 
 export function baguette() {
   if (!M()) return `<section class="page-baguette"><h1>Baguette magique</h1>${parle("Commence ton mois, et je pourrai tout relire.")}${bouton("Commencer", "aller", { d: { v: "mois", racine: 1 } })}</section>`; const ou = nav.p.v === "patrimoine" && patrimoine() ? "patrimoine" : "mois"; if (B.ou !== ou && B.etape === "rapport") B.ou = ou;
@@ -56,7 +64,7 @@ function rapport() {
   const dit = !L.length ? `J’ai relu ${pluriel(vus, "ligne")} de ${OU[B.ou]}. ${vus ? "Tout est à sa place." : "Il n’y a encore rien à ranger."}` : `J’ai relu ${pluriel(vus, "ligne")} de ${OU[B.ou]}. ${[surs.length && (surs.length > 1 ? `${surs.length} choses à remettre à leur place` : "1 chose à remettre à sa place"), douteux.length && `${pluriel(douteux.length, "question")} pour toi`].filter(Boolean).join(", et ")}. Rien ne change avant que tu valides.`;
   if (B.ia) return `<h1>Tout mettre à jour avec mon IA</h1>${parle("Ton IA te connaît déjà ? Je prépare le message, elle répond, et je remplis tout le site avec ce qu’elle sait. Toi, tu vérifies.")}${avant()}${remplir()}
   ${L.length ? `<button class="carte bag-autre" data-k="bag-ranger" data-a="baguette" data-v="${B.ou}">${ico("wand-sparkles", 22)}<span><b>Vérifier ce que j’ai déjà noté</b><small>${pluriel(L.length, "chose")} à regarder dans ${OU[B.ou]}</small></span>${ico("chevron-right", 18)}</button>` : ""}`;
-  return `<h1>Baguette magique</h1>${parle(dit)}${avant()}${L.length ? carteIA() : ""}
+  return `<h1>Baguette magique</h1>${parle(dit)}${avant()}${L.length ? carteIA(B.ou) : ""}
   ${surs.length ? `<div class="titre-bloc"><h2>À remettre à ${surs.length > 1 ? "leur" : "sa"} place</h2></div><div class="carte">${surs.map(sure).join("")}</div>` : ""}
   ${douteux.length ? `<div class="titre-bloc"><h2>À vérifier avec toi</h2></div><div class="carte">${douteux.map(doute).join("")}</div>` : ""}
   ${L.length ? bouton(n ? `Corriger (${n})` : "Rien à corriger", "bag-ok", { icone: "check", off: !n }) : vus ? `<div class="etat-vide bag-bien">${pastille("check", 3, 56)}<b>Tout est à sa place</b></div>` : ""}
@@ -99,18 +107,25 @@ function reponse() {
   <div class="collant">${bouton(k ? `Tout remplir (${k})` : "Rien à remplir", "bag-remplir", { icone: "check", off: !k })}<button class="lien" data-a="bag-retour">Revenir à la baguette</button></div>`;
 }
 const icone = (nom, liste) => reconnaitre(nom, liste)?.icone || null, faireMois = (R) => { const P = cochees(), k = cible(), m = moisVise(); if (P.length && !E.mois[k]) E.mois[k] = m; if (P.length) E.courant = k; const { fait } = appliquerMois(E, k, P, { jour: auj(), id, icone }); for (const r of R || []) if (r.ligne.qui && !E.personnes.some((p) => p.id === r.ligne.qui)) r.ligne.qui = E.personnes[0]?.id; return fait; };
+// Chaque ligne vient d’être relue : les étapes complètes passent au vert, sans les rouvrir une par une.
+const auVert = () => { const m = M(); if (m && !m.genere && !sorties(m).length) validerRemplies(); };
 const bravo = (n, k = cible()) => (n ? `${grand(moisNom(k))} : ${pluriel(n, "ligne")} remplie${n > 1 ? "s" : ""}` : "");
 /** Lire une réponse collée, ici ou chez Pépite. false : ce n'en est pas une. */
 export function recevoir(texte) {
   if (!estReponse(texte) || !M()) return false; const lu = lireReponse(texte), k = cible(), P = proposer(E, moisVise(), lu, { parcours: parcours(), jour: auj(), id }); if (lance()) peser(E, k, P.mois, fin, { jour: auj(), id, prudent: !debut(k) }); if (lu.coupe) P.avis.unshift("La réponse a l’air coupée avant la fin. Tu peux demander à ton IA de continuer, puis recoller le tout.");
   P.refus.unshift(...lu.refus); const { ou, copie, ia, neuf } = B; remettre(ou); Object.assign(B, { etape: "reponse", P, copie, ia, neuf, cible: k, texte, pris: new Set(P.mois.filter((x) => x.sur).map((x) => x.id)) }); viderLignes();
-  if (P.patrimoine.length) poserDocs([{ id: "ia", nom: "la réponse de ton IA", lu: { ok: true, format: "ia", lignes: P.patrimoine, avis: [], sur: 1, devise: "EUR", date: auj(), monCap: true } }], { avant: duMois, sortie: "bag-retour", arrivee: ou, quoi: "La réponse de ton IA", plus: () => cochees().length, aussi: (R) => bravo(faireMois(R)), fini: () => remettre(ou) });
+  if (P.patrimoine.length) poserDocs([{ id: "ia", nom: "la réponse de ton IA", lu: { ok: true, format: "ia", lignes: P.patrimoine, avis: [], sur: 1, devise: "EUR", date: auj(), monCap: true } }], { avant: duMois, sortie: "bag-retour", arrivee: ou, quoi: "La réponse de ton IA", plus: () => cochees().length, aussi: (R) => bravo(faireMois(R)), fini: () => { auVert(); remettre(ou); } });
   return true;
 }
 const ouvrirReponse = () => { vibrer(); if (nav.page === "baguette") { rendre(); globalThis.scrollTo?.(0, 0); } else aller("baguette", { v: B.ou }); };
 const lire = (texte, el) => { if (recevoir(texte)) return ouvrirReponse(); secouer(el || document.querySelector(".bag-ia textarea")); dire(texte.trim() ? "Je ne reconnais pas la réponse. Copie tout le bloc, de MON CAP jusqu’à FIN." : "Colle d’abord la réponse de ton IA.", { ton: "non" }); };
 /** Chez Pépite : la réponse de l'IA collée dans la conversation part ici, tout entière. */
-export const collee = (texte) => { if (!recevoir(texte)) return false; ouvrirReponse(); return true; };
+export const collee = (texte, phrase = "") => { const k = moisCite(phrase); if (k) B.cible = k; if (!recevoir(texte)) return false; ouvrirReponse(); return true; };
+/** Le mois que la personne nomme (« pour janvier », « ce mois-ci », « le mois prochain »), s'il peut être rempli. Sinon, le choix habituel. */
+function moisCite(phrase) {
+  const s = nu(phrase), L = cibles(), k = L.find((x) => new RegExp(`\\b${nu(moisNom(x))}\\b`).test(s)); if (k) return k;
+  return /\bmois (?:prochain|suivant|d apres)\b/.test(s) ? [...L].sort().at(-1) : /\b(?:ce mois|mois en cours|aujourd hui)\b/.test(s) ? L.find((x) => x === moisReel()) : null;
+}
 
 // --- revenir en arrière ---------------------------------------------------------------------------------------------------
 // Ce que la baguette ou un import a rempli reste corrigeable ligne par ligne, et le tout s'annule d'un toucher, même des jours après.
@@ -131,7 +146,7 @@ const version = (d) => { const x = versions().find((v) => v.n === +d.v)?.L[+d.o]
 let minuteur = null;
 agir({
   baguette: (d, el) => {
-    const ou = (d.v || nav.pile[0]?.page) === "patrimoine" && patrimoine() ? "patrimoine" : "mois", ici = nav.page === "baguette"; remettre(ou); viderLignes(); vibrer(12); if (d.o === "ia") { B.ia = true; B.etape = "rapport"; } if (ou === "patrimoine") Catalogue.ouvrir(() => {}).then(() => { if (nav.page === "baguette" && B.etape === "rapport") rendre(); }).catch(() => {});
+    const ou = (d.v || nav.pile[0]?.page) === "patrimoine" && patrimoine() ? "patrimoine" : "mois", ici = nav.page === "baguette"; remettre(ou); viderLignes(); vibrer(12); if (d.o === "ia") { B.ia = true; B.etape = "rapport"; } if (d.m) { fermer("preparer"); fermer("historique"); B.cible = d.m; } if (ou === "patrimoine") Catalogue.ouvrir(() => {}).then(() => { if (nav.page === "baguette" && B.etape === "rapport") rendre(); }).catch(() => {});
     if (ici) { nav.p.v = ou; nav.p.o = d.o; rendre(); globalThis.scrollTo?.(0, 0); } else aller("baguette", { v: ou, o: d.o }); clearTimeout(minuteur); const fin = () => { if (B.etape !== "scan") return; B.etape = "rapport"; if (nav.page === "baguette") rendre(); }; if (calme()) fin(); else minuteur = setTimeout(fin, 1100); void el;
   },
   "bag-voir": (d) => { B.voir.add(d.v); rendre(); }, "bag-oui": (d) => { if (!B.non.delete(d.v)) B.non.add(d.v); vibrer(8); rendre(); }, "bag-dit": (d) => { if (B.dits.get(d.v) === d.o) B.dits.delete(d.v); else B.dits.set(d.v, d.o); vibrer(8); rendre(); },
@@ -146,5 +161,5 @@ agir({
   "bag-l": (d) => { const x = version(d); if (!x) return rendre(); if (x.l === "actifs") faire("actif", { v: x.id }); else if (x.l === "comptes") faire("etape", { v: "comptes" }); else faire("ligne-ouvrir", { l: x.l, v: x.id }); },
   "bag-l-suppr": (d) => { const x = version(d); if (!x) return rendre(); if (x.l === "actifs") { const r = photo(), nom = vraie(x).nom; maj(() => { E.actifs = E.actifs.filter((a) => a.id !== x.id); noterPatrimoine(); }); dire(`Supprimé : ${nom}`, { annuler: r }); } else if (x.l === "comptes") faire("compte-suppr", { v: x.id }); else faire("ligne-suppr", { l: x.l, v: x.id }); rendre(); },
   "bag-prend": (d) => { if (!B.pris.delete(d.v)) B.pris.add(d.v); vibrer(8); rendre(); }, "bag-retour": () => { const { ia, cible: vise } = B; viderLignes(); remettre(B.ou); Object.assign(B, { ia, cible: vise, etape: "rapport" }); if (nav.page === "baguette") rendre(); else retour(); globalThis.scrollTo?.(0, 0); },
-  "bag-remplir": (d, el) => { const { ou } = B, k = cible(), r = photo(); let n = 0; if (!cochees().length) return; maj(() => { n = faireMois(); }); const revient = garder(r, { quoi: "La réponse de ton IA", cle: k }); remettre(ou); vibrer(); if (n) pluie(20, el); aller("mois", {}, { racine: true }); dire(bravo(n, k) || "Rien n’a changé", { annuler: revient }); },
+  "bag-remplir": (d, el) => { const { ou } = B, k = cible(), r = photo(); let n = 0; if (!cochees().length) return; maj(() => { n = faireMois(); }); auVert(); const pret = !M().genere && toutVert(M()), revient = garder(r, { quoi: "La réponse de ton IA", cle: k }); remettre(ou); vibrer(); if (n) pluie(20, el); aller("mois", {}, { racine: true }); dire(pret ? "Tout est vert : touche Générer" : bravo(n, k) || "Rien n’a changé", { annuler: revient }); },
 });

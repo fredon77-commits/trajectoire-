@@ -192,7 +192,7 @@ test("« nvidia va s'effondrer ? » ne commence pas par « Non »", async () => 
 });
 test("la dictée est dite simplement : elle écrit, on relit, et rien ne promet que Pépite parle", async () => {
   for (const q of ["tu peux me parler à voix haute ?", "je peux te dicter mes dépenses ?", "tu m'entends quand je parle ?", "je peux te parler au micro", "c'est quoi le bouton micro", "tu as mal écrit mon mot dans la dictée"]) for (const p of PARCOURS) assert.doesNotMatch((await dire(q, p)).texte, /je te réponds (?:aussi )?à voix haute|préfères parler|parle-moi/i, q);
-  assert.match((await dire("je peux te dicter mes dépenses ?")).texte, /micro[^]*elle part toute seule/); for (const f of FAQ) assert.doesNotMatch(f.r, /elle te répond (?:par écrit et )?à voix haute|tu préfères parler/i, f.id);
+  assert.match((await dire("je peux te dicter mes dépenses ?")).texte, /Connecter mon IA[^]*un micro/); for (const f of FAQ) assert.doesNotMatch(f.r, /elle te répond (?:par écrit et )?à voix haute|tu préfères parler/i, f.id);
 });
 
 /* --- les calculs --- */

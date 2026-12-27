@@ -57,6 +57,11 @@ const FORMES = [
   [2, "DETTE | nom=Crédit maison | type=Crédit immobilier | reste=120000 | date=2026-01-15 | mensualite=780 | taux=1,9 | etablissement=Nom de la banque | personne=Camille", "ce qu’il reste à rembourser"],
 ];
 
+/** Le même format, pour l'IA connectée : elle range ce que la personne vient de lui écrire. Aucun nom, aucun montant déjà noté n'y figure. */
+export const formatDirect = (parcours) => { const F = FORMES.filter((f) => f[0] <= (NIV[parcours] ?? 0)); return `${F.map((f) => f[1]).join("\n")}
+${F.map((f) => `- ${f[1].split(" ")[0]} : ${f[2]}.`).join("\n")}
+- Les montants sont en euros, sans espace ni symbole, avec une virgule pour les centimes. « jour » est un jour du mois, de 1 à 31. Les dates s’écrivent AAAA-MM-JJ.${NIV[parcours] === 2 ? `\n- « type » : un de ces mots : ${CLASSES.filter((c) => !["compte-courant", "decouvert"].includes(c.id)).map((c) => c.nom).join(" ; ")}.` : ""}`; };
+
 export function message(E, m, parcours, jour) {
   const n = NIV[parcours] ?? 0, futur = aVenir(m, jour), M = manques(E, m, parcours, jour), A = absents(E, m, parcours), F = FORMES.filter((f) => f[0] <= n).map((f) => (futur && f[1].startsWith("COMPTE") ? [0, "COMPTE | nom=Compte courant | personne=Camille", "un compte bancaire qui n’est pas encore noté, sans son solde"] : f)), deja = [];
   if (E.personnes?.length > 1) deja.push(`- Personnes : ${E.personnes.map((p) => propre(p.nom)).filter(Boolean).join(", ")}`);

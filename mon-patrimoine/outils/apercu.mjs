@@ -21,7 +21,6 @@ const cf = join(sortie, "legal/confidentialite.html"), avant = readFileSync(cf, 
 // Chaque phrase de la page qui dirait le contraire est corrigée ici, et l'aperçu s'arrête si l'une d'elles a changé.
 const plat = (s) => s.replace(/[\u00a0\u202f]/g, " "); let page = plat(avant); const corriger = (a, b) => { if (page.split(plat(a)).length !== 2) throw new Error(`confidentialite.html a changé : « ${a.slice(0, 50)} » introuvable`); page = page.replace(plat(a), () => b); };
 corriger(repere, `<p>Dans la version à essayer sur internet, ouverte dans claude.ai, les réponses en ligne passent par ton propre compte Claude, après ton accord.</p>\n\n${repere}`);
-corriger("Pépite réfléchit sur ton appareil. Ta phrase n’en sort pas.", "Pépite réfléchit d’abord sur ton appareil. Si tu l’autorises, elle peut envoyer ta question à Claude.");
 corriger("Nous ne donnons tes données à personne d’autre, sauf si", "Nous ne donnons tes données à personne d’autre, sauf à Claude avec ton accord, si");
 writeFileSync(cf, page);
 // Tant que rien n'est vendu, les blancs des pages légales deviennent des phrases claires, avec la raison en haut. Les pages de app/ gardent leurs blancs : ils se remplissent avant l'ouverture de la vente (docs/ouvrir-la-vente.md).
