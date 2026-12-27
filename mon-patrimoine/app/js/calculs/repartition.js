@@ -15,13 +15,6 @@ export function partager(montant, lignes, pas = 100) {
   return L.map(({ _r, ...l }) => l);
 }
 
-const MINI = 1000; // sous 10 € par ligne, les frais et le suivi n'ont plus de sens
-const parPoids = (L) => [...L].sort((a, b) => b.poids - a.poids);
-// Partage sans miettes : la plus petite poche rejoint les autres tant qu'une ligne ferait moins de 10 €.
-function tasser(montant, lignes) {
-  for (let L = parPoids(lignes); ; L = L.slice(0, -1)) { const P = partager(montant, L); if (L.length < 2 || P.every((l) => l.montant >= MINI)) return P; }
-}
-
 export const ecart = (plan) => plan.montant - plan.lignes.reduce((t, l) => t + (l.montant || 0), 0);
 
 // Ce qu'une ligne du plan peut encore recevoir, d'après existant(). Un nom qui cite plusieurs livrets vaut pour celui qui a le plus de place.
@@ -43,7 +36,7 @@ export function ajuster(plan, x = null) {
   if (!libres.length || reste < 0) return plan;
   // Les montants choisis donnent les proportions. Une ligne encore vide prend ce qui manque ; si tout est vide, à parts égales.
   const T = somme(libres, choisi), vides = libres.filter((l) => !choisi(l)).length, part = !T ? 1 : reste > T && vides ? (reste - T) / vides : 0;
-  const parts = tasser(reste, libres.map((l) => ({ ...l, poids: choisi(l) || part })));
+  const parts = partager(reste, libres.map((l) => ({ ...l, poids: choisi(l) || part })));
   return { ...plan, lignes: plan.lignes.map((l) => { if (l.fixe || l.fait) return l; const y = parts.find((z) => z.id === l.id), m = y ? y.montant : 0; return { ...l, montant: m, ...(choisi(l) && m !== choisi(l) ? { base: choisi(l) } : {}) }; }) };
 }
 

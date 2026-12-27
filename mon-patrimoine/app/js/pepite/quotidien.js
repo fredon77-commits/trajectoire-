@@ -221,7 +221,7 @@ function ouvert(s, phrase) {
 // « Coche tous mes versements », « note que j'ai fait mon versement DCA » : ceux du plan du mois.
 const COCHE = r(`^${POLI}(?:(?:coche|valide|note)[rz]?(?: que)? )?(?:(?:j ai|on a) (?:bien )?(?:fait|verse|passe) )?(?:tous |toutes )?(?:mes|les|mon|le|ce) (?:versements?|dca|versements? (?:dca|du plan|du mois|prevus?))(?: (?:du mois|du plan|dca|programmes?|de ce mois(?: ci)?|prevus?))*$`);
 function coche(s, E) {
-  if (!riche() || !COCHE.test(s) || !/\b(?:coche|valide|fait|verse|passe)/.test(s)) return null; const L = mois(E).plan?.lignes || [], libres = L.filter((l) => !l.fait); if (!L.length) return dit("Tu n’as pas encore de versements prévus ce mois-ci. Dans « Mes versements du mois », en bas de ton patrimoine, ajoute ce que tu veux verser : ensuite tu le coches, ici ou là-bas."); if (!libres.length) return dit("Tes versements du mois sont déjà tous cochés.");
+  if (!riche() || !COCHE.test(s) || !/\b(?:coche|valide|fait|verse|passe)/.test(s)) return null; const L = mois(E).plan?.lignes || [], libres = L.filter((l) => !l.fait); if (!L.length) return dit("Tu n’as pas encore de versements prévus ce mois-ci. Dans l’onglet « DCA », note ce que tu veux verser : ensuite tu le coches, ici ou là-bas."); if (!libres.length) return dit("Tes versements du mois sont déjà tous cochés.");
   return libres.length === 1 || /\b(?:tous|toutes|versements)\b/.test(s) ? { actions: libres.map((l) => A("versement-cocher", { nom: l.nom, id: l.id })) } : { question: { texte: "Lequel tu as fait ?", attend: null, choix: libres.slice(0, 6).map((l) => ({ texte: `${l.nom}, ${eur(l.montant)}`, actions: [A("versement-cocher", { nom: l.nom, id: l.id })] })) } };
 }
 

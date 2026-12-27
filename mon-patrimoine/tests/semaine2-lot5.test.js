@@ -63,11 +63,11 @@ test("T9-9 : les questions voisines gardent leur réponse, et « Mon budget » n
 });
 
 // --- T9-3 ---------------------------------------------------------------------------------------------
-test("T9-3 : tant que rien n’est choisi, la répartition reprend l’épargne du jour", () => {
+test("T9-3 : tant que rien n’est choisi, aucune somme n’est écrite à la place de la personne", () => {
   const plan = (p) => { poser(janvier(0, { plan: p })); faire("vers-plan"); return M().plan; }, vieux = { montant: 900000, valide: false, rythme: "deux", mensuel: 400000, lignes: [] }, ligne = [{ id: "x", classe: "livret-a", nom: "Livret A", montant: 50000 }];
-  poser(); faire("vers-plan"); const neuf = structuredClone(M().plan), p = plan(vieux); assert.equal(neuf.montant, 670000); assert.deepEqual([p.montant, p.rythme, p.mensuel], [neuf.montant, "mois", undefined]);
+  poser(); faire("vers-plan"); assert.equal(M().plan, null); assert.equal(plan(vieux), null, "une somme venue toute seule d’une ancienne version ne compte plus");
   assert.equal(plan({ ...vieux, ecrit: true, montant: 100000 }).montant, 100000, "un montant écrit à la main reste"); assert.equal(plan({ ...vieux, lignes: ligne }).montant, 900000, "des supports déjà choisis restent"); assert.equal(plan({ ...vieux, valide: true, lignes: ligne }).montant, 900000, "un plan validé ne bouge pas");
-  poser(); faire("vers-plan"); faire("plan-montant", {}, el("1000")); assert.equal(M().plan.ecrit, true); faire("vers-plan"); assert.equal(M().plan.montant, 100000);
+  poser(); faire("vers-plan"); faire("plan-libre-montant", {}, el("1000")); faire("plan-libre", {}, null); assert.equal(M().plan.ecrit, true); faire("vers-plan"); assert.equal(M().plan.montant, 100000);
 });
 
 // --- T9-10 --------------------------------------------------------------------------------------------

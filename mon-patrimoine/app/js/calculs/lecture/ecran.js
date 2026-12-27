@@ -93,8 +93,12 @@ function cartes(V, l) {
 }
 
 // --- l'écran ----------------------------------------------------------------------------------------------------
+/** Les lignes d'un écran, avant de savoir de quoi il parle : { V : tous les textes, X : les blocs « nom à gauche, montants à droite », G, tout }, ou null. */
+export function lignesVues({ l, h, mots }) {
+  const T = textes(mots); if (T.length < 2) return null; const barre = T.filter((t) => t.y1 < 0.045 * Math.min(h, 2.2 * l) && T.some((x) => x.y > t.y1)), statut = barre.some((t) => /^\D{0,3}\d{1,2}[:.h]\d\d\b|\d ?%|\b[45]G\b|\bLTE\b/.test(t.s)) ? barre : [], V = T.filter((t) => !statut.includes(t)), { I, G } = blocs(V, l), large = Math.max(...I.map((i) => i.g.x1)), X = I.map((i) => ({ ...i, ...decrire(i, large) })); return { V, G, X, tout: plat(V.map((t) => t.s).join(" | ")) };
+}
 export function comprendre({ l, h, mots }, { jour, nom = "" } = {}) {
-  const T = textes(mots); if (T.length < 2) return { documents: [] }; const barre = T.filter((t) => t.y1 < 0.045 * Math.min(h, 2.2 * l) && T.some((x) => x.y > t.y1)), statut = barre.some((t) => /^\D{0,3}\d{1,2}[:.h]\d\d\b|\d ?%|\b[45]G\b|\bLTE\b/.test(t.s)) ? barre : [], V = T.filter((t) => !statut.includes(t)), { I, G } = blocs(V, l), large = Math.max(...I.map((i) => i.g.x1)), X = I.map((i) => ({ ...i, ...decrire(i, large) })); const tout = plat(V.map((t) => t.s).join(" | "));
+  const R = lignesVues({ l, h, mots }); if (!R) return { documents: [] }; const { V, G, X, tout } = R;
   const f = fiche(V, X, tout, l); if (f) return finir(f, { V, tout, nom, y: h });
   const tab = tableau(V, l) || cartes(V, l); if (tab) { const haut = V.filter((t) => t.y1 <= tab.y), g = haut.filter((t) => t.v > 0 && t.u !== "%" && t.u).sort((a, b) => b.h - a.h)[0]; return finir({ ...tab, total: tab.total ?? g?.v ?? null }, { V, tout, nom, haut, titre: haut.filter((t) => /\p{L}{3}/u.test(t.s) && t !== g).sort((a, b) => b.h - a.h)[0] }); }
   // Le grand montant du haut : le total du compte. Il n'est pas une ligne.

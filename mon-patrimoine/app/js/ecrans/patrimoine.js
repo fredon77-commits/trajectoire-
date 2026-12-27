@@ -18,7 +18,7 @@ import { carteRapporte, carteDividendes } from "./rapporte.js";
 import { carteImport } from "./importer.js";
 import { carteIA } from "./baguette.js";
 import { carteDepot } from "./pepite-accueil.js";
-import { G, PERIODES, prixDe, lignes, portefeuilles, choisie, enLettres, quandPeriode, barrePeriodes, gainsEn, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
+import { G, PERIODES, prixDe, lignes, portefeuilles, choisie, enLettres, quandPeriode, barrePeriodes, pasEncore, gainsEn, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
 import { RICHE, moisDe, de, gros, ligneCompte, doute, dejaCompte, rangeur, regards, filtre, gainPlaces, enBaisse, teteRegard, argent, tousMesBiens, recupere } from "./patrimoine-vues.js";
 import { ouvrirNeuf, enorme, avecDoute, probable } from "./actif.js";
 
@@ -44,7 +44,7 @@ function hauteur(s) {
   if (!P.length) return `<p class="p-vide">${ico("chart-line", 18)}<span>Pas encore de courbe. Elle se dessine au fil de tes mises à jour, mois après mois.</span></p>`;
   const c = choisie(P), t = T[c], quand = t.complet ? quandPeriode(c) : `depuis le ${enLettres(t.depuis)}`;
   return `<div class="p-courbe" data-suivi><p class="p-gain">${t.g ? `<b>${eur(t.g, { signe: true, rond: Math.abs(t.g) >= 100000 })} ${quand}</b> <span>en comptant ce que tu as ajouté ou dépensé</span>` : `<b>Le même total ${quand}</b>`}</p><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>
-  ${trajet(t.serie, { cle: `total-${c}`, nom: "Ce que je possède vraiment", haut: 130 })}${barrePeriodes(c, P, { achat: "Depuis le début" })}</div>`;
+  ${pasEncore(P, "ton total", `Voici depuis le ${enLettres(t.depuis)}. La courbe s’allonge à chaque mise à jour.`)}${trajet(t.serie, { cle: `total-${c}`, nom: "Ce que je possède vraiment", haut: 130 })}${barrePeriodes(c, P, { achat: "Depuis le début" })}</div>`;
 }
 const tete = (s, B) => `<div class="carte-net pt-tete"><small class="p-titre">Ce que je possède vraiment</small>${B.length && B.every((p) => p.inconnue) && !s.comptes.length && !s.dette ? `<b class="tres-gros note" data-k="aucun">Prix à compléter</b>` : `<b class="tres-gros" data-k="total" data-n="${s.net}" data-rond></b><p class="p-dit">${phraseNet(s)}</p>`}<div class="p-etats" data-k="etats">${etats(s, B)}</div>${hauteur(s)}</div>`;
 
@@ -83,7 +83,7 @@ export function patrimoine() {
   const rendu = recupere(R.P), corps = fourni ? `${argent(s, R.x)}${tousMesBiens(s, R.x)}` : tout ? liste(s, B) : liste(sien, R.x.L, "Dedans");
   return `<section class="page-patrimoine"><div class="bande">${filtre(R)}${tout ? `${tete(s, B)}${gainPlaces(R)}${fourni ? enBaisse(B) : ""}` : teteRegard(R.x, etats(sien, R.x.L))}</div>
   <div class="duo p-gestes">${bouton("Ajouter", "actif-ajouter", { icone: "plus" })}${bouton("Actualiser mes montants", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
-  ${m ? carteIA() : ""}${carteDepot("patrimoine", ...DEPOSE)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${m ? planResume(m, dm) || carteLigne("vers-plan", "check-check", 2, "Mes versements du mois", m.plan?.lignes.some((l) => l.montant > 0 || l.fait) ? "Reprends ton plan là où tu l’as laissé" : "Écris ce que tu places, puis coche au fur et à mesure") : ""}${carteRapporte()}${fiscalResume()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
+  ${m ? carteIA() : ""}${carteDepot("patrimoine", ...DEPOSE)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${m ? planResume(m, dm) || carteLigne("vers-plan", "check-check", 2, "Mon DCA", m.plan?.lignes.some((l) => l.montant > 0 || l.fait) ? "Reprends ton plan là où tu l’as laissé" : "Quatre étapes, un tuto, et l’import") : ""}${carteRapporte()}${fiscalResume()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
 }
 const carteLigne = (a, icone, teinte, t, sous) => `<button class="carte vers-pf" data-k="cl-${a}" data-a="${a}">${pastille(icone, teinte, 44)}<span><b>${t}</b><small>${h(sous)}</small></span>${ico("chevron-right", 20)}</button>`;
 const DEPOSE = ["portefeuille", "Captures d’écran, PDF, relevés, PEA, crypto : dépose tout, je range."], importer = () => carteImport(...DEPOSE);

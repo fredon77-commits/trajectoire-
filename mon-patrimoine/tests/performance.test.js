@@ -83,7 +83,7 @@ test("rapide avec 200 lignes et beaucoup d'historique", () => {
 });
 
 test("trois mois, et depuis le 1er janvier", () => {
-  const t = (j) => new Date(`${j}T12:00:00`).getTime(); assert.equal(debutDe("3m", t("2026-12-24")), "2026-09-24"); assert.equal(debutDe("3m", t("2026-05-31")), "2026-02-28"); assert.equal(debutDe("an", t("2026-12-24")), "2025-12-31"); assert.equal(debutDe("an", t("2026-01-01")), "2025-12-31");
+  const t = (j) => new Date(`${j}T12:00:00`).getTime(); assert.equal(debutDe("3m", t("2026-12-24")), "2026-09-24"); assert.equal(debutDe("3m", t("2026-05-31")), "2026-02-28"); assert.equal(debutDe("6m", t("2026-12-24")), "2026-06-24"); assert.equal(debutDe("6m", t("2026-08-31")), "2026-02-28"); assert.equal(debutDe("an", t("2026-12-24")), "2025-12-31"); assert.equal(debutDe("an", t("2026-01-01")), "2025-12-31");
   const a = (suivi, x = {}) => positions({ personnes: [{ id: "p1" }], actifs: [{ id: "a", classe: "etf", quantite: 10, prix: 12000, prixAchat: 8000, depuis: "2024-01-02", maj: "2026-12-24", suivi, ...x }] }), T = t("2026-12-24");
   const L = a([["2025-12-30", 10000], ["2026-09-24", 11000], ["2026-12-24", 12000]]); assert.deepEqual([periode(L, "an", T).g, periode(L, "an", T).depuis, periode(L, "an", T).complet], [20000, "2025-12-31", true]); assert.deepEqual([periode(L, "3m", T).g, periode(L, "3m", T).p.toFixed(2)], [10000, "9.09"]);
   assert.equal(periode(a([["2026-12-24", 12000]], { depuis: null }), "an", T).g, null, "sans prix de janvier, on ne montre pas 0 %");

@@ -5,7 +5,7 @@ import { ENVELOPPES } from "../contenu/classes.js";
 import { sens } from "./graphes.js";
 import { envPossibles } from "./actif.js";
 import { ligneContrat } from "./completer.js";
-import { G, lignes, periode, portefeuilles, cle, quand, gain, gainsEn, courbeGain, horsGain, pourquoiVide, barrePeriodes, periodesVues, ligneActif, prenom, vieuxPrix } from "./periodes.js";
+import { G, lignes, periode, portefeuilles, cle, quand, gain, gainsEn, courbeGain, horsGain, pourquoiVide, barrePeriodes, periodesVues, pasEncore, ligneActif, prenom, vieuxPrix } from "./periodes.js";
 
 const tous = () => portefeuilles(lignes("biens", "tous"));
 const trouver = (v) => tous().find((x) => x.cle === v);
@@ -16,7 +16,7 @@ export function portefeuille() {
   const courbe = courbeGain(x.positions, r, k, { cle: `pf-${x.cle}`, haut: 160 }), hors = horsGain(x.positions, r, k);
   return `<section class="page-actif"><div class="ac-tete">${pastille("folder", g.serie, 52)}<div><h1>${h(x.nom)}</h1><small>${h([x.plateforme && x.plateforme !== x.nom ? x.plateforme : "", prenom(x.qui), pluriel(x.positions.length, "ligne")].filter(Boolean).join(", "))}</small></div></div>
   <div class="carte ac-valeur" data-suivi><div class="ac-total"><small>${x.positions.some(vieuxPrix) ? "Valeur, aux derniers prix connus" : "Valeur aujourd’hui"}</small><b class="tres-gros" data-n="${x.valeur}"></b><p class="ac-per">${r.g === null ? `<span>${pourquoiVide(r)}</span>` : `<b class="${sens(r.g)}">${gain(r)}</b> <span>${quand(r, k)}${r.manquent?.length ? `, sur ${Math.max(1, Math.min(99, Math.round(r.part * 100)))} % du portefeuille` : ""}</span>`}</p>${sans ? `<p class="ac-per petit fc-verif">${pluriel(sans, "ligne sans prix, pas comptée", "lignes sans prix, pas comptées")}</p>` : ""}${a && a.g !== null ? `<p class="ac-per petit"><span>Depuis l’achat :</span> <b class="${sens(a.g)}">${gain(a)}</b></p>` : ""}</div><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>
-  <div class="ac-courbe">${courbe || `<div class="ac-vide"><p>${ico("chart-line", 18)}<span>La courbe se dessine à chaque montant que tu notes.</span></p></div>`}${barrePeriodes(k, periodesVues(x.positions))}${courbe && hors ? `<p class="ac-source">${hors}</p>` : ""}</div></div>
+  <div class="ac-courbe">${courbe ? pasEncore(periodesVues(x.positions), "de valeur", `Voici ${quand(r, k)}.`) : ""}${courbe || `<div class="ac-vide"><p>${ico("chart-line", 18)}<span>La courbe se dessine à chaque montant que tu notes.</span></p></div>`}${barrePeriodes(k, periodesVues(x.positions))}${courbe && hors ? `<p class="ac-source">${hors}</p>` : ""}</div></div>
   <div class="duo">${bouton("Ajouter ici", "rech-pf", { icone: "plus", d: { v: x.cle } })}${bouton("Actualiser", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>${ligneContrat({ portefeuille: x.cle })}
   <div class="titre-bloc"><h2>Dedans</h2>${financier && T ? `<span>${pct((x.valeur / T) * 100)} de tes placements</span>` : ""}</div>${R.some((p) => p.nature === "variable" && !p.inconnue) ? gainsEn() : ""}<div class="carte liste">${R.map((p) => ligneActif(p, "achat", { sous: false })).join("")}</div>
   <div class="duo">${bouton("Modifier", "pf-modifier", { cl: "creux", icone: "pencil", d: { v: x.cle } })}${bouton("Tout supprimer", "pf-suppr", { cl: "creux rouge", icone: "trash-2", d: { v: x.cle } })}</div></section>`;

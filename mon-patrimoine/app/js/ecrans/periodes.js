@@ -6,7 +6,7 @@ import { nomPlateforme } from "../calculs/lecture/contrat.js";
 import { aParts } from "../calculs/mouvements.js";
 import { instantane } from "../services/cours.js";
 import { GROUPES } from "../contenu/classes.js";
-import { h, eur, pct, data, pastille, agir, jourLocal, vibrer, segments } from "../ui.js";
+import { h, eur, pct, data, pastille, ico, agir, jourLocal, vibrer, segments } from "../ui.js";
 import { sens, prixUnite, trajet } from "./graphes.js";
 import { envNom } from "./plan.js";
 import { grand } from "../grand.js";
@@ -14,7 +14,7 @@ import { grand } from "../grand.js";
 export { portefeuilles };
 export const G = Object.fromEntries(GROUPES.map((g) => [g.id, g]));
 // Le dernier mot est le nom court, quand il y a trop de boutons pour écrire les longs sur un téléphone.
-export const PERIODES = [["1j", "1 jour", "en 1 jour", "1 j"], ["7j", "7 jours", "en 7 jours", "7 j"], ["1m", "1 mois", "en 1 mois", "1 mois"], ["1a", "1 an", "en 1 an", "1 an"], ["5a", "5 ans", "en 5 ans", "5 ans"], ["10a", "10 ans", "en 10 ans", "10 ans"], ["achat", "Depuis l’achat", "depuis l’achat", "Achat"]];
+export const PERIODES = [["1j", "1 jour", "en 1 jour", "1 j"], ["7j", "1 semaine", "en 1 semaine", "1 sem."], ["1m", "1 mois", "en 1 mois", "1 mois"], ["6m", "6 mois", "en 6 mois", "6 mois"], ["1a", "1 an", "en 1 an", "1 an"], ["5a", "5 ans", "en 5 ans", "5 ans"], ["achat", "Depuis l’achat", "depuis l’achat", "Achat"]];
 export const V = { qui: "tous", vue: "tout" };
 export const quiVu = () => { if (V.qui !== "tous" && !E.personnes.some((p) => p.id === V.qui)) V.qui = "tous"; return V.qui; }; // une personne supprimée ne filtre plus rien
 // Un même calcul sert souvent plusieurs fois dans un dessin : on le garde jusqu'à la fin de ce dessin, jamais plus.
@@ -25,9 +25,11 @@ export function periode(L, c) {
 }
 export const lignes = (vue = "tout", qui = quiVu()) => positions(E, { qui, vue, cours: instantane() });
 export const position = (id) => positions(E, { qui: "tous", vue: "biens", cours: instantane() }).find((p) => p.id === id);
-// Le dernier choix de la personne s'il est possible ici, sinon un an, sinon depuis l'achat.
+// Ce que la personne a touché, si c'est encore une période du site.
+const voulue = () => { const c = E.reglages.periode; return PERIODES.some((p) => p[0] === c) ? c : null; };
+// Le dernier choix de la personne s'il est possible ici. Sinon la période connue juste au-dessus, puis depuis l'achat. Sans choix : un an, sinon depuis l'achat.
 export const cle = (L) => choisie(periodesVues(L));
-export const choisie = (P) => { const c = E.reglages.periode; return P.includes(c) ? c : ["1a", "achat", "1m", "5a", "10a", "7j", "1j"].find((x) => P.includes(x)) || "achat"; };
+export const choisie = (P) => { const c = voulue(); if (P.includes(c)) return c; const R = PERIODES.map((p) => p[0]); return (c ? R.slice(R.indexOf(c)) : ["1a", "achat", "6m", "1m", "5a", "7j", "1j"]).find((x) => P.includes(x)) || [...R].reverse().find((x) => P.includes(x)) || "achat"; };
 
 // Une crypto ou une pièce d'or n'est pas une part : on parle alors de prix à l'unité.
 export const enParts = (c) => c.groupe !== "crypto" && !["or", "argent", "platine"].includes(c.id);
@@ -50,8 +52,11 @@ const GAINS = [["eur", "€"], ["pct", "%"], ["tout", "€ et %"]], enQuoi = () 
 const enGain = (r, m = enQuoi()) => { const e = `<small class="${sens(r.g)}">${eur(r.g, { signe: true, rond: Math.abs(r.g) >= 100000 })}</small>`, p = r.p === null ? "" : `<small class="${sens(r.g)}">${pc(r.p)}</small>`; return !p ? e : E.reglages.discret || m === "pct" ? p : m === "tout" ? e + p : e; };
 export const gainsEn = (dit = "gains depuis l’achat") => `<div class="g-en" data-k="g-en"><span>${dit}</span>${segments("gains-en", GAINS, enQuoi(), { nom: "Montrer les gains en euros, en pourcentage ou les deux" })}</div>`;
 
-// Une période ne se propose que si l'histoire connue remonte assez loin. Une seule possible : aucun bouton.
-export const barrePeriodes = (c, vues, noms = {}) => (vues.length < 2 ? "" : `<div class="periodes${vues.length > 4 ? " serre" : ""}" role="radiogroup" aria-label="Période">${PERIODES.filter(([v]) => vues.includes(v)).map(([v, t, , court]) => `<button type="button" role="radio" aria-checked="${v === c}" data-a="pat-periode" data-v="${v}"${vues.length > 4 && !grand() ? ` aria-label="${noms[v] || t}"` : ""}>${vues.length > 4 && !grand() ? (noms[v] ? "Début" : court) : noms[v] || t}</button>`).join("")}</div>`);
+// Les périodes sont toujours toutes là, dès qu'il y a une courbe. Le bouton allumé est celui que la personne a touché.
+export const barrePeriodes = (c, vues, noms = {}) => { const v0 = voulue(), sur = vues.length && v0 && !vues.includes(v0) ? v0 : c, court = !grand(); return !vues.length ? "" : `<div class="periodes" role="radiogroup" aria-label="Période">${PERIODES.map(([v, t, , bref]) => `<button type="button" role="radio" aria-checked="${v === sur}" data-a="pat-periode" data-v="${v}"${court ? ` aria-label="${noms[v] || t}"` : ""}>${court ? (noms[v] ? "Début" : bref) : noms[v] || t}</button>`).join("")}</div>`; };
+// Une période que l'histoire connue ne couvre pas encore : on le dit, et la courbe montre ce qui est connu. Rien n'est inventé.
+const IL_Y_A = { "1j": "d’hier", "7j": "d’il y a 1 semaine", "1m": "d’il y a 1 mois", "6m": "d’il y a 6 mois", "1a": "d’il y a 1 an", "5a": "d’il y a 5 ans" };
+export const pasEncore = (vues, quoi, voici) => { const v = voulue(); return vues.length && v && v !== "achat" && !vues.includes(v) ? `<p class="p-pas">${ico("info", 16)}<span>Je n’ai pas ${quoi} ${IL_Y_A[v]}. ${voici}</span></p>` : ""; };
 const COURTES = ["1j", "7j"]; // un jour ou une semaine : seulement si toutes les lignes ont un prix assez frais
 export const periodesVues = (L) => PERIODES.map((p) => p[0]).filter((c) => { const r = periode(L, c); return r.g !== null && r.serie.length > 1 && (c === "achat" || (!!r.depuis && r.depuis <= debutDe(c) && (!COURTES.includes(c) || r.complet))); });
 agir({

@@ -94,12 +94,12 @@ test("la recherche connaît les surnoms, pardonne une faute, et ne trouve pas n'
   assert.deepEqual(noms("btc"), ["b"]); assert.ok(noms("pea").includes("p")); assert.ok(noms("livert").includes("l"), "petite faute"); assert.deepEqual(noms("zzzzzz"), []);
 });
 test("sept périodes au plus, et une ligne sans prix n'affiche ni 0 € ni gain", () => {
-  assert.deepEqual(P.PERIODES.map((p) => p[0]), ["1j", "7j", "1m", "1a", "5a", "10a", "achat"]); monde("riche"); E().actifs = [{ id: "z", classe: "action", nom: "Action", quantite: 12 }];
+  assert.deepEqual(P.PERIODES.map((p) => p[0]), ["1j", "7j", "1m", "6m", "1a", "5a", "achat"]); monde("riche"); E().actifs = [{ id: "z", classe: "action", nom: "Action", quantite: 12 }];
   const t = propres(P.ligneActif(P.position("z"), "1m")); assert.match(t, /prix à noter/i); assert.doesNotMatch(t, /\b0 €/);
 });
 test("le plan du mois est rangé par plateforme et dit toujours ce qui manque", () => {
   monde("riche"); const l = (id, plateforme, montant, fait) => ({ id, nom: id, enveloppe: "pea", plateforme, montant, fait, poche: "monde", actif: null }), m = M(); m.plan = { montant: 30000, valide: true, lignes: [l("A", "Courtier Exemple", 12000, true), l("B", "Courtier Exemple", 8000, false), l("C", "Banque Exemple", 10000, false)], dernier: { cle: "2026-11", faits: 2, sur: 3, place: 20000 } };
-  const t = propres(plan()); assert.equal(t.match(/class="pl-bloc"/g).length, 2); assert.match(t, /Courtier Exemple<\/h2><span>200 €, 1 sur 2 faits/); assert.match(t, /Encore 2 versements à faire, il manque 180 €/); assert.match(t, /En novembre : 200 € placés, 2 sur 3/);
+  const t = propres(plan()); assert.equal(t.match(/class="pl-bloc"/g).length, 2); assert.match(t, /Courtier Exemple<\/h2><span>200 €, 1 sur 2 faits/); assert.match(t, /120 €<em> placés sur 300 €<.*2 versements pas encore cochés, 180 € prévus/s); assert.match(t, /En novembre : 200 € placés, 2 sur 3/);
   m.plan.valide = false; m.plan.lignes[2].montant = 4000; assert.match(propres(plan()), /pl-reste.*Il manque 60 €.*Ajuster/s);
 });
 test("ventes crypto : deux années au moins, et ce qui est prévu ou à vérifier compte dans l'alerte", () => {

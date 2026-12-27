@@ -43,9 +43,9 @@ const X = (actifs, personnes = [{ id: "a", nom: "Lou" }]) => existant(actifs, { 
 test("T6 : épargne de secours et part d'immobilier, la résidence principale à part", () => {
   proche(X([{ classe: "locatif", valeur: 7400000 }, { classe: "etf", valeur: 2600000 }, { classe: "residence", valeur: 90000000 }]).parts.scpi, 74, 1e-9);
 });
-test("D12 : une petite somme ne donne pas de lignes à 1 ou 2 €, et rien n'est perdu en revenant en arrière", () => {
+test("D12 : une petite somme garde les proportions que la personne a choisies, sans favoriser aucune ligne, et rien n'est perdu en revenant en arrière", () => {
   const p = { montant: 110000, lignes: [["a", 30000], ["b", 40000], ["c", 22000], ["d", 18000]].map(([id, montant]) => ({ id, nom: id, montant, poids: montant / 1000 })) }, petit = ajuster({ ...p, montant: 1500 });
-  assert.equal(ecart(petit), 0); for (const l of petit.lignes) assert.ok(l.montant === 0 || l.montant >= 1000, `${l.montant}`); assert.equal(petit.lignes.length, p.lignes.length);
+  assert.equal(ecart(petit), 0); for (const [i, l] of petit.lignes.entries()) assert.ok(l.montant > 0 && Math.abs(l.montant - (p.lignes[i].montant * 1500) / 110000) <= 100, `${l.montant}`); assert.equal(petit.lignes.length, p.lignes.length);
   const retour = ajuster({ ...petit, montant: 110000 }); assert.equal(ecart(retour), 0); assert.deepEqual(retour.lignes.map((l) => l.montant), p.lignes.map((l) => l.montant));
   assert.equal(ecart(ajuster({ ...p, montant: 0 })), 0);
 });

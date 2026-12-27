@@ -28,9 +28,9 @@ const partir = (page = "patrimoine", p = {}) => { nav.feuilles = []; nav.pile = 
 const Patrimoine = await import("../app/js/ecrans/patrimoine.js");
 
 test("35. un plan validé avant la première ligne reste à cocher dans Patrimoine", () => {
-  ouvrirMonde("simple", "patrimoine"); partir(); assert.equal(E().actifs.length, 0); assert.doesNotMatch(nu(Patrimoine.patrimoine()), /versements du mois/);
+  ouvrirMonde("simple", "patrimoine"); partir(); assert.equal(E().actifs.length, 0); assert.doesNotMatch(nu(Patrimoine.patrimoine()), /Mon DCA du mois/);
   M().plan = { valide: true, montant: 5000, lignes: [{ id: "l1", nom: "ETF Monde", montant: 2700, enveloppe: "pea", classe: "etf", fait: false }, { id: "l2", nom: "Fonds euros", montant: 1300, enveloppe: "assurance-vie", classe: "fonds-euros", fait: false }, { id: "l3", nom: "Livret A", montant: 1000, enveloppe: "livret", classe: "livret-a", fait: false }] };
-  const t = nu(Patrimoine.patrimoine()); assert.match(t, /Ton patrimoine commence ici/); assert.match(t, /Mes versements du mois.*0 sur 3 faits/i);
+  const t = nu(Patrimoine.patrimoine()); assert.match(t, /Ton patrimoine commence ici/); assert.match(t, /Mon DCA du mois.*0 sur 3 faits/i);
 });
 
 // --- 29. quantité, prix et total donnés tous les trois -------------------------------------------------------

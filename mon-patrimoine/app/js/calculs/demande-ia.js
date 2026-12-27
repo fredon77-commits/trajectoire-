@@ -11,12 +11,17 @@ const vide = (x) => x === null || x === undefined || x === "", propre = (s) => S
 const envNom = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "";
 const COMPTES = ["Compte courant", "Compte joint", "Compte professionnel", "Néobanque", "Espèces"];
 
+// Une rentrée ou une sortie d'une seule fois (un relevé, une vente) est déjà passée : l'IA n'a rien à compléter, et des noms répétés l'embrouillent.
+const chaqueMois = (L) => (L || []).filter((x) => !x.unefois && !x.repris);
+// À qui est la ligne, dans un foyer à plusieurs : deux personnes ont chacune leur « LEP ».
+const aQui = (E, a) => { if (!(E.personnes?.length > 1)) return ""; const p = propre((E.personnes.find((x) => x.id === a.qui) || E.personnes[0])?.nom); return p ? `personne=${p}` : ""; };
+
 export function manques(E, m, parcours) {
   const L = [], mettre = (zone, x, quoi, action) => { const Q = quoi.filter(Boolean); if (Q.length) L.push({ zone, id: x.id, nom: propre(x.nom), quoi: Q, action }); };
   if (m) {
     for (const c of m.comptes) mettre("comptes", { ...c, nom: nomCompte(E, c) }, [vide(c.solde) && "solde"], ["etape", { v: "comptes" }]);
-    for (const x of m.revenus) mettre("revenus", x, [vide(x.montant) && "montant", !x.jour && "jour"], ["etape", { v: "revenus" }]);
-    for (const x of m.charges) mettre("charges", x, [vide(x.montant) && "montant", !x.jour && "jour"], ["etape", { v: "charges" }]);
+    for (const x of chaqueMois(m.revenus)) mettre("revenus", x, [vide(x.montant) && "montant", !x.jour && "jour"], ["etape", { v: "revenus" }]);
+    for (const x of chaqueMois(m.charges)) mettre("charges", x, [vide(x.montant) && "montant", !x.jour && "jour"], ["etape", { v: "charges" }]);
     for (const x of m.depenses) if (!x.fin) mettre("depenses", x, [vide(x.budget) && "montant"], ["etape", { v: "depenses" }]);
     if (NIV[parcours] > 0 && vide(m.matelas)) mettre("matelas", { id: "matelas", nom: "Matelas de fin de mois" }, ["montant"], ["etape", { v: "matelas" }]);
   }
@@ -53,8 +58,8 @@ export function message(E, m, parcours, jour) {
   const n = NIV[parcours] ?? 0, M = manques(E, m, parcours), A = absents(E, m, parcours), F = FORMES.filter((f) => f[0] <= n), deja = [];
   if (E.personnes?.length > 1) deja.push(`- Personnes : ${E.personnes.map((p) => propre(p.nom)).filter(Boolean).join(", ")}`);
   const ligne = (zone, nom, plus, id) => { const x = M.find((y) => y.zone === zone && y.id === id); deja.push(`- ${TYPE[zone]} « ${propre(nom)} »${plus ? ` (${plus})` : ""}${x ? ` : il manque ${x.quoi.join(", ")}` : ""}`); };
-  if (m) { for (const c of m.comptes) ligne("comptes", c.nom, E.personnes?.length > 1 && propre(E.personnes.find((p) => p.id === c.personne)?.nom), c.id); for (const z of ["revenus", "charges"]) for (const x of m[z]) ligne(z, x.nom, "", x.id); for (const x of m.depenses) if (!x.fin) ligne("depenses", x.nom, "", x.id); if (n > 0 && vide(m.matelas)) ligne("matelas", "Matelas de fin de mois", "", "matelas"); }
-  if (n === 2) for (const a of E.actifs || []) ligne(classeDe(a).dette ? "dettes" : "placements", a.nom || classeDe(a).nom, [classeDe(a).nom, envNom(a.enveloppe), propre(a.plateforme)].filter(Boolean).join(", "), a.id);
+  if (m) { for (const c of m.comptes) ligne("comptes", c.nom, E.personnes?.length > 1 && propre(E.personnes.find((p) => p.id === c.personne)?.nom), c.id); for (const z of ["revenus", "charges"]) for (const x of chaqueMois(m[z])) ligne(z, x.nom, "", x.id); for (const x of m.depenses) if (!x.fin) ligne("depenses", x.nom, "", x.id); if (n > 0 && vide(m.matelas)) ligne("matelas", "Matelas de fin de mois", "", "matelas"); }
+  if (n === 2) for (const a of E.actifs || []) ligne(classeDe(a).dette ? "dettes" : "placements", a.nom || classeDe(a).nom, [classeDe(a).nom, envNom(a.enveloppe), propre(a.plateforme), aQui(E, a)].filter((x, i, L) => x && L.indexOf(x) === i).join(", "), a.id);
   const vides = []; for (const x of A) vides.push(`- ${TYPE[x.zone]}${x.titre ? `, ${x.titre}` : ""} : ${x.noms.join(", ")}`);
   const types = n === 2 ? `\n- « type » : un de ces mots, écrit pareil : ${CLASSES.filter((c) => !["compte-courant", "decouvert"].includes(c.id)).map((c) => c.nom).join(" ; ")}.\n- « compte » d’un placement : ${ENVELOPPES.map((e) => e.nom).join(" ; ")}.\n- Un placement par ligne et par compte. Si tu connais le détail d’un compte, donne ses lignes, pas son total en plus.` : "";
   return `Aide-moi à remplir Mon Cap, le site où je suis ${n === 2 ? "mon budget et mon patrimoine" : "mon budget"}. Nous sommes le ${jour}.

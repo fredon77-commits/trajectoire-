@@ -9,7 +9,7 @@
 //     mise (tout ce qui a été investi), recupere (tout ce que les ventes ont rendu), depuis (premier achat, ou null), ops, points }
 //   null veut dire « inconnu », jamais zéro.
 // periode(positions, cle, maintenant = Date.now()) -> { g, p, depuis, complet, serie, raison, part, manquent, base }
-//   cle : "1j" "7j" "1m" "3m" "an" (depuis le 1er janvier) "1a" "5a" "10a" "achat". positions : une seule, un portefeuille, une famille ou tout.
+//   cle : "1j" "7j" "1m" "3m" "6m" "an" (depuis le 1er janvier) "1a" "5a" "10a" "achat". positions : une seule, un portefeuille, une famille ou tout.
 //   g : gain hors versements, ou null. p : en % de l'argent engagé sur la période, ou null.
 //   depuis : "AAAA-MM-JJ", vrai début du calcul (null si la date d'achat manque). complet : toute la période, pour toutes les lignes.
 //   serie : [{ t, v, g }], v = valeur des lignes suivies à cet instant, g = gain depuis le début, en ligne droite entre deux montants notés. Vide s'il y a moins de deux points.
@@ -22,22 +22,22 @@ import { nomPlateforme } from "./lecture/contrat.js";
 import { classeDe, enPlacement, etatDe, enveloppeDe, clePortefeuille, interetsDedans, fraisAPart, jourDe } from "./mouvements.js";
 import { somme } from "./budget.js";
 
-export const PERIODES = [["1j", "1 J", 1], ["7j", "7 J", 7], ["1m", "1 M"], ["3m", "3 M"], ["an", "Janv."], ["1a", "1 A"], ["5a", "5 A"], ["10a", "10 A"], ["achat", "Achat"]];
+export const PERIODES = [["1j", "1 J", 1], ["7j", "7 J", 7], ["1m", "1 M"], ["3m", "3 M"], ["6m", "6 M"], ["an", "Janv."], ["1a", "1 A"], ["5a", "5 A"], ["10a", "10 A"], ["achat", "Achat"]];
 // Le prix du départ peut avoir quelques jours de plus que la période : un week-end, puis une mise à jour à la main de temps en temps.
-const TOLERE = { "1j": 4, "7j": 4, "1m": 8, "3m": 12, an: 12, "1a": 31, "5a": 92, "10a": 92 }, SANS_GAIN = ["compte-courant", "especes", "especes-titres", "neobanque"];
+const TOLERE = { "1j": 4, "7j": 4, "1m": 8, "3m": 12, "6m": 20, an: 12, "1a": 31, "5a": 92, "10a": 92 }, SANS_GAIN = ["compte-courant", "especes", "especes-titres", "neobanque"];
 // L'écart accepté avant de dire « depuis le 19 décembre » au lieu de « aujourd'hui » : en jours de bourse, ou en jours tout court pour une crypto.
-const JUSTE = { "1j": 0, "7j": 1, "1m": 3, "3m": 8, an: 5 }, vieux = (p, du, debut, cle) => { if (!(cle in JUSTE)) return false; let n = 0; for (const d = new Date(ms(du)); jourDe(d.getTime()) < debut; ) { d.setDate(d.getDate() + 1); if (p.groupe === "crypto" || d.getDay() % 6) n++; } return n > JUSTE[cle]; };
+const JUSTE = { "1j": 0, "7j": 1, "1m": 3, "3m": 8, "6m": 12, an: 5 }, vieux = (p, du, debut, cle) => { if (!(cle in JUSTE)) return false; let n = 0; for (const d = new Date(ms(du)); jourDe(d.getTime()) < debut; ) { d.setDate(d.getDate() + 1); if (p.groupe === "crypto" || d.getDay() % 6) n++; } return n > JUSTE[cle]; };
 const ms = (d) => Date.parse(`${d}T12:00:00`), ecart = (a, b) => Math.round((ms(b) - ms(a)) / 864e5);
 export function debutDe(cle, maintenant = Date.now()) {
   const d = new Date(maintenant), jour = d.getDate();
   if (cle === "1j" || cle === "7j") d.setDate(jour - (cle === "1j" ? 1 : 7));
   else if (cle === "an") return `${d.getFullYear() - 1}-12-31`; // le gain d'une période commence après son jour de départ : le 1er janvier compte
-  else { const n = { "1m": 1, "3m": 3, "1a": 12, "5a": 60, "10a": 120 }[cle]; if (!n) return null; d.setDate(1); d.setMonth(d.getMonth() - n); d.setDate(Math.min(jour, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+  else { const n = { "1m": 1, "3m": 3, "6m": 6, "1a": 12, "5a": 60, "10a": 120 }[cle]; if (!n) return null; d.setDate(1); d.setMonth(d.getMonth() - n); d.setDate(Math.min(jour, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
   return jourDe(d.getTime());
 }
 // La courbe du grand chiffre lui-même, au fil des photos connues (E.histo) : versements, retraits et lignes ajoutées compris. s : ce que rend possede().
 // null si aucune photo n'est assez près du début de la période. Une vieille photo sans les comptes du mois ne se compare pas à un total qui les compte.
-const PRES = { "1j": [0, 0], "7j": [1, 2], "1m": [3, 8], "3m": [8, 20], an: [8, 20], "1a": [15, 31], "5a": [46, 92], "10a": [46, 92] };
+const PRES = { "1j": [0, 0], "7j": [1, 2], "1m": [3, 8], "3m": [8, 20], "6m": [12, 25], an: [8, 20], "1a": [15, 31], "5a": [46, 92], "10a": [46, 92] };
 export function totalDepuis(histo, s, cle, maintenant = Date.now()) {
   const jour = jourDe(maintenant), seul = !s.comptes.length && !Object.keys(s.duMois).length, L = (histo || []).filter((x) => x.d < jour && (seul || typeof x.comptes === "number")).map((x) => ({ d: x.d, v: x.net + (x.comptes || 0) })), debut = debutDe(cle, maintenant); let i = 0, loin = 0;
   if (debut) { const [juste, max] = PRES[cle]; i = L.findLastIndex((x) => x.d <= debut); if (i < 0 || ecart(L[i].d, debut) > max) i = L.findIndex((x) => x.d > debut); if (!L[i] || (loin = Math.abs(ecart(L[i].d, debut))) > max) return null; loin = loin > juste; }

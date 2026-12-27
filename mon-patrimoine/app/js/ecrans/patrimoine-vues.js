@@ -7,7 +7,7 @@ import { familleDe } from "../calculs/mouvements.js";
 import { somme } from "../calculs/budget.js";
 import { h, ico, eur, agir, bouton, faire, rendre, vibrer, ouvrir, feuille, pastille, pluriel, barre, mention, segments } from "../ui.js";
 import { sens } from "./graphes.js";
-import { G, V, lignes, periode, portefeuilles, cle, quand, gain, pc, petit, pourquoiVide, periodesVues, barrePeriodes, gainsEn, ligneActif, ligneDette, vendue, prenom, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
+import { G, V, lignes, periode, portefeuilles, cle, quand, gain, pc, petit, pourquoiVide, periodesVues, barrePeriodes, pasEncore, gainsEn, ligneActif, ligneDette, vendue, prenom, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
 
 const S = { lecture: "compte", tri: "gros", tous: false, pf: {}, fam: null };
 export const RICHE = 6, moisDe = (k) => new Date(`${k}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "long" }), de = (x) => (/^[aeiouyéh]/i.test(x) ? `d’${x}` : `de ${x}`), gros = (v) => eur(v, { rond: Math.abs(v) >= 1000000 });
@@ -42,7 +42,7 @@ export function gainPlaces({ X, P }) {
 export function teteRegard(x, etats) {
   const c = cle(x.L), r = periode(x.L, c), a = c === "achat" ? null : periode(x.L, "achat"), P = periodesVues(x.L), part = r.manquent?.length ? `, sur ${Math.max(1, Math.min(99, Math.round(r.part * 100)))} % du montant` : "", dort = somme(x.L.filter((p) => p.c.id === "especes-titres"), (p) => p.valeur), hors = [horsGain(x.L, r, c), dort && r.g !== null && r.p !== null ? `Les ${eur(dort, { rond: dort % 100 === 0 })} pas encore placés ne comptent pas dans ce pourcentage.` : ""].filter(Boolean).join(" "), courbe = r.g !== null && r.serie.length > 1 ? courbeGain(x.L, r, c, { cle: `vue-${x.v}` }) : "";
   return `<div class="carte-net pt-tete" data-k="vue-${x.v}"><small class="p-titre">${x.titre}</small><b class="tres-gros" data-k="total" data-n="${x.total}" data-rond></b><div class="p-etats" data-k="etats">${etats}</div>
-  <div class="p-courbe" data-suivi><p class="p-gain">${r.g === null ? `<span>${pourquoiVide(r)}</span>` : `<b class="${sens(r.g)}">${gain(r)}</b> <span>${quand(r, c)}${part}</span>`}</p><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>${courbe}${barrePeriodes(c, P)}
+  <div class="p-courbe" data-suivi><p class="p-gain">${r.g === null ? `<span>${pourquoiVide(r)}</span>` : `<b class="${sens(r.g)}">${gain(r)}</b> <span>${quand(r, c)}${part}</span>`}</p><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>${pasEncore(P, "de valeur", `Voici ${quand(r, c)}.`)}${courbe}${barrePeriodes(c, P)}
   ${a && a.g !== null ? `<p class="p-achat simple"><span>Depuis l’achat</span><b class="${sens(a.g)}">${gain(a)}</b></p>` : ""}${hors ? `<p class="p-hors">${hors}</p>` : ""}</div></div>`;
 }
 

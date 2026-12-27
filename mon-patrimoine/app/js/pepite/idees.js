@@ -110,7 +110,7 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
     if (p !== "budget" && !rouge && !b.gelManque && m.matelas !== null && b.maintenant >= 1000 && b.parMois && m.revenus.length && m.revenus.every(estPassee) && !m.plan?.valide) mettre("epargne", 52, { silence: 5, titre: "C’est le bon moment pour mettre de côté", texte: `Tes revenus sont là. En gardant ton matelas de ${eur(b.matelas)}, tu peux mettre ${eur(b.maintenant)} à l’abri.`, action: p === "patrimoine" ? ["vers-plan", {}] : ["mis-neuf", {}], bouton: p === "patrimoine" ? "On répartit" : "C’est fait, note-le" });
     // versements décidés, pas encore cochés
     const P = p === "patrimoine" && m.plan?.valide ? m.plan.lignes.filter((l) => !l.fait) : [];
-    if (P.length && jour >= 8) mettre("versement", 55, { silence: 4, pages: ["mois", "patrimoine"], titre: P.length > 1 ? `${P.length} versements t’attendent` : "Un versement t’attend", texte: `${eur(somme(P, (l) => l.montant))} à placer comme tu l’as décidé. Coche au fur et à mesure.`, action: ["aller", { v: "plan" }], bouton: "Voir ma liste" });
+    if (P.length && jour >= 8) mettre("versement", 55, { silence: 4, pages: ["mois", "patrimoine"], titre: P.length > 1 ? `${P.length} versements t’attendent` : "Un versement t’attend", texte: `${eur(somme(P, (l) => l.montant))} à placer comme tu l’as décidé. Coche au fur et à mesure.`, action: ["aller", { v: "dca", racine: 1 }], bouton: "Voir ma liste" });
     if (notifs) mettre("notifs", 44, { id: "notifs", silence: 45, titre: "Je te préviens avant que ça coince ?", texte: "Une charge qui passe et un compte trop juste, une paye en retard : je t’envoie un petit mot, sans aucun montant.", action: ["pep-notifs", {}], bouton: "Oui, préviens-moi" });
   }
 

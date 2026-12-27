@@ -138,14 +138,17 @@ export function payeurDe(E, m, l, cible = null) {
   return { compte: [...C].sort((a, b) => (b.solde || 0) - (a.solde || 0))[0].id, demander: !l.inclus };
 }
 // compte : celui d'où part l'argent, dit par la personne et retenu. Sans lui, payeurDe choisit, et le même compte baisse sur tous les écrans.
+// releve : les ids des versements lus dans un relevé qui sont ceux de cette ligne (voir vusAuReleve dans dca.js).
 // Rend { ok: true }. Au-dessus d'un plafond, rien n'est noté : { ok: false, place, max, nom, texte }. Ensuite, montant : la somme acceptée (la place qui reste) ; sur : true si la personne l'a vraiment versé.
-export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = null, sur = false, eur, compte: dit = null }) {
+export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = null, sur = false, eur, compte: dit = null, releve = [] }) {
   const refus = l.fait || sur ? null : refusPlafond(E, l, cible, montant ?? l.montant, eur); if (refus) return refus;
   l.fait = !l.fait;
   if (!l.fait) { decocher(E, m, l); if (l.voulu) { l.montant = l.voulu; delete l.voulu; } return { ok: true }; }
   if (montant !== null && montant !== l.montant) { l.voulu = l.montant; l.montant = montant; } // le reste du plan reste à placer
   if (dit) E.payeur = { ...E.payeur, [payePour(E, l, cible)]: dit }; const de = dit || payeurDe(E, m, l, cible).compte;
-  m.versements.push({ id: l.id, montant: l.montant, ...(de ? { compte: de } : {}), ...(l.inclus ? { inclus: true } : {}) }); // inclus : déjà parti quand le solde a été recopié
+  // Des achats du relevé sont ceux de cette ligne : ils sont déjà partis du compte. Seul ce qui manque s'ajoute.
+  const vus = new Set(releve), siens = m.versements.filter((v) => vus.has(v.id) && !v.ligne); for (const v of siens) v.ligne = l.id; const manque = l.montant - somme(siens, (v) => v.montant);
+  if (manque > 0) m.versements.push({ id: l.id, montant: manque, ...(de ? { compte: de } : {}), ...(l.inclus ? { inclus: true } : {}) }); // inclus : déjà parti quand le solde a été recopié
   if (!E.majAuto) return { ok: true };
   let a = E.actifs.find((x) => x.id === cible);
   if (!a && l.poche === "dette") return { ok: true };
@@ -168,7 +171,8 @@ export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = nul
 function partsAchetees(a, montant) { const prix = a.quantite > 0 ? prixCompte(a) : null; return prix ? { q: montant / prix, prix } : { q: null, prix: null }; }
 export const comptes = (actifs, sauf) => actifs.filter((x) => x.classe === "compte-courant" && x.id !== sauf && x.valeur > 0);
 function decocher(E, m, l) {
-  m.versements = m.versements.filter((v) => v.id !== l.id); if (E.payeur) { const { [payePour(E, l, l.actif)]: _, ...reste } = E.payeur; E.payeur = reste; } // la prochaine fois, on redemande quel compte paie
+  m.versements = m.versements.filter((v) => v.id !== l.id || v.sig).map((v) => { if (v.id === l.id) return { ...v, id: `lu-${v.id}` }; // vu sur le relevé : l'argent est bien parti, même décoché
+     if (v.ligne !== l.id) return v; const { ligne, ...x } = v; return x; }); if (E.payeur) { const { [payePour(E, l, l.actif)]: _, ...reste } = E.payeur; E.payeur = reste; } // la prochaine fois, on redemande quel compte paie
   const a = E.actifs.find((x) => x.id === l.actif), pareil = (k) => (a[k] ?? null) === (l.apres?.[k] ?? null);
   if (a) {
     const r = a.ops?.some((o) => o.id === `v${l.id}`) && retirerOp(a, `v${l.id}`);

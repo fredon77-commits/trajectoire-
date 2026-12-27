@@ -24,7 +24,7 @@ export function devinerClasse(l, enveloppe) {
   if (/\b(etf|ucits|tracker|ishares|xtrackers|lyxor)\b/.test(n)) return "etf"; const c = classeDuNom(l.nom); if (c) return c; if (/\bopc(vm)?\b|\bsicav\b|\bfcp\b/.test(n)) return "fonds"; if (enveloppe === "assurance-vie" || enveloppe === "per") return l.quantite ? "unites-de-compte" : null;
   return l.quantite && (l.isin || l.symbole) ? "action" : null;
 }
-const ressemble = (a, b) => { const A = utiles(a), B = utiles(b); if (!A.length || !B.length) return false; const n = A.filter((x) => B.includes(x)).length; return n / Math.min(A.length, B.length) >= 0.75 && n >= Math.min(2, A.length, B.length); };
+export const ressemble = (a, b) => { const A = utiles(a), B = utiles(b); if (!A.length || !B.length) return false; const n = A.filter((x) => B.includes(x)).length; return n / Math.min(A.length, B.length) >= 0.75 && n >= Math.min(2, A.length, B.length); };
 
 // Un montant global qui change : le total versé, s'il est écrit des deux côtés, dit ce qui a été ajouté. Sinon, seule la personne le sait.
 const verseLu = (a, l) => (nb(l.cout) !== null && nb(a.cout) !== null ? l.cout - a.cout : null);

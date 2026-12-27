@@ -11,12 +11,14 @@ import { appareil } from "../grand.js";
 import * as Catalogue from "../services/catalogue.js";
 import * as Oeil from "../services/oeil.js";
 import { apercuLignes, poserDocs, lignesLues, viderLignes } from "./importer-lignes.js";
+import { lireTableau } from "../calculs/dca.js";
+import { apercuDca, dcaLu, poserDca, viderDca } from "./importer-dca.js";
 
 // Importer mes documents : relevés, listes de placements, tableaux, tous mélangés. Chacun est reconnu seul, rangé, et on montre le résumé avant de remplir.
 // Le fichier est lu sur le téléphone. Rien n'est écrit avant le dernier bouton.
 const S = {}; let jeton = 0, memo = new Map(); // memo : le calcul de chaque mois, refait à chaque réponse
 const oublierCalcul = () => { memo = new Map(); };
-const vider = (lignes = true) => { jeton++; S.stop?.abort(); (S.images || []).forEach((x) => x.url && URL.revokeObjectURL?.(x.url)); oublierCalcul(); for (const k in S) delete S[k]; Object.assign(S, { etape: "choix", file: [], total: 0, lus: [], portes: [], images: [], sources: [], erreurs: [], corr: [], soldes: {}, refus: new Set(), plus: new Set(), taux: {}, tauxSur: {}, formats: {}, mois: null, erreur: "", mdp: "" }); if (lignes) viderLignes(); };
+const vider = (lignes = true) => { jeton++; S.stop?.abort(); (S.images || []).forEach((x) => x.url && URL.revokeObjectURL?.(x.url)); oublierCalcul(); for (const k in S) delete S[k]; Object.assign(S, { etape: "choix", file: [], total: 0, lus: [], portes: [], images: [], programmes: [], sources: [], erreurs: [], corr: [], soldes: {}, refus: new Set(), plus: new Set(), taux: {}, tauxSur: {}, formats: {}, mois: null, erreur: "", mdp: "" }); if (lignes) { viderLignes(); viderDca(); } };
 vider(); auChangement(() => vider());
 // Essais offerts sans abonnement : réglable dans config.js.
 export const importPermis = () => premium() || Math.max(0, Math.round(+E.vus.imports) || 0) < CONFIG.importsOfferts;
@@ -39,8 +41,8 @@ export const depots = () => ({ permis: importPermis(), releve: E.vus.depots?.rel
 export const carteImport = (v, dit) => `<button class="carte imp-gros" data-k="imp-gros" data-a="importer" data-v="${v}"><span class="imp-rond" aria-hidden="true">${ico("file-up", 26)}</span><span><b>Importer mes documents</b><small>${importPermis() ? "" : "Abonnement : "}${importPermis() ? dit : dit[0].toLowerCase() + dit.slice(1)}</small></span>${depots()[v] ? ico("chevron-right", 20) : `<i class="imp-pep" aria-hidden="true">${pepite({ t: 52 })}</i>`}</button>`;
 
 export function importer() {
-  const lignes = S.etape === "lignes" && lignesLues(), corps = { lecture: attente, mdp: motDePasse, photos, oeil: regarde, question, colonnes, apercu, ...(lignes ? { lignes: apercuLignes } : {}) }[S.etape] || choisir;
-  return `<section class="page-importer" data-k="imp-${S.etape}"><h1>${{ lecture: plusieurs() ? "Je lis tes documents" : "Je lis ton document", mdp: "Un mot de passe ?", photos: S.images.length > 1 ? "Tes images" : "Ton image", oeil: S.images.length > 1 ? "Je lis tes images" : "Je lis ton image", question: "Une petite question", colonnes: "Montre-moi les colonnes", apercu: "Ton relevé", lignes: "Tes placements" }[S.etape] || "Importer mes documents"}</h1>${corps()}</section>`;
+  const lignes = S.etape === "lignes" && lignesLues(), corps = { lecture: attente, mdp: motDePasse, photos, oeil: regarde, question, colonnes, apercu, ...(lignes ? { lignes: apercuLignes } : {}), ...(dcaLu() ? { dca: () => apercuDca(`${S.erreurs.map(rate).join("")}${encore()}`) } : {}) }[S.etape] || (enDca() ? choisirDca : choisir);
+  return `<section class="page-importer" data-k="imp-${S.etape}"><h1>${{ lecture: plusieurs() ? "Je lis tes documents" : "Je lis ton document", mdp: "Un mot de passe ?", photos: S.images.length > 1 ? "Tes images" : "Ton image", oeil: S.images.length > 1 ? "Je lis tes images" : "Je lis ton image", question: "Une petite question", colonnes: "Montre-moi les colonnes", apercu: "Ton relevé", lignes: "Tes placements", dca: "Ton DCA" }[S.etape] || (enDca() ? "Importer mon DCA" : "Importer mes documents")}</h1>${corps()}</section>`;
 }
 
 // Un fichier raté n'est jamais une impasse : montrer les colonnes, ou écrire au support avec la forme du fichier, sans aucune donnée.
@@ -49,6 +51,15 @@ const rate = (e, i) => { if (e.image) return alerte("alerte", "image", h(e.nom),
 // --- choisir ---------------------------------------------------------------------------------------------
 // Pas d'attribut accept : le sélecteur d'Android griserait les fichiers dont il ne connaît pas l'extension (OFX, QIF, 940…).
 // Ce qu'on peut donner, en images : un coup d'œil suffit.
+// On vient de l'onglet DCA : les mêmes documents servent seulement à remplir le DCA.
+const enDca = () => nav.p.v === "dca" && parcours() === "patrimoine";
+const TYPES_DCA = () => [...(Oeil.possible() ? [["image", 4, "Capture d’écran", "La page de tes versements programmés, chez ton courtier"]] : []), ["file-text", 1, "Relevé de compte", "Je repère les achats qui reviennent"], ["sheet", 2, "Ton tableau", "Deux colonnes : Nom et Montant"]];
+const choisirDca = () => `${parle("Montre-moi où sont tes versements réguliers. Je les lis, je compare avec ton DCA, et tu valides.")}
+  ${S.erreurs.map(rate).join("")}
+  <label class="depot">${ico("file-up", 44)}<b>Choisir mes documents</b><small>Autant que tu veux, mélangés</small><input type="file" multiple data-c="imp-fichier" aria-label="Choisir mes documents"></label>${Oeil.possible() ? `
+  <label class="btn creux large imp-encore">${ico("image", 20)}<span>Choisir des photos ou des captures</span><input type="file" accept="image/*" multiple data-c="imp-fichier" aria-label="Choisir des photos ou des captures"></label>` : ""}
+  <div class="imp-types">${TYPES_DCA().map(([i, t, x, d]) => `<div>${pastille(i, t, 46)}<b>${x}</b><small>${d}</small></div>`).join("")}</div>
+  ${note("lock", `Ils sont lus sur ton ${appareil()}${Oeil.possible() ? ", même les images" : ""}. Ils ne sont envoyés nulle part.`)}`;
 const TYPES = () => [["file-text", 1, "Relevés de compte", "PDF, CSV, OFX"], ...(Oeil.possible() ? [["image", 4, "Photos et captures", "Une capture d’écran de ton appli suffit"]] : []), ...(parcours() !== "patrimoine" ? [] : [["trending-up", 3, "Placements", "PEA, compte-titres, assurance vie, crypto"]]), ["sheet", 2, "Tableaux", "Excel ou ton fichier à toi"]];
 function choisir() {
   const n = Object.keys(E.appris?.marchands || {}).length, f = Object.keys(E.appris?.formats || {}).length, tout = parcours() === "patrimoine";
@@ -81,13 +92,14 @@ function regarde() {
 async function lireImages() {
   const j = jeton, L = S.images; S.stop = new AbortController(); S.vues = null; S.refusImages = ""; S.etape = "oeil"; rendre(); let dit = 0;
   const suivre = (v) => { if (j !== jeton || S.etape !== "oeil") return; const t = Date.now(); if (S.vues?.fait === v.fait && t - dit < 250) return; dit = t; S.vues = v; rendre(); };
-  let r; try { r = await Oeil.lire(L, { signal: S.stop.signal, suivre }); } catch { r = { documents: [], rates: [], arret: "Je n’ai pas réussi à lire ces images. Réessaie, avec moins d’images à la fois si besoin." }; }
+  let r; try { r = await Oeil.lire(L, { signal: S.stop.signal, suivre, dca: enDca() }); } catch { r = { documents: [], rates: [], arret: "Je n’ai pas réussi à lire ces images. Réessaie, avec moins d’images à la fois si besoin." }; }
   if (j !== jeton || S.etape !== "oeil") return; if (r.arret) { S.refusImages = r.arret === "stop" ? "" : r.arret; S.etape = "photos"; return rendre(); }
   // Rien n'est jamais perdu en silence : chaque image sans résultat est dite.
   for (const x of r.rates) S.erreurs.push({ nom: x.nom, texte: x.texte, image: true });
   oublierImages(); let hors = [];
   for (const d of r.documents) {
     if (d.genre === "operations") { S.nom = d.nom; prendre(d.releve, false); continue; }
+    if (d.genre === "programme") { S.programmes.push(d.lu); continue; }
     if (parcours() !== "patrimoine") { hors.push(d.nom); continue; } S.portes.push({ id: id(), nom: d.nom, lu: { ...d.lu, texte: d.noms.join(" ") } });
   }
   if (hors.length) refuserPlacements(hors.join(", ")); finir(); rendre();
@@ -129,6 +141,8 @@ async function lireSuite() {
     try { b = new Uint8Array(await f.arrayBuffer()); r = await Lecture.lireReleve(b, f.name, o()); if (r.motDePasse && !S.mdp) r = { ...r, motDePasse: "requis" }; if (!r.motDePasse && S.mdp) S.cle = S.mdp; } catch { r = { ok: false, erreur: "Je n’arrive pas à lire ce fichier. Télécharge-le à nouveau, ou essaie un autre format." }; }
     if (j !== jeton) return;
     if (b && r.image && Oeil.possible()) { mettreImages(r.images || [{ nom: f.name, octets: b, genre: r.format === "pdf" ? "pdf" : "image" }]); continue; }
+    // Le DCA écrit dans un tableau à soi : « Nom, Montant », sans date.
+    if (b && enDca() && !r.motDePasse && r.tableau?.lignes) { const T = lireTableau(r.tableau.lignes); if (T) { S.programmes.push(T); S.mdp = ""; S.file.shift(); S.cours = null; continue; } }
     // Ni opération sûre, ni mot de passe demandé : c'est peut-être une liste de placements. Elle est rangée après les relevés.
     if (b && !r.motDePasse && (!r.ok || r.tableau?.questions?.length)) { const t = await Lecture.lirePortefeuille(b, f.name, o()).catch(() => null); if (j !== jeton) return; if (t?.ok && (t.lignes.length || t.liquidites > 0)) { deCote(t, f.name); continue; } if (t && !t.motDePasse && !r.ok && nav.p.v === "portefeuille" && parcours() === "patrimoine") r = { ok: false, erreur: t.erreur || "Je ne trouve aucun placement dans ce fichier." }; }
     // Un PDF que je ne comprends ni comme relevé, ni comme liste : ses pages peuvent se regarder.
@@ -147,7 +161,7 @@ function deCote(lu, nom) {
 function refuserPlacements(nom) { const e = S.erreurs.find((x) => x.placements); if (e) { e.nom += `, ${nom}`; e.texte = "Ce sont des listes de placements, pas des relevés de compte. Elles se rangent dans le parcours « Tout mon patrimoine »."; } else S.erreurs.push({ nom, texte: "C’est une liste de placements, pas un relevé de compte. Elle se range dans le parcours « Tout mon patrimoine ».", placements: true }); }
 // Les listes de placements mises de côté : toutes sur un seul écran, chacune dans son compte. Vrai s'il y en avait.
 function suivante() {
-  if (!S.portes.length) return false; poserDocs(S.portes, { avant: () => S.erreurs.map(rate).join(""), encore: () => encore(), fini: () => vider() }); S.etape = "lignes";
+  if (enDca() || !S.portes.length) return false; poserDocs(S.portes, { avant: () => S.erreurs.map(rate).join(""), encore: () => encore(), fini: () => vider() }); S.etape = "lignes";
   if (nav.page === "importer") rendre(); else aller("importer", { v: "portefeuille" }); return true;
 }
 function lancer(L) { S.file = [...L]; S.total = S.file.length; return lireSuite(); }
@@ -174,8 +188,16 @@ const reprendre = (choix) => { const T = S.cours.tableau, r = Lecture.lireAvecCo
 // --- comptes et mois ----------------------------------------------------------------------------------------------
 const dates = (g) => g.sources.flatMap((s) => s.ops.map((o) => o.date)).sort(), ici = () => M()?.comptes || [];
 const vierge = (m) => !m.genere && !m.charges.length && !m.revenus.length && m.comptes.every((c) => c.solde === null) && m.depenses.every((d) => !d.budget && !d.ops.length);
+// Tout ce qui a été lu devient un seul DCA. Un portefeuille avec ses quantités n'en est pas un : on le dit.
+function finirDca() {
+  const T = S.portes.filter((x) => !x.lu.lignes.some((l) => l.quantite > 0 || l.cout > 0) && x.lu.lignes.some((l) => l.valeur > 0)); for (const x of S.portes) if (!T.includes(x)) S.erreurs.push({ nom: x.nom, texte: "C’est la liste de tes placements, pas tes versements réguliers. Elle s’importe depuis l’onglet « Patrimoine »." }); S.portes = T;
+  const m = M(), ops = S.sources.flatMap((s) => s.ops), ctx = m ? { postes: m.depenses, charges: m.charges, revenus: m.revenus, comptes: m.comptes, personnes: [...E.personnes, { nom: E.prenom }], appris: E.appris } : {}, n = S.programmes.length || ops.length || T.length ? poserDca({ programmes: S.programmes, ops, tableaux: T.map((x) => x.lu) }, ctx) : 0;
+  if (!n && (S.programmes.length || ops.length || T.length)) { S.erreurs.push({ nom: S.nom || "Ton document", texte: "Je n’y vois aucun achat ni versement régulier. Essaie avec la page « versements programmés » de ton courtier, ou un relevé qui montre tes achats." }); S.sources = []; S.programmes = []; S.portes = []; }
+  S.etape = n ? "dca" : "choix";
+}
 // Deux fichiers sont le même compte si le numéro le dit, ou si le solde de l'un est la suite de l'autre. Sinon, on demande.
 function finir() {
+  if (enDca()) return finirDca();
   const G = []; for (const s of S.sources) { const g = G.find((x) => x.sources.some((y) => (s.fin4 && y.fin4 === s.fin4 && y.banque === s.banque) || (y.fid !== s.fid && y.banque === s.banque && [[y, s], [s, y]].some(([a, b]) => a.soldeFin !== null && a.soldeFin === b.soldeDebut)))); if (g) g.sources.push(s); else G.push({ id: id(), compte: null, sources: [s] }); }
   // Un compte déjà choisi le reste quand on ajoute un fichier.
   const dits = new Map((S.groupes || []).filter((g) => g.dit).flatMap((g) => g.sources.map((s) => [s.id, g]))); S.groupes = G; if (!G.length) { S.etape = "choix"; suivante(); return; }

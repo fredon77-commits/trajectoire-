@@ -8,24 +8,24 @@ const { faire, nav } = await import("../app/js/ui.js"), Plan = await import("../
 const nu = (s) => propres(s).replace(/<[^>]+>/g, " ").replace(/&lt;/g, "<").replace(/\s+/g, " ").trim(), page = () => propres(Plan.plan()), feuille = () => propres(nav.feuilles.at(-1)?.vue() || ""), clic = (a, d = {}, el = { value: "" }) => faire(a, d, el);
 const neuf = () => { monde("riche"); M().plan = null; nav.feuilles = []; nav.pile = []; nav.page = "plan"; nav.p = {}; };
 
-test("un plan neuf est vide : la somme du mois est là, aucun placement n’est proposé", () => {
-  neuf(); assert.ok(bilanDe(M()).epargne > 0); clic("vers-plan"); const p = M().plan; assert.ok(p.montant > 0); assert.deepEqual(p.lignes, []); assert.equal(p.valide, false);
-  const t = nu(page()); assert.match(t, /Rien de choisi pour l’instant/); assert.match(t, /Tu choisis où va ton argent, et combien/); assert.match(t, /Ajouter un versement/); assert.doesNotMatch(t, /profil|conseillée pour toi|recommand|répartition type/i);
+test("un plan neuf est vide : ni somme ni placement n’est proposé", () => {
+  neuf(); assert.ok(bilanDe(M()).epargne > 0); clic("vers-plan"); assert.equal(M().plan, null, "aucune somme n’est mise à sa place"); clic("plan-libre", {}, null); assert.equal(M().plan, null); clic("plan-libre-montant", {}, { value: "300", closest: () => ({ classList: { toggle() {} } }) });
+  let t = nu(page()); assert.match(t, /Combien veux-tu placer/); assert.match(t, /Étape 1 sur 4/); clic("plan-libre", {}, null); assert.equal(M().plan.pas, 1); t = nu(page()); assert.match(t, /Rien de choisi pour l’instant/); assert.match(t, /C’est toi qui choisis tes placements, je n’en propose aucun/); assert.match(t, /Ajouter un versement/); assert.doesNotMatch(t, /profil|conseillée pour toi|recommand|répartition type/i);
   clic("plan-valider", {}, null); assert.equal(M().plan.valide, false, "rien à valider");
 });
 test("ses propres lignes sont à un geste, dans l’ordre où elle les a notées, et sans montant décidé à sa place", () => {
-  neuf(); M().plan = { montant: 20000, valide: false, lignes: [] }; assert.match(nu(page()), /Déjà dans ton patrimoine Livret A ETF Monde Bitcoin/);
-  clic("plan-ligne-mienne", { v: "a2" }); const f = nu(feuille()); assert.match(f, /Nouveau versement/); clic("pl-ok"); const l = M().plan.lignes[0]; assert.deepEqual([l.nom, l.enveloppe, l.classe], ["ETF Monde", "pea", "etf"]);
+  neuf(); M().plan = { montant: 20000, ecrit: true, valide: false, lignes: [] }; assert.match(nu(page()), /Déjà dans ton patrimoine Livret A ETF Monde Bitcoin/);
+  clic("plan-ligne-mienne", { v: "a2" }); assert.equal(M().plan.lignes[0].montant, 0, "le montant vient à l’étape d’après"); const l = M().plan.lignes[0]; assert.deepEqual([l.nom, l.enveloppe, l.classe], ["ETF Monde", "pea", "etf"]);
   assert.doesNotMatch(nu(page()).split("Déjà dans ton patrimoine")[1].slice(0, 40), /ETF Monde/, "déjà dans le plan, donc plus proposé");
 });
 test("un versement neuf : ni type de compte ni banque cochés, la liste de noms est la même pour tous et par ordre alphabétique", () => {
-  neuf(); M().plan = { montant: 20000, valide: false, lignes: [] }; clic("plan-ligne-neuve"); let f = feuille(); assert.doesNotMatch(f.split("Quel type de compte")[1].split("Combien")[0], /puce on/); assert.match(f, /value=""/);
+  neuf(); M().plan = { montant: 20000, ecrit: true, valide: false, lignes: [] }; clic("plan-ligne-neuve"); let f = feuille(); assert.doesNotMatch(f.split("Quel type de compte")[1].split("Combien")[0], /puce on/); assert.match(f, /value=""/);
   const noms = [...f.split('data-k="noms"')[1].split("</div>")[0].matchAll(/data-v="([^"]+)"/g)].map((x) => x[1]); assert.deepEqual(noms, [...noms].sort((a, b) => a.localeCompare(b, "fr"))); assert.ok(noms.length >= 10);
   clic("pl-nom", {}, { value: "Parts de ma boîte" }); clic("pl-ok", {}, null); assert.equal(M().plan.lignes.length, 0, "sans type de compte, rien n’est ajouté");
   clic("pl-env", { v: "cto" }); assert.match(feuille(), /Chez qui/); clic("pl-ok"); assert.deepEqual([M().plan.lignes[0].enveloppe, M().plan.lignes[0].plateforme], ["cto", ""]);
 });
 test("« Livret A » se range tout seul en livret, un choix de la personne n’est jamais défait", () => {
-  neuf(); M().plan = { montant: 20000, valide: false, lignes: [] }; clic("plan-ligne-neuve"); clic("pl-nom-mettre", { v: "Livret A" }); let f = feuille(); assert.match(f, /puce on" data-a="pl-env" data-v="livret"/); assert.doesNotMatch(f, /data-k="noms"/); clic("pl-ok"); assert.deepEqual([M().plan.lignes[0].enveloppe, M().plan.lignes[0].plateforme], ["livret", "Ma banque"]);
+  neuf(); M().plan = { montant: 20000, ecrit: true, valide: false, lignes: [] }; clic("plan-ligne-neuve"); clic("pl-nom-mettre", { v: "Livret A" }); let f = feuille(); assert.match(f, /puce on" data-a="pl-env" data-v="livret"/); assert.doesNotMatch(f, /data-k="noms"/); clic("pl-ok"); assert.deepEqual([M().plan.lignes[0].enveloppe, M().plan.lignes[0].plateforme], ["livret", "Ma banque"]);
   clic("plan-ligne-neuve"); clic("pl-env", { v: "assurance-vie" }); clic("pl-nom", {}, { value: "ETF Monde" }); clic("pl-ok"); assert.equal(M().plan.lignes[1].enveloppe, "assurance-vie");
 });
 test("le plafond se dit tout de suite, sous la ligne, sans rien bloquer", () => {
