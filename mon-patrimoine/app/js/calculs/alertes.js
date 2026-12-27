@@ -1,9 +1,10 @@
 // Les alertes de budget : un seuil par poste (80 % au départ), orange quand il est franchi, rouge quand le budget est dépassé. Montants en centimes.
-import { depenseVue, prevuVu, cleMois, joursRestants } from "./budget.js";
+import { compteDepuis, depenseVue, prevuVu, cleMois, joursRestants } from "./budget.js";
 export const SEUIL = 80, SEUILS = [50, 100];
 /** Le seuil d'un poste. 0 : la personne ne veut pas d'alerte avant le dépassement. */
 export const seuilDe = (d) => (d?.seuil === 0 ? 0 : Number.isInteger(d?.seuil) && d.seuil >= 10 && d.seuil <= 100 ? d.seuil : SEUIL);
-const niveauPour = (d, x) => { const b = prevuVu(d), s = seuilDe(d); return x > b ? "trop" : s && b > 0 && x * 100 >= b * s ? "seuil" : ""; };
+// Compté seulement depuis le 11 : au-dessus de cette part, mais pas du budget du mois, ce n'est pas encore un dépassement.
+const niveauPour = (d, x) => { const b = prevuVu(d), s = seuilDe(d), m = compteDepuis(d)?.mois; return x > b && m && x <= m ? (s ? "seuil" : "") : x > b ? "trop" : s && b > 0 && x * 100 >= b * s ? "seuil" : ""; };
 /** Où en est un poste : dépensé, reste, part du budget en %, niveau "" | "seuil" | "trop", et la couleur de la barre. */
 export function etatPoste(d) {
   const x = depenseVue(d), b = prevuVu(d), niveau = niveauPour(d, x);
@@ -17,7 +18,7 @@ export function franchi(d, op) {
 }
 /** Une phrase courte. eur : comment écrire un montant. jours : jours restants dans le mois, 0 si on ne sait pas. */
 export function phrase(d, eur, jours = 0) {
-  const e = etatPoste(d); if (e.niveau === "trop") return `${eur(-e.reste)} de trop`; if (!e.reste) return "Le budget est utilisé";
+  const e = etatPoste(d); if (e.niveau === "trop") return `${eur(-e.reste)} de trop`; if (e.reste < 0) return `Plus vite que prévu : ${eur(e.x)} depuis le ${compteDepuis(d)?.jour}`; if (!e.reste) return "Le budget est utilisé";
   return `${Math.floor(e.part)} % utilisés, reste ${eur(e.reste)}${jours > 1 ? ` pour ${jours} jours` : jours === 1 ? " pour aujourd’hui" : ""}`;
 }
 const objet = (x) => (x !== null && typeof x === "object" && !Array.isArray(x) ? x : {});

@@ -1,6 +1,6 @@
 import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe } from "../etat.js";
 import { comptesDuJour } from "../calculs/possede.js";
-import { jourReel, passeLundi, manquePour, pagesDe, pageDe, dansPage, manqueSur, somme, depense, depenseVue, prevuVu, partsVues, poserBudget, luAuMois, mettrePartMois, partagerMois, finDeMoisSeule, estPassee, marquer, dejaComptee, chargesEnRetard, rangerRetards, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, partager as partFixe, recevoirPartie, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes, soldeNote, virementsVus, dejaDedans } from "../calculs/budget.js";
+import { compteDepuis, jourReel, passeLundi, manquePour, pagesDe, pageDe, dansPage, manqueSur, somme, depense, depenseVue, prevuVu, partsVues, poserBudget, luAuMois, mettrePartMois, partagerMois, finDeMoisSeule, estPassee, marquer, dejaComptee, chargesEnRetard, rangerRetards, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, partager as partFixe, recevoirPartie, recevoirTout, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes, soldeNote, virementsVus, dejaDedans } from "../calculs/budget.js";
 import { changerDort, dormeurs, prochainMois, rythmeDit } from "../calculs/rythme.js";
 import { classeDe } from "../calculs/mouvements.js";
 import { rebaser, oublierQuestion, h, ico, eur, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel, dateCourte, confirmer, lireSolde, rangAnnuler } from "../ui.js";
@@ -8,6 +8,7 @@ import { parle } from "../pepite.js";
 import { IDEES, nomIcone } from "../contenu/classes.js";
 import { loyerDe, prochainLoyer } from "../calculs/rapporte.js";
 
+import { dejaCouvert } from "../calculs/semblables.js";
 export const INFO = {
   comptes: { nom: "Mes comptes", icone: "wallet", teinte: 1, phrase: "Combien il y a sur chaque compte courant, là, maintenant ? Regarde ta banque et recopie. Ensuite, dis-moi ce qui rentre." },
   charges: { nom: "Mes charges fixes", icone: "receipt", teinte: 7, phrase: "Tout ce qui part tout seul, chaque mois ou de temps en temps. Touche une idée pour l’ajouter, puis mets le montant." },
@@ -185,7 +186,8 @@ const deplier = (c) => { S.compte = c; S.plie = false; S.vus.add(c); };
 // Une charge ou un revenu peut exister sur chaque compte ; un poste de dépense est unique, on lui ajoute des comptes.
 const idees = (l, m, ou) => {
   const deja = new Set(m[l].filter((x) => m.comptes.length < 2 || (l === "depenses" ? !ou || comptesDe(x).includes(ou) : x.compte === ou)).map((x) => sans(x.nom)));
-  const L = [...(l === "depenses" && ou ? postes(m).map((d) => [d.nom, d.icone || "tag"]) : []), ...IDEES[l]].filter(([n], i, T) => !deja.has(sans(n)) && T.findIndex(([x]) => sans(x) === sans(n)) === i);
+  const noms = m[l].filter((x) => !x.fin).map((x) => x.nom); // « Tel » est déjà « Téléphone »
+  const L = [...(l === "depenses" && ou ? postes(m).map((d) => [d.nom, d.icone || "tag"]) : []), ...IDEES[l]].filter(([n], i, T) => !deja.has(sans(n)) && !(IDEES[l].some(([y]) => y === n) && dejaCouvert(n, noms)) && T.findIndex(([x]) => sans(x) === sans(n)) === i);
   const neuve = `<button class="puce neuve" data-k="+" data-a="ligne-neuve" data-l="${l}"${ou ? ` data-ou="${ou}"` : ""}>${ico("plus", 18)}${l === "depenses" ? "Créer ma catégorie" : "Autre chose"}</button>`;
   return `<div class="idees">${l === "depenses" ? neuve : ""}${L.map(([n, i]) => `<button class="puce" data-k="${h(n)}" data-a="idee" data-l="${l}" data-n="${h(n)}" data-i="${i}"${ou ? ` data-ou="${ou}"` : ""}>${ico(i, 18)}${h(n)}</button>`).join("")}${l === "depenses" ? "" : neuve}</div>`;
 };
@@ -224,7 +226,7 @@ function charges(m) {
   <div class="total"><span>Total de mes charges</span><b data-n="${somme(m.charges, (c) => c.montant)}"></b></div>`;
 }
 function depenses(m) {
-  const multi = m.comptes.length > 1, vue = multi ? S.vue : "poste", L = postes(m), divers = melange(m), C = comptesDepenses(m), deja = (d) => { const x = depenseVue(d); if (x <= 0) return ""; if (entame(m) || !prevuVu(d)) return `déjà ${eur(x)} dépensés`; const r = prevuVu(d) - x; return `déjà ${eur(x)} dépensés, ${r < 0 ? `${eur(-r)} de trop` : `reste ${eur(r)}`}`; }, noms = (L, k) => (L.length > 1 ? `${L.length} comptes` : h(compteNom(L[0], m))) + (k || "");
+  const multi = m.comptes.length > 1, vue = multi ? S.vue : "poste", L = postes(m), divers = melange(m), C = comptesDepenses(m), deja = (d) => { const x = depenseVue(d); if (x <= 0) return ""; if (entame(m) || !prevuVu(d)) return `déjà ${eur(x)} dépensés`; const r = prevuVu(d) - x, D = compteDepuis(d); return `déjà ${eur(x)} dépensés${D ? ` depuis le ${D.jour}` : ""}, ${r >= 0 ? `reste ${eur(r)}` : D && x <= D.mois ? "plus vite que prévu" : `${eur(-r)} de trop`}`; }, noms = (L, k) => (L.length > 1 ? `${L.length} comptes` : h(compteNom(L[0], m))) + (k || "");
   const parPoste = () => `${multi && L.length ? `<button class="vers" data-a="depenses-comptes">${pastille("wallet", 1, 40)}<span><small>Payées depuis</small><b>${divers ? "réglé poste par poste" : C.length === m.comptes.length ? "tous mes comptes" : C.map((c) => h(compteNom(c, m))).join(" et ")}</b></span>${ico("chevron-right", 20)}</button>` : ""}
   ${L.length ? `<div class="carte liste">${L.map((d) => { const n = comptesDe(d); return rang("depenses", d, 2, { plus: [multi && (divers || n.length > 1) ? noms(n) : "", deja(d), quand(d)].filter(Boolean).join(" · ") }); }).join("")}</div>` : `<p class="vide-texte">Aucun poste pour l’instant.</p>`}
   ${zero()}${gerer}<h2 class="h3">Ajouter un poste</h2>${idees("depenses", m)}`;
@@ -256,7 +258,7 @@ function rentrees(m) {
 const RP = { v: null, montant: null };
 function recuFeuille() {
   const r = M().revenus.find((x) => x.id === RP.v); if (!r) return feuille("Revenu supprimé", ""); const reste = (r.montant || 0) - (RP.montant || 0), deja = somme(M().revenus.filter((x) => x.partDe === r.id), (x) => x.montant);
-  return feuille(`${h(r.nom)} : reçu en partie`, `${montant("recu-montant", RP.montant, { gros: true, focus: true, d: { pos: 1 }, nom: "Montant reçu" })}<p class="aide">${deja ? `Déjà reçu : ${eur(deja)}. ` : ""}${reste > 0 ? `J’attends encore ${eur(reste)}.` : `C’est tout ce que tu attendais${reste < 0 ? `, et ${eur(-reste)} de plus` : ""}.`}</p>`, { pied: bouton("Enregistrer", "recu-ok", { icone: "check" }) });
+  return feuille(`${h(r.nom)} : reçu en partie`, `${montant("recu-montant", RP.montant, { gros: true, focus: true, d: { pos: 1 }, nom: "Montant reçu" })}<p class="aide">${deja ? `Déjà reçu : ${eur(deja)}. ` : ""}${reste > 0 ? `J’attends encore ${eur(reste)}.` : `C’est tout ce que tu attendais${reste < 0 ? `, et ${eur(-reste)} de plus` : ""}.`}</p>`, { pied: bouton(reste > 0 && RP.montant ? "Enregistrer, j’attends le reste" : "Enregistrer", "recu-ok", { icone: "check" }) + (reste > 0 && RP.montant ? bouton("C’est tout, rien d’autre n’arrive", "recu-ok", { cl: "creux", d: { o: 1 } }) : "") });
 }
 
 // --- comptes qui paient -----------------------------------------------------------
@@ -445,7 +447,7 @@ agir({
   "ligne-revient": (d) => { vibrer(8); maj(() => { const x = trouver(d.l, d.v), v = dAvant(d.l, x, M()), a = { ...x, montant: x.montant }, b = { ...x, montant: v }; if (d.o === "fois") { x.habituel = v; suivreLigne(E.mois, M().cle, d.l, a, b); } else { delete x.habituel; suivreLigne(E.mois, M().cle, d.l, b, a); } }); },
   "recu-partie": (d) => { Object.assign(RP, { v: d.v, montant: null }); ouvrir("recu", recuFeuille, { petite: true }); },
   "recu-montant": (d, el) => lu(el, (v) => { RP.montant = v === null ? null : Math.abs(v); rendre(); }),
-  "recu-ok": (d, el) => { if (!RP.montant) { secouer(el); return dire("Mets ce que tu as reçu.", { ton: "non" }); } const r = photo(); fermer("recu"); vibrer(); maj(() => { E.mois[E.courant] = recevoirPartie(M(), RP.v, RP.montant, id()); }); dire(`${eur(RP.montant)} reçus, c’est noté`, { annuler: r }); },
+  "recu-ok": (d, el) => { if (!RP.montant) { secouer(el); return dire("Mets ce que tu as reçu.", { ton: "non" }); } const r = photo(); fermer("recu"); vibrer(); maj(() => { E.mois[E.courant] = (d.o ? recevoirTout : recevoirPartie)(M(), RP.v, RP.montant, id()); }); dire(d.o ? `${eur(RP.montant)} reçus : je n’attends rien de plus` : `${eur(RP.montant)} reçus, c’est noté`, { annuler: r }); },
   "montant-sur": (d) => maj(() => { const x = trouver(d.l, d.v); x.sur = valeur(d.l, x); }),
   "revenu-etat": (d) => { vibrer(8); cocherLigne("revenus", d.v, d.o === "1"); },
   "deja-ok": (d) => { fermer("deja"); vibrer(); dit(DJ.l, (x) => x.id === DJ.v, true, d.o === "1"); },

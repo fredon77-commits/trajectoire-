@@ -312,6 +312,6 @@ function tenir(t, X, s, M, D) {
 export function ordre(t, X) {
   if (consigne(X.brut0)) return dire("Ma façon de répondre ne change pas, et je n’ai rien noté. Dis-moi ce que tu veux savoir ou noter, et je m’en occupe.");
   const faux = dateFausse(X.brut0, X.maintenant); if (faux) return { actions: [], question: { texte: `${faux.dit} C’est quel jour ?`, choix: [], attend: null }, trou: faux };
-  if (SOURCE.test(X.brut0)) return dire("Je réponds avec tes chiffres et avec les fiches de l’appli. Je n’ai pas de numéro d’article à te citer, et je préfère te le dire. Pour une règle, regarde sur service-public.fr ou impots.gouv.fr.");
+  if (SOURCE.test(X.brut0)) return dire("Je réponds avec tes chiffres et avec les fiches du site. Je n’ai pas de numéro d’article à te citer, et je préfère te le dire. Pour une règle, regarde sur service-public.fr ou impots.gouv.fr.");
   if (toutRepris(X.brut0)) return dire("D’accord, je ne touche à rien."); ranger(t, X); redites(t, X); for (const regle of [impossible, parts0, souhait, categorie, loyerRecu, proche, bienEtPret, sauf, pasEu, garder, retirer, rectifier, quantites, corriger, enPlusieurs, ...(X.liste ? [] : [calculer])]) { const r = regle(t, X); if (r) return r; } return null;
 }

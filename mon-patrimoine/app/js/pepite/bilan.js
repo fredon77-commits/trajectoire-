@@ -90,7 +90,7 @@ export function bilan(dit, E) {
   const complet = parcours() === "patrimoine", seulPat = d.patrimoine && !d.mois && complet, P = [];
   const veut = { mois: !seulPat, patrimoine: complet && (d.patrimoine || !d.mois) };
   let m = E.mois[E.courant]; if (d.nom && m && +m.cle.slice(5) !== d.nom) m = Object.values(E.mois).filter((x) => +x.cle.slice(5) === d.nom).sort((a, b) => (a.cle < b.cle ? 1 : -1))[0] || null;
-  if (d.nom && !m) return { texte: `Je n’ai rien pour ${NOMS[d.nom - 1]} : ce mois n’est pas dans l’appli.`, perso: true, action: ["aller", { v: "mois" }, "Voir mon mois"] };
+  if (d.nom && !m) return { texte: `Je n’ai rien pour ${NOMS[d.nom - 1]} : ce mois n’est pas sur le site.`, perso: true, action: ["aller", { v: "mois" }, "Voir mon mois"] };
   const bilanMois = m?.genere ? bilanDe(m) : null, depenses = bilanMois ? bilanMois.charges + bilanMois.budgets : 0;
   if (d.annee) P.push("Je n’ai pas encore de bilan sur l’année entière. Voilà où tu en es aujourd’hui.");
   if (veut.mois) P.push(m?.genere ? duMois(m, { ...E, courant: m.cle }) : pasPret(m));

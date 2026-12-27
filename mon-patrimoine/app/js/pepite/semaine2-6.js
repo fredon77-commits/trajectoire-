@@ -3,7 +3,7 @@
 // retouche(plan, phrase, E) -> ce qui remplace le plan juste avant de le montrer, ou null. Une date précise n'arrive qu'une fois.
 import { bilanDe, moisReel, moisNom, auj, compteNom, parcours } from "../etat.js";
 import { eur as ecrire } from "../ui.js";
-import { decaler, estPassee, depense, leJour, marquer, somme } from "../calculs/budget.js";
+import { decaler, estPassee, depense, leJour, marquer, prevuVu, somme } from "../calculs/budget.js";
 import { nu, propre, reconnaitre } from "./mots.js";
 import { montants } from "./nombres.js";
 import { trouverLignes, comptesLus, posteDe } from "./actions.js";
@@ -65,7 +65,7 @@ function siArret(s, phrase, E) {
 /* --- « et après Studio bleu ? » --- */
 const APRES = r(`^${DEB}(?:apres|une fois|quand(?! est ce)(?=.* (?:paie|paye|paiera|sera|aura)\\b)|avec) (?:que )?(?:(?:la|le|l|ma|mon) )?(?:(?:facture|paiement|virement|argent|arrivee) (?:de|d|du) )?${LE}${NOM}(?: (?:est|sera|m aura|aura|a|m a|paiera|paie|paye) ?(?:arrivee?|payee?|tombee?|passee?|la|verse)?)?(?: (?:combien|je peux(?: mettre)? combien(?: de cote)?|ca (?:fait|donne) (?:combien|quoi)))?$`), COTE = /\b(?:de cote|epargn\w*|economis\w*)\b/;
 /** Où en est une ligne : « 1 450 €, le 20, à venir ». */
-const ou = ({ l, x }) => (l === "depenses" ? `${eur(vaut({ l, x }))} prévus, ${eur(Math.max(0, (x.budget || 0) - depense(x)))} encore disponibles` : `${eur(x.montant || 0)}${x.jour ? `, ${leJour(x.jour)}` : ""}, ${estPassee(x) ? (l === "revenus" ? "déjà arrivé" : "déjà passé") : l === "revenus" ? "à venir" : "pas encore passé"}`);
+const ou = ({ l, x }) => (l === "depenses" ? `${eur(prevuVu(x))} prévus, ${eur(Math.max(0, (x.budget || 0) - depense(x)))} encore disponibles` : `${eur(x.montant || 0)}${x.jour ? `, ${leJour(x.jour)}` : ""}, ${estPassee(x) ? (l === "revenus" ? "déjà arrivé" : "déjà passé") : l === "revenus" ? "à venir" : "pas encore passé"}`);
 function apresLui(s, phrase, E, { lecture, vu }) {
   const x = APRES.exec(s), m = mois(E); if (!x || !m?.genere || montants(phrase).length) return null; const y = ligne(x[1], E, ["revenus", "charges"]); if (!y || !vaut(y)) return null; const b = bilanDe(m), la = estPassee(y.x), fin = `${cap(finMois(m))}, ${finira(b.finApres)}.`;
   if (m.cle >= moisReel() && lecture && ["soldes", "solde-jour"].includes(lecture.quoi) && !la && m.comptes.every((c) => Number.isFinite(c.solde))) { const t = somme(m.comptes, (c) => duJour(m).V[c.id]) + (y.l === "revenus" ? 1 : -1) * vaut(y); return dit(`Une fois ${sien(y.x)} ${y.l === "revenus" ? "arrivé" : "passé"}, ${eur(vaut(y))}, il y aurait ${eur(t)} sur ${m.comptes.length > 1 ? "tes comptes" : "ton compte"}, si rien d’autre ne bouge.`); }

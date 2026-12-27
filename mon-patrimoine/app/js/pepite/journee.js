@@ -2,7 +2,7 @@
 // journee(s, phrase, E) -> comme precise() : { texte }, { id }, { lit }, { actions, apres }, { question }, { relire }, ou null. s : la phrase sans accents ni ponctuation.
 // Aucune somme n'est inventée : tout vient de la phrase ou de ce qui est noté dans l'appli.
 import { bilanDe, parcours, auj, moisReel, moisNom } from "../etat.js";
-import { decaler, depense, estPassee, leJour, secours, somme } from "../calculs/budget.js";
+import { decaler, depense, estPassee, leJour, prevuVu, secours, somme } from "../calculs/budget.js";
 import { eur as ecrire, pluriel } from "../ui.js";
 import { trouverLignes, cleDuMois } from "./actions.js";
 import { montants } from "./nombres.js";
@@ -61,7 +61,7 @@ function chiffres(s, phrase, E, m) {
   // « Qu'est-ce que je pourrais couper dans mes dépenses ? »
   if (/\b(?:qu est ce que|quoi|ou|qu est ce qu|sur quoi)\b.*\b(?:couper|reduire|baisser|rogner|economiser|serrer|gratter|enlever|supprimer)\b/.test(s) && !/\b(?:appli\w*|donnees|frais bancaires|impots?|credit)\b/.test(s) && s.split(" ").length < 14) {
     const D = [...m.depenses].filter((d) => d.budget > 0 && !/loyer|sante|pharma/i.test(nu(d.nom))).sort((p, q) => q.budget - p.budget).slice(0, 3); if (!D.length) return null; const plaisir = D.find((d) => /resto|restaurant|sortie|loisir|shopping|cadeau|fast/i.test(nu(d.nom))) || D[0];
-    return dire(`Je ne sais pas ce qui compte pour toi, alors voici où il y a de la place : ${D.map((d) => `${d.nom} (${eur(d.budget)})`).join(", ")}. Baisser « ${plaisir.nom} » d’un quart te rendrait ${eur(Math.round(plaisir.budget / 400) * 100)} par mois.\n\nRegarde aussi tes abonnements et tes assurances : on coupe une fois, et ça dure toute l’année.`, { suites: ["faire-des-economies"] });
+    return dire(`Je ne sais pas ce qui compte pour toi, alors voici où il y a de la place : ${D.map((d) => `${d.nom} (${eur(prevuVu(d))})`).join(", ")}. Baisser « ${plaisir.nom} » d’un quart te rendrait ${eur(Math.round(prevuVu(plaisir) / 400) * 100)} par mois.\n\nRegarde aussi tes abonnements et tes assurances : on coupe une fois, et ça dure toute l’année.`, { suites: ["faire-des-economies"] });
   }
   // « Donne-moi le solde de mon compte joint » : le compte n'existe pas ici
   if ((x = /\b(?:solde|combien|montant|reste)\b.*\b(?:compte|livret) (joint|commun|pro|epargne|professionnel|secondaire)\b/.exec(s)) && !/\b(?:c est quoi|ouvrir|comment|faut|difference)\b/.test(s)) { const P = E.personnes.filter((p) => p.commun).map((p) => p.id), C = m.comptes.filter((c) => nu(c.nom).includes(x[1].slice(0, 3)) || (/joint|commun/.test(x[1]) && P.includes(c.personne))); if (!C.length) return dire(`Je n’ai pas de compte ${x[1]} dans ce que tu as noté. Ici, je vois : ${m.comptes.map((c) => `${c.nom} ${Number.isFinite(c.solde) ? eur(c.solde) : "sans solde"}`).join(", ")}.\n\nPour l’ajouter, dis-moi par exemple « ajoute un compte ${x[1]} avec 500 euros ».`); }

@@ -67,7 +67,7 @@ const DU_MOIS = new RegExp(`^${DEV}((?:c est (?:quoi|combien)|quels? (?:sont|est
 function duMois(s, E) {
   const x = DU_MOIS.exec(s); if (!x || (!x[1] && !x[4] && /^(?:revenu|charge|depense) /.test(s))) return null; x[2] += "s"; x[1] ||= x[4]; const n = MOIS.indexOf(x[3]), k = Object.keys(E.mois).filter((c) => +c.slice(5) === n + 1).sort().at(-1), beau = BEAUX[n]; if (k === E.courant) return { redit: { revenus: "Quels sont mes revenus ?", charges: "Quelles sont mes charges ?", depenses: "combien j’ai dépensé ce mois-ci ?" }[x[2]] }; const nue = { redit: `mes ${x[2].replace("depenses", "dépenses")} de ${beau}` };
   if (k || x[2] === "depenses") return x[1] ? nue : null; // les autres lecteurs savent lire un mois déjà vécu
-  return dire(`Je n’ai rien pour ${beau} : ce mois n’est pas ${n + 1 > +auj().slice(5, 7) || Object.keys(E.mois).sort()[0]?.slice(0, 4) === auj().slice(0, 4) ? "encore préparé" : "dans l’appli"}.`);
+  return dire(`Je n’ai rien pour ${beau} : ce mois n’est pas ${n + 1 > +auj().slice(5, 7) || Object.keys(E.mois).sort()[0]?.slice(0, 4) === auj().slice(0, 4) ? "encore préparé" : "sur le site"}.`);
 }
 const TOTAL = /^(\s*(?:(?:non|nan|en fait|oups)[\s,]+)*(?:les?|la|mon|ma|mes)\s+[^\d]{3,30}?\s+c['’]\s?[ée]tait\s+\d+(?:[.,]\d{1,2})?\s*(?:€|euros?)?)\s+(?:en tout|au total|les (?:deux|trois|2|3))[\s.!]*$/iu;
 const PASDEPENSE = /[\s,;]+(?:et\s+|mais\s+)?c['’]\s?est\s+pas\s+(?:une\s+)?(?:d[ée]penses?|en\s+plus|un\s+achat)[\s.!]*$/iu, PASENPLUS = /^\s*(?:(?:non|nan|mais)[\s,]+)*c['’]\s?est\s+pas\s+en\s+plus[\s,:]+(?=\p{L})/iu;

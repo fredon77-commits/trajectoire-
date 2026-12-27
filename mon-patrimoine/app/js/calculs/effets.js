@@ -7,7 +7,7 @@ import { plafondDe } from "./plafonds.js";
 import { positions, cleRef } from "./performance.js";
 import { compteur } from "./fiscal-crypto.js";
 import { gainsVentes, partCapital, tauxDe } from "./fiche.js";
-import { depense, bilan, decaler, estPassee, finDuMois, somme } from "./budget.js";
+import { depense, bilan, decaler, estPassee, finDuMois, prevuVu, somme } from "./budget.js";
 import { prudent } from "./epargne.js";
 import { mensualitesCochees, suivreCredits, moisCompte } from "./credits.js";
 import { FISCAL } from "../contenu/taux.js";
@@ -413,7 +413,7 @@ export function comparer(E, f, { jour = jourDe() } = {}) {
   const F = copie(E), cochees = mensualitesCochees(F); f(F); suivreCredits(F, cochees, jour); const L = [], k = E.mois?.[E.courant] ? E.courant : jour.slice(0, 7), m0 = E.mois?.[k], m1 = F.mois?.[k], b0 = moisVu(E, k), b1 = moisVu(F, k), mettre = (cle, nom, avant, apres, note = "") => { if (avant !== apres) L.push({ cle, nom, avant, apres, ecart: avant === null ? null : apres - avant, unite: "eur", note, estime: false }); };
   const total = (m, l, v = (x) => x.montant) => somme(m[l], v), fixe = (m, l) => somme(m[l].filter((x) => !x.unefois), (x) => x.suite?.champs?.montant ?? x.montant), sorti = (m) => total(m, "depenses", depense); // le même « déjà dépensé » que la page : une dépense d’avant le budget n’y compte pas
   if (m0 && m1) {
-    mettre("charges", "Tes charges du mois", total(m0, "charges"), total(m1, "charges")); mettre("revenusMois", "Tes revenus du mois", total(m0, "revenus"), total(m1, "revenus")); mettre("budgets", "Tes budgets du mois", total(m0, "depenses", (x) => x.budget), total(m1, "depenses", (x) => x.budget)); mettre("depense", "Déjà dépensé", sorti(m0), sorti(m1));
+    mettre("charges", "Tes charges du mois", total(m0, "charges"), total(m1, "charges")); mettre("revenusMois", "Tes revenus du mois", total(m0, "revenus"), total(m1, "revenus")); mettre("budgets", "Tes budgets du mois", total(m0, "depenses", prevuVu), total(m1, "depenses", prevuVu)); mettre("depense", "Déjà dépensé", sorti(m0), sorti(m1));
     if (b0 && b1) { mettre("finMois", "Fin de mois", b0.finApres, b1.finApres); if (E.parcours !== "budget") mettre("epargne", "Reste à mettre de côté", b0.resteAPlacer, b1.resteAPlacer); }
     // Seules les charges se disent sur un an : elles tombent tous les mois. Un salaire, une prime ou une aide ne se multiplient pas par douze.
     const an = 12 * (fixe(m0, "charges") - fixe(m1, "charges")); if (an && total(m0, "revenus") === total(m1, "revenus")) mettre("an", an > 0 ? "En plus sur un an" : "En moins sur un an", null, Math.abs(an));

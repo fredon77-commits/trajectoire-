@@ -8,7 +8,7 @@ import { natif } from "../services/natif.js";
 import { enregistrer as fichier, copier } from "../services/fichiers.js";
 import { h, ico, agir, bouton, ouvrir, fermer, feuille, rendre, dire, vibrer, secouer, inter, segments, pastille, nav } from "../ui.js";
 import { pave, champSecret, champSix, nomCache, forceVue, rate, duree, verrouiller } from "./verrou.js";
-// « Protéger mon appli » : mot de passe ou code, empreinte, double authentification, codes de secours. Tout est facultatif et reste sur le téléphone.
+// « Protéger Mon Cap » : mot de passe ou code, empreinte, double authentification, codes de secours. Tout est facultatif et reste sur le téléphone.
 // La page (proteger) et la ligne de Plus (ligneProteger).
 
 const JOURS = [[0, "Chaque fois"], [1, "1 jour"], [7, "7 jours"], [30, "30 jours"]], DELAIS = [[0, "Tout de suite"], [60, "1 min"], [300, "5 min"]];
@@ -16,7 +16,7 @@ const estMdp = () => Code.genre() === "mdp", leSien = () => (estMdp() ? "ton mot
 const MOTS = () => [E.prenom, ...E.personnes.map((p) => p.nom)].filter((x) => typeof x === "string" && x.length > 2);
 
 /* --- la ligne de Plus --- */
-export const ligneProteger = (rang) => rang(Code.actif() ? "shield-check" : "shield", 3, "Protéger mon appli", Code.actif() ? [estMdp() ? "Mot de passe" : "Code à 4 chiffres", Code.empreintePosee() && "empreinte", Code.double() && "double code"].filter(Boolean).join(", ") : natif() ? "Mot de passe, empreinte, double code" : "Mot de passe, double code", "aller", 'data-v="proteger"');
+export const ligneProteger = (rang) => rang(Code.actif() ? "shield-check" : "shield", 3, "Protéger Mon Cap", Code.actif() ? [estMdp() ? "Mot de passe" : "Code à 4 chiffres", Code.empreintePosee() && "empreinte", Code.double() && "double code"].filter(Boolean).join(", ") : natif() ? "Mot de passe, empreinte, double code" : "Mot de passe, double code", "aller", 'data-v="proteger"');
 
 /* --- la page --- */
 let vuEmpreinte = false;
@@ -29,16 +29,16 @@ function empreinteVue() {
 }
 export function proteger() {
   if (!vuEmpreinte) { vuEmpreinte = true; Empreinte.regarder().then(rendre); }
-  const tete = (p) => `<section class="page-cx"><h1>Protéger mon appli</h1><p class="doux">${p}</p>`;
+  const tete = (p) => `<section class="page-cx"><h1>Protéger Mon Cap</h1><p class="doux">${p}</p>`;
   if (!Code.possible()) return `${tete("Ce navigateur ne permet pas de poser un mot de passe. Essaie avec Chrome, Firefox ou Safari.")}</section>`;
   if (!Code.actif()) return `${tete("Choisis ce qu’il faudra taper pour ouvrir Mon Cap. C’est facultatif, et tu peux changer d’avis.")}${choixVue()}<p class="aide">${ico("info", 16)} Tu pourras ensuite ajouter ${natif() ? "ton empreinte et " : ""}une double authentification.</p>${OUBLI()}</section>`;
   const d = Code.double(), n = Code.codesRestants(), m = estMdp();
   return `${tete("Tout se passe sur cet appareil. Mon Cap n’a pas de compte en ligne.")}
   <div class="carte constat ok">${ico("shield-check", 22)}<div><b>${m ? "Protégé par ton mot de passe" : "Protégé par ton code"}</b><p>${m ? "Tes chiffres et tes conversations avec Pépite sont chiffrés ici. Tes sauvegardes, elles, ne le sont pas : range-les en lieu sûr." : "Il protège des regards. Pour que tes chiffres soient aussi chiffrés, passe à un mot de passe."}</p></div></div>
   ${d && !n ? `<div class="carte constat alerte">${ico("triangle-alert", 22)}<div><b>Tu n’as pas de code de secours</b><p>Si tu perds ton appli d’authentification, tu ne pourras plus entrer.</p></div></div>` : ""}
-  <div class="carte rangs">${m ? "" : rang("key-round", 3, "Passer à un mot de passe", "Conseillé : tes chiffres seront chiffrés", "cx-vers-mdp")}${rang(m ? "key-round" : "lock", 1, m ? "Changer mon mot de passe" : "Changer mon code", "On te demande d’abord l’actuel", "cx-changer")}${rang("scroll-text", 4, "Mes codes de secours", n ? `Il t’en reste ${n}. Tu peux en faire de nouveaux` : `Aucun. Ils ouvrent l’appli si tu oublies ${leSien()}`, "cx-codes")}</div>
+  <div class="carte rangs">${m ? "" : rang("key-round", 3, "Passer à un mot de passe", "Conseillé : tes chiffres seront chiffrés", "cx-vers-mdp")}${rang(m ? "key-round" : "lock", 1, m ? "Changer mon mot de passe" : "Changer mon code", "On te demande d’abord l’actuel", "cx-changer")}${rang("scroll-text", 4, "Mes codes de secours", n ? `Il t’en reste ${n}. Tu peux en faire de nouveaux` : `Aucun. Ils ouvrent le site si tu oublies ${leSien()}`, "cx-codes")}</div>
   <div class="carte reglages">${empreinteVue()}${inter("cx-double", !!d, "Double authentification", { aide: d ? "Un code à 6 chiffres est demandé en plus" : `Un code à 6 chiffres, en plus de ${leSien()}` })}${d ? `<div class="champ"><span class="et">Demander le code à 6 chiffres</span>${segments("cx-tous", JOURS, d.tous, { nom: "Demander le code à 6 chiffres" })}</div>` : ""}</div>
-  <div class="carte reglages"><div class="champ"><span class="et">Quand je quitte l’appli, la verrouiller</span>${segments("cx-delai", DELAIS, Code.delai(), { nom: "Verrouiller après" })}<small>À chaque ouverture, ${leSien()} est toujours demandé${Code.empreintePosee() ? ", ou ton empreinte" : ""}.</small></div></div>
+  <div class="carte reglages"><div class="champ"><span class="et">Quand je quitte le site, le verrouiller</span>${segments("cx-delai", DELAIS, Code.delai(), { nom: "Verrouiller après" })}<small>À chaque ouverture, ${leSien()} est toujours demandé${Code.empreintePosee() ? ", ou ton empreinte" : ""}.</small></div></div>
   ${bouton("Verrouiller maintenant", "cx-verrouiller", { icone: "lock" })}${bouton("Retirer la protection", "cx-retirer", { cl: "creux", icone: "lock-open" })}${OUBLI()}</section>`;
 }
 
@@ -55,7 +55,7 @@ const VUES = {
   code: () => feuille(F.premier ? "Encore une fois" : "Choisis un code", `<div class="v-code"><p class="doux">${F.premier ? "Retape le même code." : "4 chiffres, demandés à l’ouverture. C’est une protection contre les regards, pas un coffre-fort."}</p>${pave(F.code, F.mot, "cx")}</div>`),
   codes: () => feuille("Tes codes de secours", `<p class="doux">Chaque code sert une seule fois, si tu oublies ${leSien()}${Code.double() || F.secret ? " ou si tu perds ton appli d’authentification" : ""}. <b>Ils ne s’afficheront plus.</b> Garde-les ailleurs que sur cet appareil.</p><ol class="cx-codes">${F.codes.map((c) => `<li>${c}</li>`).join("")}</ol><div class="duo">${bouton("Enregistrer", "cx-codes-fichier", { cl: "creux", icone: "download" })}${bouton("Copier", "cx-codes-copier", { cl: "creux", icone: "copy" })}</div>${mot()}`, { pied: bouton(F.calcul ? "Un instant…" : "C’est fait, je les ai gardés", "cx-codes-ok", { off: F.calcul }) }),
   empreinte: () => feuille("Ouvrir avec ton empreinte ?", `<div class="cx-doigt">${ico("fingerprint", 72)}</div><p class="doux">Plus rapide que ${leSien()}, qui marchera toujours. Si quelqu’un ajoute une empreinte à cet appareil, celle-ci est coupée.</p>${mot()}`, { pied: bouton("Oui, l’activer", "cx-empreinte-oui", { icone: "fingerprint", off: F.calcul }) + bouton("Plus tard", "fermer", { cl: "creux" }) }),
-  double: () => feuille("Double authentification", `<p class="doux">En plus de ${leSien()}, un code qui change toutes les 30 secondes. Mon Cap n’a pas de compte en ligne : ce code protège l’ouverture de l’appli sur cet appareil. C’est plus sûr si ton appli d’authentification est sur un autre appareil.</p>
+  double: () => feuille("Double authentification", `<p class="doux">En plus de ${leSien()}, un code qui change toutes les 30 secondes. Mon Cap n’a pas de compte en ligne : ce code protège l’ouverture du site sur cet appareil. C’est plus sûr si ton appli d’authentification est sur un autre appareil.</p>
     <h3>1. Ajoute Mon Cap</h3><p class="doux">Dans une appli d’authentification, par exemple Google Authenticator.</p><a class="btn creux large" href="${h(Totp.adresse(F.secret))}">${ico("external-link", 20)}<span>Ouvrir mon appli d’authentification</span></a><p class="aide">${ico("info", 16)} Rien ne s’ouvre ? Installe d’abord une de ces applis sur cet appareil.</p><p class="doux">Si elle est sur un autre appareil, scanne ce dessin avec elle :</p>${qr(Totp.adresse(F.secret), "QR code à scanner avec ton appli d’authentification")}
     <button class="adresse cx-cle" data-a="cx-cle" aria-label="Copier la clé">${ico("copy", 20)}<span><small>Ou recopie cette clé</small><b>${Totp.parQuatre(F.secret)}</b></span></button>
     <h3>2. Tape le code qu’elle affiche</h3>${forme(champSix("cx-texte", F.texte), "Activer")}`),

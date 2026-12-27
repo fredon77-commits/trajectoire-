@@ -27,7 +27,7 @@ export function abonnement() {
   ${demo()}${atouts()}
   <div class="carte constat alerte">${ico("info", 22)}<div><b>Version d’essai : abonnement simulé</b><p>Aucun paiement n’est demandé ici.</p></div></div>
   <p class="petites-lignes">Pas de période d’essai : la démo est là pour ça. À l’année, rien ne se renouvelle tout seul. Au mois, tu résilies quand tu veux, et l’accès reste ouvert jusqu’à la fin de la période payée.</p>
-  <p class="bientot">${ico("info", 18)}<span><b>À savoir avant de payer</b> : l’appli ne se connecte pas à ta banque et ne va pas chercher les cours. Tu saisis tes montants, ou tu importes tes relevés.</span></p>
+  <p class="bientot">${ico("info", 18)}<span><b>À savoir avant de payer</b> : le site ne se connecte pas à ta banque et ne va pas chercher les cours. Tu saisis tes montants, ou tu importes tes relevés.</span></p>
   <div class="liens">${legal("conditions")}${legal("confidentialite")}</div>
   <div class="collant abo-achat"><p>${S.base === "annuel" ? `${prix("annuel")} pour un an, payé une fois. Rien ne se renouvelle tout seul.` : `${prix("mensuel")} par mois, renouvelé chaque mois. Tu résilies quand tu veux.`}</p>${bouton(S.cours ? "Un instant…" : `Simuler : ${prix(S.base)} ${par}`, "abo-acheter", { off: S.cours, icone: "lock-open" })}</div></section>`;
 }

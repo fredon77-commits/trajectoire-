@@ -11,8 +11,8 @@ import { motDeFinance } from "./lexique.js";
 
 /** La phrase type, la même partout. Le parcours budget ne parle jamais d'épargne ni de patrimoine. */
 export const PHRASE_SUJET = {
-  budget: "Je ne suis pas habilitée à répondre à ce sujet : je m’occupe uniquement de tes finances. Une question sur ton budget ou sur l’appli ? Je suis là !",
-  defaut: "Je ne suis pas habilitée à répondre à ce sujet : je m’occupe uniquement de finance. Budget, épargne, impôts, patrimoine ou aide dans l’appli : pose-moi ta question !",
+  budget: "Je ne suis pas habilitée à répondre à ce sujet : je m’occupe uniquement de tes finances. Une question sur ton budget ou sur le site ? Je suis là !",
+  defaut: "Je ne suis pas habilitée à répondre à ce sujet : je m’occupe uniquement de finance. Budget, épargne, impôts, patrimoine ou aide sur le site : pose-moi ta question !",
 };
 /** Vrai si un texte contient la phrase type, écrite par l'appli ou par le serveur : le lien « Besoin de parler à quelqu'un ? » va toujours avec. */
 /** « C'est quoi un zorglub ? » : ni refusé, ni deviné. Le mot manque peut-être au dictionnaire. */

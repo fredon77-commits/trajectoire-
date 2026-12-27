@@ -50,7 +50,7 @@ const aides = (s) => (AIDES.test(s) && QUAND.test(s) && !/\b(?:rentree|chomage|p
 
 /* --- ce qui se reconnaît d'un trait, et qu'elle ne devine jamais --- */
 const ORDRE = /\b(?:stop ?loss|take ?profit|stop suiveur|ordre (?:limite|stop|a cours limite))\b/, POSE = /\b(?:met[sz]?|mettre|pose\w*|place\w*|passe\w*|programme\w*|active\w*)\b/;
-const BOUGE = "Un chiffre bouge quand ce qui est noté bouge : une dépense, un revenu, une charge qui passe ou un solde corrigé. Je ne peux pas comparer deux moments de l’appli. Dis-moi de quel chiffre tu parles, par exemple « mon reste du mois », et je te montre comment il est calculé.", BOUGE_PLUS = { essais: ["Combien il me reste ?", "Pourquoi ton chiffre ne colle pas avec ma banque ?"] };
+const BOUGE = "Un chiffre bouge quand ce qui est noté bouge : une dépense, un revenu, une charge qui passe ou un solde corrigé. Je ne peux pas comparer deux moments du site. Dis-moi de quel chiffre tu parles, par exemple « mon reste du mois », et je te montre comment il est calculé.", BOUGE_PLUS = { essais: ["Combien il me reste ?", "Pourquoi ton chiffre ne colle pas avec ma banque ?"] };
 function refuse(s, phrase) {
   if (ORDRE.test(s) && POSE.test(s) && !/\b(?:comment|c est quoi|faut il|dois|conseil\w*|sert|bien de)\b/.test(s)) return { impossible: "courtier" };
   // « J'aurais combien si j'avais mis 1000 sur Apple en 2005 ? » : elle n'a pas les cours d'avant.

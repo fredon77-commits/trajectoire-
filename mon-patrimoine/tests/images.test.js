@@ -34,7 +34,7 @@ test("deux captures d’un courtier : un seul compte, le bon, chaque ligne une f
 });
 test("le même placement dans deux captures : compté une fois si c’est le même montant, deux fois si les montants n’ont rien à voir", async () => {
   const deux = async (a, b) => { poser([courtier(null, [["Bitcoin", a, "1,00%"], ["Ethereum", "300,00 €", "2,00%"]], { titre: "Mes cryptos" }), courtier(null, [["Bitcoin", b, "1,00%"], ["Exemple Monde ETF", "90,00 €", "2,00%"]], { titre: "Portefeuille" })]); monde("simple", "patrimoine"); E().actifs = []; partir("portefeuille"); await donner([F("a.jpg"), F("b.jpg", 1)]); return dit(); };
-  const un = await deux("645,99 €", "645,99 €"), autre = await deux("645,99 €", "1034,12 €"); assert.match(un, /645,99 €/); assert.match(un, /1 035,99 €/, "Bitcoin une seule fois"); assert.doesNotMatch(autre, /Déjà lue dans/); assert.match(autre, /Total 4 placements dans 2 documents 2 070,11 €/);
+  const un = await deux("645,99 €", "645,99 €"), autre = await deux("645,99 €", "1034,12 €"); assert.match(un, /645,99 €/); assert.match(un, /1 035,99 €/, "Bitcoin une seule fois"); assert.doesNotMatch(autre, /Déjà lue dans/); assert.match(autre, /Total de ces lignes 4 placements dans 2 documents 2 070,11 €/);
 });
 test("un titre connu n’a pas de question à poser : le catalogue donne son type, jamais un code ni un prix", async () => {
   await Catalogue.ouvrir(null, async (n) => readFileSync(new URL(`../app/donnees/${n}.txt`, import.meta.url), "utf8")); poser([courtier(null, [["LVMH", "402,10 €", "-9,85%"], ["Air Liquide", "318,66 €", "4,02%"], ["Amazon", "1210,00 €", "2,60%"], ["Zzyx Inconnue", "10,00 €", "1,00%"]])]);

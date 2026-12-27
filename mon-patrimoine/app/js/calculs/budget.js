@@ -13,9 +13,11 @@ export const somme = (liste, f = (x) => x) => liste.reduce((t, x) => t + (f(x) |
 export const depense = (enveloppe) => somme((enveloppe.ops || []).filter((o) => !o.avant), (o) => o.montant);
 
 // Ce qui se montre : tout ce qui est noté dans le poste, et le prévu qui va avec. Un budget rempli en cours de mois dit ce qui reste à dépenser : ce qui était déjà parti s'ajoute donc des deux côtés, et le reste ne bouge pas.
-const dejaParti = (d) => Math.max(0, somme((d.ops || []).filter((o) => o.avant), (o) => o.montant));
-export const depenseVue = (d) => depense(d) + dejaParti(d);
-export const prevuVu = (d) => (Number.isFinite(d.mois) && !d.prorata && dejaParti(d) > 0 ? d.mois : (d.budget || 0) + dejaParti(d));
+// Compté à partir d'un jour (prorata), le budget ne parle que des jours d'après : ce qui est noté d'avant se dit à part (partiAvant), sinon la somme ne ressemble plus à rien.
+const dejaParti = (d) => Math.max(0, somme((d.ops || []).filter((o) => o.avant), (o) => o.montant)), aMontrer = (d) => (d.prorata ? 0 : dejaParti(d));
+export const partiAvant = (d) => (d.prorata ? dejaParti(d) : 0);
+export const depenseVue = (d) => depense(d) + aMontrer(d);
+export const prevuVu = (d) => (Number.isFinite(d.mois) && !d.prorata && dejaParti(d) > 0 ? d.mois : (d.budget || 0) + aMontrer(d));
 
 // Chaque dépense notée sait si elle est déjà dans le solde saisi (o.inclus).
 export const dejaSorti = (enveloppe) => somme((enveloppe.ops || []).filter((o) => o.inclus && !o.avant), (o) => o.montant);
@@ -70,7 +72,7 @@ export function mettreReste(D, v, c) {
 //   prorata : le jour où il a été dit sans que rien ne montre ce qui était déjà parti : budget est alors la part des jours qui restent.
 const avantDe = (d) => { const F = {}; for (const o of d.ops || []) if (o.avant) { const c = o.compte ?? d.compte; F[c] = (F[c] || 0) + (o.montant || 0); } return F; };
 /** La part de chaque compte dans ce qui se montre : elles font ensemble prevuVu(d). */
-export function partsVues(d) { const L = comptesDe(d), P = partsDe(d), A = avantDe(d), W = L.map((c) => Math.max(0, P[c] + (A[c] || 0))), R = repartir(prevuVu(d), W); return Object.fromEntries(L.map((c, i) => [c, R[i]])); }
+export function partsVues(d) { const L = comptesDe(d), P = partsDe(d), A = d.prorata ? {} : avantDe(d), W = L.map((c) => Math.max(0, P[c] + (A[c] || 0))), R = repartir(prevuVu(d), W); return Object.fromEntries(L.map((c, i) => [c, R[i]])); }
 // T : ce que chaque compte prend du mois entier, dans l'ordre de comptesDe.
 function poserMois(D, T) {
   const d = sansMois(D), L = comptesDe(d), A = avantDe(d), mois = somme(T), budget = Math.max(0, mois - dejaParti(d));
@@ -86,13 +88,21 @@ export const luAuMois = (d) => prevuVu(d) !== (d.budget || 0) || (Number.isFinit
 export const poserBudget = (d, v) => (luAuMois(d) ? mettreMois(d, v) : mettreBudget(d, v));
 /** La part d'un compte change, les autres prennent la différence : le total ne bouge que si elle le dépasse. */
 export function partagerMois(d, c, v) { const P = partsVues(d), L = comptesDe(d), T = prevuVu(d); if (L.length < 2 || !T) return mettrePartMois(d, c, v); const x = v || 0, A = L.filter((k) => k !== c), W = A.map((k) => P[k]), R = repartir(Math.max(0, T - x), somme(W) ? W : A.map(() => 0)); return poserMois(d, L.map((k) => (k === c ? x : R[A.indexOf(k)]))); }
-/** Un budget dit « par mois », posé dans ce mois-ci. Mois rempli dès le début : tel quel. En cours de route : moins ce qui est déjà parti, ou la part des jours qui restent quand rien ne le dit. */
+/** Le budget dit pour un mois entier, celui que la personne a en tête : 400, même quand le mois n'en compte que la fin. */
+export const auMois = (d) => compteDepuis(d)?.mois ?? prevuVu(d);
+/** « Avant le 18, j'avais déjà dépensé 120 € » : le budget se compte alors sur le mois entier, sans rien deviner. montant : tout ce qui était parti, ce qui est déjà noté compris. */
+export function direAvant(mois, d, montant, neuf) {
+  if (!compteDepuis(d)) return d; const jour = +d.prorata.slice(8), plus = Math.max(0, (montant || 0) - dejaParti(d)), date = `${mois.cle}-${String(Math.max(1, jour - 1)).padStart(2, "0")}`;
+  return mettreMois({ ...d, ops: [...(d.ops || []), ...(plus ? [{ id: neuf, montant: plus, date, note: `Avant le ${jour}`, avant: true, inclus: true }] : [])] }, d.mois);
+}
+/** Un budget dit « par mois », posé dans ce mois-ci. Mois rempli dès le début, ou poste repris du mois d'avant : tel quel. En cours de route : moins ce qu'un relevé montre déjà parti, sinon la part des jours comptés, toujours depuis le même jour. */
 export function budgetDuMois(mois, d, v, jour = new Date()) {
   if (v === null || mois.cle !== cleMois(jour) || !(entame(mois, jour) || typeof mois.partiel === "string")) return mettreBudget(d, v);
-  if (mois.etapes?.depenses && !mois.partiel && d.budget > 0 && !d.ops?.length) return mettreBudget(d, v); // validé au début du mois : c'était déjà un mois entier
-  if (d.prorata && !mois.releves?.length && !(d.ops || []).some((o) => o.avant || o.sig)) { const n = 1 + +finDuMois(mois.cle).slice(8), part = Math.round((v * (n - +d.prorata.slice(8))) / (n - 1) / 100) * 100; return { ...mettreBudget(d, part), mois: v, prorata: d.prorata }; } // déjà dit en cours de mois : le même jour sert de départ, ce qui a été noté depuis en fait partie
-  if (d.ops?.length || mois.releves?.length || mois.depenses.some((x) => x.ops?.some((o) => o.avant || o.sig))) return mettreMois(d, v);
-  const n = joursRestants(mois.cle, jour), total = +finDuMois(mois.cle).slice(8); return { ...mettreBudget(d, Math.round((v * n) / total / 100) * 100), mois: v, prorata: dateIso(jour) };
+  if (!mois.partiel && d.budget > 0 && !d.prorata && !d.ops?.length && (mois.etapes?.depenses || mois.reprise)) return mettreBudget(d, v); // validé au début du mois, ou repris du mois d'avant : le chiffre qu'il remplace comptait déjà en entier
+  // Un relevé dit ce qui est parti. Une dépense notée à la main pour un jour d'avant, non : il peut y en avoir d'autres.
+  if (mois.releves?.length || mois.depenses.some((x) => x.ops?.some((o) => o.sig))) return mettreMois(d, v); if (!d.prorata && Number.isFinite(d.mois)) return mettreMois(d, v); // elle a dit elle-même ce qui était parti
+  const debut = d.prorata || (typeof mois.partiel === "string" && mois.partiel.slice(0, 7) === mois.cle ? mois.partiel : dateIso(jour)), n = +finDuMois(mois.cle).slice(8), part = Math.round((v * (n + 1 - +debut.slice(8))) / n / 100) * 100;
+  return { ...mettreBudget(d, part), mois: v, prorata: debut }; // toujours le même jour de départ : ce qui a été noté depuis en fait partie
 }
 /** Une dépense retrouvée après coup ne s'ajoute pas au budget du mois : elle en fait partie. Rend le même mois si rien ne bouge. */
 export function suivreBudgets(mois) {
@@ -133,7 +143,9 @@ export function dejaDedans(m, compte, jour) {
 const cloture = (c, mois) => !!c?.soldeLe && c.soldeLe >= finDuMois(mois.cle) && dateIso(new Date()) > c.soldeLe;
 // Le solde du dernier jour dit la vérité : ce qui n'était pas passé ce jour-là ne compte plus dans ce mois. Une charge reportée au mois d'après (reporte) non plus.
 export const soldeDeFin = (mois, x) => cloture(mois.comptes.find((c) => c.id === x.compte) || mois.comptes[0], mois);
-const compteIci = (mois, x, fini) => !x.reporte && (!fini || estPassee(x) || !soldeDeFin(mois, x));
+// Un mois fini, et un relevé qui va plus loin que la date de la ligne sans la montrer : la banque ne l'a jamais vue passer, le solde de ce relevé est déjà le bon.
+const jamaisVue = (mois, x) => { const c = mois.comptes.find((y) => y.id === x.compte) || mois.comptes[0]; return (mois.releves || []).some((r) => r.au && (r.compte ?? mois.comptes[0]?.id) === c?.id && c.soldeLe >= r.au && +r.au.slice(8) >= Math.min(jourReel(mois.cle, x.jour || 31), +finDuMois(mois.cle).slice(8) - (x.jour ? 0 : 3))); };
+const compteIci = (mois, x, fini) => !x.reporte && (!fini || estPassee(x) || !(soldeDeFin(mois, x) || jamaisVue(mois, x)));
 export function dejaDansSolde(mois, compte, date) {
   const c = mois.comptes.find((x) => x.id === compte) || mois.comptes[0]; if (!c?.soldeLe || !Number.isFinite(c.solde) || !date) return false;
   return date < c.soldeLe || (date === c.soldeLe && (cloture(c, mois) ? true : null));
@@ -347,7 +359,9 @@ export function noterAilleurs(mois, poste, op, fini = false) {
 }
 export const finDuMois = (cle) => { const [a, m] = cle.split("-").map(Number); return `${cle}-${new Date(a, m, 0).getDate()}`; };
 // Un mois fini est sûr quand ses soldes ont été recopiés à la fin, et que tout ce qui devait passer est passé. Sinon son reste n'est qu'un calcul.
-export const finSure = (mois) => mois.comptes.length > 0 && mois.comptes.every((c) => Number.isFinite(c.solde) && c.soldeLe >= finDuMois(mois.cle));
+// Le solde d'un relevé des trois derniers jours vaut celui du dernier : la banque n'a rien eu d'autre à montrer.
+const relevePlein = (mois, c) => (mois.releves || []).some((r) => r.au && (r.compte ?? mois.comptes[0]?.id) === c.id && r.au === c.soldeLe && +r.au.slice(8) >= +finDuMois(mois.cle).slice(8) - 3);
+export const finSure = (mois) => mois.comptes.length > 0 && mois.comptes.every((c) => Number.isFinite(c.solde) && (c.soldeLe >= finDuMois(mois.cle) || relevePlein(mois, c)));
 // Ce qui était prévu et n'a jamais été noté. Une fois le mois fini, le bilan le compte comme jamais dépensé.
 export const pasNote = (mois) => somme(mois.depenses, (d) => Math.max(0, (d.budget || 0) - depense(d)));
 export const parJour = (b, cle, jour) => { const j = joursRestants(cle, jour); return j ? Math.floor(Math.min(b.resteBudgets, Math.max(0, b.sansDepenser ?? b.resteBudgets)) / j) : 0; };
@@ -485,8 +499,14 @@ export function rangerEcart(mois, R, compte, noter) {
 }
 // L'inverse : de l'argent est arrivé sans être noté. quoi : « partie:<id> », une partie d'un revenu attendu, qui l'est d'autant moins ; « epargne », repris d'un livret ; « autre », une rentrée à part, pour ce mois seulement. Le nouveau solde le contient déjà.
 export function rangerArrivee(mois, { trop, compte }, quoi, neuf, jour) {
-  if (!(trop > 0) || !quoi) return mois; if (quoi.startsWith("partie:")) return recevoirPartie(mois, quoi.slice(7), trop, neuf, "inclus"); if (!["epargne", "autre"].includes(quoi)) return mois;
+  if (!(trop > 0) || !quoi) return mois; if (quoi.startsWith("partie:")) return recevoirPartie(mois, quoi.slice(7), trop, neuf, "inclus"); if (quoi.startsWith("tout:")) return recevoirTout(mois, quoi.slice(5), trop, neuf, "inclus"); if (!["epargne", "autre"].includes(quoi)) return mois;
   return { ...mois, revenus: [...mois.revenus, { id: neuf, ...(quoi === "epargne" ? { nom: "Argent repris", icone: "piggy-bank", repris: true } : { nom: "Autre argent reçu", icone: "banknote" }), montant: trop, compte: compte ?? mois.comptes[0]?.id, etat: "inclus", unefois: true, ...(jour ? { jour } : {}) }] };
+}
+/** Cette paye est plus petite que prévu, et rien d'autre n'arrivera : ce qui est reçu est tout. Le mois d'après reprend le montant prévu. */
+export function recevoirTout(mois, id, montant, neuf, etat = mois.genere ? "passe" : "inclus") {
+  const r = mois.revenus.find((x) => x.id === id); if (!r || estPassee(r) || !(montant > 0)) return mois; const prevu = r.prevu ?? r.montant ?? 0;
+  if (!mois.revenus.some((x) => x.partDe === id)) return { ...mois, revenus: mois.revenus.map((x) => (x === r ? { ...marquer(mois, x, true), etat, montant, ...(montant === prevu ? {} : { prevu }) } : x)) };
+  const m = recevoirPartie(mois, id, montant, neuf, etat); return { ...m, revenus: m.revenus.map((x) => (x.id === id ? { ...x, montant: 0, prevu, etat } : x)) };
 }
 // Les lignes, en plus petit nombre, dont la somme fait exactement ce total. null si aucune, ou s'il y a trop de lignes pour que ce soit un indice.
 function combinaison(L, total) {

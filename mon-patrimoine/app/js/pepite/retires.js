@@ -4,8 +4,8 @@ import { nu } from "./mots.js";
 
 export const ABSENTS = {
   frais: "Je ne calcule pas les frais de tes placements. Tu les trouves chez ton courtier, ta banque ou ton assureur.",
-  comparateur: "L’appli ne compare pas les banques, les courtiers ni leurs tarifs.",
-  projets: "L’appli ne suit pas de projets. Donne-moi la somme et la date, par exemple « mets un objectif de 900 euros pour juin » : je calcule combien mettre chaque mois.",
+  comparateur: "Le site ne compare pas les banques, les courtiers ni leurs tarifs.",
+  projets: "Le site ne suit pas de projets. Donne-moi la somme et la date, par exemple « mets un objectif de 900 euros pour juin » : je calcule combien mettre chaque mois.",
   capital: "Je ne devine pas combien de temps ton capital te ferait vivre. Je peux te montrer « Me verser un revenu » : tu écris tes chiffres, et le calcul se fait. Un calcul, pas une promesse.",
   prix: "Je ne calcule pas l’effet de la hausse des prix sur ton argent.",
   equilibre: "Je ne dis pas quoi acheter ou vendre. Je peux te montrer « Répartir » : tu écris les parts que toi tu veux, et tu vois comment un versement t’en rapproche.",

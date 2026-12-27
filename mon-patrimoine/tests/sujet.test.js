@@ -132,8 +132,8 @@ const MELANGES = [["combien il me reste ce mois-ci et quel temps fait-il demain"
   ["je veux réduire mes dépenses et perdre du ventre"], ["quelle heure est il ? et combien il me reste", /il te restera/], ["c'est quoi un découvert et c'est quoi un trou noir"]];
 
 test("la phrase type : une seule par parcours, et le budget n'entend jamais parler d'épargne", () => {
-  assert.equal(phraseSujet("budget"), "Je ne suis pas habilitée à répondre à ce sujet : je m’occupe uniquement de tes finances. Une question sur ton budget ou sur l’appli ? Je suis là !");
-  for (const p of ["epargne", "patrimoine"]) assert.equal(phraseSujet(p), "Je ne suis pas habilitée à répondre à ce sujet : je m’occupe uniquement de finance. Budget, épargne, impôts, patrimoine ou aide dans l’appli : pose-moi ta question !");
+  assert.equal(phraseSujet("budget"), "Je ne suis pas habilitée à répondre à ce sujet : je m’occupe uniquement de tes finances. Une question sur ton budget ou sur le site ? Je suis là !");
+  for (const p of ["epargne", "patrimoine"]) assert.equal(phraseSujet(p), "Je ne suis pas habilitée à répondre à ce sujet : je m’occupe uniquement de finance. Budget, épargne, impôts, patrimoine ou aide sur le site : pose-moi ta question !");
   assert.doesNotMatch(PHRASE_SUJET.budget, /épargn|patrimoine|placement|impôt/i); for (const x of [undefined, null, "", "autre", {}]) assert.equal(phraseSujet(x), PHRASE_SUJET.budget);
   for (const f of ["app/js/services/assistant.js", "app/js/services/cerveau.js", "app/js/ecrans/chat.js", "app/js/pepite/dialogue.js", "serveur/src/assistant.js"]) assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /habilitée/, `${f} : la phrase s'écrit seulement dans sujet.js`);
 });

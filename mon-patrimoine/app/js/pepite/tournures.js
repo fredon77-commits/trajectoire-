@@ -100,7 +100,7 @@ function etats(V, E) { // V : [ligne, passée ?]. Ce qui est déjà noté ainsi 
 function passees(s, phrase, E) {
   if (/\d/.test(s) || questionne(phrase, s)) return null; if (new RegExp(`^(?:(?:non|mais|bon) )*(?:tout|tous|toutes) (?:(?:mes |les )?(?:charges|factures|revenus) )?(?:n |ne )?(?:est|sont|a|ont) pas (?:encore |ete |tout a fait )*${PASSE}(?: encore)?$`).test(s)) return dit("D’accord, je n’ai rien changé. Dis-moi ce qui n’est pas encore passé, par exemple « le loyer n’est pas passé »."); const M = E.mois[E.courant]; let x = SEUL.exec(s), noms, tout, mot; if (x) [, tout, mot, noms] = x; else if ((x = DEVANT.exec(s))) [, noms, tout, mot] = x;
   if (x) {
-    const F = ["charges", "revenus"], r = lignes(noms, E, /revenus/.test(tout) ? ["revenus"] : /charges|factures|prelev|depenses/.test(tout) ? ["charges"] : F); if (r.perdu) return dit(`Je ne trouve pas « ${cap(ecrit(r.perdu, phrase))} » dans tes lignes du mois. Je n’ai rien changé. Dis-moi laquelle n’est pas passée, avec son nom dans l’appli.`);
+    const F = ["charges", "revenus"], r = lignes(noms, E, /revenus/.test(tout) ? ["revenus"] : /charges|factures|prelev|depenses/.test(tout) ? ["charges"] : F); if (r.perdu) return dit(`Je ne trouve pas « ${cap(ecrit(r.perdu, phrase))} » dans tes lignes du mois. Je n’ai rien changé. Dis-moi laquelle n’est pas passée, avec son nom sur le site.`);
     const L = new Set(r.L.map((y) => y.l)), l = /revenus/.test(tout) ? "revenus" : /charges|factures|prelev|depenses/.test(tout) || !RENTRE.test(mot) ? "charges" : L.size === 1 ? [...L][0] : "charges", rien = tout === "rien", dedans = new Set(r.L.map((y) => y.x.id));
     return etats([...M[l].map((y) => [{ l, x: y }, dedans.has(y.id) === rien]), ...r.L.filter((y) => y.l !== l).map((y) => [y, rien])], E);
   }
@@ -206,7 +206,7 @@ function aVenir(phrase, E) {
     const T = trouverLignes(c.nom.replace(/ (?:il|elle|ca|ils|elles|me|m)$/, ""), M), S = T.filter((y) => y.sur), L = S.length ? S : T, fin = ({ nom: _, doux, ...x }) => x, faire = ({ l, x }, c2 = c) => [A("ligne-mettre", { id: x.id, liste: l, nom: x.nom, des: t.cle, ...fin(c2) })], h = L.length === 1 && hausseAVenir(s, c, L[0], faire); if (h) return h;
     if (L.length === 1 && !S.length) return question(`Tu parles de « ${L[0].x.nom} » ?`, [{ texte: `Oui, ${L[0].x.nom}`, actions: faire(L[0]) }]); // « mon loyer d'atelier » : peut-être une autre ligne
     if (L.length === 1 && !(L[0].x.unefois && c.doux)) return { actions: faire(L[0]) }; if (L.length > 1) return question("Laquelle change ?", L.slice(0, 8).map((y) => ({ texte: y.x.nom, actions: faire(y) })));
-    if (!c.doux) return dit(`Je ne trouve pas « ${propre(ecrit(c.nom, brut))} » dans ton mois. Je n’ai rien changé. Dis-moi le nom que porte la ligne dans l’appli.`);
+    if (!c.doux) return dit(`Je ne trouve pas « ${propre(ecrit(c.nom, brut))} » dans ton mois. Je n’ai rien changé. Dis-moi le nom que porte la ligne sur le site.`);
   }
   if (/\b(?:augment|baiss|diminu)\w*\b.* (?:de|d) (?:xsx|xpx)/.test(s)) return dit(`Je n’ai pas bien compris ce qui change en ${nom}, alors je n’ai rien changé. Dis-moi par exemple « en ${nom}, le loyer augmente de 15 euros ».`);
   // Une somme qui n'arrive qu'une fois : « en janvier j'aurai 150 euros de prime », « en janvier je dois payer 300 euros de taxe ».

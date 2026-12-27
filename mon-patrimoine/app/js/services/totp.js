@@ -30,6 +30,6 @@ export async function verifier(secret, tape, { t = Date.now(), dernier = -1 } = 
   return trouve < 0 ? { ok: false } : trouve <= dernier ? { ok: false, deja: true } : { ok: true, compteur: trouve };
 }
 /** L'adresse que lit l'appli d'authentification. SHA-1, 6 chiffres et 30 secondes sont ses réglages d'usine : inutile de les écrire. */
-export const adresse = (secret, nom = "Mon appli") => `otpauth://totp/${encodeURIComponent("Mon Cap")}:${encodeURIComponent(nom)}?secret=${secret}&issuer=${encodeURIComponent("Mon Cap")}`;
+export const adresse = (secret, nom = "Mon Cap") => `otpauth://totp/${encodeURIComponent("Mon Cap")}:${encodeURIComponent(nom)}?secret=${secret}&issuer=${encodeURIComponent("Mon Cap")}`;
 /** « ABCD EFGH … », plus facile à recopier. */
 export const parQuatre = (s) => s.match(/.{1,4}/g).join(" ");

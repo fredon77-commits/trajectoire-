@@ -33,6 +33,8 @@ const LARGES = [[/^(?:streamings?|svod|videos?|musiques?|musique video|plateform
 // Un nom commun et l'enseigne qui va avec : « Sport » et « Basic-Fit », « Téléphone » et « SFR ». Deux enseignes, elles, peuvent cohabiter.
 const COMMUNS = [[/^(?:sports?|salle(?: de sport)?|fitness)$/, ["sport"]], [/^(?:transports?|transports? en commun|bus|metro)$/, ["transport"]], [/^(?:telephones?|mobiles?|portables?|forfait(?: mobile| telephone)?)$/, ["telephone", "telecom"]], [/^(?:internet|box|box internet|wifi)$/, ["internet", "telecom"]]];
 const enseigne = (commun, nom) => { const c = plat(commun).replace(/^(?:mon |ma |mes |le |la |l )/, ""), r = COMMUNS.find(([R]) => R.test(c)); return !!r && !COMMUNS.some(([R]) => R.test(plat(nom))) && r[1].includes(rayon(nom)); };
+/** Une charge et une dépense qui paient sans doute la même chose, l'une sous le nom de l'enseigne : « Pass Navigo » et « Transport ». */
+export const memeUsage = (a, b) => enseigne(a, b) || enseigne(b, a);
 const couvre = (nom) => LARGES.find(([R]) => R.test(plat(nom)) || R.test(mots(nom).join(" ")))?.[1] || null, rayon = (nom) => { const l = lireNom(nom); return l?.sur ? l.cat : null; };
 export const estLarge = (nom) => !!couvre(nom);
 /** Les lignes déjà là que ce nom large recouvre, ou la ligne large qui recouvre déjà ce nom. [] : rien. */
@@ -57,5 +59,5 @@ export function jumelle(nom, montant, L, { ecart = 0.02, jour = null, revenu = f
   }
   if (proche || !ecart || !(montant >= 500)) return proche;
   // Le même montant, au même moment, sous un nom que rien ne rapproche : « Salaire » et « Virement employeur ». Deux familles connues et différentes ne se confondent pas.
-  const f = famille(nom), x = L.find((y) => memeMontant(montant, y.montant, ecart) && !(jour && y.jour && ecart < 0.05 && Math.abs(jour - y.jour) > 4) && !(f && famille(y.nom))); return x ? { x, lien: "montant" } : null;
+  const connu = (n) => !!(famille(n) || rayon(n)), f = connu(nom), x = L.find((y) => memeMontant(montant, y.montant, ecart) && !(jour && y.jour && ecart < 0.05 && Math.abs(jour - y.jour) > 4) && !(f && connu(y.nom))); return x ? { x, lien: "montant" } : null;
 }

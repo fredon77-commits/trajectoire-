@@ -3,9 +3,9 @@
 //
 // garder(retour, { quoi, cle, base }) : à appeler juste après maj(). retour : la fonction rendue par photo(). quoi : ce qui a été fait. cle : le mois concerné. base : ce mois tel qu'il était préparé, s'il vient d'être créé. Rend de quoi annuler, qui tient la liste à jour.
 // versions() -> [{ n, quand, quoi, cle, L: [{ l, cle, id, neuf, vide }] }], la plus récente d'abord. L : les lignes ajoutées ou changées ; vide : ce compte n'avait pas de solde avant.
-// revenirA(n) -> de quoi remettre, ou null.
-import { enDemo, revenir } from "../etat.js";
-import { elaguer } from "../calculs/surete.js";
+// apresRetour(n) -> les données telles qu'elles seraient après ce retour, sans rien changer. revenirA(n) -> de quoi remettre, ou null.
+import { E, enDemo, revenir } from "../etat.js";
+import { defaire, elaguer } from "../calculs/surete.js";
 import { etagere } from "./coffre.js";
 
 const CLE = "mon-patrimoine:versions", MAX = 5, LS = () => etagere(globalThis.localStorage), memeChose = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -25,4 +25,5 @@ export function garder(retour, { quoi, cle = null, base = null }) {
   const v = { n: Math.max(0, ...deja.map((x) => x.n || 0)) + 1, quand: Date.now(), quoi, cle, L: lignes(...P, base).slice(0, 200), avant, apres }; ecrire([v, ...deja].slice(0, MAX)); return suivre(retour, v, true);
 }
 export const versions = () => (enDemo() ? [] : lire().map(({ avant, apres, ...v }) => v));
+export const apresRetour = (n) => { const v = enDemo() ? null : lire().find((x) => x.n === n); return v ? defaire(v.avant, v.apres, JSON.parse(JSON.stringify(E))) : null; };
 export function revenirA(n) { const v = enDemo() ? null : lire().find((x) => x.n === n); return v ? suivre(() => revenir(v.avant, v.apres), v, true)() : null; }

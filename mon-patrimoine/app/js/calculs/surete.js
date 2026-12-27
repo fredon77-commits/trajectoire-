@@ -27,15 +27,23 @@ export function elaguer(avant, apres) {
   }
   return [avant, apres];
 }
-// Remet ce que le geste (avant → apres) avait changé, en gardant tout ce qui a bougé depuis (actuel).
+// Ce qui va ensemble : un solde et le jour où il a été lu, un budget et la façon dont il a été dit. Retapé depuis, tout le groupe reste tel que la personne l'a laissé.
+const GROUPES = [["solde", "soldeLe"], ["mois", "budget", "prorata", "parts", "comptes", "compte"]];
+const retouches = (apres, actuel) => { const S = new Set(); if ("solde" in apres && !egal(apres.solde, actuel.solde)) GROUPES[0].forEach((k) => S.add(k)); if ("budget" in apres && ("mois" in apres ? !egal(apres.mois, actuel.mois) : !egal(apres.budget, actuel.budget))) GROUPES[1].forEach((k) => S.add(k)); return S; };
+// Un solde retapé depuis contient déjà ce qui était passé ce jour-là : les lignes de ce compte gardent leur état.
+function etatsDe(r, apres, actuel) {
+  const C = new Set((actuel.comptes || []).filter((c) => { const p = (apres.comptes || []).find((x) => x.id === c.id); return p && "solde" in p && !egal(p.solde, c.solde); }).map((c) => c.id)); if (!C.size) return r;
+  const x = { ...r }; for (const l of ["revenus", "charges"]) { const L = new Map((actuel[l] || []).map((y) => [y.id, y])); if (x[l]) x[l] = x[l].map((y) => { const z = L.get(y.id); return z && C.has(y.compte) && !egal(z.etat, y.etat) ? { ...y, etat: z.etat } : y; }); } return x;
+}
+// Remet ce que le geste (avant → apres) avait changé, en gardant tout ce qui a bougé depuis (actuel). Un chiffre que la personne a retapé ensuite est le sien : il reste.
 export function defaire(avant, apres, actuel) {
   if (egal(avant, apres)) return actuel;
   if (objet(avant) && objet(apres) && objet(actuel)) {
-    const r = { ...actuel };
+    const garde = retouches(apres, actuel), fin = (x) => (liste(actuel.comptes) && liste(apres.comptes) ? etatsDe(x, apres, actuel) : x), r = { ...actuel };
     for (const k of new Set([...Object.keys(avant), ...Object.keys(apres)])) {
-      if (!(k in avant)) delete r[k]; else if (!(k in apres)) r[k] = avant[k]; else { const v = defaire(avant[k], apres[k], actuel[k]); if (v === undefined) delete r[k]; else r[k] = v; }
+      if (garde.has(k)) continue; if (!(k in avant)) { if (egal(actuel[k], apres[k])) delete r[k]; } else if (!(k in apres)) r[k] = k in actuel ? actuel[k] : avant[k]; else { const v = defaire(avant[k], apres[k], actuel[k]); if (v === undefined) delete r[k]; else r[k] = v; }
     }
-    return r;
+    return fin(r);
   }
   if (liste(avant) && liste(apres) && liste(actuel)) {
     const A = new Map(avant.map((x) => [x.id, x])), P = new Map(apres.map((x) => [x.id, x]));
@@ -47,5 +55,5 @@ export function defaire(avant, apres, actuel) {
     });
     return r;
   }
-  return avant;
+  return egal(actuel, apres) ? avant : actuel;
 }

@@ -75,7 +75,7 @@ const APPLI = [
 ];
 function objectifs(S, dit, E, c) {
   if (sommes(dit).length || !un(S, /\b(?:mes|mon|les) (?:objectifs?|projets?)\b/) || !un(S, /^(?:mes objectifs|mes projets)$|\b(?:ou|comment|montr\w*|affich\w*|voir|vois|ouvr\w*|retrouv\w*|consult\w*|sont)\b/) || un(S, /\b(?:epargner|atteindre|financer|mettre de cote|cree\w*|ajout\w*|suivant|vie|tes)\b/)) return null;
-  if (c.parcours === "patrimoine") return { texte: "Il n’y a pas de page de projets dans l’appli. Dans les simulateurs, « Objectif » te dit combien mettre chaque mois.", action: ["aller", { v: "simuler", o: "objectif" }, "Ouvrir le simulateur"] };
+  if (c.parcours === "patrimoine") return { texte: "Il n’y a pas de page de projets sur le site. Dans les simulateurs, « Objectif » te dit combien mettre chaque mois.", action: ["aller", { v: "simuler", o: "objectif" }, "Ouvrir le simulateur"] };
   return { texte: c.parcours === "budget" ? "Il n’y a pas de page d’objectifs dans ton parcours. Ici, on suit ton mois : ce qui rentre, ce qui sort, et ce qu’il te reste." : "Il n’y a pas de page d’objectifs dans ton parcours. Mais dis-moi la somme et la date, par exemple « mets un objectif de 900 euros pour juin », et je te calcule combien mettre de côté chaque mois.", ...(c.parcours === "epargne" && { essais: ["Mets un objectif de 900 euros pour juin"] }) };
 }
 

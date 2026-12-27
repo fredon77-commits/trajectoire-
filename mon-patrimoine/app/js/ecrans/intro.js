@@ -15,7 +15,7 @@ const pages = [
     const n = MINI.filter(([k]) => V.essais[k]).length, vert = n === MINI.length;
     return {
       haut: V.genere ? `<div class="carte-reste mini entre">${meteoDessin("soleil", 120)}<span>Fin du mois, il te restera</span><b class="tres-gros" data-n="34200" data-de="0">342 €</b><em>Exemple</em></div>` : `<div class="mini-etapes">${MINI.map(([k, t, i]) => `<button class="etape ${V.essais[k] ? "ok" : ""}" data-a="intro-essai" data-v="${k}">${pastille(i, V.essais[k] ? 3 : 8, 40)}<span class="e-nom"><b>${t}</b></span>${etat(V.essais[k])}</button>`).join("")}${vert ? `<button class="btn generer" data-a="intro-generer">${ico("sparkles", 22)}<span>Générer</span></button>` : ""}</div>`,
-      titre: V.genere ? "Ton reste de fin de mois" : vert ? "Tout est vert" : "Du rouge au vert", texte: V.genere ? "Un seul chiffre, clair. Si tu changes quelque chose, il se met à jour tout seul." : vert ? "Touche Générer, et regarde ce qu’il te restera." : "Moi, c’est Pépite. Voilà comment on fait, chaque mois : tu remplis trois étapes. Essaie, touche-les une par une.", bouton: "Suivant", attend: !V.genere && (vert ? "Touche Générer" : `Encore ${MINI.length - n} à toucher`),
+      titre: V.genere ? "Ton reste de fin de mois" : vert ? "Tout est vert" : "Du rouge au vert", texte: V.genere ? "Un seul chiffre, clair. Si tu changes quelque chose, il se met à jour tout seul." : vert ? "Touche Générer, et regarde ce qu’il te restera." : "Moi, c’est Pépite. Chaque mois, tu remplis trois étapes. Voici un exemple : essaie, touche-les une par une.", bouton: "Suivant", attend: !V.genere && (vert ? "Touche Générer" : `Encore ${MINI.length - n} à toucher`),
     };
   },
   () => {
@@ -29,7 +29,7 @@ const pages = [
     const n = PILE.filter(([k]) => V.poses[k]).length, fini = n === PILE.length;
     return {
       haut: `<div class="scene-depot"><div class="depot-pile">${PILE.map(([k, t, s, i]) => `<button class="depot-doc ${V.poses[k] ? "pris" : ""}" data-a="intro-poser" data-v="${k}" aria-pressed="${!!V.poses[k]}">${ico(V.poses[k] ? "check" : i, 26)}<b>${t}</b><small>${s}</small></button>`).join("")}</div><div class="depot-pep">${pepite({ t: fini ? 84 : 72, humeur: fini ? "fete" : "content" })}</div><div class="carnet mini">${n ? TROUVE.slice(0, n).map(([t, i, v]) => `<div class="pc-l neuf" data-k="d-${i}">${pastille(i, 1, 34)}<span class="pc-n"><b>${t}</b></span><em>${eur(v, { clair: true })}</em></div>`).join("") : `<p class="doux">Rien à taper. Donne-moi tes documents.</p>`}</div></div>`,
-      titre: fini ? "Rangé, sans rien taper" : "Dépose, je range", texte: fini ? `Des chiffres venus de ta banque, et un temps fou de gagné. Toi, tu vérifies.${CONFIG.importsOfferts ? "" : "<small>C’est dans l’abonnement. Sans lui, tu remplis avec la baguette, ou à la main.</small>"}` : "Relevés, tableaux, exports : tu peux tout mélanger. Touche la pile, j’attrape tout d’un coup.", bouton: "Suivant", attend: !fini && "Touche tes documents",
+      titre: fini ? "Rangé, sans rien taper" : "Dépose, je range", texte: fini ? `Des chiffres venus de ta banque, et un temps fou de gagné. Toi, tu vérifies.${CONFIG.importsOfferts ? "" : "<small>C’est dans l’abonnement. Sans lui, tu remplis avec la baguette, ou à la main.</small>"}` : "Relevés, tableaux, exports : tu peux tout mélanger. Touche une des cases, j’attrape tout d’un coup.", bouton: "Suivant", attend: !fini && "Touche tes documents",
     };
   },
   () => ({
@@ -44,7 +44,7 @@ export function intro() {
   const p = pages[V.n]();
   return `<section class="intro" data-k="intro${V.n}"><div class="i-points" role="img" aria-label="Étape ${V.n + 1} sur ${pages.length + 1}">${[...pages, 0].map((_, i) => `<i class="${i <= V.n ? "on" : ""}"></i>`).join("")}</div>
   <div class="i-haut">${p.haut}</div><div class="i-bas"><h1>${p.titre}</h1><div class="i-texte">${p.texte}</div>
-  ${bouton(p.attend || p.bouton, "intro-suite", { cl: p.attend ? "creux" : "plein", off: !!p.attend })}<button class="lien" data-a="${V.n ? "intro-avant" : "restaurer"}">${V.n ? "Revenir" : "J’ai déjà une sauvegarde"}</button></div></section>`;
+  ${bouton(p.attend || p.bouton, "intro-suite", { cl: p.attend ? "creux" : "plein" })}<button class="lien" data-a="${V.n ? "intro-avant" : "restaurer"}">${V.n ? "Revenir" : "J’ai déjà une sauvegarde"}</button></div></section>`;
 }
 
 export const PARCOURS = [
@@ -73,9 +73,11 @@ export function demarrer(parcours) {
   aller("mois", {}, { racine: true });
 }
 
+// Le bouton du bas, tant que l'essai n'est pas fait : il fait le geste à la place, un à la fois. Personne ne reste bloqué.
+const montrer = (el) => { const X = ["intro-essai", "intro-generer", "intro-dire", "intro-poser"].flatMap((a) => [...document.querySelectorAll(`.i-haut [data-a="${a}"]`)]).find((b) => !b.matches(".ok, .pris")); if (X) return X.click(); el.animate([{ transform: "scale(1)" }, { transform: "scale(.97)" }, { transform: "scale(1)" }], 180); };
 agir({
   "intro-suite": (d, el) => {
-    const p = pages[V.n](); if (p.attend) { el.animate([{ transform: "scale(1)" }, { transform: "scale(.97)" }, { transform: "scale(1)" }], 180); return; }
+    const p = pages[V.n](); if (p.attend) return montrer(el);
     if (V.n === pages.length - 1) { maj(() => { E.intro = true; }); return aller("choix"); }
     V.n++; maj(() => { E.vus.visite = V.n; });
   },
