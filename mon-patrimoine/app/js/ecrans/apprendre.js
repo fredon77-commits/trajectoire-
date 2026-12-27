@@ -2,7 +2,7 @@
 import { E, M, B, maj, photo, auj, moisNom, parcours, enDemo } from "../etat.js";
 import { PALIERS, LECONS } from "../contenu/lecons.js";
 import { LECON, avancer, suivante, duJour, lireLecon, prendre, accomplir, laisser, feter } from "../calculs/chemin.js";
-import { cleMois, parJour, somme, estPassee } from "../calculs/budget.js";
+import { cleMois, parJour, prevuVu, somme, estPassee } from "../calculs/budget.js";
 import { reperer } from "../calculs/abonnements.js";
 import { h, ico, eur, agir, bouton, pastille, barre, feuille, ouvrir, fermer, rendre, dire, vibrer, pluie, pluriel, faire, aller, nav, calme } from "../ui.js";
 import { pepite, parle } from "../pepite.js";
@@ -20,7 +20,7 @@ const CHEZ = {
   "par-jour": (m, b) => { const x = parJour(b, m.cle); return x >= 100 ? `En ce moment, ça te fait ${eur(Math.floor(x / 100) * 100, { rond: true })} par jour.` : ""; },
   dates: (m) => { const paye = m.revenus.filter((r) => r.jour > 1 && r.montant && !r.unefois).sort((a, c) => c.montant - a.montant)[0], L = paye ? m.charges.filter((c) => c.jour && c.jour < paye.jour && c.montant) : []; return L.length ? `${pluriel(L.length, "charge")} ${L.length > 1 ? "partent" : "part"} avant le ${paye.jour}, le jour de « ${h(paye.nom)} » : ${eur(somme(L, (c) => c.montant))}.` : ""; },
   abonnements: () => { const r = reperer(E); return r.surs.length ? `J’en vois ${r.surs.length} chez toi : ${eur(r.parMois)} par mois, soit ${eur(r.parAn)} par an.` : ""; },
-  courses: (m) => { const d = m.depenses.find((x) => /course|supermarch|aliment/i.test(x.nom) && x.budget); return d ? `Tu as prévu ${eur(d.budget)} ce mois-ci pour « ${h(d.nom)} ».` : ""; },
+  courses: (m) => { const d = m.depenses.find((x) => /course|supermarch|aliment/i.test(x.nom) && x.budget); return d ? `Tu as prévu ${eur(prevuVu(d))} ce mois-ci pour « ${h(d.nom)} ».` : ""; },
   premier: (m, b) => (parcours() !== "budget" && b.resteAPlacer >= 100 && b.finApres >= 0 ? `D’après ton mois, tu pourrais mettre jusqu’à ${eur(b.resteAPlacer)} de côté, matelas gardé.` : ""),
   regulier: (m, b) => (b.dejaPlace ? `Ce mois-ci, tu as déjà mis ${eur(b.dejaPlace)} de côté.` : ""),
 };

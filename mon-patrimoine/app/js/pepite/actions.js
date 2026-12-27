@@ -49,7 +49,7 @@ const { somme, depense, comptesDe, partsDe, mettreComptes, mettreBudget, estPass
 const NIVEAU = { budget: 0, epargne: 1, patrimoine: 2 }, niveau = () => NIVEAU[Etat.parcours()] ?? 0;
 const LISTES = ["charges", "depenses", "revenus"], MOT = { charges: "charge", depenses: "dépense prévue", revenus: "revenu" }, TITRE = { comptes: "tes comptes", charges: "tes charges", depenses: "tes dépenses prévues", revenus: "tes revenus", matelas: "ton matelas" };
 const ETAPE = { comptes: "Mes comptes", charges: "Mes charges fixes", depenses: "Mes dépenses prévues", revenus: "Ce qui rentre ce mois-ci", matelas: "Mon matelas" };
-const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : ""), vaut = (l, x) => (l === "depenses" ? x.budget : x.montant);
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : ""), vaut = (l, x) => (l !== "depenses" ? x.montant : x.budget === null ? null : Budget.prevuVu(x)); // un budget se lit au mois entier
 const moisDe = (E, cle) => E.mois[cle || E.courant];
 const non = (phrase, plus = {}) => ({ ok: false, phrase, question: null, ...plus });
 const demander = (texte, champ, choix = [], plus = {}) => ({ ok: false, phrase: texte, question: { texte, champ, choix }, ...plus });
@@ -191,7 +191,7 @@ function preparerLigne(a, E) {
   const ceMois = !!x && a.unefois === true && !x.unefois && !rien && vaut(l, x) > 0 && v !== a.montant && !m.apres;
   if (!x && (a.unefois ?? r?.unefois)) y.unefois = true; else if (a.unefois === false) delete y.unefois; else if (a.unefois && !ceMois) y.unefois = true;
   if (neufs?.length && l === "depenses") y = mettreComptes(y, neufs.map((c) => c.c.id)); else if (q.c) y = l === "depenses" ? mettreComptes(y, [q.c.id]) : { ...y, compte: q.c.id };
-  if (a.parts) { y = mettreComptes(y, Object.keys(a.parts)); for (const [c, v2] of Object.entries(a.parts)) y = Budget.mettrePart(y, c, v2); } else if (!rien) { y = enReste ? Budget.mettreReste(y, a.montant) : l === "depenses" ? mettreBudget(y, a.montant) : { ...y, montant: a.montant }; if (a.sur) y.sur = vaut(l, y); }
+  if (a.parts) { y = mettreComptes(y, Object.keys(a.parts)); for (const [c, v2] of Object.entries(a.parts)) y = Budget.mettrePart(y, c, v2); } else if (!rien) { y = enReste ? Budget.mettreReste(y, a.montant) : l === "depenses" ? Budget.poserBudget(y, a.montant) : { ...y, montant: a.montant }; if (a.sur) y.sur = vaut(l, y); }
   if (ceMois) y.suite = reprendre(x, cle); else if (x && !rien && v !== a.montant && !a.relatif) sansRetour(y);
   if (l !== "depenses" && a.jour) { y.jour = a.jour; if (l === "charges" && a.passee !== false) delete y.main; }
   if (l !== "depenses" && a.passee && x && !m.apres) { const q3 = dansLeSolde(a, m, l, [y]); if (q3) return q3; }

@@ -5,6 +5,7 @@ import { contratDe, nomPlateforme } from "../calculs/lecture/contrat.js";
 import { classeDe, quantite } from "../calculs/patrimoine.js";
 import { clePortefeuille, aParts } from "../calculs/mouvements.js";
 import * as Catalogue from "../services/catalogue.js";
+import { garder as garderVersion } from "../services/versions.js";
 import { CLASSES, GROUPES } from "../contenu/classes.js";
 import { h, ico, eur, nombre, agir, faire, bouton, aller, retour, rendre, dire, vibrer, pluie, pluriel, champ, texte, pastille, ouvrir, fermer, feuille, dateCourte } from "../ui.js";
 import { parle } from "../pepite.js";
@@ -175,9 +176,9 @@ agir({
   "imp-l": (d) => { P.f = d.v; ouvrir("imp-ligne", feuilleLigne); }, "imp-l-ouvrir": (d) => { P.f = d.v; ouvrir("imp-ligne", feuilleLigne); }, "imp-l-retour": () => { retour(); viderLignes(); }, "imp-l-fini": () => { fermer(); rendre(); }, "imp-l-corr": (d, el) => { P.choix[d.v] = { ...P.choix[d.v], corr: { ...P.choix[d.v]?.corr, [d.o]: el.value } }; }, "imp-l-double": (d) => { P.double[d.v] = d.o; vibrer(6); rendre(); }, "imp-l-nom": (d, el) => { P.choix[d.v] = { ...P.choix[d.v], nom: el.value }; },
   "imp-l-classe": (d) => { choisir(d, { classe: d.o }); rendre(); }, "imp-l-famille": (d) => { choisir(d, { famille: d.o }); rendre(); }, "imp-l-quoi": (d) => { choisir(d, { quoi: d.o }); rendre(); }, "imp-l-parts": (d) => { choisir(d, { parts: true }); rendre(); }, "imp-l-a": (d) => { const r = lignes().find((x) => x.i === d.v); choisir(d, { a: d.o || (r?.lu || r?.detaille ? r.actif || "neuf" : undefined) }); fermer("imp-ligne"); rendre(); },
   "imp-lignes-ok": () => {
-    if (!P.docs.length) return; if (P.docs.some(sansCompte)) return dire("Dis-moi d’abord quel portefeuille c’est.", { ton: "non" }); const R = lignes().filter(garde), X2 = doubles(R); if (X2.some((x) => !P.double[x.a.id])) return dire("Dis-moi d’abord si c’est le même argent.", { ton: "non" }); const partis = X2.filter((x) => P.double[x.a.id] === "oui").map((x) => x.a.id), { fini, aussi, arrivee } = P; if (!R.length && !P.plus?.()) return; const change = new Set(R.filter(bougee).map((r) => r.a)), annuler = photo(); let x, plus;
-    maj(() => { plus = aussi?.(R); x = integrer(E, R.map((r) => ({ ligne: r.ligne, actif: r.a === "neuf" ? null : r.a, classe: r.classe, quoi: r.c.quoi })), { jour: auj(), id }); if (partis.length) remplacer(partis); noterPatrimoine(); E.vus.depots = { ...E.vus.depots, portefeuille: auj() }; });
+    if (!P.docs.length) return; if (P.docs.some(sansCompte)) return dire("Dis-moi d’abord quel portefeuille c’est.", { ton: "non" }); const R = lignes().filter(garde), X2 = doubles(R); if (X2.some((x) => !P.double[x.a.id])) return dire("Dis-moi d’abord si c’est le même argent.", { ton: "non" }); const partis = X2.filter((x) => P.double[x.a.id] === "oui").map((x) => x.a.id), { fini, aussi, arrivee, quoi } = P; if (!R.length && !P.plus?.()) return; const change = new Set(R.filter(bougee).map((r) => r.a)), annuler = photo(); let x, plus;
+    maj(() => { plus = aussi?.(R); x = integrer(E, R.map((r) => ({ ligne: r.ligne, actif: r.a === "neuf" ? null : r.a, classe: r.classe, quoi: r.c.quoi })), { jour: auj(), id }); if (partis.length) remplacer(partis); noterPatrimoine(); E.vus.depots = { ...E.vus.depots, portefeuille: auj() }; }); const revient = garderVersion(annuler, { quoi: quoi || "Tes documents importés" });
     const n = x.changes.filter((i) => change.has(i)).length;
-    viderLignes(); fini?.(); vibrer(); if (x.crees.length || n) pluie(20); aller(arrivee || "patrimoine", {}, { racine: true }); dire([plus, x.crees.length && `${pluriel(x.crees.length, "ligne")} ajoutée${x.crees.length > 1 ? "s" : ""}`, n && `${n} mise${n > 1 ? "s" : ""} à jour`].filter(Boolean).join(", ") || "C’est à jour, rien n’a changé", { annuler });
+    viderLignes(); fini?.(); vibrer(); if (x.crees.length || n) pluie(20); aller(arrivee || "patrimoine", {}, { racine: true }); dire([plus, x.crees.length && `${pluriel(x.crees.length, "ligne")} ajoutée${x.crees.length > 1 ? "s" : ""}`, n && `${n} mise${n > 1 ? "s" : ""} à jour`].filter(Boolean).join(", ") || "C’est à jour, rien n’a changé", { annuler: revient });
   },
 });

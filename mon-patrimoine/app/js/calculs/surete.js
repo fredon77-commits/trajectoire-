@@ -18,6 +18,15 @@ export function assainir(x, cle = "", profondeur = 0) {
 const objet = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const liste = (x) => Array.isArray(x) && x.every((y) => objet(y) && y.id !== undefined);
 const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Ce qui diffère entre deux états, et rien d'autre : la même paire, en bien plus petit, que defaire sait encore lire.
+export function elaguer(avant, apres) {
+  if (objet(avant) && objet(apres)) { const a = {}, b = {}; for (const k of new Set([...Object.keys(avant), ...Object.keys(apres)])) { if (k in avant && k in apres) { if (egal(avant[k], apres[k])) continue; [a[k], b[k]] = elaguer(avant[k], apres[k]); } else if (k in avant) a[k] = avant[k]; else b[k] = apres[k]; } return [a, b]; }
+  if (liste(avant) && liste(apres)) {
+    const A = new Map(avant.map((x) => [x.id, x])), P = new Map(apres.map((x) => [x.id, x])), deux = new Map(); for (const [id, x] of A) if (P.has(id)) { const [a, b] = elaguer(x, P.get(id)); deux.set(id, [{ id, ...a }, { id, ...b }]); }
+    return [avant.map((x) => deux.get(x.id)?.[0] ?? x), apres.map((x) => deux.get(x.id)?.[1] ?? x)]; // ce qui n'a pas bougé garde sa place, par son nom seul
+  }
+  return [avant, apres];
+}
 // Remet ce que le geste (avant → apres) avait changé, en gardant tout ce qui a bougé depuis (actuel).
 export function defaire(avant, apres, actuel) {
   if (egal(avant, apres)) return actuel;

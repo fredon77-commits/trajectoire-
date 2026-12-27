@@ -1,5 +1,5 @@
 import { E, M, B, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe, jusquauDe, soldesDuJourDe, nonNoteDe, enDemo, copieAProposer, moisDOuverture, moisFini, commence, alaDate } from "../etat.js";
-import { etapesDe, pagesDe, moisSuivant, moisModele, nouvellePhoto, laissees, decaler, depense, depenseVue, prevuVu, parJour, tenable, enRetard, joursRestants, meteo, cleMois, estPassee, marquer, comptesDe, partsDe, virer, devirer, manquePour, parDate, leJour, somme, geler, degeler, gelDAvant, estRepris, aVirer, finSure, finDuMois, pasNote, moisDeDate, noterAilleurs, dejaDansSolde, soldeVieux, soldeNote, enRoute, rangerEcart, rangerArrivee, avantBudget, chargesEnRetard, resteDe, soldeDeFin } from "../calculs/budget.js";
+import { etapesDe, pagesDe, moisSuivant, moisModele, nouvellePhoto, laissees, decaler, depense, depenseVue, prevuVu, parJour, tenable, enRetard, joursRestants, meteo, cleMois, estPassee, marquer, comptesDe, partsVues, virer, devirer, manquePour, parDate, leJour, somme, geler, degeler, gelDAvant, estRepris, aVirer, finSure, finDuMois, pasNote, moisDeDate, noterAilleurs, dejaDansSolde, soldeVieux, soldeNote, enRoute, rangerEcart, rangerArrivee, avantBudget, chargesEnRetard, resteDe, soldeDeFin } from "../calculs/budget.js";
 import { aGarder } from "../calculs/epargne.js";
 import { h, ico, eur, agir, bouton, aller, rendre, pluie, vibrer, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, barre, calme, pluriel, dateCourte, confirmer, nav, faire, lireSolde } from "../ui.js";
 import { cols } from "../grand.js";
@@ -345,11 +345,11 @@ function garderOp(el, cle) {
 }
 function envFeuille(v) {
   const m = M(), d = m.depenses.find((x) => x.id === v); if (!d) return feuille("Poste supprimé", "");
-  const x = depenseVue(d), p = prevuVu(d), r = p - x, P = partsDe(d), C = comptesDe(d), qui = (o) => o.compte ?? d.compte;
+  const x = depenseVue(d), p = prevuVu(d), r = p - x, P = partsVues(d), C = comptesDe(d), qui = (o) => o.compte ?? d.compte;
   return feuille(h(d.nom), `<div class="env-grand"><b class="gros ${r < 0 ? "moins" : ""}">${eur(r)}</b><span>${r < 0 ? "au-dessus du budget" : "encore disponibles"}</span>${barre(p ? (x / p) * 100 : 100, { cl: couleurPoste(d) })}<small>${x < 0 ? `${eur(-x)} remboursés` : `${eur(x)} dépensés`} sur ${eur(p)}</small></div>${ligneSeuil(d)}${d.fin ? carteRanger(m) : ""}
   ${C.length > 1 ? `<div class="liste">${C.map((c) => `<div class="ligne-info"><span>${h(compteNom(c, m))}</span><b>${eur(somme(d.ops.filter((o) => qui(o) === c), (o) => o.montant))} sur ${eur(P[c])}</b></div>`).join("")}</div>` : ""}
   ${(d.ops || []).length ? `<div class="liste">${[...d.ops].reverse().map((o) => `<div class="ligne-info" data-k="${o.id}"><button class="l-op" data-a="op-ouvrir" data-v="${o.id}" data-e="${d.id}"><span>${h(o.note || d.nom)}<small>${[dateCourte(o.date), o.avant && o.inclus ? "déjà dans ton solde" : "", motRembourse(o), C.length > 1 || (o.compte && o.compte !== d.compte) ? h(compteNom(qui(o), m)) : ""].filter(Boolean).join(" · ")}</small></span><b class="${o.montant < 0 ? "plus" : ""}">${o.montant < 0 ? eur(-o.montant, { signe: true }) : eur(o.montant)}</b></button><button class="rond sobre" data-a="op-suppr" data-v="${o.id}" data-e="${d.id}" aria-label="Supprimer cette dépense">${ico("x", 18)}</button></div>`).join("")}</div><p class="aide">Touche une dépense pour la modifier.</p>` : `<p class="vide-texte">Aucune dépense notée ici.</p>`}`,
-  { pied: bouton("Noter une dépense", "op-neuve", { icone: "plus", d: { v: d.id } }) + bouton("Modifier ce poste", "ligne-ouvrir", { cl: "creux", d: { l: "depenses", v: d.id }, icone: "pencil" }) });
+  { pied: bouton("Noter une dépense", "op-neuve", { icone: "plus", d: { v: d.id } }) + `<div class="duo">${bouton("Modifier", "ligne-ouvrir", { cl: "creux", d: { l: "depenses", v: d.id }, icone: "pencil" })}${d.fin ? "" : bouton("Supprimer", "ligne-suppr", { cl: "creux rouge", d: { l: "depenses", v: d.id }, icone: "trash-2" })}</div>` });
 }
 
 // --- mettre les soldes à jour -----------------------------------------------------

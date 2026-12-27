@@ -1,0 +1,55 @@
+// La baguette ne fausse jamais un mois : budgets du mois entier, aucun double, effet montré avant de valider, mois suivant préparé sans toucher à celui qui est lancé. Et on peut toujours revenir en arrière.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { monde, E, M } from "./pepite-aide.js";
+import { bilanDe, maj, photo } from "../app/js/etat.js";
+import { lireReponse, proposer, appliquerMois, peser, finAvec } from "../app/js/calculs/reponse-ia.js";
+import { message } from "../app/js/calculs/demande-ia.js";
+import { semblable, jumelle } from "../app/js/calculs/semblables.js";
+import { decaler, moisSuivant, prevuVu, resteDe, budgetDuMois, mettreMois, suivreBudgets, partsVues, mettreComptes, mettrePart, partagerMois, luAuMois } from "../app/js/calculs/budget.js";
+import { elaguer, defaire } from "../app/js/calculs/surete.js";
+import { garder, versions, revenirA } from "../app/js/services/versions.js";
+
+let k = 0; const id = () => `n${k++}`, bloc = (...L) => lireReponse(["MON CAP", ...L, "FIN"].join("\n")), fin = (X) => bilanDe(X.mois[M().cle]).finApres, le = (j) => `${M().cle}-${String(j).padStart(2, "0")}`;
+const op = (n, montant) => ({ id: n, montant, note: "Exemple", date: le(4), avant: true, inclus: true, sig: `${le(4)}|-${montant}|EXEMPLE ${n}` });
+// Un mois rempli le 24 avec un relevé : les courses et l'essence d'avant sont déjà comptées dans le solde.
+function lance() { monde("riche", "patrimoine"); const m = M(); m.partiel = le(24); m.releves = [{ id: "r" }]; m.depenses[0] = { ...m.depenses[0], budget: 3000, ops: [op("a", 18000), op("b", 13000)] }; m.depenses[2] = { ...m.depenses[2], budget: 0, ops: [op("c", 9000)] }; return m; }
+const dit = (m, ...L) => proposer(E(), m, bloc(...L), { parcours: "patrimoine", jour: le(27), id }), ligne = (P, nom) => P.mois.find((r) => r.nom === nom);
+
+test("un budget donné par l’IA est celui du mois entier : ce qui est déjà dépensé en fait partie", () => {
+  const m = lance(), avant = fin(E()), P = dit(m, "DEPENSE | nom=Courses | montant=500", "DEPENSE | nom=Carburant | montant=70"), c = ligne(P, "Courses"), e = ligne(P, "Essence"); assert.match(c.dit.join(" "), /500\s€\spour\sle\smois\s310\s€\sdéjà\sdépensés\sreste\s190\s€/); assert.match(e.dit.join(" "), /budget dépassé.*« Carburant » pour ton IA/);
+  const a = peser(E(), m.cle, P.mois, fin, { jour: le(27), id }); assert.equal(a, avant); assert.equal(c.effet, -16000, "190 € à venir au lieu de 30 €"); assert.equal(c.sur, false, "ce qui bouge la fin du mois n’est pas coché d’avance"); assert.equal(e.effet, 0);
+  const promis = finAvec(E(), m.cle, P.mois, fin, { jour: le(27), id }); assert.equal(fin(E()), avant, "peser n’écrit rien"); maj(() => appliquerMois(E(), m.cle, P.mois, { jour: le(27), id })); assert.equal(fin(E()), promis); const d = M().depenses[0]; assert.deepEqual([prevuVu(d), resteDe(d), prevuVu(M().depenses[2])], [50000, 19000, 7000]);
+});
+test("les mêmes choses sous d’autres noms ne se notent jamais deux fois", () => {
+  const m = lance(); m.revenus[0] = { ...m.revenus[0], unefois: true, montant: 181500 }; const n = [m.comptes.length, m.revenus.length, m.charges.length, m.depenses.length], P = dit(m, "COMPTE | nom=Compte principal | solde=1500", "REVENU | nom=Paye | montant=1810 | jour=1", "CHARGE | nom=Loyers | montant=600 | jour=5", "CHARGE | nom=Box internet | montant=25", "CHARGE | nom=EDF | montant=80", "DEPENSE | nom=Restaurants | montant=100", "DEPENSE | nom=Loyer | montant=600"); peser(E(), m.cle, P.mois, fin, { jour: le(27), id });
+  assert.match(ligne(P, "Compte principal").doute, /Tu as déjà « Compte courant »/); assert.match(ligne(P, "Paye").doute, /Ressemble à « Salaire »/); assert.match(P.refus.map((r) => r.raison).join(" "), /Déjà noté dans tes charges fixes/); maj(() => appliquerMois(E(), m.cle, P.mois.filter((r) => r.faire && r.sur), { jour: le(27), id })); assert.deepEqual([M().comptes.length, M().revenus.length, M().charges.length, M().depenses.length], n);
+});
+test("deux lignes qui disent la même chose dans la même réponse : la deuxième est éteinte", () => {
+  monde("vide", "budget"); const P = proposer(E(), M(), bloc("CHARGE | nom=Assurance auto | montant=54", "CHARGE | nom=Assurance voiture | montant=54", "DEPENSE | nom=Courses | montant=300", "DEPENSE | nom=Courses alimentaires | montant=300"), { parcours: "budget", jour: le(3), id }); assert.deepEqual(P.mois.map((r) => r.sur), [true, false, true, false]);
+});
+test("reconnaître : pareil, proche, ou rien à voir", () => {
+  for (const [a, b] of [["Loyers", "Loyer"], ["Box internet", "Internet"], ["Carburant", "Essence"], ["Assurance voiture", "Assurance auto"], ["Abonnement Vélo Exemple", "Vélo exemple"], ["Paye", "Salaire"]]) assert.equal(semblable(a, b), "meme", `${a} ${b}`); for (const [a, b] of [["Essence et transport", "Essence"], ["Salaire", "Salaire Alix"], ["EDF", "Électricité, gaz"]]) assert.equal(semblable(a, b), "proche", `${a} ${b}`);
+  for (const [a, b] of [["Essence", "Transport"], ["Salaire Alix", "Salaire Noa"], ["Assurance auto", "Assurance habitation"], ["Crédit auto", "Crédit maison"], ["", "Loyer"], ["de la", "Loyer"]]) assert.equal(semblable(a, b), "", `${a} ${b}`); assert.equal(jumelle("Virement employeur", 180000, [{ nom: "Salaire", montant: 178000 }], { ecart: 0.1 }).lien, "montant"); assert.equal(jumelle("Loyer", 5000, [{ nom: "Mutuelle", montant: 5000 }]), null, "deux choses connues et différentes au même prix");
+});
+test("le mois suivant se remplit sans toucher au mois lancé", () => {
+  const m = lance(), z = decaler(m.cle, 1), avant = JSON.stringify(m), n = { ...moisSuivant(m, z), reprise: m.cle }, P = dit(n, "COMPTE | nom=Compte courant | solde=900", "CHARGE | nom=Mutuelle Exemple | montant=45 | jour=7", "DEPENSE | nom=Courses | montant=500", "REVENU | nom=Salaire | montant=1850 | jour=1"); assert.match(P.refus[0].raison, /début de ce mois-là/); assert.equal(ligne(P, "Courses").sur, true, "30 €, c’était une fin de mois : 500 € le remplace"); assert.equal(ligne(P, "Mutuelle Exemple").sur, true); assert.equal(ligne(P, "Salaire").sur, false, "un chiffre dit par la personne reste");
+  maj(() => { E().mois[z] = n; appliquerMois(E(), z, P.mois.filter((r) => r.faire && r.sur), { jour: le(27), id }); }); assert.equal(JSON.stringify(E().mois[m.cle]), avant); const y = E().mois[z]; assert.equal(y.depenses[0].budget, 50000); assert.equal(y.charges.at(-1).etat, "avenir"); assert.ok(y.comptes.every((c) => c.solde === null));
+  const t = message(E(), n, "patrimoine", le(27)); assert.match(t, /Je prépare /); assert.ok(!/solde=/.test(t)); assert.match(message(E(), m, "patrimoine", le(27)), /déjà commencé/);
+});
+test("le budget du mois : relevé retrouvé après coup, plusieurs comptes, et sans rien pour le dire", () => {
+  const jour = new Date(`${M().cle}-24T12:00`), base = { cle: M().cle, partiel: le(24), depenses: [] }, d = { id: "d", nom: "Courses", budget: null, compte: "cc", ops: [] }, p = budgetDuMois(base, d, 31000, jour); assert.deepEqual([p.mois, p.budget, !!p.prorata], [31000, 8000, true], "8 jours sur 31"); assert.equal(prevuVu(p), 8000);
+  const s = suivreBudgets({ ...base, depenses: [{ ...p, ops: [op("x", 20000)] }] }).depenses[0]; assert.deepEqual([prevuVu(s), resteDe(s)], [31000, 11000], "un relevé dit enfin ce qui était parti"); const deux = mettreMois({ ...mettrePart(mettrePart(mettreComptes(d, ["cc", "c2"]), "cc", 10000), "c2", 10000), ops: [{ ...op("y", 15000), compte: "cc" }] }, 40000), P = partsVues(deux); assert.equal(P.cc + P.c2, 40000); assert.equal(resteDe(deux), 25000); assert.ok(luAuMois(deux)); const q = partsVues(partagerMois(deux, "c2", 5000)); assert.deepEqual([q.c2, q.cc], [5000, 35000], "le total ne bouge pas");
+  assert.equal(budgetDuMois({ ...base, partiel: undefined }, d, 31000, new Date(`${M().cle}-02T12:00`)).budget, 31000, "au début du mois, tel quel");
+});
+test("revenir à la version précédente, même plus tard, et sans perdre ce qui a suivi", () => {
+  localStorage.removeItem("mon-patrimoine:versions"); const m = lance(), net = () => JSON.parse(JSON.stringify([M().charges, M().depenses, M().comptes, M().revenus])), avant = net(), P = dit(m, "CHARGE | nom=Mutuelle Exemple | montant=45 | jour=29", "DEPENSE | nom=Courses | montant=500"), r = photo(); maj(() => appliquerMois(E(), m.cle, P.mois, { jour: le(27), id })); const annuler = garder(r, { quoi: "Exemple", cle: m.cle }), V = versions(); assert.equal(V.length, 1); assert.deepEqual(V[0].L.map((x) => [x.l, x.neuf]), [["charges", true], ["depenses", false]]); const apres = net();
+  const remettre = annuler(); assert.deepEqual(net(), avant); assert.equal(versions().length, 0, "annulé : plus rien à défaire"); remettre(); assert.deepEqual(net(), apres); assert.equal(versions().length, 1);
+  maj(() => { M().charges.push({ id: "apres", nom: "Notée ensuite", montant: 1200, etat: "avenir", compte: "cc" }); }); const refaire = revenirA(V[0].n); assert.equal(typeof refaire, "function"); assert.ok(M().charges.some((x) => x.id === "apres")); assert.ok(!M().charges.some((x) => x.nom === "Mutuelle Exemple")); assert.equal(prevuVu(M().depenses[0]), 34000); assert.equal(revenirA(V[0].n), null); refaire(); assert.ok(M().charges.some((x) => x.nom === "Mutuelle Exemple")); assert.equal(versions().length, 1);
+  for (let i = 0; i < 9; i++) { const q = photo(); maj(() => { M().matelas = 1000 + i; }); garder(q, { quoi: "Exemple" }); } assert.equal(versions().length, 5, "cinq au plus"); const vide = photo(); maj(() => {}); garder(vide, { quoi: "Rien" }); assert.notEqual(versions()[0].quoi, "Rien"); localStorage.setItem("mon-patrimoine:versions", "{abîmé"); assert.deepEqual(versions(), []);
+});
+test("deux mille changements au hasard : la version allégée défait exactement comme la version entière", () => {
+  let s = 5; const r = (n) => Math.floor(((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648) * n), L = (i) => ({ id: `i${i}`, v: r(4), ...(r(3) ? {} : { j: r(9) }), ops: Array.from({ length: r(3) }, (_, n) => ({ id: `o${i}${n}`, m: r(5) })) });
+  const muter = (e) => { const y = structuredClone(e), C = y.m.c; for (let i = 0; i < 3; i++) { const q = r(6), n = C.length && r(C.length); if (q === 0 && C.length) C.splice(n, 1); else if (q === 1) C.push(L(10 + r(90))); else if (q === 2 && C.length) C[n].v = r(9); else if (q === 3) y.z = r(5); else if (q === 4) delete y.m.x; else if (C.length) C[n].ops.push({ id: `z${r(999)}`, m: 1 }); } return y; };
+  for (let i = 0; i < 2000; i++) { const a = { m: { c: [0, 1, 2, 3].map(L), x: r(3) }, t: [r(3)] }, b = muter(a), c = muter(b), [x, y] = elaguer(a, b); assert.deepEqual(defaire(x, y, structuredClone(c)), defaire(a, b, structuredClone(c))); }
+});

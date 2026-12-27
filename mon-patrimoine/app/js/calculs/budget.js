@@ -14,7 +14,7 @@ export const depense = (enveloppe) => somme((enveloppe.ops || []).filter((o) => 
 // Ce qui se montre : tout ce qui est noté dans le poste, et le prévu qui va avec. Un budget rempli en cours de mois dit ce qui reste à dépenser : ce qui était déjà parti s'ajoute donc des deux côtés, et le reste ne bouge pas.
 const dejaParti = (d) => Math.max(0, somme((d.ops || []).filter((o) => o.avant), (o) => o.montant));
 export const depenseVue = (d) => depense(d) + dejaParti(d);
-export const prevuVu = (d) => (d.budget || 0) + dejaParti(d);
+export const prevuVu = (d) => (Number.isFinite(d.mois) && !d.prorata && dejaParti(d) > 0 ? d.mois : (d.budget || 0) + dejaParti(d));
 
 // Chaque dépense notée sait si elle est déjà dans le solde saisi (o.inclus).
 export const dejaSorti = (enveloppe) => somme((enveloppe.ops || []).filter((o) => o.inclus && !o.avant), (o) => o.montant);
@@ -40,14 +40,17 @@ export function mettreComptes(d, liste) {
   if (L.length < 2) return { ...x, compte: L[0] ?? d.compte };
   const R = repartir(d.budget || 0, L.map((c) => (c in P ? P[c] * n : W))); return { ...x, compte: L[0], comptes: L, parts: Object.fromEntries(L.map((c, i) => [c, R[i]])) };
 }
-export const mettreBudget = (d, v) => (comptesDe(d).length < 2 || v === null ? { ...d, budget: v } : { ...d, budget: v, parts: partsDe({ ...d, budget: v }) });
-export function mettrePart(d, c, v) {
+// Un budget dit pour le mois entier (mois, voir mettreMois) ne vaut plus dès que la personne en met un autre.
+const sansMois = ({ mois, prorata, ...d }) => d;
+export const mettreBudget = (D, v) => { const d = sansMois(D); return comptesDe(d).length < 2 || v === null ? { ...d, budget: v } : { ...d, budget: v, parts: partsDe({ ...d, budget: v }) }; };
+export function mettrePart(D, c, v) {
+  const d = sansMois(D);
   if (comptesDe(d).length < 2) return { ...d, budget: v };
   const parts = { ...partsDe(d), [c]: v || 0 }; return { ...d, parts, budget: somme(Object.values(parts)) };
 }
 // Même chose sans toucher au total : les autres comptes prennent la différence. Une part plus grande que le total le fait grandir.
-export function partager(d, c, v) {
-  const L = comptesDe(d), T = d.budget || 0; if (L.length < 2 || !T) return mettrePart(d, c, v); const x = v || 0, P = partsDe(d), A = L.filter((y) => y !== c), W = A.map((y) => P[y]), R = repartir(Math.max(0, T - x), somme(W) ? W : A.map(() => 0));
+export function partager(D, c, v) {
+  const d = sansMois(D), L = comptesDe(d), T = d.budget || 0; if (L.length < 2 || !T) return mettrePart(d, c, v); const x = v || 0, P = partsDe(d), A = L.filter((y) => y !== c), W = A.map((y) => P[y]), R = repartir(Math.max(0, T - x), somme(W) ? W : A.map(() => 0));
   return { ...d, budget: Math.max(T, x), parts: { [c]: x, ...Object.fromEntries(A.map((y, i) => [y, R[i]])) } };
 }
 // Ce qui reste à dépenser dans un poste, ou depuis un de ses comptes. null : pas encore dit. Même partage que « sorties », plus bas.
@@ -55,11 +58,47 @@ const faitDe = (d) => { const F = {}; for (const o of d.ops || []) if (!o.avant)
 const restes = (d) => { const L = comptesDe(d), P = partsDe(d), F = faitDe(d), R = repartir(Math.max(0, (d.budget || 0) - depense(d)), L.map((c) => Math.max(0, P[c] - (F[c] || 0)))); return Object.fromEntries(L.map((c, i) => [c, R[i]])); };
 export const resteDe = (d, c) => (d.budget === null || d.budget === undefined ? null : c ? restes(d)[c] ?? 0 : Math.max(0, d.budget - depense(d)));
 // La personne dit ce qu'elle va encore dépenser : le budget du mois, c'est ce reste plus ce qui est déjà noté. Avec c, seul le reste de ce compte change.
-export function mettreReste(d, v, c) {
-  if (v === null && !c) return mettreBudget(d, null);
-  const L = comptesDe(d), F = faitDe(d), A = restes(d), poids = L.map((x) => A[x]), R = c ? L.map((x) => (x === c ? v || 0 : A[x])) : repartir(v, somme(poids) ? poids : L.map((x) => Math.max(0, d.parts?.[x] || 0))), budget = Math.max(0, depense(d) + somme(R));
+export function mettreReste(D, v, c) {
+  if (v === null && !c) return mettreBudget(D, null);
+  const d = sansMois(D), L = comptesDe(d), F = faitDe(d), A = restes(d), poids = L.map((x) => A[x]), R = c ? L.map((x) => (x === c ? v || 0 : A[x])) : repartir(v, somme(poids) ? poids : L.map((x) => Math.max(0, d.parts?.[x] || 0))), budget = Math.max(0, depense(d) + somme(R));
   return L.length < 2 ? { ...d, budget } : { ...d, budget, parts: Object.fromEntries(L.map((x, i) => [x, Math.max(0, (F[x] || 0) + R[i])])) };
 }
+// --- le budget du mois entier ---
+// Dans un mois rempli en cours de route, « budget » ne garde que ce qui restait à dépenser, à part de ce qui était déjà parti (o.avant). Mais on dit « 500 € de courses par mois », et c'est ce qui se lit : 310 € dépensés sur 500 €.
+//   mois : ce budget du mois entier. Il suit les dépenses retrouvées plus tard (suivreBudgets), et le mois d'après le reprend.
+//   prorata : le jour où il a été dit sans que rien ne montre ce qui était déjà parti : budget est alors la part des jours qui restent.
+const avantDe = (d) => { const F = {}; for (const o of d.ops || []) if (o.avant) { const c = o.compte ?? d.compte; F[c] = (F[c] || 0) + (o.montant || 0); } return F; };
+/** La part de chaque compte dans ce qui se montre : elles font ensemble prevuVu(d). */
+export function partsVues(d) { const L = comptesDe(d), P = partsDe(d), A = avantDe(d), W = L.map((c) => Math.max(0, P[c] + (A[c] || 0))), R = repartir(prevuVu(d), W); return Object.fromEntries(L.map((c, i) => [c, R[i]])); }
+// T : ce que chaque compte prend du mois entier, dans l'ordre de comptesDe.
+function poserMois(D, T) {
+  const d = sansMois(D), L = comptesDe(d), A = avantDe(d), mois = somme(T), budget = Math.max(0, mois - dejaParti(d));
+  return { ...d, budget, mois, ...(L.length < 2 ? {} : { parts: Object.fromEntries(repartir(budget, L.map((c, i) => Math.max(0, T[i] - (A[c] || 0)))).map((x, i) => [L[i], x])) }) };
+}
+export const mettreMois = (d, v) => (v === null ? mettreBudget(d, null) : poserMois(d, repartir(v, comptesDe(d).map((c) => partsVues(d)[c]))));
+/** La part d'un seul compte change, et le total avec. */
+export const mettrePartMois = (d, c, v) => (comptesDe(d).length < 2 ? mettreMois(d, v) : poserMois(d, comptesDe(d).map((k) => (k === c ? v || 0 : partsVues(d)[k]))));
+/** Ce poste se lit-il au mois entier, avec des dépenses à part ? Alors un nouveau montant se dit aussi au mois entier. */
+export const luAuMois = (d) => prevuVu(d) !== (d.budget || 0) || (Number.isFinite(d.mois) && !d.prorata);
+export const poserBudget = (d, v) => (luAuMois(d) ? mettreMois(d, v) : mettreBudget(d, v));
+/** La part d'un compte change, les autres prennent la différence : le total ne bouge que si elle le dépasse. */
+export function partagerMois(d, c, v) { const P = partsVues(d), L = comptesDe(d), T = prevuVu(d); if (L.length < 2 || !T) return mettrePartMois(d, c, v); const x = v || 0, A = L.filter((k) => k !== c), W = A.map((k) => P[k]), R = repartir(Math.max(0, T - x), somme(W) ? W : A.map(() => 0)); return poserMois(d, L.map((k) => (k === c ? x : R[A.indexOf(k)]))); }
+/** Un budget dit « par mois », posé dans ce mois-ci. Mois rempli dès le début : tel quel. En cours de route : moins ce qui est déjà parti, ou la part des jours qui restent quand rien ne le dit. */
+export function budgetDuMois(mois, d, v, jour = new Date()) {
+  if (v === null || mois.cle !== cleMois(jour) || !(entame(mois, jour) || typeof mois.partiel === "string")) return mettreBudget(d, v);
+  if (d.ops?.length || mois.releves?.length || mois.depenses.some((x) => x.ops?.some((o) => o.avant || o.sig))) return mettreMois(d, v);
+  const n = joursRestants(mois.cle, jour), total = +finDuMois(mois.cle).slice(8); return { ...mettreBudget(d, Math.round((v * n) / total / 100) * 100), mois: v, prorata: dateIso(jour) };
+}
+/** Une dépense retrouvée après coup ne s'ajoute pas au budget du mois : elle en fait partie. Rend le même mois si rien ne bouge. */
+export function suivreBudgets(mois) {
+  let bouge = false; const depenses = mois.depenses.map((d) => {
+    if (!Number.isFinite(d.mois)) return d; if (d.prorata && !(d.ops || []).some((o) => o.sig && (o.avant || (o.date && o.date < d.prorata)))) return d; // un relevé dit enfin ce qui était parti
+    if (!d.prorata && d.budget === Math.max(0, d.mois - dejaParti(d))) return d; bouge = true; return mettreMois(d, d.mois);
+  });
+  return bouge ? { ...mois, depenses } : mois;
+}
+/** Les budgets d'une fin de mois ne disent rien du mois d'après, sauf ceux qui ont été dits pour un mois entier. */
+export const finDeMoisSeule = (m) => !!m?.partiel && m.depenses.some((d) => !d.unefois && d.budget > 0 && !Number.isFinite(d.mois));
 // Changer les comptes d'un poste en cours de mois : c'est le reste qui se partage, pas ce qui est déjà payé.
 export function partagerReste(d, liste) {
   const z = mettreComptes(d, liste); if (comptesDe(z).length < 2 || !d.ops?.length || d.budget === null) return z;
@@ -363,7 +402,7 @@ export function reporterPlan(p, de, cle) {
 export const planRepris = (tous, cle) => { const de = Object.keys(tous).filter((k) => k < cle && tous[k].plan).sort().pop(); return de ? reporterPlan(tous[de].plan, de, cle) : null; };
 
 // Un budget baissé pour un seul mois dans une ancienne version : leger garde celui d'avant, et le mois suivant le reprend. Changé depuis à la main, c'est le nouveau qui compte.
-export const habituel = ({ leger, ...d }) => (leger?.de && leger.a === d.budget ? { ...d, ...leger.de } : d);
+export const habituel = ({ leger, ...d }) => (Number.isFinite(d.mois) ? { ...mettreBudget({ ...d, ...(comptesDe(d).length > 1 ? { parts: partsVues(d) } : {}) }, d.mois) } : leger?.de && leger.a === d.budget ? { ...d, ...leger.de } : d);
 // suite : { des, champs }, un changement décidé pour plus tard (voir changerSuite).
 // habituel : le montant de tous les mois, quand celui-ci ne valait que pour ce mois. prevu : le revenu entier, avant d'arriver en plusieurs fois.
 const suivante = ({ dedans, main, auto, suite, reporte, habituel: h, prevu, ...x }, cle) => { const y = { ...x, ...(Number.isFinite(h) ? { montant: h } : Number.isFinite(prevu) ? { montant: prevu } : {}) }; return !suite ? y : cle >= suite.des ? { ...y, ...suite.champs } : { ...y, suite }; };
@@ -470,7 +509,7 @@ export function ajouterSuite(tous, cle, liste, x) {
 // des : le premier mois au nouveau montant. Sans réponse : ce mois-ci si la ligne n'est pas encore passée, sinon le suivant.
 export function changerSuite(tous, cle, liste, id, champs, { des = null } = {}) {
   const x = tous[cle]?.[liste].find((y) => y.id === id); if (!x) return { mois: [], des: null }; const debut = des || (liste !== "depenses" && estPassee(x) ? decaler(cle, 1) : cle), L = [];
-  for (const k of [cle, ...apresLui(tous, cle)]) if (k >= debut) { const m = tous[k], y = jumelle(m, liste, x); if (!y || (k !== cle && (y.unefois || (liste !== "depenses" && y.etat === "inclus")))) continue; tous[k] = { ...m, [liste]: m[liste].map((z) => (z === y ? { ...z, ...champs } : z)) }; L.push(k); }
+  for (const k of [cle, ...apresLui(tous, cle)]) if (k >= debut) { const m = tous[k], y = jumelle(m, liste, x); if (!y || (k !== cle && (y.unefois || (liste !== "depenses" && y.etat === "inclus")))) continue; tous[k] = { ...m, [liste]: m[liste].map((z) => (z === y ? { ...("budget" in champs ? sansMois(z) : z), ...champs } : z)) }; L.push(k); }
   if (debut > cle) tous[cle] = { ...tous[cle], [liste]: tous[cle][liste].map((z) => (z === x ? { ...z, suite: { des: debut, champs: { ...z.suite?.champs, ...champs } } } : z)) }; // les mois pas encore préparés le prendront
   return { mois: L, des: debut };
 }

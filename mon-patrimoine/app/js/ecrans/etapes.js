@@ -1,5 +1,5 @@
 import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe } from "../etat.js";
-import { manquePour, pagesDe, pageDe, dansPage, manqueSur, somme, depense, depenseVue, estPassee, marquer, dejaComptee, chargesEnRetard, rangerRetards, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, partager as partFixe, recevoirPartie, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes, soldeNote, virementsVus, dejaDedans } from "../calculs/budget.js";
+import { manquePour, pagesDe, pageDe, dansPage, manqueSur, somme, depense, depenseVue, prevuVu, partsVues, poserBudget, luAuMois, mettrePartMois, partagerMois, finDeMoisSeule, estPassee, marquer, dejaComptee, chargesEnRetard, rangerRetards, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, partager as partFixe, recevoirPartie, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes, soldeNote, virementsVus, dejaDedans } from "../calculs/budget.js";
 import { classeDe } from "../calculs/mouvements.js";
 import { rebaser, oublierQuestion, h, ico, eur, agir, bouton, aller, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel, dateCourte, confirmer, lireSolde, rangAnnuler } from "../ui.js";
 import { parle } from "../pepite.js";
@@ -25,7 +25,7 @@ export const resume = (e, m = M()) => ({
 
 // --- déjà rempli, pas encore validé -----------------------------------------------
 // Ce qui a été dicté, importé ou repris se voit tout de suite, et se valide en une fois. Un montant étonnant, ou des dépenses reprises d'une fin de mois, se regardent d'abord.
-const doute = (m) => (e) => (["charges", "depenses", "revenus"].includes(e) && m[e].some((x) => surprise(e, x, m))) || (e === "depenses" && !!E.mois[m.reprise]?.partiel) || (e === "charges" && enAttente(m).length > 0);
+const doute = (m) => (e) => (["charges", "depenses", "revenus"].includes(e) && m[e].some((x) => surprise(e, x, m))) || (e === "depenses" && finDeMoisSeule(E.mois[m.reprise])) || (e === "charges" && enAttente(m).length > 0);
 export const remplies = (m = M()) => { const R = etapesRemplies(m, parcours(), doute(m)), prete = (e) => R.includes(e) || (!!m.etapes[e] && !manquePour(e, m)); return pagesDe(parcours()).filter((p) => !estOk(p, m) && dansPage(p).every(prete)); };
 const garnie = (e, m) => (e === "matelas" ? m.matelas !== null : m[e].some((x) => Number.isFinite(e === "comptes" ? x.solde : valeur(e, x))));
 /** Où en est une étape, pour l'accueil : { ok, pleine, mot (l'étiquette), dit (ce qu'elle contient, ou null) }. */
@@ -109,7 +109,7 @@ function bulle(m, e) {
   if (m.apres && !m.genere && e !== "matelas") return auPasse(m, e);
   if (e === "comptes" && m.cle > moisReel() && !m.genere) return `${debutDe(m)} ? ${depart(m) ? "Tu les recopieras le moment venu. En attendant, prépare le reste." : "Si tu ne les connais pas encore, mets-les à peu près : tu les corrigeras le moment venu."}`;
   if (e === "depenses" && entame(m)) return `Combien tu penses encore dépenser d’ici le ${dernierJour(m.cle)} ? Ce que tu as déjà payé est déjà sorti de ton solde.`;
-  if (e === "depenses" && repris && E.mois[m.reprise]?.partiel) return `Tes montants ${deMois(m.reprise)} étaient pour une fin de mois. Cette fois, mets-les pour le mois entier.`;
+  if (e === "depenses" && repris && finDeMoisSeule(E.mois[m.reprise])) return `Tes montants ${deMois(m.reprise)} étaient pour une fin de mois. Cette fois, mets-les pour le mois entier.`;
   if (e === "revenus") return repris && m.revenus.length ? `J’ai repris tes revenus ${deMois(m.reprise)}. Vérifie les montants, et dis-moi ce qui est déjà arrivé sur ton compte.` : INFO.revenus.phrase;
   return repris && ["charges", "depenses"].includes(e) ? `J’ai repris tes lignes ${deMois(m.reprise)}. Vérifie, change ce qui a bougé, et valide.` : INFO[e].phrase;
 }
@@ -118,8 +118,9 @@ const ideeDe = (l, nom) => { const s = sans((nom || "").trim()); return IDEES[l]
 const valeur = (l, x) => (l === "depenses" ? x.budget : x.montant);
 const partager = (d, liste, m = M()) => (entame(m) ? partagerReste : mettreComptes)(d, liste);
 // Ce que la personne lit et tape : le montant de la ligne. En cours de mois, une dépense dit ce qu'il reste à dépenser, et le budget garde aussi ce qui est déjà payé.
-const montre = (l, x, m = M(), ou) => (l !== "depenses" ? x.montant : entame(m) ? resteDe(x, ou) : ou && x.budget !== null ? partsDe(x)[ou] : x.budget);
-const poser = (d, v, m = M()) => (entame(m) ? mettreReste(d, v) : mettreBudget(d, v)), poserPart = (d, c, v, m = M()) => (entame(m) && comptesDe(d).length > 1 ? mettreReste(d, v, c) : entame(m) ? mettreReste(d, v) : mettrePart(d, c, v));
+// Une fois le mois lancé, c'est le budget du mois entier, celui de « 310 € dépensés sur 500 € » : le même chiffre se lit et se corrige.
+const montre = (l, x, m = M(), ou) => (l !== "depenses" ? x.montant : entame(m) ? resteDe(x, ou) : x.budget === null ? null : ou ? partsVues(x)[ou] : prevuVu(x));
+const poser = (d, v, m = M()) => (entame(m) ? mettreReste(d, v) : poserBudget(d, v)), poserPart = (d, c, v, m = M()) => (entame(m) && comptesDe(d).length > 1 ? mettreReste(d, v, c) : entame(m) ? mettreReste(d, v) : luAuMois(d) ? mettrePartMois(d, c, v) : mettrePart(d, c, v));
 export function surprise(l, x, m = M()) {
   const v = valeur(l, x), av = E.mois[m.reprise], p = l === "depenses" && av?.partiel ? null : av?.[l].find((y) => y.id === x.id);
   return x.sur !== v && etonnant(montre(l, x, m), { repere: ideeDe(l, x.nom)?.[2], avant: p && valeur(l, p) });
@@ -210,7 +211,7 @@ function charges(m) {
   <div class="total"><span>Total de mes charges</span><b data-n="${somme(m.charges, (c) => c.montant)}"></b></div>`;
 }
 function depenses(m) {
-  const multi = m.comptes.length > 1, vue = multi ? S.vue : "poste", L = postes(m), divers = melange(m), C = comptesDepenses(m), deja = (d) => { const x = depenseVue(d); if (x <= 0) return ""; if (entame(m) || !d.budget) return `déjà ${eur(x)} dépensés`; const r = d.budget - x; return `déjà ${eur(x)} dépensés, ${r < 0 ? `${eur(-r)} de trop` : `reste ${eur(r)}`}`; }, noms = (L, k) => (L.length > 1 ? `${L.length} comptes` : h(compteNom(L[0], m))) + (k || "");
+  const multi = m.comptes.length > 1, vue = multi ? S.vue : "poste", L = postes(m), divers = melange(m), C = comptesDepenses(m), deja = (d) => { const x = depenseVue(d); if (x <= 0) return ""; if (entame(m) || !prevuVu(d)) return `déjà ${eur(x)} dépensés`; const r = prevuVu(d) - x; return `déjà ${eur(x)} dépensés, ${r < 0 ? `${eur(-r)} de trop` : `reste ${eur(r)}`}`; }, noms = (L, k) => (L.length > 1 ? `${L.length} comptes` : h(compteNom(L[0], m))) + (k || "");
   const parPoste = () => `${multi && L.length ? `<button class="vers" data-a="depenses-comptes">${pastille("wallet", 1, 40)}<span><small>Payées depuis</small><b>${divers ? "réglé poste par poste" : C.length === m.comptes.length ? "tous mes comptes" : C.map((c) => h(compteNom(c, m))).join(" et ")}</b></span>${ico("chevron-right", 20)}</button>` : ""}
   ${L.length ? `<div class="carte liste">${L.map((d) => { const n = comptesDe(d); return rang("depenses", d, 2, { plus: [multi && (divers || n.length > 1) ? noms(n) : "", deja(d), quand(d)].filter(Boolean).join(" · ") }); }).join("")}</div>` : `<p class="vide-texte">Aucun poste pour l’instant.</p>`}
   ${zero()}${gerer}<h2 class="h3">Ajouter un poste</h2>${idees("depenses", m)}`;
@@ -297,7 +298,7 @@ function cocherLigne(l, v, oui) {
 function ligneFeuille() {
   const m = M(), { l, x, neuve } = F, mots = { charges: ["Nouvelle charge", "Loyer, mutuelle…"], depenses: ["Créer ma catégorie", "Loisirs, cadeaux…"], revenus: ["Nouveau revenu", "Salaire, prime…"] }[l], la = l === "charges" ? "la" : "le", apres = m.apres && !m.genere;
   return feuille(neuve ? mots[0] : h(x.nom || "Ligne"), `<div class="champ"><span class="et">Nom et icône</span><div class="cat-l"><button data-a="f-icone" aria-expanded="${!!F.ico}" aria-label="Changer l’icône">${pastille(x.icone || "tag", { charges: 7, depenses: 2, revenus: 3 }[l], 50)}</button>${texte("f-nom", x.nom, { ph: mots[1], max: 40, focus: neuve, nom: "Nom" })}</div>${F.ico ? choisirIcone("f-ico", x.icone) : ""}</div>${champ(l !== "depenses" ? "Montant" : entame(m) ? `Montant d’ici le ${dernierJour(m.cle)}` : "Montant prévu ce mois-ci", montant("f-montant", montre(l, x, m), { gros: true, d: { pos: 1 } }))}
-  ${m.comptes.length < 2 ? "" : l === "depenses" ? cocherComptes("f-comptes", m, comptesDe(x), entame(m) ? Object.fromEntries(comptesDe(x).map((c) => [c, resteDe(x, c)])) : partsDe(x)) : `<div class="champ"><span class="et">Compte</span><div class="puces">${m.comptes.map((c) => `<button class="puce ${x.compte === c.id ? "on" : ""}" data-a="f-compte" data-v="${c.id}" aria-pressed="${x.compte === c.id}">${h(compteNom(c.id, m))}</button>`).join("")}</div></div>`}
+  ${m.comptes.length < 2 ? "" : l === "depenses" ? cocherComptes("f-comptes", m, comptesDe(x), entame(m) ? Object.fromEntries(comptesDe(x).map((c) => [c, resteDe(x, c)])) : partsVues(x)) : `<div class="champ"><span class="et">Compte</span><div class="puces">${m.comptes.map((c) => `<button class="puce ${x.compte === c.id ? "on" : ""}" data-a="f-compte" data-v="${c.id}" aria-pressed="${x.compte === c.id}">${h(compteNom(c.id, m))}</button>`).join("")}</div></div>`}
   ${l === "charges" && !apres ? inter("f-etat", estPassee(x), "Déjà payée", { aide: m.genere ? "" : "Elle est déjà déduite du solde que tu as saisi.", d: { o: estPassee(x) ? 0 : 1 } }) : ""}
   ${l === "revenus" && !apres ? segments("f-etat", [["1", "Déjà sur mon compte"], ["0", "Pas encore"]], x.etat ? (estPassee(x) ? "1" : "0") : "", { nom: "Arrivé ou pas encore" }) : ""}
   ${dedansBloc(m)}
@@ -444,9 +445,9 @@ agir({
   "matelas-mettre": (d) => { const v = M().matelas, r = photo(); vibrer(); maj(() => { M().matelas = +d.v; }); if (v && v !== +d.v) noteAvant("Matelas", +d.v, v, r); },
   "f-nom": (d, el) => { F.x.nom = el.value; const i = F.neuve && !F.choisie && ideeDe(F.l, el.value)?.[1]; if (i && i !== F.x.icone) { F.x.icone = i; rendre(); } },
   "f-icone": () => { F.ico = !F.ico; rendre(); }, "f-ico": (d) => { F.x.icone = d.o; F.choisie = true; vibrer(8); rendre(); },
-  "f-montant": (d, el) => lu(el, (v) => { v = v === null ? null : Math.abs(v); if (F.l !== "depenses") { F.x.montant = v; return; } const z = poser((F.base ??= F.x), v); F.x = { ...F.x, budget: z.budget, ...(z.parts ? { parts: z.parts } : {}) }; if (comptesDe(F.x).length > 1) rendre(); }),
+  "f-montant": (d, el) => lu(el, (v) => { v = v === null ? null : Math.abs(v); if (F.l !== "depenses") { F.x.montant = v; return; } const z = poser((F.base ??= F.x), v); const { mois, prorata, ...y } = F.x; F.x = { ...y, budget: z.budget, ...(z.parts ? { parts: z.parts } : {}), ...(Number.isFinite(z.mois) ? { mois: z.mois } : {}) }; if (comptesDe(F.x).length > 1) rendre(); }),
   "f-comptes": (d) => { const L = bascule(comptesDe(F.x), d.v, M()); if (!L.length) return dire("Garde au moins un compte."); F.x = partager(F.x, L); F.base = null; vibrer(8); rendre(); },
-  "f-part": (d, el) => lu(el, (v) => { v = v === null ? null : Math.abs(v); F.x = entame(M()) ? poserPart(F.x, d.v, v) : partFixe(F.x, d.v, v); F.base = null; rendre(); }),
+  "f-part": (d, el) => lu(el, (v) => { v = v === null ? null : Math.abs(v); F.x = entame(M()) ? poserPart(F.x, d.v, v) : luAuMois(F.x) ? partagerMois(F.x, d.v, v) : partFixe(F.x, d.v, v); F.base = null; rendre(); }),
   "poste-vers": (d) => { P.vers = d.v; rendre(); },
   "f-compte": (d) => { F.x.compte = d.v; rendre(); }, "f-etat": (d) => { const oui = d.o === "1"; if (F.x.etat && estPassee(F.x) === oui) return; if (oui) F.avait = F.x.dedans; F.touche = true; F.deja = null; F.x = marquer(M(), F.x, oui); vibrer(8); rendre(); }, "f-dedans": (d) => { vibrer(8); F.deja = d.o === "1"; rendre(); },
   "f-jour": (d, el) => { F.jour = el.value; rendre(); }, "poste-suppr": (d) => ligneSuppr("depenses", d.v, d.o, P.vers),

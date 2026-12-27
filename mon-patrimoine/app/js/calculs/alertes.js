@@ -1,18 +1,18 @@
 // Les alertes de budget : un seuil par poste (80 % au départ), orange quand il est franchi, rouge quand le budget est dépassé. Montants en centimes.
-import { depense, cleMois, joursRestants } from "./budget.js";
+import { depenseVue, prevuVu, cleMois, joursRestants } from "./budget.js";
 export const SEUIL = 80, SEUILS = [50, 100];
 /** Le seuil d'un poste. 0 : la personne ne veut pas d'alerte avant le dépassement. */
 export const seuilDe = (d) => (d?.seuil === 0 ? 0 : Number.isInteger(d?.seuil) && d.seuil >= 10 && d.seuil <= 100 ? d.seuil : SEUIL);
-const niveauPour = (d, x) => { const b = d.budget || 0, s = seuilDe(d); return x > b ? "trop" : s && b > 0 && x * 100 >= b * s ? "seuil" : ""; };
+const niveauPour = (d, x) => { const b = prevuVu(d), s = seuilDe(d); return x > b ? "trop" : s && b > 0 && x * 100 >= b * s ? "seuil" : ""; };
 /** Où en est un poste : dépensé, reste, part du budget en %, niveau "" | "seuil" | "trop", et la couleur de la barre. */
 export function etatPoste(d) {
-  const x = depense(d), b = d.budget || 0, niveau = niveauPour(d, x);
+  const x = depenseVue(d), b = prevuVu(d), niveau = niveauPour(d, x);
   return { x, reste: b - x, part: b ? (x / b) * 100 : x > 0 ? 100 : 0, seuil: seuilDe(d), niveau, cl: niveau === "trop" ? "rouge" : niveau === "seuil" ? "orange" : "" };
 }
 const RANG = { "": 0, seuil: 1, trop: 2 };
 /** Le niveau que cette dépense vient de faire franchir, sinon "". */
 export function franchi(d, op) {
-  const x = depense(d), apres = niveauPour(d, x), avant = niveauPour(d, x - (op?.montant || 0));
+  const x = depenseVue(d), apres = niveauPour(d, x), avant = niveauPour(d, x - (op?.montant || 0));
   return RANG[apres] > RANG[avant] ? apres : "";
 }
 /** Une phrase courte. eur : comment écrire un montant. jours : jours restants dans le mois, 0 si on ne sait pas. */
@@ -32,7 +32,7 @@ export function prevenir(E, maintenant = new Date()) {
   const m = E.mois?.[cleMois(maintenant)]; if (!E.reglages?.notifBudget || !m?.genere) return [];
   const J = new Set();
   for (const d of m.depenses || []) {
-    if (!etatPoste(d).niveau || !(d.budget > 0)) continue; let t = 0, jour = null;
+    if (!etatPoste(d).niveau || !(prevuVu(d) > 0)) continue; let t = 0, jour = null;
     for (const o of [...(d.ops || [])].filter((y) => /^\d{4}-\d\d-\d\d$/.test(y.date || "")).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))) { t += o.montant || 0; if (!niveauPour(d, t)) jour = null; else jour ??= o.date; }
     if (jour) J.add(jour);
   }

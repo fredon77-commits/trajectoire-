@@ -10,8 +10,8 @@ const encore = (D) => somme(D, (d) => Math.max(0, (d.budget || 0) - depense(d)))
 const rythme = (mois) => { const n = dernierJour(mois.cle); return typeof mois.partiel === "string" && mois.partiel.slice(0, 7) === mois.cle ? dernierJour(apres(mois.cle)) / Math.max(1, n - +mois.partiel.slice(8) + 1) : 1; };
 /** Le mois d'après : celui qui est préparé, sinon les lignes qui reviennent. */
 const suivant = (mois, suite) => {
-  const base = moisSuivant(mois, apres(mois.cle)), S = suite?.charges.length || suite?.revenus.length ? suite : base, x = rythme(mois), dit = S === suite && (suite.genere || suite.etapes?.depenses);
-  return { charges: S.charges.filter((c) => !estPassee(c)), revenus: S.revenus.filter((r) => !estRepris(r)), budgets: x === 1 || dit ? encore(S.depenses) : Math.round(encore(base.depenses) * x), auRythme: x !== 1 && !dit };
+  const base = moisSuivant(mois, apres(mois.cle)), S = suite?.charges.length || suite?.revenus.length ? suite : base, x = rythme(mois), dit = S === suite && (suite.genere || suite.etapes?.depenses), pleins = new Set(mois.depenses.filter((d) => Number.isFinite(d.mois)).map((d) => d.id)); // ceux-là sont déjà dits pour un mois entier
+  return { charges: S.charges.filter((c) => !estPassee(c)), revenus: S.revenus.filter((r) => !estRepris(r)), budgets: x === 1 || dit ? encore(S.depenses) : Math.round(encore(base.depenses.filter((d) => !pleins.has(d.id))) * x) + encore(base.depenses.filter((d) => pleins.has(d.id))), auRythme: x !== 1 && !dit };
 };
 
 /** Les charges du tout début du mois d'après, avant la première rentrée : de l'argent à garder. { L, total }, ou null quand rien ne presse. */

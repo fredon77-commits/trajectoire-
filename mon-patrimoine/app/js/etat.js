@@ -1,4 +1,4 @@
-import { cleMois, decaler, moisVide, bilan, estimation, soldesDuJour, nonNote, jusquau, partsDe, secours, dater } from "./calculs/budget.js";
+import { cleMois, decaler, moisVide, bilan, estimation, soldesDuJour, nonNote, jusquau, partsDe, secours, dater, suivreBudgets } from "./calculs/budget.js";
 import { prudent, passe } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions } from "./calculs/mouvements.js";
@@ -55,7 +55,7 @@ export function relire(brut) {
     [...m.charges, ...m.revenus].forEach((c) => { c.montant = nombre(c.montant); if (!(Number.isInteger(c.jour) && c.jour >= 1 && c.jour <= 31)) delete c.jour; });
     m.charges.forEach((c) => { if (!ETATS.includes(c.etat)) c.etat = "avenir"; }); m.revenus.forEach((c) => { if (!ETATS.includes(c.etat)) c.etat = null; });
     m.versements.forEach((v) => { v.montant = nombre(v.montant) || 0; if (v.sorte !== undefined && !["Investissement", "DCA"].includes(v.sorte)) delete v.sorte; }); m.virementsFaits = m.virementsFaits.filter((v) => v.de && v.vers && nombre(v.montant)).map((v) => ({ ...v, de: String(v.de), vers: String(v.vers), montant: nombre(v.montant) }));
-    m.depenses.forEach((d) => { let dedans = nombre(d.inclus) || 0; delete d.inclus; d.budget = nombre(d.budget); d.ops = (Array.isArray(d.ops) ? d.ops : []).filter((o) => o && typeof o === "object").map((o) => { const v = nombre(o.montant) || 0, y = { ...o, id: String(o.id ?? id()), montant: v }; if (dedans > 0 && !o.inclus) { y.inclus = true; dedans -= v; } return y; }); });
+    m.depenses.forEach((d) => { let dedans = nombre(d.inclus) || 0; delete d.inclus; d.budget = nombre(d.budget); d.mois = nombre(d.mois); if (!Number.isFinite(d.mois) || d.mois < 0) { delete d.mois; delete d.prorata; } if ("prorata" in d && !/^\d{4}-\d\d-\d\d$/.test(d.prorata)) delete d.prorata; d.ops = (Array.isArray(d.ops) ? d.ops : []).filter((o) => o && typeof o === "object").map((o) => { const v = nombre(o.montant) || 0, y = { ...o, id: String(o.id ?? id()), montant: v }; if (dedans > 0 && !o.inclus) { y.inclus = true; dedans -= v; } return y; }); });
     // Chaque ligne a un compte qui existe ; un poste peut en avoir plusieurs, avec la part de chacun.
     const C = new Set(m.comptes.map((c) => c.id)), un = (x) => { if (C.size && !C.has(x.compte)) x.compte = m.comptes[0].id; };
     m.charges.forEach(un); m.revenus.forEach(un);
@@ -102,6 +102,7 @@ export function moisDOuverture(e, reel = cleMois()) {
   return e.mois[reel] ? reel : Object.keys(e.mois).sort().pop() || null;
 }
 // Chaque charge du mois en cours se range d'après son jour de départ (calculs/budget.js, dater). Vrai si quelque chose a bougé.
+const accorderBudgets = (e) => { for (const k of Object.keys(e.mois)) e.mois[k] = suivreBudgets(e.mois[k]); }; // un budget dit pour le mois entier suit les dépenses retrouvées après coup
 function selonLaDate(e) { const k = cleMois(), m = e.mois[k], n = m && dater(m); if (!m || n === m) return false; e.mois[k] = n; return true; }
 /** À appeler avant de montrer ce qui est passé : l'appli a pu rester ouverte depuis hier. */
 export const alaDate = () => { if (selonLaDate(E)) enregistrer(); };
@@ -149,12 +150,15 @@ let enPhoto = [];
 // Le total bouge aussi depuis « Mon mois » : la photo du jour suit, sinon la courbe perdrait un creux déjà affiché.
 function suivreTotal() { const x = E.parcours === "patrimoine" && E.histo.at(-1); if (!x) return; const s = avoir(); if (x.net + (x.comptes || 0) !== s.net) E.histo = archiver(E.histo, s, auj(), synthese(E.actifs)); }
 let comptesAvant = null; const accorder = () => { accorderComptes(E, comptesAvant, auj()); comptesAvant = photoComptes(E, auj()); };
-export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) { suivreCredits(E, credits, auj()); selonLaDate(E); } /* un retour en arrière a déjà remis le crédit */ accorder(); suivreTotal(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
+export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) { accorderBudgets(E); suivreCredits(E, credits, auj()); selonLaDate(E); } /* un retour en arrière a déjà remis le crédit */ accorder(); suivreTotal(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
 // À prendre juste avant un geste : rend une fonction qui défait ce geste, et lui seul. La défaire rend à son tour de quoi le remettre, ou null s'il n'y avait plus rien à défaire.
 export const photo = () => {
   const p = { avant: JSON.stringify(E), apres: null, monde }; enPhoto.push(p);
-  return () => { if (p.monde !== monde || !p.apres) return null; const remettre = photo(), x = relire(defaire(JSON.parse(p.avant), JSON.parse(p.apres), JSON.parse(JSON.stringify(E)))); p.apres = null; maj(() => { E = x; }); return remettre; };
+  const retour = () => { if (p.monde !== monde || !p.apres) return null; const remettre = revenir(JSON.parse(p.avant), JSON.parse(p.apres)); p.apres = null; return remettre; };
+  retour.paire = () => (p.apres ? [JSON.parse(p.avant), JSON.parse(p.apres)] : null); return retour; // de quoi y revenir plus tard : services/versions.js
 };
+/** Défait ce qui a changé entre avant et apres, et garde tout ce qui a bougé depuis. Rend de quoi le remettre. */
+export function revenir(avant, apres) { const remettre = photo(), x = relire(defaire(avant, apres, JSON.parse(JSON.stringify(E)))); maj(() => { E = x; }); return remettre; }
 
 // Raccourcis de lecture
 export const M = () => E.mois[E.courant];
