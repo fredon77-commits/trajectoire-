@@ -228,3 +228,6 @@ html[data-verrou] { overflow: hidden; } html[data-verrou] :is(#app, #feuilles, #
 .vides { display: grid; gap: 12px; } .vides p { margin: 0; } .vides b, .vides small { display: block; } .vides small { margin-top: 2px; color: var(--doux); }
 
 .ecart .puces + .et { display: block; margin: 14px 0 6px; } .depuis { margin: 0 0 12px; } .depuis .aide { margin: 0 0 10px; }
+
+/* Détail d’un poste, sous sa ligne */
+.poste-detail { padding: 0 0 10px; } .poste-detail .aide { margin: 0 0 4px; } .poste-detail > .liste { border-top: 1px solid var(--trait); margin-bottom: 4px; }

@@ -6,6 +6,7 @@ import { CATEGORIES } from "../contenu/marchands.js";
 import { CONFIG } from "../config.js";
 import { h, ico, eur, agir, faire, bouton, aller, rendre, nav, dire, vibrer, secouer, pluie, dateCourte, pluriel, segments, inter, pastille, ouvrir, fermer, feuille, nombre } from "../ui.js";
 import { valoriser, classeDe } from "../calculs/mouvements.js";
+import { avecNotes } from "../calculs/regles.js";
 import { parle, pepite } from "../pepite.js";
 import { appareil } from "../grand.js";
 import * as Catalogue from "../services/catalogue.js";
@@ -268,6 +269,7 @@ function calculer(k) {
   for (const c of S.corr) R = corriger(R, c.op, { ...c.choix, poste: c.choix.nom ?? null }, c);
   const trouver = (L, nom) => L.find((x) => plat(x.nom) === plat(nom))?.id ?? nom;
   R = R.map((o) => ({ ...o, ...(o.main && o.poste ? { poste: trouver(o.genre === "charge" ? m.charges : o.genre === "revenu" ? m.revenus : m.depenses, o.poste) } : {}), ...(o.origine ? { note: `${o.nom.slice(0, 26)} (${o.origine})` } : {}) }));
+  R = avecNotes(E, R);
   const releves = [...new Set(actifs().map(compteDe))].map((c) => {
     const ops = R.filter((o) => o.compte === c), duMois = ops.filter((o) => o.date.startsWith(k)), deja = dejaImportees(m, duMois, c), neuves = duMois.filter((o) => !deja.has(o.id) && (!o.sur || ["depense", "charge", "retrait"].includes(o.genre)));
     const s = actifs().filter((g) => compteDe(g) === c).flatMap((g) => g.sources).filter((x) => x.soldeFin !== null).map((x) => ({ x, t: taux(x.devise), d: x.dateSolde || x.ops.map((o) => o.date).sort().pop() || "" })).sort((a, b) => a.d.localeCompare(b.d)).pop();
@@ -444,6 +446,6 @@ agir({
     }); const revient = garderVersion(r, { quoi: "Tes documents importés", cle: but });
     const m = E.mois[but], manque = m.comptes.some((c) => c.solde === null), demander = m.genere && R.find((x) => x.mois.cle === but).releves.some((x) => x.solde === null);
     garderPortes(); vibrer(); pluie(26); aller("mois", {}, { racine: true }); dire(K.length > 1 ? `${K.length} mois remplis` : n ? `${cap(moisNom(but))} : ${pluriel(n, "opération")} rangée${n > 1 ? "s" : ""}` : "Solde mis à jour", { annuler: revient });
-    if (suivante()) return; if (demander) setTimeout(() => faire("soldes"), 350); else if (!m.genere && manque) setTimeout(() => faire("etape", { v: "comptes" }), 350); // sans solde dans le fichier, on le recopie
+    if (suivante()) return; if (n) faire("arbre", { v: "import" }); if (demander) setTimeout(() => faire("soldes"), 350); else if (!m.genere && manque) setTimeout(() => faire("etape", { v: "comptes" }), 350); // sans solde dans le fichier, on le recopie
   },
 });

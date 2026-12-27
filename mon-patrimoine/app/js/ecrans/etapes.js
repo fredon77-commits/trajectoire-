@@ -191,9 +191,16 @@ const idees = (l, m, ou) => {
   const neuve = `<button class="puce neuve" data-k="+" data-a="ligne-neuve" data-l="${l}"${ou ? ` data-ou="${ou}"` : ""}>${ico("plus", 18)}${l === "depenses" ? "Créer ma catégorie" : "Autre chose"}</button>`;
   return `<div class="idees">${l === "depenses" ? neuve : ""}${L.map(([n, i]) => `<button class="puce" data-k="${h(n)}" data-a="idee" data-l="${l}" data-n="${h(n)}" data-i="${i}"${ou ? ` data-ou="${ou}"` : ""}>${ico(i, 18)}${h(n)}</button>`).join("")}${l === "depenses" ? "" : neuve}</div>`;
 };
+// Sous un poste, ses dépenses (relevé compris) : on les lit sur place et on en change le poste d’un toucher.
+const deplies = new Set();
+const detail = (d, ou) => {
+  const L = (d.ops || []).filter((o) => !ou || (o.compte ?? d.compte) === ou).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  return `<div class="poste-detail" id="detail-${d.id}${ou || ""}" data-k="detail">${L.length ? `<p class="aide">${pluriel(L.length, "dépense")}, ${eur(somme(L, (o) => o.montant))}. Reste appuyé sur une dépense pour la glisser ailleurs, ou touche-la.</p><div class="liste">${L.map((o) => `<div class="ligne-info" data-k="${o.id}"><button class="l-op" data-a="op-ouvrir" data-v="${o.id}" data-e="${d.id}"${o.rembourse ? "" : ` data-prise="${o.id}"`}><span>${h(o.note || d.nom)}<small>${o.date ? dateCourte(o.date) : ""}</small></span><b class="${o.montant < 0 ? "plus" : ""}">${o.montant < 0 ? eur(-o.montant, { signe: true }) : eur(o.montant)}</b>${ico("chevron-right", 18)}</button></div>`).join("")}</div>` : `<p class="aide">Aucune dépense rangée ici pour ce mois.</p>`}<button class="lien" data-a="ligne-ouvrir" data-l="depenses" data-v="${d.id}">Modifier ce poste</button></div>`;
+};
 const rang = (l, x, i, { plus = "", sous = "", ou } = {}) => {
+  const poste = l === "depenses", ouvert = poste && deplies.has(`${x.id}|${ou || ""}`);
   const v = montre(l, x, M(), ou), nom = h(x.nom);
-  return `<div class="l-bloc" data-k="${x.id}"><div class="ligne ${v === null ? "vide" : ""}">${pastille(x.icone || "package", i, 40)}<button class="l-nom" data-a="ligne-ouvrir" data-l="${l}" data-v="${x.id}"><b>${nom}</b>${plus ? `<span class="mini-etat">${plus}</span>` : ""}</button>${montant("ligne-montant", v, { d: { l, v: x.id, pos: 1, ou }, ph: "?", nom: x.nom })}<button class="rond sobre" data-a="ligne-suppr" data-l="${l}" data-v="${x.id}"${ou ? ` data-ou="${ou}"` : ""} aria-label="Supprimer ${nom}">${ico("x", 18)}</button></div>${sous}
+  return `<div class="l-bloc" data-k="${x.id}"><div class="ligne ${v === null ? "vide" : ""}">${pastille(x.icone || "package", i, 40)}<button class="l-nom" ${poste ? `data-a="poste-deplier" data-v="${x.id}" data-o="${ou || ""}" aria-expanded="${ouvert}"` : `data-a="ligne-ouvrir" data-l="${l}" data-v="${x.id}"`}><b>${nom}${poste ? ` ${ico(ouvert ? "chevron-down" : "chevron-right", 16)}` : ""}</b>${plus ? `<span class="mini-etat">${plus}</span>` : ""}</button>${montant("ligne-montant", v, { d: { l, v: x.id, pos: 1, ou }, ph: "?", nom: x.nom })}<button class="rond sobre" data-a="ligne-suppr" data-l="${l}" data-v="${x.id}"${ou ? ` data-ou="${ou}"` : ""} aria-label="Supprimer ${nom}">${ico("x", 18)}</button></div>${sous}${ouvert ? detail(x, ou) : ""}
   ${!ou && surprise(l, x) ? `<div class="etonne"><span>${eur(v)} pour « ${nom} », c’est bien ça ?</span><button data-a="montant-sur" data-l="${l}" data-v="${x.id}">Oui</button></div>` : ""}</div>`;
 };
 const VIRE = /\bvirements?\b(?!.*\b(?:loyer|parents?|enfants?|ecole|avocat|syndic)\b)|\bcompte (?:joint|commun)\b/;
@@ -423,6 +430,7 @@ agir({
   ajout: (d) => ouvrir("ajout", () => ajoutFeuille(d.l, d.ou)),
   "ligne-neuve": (d) => ligneNeuve(d.l, d.ou),
   "ligne-ouvrir": (d) => ligneOuvrir(d.l, d.v),
+  "poste-deplier": (d) => { const k = `${d.v}|${d.o || ""}`; if (!deplies.delete(k)) deplies.add(k); vibrer(8); rendre(); },
   "ligne-suppr": (d) => {
     const x = trouver(d.l, d.v); if (!d.ou || comptesDe(x).length < 2) return ligneSuppr(d.l, d.v);
     const r = photo(); maj(() => changer(d.v, (y) => mettreComptes(poserPart(y, d.ou, 0), comptesDe(y).filter((c) => c !== d.ou)))); dire(`« ${x.nom} » ne passe plus par ce compte`, { annuler: r }); // les autres gardent leur part

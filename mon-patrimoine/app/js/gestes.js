@@ -1,5 +1,7 @@
 // Une main qui tremble, un clavier, un lecteur d'écran : ce qui protège les gestes, au même endroit pour toute l'appli.
 
+import "./orthographe.js";
+
 // --- double appui ---------------------------------------------------------------
 // Le premier appui change l'écran, le second tombe sur ce qui vient d'arriver sous le doigt. On l'ignore, plus longtemps quand il supprime ou valide.
 const PRES = 40, DELAI = 600, DELAI_SUITE = 700, DELAI_GRAVE = 1500, DELAI_MEME = 420;
@@ -36,6 +38,14 @@ export function recentrer({ force = false } = {}) {
 export const versAnnuler = () => { if (perdu()) document.querySelector('#bulles [data-a="bulle-annuler"]')?.focus({ preventScroll: true }); };
 /** « Annuler » reste tant qu'une personne au clavier est dessus. */
 export const surAnnuler = () => !!document.querySelector('#bulles [data-a="bulle-annuler"]:focus-visible');
+
+// --- orthographe ----------------------------------------------------------------------
+// Le correcteur du téléphone ou du navigateur, sur les champs de texte libre seulement : ni mot de passe, ni code, ni montant. Rien n'est envoyé par l'appli.
+const corriger = (ev) => {
+  const el = ev.target; if (!el.matches?.('textarea, input[type="text"], input:not([type])') || el.matches('.c-secret input, .c-nom, .c-six, .c-code, [inputmode="numeric"], [inputmode="decimal"], [inputmode="email"], [autocomplete="username"]')) return;
+  for (const [a, v] of [["lang", "fr"], ["spellcheck", "true"], ["autocorrect", "on"], ["autocapitalize", "sentences"]]) if (el.getAttribute(a) !== v) el.setAttribute(a, v);
+};
+document.addEventListener("focusin", corriger); document.addEventListener("input", corriger);
 
 // --- flèches dans les choix -----------------------------------------------------------
 document.addEventListener("keydown", (ev) => {

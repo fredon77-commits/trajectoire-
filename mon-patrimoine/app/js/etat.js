@@ -45,7 +45,7 @@ export function relire(brut) {
   if (!objet(e.accord) || typeof e.accord.version !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.accord.date)) e.accord = null; // l'accord sur les conditions : abîmé, on le redemande
   if (e.accord?.refus && !(objet(e.accord.refus) && typeof e.accord.refus.version === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.accord.refus.fin))) delete e.accord.refus;
   if ("cessions" in e) e.cessions = relireCessions(e.cessions);
-  if (objet(e.appris)) e.appris = { marchands: objet(e.appris.marchands) ? e.appris.marchands : {}, formats: objet(e.appris.formats) ? e.appris.formats : {} }; else delete e.appris;
+  if (objet(e.appris)) e.appris = { marchands: objet(e.appris.marchands) ? e.appris.marchands : {}, formats: objet(e.appris.formats) ? e.appris.formats : {}, ...(objet(e.appris.notes) ? { notes: Object.fromEntries(Object.entries(e.appris.notes).filter(([, v]) => typeof v === "string")) } : {}) }; else delete e.appris;
   const nombre = (n) => (typeof n === "number" && Number.isFinite(n) ? Math.round(n) : null);
   for (const k of Object.keys(e.mois)) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(k)) { delete e.mois[k]; continue; }

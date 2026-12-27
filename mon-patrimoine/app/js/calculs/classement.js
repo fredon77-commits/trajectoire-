@@ -148,6 +148,7 @@ export function categorieDe(nom, genre) {
   for (const id in CATEGORIES) { const c = CATEGORIES[id]; if (c.genre !== genre && !(genre === "depense" && c.genre === "retrait")) continue; if (plat(c.nom) === p) return id; for (const a of c.alias.split(",")) if (a && contient(p, a) && (!r || a.length > r.l)) r = { id, l: a.length }; }
   return r?.id ?? null;
 }
+const EXACTS = new Set(Object.values(CATEGORIES).map((c) => plat(c.nom))), morceaux = (nom) => { if (EXACTS.has(plat(nom))) return [nom]; const T = String(nom).split(/\s*[,/&+]\s*|\s+(?:et|ou)\s+/i).filter((x) => plat(x)); return T.length > 1 ? T.filter((x) => plat(x) !== "sorties") : T; }; // « Loisirs et sorties » ne prend pas les restaurants
 // Un assureur vend de tout : le mot à côté de son nom dit quoi.
 const ASSURE = [["mutuelle", /(?:^| )(?:sante|complementaire|health|gesundheit\S*|kranken\S*|salud|salute|saude|zdrow\S*)(?= |$)/], ["assurance-auto", /(?:^| )(?:auto|automobile|vehicule|voiture|moto|car|kfz|motor|coche)(?= |$)/], ["assurance-logement", /(?:^| )(?:habitation|logement|maison|mrh|home|hausrat|hogar|casa)(?= |$)/]];
 const GROSSE = 30000; // 300 € : au-dessus, un remboursement d'achat est assez rare pour poser la question, et une petite paye assez courante
@@ -157,7 +158,9 @@ const GENERIQUE = /^(?:(?:mon|ma|le|notre|compte|compter|courant|courants|commun
 export function classer(ops, { postes = [], charges = [], revenus = [], comptes = [], appris = {}, personnes = [], titulaires = [] } = {}) {
   const R = ops.map((o) => ({ ...analyser(o), o })), retenus = appris?.marchands || {};
   const parCat = new Map(), noms = postes.filter((p) => !p.fin).map((p) => ({ id: p.id, t: plat(p.nom) })).filter((p) => p.t.length > 3 && !categorieDe(p.t, "depense"));
-  for (const p of postes) { const c = p.fin ? "autres" : categorieDe(p.nom, "depense"); if (c && !parCat.has(c)) parCat.set(c, p.id); }
+  // « Essence et transport » reçoit les deux, sauf si l'un des deux a déjà son poste à lui.
+  const doubles = []; for (const p of postes) { const t = p.fin ? [] : morceaux(p.nom); if (t.length > 1) { doubles.push([p, t]); continue; } const c = p.fin ? "autres" : categorieDe(t[0] || p.nom, "depense"); if (c && !parCat.has(c)) parCat.set(c, p.id); }
+  for (const [p, t] of doubles) { const T = t.map((x) => categorieDe(x, "depense")).filter(Boolean); for (const c of T.length ? T : [categorieDe(p.nom, "depense")]) if (c && !parCat.has(c)) parCat.set(c, p.id); }
   const posteDe = (cat) => { if (parCat.has(cat)) return parCat.get(cat); const c = CATEGORIES[cat]; for (const p of (c.parent || "").split(" ")) if (p && parCat.has(p)) return parCat.get(p); return cat === "cafe" || cat === "culture" ? CATEGORIES[c.parent].nom : cat === "parking" ? CATEGORIES.transport.nom : c.nom; };
   const C = charges.map((x) => ({ x, t: plat(x.nom), cat: categorieDe(x.nom, "charge") })), V = revenus.map((x) => ({ x, t: plat(x.nom), cat: categorieDe(x.nom, "revenu") })), pris = new Set(), prendre = (id, o) => pris.add(`${id}|${o.date.slice(0, 7)}`);
   const miens = comptes.map((c) => ({ id: c.id, t: plat(c.nom) })).filter((c) => c.t.length > 3 && !GENERIQUE.test(c.t)), prenomsMaison = [...new Set(personnes.filter((p) => !p?.commun).map((p) => plat(p?.nom ?? p)))].filter((p) => p.length > 2 && p !== "moi");
@@ -361,7 +364,7 @@ const nomCharge = (o) => { const c = CATEGORIES[o.cat]; if (!c || o.poste !== c.
 // Un poste payé depuis un compte nouveau reçoit ce compte. Sa part du budget reste à zéro : la personne ne l'a pas prévue là.
 const rattacher = (d, compte) => (!compte || comptesDe(d).includes(compte) ? d : !d.compte ? { ...d, compte } : { ...d, comptes: [...comptesDe(d), compte], parts: { ...partsDe(d), [compte]: 0 } });
 // Un budget déduit du relevé se partage entre les comptes comme les dépenses vues.
-const budgetVu = (d, v) => { const L = comptesDe(d); return L.length < 2 ? { ...d, budget: v } : mettreBudget({ ...d, parts: Object.fromEntries(L.map((c, i) => [c, repartir(v, L.map((k) => Math.max(0, d.ops.filter((o) => (o.compte ?? d.compte) === k).reduce((t, o) => t + o.montant, 0))))[i]])) }, v); };
+export const budgetVu = (d, v) => { const L = comptesDe(d); return L.length < 2 ? { ...d, budget: v } : mettreBudget({ ...d, parts: Object.fromEntries(L.map((c, i) => [c, repartir(v, L.map((k) => Math.max(0, d.ops.filter((o) => (o.compte ?? d.compte) === k).reduce((t, o) => t + o.montant, 0))))[i]])) }, v); };
 
 // ops : lignes du fichier, rangées par classer (sans genre : ancien format, avec le poste choisi). solde : null si le fichier n'en donne pas de valable.
 // dansSolde : ces opérations sont-elles déjà comprises dans le solde du compte ? epargne : noter ce qui est mis de côté (jamais dans le parcours Budget).

@@ -1,0 +1,7 @@
+// Le correcteur d'orthographe : il corrige les mots sûrs, laisse les sigles, les codes et les réponses d'IA, et rend son mot à la personne.
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
+import { lireReponse } from "../app/js/calculs/reponse-ia.js";
+const s = fs.readFileSync(new URL("../app/js/orthographe.js", import.meta.url), "utf8"); assert.doesNotMatch(s, /fetch|XMLHttp|import\s/); const { corrige } = await import("data:text/javascript," + encodeURIComponent(s.slice(0, s.indexOf("// En capture")) + "\nexport { corrige };"));
+const c = (t) => corrige({ value: t }, t);
+test("les mots sûrs sont corrigés, les sigles et les noms restent", () => { for (const [a, b] of [["electricite", "électricité"], ["Epicerie", "Épicerie"], ["mes course", "mes courses"], ["j ai payer", "j’ai payé"]]) assert.equal(c(a), b); for (const t of ["CB CARREFOUR 12/12", "Zorglub", "CA 12", "Livret A", "Loyer"]) assert.equal(c(t), t); });
+test("une réponse d'IA collée est lue pareil après correction", () => { let n = 0; for (const f of fs.readdirSync(new URL(".", import.meta.url)).filter((x) => /baguette|bag|reponse/.test(x))) for (const m of fs.readFileSync(new URL(f, import.meta.url), "utf8").matchAll(/`((?:[^`\\$]|\\.){60,}?)`/g)) { const t = m[1].replace(/\\n/g, "\n"); if (!/MON CAP/i.test(t)) continue; n++; assert.deepEqual(lireReponse(c(t)), lireReponse(t)); } assert.ok(n > 3, `${n} réponses`); });

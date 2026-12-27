@@ -3,7 +3,7 @@
 import { classer, plat, retenable, retenir } from "./classement.js";
 import { CATEGORIES } from "../contenu/marchands.js";
 const HORS = new Set(["virement-interne", "epargne", "a-ignorer"]);
-const deSig = (sig) => { const p = String(sig ?? "").split("|"); return p.length < 3 || !/^\d{4}-\d\d-\d\d$/.test(p[0]) || !Number.isFinite(+p[1]) ? null : { date: p[0], montant: +p[1], libelle: p.slice(2).join("|").replace(/#\d+$/, "") }; };
+export const deSig = (sig) => { const p = String(sig ?? "").split("|"); return p.length < 3 || !/^\d{4}-\d\d-\d\d$/.test(p[0]) || !Number.isFinite(+p[1]) ? null : { date: p[0], montant: +p[1], libelle: p.slice(2).join("|").replace(/#\d+$/, "") }; };
 
 /** Toutes les lignes importées du mois, avec l'endroit où elles sont rangées. */
 export function importees(m) {
