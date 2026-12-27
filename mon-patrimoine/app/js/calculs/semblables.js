@@ -1,22 +1,60 @@
 // Deux noms disent-ils la même chose ? « Loyers » et « Loyer », « Box internet » et « Internet », « Carburant » et « Essence ». Module pur.
 //
 // semblable(a, b) -> "meme" (le même mot, au pluriel, dans un autre ordre, ou la même famille connue), "proche" (l'un contient l'autre, ou la même grande famille), "" (rien à voir).
-// jumelle(nom, montant, L, { ecart, jour }) -> { x, lien: "meme"|"proche"|"montant" } ou null : la ligne de L (nom, montant, jour) que celle-ci répète sans doute.
+// jumelle(nom, montant, L, { ecart, jour, revenu, noms }) -> { x, lien: "meme"|"proche"|"montant" } ou null : la ligne de L (nom, montant, jour) que celle-ci répète sans doute, la plus ressemblante d'abord.
+//   revenu : deux payes (« Job étudiant », « Job du week-end ») se ressemblent. noms : les prénoms du foyer, « Salaire Julie » n'est pas « Salaire Marc ».
 import { reconnaitre } from "../pepite/mots.js";
+import { lireNom } from "./abonnements.js";
 
 const plat = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, " ").trim();
+// Une IA répond parfois en anglais : le nom courant est ramené au français, pour ne pas noter « Rent » à côté de « Loyer ».
+const ANGLAIS = Object.fromEntries(Object.entries({ Loyer: "rent|house rent|apartment rent", Salaire: "salary|wage|wages|paycheck|net salary", Courses: "groceries|grocery|food|food shopping|supermarket", Restaurant: "eating out|restaurants and bars|dining out|dining", Essence: "gas|fuel|petrol", Transport: "public transport|transportation|transit|travel pass", "Téléphone": "phone|mobile|mobile phone|cell phone|phone plan|phone bill", Internet: "internet box|broadband|wifi", "Électricité": "electricity|power|electric bill", Eau: "water|water bill", "Assurance auto": "car insurance|auto insurance", "Assurance habitation": "home insurance|house insurance|renters insurance", Mutuelle: "health insurance", "Vêtements": "clothes|clothing", "Salle de sport": "gym|gym membership", Loisirs: "leisure|entertainment|hobbies", "Santé": "health|healthcare|pharmacy", Cadeaux: "gifts|presents", APL: "housing benefit|housing aid", "Compte courant": "current account|checking account|checking|bank account|main account", "Compte joint": "joint account", "Crédit auto": "car loan|auto loan", "Crédit immobilier": "mortgage|home loan" }).flatMap(([fr, L]) => L.split("|").map((x) => [x, fr])));
+export const enFrancais = (nom) => { const n = plat(nom); return Object.hasOwn(ANGLAIS, n) ? ANGLAIS[n] : nom; };
+// Une aide a un sigle et un nom long : « APL » et « Aide au logement », c'est le même versement.
+const SIGLES = Object.fromEntries(Object.entries({ APL: "aides? (?:personnalisees? |personnelles? )?(?:au )?logement|allocations? (?:de |au )?logement(?: (?:sociale?|familiale?))?|als|alf|apl als", RSA: "revenus? de solidarite active?", AAH: "allocations? (?:aux? )?adultes? handicapes?", "Prime d’activité": "primes? d? ?activite", ASS: "allocations? de solidarite specifique", ASPA: "minimum vieillesse|allocations? de solidarite aux personnes agees", AEEH: "allocations? (?:d )?education (?:de l )?enfants? handicapes?" }).map(([s, R]) => [s, new RegExp(`^(?:mes |mon |l |les |ma )?(?:${R})(?: (?:de la )?(?:caf|msa))?$`)]));
+const sigle = (nom) => { const n = plat(nom); return Object.keys(SIGLES).find((s) => SIGLES[s].test(n) || n === `${plat(s)} caf` || n === `caf ${plat(s)}`) || nom; };
 const VIDES = /^(?:de|du|des|la|le|les|l|d|un|une|mon|ma|mes|notre|nos|en|et|a|au|aux|pour|par|mois|mensuel(?:le)?s?|abonnements?|factures?|forfaits?|paiements?|prelevements?|budgets?|depenses?|frais|charges?|cotisations?|fixes?|courantes?)$/;
 const mots = (nom) => { const L = plat(nom).split(" ").filter(Boolean), U = L.filter((m) => !VIDES.test(m)); return [...new Set((U.length ? U : L).map((m) => (m.length > 3 ? m.replace(/[sx]$/, "") : m)))].sort(); };
+// « parent », « parents » et « parentale » : le même mot, à la fin près. Les chiffres comptent : la semaine 37 n'est pas la 40.
+const FIN = /^(?:e|al|ale|aux|aire|el|elle|iel|ielle)$/, memeMot = (a, b) => a === b || (a.length > 4 && b.length > 4 && ((b.startsWith(a) && FIN.test(b.slice(a.length))) || (a.startsWith(b) && FIN.test(a.slice(b.length)))));
+const chiffres = (nom) => (plat(nom).match(/\d+/g) || []).join(" "), autres = (a, b) => { const x = chiffres(a), y = chiffres(b); return !!x && !!y && x !== y; };
+const PAYE = /\b(?:salaires?|paies?|payes?|jobs?|interim|missions?|travail|employeur|remuneration)\b/;
+const CAF = /\bcaf\b/, DE_LA_CAF = /\b(?:apl|als|alf|rsa|aides? au logement|allocations? logement|allocations? familiales?|allocs?|prime d activite|caf)\b/, parCaf = (a, b) => (CAF.test(plat(a)) && DE_LA_CAF.test(plat(b))) || (CAF.test(plat(b)) && DE_LA_CAF.test(plat(a)));
 const famille = (nom) => { const r = reconnaitre(nom); return r?.exact && !r.vague && !r.faute ? { sorte: plat(r.sorte), parent: plat(r.parent || r.sorte) } : null; };
 
 export function semblable(a, b) {
-  const A = mots(a), B = mots(b); if (!A.length || !B.length) return ""; if (A.join(" ") === B.join(" ")) return "meme";
-  const x = famille(a), y = famille(b); if (x && y) return x.sorte === y.sorte ? "meme" : x.parent === y.parent ? "proche" : "";
-  const [petit, grand] = A.length <= B.length ? [A, B] : [B, A]; return petit.every((m) => grand.includes(m)) ? "proche" : "";
+  a = sigle(enFrancais(a)); b = sigle(enFrancais(b));
+  const A = mots(a), B = mots(b); if (!A.length || !B.length || autres(a, b)) return ""; if (A.length === B.length && A.every((m, i) => memeMot(m, B[i]))) return "meme";
+  if (parCaf(a, b) || enseigne(a, b) || enseigne(b, a)) return "proche"; const x = famille(a), y = famille(b); if (x && y) return x.sorte === y.sorte ? "meme" : x.parent === y.parent ? "proche" : ""; if (SEULS.has(rayon(a)) && rayon(a) === rayon(b)) return "proche";
+  const [petit, grand] = A.length <= B.length ? [A, B] : [B, A]; return petit.every((m) => grand.some((n) => memeMot(m, n))) ? "proche" : "";
 }
+// « Streaming » compte sans doute déjà Netflix et Spotify, « Abonnements » le forfait et la salle de sport : un nom large, et les rayons qu'il couvre.
+const LARGES = [[/^(?:streamings?|svod|videos?|musiques?|musique video|plateforme|streaming(?: video| musique)+|(?:musique )+streaming(?: video)?)$/, ["streaming"]], [/^abonnements?(?: (?:divers|autres?|numeriques?|mensuels?|en ligne|digitaux|internet et mobile))*$/, ["streaming", "abonnements", "sport", "telephone", "internet", "telecom"]], [/^(?:telecoms?|box et (?:mobile|telephone)|telephone et internet|internet et (?:telephone|mobile))$/, ["telephone", "internet", "telecom"]], [/^(?:mes |les )?assurances?$/, ["assurance-auto", "assurance-logement", "mutuelle"]], [/^(?:mes |les )?(?:credits?|prets?)$/, ["credit-auto", "credit-immo", "credit-conso", "credit"]]];
+// Un nom commun et l'enseigne qui va avec : « Sport » et « Basic-Fit », « Téléphone » et « SFR ». Deux enseignes, elles, peuvent cohabiter.
+const COMMUNS = [[/^(?:sports?|salle(?: de sport)?|fitness)$/, ["sport"]], [/^(?:transports?|transports? en commun|bus|metro)$/, ["transport"]], [/^(?:telephones?|mobiles?|portables?|forfait(?: mobile| telephone)?)$/, ["telephone", "telecom"]], [/^(?:internet|box|box internet|wifi)$/, ["internet", "telecom"]]];
+const enseigne = (commun, nom) => { const c = plat(commun).replace(/^(?:mon |ma |mes |le |la |l )/, ""), r = COMMUNS.find(([R]) => R.test(c)); return !!r && !COMMUNS.some(([R]) => R.test(plat(nom))) && r[1].includes(rayon(nom)); };
+const couvre = (nom) => LARGES.find(([R]) => R.test(plat(nom)) || R.test(mots(nom).join(" ")))?.[1] || null, rayon = (nom) => { const l = lireNom(nom); return l?.sur ? l.cat : null; };
+export const estLarge = (nom) => !!couvre(nom);
+/** Les lignes déjà là que ce nom large recouvre, ou la ligne large qui recouvre déjà ce nom. [] : rien. */
+export function reunis(nom, L) { const R = couvre(nom); if (R) return L.filter((y) => !couvre(y.nom) && R.includes(rayon(y.nom))); const c = rayon(nom); return c ? L.filter((y) => couvre(y.nom)?.includes(c)).slice(0, 1) : []; }
+/** Ce rayon est-il déjà noté, sous un nom ou un autre ? Pour ne pas redemander « Téléphone » quand « Forfait mobile » est là. */
+const SEULS = new Set(["energie", "telephone", "internet", "assurance-auto", "assurance-logement", "mutuelle", "loyer"]);
+export const dejaCouvert = (nom, noms) => noms.some((y) => semblable(nom, y) === "meme" || (SEULS.has(rayon(nom)) && rayon(nom) === rayon(y))) || (!!couvre(nom) && reunis(nom, noms.map((x) => ({ nom: x }))).length > 0);
+/** Un compte où l'argent dort : il ne paie pas les courses, il ne se compte pas dans la fin du mois. */
+export const pourPlusTard = (nom) => /\b(?:livrets?|ldds?|lep|cel|pel|epargne|pea|assurances? vie|compte titres?|cto|per|csl)\b/.test(plat(nom));
 const memeMontant = (a, b, ecart) => a > 0 && b > 0 && Math.abs(a - b) <= Math.max(a, b) * ecart;
-export function jumelle(nom, montant, L, { ecart = 0.02, jour = null } = {}) {
-  let proche = null; for (const x of L) { const s = semblable(nom, x.nom); if (s === "meme") return { x, lien: s }; if (s) proche ??= { x, lien: s }; }
+const deux = (a, b, noms) => { const A = noms.filter((n) => ` ${plat(a)} `.includes(` ${n} `)), B = noms.filter((n) => ` ${plat(b)} `.includes(` ${n} `)); return A.length > 0 && B.length > 0 && !A.some((n) => B.includes(n)); };
+export function jumelle(nom, montant, L, { ecart = 0.02, jour = null, revenu = false, noms = [] } = {}) {
+  let proche = null, mieux = -1; const P = noms.map(plat).filter(Boolean);
+  for (const x of L) {
+    if (deux(nom, x.nom, P)) continue; let s = semblable(nom, x.nom); const pres = memeMontant(montant, x.montant, ecart), date = !!jour && jour === x.jour;
+    if (s === "meme") return { x, lien: s };
+    // Deux familles connues et différentes, la même grande famille au-dessus (CAF, APL) : il faut un montant ou un jour qui les rapproche.
+    if (s && famille(nom) && famille(x.nom) && !pres && !date) s = ""; if (!s && revenu && PAYE.test(plat(nom)) && PAYE.test(plat(x.nom)) && !autres(nom, x.nom)) s = "proche";
+    // Le même montant au centime et le même jour : le nom peut changer du tout au tout (« Sport » et l'enseigne de la salle). Sans jour, un montant rond ne prouve rien.
+    if (!s && !revenu && montant > 0 && montant === x.montant && (date || (!(jour && x.jour) && montant % 100))) s = "proche";
+    const note = s ? (date ? 2 : 0) + (pres ? 1 : 0) + (memeMontant(montant, x.montant, 0.005) ? 1 : 0) : -1; if (note > mieux) { mieux = note; proche = { x, lien: s }; }
+  }
   if (proche || !ecart || !(montant >= 500)) return proche;
   // Le même montant, au même moment, sous un nom que rien ne rapproche : « Salaire » et « Virement employeur ». Deux familles connues et différentes ne se confondent pas.
   const f = famille(nom), x = L.find((y) => memeMontant(montant, y.montant, ecart) && !(jour && y.jour && ecart < 0.05 && Math.abs(jour - y.jour) > 4) && !(f && famille(y.nom))); return x ? { x, lien: "montant" } : null;

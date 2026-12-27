@@ -11,7 +11,7 @@ const texte = (x, ou) => assert.ok(typeof x === "string" && x.trim() === x && x.
 const slug = (x) => assert.match(x, /^[a-z0-9]+(-[a-z0-9]+)*$/, `id mal formé : ${x}`);
 
 // VERIFIE date les taux ; une fiche de la FAQ peut avoir été contrôlée après, jamais au-delà de FAQ_VERIFIEE
-const FAQ_VERIFIEE = "2026-12-25";
+const FAQ_VERIFIEE = "2026-12-27";
 function source(x, ou, fin = VERIFIE) {
   assert.match(x.source ?? "", /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/?\S*$/, `source absente ou invalide : ${ou}`);
   date(x.verifie, ou, fin);

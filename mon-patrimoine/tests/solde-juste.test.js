@@ -28,9 +28,9 @@ test("une dépense d’avant le solde est déjà dedans : le reste du mois ne ba
   le(6); poser(janvier({ comptes: [C(100000, "2027-01-06")] })); const avant = fin(); noter("co", "45", "hier"); assert.match(feuille(), /Quand ton compte affichait 1 000 €, aujourd’hui, cette dépense était déjà partie \?/); faire("op-ok", {}, el());
   const o = M().depenses[0].ops[0]; assert.deepEqual([o.montant, o.date, o.inclus], [4500, "2027-01-05", true]); assert.equal(fin(), avant + 4500, "déjà sortie du solde, elle libère d’autant le budget"); assert.match(bulle(), /Elle était déjà dans ton solde : je ne garde plus 45 € pour « Courses »/);
 });
-test("le même jour, on demande une seule fois, puis on s’en souvient", () => {
+test("le même jour, on demande à chaque dépense, sans rien cocher d’avance", () => {
   le(7); poser(janvier({ comptes: [C(100000, "2027-01-07")] })); const avant = fin(); noter("co", "20"); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops.length, 0); assert.match(bulle(), /Dis-moi si ton solde compte déjà/);
-  faire("op-deja", { o: "0" }); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, undefined); assert.equal(fin(), avant); noter("re", "12"); faire("op-ok", {}, el()); assert.equal(M().depenses[1].ops.length, 1, "la réponse du jour sert encore");
+  faire("op-deja", { o: "0" }); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, undefined); assert.equal(fin(), avant); noter("re", "12"); faire("op-ok", {}, el()); assert.equal(M().depenses[1].ops.length, 0, "une réponse d’avant ne répond pas pour celle-ci"); faire("op-deja", { o: "1" }); faire("op-ok", {}, el()); assert.equal(M().depenses[1].ops[0].inclus, true);
 });
 test("après le solde, aucune question", () => { le(9); poser(janvier()); noter("co", "20"); assert.doesNotMatch(feuille(), /cette dépense était déjà partie/); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, undefined); });
 test("corriger la date d’une dépense la remet du bon côté du solde", () => {

@@ -140,7 +140,7 @@ export function payeurDe(E, m, l, cible = null) {
 // compte : celui d'où part l'argent, dit par la personne et retenu. Sans lui, payeurDe choisit, et le même compte baisse sur tous les écrans.
 // releve : les ids des versements lus dans un relevé qui sont ceux de cette ligne (voir vusAuReleve dans dca.js).
 // Rend { ok: true }. Au-dessus d'un plafond, rien n'est noté : { ok: false, place, max, nom, texte }. Ensuite, montant : la somme acceptée (la place qui reste) ; sur : true si la personne l'a vraiment versé.
-export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = null, sur = false, eur, compte: dit = null, releve = [] }) {
+export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = null, sur = false, eur, compte: dit = null, releve = [], dejaNote = false }) {
   const refus = l.fait || sur ? null : refusPlafond(E, l, cible, montant ?? l.montant, eur); if (refus) return refus;
   l.fait = !l.fait;
   if (!l.fait) { decocher(E, m, l); if (l.voulu) { l.montant = l.voulu; delete l.voulu; } return { ok: true }; }
@@ -149,7 +149,7 @@ export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = nul
   // Des achats du relevé sont ceux de cette ligne : ils sont déjà partis du compte. Seul ce qui manque s'ajoute.
   const vus = new Set(releve), siens = m.versements.filter((v) => vus.has(v.id) && !v.ligne); for (const v of siens) v.ligne = l.id; const manque = l.montant - somme(siens, (v) => v.montant);
   if (manque > 0) m.versements.push({ id: l.id, montant: manque, ...(de ? { compte: de } : {}), ...(l.inclus ? { inclus: true } : {}) }); // inclus : déjà parti quand le solde a été recopié
-  if (!E.majAuto) return { ok: true };
+  if (!E.majAuto || dejaNote) return { ok: true }; // dejaNote : cet achat est déjà dans le patrimoine, noté à la main ou par une IA
   let a = E.actifs.find((x) => x.id === cible);
   if (!a && l.poche === "dette") return { ok: true };
   if (!a) {
@@ -159,7 +159,7 @@ export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = nul
   l.actif = a.id; E.cibles = { ...E.cibles, [cleLigne(l)]: a.id };
   if (classeDe(a).dette) { l.avant = { valeur: a.valeur }; a.valeur = Math.max(0, (a.valeur || 0) - l.montant); l.apres = { valeur: a.valeur }; }
   else { // un achat daté : la performance ne prendra jamais ce versement pour un gain
-    const { q, prix } = partsAchetees(a, l.montant), r = ajouterOp(a, { id: `v${l.id}`, d: jour, t: "achat", q, prix, montant: l.montant, ...(a.quantite > 0 && !q ? { attente: true } : {}) }, { jour, prix: false });
+    const { q, prix } = partsAchetees(a, l.montant), r = ajouterOp(a, { id: `v${l.id}`, d: jour, t: "achat", q, prix, montant: l.montant, ...(a.quantite > 0 && !q ? { attente: true } : {}), ...(q ? { estime: true } : {}) }, { jour, prix: false });
     if (r.ok) remplacer(a, r.a); else if (!(a.quantite > 0)) a.valeur = (a.valeur || 0) + l.montant;
   }
   // L'argent sort du compte courant : s'il est aussi dans le patrimoine, il ne doit pas y rester. Quand le mois a ses soldes, c'est lui qui le compte (possede.js), une seule fois.

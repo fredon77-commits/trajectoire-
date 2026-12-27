@@ -7,6 +7,7 @@
 //   "passe"    passé depuis la saisie du solde (compte encore dans le calcul, jusqu'à la prochaine mise à jour)
 //   null       un revenu dont on n'a pas encore dit s'il est arrivé : compté comme à venir, et l'étape reste à compléter
 
+import { avecDort, changerDort, endormir, parMois as partDuMois, tombe, trier } from "./rythme.js";
 export const somme = (liste, f = (x) => x) => liste.reduce((t, x) => t + (f(x) || 0), 0);
 // Une dépense d'avant le jour où la personne a dit ce qu'elle dépenserait encore (o.avant, voir avantBudget) ne prend rien sur ce budget-là.
 export const depense = (enveloppe) => somme((enveloppe.ops || []).filter((o) => !o.avant), (o) => o.montant);
@@ -79,6 +80,8 @@ export const mettreMois = (d, v) => (v === null ? mettreBudget(d, null) : poserM
 /** La part d'un seul compte change, et le total avec. */
 export const mettrePartMois = (d, c, v) => (comptesDe(d).length < 2 ? mettreMois(d, v) : poserMois(d, comptesDe(d).map((k) => (k === c ? v || 0 : partsVues(d)[k]))));
 /** Ce poste se lit-il au mois entier, avec des dépenses à part ? Alors un nouveau montant se dit aussi au mois entier. */
+/** Compté à partir d'un jour du mois : { jour, part } sinon null. « 43 € à partir du 18, sur 100 € par mois ». */
+export const compteDepuis = (d) => (d.prorata && Number.isFinite(d.mois) && d.mois > (d.budget || 0) ? { jour: +d.prorata.slice(8), part: d.budget || 0, mois: d.mois } : null);
 export const luAuMois = (d) => prevuVu(d) !== (d.budget || 0) || (Number.isFinite(d.mois) && !d.prorata);
 export const poserBudget = (d, v) => (luAuMois(d) ? mettreMois(d, v) : mettreBudget(d, v));
 /** La part d'un compte change, les autres prennent la différence : le total ne bouge que si elle le dépasse. */
@@ -86,6 +89,8 @@ export function partagerMois(d, c, v) { const P = partsVues(d), L = comptesDe(d)
 /** Un budget dit « par mois », posé dans ce mois-ci. Mois rempli dès le début : tel quel. En cours de route : moins ce qui est déjà parti, ou la part des jours qui restent quand rien ne le dit. */
 export function budgetDuMois(mois, d, v, jour = new Date()) {
   if (v === null || mois.cle !== cleMois(jour) || !(entame(mois, jour) || typeof mois.partiel === "string")) return mettreBudget(d, v);
+  if (mois.etapes?.depenses && !mois.partiel && d.budget > 0 && !d.ops?.length) return mettreBudget(d, v); // validé au début du mois : c'était déjà un mois entier
+  if (d.prorata && !mois.releves?.length && !(d.ops || []).some((o) => o.avant || o.sig)) { const n = 1 + +finDuMois(mois.cle).slice(8), part = Math.round((v * (n - +d.prorata.slice(8))) / (n - 1) / 100) * 100; return { ...mettreBudget(d, part), mois: v, prorata: d.prorata }; } // déjà dit en cours de mois : le même jour sert de départ, ce qui a été noté depuis en fait partie
   if (d.ops?.length || mois.releves?.length || mois.depenses.some((x) => x.ops?.some((o) => o.avant || o.sig))) return mettreMois(d, v);
   const n = joursRestants(mois.cle, jour), total = +finDuMois(mois.cle).slice(8); return { ...mettreBudget(d, Math.round((v * n) / total / 100) * 100), mois: v, prorata: dateIso(jour) };
 }
@@ -156,6 +161,8 @@ export function marquer(mois, x, passee, solde) {
   return { ...r, etat: "avenir", ...(mois.genere && (dedans || x.etat === "inclus") ? { dedans: true } : {}), ...(dateDit(mois, x) ? { main: true } : {}) };
 }
 // Le jour où un prélèvement part vraiment : le samedi et le dimanche, la banque attend le lundi. Le 31 d'un mois de 30 jours, c'est le 30.
+/** Un prélèvement daté du week-end passe le lundi : on le dit, sinon il a l'air oublié. */
+export const passeLundi = (mois, x) => (x.jour && jourReel(mois.cle, x.jour) !== x.jour ? "week-end, passe lundi" : "");
 export const jourReel = (cle, jour) => { const [a, m] = cle.split("-").map(Number), n = new Date(a, m, 0).getDate(), j = Math.min(jour, n), d = new Date(a, m - 1, j).getDay(); return Math.min(n, j + (d === 6 ? 2 : d === 0 ? 1 : 0)); };
 // Ce que la date dit toute seule d'une charge du mois en cours : "inclus" (partie avant que le solde soit noté, il en tient déjà compte), "passe" (partie depuis), ou "" (pas encore, ou on ne sait pas).
 //   Sans jour, une charge fixe part presque toujours avant le 15 : un mois rempli à partir de là la compte comme payée. Seulement au remplissage, jamais après (dates).
@@ -172,8 +179,10 @@ export function dater(mois, jour = new Date()) {
     if (d && !estPassee(x)) { const { dedans, ...r } = x; if (d === "inclus") L.push(x.id); return { ...r, etat: dedans ? "inclus" : d, auto: true }; }
     if (!d && x.auto && estPassee(x) && (x.jour || !mois.genere) && mois.cle === cleMois(jour)) { const { auto, ...r } = x; return { ...r, etat: "avenir" }; } return x;
   });
-  const pose = !!mois.genere && !mois.dates && mois.cle === cleMois(jour); if (!pose && charges.every((x, i) => x === mois.charges[i])) return mois;
-  return { ...mois, charges, ...(pose ? { dates: 1, ...(L.length ? { corrige: L } : {}) } : {}) };
+  // Un revenu daté de plus tard n'est pas arrivé : rien à confirmer.
+  const cle = cleMois(jour), revenus = mois.revenus.map((r) => (!r.etat && !mois.apres && r.montant > 0 && r.jour && (mois.cle > cle || (mois.cle === cle && r.jour > jour.getDate())) ? { ...r, etat: "avenir" } : r));
+  const pose = !!mois.genere && !mois.dates && mois.cle === cle; if (!pose && charges.every((x, i) => x === mois.charges[i]) && revenus.every((x, i) => x === mois.revenus[i])) return mois;
+  return { ...mois, charges, revenus, ...(pose ? { dates: 1, ...(L.length ? { corrige: L } : {}) } : {}) };
 }
 // Un revenu qui tombe en plusieurs fois : ce qui est reçu quitte le prévu, et grossit une ligne « reçu » à part. Le total du mois ne bouge pas tant que le prévu n'est pas dépassé.
 //   prevu : le montant d'un mois entier, repris le mois d'après. partDe : la ligne dont elle vient.
@@ -198,7 +207,7 @@ export function bilan(mois, { fini = false, personnes = [], partage = "revenus" 
   const repris = somme(revenus.filter(estRepris), (r) => r.montant), rentre = somme(revenus, (r) => r.montant) - repris;
   // Ce qu'un mois comme celui-ci coûte, sans ce qui n'arrive qu'une fois. Quand il rentre moins de la moitié de ce coût, c'est un mois creux : ce qui reste est une réserve.
   // On garde alors de quoi passer un autre mois pareil avant de conseiller une épargne.
-  const coute = somme(charges.filter((c) => !c.unefois), (c) => c.montant) + somme(depenses.filter((d) => !d.unefois), (d) => d.budget || depense(d)), creux = rentre <= 0 || rentre * 2 < coute, garde = creux ? Math.max(0, coute - rentre) : 0;
+  const coute = somme(charges.filter((c) => !c.unefois), partDuMois) + somme(depenses.filter((d) => !d.unefois), (d) => d.budget || depense(d)), creux = rentre <= 0 || rentre * 2 < coute, garde = creux ? Math.max(0, coute - rentre) : 0;
   const sorti = somme(versements.filter((v) => v.inclus), (v) => v.montant), aSortir = somme(versements.filter((v) => !v.inclus), (v) => v.montant);
   const fin = soldes + aRecevoir - chargesAVenir - depensesAVenir;
   const matelas = mois.matelas ?? 0;
@@ -407,16 +416,19 @@ export const habituel = ({ leger, ...d }) => (Number.isFinite(d.mois) ? { ...met
 // habituel : le montant de tous les mois, quand celui-ci ne valait que pour ce mois. prevu : le revenu entier, avant d'arriver en plusieurs fois.
 const suivante = ({ dedans, main, auto, suite, reporte, habituel: h, prevu, ...x }, cle) => { const y = { ...x, ...(Number.isFinite(h) ? { montant: h } : Number.isFinite(prevu) ? { montant: prevu } : {}) }; return !suite ? y : cle >= suite.des ? { ...y, ...suite.champs } : { ...y, suite }; };
 export function moisSuivant(p, cle) {
-  return {
+  const C = trier(p, cle, "charges", p.charges.filter((c) => !c.unefois)), R = trier(p, cle, "revenus", p.revenus.filter((r) => !r.unefois && !p.revenus.some((x) => x.id === r.partDe)).map(({ partDe, ...r }) => r)), ou = (x) => (p.comptes.some((c) => c.id === x.compte) ? x : { ...x, compte: p.comptes[0]?.id ?? null });
+  return avecDort({
     ...moisVide(cle),
     comptes: p.comptes.map(({ neuf, soldeLe, relu, ...c }) => ({ ...c, solde: null })),
-    charges: p.charges.filter((c) => !c.unefois).map((c) => ({ ...suivante(c, cle), etat: "avenir" })),
+    charges: C.la.map((c) => ({ ...suivante(ou(c), cle), etat: "avenir" })),
     depenses: p.depenses.filter((d) => !d.unefois).map((d) => ({ ...suivante(habituel(d), cle), ops: [] })),
-    revenus: p.revenus.filter((r) => !r.unefois && !p.revenus.some((x) => x.id === r.partDe)).map(({ partDe, ...r }) => r).map((r) => ({ ...suivante(r, cle), etat: null })),
+    revenus: R.la.map((r) => ({ ...suivante(ou(r), cle), etat: null })),
     matelas: p.matelas,
     plan: reporterPlan(p.plan, p.cle, cle),
-  };
+  }, { charges: C.dort.map((x) => endormi(ou(x), cle)), revenus: R.dort.map((x) => endormi(ou(x), cle)) });
 }
+// En attendant son tour, une ligne ne garde rien du mois où elle est tombée.
+const endormi = (x, cle) => { const { etat, ...y } = suivante(x, cle); return y; };
 
 // Des charges que la personne a vues en retard : leur jour était passé (sans date : le mois finissait) quand elle a recopié son solde, et elle ne les a pas dites passées. On propose de les reporter, sinon elles disparaissent avec le mois.
 export const chargesEnRetard = (p) => p.charges.filter((x) => { const c = p.comptes.find((y) => y.id === x.compte) || p.comptes[0]; return p.genere && !estPassee(x) && !x.reporte && x.montant > 0 && c?.relu && c.soldeLe?.slice(0, 7) === p.cle && (+c.soldeLe.slice(8) > (x.jour || 24) || c.soldeLe >= finDuMois(p.cle)); });
@@ -503,12 +515,12 @@ const apresLui = (tous, cle) => Object.keys(tous).filter((k) => k > cle).sort(),
 const attendue = (liste, x) => { const { dedans, ops, ...y } = x; return liste === "depenses" ? { ...y, ops: [] } : { ...y, etat: liste === "revenus" ? null : "avenir" }; };
 export function ajouterSuite(tous, cle, liste, x) {
   const L = [cle]; tous[cle] = { ...tous[cle], [liste]: [...tous[cle][liste], x] };
-  if (!x.unefois) for (const k of apresLui(tous, cle)) { const m = tous[k]; if (jumelle(m, liste, x)) continue; const y = attendue(liste, x); if (!m.comptes.some((c) => c.id === y.compte)) y.compte = m.comptes[0]?.id ?? null; tous[k] = { ...m, [liste]: [...m[liste], y] }; L.push(k); }
+  if (!x.unefois) for (const k of apresLui(tous, cle)) { const m = tous[k]; if (jumelle(m, liste, x)) continue; if (!tombe(x, k)) { tous[k] = endormir(m, liste, endormi(x, k)); continue; } const y = attendue(liste, x); if (!m.comptes.some((c) => c.id === y.compte)) y.compte = m.comptes[0]?.id ?? null; tous[k] = { ...m, [liste]: [...m[liste], y] }; L.push(k); }
   return { mois: L };
 }
 // des : le premier mois au nouveau montant. Sans réponse : ce mois-ci si la ligne n'est pas encore passée, sinon le suivant.
 export function changerSuite(tous, cle, liste, id, champs, { des = null } = {}) {
-  const x = tous[cle]?.[liste].find((y) => y.id === id); if (!x) return { mois: [], des: null }; const debut = des || (liste !== "depenses" && estPassee(x) ? decaler(cle, 1) : cle), L = [];
+  const x = tous[cle]?.[liste].find((y) => y.id === id); if (!x) return { mois: [], des: null }; if (x.tous) for (const k of apresLui(tous, cle)) tous[k] = changerDort(tous[k], liste, id, (y) => ({ ...y, ...champs })); const debut = des || (liste !== "depenses" && estPassee(x) ? decaler(cle, 1) : cle), L = [];
   for (const k of [cle, ...apresLui(tous, cle)]) if (k >= debut) { const m = tous[k], y = jumelle(m, liste, x); if (!y || (k !== cle && (y.unefois || (liste !== "depenses" && y.etat === "inclus")))) continue; tous[k] = { ...m, [liste]: m[liste].map((z) => (z === y ? { ...("budget" in champs ? sansMois(z) : z), ...champs } : z)) }; L.push(k); }
   if (debut > cle) tous[cle] = { ...tous[cle], [liste]: tous[cle][liste].map((z) => (z === x ? { ...z, suite: { des: debut, champs: { ...z.suite?.champs, ...champs } } } : z)) }; // les mois pas encore préparés le prendront
   return { mois: L, des: debut };
@@ -516,7 +528,16 @@ export function changerSuite(tous, cle, liste, id, champs, { des = null } = {}) 
 // Une charge ou un revenu ajouté, corrigé ou supprimé à la main : les mois déjà préparés suivent, sauf là où la personne avait mis autre chose. avant : null si la ligne est neuve. apres : null si elle s'en va. Rend les mois touchés.
 export function suivreLigne(tous, cle, liste, avant, apres) {
   const L = [], pareil = (a, b) => (a ?? null) === (b ?? null), seule = (z) => !z || !!z.unefois, part = !seule(avant) && seule(apres), vient = !seule(apres) && (seule(avant) || pareil(avant.montant, null));
-  if (seule(avant) && seule(apres)) return L; if (!part && pareil(apres.montant, null)) return L;
+  if (seule(avant) && seule(apres)) return L;
+  // Elle change de rythme, ou elle n'est pas de tous les mois : chaque mois déjà préparé la range là où elle doit être.
+  if (liste !== "depenses" && (avant?.tous || apres?.tous)) {
+    const id = (avant || apres).id; for (const k of apresLui(tous, cle)) {
+      const m = tous[k], y = jumelle(m, liste, avant || apres); if (y && (y.unefois || estPassee(y))) continue; const z = seule(apres) ? null : { ...endormi(apres, k), id }, sans = changerDort(y ? { ...m, [liste]: m[liste].filter((w) => w !== y) } : m, liste, id, () => null);
+      if (z && !m.comptes.some((c) => c.id === z.compte)) z.compte = m.comptes[0]?.id ?? null; tous[k] = !z ? sans : tombe(z, k) ? { ...sans, [liste]: [...sans[liste], { ...attendue(liste, z), ...(m.genere ? { etat: "avenir" } : {}) }] } : endormir(sans, liste, z); L.push(k);
+    }
+    return L;
+  }
+  if (!part && pareil(apres.montant, null)) return L;
   for (const k of apresLui(tous, cle)) {
     const m = tous[k], y = jumelle(m, liste, avant || apres), la = (c) => m.comptes.some((z) => z.id === c); if (y && (y.unefois || estPassee(y))) continue;
     if (!y) { if (!vient) continue; const z = { ...attendue(liste, apres), ...(m.genere ? { etat: "avenir" } : {}) }; if (!la(z.compte)) z.compte = m.comptes[0]?.id ?? null; tous[k] = { ...m, [liste]: [...m[liste], z] }; L.push(k); continue; }
@@ -530,14 +551,14 @@ export function suivreLigne(tous, cle, liste, avant, apres) {
 export function arreterSuite(tous, cle, liste, id) {
   const m = tous[cle], x = m?.[liste].find((y) => y.id === id); if (!x) return { mois: [], gardee: false }; const gardee = liste === "depenses" ? !!x.ops?.length : estPassee(x), L = [cle];
   tous[cle] = { ...m, [liste]: gardee ? m[liste].map((y) => (y === x ? { ...y, unefois: true } : y)) : m[liste].filter((y) => y !== x) };
-  for (const k of apresLui(tous, cle)) { const n = tous[k], y = jumelle(n, liste, x); if (!y || y.unefois || (liste === "depenses" ? y.ops?.length : estPassee(y))) continue; tous[k] = { ...n, [liste]: n[liste].filter((z) => z !== y) }; L.push(k); }
+  for (const k of apresLui(tous, cle)) { if (x.tous) tous[k] = changerDort(tous[k], liste, x.id, () => null); const n = tous[k], y = jumelle(n, liste, x); if (!y || y.unefois || (liste === "depenses" ? y.ops?.length : estPassee(y))) continue; tous[k] = { ...n, [liste]: n[liste].filter((z) => z !== y) }; L.push(k); }
   return { mois: L, gardee };
 }
 // Un compte s'en va : ses lignes et sa part des postes passent aux autres. Seul son solde disparaît du total.
 export function retirerComptes(mois, partis) {
   const loin = new Set(partis), comptes = mois.comptes.filter((c) => !loin.has(c.id)), a = comptes[0]?.id ?? null, ligne = (x) => (loin.has(x.compte) ? { ...x, compte: a } : x);
   return {
-    ...mois, comptes, charges: mois.charges.map(ligne), revenus: mois.revenus.map(ligne),
+    ...mois, comptes, charges: mois.charges.map(ligne), revenus: mois.revenus.map(ligne), ...(mois.dort ? { dort: { charges: (mois.dort.charges || []).map(ligne), revenus: (mois.dort.revenus || []).map(ligne) } } : {}),
     depenses: mois.depenses.map((d) => { const L = comptesDe(d).filter((c) => !loin.has(c)); return { ...mettreComptes(d, L.length ? L : [a]), ops: (d.ops || []).map(({ compte, ...o }) => (compte && !loin.has(compte) ? { ...o, compte } : o)) }; }),
     virementsFaits: (mois.virementsFaits || []).filter((v) => !loin.has(v.de) && !loin.has(v.vers)),
   };

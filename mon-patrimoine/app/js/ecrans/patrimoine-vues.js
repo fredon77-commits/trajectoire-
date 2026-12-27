@@ -35,8 +35,11 @@ export function regards(s, B) {
 }
 export const filtre = ({ X, x }) => (X.length < 2 ? "" : `<div class="p-filtre" style="--n:${X.length}" role="radiogroup" aria-label="Ce que je regarde">${X.map((y) => `<button role="radio" aria-checked="${y === x}" data-a="pat-filtre" data-v="${y.v}"><b>${y.nom}</b><small>${eur(y.total, { rond: true })}</small></button>`).join("")}</div>`);
 // Dans « Tout », une ligne dit ce que les placements ont gagné, et y mène.
-export function gainPlaces({ X, P }) {
-  const y = X.find((z) => z.v === "placements"), r = y && periode(P, "achat"); if (!r || r.g === null) return "";
+const gagne = ({ X, P }) => { const y = X.find((z) => z.v === "placements"), r = y && periode(P, "achat"); return r && r.g !== null ? { y, r } : null; };
+/** Le même chiffre sur Bilan : -> { titre, g, dit } ou null. */
+export const gainDesPlacements = (s) => { const x = gagne(regards(s, lignes("biens", "tous"))); return x && { titre: x.y.titre, g: x.r.g, dit: gain(x.r) }; };
+export function gainPlaces(R) {
+  const x = gagne(R); if (!x) return ""; const { y, r } = x;
   return `<button class="p-achat" data-k="gain-places" data-a="pat-filtre" data-v="placements"><span>${y.titre} depuis l’achat</span><b class="${sens(r.g)}">${gain(r)}</b>${ico("chevron-right", 18)}</button>`;
 }
 export function teteRegard(x, etats) {

@@ -76,6 +76,7 @@ import { aUnCode, oublie, perdu, rentree } from "../pepite/garde.js";
 
 export const SUR = 0.75;
 // Reconnues par une règle d'assistant.js, pas par la simple recherche de fiches (qui, elle, donne un score).
+const COURS = /^(?:le |l |mon |ma |mes )?(?:bitcoins?|btc|ethereum|eth|etf|scpi)\b[a-z0-9 ]{0,30} (?:mont|descend|pass|tomb|grimp|baiss)\w* a \d/, PRIVE = /\b(?:rien|pas|jamais) (?:a )?mang\w* depuis\b/; // privé de manger : l'aide, et les numéros à côté, toujours
 const ARNAQUES = new Set(["arnaque-carte-vitale", "arnaque-rencontre", "code-par-sms", "carte-volee", "argent-facile", "reperer-arnaque"]), IA = 0.6, DELAI = 5000;
 const FORME = `Réponds seulement par ce JSON : {"actions":[{"nom":"ligne-mettre","args":[{"champ":"nom","valeur":"Loyer"},{"champ":"montant","valeur":"600"}]}],"reste":""}`;
 const QUESTION = /\?|^\s*(?:pourquoi|comment|est[- ]ce|combien|quand|quoi|c.est quoi|je (?:peux|dois))\b/i;
@@ -464,7 +465,7 @@ async function penser(phrase, contexte = {}) {
   // « j'ai commandé une pizza, 14 euros » raconte une dépense, « commande une pizza » est une demande hors sujet.
   // La détresse puis les arnaques passent avant tout : une réponse, jamais une action, jamais le serveur.
   const su = repondre(dit.replace(/(?<!\p{L})(j['’]ai|on\s+a)\s+(?:command|r[ée]serv)(?:[ée]e?s?|er)\s+(?=[^?]*(?:\d|euros?|€))/giu, "$1 payé ")); const signal = classer(dit), demande = (detresse(dit) > 0 || su.urgence || su.appui) && su.secours !== "danger" && tranquille(dit, signal) ? perso(dit, contexte) : null; if (demande) return demande;
-  const S = formes(dit), doux = su.voile || (su.secours && su.appui && !su.urgence), manque = !detresse(dit) && (doux || (!su.urgence && !su.secours)) && !ARNAQUES.has(su.id) && faim(S, dit); // « j'ai rien mangé depuis hier » : l'aide pour manger, et les numéros
+  const S = formes(dit), doux = su.voile || (su.secours && su.appui && !su.urgence) || PRIVE.test(nu(dit)), manque = !detresse(dit) && (doux || (!su.urgence && !su.secours)) && !ARNAQUES.has(su.id) && faim(S, dit); // « j'ai rien mangé depuis hier » : l'aide pour manger, et les numéros
   if (manque && !doux) return venue(manque, contexte);
   if (manque?.id) return vide({ sur: 1, reponse: { ...su, texte: `${notion(manque.id).texte}\n\nTu as moins de 18 ans, ou quelqu’un t’empêche de manger ? Ce n’est pas ta faute. Appelle le 119, c’est gratuit, jour et nuit. Si tu es adulte, le 3919 ou le 116 006. En danger maintenant : le 17, ou un SMS au 114.` } });
   if (detresse(dit) > 0 || su.urgence || (su.appui && signal.alerte.score > Math.max(0, signal.acte) && (signal.alerte.score > 1 || !dite(dit, contexte))) || (ARNAQUES.has(su.id) && su.score === undefined && !propose(dit))) return vide({ reponse: su, sur: 1 });
@@ -480,6 +481,7 @@ async function penser(phrase, contexte = {}) {
   if (su.hors) { const x = posteCite(dit, E); if (x && !reprise(dit, sujetDe(contexte, dit).element, E)) return relu({ reste: "", sur: 1, question: null, ...x }, contexte); }
   if (su.ferme && !(su.seule && Object.values(sujetDe(contexte, dit)).some(Boolean))) return vide({ reponse: su, sur: 1 });
   // « Combien vaut mon PEA ? », « LVMH est à 550,10 », « et ça finit quand ? » : ce qu'elle possède déjà (avoirs.js).
+  const cote = !su.secours && !su.appui && !contexte.redit && E.parcours !== "patrimoine" && COURS.test(nu(dit)) && comprendre(dit, { E }); if (cote?.actions?.length && !cote.question) return relu(cote, contexte); // « le bitcoin est monté à 66000 », hors du parcours patrimoine
   const sien = !su.secours && !su.appui && !detresse(dit) && avoirs(dit, E, sujetDe(contexte, dit)); if (sien) return possede(sien, contexte);
   // « Peut-on ajouter un compte courant ? » : une demande dite en question (puisje.js). Elle la fait, ou demande ce qui manque.
   const pose = !su.secours && !su.appui && !contexte.redit && (tournure(dit, E, { ...contexte, element: sujetDe(contexte, dit).element }) || puisje(dit, E)); if (pose) { const r = pose.reponse ? vide({ sur: 1, reponse: pose.reponse }) : pose.redit ? await demanderPlan(pose.redit, { ...contexte, redit: true }) : pose.question ? relu({ actions: [], reste: "", sur: 1, question: pose.question }, contexte) : retenir(tendre(vide({ sur: pose.sur ?? 1, actions: pose.actions, ...(pose.apres && { apres: pose.apres }) })), contexte, null); return pose.oui && r.question?.texte && !r.question.attend ? { ...r, question: { ...r.question, texte: pose.oui + r.question.texte } } : r; }

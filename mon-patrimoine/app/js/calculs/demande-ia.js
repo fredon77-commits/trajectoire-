@@ -4,7 +4,10 @@
 // absents(E, m, parcours) -> [{ zone, noms }] : ce que le site peut recevoir et qui n'y est pas encore, même si la personne n'est pas concernée.
 // message(E, m, parcours, jour) -> le texte. Il porte les noms des comptes et des lignes, jamais un montant.
 import { IDEES, CLASSES, GROUPES, ENVELOPPES } from "../contenu/classes.js";
+const AIDES = ["CAF", "APL", "RSA", "Prime d’activité", "AAH", "Allocations familiales"]; // par leur nom : l'IA n'en invente pas un autre, et rien ne se double
 import { classeDe, aParts } from "./mouvements.js";
+import { dejaCouvert } from "./semblables.js";
+import { dormeurs, rythmeDit } from "./rythme.js";
 
 const NIV = { budget: 0, epargne: 1, patrimoine: 2 }, plat = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const vide = (x) => x === null || x === undefined || x === "", propre = (s) => String(s ?? "").replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
@@ -39,8 +42,8 @@ export function manques(E, m, parcours, jour) {
 export const nomCompte = (E, c) => { const p = E.personnes?.length > 1 && E.personnes.find((x) => x.id === c.personne)?.nom; return p && !plat(c.nom).includes(plat(p)) ? `${c.nom} (${p})` : c.nom; };
 
 export function absents(E, m, parcours) {
-  const R = [], reste = (zone, noms, deja) => { const D = deja.map(plat), L = noms.filter((n) => !D.some((d) => d === plat(n) || d.includes(plat(n)))); if (L.length) R.push({ zone, noms: L }); };
-  reste("comptes", COMPTES, (m?.comptes || []).map((c) => c.nom)); reste("revenus", IDEES.revenus.map((x) => x[0]), (m?.revenus || []).map((x) => x.nom)); reste("charges", IDEES.charges.map((x) => x[0]), (m?.charges || []).map((x) => x.nom)); reste("depenses", IDEES.depenses.map((x) => x[0]), (m?.depenses || []).map((x) => x.nom));
+  const R = [], reste = (zone, noms, deja) => { const D = deja.map(plat), L = noms.filter((n) => !D.some((d) => d === plat(n) || d.includes(plat(n))) && !dejaCouvert(n, deja)); if (L.length) R.push({ zone, noms: L }); };
+  reste("comptes", COMPTES, (m?.comptes || []).map((c) => c.nom)); reste("revenus", IDEES.revenus.flatMap((x) => (x[0] === "CAF" ? AIDES : [x[0]])), [...(m?.revenus || []), ...dormeurs(m, "revenus")].map((x) => x.nom)); reste("charges", IDEES.charges.map((x) => x[0]), [...(m?.charges || []), ...dormeurs(m, "charges")].map((x) => x.nom)); reste("depenses", IDEES.depenses.map((x) => x[0]), (m?.depenses || []).map((x) => x.nom));
   if (parcours === "patrimoine") for (const g of GROUPES) { const pris = new Set((E.actifs || []).map((a) => a.classe)), L = CLASSES.filter((c) => c.groupe === g.id && !pris.has(c.id) && c.id !== "compte-courant" && c.id !== "decouvert").map((c) => c.nom); if (L.length) R.push({ zone: g.id === "dettes" ? "dettes" : "placements", titre: g.nom, noms: L }); }
   return R;
 }
@@ -48,25 +51,28 @@ export function absents(E, m, parcours) {
 const TYPE = { comptes: "COMPTE", revenus: "REVENU", charges: "CHARGE", depenses: "DEPENSE", matelas: "MATELAS", placements: "PLACEMENT", dettes: "DETTE" };
 const FORMES = [
   [0, "PERSONNE | nom=Camille", "une par adulte du foyer, seulement si nous gérons nos comptes ensemble"],
-  [0, "COMPTE | nom=Compte courant | personne=Camille | solde=1250,40 | date=2026-01-15", "ce qu’il y a aujourd’hui sur chaque compte bancaire"],
-  [0, "REVENU | nom=Salaire | montant=1900 | jour=28 | compte=Compte courant", "ce qui rentre chaque mois. Pas les rentrées d’une seule fois"],
-  [0, "CHARGE | nom=Loyer | montant=650 | jour=5 | compte=Compte courant", "ce qui part tout seul chaque mois : une ligne par prélèvement ou abonnement"],
+  [0, "COMPTE | nom=Compte courant | personne=Camille | solde=1250,40 | date=2026-01-15", "ce qu’il y a aujourd’hui sur chaque compte courant, celui qui paie les dépenses. Pas ceux où l’argent est mis de côté"],
+  [0, "REVENU | nom=Salaire | montant=1900 | jour=28 | compte=Compte courant", "ce qui rentre. Une ligne par versement : des payes à la semaine font plusieurs lignes, chacune avec son jour"],
+  [0, "CHARGE | nom=Loyer | montant=650 | jour=5 | compte=Compte courant", "ce qui part tout seul : une ligne par prélèvement ou abonnement, jamais une ligne qui en réunit plusieurs"],
+  [0, "CHARGE | nom=Taxe foncière | montant=900 | jour=15 | frequence=annuel | mois=10 | compte=Compte courant", ""],
   [0, "DEPENSE | nom=Courses | montant=400 | compte=Compte courant", "ce que je prévois de dépenser dans un mois entier pour une catégorie. C’est un total : tous comptes et toutes personnes réunis, et ce qui est déjà dépensé ce mois-ci compris. Une seule ligne par catégorie"],
   [1, "MATELAS | montant=200", "la somme sous laquelle je ne veux pas finir le mois"],
   [2, "PLACEMENT | nom=Nom du placement | type=ETF | compte=PEA | etablissement=Nom du courtier | personne=Camille | isin= | quantite=12 | prix_achat=80,50 | prix=95,10 | valeur=1141,20 | date=2026-01-15 | investi=966 | date_achat=2025-03-10 | dividendes_an=30", "une ligne par placement, par livret, par bien ou par objet de valeur"],
   [2, "DETTE | nom=Crédit maison | type=Crédit immobilier | reste=120000 | date=2026-01-15 | mensualite=780 | taux=1,9 | etablissement=Nom de la banque | personne=Camille", "ce qu’il reste à rembourser"],
 ];
 
+const RYTHME = "« frequence » : seulement pour un REVENU ou une CHARGE qui ne revient pas chaque mois. Écris une fois, tous les 2 mois, trimestriel, semestriel ou annuel. « mois » dit alors le prochain mois où il tombe, de 1 à 12.", DITS = (F) => F.filter((f) => f[2]).map((f) => `- ${f[1].split(" ")[0]} : ${f[2]}.`).join("\n");
 /** Le même format, pour l'IA connectée : elle range ce que la personne vient de lui écrire. Aucun nom, aucun montant déjà noté n'y figure. */
 export const formatDirect = (parcours) => { const F = FORMES.filter((f) => f[0] <= (NIV[parcours] ?? 0)); return `${F.map((f) => f[1]).join("\n")}
-${F.map((f) => `- ${f[1].split(" ")[0]} : ${f[2]}.`).join("\n")}
+${DITS(F)}
+- ${RYTHME}
 - Les montants sont en euros, sans espace ni symbole, avec une virgule pour les centimes. « jour » est un jour du mois, de 1 à 31. Les dates s’écrivent AAAA-MM-JJ.${NIV[parcours] === 2 ? `\n- « type » : un de ces mots : ${CLASSES.filter((c) => !["compte-courant", "decouvert"].includes(c.id)).map((c) => c.nom).join(" ; ")}.` : ""}`; };
 
 export function message(E, m, parcours, jour) {
   const n = NIV[parcours] ?? 0, futur = aVenir(m, jour), M = manques(E, m, parcours, jour), A = absents(E, m, parcours), F = FORMES.filter((f) => f[0] <= n).map((f) => (futur && f[1].startsWith("COMPTE") ? [0, "COMPTE | nom=Compte courant | personne=Camille", "un compte bancaire qui n’est pas encore noté, sans son solde"] : f)), deja = [];
   if (E.personnes?.length > 1) deja.push(`- Personnes : ${E.personnes.map((p) => propre(p.nom)).filter(Boolean).join(", ")}`);
   const ligne = (zone, nom, plus, id) => { const x = M.find((y) => y.zone === zone && y.id === id); deja.push(`- ${TYPE[zone]} « ${propre(nom)} »${plus ? ` (${plus})` : ""}${x ? ` : il manque ${x.quoi.join(", ")}` : ""}`); };
-  if (m) { for (const c of m.comptes) ligne("comptes", c.nom, E.personnes?.length > 1 && propre(E.personnes.find((p) => p.id === c.personne)?.nom), c.id); for (const z of ["revenus", "charges"]) for (const x of chaqueMois(m[z])) ligne(z, x.nom, "", x.id); for (const x of m.depenses) if (!x.fin) ligne("depenses", x.nom, "", x.id); if (n > 0 && vide(m.matelas)) ligne("matelas", "Matelas de fin de mois", "", "matelas"); }
+  if (m) { for (const c of m.comptes) ligne("comptes", c.nom, E.personnes?.length > 1 && propre(E.personnes.find((p) => p.id === c.personne)?.nom), c.id); for (const z of ["revenus", "charges"]) { for (const x of chaqueMois(m[z])) ligne(z, x.nom, rythmeDit(x), x.id); for (const x of dormeurs(m, z)) ligne(z, x.nom, `${rythmeDit(x)}, pas ce mois-ci`, x.id); } for (const x of m.depenses) if (!x.fin || x.budget > 0) ligne("depenses", x.nom, "", x.id); if (n > 0 && vide(m.matelas)) ligne("matelas", "Matelas de fin de mois", "", "matelas"); }
   if (n === 2) for (const a of E.actifs || []) ligne(classeDe(a).dette ? "dettes" : "placements", a.nom || classeDe(a).nom, [classeDe(a).nom, envNom(a.enveloppe), propre(a.plateforme), aQui(E, a)].filter((x, i, L) => x && L.indexOf(x) === i).join(", "), a.id);
   const vides = []; for (const x of A) vides.push(`- ${TYPE[x.zone]}${x.titre ? `, ${x.titre}` : ""} : ${x.noms.join(", ")}`);
   const types = n === 2 ? `\n- « type » : un de ces mots, écrit pareil : ${CLASSES.filter((c) => !["compte-courant", "decouvert"].includes(c.id)).map((c) => c.nom).join(" ; ")}.\n- « compte » d’un placement : ${ENVELOPPES.map((e) => e.nom).join(" ; ")}.\n- Un placement par ligne et par compte. Si tu connais le détail d’un compte, donne ses lignes, pas son total en plus.` : "";
@@ -80,7 +86,7 @@ TES RÈGLES
 2. S’il te manque des choses utiles, pose-moi d’abord tes questions, cinq au plus à la fois, simples et courtes. Si tu ne sais encore rien de moi, commence par là. Quand je dis « c’est bon », donne la réponse finale.
 3. Si deux informations se contredisent, prends la plus récente, ou demande-moi.
 4. Aucun doublon. Garde exactement les noms déjà notés dans le site. Si tu connais la même chose sous un autre nom (« Carburant » pour « Essence », « Loyers » pour « Loyer »), écris le nom du site : ne crée jamais une deuxième ligne pour la même chose, le même compte ou le même revenu.
-5. Une somme n’apparaît qu’une fois : dans CHARGE ou dans DEPENSE, jamais dans les deux. Un virement entre mes comptes n’est ni un revenu, ni une charge.
+5. Écris les noms en français, même si nous parlons une autre langue, et une dépense de même nature sur une seule ligne. Une somme n’apparaît qu’une fois : dans CHARGE ou dans DEPENSE, jamais dans les deux. Un virement entre mes comptes n’est ni un revenu, ni une charge.
 6. Aucun conseil, aucun avis sur mes choix : je veux seulement mes informations, bien rangées.
 7. N’écris jamais un mot de passe, un code, un numéro de carte, un IBAN ou un numéro fiscal, même si tu les connais.
 
@@ -101,8 +107,9 @@ FIN
 \`\`\`
 
 Ce que veut dire chaque ligne :
-${F.map((f) => `- ${f[1].split(" ")[0]} : ${f[2]}.`).join("\n")}
-- Les montants sont en euros, sans espace ni symbole, avec une virgule pour les centimes. Une dépense s’écrit sans signe moins, un compte à découvert avec.
+${DITS(F)}
+- ${RYTHME}
+- Les montants sont en euros, sans espace ni symbole, avec une virgule pour les centimes : 1250,40. Une dépense s’écrit sans signe moins, un compte à découvert avec.
 - Les dates s’écrivent AAAA-MM-JJ. « jour » est un jour du mois, de 1 à 31. « date » dit de quand date ${n === 2 ? "le solde, la valeur ou le reste à payer" : "le solde"} : mets la vraie date, car le site garde toujours le chiffre le plus récent.
 - « compte » reprend le nom d’un COMPTE.${n === 2 ? " Pour un placement, c’est l’endroit où il est logé." : ""}${types}
 - Laisse de côté les champs que tu ne connais pas.

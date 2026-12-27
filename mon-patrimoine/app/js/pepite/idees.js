@@ -3,7 +3,7 @@
 //   E.parcours est le parcours réellement ouvert. action : [nom, paramètres], ou null quand il n'y a rien à faire.
 //   silence : jours de calme après « Plus tard ». pages : où la carte peut paraître. dit : l'écran du mois le dit déjà.
 // Un titre ne contient jamais de montant : il sert aussi de notification, lisible par tout le monde sur l'écran verrouillé.
-import { bilan, aVirer, somme, depense, estPassee, comptesDe, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour } from "../calculs/budget.js";
+import { compteDepuis, bilan, aVirer, somme, depense, estPassee, comptesDe, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour } from "../calculs/budget.js";
 import { prudent } from "../calculs/epargne.js";
 import { existant } from "../calculs/patrimoine.js";
 
@@ -73,24 +73,25 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
         mettre("trop-juste", 95, { id: `trop-juste-${x.id}-${m.cle}`, humeur: "inquiet", silence: 1, titre: `« ${x.nom} » passe ${quand}, et ton compte sera trop juste`, texte, ...(W.length ? { action: ["virer", { de: W[0].de, vers: W[0].vers, m: W[0].montant }], bouton: "C’est viré" } : { action: ["fiche-aide", { v: "solutions", pour: x.id }], bouton: "Voir les solutions" }) });
       }
     }
+    // Une paye dont le jour est passé se demande avant tout le reste : annoncer un trou qu'elle comble peut-être ferait peur pour rien.
+    // Un revenu ou des charges dont le jour est venu depuis le dernier solde recopié. Un seul endroit pour le dire : le solde, qui sait ce qui est vraiment passé. Un « oui » d'ici compterait la même paye deux fois.
+    const recopie = (y) => { const c = m.comptes.find((z) => z.id === y.compte) || m.comptes[0]; return c?.soldeLe?.slice(0, 7) === m.cle ? +c.soldeLe.slice(8) : 0; }, venus = (L, bout) => L.filter((y) => !estPassee(y) && y.montant && y.jour && y.jour <= bout && y.jour > recopie(y)).sort((a, z) => z.montant - a.montant);
+    const r = venus(m.revenus, jour)[0], C = venus(m.charges, jour - 1), majSolde = { action: ["soldes", {}], bouton: "Mettre à jour mes soldes" };
     // rien ne presse aujourd'hui, mais l'argent ne tient pas jusqu'au prochain revenu daté
-    const T = !de(L, "trop-juste") && jusquau(vu(m), { jour: maintenant, b });
+    const T = !r && !de(L, "trop-juste") && jusquau(vu(m), { jour: maintenant, b });
     if (T?.serre && T.revenu) {
       const x = T.revenu, quel = leJour(T.au), flou = T.sansDate.length ? " en comptant tes charges sans date" : "", c = { id: `tenir-${x.id}-${m.cle}`, humeur: "inquiet", silence: 2 };
       // Loin de la date, c'est une carte (« tenir »), pas une notification. Tout près, c'est urgent.
       if (T.reste < 0) mettre(T.premier.jours <= 4 ? "trop-juste" : "tenir", T.premier.jours <= 4 ? 92 : 76, { ...c, titre: `Ça risque de coincer avant « ${x.nom} »`, texte: `Il manquerait ${eur(-T.reste)} avant ${quel}${flou}. Mieux vaut le voir maintenant : il y a des solutions.`, action: ["fiche-aide", { v: "solutions" }], bouton: "Voir les solutions" });
       else mettre("tenir", 74, { ...c, humeur: "content", dit: true, titre: `C’est serré jusqu’à « ${x.nom} »`, texte: `Il te reste ${eur(T.reste)} jusqu’${quel === "le 1er" ? "au 1er" : `au ${T.au}`}${flou}, soit ${eur(euroDessous(T.parJour), true)} par jour. À ce rythme, ça passe.`, action: ["etape", { v: "depenses" }], bouton: "Voir mes dépenses" });
     }
-    // Un revenu ou des charges dont le jour est venu depuis le dernier solde recopié. Un seul endroit pour le dire : le solde, qui sait ce qui est vraiment passé. Un « oui » d'ici compterait la même paye deux fois.
-    const recopie = (y) => { const c = m.comptes.find((z) => z.id === y.compte) || m.comptes[0]; return c?.soldeLe?.slice(0, 7) === m.cle ? +c.soldeLe.slice(8) : 0; }, venus = (L, bout) => L.filter((y) => !estPassee(y) && y.montant && y.jour && y.jour <= bout && y.jour > recopie(y)).sort((a, z) => z.montant - a.montant);
-    const r = venus(m.revenus, jour)[0], C = venus(m.charges, jour - 1), majSolde = { action: ["soldes", {}], bouton: "Mettre à jour mes soldes" };
-    if (r) mettre("retard", 78, { id: `retard-${r.id}-${m.cle}`, silence: 2, titre: r.jour === jour ? `« ${r.nom} », c’est aujourd’hui` : `« ${r.nom} » a dû arriver`, texte: `${r.jour === jour ? "Dès qu’il est là" : `Tu l’attendais ${leJour(r.jour)}. S’il est là`}, recopie ton solde et coche-le.`, ...majSolde });
+    if (r) mettre("retard", 96, { id: `retard-${r.id}-${m.cle}`, silence: 2, titre: r.jour === jour ? `« ${r.nom} », c’est aujourd’hui` : `« ${r.nom} » a dû arriver`, texte: `${r.jour === jour ? "Dès qu’il est là" : `Tu l’attendais ${leJour(r.jour)}. S’il est là`}, recopie ton solde et coche-le.`, ...majSolde });
     if (rouge) mettre("rouge", 70, { humeur: "inquiet", dit: true, silence: 2, titre: "Ce mois-ci coince un peu, on regarde ?", texte: `Il manquerait ${eur(-b.finApres - (b.gelReste || 0))} fin ${moisNom(m.cle)}. On a encore le temps de changer ça.`, action: ["aller", { v: "mois", racine: 1 }], bouton: "On regarde" });
     if (C.length > 1 && !r) mettre("charges-passees", 58, { silence: 3, titre: `${C.length} charges ont dû passer`, texte: `${C.slice(0, 3).map((y) => y.nom).join(", ")}${C.length > 3 ? "…" : ""}. Recopie ton solde quand tu veux, et coche celles qui sont parties.`, ...majSolde });
 
     if (!rouge) {
       // un poste dépasse
-      const T = m.depenses.filter((d) => d.budget && reste(d) <= -500).sort((a, z) => reste(a) - reste(z))[0];
+      const T = m.depenses.filter((d) => d.budget && reste(d) <= -500 && !(compteDepuis(d)?.mois >= depense(d))).sort((a, z) => reste(a) - reste(z))[0];
       if (T) mettre("depasse", 66, { id: `depasse-${T.id}-${m.cle}`, titre: `« ${T.nom} » a débordé`, texte: `${eur(-reste(T))} de plus que prévu, ça arrive. On regarde ce qui peut attendre ?`, action: ["env", { v: T.id }], bouton: "Voir le poste" });
       // un poste file plus vite que le mois
       const part = (jour - debut + 1) / (finMois - debut + 1), V = m.depenses.filter((d) => d.budget >= 3000 && !d.unefois && (d.ops || []).length > 1 && reste(d) > 0 && depense(d) / d.budget >= 0.5 && depense(d) / d.budget >= part + 0.25).sort((a, z) => depense(z) / z.budget - depense(a) / a.budget)[0];

@@ -29,7 +29,7 @@ const pages = [
     const n = PILE.filter(([k]) => V.poses[k]).length, fini = n === PILE.length;
     return {
       haut: `<div class="scene-depot"><div class="depot-pile">${PILE.map(([k, t, s, i]) => `<button class="depot-doc ${V.poses[k] ? "pris" : ""}" data-a="intro-poser" data-v="${k}" aria-pressed="${!!V.poses[k]}">${ico(V.poses[k] ? "check" : i, 26)}<b>${t}</b><small>${s}</small></button>`).join("")}</div><div class="depot-pep">${pepite({ t: fini ? 84 : 72, humeur: fini ? "fete" : "content" })}</div><div class="carnet mini">${n ? TROUVE.slice(0, n).map(([t, i, v]) => `<div class="pc-l neuf" data-k="d-${i}">${pastille(i, 1, 34)}<span class="pc-n"><b>${t}</b></span><em>${eur(v, { clair: true })}</em></div>`).join("") : `<p class="doux">Rien à taper. Donne-moi tes documents.</p>`}</div></div>`,
-      titre: fini ? "Rangé, sans rien taper" : "Dépose, je range", texte: fini ? `Des chiffres venus de ta banque, et un temps fou de gagné. Toi, tu vérifies.${CONFIG.importsOfferts ? "" : "<small>C’est dans l’abonnement. Sans lui, tu remplis avec la baguette, ou à la main.</small>"}` : "Relevés, tableaux, exports : tu peux tout mélanger. Touche-les, je les attrape.", bouton: "Suivant", attend: !fini && `Encore ${PILE.length - n} à me donner`,
+      titre: fini ? "Rangé, sans rien taper" : "Dépose, je range", texte: fini ? `Des chiffres venus de ta banque, et un temps fou de gagné. Toi, tu vérifies.${CONFIG.importsOfferts ? "" : "<small>C’est dans l’abonnement. Sans lui, tu remplis avec la baguette, ou à la main.</small>"}` : "Relevés, tableaux, exports : tu peux tout mélanger. Touche la pile, j’attrape tout d’un coup.", bouton: "Suivant", attend: !fini && "Touche tes documents",
     };
   },
   () => ({
@@ -80,7 +80,7 @@ agir({
     V.n++; maj(() => { E.vus.visite = V.n; });
   },
   "intro-avant": () => { V.n = Math.max(0, V.n - 1); rendre(); },
-  "intro-poser": (d, el) => { if (V.poses[d.v]) return; V.poses[d.v] = 1; vibrer(); pluie(PILE.every(([k]) => V.poses[k]) ? 18 : 6, el); rendre(); },
+  "intro-poser": (d, el) => { if (V.poses[d.v]) return; for (const [k] of PILE) V.poses[k] = 1; vibrer([12, 30, 20]); pluie(18, el); rendre(); },
   "intro-essai": (d, el) => { if (V.essais[d.v]) return; V.essais[d.v] = 1; vibrer(); pluie(7, el.querySelector(".etat")); rendre(); },
   "intro-dire": () => { if (V.dit) return; vibrer(15); const suite = () => { V.dit++; vibrer(8); rendre(); if (V.dit <= DIT.length) setTimeout(suite, 620); }; suite(); },
   "intro-generer": (d, el) => { V.genere = true; vibrer([15, 30, 40]); pluie(24, el); rendre(); },

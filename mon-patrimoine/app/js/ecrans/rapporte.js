@@ -7,7 +7,7 @@ import { G, V as P, lignes, quiVu, prenom } from "./periodes.js";
 import { partsTexte } from "../calculs/patrimoine.js"; import { somme } from "../calculs/budget.js";
 import "./verse.js"; import { comptes } from "./dividende.js";
 
-const V = { recus: false, annee: null, mois: null, tout: false, vue: "tout" }, biens = () => lignes("biens"), an = () => +auj().slice(0, 4), MOIS = Array.from({ length: 12 }, (_, i) => new Date(2026, i, 1).toLocaleDateString("fr-FR", { month: "long" }));
+const V = { ordre: null, recus: false, annee: null, mois: null, tout: false, vue: "tout" }, biens = () => lignes("biens"), an = () => +auj().slice(0, 4), MOIS = Array.from({ length: 12 }, (_, i) => new Date(2026, i, 1).toLocaleDateString("fr-FR", { month: "long" }));
 const rendement = (a) => { const r = rendementLoyer(a, auj()); return !r || r.brut === null ? "" : `${pct(r.brut, { d: 1 })} brut${r.net === null ? "" : `, ${pct(r.net, { d: 1 })} net`} par an`; };
 // Dividendes, loyers, ou les deux : on nomme ce qu'il y a vraiment.
 const nature = (D) => { const l = D.L.some((x) => x.loue), d = D.L.some((x) => !x.loue && (x.recu || x.prevu)); return l && d ? "de dividendes et de loyers" : l ? "de loyers" : "de dividendes"; };
@@ -50,8 +50,10 @@ function derniers(B) {
   const n = V.recus ? L.length : 4, compte = (p) => [p.a.enveloppe ? envNom(p.a.enveloppe) : "", p.a.plateforme, E.personnes.length > 1 && P.qui === "tous" ? prenom(p.qui) : ""].filter(Boolean).join(", ");
   return `<div class="titre-bloc"><h2>Reçus un par un</h2><span>${pluriel(L.length, "dividende")}</span></div><div class="carte liste sv-recus">${L.slice(0, n).map(({ p, o }) => `<button class="ligne-info sv-l" data-k="dr-${h(o.id)}" data-a="mv-voir" data-v="${h(p.id)}" data-op="${h(o.id)}"><span>${h(o.src ? p.a.verse?.find((s) => s.id === o.src)?.nom || p.nom : o.nom || p.nom)}<small>${h([dateCourte(o.d).replace(/\.$/, ""), o.src || o.nom ? p.nom : compte(p), o.parts ? pluriel(o.parts, "part") : ""].filter(Boolean).join(", "))}${o.impot ? `, dont ${eur(o.impot)} d’impôt retenu` : ""}</small></span><b>${eur(o.montant)}</b></button>`).join("")}</div>${L.length > n ? `<button class="lien" data-a="rap-recus">Voir les ${L.length}</button>` : ""}`;
 }
+// Remplir une case ne déplace pas les lignes : l'ordre du premier regard est gardé tant que la page reste ouverte.
+const enPlace = (L) => { const k = (x) => `${x.p.id}|${x.s?.id || ""}`; V.ordre ??= L.map(k); const rang = (x) => { const i = V.ordre.indexOf(k(x)); return i < 0 ? 1e6 : i; }; return [...L].sort((a, b) => rang(a) - rang(b)); };
 function mesDividendes(B) {
-  const D = dividendes(B, V.annee, auj()), encours = V.annee === an(), tout = encours ? D.L : D.L.filter((x) => x.recu), L = tout.filter((x) => !x.loue), loyers = mesLoyers(tout.filter((x) => x.loue), encours), quoi = `<button class="lien" data-a="fiche-aide" data-v="cest-quoi-dividende">C’est quoi un dividende ?</button>`;
+  const D = dividendes(B, V.annee, auj()), encours = V.annee === an(), tout = encours ? D.L : D.L.filter((x) => x.recu), L = enPlace(tout.filter((x) => !x.loue)), loyers = mesLoyers(tout.filter((x) => x.loue), encours), quoi = `<button class="lien" data-a="fiche-aide" data-v="cest-quoi-dividende">C’est quoi un dividende ?</button>`;
   if (!L.length && loyers) return `${loyers}${encours ? `<div class="carte sv-div">${ajout()}${recu()}</div>` : ""}${derniers(B)}`;
   if (!L.length) return encours ? `<div class="etat-vide" id="mes-dividendes">${pastille("hand-coins", 3, 72)}<h2>Tes dividendes s’afficheront ici</h2><p class="doux">Une entreprise ou un fonds peut te verser une part de ses bénéfices : c’est un dividende. Ajoute une action, un ETF, un fonds, une SCPI ou ton PEA, et écris ce qu’il te verse. Je fais le total de l’année.</p>${bouton("Ajouter une ligne", "rap-div-ajout", { icone: "plus" })}${ajout()}${recu()}${quoi}</div>` : `<div class="carte sv-rien" id="mes-dividendes">${pastille("hand-coins", 3, 56)}<div><b>Aucun dividende noté en ${V.annee}</b></div></div>`;
   const vues = V.tout || L.length <= PEU + 1 ? L : L.slice(0, PEU), prevu = encours && D.prevu;
@@ -80,7 +82,7 @@ export function mesRevenus() {
 }
 const feuilleNoter = () => feuille("Qui t’a versé de l’argent ?", `<div class="carte liste">${biens().filter((p) => p.valeur > 0 && !["compte-courant", "especes"].includes(p.c.id) && p.groupe !== "objets").sort((a, b) => b.revenus - a.revenus || b.valeur - a.valeur).map((p) => `<button class="actif" data-a="rap-ligne" data-v="${h(p.id)}">${pastille(p.c.icone, G[p.groupe].serie, 40)}<span><b>${h(p.nom)}</b><small>${h([p.a.plateforme, E.personnes.length > 1 ? prenom(p.qui) : ""].filter(Boolean).join(", ") || p.c.nom)}</small></span>${ico("chevron-right", 18)}</button>`).join("") || `<p class="vide-texte">Ajoute d’abord un placement.</p>`}</div>`);
 agir({
-  rapporte: (d) => { V.annee = an(); V.mois = null; V.recus = false; V.vue = d?.v === "dividendes" ? "dividendes" : "tout"; aller("rapporte"); },
+  rapporte: (d) => { V.ordre = null; V.annee = an(); V.mois = null; V.recus = false; V.vue = d?.v === "dividendes" ? "dividendes" : "tout"; aller("rapporte"); },
   "rap-vue": (d) => { V.vue = d.o === "dividendes" ? "dividendes" : "tout"; V.mois = null; vibrer(8); rendre(); scrollTo(0, 0); }, "rap-div-ajout": () => aller("ajouter", { g: "bourse" }),
   "rap-qui": (d) => { P.qui = d.v; vibrer(6); rendre(); },
   "rap-an": (d) => { V.annee = +d.o; V.mois = null; vibrer(8); rendre(); }, "rap-mois": (d) => { V.mois = V.mois === +d.v ? null : +d.v; vibrer(8); rendre(); },

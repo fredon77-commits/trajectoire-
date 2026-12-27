@@ -13,7 +13,7 @@ const S = { base: "annuel", cours: false };
 const A = CONFIG.abonnement, f = (x) => x.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const prix = (k) => f(A[k].prix), valeur = (k) => A[k].prix;
 
-const ATOUTS = [["gem", "Tout ton patrimoine sur un écran", `${CLASSES.filter((c) => !c.dette).length} types de biens, ${CLASSES.filter((c) => c.dette).length} types de crédits et dettes, tes plus-values`, 4], ["circle-check", "Ta check-list du mois", "Tu choisis où tu verses et combien, puis tu coches chaque versement", 3], ["chart-line", "Trois simulateurs", "Ce que tes versements deviennent, un objectif, un emprunt pour un logement", 1], ["file-up", "L’import de tes relevés", "Tu déposes le fichier de ta banque, je range les opérations et tu vérifies", 2]];
+const ATOUTS = [["gem", "Tout ton patrimoine sur un écran", `${CLASSES.filter((c) => !c.dette).length} types de biens, ${CLASSES.filter((c) => c.dette).length} types de crédits et dettes, tes plus-values`, 4], ["circle-check", "Ta check-list du mois", "Tu choisis où tu verses et combien, puis tu coches chaque versement", 3], ["chart-line", "Les simulateurs", "Ce que tes versements deviennent, un objectif, un emprunt pour un logement", 1], ["file-up", "L’import de tes relevés", "Tu déposes le fichier de ta banque, je range les opérations et tu vérifies", 2]];
 
 export function abonnement() {
   if (E.abo.actif && !enDemo() && premium()) return actif();

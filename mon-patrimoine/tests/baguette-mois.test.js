@@ -53,3 +53,8 @@ test("deux mille changements au hasard : la version allégée défait exactement
   const muter = (e) => { const y = structuredClone(e), C = y.m.c; for (let i = 0; i < 3; i++) { const q = r(6), n = C.length && r(C.length); if (q === 0 && C.length) C.splice(n, 1); else if (q === 1) C.push(L(10 + r(90))); else if (q === 2 && C.length) C[n].v = r(9); else if (q === 3) y.z = r(5); else if (q === 4) delete y.m.x; else if (C.length) C[n].ops.push({ id: `z${r(999)}`, m: 1 }); } return y; };
   for (let i = 0; i < 2000; i++) { const a = { m: { c: [0, 1, 2, 3].map(L), x: r(3) }, t: [r(3)] }, b = muter(a), c = muter(b), [x, y] = elaguer(a, b); assert.deepEqual(defaire(x, y, structuredClone(c)), defaire(a, b, structuredClone(c))); }
 });
+test("revenir en arrière garde les mois et ce qui a été noté depuis, et prévient quand un solde redevient vide", () => {
+  localStorage.removeItem("mon-patrimoine:versions"); monde("simple", "budget"); const m = M(); m.comptes[0].solde = null; const r = photo(); maj(() => { m.comptes[0].solde = 90000; m.comptes[0].soldeLe = le(2); }); garder(r, { quoi: "La réponse de ton IA", cle: m.cle });
+  maj(() => { M().depenses[0].ops.push({ id: "apres", montant: 4800, date: le(3) }); const z = decaler(m.cle, 1); E().mois[z] = moisSuivant(M(), z); });
+  const [v] = versions(); assert.deepEqual(v.L.map((x) => [x.l, x.neuf, x.vide]), [["comptes", false, true]]); assert.equal(typeof revenirA(v.n), "function"); assert.equal(M().comptes[0].solde, null); assert.ok(M().depenses[0].ops.some((o) => o.id === "apres")); assert.equal(Object.keys(E().mois).includes(decaler(m.cle, 1)), true);
+});
