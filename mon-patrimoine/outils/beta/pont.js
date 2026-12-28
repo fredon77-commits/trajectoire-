@@ -27,6 +27,12 @@ export async function appel(serveur, outil, entree = {}, { serveurs = DECLARATIO
 // Oublie les réponses gardées par la page : la prochaine lecture sera fraîche.
 export const rafraichir = async (serveur) => { try { await (await ouvrirPont())?.invalidate?.(serveur); } catch { /* sans importance */ } };
 
+/** Une fiche de la base privée, ou null. Au démarrage, la base peut répondre trop tôt : on redemande, au lieu de tout cacher jusqu'à la prochaine ouverture. */
+export async function fiche(chemin, attentes = [0, 700, 2000, 5000, 12000]) {
+  for (const ms of attentes) { if (ms) await attendre(ms); try { const db = await globalThis.claude?.use?.("db"); if (!db) return null; const s = await db.doc(chemin).get(); return s.exists ? s.data() : null; } catch { /* on redemande */ } }
+  return null;
+}
+
 const ABSENT = (s) => `${s} n’est pas relié à ton compte Claude. Ajoute-le dans Claude : Réglages, puis Connecteurs.`, REFUS = (s) => `Cette page n’a pas encore le droit de lire ${s}. Réessaie, puis accepte la demande de Claude.`;
 const RAISONS = {
   "hors-claude": () => "Cette lecture marche seulement quand la page est ouverte dans Claude, avec ton compte.", indisponible: () => "Claude ne donne pas accès à tes connecteurs ici. Ouvre la page dans l’appli Claude ou sur claude.ai, avec ton compte.",

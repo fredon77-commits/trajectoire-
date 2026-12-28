@@ -2,7 +2,7 @@
 // Un fournisseur se branche ici, jamais dans un écran : { nom, possible(ref), actuel(refs) -> { clé: { p, d, histo? } }, historique(ref, periode) -> [[jour, p]] }.
 //   ref : { type: "isin" | "crypto" | "metal" | "devise", code }. p : prix d'une unité, en centimes d'euro. d : "AAAA-MM-JJ".
 // possible(ref) -> bool. actuel(refs) et historique(ref, periode) -> promesses ; elles rendent ce qu'elles ont, jamais une erreur. instantane() -> { clé: { p, d, histo, source } }, tout de suite, pour positions(E, { cours }).
-// surErreur(f) : prévenue quand un fournisseur échoue. sources : des lectures de plus, [{ id, icone, nom, detail(), action, haut }], montrées dans Patrimoine (haut : près de l'import, sinon en bas de page). Vide dans l'appli publiée.
+// surErreur(f) : prévenue quand un fournisseur échoue. sources : des lectures de plus, [{ id, icone, nom, detail(), action, haut, titre(), carte() }], montrées dans Patrimoine (haut : près de l'import, sinon en bas de page ; carte() : une carte entière tout en haut, tant qu'elle en rend une). Vide dans l'appli publiée.
 import { CONFIG } from "../config.js";
 import { cleRef } from "../calculs/performance.js";
 import { jourDe } from "../calculs/mouvements.js";

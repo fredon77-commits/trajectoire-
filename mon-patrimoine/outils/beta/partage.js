@@ -10,6 +10,7 @@ import { sources } from "../../app/js/services/cours.js";
 import { aDemander } from "../../app/js/ecrans/accord.js";
 import { enEtat, enParts, resume, vide } from "./parts.js";
 import { moteur } from "./moteur.js";
+import { fiche } from "./pont.js";
 
 const CLE = "mon-patrimoine:partage", SALE = "mon-patrimoine:partage-reste", GOMME = "mon-patrimoine:partage-gomme", LS = () => Coffre.etagere(globalThis.localStorage);
 const S = { m: null, etat: "", vus: 0, geste: false, tard: false };
@@ -71,7 +72,7 @@ export const accorderFaq = (L = FAQ) => { let n = 0; for (const f of L) for (con
 
 /** Allume le partage si la personne est la propriétaire de la page. Rend vrai s'il est allumé. */
 export async function brancherPartage() {
-  let db; try { db = await globalThis.claude?.use?.("db"); if (!db) return false; const s = await db.doc("depart/partage").get(); if (!s.exists || s.data()?.oui !== true) return false; } catch { return false; }
+  if ((await fiche("depart/partage"))?.oui !== true) return false; const db = await globalThis.claude.use("db");
   Coffre.quandOuvert(() => {
     S.m = moteur({
       col: db.collection("sync"), qui: quel(), base: lireBase(), libre, vide: (P) => vide(enEtat(P, Etat.vraies())), dire: surEtat, poser,
