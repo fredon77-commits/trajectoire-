@@ -1,3 +1,4 @@
+import { ailleurs } from "../services/ailleurs.js";
 import { E, maj, neuf, relire, remplacer, enDemo, vraies, quitterDemo, premium, parcours, auj, memoire, stockagePlein, compteNom, bilanDe, moisReel } from "../etat.js";
 import { h, ico, agir, bouton, aller, rendre, dire, vibrer, ouvrir, fermer, feuille, champ, inter, segments, confirmer, pastille, texte, dateCourte, pluriel } from "../ui.js";
 import { pepite } from "../pepite.js";
@@ -49,7 +50,7 @@ export function plus() {
   ${inter("discret", E.reglages.discret, "Cacher mes montants", { aide: "Pratique dans le bus. L’œil en haut fait pareil." })}${inter("vibre", E.reglages.vibre, "Petites vibrations")}</div>
   ${reglagesPepite()}
   <h2 class="h3">Protéger</h2><div class="carte rangs">${ligneProteger(rang)}</div>
-  <h2 class="h3">Mes données</h2>${enDemo() ? `<p class="aide">${ico("info", 16)} Quitte la démo pour sauvegarder, restaurer ou effacer tes vraies données.</p>` : `<div class="carte rangs">${rang("download", 3, "Sauvegarder mes données", E.sauvegarde ? `Dernière sauvegarde le ${dateCourte(E.sauvegarde)}` : "Un fichier à garder en lieu sûr", "sauver")}${rang("upload", 1, "Restaurer une sauvegarde", "", "restaurer")}${premium() ? rang("sheet", 2, "Exporter en tableau", parcours() === "budget" ? "Tes mois, au format CSV" : "Mois et patrimoine, au format CSV", "exporter") : ""}${!CONFIG.communaute && enLigne() && E.salon.compte ? rang("users", 6, "Supprimer mon profil en ligne", "L’identifiant de Pépite en ligne", "profil-partir") : ""}${rang("trash-2", 8, "Tout effacer", "", "effacer")}</div>`}
+  <h2 class="h3">Mes données</h2>${enDemo() ? `<p class="aide">${ico("info", 16)} Quitte la démo pour sauvegarder, restaurer ou effacer tes vraies données.</p>` : `<div class="carte rangs">${ailleurs.ligne?.(rang) || ""}${rang("download", 3, "Sauvegarder mes données", E.sauvegarde ? `Dernière sauvegarde le ${dateCourte(E.sauvegarde)}` : "Un fichier à garder en lieu sûr", "sauver")}${rang("upload", 1, "Restaurer une sauvegarde", "", "restaurer")}${premium() ? rang("sheet", 2, "Exporter en tableau", parcours() === "budget" ? "Tes mois, au format CSV" : "Mois et patrimoine, au format CSV", "exporter") : ""}${!CONFIG.communaute && enLigne() && E.salon.compte ? rang("users", 6, "Supprimer mon profil en ligne", "L’identifiant de Pépite en ligne", "profil-partir") : ""}${rang("trash-2", 8, "Tout effacer", "", "effacer")}</div>`}
   <div class="liens">${legal("confidentialite")}${legal("conditions")}${legal("sources")}</div><p class="petites-lignes">${ligneAccord()} Mon Cap ${CONFIG.version}. Icônes Lucide, polices Inter et Source Serif 4.</p></section>`;
 }
 // Le fichier peut être envoyé n'importe où : il ne contient ni la clé du salon ni l'abonnement. En démo, on sauvegarde les vraies données.
@@ -81,7 +82,7 @@ agir({
     if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" });
     const inscrit = enLigne() && E.salon.compte;
     const vider = repartir;
-    confirmer({ titre: "Tout effacer ?", texte: `${parcours() === "patrimoine" ? "Tes mois, ton patrimoine" : "Tout ce que tu as noté"}, tes réglages et tes conversations avec Pépite seront supprimés de cet appareil${inscrit ? `${CONFIG.communaute ? ", et ton profil du salon avec ses messages" : ", et ton profil en ligne"}` : ""}. C’est définitif.`, oui: "Tout effacer", coche: "Je comprends que je perds tout" }, async () => {
+    confirmer({ titre: "Tout effacer ?", texte: `${parcours() === "patrimoine" ? "Tes mois, ton patrimoine" : "Tout ce que tu as noté"}, tes réglages et tes conversations avec Pépite seront supprimés de cet appareil${ailleurs.effacer}${inscrit ? `${CONFIG.communaute ? ", et ton profil du salon avec ses messages" : ", et ton profil en ligne"}` : ""}. C’est définitif.`, oui: "Tout effacer", coche: "Je comprends que je perds tout" }, async () => {
       if (inscrit) try { await salon.partir(); } catch (x) { if (!["supprime", "non-connecte"].includes(x.code)) return setTimeout(() => confirmer({ titre: "Le serveur ne répond pas", texte: `Ton profil en ligne n’a pas pu être supprimé. Réessaie avec du réseau. Si tu effaces quand même, écris à ${CONFIG.mail} pour qu’on le supprime.`, oui: "Effacer quand même" }, vider), 260); }
       vider();
     });

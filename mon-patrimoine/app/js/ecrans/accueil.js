@@ -5,6 +5,7 @@ import { pepite } from "../pepite.js";
 import { CONFIG } from "../config.js";
 import { PALIERS, LECONS } from "../contenu/lecons.js";
 import { vente } from "../services/achats.js";
+import { ailleurs } from "../services/ailleurs.js";
 import { legal } from "./legal.js";
 
 const S = { compte: 32000, rentre: 165000, part: 178000, touche: false, dit: null };
@@ -24,7 +25,7 @@ function essai() {
   return `<div class="ac-lecon"><p class="ac-ex">${LECON.exemple}</p><fieldset class="le-q"><legend>${q}</legend>${R.map((r, i) => `<button type="button" class="le-r ${d === null ? "" : i === bon ? "bon" : i === d ? "non" : "autre"}" data-a="ac-dire" data-v="${i}" ${d === null ? "" : "disabled"}>${d !== null && i === bon ? ico("check", 20) : ""}<span>${r}</span></button>`).join("")}</fieldset>${d === null ? "" : `<p class="ac-suite" role="status"><b>${d === bon ? "C’est ça." : "Pas tout à fait."}</b> ${suite}</p>`}</div>`;
 }
 const GESTES = [["wallet", "Note ton compte", "Le solde d’aujourd’hui, et ce qui va rentrer : salaire, aides, retraite.", 1], ["receipt", "Ajoute ce qui part", "Loyer, box, courses. Tu donnes la date, et ce qui est déjà passé se coche tout seul.", 5], ["sun", "Vois ce qu’il te reste", "Un seul chiffre. Il bouge quand tu changes quelque chose, et tu sais où tu vas.", 3]];
-const SUR = [["lock", "Dans ton navigateur", "Tes chiffres restent sur ton appareil. Il n’y a pas de compte à créer."], ["eye-off", "Sans pub ni revente", "Nous ne voyons pas tes montants. Personne ne nous paie pour apparaître ici."], ["landmark", "Sans accès à ta banque", "Mon Cap ne te demande jamais tes codes, et ne peut pas toucher à ton argent."]];
+const SUR = () => [ailleurs.ligne ? ["lock", "Sur tes appareils", "Tes chiffres se retrouvent partout, avec ton compte Claude."] : ["lock", "Dans ton navigateur", "Tes chiffres restent sur ton appareil. Il n’y a pas de compte à créer."], ["eye-off", "Sans pub ni revente", "Nous ne voyons pas tes montants. Personne ne nous paie pour apparaître ici."], ["landmark", "Sans accès à ta banque", "Mon Cap ne te demande jamais tes codes, et ne peut pas toucher à ton argent."]];
 const QUESTIONS = () => [
   ["Je n’y connais rien, c’est pour moi ?", "Oui, c’est fait pour ça. Pépite part de zéro et te guide avec des choix à toucher. Ses leçons ont des mots simples, et une petite question à la fin."],
   ["Il faut y passer du temps ?", "Compte cinq minutes pour commencer. Ensuite, une minute par jour suffit : une dépense notée, ou une leçon."],
@@ -47,7 +48,7 @@ export function accueil() {
   <div class="ac-bloc"><h2>Tu avances palier par palier</h2><p class="doux">Tu commences par ton mois. Le reste s’ouvre quand tu en as envie.</p><ol class="ac-paliers">${PALIERS.map((p) => `<li>${pastille(p.icone, p.teinte, 44)}<span><b>${p.nom}</b><small>${p.but}</small></span></li>`).join("")}</ol>
   ${vente() ? `<p class="ac-prix"><b>Budget et épargne sont gratuits.</b> Au dernier palier, l’onglet Patrimoine est sur abonnement : ${f(A.mensuel.prix)} par mois ou ${f(A.annuel.prix)} par an, avec une démo pour le visiter avant.</p>` : ""}</div>
 
-  <div class="ac-bande ac-sur"><h2>Tes chiffres restent chez toi</h2><div class="ac-trois">${SUR.map(([i, t, x]) => `<div>${ico(i, 28)}<h3>${t}</h3><p>${x}</p></div>`).join("")}</div></div>
+  <div class="ac-bande ac-sur"><h2>Tes chiffres restent chez toi</h2><div class="ac-trois">${SUR().map(([i, t, x]) => `<div>${ico(i, 28)}<h3>${t}</h3><p>${x}</p></div>`).join("")}</div></div>
 
   <div class="ac-bloc" data-bloc="questions"><h2>On se pose souvent ces questions</h2><div class="faq">${QUESTIONS().map(([q, r], i) => `<details data-k="q${i}"><summary>${q}${ico("chevron-down", 18)}</summary><div><p>${r}</p></div></details>`).join("")}</div></div>
 

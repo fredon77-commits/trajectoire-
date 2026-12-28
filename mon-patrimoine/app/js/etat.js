@@ -9,6 +9,7 @@ import { mensualitesCochees, suivreCredits } from "./calculs/credits.js";
 import { exemple } from "./demo.js";
 import * as Coffre from "./services/coffre.js";
 import { cheminVide, relireChemin } from "./calculs/chemin.js";
+import { ailleurs } from "./services/ailleurs.js";
 
 const CLE = "mon-patrimoine", VERSION = 1;
 // Jamais « qz… » : c’est ainsi que Pépite code les numéros de compte dictés.
@@ -157,6 +158,8 @@ export const photo = () => {
   const retour = () => { if (p.monde !== monde || !p.apres) return null; const remettre = revenir(JSON.parse(p.avant), JSON.parse(p.apres)); p.apres = null; return remettre; };
   retour.paire = () => (p.apres ? [JSON.parse(p.avant), JSON.parse(p.apres)] : null); return retour; // de quoi y revenir plus tard : services/versions.js
 };
+/** Met x à la place des données, comme si la page venait de s'ouvrir dessus : rien n'est compté deux fois, les brouillons restent. x est déjà passé par relire(). */
+export function poser(x) { comptesAvant = null; if (reel) reel = x; else E = x; selonLaDate(x); if (!reel) { accorder(); suivreTotal(); } enregistrer(); sujets.forEach((s) => s()); }
 /** Défait ce qui a changé entre avant et apres, et garde tout ce qui a bougé depuis. Rend de quoi le remettre. */
 export function revenir(avant, apres) { const remettre = photo(), x = relire(defaire(avant, apres, JSON.parse(JSON.stringify(E)))); maj(() => { E = x; }); return remettre; }
 
@@ -183,7 +186,7 @@ export const deMois = (cle) => { const n = moisNom(cle); return /^[ao]/.test(n) 
 export const moisReel = () => cleMois();
 // Changer de téléphone sans copie fait tout perdre : on le rappelle une fois le premier mois généré, puis une fois par mois au plus.
 const instant = (x) => (typeof x === "number" ? x : Date.parse(x) || 0);
-export const copieAProposer = (e, jour = new Date()) => Object.values(e.mois).some((m) => m.genere) && jour.getTime() - Math.max(instant(e.sauvegarde), instant(e.vus.copie)) >= 30 * 864e5;
+export const copieAProposer = (e, jour = new Date()) => !ailleurs.ligne && Object.values(e.mois).some((m) => m.genere) && jour.getTime() - Math.max(instant(e.sauvegarde), instant(e.vus.copie)) >= 30 * 864e5;
 /** Le seul grand chiffre du patrimoine, comptes courants compris : le même sur tous les écrans. */
 export const avoir = () => possede(E, { jour: auj() });
 export function noterPatrimoine() { accorder(); photographier(E.actifs, auj()); const s = avoir(); if (E.actifs.length || E.histo.length) E.histo = archiver(E.histo, s, auj(), synthese(E.actifs)); return s; }
