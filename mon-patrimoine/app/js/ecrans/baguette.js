@@ -108,7 +108,7 @@ function duMois() {
 }
 function reponse() {
   const { mois, patrimoine: L } = B.P, n = mois.filter((x) => x.etat !== "pareil").length + L.length, soldes = cochees().length > 0 && cochees().every((x) => x.faire.soldes);
-  if (lignesLues()) return `<h1>La réponse de ton IA</h1>${apercuLignes()}`; const k = cochees().length;
+  if (lignesLues("bag-retour")) return `<h1>La réponse de ton IA</h1>${apercuLignes()}`; const k = cochees().length;
   return `<h1>${B.dit ? "Voici ce que je remplis" : "La réponse de ton IA"}</h1>${parle(n ? `J’ai lu ${pluriel(n, "information")} utile${n > 1 ? "s" : ""}. ${k ? "Regarde, puis valide." : lance() ? "Rien n’est encore ajouté : plus bas, allume seulement ce qui manque." : "Allume plus bas ce que tu veux garder."}` : "Je n’ai rien trouvé de nouveau dans cette réponse.")}${duMois()}${attente.dca && k ? note("repeat", `Ton DCA vient juste après : ${pluriel(attente.dca.rangs.length - 1, "versement")} à vérifier.`) : ""}
   <div class="collant">${!k && attente.dca ? bouton("Voir mon DCA", "bag-dca", { icone: "repeat" }) : bouton(k ? (soldes ? "Mettre à jour mes soldes" : `Remplir ${pluriel(k, "ligne")}`) : n ? "Choisis au moins une ligne" : "Rien à remplir", "bag-remplir", { icone: "check", off: !k })}<button class="lien" data-a="bag-retour">Revenir à la baguette</button></div>`;
 }

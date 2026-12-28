@@ -8,6 +8,7 @@ import { CLASSES } from "../contenu/classes.js";
 import { h, ico, agir, bouton, aller, rendre, nav, pastille, ouvrir, fermer, feuille, pluriel, eur, faire, dateCourte } from "../ui.js";
 import { G, position, ligneActif, ligneDette, lignes, portefeuilles } from "./periodes.js";
 import { envNom } from "./plan.js";
+import { sources } from "../services/cours.js";
 import { ouvrirNeuf } from "./actif.js";
 import { riche, source } from "./aide.js";
 
@@ -39,7 +40,8 @@ const ECRANS = [
   ["Pépite, ton guide", "pepite assistante aide discussion question demander guide", "signpost", "pepite", {}, 0], ["Baguette magique", "baguette magique remplir tout mon ia chatgpt claude gemini message coller corriger version precedente", "wand-sparkles", "baguette", { o: "ia" }, 0], ["Connecter mon IA", "connecter brancher ia claude chatgpt intelligence artificielle", "plug", "ia-connecter", {}, 0], ["Nous écrire", "contact mail ecrire support humain", "mail", "contact", {}, 0], ["Réglages et sauvegarde", "reglages theme sombre sauvegarde rappel parcours plus", "wrench", "aller", { v: "plus", racine: 1 }, 0], ["Protéger Mon Cap", "proteger mot de passe code empreinte visage double authentification codes de secours verrouiller verrou securite", "shield", "aller", { v: "proteger" }, 0], ["Cacher mes montants", "cacher masquer discret oeil montants", "eye-off", "discret", {}, 0], ["Mon abonnement", "abonnement prix resilier renoncer retractation rembourser", "badge-check", "aller", { v: "abonnement" }, 0],
 ].filter((x) => CONFIG.communaute || x[4].v !== "communaute");
 const niveau = () => ({ budget: 0, epargne: 1, patrimoine: 2 })[parcours()] ?? 0;
-const ecrans = (q) => { const M = motsDe(q).map(tete); return ECRANS.filter(([nom, mots, , , , n, seul]) => n <= niveau() && (seul === undefined || seul === niveau()) && M.every((x) => plat(`${nom} ${mots}`).split(/[\s']+/).some((y) => y.startsWith(x)))); };
+const lus = () => sources.filter((x) => x.haut && x.detail() !== null).map((x) => [x.nom, "comptes lire synchroniser connecter actualiser", x.icone, x.action, {}, 2]);
+const ecrans = (q) => { const M = motsDe(q).map(tete); return [...ECRANS, ...lus()].filter(([nom, mots, , , , n, seul]) => n <= niveau() && (seul === undefined || seul === niveau()) && M.every((x) => plat(`${nom} ${mots}`).split(/[\s']+/).some((y) => y.startsWith(x)))); };
 const rang = ([nom, , icone, a, d]) => `<button class="rang-r" data-a="${a}"${Object.entries(d).map(([k, v]) => ` data-${k}="${h(v)}"`).join("")}>${ico(icone, 20)}<span>${h(nom)}</span>${ico("chevron-right", 18)}</button>`;
 const nomTape = () => { const x = S.q.trim(); return x.charAt(0).toUpperCase() + x.slice(1); };
 // Ce qu'on a tapé, tel quel : toujours proposé, et en tête quand rien ne ressemble vraiment.

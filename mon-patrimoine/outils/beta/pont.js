@@ -18,10 +18,11 @@ function lire(r, cle) {
   throw Object.assign(new Error("réponse illisible"), { code: "illisible" });
 }
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
-export async function appel(serveur, outil, entree = {}) {
-  if (!DECLARATION.mcp.servers.some((s) => s.server === serveur && s.tools.includes(outil))) throw Object.assign(new Error("lecture seule"), { code: "interdit" });
+// permis : une autre liste, tenue par un module à part, avec ce que chaque outil doit contenir.
+export async function appel(serveur, outil, entree = {}, { serveurs = DECLARATION.mcp.servers, contenu = CONTENU } = {}) {
+  if (!serveurs.some((s) => s.server === serveur && s.tools.includes(outil))) throw Object.assign(new Error("lecture seule"), { code: "interdit" });
   const m = await ouvrirPont(); if (!m) throw Object.assign(new Error("pas de pont"), { code: horsClaude() ? "hors-claude" : "indisponible" });
-  for (let i = 0; ; i++) try { return lire(await m.callTool(serveur, outil, entree), CONTENU[outil]); } catch (e) { if (i > 1 || !e?.retryable) throw e; await attendre(Math.min(e.retryAfterMs ?? 900 * (i + 1), 8000)); }
+  for (let i = 0; ; i++) try { return lire(await m.callTool(serveur, outil, entree), contenu[outil]); } catch (e) { if (i > 1 || !e?.retryable) throw e; await attendre(Math.min(e.retryAfterMs ?? 900 * (i + 1), 8000)); }
 }
 // Oublie les réponses gardées par la page : la prochaine lecture sera fraîche.
 export const rafraichir = async (serveur) => { try { await (await ouvrirPont())?.invalidate?.(serveur); } catch { /* sans importance */ } };

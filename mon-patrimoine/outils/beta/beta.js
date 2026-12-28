@@ -12,6 +12,7 @@ import { brancherDepart, proposer } from "./depart.js";
 import { proposerReparation } from "./reparer.js";
 import { brancherDetail } from "./detail.js";
 import { brancherPartage } from "./partage.js";
+import { brancherFinary, veiller as veillerFinary } from "./finary-page.js";
 import { preparer } from "../../app/js/services/dictee.js";
 
 const CINQ = 5 * 6e4, K = { erreur: "", lu: null, enCours: false, inconnus: [], faits: 0 };
@@ -34,8 +35,8 @@ agir({ cours: () => ouvrir("cours", feuilleCours), "ck-lire": () => { K.erreur =
 brancherCryptos(); brancherIA().then((oui) => { if (oui) rendre(); }); brancherMicro().then(async (oui) => { if (oui && await preparer()) rendre(); });
 sources.push({ id: "cours", icone: "refresh-cw", nom: "Cours des cryptos", action: "cours", detail: () => (!cryptos().length || enDemo() ? null : K.enCours ? "Lecture en cours…" : K.erreur || (K.lu ? `Lus ${quand(K.lu)}` : "Pas encore lus")) });
 // On ne lit rien pendant que la personne écrit ou vérifie quelque chose.
-const libre = () => document.visibilityState === "visible" && !nav.feuilles.length && !["actualiser", "importer"].includes(nav.page) && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
-async function veiller() { if (!libre() || horsClaude() || enDemo() || parcours() !== "patrimoine") return; await lireCryptos(); }
+const libre = () => document.visibilityState === "visible" && !nav.feuilles.length && !["actualiser", "importer", "finary"].includes(nav.page) && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
+async function veiller() { if (!libre() || horsClaude() || enDemo() || parcours() !== "patrimoine") return; await lireCryptos(); await veillerFinary(); }
 export { lireCryptos, veiller };
-if (!globalThis.sansVeille) { setTimeout(veiller, 1200); setInterval(veiller, CINQ); document.addEventListener("visibilitychange", veiller); const r = setInterval(() => { if (proposerReparation()) clearInterval(r); }, 1500); brancherDepart().then((oui) => { if (oui) { const t = setInterval(() => { if (proposer()) clearInterval(t); }, 1500); } }); brancherDetail().then((oui) => { if (oui) rendre(); }); brancherPartage().then((oui) => { if (oui) rendre(); }); }
+if (!globalThis.sansVeille) { setTimeout(veiller, 1200); setInterval(veiller, CINQ); document.addEventListener("visibilitychange", veiller); const r = setInterval(() => { if (proposerReparation()) clearInterval(r); }, 1500); brancherDepart().then((oui) => { if (oui) { const t = setInterval(() => { if (proposer()) clearInterval(t); }, 1500); } }); brancherDetail().then((oui) => { if (oui) rendre(); }); brancherPartage().then((oui) => { if (oui) rendre(); }); brancherFinary().then((oui) => { if (oui) { rendre(); veiller(); } }); }
 rendre();

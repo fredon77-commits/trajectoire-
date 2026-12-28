@@ -77,7 +77,7 @@ function rendu() {
 const debut = () => (E.intro ? "choix" : E.vus.visite ? "intro" : "accueil");
 function peindre() {
   const titre = document.activeElement?.matches?.("#app h1"); // le salon se redessine quand ses sujets arrivent : le curseur ne doit pas tomber de son titre
-  let p = PAGES[nav.page] || PAGES.mois; const pc = parcours();
+  let p = PAGES[nav.page] || PAGES_PLUS[nav.page] || PAGES.mois; const pc = parcours();
   if (aDemander()) p = PAGES.accord;
   else if (!E.parcours && !["accueil", "intro", "choix", "abonnement"].includes(nav.page)) { nav.page = debut(); nav.pile = []; p = PAGES[nav.page]; }
   else if (E.parcours && (p.niveau || 0) > NIVEAU[pc]) { nav.page = p.niveau === 2 && pc === "epargne" && !premium() ? "abonnement" : "mois"; nav.p = {}; p = PAGES[nav.page]; }

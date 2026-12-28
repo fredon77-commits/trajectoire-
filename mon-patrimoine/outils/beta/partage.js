@@ -21,7 +21,7 @@ const DEPUIS = { ordinateur: "un ordinateur", tablette: "une tablette", téléph
 
 const ferme = () => Coffre.ferme() || document.documentElement.hasAttribute("data-verrou"), saisie = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
 // L'écran ne change pas pendant que la personne écrit, choisit ou importe. neuf : rien n'est encore rempli ici, la page d'accueil peut laisser la place.
-const libre = (neuf) => !Etat.enDemo() && !ferme() && !nav.feuilles.some((f) => !f.sort) && !saisie() && (neuf || !["importer", "baguette", "scan", "intro", "accord"].includes(nav.page));
+const libre = (neuf) => !Etat.enDemo() && !ferme() && !nav.feuilles.some((f) => !f.sort) && !saisie() && (neuf || !["importer", "baguette", "scan", "finary", "intro", "accord"].includes(nav.page));
 
 function poser(P, { neuf = false, avant = null } = {}) {
   const vieux = Etat.E, x = Etat.relire(enEtat(P, neuf ? { ...Etat.neuf(), reglages: vieux.reglages, salon: vieux.salon } : vieux));
