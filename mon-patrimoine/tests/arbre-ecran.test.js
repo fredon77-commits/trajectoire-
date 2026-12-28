@@ -29,3 +29,9 @@ test("un poste au nom double reçoit les deux, sauf si l'un a déjà le sien", (
   assert.deepEqual(dit(["Essence et transport", "Loisirs et sorties"]), ["p0", "p0", "Restaurant"]); assert.deepEqual(dit(["Essence et transport", "Transport", "Restaurant"]), ["p0", "p1", "p2"]);
 });
 test("un poste sans budget choisi ne crie pas « budget utilisé »", async () => { importe(); U.faire("ar-ligne", { v: "a3" }); U.faire("ar-neuf"); U.faire("ar-neuf-ok", { v: "Cadeaux" }); const { aSurveiller, etatPoste } = await import("../app/js/calculs/alertes.js"); assert.equal(etatPoste(poste("Cadeaux")).niveau, ""); assert.ok(!aSurveiller(M()).some((x) => x.d.nom === "Cadeaux")); poste("Cadeaux").budget = 1000; assert.equal(etatPoste(poste("Cadeaux")).niveau, "trop"); });
+test("changer de mois, filtrer par compte, fermer l'explication : chaque bouton de l'arbre répond", () => {
+  importe(); E().vus.arbre = 0; assert.match(page(), /Reste appuyé sur une ligne/); U.faire("ar-vu"); assert.ok(!page().includes("Reste appuyé sur une ligne"));
+  const autre = "2099-01"; E().mois[autre] = { ...structuredClone(M()), cle: autre }; U.faire("ar-mois", { v: autre }); assert.equal(E().courant, autre); U.faire("ar-mois", { v: CLE }); assert.equal(E().courant, CLE); U.faire("ar-mois", { v: "1999-01" }); assert.equal(E().courant, CLE, "un mois inconnu ne fait rien");
+  M().comptes.push({ id: "c-exemple", nom: "Compte Exemple", solde: 1000 }); M().depenses[0].ops = [...(M().depenses[0].ops || []), { id: "o-exemple", montant: 777, date: `${CLE}-03`, note: "Boulange Exemple", compte: "c-exemple" }];
+  assert.match(page(), /Zorglub/); U.faire("ar-compte", { v: "c-exemple" }); assert.match(page(), /Boulange Exemple/); assert.ok(!page().includes("Zorglub")); U.faire("ar-compte", { v: "" }); assert.match(page(), /Zorglub/);
+});

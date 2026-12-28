@@ -22,10 +22,25 @@ test("un frais inconnu reste inconnu, jamais zéro ; une action, un livret et un
 });
 
 test("les frais du support et du contrat s'ajoutent, sauf sur le fonds en euros qui a les siens", () => {
-  const E = monde(); assert.ok(noterFrais(E, { actif: "a" }, { t: 0.2 }, { jour: JOUR, id })); assert.ok(noterFrais(E, { actif: "b" }, { t: 0.6 }, { jour: JOUR, id })); assert.ok(noterFrais(E, { portefeuille: AV(E) }, { t: 0.5, fixe: 1200 }, { jour: JOUR, id }));
+  const E = monde(); assert.ok(noterFrais(E, { actif: "a" }, { t: 0.2 }, { jour: JOUR, id })); assert.ok(noterFrais(E, { actif: "b" }, { t: 0.6 }, { jour: JOUR, id })); assert.ok(noterFrais(E, { portefeuille: AV(E) }, { t: 0.5, fixe: 1200, v: 0 }, { jour: JOUR, id }));
   const g = T(E).pf[0]; assert.equal(g.supports, 2000 + 3000); assert.equal(g.contrat.an, 5000 + 1200); assert.equal(Math.round(g.an), 11200); assert.equal(g.manquent, 0); assert.equal(E.contrats.length, 1);
   // Renommer le portefeuille garde ses frais ; tout effacer enlève la fiche vide.
-  renommerPortefeuille(E, AV(E), { plateforme: "Autre Assureur" }); assert.equal(T(E).pf[0].contrat.t, 0.5); assert.ok(noterFrais(E, { portefeuille: AV(E) }, { t: null, fixe: null }, { jour: JOUR, id })); assert.equal(E.contrats.length, 0); assert.equal(T(E).pf[0].contrat.sait, false);
+  renommerPortefeuille(E, AV(E), { plateforme: "Autre Assureur" }); assert.equal(T(E).pf[0].contrat.t, 0.5); assert.ok(noterFrais(E, { portefeuille: AV(E) }, { t: null, fixe: null, v: null }, { jour: JOUR, id })); assert.equal(E.contrats.length, 0); assert.equal(T(E).pf[0].contrat.sait, false);
+});
+
+test("la totalité : option, transactions, résultats, versements et ordres du DCA ; l'arbitrage et la sortie restent hors du total", () => {
+  const E = monde(), o = { jour: JOUR, id }, PEA = clePortefeuille(E.actifs[3], "p1"), avec = (V) => tableauFrais(E, positions(E, { vue: "tout" }), { verse: new Map(V) }), pf = (t, e) => t.pf.find((g) => g.enveloppe === e);
+  noterFrais(E, { actif: "a" }, { t: 0.2, tr: 0.1, perf: 0.05, e: 1, s: 3 }, o); noterFrais(E, { actif: "b" }, { t: 0.6 }, o); noterFrais(E, { portefeuille: AV(E) }, { t: 0.5, g: 0.2, fixe: 1200, v: 2, arb: 0.5, s: 1 }, o);
+  let g = pf(avec([]), "assurance-vie"); assert.equal(Math.round(g.supports), 3500 + 3000); assert.equal(Math.round(g.contrats), 7000 + 1000 + 1200, "l'option compte aussi sur le fonds en euros, la gestion non"); assert.equal(g.vers, 0); assert.equal(g.manquent, 0);
+  // 100 € par mois sur l'ETF : 2 % au contrat et 1 % à l'entrée, 36 € par an ; 50 € sur le fonds en euros : 12 €.
+  g = pf(avec([["a", 10000], ["b", 5000]]), "assurance-vie"); assert.equal(Math.round(g.vers), 3600 + 1200); const t = avec([["a", 10000], ["b", 5000]]); assert.equal(Math.round(t.an), Math.round(t.contrats + t.supports + t.vers));
+  // En bourse, un euro par ordre et 0,5 % : 100 € par mois coûtent 18 € par an. Un ordre ne prend jamais plus que ce qu'on verse.
+  assert.equal(pf(avec([]), "pea").manquent, 2); noterFrais(E, { actif: "d" }, { t: 0.2 }, o); noterFrais(E, { portefeuille: PEA }, { t: 0, fixe: 0 }, o); assert.equal(pf(avec([]), "pea").manquent, 1, "la garde est notée, pas les ordres : le compte n'est pas complet"); assert.match(scannerFrais(E, avec([]), { jour: JOUR }).L.find((x) => x.nom.startsWith("PEA")).dit, /frais par ordre/);
+  noterFrais(E, { portefeuille: PEA }, { o: 100, v: 0.5 }, o); assert.equal(pf(avec([]), "pea").manquent, 0); assert.equal(pf(avec([["d", 10000]]), "pea").vers, 1800); assert.equal(pf(avec([["d", 50]]), "pea").vers, 600);
+  // La projection prend la même chose, mois après mois.
+  const [un] = simuler({ pf: [pf(avec([["d", 10000]]), "pea")] }, { taux: 0, verse: new Map([["d", 10000]]) }), [sans] = simuler({ pf: [pf(avec([]), "pea")] }, { taux: 0 }); assert.ok(un.frais - sans.frais > 1800 && un.frais - sans.frais < 1950);
+  // Une valeur seule ne fait pas croire que le frais annuel est connu.
+  const F = monde(); noterFrais(F, { actif: "a" }, { e: 2 }, o); assert.equal(tableauFrais(F, positions(F, { vue: "tout" })).pf[0].lignes.find((l) => l.id === "a").t, null); assert.equal(noterFrais(F, { portefeuille: AV(F) }, { arb: 40 }, o), false);
 });
 
 test("un frais impossible n'est pas noté", () => {
@@ -56,6 +71,10 @@ test("la réponse d'une IA retrouve chaque ligne, avec sa source", () => {
   const r = lire(`Voici :\n\`\`\`\nMON CAP FRAIS\nCONTRAT | ${num("Assurance vie", "contrat")} | Assurance vie, Assureur Exemple | 0,50 % | 12 € | 0 | Conditions générales | https://exemple.fr/cg.pdf\nSUPPORT | ${num("ETF", "support")} | ETF Monde Exemple | 0,20 | DIC | https://exemple.fr/dic.pdf\nSUPPORT | 99 | Fonds Inconnu | 1,5 | DIC |\nSUPPORT | | Fonds euros Exemple | 0,6 | |\nSUPPORT | 3 | Truc | je ne sais pas | |\nFIN\n\`\`\``);
   assert.equal(r.coupe, false); assert.equal(r.L.length, 4); const x = rapprocher(t, r.L); assert.deepEqual(x.perdus, ["Fonds Inconnu"]); assert.equal(x.L.length, 3); const c = x.L.find((y) => y.t === "contrat"); assert.deepEqual([c.apres.t, c.apres.fixe, c.apres.v, c.apres.url], [0.5, 1200, 0, "https://exemple.fr/cg.pdf"]);
   assert.deepEqual(x.L.find((y) => y.nom === "ETF Monde Exemple").ids, ["a", "d"]); assert.equal(x.L.find((y) => y.nom === "Fonds euros Exemple").apres.url, null);
+  // Les cases nommées, dans n'importe quel ordre ; une case inconnue ou vide ne compte pas ; un maximum recopié en toutes lettres non plus.
+  const m = demander(t, { jour: "x" }); for (const c of ["gestion", "option", "fixe", "versement", "ordre", "arbitrage", "sortie", "annuel", "transactions", "performance", "entree"]) assert.match(m, new RegExp(`${c}=`)); assert.match(m, /Un maximum .* n’écris pas la case/);
+  const q = lire(`MON CAP FRAIS\nCONTRAT | ${num("Compte-titres", "contrat")} | Compte-titres, Courtier Exemple | ordre=1 € | gestion=0 | versement=0,10 % | arbitrage= | bonus=12 | source=Tarifs | lien=https://exemple.fr/t.pdf?a=1&b=2\nSUPPORT | | ETF Monde Exemple | annuel=0,2 | transactions=0,03 | entree=jusqu’à 5 % | source=DIC | lien=http://pas-sur.fr\nSUPPORT | | Fonds euros Exemple | source=rien\nFIN`); assert.equal(q.L.length, 2);
+  const [k, s] = rapprocher(t, q.L).L; assert.deepEqual([k.apres.t, k.apres.o, k.apres.v, k.apres.arb, k.apres.url, k.apres.src], [0, 100, 0.1, null, "https://exemple.fr/t.pdf?a=1&b=2", "Tarifs"]); assert.deepEqual([s.apres.t, s.apres.tr, s.apres.e, s.apres.url], [0.2, 0.03, null, null]);
   // Un numéro qui ne va pas avec le nom : c'est le nom qui compte.
   assert.equal(rapprocher(t, lire(`MON CAP FRAIS\nSUPPORT | ${num("Fonds euros", "support")} | ETF Monde Exemple | 0,2 | |\nFIN`).L).L[0].nom, "ETF Monde Exemple");
   // Déjà noté pareil : rien à revoir.

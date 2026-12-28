@@ -93,7 +93,7 @@ function suiteFeuille() { const s = P.suite, n = s?.ids.length || 0; return feui
 
 glisser({ prendre: (v) => prendre(v, true), lacher: (b) => { if (b.dataset.a === "ar-neuf") return faire("ar-neuf", {}); poser(cibleDe(b.dataset.v), b); }, annuler: () => fermer("ar-ou"), rester: () => { P.glisse = false; rendre(); } });
 agir({
-  arbre: (d) => { if (d?.v === "import") Object.assign(A, { mois: null, tout: true }); aller("arbre"); }, // après un import : ce mois, toutes les lignes visibles "ar-vu": () => maj(() => { E.vus.arbre = 1; }), "ar-mois": (d) => { if (E.mois[d.v]) maj(() => { E.courant = d.v; }); }, "ar-compte": (d) => { A.compte = d.v || null; rendre(); },
+  arbre: (d) => { if (d?.v === "import") Object.assign(A, { mois: null, tout: true }); aller("arbre"); }, "ar-vu": () => maj(() => { E.vus.arbre = 1; }), "ar-mois": (d) => { if (E.mois[d.v]) maj(() => { E.courant = d.v; }); }, "ar-compte": (d) => { A.compte = d.v || null; rendre(); },
   "ar-tout": (d) => { A.tout = !!d.o; A.autres = new Set(); rendre(); }, "ar-branche": (d) => { if (!A.autres.delete(d.v)) A.autres.add(d.v); vibrer(8); rendre(); }, "ar-plus": (d) => { A.plus.add(d.v); rendre(); },
   "ar-ligne": (d) => { const l = lignes(M()).find((x) => x.id === d.v); if (l?.lie) return faire("op-ouvrir", { v: l.o.id, e: l.d.id }); prendre(d.v, false); }, "ar-toutes": () => { P.toutes = !P.toutes; vibrer(8); rendre(); },
   "ar-poser": (d, el) => poser(cibleDe(d.v), el),
