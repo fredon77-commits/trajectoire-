@@ -9,6 +9,7 @@ import { pepite } from "../pepite.js";
 import { pasDe, verse as dejaVerse, vusAuReleve, dernierDca, historiqueDca } from "../calculs/dca.js";
 import { tuto, RISQUE } from "./dca-tuto.js";
 import { cleLieu, fermer as clore, lieux, ligneMienne, ouvrir as rouvrir, ranger } from "../calculs/lieux-dca.js";
+import { onglets } from "./frais.js";
 import { boutonIA } from "./avec-ia.js";
 
 const SERIE = { livret: 1, euros: 2, monde: 3, or: 4, scpi: 6, oblig: 7, crypto: 8, emergents: 5, dette: 0 };
@@ -53,7 +54,7 @@ function tete(m, b, p, n) {
   const v = n ? p.montant : voulu(m, b, p), d = dispo(m, b), fait = n === 2 ? dejaVerse(p) : 0, N = p?.lignes.length || 0, F = n === 2 ? p.lignes.filter((l) => l.fait).length : 0, mot = (ton, i, t) => `<p class="bl-mot ${ton}">${ico(i, 18)}<span>${t}</span></p>`;
   const titre = n === 2 ? `DCA ${du(m.cle)}` : n ? "DCA validé" : S.libre !== null || (p?.ecrit && p.montant) ? "Mon DCA, à mon choix" : d ? "DCA que tu peux te permettre" : v ? "Comme la dernière fois" : `DCA ${du(m.cle)}`;
   const dit = n === 2 ? (F === N ? mot("vert", "circle-check", m.cle < moisReel() ? `C’est fait pour ${moisNom(m.cle)}` : "C’est fait pour ce mois-ci") : mot("neutre", "check-check", `${N - F > 1 ? `${N - F} versements pas encore cochés` : "1 versement pas encore coché"}, ${eur(Math.max(0, p.montant - fait))} prévus`)) + (d > v && m.cle >= moisReel() ? maxi(d) : "") : n ? (d > v ? `${mot("neutre", "info", `Tu pourrais aller jusqu’à ${eur(d)}`)}${maxi(d)}` : ecart(p) ? mot("neutre", "check-check", "Il reste à le répartir") : mot("vert", "circle-check", "Le compte est bon, tu peux valider")) : mot("neutre", "calendar-days", laisse(m, b));
-  return `<div class="bande dca-tete"><div class="bl-tete"><small>${titre}</small><b class="tres-gros">${n === 2 ? `${eur(fait)}<em> placés sur ${eur(p.montant)}</em>` : v ? eur(v) : "À toi de jouer"}</b>${dit}</div>${n === 2 ? barre(p.montant ? (fait / p.montant) * 100 : 0, { cl: "vert" }) : ""}${n && N ? "" : `<div class="dca-imps">${remplir("dca-imp")}</div>`}</div>`;
+  return `<div class="bande dca-tete">${onglets("dca")}<div class="bl-tete"><small>${titre}</small><b class="tres-gros">${n === 2 ? `${eur(fait)}<em> placés sur ${eur(p.montant)}</em>` : v ? eur(v) : "À toi de jouer"}</b>${dit}</div>${n === 2 ? barre(p.montant ? (fait / p.montant) * 100 : 0, { cl: "vert" }) : ""}${n && N ? "" : `<div class="dca-imps">${remplir("dca-imp")}</div>`}</div>`;
 }
 const maxi = (d) => `<button class="puce dca-max" data-a="dca-max" data-v="${d}">${ico("arrow-up", 16)} Passer à ${eur(d)}</button>`;
 // Remplir son DCA sans rien taper : un document, ou la réponse de son IA. En haut tant que rien n'est réparti, sous le tableau ensuite.

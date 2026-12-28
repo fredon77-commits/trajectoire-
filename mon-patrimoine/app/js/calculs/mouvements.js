@@ -291,7 +291,7 @@ export const familleDe = (a) => { const c = classeDe(a), e = enveloppeDe(a); ret
 export const clePortefeuille = (a, premier = "") => `${enveloppeDe(a)}|${plat(a.plateforme)}|${a.qui || premier || ""}`;
 const dedans = (E, cle) => (a) => !classeDe(a).dette && clePortefeuille(a, E.personnes?.[0]?.id) === cle;
 // Ce que la personne a dit de l'enveloppe (date d'ouverture, total versé) suit ses lignes. Si la nouvelle place a déjà ses propres informations, elles restent.
-const contratsA = (E, cle) => (Array.isArray(E.contrats) ? E.contrats : []).filter((c) => c && typeof c === "object" && clePortefeuille({ classe: "autre", ...c }, E.personnes?.[0]?.id) === cle);
+export const contratsA = (E, cle) => (Array.isArray(E.contrats) ? E.contrats : []).filter((c) => c && typeof c === "object" && clePortefeuille({ classe: "autre", ...c }, E.personnes?.[0]?.id) === cle);
 export function suivreContrat(E, cle, a) {
   const c = contratsA(E, cle)[0], neuve = clePortefeuille(a, E.personnes?.[0]?.id); if (!c || neuve === cle || E.actifs.some(dedans(E, cle)) || contratsA(E, neuve).length) return; Object.assign(c, { enveloppe: enveloppeDe(a), plateforme: a.plateforme || "", qui: a.qui || E.personnes?.[0]?.id || "" });
 }

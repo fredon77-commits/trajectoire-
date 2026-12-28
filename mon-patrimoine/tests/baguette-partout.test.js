@@ -7,7 +7,7 @@ const brancher = (...R) => { dits.length = 0; IA.brancher({ nom: "Claude", noms:
 const abonne = (m, p) => { monde(m, p); E().abo = { actif: true, formule: "mensuel" }; U.nav.feuilles.length = 0; U.nav.page = "mois"; U.nav.p = {}; };
 const repondre = async (i, t) => { U.faire("ia-rep", { v: String(i) }, { value: t }); U.faire("ia-repondre", {}, null); await pause(); };
 test("la grande baguette : quatre sections en parcours patrimoine, une seule sinon", () => {
-  abonne("riche", "patrimoine"); IA.brancher(null); for (const v of ["mois", "patrimoine", "dca", "tout"]) { U.faire("baguette", { v }); const t = propres(baguette()); assert.equal((t.match(/data-a="bag-section"/g) || []).length, 4); assert.match(t, /Copier le message/); assert.match(t, /Vérifier ce qui est déjà noté/); }
+  abonne("riche", "patrimoine"); IA.brancher(null); for (const v of ["mois", "patrimoine", "dca", "frais", "tout"]) { U.faire("baguette", { v }); const t = propres(baguette()); assert.equal((t.match(/data-a="bag-section"/g) || []).length, 5); assert.match(t, /Copier le message/); assert.match(t, /Vérifier ce qui est déjà noté/); }
   U.faire("baguette", { v: "patrimoine" }); assert.doesNotMatch(baguette(), /Quel mois remplir/); U.faire("baguette", { v: "tout" }); assert.match(baguette(), /Quel mois remplir/); abonne("simple", "budget"); U.faire("baguette", { v: "patrimoine" }); const t = propres(baguette()); assert.doesNotMatch(t, /bag-section|DCA|Patrimoine/);
 });
 test("trois mois au choix : le précédent, celui en cours, le suivant", () => {

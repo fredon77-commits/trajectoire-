@@ -366,7 +366,7 @@ export function noterContrat(E, { actif = null, portefeuille = null, ouverture, 
   if (foyer && ![1, 2].includes(foyer)) return non("Dis-moi si tu déclares seul ou à deux."); if (nb(tranche) !== null && !FISCAL.baremeRevenus2025.valeur.some((t) => t.taux === tranche)) return non("Cette tranche d’impôt n’existe pas.");
   const a = E.actifs.find((x) => !classeDe(x).dette && cleDe(E, x) === avant.cle) || (([enveloppe, plateforme, qui]) => ({ classe: "autre", enveloppe, plateforme, qui }))(avant.cle.split("|")), c = contratOuvrir({ E, id }, a);
   for (const [k, v] of Object.entries({ ouverture, verse, foyer, tranche })) if (v !== undefined) { if (v === null || v === "") delete c[k]; else c[k] = k === "verse" ? Math.round(v) : v; }
-  if (!["ouverture", "verse", "foyer", "tranche", "vente", "achat"].some((k) => c[k] !== undefined) && !c.retraits?.length) E.contrats = E.contrats.filter((x) => x !== c); return { ok: true, erreur: "", contrat: contratPour(E, { portefeuille: avant.cle }) };
+  if (!["ouverture", "verse", "foyer", "tranche", "vente", "achat", "frais"].some((k) => c[k] !== undefined) && !c.retraits?.length) E.contrats = E.contrats.filter((x) => x !== c); return { ok: true, erreur: "", contrat: contratPour(E, { portefeuille: avant.cle }) };
 }
 // Le bilan du mois, comme l'appli le montre : ni matelas ni gel dans le parcours Budget.
 const moisVu = (E, cle) => { const m = E.mois?.[cle]; if (!m?.genere) return null; const o = { personnes: E.personnes, partage: E.reglages?.partage }; return E.parcours === "budget" ? bilan({ ...m, matelas: null, gel: null }, o) : prudent(bilan(m, o), m, { suite: E.mois[decaler(cle, 1)] }); };

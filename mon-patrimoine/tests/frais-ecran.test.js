@@ -1,0 +1,41 @@
+// L'onglet « Frais » et la baguette des frais : le total, noter à la main, chercher avec l'IA connectée, vérifier avant de noter. Tout est inventé.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { monde, E, M, propres } from "./pepite-aide.js";
+import { maj } from "../app/js/etat.js";
+globalThis.scrollY ??= 0; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0); globalThis.scrollTo ??= () => {};
+const U = await import("../app/js/ui.js"), IA = await import("../app/js/services/ia.js"), { frais, tableau, moyennes } = await import("../app/js/ecrans/frais.js"), { plan } = await import("../app/js/ecrans/plan.js"), { versions } = await import("../app/js/services/versions.js"); await import("../app/js/ecrans/avec-ia.js"); await import("../app/js/ecrans/chat.js");
+const texte = (x) => propres(x).replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " "), vue = () => texte(frais()), feuille = () => propres(U.nav.feuilles.filter((f) => !f.sort).at(-1)?.vue() || ""), pause = (n = 30) => new Promise((ok) => setTimeout(ok, n));
+const EL = { closest: () => ({ classList: { toggle() {} } }), animate() {}, classList: { add() {}, remove() {} } };
+function pret() {
+  monde("riche", "patrimoine"); E().abo = { actif: true, formule: "mensuel" }; E().personnes = [{ id: "p1", nom: "Alix" }]; const a = (id, classe, nom, valeur, o) => ({ id, classe, nom, valeur, cout: null, quantite: null, prix: null, prixAchat: null, ...o });
+  E().actifs = [a("a", "etf", "ETF Monde Exemple", 1000000, { enveloppe: "assurance-vie", plateforme: "Assureur Exemple" }), a("b", "fonds-euros", "Fonds euros Exemple", 500000, { enveloppe: "assurance-vie", plateforme: "Assureur Exemple" }), a("c", "action", "Action Exemple", 200000, { enveloppe: "cto", plateforme: "Courtier Exemple" })]; E().contrats = []; delete E().moyennesFrais; U.nav.pile = []; U.aller("frais", {}, { racine: true });
+}
+const noter = (d, V) => { U.faire("frais-modifier", d, null); for (const [k, v] of Object.entries(V)) U.faire("fr-v", { v: k }, { value: v, ...EL }); U.faire("fr-ok", {}, EL); };
+
+test("la page : tout le détail, l’inconnu reste à trouver, et un texte sans jugement", () => {
+  pret(); let t = vue(); assert.match(t, /Notés : 1 sur 5/); assert.match(t, /À découvrir/); for (const n of ["Le contrat", "ETF Monde Exemple", "Fonds euros Exemple", "Action Exemple"]) assert.match(t, new RegExp(n)); assert.match(t, /Un calcul, pas un conseil/); assert.doesNotMatch(t, /trop cher|économiser|NaN|undefined|null/i);
+  noter({ v: "a" }, { t: "0,20" }); noter({ v: "b" }, { t: "0,6" }); noter({ c: tableau().pf[0].cle }, { t: "0,5" }); noter({ c: tableau().pf[1].cle }, { t: "0" }); t = vue(); assert.match(t, /Tous tes frais sont notés/); assert.match(t, /Tes frais par an 100 €/); assert.match(t, /20 ans/); assert.match(t, /1 an /); assert.doesNotMatch(t, /À trouver|NaN/);
+});
+test("noter à la main : une valeur impossible est refusée, effacer rend le frais inconnu", () => {
+  pret(); U.faire("frais-modifier", { v: "a" }, null); U.faire("fr-v", { v: "t" }, { value: "45", ...EL }); U.faire("fr-ok", {}, EL); assert.equal(E().actifs[0].fraisAn, undefined); assert.ok(U.nav.feuilles.some((f) => !f.sort)); U.faire("fr-v", { v: "t" }, { value: "0,25", ...EL }); U.faire("fr-ok", {}, EL); assert.equal(E().actifs[0].fraisAn.t, 0.25);
+  U.faire("frais-modifier", { v: "a" }, null); assert.match(feuille(), /value="0,25"/); assert.match(feuille(), /Effacer ce frais/); U.faire("fr-effacer", {}, null); assert.equal(E().actifs[0].fraisAn, undefined);
+  maj((e) => { e.actifs[0].fraisAn = { t: 0.2, url: "https://exemple.fr/a.pdf", src: "DIC", le: "2026-01-01" }; }); noter({ v: "a" }, { t: "0,3" }); assert.equal(E().actifs[0].fraisAn.url, undefined, "un chiffre changé à la main perd l’ancienne source");
+});
+test("la projection : le DCA compte ou non, et le rendement d’exemple se change", () => {
+  pret(); noter({ v: "a" }, { t: "1" }); M().plan = { lignes: [{ id: "l", nom: "ETF Monde Exemple", montant: 20000, actif: "a", poche: "" }] }; const vingt = () => /20 ans <?.*?(\d[\d ]*) €/.exec(vue().slice(vue().indexOf("20 ans")))[1]; assert.match(vue(), /Avec mon DCA/); assert.match(vue(), /200 € par mois/); const a = vingt(); U.faire("fr-dca", {}, null); assert.notEqual(vingt(), a); assert.match(vue(), /exemple/); U.faire("fr-taux", {}, { value: "3" }); assert.doesNotMatch(vue(), /Un exemple, avec/); U.faire("fr-taux-fin", {}, { value: "" }); assert.match(vue(), /Un exemple, avec/); U.faire("fr-dca", {}, null);
+});
+test("DCA et Frais : pas de double barre sur grand écran, et un site vide invite sans erreur", () => { pret(); for (const v of [plan, frais]) assert.doesNotMatch(propres(v()), /dca-onglets/, "sur le côté, la barre les montre déjà"); E().actifs = []; assert.match(vue(), /Ajouter un placement/); });
+test("l’IA connectée : rien ne part sans la liste cochée, ni montant ni prénom ; on vérifie, puis c’est noté", async () => {
+  pret(); E().actifs[0].plateforme = E().actifs[1].plateforme = "Assureur d’Alix"; const parti = []; IA.brancher({ nom: "Claude", noms: true, budget: true, demander: async () => null, remplir: async () => "", chercher: async ({ demande }) => { parti.push(demande); const n = (r) => r.exec(demande)?.[1]; return { texte: `MON CAP FRAIS\nCONTRAT | ${n(/(\d+)\. CONTRAT : Assurance/)} | Assurance vie | 0,5 | | | Conditions | https://exemple.fr/cg.pdf\nSUPPORT | ${n(/(\d+)\. SUPPORT : ETF/)} | ETF Monde Exemple | 0,2 | DIC |\nFIN`, sources: [] }; } }); E().reglages.enligne = "question"; E().reglages.iaOui = IA.OUI;
+  U.faire("ia-prompt", { v: "frais" }, null); assert.match(texte(feuille()), /Chercher mes frais/); U.faire("ia-direct", {}, null); assert.equal(parti.length, 0); let t = texte(feuille()); assert.match(t, /Quels noms chercher/); assert.match(t, /ni tes montants, ni tes quantités/); assert.doesNotMatch(t, /Alix/); const euros = /data-a="ia-nom" data-v="(\d+)">Fonds euros/.exec(feuille())[1]; U.faire("ia-nom", { v: euros }, null); U.faire("ia-chercher-frais", {}, null); await pause();
+  assert.equal(parti.length, 1); assert.doesNotMatch(parti[0], /Fonds euros Exemple|Alix|10 ?000|5 ?000/); assert.match(parti[0], /ETF Monde Exemple/); t = texte(feuille()); assert.match(t, /2 frais à vérifier/); assert.match(t, /Voir la source/); assert.match(t, /Sans lien/); assert.equal(E().contrats.length, 0, "rien n’est écrit avant la validation"); assert.match(t, /Noter 1 frais/);
+  U.faire("fr-noter", {}, null); assert.equal(E().contrats[0].frais.t, 0.5); assert.equal(E().actifs[0].fraisAn, undefined, "sans lien : éteint au départ"); assert.equal(versions()[0].quoi, "Frais notés"); IA.brancher(null);
+});
+test("une réponse collée chez Pépite ou dans la baguette ouvre la vérification", async () => {
+  globalThis.getComputedStyle ??= () => ({ maxHeight: "200px" }); const R = "MON CAP FRAIS\nSUPPORT | | ETF Monde Exemple | 0,2 | DIC | https://exemple.fr/d.pdf\nFIN"; for (const [avant, geste] of [["ia-prompt", "ia-colle"], ["pepite", "chat-frappe"]]) { pret(); U.faire(avant, { v: "patrimoine" }, null); U.faire(geste, {}, { value: R, style: {}, scrollHeight: 40, closest: () => null, querySelector: () => null }); await pause(); assert.match(texte(feuille()), /1 frais à vérifier/, geste); U.fermer(); }
+});
+test("les moyennes : la même liste pour tous, refaites seulement à la demande", async () => {
+  pret(); assert.doesNotMatch(moyennes(), /Chercher les derniers chiffres/); const url = "https://www.amf-france.org/x.pdf", parti = []; IA.brancher({ nom: "Claude", noms: true, demander: async () => null, remplir: async () => "", chercher: async ({ demande }) => { parti.push(demande); return { texte: `MOYENNE | etf | 0,30 | 2025 | ${url}`, sources: [] }; } }); E().reglages.enligne = "question"; E().reglages.iaOui = IA.OUI; assert.match(moyennes(), /Chercher les derniers chiffres/); assert.equal(parti.length, 0);
+  U.faire("fr-moyennes", {}, null); await pause(); assert.equal(parti.length, 1); assert.doesNotMatch(parti[0], /Exemple/); assert.match(texte(moyennes()), /0,30 %|0,3 %/); E().moyennesFrais = { le: "x", m: { etf: { t: "9", an: 1, url: "https://ailleurs.fr" } } }; assert.doesNotMatch(texte(moyennes()), /ailleurs|NaN/); IA.brancher(null);
+});
