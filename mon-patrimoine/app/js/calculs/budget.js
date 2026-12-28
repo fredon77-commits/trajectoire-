@@ -420,8 +420,9 @@ export const moisVide = (cle) => ({ cle, comptes: [], charges: [], depenses: [],
 export function reporterPlan(p, de, cle) {
   if (!p?.lignes?.length || de >= cle || p.rythme === "une" || !(p.montant > 0)) return null;
   const voulu = (l) => l.voulu ?? l.montant, neuf = (l) => `${String(l.id).replace(/-\d{4}-\d\d$/, "")}-${cle}`, manque = p.valide ? p.lignes.map((l) => ({ ...l, montant: l.fait ? voulu(l) - l.montant : l.montant })).filter((l) => l.montant > 0) : [];
-  const lignes = p.lignes.map(({ fait, cree, pris, avant, apres, parts, actif, inclus, voulu: _, ...l }, i) => ({ ...l, id: neuf(l), montant: voulu(p.lignes[i]), fait: false, actif: null })), { restait, dernier, mensuel, rythme, ...x } = p;
-  return { ...x, lignes, rythme: "mois", ...(manque.length ? { restait: { cle: de, montant: somme(manque, (l) => l.montant), lignes: Object.fromEntries(manque.map((l) => [neuf(l), l.montant])) } } : {}), ...(p.valide ? { dernier: { cle: de, faits: p.lignes.filter((l) => l.fait).length, sur: p.lignes.length, place: somme(p.lignes.filter((l) => l.fait), (l) => l.montant) } } : {}) };
+  const lignes = p.lignes.map(({ fait, cree, pris, avant, apres, parts, actif, inclus, fixe, base, voulu: _, ...l }, i) => ({ ...l, id: neuf(l), montant: voulu(p.lignes[i]), fait: false, actif: null })), { restait, dernier, mensuel, rythme, ecrit, ...x } = p;
+  // Un nouveau mois : la personne redit d'abord son montant, puis valide la répartition. Rien n'est validé d'avance.
+  return { ...x, valide: false, pas: 0, lignes, rythme: "mois", ...(manque.length ? { restait: { cle: de, montant: somme(manque, (l) => l.montant), lignes: Object.fromEntries(manque.map((l) => [neuf(l), l.montant])) } } : {}), ...(p.valide ? { dernier: { cle: de, faits: p.lignes.filter((l) => l.fait).length, sur: p.lignes.length, place: somme(p.lignes.filter((l) => l.fait), (l) => l.montant) } } : {}) };
 }
 // Le plan à reprendre pour un mois qui n'en a pas : celui du mois le plus proche avant lui, ou null.
 export const planRepris = (tous, cle) => { const de = Object.keys(tous).filter((k) => k < cle && tous[k].plan).sort().pop(); return de ? reporterPlan(tous[de].plan, de, cle) : null; };

@@ -40,6 +40,9 @@ export function ajuster(plan, x = null) {
   return { ...plan, lignes: plan.lignes.map((l) => { if (l.fixe || l.fait) return l; const y = parts.find((z) => z.id === l.id), m = y ? y.montant : 0; return { ...l, montant: m, ...(choisi(l) && m !== choisi(l) ? { base: choisi(l) } : {}) }; }) };
 }
 
+/** Un nouveau montant : chaque ligne garde la part qu'elle avait, en euros entiers. Une ligne « toujours ce montant » et un versement déjà fait ne bougent pas. Ce sont les proportions de la personne, jamais les miennes. */
+export const repartir = (plan, montant, x = null) => ajuster({ ...plan, montant, lignes: plan.lignes.map((l) => ({ ...l, fixe: !!l.toujours })) }, x);
+
 // --- le même versement dans les charges et dans le plan : il serait retiré deux fois --------------------------------------
 const plat = (t) => ` ${String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `, MOTS_ENV = { pea: ["pea"], cto: ["compte titres", "cto"], "assurance-vie": ["assurance vie"], per: ["per"], crypto: ["crypto", "bitcoin"], livret: ["livret"], scpi: ["scpi"], metaux: ["or"] }, EPARGNE = / (?:virements?|versements?|epargne|placements?|bourse|investissements?|livret|pea|per|scpi|crypto|assurance vie) /;
 /** Les charges du mois qui ressemblent à une ligne du plan -> [{ charge, lignes: [ids] }]. Le nom de la ligne, ou son enveloppe et le même montant. l.deux : la personne a déjà dit que ce sont deux versements différents. */

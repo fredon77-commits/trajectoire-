@@ -4,7 +4,7 @@ import { h, ico, agir, faire, bouton, vibrer, dire, pluie, rendre, ouvrir, ferme
 import { pepite } from "../pepite.js";
 import { idees, choisir, vue, plusTard, plusJamais, NIVEAUX } from "../pepite/idees.js";
 import * as Rappels from "../services/rappels.js";
-import { depots, carteImport } from "./importer.js";
+import { avecIA, depots, carteImport } from "./importer.js";
 
 // La carte de Pépite : une seule idée à la fois, avec le bouton qui fait la chose.
 export const niveau = () => (NIVEAUX.includes(E.reglages.pepite) ? E.reglages.pepite : "normale");
@@ -14,7 +14,7 @@ export const ideePour = (page, jour = new Date()) => choisir(mesIdees(jour), E.v
 // L'invitation à déposer ses documents prend la place du bouton d'import, au lieu de dire la même chose deux fois sur la page.
 // Sur le mois, elle attend son tour parmi les idées. Sur le patrimoine, où Pépite ne montre rien d'autre, elle ne passe que derrière elle-même.
 const invitation = (page, jour = new Date()) => { const x = page === "mois" ? ideePour(page, jour) : choisir(mesIdees(jour).filter((y) => y.sujet === "depots"), E.vus.pepite, { niveau: niveau() === "discrete" ? "discrete" : "presente", page, maintenant: jour }); return x?.sujet === "depots" ? x : null; };
-export const carteDepot = (page, v, dit) => { const x = invitation(page); return x ? montrer(x) : carteImport(v, dit); };
+export const carteDepot = (page, v, dit) => { const x = invitation(page); return x ? avecIA(montrer(x), v) : carteImport(v, dit); };
 export const cartePepite = (page) => { const x = ideePour(page); return !x || x.sujet === "depots" ? "" : montrer(x); };
 function montrer(x, jour = new Date()) {
   // Noter qu'elle a été vue, une fois l'écran affiché, sans le redessiner.

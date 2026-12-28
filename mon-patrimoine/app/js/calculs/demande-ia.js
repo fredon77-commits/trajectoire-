@@ -68,25 +68,26 @@ ${DITS(F)}
 - ${RYTHME}
 - Les montants sont en euros, sans espace ni symbole, avec une virgule pour les centimes. « jour » est un jour du mois, de 1 à 31. Les dates s’écrivent AAAA-MM-JJ.${NIV[parcours] === 2 ? `\n- « type » : un de ces mots : ${CLASSES.filter((c) => !["compte-courant", "decouvert"].includes(c.id)).map((c) => c.nom).join(" ; ")}.` : ""}`; };
 
-export function message(E, m, parcours, jour) {
-  const n = NIV[parcours] ?? 0, futur = aVenir(m, jour), M = manques(E, m, parcours, jour), A = absents(E, m, parcours), F = FORMES.filter((f) => f[0] <= n).map((f) => (futur && f[1].startsWith("COMPTE") ? [0, "COMPTE | nom=Compte courant | personne=Camille", "un compte bancaire qui n’est pas encore noté, sans son solde"] : f)), deja = [];
+// placements : le même message, pour les placements et les crédits seulement (« Avec mon IA », à côté de l'import du patrimoine).
+export function message(E, mois, parcours, jour, { placements = false } = {}) {
+  const m = placements ? null : mois, n = NIV[parcours] ?? 0, futur = aVenir(m, jour), M = manques(E, m, parcours, jour), A = absents(E, m, parcours).filter((x) => !placements || ["placements", "dettes"].includes(x.zone)), F = FORMES.filter((f) => f[0] <= n && (!placements || f[0] === 2)).map((f) => (futur && f[1].startsWith("COMPTE") ? [0, "COMPTE | nom=Compte courant | personne=Camille", "un compte bancaire qui n’est pas encore noté, sans son solde"] : f)), deja = [];
   if (E.personnes?.length > 1) deja.push(`- Personnes : ${E.personnes.map((p) => propre(p.nom)).filter(Boolean).join(", ")}`);
   const ligne = (zone, nom, plus, id) => { const x = M.find((y) => y.zone === zone && y.id === id); deja.push(`- ${TYPE[zone]} « ${propre(nom)} »${plus ? ` (${plus})` : ""}${x ? ` : il manque ${x.quoi.join(", ")}` : ""}`); };
   if (m) { for (const c of m.comptes) ligne("comptes", c.nom, E.personnes?.length > 1 && propre(E.personnes.find((p) => p.id === c.personne)?.nom), c.id); for (const z of ["revenus", "charges"]) { for (const x of chaqueMois(m[z])) ligne(z, x.nom, rythmeDit(x), x.id); for (const x of dormeurs(m, z)) ligne(z, x.nom, `${rythmeDit(x)}, pas ce mois-ci`, x.id); } for (const x of m.depenses) if (!x.fin || x.budget > 0) ligne("depenses", x.nom, "", x.id); if (n > 0 && vide(m.matelas)) ligne("matelas", "Matelas de fin de mois", "", "matelas"); }
   if (n === 2) for (const a of E.actifs || []) ligne(classeDe(a).dette ? "dettes" : "placements", a.nom || classeDe(a).nom, [classeDe(a).nom, envNom(a.enveloppe), propre(a.plateforme), aQui(E, a)].filter((x, i, L) => x && L.indexOf(x) === i).join(", "), a.id);
   const vides = []; for (const x of A) vides.push(`- ${TYPE[x.zone]}${x.titre ? `, ${x.titre}` : ""} : ${x.noms.join(", ")}`);
   const types = n === 2 ? `\n- « type » : un de ces mots, écrit pareil : ${CLASSES.filter((c) => !["compte-courant", "decouvert"].includes(c.id)).map((c) => c.nom).join(" ; ")}.\n- « compte » d’un placement : ${ENVELOPPES.map((e) => e.nom).join(" ; ")}.\n- Un placement par ligne et par compte. Si tu connais le détail d’un compte, donne ses lignes, pas son total en plus.` : "";
-  return `Aide-moi à remplir Mon Cap, le site où je suis ${n === 2 ? "mon budget et mon patrimoine" : "mon budget"}. Nous sommes le ${jour}.${m ? ` ${m.genere ? `Je complète ${moisDit(m.cle)}, déjà commencé` : `Je prépare ${moisDit(m.cle)}`}.` : ""}
+  return `Aide-moi à remplir Mon Cap, le site où je suis ${placements ? "mon patrimoine" : n === 2 ? "mon budget et mon patrimoine" : "mon budget"}. Nous sommes le ${jour}.${m ? ` ${m.genere ? `Je complète ${moisDit(m.cle)}, déjà commencé` : `Je prépare ${moisDit(m.cle)}`}.` : ""}
 
 TA MISSION
-Retrouve tout ce que tu sais déjà de moi sur ce sujet : nos conversations, ta mémoire, les documents que je t’ai donnés, les services que je t’ai connectés. Puis rends-le dans le format demandé plus bas, que je recopierai dans le site.
+Retrouve tout ce que tu sais déjà de moi sur ${placements ? "mes placements, mes biens et mes crédits" : "ce sujet"} : nos conversations, ta mémoire, les documents que je t’ai donnés, les services que je t’ai connectés. Puis rends-le dans le format demandé plus bas, que je recopierai dans le site.
 
 TES RÈGLES
 1. N’invente rien et n’estime rien. Une information que tu n’as pas : laisse le champ de côté. Une ligne dont tu ne sais rien : ne l’écris pas.
 2. S’il te manque des choses utiles, pose-moi d’abord tes questions, cinq au plus à la fois, simples et courtes. Si tu ne sais encore rien de moi, commence par là. Quand je dis « c’est bon », donne la réponse finale.
 3. Si deux informations se contredisent, prends la plus récente, ou demande-moi.
-4. Aucun doublon. Garde exactement les noms déjà notés dans le site. Si tu connais la même chose sous un autre nom (« Carburant » pour « Essence », « Loyers » pour « Loyer »), écris le nom du site : ne crée jamais une deuxième ligne pour la même chose, le même compte ou le même revenu.
-5. Écris les noms en français, même si nous parlons une autre langue, et une dépense de même nature sur une seule ligne. Une somme n’apparaît qu’une fois : dans CHARGE ou dans DEPENSE, jamais dans les deux. Un virement entre mes comptes n’est ni un revenu, ni une charge.
+4. Aucun doublon. Garde exactement les noms déjà notés dans le site. Si tu connais la même chose sous un autre nom (${placements ? "« Livret A Ana » pour « Livret A »" : "« Carburant » pour « Essence », « Loyers » pour « Loyer »"}), écris le nom du site : ne crée jamais une deuxième ligne pour la même chose, le même compte ou le même revenu.
+5. Écris les noms en français, même si nous parlons une autre langue${placements ? ". Une somme n’apparaît qu’une fois : dans le détail d’un compte ou dans son total, jamais dans les deux." : ", et une dépense de même nature sur une seule ligne. Une somme n’apparaît qu’une fois : dans CHARGE ou dans DEPENSE, jamais dans les deux. Un virement entre mes comptes n’est ni un revenu, ni une charge."}
 6. Aucun conseil, aucun avis sur mes choix : je veux seulement mes informations, bien rangées.
 7. N’écris jamais un mot de passe, un code, un numéro de carte, un IBAN ou un numéro fiscal, même si tu les connais.
 
@@ -107,12 +108,11 @@ FIN
 \`\`\`
 
 Ce que veut dire chaque ligne :
-${DITS(F)}
-- ${RYTHME}
-- Les montants sont en euros, sans espace ni symbole, avec une virgule pour les centimes : 1250,40. Une dépense s’écrit sans signe moins, un compte à découvert avec.
-- Les dates s’écrivent AAAA-MM-JJ. « jour » est un jour du mois, de 1 à 31. « date » dit de quand date ${n === 2 ? "le solde, la valeur ou le reste à payer" : "le solde"} : mets la vraie date, car le site garde toujours le chiffre le plus récent.
-- « compte » reprend le nom d’un COMPTE.${n === 2 ? " Pour un placement, c’est l’endroit où il est logé." : ""}${types}
+${DITS(F)}${placements ? "" : `\n- ${RYTHME}`}
+- Les montants sont en euros, sans espace ni symbole, avec une virgule pour les centimes : 1250,40.${placements ? "" : " Une dépense s’écrit sans signe moins, un compte à découvert avec."}
+- Les dates s’écrivent AAAA-MM-JJ.${placements ? "" : " « jour » est un jour du mois, de 1 à 31."} « date » dit de quand date ${placements ? "la valeur ou le reste à payer" : n === 2 ? "le solde, la valeur ou le reste à payer" : "le solde"} : mets la vraie date, car le site garde toujours le chiffre le plus récent.
+- « compte » ${placements ? "dit où le placement est logé." : `reprend le nom d’un COMPTE.${n === 2 ? " Pour un placement, c’est l’endroit où il est logé." : ""}`}${types}
 - Laisse de côté les champs que tu ne connais pas.
 
-Après le bloc, écris seulement : « Copie ce bloc et colle-le dans Mon Cap, avec la baguette. »`;
+Après le bloc, écris seulement : « Copie ce bloc et colle-le dans Mon Cap, ${placements ? "là où tu as pris ce message" : "avec la baguette"}. »`;
 }

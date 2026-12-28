@@ -27,5 +27,4 @@ export function periodeDe(phrase, jour) {
   return new RegExp(`\\b${nu(moisNom(reel)).split(" ")[0]}\\b`).test(nu(phrase)) ? { ...P, dit: `en ${moisNom(reel)}` } : entier(ici);
 }
 /** « le 12 », et « le 12 janvier » quand le mois dont on parle n'a pas commencé. */
-/** Jusqu'où l'argent doit tenir : « le 5 octobre », ou « fin octobre » quand le revenu change de jour (calculs/epargne.js). */
 export const leJourDe = (j, m) => (j && m.cle > moisReel() ? `${leJour(j)} ${moisNom(m.cle)}` : leJour(j));

@@ -6,6 +6,7 @@ import { accorderLies } from "../calculs/rembourser.js";
 import { CATEGORIES } from "../contenu/marchands.js";
 import { reconnaitre } from "../pepite/mots.js";
 import { importPermis } from "./importer.js";
+import { boutonIA } from "./avec-ia.js";
 import { carteManques, carteRanger } from "./mieux-ranger.js";
 import { glisser } from "../glisser.js";
 import { h, ico, eur, agir, aller, bouton, feuille, ouvrir, fermer, dire, vibrer, pluie, rendre, inter, pastille, pluriel, dateCourte, segments, barre, texte, secouer, faire } from "../ui.js";
@@ -47,7 +48,7 @@ export function arbre() {
   <div class="ar-outils">${C.length > 1 ? `<div class="puces comptes">${[[null, "Tous les comptes"], ...C.map((c) => [c.id, court(c.id, m)])].map(([v, t]) => `<button class="puce ${A.compte === v ? "on" : ""}" aria-pressed="${A.compte === v}" data-a="ar-compte" data-v="${v ?? ""}">${h(t)}</button>`).join("")}</div>` : ""}
   ${segments("ar-tout", [["1", "Toutes les lignes"], ["", "En résumé"]], A.tout ? "1" : "", { nom: "Affichage" })}</div>
   <div class="ar-arbre">${G.map(([g, t, X]) => `<div class="ar-groupe" data-k="g-${g}"><h2 class="ar-noeud"><span>${t}</span><b>${eur(Math.abs(X.reduce((s, b) => s + b.total, 0)))}</b></h2>${X.map((b) => branche(m, b, max)).join("")}</div>`).join("")}</div>
-  ${bouton("Importer d’autres relevés", "importer", { cl: "creux", icone: "file-up", d: { v: "releve" } })}</section>`;
+  <div class="duo">${bouton("Importer d’autres relevés", "importer", { cl: "creux", icone: "file-up", d: { v: "releve" } })}${boutonIA("releve", "btn creux")}</div></section>`;
 }
 const ouverteOuNon = (b) => A.tout !== A.autres.has(b.cle);
 function branche(m, b, max) {

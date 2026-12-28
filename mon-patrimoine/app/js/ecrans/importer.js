@@ -15,13 +15,15 @@ import { garder as garderVersion } from "../services/versions.js";
 import { apercuLignes, poserDocs, lignesLues, viderLignes } from "./importer-lignes.js";
 import { lireTableau } from "../calculs/dca.js";
 import { apercuDca, dcaLu, poserDca, viderDca } from "./importer-dca.js";
+import { parCompte } from "../calculs/table-ia.js";
+import { boutonIA } from "./avec-ia.js";
 
 // Importer mes documents : relevés, listes de placements, tableaux, tous mélangés. Chacun est reconnu seul, rangé, et on montre le résumé avant de remplir.
 // Le fichier est lu sur le téléphone. Rien n'est écrit avant le dernier bouton.
 const S = {}; let jeton = 0, memo = new Map(); // memo : le calcul de chaque mois, refait à chaque réponse
 const oublierCalcul = () => { memo = new Map(); };
 const vider = (lignes = true) => { jeton++; S.stop?.abort(); (S.images || []).forEach((x) => x.url && URL.revokeObjectURL?.(x.url)); oublierCalcul(); for (const k in S) delete S[k]; Object.assign(S, { etape: "choix", file: [], total: 0, lus: [], portes: [], images: [], programmes: [], sources: [], erreurs: [], corr: [], soldes: {}, refus: new Set(), sans: new Set(), taux: {}, tauxSur: {}, formats: {}, mois: null, erreur: "", mdp: "" }); if (lignes) { viderLignes(); viderDca(); } };
-vider(); auChangement(() => vider());
+vider(false); auChangement(() => vider());
 // Essais offerts sans abonnement : réglable dans config.js.
 export const importPermis = () => premium() || Math.max(0, Math.round(+E.vus.imports) || 0) < CONFIG.importsOfferts;
 
@@ -40,7 +42,21 @@ const devisePropre = (m, d) => { try { return new Intl.NumberFormat("fr-FR", { s
 /** Le dernier dépôt de chaque sorte : { releve, portefeuille }, un jour ou rien. Pépite s'en sert pour inviter au bon moment (pepite/idees.js). */
 export const depots = () => ({ permis: importPermis(), releve: E.vus.depots?.releve || null, portefeuille: E.vus.depots?.portefeuille || null });
 // Tant que rien n'a été déposé, Pépite est posée sur le bouton : c'est elle qui invite.
-export const carteImport = (v, dit) => `<button class="carte imp-gros" data-k="imp-gros" data-a="importer" data-v="${v}"><span class="imp-rond" aria-hidden="true">${ico("file-up", 26)}</span><span><b>Importer mes documents</b><small>${importPermis() ? "" : "Abonnement : "}${importPermis() ? dit : dit[0].toLowerCase() + dit.slice(1)}</small></span>${depots()[v] ? ico("chevron-right", 20) : `<i class="imp-pep" aria-hidden="true">${pepite({ t: 52 })}</i>`}</button>`;
+// À côté, « Avec mon IA » : elle écrit à la place du document.
+export const avecIA = (carte, v) => `<div class="imp-duo" data-k="imp-duo">${carte}${boutonIA(v, "btn creux")}</div>`;
+export const carteImport = (v, dit) => avecIA(`<button class="carte imp-gros" data-k="imp-gros" data-a="importer" data-v="${v}"><span class="imp-rond" aria-hidden="true">${ico("file-up", 26)}</span><span><b>Importer mes documents</b><small>${importPermis() ? "" : "Abonnement : "}${importPermis() ? dit : dit[0].toLowerCase() + dit.slice(1)}</small></span>${depots()[v] ? ico("chevron-right", 20) : `<i class="imp-pep" aria-hidden="true">${pepite({ t: 52 })}</i>`}</button>`, v);
+
+/** La réponse de son IA, lue par avec-ia.js : elle suit le même chemin qu'un document, jusqu'au même résumé à valider. Faux si rien ne s'y lit. */
+export async function recevoirTable(T, noms = []) {
+  const dca = T.sorte === "dca", P = dca ? lireTableau(T.rangs) : null, C = dca ? [] : parCompte(T); if (dca ? !P : !C.length) return false;
+  vider(); aller("importer", { v: dca ? "dca" : "releve" }); S.nom = "La réponse de ton IA"; const j = jeton, coupe = T.coupe ? ["La réponse a l’air coupée avant la fin. Demande à ton IA de continuer, puis ajoute la suite."] : [];
+  if (dca) S.programmes.push(P);
+  for (const c of C) {
+    const r = await Lecture.lireReleve(new TextEncoder().encode(c.csv), "ia.csv", {}).catch(() => null); if (j !== jeton) return true; S.nom = c.compte ? `Ton IA, ${c.compte}` : "La réponse de ton IA";
+    if (r?.comptes?.length === 1) Object.assign(r.comptes[0], { nom: c.compte || "Compte", devise: "EUR" }); prendre({ ...(r || { ok: false }), avis: [...(r?.avis || []), "Lu dans la réponse de ton IA : compare avec ta banque.", ...coupe] }, false); const s = S.sources.at(-1), n = noms.find((x) => plat(x.nom) === plat(c.compte) || plat(x.dit) === plat(c.compte)); if (s && n) s.pour = n.id;
+  }
+  finir(); rendre(); return true;
+}
 
 export function importer() {
   const lignes = S.etape === "lignes" && lignesLues(), corps = { lecture: attente, mdp: motDePasse, photos, oeil: regarde, question, colonnes, apercu, ...(lignes ? { lignes: apercuLignes } : {}), ...(dcaLu() ? { dca: () => apercuDca(`${S.erreurs.map(rate).join("")}${encore()}`) } : {}) }[S.etape] || (enDca() ? choisirDca : choisir);
@@ -59,7 +75,7 @@ const TYPES_DCA = () => [...(Oeil.possible() ? [["image", 4, "Capture d’écran
 const choisirDca = () => `${parle("Montre-moi où sont tes versements réguliers. Je les lis, je compare avec ton DCA, et tu valides.")}
   ${S.erreurs.map(rate).join("")}
   <label class="depot">${ico("file-up", 44)}<b>Choisir mes documents</b><small>Autant que tu veux, mélangés</small><input type="file" multiple data-c="imp-fichier" aria-label="Choisir mes documents"></label>${Oeil.possible() ? `
-  <label class="btn creux large imp-encore">${ico("image", 20)}<span>Choisir des photos ou des captures</span><input type="file" accept="image/*" multiple data-c="imp-fichier" aria-label="Choisir des photos ou des captures"></label>` : ""}
+  <label class="btn creux large imp-encore">${ico("image", 20)}<span>Choisir des photos ou des captures</span><input type="file" accept="image/*" multiple data-c="imp-fichier" aria-label="Choisir des photos ou des captures"></label>` : ""}${boutonIA("dca", "btn creux large imp-encore")}
   <div class="imp-types">${TYPES_DCA().map(([i, t, x, d]) => `<div>${pastille(i, t, 46)}<b>${x}</b><small>${d}</small></div>`).join("")}</div>
   ${note("lock", `Ils sont lus sur ton ${appareil()}${Oeil.possible() ? ", même les images" : ""}. Ils ne sont envoyés nulle part.`)}`;
 const TYPES = () => [["file-text", 1, "Relevés de compte", "PDF, CSV, OFX"], ...(Oeil.possible() ? [["image", 4, "Photos et captures", "Une capture d’écran de ton appli suffit"]] : []), ...(parcours() !== "patrimoine" ? [] : [["trending-up", 3, "Placements", "PEA, compte-titres, assurance vie, crypto"]]), ["sheet", 2, "Tableaux", "Excel ou ton fichier à toi"]];
@@ -68,7 +84,7 @@ function choisir() {
   return `${parle(`Donne-moi ${tout ? "tes relevés et tes listes de placements" : "tes relevés"}, tous d’un coup si tu veux. Je range chaque chose à sa place, et je te demande quand j’ai un doute.`)}
   ${S.erreurs.map(rate).join("")}
   <label class="depot">${ico("file-up", 44)}<b>Choisir mes documents</b><small>Autant que tu veux, mélangés</small><input type="file" multiple data-c="imp-fichier" aria-label="Choisir mes documents"></label>${Oeil.possible() ? `
-  <label class="btn creux large imp-encore">${ico("image", 20)}<span>Choisir des photos ou des captures</span><input type="file" accept="image/*" multiple data-c="imp-fichier" aria-label="Choisir des photos ou des captures"></label>` : ""}
+  <label class="btn creux large imp-encore">${ico("image", 20)}<span>Choisir des photos ou des captures</span><input type="file" accept="image/*" multiple data-c="imp-fichier" aria-label="Choisir des photos ou des captures"></label>` : ""}${boutonIA(nav.p.v === "portefeuille" ? "portefeuille" : "releve", "btn creux large imp-encore")}
   <div class="imp-types">${TYPES().map(([i, t, x, d]) => `<div>${pastille(i, t, 46)}<b>${x}</b><small>${d}</small></div>`).join("")}</div>
   <button class="lien" data-a="imp-aide">Où trouver mes documents ?</button>${note("lock", `Ils sont lus sur ton ${appareil()}${Oeil.possible() ? ", même les images" : ""}. Ils ne sont envoyés nulle part.`)}
   ${n || f ? `<div class="carte imp-appris">${ico("lightbulb", 20)}<span>${n ? `Je connais ${pluriel(n, "commerçant")} grâce à toi.` : "Je me souviens des colonnes de ta banque."}</span>${n ? `<button class="lien" data-a="regles">Voir</button>` : `<button class="lien" data-a="imp-oublier">Oublier</button>`}</div>` : ""}`;
@@ -207,7 +223,7 @@ function finir() {
   // Le compte a déjà un relevé sur les mêmes jours et aucune opération en commun, ou un seul des deux porte un numéro : c'est sans doute une autre banque. Rien n'est choisi d'avance.
   const etranger = (g, c) => { const s = g.sources[0], R = Object.values(E.mois).flatMap((m) => (m.releves || []).filter((r) => (r.compte ?? m.comptes[0]?.id) === c.id).flatMap((r) => r.ops || [])).map((o) => String(o.sig).split("|").slice(0, 2).join("|")); if (!R.length) return false; const V = new Set(R), J = R.map((x) => x.split("|")[0]).sort(), D = dates(g); if (g.sources.some((y) => y.ops.some((o) => V.has(String(o.sig).split("|").slice(0, 2).join("|"))))) return false; return (D.length > 0 && D[0] <= J.at(-1) && D.at(-1) >= J[0]) || (!!s.fin4 !== !!c.fin4 && !(s.banque && c.banque === s.banque)); };
   for (const g of G) { g.livret = livretDe(g.sources[0].nom); g.connu = dejaVu(g); } const seul = G.filter((g) => !g.livret).length === 1;
-  for (const g of G) { const s = g.sources[0], num = C.filter((c) => c.fin4 && c.fin4 === s.fin4); if (num.length !== 1 && g.connu) { g.compte = g.connu.compte; continue; } if (g.livret && !num.length) { g.compte = rangeable(g) ? "livret" : "non"; continue; } const bq = C.filter((c) => c.banque && s.banque && c.banque === s.banque); g.compte = num.length === 1 ? num[0].id : seul ? (C.length === 1 ? (autre(C[0], s) || etranger(g, C[0]) ? null : C[0].id) : !C.length ? "neuf" : bq.length === 1 && !s.fin4 ? bq[0].id : null) : null; g.flou = !num.length && C.length === 1 && !bq.length && (suivi(C[0]) || (!!s.devise && s.devise !== "EUR" && Number.isFinite(C[0].solde))); }
+  for (const g of G) { const s = g.sources[0], num = C.filter((c) => (c.fin4 && c.fin4 === s.fin4) || (s.pour && c.id === s.pour)); if (num.length !== 1 && g.connu) { g.compte = g.connu.compte; continue; } if (g.livret && !num.length) { g.compte = rangeable(g) ? "livret" : "non"; continue; } const bq = C.filter((c) => c.banque && s.banque && c.banque === s.banque); g.compte = num.length === 1 ? num[0].id : seul ? (C.length === 1 ? (autre(C[0], s) || etranger(g, C[0]) ? null : C[0].id) : !C.length ? "neuf" : bq.length === 1 && !s.fin4 ? bq[0].id : null) : null; g.flou = !num.length && C.length === 1 && !bq.length && (suivi(C[0]) || (!!s.devise && s.devise !== "EUR" && Number.isFinite(C[0].solde))); }
   for (const g of G) { const d = g.sources.map((s) => dits.get(s.id)).find(Boolean); if (d) Object.assign(g, { compte: d.compte, personne: d.personne, dit: true }); }
   const K = moisLus(), k = E.courant, prepare = M() && vierge(M()) && G.some((g) => g.sources.some((s) => soldePour(s, k, { verifie: s.verifie, aujourdhui: auj() })));
   if (!S.mois || !K.includes(S.mois)) S.mois = K.includes(k) || prepare ? k : K[0] || k; S.etape = "apercu";

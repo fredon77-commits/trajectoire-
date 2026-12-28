@@ -1,4 +1,4 @@
-// Le DCA : le même montant, versé régulièrement, sur des supports que la personne a choisis. Ici : où elle en est dans ses quatre étapes, ce que ses relevés montrent déjà, et la lecture de ses documents.
+// Le DCA : le même montant, versé régulièrement, sur des supports que la personne a choisis. Ici : où elle en est, ce qu'elle versait les mois d'avant, ce que ses relevés montrent déjà, et la lecture de ses documents.
 // Rien ici ne choisit un support, un montant ou une répartition à sa place.
 import { somme } from "./budget.js";
 import { classer, SORTES } from "./classement.js";
@@ -10,9 +10,7 @@ import { codeDans } from "./lecture/ecran.js";
 import { FOIS, rythmeDans } from "./lecture/programme.js";
 
 const plat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-/** Les quatre étapes, dans l'ordre. */
-export const PAS = [["combien", "Combien"], ["ou", "Où"], ["repartir", "Répartir"], ["verser", "Verser"]];
-/** L'étape en cours : 0 à 3. Un plan d'avant ces étapes se retrouve là où il en était. */
+/** Où elle en est : 0 le montant, 1 et 2 la répartition, 3 la check-list. Un plan plus ancien se retrouve là où il en était. */
 export const pasDe = (p) => (!p ? 0 : p.valide ? 3 : Number.isInteger(p.pas) ? Math.max(0, Math.min(2, p.pas)) : p.lignes.length ? 2 : p.montant > 0 && p.ecrit ? 1 : 0);
 export const verse = (p) => somme((p?.lignes || []).filter((l) => l.fait), (l) => l.montant);
 
@@ -28,6 +26,29 @@ export function vusAuReleve(p, m, actifs = []) {
   return R;
 }
 
+// --- les mois d'avant : ce qui a été versé, à côté de ce qui est prévu ce mois-ci --------------------------------------
+const racine = (i) => String(i).replace(/-\d{4}-\d\d$/, "");
+/** La même ligne dans un autre mois : le même versement reporté, la même ligne du patrimoine, sinon le même nom au même endroit. */
+const laMeme = (l, L) => L.find((x) => racine(x.id) === racine(l.id)) || L.find((x) => (l.vers || l.actif) && [x.vers, x.actif].filter(Boolean).includes(l.vers || l.actif)) || L.find((x) => plat(x.nom) && plat(x.nom) === plat(l.nom) && (x.enveloppe || "") === (l.enveloppe || "")) || null;
+const validees = (m) => (m?.plan?.valide ? m.plan.lignes.filter((l) => l.montant > 0 || l.voulu > 0) : []), prevu = (l) => l.voulu ?? l.montant;
+/** Ce qu'un mois dit d'une ligne -> { montant, etat: "fait", "prevu" ou "releve" }, ou null. Sans DCA noté, les achats lus dans le relevé font foi. */
+function dansMois(m, l, actifs) {
+  const x = laMeme(l, validees(m)); if (x) return { montant: prevu(x), etat: x.fait ? "fait" : "prevu" }; if (m?.plan?.valide || !m?.versements?.length) return null;
+  const V = vusAuReleve({ lignes: [{ ...l, fait: false, montant: 0 }] }, m, actifs).get(l.id); return V?.length ? { montant: somme(V, (v) => v.montant), etat: "releve" } : null;
+}
+/** Le dernier mois où un DCA a été noté, ou lu dans un relevé -> { cle, de: Map(id de la ligne, montant), partis: [les lignes d'alors qui n'y sont plus], total }, ou null. */
+export function dernierDca(tous, cle, lignes, actifs = []) {
+  for (const k of Object.keys(tous).filter((x) => x < cle).sort().reverse()) {
+    const m = tous[k], V = validees(m), de = new Map(lignes.map((l) => [l.id, dansMois(m, l, actifs)?.montant ?? 0])); if (!V.length && ![...de.values()].some((x) => x > 0)) continue;
+    const pris = new Set(lignes.map((l) => laMeme(l, V)?.id).filter(Boolean)), partis = V.filter((l) => !pris.has(l.id)).map((l) => ({ ...l, montant: prevu(l) })); return { cle: k, de, partis, total: somme([...de.values()], (x) => x) + somme(partis, (l) => l.montant) };
+  }
+  return null;
+}
+/** Mois après mois, ce qu'une ligne a reçu, du plus récent au plus ancien : [{ cle, montant, etat }]. Un mois sans rien compte 0 €, mais on ne remonte pas avant son premier versement. */
+export function historiqueDca(tous, cle, l, actifs = [], n = 12) {
+  const K = Object.keys(tous).filter((k) => k < cle && (validees(tous[k]).length || tous[k].versements?.length)).sort().reverse().slice(0, n), L = K.map((k) => ({ cle: k, ...(dansMois(tous[k], l, actifs) || { montant: 0, etat: "rien" }) })); while (L.length && !L.at(-1).montant) L.pop(); return L;
+}
+
 // --- lire un DCA dans ses documents ---------------------------------------------------------------------------------
 // Le nom sans son code, et un livret par son vrai nom.
 const LIVRETS = ["livret-a", "ldds", "lep", "livret-jeune", "pel", "cel"], nommer = (nom) => { const c = classeDuNom(nom); if (LIVRETS.includes(c)) return CLASSES.find((x) => x.id === c)?.nom || nom; const n = String(nom).replace(/\b[a-z]{2}[a-z0-9]{9}\d\b/i, "").replace(/^\W+/, "").replace(/\s+/g, " ").trim(); return /\p{L}{2}/u.test(n) ? n : String(nom); };
@@ -39,7 +60,7 @@ export function duReleve(ops, ctx = {}) {
   return [...G.values()].map((g) => { const [quand, L] = Object.entries(g.par).sort((a, b) => somme(b[1], (x) => x) - somme(a[1], (x) => x) || b[0].localeCompare(a[0]))[0], n = L.length, egal = L.every((x) => x === L[0]), deux = Object.keys(g.par).length > 1; return { nom: g.nom, isin: g.isin, montant: somme(L, (x) => x), unite: egal ? L[0] : null, fois: n, chaque: egal && n >= 4 && n <= 5 ? "semaine" : egal && n === 2 ? "quinzaine" : "mois", sur: g.dca || (deux && egal), quand }; });
 }
 /** Les lignes d'un écran de versements programmés, ramenées au mois. Un rythme trimestriel ou quotidien ne se ramène pas tout seul : la personne écrit le montant. */
-export const duProgramme = (P) => P.lignes.map((x) => { const fois = x.chaque ? FOIS[x.chaque] ?? null : 1; return { nom: x.nom, isin: x.isin, montant: fois ? x.montant * fois : null, unite: x.montant, fois: fois || 1, chaque: x.chaque || "mois", sur: x.sur && !!fois, ...(x.pause ? { pause: true } : {}) }; });
+export const duProgramme = (P) => P.lignes.map((x) => { const fois = x.chaque ? FOIS[x.chaque] ?? null : 1; return { nom: x.nom, isin: x.isin, montant: fois ? x.montant * fois : null, unite: x.montant, fois: fois || 1, chaque: x.chaque || "mois", sur: x.sur && !!fois, ...(x.enveloppe ? { enveloppe: x.enveloppe } : {}), ...(x.plateforme ? { plateforme: x.plateforme } : {}), ...(x.pause ? { pause: true } : {}) }; });
 /** Un tableau à soi, « Nom | Montant » : une ligne par support. Une liste avec des quantités est un portefeuille, pas un DCA. */
 export const duTableau = (lu) => (lu.lignes.some((l) => l.quantite > 0) ? [] : lu.lignes.filter((l) => l.valeur > 0 && l.nom).map((l) => ({ nom: l.nom, isin: l.isin || null, montant: l.valeur, unite: l.valeur, fois: 1, chaque: "mois", sur: true })));
 

@@ -27,5 +27,5 @@ export function tuto() {
   ${bloc("check-check", 4, "5 points à regarder avant de décider", `<ol class="dca-ol">${POINTS.map(([t, d]) => `<li><b>${h(t)}</b><span>${h(d)}</span></li>`).join("")}</ol>`)}
   <button class="carte dca-reprendre" data-a="aller" data-v="simuler" data-o="projection">${ico("chart-line", 22)}<span><b>Essayer avec mes chiffres</b><small>Un calcul, pas une promesse. Tu peux changer le rendement.</small></span>${ico("chevron-right", 20)}</button>
   ${RISQUE}
-  <div class="collant pl-pied">${bouton("Passer aux étapes", "dca-commencer", { icone: "arrow-right" })}</div>`;
+  <div class="collant pl-pied">${bouton("Revenir à mon DCA", "dca-commencer", { icone: "arrow-left" })}</div>`;
 }

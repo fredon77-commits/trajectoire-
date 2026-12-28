@@ -99,8 +99,8 @@ test("sept périodes au plus, et une ligne sans prix n'affiche ni 0 € ni gain"
 });
 test("le plan du mois est rangé par plateforme et dit toujours ce qui manque", () => {
   monde("riche"); const l = (id, plateforme, montant, fait) => ({ id, nom: id, enveloppe: "pea", plateforme, montant, fait, poche: "monde", actif: null }), m = M(); m.plan = { montant: 30000, valide: true, lignes: [l("A", "Courtier Exemple", 12000, true), l("B", "Courtier Exemple", 8000, false), l("C", "Banque Exemple", 10000, false)], dernier: { cle: "2026-11", faits: 2, sur: 3, place: 20000 } };
-  const t = propres(plan()); assert.equal(t.match(/class="pl-bloc"/g).length, 2); assert.match(t, /Courtier Exemple<\/h2><span>200 €, 1 sur 2 faits/); assert.match(t, /120 €<em> placés sur 300 €<.*2 versements pas encore cochés, 180 € prévus/s); assert.match(t, /En novembre : 200 € placés, 2 sur 3/);
-  m.plan.valide = false; m.plan.lignes[2].montant = 4000; assert.match(propres(plan()), /pl-reste.*Il manque 60 €.*Ajuster/s);
+  const t = propres(plan()); assert.equal(t.match(/class="dca-r" data-k="g-/g).length, 2); assert.match(t, /PEA, Courtier Exemple<\/b><small class="rouge">1 sur 2 faits<\/small><\/span><b class="dca-m">[^]*?200 €/); assert.match(t, /120 €<em> placés sur 300 €<.*2 versements pas encore cochés, 180 € prévus/s);
+  m.plan.valide = false; m.plan.lignes[2].montant = 4000; assert.match(propres(plan()), /dca-tot.*Il manque 60 €.*Ajuster/s);
 });
 test("ventes crypto : deux années au moins, et ce qui est prévu ou à vérifier compte dans l'alerte", () => {
   monde("riche"); const an = new Date().getFullYear(); E().actifs = []; E().cessions = [{ id: "c1", d: null, annee: an, contre: "euros", montant: 20000, nom: "X", statut: "fait" }, { id: "c2", d: null, annee: an, contre: "euros", montant: 12000, nom: "Y", statut: "prevu" }];

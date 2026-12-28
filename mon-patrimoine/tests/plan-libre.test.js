@@ -9,13 +9,13 @@ const nu = (s) => propres(s).replace(/<[^>]+>/g, " ").replace(/&lt;/g, "<").repl
 const neuf = () => { monde("riche"); M().plan = null; nav.feuilles = []; nav.pile = []; nav.page = "plan"; nav.p = {}; };
 
 test("un plan neuf est vide : ni somme ni placement n’est proposé", () => {
-  neuf(); assert.ok(bilanDe(M()).epargne > 0); clic("vers-plan"); assert.equal(M().plan, null, "aucune somme n’est mise à sa place"); clic("plan-libre", {}, null); assert.equal(M().plan, null); clic("plan-libre-montant", {}, { value: "300", closest: () => ({ classList: { toggle() {} } }) });
-  let t = nu(page()); assert.match(t, /Combien veux-tu placer/); assert.match(t, /Étape 1 sur 4/); clic("plan-libre", {}, null); assert.equal(M().plan.pas, 1); t = nu(page()); assert.match(t, /Rien de choisi pour l’instant/); assert.match(t, /C’est toi qui choisis tes placements, je n’en propose aucun/); assert.match(t, /Ajouter un versement/); assert.doesNotMatch(t, /profil|conseillée pour toi|recommand|répartition type/i);
+  neuf(); assert.ok(bilanDe(M()).epargne > 0); clic("vers-plan"); assert.equal(M().plan, null, "aucune somme n’est mise à sa place"); clic("plan-libre-montant", {}, { value: "300", closest: () => ({ classList: { toggle() {} } }) });
+  let t = nu(page()); assert.match(t, /Mon DCA, à mon choix 300 €/); assert.match(t, /tu choisis où va cet argent, support par support/); clic("plan-libre", {}, null); assert.deepEqual([M().plan.montant, M().plan.lignes], [30000, []]); t = nu(page()); assert.match(t, /C’est toi qui choisis tes supports, je n’en propose aucun/); assert.match(t, /Ajouter un support/); assert.doesNotMatch(t, /profil|conseillée pour toi|recommand|répartition type/i);
   clic("plan-valider", {}, null); assert.equal(M().plan.valide, false, "rien à valider");
 });
-test("ses propres lignes sont à un geste, dans l’ordre où elle les a notées, et sans montant décidé à sa place", () => {
+test("ses propres lignes sont à un geste, dans l’ordre où elle les a notées, et le montant se voit avant d’ajouter", () => {
   neuf(); M().plan = { montant: 20000, ecrit: true, valide: false, lignes: [] }; assert.match(nu(page()), /Déjà dans ton patrimoine Livret A ETF Monde Bitcoin/);
-  clic("plan-ligne-mienne", { v: "a2" }); assert.equal(M().plan.lignes[0].montant, 0, "le montant vient à l’étape d’après"); const l = M().plan.lignes[0]; assert.deepEqual([l.nom, l.enveloppe, l.classe], ["ETF Monde", "pea", "etf"]);
+  clic("plan-ligne-mienne", { v: "a2" }); assert.equal(M().plan.lignes.length, 0, "rien n’est ajouté avant « Ajouter »"); assert.match(feuille(), /Combien ce mois-ci/); clic("pl-ok"); const l = M().plan.lignes[0]; assert.deepEqual([l.nom, l.enveloppe, l.classe], ["ETF Monde", "pea", "etf"]);
   assert.doesNotMatch(nu(page()).split("Déjà dans ton patrimoine")[1].slice(0, 40), /ETF Monde/, "déjà dans le plan, donc plus proposé");
 });
 test("un versement neuf : ni type de compte ni banque cochés, la liste de noms est la même pour tous et par ordre alphabétique", () => {
@@ -30,11 +30,12 @@ test("« Livret A » se range tout seul en livret, un choix de la personne n’e
 });
 test("le plafond se dit tout de suite, sous la ligne, sans rien bloquer", () => {
   neuf(); E().actifs[0].valeur = 2290000; M().plan = { montant: 50000, valide: false, lignes: [{ id: "l", nom: "Livret A", enveloppe: "livret", plateforme: "Ma banque", montant: 50000, poids: 10, fait: false }] };
-  assert.match(nu(page()), /Il ne reste que 50 € avant le plafond de versements/); clic("plan-ligne-montant", { v: "l" }, { value: "50", closest: () => ({ classList: { toggle() {} } }) }); assert.doesNotMatch(nu(page()), /avant le plafond/);
+  assert.match(nu(page()), /Livret A Dépasse le plafond, touche pour voir/); clic("dca-ligne", { v: "l" }); assert.match(nu(feuille()), /Il ne reste que 50 € avant le plafond de versements/); clic("fermer"); clic("plan-ligne-montant", { v: "l" }, { value: "50", closest: () => ({ classList: { toggle() {} } }) }); assert.doesNotMatch(nu(page()), /le plafond/);
 });
-test("changer la somme ne touche à aucun montant choisi", () => {
+test("changer la somme garde les proportions de la personne, sauf pour « toujours ce montant »", () => {
   neuf(); M().plan = { montant: 20000, valide: false, lignes: [{ id: "l", nom: "Livret A", enveloppe: "livret", plateforme: "Ma banque", montant: 20000, poids: 10, fait: false }] };
-  clic("plan-montant", {}, { value: "300", closest: () => ({ classList: { toggle() {} } }) }); assert.equal(M().plan.montant, 30000); assert.equal(M().plan.lignes[0].montant, 20000); assert.match(nu(page()), /Il manque 100 €/);
+  const passer = (v) => { clic("dca-changer"); clic("plan-libre-montant", {}, { value: v, closest: () => ({ classList: { toggle() {} } }) }); clic("plan-libre", {}, null); }; passer("300"); assert.deepEqual([M().plan.montant, M().plan.lignes[0].montant], [30000, 30000]);
+  clic("dca-toujours", { v: "l" }); passer("400"); assert.deepEqual([M().plan.montant, M().plan.lignes[0].montant], [40000, 30000]); assert.match(nu(page()), /Il manque 100 €/);
 });
 test("données d’avant : profil effacé, plan automatique jamais validé retiré, plan de la personne gardé", () => {
   const avant = (plan) => { monde("riche"); const e = JSON.parse(JSON.stringify(E())); e.profil = { niveau: 3, score: 50 }; e.reponses = { horizon: 2 }; e.mois[e.courant].plan = plan; Etat.remplacer(Etat.relire(e)); return Etat.E; };
