@@ -29,11 +29,11 @@ test("une réponse au format de la baguette reste à la baguette, un DCA ne s’
   monde("vide", "budget"); E().abo = { actif: true, formule: "mensuel" }; assert.equal(await recevoirIA(DCA, "releve"), false); assert.equal(await recevoirIA("MON CAP\nCHARGE | nom=Loyer | montant=650 | jour=5\nFIN", "releve"), false);
 });
 test("les placements : le message de la baguette, sans les comptes ni les dépenses", () => {
-  monde("riche", "patrimoine"); const t = message(E(), M(), "patrimoine", JOUR, { placements: true }); assert.match(t, /PLACEMENT \| nom=/); assert.match(t, /DETTE \| nom=/); assert.doesNotMatch(t, /CHARGE \| nom=|DEPENSE|REVENU|MATELAS|undefined|null/); assert.match(t, /là où tu as pris ce message/);
+  monde("riche", "patrimoine"); const t = message(E(), M(), "patrimoine", JOUR, { zones: ["placements", "dettes"] }); assert.match(t, /PLACEMENT \| nom=/); assert.match(t, /DETTE \| nom=/); assert.doesNotMatch(t, /CHARGE \| nom=|DEPENSE|REVENU|MATELAS|undefined|null/); assert.match(t, /là où tu as pris ce message/);
 });
 test("collée dans la baguette ou chez Pépite, la réponse trouve quand même son chemin", async () => {
   await import("../app/js/ecrans/baguette.js"); await import("../app/js/ecrans/chat.js"); globalThis.getComputedStyle ??= () => ({ maxHeight: "200px" }); const attendre = async () => { for (let i = 0; i < 40 && U.nav.page !== "importer"; i++) await new Promise((ok) => setTimeout(ok, 10)); };
-  for (const geste of ["bag-colle", "chat-frappe"]) { monde("riche", "patrimoine"); E().abo = { actif: true, formule: "mensuel" }; U.nav.page = "mois"; U.nav.p = {}; U.faire(geste, {}, { value: DCA.replaceAll("`", ""), style: {}, scrollHeight: 40, closest: () => null, querySelector: () => null }); await attendre(); assert.equal(U.nav.page, "importer", geste); assert.match(importer(), /Fonds Climat/); }
+  for (const geste of ["ia-colle", "chat-frappe"]) { monde("riche", "patrimoine"); E().abo = { actif: true, formule: "mensuel" }; U.nav.page = "mois"; U.nav.p = {}; U.faire(geste, {}, { value: DCA.replaceAll("`", ""), style: {}, scrollHeight: 40, closest: () => null, querySelector: () => null }); await attendre(); assert.equal(U.nav.page, "importer", geste); assert.match(importer(), /Fonds Climat/); }
 });
 test("une réponse qui ne parle que de placements ne demande aucun mois, et sa monnaie n’est pas demandée", async () => {
   const { collee, baguette } = await import("../app/js/ecrans/baguette.js"); monde("riche", "patrimoine"); E().abo = { actif: true, formule: "mensuel" }; assert.equal(collee("MON CAP\nPLACEMENT | nom=Fonds Climat | type=fonds | compte=Compte-titres | valeur=300 | courtier=Courtier Deux\nFIN", "", "patrimoine"), true);

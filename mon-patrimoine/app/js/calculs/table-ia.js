@@ -4,6 +4,7 @@
 // lireTable(texte) -> { quoi: "dca" | "releve" | null, rangs: [entetes, ...lignes], coupe } ou null si ce n'est pas un tableau.
 // parCompte(table) -> [{ compte, csv, n, solde, date }] : les lignes d'un relevé, un tableau par compte, prêtes pour la lecture des relevés. solde (centimes) et date : la ligne « SOLDE DU COMPTE », ou null si son IA ne le connaît pas.
 import { decaler } from "./budget.js";
+import { pourLaDirecte } from "./demande-ia.js";
 import { iso, montant, morceaux } from "./lecture/nombres.js";
 
 const plat = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), propre = (s) => String(s ?? "").replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
@@ -31,13 +32,12 @@ const AIDE = {
   releve: ["« Date » : AAAA-MM-JJ.", "« Montant » : en euros, avec une virgule pour les centimes. Une dépense s’écrit avec un signe moins, une rentrée sans signe.", "« SOLDE DU COMPTE » : avec un signe moins seulement si le compte est à découvert."],
 };
 // groupes : [{ nom, supports }], ses portefeuilles et ce qu'il y a déjà dedans.
-export function demande(quoi, { jour, noms = [], groupes = [], periode: v = "mois" }) {
+export function demande(quoi, { jour, noms = [], groupes = [], periode: v = "mois", direct = null, seul = null }) {
   const N = groupes.length ? groupes.slice(0, 40).map((g) => `${propre(g.nom)} : ${[...new Set(g.supports.map(propre).filter(Boolean))].slice(0, 60).join(" ; ")}`) : [...new Set(noms.map(propre).filter(Boolean))].slice(0, 60);
   return `Aide-moi à remplir Mon Cap, le site où je suis ${quoi === "dca" ? "mon patrimoine" : "mon budget"}. Nous sommes le ${jour}.
 
 TA MISSION
-${MISSION[quoi](periode(v, jour))}
-Cherche dans tout ce que tu sais déjà de moi : nos conversations, ta mémoire, les documents que je t’ai donnés, les services que je t’ai connectés.
+${direct ? `Range ce que je te dis sur ${quoi === "dca" ? "mes versements réguliers, portefeuille par portefeuille" : "mes opérations"}, dans le format demandé plus bas.` : `${MISSION[quoi](periode(v, jour))}\nCherche dans tout ce que tu sais déjà de moi : nos conversations, ta mémoire, les documents que je t’ai donnés, les services que je t’ai connectés.`}${seul ? `\nParle seulement de ce portefeuille : « ${propre(seul)} ».` : ""}
 
 TES RÈGLES
 ${[...REGLES[quoi], "N’écris jamais un mot de passe, un code, un numéro de carte ou un IBAN, même si tu les connais."].map((r, i) => `${i + 1}. ${r}`).join("\n")}
@@ -54,7 +54,13 @@ FIN
 
 ${AIDE[quoi].map((x) => `- ${x}`).join("\n")}
 
-Après le bloc, écris seulement : « Copie ce bloc et colle-le dans Mon Cap, là où tu as pris ce message. »`;
+${direct ? pourLaDirecte(direct) : "Après le bloc, écris seulement : « Copie ce bloc et colle-le dans Mon Cap, là où tu as pris ce message. »"}`;
+}
+// Le DCA glissé dans la grande réponse, une ligne « DCA | nom=… | montant=… » par support : le même tableau que la réponse au message du DCA.
+const CLES = [["nom"], ["montant"], ["frequence"], ["compte", "enveloppe"], ["etablissement", "courtier", "plateforme"], ["isin"], ["personne", "titulaire"]];
+export function dcaDedans(texte) {
+  const R = []; for (const l of String(texte ?? "").split(/\r?\n/)) { const s = l.replace(/\*\*|`/g, "").replace(/^\s*(?:[-*•>]\s+|\d{1,3}[.)]\s+)*\|?\s*/, ""); if (!/^dca\s*\|.*=/i.test(s)) continue; const V = new Map(s.split("|").slice(1).map((c) => { const i = c.indexOf("="); return i < 0 ? ["", ""] : [plat(c.slice(0, i)), c.slice(i + 1).trim()]; })), r = CLES.map((K) => K.map((k) => V.get(k)).find(Boolean) || ""); if (r[0] && !/^support exemple/.test(plat(r[0]))) R.push(r); }
+  return R.length ? { quoi: "dca", sorte: "dca", rangs: [couper(ENTETES.dca), ...R], coupe: false } : null;
 }
 // Le message recollé avec la réponse à la suite : seule la suite compte. Recollé seul, il ne reste rien à lire.
 const BOUT = "là où tu as pris ce message", sansDemande = (T) => { const i = T.search(/LE FORMAT DE TA RÉPONSE/), j = i < 0 ? -1 : T.indexOf(BOUT, i); return i < 0 ? T : j < 0 ? "" : T.slice(j + BOUT.length); };

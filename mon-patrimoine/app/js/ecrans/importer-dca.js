@@ -7,6 +7,7 @@ import { h, ico, eur, agir, bouton, aller, rendre, dire, vibrer, pluie, pluriel,
 import { parle } from "../pepite.js";
 import { nomLieu } from "../calculs/lieux-dca.js";
 import { RISQUE } from "./dca-tuto.js";
+import { garder } from "../services/versions.js";
 
 const P = { lignes: [], reste: [], retirer: new Set(), sans: false };
 export const viderDca = () => { P.lignes = []; P.reste = []; P.retirer = new Set(); P.sans = false; };
@@ -57,6 +58,6 @@ agir({
   "dcai-garder": (d) => { if (P.retirer.has(d.v)) P.retirer.delete(d.v); else P.retirer.add(d.v); vibrer(6); rendre(); },
   "dcai-ok": (d, el) => {
     if (P.lignes.some(manque) || (!choisies().length && !P.retirer.size)) return secouer(el); const r = photo(), base = depart();
-    maj(() => { M().plan = ecrire(base, choisies(), { id, retirer: [...P.retirer], E }); if (!M().plan.lignes.length) M().plan = null; }); viderDca(); vibrer([15, 40, 25]); pluie(20, el); aller("dca", {}, { racine: true }); dire("Ton DCA est à jour", { annuler: r });
+    maj(() => { M().plan = ecrire(base, choisies(), { id, retirer: [...P.retirer], E }); if (!M().plan.lignes.length) M().plan = null; }); const revient = garder(r, { quoi: "DCA mis à jour", cle: M().cle }); viderDca(); vibrer([15, 40, 25]); pluie(20, el); aller("dca", {}, { racine: true }); dire("Ton DCA est à jour", { annuler: revient });
   },
 });

@@ -1,3 +1,5 @@
+import { baguetteDe } from "./avec-ia.js";
+import { SECTIONS } from "../calculs/sections-ia.js";
 import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe } from "../etat.js";
 import { comptesDuJour } from "../calculs/possede.js";
 import { compteDepuis, jourReel, passeLundi, manquePour, pagesDe, pageDe, dansPage, manqueSur, somme, depense, depenseVue, prevuVu, partsVues, poserBudget, luAuMois, mettrePartMois, partagerMois, finDeMoisSeule, estPassee, marquer, dejaComptee, chargesEnRetard, rangerRetards, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, partager as partFixe, recevoirPartie, recevoirTout, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes, soldeNote, virementsVus, dejaDedans } from "../calculs/budget.js";
@@ -136,7 +138,7 @@ export function surprise(l, x, m = M()) {
 export function etape() {
   const m = M(), e = pageDe(nav.p.v), i = INFO[e], L = pagesDe(parcours()), manque = manqueSur(e, m), ok = estOk(e, m) || S.valide;
   return `<section class="page-etape" data-k="etape-${e}"><nav class="fil" aria-label="Les étapes du mois">${L.map((x) => `<button class="${estOk(x, m) ? "ok" : ""} ${x === e ? "ici" : ""}" data-k="fil-${x}" data-a="etape-voir" data-v="${x}"${x === e ? ' aria-current="step"' : ""} aria-label="${INFO[x].nom}${estOk(x, m) ? ", validé" : ""}"><i></i><span>${INFO[x].court}</span></button>`).join("")}</nav>
-  <div class="titre-etape">${pastille(i.icone, i.teinte, 52)}<div><small>Étape ${L.indexOf(e) + 1} sur ${L.length} · ${moisNom(m.cle)}</small><h1>${i.nom}</h1></div></div>
+  <div class="titre-etape">${pastille(i.icone, i.teinte, 52)}<div><small>Étape ${L.indexOf(e) + 1} sur ${L.length} · ${moisNom(m.cle)}</small><h1>${i.nom}</h1></div>${SECTIONS[e] ? baguetteDe(e) : ""}</div>
   ${parle(bulle(m, e))}
   ${reprendreBandeau(m, ["comptes", "charges"].includes(e) ? e : "rien")}${{ comptes: (x) => comptes(x) + rentrees(x), charges, depenses, matelas }[e](m)}
   <div class="collant"><button class="btn large valide ${ok ? "ok" : manque ? "" : "pret"}" data-a="valider-etape" data-v="${e}">${ico(manque ? "pencil" : "check", 22)}<span>${ok ? "OK, tout est renseigné" : manque || "Je valide cette étape"}</span></button></div></section>`;

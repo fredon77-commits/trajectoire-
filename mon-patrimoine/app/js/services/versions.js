@@ -17,7 +17,7 @@ const suivre = (f, v, la) => () => { const g = f(); if (typeof g !== "function")
 
 function lignes(avant, apres, base) {
   const L = [], voir = (l, cle, A, P) => { const vieux = new Map((A || []).map((x) => [x.id, x])); for (const x of P || []) { const y = vieux.get(x.id); if (!y || !memeChose(y, x)) L.push({ l, cle, id: x.id, neuf: !y, ...(l === "comptes" && y && y.solde == null && x.solde != null ? { vide: true } : {}) }); } };
-  for (const cle of Object.keys(apres.mois || {}).sort()) { const a = avant.mois?.[cle], p = apres.mois[cle]; if (memeChose(a, p)) continue; if (!a && Object.keys(avant.mois || {}).length) { L.push({ l: "mois", cle, id: cle, neuf: true }); if (base?.cle !== cle) continue; } const av = a || (base?.cle === cle ? base : null); for (const l of ["comptes", "revenus", "charges", "depenses"]) voir(l, cle, av?.[l], p[l]); if (av && p.matelas != null && p.matelas !== av.matelas) L.push({ l: "matelas", cle, id: "matelas", neuf: av.matelas == null }); }
+  for (const cle of Object.keys(apres.mois || {}).sort()) { const a = avant.mois?.[cle], p = apres.mois[cle]; if (memeChose(a, p)) continue; if (!a && Object.keys(avant.mois || {}).length) { L.push({ l: "mois", cle, id: cle, neuf: true }); if (base?.cle !== cle) continue; } const av = a || (base?.cle === cle ? base : null); for (const l of ["comptes", "revenus", "charges", "depenses"]) voir(l, cle, av?.[l], p[l]); if (av && p.matelas != null && p.matelas !== av.matelas) L.push({ l: "matelas", cle, id: "matelas", neuf: av.matelas == null }); if (av && p.plan && !memeChose(av.plan, p.plan)) L.push({ l: "plan", cle, id: "plan", neuf: !av.plan }); }
   voir("actifs", null, avant.actifs, apres.actifs); return L;
 }
 export function garder(retour, { quoi, cle = null, base = null }) {

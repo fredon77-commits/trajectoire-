@@ -1,51 +1,143 @@
-// « Avec mon IA », à côté de chaque import : la personne copie un message, le donne à l'IA qui la connaît, et colle la réponse. Elle passe ensuite par le même résumé à valider qu'un document.
-// Rien ne part d'ici tout seul, et rien n'est écrit avant sa validation.
-import { E, M, auj, parcours, auChangement } from "../etat.js";
-import { h, ico, agir, aller, bouton, dire, feuille, fermer, ouvrir, rendre, secouer, vibrer } from "../ui.js";
-import { demande, estDemande, lireTable, PERIODES } from "../calculs/table-ia.js";
+// La baguette, partout : dans une section du site, la personne la remplit avec son IA. Deux voies, toujours les mêmes.
+//   tout de suite : l'IA connectée (services/ia.js) range ce qu'elle dit, ou pose ses questions. Rien ne part avant qu'elle touche le bouton.
+//   copier        : le même message, à coller dans n'importe quelle IA, et sa réponse à recoller ici.
+// La réponse passe ensuite par le même résumé à valider qu'un document. Une simulation, elle, se remplit directement : ce n'est qu'un essai.
+import { E, M, auj, maj, parcours, auChangement } from "../etat.js";
+import { h, ico, agir, aller, bouton, dire, feuille, fermer, nav, ouvrir, rendre, secouer, vibrer, faire } from "../ui.js";
+import { demande, estDemande, lireTable, dcaDedans, PERIODES } from "../calculs/table-ia.js";
 import { estMessage, estReponse } from "../calculs/reponse-ia.js";
-import { message, nomCompte } from "../calculs/demande-ia.js";
+import { manques, message, messageDirect, nomCompte, nomsNotes } from "../calculs/demande-ia.js";
+import { SECTIONS, demanderCases, lireCases, lireQuestions, nomsArrives, pseudos } from "../calculs/sections-ia.js";
 import { planRepris } from "../calculs/budget.js";
 import { lieux } from "../calculs/lieux-dca.js";
+import { ENVELOPPES } from "../contenu/classes.js";
 import { copierVite } from "../services/fichiers.js";
+import { masquer } from "../services/moderation.js";
+import * as IA from "../services/ia.js";
+import * as Dictee from "../services/dictee.js";
+import { pepite } from "../pepite.js";
 import { importPermis, recevoirTable } from "./importer.js";
-import { collee } from "./baguette.js";
+import { collee, moisVise } from "./baguette.js";
+import { remplirCases } from "./simuler.js";
 
-export const boutonIA = (quoi, cl = "") => `<button class="${cl}" data-a="ia-prompt" data-v="${quoi}">${ico("sparkles", 20)}<span>Avec mon IA</span></button>`;
+export const boutonIA = (quoi, cl = "", cadre = "") => `<button class="${cl}" data-a="ia-prompt" data-v="${quoi}"${cadre ? ` data-c="${h(cadre)}"` : ""}>${ico("wand-sparkles", 20)}<span>Avec mon IA</span></button>`;
+/** La petite baguette d'une section : dorée, à côté de son titre. cadre : un seul portefeuille, { cle, nom, enveloppe, plateforme, ids }. */
+const CADRES = new Map(); export const baguetteDe = (quoi, { cadre = null, nom = "Remplir" } = {}) => { if (cadre) CADRES.set(cadre.cle, cadre); return `<button class="bag-ici ${nom ? "" : "seule"}" data-k="bag-ici-${quoi}" data-a="ia-prompt" data-v="${quoi}"${cadre ? ` data-c="${h(cadre.cle)}"` : ""} aria-label="Remplir avec mon IA : ${h(cadre?.nom || SECTIONS[quoi].titre)}">${ico("wand-sparkles", 18)}${nom ? `<span>${nom}</span>` : ""}</button>`; };
 
-const SUJETS = {
-  dca: { titre: "Mon DCA, avec mon IA", quoi: "tes portefeuilles : chaque support, son montant et son compte", debut: "MON CAP DCA…" },
-  releve: { titre: "Mes dépenses, avec mon IA", quoi: "tes opérations, une par une, avec leur date et leur montant", debut: "MON CAP RELEVÉ…" },
-  portefeuille: { titre: "Mes placements, avec mon IA", quoi: "tes placements, tes biens et tes crédits, un par un", debut: "MON CAP…" },
-};
-let I = {}; const remettre = (quoi = "releve") => { I = { quoi, periode: "mois", copie: false, colle: "" }; }; remettre(); auChangement(() => remettre());
+const DEBUT = (S) => (S.table === "dca" ? "MON CAP DCA…" : S.table === "releve" ? "MON CAP RELEVÉ…" : S.outil ? "MON CAP SIMULATION…" : "MON CAP…");
+let I = {}; const remettre = (quoi = "releve", cadre = null) => { I.stop?.abort(); I = { quoi, cadre, periode: "mois", copie: false, coller: false, colle: "", mots: "", phase: "", vus: [], Q: [], R: {}, dits: [], stop: null, ecoute: false }; }; remettre(); auChangement(() => remettre());
+const S = () => SECTIONS[I.quoi], directe = () => IA.accordee() && IA.remplit(), page = () => nav.page === "baguette" && !nav.feuilles.some((f) => !f.sort && f.cle === "avec-ia");
 const comptes = () => (M()?.comptes || []).map((c) => ({ id: c.id, nom: c.nom, dit: nomCompte(E, c) }));
-const portefeuilles = () => lieux(M()?.plan || planRepris(E.mois, M()?.cle), E.actifs, E.personnes[0]?.id || "").filter((g) => g.cle !== "dette").map((g) => ({ nom: [g.nom, E.personnes.length > 1 && E.personnes.find((p) => p.id === g.qui)?.nom].filter(Boolean).join(", "), supports: [...g.lignes, ...g.garde, ...g.miens].map((l) => l.nom) }));
-const texte = () => (I.quoi === "portefeuille" ? message(E, M(), parcours(), auj(), { placements: true }) : demande(I.quoi, { jour: auj(), periode: I.periode, noms: I.quoi === "dca" ? [] : comptes().map((c) => c.dit), groupes: I.quoi === "dca" ? portefeuilles() : [] }));
+const portefeuilles = () => lieux(M()?.plan || planRepris(E.mois, M()?.cle), E.actifs, E.personnes[0]?.id || "").filter((g) => g.cle !== "dette").map((g) => ({ cle: g.cle, nom: [g.nom, E.personnes.length > 1 && E.personnes.find((p) => p.id === g.qui)?.nom].filter(Boolean).join(", "), supports: [...g.lignes, ...g.garde, ...g.miens].map((l) => l.nom) }));
+// Une section du mois vise le mois affiché ; la grande baguette, celui qui y est choisi.
+const mois = () => (page() ? moisVise() : M());
+function texte() {
+  const x = S(), cadre = I.cadre; if (x.outil) return demanderCases(I.quoi, { jour: auj() });
+  if (x.table) { const G = x.table === "dca" ? portefeuilles().filter((g) => !cadre?.cle || g.cle === cadre.cle) : []; return demande(x.table, { jour: auj(), periode: I.periode, noms: x.table === "dca" ? [] : comptes().map((c) => c.dit), groupes: G, seul: cadre?.nom }); }
+  return message(E, mois(), parcours(), auj(), { zones: x.zones, cadre, dca: x.dca && parcours() === "patrimoine" ? portefeuilles() : null });
+}
+// Le même, pour l'IA connectée : ce que la personne vient de dire et, si sa case est cochée, les noms de la section. Un prénom du foyer n'y est jamais, un numéro de carte non plus.
+function texteDirect() {
+  const x = S(), cadre = I.cadre, { cacher } = pseudos(E.personnes), net = (t) => masquer(cacher(t)), noms = IA.montreNoms(), direct = { mots: net(I.mots), dits: I.dits.map((d) => ({ q: net(d.q), r: net(d.r) })) }, groupes = () => (noms ? portefeuilles().filter((g) => !cadre?.cle || g.cle === cadre.cle).map((g) => ({ nom: net(g.nom), supports: g.supports.map(net) })) : []);
+  if (x.outil) return demanderCases(I.quoi, { jour: auj(), direct }); if (x.table) return demande(x.table, { jour: auj(), periode: I.periode, noms: x.table === "releve" && noms ? comptes().map((c) => net(c.dit)) : [], groupes: x.table === "dca" ? groupes() : [], seul: noms && cadre ? net(cadre.nom) : null, direct });
+  const m = mois(); return messageDirect(m, parcours(), auj(), { zones: x.zones, cadre: cadre && { dit: noms ? net(cadre.dit) : "un de mes portefeuilles" }, dca: x.dca && parcours() === "patrimoine" ? groupes() : null, noms: noms ? nomsNotes(E, m, { zones: x.zones, cadre }).map(net) : [], ...direct });
+}
 
-const vue = () => { const X = SUJETS[I.quoi]; return feuille(X.titre, `<p class="doux">Claude, ChatGPT, Gemini… Si une IA te connaît, elle retrouve ${X.quoi}. Je range, et tu vérifies.</p>
-  ${I.quoi === "releve" ? `<div><p class="et">Quelle période ?</p><div class="puces" role="group" aria-label="La période">${PERIODES.map(([v, t]) => `<button class="puce ${I.periode === v ? "on" : ""}" aria-pressed="${I.periode === v}" data-a="ia-periode" data-v="${v}">${t}</button>`).join("")}</div></div>` : ""}
-  <ol class="bag-pas"><li><b>Copie mon message</b>${bouton(I.copie ? "Message copié" : "Copier le message", "ia-copier", { icone: I.copie ? "check" : "copy", cl: I.copie ? "creux" : "plein" })}<small>Il contient les noms que tu as notés, jamais tes montants.</small></li>
-  <li><b>Colle-le dans ton IA</b><small>Elle te répond par un bloc à copier. S’il lui manque quelque chose, elle te le demande.</small></li>
-  <li><b>Colle sa réponse ici</b><textarea class="saisie" rows="4" data-i="ia-colle" placeholder="${X.debut}" aria-label="La réponse de ton IA" autocomplete="off" spellcheck="false">${h(I.colle)}</textarea>${bouton("Lire la réponse", "ia-lire", { icone: "sparkles", cl: I.colle.trim() ? "plein" : "creux" })}</li></ol>
-  <p class="aide">${ico("lock", 16)} <span>C’est toi qui copies et qui colles. Rien n’est rempli avant ta validation.</span></p>`); };
+// --- les questions que je peux poser tout de suite, sans attendre personne ------------------------------------------------
+const PREMIERES = {
+  credit: [["Combien veux-tu emprunter ? Ou le prix, et ton apport", []], ["Sur combien d’années ?", ["15 ans", "20 ans", "25 ans"]]],
+  objectif: [["Quelle somme vises-tu ?", []], ["Dans combien d’années ?", ["5 ans", "10 ans", "20 ans"]], ["Combien peux-tu verser par mois ?", []]],
+  projection: [["Combien as-tu au départ ?", ["Rien encore"]], ["Combien verses-tu par mois ?", []], ["Pendant combien d’années ?", ["10 ans", "20 ans", "30 ans"]]],
+  revenu: [["Combien verses-tu par mois en attendant ?", []], ["Quand veux-tu commencer à te verser un revenu ?", ["Dans 10 ans", "Dans 15 ans", "Dans 20 ans"]], ["Combien veux-tu te verser par mois ?", []]],
+  retrait: [["Quel capital as-tu ?", []], ["Combien veux-tu retirer par mois ?", []]],
+  bouclier: [["Combien as-tu mis au départ ?", []], ["Combien tes ventes t’ont-elles rendu ?", []]],
+  dca: [["Quels supports reçoivent un versement, et combien chacun ?", []], ["Dans quel portefeuille, et chez qui ?", []]],
+  releve: [["Quelles dépenses veux-tu noter, et quel jour ?", []]],
+};
+const MANQUE = { solde: "combien dessus", montant: "combien", jour: "quel jour du mois", reste: "combien reste à payer", mensualite: "combien par mois", taux: "quel taux", etablissement: "chez qui", quantite: "combien de parts", valeur: "combien ça vaut", prix_achat: "payé combien", compte: "dans quel compte", isin: "quel code ISIN" };
+const GENERALES = { comptes: "Quels comptes courants as-tu, et combien sur chacun ?", revenus: "Qu’est-ce qui rentre, combien, et quel jour du mois ?", charges: "Qu’est-ce qui part tout seul chaque mois, combien, et quel jour ?", depenses: "Combien prévois-tu dans le mois pour les courses, l’essence, les sorties… ?", placements: "Quels placements as-tu, combien sur chacun, et chez qui ?", dettes: "Un crédit en cours ? Combien reste-t-il à payer ?" };
+// Une question porte le nom d'une ligne seulement si la personne accepte de montrer ses noms : la question part avec sa réponse.
+function premieres() {
+  if (PREMIERES[I.quoi]) return PREMIERES[I.quoi].map(([q, choix]) => ({ q, choix })); const G = (S().zones || []).filter((z) => GENERALES[z]).map((z) => ({ q: GENERALES[z], choix: [] })).slice(0, 4); if (!IA.montreNoms()) return G; const Z = S().zones || [], L = manques(E, mois(), parcours(), auj()).filter((x) => Z.includes(x.zone) && (!I.cadre?.ids || I.cadre.ids.has(x.id))).slice(0, 3);
+  const Q = L.map((x) => ({ q: `« ${x.nom} » : ${x.quoi.slice(0, 3).map((y) => MANQUE[y] || y).join(", et ")} ?`, choix: [] })); return Q.length ? [...Q, { q: "Autre chose à ajouter, ou à changer ?", choix: [] }] : G;
+}
 
+// --- l'écran -----------------------------------------------------------------------------------------------------------------
+const micro = () => (Dictee.possible() ? `<button type="button" class="ia-micro ${Dictee.visible() ? "ecoute" : ""}" data-a="ia-dicter" aria-label="${Dictee.visible() ? "J’ai fini de parler" : "Dicter"}">${ico(Dictee.visible() ? "square" : "mic", 20)}</button>` : "");
+const voie = (a, icone, titre, dit, or = false) => `<button class="ia-voie ${or ? "or" : ""}" data-k="voie-${a}" data-a="${a}"><span class="${or ? "bag-or" : "ia-rond"}" aria-hidden="true">${ico(icone, or ? 26 : 22)}</span><span><b>${titre}</b><small>${dit}</small></span>${ico("chevron-right", 20)}</button>`;
+const recoller = () => `<div class="ia-coller" data-k="ia-coller"><b>Colle sa réponse ici</b><textarea class="saisie" rows="4" data-i="ia-colle" placeholder="${DEBUT(S())}" aria-label="La réponse de ton IA" autocomplete="off" spellcheck="false">${h(I.colle)}</textarea>${bouton("Lire la réponse", "ia-lire", { icone: "sparkles", cl: I.colle.trim() ? "plein" : "creux" })}</div>`;
+function depart() {
+  const oui = directe(), nom = h(IA.nom());
+  return `${I.quoi === "releve" ? `<div><p class="et">Quelle période ?</p><div class="puces" role="group" aria-label="La période">${PERIODES.map(([v, t]) => `<button class="puce ${I.periode === v ? "on" : ""}" aria-pressed="${I.periode === v}" data-a="ia-periode" data-v="${v}">${t}</button>`).join("")}</div></div>` : ""}
+  ${oui ? `<label class="ia-mots"><span class="et">Dis ce que tu sais, en vrac <small>facultatif</small></span><span class="ia-champ"><textarea class="saisie" rows="2" data-i="ia-mots" maxlength="1500" autocomplete="off" placeholder="${h(S().ex)}" aria-label="Ce que tu sais">${h(I.mots)}</textarea>${micro()}</span></label>` : ""}
+  <div class="ia-voies">${oui ? voie("ia-direct", "wand-sparkles", "Remplir tout de suite", `${nom} est connecté. Il range, ou te pose ses questions`, true) : IA.remplit() ? voie("ia-direct", "plug", "Connecter mon IA", `Avec ${nom}, la baguette remplit toute seule`, true) : ""}
+  ${voie("ia-copier", I.copie ? "check" : "copy", I.copie ? "Message copié" : "Copier le message", I.copie ? "Colle-le dans ton IA, puis rapporte sa réponse ici" : `Pour ${oui || IA.remplit() ? "une autre IA" : "ton IA"} : ChatGPT, Gemini, Claude…`)}</div>
+  ${I.copie || I.coller ? recoller() : `<button class="lien" data-a="ia-coller">J’ai déjà une réponse à coller</button>`}
+  <p class="aide">${ico("lock", 16)} <span>${oui ? `Partent chez ${nom} : ce que tu écris ici${S().outil ? "" : IA.montreNoms() ? ", et les noms notés dans cette partie, sans leurs montants" : ". Les noms déjà notés restent ici"}.` : S().outil ? "Le message ne contient rien de toi." : "Le message contient les noms que tu as notés, jamais tes montants."} ${S().outil ? "Seule ta simulation se remplit." : "Rien n’est rempli avant ta validation."}</span></p>${oui && !S().outil && IA.nomsPermis() && !IA.montreNoms() ? `<button class="lien" data-a="ia-montrer">Lui montrer aussi les noms, pour éviter les doublons</button>` : ""}`;
+}
+const titreDe = () => (I.cadre?.nom ? h(I.cadre.nom) : S().titre), pense = () => `<div class="ia-pense" role="status"><span class="bag-rond">${pepite({ t: 92, humeur: "pense" })}<i>${ico("wand-sparkles", 38)}</i></span><b>${h(IA.nom())} remplit${S().outil || I.cadre ? "" : ` ${h(S().titre[0].toLowerCase() + S().titre.slice(1))}`}…</b><div class="ia-vus" aria-live="polite">${I.vus.slice(-8).map((n, i) => `<span data-k="vu-${i}-${h(n)}">${ico("check", 15)}${h(n)}</span>`).join("")}</div>${bouton("Arrêter", "ia-arret", { cl: "creux", icone: "x", large: false })}</div>`;
+const questions = () => `<div class="ia-q">${I.Q.map((x, i) => `<div data-k="q-${I.dits.length}-${i}"><b>${h(x.q)}</b>${x.choix.length ? `<div class="puces">${x.choix.map((c) => `<button class="puce ${I.R[i] === c ? "on" : ""}" aria-pressed="${I.R[i] === c}" data-a="ia-choix" data-v="${i}" data-o="${h(c)}">${h(c)}</button>`).join("")}</div>` : ""}<input class="saisie" data-i="ia-rep" data-v="${i}" maxlength="300" autocomplete="off" enterkeyhint="${i < I.Q.length - 1 ? "next" : "done"}" placeholder="${x.choix.length ? "Ou écris ta réponse" : "Ta réponse"}" aria-label="${h(x.q)}" value="${h(x.choix.includes(I.R[i]) ? "" : I.R[i] || "")}"></div>`).join("")}
+  ${bouton("Remplir avec mes réponses", "ia-repondre", { icone: "wand-sparkles", off: !Object.values(I.R).some((r) => r?.trim()) })}<button class="lien" data-a="ia-debut">Revenir</button></div>`;
+/** Ce que la baguette montre pour cette section : les deux voies, l'attente, ou les questions. */
+export const voies = () => ({ pense, questions }[I.phase] || depart)();
+/** La grande baguette change de section : ce qui est écrit reste, ce qui est copié repart. */
+export function viser(quoi) { if (I.quoi === quoi && !I.cadre) return; const { mots, colle, coller } = I; remettre(quoi); Object.assign(I, { mots, colle, coller }); }
+const vue = () => feuille(I.phase === "questions" ? "Quelques questions" : `${titreDe()}, avec mon IA`, `${I.phase ? "" : `<p class="doux">${S().outil ? `Dis ton projet, ou laisse-toi guider : les cases se remplissent toutes seules.` : `Une IA te connaît, ou tu lui dis ? Elle retrouve ${S().quoi}. Je range, et tu vérifies.`}</p>`}${voies()}`);
+
+// --- la réponse --------------------------------------------------------------------------------------------------------------
 /** Une réponse collée, ici ou dans la baguette. Faux si ce n'est pas un tableau que je sais lire. */
-export async function recevoirIA(t, quoi = null) {
-  const T = lireTable(t); if (!T || T.rangs.length < 2 || (!T.quoi && !quoi)) return false; const sorte = T.quoi || (quoi === "dca" ? "dca" : T.sorte);
-  if (sorte === "dca" && parcours() !== "patrimoine") return false; if (!importPermis()) { fermer("avec-ia"); aller("abonnement", { suite: "importer", quoi: sorte }); return true; }
-  const lu = await recevoirTable({ ...T, sorte }, comptes()); if (lu) { fermer("avec-ia"); vibrer(12); } return lu;
+export async function recevoirIA(t, quoi = null, cadre = null) {
+  const T = lireTable(t); if (!T || T.rangs.length < 2 || (!T.quoi && (!quoi || estReponse(t)))) return false; const sorte = T.quoi || (quoi === "dca" ? "dca" : T.sorte); if (sorte === "dca" && cadre) situer(T.rangs, cadre);
+  return recevoirRangs({ ...T, sorte });
+}
+export async function recevoirRangs(T) {
+  if (T.sorte === "dca" && parcours() !== "patrimoine") return false; if (!importPermis()) { fermer("avec-ia"); aller("abonnement", { suite: "importer", quoi: T.sorte }); return true; }
+  const lu = await recevoirTable(T, comptes()); if (lu) { fermer("avec-ia"); vibrer(12); } return lu;
+}
+const patri = () => ["patrimoine", "portefeuille"].includes(I.quoi), envNom = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "";
+// Une ligne lue pour un portefeuille ouvert, sans dire où elle est : elle est dans celui-là. Le site le sait, l'IA n'a pas à l'apprendre.
+function situer(R, c) { const T = R[0].map((x) => String(x).toLowerCase()), a = T.findIndex((x) => /^compte/.test(x)), b = T.findIndex((x) => /^(?:courtier|etablissement)/.test(x)); for (const r of R.slice(1)) { if (r[a] || r[b]) continue; if (a >= 0) r[a] = envNom(c.enveloppe); if (b >= 0) r[b] = c.plateforme || ""; } }
+const situerLignes = (t, c) => t.split("\n").map((l) => (/^[\s>*`]*PLACEMENT\s*\|/i.test(l) && !/\|\s*(?:compte|etablissement)\s*=\s*[^|\s]/i.test(l) ? `${l.trimEnd()} | compte=${envNom(c.enveloppe)} | etablissement=${c.plateforme || ""}` : l)).join("\n");
+/** Vrai si la réponse a trouvé sa place. */
+async function ranger(t, dit = false) {
+  const { quoi, cadre } = I, ici = page(); if (cadre && patri()) t = situerLignes(t, cadre);
+  if (S().outil) { const L = lireCases(quoi, t); if (!L?.cases.length) return false; const n = remplirCases(quoi, L.cases); if (!n) return false; remettre(quoi); fermer("avec-ia"); return true; }
+  if (await recevoirIA(t, S().table ? quoi : null, cadre)) { remettre(quoi); return true; }
+  // La réponse au message de la baguette se range aussi, peu importe où elle est collée. Une section du mois remplit le mois affiché.
+  if (estReponse(t) || dcaDedans(t)) { fermer("avec-ia"); if (collee(t, "", patri() ? "patrimoine" : "", ici ? null : M()?.cle, dit)) { remettre(quoi); return true; } dire("Commence d’abord ton mois, puis recolle la réponse.", { ton: "non" }); return true; }
+  return false;
 }
 async function lire(t, el) {
-  if (await recevoirIA(t, I.quoi)) return remettre(I.quoi);
-  // La réponse au message de la baguette se range aussi : peu importe où elle est collée.
-  if (estReponse(t)) { fermer("avec-ia"); if (collee(t, "", I.quoi === "portefeuille" ? "patrimoine" : "")) return remettre(I.quoi); return dire("Commence d’abord ton mois, puis recolle la réponse.", { ton: "non" }); }
+  if (!(estDemande(t) && !lireTable(t)) && await ranger(t)) return;
   secouer(el); dire(estDemande(t) || estMessage(t) ? "Ça, c’est le message pour ton IA. Colle-le chez elle, puis rapporte ici sa réponse." : t.trim() ? "Je ne reconnais pas la réponse. Copie tout le bloc, de MON CAP jusqu’à FIN." : "Colle d’abord la réponse de ton IA.", { ton: "non" });
 }
+
+// --- tout de suite, avec l'IA connectée ----------------------------------------------------------------------------------------
+const RATE = { not_granted: "Claude n’a pas eu ton accord cette fois. Touche encore, et accepte.", rate_limited: "Ton forfait Claude est au bout pour le moment. Réessaie plus tard, ou copie le message." };
+async function lancer() {
+  const moi = I, { devoiler } = pseudos(E.personnes); Object.assign(I, { phase: "pense", vus: [], stop: new AbortController() }); vibrer(12); rendre(); const taux = I.quoi === "credit" && IA.cherche() ? IA.tauxCredit().catch(() => null) : null;
+  let t = ""; try { t = devoiler(await IA.remplir(texteDirect(), { stop: moi.stop.signal, direct: (x) => { const L = nomsArrives(devoiler(x)); if (I !== moi || L.length === moi.vus.length) return; moi.vus = L; rendre(); } })); } catch (e) { if (I !== moi) return; I.phase = I.Q.length ? "questions" : ""; rendre(); if (!moi.stop.signal.aborted) dire(RATE[e?.code] || `${IA.nom()} n’a pas répondu. Touche encore, ou copie le message.`, { ton: "non" }); return; }
+  if (I !== moi) return; const Q = /(?:^|\n)[\s>*`]*MON CAP\b/i.test(t) ? [] : lireQuestions(t); if (Q.length && I.dits.length < 8) { Object.assign(I, { phase: "questions", Q, R: {} }); vibrer(8); return rendre(); }
+  if (taux && /(?:^|\n)[\s>*`]*CASE\s*\|\s*(?:montant|annees)/i.test(t) && !/(?:^|\n)[\s>*`]*CASE\s*\|\s*taux\s*\|/i.test(t)) { const x = await Promise.race([taux, new Promise((f) => setTimeout(f, 12000, null))]); if (I !== moi) return; if (x) t = t.replace(/\n[\s`]*FIN\b/i, `\nCASE | taux | ${String(x.taux).replace(".", ",")} | taux moyen, ${x.date} | ${x.url}\nFIN`); }
+  I.phase = ""; if (await ranger(t, true)) return; if (I === moi || !I.phase) rendre(); dire(`${IA.nom()} n’a rien trouvé à remplir. Dis-lui en plus, ou réponds à une question.`, { ton: "non" }); if (!moi.Q.length) { Object.assign(I, { phase: "questions", Q: premieres(), R: {} }); rendre(); }
+}
+async function dicter() {
+  vibrer(8); if (Dictee.visible()) return Dictee.arreter(); const moi = I, deja = I.mots.trim(), poser = (t) => { if (!t || I !== moi) return; I.mots = deja ? `${deja}, ${t}` : t; const z = document.querySelector('[data-i="ia-mots"]'); if (z) z.value = I.mots; }; const parole = Dictee.dicter(poser); rendre(); const { texte: t } = await parole; poser(t); rendre();
+}
 agir({
-  "ia-prompt": (d) => { const v = SUJETS[d.v] ? d.v : "releve"; if (E.parcours && !importPermis()) return aller("abonnement", { suite: "importer", quoi: v }); if (I.quoi !== v) remettre(v); vibrer(8); ouvrir("avec-ia", vue); },
+  "ia-prompt": (d) => {
+    const v = SECTIONS[d.v] ? d.v : "releve", x = SECTIONS[v]; if (!x.outil && E.parcours && !importPermis()) return aller("abonnement", { suite: "importer", quoi: v }); const cle = d.c || null, y = cle && (CADRES.get(cle) || lieux(M()?.plan || planRepris(E.mois, M()?.cle), E.actifs, E.personnes[0]?.id || "").find((z) => z.cle === cle)), g = y && { cle, nom: y.nom, dit: `mon portefeuille « ${y.nom} »`, enveloppe: y.enveloppe, plateforme: y.plateforme, ids: new Set(y.ids || []) };
+    if (I.quoi !== v || (I.cadre?.cle || null) !== cle || I.phase === "pense") remettre(v, g || null); vibrer(8); ouvrir("avec-ia", vue);
+  },
   "ia-periode": (d) => { if (I.periode === d.v) return; I.periode = d.v; I.copie = false; vibrer(8); rendre(); },
   "ia-copier": async (d, el) => { const suite = copierVite(texte()); vibrer(); if (!(await suite)) { secouer(el); return dire("Ton navigateur refuse la copie. Touche encore, ou essaie depuis un autre navigateur.", { ton: "non" }); } I.copie = true; rendre(); dire("Message copié. Colle-le dans ton IA."); },
+  "ia-coller": () => { I.coller = true; vibrer(8); rendre(); setTimeout(() => document.querySelector('[data-i="ia-colle"]')?.focus(), 60); },
   "ia-colle": (d, el) => { const avant = !!I.colle.trim(); I.colle = el.value; if (el.value.length > 40 && /^\s*FIN\s*[`\s]*$/im.test(el.value) && !estDemande(el.value)) return lire(el.value, el); if (avant !== !!I.colle.trim()) rendre(); },
-  "ia-lire": (d, el) => lire(document.querySelector('.feuille [data-i="ia-colle"]')?.value ?? I.colle, el),
+  "ia-lire": (d, el) => lire(document.querySelector('[data-i="ia-colle"]')?.value ?? I.colle, el),
+  "ia-montrer": () => { maj(() => IA.montrerNoms(true)); vibrer(8); },
+  "ia-mots": (d, el) => { if (Dictee.visible()) Dictee.arreter(); I.mots = el.value; }, "ia-dicter": dicter,
+  "ia-direct": () => { if (!directe()) return faire("ia-connecter"); if (Dictee.visible()) Dictee.arreter(); if (I.mots.trim()) return lancer(); Object.assign(I, { phase: "questions", Q: premieres(), R: {}, dits: [] }); vibrer(12); rendre(); },
+  "ia-choix": (d) => { I.R[+d.v] = I.R[+d.v] === d.o ? "" : d.o; vibrer(8); rendre(); }, "ia-rep": (d, el) => { const avant = Object.values(I.R).some((r) => r?.trim()); I.R[+d.v] = el.value; if (avant !== Object.values(I.R).some((r) => r?.trim()) || I.Q[+d.v]?.choix.length) rendre(); },
+  "ia-repondre": () => { if (!Object.values(I.R).some((r) => r?.trim())) return; I.dits = [...I.dits, ...I.Q.map((x, i) => ({ q: x.q, r: (I.R[i] || "").trim() }))].slice(-12); lancer(); },
+  "ia-arret": () => { I.stop?.abort(); I.phase = I.Q.length ? "questions" : ""; vibrer(8); rendre(); }, "ia-debut": () => { Object.assign(I, { phase: "", Q: [], R: {}, dits: [] }); rendre(); },
 });
