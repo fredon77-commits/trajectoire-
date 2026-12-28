@@ -19,6 +19,8 @@ import { pepite } from "../pepite.js";
 import { importPermis, recevoirTable } from "./importer.js";
 import { collee, moisVise } from "./baguette.js";
 import { remplirCases } from "./simuler.js";
+import { remplirChaine } from "./simuler-chaine.js";
+import { demanderChaine, estDemandeChaine, lireChaine } from "../calculs/chaine.js";
 import { cherchables, demander as demanderFrais, estDemandeFrais, lire as lireFrais } from "../calculs/frais.js";
 import { tableau as mesFrais, revoir } from "./frais.js";
 
@@ -26,7 +28,7 @@ export const boutonIA = (quoi, cl = "", cadre = "") => `<button class="${cl}" da
 /** La petite baguette d'une section : dorée, à côté de son titre. cadre : un seul portefeuille, { cle, nom, enveloppe, plateforme, ids }. */
 const CADRES = new Map(); export const baguetteDe = (quoi, { cadre = null, nom = "Remplir" } = {}) => { if (cadre) CADRES.set(cadre.cle, cadre); return `<button class="bag-ici ${nom ? "" : "seule"}" data-k="bag-ici-${quoi}" data-a="ia-prompt" data-v="${quoi}"${cadre ? ` data-c="${h(cadre.cle)}"` : ""} aria-label="Remplir avec mon IA : ${h(cadre?.nom || SECTIONS[quoi].titre)}">${ico("wand-sparkles", 18)}${nom ? `<span>${nom}</span>` : ""}</button>`; };
 
-const DEBUT = (S) => (S.table === "dca" ? "MON CAP DCA…" : S.table === "releve" ? "MON CAP RELEVÉ…" : S.outil ? "MON CAP SIMULATION…" : S.frais ? "MON CAP FRAIS…" : "MON CAP…");
+const DEBUT = (S) => (S.table === "dca" ? "MON CAP DCA…" : S.table === "releve" ? "MON CAP RELEVÉ…" : S.outil === "chaine" ? "MON CAP SCENARIO…" : S.outil ? "MON CAP SIMULATION…" : S.frais ? "MON CAP FRAIS…" : "MON CAP…");
 let I = {}; const remettre = (quoi = "releve", cadre = null) => { I.stop?.abort(); I = { quoi, cadre, periode: "mois", copie: false, coller: false, colle: "", mots: "", phase: "", vus: [], Q: [], R: {}, dits: [], stop: null, noms: null }; }; remettre(); auChangement(() => remettre());
 const S = () => SECTIONS[I.quoi], directe = () => IA.accordee() && IA.remplit(), page = () => nav.page === "baguette" && !nav.feuilles.some((f) => !f.sort && f.cle === "avec-ia");
 const comptes = () => (M()?.comptes || []).map((c) => ({ id: c.id, nom: c.nom, dit: nomCompte(E, c) }));
@@ -34,14 +36,14 @@ const portefeuilles = () => lieux(M()?.plan || planRepris(E.mois, M()?.cle), E.a
 // Une section du mois vise le mois affiché ; la grande baguette, celui qui y est choisi.
 const mois = () => (page() ? moisVise() : M());
 function texte() {
-  const x = S(), cadre = I.cadre; if (x.outil) return demanderCases(I.quoi, { jour: auj() }); if (x.frais) return demanderFrais(mesFrais(), { jour: auj() });
+  const x = S(), cadre = I.cadre; if (x.outil === "chaine") return demanderChaine({ jour: auj() }); if (x.outil) return demanderCases(I.quoi, { jour: auj() }); if (x.frais) return demanderFrais(mesFrais(), { jour: auj() });
   if (x.table) { const G = x.table === "dca" ? portefeuilles().filter((g) => !cadre?.cle || g.cle === cadre.cle) : []; return demande(x.table, { jour: auj(), periode: I.periode, noms: x.table === "dca" ? [] : comptes().map((c) => c.dit), groupes: G, seul: cadre?.nom }); }
   return message(E, mois(), parcours(), auj(), { zones: x.zones, cadre, dca: x.dca && parcours() === "patrimoine" ? portefeuilles() : null });
 }
 // Le même, pour l'IA connectée : ce que la personne vient de dire et, si sa case est cochée, les noms de la section. Un prénom du foyer n'y est jamais, un numéro de carte non plus.
 function texteDirect() {
   const x = S(), cadre = I.cadre, { cacher } = pseudos(E.personnes), net = (t) => masquer(cacher(t)), noms = IA.montreNoms(), direct = { mots: net(I.mots), dits: I.dits.map((d) => ({ q: net(d.q), r: net(d.r) })) }, groupes = () => (noms ? portefeuilles().filter((g) => !cadre?.cle || g.cle === cadre.cle).map((g) => ({ nom: net(g.nom), supports: g.supports.map(net) })) : []);
-  if (x.outil) return demanderCases(I.quoi, { jour: auj(), direct }); if (x.frais) return demanderFrais(mesFrais(), { jour: auj(), direct, noms, net }); if (x.table) return demande(x.table, { jour: auj(), periode: I.periode, noms: x.table === "releve" && noms ? comptes().map((c) => net(c.dit)) : [], groupes: x.table === "dca" ? groupes() : [], seul: noms && cadre ? net(cadre.nom) : null, direct });
+  if (x.outil === "chaine") return demanderChaine({ jour: auj(), direct }); if (x.outil) return demanderCases(I.quoi, { jour: auj(), direct }); if (x.frais) return demanderFrais(mesFrais(), { jour: auj(), direct, noms, net }); if (x.table) return demande(x.table, { jour: auj(), periode: I.periode, noms: x.table === "releve" && noms ? comptes().map((c) => net(c.dit)) : [], groupes: x.table === "dca" ? groupes() : [], seul: noms && cadre ? net(cadre.nom) : null, direct });
   const m = mois(); return messageDirect(m, parcours(), auj(), { zones: x.zones, cadre: cadre && { dit: noms ? net(cadre.dit) : "un de mes portefeuilles" }, dca: x.dca && parcours() === "patrimoine" ? groupes() : null, noms: noms ? nomsNotes(E, m, { zones: x.zones, cadre }).map(net) : [], ...direct });
 }
 
@@ -53,6 +55,7 @@ const PREMIERES = {
   revenu: [["Combien verses-tu par mois en attendant ?", []], ["Quand veux-tu commencer à te verser un revenu ?", ["Dans 10 ans", "Dans 15 ans", "Dans 20 ans"]], ["Combien veux-tu te verser par mois ?", []]],
   retrait: [["Quel capital as-tu ?", []], ["Combien veux-tu retirer par mois ?", []]],
   bouclier: [["Combien as-tu mis au départ ?", []], ["Combien tes ventes t’ont-elles rendu ?", []]],
+  chaine: [["Combien as-tu au départ ?", ["Rien encore"]], ["D’abord, quelle somme vises-tu, et combien verses-tu par mois ?", []], ["Et après, combien veux-tu te verser par mois, et pendant combien de temps ?", ["Rien, je continue à verser"]], ["Et ensuite ? Un autre objectif, une somme à sortir…", ["C’est tout"]]],
   dca: [["Quels supports reçoivent un versement, et combien chacun ?", []], ["Dans quel portefeuille, et chez qui ?", []]],
   frais: [["Quels frais connais-tu ? Le contrat ou le support, et combien par an", []]],
   releve: [["Quelles dépenses veux-tu noter, et quel jour ?", []]],
@@ -98,9 +101,11 @@ const vue = () => feuille(I.phase === "questions" ? "Quelques questions" : I.pha
 // --- la réponse --------------------------------------------------------------------------------------------------------------
 /** Des frais lus par une IA : à vérifier un par un sur la page des frais. Vrai si c'en était. */
 export function recevoirFrais(t) { const f = lireFrais(t); if (!f?.L.length || parcours() !== "patrimoine") return false; if (!importPermis()) { fermer("avec-ia"); aller("abonnement", { suite: "importer", quoi: "frais" }); return true; } fermer("avec-ia"); if (revoir(f.L)) remettre("frais"); return true; }
+/** Un scénario écrit par une IA : ses étapes se posent dans « Enchaîner », d'où qu'il soit collé. */
+export function recevoirChaine(t) { const x = lireChaine(t); if (!x || (!x.etapes.length && !Object.keys(x.depart).length) || parcours() !== "patrimoine") return false; fermer("avec-ia"); if (remplirChaine(x)) remettre("chaine"); return true; }
 /** Une réponse collée, ici ou dans la baguette. Faux si ce n'est pas un tableau que je sais lire. */
 export async function recevoirIA(t, quoi = null, cadre = null) {
-  if (recevoirFrais(t)) return true;
+  if (recevoirFrais(t) || recevoirChaine(t)) return true;
   const T = lireTable(t); if (!T || T.rangs.length < 2 || (!T.quoi && (!quoi || estReponse(t)))) return false; const sorte = T.quoi || (quoi === "dca" ? "dca" : T.sorte); if (sorte === "dca" && cadre) situer(T.rangs, cadre);
   return recevoirRangs({ ...T, sorte });
 }
@@ -115,7 +120,7 @@ const situerLignes = (t, c) => t.split("\n").map((l) => (/^[\s>*`]*PLACEMENT\s*\
 /** Vrai si la réponse a trouvé sa place. */
 async function ranger(t, dit = false) {
   const { quoi, cadre } = I, ici = page(); if (cadre && patri()) t = situerLignes(t, cadre);
-  if (lireFrais(t)) return recevoirFrais(t);
+  if (lireFrais(t)) return recevoirFrais(t); if (lireChaine(t)) return recevoirChaine(t);
   if (S().outil) { const L = lireCases(quoi, t); if (!L?.cases.length) return false; const n = remplirCases(quoi, L.cases); if (!n) return false; remettre(quoi); fermer("avec-ia"); return true; }
   if (await recevoirIA(t, S().table ? quoi : null, cadre)) { remettre(quoi); return true; }
   // La réponse au message de la baguette se range aussi, peu importe où elle est collée. Une section du mois remplit le mois affiché.
@@ -124,7 +129,7 @@ async function ranger(t, dit = false) {
 }
 async function lire(t, el) {
   if (!(estDemande(t) && !lireTable(t)) && await ranger(t)) return;
-  secouer(el); dire(estDemande(t) || estMessage(t) || estDemandeFrais(t) ? "Ça, c’est le message pour ton IA. Colle-le chez elle, puis rapporte ici sa réponse." : t.trim() ? "Je ne reconnais pas la réponse. Copie tout le bloc, de MON CAP jusqu’à FIN." : "Colle d’abord la réponse de ton IA.", { ton: "non" });
+  secouer(el); dire(estDemande(t) || estMessage(t) || estDemandeFrais(t) || estDemandeChaine(t) ? "Ça, c’est le message pour ton IA. Colle-le chez elle, puis rapporte ici sa réponse." : t.trim() ? "Je ne reconnais pas la réponse. Copie tout le bloc, de MON CAP jusqu’à FIN." : "Colle d’abord la réponse de ton IA.", { ton: "non" });
 }
 
 // --- tout de suite, avec l'IA connectée ----------------------------------------------------------------------------------------

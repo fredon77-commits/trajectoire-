@@ -1,4 +1,4 @@
-// L'écran « Simuler » : sept outils, leurs calculs refaits à part, et les mots qui ne promettent rien. Tout est inventé.
+// L'écran « Simuler » : huit outils, leurs calculs refaits à part, et les mots qui ne promettent rien. Tout est inventé.
 import test from "node:test";
 import assert from "node:assert/strict";
 globalThis.scrollY = 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0); globalThis.requestIdleCallback ??= (f) => setTimeout(f, 0);
@@ -6,11 +6,11 @@ const { E, monde, propres } = await import("./pepite-aide.js"), { fil } = await 
 const { faire, nav } = await import("../app/js/ui.js"), { simuler } = await import("../app/js/ecrans/simuler.js"), { recherche } = await import("../app/js/ecrans/recherche.js"), Etat = await import("../app/js/etat.js");
 const { revenu, pourToucher } = await import("../app/js/calculs/revenu.js"), { retraits, rapprocher, rendementVoulu, capitaliser } = await import("../app/js/calculs/simulations.js"), { CONDITIONS } = await import("../app/js/contenu/risque.js"), { outil } = await import("../app/js/pepite/outils.js");
 const { readFileSync } = await import("node:fs");
-const OUTILS = ["projection", "revenu", "objectif", "retrait", "equilibre", "bouclier", "credit"], nu = (s) => propres(s).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), voir = (o) => { nav.page = "simuler"; nav.p = { o }; return simuler(); }, page = (o) => nu(voir(o)), ecrire = (o, k, v) => faire("sim-c", { o, k }, { value: String(v) });
+const OUTILS = ["projection", "revenu", "objectif", "retrait", "equilibre", "bouclier", "credit", "chaine"], nu = (s) => propres(s).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), voir = (o) => { nav.page = "simuler"; nav.p = { o }; return simuler(); }, page = (o) => nu(voir(o)), ecrire = (o, k, v) => faire("sim-c", { o, k }, { value: String(v) });
 const neuf = (quoi = "riche") => { monde(quoi, "patrimoine"); faire("sim-quand", { v: "date" }); faire("sim-combien", { v: "depart" }); Etat.maj?.(() => {}); }, pres = (a, b, dit, e = 0.01) => assert.ok(Math.abs(a - b) <= e, `${dit} : ${a} au lieu de ${b}`);
 
 test("chaque outil s'ouvre sans trou, avec ou sans patrimoine, montants cachés ou non", () => {
-  for (const quoi of ["vide", "simple", "riche"]) for (const discret of [false, true]) for (const o of OUTILS) { neuf(quoi); E().reglages.discret = discret; const h = voir(o), t = nu(h); assert.doesNotMatch(h, /undefined|NaN|\[object|Infinity/, `${o}, ${quoi}`); assert.equal([...h.matchAll(/data-a="sim-outil"/g)].length, 7); assert.equal((h.match(/<h1>/g) || []).length, 1); assert.ok(t.length > 150, `${o}, ${quoi} : ${t}`); }
+  for (const quoi of ["vide", "simple", "riche"]) for (const discret of [false, true]) for (const o of OUTILS) { neuf(quoi); E().reglages.discret = discret; const h = voir(o), t = nu(h); assert.doesNotMatch(h, /undefined|NaN|\[object|Infinity/, `${o}, ${quoi}`); assert.equal([...h.matchAll(/data-a="sim-outil"/g)].length, 8); assert.equal((h.match(/<h1>/g) || []).length, 1); assert.ok(t.length > 150, `${o}, ${quoi} : ${t}`); }
   E().reglages.discret = false;
 });
 test("les mots : une simulation au conditionnel, jamais une promesse ni un jugement", () => {

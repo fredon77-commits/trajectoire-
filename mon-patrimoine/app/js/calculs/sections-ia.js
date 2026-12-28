@@ -25,6 +25,7 @@ export const SECTIONS = {
   objectif: { titre: "Objectif", outil: "objectif", ex: "Je veux 30 000 dans 6 ans" },
   retrait: { titre: "Retraits", outil: "retrait", ex: "J’ai 80 000, je veux 600 par mois" },
   bouclier: { titre: "Argent récupéré", outil: "bouclier", ex: "J’avais mis 1 000, j’ai revendu pour 350" },
+  chaine: { titre: "Enchaîner", outil: "chaine", ex: "300 par mois jusqu’à 50 000, puis 250 par mois pour moi pendant 10 ans" },
   credit: { titre: "Emprunter", outil: "credit", ex: "Une maison à 220 000 avec 30 000 d’apport, sur 25 ans" },
 };
 // Les cases d'un simulateur : nom, unité, limites. Les limites sont celles de l'écran (ecrans/simuler.js), et l'écran les vérifie encore.
@@ -81,7 +82,7 @@ export function lireCases(id, texte) {
 }
 export const lireQuestions = (texte) => String(texte ?? "").split(/\r?\n/).map((l) => propre(l, 400).replace(/^[-•>\d.)\s]+/, "")).filter((l) => /^question\s*[|:]/i.test(l)).map((l) => l.split("|").map((x) => x.trim())).map((c) => (c.length > 1 && /^question$/i.test(c[0]) ? c.slice(1) : [c[0].replace(/^question\s*:\s*/i, ""), ...c.slice(1)])).filter((c) => c[0].length > 3 && !/^ta question \?$/i.test(c[0])).slice(0, 4).map(([q, ...R]) => ({ q: q.slice(0, 160), choix: [...new Set(R.filter((x) => x && !/^réponse possible$/i.test(x)).map((x) => x.slice(0, 60)))].slice(0, 5) }));
 /** Les noms des lignes déjà arrivées, pendant qu'elle écrit. */
-export const nomsArrives = (texte) => String(texte ?? "").split(/\r?\n/).slice(0, -1).map((l) => /^[\s>*`-]*(?:COMPTE|REVENU|CHARGE|DEPENSE|PLACEMENT|DETTE|DCA)\s*\|.*?nom=([^|]+)/i.exec(l)?.[1] ?? /^[\s>*`-]*(?:CONTRAT|SUPPORT)\s*\|[^|]*\|\s*([^|]+)\|/i.exec(l)?.[1] ?? /^[\s>*`-]*CASE\s*\|\s*([^|]+)/i.exec(l)?.[1]).filter(Boolean).map((x) => propre(x, 40));
+export const nomsArrives = (texte) => String(texte ?? "").split(/\r?\n/).slice(0, -1).map((l) => /^[\s>*`-]*(?:COMPTE|REVENU|CHARGE|DEPENSE|PLACEMENT|DETTE|DCA)\s*\|.*?nom=([^|]+)/i.exec(l)?.[1] ?? /^[\s>*`-]*(?:CONTRAT|SUPPORT)\s*\|[^|]*\|\s*([^|]+)\|/i.exec(l)?.[1] ?? /^[\s>*`-]*(?:CASE|ETAPE)\s*\|\s*([^|]+)/i.exec(l)?.[1]).filter(Boolean).map((x) => propre(x, 40));
 /** Ses proches ne partent pas chez l'IA connectée : un numéro à la place du prénom, et le prénom revient en lisant la réponse. */
 const COMMUNS = new Set(["moi", "nous", "toi", "commun", "joint", "couple", "foyer", "famille", "compte", "compte commun", "personne"]);
 export function pseudos(personnes = []) {

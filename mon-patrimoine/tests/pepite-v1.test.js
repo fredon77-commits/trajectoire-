@@ -141,7 +141,8 @@ test("Mon budget : jamais un mot d'épargne ni de patrimoine dans ces réponses"
 test("11 et 26 · la recherche ouvre les bonnes pages, dans le bon parcours", async () => {
   const { faire } = await import("../app/js/ui.js"), { recherche } = await import("../app/js/ecrans/recherche.js"), page = (q) => { faire("rech-q", {}, { value: q }); return recherche(); }; for (const q of ["rapporte", "dividende", "loyer"]) { monde("riche"); const T = [...page(q).matchAll(/Ce que mon argent me rapporte/g)]; assert.equal(T.length, 1, `${q} : une seule entrée`); }
   monde("riche"); for (const [q, a] of [["rapporte", "rapporte"], ["dividende", "rapporte"], ["dividendes", "rapporte"], ["loyers", "rapporte"], ["abonnements", "mes-abos"], ["mes abonnements", "mes-abos"], ["resilier", "mes-abos"]]) assert.match(page(q), new RegExp(`data-a="${a}"`), q);
-  for (const q of ["mes frais", "répartition", "repartition", "bouclier", "météo", "rééquilibrer", "vivre de mon capital"]) assert.doesNotMatch(page(q), /data-a="(?:mes-frais|ma-repartition|pat-bouclier|rech-bloc)"|Mes frais|Ma répartition|Bouclier|Météo|Rééquilibrer|Vivre de mon capital/, `${q} : l’écran n’existe plus`);
+  assert.match(page("mes frais"), /data-v="frais"/, "l’onglet Frais, demandé le 28 décembre");
+  for (const q of ["répartition", "repartition", "bouclier", "météo", "rééquilibrer", "vivre de mon capital"]) assert.doesNotMatch(page(q), /data-a="(?:mes-frais|ma-repartition|pat-bouclier|rech-bloc)"|Ma répartition|Bouclier|Météo|Rééquilibrer|Vivre de mon capital/, `${q} : l’écran n’existe plus`);
   for (const p of ["budget", "epargne"]) { monde("simple", p); for (const q of ["rapporte", "dividende"]) assert.doesNotMatch(page(q), /data-a="rapporte"/, `${p} ${q}`); assert.match(page("mes abonnements"), /data-a="mes-abos"/); }
 });
 

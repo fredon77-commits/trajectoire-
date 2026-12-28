@@ -5,6 +5,7 @@ import { nu } from "./mots.js"; import { montants } from "./nombres.js";
 const EXPLIQUE = /\b(?:c est quoi|ca veut dire|veut dire|signifie|definition|pourquoi|difference|a quoi|explique\w*|comment|faut il|dois je|doit on|quel\w*|risque\w*|conseill\w*)\b/, ECRIT = /^(?:(?:pepite|stp|tu peux|peux tu|je veux|j aimerais) )*(?:ajout\w*|rajout\w*|not\w*|met\w*|enregistr\w*|supprim\w*|enlev\w*|chang\w*|j ai|recu|touche\w*)\b|\b(?:mon|mes|ce mois)\b.*\brevenus? passifs?\b/;
 const SIM = "\\b(?:simul\\w*|calcul\\w*|ouvre\\w*|ouvrir|montre\\w*|affiche\\w*|voir|lance\\w*|outil)\\b", R = (...x) => new RegExp(x.join(""));
 const OUTILS = [
+  ["chaine", /\b(?:enchain\w*|combin\w*)\b.*\bsimulations?\b|\bscenarios?\b.*\b(?:etapes?|suite)\b/],
   ["retrait", /\bsimul\w*\b.*\bretraits?\b|^(?:ouvre|montre|affiche|voir) (?:l outil |les )?retraits?$/],
   ["revenu", /\brevenus? passifs?\b|\b(?:me|se) verser (?:un (?:revenu|salaire)|une rente)\b|\bsimul\w*\b.*\brente\b/],
   ["equilibre", /^(?:(?:ouvre|montre|affiche|voir|tu peux|aide moi a|je veux) )*(?:repart\w*|partag\w*|ventil\w*) (?:mon |mes |un |le |ce )?(?:prochain )?versements?\b/],

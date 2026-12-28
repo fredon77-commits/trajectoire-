@@ -17,11 +17,11 @@ const jolis = (min, max, n = 3) => {
 };
 export const court = (v) => { if (E.reglages.discret) return "•••"; const a = Math.abs(v); return (a >= 1e6 ? `${(v / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} M€` : a >= 1e4 ? `${Math.round(v / 1e3).toLocaleString("fr-FR")} k€` : `${Math.round(v).toLocaleString("fr-FR")} €`).replace("-", "\u2212"); };
 
-// borne : un trait debout, à une date.
+// borne : un trait debout, à une date. bornes : plusieurs, chacune avec un nom très court ; un nom qui toucherait le précédent ne s'écrit pas.
 // Courbes en euros. series : [{nom, serie, valeurs:[{x, y}], aire}]. Le doigt suit la courbe et lit les valeurs.
 let nb = 0;
-export function courbe(series, { x = (v) => v, zero = true, haut = 190, repere, borne, demi } = {}) {
-  const [W, H] = cadre(haut, demi), g = 46, d = 12, t = borne ? 26 : 12, b = 24, tous = series.flatMap((s) => s.valeurs), xs = tous.map((p) => p.x), ys = tous.map((p) => p.y).concat(repere ? [repere.y] : []);
+export function courbe(series, { x = (v) => v, zero = true, haut = 190, repere, borne, bornes = [], demi } = {}) {
+  const [W, H] = cadre(haut, demi), g = 46, d = 12, t = borne || bornes.length ? 26 : 12, b = 24, tous = series.flatMap((s) => s.valeurs), xs = tous.map((p) => p.x), ys = tous.map((p) => p.y).concat(repere ? [repere.y] : []);
   if (tous.length < 2) return "";
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y = jolis(zero ? Math.min(0, ...ys) : Math.min(...ys), Math.max(...ys, zero ? 1 : -Infinity)), y0 = y[0], y1 = y[y.length - 1];
   const px = (v) => g + ((v - x0) / (x1 - x0 || 1)) * (W - g - d), py = (v) => H - b - ((v - y0) / (y1 - y0 || 1)) * (H - t - b);
@@ -39,6 +39,7 @@ export function courbe(series, { x = (v) => v, zero = true, haut = 190, repere, 
   ${marques.map((p) => `<text x="${px(p.x)}" y="${H - 6}" text-anchor="${p === bout ? "end" : p === base[0] ? "start" : "middle"}">${x(p.x)}</text>`).join("")}
   ${repere ? `<line x1="${g}" x2="${W - d}" y1="${py(repere.y)}" y2="${py(repere.y)}" class="rep"/><text x="${g + 4}" y="${py(repere.y) - 5}" class="rt">${h(repere.nom)}</text>` : ""}
   ${borne ? `<line x1="${px(borne.x)}" x2="${px(borne.x)}" y1="${t - 8}" y2="${H - b}" class="rep"/><text x="${px(borne.x) + (px(borne.x) > W * 0.6 ? -5 : 5)}" y="12" text-anchor="${px(borne.x) > W * 0.6 ? "end" : "start"}" class="rt">${h(borne.nom)}</text>` : ""}
+  ${bornes.length ? `<g class="rn">${bornes.map((q, i) => `<line x1="${px(q.x)}" x2="${px(q.x)}" y1="${t - 8}" y2="${H - b}" class="rep"/>${i && px(q.x) - px(bornes[i - 1].x) < 16 ? "" : `<text x="${px(q.x)}" y="12" text-anchor="middle">${h(q.nom)}</text>`}`).join("")}</g>` : ""}
   ${series.map((s) => `${s.aire ? `<path d="${tr(s)}L${px(s.valeurs[s.valeurs.length - 1].x)} ${py(y0)}L${px(s.valeurs[0].x)} ${py(y0)}Z" class="aire f${s.serie}"/>` : ""}<path d="${tr(s)}" class="trait c${s.serie}" pathLength="1"/><circle cx="${px(s.valeurs[s.valeurs.length - 1].x)}" cy="${py(s.valeurs[s.valeurs.length - 1].y)}" r="4.5" class="bout f${s.serie}"/>`).join("")}
   <g class="viseur"><line y1="${t}" y2="${H - b}" class="vl"/>${series.map((s) => `<circle r="5" class="bout f${s.serie}"/>`).join("")}</g></svg>
   ${series.length > 1 ? `<figcaption>${series.map((s) => `<span><i class="s${s.serie}"></i>${h(s.nom)}</span>`).join("")}</figcaption>` : ""}<div class="infobulle" hidden data-libre="${idc}"></div></figure>`;

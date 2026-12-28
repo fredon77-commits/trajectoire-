@@ -20,7 +20,7 @@ import { montants } from "../pepite/nombres.js";
 import { nu } from "../pepite/mots.js";
 import { reponse, patience } from "../pepite/comprendre.js";
 import { importPermis } from "./importer.js";
-import { collee } from "./baguette.js"; import { estReponse } from "../calculs/reponse-ia.js"; import { lireTable } from "../calculs/table-ia.js"; import { recevoirIA } from "./avec-ia.js"; import { lire as lireFrais } from "../calculs/frais.js";
+import { lireChaine } from "../calculs/chaine.js"; import { collee } from "./baguette.js"; import { estReponse } from "../calculs/reponse-ia.js"; import { lireTable } from "../calculs/table-ia.js"; import { recevoirIA } from "./avec-ia.js"; import { lire as lireFrais } from "../calculs/frais.js";
 import { ouvertes } from "../pepite/idees.js";
 import { ecrit, autrement } from "../pepite/oral.js";
 import { portefeuilles, lignes as positions } from "./periodes.js";
@@ -198,7 +198,7 @@ async function dicter() {
 /** La personne reprend la main : ce qui est encore écouté n'écrit plus rien, et rien ne part. */
 const taire = () => { if (!C.ecoute) return; C.ecoute = null; if (C.brouillon) C.oral = true; Dictee.arreter(); };
 /** La réponse d’une autre IA, collée ici : elle se remplit dans la page de la baguette, pas dans la conversation. */
-const recu = (i) => { const table = i.value.length >= 20 && (lireTable(i.value)?.quoi || (lireFrais(i.value)?.L.length ? "frais" : null)); if (i.value.length < 20 || (!table && !estReponse(i.value))) return false; const t = i.value; i.value = C.brouillon = ""; grandir(i); fermer("pepite"); if (table) { recevoirIA(t).then((ok) => ok || dire(table !== "releve" ? `${table === "dca" ? "Ce DCA se range dans l’onglet DCA" : "Ces frais se rangent dans l’onglet Frais"}. Choisis d’abord le parcours patrimoine.` : "Je n’ai trouvé aucune opération dans cette réponse.", { ton: "non" })); return true; } return collee(t) || (dire("Commence d’abord ton mois, puis recolle la réponse.", { ton: "non" }), true); };
+const recu = (i) => { const table = i.value.length >= 20 && (lireTable(i.value)?.quoi || (lireFrais(i.value)?.L.length ? "frais" : lireChaine(i.value) ? "chaine" : null)); if (i.value.length < 20 || (!table && !estReponse(i.value))) return false; const t = i.value; i.value = C.brouillon = ""; grandir(i); fermer("pepite"); if (table) { recevoirIA(t).then((ok) => ok || dire(table !== "releve" ? `${table === "dca" ? "Ce DCA se range dans l’onglet DCA" : table === "chaine" ? "Ce scénario se range dans Simuler" : "Ces frais se rangent dans l’onglet Frais"}. Choisis d’abord le parcours patrimoine.` : "Je n’ai trouvé aucune opération dans cette réponse.", { ton: "non" })); return true; } return collee(t) || (dire("Commence d’abord ton mois, puis recolle la réponse.", { ton: "non" }), true); };
 /** Le message quitte le champ. */
 const partir = (i) => { if (recu(i)) return; const q = i.value.slice(0, LONG); i.value = C.brouillon = ""; grandir(i); const oral = C.oral; C.oral = false; traiter(q, null, oral ? autrement(q) : q); };
 

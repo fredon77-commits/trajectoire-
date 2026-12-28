@@ -4,6 +4,7 @@ import { somme } from "../calculs/budget.js";
 import { bouclier } from "../calculs/performance.js";
 import { tauxDe } from "../calculs/rapporte.js";
 import { position } from "./periodes.js";
+import { revenu } from "../calculs/revenu.js";
 import { projection, objectif, credit, capitaliser, borner, effort, creditsConnus, rendementVoulu, retraits, rapprocher } from "../calculs/simulations.js";
 import { FISCAL } from "../contenu/taux.js";
 import { GROUPES } from "../contenu/classes.js";
@@ -11,10 +12,11 @@ import { h, ico, eur, euros, pct, agir, aller, pluie, rendre, nav, nombre, inter
 import { courbe, empile } from "./graphes.js";
 import { vueRevenu, barreRevenu, COMBIEN, QUAND, dureeDite, dansMois } from "./simuler-revenu.js";
 import { cols } from "../grand.js";
-import { CASES } from "../calculs/sections-ia.js";
+import { CASES, SECTIONS } from "../calculs/sections-ia.js";
+import { vueChaine, enchainer } from "./simuler-chaine.js";
 import { baguetteDe } from "./avec-ia.js";
 
-// Les six calculs de la page « Mon patrimoine », plus l'emprunt. nom : la pastille. dit : la phrase sous le titre.
+// Les six calculs de la page « Mon patrimoine », plus l'emprunt, et de quoi les mettre à la suite. nom : la pastille. dit : la phrase sous le titre.
 const OUTILS = [
   { id: "projection", nom: "Projection", dit: "Ce que deviennent ton capital et tes versements, année après année." },
   { id: "revenu", nom: "Me verser un revenu", dit: "Tu investis, puis tu te verses un revenu tout en continuant à investir. Change une case : tout se recalcule." },
@@ -23,6 +25,7 @@ const OUTILS = [
   { id: "equilibre", nom: "Répartir", titre: "Répartir mon versement", dit: "Où irait ton prochain versement pour te rapprocher des parts que tu choisis, sans rien vendre." },
   { id: "bouclier", nom: "Argent récupéré", dit: "La part de ta mise que tes ventes t’ont déjà rendue, sur un placement." },
   { id: "credit", nom: "Emprunter", titre: "Emprunter pour un logement", dit: "La mensualité, le coût total et la part de tes revenus." },
+  { id: "chaine", nom: "Enchaîner", titre: "Enchaîner des étapes", dit: "Un objectif, puis un revenu, puis un autre objectif… Chaque étape part de là où la précédente s’arrête." },
 ];
 // Les valeurs d'un outil : un exemple, remplacé par les chiffres de la personne quand ils existent, puis par ce qu'elle tape.
 // Le versement mensuel n'a pas d'exemple : il vient du plan qu'elle a écrit, ou elle l'écrit ici.
@@ -79,19 +82,20 @@ const hypo = (o, v, plus = "") => {
 
 export function simuler() {
   const x = OUTILS.find((y) => y.id === nav.p.o) || OUTILS[0], o = x.id;
-  return `<section class="page-outil page-sim" data-k="sim-${o}"><div class="bande sim-bande"><p>Avec tes chiffres au départ, modifiables sans rien toucher à ton patrimoine.</p><nav class="puces" aria-label="Simulateurs">${OUTILS.map((y) => `<button class="puce ${y.id === o ? "on" : ""}" data-a="sim-outil" data-v="${y.id}"${y.id === o ? ' aria-current="true"' : ""}>${y.nom}</button>`).join("")}</nav></div><div class="sim-titre"><div class="titre-bag"><h1>${x.titre || x.nom}</h1>${CASES[o] ? baguetteDe(o) : ""}</div><p class="doux">${x.dit}</p></div>${venu(o)}${VUES[o]()}</section>`;
+  return `<section class="page-outil page-sim" data-k="sim-${o}"><div class="bande sim-bande"><p>Avec tes chiffres au départ, modifiables sans rien toucher à ton patrimoine.</p><nav class="puces" aria-label="Simulateurs">${OUTILS.map((y) => `<button class="puce ${y.id === o ? "on" : ""}" data-a="sim-outil" data-v="${y.id}"${y.id === o ? ' aria-current="true"' : ""}>${y.nom}</button>`).join("")}</nav></div><div class="sim-titre"><div class="titre-bag"><h1>${x.titre || x.nom}</h1>${SECTIONS[o]?.outil ? baguetteDe(o) : ""}</div><p class="doux">${x.dit}</p></div>${venu(o)}${VUES[o]()}</section>`;
 }
 // Ce que la baguette vient de remplir : la case, son chiffre, et d'où il vient. Un chiffre trouvé sur internet garde son lien.
 const enClair = (c, v) => (c.unite === "€" ? euros(v) : c.unite === "%" ? pct(v, { d: 2 }) : pluriel(v, "an"));
 const venu = (o) => { const L = S.venu[o]; return !L?.length ? "" : `<div class="carte sim-venu" data-k="sim-venu" role="status"><b>${ico("wand-sparkles", 18)} Rempli par la baguette</b><ul>${L.map((x) => { const c = CASES[o][x.k], n = c.nom[0].toUpperCase() + c.nom.slice(1); return `<li><span>${h(n)}</span><b>${enClair(c, x.v)}</b>${x.url || (x.dit && !/moi|dit/i.test(x.dit)) ? `<small>${h(x.dit)}${x.url ? ` <a href="${h(x.url)}" target="_blank" rel="noopener">Voir la source</a>` : ""}</small>` : ""}</li>`; }).join("")}</ul>${o === "credit" && L.some((x) => x.k === "taux" && x.url) ? `<p class="aide">${ico("info", 16)} <span>Un taux moyen n’est ni une offre, ni une promesse : le tien dépendra de ton dossier. Il ne compte ni l’assurance, ni les frais de dossier et de garantie : demande le TAEG.</span></p>` : ""}<div class="puces"><button class="puce" data-a="sim-venu-non">Remettre comme avant</button><button class="puce" data-a="sim-venu-ok">C’est bon</button></div></div>`; };
 /** Le simulateur ouvert, si la baguette sait le remplir. */
-export const outilOuvert = () => { const o = (OUTILS.find((x) => x.id === nav.p.o) || OUTILS[0]).id; return CASES[o] ? o : null; };
+export const outilOuvert = () => { const o = (OUTILS.find((x) => x.id === nav.p.o) || OUTILS[0]).id; return SECTIONS[o]?.outil ? o : null; };
 /** La baguette remplit les cases d'un simulateur. Rend le nombre de cases remplies. L : [{ k, v, dit, url }] */
 export function remplirCases(o, L) {
   if (!OUTILS.some((x) => x.id === o) || !L.length) return 0; const avant = { tape: { ...S.tape[o] }, quand: S.quand, combien: S.combien }; S.limite = null; for (const { k, v } of L) taper(o, k, v);
   if (o === "revenu") { const a = (k) => L.some((x) => x.k === k); if (a("cible") && a("debut")) S.quand = "deux"; else if (a("cible")) S.quand = "somme"; else if (a("debut")) S.quand = "date"; if (a("retrait")) S.combien = "fixe"; }
   S.venu[o] = L; S.venu.avant = { ...S.venu.avant, [o]: avant }; vibrer([12, 40, 20]); if (nav.page === "simuler") { nav.p = { ...nav.p, o }; rendre(); } else aller("simuler", { o }); setTimeout(() => pluie(16, document.querySelector(".sim-venu")), 80); document.scrollingElement?.scrollTo?.({ top: 0 }); return L.length;
 }
+const suite = (o) => bouton("Et après ? Enchaîner une étape", "sim-suite", { cl: "creux", icone: "link", d: { v: o } });
 // Les cases d'abord, le résultat juste après : côte à côte dès qu'il y a la place.
 const page = (avant, apres) => cols(avant, `<div class="sim-res" id="sim-res">${apres}</div>`);
 
@@ -102,7 +106,7 @@ const VUES = {
       rien ? info("Écris ce que tu as déjà, ou combien tu verses par mois : le calcul s’affiche ici.") : `${grand(`Dans ${pluriel(v.annees, "an")}, environ`, somme0(r.final))}${v.versement === null ? info("Pour l’instant, je compte sans rien verser de plus. Écris combien tu verses par mois.") : ""}${hypo(o, v)}
       ${courbe([{ nom: "Capital", serie: 1, aire: true, valeurs: r.points.map((p) => ({ x: p.an, y: p.valeur })) }, { nom: "Versé", serie: 2, valeurs: r.points.map((p) => ({ x: p.an, y: p.verse })) }], { demi: true, x: ansOu })}
       ${faits([["Total versé", euros(r.verse)], ["Gain estimé", euros(r.gain, { signe: true }), r.gain < -0.5 ? "moins" : ""], ["Frais", euros(r.frais)]])}
-      ${bouton("Me verser un revenu avec ce capital", "sim-vers-revenu", { cl: "creux" })}`);
+      ${bouton("Me verser un revenu avec ce capital", "sim-vers-revenu", { cl: "creux" })}${suite(o)}`);
   },
   revenu() {
     const o = "revenu", v = valeurs(o), rien = !v.capital && !v.versement, x = { ...v, versement: v.versement ?? 0, suite: v.suite ?? 0 }, mode = { quand: S.quand, combien: S.combien };
@@ -110,7 +114,7 @@ const VUES = {
       etape("2. Quand commencer à retirer ?"), choix("sim-quand", QUAND, S.quand, "Début des retraits"), S.quand === "somme" ? "" : caseDe(o, "debut", "Dans", "ans", 0, 60), S.quand === "date" ? "" : caseDe(o, "cible", S.quand === "deux" ? "Et dès que j’atteins" : "Dès que j’atteins", "€", 1, MAX),
       etape("3. Combien te verser ?"), choix("sim-combien", COMBIEN.map(([a, b]) => [a, b]), S.combien, "Façon de retirer"), `<p class="doux sim-tout">${COMBIEN.find(([a]) => a === S.combien)[2]}</p>`, S.combien === "fixe" ? caseDe(o, "retrait", "Retrait par mois", "€", 1, MAX) : caseDe(o, "pct", "Retrait par an", "%", 0.1, 100), caseDe(o, "suite", "Versement que tu continues", "€", 0, MAX), caseDe(o, "pendant", "Pendant encore", "ans", 0, 60), caseDe(o, "inflation", "Hausse des prix par an", "%", -5, 30), caseDe(o, "impot", "Impôt sur les gains", "%", 0, 75),
       etape("4. Le revenu que tu vises"), caseDe(o, "voulu", "Je voudrais, par mois", "€", 1, MAX))}${rien ? "" : barreRevenu(x, mode)}`,
-      rien ? info("Écris ce que tu as déjà, ou combien tu verses par mois : le calcul s’affiche ici.") : vueRevenu(x, mode, hypo(o, v, TOT).replace(" Avant impôt.", "")));
+      rien ? info("Écris ce que tu as déjà, ou combien tu verses par mois : le calcul s’affiche ici.") : `${vueRevenu(x, mode, hypo(o, v, TOT).replace(" Avant impôt.", ""))}${S.combien === "annuel" ? "" : suite(o)}`);
   },
   objectif() {
     const o = "objectif", v = valeurs(o), x = { ...v, versement: v.versement ?? 0 }, r = objectif(x), n = r.mois, t = rendementVoulu(x);
@@ -119,7 +123,7 @@ const VUES = {
     return page(cases(caseDe(o, "cible", "Capital visé", "€", 1, MAX), caseDe(o, "capital", "Capital de départ", "€", 0, MAX), caseDe(o, "versement", "Versement par mois", "€", 0, MAX), caseDe(o, "annees", "Durée", "ans", 1, 60), caseDe(o, "taux", "Rendement par an, frais retirés", "%", -50, 50)),
       `${grand(`À verser par mois pour ${euros(v.cible)} dans ${pluriel(v.annees, "an")}`, somme0(Math.ceil(r.necessaire)))}<p>${v.capital >= v.cible ? "Tu as déjà cette somme." : deja && !v.versement ? `Ce que tu as déjà suffirait, si ça rapporte bien ${pct(v.taux, { d: 2 })} chaque année.` : v.versement === null ? "Écris ce que tu peux verser par mois : je te dis quand tu y serais." : r.necessaire <= v.versement ? `Avec ${euros(v.versement)} par mois, tu y serais ${quand}.` : `Avec ${euros(v.versement)} par mois, tu y serais ${quand}. Il te manque ${euros(r.necessaire - v.versement)} par mois pour tenir ta date.`}</p>${hypo(o, v)}
       ${courbe(v.versement === null ? [{ ...faut, serie: 1, aire: true }] : [{ nom: `Avec tes ${euros(v.versement)}`, serie: 1, aire: true, valeurs: pts(v.versement) }, { ...faut, serie: 2 }], { demi: true, x: ansOu, repere: { y: v.cible, nom: `Objectif ${euros(v.cible)}` } })}
-      ${v.versement === null || v.capital >= v.cible ? "" : `${faits([[`Avec ${euros(v.versement)} par mois`, n === null ? "plus de 60 ans" : dureeDite(n)], ["Capital au bout", euros(r.aEcheance)], ["Rendement qu’il faudrait", t === null ? "plus de 100 % par an" : t === 0 ? "aucun, tes versements suffisent" : `${pct(t, { d: 2 })} par an`]])}${t === 0 ? "" : info("Ce taux est un calcul, pas un but. Plus un placement promet, plus tu risques de perdre.")}`}`);
+      ${v.versement === null || v.capital >= v.cible ? "" : `${faits([[`Avec ${euros(v.versement)} par mois`, n === null ? "plus de 60 ans" : dureeDite(n)], ["Capital au bout", euros(r.aEcheance)], ["Rendement qu’il faudrait", t === null ? "plus de 100 % par an" : t === 0 ? "aucun, tes versements suffisent" : `${pct(t, { d: 2 })} par an`]])}${t === 0 ? "" : info("Ce taux est un calcul, pas un but. Plus un placement promet, plus tu risques de perdre.")}`}${v.versement === null || v.capital >= v.cible ? "" : suite(o)}`);
   },
   retrait() {
     const o = "retrait", v = valeurs(o), r = retraits(v), L = r.ans.filter((p) => r.mois !== null || p.an <= 40);
@@ -142,6 +146,7 @@ const VUES = {
       `${grand(mien ? `Mise récupérée sur « ${h(a.p.nom)} »` : "Mise récupérée", `<b class="tres-gros">${pct(p)}</b>`)}${barre(p)}${mien || S.tape[o] ? "" : info("Un exemple. Écris ce que tu as mis, et ce que tes ventes t’ont rendu.")}
       ${faits([["Reste à récupérer", eur(Math.round(Math.max(0, v.mise - v.recu) * 100))], v.recu > v.mise && ["Au-delà de la mise", eur(Math.round((v.recu - v.mise) * 100))]])}${info("Avant impôt. Ce que tu gardes peut encore baisser.")}`);
   },
+  chaine: () => vueChaine(miennes("projection")),
   credit() {
     const o = "credit", v = valeurs(o), r = credit(v), max = FISCAL.tauxEffort?.valeur.part ?? 35, { credits, loyers, inconnus } = creditsConnus(E.actifs, M()?.charges || []), comptes = credits.filter((c) => !S.sans[c.id]), loyer = S.loyer ? somme(loyers, (l) => l.montant) : 0;
     const deja = (somme(comptes, (c) => c.montant) + loyer) / 100 + v.autres, e = effort({ mensualite: r.mensualite, revenus: v.revenus, credits: deja, max });
@@ -156,8 +161,14 @@ const VUES = {
     ${empile([{ nom: "Capital emprunté", valeur: v.montant * 100, serie: 1 }, { nom: "Intérêts", valeur: r.interets * 100, serie: 2 }, { nom: "Assurance", valeur: r.assurance * 100, serie: 3 }])}<p class="mention">${ico("info", 16)}<span>Assurance calculée sur le capital emprunté. Hors frais de dossier et de garantie : demande toujours le TAEG.</span></p>`);
   },
 };
+// Une simulation devient le début d'un scénario : mêmes chiffres, mêmes dates. Un objectif se compte frais retirés, il n'en a donc pas d'autres.
+function commencer(o) {
+  const v = valeurs(o), ver = v.versement ?? 0; if (o === "projection") return [{ capital: v.capital, taux: v.taux, frais: v.frais }, [{ t: "verser", versement: ver, annees: v.annees }]]; if (o === "objectif") return [{ capital: v.capital, taux: v.taux, frais: 0 }, [{ t: "objectif", cible: v.cible, versement: ver }]];
+  const x = revenu({ ...v, versement: ver, suite: v.suite ?? 0 }, { quand: S.quand, combien: S.combien }), d = { capital: v.capital, taux: v.taux, frais: v.frais, inflation: v.inflation }; if (x.debut === null) return [d, [{ t: "objectif", cible: v.cible, versement: ver }]];
+  const n = v.suite > 0 ? v.pendant : 0, r = { t: "revenu", retrait: x.brut }; return [d, [...(!x.debut ? [] : S.quand !== "somme" && x.debut === v.debut * 12 ? [{ t: "verser", versement: ver, annees: v.debut }] : [{ t: "objectif", cible: v.cible, versement: ver }]), ...(n ? [{ ...r, annees: n, suite: v.suite }] : []), ...(n < 60 ? [{ ...r, retrait: x.brut * (1 + v.inflation / 100) ** n }] : [])]];
+}
 // Toucher une case sélectionne son chiffre : on tape le sien par-dessus, sans rien effacer.
-document.addEventListener("focusin", (e) => { const x = e.target; if (x?.dataset?.i === "sim") setTimeout(() => { if (document.activeElement === x) x.select(); }, 30); });
+document.addEventListener("focusin", (e) => { const x = e.target; if (["sim", "ch"].includes(x?.dataset?.i)) setTimeout(() => { if (document.activeElement === x) x.select(); }, 30); });
 const taper = (o, k, v) => { S.tape[o] = { ...S.tape[o], [k]: v }; };
 const retenir = (d, x) => borner(d.u === "ans" ? Math.round(x) : x, { min: +d.min, max: +d.max, unite: d.u });
 agir({
@@ -172,6 +183,7 @@ agir({
   "sim-voir": () => document.getElementById("sim-res")?.scrollIntoView({ behavior: "smooth", block: "start" }),
   // Le capital de la projection devient le départ du revenu, avec les mêmes chiffres.
   "sim-vers-revenu": () => { const { capital, versement, taux, frais, annees } = valeurs("projection"); S.tape.revenu = { ...S.tape.revenu, capital, taux, frais, debut: annees, ...(versement === null ? {} : { versement, suite: versement }) }; S.quand = "date"; nav.p = { o: "revenu" }; rendre(); document.scrollingElement?.scrollTo({ top: 0 }); },
+  "sim-suite": (d) => enchainer(...commencer(d.v)),
   "sim-parts": () => { S.parts = true; vibrer(8); rendre(); },
   "sim-ligne": (d) => { S.ligne = d.v; delete S.tape.bouclier; S.limite = null; vibrer(6); rendre(); },
   "sim-credit": (d) => { S.sans[d.v] = !S.sans[d.v]; vibrer(6); rendre(); }, "sim-loyer": () => { S.loyer = !S.loyer; vibrer(6); rendre(); },
