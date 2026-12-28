@@ -6,6 +6,7 @@ import * as IA from "../services/ia.js";
 import { enLigne } from "../services/api.js";
 import { besoin } from "./communaute.js";
 import { legal } from "./legal.js";
+import { autreIA, pucesIA } from "./autres-ia.js";
 
 const REGLES = "https://www.anthropic.com/legal/privacy", S = { budget: false, noms: false, voir: false, autre: false };
 const point = (i, titre, t) => `<li>${ico(i, 20)}<div><b>${titre}</b><p>${t}</p></div></li>`;
@@ -14,8 +15,8 @@ const caseBudget = () => (IA.budgetPermis() ? `${inter("ia-budget", IA.accordee(
   <button class="lien" data-a="ia-voir" aria-expanded="${S.voir}">${ico(S.voir ? "eye-off" : "eye", 18)} Voir ce qui part</button>${S.voir ? part() : ""}` : "");
 const caseNoms = () => (IA.nomsPermis() ? inter("ia-noms", IA.accordee() ? IA.montreNoms() : S.noms, "Montrer à Claude les noms d’une section quand je touche la baguette", { aide: `Tes lignes, tes comptes${parcours() === "patrimoine" ? ", tes placements et leurs plateformes" : ""} : elle retrouve la bonne ligne, sans doublon. Sans montant, et les prénoms du foyer sont remplacés par « Personne 1 ».` }) : "");
 // Les autres IA ne se branchent pas ici : la baguette fait passer un message et sa réponse, à la main.
-const autres = (seule) => `<div class="carte ia-autre">${ico("wand-sparkles", 24)}<div><b>${seule ? "Avec l’IA que tu utilises" : "Tu utilises une autre IA ?"}</b><p>ChatGPT, Gemini, Mistral… ${seule ? "Elle" : "Elles"} ne se branche${seule ? "" : "nt"} pas directement ici. Tu copies un message, elle répond, tu colles sa réponse.</p>
-  <div class="duo">${bouton("Remplir le site", "ia-baguette", { cl: "creux", icone: "wand-sparkles" })}${bouton("Poser une question", "ia-question", { cl: "creux", icone: "copy" })}</div></div></div>`;
+const autres = (seule) => `<div class="carte ia-autre">${ico("wand-sparkles", 24)}<div><b>${seule ? "Avec l’IA que tu utilises" : "Tu utilises une autre IA ?"}</b><p>${autreIA() ? `C’est noté. La baguette a maintenant son bouton « Avec ${h(autreIA().nom)} » : un toucher copie le message et l’ouvre, tu colles.` : "Choisis-la. Elle ne se branche pas directement ici, alors un toucher copie le message et l’ouvre : tu n’as plus qu’à coller."}</p>
+  ${pucesIA("ia-mienne", { ouvre: false, sauf: IA.branchee() ? "claude" : "" })}<small>Mon Cap n’a aucun lien avec ces sociétés. Chacune applique ses règles à ce que tu lui envoies.</small><div class="duo">${bouton("Remplir le site", "ia-baguette", { cl: "creux", icone: "wand-sparkles" })}${bouton("Poser une question", "ia-question", { cl: "creux", icone: "copy" })}</div></div></div>`;
 function vue() {
   if (!IA.possible()) return feuille("Mon IA", `<p>Pour écrire librement à Pépite, il faut une IA qui répond vraiment. Elle n’est pas reliée sur cette page pour l’instant.</p>${autres(true)}`);
   const claude = IA.branchee(), qui = h(IA.nom());

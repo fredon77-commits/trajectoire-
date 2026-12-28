@@ -109,7 +109,7 @@ brancher(rendu); abonner(rendre); auChangement(taire); surveiller(rendre);
 document.addEventListener("click", (ev) => {
   const el = ev.target.closest("[data-a]"); if (!el || el.disabled) return;
   if (el.tagName !== "A") ev.preventDefault();
-  if (ev.isTrusted && (traverse(el) || rebond(el, ev))) return;
+  if (ev.isTrusted && (traverse(el) || rebond(el, ev))) return ev.preventDefault();
   if (el.classList.contains("rideau") && saisieEnCours()) return garder(el.closest(".voile"));
   if (!connue(el.dataset.a)) return console.warn("action inconnue", el.dataset.a);
   if (bloquee(el)) return;
