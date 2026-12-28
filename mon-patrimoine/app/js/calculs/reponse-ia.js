@@ -4,6 +4,7 @@
 // lireReponse(texte) -> { lignes: [{ type, v: { champ: valeur } }], refus: [{ texte, raison }] }. Montants en centimes. Une valeur vide, « ? » ou « inconnu » n'existe pas.
 // proposer(E, m, lecture, { parcours, jour, id }) -> { mois: [rangée], patrimoine: [lignes pour importer-lignes.js], refus, avis, neufs: [{ id, nom }] }
 //   rangée : { id, quoi: "personne"|"comptes"|"revenus"|"charges"|"depenses"|"matelas", nom, etat: "neuf"|"complete"|"change"|"solde"|"pareil", dit: [texte], sur, faire, doute, options, rythme }
+//   retraits : [{ id, l: "revenus"|"charges"|"actifs", ref, nom, dit }] : ce que l'IA n'a pas retrouvé dans un fichier qui couvre tout (lignes ABSENT). Rien n'est coché : la personne dit ce qui part.
 //   sur : coché d'avance. Ce qui remplace un chiffre déjà noté ne l'est jamais.
 //   options : [{ v, texte, faire }] quand une ligne ressemble à une autre. La personne dit si c'est la même ou une de plus ; sans réponse, rien ne change.
 //   rythme : { v: "mois"|"fois"|"2"|"3"|"6"|"12", du, flou } pour une ligne neuve qui rentre ou qui part. flou : on ne sait pas quel mois elle tombe.
@@ -20,7 +21,7 @@ import { enFrancais, jumelle, memeUsage, pourPlusTard, reunis, semblable } from 
 import { changerDort, dormeurs, endormir, rythmeDit, tombe } from "./rythme.js";
 
 const plat = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, " ").trim();
-const TYPES = { personne: "personne", personnes: "personne", compte: "compte", comptes: "compte", "compte bancaire": "compte", revenu: "revenu", revenus: "revenu", charge: "charge", charges: "charge", "charge fixe": "charge", abonnement: "charge", depense: "depense", depenses: "depense", "depense prevue": "depense", matelas: "matelas", placement: "placement", placements: "placement", actif: "placement", dette: "dette", dettes: "dette", credit: "dette",
+const TYPES = { personne: "personne", personnes: "personne", compte: "compte", comptes: "compte", "compte bancaire": "compte", revenu: "revenu", revenus: "revenu", charge: "charge", charges: "charge", "charge fixe": "charge", abonnement: "charge", depense: "depense", depenses: "depense", "depense prevue": "depense", matelas: "matelas", placement: "placement", placements: "placement", actif: "placement", dette: "dette", dettes: "dette", credit: "dette", absent: "absent", absente: "absent", absents: "absent", absentes: "absent",
   income: "revenu", revenue: "revenu", salary: "revenu", bill: "charge", "fixed expense": "charge", subscription: "charge", expense: "depense", spending: "depense", account: "compte", "bank account": "compte", investment: "placement", asset: "placement", holding: "placement", debt: "dette", loan: "dette", person: "personne" }; // une IA traduit parfois le format
 const CHAMPS = { nom: "nom", prenom: "nom", libelle: "nom", personne: "personne", titulaire: "personne", "a qui": "personne", solde: "solde", montant: "montant", budget: "montant", jour: "jour", compte: "compte", enveloppe: "compte", portefeuille: "compte", date: "date", "date valeur": "date", type: "type", classe: "type", etablissement: "etablissement", plateforme: "etablissement", banque: "etablissement", courtier: "etablissement", organisme: "etablissement", isin: "isin", "code isin": "isin", quantite: "quantite", parts: "quantite", "prix achat": "prixAchat", "prix d achat": "prixAchat", pru: "prixAchat", prix: "prix", "prix actuel": "prix", cours: "prix", valeur: "valeur", "valeur actuelle": "valeur", investi: "cout", "montant investi": "cout", cout: "cout", "total investi": "cout", "date achat": "depuis", "date d achat": "depuis", "dividendes an": "divAn", dividendes: "divAn", "dividende an": "divAn", reste: "reste", "reste a payer": "reste", "capital restant": "reste", mensualite: "mensualite", taux: "taux", emprunte: "emprunte", loyer: "loyer", charges: "frais", frequence: "frequence", periodicite: "frequence", rythme: "frequence", recurrence: "frequence", mois: "prochain", "prochain mois": "prochain", "prochaine fois": "prochain", echeance: "prochain", "prochaine echeance": "prochain",
   name: "nom", label: "nom", amount: "montant", balance: "solde", day: "jour", account: "compte", value: "valeur", "current value": "valeur", quantity: "quantite", shares: "quantite", units: "quantite", price: "prix", "current price": "prix", "purchase price": "prixAchat", "average price": "prixAchat", bank: "etablissement", institution: "etablissement", platform: "etablissement", broker: "etablissement", rate: "taux", "interest rate": "taux", remaining: "reste", "remaining balance": "reste", "monthly payment": "mensualite", frequency: "frequence", owner: "personne", person: "personne", dividends: "divAn" };
@@ -88,11 +89,16 @@ const PERIODE = /(?:\/|\bpar\s|\bp\.\s?)\s*(an(?:s|née|nee)?|trimestre|semestre
 const avecEgal = (l) => l.replace(/\|\s*([^|:=]{2,24}?)\s*:\s*/g, (x, k) => (CHAMPS[plat(k)] ? `| ${k}=` : x));
 const entete = (l) => { const C = l.split("|").map((x) => plat(x)); return C.length > 2 && /^(?:types?|categorie|ligne)$/.test(C[0]) && C.slice(1).every((x) => !x || CHAMPS[x] || x === "devise") && C.includes("nom") ? C : null; };
 const deTableau = (l, T) => { const C = l.split("|").map((x) => x.trim()); return C.length > 1 && C.length <= T.length + 1 ? [C[0], ...C.slice(1).map((x, i) => (x && T[i + 1] ? `${T[i + 1]}=${x}` : "")).filter(Boolean)].join(" | ") : l; };
+// « ABSENT | type=CHARGE | nom=Salle de sport » : noté dans le site, plus dans le fichier complet de la personne. Seul le nom compte ; rien n'est retiré sans elle.
+function absentLu(l) {
+  const v = {}; for (const c of l.split("|").slice(1).map((x) => x.trim()).filter(Boolean)) { const i = c.search(/[=:]/), k = i < 0 ? null : CHAMPS[plat(c.slice(0, i))], t = propre(i < 0 ? c : c.slice(i + 1), 80); if (i < 0) { if (TYPES[plat(c)] && !v.type) v.type = TYPES[plat(c)]; else v.nom ??= t; } else if (k === "type") v.type = TYPES[plat(t)] || v.type; else if (["nom", "compte", "etablissement"].includes(k) && t) v[k] ??= t; }
+  return v.nom && v.type !== "absent" && !SECRET.test(l) ? v : null;
+}
 export function lireReponse(texte) {
-  const { L, B, bloc, coupe = false, dehors } = lignesDe(texte), lignes = [], refus = []; let numero = false, T = null;
+  const { L, B, bloc, coupe = false, dehors } = lignesDe(texte), lignes = [], refus = [], absents = []; let numero = false, T = null;
   for (let [r, l] of L.entries()) {
     if (!l) { T = null; continue; } if (/^dca\s*\|/i.test(l)) continue; // son DCA, dans la même réponse : lu à part (table-ia.js, dcaDedans)
-    if (/^[-|:\s]+$/.test(l)) continue; const E0 = !/=/.test(l) && entete(l); if (E0) { T = E0; continue; } const type = typeDe(l); if (type && !/=/.test(l)) l = T ? deTableau(l, T) : avecEgal(l); if (type && bloc && !/=/.test(l)) { const x = etiqueter(l, type); if (!x && /\|/.test(l)) refus.push(SECRET.test(l) ? refuser(l) : { texte: l.slice(0, 80), raison: "Je ne sais pas quel chiffre est quoi. Demande à ton IA le format « nom=… | montant=… »." }); if (!x) continue; l = x; }
+    if (/^[-|:\s]+$/.test(l)) continue; const E0 = !/=/.test(l) && entete(l); if (E0) { T = E0; continue; } const type = typeDe(l); if (type === "absent") { const a = absentLu(l); if (a && !absents.some((y) => plat(y.nom) === plat(a.nom) && y.type === a.type)) absents.push(a); continue; } if (type && !/=/.test(l)) l = T ? deTableau(l, T) : avecEgal(l); if (type && bloc && !/=/.test(l)) { const x = etiqueter(l, type); if (!x && /\|/.test(l)) refus.push(SECRET.test(l) ? refuser(l) : { texte: l.slice(0, 80), raison: "Je ne sais pas quel chiffre est quoi. Demande à ton IA le format « nom=… | montant=… »." }); if (!x) continue; l = x; }
     if (!type || !/=/.test(l)) { if (bloc && l.length > 2 && !type) refus.push(refuser(l)); continue; }
     const v = {}, flou = [], mal = []; let dite, devise = null, estime = false; for (const p0 of l.split("|").slice(1)) {
       const p = p0.replace(COMMENTAIRE, ""); if (p !== p0 && ESTIME.test(p0.slice(p.length))) estime = true; const i = p.indexOf("="); if (i < 0) continue; const nom = plat(p.slice(0, i)), k0 = CHAMPS[nom], k = SELON[type]?.[k0] || k0, brut = p.slice(i + 1).trim(), t = brut.replace(NUMERO, " ").trim(); if (t !== brut) numero = true; if (/^(?:devise|monnaie|currency)$/.test(nom) && !/^(?:eur|euros?|€)?$/i.test(t)) devise = propre(t, 12); if (!k || !t || RIEN.test(propre(t)) || k in v) continue;
@@ -111,7 +117,7 @@ export function lireReponse(texte) {
   for (const l of dehors) if (!lignes.some((x) => x.v.nom && plat(l).includes(plat(x.v.nom)))) refus.push(SECRET.test(l) ? refuser(l) : { texte: l.slice(0, 80), raison: "Elle est en dehors du bloc « MON CAP … FIN ». Demande à ton IA de tout remettre dans un seul bloc." });
   if (CODE.test(texte) && !refus.some((r) => r.texte.startsWith("Une ligne avec un code"))) refus.push({ texte: "Un mot de passe ou un code secret", raison: "Je ne l’ai pas gardé. Ne donne jamais ça, ni ici, ni à ton IA. Si tu l’as fait, change-le." });
   // Deux blocs, et la même ligne dans les deux : l'IA s'est corrigée, le dernier compte.
-  const meme = (x) => `${x.type} ${plat(x.v.nom)} ${plat(x.v.compte)} ${plat(x.v.etablissement)}`, der = new Map(lignes.map((x) => [meme(x), x.b])); return { lignes: lignes.filter((x) => x.b === der.get(meme(x))).map(({ b, ...x }) => x), refus, coupe };
+  const meme = (x) => `${x.type} ${plat(x.v.nom)} ${plat(x.v.compte)} ${plat(x.v.etablissement)}`, der = new Map(lignes.map((x) => [meme(x), x.b])); return { lignes: lignes.filter((x) => x.b === der.get(meme(x))).map(({ b, ...x }) => x), refus, coupe, absents };
 }
 
 // --- ce que ça change ----------------------------------------------------------------------------------------------
@@ -127,7 +133,32 @@ function classeLue(v, dette) {
 }
 
 /** futur : m est un mois qui n'a pas commencé. Ses soldes se notent le moment venu, tout le reste se prépare. */
-export function proposer(E, m, { lignes }, { parcours = "budget", jour, id }) {
+// --- ce que le fichier ne contient plus ----------------------------------------------------------------------------
+const LISTE_DE = { revenu: ["revenus"], charge: ["charges"], placement: ["actifs"], dette: ["actifs"] }, DIT_LISTE = { revenus: "Revenu", charges: "Charge fixe" };
+/** Les lignes ABSENT de l'IA, retrouvées chez la personne. Un nom introuvable, ou porté par deux lignes, ne retire rien. */
+function aRetirer(E, m, absents, lignes, niveau, refus) {
+  const R = [], pris = new Set(), dites = new Set(lignes.map((l) => plat(l.v.nom))), meme = (x, n) => [x.nom, ...(Array.isArray(x.alias) ? x.alias : [])].some((y) => plat(y) === n);
+  for (const a of absents.slice(0, 60)) {
+    const n = plat(a.nom), non = (raison) => refus.push({ texte: a.nom, raison }); if (!n || dites.has(n)) continue;
+    if (a.type === "compte" || a.type === "personne") { non("Un compte ou une personne ne se retire pas avec la baguette."); continue; } if (a.type === "depense" || a.type === "matelas") { non("Une dépense prévue se retire à la main, dans tes dépenses."); continue; }
+    const C = []; for (const l of LISTE_DE[a.type] || ["revenus", "charges", "actifs"]) {
+      if (l !== "actifs") { for (const x of m?.[l] || []) if (meme(x, n)) C.push({ l, x }); continue; } if (niveau < 2) continue;
+      const dette = a.type === "dette" ? true : a.type === "placement" ? false : null, e = a.compte && ENV[plat(a.compte)], p = plat(a.etablissement); let A = (E.actifs || []).filter((x) => meme(x, n) && (dette === null || !!classeDe(x).dette === dette)); if (A.length > 1 && e) A = A.filter((x) => x.enveloppe === e); if (A.length > 1 && p) A = A.filter((x) => plat(x.plateforme) === p); for (const x of A) C.push({ l, x });
+    }
+    if (!C.length) { non("Je ne trouve pas cette ligne chez toi : rien à retirer."); continue; } if (C.length > 1) { non("Plusieurs lignes portent ce nom : retire la bonne à la main."); continue; }
+    const { l, x } = C[0], k = `${l}|${x.id}`; if (pris.has(k)) continue; pris.add(k);
+    R.push({ id: `x${R.length}`, l, ref: x.id, nom: x.nom || classeDe(x).nom, dit: l === "actifs" ? [plat(classeDe(x).nom) !== plat(x.nom) && classeDe(x).nom, propre(x.plateforme, 40), Number.isFinite(x.valeur) && x.valeur ? clair(x.valeur) : null].filter(Boolean) : [DIT_LISTE[l], Number.isFinite(x.montant) && x.montant ? clair(x.montant) : null].filter(Boolean) });
+  }
+  return R;
+}
+/** Retirer ce que la personne a allumé : la ligne quitte ce mois et les suivants, le placement quitte le patrimoine. À appeler dans maj(). */
+export function appliquerRetraits(E, cle, retraits) {
+  let n = 0; for (const r of retraits || []) {
+    if (r.l === "actifs") { const avant = E.actifs.length; E.actifs = E.actifs.filter((a) => a.id !== r.ref); n += avant - E.actifs.length; continue; }
+    const m = E.mois[cle], x = m?.[r.l]?.find((y) => y.id === r.ref); if (!x) continue; m[r.l] = m[r.l].filter((y) => y.id !== r.ref); suivreLigne(E.mois, cle, r.l, x, null); n++;
+  } return n;
+}
+export function proposer(E, m, { lignes, absents = [] }, { parcours = "budget", jour, id }) {
   const mois = [], patrimoine = [], refus = [], avis = [], neufs = [], P = E.personnes || [], niveau = { budget: 0, epargne: 1, patrimoine: 2 }[parcours] ?? 0, futur = !!m && !m.genere && m.cle > jour.slice(0, 7), le0 = new Date(`${jour}T12:00`); let k = 0;
   const perdu = (l) => [l.mal?.length && `je n’ai pas su lire : ${l.mal.join(", ")}`, l.flou?.length && "montant approximatif : allume si ça te va"].filter(Boolean).join(", "), mettre = (quoi, nom, etat, dit, sur, faire, plus = {}) => mois.push({ id: `r${k++}`, quoi, nom, etat, dit: dit.filter(Boolean), sur: etat !== "pareil" && sur, faire, ...plus }), non = (l, raison) => refus.push({ texte: l.v.nom || l.type, raison });
   // Les personnes d'abord : les comptes et les lignes en dépendent.
@@ -216,7 +247,7 @@ export function proposer(E, m, { lignes }, { parcours = "budget", jour, id }) {
       if (!l.v.personne && prenoms.length > 1) { const p = prenoms.find((p) => ` ${plat(l.v.nom)} `.includes(` ${plat(p.nom)} `)); if (p) l.v.personne = p.nom; } // « Livret A Julie » est à Julie
       const e = l.type === "placement" && env(l.v), P0 = plat(l.v.etablissement), dedans = e && !(E.actifs || []).some((a) => plat(a.nom) === plat(l.v.nom) && classeDe(a).contrat) && detail.filter(([y, p]) => y === e && (!p || !P0 || p === P0)); if (dedans?.length) { non(l, `C’est un total, et son contenu est déjà détaillé : ${dedans.slice(0, 2).map((y) => `« ${y[2]} »`).join(", ")}${dedans.length > 2 ? "…" : ""}. Il compterait deux fois.`); continue; }
       const x = versLigne(E, l, { jour, personneDe, avis, cites: L.filter((y) => y !== l).map((y) => plat(y.v.nom)) }), k = x && (x.deja || [plat(x.nom), x.isin, x.classe, x.enveloppe || x.fiche.enveloppe, plat(x.plateforme), x.qui].join("|")); const un = x && UN_PAR_PERSONNE.has(x.classe) ? `${x.classe}|${x.qui}` : null; if (!x) non(l, "Il manque un montant."); else if (vues.has(k)) non(l, "Cette ligne est écrite deux fois."); else if (un && seuls.has(un) && !x.peut && !x.deja) non(l, `On n’en a qu’un par personne, et ton IA en donne deux : je garde « ${seuls.get(un)} ». Si c’est celui-ci le bon, corrige-le sur sa fiche.`); else { vues.add(k); if (un) seuls.set(un, x.nom); delete x.deja; patrimoine.push(x); } } }
-  return { mois, patrimoine, refus, avis: avis.filter((t) => t.includes("je garde le tien.")).length > 3 ? [...new Set([...avis.filter((t) => !t.includes("je garde le tien.")), SANS_DATE])] : [...new Set(avis)], neufs, cle: m?.cle ?? null };
+  return { mois, patrimoine, refus, avis: avis.filter((t) => t.includes("je garde le tien.")).length > 3 ? [...new Set([...avis.filter((t) => !t.includes("je garde le tien.")), SANS_DATE])] : [...new Set(avis)], neufs, cle: m?.cle ?? null, retraits: aRetirer(E, m, absents, lignes, niveau, refus) };
 }
 // À quel rythme une ligne neuve revient : ce que dit l'IA, sinon ce que dit son nom. Une prime, un remboursement n'arrivent pas chaque mois.
 const UNE_FOIS = /\b(?:primes?|remboursements?|cadeaux?|ventes?|vendus?|exceptionnel\w*|regularisation|rappel|13e|13eme|treizieme|heritage|semaine \d+|sem \d+|s\d{1,2})\b/, PAS_UNE_FOIS = /\bprimes? d activite\b/, PAR_AN = /\bannue\w*|\bpar an\b|\btaxes? fonciere?s?\b|\bfonciere?s?\b/, PAR_TRIMESTRE = /\btrimestr\w*/;
@@ -246,7 +277,7 @@ export function peser(E, cle, rangees, fin, { jour, id, prudent = true }) {
   } return avant;
 }
 /** La fin du mois une fois ces rangées remplies, ensemble. */
-export function finAvec(E, cle, rangees, fin, { jour, id }) { const X = essai(E, cle); appliquerMois(X, cle, JSON.parse(JSON.stringify(rangees)), { jour, id }); return fin(X); }
+export function finAvec(E, cle, rangees, fin, { jour, id, retraits = null }) { const X = essai(E, cle); appliquerMois(X, cle, JSON.parse(JSON.stringify(rangees)), { jour, id }); if (retraits?.length) appliquerRetraits(X, cle, retraits); return fin(X); }
 
 // Le même bien, le même crédit, sous un autre nom : ceux qu'on n'a qu'une fois, ou au même montant, au même nombre de parts, à la même mensualité. On demande, on n'ajoute pas d'office.
 const UN_PAR_PERSONNE = new Set(["livret-a", "ldds", "lep", "livret-jeune"]);

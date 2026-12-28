@@ -14,7 +14,7 @@ export const lien = (x, action, corps, cl) => `<a class="${cl}" data-k="${action
 /** Une puce par IA. ouvre : elle s'ouvre tout de suite, avec le message copié ; sinon elle est seulement retenue. */
 export const pucesIA = (action, { ouvre = true, sauf = "" } = {}) => `<div class="puces ia-lui" role="group" aria-label="Quelle IA ?">${AUTRES.filter((x) => x.id !== sauf).map((x) => (ouvre ? lien(x, action, `${h(x.nom)}${ico("arrow-up-right", 16)}`, "puce") : `<button class="puce ${autreIA()?.id === x.id ? "on" : ""}" aria-pressed="${autreIA()?.id === x.id}" data-k="${action}-${x.id}" data-a="${action}" data-v="${x.id}">${h(x.nom)}</button>`)).join("")}</div>`;
 /** Ce qu'il reste à faire là-bas, puis ici. */
-export const troisGestes = (nom, retour) => `<ol class="ia-gestes"><li>Dans ${h(nom)}, reste appuyé dans la case et touche « Coller ».</li><li>Envoie, puis copie sa réponse.</li>${retour ? `<li>${retour}</li>` : ""}</ol>`;
+export const troisGestes = (nom, retour, joindre = false) => `<ol class="ia-gestes"><li>Dans ${h(nom)}, reste appuyé dans la case et touche « Coller ».${joindre ? " Tu peux y joindre un relevé ou une capture." : ""}</li><li>Envoie, puis copie sa réponse.</li>${retour ? `<li>${retour}</li>` : ""}</ol>`;
 agir({
   "ia-mienne": (d) => { vibrer(8); if (autreIA()?.id === d.v) maj(() => { E.reglages.iaAutre = null; }); else retenirIA(d.v); }, "ia-changer": () => { vibrer(8); maj(() => { E.reglages.iaAutre = null; }); rendre(); },
 });

@@ -133,11 +133,14 @@ export function message(E, mois, parcours, jour, { zones = null, cadre = null, d
   if (patri) for (const a of E.actifs || []) if (sien({ zone: "placements", id: a.id })) ligne(classeDe(a).dette ? "dettes" : "placements", a.nom || classeDe(a).nom, [classeDe({ classe: a.classe }).nom, envNom(a.enveloppe), propre(a.plateforme), aQui(E, a)].filter((x, i, L) => x && L.indexOf(x) === i).join(", "), a.id);
   const vides = []; for (const x of A) vides.push(`- ${TYPE[x.zone]}${x.titre ? `, ${x.titre}` : ""} : ${x.noms.join(", ")}`);
   if (dca) for (const g of dca.slice(0, 40)) deja.push(`- DCA, portefeuille « ${propre(g.nom)} » : ${[...new Set(g.supports.map(propre).filter(Boolean))].slice(0, 60).join(" ; ")}`);
-  const types = patri ? typesDe() : "";
+  const types = patri ? typesDe() : "", otables = [m && dedans("revenus") && m.revenus?.length && "REVENU", m && dedans("charges") && m.charges?.length && "CHARGE", patri && dedans("placements") && (E.actifs || []).some((a) => !classeDe(a).dette && sien({ zone: "placements", id: a.id })) && "PLACEMENT", patri && dedans("dettes") && (E.actifs || []).some((a) => classeDe(a).dette && sien({ zone: "dettes", id: a.id })) && "DETTE"].filter(Boolean);
+  // Reconstruire : l'IA ne retire rien. Elle dit ce que le fichier complet ne contient plus, et la personne décide dans le site.
+  const FA = otables.length ? [...F, [0, `ABSENT | type=${otables[0]} | nom=Nom déjà noté`, `une ligne déjà notée (${otables.join(", ").replace(/, ([^,]*)$/, " ou $1")}) que mon fichier ne contient plus. Seulement si je t’ai joint un fichier qui couvre tout ce sujet. Écris son nom exactement comme dans la liste. Le site me demandera avant de la retirer. Sans fichier complet, n’écris aucune ligne ABSENT`]] : F;
   return `Aide-moi à remplir Mon Cap, le site où je suis ${placements ? "mon patrimoine" : patri ? "mon budget et mon patrimoine" : "mon budget"}. Nous sommes le ${jour}.${m ? ` ${m.genere ? `Je complète ${moisDit(m.cle)}, déjà commencé` : `Je prépare ${moisDit(m.cle)}`}.` : ""}
 
 TA MISSION
-Retrouve tout ce que tu sais déjà de moi sur ${sujet || "ce sujet"} : nos conversations, ta mémoire, les documents que je t’ai donnés, les services que je t’ai connectés. Puis rends-le dans le format demandé plus bas, que je recopierai dans le site.${Z || cadre ? ` Reste sur ce sujet : le reste, je le remplis ailleurs.` : ""}
+Complète ou corrige ${sujet ? `${sujet} dans Mon Cap` : "ce qui est noté dans Mon Cap"}. Si je joins un fichier, un relevé ou une capture à ce message, pars de lui : c’est lui qui fait foi. Sinon, retrouve ce que tu sais déjà de moi : nos conversations, ta mémoire, les documents que je t’ai donnés, les services que je t’ai connectés.
+Compare d’abord avec ce qui est déjà noté, plus bas. Ce qui est juste, ne le répète pas. Ce qui manque, ajoute-le. Ce qui est faux, corrige-le sous le même nom. Puis rends le tout dans le format demandé plus bas, que je recopierai dans le site : il me montrera un résumé, et rien ne changera sans mon accord.${Z || cadre ? ` Reste sur ce sujet : le reste, je le remplis ailleurs.` : ""}
 
 TES RÈGLES
 1. N’invente rien et n’estime rien. Une information que tu n’as pas : laisse le champ de côté. Une ligne dont tu ne sais rien : ne l’écris pas.
@@ -160,16 +163,16 @@ Un seul bloc de code, sans rien dedans que ces lignes. La première est MON CAP,
 
 \`\`\`
 MON CAP
-${F.map((f) => f[1]).join("\n")}
+${FA.map((f) => f[1]).join("\n")}
 FIN
 \`\`\`
 
 Ce que veut dire chaque ligne :
-${DITS(F)}${placements || !["revenus", "charges"].some(dedans) ? "" : `\n- ${RYTHME}`}
+${DITS(FA)}${placements || !["revenus", "charges"].some(dedans) ? "" : `\n- ${RYTHME}`}
 - Les montants sont en euros, sans espace ni symbole, avec une virgule pour les centimes : 1250,40.${placements ? "" : " Une dépense s’écrit sans signe moins, un compte à découvert avec."}
 - Les dates s’écrivent AAAA-MM-JJ.${placements ? "" : " « jour » est un jour du mois, de 1 à 31."} « date » dit de quand date ${placements ? "la valeur ou le reste à payer" : patri ? "le solde, la valeur ou le reste à payer" : "le solde"} : mets la vraie date, car le site garde toujours le chiffre le plus récent.
 - « compte » ${placements ? "dit où le placement est logé." : `reprend le nom d’un COMPTE.${patri ? " Pour un placement, c’est l’endroit où il est logé." : ""}`}${types}
 - Laisse de côté les champs que tu ne connais pas.
 
-Après le bloc, écris seulement : « Copie ce bloc et colle-le dans Mon Cap, là où tu as pris ce message. »`;
+Juste avant le bloc, dis-moi en trois lignes au plus ce que tu ajoutes, ce que tu corriges et ce que tu n’as pas retrouvé. Après le bloc, écris seulement : « Copie ce bloc et colle-le dans Mon Cap, là où tu as pris ce message. »`;
 }

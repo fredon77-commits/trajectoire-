@@ -37,7 +37,7 @@ export function demande(quoi, { jour, noms = [], groupes = [], periode: v = "moi
   return `Aide-moi à remplir Mon Cap, le site où je suis ${quoi === "dca" ? "mon patrimoine" : "mon budget"}. Nous sommes le ${jour}.
 
 TA MISSION
-${direct ? `Range ce que je te dis sur ${quoi === "dca" ? "mes versements réguliers, portefeuille par portefeuille" : "mes opérations"}, dans le format demandé plus bas.` : `${MISSION[quoi](periode(v, jour))}\nCherche dans tout ce que tu sais déjà de moi : nos conversations, ta mémoire, les documents que je t’ai donnés, les services que je t’ai connectés.`}${seul ? `\nParle seulement de ce portefeuille : « ${propre(seul)} ».` : ""}
+${direct ? `Range ce que je te dis sur ${quoi === "dca" ? "mes versements réguliers, portefeuille par portefeuille" : "mes opérations"}, dans le format demandé plus bas.` : `${MISSION[quoi](periode(v, jour))}\nSi je joins un fichier, un relevé ou une capture à ce message, pars de lui : c’est lui qui fait foi. Sinon, cherche dans tout ce que tu sais déjà de moi : nos conversations, ta mémoire, les documents que je t’ai donnés, les services que je t’ai connectés.`}${seul ? `\nParle seulement de ce portefeuille : « ${propre(seul)} ».` : ""}
 
 TES RÈGLES
 ${[...REGLES[quoi], "N’écris jamais un mot de passe, un code, un numéro de carte ou un IBAN, même si tu les connais."].map((r, i) => `${i + 1}. ${r}`).join("\n")}

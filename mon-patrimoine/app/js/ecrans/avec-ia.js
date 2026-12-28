@@ -79,8 +79,8 @@ const recoller = () => `<div class="ia-coller" data-k="ia-coller"><b>${I.ouverte
 function lautre(claude) {
   const x = autreIA(), copie = `<button class="lien" data-a="ia-copier">${ico(I.copie && !I.ouverte ? "check" : "copy", 16)} ${I.copie && !I.ouverte ? "Message copié" : "Copier le message"}</button>`;
   if (x) return `${lien(x, "ia-ouvrir", `<span class="ia-rond" aria-hidden="true">${ico(I.ouverte ? "check" : "message-square-share", 22)}</span><span><b>${I.ouverte ? "Message copié" : `Avec ${h(x.nom)}`}</b><small>${I.ouverte ? `Touche encore pour rouvrir ${h(x.nom)}` : `Le message se copie et ${h(x.nom)} s’ouvre. Tu colles`}</small></span>${ico("arrow-up-right", 20)}`, "ia-voie")}
-  ${I.ouverte ? troisGestes(x.nom, "Reviens ici, et colle-la juste en dessous.") : ""}<div class="ia-petits"><button class="lien" data-a="ia-changer">Changer d’IA</button>${copie}</div>`;
-  return `<div class="ia-lautre" data-k="ia-lautre"><b>${claude ? "Avec une autre IA" : "Avec quelle IA ?"}</b><small>Touche la tienne : le message se copie et elle s’ouvre. Tu n’as plus qu’à coller.</small>${pucesIA("ia-ouvrir", { sauf: IA.branchee() ? "claude" : "" })}${copie}</div>`;
+  ${I.ouverte ? troisGestes(x.nom, "Reviens ici, et colle-la juste en dessous.", !S().outil && !S().rang) : ""}<div class="ia-petits"><button class="lien" data-a="ia-changer">Changer d’IA</button>${copie}</div>`;
+  return `<div class="ia-lautre" data-k="ia-lautre"><b>${claude ? "Avec une autre IA" : "Avec quelle IA ?"}</b><small>Touche la tienne : le message se copie et elle s’ouvre. Tu n’as plus qu’à coller.${!S().outil && !S().rang ? " Joins-lui un relevé ou une capture si tu en as : elle partira de lui." : ""}</small>${pucesIA("ia-ouvrir", { sauf: IA.branchee() ? "claude" : "" })}${copie}</div>`;
 }
 function depart() {
   const oui = directe(), nom = h(IA.nom());
@@ -114,7 +114,7 @@ function listeRang() {
 export const voies = () => ({ pense, questions, liste: S().rang ? listeRang : liste }[I.phase] || depart)();
 /** La grande baguette change de section : ce qui est écrit reste, ce qui est copié repart. */
 export function viser(quoi) { if (I.quoi === quoi && !I.cadre) return; const { mots, colle, coller } = I; remettre(quoi); Object.assign(I, { mots, colle, coller }); }
-const vue = () => feuille(I.phase === "questions" ? "Quelques questions" : I.phase === "liste" ? (S().rang ? "Ranger mon patrimoine" : "Chercher mes frais") : `${titreDe()}, avec mon IA`, `${I.phase ? "" : `<p class="doux">${S().outil ? `Dis ton projet, ou laisse-toi guider : les cases se remplissent toutes seules.` : `Une IA te connaît, ou tu lui dis ? Elle retrouve ${S().quoi}. Je range, et tu vérifies.`}</p>`}${voies()}`);
+const vue = () => feuille(I.phase === "questions" ? "Quelques questions" : I.phase === "liste" ? (S().rang ? "Ranger mon patrimoine" : "Chercher mes frais") : `${titreDe()}, avec mon IA`, `${I.phase ? "" : `<p class="doux">${S().outil ? `Dis ton projet, ou laisse-toi guider : les cases se remplissent toutes seules.` : `Une IA te connaît, ou tu lui dis ? Elle retrouve ${S().quoi}. Tu peux aussi lui joindre un relevé ou une capture. Je compare, je range, et tu valides.`}</p>`}${voies()}`);
 
 // --- la réponse --------------------------------------------------------------------------------------------------------------
 /** Des frais lus par une IA : à vérifier un par un sur la page des frais. Vrai si c'en était. */
