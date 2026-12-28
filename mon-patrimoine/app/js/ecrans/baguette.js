@@ -17,7 +17,7 @@ import { lireTable } from "../calculs/table-ia.js";
 
 const B = {}, remettre = (ou = "mois") => { for (const k in B) delete B[k]; Object.assign(B, { ou, etape: "scan", non: new Set(), dits: new Map(), voir: new Set(), colle: "", copie: false, faits: 0, P: null, pris: new Set(), choix: new Map() }); }; remettre();
 const epargne = () => parcours() !== "budget", patrimoine = () => parcours() === "patrimoine", OU = { mois: "ton mois", patrimoine: "ton patrimoine" }, note = (i, t) => `<p class="aide">${ico(i, 16)} <span>${t}</span></p>`;
-const catalogue = (isin) => (["pret", "partiel"].includes(Catalogue.etat()) ? Catalogue.chercher(isin, { max: 1 }).find((x) => x.ref?.code === isin && x.classe) || null : null);
+export const catalogue = (isin) => (["pret", "partiel"].includes(Catalogue.etat()) ? Catalogue.chercher(isin, { max: 1 }).find((x) => x.ref?.code === isin && x.classe) || null : null);
 const relire = (ou) => (ou === "patrimoine" ? ausculterPatrimoine(E, { catalogue }) : ausculterMois(E, M()));
 const grand = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -168,7 +168,7 @@ function defaire(v) {
   return [M0.length && `${M0.map((x) => grand(moisNom(x.cle))).join(" et ")} disparaît en entier${depuis ? `, avec ${pluriel(depuis, "dépense")} que tu y as notée${depuis > 1 ? "s" : ""}` : ""}.`, neuves.length && `Je retire ${noms(neuves)}.`, changees.length && `Je remets comme avant ${noms(changees)}.`, vides.length && `${vides.length > 1 ? "Les soldes" : "Le solde"} de ${noms(vides)} ${vides.length > 1 ? "redeviennent vides" : "redevient vide"} : il faudra le noter toi-même.`, M0.length ? "Tu pourras le remettre juste après." : "Ce que tu as noté ou retapé toi-même depuis ne bouge pas. Tu pourras tout remettre juste après."].filter(Boolean).join(" ");
 }
 const defait = { quoi: "", f: null }, frais = () => !!defait.f || Date.now() - (versions()[0]?.quand || 0) < 18 * 36e5; // le jour même, on peut vouloir l'annuler ; ensuite, on revient surtout pour remplir
-function avant() {
+export function avant() {
   const L = versions(), remettreCarte = defait.f ? `<div class="bag-v" data-k="v-defait"><span><b>${h(defait.quoi)}</b><small>Tu viens de l’annuler.</small></span>${bouton("Remettre", "bag-redo", { icone: "redo-2", cl: "creux" })}</div>` : ""; if (!L.length) return remettreCarte ? `<div class="carte bag-avant" data-k="bag-avant">${remettreCarte}</div>` : ""; const une = (v, i) => { const X = v.L.map((x, j) => [x, j]).filter(([x]) => vraie(x)); return `<div class="bag-v" data-k="v-${v.n}"><span><b>${h(v.quoi)}</b><small>${grand(quand(v.quand))}${v.L.length ? `, ${pluriel(lignesDe(v), "ligne")}` : ""}</small></span>${bouton(i ? "Revenir avant celui-ci" : "Revenir à la version précédente", "bag-revenir", { icone: "undo-2", cl: "creux", d: { v: v.n } })}
   ${X.length ? `<details class="det" data-k="v-d-${v.n}"><summary><span>Corriger ou supprimer une ligne</span></summary><div class="liste">${X.map(([x, j]) => ligneDe(v, x, j)).join("")}</div></details>` : ""}</div>`; };
   return `<div class="carte bag-avant" data-k="bag-avant">${remettreCarte}<b class="bag-q">Mon dernier remplissage</b>${une(L[0], 0)}${L.length > 1 ? `<details class="det" data-k="v-autres"><summary><span>Les remplissages d’avant (${L.length - 1})</span></summary>${L.slice(1).map((v, i) => une(v, i + 1)).join("")}</details>` : ""}</div>`;

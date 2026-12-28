@@ -44,7 +44,7 @@ export function poserDetail(tous, D, { comptes, garde = new Set(), budgets = new
   const seul = m.comptes.length < 2, paquets = new Map(); // rubrique -> ses lignes
   D.groupes.forEach((g, i) => { const compte = comptes[i], c = m.comptes.find((x) => x.id === compte), O = signer(g.lignes.map((x, k) => ({ id: `det-${i}-${k}`, date: x.date, montant: -x.montant, libelle: x.libelle }))), noms = classer(O);
     O.forEach((o, k) => { const r = g.lignes[k].rubrique, op = { id: o.id, montant: -o.montant, note: String(noms[k].nom).slice(0, 40), date: o.date, sig: o.sig, ...(seul ? {} : { compte }), ...(!c?.soldeLe || dejaDansSolde(m, compte, o.date) !== false ? { inclus: true } : {}), ...(avantBudget(m, o.date) ? { avant: true } : {}) }; paquets.set(r, [...(paquets.get(r) || []), op]); const q = commercant(op); if (q && !regle.has(q.cle)) regle.set(q.cle, { q, r }); });
-    m = { ...m, releves: [...(m.releves || []), { id: `r-det-${i}-${D.au}`, compte: compte ?? null, du: `${D.mois}-01`, au: D.au, ops: O.map((o) => ({ id: o.id, sig: o.sig, montant: o.montant })) }] }; });
+    m = { ...m, releves: [...(m.releves || []).filter((r) => r.id !== `r-det-${i}-${D.au}`), { id: `r-det-${i}-${D.au}`, compte: compte ?? null, du: `${D.mois}-01`, au: D.au, ops: O.map((o) => ({ id: o.id, sig: o.sig, montant: o.montant })) }] }; });
   for (const [r, ops] of paquets) poser(r, ops);
   for (const { d, o } of gardees) { const q = regle.get(commercant(o)?.cle); if (q) poser(q.r, [o]); else m = { ...m, depenses: m.depenses.map((x) => (x.id === d ? { ...x, ops: [...x.ops, o] } : x)) }; }
   // Un poste vidé, sans budget à lui, s'en va : il ne montrait que ce qui est maintenant rangé ailleurs.

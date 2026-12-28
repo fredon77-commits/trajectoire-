@@ -69,6 +69,8 @@ export function relire(brut) {
     const s = secours(m); if (s && !s.fin) s.fin = true;
     if (!m.etapes || typeof m.etapes !== "object") m.etapes = {};
     if (!m.plan || !Array.isArray(m.plan.lignes)) m.plan = null; else m.plan.lignes = m.plan.lignes.filter((l) => l && typeof l === "object").map((l) => ({ ...l, id: String(l.id ?? id()), montant: nombre(l.montant) || 0 }));
+    // Un relevé n'est gardé qu'une fois, et va au moins jusqu'à sa dernière ligne.
+    if (Array.isArray(m.releves)) m.releves = [...new Map(m.releves.filter((r) => objet(r) && Array.isArray(r.ops)).map((r) => [r.id ?? id(), r])).values()].map((r) => { const der = r.ops.map((o) => String(o?.sig ?? "").slice(0, 10)).filter((d) => d.startsWith(k) && /^\d{4}-\d\d-\d\d$/.test(d)).sort().pop(); return r.au && der && r.au < der ? { ...r, au: der } : r; });
     m.matelas = nombre(m.matelas); m.gel = nombre(m.gel); if (!(m.gel > 0 && m.gel <= 1e11)) delete m.gel;
   }
   if (!["budget", "epargne", "patrimoine", null].includes(e.parcours)) e.parcours = null;

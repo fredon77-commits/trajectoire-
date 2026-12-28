@@ -2,13 +2,14 @@
 //
 // demande(quoi, { jour, noms, periode }) -> le message à copier. quoi : "dca" ou "releve". noms : les supports ou les comptes déjà notés. Jamais un montant.
 // lireTable(texte) -> { quoi: "dca" | "releve" | null, rangs: [entetes, ...lignes], coupe } ou null si ce n'est pas un tableau.
-// parCompte(table) -> [{ compte, csv, n }] : les lignes d'un relevé, un tableau par compte, prêtes pour la lecture des relevés.
+// parCompte(table) -> [{ compte, csv, n, solde, date }] : les lignes d'un relevé, un tableau par compte, prêtes pour la lecture des relevés. solde (centimes) et date : la ligne « SOLDE DU COMPTE », ou null si son IA ne le connaît pas.
 import { decaler } from "./budget.js";
+import { iso, montant, morceaux } from "./lecture/nombres.js";
 
 const plat = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), propre = (s) => String(s ?? "").replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 const ENTETES = { dca: "Nom | Montant | Fréquence | Compte | Courtier | ISIN", releve: "Compte | Date | Libellé | Montant" }, TITRE = { dca: "MON CAP DCA", releve: "MON CAP RELEVÉ" };
 // Des exemples reconnaissables : une IA qui les recopie, ou un message recollé tel quel, ne remplit rien.
-const EXEMPLES = { dca: ["Support Exemple Un | 50 | chaque mois | PEA | Courtier Exemple | ", "Support Exemple Deux | 12,50 | chaque semaine | Compte-titres | Courtier Exemple | "], releve: ["Compte Exemple | 2026-01-03 | ACHAT EXEMPLE | -23,40", "Compte Exemple | 2026-01-28 | SALAIRE EXEMPLE | 1800,00"] };
+const EXEMPLES = { dca: ["Support Exemple Un | 50 | chaque mois | PEA | Courtier Exemple | ", "Support Exemple Deux | 12,50 | chaque semaine | Compte-titres | Courtier Exemple | "], releve: ["Compte Exemple | 2026-01-03 | ACHAT EXEMPLE | -23,40", "Compte Exemple | 2026-01-28 | SALAIRE EXEMPLE | 1800,00", "Compte Exemple | 2026-01-31 | SOLDE DU COMPTE | 456,78"] };
 
 /** Les périodes au choix pour un relevé : du premier jour d'un mois jusqu'à aujourd'hui, ou le mois dernier en entier. */
 export const PERIODES = [["mois", "Ce mois-ci"], ["avant", "Le mois dernier"], ["trois", "3 mois"], ["douze", "12 mois"]];
@@ -19,15 +20,15 @@ export function periode(v, jour) {
 
 const MISSION = {
   dca: () => "Donne-moi le détail de mon DCA, c’est-à-dire l’argent que je verse régulièrement sur mes placements : chaque support, avec le montant versé et tous les combien.",
-  releve: ({ du, au }) => `Donne-moi toutes les opérations de mes comptes courants, du ${du} au ${au} : chaque dépense et chaque rentrée d’argent, une par une.`,
+  releve: ({ du, au }) => `Donne-moi toutes les opérations de mes comptes courants, du ${du} au ${au} : chaque dépense et chaque rentrée d’argent, une par une. Donne-moi aussi le solde de chaque compte.`,
 };
 const REGLES = {
   dca: ["N’invente rien et n’estime rien. Si tu ne connais pas le montant d’un support, demande-le-moi avant de répondre.", "Une ligne par support et par compte, jamais de total, jamais deux fois la même ligne.", "Donne ce que je verse vraiment. Aucun conseil, aucun avis sur mes choix, aucun support en plus."],
-  releve: ["N’invente rien et n’estime rien. Une opération dont tu ne connais pas la date et le montant exacts : ne l’écris pas.", "Si tu n’as pas ces opérations, dis-le-moi et demande-moi un relevé. N’essaie pas de les deviner.", "Une opération par ligne, jamais un total, jamais deux fois la même. Garde le libellé de la banque, écrit pareil.", "Un virement entre mes comptes s’écrit aussi, sur chacun des deux comptes.", "Aucun conseil, aucun avis sur mes dépenses."],
+  releve: ["N’invente rien et n’estime rien. Une opération dont tu ne connais pas la date et le montant exacts : ne l’écris pas.", "Si tu n’as pas ces opérations, dis-le-moi et demande-moi un relevé. N’essaie pas de les deviner.", "Une opération par ligne, jamais un total, jamais deux fois la même. Garde le libellé de la banque, écrit pareil.", "Pour chaque compte, finis par une ligne SOLDE DU COMPTE : l’argent qu’il y a dessus, avec la date de ce solde. Si tu ne le connais pas exactement, demande-le-moi. Ne le calcule pas toi-même.", "Un virement entre mes comptes s’écrit aussi, sur chacun des deux comptes.", "Aucun conseil, aucun avis sur mes dépenses."],
 };
 const AIDE = {
   dca: ["« Montant » : ce qui part à chaque versement, en euros, avec une virgule pour les centimes.", "« Fréquence » : chaque mois, chaque semaine ou deux fois par mois.", "« Compte » : PEA, Compte-titres, Assurance vie, PER, Livret ou Crypto. « Courtier » : la banque ou la plateforme.", "Un champ que tu ne connais pas reste vide."],
-  releve: ["« Date » : AAAA-MM-JJ.", "« Montant » : en euros, avec une virgule pour les centimes. Une dépense s’écrit avec un signe moins, une rentrée sans signe."],
+  releve: ["« Date » : AAAA-MM-JJ.", "« Montant » : en euros, avec une virgule pour les centimes. Une dépense s’écrit avec un signe moins, une rentrée sans signe.", "« SOLDE DU COMPTE » : avec un signe moins seulement si le compte est à découvert."],
 };
 export function demande(quoi, { jour, noms = [], periode: v = "mois" }) {
   const N = [...new Set(noms.map(propre).filter(Boolean))].slice(0, 60);
@@ -69,10 +70,15 @@ export function lireTable(texte) {
   if (tete < 0 && !quoi) return null; const entetes = tete < 0 ? couper(ENTETES[quoi]) : R[tete], suite = R.slice(tete + 1).filter((r) => !ex.has(cle(r))), sorte = quoi || (entetes.map(plat).some((c) => COL.date.test(c)) ? "releve" : "dca");
   return { quoi, sorte, rangs: [entetes, ...suite], coupe: i >= 0 && f < 0 };
 }
+// Le solde du compte, écrit comme une ligne : « SOLDE DU COMPTE », « Solde au 28/12 », « Nouveau solde ». Un solde de départ, ou un achat en soldes, n'en est pas un.
+const SOLDE = /^(?:nouveau )?solde(?: (?:du|de|d|au|a|ce|cet|le|la|en|mon|ton|jour|compte|courant|bancaire|actuel|final|disponible|restant|fin|aujourd|hui|euros?|\d+|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre))*$/, SOLDE_AVANT = /^(?:ancien |precedent )?solde (?:initial|precedent|de depart|d ouverture|du debut|debut)|^(?:ancien|precedent) solde/;
+const jourLu = (s) => { const d = morceaux(String(s ?? "").trim()); if (d?.iso) return d.iso; const [j, m, a] = d?.p?.length === 3 ? d.p : []; return a?.length === 4 ? iso(a, m, j) : null; };
 export function parCompte({ rangs: [E, ...L] }) {
   const P = E.map(plat), C = Object.fromEntries(Object.entries(COL).map(([k, r]) => [k, P.findIndex((c) => r.test(c))])); if (C.libelle === C.compte) C.libelle = P.findIndex((c, i) => i !== C.compte && COL.libelle.test(c)); if (C.date < 0 || C.montant < 0) return [];
   const G = new Map(), dit = (s) => `"${String(s ?? "").replace(/"/g, "'").replace(/[\r\n]+/g, " ")}"`;
   // Un signe moins typographique, ou le mot « euros », ne change pas le montant.
-  for (const r of L) { const m = String(r[C.montant] ?? "").replace(/[\u2212\u2013\u2014]/g, "-").replace(/\s*(?:€|euros?|eur)\s*$/i, "").trim(); if (!/\d/.test(m) || !/\d/.test(r[C.date] || "")) continue; const n = C.compte < 0 ? "" : propre(r[C.compte]), k = plat(n); if (!G.has(k)) G.set(k, { compte: n, lignes: [] }); G.get(k).lignes.push([r[C.date], r[C.libelle] || "Sans nom", m]); }
-  return [...G.values()].map((g) => ({ compte: g.compte, n: g.lignes.length, csv: ["Date;Libellé;Montant", ...g.lignes.map((x) => x.map(dit).join(";"))].join("\n") }));
+  for (const r of L) { const m = String(r[C.montant] ?? "").replace(/[\u2212\u2013\u2014]/g, "-").replace(/\s*(?:€|euros?|eur)\s*$/i, "").trim(); if (!/\d/.test(m)) continue; const n = C.compte < 0 ? "" : propre(r[C.compte]), k = plat(n), g = G.get(k) ?? G.set(k, { compte: n, lignes: [], solde: null, date: null }).get(k), lib = plat(r[C.libelle]);
+    if (SOLDE_AVANT.test(lib)) continue; if (SOLDE.test(lib)) { const v = montant(m), d = jourLu(r[C.date]); if (v && (g.solde === null || (d && d >= (g.date || "")))) { g.solde = Math.round(v.v / 10); g.date = d; } continue; }
+    if (/\d/.test(r[C.date] || "")) g.lignes.push([r[C.date], r[C.libelle] || "Sans nom", m]); }
+  return [...G.values()].filter((g) => g.lignes.length || g.solde !== null).map((g) => ({ compte: g.compte, n: g.lignes.length, solde: g.solde, date: g.date, csv: ["Date;Libellé;Montant", ...g.lignes.map((x) => x.map(dit).join(";"))].join("\n") }));
 }

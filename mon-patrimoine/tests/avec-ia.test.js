@@ -39,3 +39,23 @@ test("une réponse qui ne parle que de placements ne demande aucun mois, et sa m
   const { collee, baguette } = await import("../app/js/ecrans/baguette.js"); monde("riche", "patrimoine"); E().abo = { actif: true, formule: "mensuel" }; assert.equal(collee("MON CAP\nPLACEMENT | nom=Fonds Climat | type=fonds | compte=Compte-titres | valeur=300 | courtier=Courtier Deux\nFIN", "", "patrimoine"), true);
   const t = propres(baguette()); assert.match(t, /Fonds Climat/); assert.doesNotMatch(t, /Quel mois remplir|d’autres pour ton mois/); monde("vide", "budget"); E().abo = { actif: true, formule: "mensuel" }; await recevoirIA(REL.replaceAll("2026-12", CLE), "releve"); assert.doesNotMatch(importer(), /ne dit pas sa monnaie/);
 });
+test("la ligne SOLDE DU COMPTE est un solde, pas une opération", () => {
+  const c = parCompte(lireTable("MON CAP RELEVÉ\nCompte | Date | Libellé | Montant\nCompte du jour | 2026-12-03 | SOLDES MODE | -23,40\nCompte du jour | 01/12/2026 | Solde initial | 50\nCompte du jour | 2026-12-20 | SOLDE DU COMPTE | 900\nCompte du jour | 28/12/2026 | SOLDE DU COMPTE | 1 234,56 €\nCompte commun | 2026-12-05 | SOLDE FACTURE GARAGE | -80\nCompte vide | | Nouveau solde | \u221212,30\nFIN"));
+  assert.deepEqual(c.map((x) => [x.compte, x.n, x.solde, x.date]), [["Compte du jour", 1, 123456, "2026-12-28"], ["Compte commun", 1, null, null], ["Compte vide", 0, -1230, null]]); assert.match(demande("releve", { jour: JOUR }), /SOLDE DU COMPTE/);
+});
+const deux = () => { monde("vide", "budget"); E().abo = { actif: true, formule: "mensuel" }; E().personnes = [{ id: "p1", nom: "Zoé", couleur: 1 }, { id: "p2", nom: "Ali", couleur: 2 }]; const m = M(); m.comptes = [{ id: "a", personne: "p1", nom: "Banque du port", solde: 50000, soldeLe: `${CLE}-01` }, { id: "b", personne: "p2", nom: "Banque du port", solde: 10000, soldeLe: `${CLE}-01` }]; return m; };
+const dire2 = (c, solde = "321,09") => `MON CAP RELEVÉ\nCompte | Date | Libellé | Montant\n${c} | ${CLE}-02 | MARCHE DU PORT | -23,40\n${c} | ${CLE}-03 | BOULANGERIE DU QUAI | -4,10\n${c} | ${CLE}-03 | LIBRAIRIE DU QUAI | -12,00\n${solde ? `${c} | ${CLE}-03 | SOLDE DU COMPTE | ${solde}\n` : ""}FIN`;
+test("le solde donné par l’IA met le compte à jour, sur le bon compte même si deux portent le même nom", async () => {
+  deux(); assert.equal(await recevoirIA(dire2("Banque du port (Ali)"), "releve"), true); const t = propres(importer()); assert.match(t, /321,09/); assert.doesNotMatch(t, /ne donne pas ton solde/); U.faire("imp-ok");
+  assert.equal(M().comptes.find((c) => c.id === "b").solde, 32109); assert.equal(M().comptes.find((c) => c.id === "a").solde, 50000); assert.equal(M().releves.at(-1).compte, "b"); assert.equal(M().releves.at(-1).au, `${CLE}-03`);
+  deux(); await recevoirIA(dire2("Banque du port"), "releve"); assert.match(importer(), /C’est quel compte/, "deux comptes du même nom : on demande lequel");
+});
+test("le même relevé recollé : rien en double, et le solde suit quand même", async () => {
+  deux(); await recevoirIA(dire2("Banque du port (Zoé)"), "releve"); U.faire("imp-ok"); const n = () => M().depenses.reduce((t, d) => t + d.ops.length, 0), avant = n(); assert.equal(avant, 3);
+  await recevoirIA(dire2("Banque du port (Zoé)", "300,00"), "releve"); const t = propres(importer()); assert.match(t, /Mettre mon solde à jour/); U.faire("imp-ok"); assert.equal(n(), avant); assert.equal(M().comptes.find((c) => c.id === "a").solde, 30000);
+  await recevoirIA(dire2("Banque du port (Ali)", ""), "releve"); propres(importer()); U.faire("imp-ok"); assert.equal(n(), avant, "les mêmes lignes au nom d’un autre compte restent sur celui qui les a déjà"); 
+});
+test("un compte qui n’a qu’un solde", async () => { deux(); assert.equal(await recevoirIA(`MON CAP RELEVÉ\nCompte | Date | Libellé | Montant\nBanque du port (Ali) | ${CLE}-02 | SOLDE DU COMPTE | 77,00\nFIN`, "releve"), true); const t = propres(importer()); assert.match(t, /77 €/); assert.match(t, /Je mets ton solde à jour/); U.faire("imp-ok"); assert.equal(M().comptes.find((c) => c.id === "b").solde, 7700); assert.equal(M().comptes.find((c) => c.id === "a").solde, 50000); });
+test("un relevé gardé deux fois sous le même nom ne l’est plus qu’une, et va jusqu’à sa dernière ligne", async () => {
+  const { relire } = await import("../app/js/etat.js"); monde("simple", "budget"); const e = JSON.parse(JSON.stringify(E())), r = { id: "r-x", compte: null, du: `${CLE}-01`, au: `${CLE}-02`, ops: [{ id: "o1", sig: `${CLE}-09|-500|CAFE`, montant: -500 }] }; e.mois[CLE].releves = [r, { ...r }, { ...r }]; const x = relire(e).mois[CLE].releves; assert.equal(x.length, 1); assert.equal(x[0].au, `${CLE}-09`);
+});

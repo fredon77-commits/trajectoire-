@@ -41,7 +41,7 @@ const N = {
     ? { texte: `Ton mois n’est pas encore prêt. Il reste ${enListe(L.map((e) => NOMS[e]))}. Par quoi on commence ?`, choix: [...avecIA(X), ...documents(X, "releve"), ...L.map((e) => va(dernier(NOMS[e].replace(/^t(?=es|on)/, "m")), ["etape", { v: e }], ...ICONES[e], "À la main"))] }
     : { texte: "Tout est vert. On regarde ce qu’il te restera à la fin du mois ?", choix: [va("Générer mon mois", ["generer", {}], "sparkles", 4), vers("Changer un chiffre", "main", "pencil", 3)] }; },
 
-  remplir: (X) => ({ texte: "Comment tu veux faire ?", choix: [...avecIA(X), ...documents(X), vers("À la main", "main", "pencil", 3, "Une chose à la fois")] }),
+  remplir: (X) => ({ texte: "Comment tu veux faire ?", choix: [...avecIA(X), ...documents(X), vers("À la main", "main", "pencil", 3, "Une chose à la fois"), ...(X.m ? [va("Vérifier ce que j’ai noté", ["scan", { v: "mois" }], "scan-line", 1, "Le scan cherche les doublons et les oublis")] : [])] }),
   main: (X) => ({ texte: "Qu’est-ce que tu veux noter ?", choix: [
     ...(X.m?.genere ? [va("Une dépense", ["op-neuve", {}], "shopping-cart", 2), va("Mes soldes", ["soldes", {}], "wallet", 1)] : [va("Mes comptes", ["etape", { v: "comptes" }], "wallet", 1)]),
     va("Un revenu", ["etape", { v: "revenus" }], "banknote", 3), va("Une charge fixe", ["etape", { v: "charges" }], "receipt", 7), va("Une dépense prévue", ["etape", { v: "depenses" }], "calendar-days", 2),
@@ -65,7 +65,7 @@ const N = {
     dit("Combien il me restera à la fin du mois ?", "Combien il me reste ?", "piggy-bank", 3), dit("Combien je peux dépenser par jour ?", undefined, "shopping-cart", 2), dit("Qu’est-ce qui doit encore passer ?", "Qu’est-ce qui passe encore ?", "calendar-days", 7),
     dit("Où part mon argent ?", undefined, "chart-pie", 1), dit("Quels sont mes abonnements ?", undefined, "repeat", 6), dit("Fais-moi un bilan du mois", "Fais-moi un bilan", "clipboard-list", 4), vers("Pourquoi ce chiffre ?", "pourquoi", "circle-question-mark", 5),
   ] : N.finir(X).choix }),
-  pourquoi: (X) => ({ texte: "Qu’est-ce qui te surprend ?", choix: fiches(X, "chiffre-different", "ecart-avec-banque", "deja-dans-mon-solde", "vert-ou-rouge", "changer-date", "arrondir") }),
+  pourquoi: (X) => ({ texte: "Qu’est-ce qui te surprend ?", choix: [...(X.m ? [va("Scanner mon mois", ["scan", { v: "mois" }], "scan-line", 1, "Je cherche ce qui ne colle pas")] : []), ...fiches(X, "chiffre-different", "ecart-avec-banque", "deja-dans-mon-solde", "vert-ou-rouge", "changer-date", "arrondir")] }),
   moins: (X) => ({ texte: "On cherche où ?", choix: [...(X.m?.genere ? [dit("Où part mon argent ?", undefined, "chart-pie", 1), dit("Quels sont mes abonnements ?", undefined, "repeat", 6)] : []), ...fiches(X, "reduire-courses", "payer-moins-energie", "resilier-assurance", "achats-impulsifs", "faire-des-economies", "methode-budget")] }),
   souci: (X) => ({ texte: "Je suis là. Qu’est-ce qui se passe ?", choix: [...fiches(X, "tenir-fin-de-mois", "decouvert-tous-les-mois", "loyer-impaye", "surendettement", "plus-rien-pour-manger"), vers("On m’a peut-être arnaqué", "arnaque", "triangle-alert", 7), vers("Huissier, banque, factures", "dettes", "mail", 5), va("Parler à quelqu’un", ["parler", {}], "phone", 3)] }),
   arnaque: (X) => ({ texte: "Il s’est passé quoi ?", choix: fiches(X, "code-par-sms", "carte-volee", "argent-facile", "avance-pour-credit", "arnaque-rencontre", "arnaque-carte-vitale", "faux-support", "reperer-arnaque") }),
