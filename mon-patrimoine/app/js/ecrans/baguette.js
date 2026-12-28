@@ -42,7 +42,7 @@ const choixMois = () => { const L = cibles(), k = cible(); return L.length < 2 ?
 
 /** Le bouton, en haut, à gauche de la loupe. Il ne bouge pas et ne cache rien : c'est la même taille, avec de l'or et un éclat. */
 export function boutonBaguette(page) {
-  if (!M()) return ""; const outil = page === "simuler" && patrimoine() ? outilOuvert() : null, v = !patrimoine() ? "mois" : ({ dca: "dca", frais: "frais", bilan: "tout", plus: "tout", mois: "mois", etape: "mois" })[page] || "patrimoine";
+  if (!M()) return ""; const outil = page === "simuler" && patrimoine() ? outilOuvert() : null, v = !patrimoine() ? "mois" : ({ dca: "dca", frais: "frais", rangement: "rangement", bilan: "tout", plus: "tout", mois: "mois", etape: "mois" })[page] || "patrimoine";
   return `<button class="rond nu h-bag" data-k="baguette" data-a="${outil ? "ia-prompt" : "baguette"}" data-v="${outil || v}" aria-label="Baguette magique : ${outil ? "remplir cette simulation" : "tout remplir"} avec mon IA">${ico("wand-sparkles", 22)}</button>`;
 }
 /** La carte qui la met en avant. Elle dit le mois qu'elle va remplir : celui qui se prépare, le suivant en fin de mois, ou celui en cours à compléter. */
@@ -62,15 +62,15 @@ export function baguette() {
 
 // --- remplir avec son IA ------------------------------------------------------------------------------------------------
 const NOMS = { solde: "le solde", montant: "le montant", jour: "le jour", reste: "ce qu’il reste à payer", mensualite: "la mensualité", taux: "le taux", etablissement: "la banque ou la plateforme", quantite: "la quantité", valeur: "ce qu’il vaut", prix_achat: "ce que tu as payé", compte: "le compte", isin: "le code ISIN" };
-const ICONES = { mois: "calendar-days", patrimoine: "gem", dca: "repeat", frais: "badge-percent", tout: "wand-sparkles" }, sections = () => (patrimoine() ? ["mois", "patrimoine", "dca", "frais", "tout"] : ["mois"]), section = () => (sections().includes(B.section) ? B.section : "mois");
+const ICONES = { mois: "calendar-days", patrimoine: "gem", rangement: "list-tree", dca: "repeat", frais: "badge-percent", tout: "wand-sparkles" }, sections = () => (patrimoine() ? ["mois", "patrimoine", "rangement", "dca", "frais", "tout"] : ["mois"]), section = () => (sections().includes(B.section) ? B.section : "mois");
 const tuiles = () => (sections().length < 2 ? "" : `<div class="bag-tuiles" role="group" aria-label="Que veux-tu mettre à jour ?">${sections().map((x) => `<button class="${section() === x ? "on" : ""}" aria-pressed="${section() === x}" data-a="bag-section" data-v="${x}">${ico(ICONES[x], 22)}<b>${SECTIONS[x].nom}</b></button>`).join("")}</div>`);
-const DITS = { mois: "Je remplis tout le mois : tes comptes, tes revenus, tes charges et tes dépenses.", patrimoine: "Je mets à jour tes placements, tes biens et tes crédits, un par un.", dca: "Je remplis chaque portefeuille, avec tous ses supports et ce que tu y verses.", frais: "Je retrouve ce que te coûtent tes contrats et tes supports.", tout: "Ton mois, ton patrimoine et ton DCA, avec un seul message." };
+const DITS = { mois: "Je remplis tout le mois : tes comptes, tes revenus, tes charges et tes dépenses.", patrimoine: "Je mets à jour tes placements, tes biens et tes crédits, un par un.", rangement: "Je retrouve le type et le portefeuille de chaque ligne de ton patrimoine.", dca: "Je remplis chaque portefeuille, avec tous ses supports et ce que tu y verses.", frais: "Je retrouve ce que te coûtent tes contrats et tes supports.", tout: "Ton mois, ton patrimoine et ton DCA, avec un seul message." };
 function remplir() {
   const x = section(), Z = SECTIONS[x].zones || []; viser(x); const m = moisVise(), Q = manques(E, m, parcours(), auj()).filter((y) => Z.includes(y.zone)), n = Q.reduce((t, y) => t + y.quoi.length, 0);
   return `<h1>Baguette magique</h1>${parle(`${DITS[x]} Ce qui est déjà noté reste, sans doublon, et tu vérifies avant de valider.`)}${frais() ? avant() : ""}${tuiles()}
   ${Z.includes("charges") ? choixMois() : ""}<div class="carte bag-ia" data-k="bag-ia-${x}">${voies()}</div>
   ${n ? `<details class="carte det" data-k="bag-manque"><summary><span>Ce qui manque encore : ${pluriel(n, "information")}</span></summary><div class="liste bag-l-manque">${Q.slice(0, 30).map((y) => `<button class="ligne-info" data-a="${y.action[0]}" data-v="${h(y.action[1].v)}"><span><b>${h(y.nom)}</b><small>Il manque ${y.quoi.map((z) => NOMS[z] || z).join(", ")}</small></span>${ico("chevron-right", 18)}</button>`).join("")}</div></details>` : ""}
-  <button class="carte bag-autre" data-k="bag-scan" data-a="scan" data-v="${{ patrimoine: "patrimoine", dca: "patrimoine", frais: "frais", tout: "tout" }[x] || "mois"}">${ico("scan-line", 22)}<span><b>Vérifier ce qui est déjà noté</b><small>Le scan cherche les doublons et les chiffres qui ne vont pas ensemble</small></span>${ico("chevron-right", 18)}</button>
+  <button class="carte bag-autre" data-k="bag-scan" data-a="scan" data-v="${{ patrimoine: "patrimoine", rangement: "patrimoine", dca: "patrimoine", frais: "frais", tout: "tout" }[x] || "mois"}">${ico("scan-line", 22)}<span><b>Vérifier ce qui est déjà noté</b><small>Le scan cherche les doublons et les chiffres qui ne vont pas ensemble</small></span>${ico("chevron-right", 18)}</button>
   ${frais() ? "" : avant()}`;
 }
 

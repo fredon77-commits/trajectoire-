@@ -27,7 +27,7 @@ const fiche = () => {
   const x = trouver(F.v), env = x ? ENVELOPPES.filter((e) => x.positions.every((p) => envPossibles(p.c).includes(e.id))) : [];
   return feuille("Modifier le portefeuille", `${champ("Banque ou plateforme", texte("pf-nom", F.plateforme, { ph: "Chez qui ?", max: 40 }), "Le nouveau nom s’applique à toutes ses lignes.")}
   ${env.length > 1 ? `<div class="champ"><span class="et">Quel type ?</span><div class="puces">${env.map((e) => `<button class="puce ${F.enveloppe === e.id ? "on" : ""}" data-a="pf-env" data-v="${e.id}">${e.nom}</button>`).join("")}</div></div>` : ""}
-  ${E.personnes.length > 1 ? `<div class="champ"><span class="et">À qui ?</span><div class="puces">${E.personnes.map((p) => `<button class="puce ${F.qui === p.id ? "on" : ""}" data-a="pf-qui" data-v="${p.id}">${h(p.nom || "Sans nom")}</button>`).join("")}</div></div>` : ""}<p class="aide">${ico("info", 16)} Pour déplacer une seule ligne, ouvre-la puis touche « Modifier ».</p>`, { pied: bouton("Enregistrer", "pf-ok") });
+  ${E.personnes.length > 1 ? `<div class="champ"><span class="et">À qui ?</span><div class="puces">${E.personnes.map((p) => `<button class="puce ${F.qui === p.id ? "on" : ""}" data-a="pf-qui" data-v="${p.id}">${h(p.nom || "Sans nom")}</button>`).join("")}</div></div>` : ""}<p class="aide">${ico("info", 16)} Pour déplacer une seule ligne, reste appuyé dessus et glisse-la ailleurs.</p>`, { pied: bouton("Enregistrer", "pf-ok") });
 };
 agir({
   portefeuille: (d) => aller("portefeuille", { v: d.v }),

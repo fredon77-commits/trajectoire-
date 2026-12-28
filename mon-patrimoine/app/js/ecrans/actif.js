@@ -12,6 +12,7 @@ import { placement } from "./placer.js";
 import { h, ico, eur, pct, agir, bouton, aller, faire, retour, rendre, pluie, vibrer, nav, montant, texte, lire, nombre, dire, secouer, ouvrir, fermer, feuille, champ, pastille, pluriel, segments, inter, confirmer, barre, rebaser, saisie } from "../ui.js";
 import { cols } from "../grand.js";
 import { envNom } from "./plan.js";
+import { placeActif } from "./ranger-actif.js";
 import { essai, passer, champArgent, avecDoute } from "./bouge.js";
 import { contratSeul } from "./completer.js";
 import { LOUES, VERSEURS, seLoue, rendementLoyer, loyerDe, aLoyer } from "../calculs/rapporte.js";
@@ -43,7 +44,7 @@ const qte = (q) => (E.reglages.discret ? "•••" : (q ?? 0).toLocaleString("
 export function actif() {
   const a = trouver(nav.p.v); if (!a) return `<section class="page-actif"><div class="etat-vide">${ico("search", 40)}<h1>Cette ligne n’existe plus</h1><p class="doux">Elle a été supprimée, ou remplacée.</p></div>${bouton("Voir mon patrimoine", "aller", { d: { v: "patrimoine", racine: 1 } })}</section>`;
   const c = classeDe(a), g = G[c.groupe];
-  return `<section class="page-actif"><div class="ac-tete">${pastille(c.icone, g.serie, 52)}<div><h1>${h(a.nom)}</h1><small>${h([c.nom !== a.nom ? c.nom : "", a.enveloppe && a.enveloppe !== "livret" ? envNom(a.enveloppe) : "", a.plateforme, prenom(a.qui)].filter((x, i, L) => x && L.indexOf(x) === i).join(", "))}</small></div></div>
+  return `<section class="page-actif"><div class="ac-tete">${pastille(c.icone, g.serie, 52)}<div><h1>${h(a.nom)}</h1><small>${h([c.nom !== a.nom ? c.nom : "", a.enveloppe && a.enveloppe !== "livret" ? envNom(a.enveloppe) : "", a.plateforme, prenom(a.qui)].filter((x, i, L) => x && L.indexOf(x) === i).join(", "))}</small></div></div>${placeActif(a)}
   ${TITRES.includes(a.classe) && a.classe !== "private-equity" && nonCote({ nom: a.nom, isin: a.ref?.code || a.isin, symbole: a.symbole }) ? `<button class="carte vers-pf" data-a="ac-non-cote" data-v="${h(a.id)}">${pastille("sparkles", 6, 44)}<span><b>C’est du private equity ?</b><small>Touche pour le ranger en non coté, au lieu de « ${h(c.nom)} ».</small></span>${ico("chevron-right", 20)}</button>` : ""}
   ${c.dette ? ficheCredit(a, c) : ficheBien(a, c)}
   <div class="duo">${bouton("Modifier", "actif-modifier", { cl: "creux", icone: "pencil", d: { v: a.id } })}${bouton("Supprimer", "actif-suppr", { cl: "creux rouge", icone: "trash-2", d: { v: a.id } })}</div></section>`;
@@ -329,7 +330,7 @@ agir({
   actif: (d) => { if (!trouver(d.v)) return; S.ops = false; if (nav.page === "actif" && nav.p.v === d.v) return void fermer(); aller("actif", { v: d.v }); },
   "mv-tous": () => { S.ops = !S.ops; rendre(); },
   "actif-modifier": (d) => { const a = trouver(d.v); if (a) ouvrirFiche(a, false); },
-  "actif-suppr": (d) => { const a = trouver(d.v); if (!a) return; confirmer({ titre: `Supprimer ${a.nom} ?`, texte: partir(a) + creditReste(a) }, () => { const r = photo(); maj(() => { E.actifs = E.actifs.filter((x) => x.id !== a.id); noterPatrimoine(); }); retour() || aller("patrimoine", {}, { racine: true }); dire(`C’est supprimé : ${a.nom}`, { annuler: r }); }); },
+  "actif-suppr": (d) => { const a = trouver(d.v); if (!a) return; confirmer({ titre: `Supprimer ${a.nom} ?`, texte: partir(a) + creditReste(a) }, () => { const r = photo(), dessus = nav.page === "actif"; maj(() => { E.actifs = E.actifs.filter((x) => x.id !== a.id); noterPatrimoine(); }); if (dessus) retour() || aller("patrimoine", {}, { racine: true }); dire(`C’est supprimé : ${a.nom}`, { annuler: r }); }); },
   mouvement: (d) => { const a = trouver(d.v); if (a && d.t === "revenu" && unDividende(a, { src: d.s })) return faire("div-recu", { v: a.id, s: d.s }); if (a) ouvrirOp(a, d.t, null, a.verse?.find((s) => s.id === d.s)); },
   "mv-voir": (d) => { const a = trouver(d.v), o = a && opsDe(a).find((x) => x.id === d.op); if (o?.t === "revenu" && unDividende(a, o)) return faire("div-voir", { v: a.id, op: o.id }); if (o) ouvrirOp(a, o.t, o); },
   "mv-contre": (d) => { O.contre = d.v; rendre(); }, "mv-recu": () => { O.contre = O.contre === "echange" ? null : "echange"; rendre(); },
@@ -386,8 +387,8 @@ agir({
   "remb-taux": (d, el) => { const v = nombre(el.value); el.closest(".euro").classList.toggle("faux", Number.isNaN(v) || v < 0); if (!Number.isNaN(v)) { R.tt = el.value; R.taux = v; rendre(); } },
   "remb-ok": (d, el) => { const a = trouver(R.v); if (!(R.x > 0)) return non(el, "Il manque le montant."); if (document.querySelector(".voile:not(.sort) .euro.faux")) return non(el, "Un nombre est illisible ou négatif."); passer(el, { ...essai(gesteCredit()), enEuros: true }, { titre: `Remboursement, ${a.nom}`, fin: (s) => { fermer("rembourser"); pluie(s.lignes.find((l) => l.cle === "du")?.apres ? 14 : 44); } }); },
   "ac-nom": (d, el) => { F.a.nom = el.value; }, "ac-pf": (d, el) => { F.a.plateforme = el.value; }, "ac-depuis": (d, el) => { F.a.depuis = el.value || null; },
-  "ac-mode": (d) => { const x = mesurer(enMode(F.a, F.mode)); F.mode = d.o; if (d.o === "valeur" && (F.a.valeur === null || F.a.valeur === undefined) && x.valeur) { F.a.valeur = x.valeur; F.a.cout = x.cout; } rendre(); }, "ac-env": (d) => { F.a.enveloppe = d.v; rendre(); }, "ac-type": (d) => { if (!TITRES.includes(d.v)) return; vibrer(6); F.a.classe = d.v; rendre(); },
-  "ac-non-cote": (d) => { const x = trouver(d.v); if (!x) return; const r = photo(); poser({ ...x, classe: "private-equity" }); vibrer(); dire("Rangé en private equity", { annuler: r }); }, "ac-qui": (d) => { F.a.qui = d.v; rendre(); },
+  "ac-mode": (d) => { const x = mesurer(enMode(F.a, F.mode)); F.mode = d.o; if (d.o === "valeur" && (F.a.valeur === null || F.a.valeur === undefined) && x.valeur) { F.a.valeur = x.valeur; F.a.cout = x.cout; } rendre(); }, "ac-env": (d) => { F.a.enveloppe = d.v; rendre(); }, "ac-type": (d) => { if (!TITRES.includes(d.v)) return; vibrer(6); F.a.classe = d.v; delete F.a.genre; rendre(); },
+  "ac-non-cote": (d) => { const x = trouver(d.v); if (!x) return; const r = photo(); const { genre, ...y } = x; poser({ ...y, classe: "private-equity" }); vibrer(); dire("Rangé en private equity", { annuler: r }); }, "ac-qui": (d) => { F.a.qui = d.v; rendre(); },
   "ac-valeur": (d, el) => num(el, (v) => { const l = solde(F.a); [F.a.valeur, F.coupe] = l && !F.libre ? bloque(el, v, l.max) : [v, false]; }),
   "ac-cout": (d, el) => num(el, (v) => { const l = plafond(F.a); [F.a.cout, F.coupe] = l?.sur === "versements" ? bloque(el, v, l.max) : [v, false]; }),
   "ac-interets": () => { F.libre = true; F.coupe = false; rendre(); document.querySelector('[data-i="ac-valeur"]')?.focus(); }, "ac-plein": () => { F.a.valeur = solde(F.a).max; F.coupe = false; vibrer(8); rendre(); },

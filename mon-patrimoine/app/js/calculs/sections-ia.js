@@ -1,6 +1,6 @@
 // La baguette, section par section : ce que chaque endroit du site peut recevoir, et le message pour le demander. Module pur : rien ne part d'ici.
 //
-// SECTIONS[id] -> { nom, titre, zones | table | outil | frais, ex }. zones : des lignes de « MON CAP ». table : un tableau (DCA, relevé). outil : les cases d'un simulateur. frais : calculs/frais.js.
+// SECTIONS[id] -> { nom, titre, zones | table | outil | frais | rang, ex }. zones : des lignes de « MON CAP ». table : un tableau (DCA, relevé). outil : les cases d'un simulateur. frais : calculs/frais.js.
 // demanderCases(id, { jour, direct }) -> le message pour un simulateur. lireCases(id, texte) -> { cases: [{ k, v, dit, url }], coupe } ou null.
 // pseudos(personnes) -> { cacher(t), devoiler(t) } : les prénoms du foyer deviennent « Personne 1 » avant de partir, et reviennent dans la réponse.
 // lireQuestions(texte) -> [{ q, choix }] : ce que l'IA connectée demande avant de remplir, ou [].
@@ -11,6 +11,7 @@ const TOUT = ["comptes", "revenus", "charges", "depenses", "matelas"];
 export const SECTIONS = {
   mois: { nom: "Mois", titre: "Mon mois", quoi: "tes comptes, tes revenus, tes charges et tes dépenses prévues", zones: TOUT, ex: "Salaire 1 900 le 28, loyer 650 le 5, 400 de courses" },
   patrimoine: { nom: "Patrimoine", titre: "Mon patrimoine", quoi: "tes placements, tes biens et tes crédits", zones: ["placements", "dettes"], ex: "Un livret avec 3 000, un crédit auto, reste 4 200" },
+  rangement: { nom: "Ranger", titre: "Ranger mon patrimoine", quoi: "le type et le portefeuille de chaque ligne", rang: true, ex: "" },
   dca: { nom: "DCA", titre: "Mon DCA", quoi: "tes portefeuilles : chaque support, son montant et son compte", table: "dca", ex: "50 par mois sur un ETF, dans mon PEA" },
   frais: { nom: "Frais", titre: "Mes frais", quoi: "ce que coûtent tes contrats et tes supports, avec la source", frais: true, ex: "0,6 % par an sur mon assurance vie, 0,2 % sur mon ETF" },
   tout: { nom: "Tout d’un coup", titre: "Tout mon site", quoi: "ton mois, ton patrimoine et ton DCA", zones: [...TOUT, "placements", "dettes"], dca: true, ex: "Tout ce que tu veux, en vrac" },
@@ -82,7 +83,7 @@ export function lireCases(id, texte) {
 }
 export const lireQuestions = (texte) => String(texte ?? "").split(/\r?\n/).map((l) => propre(l, 400).replace(/^[-•>\d.)\s]+/, "")).filter((l) => /^question\s*[|:]/i.test(l)).map((l) => l.split("|").map((x) => x.trim())).map((c) => (c.length > 1 && /^question$/i.test(c[0]) ? c.slice(1) : [c[0].replace(/^question\s*:\s*/i, ""), ...c.slice(1)])).filter((c) => c[0].length > 3 && !/^ta question \?$/i.test(c[0])).slice(0, 4).map(([q, ...R]) => ({ q: q.slice(0, 160), choix: [...new Set(R.filter((x) => x && !/^réponse possible$/i.test(x)).map((x) => x.slice(0, 60)))].slice(0, 5) }));
 /** Les noms des lignes déjà arrivées, pendant qu'elle écrit. */
-export const nomsArrives = (texte) => String(texte ?? "").split(/\r?\n/).slice(0, -1).map((l) => /^[\s>*`-]*(?:COMPTE|REVENU|CHARGE|DEPENSE|PLACEMENT|DETTE|DCA)\s*\|.*?nom=([^|]+)/i.exec(l)?.[1] ?? /^[\s>*`-]*(?:CONTRAT|SUPPORT)\s*\|[^|]*\|\s*([^|]+)\|/i.exec(l)?.[1] ?? /^[\s>*`-]*(?:CASE|ETAPE)\s*\|\s*([^|]+)/i.exec(l)?.[1]).filter(Boolean).map((x) => propre(x, 40));
+export const nomsArrives = (texte) => String(texte ?? "").split(/\r?\n/).slice(0, -1).map((l) => /^[\s>*`-]*(?:COMPTE|REVENU|CHARGE|DEPENSE|PLACEMENT|DETTE|DCA)\s*\|.*?nom=([^|]+)/i.exec(l)?.[1] ?? /^[\s>*`-]*LIGNE\s*\|.*?nom=([^|]+)/i.exec(l)?.[1] ?? /^[\s>*`-]*(?:CONTRAT|SUPPORT)\s*\|[^|]*\|\s*([^|]+)\|/i.exec(l)?.[1] ?? /^[\s>*`-]*(?:CASE|ETAPE)\s*\|\s*([^|]+)/i.exec(l)?.[1]).filter(Boolean).map((x) => propre(x, 40));
 /** Ses proches ne partent pas chez l'IA connectée : un numéro à la place du prénom, et le prénom revient en lisant la réponse. */
 const COMMUNS = new Set(["moi", "nous", "toi", "commun", "joint", "couple", "foyer", "famille", "compte", "compte commun", "personne"]);
 export function pseudos(personnes = []) {

@@ -1,7 +1,7 @@
 import { cleMois, decaler, moisVide, bilan, estimation, soldesDuJour, nonNote, jusquau, partsDe, secours, dater, suivreBudgets } from "./calculs/budget.js";
 import { prudent, passe } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
-import { relireActif, relireCessions } from "./calculs/mouvements.js";
+import { relireActif, relireCessions, relirePortefeuilles } from "./calculs/mouvements.js";
 import { possede, photoComptes, accorderComptes } from "./calculs/possede.js";
 import { assainir, defaire } from "./calculs/surete.js";
 import { loyersCoches, suivreLoyers } from "./calculs/loyers.js";
@@ -78,6 +78,7 @@ export function relire(brut) {
   if (e.parcours && !e.courant) { e.courant = cleMois(); e.mois[e.courant] = moisVide(e.courant); }
   const reelOuNul = (n) => (typeof n === "number" && Number.isFinite(n) ? n : null);
   e.actifs = e.actifs.filter((a) => a && a.classe).map((a) => { const r = { ...a, id: String(a.id ?? id()) }; for (const k of ["valeur", "cout", "quantite", "prix", "prixAchat", "mensualite", "taux"]) if (k in r) r[k] = reelOuNul(r[k]); return relireActif(r); });
+  if ("portefeuilles" in e) { e.portefeuilles = relirePortefeuilles(e.portefeuilles); if (!e.portefeuilles.length) delete e.portefeuilles; }
   for (const k of ["personnes", "objectifs", "histo"]) e[k] = (Array.isArray(e[k]) ? e[k] : []).filter((o) => o && typeof o === "object");
   e.personnes = e.personnes.map((p) => ({ ...p, id: String(p.id ?? id()), couleur: nombre(p.couleur) || 1 }));
   e.objectifs = e.objectifs.map((o) => ({ ...o, id: String(o.id ?? id()), cible: nombre(o.cible) || 0, deja: nombre(o.deja) || 0 }));

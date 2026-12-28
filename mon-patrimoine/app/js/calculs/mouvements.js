@@ -6,10 +6,12 @@
 //   Sur une ligne avec des parts, un achat sans q est un montant versé alors qu'aucun prix n'est connu : il compte pour ce montant. Au premier prix, il devient des parts (compterAttente).
 //   initial : l'achat de départ, repris des champs quantite, prixAchat ou cout. dv : ce que le mouvement a changé à la valeur du jour.
 import { somme } from "./budget.js";
-import { CLASSES } from "../contenu/classes.js";
+import { CLASSES, ENVELOPPES } from "../contenu/classes.js";
 
 const PAR_ID = Object.fromEntries(CLASSES.map((c) => [c.id, c]));
-export const classeDe = (a) => PAR_ID[a.classe] || PAR_ID.autre;
+// a.genre : un type nommé par la personne (« Club deal »). Il garde les règles de sa famille, seul son nom change.
+const GENRES = new Map(), nommee = (c, genre) => { const k = `${c.id}|${genre}`; if (!GENRES.has(k)) GENRES.set(k, { ...c, nom: genre, genre: true }); return GENRES.get(k); };
+export const classeDe = (a) => { const c = PAR_ID[a.classe] || PAR_ID.autre; return a.genre ? nommee(c, a.genre) : c; };
 const JOUR = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, TYPES = ["achat", "vente", "revenu", "frais"], net = (q) => (Math.abs(q) < 1e-9 ? 0 : +q.toFixed(10));
 // L'argent de tous les jours est dans le patrimoine, pas dans les placements.
 export const enPlacement = (c) => !!c.financier && c.groupe !== "disponible"; // comme sur la page Patrimoine : un livret est de l’épargne, pas un placement
@@ -236,6 +238,7 @@ export function relireActif(a) {
   }
   if ("suivi" in r) { r.suivi = (Array.isArray(r.suivi) ? r.suivi : []).filter((x) => Array.isArray(x) && lisible(x[0]) && nb(x[1]) !== null).map(([d, v]) => [d, v]).sort((x, y) => (x[0] < y[0] ? -1 : 1)); if (!r.suivi.length) delete r.suivi; }
   if ("ref" in r && !(r.ref && ["isin", "crypto", "metal"].includes(r.ref.type) && typeof r.ref.code === "string" && r.ref.code)) delete r.ref;
+  if ("genre" in r) { r.genre = typeof r.genre === "string" ? r.genre.replace(/\s+/g, " ").trim().slice(0, 40) : ""; if (!r.genre) delete r.genre; } if ("range" in r && r.range !== true) delete r.range;
   if ("lien" in r && !(r.lien && typeof r.lien.source === "string" && typeof r.lien.id === "string")) delete r.lien;
   for (const k of ["maj", "depuis", "vu"]) if (k in r && !lisible(r[k])) delete r[k];
   if ("compris" in r && !(r.compris === true && classeDe(r).dette)) delete r.compris; // un crédit compté avec ses intérêts, faute du reste exact
@@ -296,4 +299,6 @@ export function suivreContrat(E, cle, a) {
   const c = contratsA(E, cle)[0], neuve = clePortefeuille(a, E.personnes?.[0]?.id); if (!c || neuve === cle || E.actifs.some(dedans(E, cle)) || contratsA(E, neuve).length) return; Object.assign(c, { enveloppe: enveloppeDe(a), plateforme: a.plateforme || "", qui: a.qui || E.personnes?.[0]?.id || "" });
 }
 export function renommerPortefeuille(E, cle, { enveloppe, plateforme, qui }) { const L = E.actifs.filter(dedans(E, cle)); L.forEach((a) => { if (enveloppe && classeDe(a).groupe !== "disponible") a.enveloppe = enveloppe; if (plateforme !== undefined) a.plateforme = String(plateforme).trim(); if (qui) a.qui = qui; }); if (L.length) suivreContrat(E, cle, L[0]); }
+/** Les portefeuilles annoncés avant leur première ligne : { enveloppe, plateforme, qui }. */
+export const relirePortefeuilles = (L) => (Array.isArray(L) ? L : []).filter((x) => x && typeof x === "object" && x.enveloppe !== "livret" && ENVELOPPES.some((e) => e.id === x.enveloppe)).map((x) => ({ enveloppe: x.enveloppe, plateforme: String(x.plateforme || "").replace(/\s+/g, " ").trim().slice(0, 40), qui: String(x.qui || "") })).slice(0, 40);
 export function supprimerPortefeuille(E, cle) { const ici = dedans(E, cle), n = E.actifs.length, C = contratsA(E, cle); E.actifs = E.actifs.filter((a) => !ici(a)); if (C.length) E.contrats = E.contrats.filter((c) => !C.includes(c)); return n - E.actifs.length; }

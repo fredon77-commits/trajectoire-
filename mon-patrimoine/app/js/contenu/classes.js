@@ -35,7 +35,7 @@ export const CLASSES = [
     ["or", "Or physique", "gem", { saisie: "quantite", unite: "pièces ou grammes" }], ["or-papier", "Or papier (ETC)", "file-text", { saisie: "quantite" }], ["argent", "Argent métal", "medal", { saisie: "quantite", risque: 4 }], ["platine", "Platine, palladium", "diamond", { saisie: "quantite", risque: 4 }],
   ], { nature: "variable" }),
   ...c("projets", "annees", 5, [
-    ["crowdfunding-immo", "Crowdfunding immobilier", "building"], ["crowdlending", "Prêt à des entreprises", "hand-coins"], ["crowdequity", "Parts de start-up", "rocket"], ["parts-societe", "Parts de ma société", "briefcase", { risque: 4 }],
+    ["crowdfunding-immo", "Crowdfunding immobilier", "building"], ["crowdlending", "Prêt à des entreprises (crowdlending)", "hand-coins"], ["crowdequity", "Parts de start-up", "rocket"], ["parts-societe", "Parts de ma société", "briefcase", { risque: 4 }],
     ["compte-courant-associe", "Compte courant d’associé", "handshake", { risque: 4 }], ["private-equity", "Private equity (non coté)", "trending-up"], ["stock-options", "Actions gratuites, BSPCE", "award"], ["pret-proche", "Prêt à un proche", "users", { risque: 3 }],
   ], { nature: "peu-liquide" }),
   ...c("immobilier", "annees", 3, [

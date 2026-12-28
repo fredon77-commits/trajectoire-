@@ -7,6 +7,7 @@ import { familleDe } from "../calculs/mouvements.js";
 import { somme } from "../calculs/budget.js";
 import { h, ico, eur, agir, bouton, faire, rendre, vibrer, ouvrir, feuille, pastille, pluriel, barre, mention, segments } from "../ui.js";
 import { sens } from "./graphes.js";
+import { carteRangement } from "./ranger-actif.js";
 import { G, V, lignes, periode, portefeuilles, cle, quand, gain, pc, petit, pourquoiVide, periodesVues, barrePeriodes, pasEncore, gainsEn, ligneActif, ligneDette, vendue, prenom, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
 
 const S = { lecture: "compte", tri: "gros", tous: false, pf: {}, fam: null };
@@ -70,7 +71,7 @@ function feuilleFamille() {
   const K = portefeuilles(f.P).sort(parValeur), logees = K.some((y) => LOGE.includes(y.enveloppe) && y.positions.length > 1), ligne = (o) => (p) => rang(p, { note: s.duMois[p.id] ? "suit ton mois" : "", ...o }), seules = logees ? K.filter((y) => !LOGE.includes(y.enveloppe)).flatMap((y) => y.positions).sort(parValeur) : f.P;
   const compte = (y, i, T) => { const r = periode(y.positions, "achat"), vides = y.positions.filter((p) => p.inconnue).length, tout = portefeuilles(x.L).find((z) => z.cle === y.cle)?.positions.filter((p) => !vendue(p)).length || 0, ailleurs = tout - y.positions.length;
     return `<details class="f-compte" data-k="fc-${h(y.cle)}" ${T.length === 1 ? "open" : ""}><summary>${pastille(y.enveloppe === "crypto" ? "bitcoin" : "folder", y.enveloppe === "crypto" ? G.crypto.serie : G.bourse.serie, 40)}<span><b>${h([y.nom, y.plateforme !== y.nom ? y.plateforme : ""].filter(Boolean).join(" "))}</b><small>${h([prenom(y.qui), pluriel(y.positions.length, "ligne")].filter(Boolean).join(", "))}${vides ? `, <em>${vides} prix à noter</em>` : ""}</small></span><span class="a-v"><b>${gros(somme(y.positions, vaut))}</b>${petit(r)}</span>${ico("chevron-down", 18)}</summary><div class="liste">${y.positions.sort(parValeur).map(ligne({ sous: false })).join("")}</div><button class="lien" data-a="portefeuille" data-v="${h(y.cle)}">${ailleurs > 0 ? `Voir tout ce compte (${pluriel(tout, "ligne")})` : "Voir ce compte"}</button></details>`; };
-  return feuille(f.nom, `<div class="ac-total"><small>${pluriel(f.P.length + f.C.length, "ligne")}</small><b class="tres-gros" data-n="${f.v}"></b></div>${f.P.some(bougeant) ? gainsEn() : ""}${logees ? `<div class="f-comptes">${K.filter((y) => LOGE.includes(y.enveloppe)).map(compte).join("")}</div>` : ""}${f.C.length || seules.length ? `<div class="liste">${f.C.map(ligneCompte).join("")}${seules.map(ligne()).join("")}</div>` : ""}`);
+  return feuille(f.nom, `<div class="ac-total"><small>${pluriel(f.P.length + f.C.length, "ligne")}</small><b class="tres-gros" data-n="${f.v}"></b></div>${carteRangement(new Set(f.P.map((p) => p.id)))}${E.vus.rangement || !f.P.length ? "" : `<p class="aide">${ico("hand", 16)} <span>Reste appuyé sur une ligne pour la déplacer.</span></p>`}${f.P.some(bougeant) ? gainsEn() : ""}${logees ? `<div class="f-comptes">${K.filter((y) => LOGE.includes(y.enveloppe)).map(compte).join("")}</div>` : ""}${f.C.length || seules.length ? `<div class="liste">${f.C.map(ligneCompte).join("")}${seules.map(ligne()).join("")}</div>` : ""}`);
 }
 
 // --- la liste, par compte ------------------------------------------------------------------------------------

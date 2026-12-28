@@ -15,7 +15,7 @@ const S = {}, remettre = (ou = "mois") => Object.assign(S, { ou, etape: "scan", 
 const patrimoine = () => parcours() === "patrimoine", total = () => synthese(E.actifs).net, grand = (t) => t[0].toUpperCase() + t.slice(1), deux = (x) => pct(x, { d: 2 });
 // Ce qu'on peut scanner. « Tout le site » n'a de sens que s'il y a plus d'une chose à regarder.
 const lesMois = () => Object.keys(E.mois).sort().reverse(), choixDe = () => (patrimoine() ? ["mois", "patrimoine", "frais", "tout"] : lesMois().length > 1 ? ["mois", "tout"] : ["mois"]), admis = (v) => (choixDe().includes(v) ? v : "mois");
-const ici = (page) => admis({ patrimoine: "patrimoine", dca: "patrimoine", simuler: "patrimoine", actif: "patrimoine", portefeuille: "patrimoine", frais: "frais", bilan: "tout", plus: "tout" }[page] || "mois");
+const ici = (page) => admis({ patrimoine: "patrimoine", rangement: "patrimoine", dca: "patrimoine", simuler: "patrimoine", actif: "patrimoine", portefeuille: "patrimoine", frais: "frais", bilan: "tout", plus: "tout" }[page] || "mois");
 /** Une partie du site, relue : { src, nom, cle, vus, L, points }. Chaque trouvaille porte k, unique dans tout le site. */
 const PARTIES = {
   mois: (cle) => ({ nom: grand(moisNom(cle)), ...scannerMois(E, E.mois[cle], { jour: auj(), bilan: E.mois[cle]?.genere ? bilanDe(E.mois[cle]) : null, eur }) }),
