@@ -58,7 +58,7 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
   }
 
   // Le reste parle du mois en cours. Les gestes portent sur le mois affiché : ailleurs, Pépite se tait.
-  const m = ici.cle === reel && ici.genere ? ici : null, b = m && ((x) => (p === "budget" ? x : prudent(x, vu(m), { jour: maintenant, suite: E.mois[decaler(m.cle, 1)] })))(bilan(vu(m), options(false)));
+  const m = ici.cle === reel && ici.genere ? ici : null, b = m && ((x) => (p === "budget" ? x : prudent(x, vu(m), { jour: maintenant })))(bilan(vu(m), options(false)));
   if (m) {
     const compte = (x) => (m.comptes.some((c) => c.id === x) ? x : m.comptes[0]?.id), nomCompte = (c) => { const x = m.comptes.find((y) => y.id === c), q = (E.personnes || []).find((y) => y.id === x?.personne); return `« ${(E.personnes || []).length > 1 && q ? `${q.nom} · ` : ""}${x?.nom || "Compte"} »`; };
     const finMois = jour + joursRestants(m.cle, maintenant) - 1, rouge = b.finApres + (b.gelReste || 0) < 0, reste = (d) => (d.budget || 0) - depense(d);

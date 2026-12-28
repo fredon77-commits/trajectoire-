@@ -12,11 +12,12 @@ const decembre = (x = {}) => ({ ...Bu.moisVide("2026-12"), comptes: [{ id: "cc",
 const poser = (m, parcours) => { monde("vide", parcours); E().mois = { [m.cle]: m }; E().courant = m.cle; nav.page = "mois"; nav.feuilles = []; ui.taire(); };
 const CHARGES = [L("lo", "Loyer", 62000, "inclus", { jour: 3 }), L("el", "Électricité", 6500, "inclus", { jour: 8 }), L("te", "Téléphone", 1500, "inclus", { jour: 12 }), L("as", "Assurance", 21500, "inclus", { jour: 15 })];
 
-test("l’épargne conseillée compte un mois de janvier entier, pas cinq jours de dépenses", () => {
+test("l’épargne conseillée de décembre ne compte que décembre : la fin du mois, moins le matelas", () => {
   poser(decembre({ charges: CHARGES, depenses: [P("co", "Courses", 12000)], revenus: [L("sa", "Salaire", 190000, "avenir", { jour: 28 })] }), "epargne");
-  const b = Etat.B(); assert.equal(b.auRythme, true); // 450 + 1 900 − 120 = 2 230 fin décembre
-  assert.equal(b.resteAPlacer, 47500); // le 27 janvier, veille de la paye : 2 230 − 915 − 540 de dépenses − 300 de matelas
-  assert.match(page(), /J’ai compté tes dépenses des derniers jours comme si elles duraient tout janvier\. Prépare janvier/);
+  const b = Etat.B(); assert.equal(b.fin, 223000); // 450 + 1 900 − 120
+  assert.equal(b.resteAPlacer, 193000); // moins 300 de matelas
+  assert.equal(b.maintenant, Math.floor((45000 - Math.round((12000 * 2) / 6) - 30000) / 100) * 100); // avant la paye du 28 : le solde, deux jours de courses et le matelas
+  assert.match(page(), /Après « Salaire », le 28 : encore/); assert.doesNotMatch(page(), /janvier entier|comme si elles duraient|Gardé pour/);
 });
 test("« J’ai mis de côté » : le solde du compte est là, et un compte qui passe sous zéro se dit avant", () => {
   poser(decembre({ charges: CHARGES, depenses: [P("co", "Courses", 12000)], revenus: [L("sa", "Salaire", 190000, "avenir", { jour: 28 })] }), "epargne");

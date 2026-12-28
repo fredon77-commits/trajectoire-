@@ -1,12 +1,12 @@
 // Le détail des dépenses d'un mois, préparé pour le propriétaire de la page d'essai, à sa demande : ce que sa page « Mon patrimoine » a compté, lu dans la base privée de la page (règle « owner » : lui seul), jamais écrit dans un fichier.
 // Rien ne change sans son geste : une feuille montre chaque poste avant et après, puis tout s'annule d'un toucher. Ses soldes, ses charges et ses revenus ne bougent pas.
 import { E, M, maj, photo, enDemo, bilanDe, moisNom, compteNom } from "../../app/js/etat.js";
-import { h, ico, agir, bouton, rendre, nav, dire, eur, ouvrir, fermer, feuille, inter, champ, pluriel, vibrer } from "../../app/js/ui.js";
+import { h, ico, agir, bouton, rendre, dire, eur, ouvrir, fermer, feuille, inter, champ, pluriel, vibrer } from "../../app/js/ui.js";
 import { ajouterCompte, avantBudget, comptesDe, dejaDansSolde, depense, depenseVue, mettreBudget, poserBudget, prevuVu, secours, somme, suivreBudgets } from "../../app/js/calculs/budget.js";
 import { classer, plat, signer } from "../../app/js/calculs/classement.js";
 import { apprendre, commercant } from "../../app/js/calculs/regles.js";
 import { garder } from "../../app/js/services/versions.js";
-import { aDemander } from "../../app/js/ecrans/accord.js";
+import { sources } from "../../app/js/services/cours.js";
 
 // Rubrique -> le nom du poste, son icône, et les noms sous lesquels il existe peut-être déjà.
 const POSTES = { courses: ["Courses", "shopping-cart"], resto: ["Restaurant", "utensils", "restaurants", "resto"], transport: ["Essence et transport", "fuel", "transport et essence", "essence", "transport"], sante: ["Santé", "heart-pulse"], enfants: ["Enfants", "baby"], loisirs: ["Loisirs et sorties", "ticket", "loisirs", "sorties"], maison: ["Maison et vêtements", "sofa", "maison", "vetements"], divers: ["Autres dépenses", "package", "divers"] };
@@ -59,7 +59,7 @@ export function poserDetail(tous, D, { comptes, garde = new Set(), budgets = new
 
 /** Les budgets du détail qui ne disent pas la même chose que les siens : [{ r, nom, v, sien, dit }]. dit : elle a fixé elle-même un budget pour le mois, on ne le change pas sans son geste. */
 export const budgetsAutres = (m, D) => Object.entries(D.budgets).map(([r, v]) => { const d = trouver(m, r); return { r, nom: d?.nom ?? POSTES[r][0], v, sien: d ? prevuVu(d) : 0, dit: Number.isFinite(d?.mois) }; }).filter((x) => x.v !== x.sien);
-const S = { D: null, comptes: {}, garde: null, budgets: null, vue: false }, copie = (x) => JSON.parse(JSON.stringify(x)), vu = () => E.vus?.detail?.[S.D?.mois] === versionDe(S.D);
+const S = { D: null, comptes: {}, garde: null, budgets: null }, copie = (x) => JSON.parse(JSON.stringify(x)), vu = () => E.vus?.detail?.[S.D?.mois] === versionDe(S.D);
 const pret = () => { const m = M(); return S.D && m && !enDemo() && m.cle === S.D.mois && m.genere && m.comptes.length && !vu() ? m : null; };
 const lesComptes = (m) => S.D.groupes.map((g, i) => S.comptes[i] ?? compteDe(g, m, E)), choix = (m) => { const comptes = lesComptes(m), I = inconnues(m, S.D, comptes); if (!S.garde) S.garde = new Set(I.filter((x) => x.main).map((x) => x.id)); if (!S.budgets) S.budgets = new Set(budgetsAutres(m, S.D).filter((x) => !x.dit).map((x) => x.r)); return { comptes, I, garde: new Set(I.filter((x) => S.garde.has(x.id)).map((x) => x.id)), budgets: S.budgets }; };
 const jourDit = (d) => { const j = +d.slice(8); return j === 1 ? "1er" : j; };
@@ -83,11 +83,8 @@ export function mettre() {
   const revient = garder(r, { quoi: "Tes dépenses, comme sur Mon patrimoine", cle }); fermer("detail"); vibrer(); rendre(); dire(`C’est fait : ${eur(somme(M().depenses, depenseVue))} dépensés en ${moisNom(cle)}`, { annuler: revient }); return R;
 }
 agir({ "det-voir": () => ouvrir("detail", vue), "det-ok": () => mettre(), "det-non": () => { if (S.D) maj(repondu); fermer("detail"); dire("Rien n’a changé"); }, "det-budgets": (d) => { if (!S.budgets.delete(d.v)) S.budgets.add(d.v); vibrer(8); rendre(); }, "det-garde": (d) => { if (!S.garde.delete(d.v)) S.garde.add(d.v); vibrer(8); rendre(); }, "det-compte": (d, el) => { S.comptes[+d.i] = el.value; S.garde = null; rendre(); } });
-/** Sur « Mon mois » : la feuille s'ouvre d'elle-même, une fois par visite, tant qu'il n'a pas répondu. */
-export function proposerDetail() {
-  if (S.vue || aDemander() || document.documentElement.hasAttribute("data-verrou") || nav.feuilles.length || document.visibilityState !== "visible" || nav.page !== "mois" || !pret()) return false;
-  S.vue = true; ouvrir("detail", vue); return true;
-}
+// La feuille ne s'ouvre plus jamais seule (demande de Fred, 28/12) : elle attend dans « Actualiser », avec les autres lectures, tant qu'elle a quelque chose à changer.
+sources.push({ id: "detail", icone: "list-checks", nom: "Détail de mes dépenses", action: "det-voir", detail: () => (pret() ? `Le détail ${/^[ao]/.test(moisNom(S.D.mois)) ? "d’" : "de "}${moisNom(S.D.mois)} est prêt` : null) });
 export async function brancherDetail() {
   try { const db = await globalThis.claude?.use?.("db"); if (!db) return false; const s = await db.doc("depart/depenses").get(); S.D = s.exists ? lireDetail(s.data()) : null; } catch { S.D = null; }
   return !!S.D;

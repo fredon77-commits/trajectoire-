@@ -5,7 +5,7 @@ import { E, M, monde, propres } from "./pepite-aide.js";
 import { bilanDe, maj } from "../app/js/etat.js";
 import { depenseVue, mettreMois, prevuVu, resteDe } from "../app/js/calculs/budget.js";
 import { classer, dejaImportees, signer } from "../app/js/calculs/classement.js";
-const { lireDetail, versionDe, budgetsAutres, compteDe, inconnues, poserDetail, brancherDetail, proposerDetail, mettre, etatDetail: S } = await import("../outils/beta/detail.js"), { nav } = await import("../app/js/ui.js"), { CONDITIONS } = await import("../app/js/contenu/risque.js");
+const { lireDetail, versionDe, budgetsAutres, compteDe, inconnues, poserDetail, brancherDetail, mettre, etatDetail: S } = await import("../outils/beta/detail.js"), { nav, faire } = await import("../app/js/ui.js"), { sources } = await import("../app/js/services/cours.js");
 const J = (n) => `${M().cle}-${String(n).padStart(2, "0")}`, x = (j, montant, libelle, rubrique) => ({ date: J(j), montant, libelle, rubrique });
 const op = (id, j, montant, compte, libelle, plus = {}) => ({ id, montant, compte, note: libelle, date: J(j), inclus: true, avant: true, sig: `${J(j)}|-${montant}|${libelle}`, ...plus });
 const doc = () => ({ mois: M().cle, au: J(22), groupes: [
@@ -40,13 +40,13 @@ test("ses budgets : proposés là où il n'en a pas fixé, jamais par-dessus le 
   const { m, a, b } = fausse(), D = lireDetail(doc()); assert.deepEqual(budgetsAutres(m, D).map((y) => [y.r, y.v, y.sien, y.dit]), [["courses", 30000, 40000, true], ["resto", 5000, 6000, false]]); maj(() => poserDetail(E().mois, D, { comptes: [a, b], budgets: new Set(["courses", "resto"]) })); const n = M(); assert.equal(prevuVu(poste(n, "Courses")), 30000); assert.equal(resteDe(poste(n, "Courses")), 8000); assert.equal(prevuVu(poste(n, "Restaurant")), 5000); assert.equal(resteDe(poste(n, "Restaurant")), 2400);
 });
 test("le même relevé importé plus tard ne double rien, et ses commerçants vont au bon endroit", async () => {
-  const { a, b } = fausse(); globalThis.claude = { use: async () => ({ doc: () => ({ get: async () => ({ exists: true, data: doc }) }) }) }; assert.equal(await brancherDetail(), true); Object.assign(S, { garde: null, comptes: {}, budgets: null, vue: false }); mettre(); const m = M();
+  const { a, b } = fausse(); globalThis.claude = { use: async () => ({ doc: () => ({ get: async () => ({ exists: true, data: doc }) }) }) }; assert.equal(await brancherDetail(), true); Object.assign(S, { garde: null, comptes: {}, budgets: null }); mettre(); const m = M();
   const O = signer(doc().groupes[1].lignes.map((y, i) => ({ id: `n${i}`, date: y.date, montant: -y.montant, libelle: `CARTE ${y.libelle}` }))); assert.equal(dejaImportees(m, O, b).size, 3);
   const [k, l] = classer([{ id: "z", date: J(26), montant: -1234, libelle: "KIOSQUE VERT" }, { id: "y", date: J(26), montant: -900, libelle: "SALON BLEU" }], { postes: m.depenses, appris: E().appris }); assert.deepEqual([k.poste, l.poste], [poste(m, "Courses").id, poste(m, "Loisirs et sorties").id]); assert.ok(a);
 });
-test("la feuille s'ouvre une fois, montre avant et après, et ne revient plus une fois répondu", async () => {
-  fausse(); globalThis.claude = { use: async () => ({ doc: () => ({ get: async () => ({ exists: true, data: doc }) }) }) }; await brancherDetail(); Object.assign(S, { garde: null, comptes: {}, budgets: null, vue: false }); nav.feuilles = []; nav.page = "mois"; document.documentElement.hasAttribute ??= () => false; Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
-  E().accord = { version: CONDITIONS.version ?? CONDITIONS, date: J(1) }; assert.equal(proposerDetail(), true); const t = propres(nav.feuilles.at(-1).vue()); assert.match(t, /7 dépenses/); assert.match(t, /<s>103 €<\/s> 220 €/); assert.match(t, /Garder « Brocante »/); assert.match(t, /du 1er au 22/); nav.feuilles = []; assert.equal(proposerDetail(), false, "une fois par visite");
-  mettre(); assert.equal(E().vus.detail[M().cle], versionDe(S.D)); S.vue = false; nav.feuilles = []; assert.equal(proposerDetail(), false);
+test("la feuille ne s'ouvre jamais seule : elle attend dans « Actualiser », montre avant et après, et disparaît une fois répondu", async () => {
+  fausse(); globalThis.claude = { use: async () => ({ doc: () => ({ get: async () => ({ exists: true, data: doc }) }) }) }; nav.feuilles = []; nav.page = "mois"; assert.equal(await brancherDetail(), true); Object.assign(S, { garde: null, comptes: {}, budgets: null }); assert.equal(nav.feuilles.length, 0);
+  const la = () => sources.find((x) => x.id === "detail"); assert.match(la().detail(), /est prêt/); faire(la().action); assert.equal(nav.feuilles.at(-1).cle, "detail"); const t = propres(nav.feuilles.at(-1).vue()); assert.match(t, /7 dépenses/); assert.match(t, /<s>103 €<\/s> 220 €/); assert.match(t, /Garder « Brocante »/); assert.match(t, /du 1er au 22/);
+  mettre(); assert.equal(E().vus.detail[M().cle], versionDe(S.D)); assert.equal(la().detail(), null);
   globalThis.claude = { use: async () => null }; assert.equal(await brancherDetail(), false); delete globalThis.claude; assert.equal(await brancherDetail(), false);
 });

@@ -10,11 +10,11 @@ import { loyerDe, prochainLoyer } from "../calculs/rapporte.js";
 
 import { dejaCouvert } from "../calculs/semblables.js";
 export const INFO = {
-  comptes: { nom: "Mes comptes", icone: "wallet", teinte: 1, phrase: "Combien il y a sur chaque compte courant, là, maintenant ? Regarde ta banque et recopie. Ensuite, dis-moi ce qui rentre." },
-  charges: { nom: "Mes charges fixes", icone: "receipt", teinte: 7, phrase: "Tout ce qui part tout seul, chaque mois ou de temps en temps. Touche une idée pour l’ajouter, puis mets le montant." },
-  depenses: { nom: "Mes dépenses prévues", icone: "shopping-cart", teinte: 2, phrase: "Combien tu penses dépenser ce mois-ci ? Une estimation suffit, tu pourras ajuster." },
+  comptes: { nom: "Mes comptes", court: "Comptes", icone: "wallet", teinte: 1, phrase: "Combien il y a sur chaque compte courant, là, maintenant ? Regarde ta banque et recopie. Ensuite, dis-moi ce qui rentre." },
+  charges: { nom: "Mes charges fixes", court: "Charges", icone: "receipt", teinte: 7, phrase: "Tout ce qui part tout seul, chaque mois ou de temps en temps. Touche une idée pour l’ajouter, puis mets le montant." },
+  depenses: { nom: "Mes dépenses prévues", court: "Dépenses", icone: "shopping-cart", teinte: 2, phrase: "Combien tu penses dépenser ce mois-ci ? Une estimation suffit, tu pourras ajuster." },
   revenus: { nom: "Ce qui rentre ce mois-ci", icone: "banknote", teinte: 3, phrase: "Salaire, pension, aides… Précise si c’est déjà arrivé sur ton compte. Rien d’autre à venir ? Laisse vide." }, // sur la page de « Mes comptes »
-  matelas: { nom: "Mon matelas", icone: "shield", teinte: 4, phrase: "La somme sous laquelle tu ne veux pas descendre en fin de mois. Ton filet de sécurité." },
+  matelas: { nom: "Mon matelas", court: "Matelas", icone: "shield", teinte: 4, phrase: "La somme sous laquelle tu ne veux pas descendre en fin de mois. Ton filet de sécurité." },
 };
 export const estOk = (page, m = M()) => dansPage(page).every((e) => !!m.etapes[e] && !manquePour(e, m));
 export const toutVert = (m = M()) => pagesDe(parcours()).every((e) => estOk(e, m));
@@ -135,7 +135,7 @@ export function surprise(l, x, m = M()) {
 
 export function etape() {
   const m = M(), e = pageDe(nav.p.v), i = INFO[e], L = pagesDe(parcours()), manque = manqueSur(e, m), ok = estOk(e, m) || S.valide;
-  return `<section class="page-etape" data-k="etape-${e}"><div class="fil" aria-hidden="true">${L.map((x) => `<i class="${estOk(x, m) ? "ok" : ""} ${x === e ? "ici" : ""}"></i>`).join("")}</div>
+  return `<section class="page-etape" data-k="etape-${e}"><nav class="fil" aria-label="Les étapes du mois">${L.map((x) => `<button class="${estOk(x, m) ? "ok" : ""} ${x === e ? "ici" : ""}" data-k="fil-${x}" data-a="etape-voir" data-v="${x}"${x === e ? ' aria-current="step"' : ""} aria-label="${INFO[x].nom}${estOk(x, m) ? ", validé" : ""}"><i></i><span>${INFO[x].court}</span></button>`).join("")}</nav>
   <div class="titre-etape">${pastille(i.icone, i.teinte, 52)}<div><small>Étape ${L.indexOf(e) + 1} sur ${L.length} · ${moisNom(m.cle)}</small><h1>${i.nom}</h1></div></div>
   ${parle(bulle(m, e))}
   ${reprendreBandeau(m, ["comptes", "charges"].includes(e) ? e : "rien")}${{ comptes: (x) => comptes(x) + rentrees(x), charges, depenses, matelas }[e](m)}
@@ -391,11 +391,12 @@ const lu = (el, f) => { const v = lire(el.value); el.closest(".euro")?.classList
 
 agir({
   etape: (d, el) => {
-    const m = M(); if (!m) { dire("Choisis d’abord ton parcours."); return aller("choix", {}, { racine: true }); } if (pageDe(d.v) !== "comptes" && !(m.etapes.comptes && !manquePour("comptes", m)) && !(m.cle > moisReel() && !m.genere)) { // un mois à venir se prépare sans ses soldes, on ne les connaît pas encore
-      if (!manquePour("comptes", m)) { aller("etape", { v: "comptes" }); return dire("Tes comptes sont remplis : il reste à les valider."); } secouer(el); return dire("Commence par tes comptes, le reste en découle.", { ton: "non" }); }
+    const m = M(); if (!m) { dire("Choisis d’abord ton parcours."); return aller("choix", {}, { racine: true }); } // chaque partie se consulte librement : ouvrir ne valide rien
     S.valide = false; aller("etape", { v: pageDe(d.v) });
     if (d.v === "revenus") versRentrees();
   },
+  // D'une étape à l'autre, sans rien valider : on regarde, on revient. « Retour » ramène d'où l'on vient, pas à l'étape d'avant.
+  "etape-voir": (d) => { if (pageDe(nav.p.v) === d.v) return; S.valide = false; aller("etape", { v: d.v }); nav.pile.pop(); vibrer(6); },
   "valider-etape": (d, el) => {
     if (S.valide) return;
     const m = M(), e = pageDe(nav.p.v), manque = manqueSur(e, m);

@@ -16,9 +16,10 @@ test("la recherche retrouve une dépense notée, avec son poste et son montant",
   monde("riche", "budget"); M().depenses[1].ops = [{ id: "k1", montant: 950, note: "Kebab du coin", date: "2026-12-20" }]; nav.page = "recherche"; nav.p = {}; faire("rech-q", {}, { value: "kebab" });
   const t = nu(Rech.recherche()); assert.match(t, /Mes dépenses Kebab du coin .*9,50 €/); assert.doesNotMatch(t, /Rien trouvé/); faire("rech-q", {}, { value: "zzz" }); assert.match(nu(Rech.recherche()), /Rien trouvé/);
 });
-test("des comptes déjà remplis : on va les valider, on ne redemande pas de commencer par eux", () => {
-  monde("vide", "budget"); const m = M(); m.comptes[0].solde = 120000; taire(); nav.page = "mois"; faire("etape", { v: "depenses" }, faux); assert.equal(nav.page, "etape"); assert.equal(nav.p.v, "comptes"); assert.match(nu(bulleVue()), /il reste à les valider/);
-  monde("vide", "budget"); M().comptes[0].solde = null; taire(); nav.page = "mois"; nav.p = {}; faire("etape", { v: "depenses" }, faux); assert.equal(nav.page, "mois"); assert.match(nu(bulleVue()), /Commence par tes comptes/);
+test("chaque étape s’ouvre et se consulte sans rien valider, même quand les comptes sont vides", () => {
+  for (const solde of [120000, null]) { monde("vide", "budget"); M().comptes[0].solde = solde; const avant = JSON.stringify(M().etapes); taire(); nav.page = "mois"; nav.p = {}; nav.pile = [];
+    faire("etape", { v: "depenses" }, faux); assert.equal(nav.page, "etape"); assert.equal(nav.p.v, "depenses"); assert.doesNotMatch(nu(bulleVue()), /comptes|découle/); assert.match(nu(Etapes.etape()), /Comptes.*Charges.*Dépenses/);
+    faire("etape-voir", { v: "charges" }, faux); assert.equal(nav.p.v, "charges"); assert.equal(nav.pile.length, 1, "« Retour » ramène au mois"); assert.equal(JSON.stringify(M().etapes), avant); }
 });
 test("un salaire daté dans le futur est « à venir », sans demander s'il est arrivé", async () => {
   monde("riche", "budget"); M().revenus = []; const R = await echange(["mon salaire tombe le 31, 2150 euros", "oui"]); assert.doesNotMatch(R.join(" "), /déjà arrivé sur ton compte/); const x = M().revenus[0]; assert.equal(x?.montant, 215000); assert.equal(Etat.E.mois[Etat.E.courant].revenus[0].etat, "avenir");

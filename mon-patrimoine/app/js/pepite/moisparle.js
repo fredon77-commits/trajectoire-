@@ -28,5 +28,4 @@ export function periodeDe(phrase, jour) {
 }
 /** « le 12 », et « le 12 janvier » quand le mois dont on parle n'a pas commencé. */
 /** Jusqu'où l'argent doit tenir : « le 5 octobre », ou « fin octobre » quand le revenu change de jour (calculs/epargne.js). */
-export const leRelais = (q) => (q.flou ? `fin ${moisNom(q.cle)}` : `${leJour(q.jour)} ${moisNom(q.cle)}`);
 export const leJourDe = (j, m) => (j && m.cle > moisReel() ? `${leJour(j)} ${moisNom(m.cle)}` : leJour(j));

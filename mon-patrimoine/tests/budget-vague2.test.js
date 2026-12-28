@@ -62,9 +62,8 @@ test("6. « Février est prêt à remplir » n'a plus de bouton Annuler", () => 
 test("7. « Sans les… pas encore arrivés » : toutes les payes attendues, 2 700 € et 1 180 €", () => {
   const m = duo(); assert.equal(Bu.enRetard(m, new Date(2026, 11, 8)), 270000); assert.equal(Bu.bilan(m).fin - 270000, 118000); assert.equal(Bu.enRetard(m, new Date(2026, 11, 3)), 0, "aucune en retard : rien à dire");
 });
-test("8. « Quel jour ? » ne change que la paye dont on parle, et dit laquelle", () => {
-  le(2026, 12, 2); const m = duo(); m.revenus = m.revenus.map(({ jour, ...r }) => r); poser(m, "epargne"); const x = Etat.B().sansJour; assert.ok(x); faire("paye-jour", {}); assert.match(feuille(), /Sur « Compte a » : 1 500 €/); faire("paye-jour-ok", { v: "28" });
-  assert.equal(M().revenus.filter((r) => r.jour).length, 1);
+test("8. des payes sans jour : le montant est là quand même, et rien n’est demandé avant", () => {
+  le(2026, 12, 2); const m = duo(); m.revenus = m.revenus.map(({ jour, ...r }) => r); poser(m, "epargne"); const b = Etat.B(); assert.equal(b.sansJour, undefined); assert.ok(b.resteAPlacer > 0); assert.equal(b.maintenant + b.attend, b.resteAPlacer); assert.doesNotMatch(net(Mois.mois()), /Quel jour arrive/);
 });
 test("9. une dépense d'avant le remplissage des budgets ne fait pas monter le reste : 2 000 €", () => {
   le(2027, 1, 11); const m = { ...Bu.moisVide("2027-01"), comptes: [C("a", 230000, "2027-01-11")], etapes: { comptes: 1, charges: 1, revenus: 1 }, depenses: [P("co", "Courses", 30000)] }, v = Bu.validerEtapes(m, ["depenses"]); assert.equal(v.partiel, "2027-01-11");
@@ -83,9 +82,9 @@ test("10. une charge vue en retard fin novembre est proposée en décembre", () 
 test("12. la date du solde est celle où il a été recopié, même le mois d'avant", () => {
   le(2026, 12, 2); poser({ ...duo(), genere: null, comptes: [C("a", 100000, "2026-11-29")] }); faire("generer", {}, el()); assert.match(feuille(), /Tu les as notés le 29 novembre/);
 });
-test("13. le reste doit tenir jusqu'à la paye du 5, pas jusqu'à celle du 28", () => {
+test("13. un loyer du mois d’après ne retient rien : le matelas suffit", () => {
   le(2026, 12, 29); const m = { ...duo(), comptes: [C("a", 60000, "2026-12-29"), C("b", 60000, "2026-12-29")], charges: [L("l", "Loyer", 90000, { jour: 3, etat: "inclus" })], depenses: [P("co", "Courses", 0)], revenus: [L("sj", "Salaire", 150000, { jour: 28, etat: "inclus" }), L("ss", "Salaire", 120000, { jour: 5, etat: "inclus", compte: "b" })], matelas: 5000 };
-  poser(m, "epargne"); const b = Etat.B(); assert.ok(b.jusqua, "il faut garder de quoi tenir"); assert.equal(b.jusqua.jour, 5);
+  poser(m, "epargne"); const b = Etat.B(); assert.equal(b.jusqua, undefined); assert.equal(b.epargne, 115000);
 });
 test("« Mis de côté » : l'argent viré sur un livret est noté comme de l'épargne, pas comme une dépense", () => {
   le(2026, 12, 2); poser(duo(), "epargne"); const avant = Etat.B(); le(2026, 12, 4); faire("soldes", {}); solde("a", "600"); solde("b", "500"); ok(); ok(); faire("ecart-ou", { v: "mis" }); assert.match(feuille(), /Je note 400 € mis de côté/); ok();

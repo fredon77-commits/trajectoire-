@@ -22,8 +22,8 @@ const aElle = (p) => !!p && (p.valide || p.ecrit || p.lignes.length > 0);
 const planNeuf = (total, o = {}) => ({ montant: total, valide: false, pas: 0, rythme: "mois", ...o, lignes: [] });
 // Ce que le mois laisse à répartir : une indication, jamais écrite dans un plan déjà commencé. Un versement fait hors du plan est déjà parti.
 function dispo(m, b) {
-  if (!m.genere || !b.epargne || b.sansJour) return 0;
-  return Math.max(0, b.epargne - somme(m.versements.filter((v) => !v.ligne && !m.plan?.lignes.some((l) => l.id === v.id)), (v) => v.montant));
+  const x = b.voulu ?? b.epargne; if (!m.genere || !x) return 0;
+  return Math.max(0, x - somme(m.versements.filter((v) => !v.ligne && !m.plan?.lignes.some((l) => l.id === v.id)), (v) => v.montant));
 }
 // Le plan part toujours d'une somme écrite par la personne. Dès qu'il y a une ligne ou un montant à elle, plus rien ne bouge sans elle.
 
@@ -50,7 +50,7 @@ const piste = (p, n) => `<ol class="dca-piste">${PAS.map(([, t], i) => { const o
 
 // --- 1. combien --------------------------------------------------------------------------------------------------
 const somme1 = (m, b) => S.libre ?? ((aElle(m.plan) && m.plan.montant) || null), rythme1 = (m) => S.rythme ?? (m.plan?.rythme === "une" ? "une" : "mois");
-const laisse = (m, b) => (!m.genere ? "Ton mois n’est pas encore généré, mais tu peux déjà préparer tes versements." : dispo(m, b) ? `D’après tes chiffres, tu peux mettre ${eur(dispo(m, b))} de côté ce mois-ci. Rien ne t’oblige à les placer.` : b.sansJour ? `Je ne sais pas encore quel jour arrive « ${h(b.sansJour.nom)} » : choisis-le dans « Mon mois », et je te dirai combien tu peux mettre de côté.` : b.epargne ? "Ton épargne du mois est déjà mise de côté." : m.matelas === null ? "Tu n’as pas encore choisi ton matelas." : "Ton reste de fin de mois ne dépasse pas ton matelas.");
+const laisse = (m, b) => (!m.genere ? "Ton mois n’est pas encore généré, mais tu peux déjà préparer tes versements." : dispo(m, b) ? `D’après tes chiffres, tu peux mettre ${eur(dispo(m, b))} de côté ce mois-ci. Rien ne t’oblige à les placer.` : b.epargne ? "Ton épargne du mois est déjà mise de côté." : m.matelas === null ? "Tu n’as pas encore choisi ton matelas." : "Ton reste de fin de mois ne dépasse pas ton matelas.");
 function combien(m, b) {
   const v = somme1(m, b), r = rythme1(m), P = !m.plan && planRepris(E.mois, m.cle);
   return `${P ? `<button class="carte dca-reprendre" data-a="vers-plan">${ico("refresh-cw", 22)}<span><b>Reprendre mon DCA de ${moisNom(P.dernier?.cle || Object.keys(E.mois).filter((k) => k < m.cle && E.mois[k].plan).sort().pop())}</b><small>${eur(P.montant)}, ${pluriel(P.lignes.length, "versement")}</small></span>${ico("chevron-right", 20)}</button>` : ""}

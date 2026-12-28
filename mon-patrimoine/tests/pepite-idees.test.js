@@ -69,7 +69,7 @@ test("épargne : seulement quand tout est rentré, et le montant est celui du bi
   assert.ok(i.texte.replace(/\s/g, "").includes(`${bilan(E.mois[CLE]).resteAPlacer / 100}€`)); assert.deepEqual(i.action, ["mis-neuf", {}]);
   assert.equal(de(idees(etat({ ...x, revenus: [{ ...paye, etat: "avenir" }] }), le(10)), "epargne"), undefined);
   assert.equal(de(idees(etat(x, { parcours: "patrimoine" }), le(10)), "epargne").action[0], "vers-plan");
-  assert.equal(de(idees(etat({ ...x, revenus: [{ ...paye, jour: undefined }] }), le(10)), "epargne"), undefined, "sans le jour de la paye, aucun montant");
+  assert.equal(de(idees(etat({ ...x, revenus: [{ ...paye, jour: undefined }] }), le(10)), "epargne").action[0], "mis-neuf", "sans le jour de la paye aussi : on ne garde plus rien pour le mois d’après");
 });
 test("épargne gelée : elle n'est pas encore partie du compte, et l'écran gère déjà le manque", () => {
   const E = etat({ gel: 60000, revenus: [paye], charges: [charge("l", "Loyer", 60000, 11)] }), L = idees(E, le(10)); assert.equal(de(L, "trop-juste"), undefined); assert.equal(de(L, "rouge"), undefined);

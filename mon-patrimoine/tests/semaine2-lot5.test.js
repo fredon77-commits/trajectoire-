@@ -3,25 +3,25 @@ import test, { mock } from "node:test"; import assert from "node:assert/strict";
 mock.timers.enable({ apis: ["Date"], now: new Date(2027, 0, 7, 10) });
 const { monde, E, M, propres, figer } = await import("./pepite-aide.js"), { fil } = await import("./pepite-fil.js");
 document.getElementById = () => ({ offsetHeight: 0, firstElementChild: null, querySelector: () => null, querySelectorAll: () => [] }); document.querySelectorAll ??= () => []; document.body ??= { append() {} }; globalThis.scrollY = 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
-const Etat = await import("../app/js/etat.js"), Ui = await import("../app/js/ui.js"), { faire, nav, taire } = Ui, Mois = await import("../app/js/ecrans/mois.js"), Bu = await import("../app/js/calculs/budget.js"), Plan = await import("../app/js/ecrans/plan.js"), { constats } = await import("../app/js/calculs/constats.js"), { positions, periode } = await import("../app/js/calculs/performance.js"), { etAutres, fusionnerEffets, gelPhrase, pourLaSuite } = await import("../app/js/pepite/semaine2-5.js");
+const Etat = await import("../app/js/etat.js"), Ui = await import("../app/js/ui.js"), { faire, nav, taire } = Ui, Mois = await import("../app/js/ecrans/mois.js"), Bu = await import("../app/js/calculs/budget.js"), Plan = await import("../app/js/ecrans/plan.js"), { constats } = await import("../app/js/calculs/constats.js"), { positions, periode } = await import("../app/js/calculs/performance.js"), { etAutres, fusionnerEffets, gelPhrase } = await import("../app/js/pepite/semaine2-5.js");
 const OK = { comptes: 1, charges: 1, depenses: 1, revenus: 1, matelas: 1 }, net = (html) => propres(html.replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]*data-n="(-?\d+)"[^>]*>/g, (_, n) => ` ${n / 100} € `).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").replace(/ ([.,])/g, "$1");
 const carte = () => net(Mois.mois()), feuille = () => net(nav.feuilles.filter((f) => !f.sort).at(-1)?.vue() || ""), el = (value = "") => ({ value, animate() {}, closest: () => ({ classList: { toggle() {} } }), getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) });
 const L = (id, nom, montant, jour, x = {}) => ({ id, nom, icone: "tag", montant, etat: "avenir", compte: "cc", jour, ...x });
-// 6 000 € le 7 janvier, 2 000 € de paye le 29 : 8 000 € fin janvier. Le loyer de 800 € passe le 5 février, avant la paye du 28 (il n'y a pas de 29 en 2027).
-// Matelas 500 €, 800 € gardés pour février : 6 700 € conseillés. Avec 3 000 € déjà mis de côté, il en reste 3 700.
+// 6 000 € le 7 janvier, 2 000 € de paye le 29 : 8 000 € fin janvier. Le loyer de 800 € passe le 5 février : il ne change rien à janvier, c'est le matelas qui protège la suite (demande de Fred, 28/12).
+// Matelas 500 € : 7 500 € conseillés. Avec 3 000 € déjà mis de côté, il en reste 4 500.
 const janvier = (mis = 0, x = {}) => ({ ...Bu.moisVide("2027-01"), comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: 600000 - mis }], etapes: { ...OK }, genere: +new Date(2027, 0, 2), matelas: 50000, charges: [L("l", "Loyer", 80000, 5, { etat: "inclus" })], revenus: [L("s", "Salaire", 200000, 29)], depenses: [], versements: mis ? [{ id: "v", montant: mis, inclus: true, date: "2027-01-02" }] : [], ...x });
 const poser = (m = janvier(), parcours = "epargne") => { monde("vide", parcours); E().mois = { [m.cle]: m }; E().courant = m.cle; figer(); nav.page = "mois"; nav.p = {}; nav.pile = []; nav.feuilles = []; taire(); };
 const dit = async (q, m = janvier(), parcours) => { poser(m, parcours); return fil().parle(q); }, avant = () => JSON.stringify(E());
 
 // --- T7-1 et T9-2 -------------------------------------------------------------------------------------
 test("T7-1 : « Geler ce montant » gèle ce qui est affiché, en plus de ce qui est déjà mis de côté", () => {
-  poser(janvier(300000)); const b = Etat.B(); assert.equal(b.fin, 500000); assert.equal(b.epargne, 670000); assert.equal(b.resteAPlacer, 370000); assert.match(carte(), /Déjà mis de côté : 3 000 €, encore 3 700 €/);
-  faire("gel-ouvrir"); assert.match(feuille(), /3 700 € gelés, en plus des 3 000 € déjà mis de côté\. Fin de mois : 1 300 €/); faire("gel-ok", {}, el());
-  const g = Etat.B(); assert.equal(M().gel, 670000); assert.equal(g.gelReste, 370000); assert.equal(g.finApres, 130000, "la fin du mois baisse vraiment de 3 700 €"); assert.match(carte(), /3700 € gelés.*Déjà mis de côté : 3 000 €\. Avec le gel : 6 700 € en tout/); assert.doesNotMatch(carte(), /c’est fait/);
-  nav.feuilles = []; faire("gel-ouvrir"); assert.match(feuille(), /3 700 € gelés, en plus des 3 000 €/, "modifier part de la somme gelée, pas du total");
+  poser(janvier(300000)); const b = Etat.B(); assert.equal(b.fin, 500000); assert.equal(b.epargne, 750000); assert.equal(b.resteAPlacer, 450000); assert.match(carte(), /Déjà mis de côté : 3 000 €, encore 4 500 €/);
+  faire("gel-ouvrir"); assert.match(feuille(), /4 500 € gelés, en plus des 3 000 € déjà mis de côté\. Fin de mois : 500 €/); faire("gel-ok", {}, el());
+  const g = Etat.B(); assert.equal(M().gel, 750000); assert.equal(g.gelReste, 450000); assert.equal(g.finApres, 50000, "la fin du mois baisse vraiment de 4 500 €"); assert.match(carte(), /4500 € gelés.*Déjà mis de côté : 3 000 €\. Avec le gel : 7 500 € en tout/); assert.doesNotMatch(carte(), /c’est fait/);
+  nav.feuilles = []; faire("gel-ouvrir"); assert.match(feuille(), /4 500 € gelés, en plus des 3 000 €/, "modifier part de la somme gelée, pas du total");
 });
 test("T7-1 : sans rien mis de côté, rien ne change", () => {
-  poser(); faire("gel-ouvrir"); assert.match(feuille(), /6 700 € gelés, fin de mois : 1 300 €/); faire("gel-ok", {}, el()); assert.equal(M().gel, 670000); assert.equal(Etat.B().finApres, 130000);
+  poser(); faire("gel-ouvrir"); assert.match(feuille(), /7 500 € gelés, fin de mois : 500 €/); faire("gel-ok", {}, el()); assert.equal(M().gel, 750000); assert.equal(Etat.B().finApres, 50000);
 });
 test("T9-2 : à l’écrit aussi, « gèle 200 euros » retire 200 € de la fin du mois", async () => {
   for (const q of ["gèle 200 euros", "gele 200", "tu peux geler 200 € ?"]) { const r = await dit(q, janvier(300000)); assert.match(r, /200 € gelés en plus des 3 000 € déjà mis de côté, fin de mois : 4 800 €/, q); assert.equal(M().gel, 320000, q); assert.equal(Etat.B().finApres, 480000, q); }
@@ -46,15 +46,22 @@ test("T5-15 : les phrases voisines n’ajoutent rien au gel", async () => {
   poser(janvier(0, { gel: 120000 }), "budget"); assert.equal(gelPhrase("gèle 300 de plus", E()), null, "pas d’épargne dans « Mon budget »");
 });
 
-// --- T9-9, T5-14, N1-14 et T7-18 -----------------------------------------------------------------------
-test("N1-14, T5-14 : la carte montre l’argent gardé pour le mois d’après, et le compte tombe juste", () => {
-  poser(); const b = Etat.B(); assert.equal(b.fin, 800000); assert.equal(b.epargne, 670000); assert.equal(pourLaSuite(b), 80000); assert.equal(b.matelas + b.epargne + pourLaSuite(b), b.fin);
-  assert.match(carte(), /Matelas 500 € À mettre de côté 6 700 € Gardé pour février 800 €/); assert.match(carte(), /Le reste, 800 €, doit te servir jusqu’à « Salaire », le 28 février : il paie ce qui passe avant\./);
-  poser(janvier(0, { charges: [], revenus: [] })); assert.equal(pourLaSuite(Etat.B()), 0); assert.doesNotMatch(carte(), /Gardé pour|Le reste,/);
+// --- T9-9, et la demande de Fred du 28/12 : le matelas, à mettre de côté, et rien d'autre -------------------
+test("la carte compte sur le matelas seulement : rien n’est gardé en plus pour le mois d’après, et le compte tombe juste", () => {
+  poser(); const b = Etat.B(); assert.equal(b.fin, 800000); assert.equal(b.epargne, 750000); assert.equal(b.matelas + b.epargne, b.fin); assert.deepEqual([b.jusqua, b.sansJour, b.auRythme], [undefined, undefined, undefined]);
+  assert.match(carte(), /Matelas 500 € À mettre de côté 7 500 €/); assert.doesNotMatch(carte(), /Gardé pour|février|doit te servir|comme si elles duraient/);
 });
-test("T7-18 : une paye du 29 se dit le 28 février quand février n’a que 28 jours", () => { poser(); const j = Etat.B().jusqua; assert.equal(j.jour, 28); assert.equal(j.cle, "2027-02"); assert.doesNotMatch(carte(), /29 février/); });
+test("un montant au choix, avant de geler : il passe devant le conseil, dit ce qu’il laisse, et s’efface d’un geste", () => {
+  poser(); assert.match(carte(), /Un autre montant/); faire("ep-voulu", {}, el("1200")); let b = Etat.B(); assert.equal(M().voulu, 120000); assert.equal(b.aMettre, 120000); assert.equal(b.epargne, 750000, "le montant calculé ne bouge pas"); assert.equal(b.finApres, 800000, "rien n’est encore parti");
+  assert.match(carte(), /Mon épargne ce mois-ci, à mon choix 1200/); assert.match(carte(), /Il te restera 6 800 € à la fin du mois\./); assert.match(carte(), /Reprendre le montant conseillé, 7 500 €/); faire("gel-ouvrir"); assert.match(feuille(), /1 200 € gelés, fin de mois : 6 800 €/); faire("gel-ok", {}, el()); assert.equal(M().gel, 120000); assert.equal(Etat.B().finApres, 680000);
+  poser(); faire("ep-voulu", {}, el("7800")); assert.match(carte(), /Il te restera 200 € à la fin du mois, moins que ton matelas de 500 €/); faire("ep-voulu", {}, el("9000")); assert.match(carte(), /Il te manquerait 1 000 € à la fin du mois/);
+  faire("ep-voulu", {}, el("")); assert.equal(M().voulu, undefined); assert.match(carte(), /Épargne conseillée ce mois-ci 7500/); faire("ep-voulu", {}, el("300")); faire("ep-conseil"); assert.equal(Etat.B().aMettre, 750000);
+});
+test("un montant au choix compte ce qui est déjà mis de côté, et le mois suivant repart du calcul", () => {
+  poser(janvier(300000)); faire("ep-voulu", {}, el("4000")); assert.equal(Etat.B().aMettre, 100000); assert.match(carte(), /Déjà mis de côté : 3 000 €, encore 1 000 €/); faire("gel-ouvrir"); faire("gel-ok", {}, el()); assert.equal(M().gel, 400000); assert.equal(Bu.moisSuivant(M(), "2027-02").voulu, undefined);
+});
 test("T9-9 : Pépite explique l’épargne conseillée, avec tout le calcul", async () => {
-  for (const q of ["pourquoi tu me conseilles 6 700 euros d'épargne et pas plus ?", "pourquoi 6700 d'épargne alors qu'il me reste 8000 ?", "comment tu calcules l'épargne conseillée ?", "d'où vient le montant à mettre de côté ?", "explique moi l'épargne conseillée", "pourquoi si peu d'épargne conseillée ?", "pourquoi tu me proposes de mettre seulement 6700 de côté ?", "pk je peux pas mettre plus de coté ?", "c'est quoi le calcul de l'épargne ?", "comment ça se fait que tu proposes que 6700 d'épargne", "pourquoi l'épargne conseillée est si basse ?"]) { poser(); const x = avant(), r = await fil().parle(q); assert.match(r, /il te resterait 8 000 € à la fin du mois\. J’en garde 500 €, ton matelas\. Je garde aussi 800 € pour payer ce qui passe avant « Salaire », le 28 février\. Le reste, c’est ce que tu peux mettre de côté : 6 700 €/, q); assert.equal(avant(), x, q); }
+  for (const q of ["pourquoi tu me conseilles 6 700 euros d'épargne et pas plus ?", "pourquoi 6700 d'épargne alors qu'il me reste 8000 ?", "comment tu calcules l'épargne conseillée ?", "d'où vient le montant à mettre de côté ?", "explique moi l'épargne conseillée", "pourquoi si peu d'épargne conseillée ?", "pourquoi tu me proposes de mettre seulement 6700 de côté ?", "pk je peux pas mettre plus de coté ?", "c'est quoi le calcul de l'épargne ?", "comment ça se fait que tu proposes que 6700 d'épargne", "pourquoi l'épargne conseillée est si basse ?"]) { poser(); const x = avant(), r = await fil().parle(q); assert.match(r, /il te resterait 8 000 € à la fin du mois\. J’en garde 500 €, ton matelas\. Le reste, c’est ce que tu peux mettre de côté : 7 500 €/, q); assert.equal(avant(), x, q); }
   assert.match(await dit("comment tu calcules l'épargne conseillée ?", janvier(0, { gel: 120000 })), /1 200 €, c’est la somme que tu as gelée toi-même/);
 });
 test("T9-9 : les questions voisines gardent leur réponse, et « Mon budget » n’en parle jamais", async () => {

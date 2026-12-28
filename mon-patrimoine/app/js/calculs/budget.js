@@ -336,6 +336,8 @@ export const virementsVus = (mois, compte) => (mois.virementsFaits || []).map(({
 
 // Geler une somme pour le mois : elle sort du reste tout de suite (voir bilan). Un montant qui n'a pas de sens ne change rien.
 export const degeler = ({ gel, ...mois }) => mois;
+/** Le montant d'épargne à son choix, tout compris ; null : celui que le site calcule. */
+export const choisirEpargne = ({ voulu, ...mois }, montant) => (Number.isFinite(montant) && montant >= 0 ? { ...mois, voulu: Math.round(montant) } : mois);
 export const geler = (mois, montant) => (Number.isFinite(montant) && Math.round(montant) > 0 ? { ...mois, gel: Math.round(montant) } : mois);
 
 export const cleMois = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;

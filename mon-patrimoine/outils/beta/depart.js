@@ -1,6 +1,6 @@
 // Une liste de charges préparée pour le propriétaire de la page d'essai, à sa demande : elle est lue dans la base privée de la page (règle « owner » : lui seul), jamais écrite dans un fichier.
 // Rien ne se note sans son geste : une feuille montre la liste, il choisit le compte et touche « Les ajouter ».
-import { E, M, enDemo, moisReel, compteNom } from "../../app/js/etat.js";
+import { E, M, maj, enDemo, moisReel, compteNom } from "../../app/js/etat.js";
 import { h, agir, bouton, rendre, nav, dire, eur, ouvrir, fermer, feuille, pluriel, inter, champ } from "../../app/js/ui.js";
 import { executer } from "../../app/js/pepite/actions.js";
 import { nu } from "../../app/js/pepite/mots.js";
@@ -29,10 +29,10 @@ export function ajouter() {
   fermer("depart"); rendre(); dire(rate.length ? `${pluriel(n, "charge ajoutée", "charges ajoutées")}. Pas notées : ${rate.length}` : pluriel(n, "charge ajoutée", "charges ajoutées"), n ? { annuler: r.annuler } : { ton: "non" }); return r;
 }
 agir({ "depart-voir": () => ouvrir("depart", vue), "depart-oui": () => ajouter(), "depart-passees": () => { S.passees = !S.passees; rendre(); }, "depart-compte": (d, el) => { S.comptes[+d.i] = el.value; } });
-/** Sur « Mon mois » ou « Mes charges fixes », une fois les comptes remplis : la feuille s'ouvre d'elle-même, une seule fois par visite. */
+/** Sur « Mon mois » ou « Mes charges fixes », une fois les comptes remplis : la feuille s'ouvre d'elle-même, une seule fois par mois : fermée, elle ne revient pas. */
 export function proposer() {
-  if (S.vue || aDemander() || document.documentElement.hasAttribute("data-verrou") || nav.feuilles.length || document.visibilityState !== "visible" || !(nav.page === "mois" || (nav.page === "etape" && nav.p?.v === "charges"))) return false;
-  if (!reste().length || M().comptes.every((c) => !Number.isFinite(c.solde))) return false; S.vue = true; ouvrir("depart", vue); return true;
+  if (S.vue || E.vus?.departVu === M()?.cle || aDemander() || document.documentElement.hasAttribute("data-verrou") || nav.feuilles.length || document.visibilityState !== "visible" || !(nav.page === "mois" || (nav.page === "etape" && nav.p?.v === "charges"))) return false;
+  if (!reste().length || M().comptes.every((c) => !Number.isFinite(c.solde))) return false; S.vue = true; maj(() => { E.vus.departVu = M().cle; }); ouvrir("depart", vue); return true;
 }
 export async function brancherDepart() {
   try { const db = await globalThis.claude?.use?.("db"); if (!db) return false; const s = await db.doc("depart/charges").get(); S.groupes = s.exists ? lireListe(s.data()) : null; } catch { S.groupes = null; }

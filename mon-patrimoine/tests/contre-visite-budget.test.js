@@ -22,14 +22,12 @@ test("3. un mois terminé ne conseille plus d'épargne, et dit seulement ce qui 
   le(2026, 10, 2); poser(sept(), "epargne"); let t = mois(); assert.doesNotMatch(t, /mettre de côté|J’ai mis de côté|Geler/); assert.equal(Etat.B().resteAPlacer, 0);
   poser(sept({ versements: [{ id: "v", montant: 20000, date: "2026-09-10", inclus: true }] }), "epargne"); t = mois(); assert.match(t, /Mis de côté ce mois-là/); assert.doesNotMatch(t, /J’ai mis de côté|Geler|conseillée/);
 });
-test("4. deux revenus sans jour : aucun montant, le jour de chacun se demande dans la même feuille", () => {
+test("4. deux revenus sans jour : le montant est donné, sans rien demander", () => {
   le(2026, 9, 10); poser(sept({ comptes: [C("a", 194500, "2026-09-10")], revenus: [L("s1", "Salaire", 162000, { etat: "inclus" }), L("s2", "Salaire de Paul", 130000, { etat: "inclus" })] }), "epargne");
-  assert.match(mois(), /Quel jour arrive « Salaire » \? .* Choisir le jour/); assert.doesNotMatch(mois(), /Épargne conseillée/); faire("paye-jour"); assert.match(feuille(), /« Salaire » arrive quel jour \? .* Ça change chaque mois/); faire("paye-jour-ok", { v: "27" }); assert.match(feuille(), /« Salaire de Paul » arrive quel jour/, "le deuxième suit"); faire("paye-jour-ok", { v: "5" });
-  assert.match(mois(), /Épargne conseillée ce mois-ci/); assert.deepEqual(M().revenus.map((r) => r.jour), [27, 5]); const v = Etat.B().epargne; assert.ok(v > 0);
-  E().mois["2026-09"].revenus = M().revenus.map(({ jour, ...r }) => r); faire("paye-jour"); faire("paye-jour-ok", { v: "x" }); faire("paye-jour-ok", { v: "x" }); assert.equal(Etat.B().sansJour, null); assert.ok(Etat.B().epargne <= v, "au plus prudent"); assert.doesNotMatch(mois(), /Quel jour arrive/);
+  assert.match(mois(), /Épargne conseillée ce mois-ci/); assert.doesNotMatch(mois(), /Quel jour arrive|Gardé pour/); const b = Etat.B(); assert.equal(b.epargne, Math.floor((b.fin - b.matelas) / 100) * 100);
 });
-test("5. une paye reçue en deux fois ne redemande pas son jour", () => {
-  le(2026, 9, 6); poser(sept({ comptes: [C("a", 94500, "2026-09-01")], charges: [], revenus: [L("sa", "Salaire", 170000, { jour: 5 })] }), "epargne"); const avant = Etat.B().epargne; E().mois["2026-09"] = Bu.recevoirPartie(M(), "sa", 100000, "p"); assert.equal(Etat.B().sansJour, null); assert.equal(Etat.B().epargne, avant);
+test("5. une paye reçue en deux fois ne change pas le conseil", () => {
+  le(2026, 9, 6); poser(sept({ comptes: [C("a", 94500, "2026-09-01")], charges: [], revenus: [L("sa", "Salaire", 170000, { jour: 5 })] }), "epargne"); const avant = Etat.B().epargne; E().mois["2026-09"] = Bu.recevoirPartie(M(), "sa", 100000, "p"); assert.equal(Etat.B().epargne, avant);
 });
 test("6. le solde du dernier jour est le vrai chiffre, même si une charge n'est pas passée ; elle est proposée en octobre", () => {
   le(2026, 10, 2); poser(sept()); const t = mois(); assert.match(t, /Fin septembre, il t’est resté/); assert.equal(fin(), 194500); assert.doesNotMatch(t, /mets ton solde|vrai chiffre|serait resté/);

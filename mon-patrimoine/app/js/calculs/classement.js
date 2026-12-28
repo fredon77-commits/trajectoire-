@@ -1,7 +1,8 @@
 // Ranger un relevé : nettoyer les libellés, trouver la place de chaque opération, remplir le mois. Rien n'est envoyé.
 // Règle d'or : sans indice, « à vérifier ». Jamais de rangement au hasard, jamais une opération comptée deux fois.
 import { CATEGORIES, ENSEIGNES, MOTS, MCC, RUBRIQUES, SOCIETE, PRENOMS } from "../contenu/marchands.js";
-import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estRepris, virementsVus, avantBudget, jourReel } from "./budget.js";
+import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estRepris, virementsVus, avantBudget, jourReel, suivreLigne } from "./budget.js";
+import { jumelle } from "./semblables.js";
 import { ressemble } from "./rapprocher.js";
 
 // --- mots ---------------------------------------------------------------------------------------------
@@ -430,6 +431,17 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
 // --- remplir tout un mois -------------------------------------------------------------------------------------------
 const arrondi = (c) => Math.ceil(c / 500) * 500;
 // Un mois qui n'existe pas encore prend les lignes du mois le plus proche avant lui, sinon après.
+/** Ce qu'un relevé apprend aux mois d'après, déjà préparés mais pas encore lancés : ses charges et ses revenus qui reviennent, et ses comptes. Un mois lancé ne bouge pas : la personne l'a réglé elle-même. Rend les mois touchés. */
+export function suivreReleve(tous, cle, avant, apres) {
+  const K = Object.keys(tous).filter((k) => k > cle && !tous[k].genere).sort(), T = Object.fromEntries(K.map((k) => [k, tous[k]])), L = new Set();
+  for (const k of K) { const neufs = apres.comptes.filter((c) => !T[k].comptes.some((x) => x.id === c.id) && !avant.comptes.some((x) => x.id === c.id)); if (neufs.length) { T[k] = { ...T[k], comptes: [...T[k].comptes, ...neufs.map(({ id, nom, personne, fin4, banque }) => ({ id, nom, personne, ...(fin4 ? { fin4 } : {}), ...(banque ? { banque } : {}), solde: null }))] }; L.add(k); } }
+  for (const l of ["charges", "revenus"]) for (const x of apres[l]) {
+    if (x.unefois || x.partDe || x.repris) continue; const y = avant[l].find((z) => z.id === x.id) || null; if (y && y.montant === x.montant) continue;
+    // Une ligne nouvelle qui ressemble à une ligne déjà là n'est pas ajoutée une deuxième fois.
+    for (const k of K) { if (!y && jumelle(x.nom, x.montant, T[k][l], { ecart: 0.1, jour: x.jour ?? null, revenu: l === "revenus" })) continue; const U = { [k]: T[k] }; suivreLigne(U, cle, l, y, x); if (U[k] !== T[k]) { T[k] = U[k]; L.add(k); } }
+  }
+  for (const k of L) tous[k] = T[k]; return [...L].sort();
+}
 export function moisNeuf(tous, cle) { const k = moisModele(Object.keys(tous), cle); return k ? { ...moisSuivant(tous[k], cle), reprise: k, importe: true } : moisVide(cle); }
 
 // releves : [{ compte, ops (toutes les opérations classées, tous mois), solde, date, paires }]. refus : identifiants des lignes prévues dont la personne ne veut pas.

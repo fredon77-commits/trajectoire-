@@ -1,7 +1,7 @@
 import { E, M, maj, photo, id, auj, premium, noterPatrimoine, compteNom, moisNom, parcours, auChangement } from "../etat.js";
 import * as Lecture from "../calculs/import.js";
-import { classer, corriger, retenir, retenable, signer, dejaNotees, dejaImportees, soldePour, soldeSuivi, moisNeuf, remplir, categorieDe, plat } from "../calculs/classement.js";
-import { etapesDe, manquePour, secours, somme } from "../calculs/budget.js";
+import { classer, corriger, retenir, retenable, signer, dejaNotees, dejaImportees, soldePour, soldeSuivi, moisNeuf, suivreReleve, remplir, categorieDe, plat } from "../calculs/classement.js";
+import { etapesDe, manquePour, moisSuivant, secours, somme } from "../calculs/budget.js";
 import { CATEGORIES } from "../contenu/marchands.js";
 import { CONFIG } from "../config.js";
 import { h, ico, eur, agir, faire, bouton, aller, rendre, nav, dire, vibrer, secouer, pluie, dateCourte, pluriel, segments, inter, pastille, ouvrir, fermer, feuille, nombre } from "../ui.js";
@@ -20,7 +20,7 @@ import { apercuDca, dcaLu, poserDca, viderDca } from "./importer-dca.js";
 // Le fichier est lu sur le téléphone. Rien n'est écrit avant le dernier bouton.
 const S = {}; let jeton = 0, memo = new Map(); // memo : le calcul de chaque mois, refait à chaque réponse
 const oublierCalcul = () => { memo = new Map(); };
-const vider = (lignes = true) => { jeton++; S.stop?.abort(); (S.images || []).forEach((x) => x.url && URL.revokeObjectURL?.(x.url)); oublierCalcul(); for (const k in S) delete S[k]; Object.assign(S, { etape: "choix", file: [], total: 0, lus: [], portes: [], images: [], programmes: [], sources: [], erreurs: [], corr: [], soldes: {}, refus: new Set(), plus: new Set(), taux: {}, tauxSur: {}, formats: {}, mois: null, erreur: "", mdp: "" }); if (lignes) { viderLignes(); viderDca(); } };
+const vider = (lignes = true) => { jeton++; S.stop?.abort(); (S.images || []).forEach((x) => x.url && URL.revokeObjectURL?.(x.url)); oublierCalcul(); for (const k in S) delete S[k]; Object.assign(S, { etape: "choix", file: [], total: 0, lus: [], portes: [], images: [], programmes: [], sources: [], erreurs: [], corr: [], soldes: {}, refus: new Set(), sans: new Set(), taux: {}, tauxSur: {}, formats: {}, mois: null, erreur: "", mdp: "" }); if (lignes) { viderLignes(); viderDca(); } };
 vider(); auChangement(() => vider());
 // Essais offerts sans abonnement : réglable dans config.js.
 export const importPermis = () => premium() || Math.max(0, Math.round(+E.vus.imports) || 0) < CONFIG.importsOfferts;
@@ -211,7 +211,10 @@ function finir() {
   for (const g of G) { const d = g.sources.map((s) => dits.get(s.id)).find(Boolean); if (d) Object.assign(g, { compte: d.compte, personne: d.personne, dit: true }); }
   const K = moisLus(), k = E.courant, prepare = M() && vierge(M()) && G.some((g) => g.sources.some((s) => soldePour(s, k, { verifie: s.verifie, aujourdhui: auj() })));
   if (!S.mois || !K.includes(S.mois)) S.mois = K.includes(k) || prepare ? k : K[0] || k; S.etape = "apercu";
+  for (const x of K) if (x !== S.mois && !E.mois[x] && joursLus(x) < 8 && K.some((y) => joursLus(y) >= 8)) S.sans.add(x);
 }
+// Combien de jours du mois le relevé raconte. Quelques jours d'un mois qui n'existe pas ici n'en font pas un mois : on ne le crée pas sans le demander.
+const joursLus = (k) => { const D = lues().flatMap((s) => s.ops.map((o) => o.date)).sort(), a = D[0] > `${k}-01` ? D[0] : `${k}-01`, b = D.at(-1).startsWith(k) ? D.at(-1) : `${k}-31`; return D.length ? +b.slice(8) - +a.slice(8) + 1 : 0; };
 // Les opérations déjà importées se reconnaissent sur tous les comptes et tous les mois : par leur signature, ou par la date et le montant quand la banque a changé leur nom.
 // Rend le compte qui en connaît le plus : { compte, nom, n } si c'est au moins trois opérations, ou la moitié du fichier ; sinon null.
 function dejaVu(g) {
@@ -254,7 +257,10 @@ const etonnant = (d) => { const t = taux(d); return !!t && d !== "EUR" && S.taux
 const plutot = (d) => { const t = taux(d), sur = dernierTaux(d) || FIXES[d] || FORTES.includes(d), v = [t / 100, t / 10, t / 1000, t * 10, t * 100, 1 / t].find((x) => (sur ? plausible(d, x) && (dernierTaux(d) || FIXES[d] || x >= 0.35) : x === 1 / t && t > 2)); return v ? { v, dit: v === 1 / t ? `1 € = ${enTexte(t)} ${d}` : `1 ${d} = ${enTexte(v)} €` } : null; };
 const enSuspens = () => S.groupes.some((g) => !g.compte) || monnaieADire() || monnaies().some((d) => !taux(d) || etonnant(d)), actifs = () => S.groupes.filter((g) => g.compte && g.compte !== "non" && g.compte !== "livret");
 function baseDe(k) {
-  let m = E.mois[k] || moisNeuf(E.mois, k);
+  // Un mois à créer part de celui d'avant, même s'il vient lui aussi du relevé : ses lignes se suivent. Ses budgets, eux, se lisent dans ce mois-ci.
+  const av = E.mois[k] ? null : choisis().filter((x) => x < k && !E.mois[x]).pop(), chaine = av && !Object.keys(E.mois).some((x) => x < k && x > av) ? calculer(av).mois : null;
+  let m = E.mois[k] || moisNeuf(chaine ? { ...E.mois, [av]: chaine } : E.mois, k);
+  if (chaine) { const { dort, ...x } = m; m = { ...(k < auj().slice(0, 7) ? m : { ...x, charges: [], revenus: [] }), depenses: m.depenses.map(({ id: i, nom, icone, compte, comptes, fin }) => ({ id: i, nom, icone, compte, ...(comptes ? { comptes } : {}), ...(fin ? { fin } : {}), budget: null, ops: [] })) }; }
   for (const g of actifs()) { const c = m.comptes.find((x) => x.id === (g.compte === "neuf" ? g.id : g.compte)); if (!c) { const vrai = Object.values(E.mois).flatMap((x) => x.comptes).find((x) => x.id === g.compte); m = { ...m, comptes: [...m.comptes, { id: g.compte === "neuf" ? g.id : g.compte, nom: vrai?.nom || nomNeuf(g), solde: null, personne: vrai?.personne ?? g.personne ?? E.personnes[0]?.id }] }; } }
   return m;
 }
@@ -281,7 +287,8 @@ function calculer(k) {
   const J = R.map((o) => o.date).sort(), assez = J.length > 5 && (Date.parse(J[J.length - 1]) - Date.parse(J[0])) / 864e5 >= 20, etapes = { ...r.mois.etapes }; for (const e of ["comptes", "charges", "depenses", "revenus"]) if (!manquePour(e, r.mois) && (e === "comptes" || assez) && (e !== "revenus" || r.mois.revenus.some((x) => PAYES.includes(categorieDe(x.nom, "revenu")))) && r.mois.comptes.every((c) => c.solde !== null)) etapes[e] = etapes[e] || 1;
   const x = { ...r, mois: { ...r.mois, etapes }, base: m, releves, deja, ops: O.filter((o) => !o.deja && !notees.has(o.id)) }; memo.set(k, x); return x;
 }
-const choisis = () => [S.mois, ...S.plus].filter((k, i, L) => L.indexOf(k) === i).sort();
+// Tous les mois du relevé se remplissent d'un coup, sauf ceux que la personne retire (demande de Fred, 27/12).
+const choisis = () => [...new Set([...moisLus(), S.mois])].filter((k) => !S.sans.has(k)).sort();
 // Les doutes, regroupés par commerçant.
 function doutes() { const G = new Map(); for (const k of choisis()) for (const o of calculer(k).ops) if (!o.sur) { const c = `${o.cle}|${o.genre}`; (G.get(c) ?? G.set(c, []).get(c)).push(o); } return [...G.values()].sort((a, b) => Math.abs(somme(b, (o) => o.montant)) - Math.abs(somme(a, (o) => o.montant))); }
 
@@ -294,6 +301,15 @@ function apercu() {
 }
 // « du 5 janv. 2024 au 16 déc. 2026 » : l'année se dit dès que la période sort de l'année en cours.
 const periodeDite = (a, b) => { const an = String(new Date().getFullYear()), f = (d) => (a.slice(0, 4) === an && b.slice(0, 4) === an ? dateCourte(d) : `${dateCourte(d)} ${d.slice(0, 4)}`); return `du ${f(a)} au ${f(b)}`; };
+// Tous les mois du relevé d'un coup d'œil : on touche un mois pour le regarder, on en retire un si on veut.
+const opsDu = (k) => lues().reduce((t, s) => t + s.ops.filter((o) => o.date.startsWith(k)).length, 0), aVenir = () => { const K = choisis(), fin = K.at(-1); return Object.keys(E.mois).filter((k) => k > fin && !E.mois[k].genere).sort(); };
+function blocMois(K) {
+  const L = [...new Set([...K, S.mois])].sort(), n = choisis().length, ans = new Set(L.map((k) => k.slice(0, 4))).size > 1, court = (k) => `${cap(new Date(`${k}-15T12:00`).toLocaleDateString("fr-FR", { month: "short" }))}${ans ? ` ${k.slice(2, 4)}` : ""}`, V = aVenir();
+  return `<div class="titre-bloc" data-k="mois-t"><h2>${n > 1 ? `${n} mois à jour d’un coup` : "Un mois à jour"}</h2><span>touche un mois pour le voir</span></div>
+  <div class="mois-lus" role="group" aria-label="Les mois du relevé">${L.map((k) => `<button data-k="ml-${k}" class="${k === S.mois ? "on" : ""} ${S.sans.has(k) ? "sans" : ""}" data-a="imp-voir" data-v="${k}" aria-pressed="${k === S.mois}" aria-label="${h(cap(nomMois(k)))}, ${pluriel(opsDu(k), "opération")}${S.sans.has(k) ? ", laissé de côté" : ""}">${ico(S.sans.has(k) ? "circle" : "circle-check", 16)}<b>${court(k)}</b><small>${opsDu(k)}</small></button>`).join("")}</div>
+  ${V.length ? note("calendar-days", `${V.map((k) => cap(nomMois(k))).join(", ")} ${V.length > 1 ? "suivront" : "suivra"} : j’y reprends tes charges et tes revenus.`) : ""}
+  <details class="carte det" data-k="mois-choix"><summary><span>Laisser un mois de côté</span></summary>${L.slice().reverse().map((k) => inter("imp-plus", !S.sans.has(k), `Remplir ${h(nomMois(k))}`, { aide: `${pluriel(opsDu(k), "opération")}${E.mois[k] ? "" : ", mois à créer"}`, d: { v: k } })).join("")}</details>`;
+}
 // Ce que le fichier ne dit pas : à quel compte il correspond, et le taux d'une autre monnaie.
 function demandes() {
   const C = ici(), monde = S.groupes.length > 1 || C.length > 1 || S.groupes.some((g) => g.livret);
@@ -313,7 +329,7 @@ function demandes() {
 const nomDevise = (d) => { try { return new Intl.DisplayNames("fr", { type: "currency" }).of(d); } catch { return d; } };
 
 function resultat() {
-  const x = calculer(S.mois), m = x.mois, K = moisLus(), Q = doutes(), U = choisis().flatMap((k) => calculer(k).ops), rangees = U.filter((o) => o.sur).length, autres = K.filter((k) => k !== S.mois), cree = !E.mois[S.mois];
+  const x = calculer(S.mois), m = x.mois, K = moisLus(), Q = doutes(), U = choisis().flatMap((k) => calculer(k).ops), rangees = U.filter((o) => o.sur).length, cree = !E.mois[S.mois];
   const deG = (...g) => x.ops.filter((o) => o.sur && g.includes(o.genre)), fixes = deG("charge"), rentrees = deG("revenu"), rendus = deG("remboursement"), aVoir = (o) => !o.sur && o.montant < 0, dep = x.ops.filter((o) => (o.sur && ["depense", "retrait"].includes(o.genre)) || (aVoir(o) && o.genre !== "virement-interne")), entre = deG("virement-interne", ...(parcours() === "budget" ? ["epargne"] : [])), places = parcours() === "budget" ? [] : deG("epargne"), hors = deG("a-ignorer"), T = (L) => Math.abs(somme(L, (o) => o.montant));
   const G = new Map(), avoirs = [], avant = E.mois[S.mois];
   // Un remboursement diminue son poste s’il a dépensé au moins autant, sinon c’est une rentrée : même règle que appliquerReleve.
@@ -325,7 +341,7 @@ function resultat() {
   // Le solde du relevé l'emporte. S'il ne dit pas la même chose qu'un solde noté après sa dernière ligne, on le montre et la personne choisit.
   const suivis = x.releves.filter((r) => r.solde !== null).map((r) => ({ r, c: avant?.comptes.find((c) => c.id === r.compte), s: soldeSuivi(avant?.comptes.find((c) => c.id === r.compte), r) })), dits = suivis.filter(({ s }) => s.conflit), soldes = suivis.filter(({ r, c, s }) => (s.conflit ? s.prend : s.prend && !(c && c.solde === r.solde && c.soldeLe >= r.date))), sans = x.releves.filter((r) => r.solde === null);
   return `${parle(!U.length ? "Je connais déjà toutes ces opérations. Rien n’est compté deux fois." + (soldes.length ? ` ${soldes.length > 1 ? "Tes soldes, eux, changent" : "Ton solde, lui, change"}.` : "") : Q.length ? `J’ai rangé <b>${pluriel(rangees, "opération")}</b>. Il en reste <b>${U.length - rangees} à vérifier</b>.` : `Tout est rangé : <b>${pluriel(rangees, "opération")}</b>, rien à vérifier.`, { humeur: Q.length ? "content" : "fete" })}${demandes()}
-  ${K.length > 1 || cree || S.mois !== E.courant ? `<label class="champ"><span class="et">Mois à remplir</span><select class="saisie" data-c="imp-mois">${[...new Set([...K, S.mois, ...(M() ? [E.courant] : [])])].sort().reverse().map((k) => `<option value="${k}" ${k === S.mois ? "selected" : ""}>${cap(nomMois(k))} (${pluriel(lues().reduce((t, s) => t + s.ops.filter((o) => o.date.startsWith(k)).length, 0), "opération")})</option>`).join("")}</select>${cree ? `<small>${cap(nomMois(S.mois))} n’est pas encore sur le site : je le crée.</small>` : ""}</label>` : ""}
+  ${K.length > 1 ? blocMois(K) : cree || S.mois !== E.courant ? `<label class="champ"><span class="et">Mois à remplir</span><select class="saisie" data-c="imp-mois">${[...new Set([...K, S.mois, ...(M() ? [E.courant] : [])])].sort().reverse().map((k) => `<option value="${k}" ${k === S.mois ? "selected" : ""}>${cap(nomMois(k))} (${pluriel(lues().reduce((t, s) => t + s.ops.filter((o) => o.date.startsWith(k)).length, 0), "opération")})</option>`).join("")}</select>${cree ? `<small>${cap(nomMois(S.mois))} n’est pas encore sur le site : je le crée.</small>` : ""}</label>` : ""}
   ${Q.length ? `<div class="titre-bloc"><h2>${Q.length} à vérifier</h2></div><div class="imp-doutes">${Q.slice(0, S.toutVoir ? 999 : 6).map(doute).join("")}</div>${Q.length > 6 && !S.toutVoir ? `<button class="lien" data-a="imp-tout-voir">Voir les ${Q.length - 6} autres</button>` : ""}${note("info", `Sans réponse, ${reste.length ? `elles vont dans ${[reste.some((L) => L[0].montant < 0) && `« ${h(secours(m)?.nom || "Autres dépenses")} »`, reste.some((L) => L[0].montant > 0) && "« Autre rentrée »"].filter(Boolean).join(" ou ")}.${internes ? " Un virement entre tes comptes ne compte pas." : ""}` : "je les prends pour des virements entre tes comptes : ni une dépense, ni un revenu."} Tu pourras changer après.`)}` : ""}
   ${U.length ? `<div class="titre-bloc"><h2>${cap(nomMois(S.mois))}</h2><span>touche une ligne pour la changer</span></div>
   <div class="carte trio"><div><small>Rentrées</small><b>${eur(T(rentrees) + T(avoirs), { rond: true })}</b></div><div><small>Charges</small><b>${eur(T(fixes), { rond: true })}</b></div><div><small>Dépenses</small><b>${eur(T(dep) - (T(rendus) - T(avoirs)), { rond: true })}</b></div></div>
@@ -334,9 +350,8 @@ function resultat() {
   ${groupe("f", "circle-alert", 4, "À vérifier", "rangées à part en attendant", eur(T(flou)), flou)}${groupe("n", "arrow-left-right", 5, parcours() === "budget" ? "Virements vers tes autres comptes" : "Entre tes comptes", "pas comptés comme des dépenses", eur(T(entre.filter((o) => o.montant < 0)) || T(entre)), entre)}${[["Investissement", "Investissements", "trending-up"], ["DCA", "DCA", "refresh-cw"], [null, places.some((o) => o.sorte) ? "Mis de côté" : "Placements et épargne", "piggy-bank"]].map(([k, t, ic]) => { const L = places.filter((o) => (o.sorte || null) === k); return groupe(`e${k || ""}`, ic, 3, t, "de l’argent placé, pas des dépenses", eur(T(L.filter((o) => o.montant < 0)) || T(L)), L); }).join("")}${groupe("b", "refresh-cw", 5, "Remboursements", "comptés en rentrées", eur(T(avoirs)), avoirs)}${groupe("h", "x", 6, "Non comptées", "tu les as écartées", eur(T(hors)), hors)}` : ""}
   ${x.deja ? note("check-check", `${pluriel(x.deja, "opération")} déjà dans ton mois : je ne ${x.deja > 1 ? "les" : "la"} compte pas deux fois.`) : ""}
   ${x.prevues.length ? `<div class="titre-bloc"><h2>Encore à venir ?</h2><span>vu le mois d’avant</span></div><div class="carte liste">${x.prevues.map((p) => inter("imp-prevue", !p.refusee, h(p.ligne.nom), { aide: `${eur(p.ligne.montant)}, vers le ${p.ligne.jour}`, d: { v: p.ligne.id } })).join("")}</div>` : ""}
-  ${autres.length ? `<div class="titre-bloc"><h2>Les autres mois du fichier</h2></div><div class="carte liste">${autres.map((k) => inter("imp-plus", S.plus.has(k), `Remplir aussi ${h(nomMois(k))}`, { aide: `${pluriel(lues().reduce((t, s) => t + s.ops.filter((o) => o.date.startsWith(k)).length, 0), "opération")}${E.mois[k] ? "" : ", mois à créer"}`, d: { v: k } })).join("")}</div>` : ""}
   ${dits.length ? `<div class="titre-bloc"><h2>${dits.length > 1 ? "Mes soldes" : "Mon solde"}</h2><span>d’après le relevé</span></div><div class="carte liste">${dits.map(({ r, c, s }) => inter("imp-solde", s.prend, `${m.comptes.length > 1 ? `${h(compteNom(r.compte, m))} : ` : "Mon compte : "}${eur(r.solde)}`, { aide: `Tu avais noté ${eur(c.solde)} le ${dateCourte(c.soldeLe).replace(/\.$/, "")}. ${s.prend ? "Je le remplace." : "Je garde ton chiffre."}`, d: { v: r.compte } })).join("")}</div>` : ""}${soldes.filter(({ s }) => !s.conflit).map(({ r }) => `<div class="total"><span>${m.comptes.length > 1 ? h(compteNom(r.compte, m)) : "Solde"} au ${dateCourte(r.date)}</span><b>${eur(r.solde)}</b></div>`).join("")}${sans.length && U.length ? note("info", "Ce relevé ne donne pas ton solde. Je te le demande juste après.") : ""}
-  <div class="collant">${!U.length && !soldes.length ? bouton("Revenir à mon mois", "aller", { d: { v: "mois", racine: 1 } }) : bouton(!U.length ? "Mettre mon solde à jour" : `Remplir ${S.plus.size ? pluriel(S.plus.size + 1, "mois", "mois") : h(nomMois(S.mois))}`, "imp-ok", { icone: "check" })}<button class="lien" data-a="imp-autre">Tout recommencer</button></div>`;
+  <div class="collant">${!U.length && !soldes.length ? bouton("Revenir à mon mois", "aller", { d: { v: "mois", racine: 1 } }) : bouton(!U.length ? "Mettre mon solde à jour" : `Remplir ${choisis().length > 1 ? `mes ${choisis().length} mois` : h(nomMois(choisis()[0] ?? S.mois))}`, "imp-ok", { icone: "check" })}<button class="lien" data-a="imp-autre">Tout recommencer</button></div>`;
 }
 
 // --- un doute : quelques réponses en un geste, le reste dans « Autre… » ----------------------------------------------------------
@@ -430,7 +445,8 @@ agir({
   // Fichier sans signe : la personne dit qu’une ligne va dans l’autre sens. La signature ne change pas, un réimport la reconnaît.
   "imp-sens": (d) => { const I = new Set(d.v.split(",")); for (const s of S.sources) s.ops = s.ops.map((o) => (I.has(o.id) ? { ...o, montant: -o.montant } : o)); S.corr = S.corr.filter((c) => !I.has(c.op.id)); vibrer(); redire(); },
   "imp-attend": (d, el) => { secouer(el); dire(S.groupes.some((g) => !g.compte) ? "Dis-moi d’abord quel compte c’est." : monnaieADire() ? "Dis-moi d’abord la monnaie." : monnaies().some((x) => !taux(x)) ? "Il me manque le taux." : "Confirme d’abord le taux.", { ton: "non" }); },
-  "imp-mois": (d, el) => { S.mois = el.value; S.plus.delete(el.value); redire(); }, "imp-plus": (d) => { if (!S.plus.delete(d.v)) S.plus.add(d.v); redire(); }, "imp-solde": (d) => { const r = calculer(S.mois).releves.find((x) => x.compte === d.v); if (!r) return; vibrer(8); S.soldes[d.v] = soldeSuivi(E.mois[S.mois]?.comptes.find((c) => c.id === d.v), r).prend ? "mien" : "releve"; redire(); }, "imp-prevue": (d) => { if (!S.refus.delete(d.v)) S.refus.add(d.v); redire(); }, "imp-tout-voir": () => { S.toutVoir = true; rendre(); },
+  "imp-mois": (d, el) => { S.mois = el.value; S.sans.delete(el.value); redire(); }, "imp-voir": (d) => { S.mois = d.v; vibrer(6); rendre(); },
+  "imp-plus": (d, el) => { if (!S.sans.delete(d.v)) { if (choisis().length < 2) { secouer(el); return dire("Garde au moins un mois.", { ton: "non" }); } S.sans.add(d.v); if (S.mois === d.v) S.mois = choisis().pop(); } redire(); }, "imp-solde": (d) => { const r = calculer(S.mois).releves.find((x) => x.compte === d.v); if (!r) return; vibrer(8); S.soldes[d.v] = soldeSuivi(E.mois[S.mois]?.comptes.find((c) => c.id === d.v), r).prend ? "mien" : "releve"; redire(); }, "imp-prevue": (d) => { if (!S.refus.delete(d.v)) S.refus.add(d.v); redire(); }, "imp-tout-voir": () => { S.toutVoir = true; rendre(); },
   "imp-ranger": (d) => { S.op = d.v; S.toutes = S.regle = true; S.plusDe = false; ouvrir("imp-ranger", feuilleRanger); }, "imp-toutes": () => { S.toutes = S.regle = !S.toutes; rendre(); }, "imp-regle": () => { S.regle = !S.regle; rendre(); }, "imp-plus-de": () => { S.plusDe = true; rendre(); },
   "imp-dire": (d) => {
     const f = d.v === "f", op = tous().find((o) => o.id === (f ? S.op : d.v)), p = offre.get(d.v)?.[+d.i2]; if (!op || !p) return; if (f) fermer("imp-ranger");
@@ -438,14 +454,17 @@ agir({
   },
   "imp-livrets": () => { const r = photo(), n = livrets().length; maj(rangerLivrets); garderPortes(); vibrer(); aller("patrimoine", {}, { racine: true }); dire(n > 1 ? "Tes livrets sont à jour" : "Ton livret est à jour", { annuler: r }); suivante(); },
   "imp-ok": (d, el) => {
-    if (S.etape !== "apercu") return; if (enSuspens() || el?.getAttribute("aria-disabled") === "true") return secouer(el); const K = choisis(), R = K.map((k) => calculer(k)), n = R.reduce((t, x) => t + x.ops.length, 0), but = S.mois, r = photo(), seul = Object.keys(E.mois).length === 1 && M() && vierge(M()) && !K.includes(E.courant) ? E.courant : null;
+    if (S.etape !== "apercu") return; if (enSuspens() || el?.getAttribute("aria-disabled") === "true") return secouer(el); const K = choisis(), R = K.map((k) => calculer(k)), n = R.reduce((t, x) => t + x.ops.length, 0), but = S.mois, r = photo(), seul = Object.keys(E.mois).length === 1 && M() && vierge(M()) && !K.includes(E.courant) ? E.courant : null; let suivis = [];
+    const der = K.at(-1), connu = E.mois[der] ?? E.mois[Object.keys(E.mois).filter((k) => k < der).sort().pop()] ?? { comptes: [], charges: [], revenus: [] }; // ce que la personne avait avant ce relevé
     let appris = E.appris || { marchands: {}, formats: {} }; const T = monnaies().map((x) => [x, { v: taux(x), d: auj() }]); for (const c of S.corr) if (c.regle) appris = retenir(appris, c.op, c.choix); if (Object.keys(S.formats).length) appris = { ...appris, formats: { ...appris.formats, ...S.formats } };
     maj(() => {
       for (const x of R) { const m = structuredClone(x.mois); for (const g of actifs()) { const c = m.comptes.find((y) => y.id === compteDe(g)), s = g.sources[0]; if (c && s.fin4) c.fin4 = s.fin4; if (c && s.banque) c.banque = s.banque; } if (!m.genere && m.cle < auj().slice(0, 7) && etapesDe(parcours()).every((e) => m.etapes[e] && !manquePour(e, m))) m.genere = Date.now(); E.mois[m.cle] = m; }
-      rangerLivrets(); if (seul) delete E.mois[seul]; E.courant = but; if (Object.keys(appris.marchands).length || Object.keys(appris.formats).length) E.appris = appris; if (T.length) E.vus.taux = { ...E.vus.taux, ...Object.fromEntries(T) }; E.vus.depots = { ...E.vus.depots, releve: auj() }; if (!premium()) E.vus.imports = Math.max(0, Math.round(+E.vus.imports) || 0) + 1;
+      // Les mois d'après suivent : un mois encore vide repart du dernier mois lu, un mois déjà préparé reçoit les charges et les revenus qui reviennent.
+      const dernier = E.mois[der]; if (seul) { delete E.mois[seul]; if (seul > der) { E.mois[seul] = { ...moisSuivant(dernier, seul), reprise: der }; suivis = [seul]; } } else suivis = suivreReleve(E.mois, der, connu, dernier);
+      rangerLivrets(); E.courant = but; if (Object.keys(appris.marchands).length || Object.keys(appris.formats).length) E.appris = appris; if (T.length) E.vus.taux = { ...E.vus.taux, ...Object.fromEntries(T) }; E.vus.depots = { ...E.vus.depots, releve: auj() }; if (!premium()) E.vus.imports = Math.max(0, Math.round(+E.vus.imports) || 0) + 1;
     }); const revient = garderVersion(r, { quoi: "Tes documents importés", cle: but });
     const m = E.mois[but], manque = m.comptes.some((c) => c.solde === null), demander = m.genere && R.find((x) => x.mois.cle === but).releves.some((x) => x.solde === null);
-    garderPortes(); vibrer(); pluie(26); aller("mois", {}, { racine: true }); dire(K.length > 1 ? `${K.length} mois remplis` : n ? `${cap(moisNom(but))} : ${pluriel(n, "opération")} rangée${n > 1 ? "s" : ""}` : "Solde mis à jour", { annuler: revient });
+    garderPortes(); vibrer(); pluie(26); aller("mois", {}, { racine: true }); dire(K.length > 1 ? `${K.length} mois remplis${suivis.length ? `, et ${suivis.map((k) => nomMois(k)).join(", ")} ${suivis.length > 1 ? "suivent" : "suit"}` : ""}` : n ? `${cap(moisNom(but))} : ${pluriel(n, "opération")} rangée${n > 1 ? "s" : ""}` : "Solde mis à jour", { annuler: revient });
     if (suivante()) return; if (n) faire("arbre", { v: "import" }); if (demander) setTimeout(() => faire("soldes"), 350); else if (!m.genere && manque) setTimeout(() => faire("etape", { v: "comptes" }), 350); // sans solde dans le fichier, on le recopie
   },
 });

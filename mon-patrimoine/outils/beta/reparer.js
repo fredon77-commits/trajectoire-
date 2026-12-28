@@ -40,9 +40,9 @@ agir({
   "rep-non": () => { maj(() => { E.vus.repare = { ...E.vus.repare, [M().cle]: auj() }; }); fermer("reparer"); dire("Rien n’a changé"); },
   "rep-ok": () => { if (!aFaire()) return void fermer("reparer"); const r = photo(), cle = M().cle, n = S.total.size + S.sans.size; maj(() => { reparer(E.mois, cle, S); E.vus.repare = { ...E.vus.repare, [cle]: auj() }; }); const revient = n ? garder(r, { quoi: "Ton mois réparé", cle }) : r; fermer("reparer"); vibrer(); rendre(); dire(n ? `C’est corrigé : fin ${moisNom(cle)} à ${eur(bilanDe(M()).finApres)}` : "Rien n’a changé", { annuler: revient }); },
 });
-/** Sur « Mon mois » : la feuille s'ouvre d'elle-même, une seule fois par visite, tant que la personne n'a pas répondu. */
+/** Sur « Mon mois » : la feuille s'ouvre d'elle-même une seule fois, jamais à la visite suivante, même fermée sans répondre. */
 export function proposerReparation() {
-  if (S.vue || aDemander() || document.documentElement.hasAttribute("data-verrou") || nav.feuilles.length || document.visibilityState !== "visible" || nav.page !== "mois" || !aFaire()) return false;
-  S.vue = true; ouvrir("reparer", vue); return true;
+  if (S.vue || E.vus?.repareVu?.[M()?.cle] || aDemander() || document.documentElement.hasAttribute("data-verrou") || nav.feuilles.length || document.visibilityState !== "visible" || nav.page !== "mois" || !aFaire()) return false;
+  S.vue = true; maj(() => { E.vus.repareVu = { ...E.vus.repareVu, [M().cle]: auj() }; }); ouvrir("reparer", vue); return true;
 }
 export const etatReparation = S;

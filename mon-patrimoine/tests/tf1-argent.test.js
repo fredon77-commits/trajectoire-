@@ -24,7 +24,8 @@ test("1, 34, 137 : jamais plus que ce que les comptes peuvent donner avant la pa
   const apres = { ...m, versements: [{ id: "v", montant: b.maintenant, date: "2027-01-01" }] }, t = Budget.jusquau(apres); assert.ok(t.reste - t.prevu >= m.matelas - 100, `${t.reste} ${t.prevu}`); assert.ok(T.reste > t.reste);
   const dit = new RegExp(`Maintenant, tu peux mettre ${propres((b.maintenant / 100).toLocaleString("fr-FR"))} € de côté en gardant ton matelas de 250 €\\. Après « Salaire », le 28 : encore `);
   await chacune(["combien je peux mettre de côté ?", "cb je peux epargner ce mois ci", "je peux mettre combien de coté", "combien je peux placer sur mon livret ce mois-ci ?", "combien mettre de côté ce mois-ci ?", "je peux épargner combien ?", "quelle somme je peux mettre de côté ?", "on peut mettre combien de côté ?"], dit);
-  await chacune(["je peux mettre 2000 euros de côté ?", "est-ce que je peux mettre 2000 € de côté tout de suite ?"], /^Non, 2 000 €, c’est trop pour tes comptes\. Maintenant, tu peux mettre/);
+  await chacune(["je peux mettre 2000 euros de côté ?", "est-ce que je peux mettre 2000 € de côté tout de suite ?"], /^Pas tout de suite\. Maintenant, tu peux mettre/);
+  await chacune(["je peux mettre 9000 euros de côté ?"], /^Non, 9 000 €, c’est trop pour tes comptes\. Maintenant, tu peux mettre/);
   await chacune(["je peux mettre 20 euros de côté ?"], /^Oui, 20 € maintenant, ça passe/);
 });
 test("1 : la veille d'un loyer, l'argent du loyer n'est pas proposé ; sans rien de possible, elle dit d'attendre la paye", async () => {
