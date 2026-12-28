@@ -8,7 +8,7 @@ import { mois } from "./ecrans/mois.js";
 import { etape } from "./ecrans/etapes.js";
 import { placer } from "./ecrans/placer.js";
 import { apprendre } from "./ecrans/apprendre.js";
-import { plan } from "./ecrans/plan.js";
+import { plan } from "./ecrans/plan.js"; import "./ecrans/dca-pf.js";
 import { patrimoine, ajouter, actualiser } from "./ecrans/patrimoine.js";
 import { actif } from "./ecrans/actif.js";
 import { portefeuille } from "./ecrans/portefeuille.js";
@@ -123,6 +123,7 @@ document.addEventListener("focusin", (ev) => { entrer(ev.target); if (ev.target.
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") return void echapper();
   if (ev.key !== "Enter" || ev.target.tagName !== "INPUT" || ev.target.form) return;
+  const pose = ev.target.closest("[data-entree]"); if (pose) { ev.preventDefault(); const T = [...pose.querySelectorAll("input")], x = T[T.indexOf(ev.target) + 1]; return void (x ? x.focus() : pose.querySelector(".btn")?.click()); } // un petit formulaire dans une feuille : Entrée ajoute, sans fermer
   const zone = ev.target.closest(".feuille") || document.getElementById("app"), L = [...zone.querySelectorAll("input[data-euro]")], s = L.slice(L.indexOf(ev.target) + 1).find((x) => !x.value); ev.preventDefault();
   if (s) s.focus(); else { ev.target.blur(); if (ev.target.closest(".feuille")) zone.querySelector(".f-pied .btn")?.click(); }
 });

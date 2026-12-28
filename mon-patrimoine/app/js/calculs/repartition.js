@@ -22,7 +22,7 @@ export function placeLigne(l, x) {
   if (!x || l.poche === "dette") return Infinity; if (l.enveloppe === "pea") return x.pea ?? Infinity; if (l.enveloppe !== "livret") return Infinity;
   const c = classeSupport(l), P = (x.places || []).filter((y) => (/ ou /.test(l.nom) && !classeDuNom(l.nom)) || y.classe === c).filter((y) => !l.qui || !y.qui || y.qui === l.qui); return P.length ? Math.max(...P.map((y) => y.reste)) : plafondDeClasse(c)?.max ?? Infinity;
 }
-// Tombe juste sans toucher aux lignes fixées à la main ni à celles déjà faites. Une ligne trop petite reste là, à 0 €.
+// Tombe juste sans toucher aux lignes fixées à la main, à celles déjà faites, ni à celles gardées sans versement (veille). Une ligne trop petite reste là, à 0 €.
 // x : existant(), pour ne jamais dépasser un plafond. Ce qui ne rentre nulle part reste à répartir : voir ecart().
 export function ajuster(plan, x = null) {
   const choisi = (l) => l.base ?? l.montant ?? 0; // base : le montant choisi avant un premier ajustement, pour retrouver les mêmes proportions en revenant en arrière
@@ -31,13 +31,13 @@ export function ajuster(plan, x = null) {
     const trop = q.lignes.filter((l) => !l.fixe && !l.fait).map((l) => { const m = l.enveloppe === "pea" ? Math.max(0, placeLigne(l, x) - pea - dejaPea) : placeLigne(l, x), r = { l, m }; if (l.enveloppe === "pea") dejaPea += Math.min(m, l.montant); return r; }).filter(({ l, m }) => l.montant > m); if (!trop.length) return q;
     const T = new Map(trop.map(({ l, m }) => [l.id, m])), r = ajuster({ ...plan, lignes: plan.lignes.map((l) => (T.has(l.id) ? { ...l, montant: T.get(l.id), fixe: true, base: choisi(l) } : l)) }, x); return { ...r, lignes: r.lignes.map((l) => (T.has(l.id) ? { ...l, fixe: false } : l)) };
   }
-  const libres = plan.lignes.filter((l) => !l.fixe && !l.fait), pris = plan.lignes.filter((l) => l.fixe || l.fait).reduce((t, l) => t + l.montant, 0);
+  const tenue = (l) => l.fixe || l.fait || l.veille, libres = plan.lignes.filter((l) => !tenue(l)), pris = plan.lignes.filter(tenue).reduce((t, l) => t + l.montant, 0);
   const reste = plan.montant - pris;
   if (!libres.length || reste < 0) return plan;
   // Les montants choisis donnent les proportions. Une ligne encore vide prend ce qui manque ; si tout est vide, à parts égales.
   const T = somme(libres, choisi), vides = libres.filter((l) => !choisi(l)).length, part = !T ? 1 : reste > T && vides ? (reste - T) / vides : 0;
   const parts = partager(reste, libres.map((l) => ({ ...l, poids: choisi(l) || part })));
-  return { ...plan, lignes: plan.lignes.map((l) => { if (l.fixe || l.fait) return l; const y = parts.find((z) => z.id === l.id), m = y ? y.montant : 0; return { ...l, montant: m, ...(choisi(l) && m !== choisi(l) ? { base: choisi(l) } : {}) }; }) };
+  return { ...plan, lignes: plan.lignes.map((l) => { if (tenue(l)) return l; const y = parts.find((z) => z.id === l.id), m = y ? y.montant : 0; return { ...l, montant: m, ...(choisi(l) && m !== choisi(l) ? { base: choisi(l) } : {}) }; }) };
 }
 
 /** Un nouveau montant : chaque ligne garde la part qu'elle avait, en euros entiers. Une ligne « toujours ce montant » et un versement déjà fait ne bougent pas. Ce sont les proportions de la personne, jamais les miennes. */

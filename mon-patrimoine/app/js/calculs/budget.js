@@ -420,7 +420,9 @@ export const moisVide = (cle) => ({ cle, comptes: [], charges: [], depenses: [],
 export function reporterPlan(p, de, cle) {
   if (!p?.lignes?.length || de >= cle || p.rythme === "une" || !(p.montant > 0)) return null;
   const voulu = (l) => l.voulu ?? l.montant, neuf = (l) => `${String(l.id).replace(/-\d{4}-\d\d$/, "")}-${cle}`, manque = p.valide ? p.lignes.map((l) => ({ ...l, montant: l.fait ? voulu(l) - l.montant : l.montant })).filter((l) => l.montant > 0) : [];
-  const lignes = p.lignes.map(({ fait, cree, pris, avant, apres, parts, actif, inclus, fixe, base, voulu: _, ...l }, i) => ({ ...l, id: neuf(l), montant: voulu(p.lignes[i]), fait: false, actif: null })), { restait, dernier, mensuel, rythme, ecrit, ...x } = p;
+  const lignes = p.lignes.map(({ fait, cree, pris, avant, apres, parts, actif, inclus, fixe, base, voulu: _, ...l }, i) => ({ ...l, id: neuf(l), montant: voulu(p.lignes[i]), fait: false, actif: null })), { restait, dernier, mensuel, rythme, ecrit, garde = [], ...x } = p;
+  // Les supports gardés sans versement reviennent aussi, à 0 € : la personne ne les ressaisit jamais.
+  for (const { fait, cree, actif, inclus, fixe, base, ...l } of garde) if (!lignes.some((y) => y.id === neuf(l))) lignes.push({ ...l, id: neuf(l), montant: 0, veille: true, fait: false, actif: null });
   // Un nouveau mois : la personne redit d'abord son montant, puis valide la répartition. Rien n'est validé d'avance.
   return { ...x, valide: false, pas: 0, lignes, rythme: "mois", ...(manque.length ? { restait: { cle: de, montant: somme(manque, (l) => l.montant), lignes: Object.fromEntries(manque.map((l) => [neuf(l), l.montant])) } } : {}), ...(p.valide ? { dernier: { cle: de, faits: p.lignes.filter((l) => l.fait).length, sur: p.lignes.length, place: somme(p.lignes.filter((l) => l.fait), (l) => l.montant) } } : {}) };
 }

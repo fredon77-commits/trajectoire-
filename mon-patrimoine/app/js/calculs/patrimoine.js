@@ -112,6 +112,8 @@ export function destination(l, actifs, cibles = {}) {
   const ailleurs = (a) => !!plat(l.plateforme) && !!plat(a.plateforme) && plat(a.plateforme) !== plat(l.plateforme), ici = cibles?.[cleLigne(l)], memo = ici === undefined ? cibles?.[cleSupport(l.nom)] : ici, retenue = actifs.find((a) => a.id === memo);
   if (retenue && (ici !== undefined || !ailleurs(retenue))) return { choix, cible: retenue.id, conseil: retenue.id, demander: false };
   const exact = choix.filter((a) => meme(a) && !ailleurs(a)), seul = dette ? choix : exact;
+  // Une assurance vie ou un PER noté en un seul montant : le contrat contient déjà ce support, le versement va dedans.
+  const contrat = !dette && !exact.length && memo === undefined && ["assurance-vie", "per"].includes(l.enveloppe) && plat(l.plateforme) ? actifs.filter((a) => a.classe === l.enveloppe && plat(a.plateforme) === plat(l.plateforme) && (!l.qui || !a.qui || l.qui === a.qui)) : []; if (contrat.length === 1) return { choix, cible: contrat[0].id, conseil: contrat[0].id, demander: false };
   if (memo !== null && seul.length === 1) return { choix, cible: seul[0].id, conseil: seul[0].id, demander: false };
   return { choix, cible: null, conseil: (dette ? choix[0] : choix.find((a) => (meme(a) || a.classe === c) && !ailleurs(a)))?.id ?? null, demander: choix.length > 0 };
 }

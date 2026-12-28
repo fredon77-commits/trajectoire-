@@ -5,7 +5,8 @@ import { h, ico, agir, aller, bouton, dire, feuille, fermer, ouvrir, rendre, sec
 import { demande, estDemande, lireTable, PERIODES } from "../calculs/table-ia.js";
 import { estMessage, estReponse } from "../calculs/reponse-ia.js";
 import { message, nomCompte } from "../calculs/demande-ia.js";
-import { classeDe } from "../calculs/mouvements.js";
+import { planRepris } from "../calculs/budget.js";
+import { lieux } from "../calculs/lieux-dca.js";
 import { copierVite } from "../services/fichiers.js";
 import { importPermis, recevoirTable } from "./importer.js";
 import { collee } from "./baguette.js";
@@ -13,14 +14,14 @@ import { collee } from "./baguette.js";
 export const boutonIA = (quoi, cl = "") => `<button class="${cl}" data-a="ia-prompt" data-v="${quoi}">${ico("sparkles", 20)}<span>Avec mon IA</span></button>`;
 
 const SUJETS = {
-  dca: { titre: "Mon DCA, avec mon IA", quoi: "ton DCA : chaque support, son montant et son compte", debut: "MON CAP DCA…" },
+  dca: { titre: "Mon DCA, avec mon IA", quoi: "tes portefeuilles : chaque support, son montant et son compte", debut: "MON CAP DCA…" },
   releve: { titre: "Mes dépenses, avec mon IA", quoi: "tes opérations, une par une, avec leur date et leur montant", debut: "MON CAP RELEVÉ…" },
   portefeuille: { titre: "Mes placements, avec mon IA", quoi: "tes placements, tes biens et tes crédits, un par un", debut: "MON CAP…" },
 };
 let I = {}; const remettre = (quoi = "releve") => { I = { quoi, periode: "mois", copie: false, colle: "" }; }; remettre(); auChangement(() => remettre());
 const comptes = () => (M()?.comptes || []).map((c) => ({ id: c.id, nom: c.nom, dit: nomCompte(E, c) }));
-const supports = () => [...(M()?.plan?.lignes || []).map((l) => l.nom), ...E.actifs.filter((a) => { const c = classeDe(a); return c.financier && !c.dette && a.classe !== "compte-courant"; }).map((a) => a.nom)].filter(Boolean);
-const texte = () => (I.quoi === "portefeuille" ? message(E, M(), parcours(), auj(), { placements: true }) : demande(I.quoi, { jour: auj(), periode: I.periode, noms: I.quoi === "dca" ? supports() : comptes().map((c) => c.dit) }));
+const portefeuilles = () => lieux(M()?.plan || planRepris(E.mois, M()?.cle), E.actifs, E.personnes[0]?.id || "").filter((g) => g.cle !== "dette").map((g) => ({ nom: [g.nom, E.personnes.length > 1 && E.personnes.find((p) => p.id === g.qui)?.nom].filter(Boolean).join(", "), supports: [...g.lignes, ...g.garde, ...g.miens].map((l) => l.nom) }));
+const texte = () => (I.quoi === "portefeuille" ? message(E, M(), parcours(), auj(), { placements: true }) : demande(I.quoi, { jour: auj(), periode: I.periode, noms: I.quoi === "dca" ? [] : comptes().map((c) => c.dit), groupes: I.quoi === "dca" ? portefeuilles() : [] }));
 
 const vue = () => { const X = SUJETS[I.quoi]; return feuille(X.titre, `<p class="doux">Claude, ChatGPT, Gemini… Si une IA te connaît, elle retrouve ${X.quoi}. Je range, et tu vérifies.</p>
   ${I.quoi === "releve" ? `<div><p class="et">Quelle période ?</p><div class="puces" role="group" aria-label="La période">${PERIODES.map(([v, t]) => `<button class="puce ${I.periode === v ? "on" : ""}" aria-pressed="${I.periode === v}" data-a="ia-periode" data-v="${v}">${t}</button>`).join("")}</div></div>` : ""}
