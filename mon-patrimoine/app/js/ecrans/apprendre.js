@@ -42,14 +42,14 @@ function ligneDuPas(p, bout = true) {
   return `<div class="ap-pas" data-k="pas-${p.id}">${ico("target", 24)}<span><b>${x.t}</b><small>${x.s}</small>${y.sur ? `<span class="ap-compte">${barre((y.n / y.sur) * 100, { nom: `${y.n} sur ${y.sur}`, cl: "vert" })}<em>${y.n} sur ${y.sur}</em></span>` : ""}</span>${bout && x.b ? bouton(x.b[0], x.b[1], { d: x.b[2], cl: "creux", large: false }) : ""}</div>`;
 }
 
-// --- la carte de la page du mois : une seule chose à la fois ---
+// --- la carte de la page du mois : un palier franchi se fête, une fois. Les leçons et le geste de la semaine sont dans « Apprendre », pas en double ici. ---
 const mince = (humeur, titre, sous, a, d, k) => `<button class="carte ap-carte" data-k="${k}" data-a="${a}"${Object.entries(d).map(([x, v]) => ` data-${x}="${h(v)}"`).join("")}>${pepite({ t: 50, humeur })}<span><small>${sous}</small><b>${titre}</b></span>${ico("chevron-right", 20)}</button>`;
 export function carteApprendre() {
-  const x = enDemo() ? null : duJour(moi(), auj()); if (!x) return "";
-  if (x.quoi === "palier") return mince("fete", `${x.palier.nom} : palier franchi !`, `Palier ${x.palier.rang} sur ${PALIERS.length}`, "palier-fete", { v: x.palier.id }, "ap-palier");
-  if (x.quoi === "lecon") return mince("content", x.lecon.titre, "La minute de Pépite", "lecon", { v: x.lecon.id }, "ap-lecon");
-  return `<div class="carte ap-carte geste" data-k="ap-geste">${ico("leaf", 26)}<span><small>Ton geste de la semaine</small><b>${x.lecon.geste}</b></span><button class="btn creux" data-a="geste-fait">C’est fait</button></div>`;
+  const x = enDemo() ? null : duJour(moi(), auj()); if (x?.quoi !== "palier") return "";
+  return mince("fete", `${x.palier.nom} : palier franchi !`, `Palier ${x.palier.rang} sur ${PALIERS.length}`, "palier-fete", { v: x.palier.id }, "ap-palier");
 }
+/** Une leçon d’une minute attend-elle aujourd’hui ? L’onglet « Apprendre » porte alors un point. */
+export const aLire = () => !enDemo() && !!E.parcours && duJour(moi(), auj())?.quoi === "lecon";
 
 // --- la page ---
 const rangLecon = (l, lues) => `<button class="ap-l ${lues[l.id] ? "ok" : ""}" data-k="l-${l.id}" data-a="lecon" data-v="${l.id}"><i>${ico(lues[l.id] ? "check" : "book-open", 18)}</i><span>${l.titre}</span>${ico("chevron-right", 18)}</button>`;
@@ -79,7 +79,7 @@ function leconFeuille() {
   <fieldset class="le-q"><legend>${q}</legend>${R.map((r, i) => `<button type="button" class="le-r ${dit === null ? "" : i === bon ? "bon" : i === dit ? "non" : "autre"}" data-a="lecon-dire" data-v="${i}" ${dit === null ? "" : "disabled"}>${dit !== null && i === bon ? ico("check", 20) : ""}<span>${r}</span></button>`).join("")}</fieldset>
   ${dit === null ? "" : `<div class="le-suite" role="status"><p><b>${juste ? "C’est ça." : "Pas tout à fait."}</b> ${suite}</p>
   ${l.geste && !deja ? `<div class="le-geste"><small>Un petit geste pour la semaine</small><b>${l.geste}</b>${pris ? `<p class="note-ok">${ico("circle-check", 18)} C’est noté. Dis-moi quand c’est fait.</p>${l.ou ? bouton(l.ou[0], l.ou[1], { d: l.ou[2], cl: "creux", large: false }) : ""}` : bouton("Je le fais", "geste-prendre", { d: { v: l.id }, cl: "creux", icone: "leaf", large: false })}</div>` : ""}
-  ${l.fiche ? `<button class="lien" data-a="fiche-aide" data-v="${l.fiche}">En savoir plus, avec les sources</button>` : ""}</div>`}</div>`,
+  ${l.fiche ? `<button class="lien" data-a="fiche-aide" data-v="${l.fiche}">En savoir plus</button>` : ""}</div>`}</div>`,
   { sous: `Palier ${PALIERS.indexOf(p) + 1} · ${p.nom}`, pied: dit === null ? "" : `${bouton("Terminé", "lecon-fin")}${n ? `<button class="lien" data-a="lecon" data-v="${n.id}">La suite : ${n.titre}</button>` : ""}` });
 }
 function feteFeuille() {

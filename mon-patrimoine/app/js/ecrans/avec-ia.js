@@ -7,7 +7,7 @@ import { h, ico, agir, aller, bouton, dire, feuille, fermer, nav, ouvrir, rendre
 import { demande, estDemande, lireTable, dcaDedans, PERIODES } from "../calculs/table-ia.js";
 import { estMessage, estReponse } from "../calculs/reponse-ia.js";
 import { manques, message, messageDirect, nomCompte, nomsNotes } from "../calculs/demande-ia.js";
-import { SECTIONS, demanderCases, lireCases, lireQuestions, nomsArrives, pseudos } from "../calculs/sections-ia.js";
+import { SECTIONS, demanderCases, lireCases, lireQuestions, nomsArrives, ouverteATous, pseudos } from "../calculs/sections-ia.js";
 import { planRepris } from "../calculs/budget.js";
 import { lieux } from "../calculs/lieux-dca.js";
 import { ENVELOPPES } from "../contenu/classes.js";
@@ -108,12 +108,14 @@ const NOMS_MAX = 80, aPlacer = () => { const { cacher } = pseudos(E.personnes); 
 function listeRang() {
   const C = aPlacer(), n = C.filter((x) => I.noms.has(x.n)).length, W = C.filter((x) => x.attend), autres = C.filter((x) => !x.attend), rang = (L) => `<div class="puces fr-noms">${L.map((x) => `<button class="puce ${I.noms.has(x.n) ? "on" : ""}" aria-pressed="${I.noms.has(x.n)}" data-k="fn-${x.n}" data-a="ia-nom" data-v="${x.n}">${h(x.dit)}</button>`).join("")}</div>`;
   return `<div class="ia-q">${W.length ? `<b>À ranger</b>${rang(W)}` : ""}${autres.length ? `<details class="det" data-k="ia-autres"${W.length ? "" : " open"}><summary><span>${W.length ? "Vérifier aussi les autres" : "Quelles lignes vérifier ?"}</span></summary>${rang(autres)}</details>` : ""}
-  ${n < Math.min(C.length, NOMS_MAX) ? `<button class="lien" data-a="ia-tous-noms">Tout allumer</button>` : ""}<p class="aide">${ico("lock", 16)} <span>Les noms allumés partent chez ${h(IA.nom())} par ton compte, avec leur type et leur établissement. Jamais tes montants.</span></p>
+  ${n < Math.min(C.length, NOMS_MAX) ? `<button class="lien" data-a="ia-tous-noms">Tout ajouter</button>` : ""}<p class="aide">${ico("lock", 16)} <span>Les noms allumés partent chez ${h(IA.nom())} par ton compte, avec leur type et leur établissement. Jamais tes montants.</span></p>
   ${n > NOMS_MAX ? `<p class="aide">${ico("info", 16)} <span>${NOMS_MAX} noms au plus à la fois. Éteins-en ${n - NOMS_MAX}.</span></p>` : ""}${bouton(n ? `Ranger ${n > 1 ? `ces ${n} lignes` : "cette ligne"}` : "Allume au moins un nom", "ia-ranger", { icone: "wand-sparkles", off: !n || n > NOMS_MAX })}<button class="lien" data-a="ia-debut">Revenir</button></div>`;
 }
 /** Ce que la baguette montre pour cette section : les deux voies, l'attente, ou les questions. */
 export const voies = () => ({ pense, questions, liste: S().rang ? listeRang : liste }[I.phase] || depart)();
 /** La grande baguette change de section : ce qui est écrit reste, ce qui est copié repart. */
+/** Un autre mois est choisi : le message copié n'est plus le bon, on le recopie. */
+export const oublierCopie = () => { I.copie = false; I.ouverte = ""; };
 export function viser(quoi) { if (I.quoi === quoi && !I.cadre) return; const { mots, colle, coller } = I; remettre(quoi); Object.assign(I, { mots, colle, coller }); }
 const vue = () => feuille(I.phase === "questions" ? "Quelques questions" : I.phase === "liste" ? (S().rang ? "Ranger mon patrimoine" : "Chercher mes frais") : `${titreDe()}, avec mon IA`, `${I.phase ? "" : `<p class="doux">${S().outil ? `Dis ton projet, ou laisse-toi guider : les cases se remplissent toutes seules.` : `Une IA te connaît, ou tu lui dis ? Elle retrouve ${S().quoi}. Tu peux aussi lui joindre un relevé ou une capture. Je compare, je range, et tu valides.`}</p>`}${voies()}`);
 
@@ -185,7 +187,7 @@ async function dicter() {
 }
 agir({
   "ia-prompt": (d) => {
-    const v = SECTIONS[d.v] ? d.v : "releve", x = SECTIONS[v]; if (!x.outil && E.parcours && !importPermis()) return aller("abonnement", { suite: "importer", quoi: v }); const cle = d.c || null, y = cle && (CADRES.get(cle) || lieux(M()?.plan || planRepris(E.mois, M()?.cle), E.actifs, E.personnes[0]?.id || "").find((z) => z.cle === cle)), v0 = y && (nomPf(E, cle) || y.nom), g = y && { cle, nom: v0, dit: `mon portefeuille « ${v0} »`, enveloppe: y.enveloppe, plateforme: y.plateforme, ids: new Set(y.ids || []) };
+    const v = SECTIONS[d.v] ? d.v : "releve", x = SECTIONS[v]; if (!ouverteATous(x) && E.parcours && !importPermis()) return aller("abonnement", { suite: "importer", quoi: v }); const cle = d.c || null, y = cle && (CADRES.get(cle) || lieux(M()?.plan || planRepris(E.mois, M()?.cle), E.actifs, E.personnes[0]?.id || "").find((z) => z.cle === cle)), v0 = y && (nomPf(E, cle) || y.nom), g = y && { cle, nom: v0, dit: `mon portefeuille « ${v0} »`, enveloppe: y.enveloppe, plateforme: y.plateforme, ids: new Set(y.ids || []) };
     if (I.quoi !== v || (I.cadre?.cle || null) !== cle || I.phase === "pense") remettre(v, g || null); vibrer(8); ouvrir("avec-ia", vue);
   },
   "ia-periode": (d) => { if (I.periode === d.v) return; I.periode = d.v; I.copie = false; vibrer(8); rendre(); },

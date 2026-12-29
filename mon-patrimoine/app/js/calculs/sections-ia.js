@@ -8,6 +8,8 @@ import { pourLaDirecte } from "./demande-ia.js";
 const plat = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), propre = (s, n = 120) => String(s ?? "").replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, " ").replace(/\*\*|`/g, "").replace(/\s+/g, " ").trim().slice(0, n);
 
 const TOUT = ["comptes", "revenus", "charges", "depenses", "matelas"];
+/** Remplir son mois avec son IA est ouvert à tout le monde. Lire un relevé ligne à ligne et tout le patrimoine : c'est l'abonnement. */
+export const ouverteATous = (x) => !!x && (!!x.outil || (x.zones || []).length > 0 && x.zones.every((z) => TOUT.includes(z)));
 export const SECTIONS = {
   mois: { nom: "Mois", titre: "Mon mois", quoi: "tes comptes, tes revenus, tes charges et tes dépenses prévues", zones: TOUT, ex: "Salaire 1 900 le 28, loyer 650 le 5, 400 de courses" },
   patrimoine: { nom: "Patrimoine", titre: "Mon patrimoine", quoi: "tes placements, tes biens et tes crédits", zones: ["placements", "dettes"], ex: "Un livret avec 3 000, un crédit auto, reste 4 200" },

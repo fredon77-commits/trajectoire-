@@ -2,8 +2,8 @@ import { E, M, auChangement } from "../etat.js";
 import { synthese } from "../calculs/patrimoine.js";
 import { somme } from "../calculs/budget.js";
 import { bouclier } from "../calculs/performance.js";
-import { tauxDe } from "../calculs/rapporte.js";
-import { position } from "./periodes.js";
+import { tauxDe } from "../calculs/rapporte.js"; import { tableauFrais } from "../calculs/frais.js";
+import { lignes, position } from "./periodes.js";
 import { revenu } from "../calculs/revenu.js";
 import { projection, objectif, credit, capitaliser, borner, effort, creditsConnus, rendementVoulu, retraits, rapprocher } from "../calculs/simulations.js";
 import { FISCAL } from "../contenu/taux.js";
@@ -21,9 +21,9 @@ const OUTILS = [
   { id: "projection", nom: "Projection", dit: "Ce que deviennent ton capital et tes versements, année après année." },
   { id: "revenu", nom: "Me verser un revenu", dit: "Tu investis, puis tu te verses un revenu tout en continuant à investir. Change une case : tout se recalcule." },
   { id: "objectif", nom: "Objectif", dit: "Combien verser, combien de temps, ou quel rendement pour atteindre une somme." },
-  { id: "retrait", nom: "Retraits", dit: "Combien de temps ton capital pourrait te verser un revenu." },
-  { id: "equilibre", nom: "Répartir", titre: "Répartir mon versement", dit: "Où irait ton prochain versement pour te rapprocher des parts que tu choisis, sans rien vendre." },
-  { id: "bouclier", nom: "Argent récupéré", dit: "La part de ta mise que tes ventes t’ont déjà rendue, sur un placement." },
+  { id: "retrait", plus: true, nom: "Retraits", dit: "Combien de temps ton capital pourrait te verser un revenu." },
+  { id: "equilibre", plus: true, nom: "Répartir", titre: "Répartir mon versement", dit: "Où irait ton prochain versement pour te rapprocher des parts que tu choisis, sans rien vendre." },
+  { id: "bouclier", plus: true, nom: "Argent récupéré", dit: "La part de ta mise que tes ventes t’ont déjà rendue, sur un placement." },
   { id: "credit", nom: "Emprunter", titre: "Emprunter pour un logement", dit: "La mensualité, le coût total et la part de tes revenus." },
   { id: "chaine", nom: "Enchaîner", titre: "Enchaîner des étapes", dit: "Un objectif, puis un revenu, puis un autre objectif… Chaque étape part de là où la précédente s’arrête." },
 ];
@@ -35,7 +35,7 @@ const EXEMPLE = {
   equilibre: { versement: null }, bouclier: { mise: 1000, recu: 350 }, credit: { montant: 200000, annees: 20, taux: 3.5, assurance: 0.3, revenus: 0, autres: 0 },
 };
 const PERSO = new Set(["montant", "cible", "taux", "frais", "pct", "retrait", "inflation", "voulu", "mise", "recu"]); // les chiffres qui méritent l'étiquette « exemple »
-const S = {}, vider = () => Object.assign(S, { tape: {}, limite: null, sans: {}, loyer: false, quand: "date", combien: "depart", parts: false, ligne: null, venu: {} });
+const S = {}, vider = () => Object.assign(S, { tape: {}, limite: null, sans: {}, loyer: false, quand: "date", combien: "depart", parts: false, ligne: null, venu: {}, plus: false });
 vider(); auChangement(vider); // aucun chiffre ne passe de la démo aux vraies données
 const ronds = (c) => Math.round(c / 100), deux = (x) => Math.round(x * 100) / 100;
 const DORT = new Set(["compte-courant", "especes", "neobanque", "especes-titres"]); // l'argent de tous les jours n'est pas placé
@@ -44,13 +44,21 @@ const places = () => synthese(E.actifs).lignes.filter((l) => l.c.financier && !l
 const duPlan = () => { const p = M()?.plan; return !p || p.rythme === "une" ? 0 : somme(p.lignes.filter((l) => l.poche !== "dette" && l.montant > 0), (l) => l.montant); };
 /** Les familles qu'elle possède, de la plus grosse à la plus petite. */
 const familles = () => { const G = new Map(); for (const l of places()) G.set(l.c.groupe, (G.get(l.c.groupe) || 0) + l.valeur); return [...G].map(([id, valeur]) => ({ id, valeur, nom: id === "disponible" ? "Livrets" : GROUPES.find((g) => g.id === id)?.nom || id })).sort((a, b) => b.valeur - a.valeur); };
+/** Ses frais notés dans « Frais », rapportés à tout ce qui est placé. Une ligne sans frais noté garde ceux de l'exemple, et l'écran le dit. Null si rien n'est noté. */
+function mesFrais(L, place, ex) {
+  const T = tableauFrais(E, lignes("tout", "tous")); if (!T.pf.some((g) => g.contrat.note || g.lignes.some((l) => l.f))) return null;
+  const D = new Map(T.pf.flatMap((g) => g.lignes.map((l) => [l.id, l]))); let mixte = false;
+  const pris = somme(L, (l) => { const f = D.get(l.a.id); if (!f) return 0; if (f.t === null) { mixte = true; return (l.valeur * ex) / 100; } return (f.an || 0) + (f.contrat || 0); }) + somme(T.pf, (g) => g.contrat.fixe || 0);
+  return { frais: deux((pris / place) * 100), mixte };
+}
 /** Les placements dont une vente a déjà rendu de l'argent. */
 const rendus = () => bouclier(places().map((l) => position(l.a.id)).filter(Boolean)).lignes.filter((x) => x.recupere > 0);
 function miennes(o) {
   const m = M(), r = {}, plan = ["projection", "objectif", "revenu", "equilibre"].includes(o) ? duPlan() : 0; if (plan > 0) r.versement = ronds(plan);
   if (["projection", "objectif", "revenu", "retrait"].includes(o)) { const L = places(), place = somme(L, (l) => l.valeur); if (place > 0) r.capital = ronds(place);
     // Un livret grandit à son taux, sans frais, jamais à celui de l'exemple. Le reste prend les chiffres de l'exemple, et l'écran le dit.
-    const T = L.map((l) => { const p = position(l.a.id); return (p && tauxDe(p)?.taux) ?? null; }), su = T.some((t) => t !== null); if (su) { r.taux = deux(L.reduce((t, l, i) => t + l.valeur * (T[i] ?? EXEMPLE[o].taux), 0) / place); if (T.includes(null)) r.mixte = true; if (EXEMPLE[o].frais !== undefined) r.frais = deux((somme(L.filter((_, i) => T[i] === null), (l) => l.valeur) / place) * EXEMPLE[o].frais); } }
+    const T = L.map((l) => { const p = position(l.a.id); return (p && tauxDe(p)?.taux) ?? null; }), su = T.some((t) => t !== null); if (su) { r.taux = deux(L.reduce((t, l, i) => t + l.valeur * (T[i] ?? EXEMPLE[o].taux), 0) / place); if (T.includes(null)) r.mixte = true; if (EXEMPLE[o].frais !== undefined) r.frais = deux((somme(L.filter((_, i) => T[i] === null), (l) => l.valeur) / place) * EXEMPLE[o].frais); }
+    const f = place > 0 && EXEMPLE[o].frais !== undefined ? mesFrais(L, place, EXEMPLE[o].frais) : null; if (f) { r.frais = f.frais; r.fraisSus = !f.mixte; } }
   if (o === "credit" && m) { const x = somme(m.revenus.filter((y) => !y.unefois), (y) => y.montant); if (x > 0) r.revenus = ronds(x); }
   if (o === "equilibre") { const F = familles(), T = somme(F, (f) => f.valeur); for (const f of F) r[`p-${f.id}`] = (f.valeur / T) * 100; }
   if (o === "bouclier") { const L = rendus(), x = L.find((y) => y.p.id === S.ligne) || L[0]; if (x) { r.mise = x.mise / 100; r.recu = x.recupere / 100; } }
@@ -62,8 +70,8 @@ const affiche = (v) => v.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 const MIEN = { revenus: "tes revenus du mois", taux: "le taux de tes livrets", frais: "tes livrets", versement: "ton plan" };
 /** Une case : son nom, son unité, ses limites. La valeur hors limites est ramenée dedans, et la case le dit. */
 const caseDe = (o, k, nom, unite, min, max) => {
-  const v = valeurs(o)[k] ?? null, X = miennes(o), tape = S.tape[o]?.[k] !== undefined, mien = !tape && X[k] !== undefined, cache = mien && E.reglages.discret && unite === "€", exemple = !tape && (!mien || (["taux", "frais"].includes(k) && X.mixte)) && PERSO.has(k), lim = S.limite?.o === o && S.limite.k === k ? S.limite.texte : "";
-  const etiq = exemple ? `<small class="etiq">exemple</small>` : mien ? `<small class="etiq moi">${k.startsWith("p-") ? "aujourd’hui" : MIEN[k] || "tes chiffres"}</small>` : "";
+  const v = valeurs(o)[k] ?? null, X = miennes(o), tape = S.tape[o]?.[k] !== undefined, mien = !tape && X[k] !== undefined, cache = mien && E.reglages.discret && unite === "€", exemple = !tape && (!mien || (k === "taux" && X.mixte) || (k === "frais" && (X.fraisSus === undefined ? X.mixte : !X.fraisSus))) && PERSO.has(k), lim = S.limite?.o === o && S.limite.k === k ? S.limite.texte : "";
+  const etiq = exemple ? `<small class="etiq">exemple</small>` : mien ? `<small class="etiq moi">${k.startsWith("p-") ? "aujourd’hui" : k === "frais" && X.fraisSus ? "tes frais notés" : MIEN[k] || "tes chiffres"}</small>` : "";
   return `<div class="sim-case" data-k="${o}-${k}"><label for="s-${o}-${k}"><span>${nom}</span>${etiq}</label><span class="euro"><input id="s-${o}-${k}" inputmode="decimal" autocomplete="off" maxlength="12" value="${cache || v === null ? "" : affiche(v)}"${cache ? ' placeholder="•••"' : v === null ? ' placeholder="À écrire"' : ""}${data({ i: "sim", c: "sim-fin", o, k, min, max, u: unite })}><b>${unite}</b></span>${lim ? `<small class="limite" role="status">${lim}</small>` : ""}</div>`;
 };
 const MAX = 1e8, cases = (...L) => `<div class="sim-cases">${L.join("")}</div>`, etape = (t) => `<h3 class="sim-tout">${t}</h3>`;
@@ -82,7 +90,7 @@ const hypo = (o, v, plus = "") => {
 
 export function simuler() {
   const x = OUTILS.find((y) => y.id === nav.p.o) || OUTILS[0], o = x.id;
-  return `<section class="page-outil page-sim" data-k="sim-${o}"><div class="bande sim-bande"><p>Avec tes chiffres au départ, modifiables sans rien toucher à ton patrimoine.</p><nav class="puces" aria-label="Simulateurs">${OUTILS.map((y) => `<button class="puce ${y.id === o ? "on" : ""}" data-a="sim-outil" data-v="${y.id}"${y.id === o ? ' aria-current="true"' : ""}>${y.nom}</button>`).join("")}</nav></div><div class="sim-titre"><div class="titre-bag"><h1>${x.titre || x.nom}</h1>${SECTIONS[o]?.outil ? baguetteDe(o) : ""}</div><p class="doux">${x.dit}</p></div>${venu(o)}${VUES[o]()}</section>`;
+  return `<section class="page-outil page-sim" data-k="sim-${o}"><div class="bande sim-bande"><p>Avec tes chiffres au départ, modifiables sans rien toucher à ton patrimoine.</p><nav class="puces" aria-label="Simulateurs">${OUTILS.filter((y) => !y.plus || S.plus || x.plus).map((y) => `<button class="puce ${y.id === o ? "on" : ""}" data-a="sim-outil" data-v="${y.id}"${y.id === o ? ' aria-current="true"' : ""}>${y.nom}</button>`).join("")}${S.plus || x.plus ? "" : `<button class="puce" data-a="sim-plus" aria-expanded="false">Plus…</button>`}</nav></div><div class="sim-titre"><div class="titre-bag"><h1>${x.titre || x.nom}</h1>${SECTIONS[o]?.outil ? baguetteDe(o) : ""}</div><p class="doux">${x.dit}</p></div>${venu(o)}${VUES[o]()}</section>`;
 }
 // Ce que la baguette vient de remplir : la case, son chiffre, et d'où il vient. Un chiffre trouvé sur internet garde son lien.
 const enClair = (c, v) => (c.unite === "€" ? euros(v) : c.unite === "%" ? pct(v, { d: 2 }) : pluriel(v, "an"));
@@ -106,7 +114,7 @@ const VUES = {
       rien ? info("Écris ce que tu as déjà, ou combien tu verses par mois : le calcul s’affiche ici.") : `${grand(`Dans ${pluriel(v.annees, "an")}, environ`, somme0(r.final))}${v.versement === null ? info("Pour l’instant, je compte sans rien verser de plus. Écris combien tu verses par mois.") : ""}${hypo(o, v)}
       ${courbe([{ nom: "Capital", serie: 1, aire: true, valeurs: r.points.map((p) => ({ x: p.an, y: p.valeur })) }, { nom: "Versé", serie: 2, valeurs: r.points.map((p) => ({ x: p.an, y: p.verse })) }], { demi: true, x: ansOu })}
       ${faits([["Total versé", euros(r.verse)], ["Gain estimé", euros(r.gain, { signe: true }), r.gain < -0.5 ? "moins" : ""], ["Frais", euros(r.frais)]])}
-      ${bouton("Me verser un revenu avec ce capital", "sim-vers-revenu", { cl: "creux" })}${suite(o)}`);
+      ${bouton("Continuer avec un revenu", "sim-vers-revenu", { cl: "creux" })}${suite(o)}`);
   },
   revenu() {
     const o = "revenu", v = valeurs(o), rien = !v.capital && !v.versement, x = { ...v, versement: v.versement ?? 0, suite: v.suite ?? 0 }, mode = { quand: S.quand, combien: S.combien };
@@ -179,6 +187,7 @@ agir({
   sim: (d, el) => { const x = nombre(el.value); if (x === null || Number.isNaN(x)) return; const r = retenir(d, x); S.limite = r.limite ? { o: d.o, k: d.k, texte: r.limite } : null; taper(d.o, d.k, r.v); rendre(); },
   "sim-fin": (d, el) => { const x = nombre(el.value); if (x === null && S.tape[d.o]) delete S.tape[d.o][d.k]; const v = valeurs(d.o)[d.k] ?? null; el.value = v === null ? "" : E.reglages.discret && d.u === "€" && S.tape[d.o]?.[d.k] === undefined && miennes(d.o)[d.k] !== undefined ? "" : affiche(v); rendre(); }, // le champ montre toujours la valeur vraiment calculée
   "sim-quand": (d) => { S.quand = d.v; vibrer(6); rendre(); }, "sim-combien": (d) => { S.combien = d.v; vibrer(6); rendre(); },
+  "sim-plus": () => { S.plus = true; vibrer(8); rendre(); },
   "sim-venu-ok": (d, el) => { const o = nav.p.o || OUTILS[0].id; delete S.venu[o]; vibrer(8); rendre(); void el; }, "sim-venu-non": () => { const o = nav.p.o || OUTILS[0].id, a = S.venu.avant?.[o]; delete S.venu[o]; if (a) { S.tape[o] = a.tape; S.quand = a.quand; S.combien = a.combien; } vibrer(8); rendre(); },
   "sim-voir": () => document.getElementById("sim-res")?.scrollIntoView({ behavior: "smooth", block: "start" }),
   // Le capital de la projection devient le départ du revenu, avec les mêmes chiffres.

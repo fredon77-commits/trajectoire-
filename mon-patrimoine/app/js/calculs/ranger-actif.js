@@ -61,10 +61,11 @@ export const portefeuillesVides = (E) => { const premier = E.personnes?.[0]?.id 
 /** Crée un portefeuille vide. Faux s'il existe déjà. */
 export function creer(E, { enveloppe, plateforme = "", qui = "" }) { const [x] = relirePortefeuilles([{ enveloppe, plateforme, qui }]); if (!x) return false; const cle = clePortefeuille({ classe: "autre", ...x }, E.personnes?.[0]?.id || ""); if (endroits(E).some((y) => y.cle === cle)) return false; E.portefeuilles = [...relirePortefeuilles(E.portefeuilles), x]; return true; }
 export function oublier(E, cle) { const premier = E.personnes?.[0]?.id || ""; E.portefeuilles = relirePortefeuilles(E.portefeuilles).filter((x) => clePortefeuille({ classe: "autre", ...x }, premier) !== cle); }
+// Les espèces d'un PEA ou d'un compte-titres restent avec lui : son total est le même ici et sur la page Patrimoine.
 /** L'arbre : d'abord ce qui attend sa place, puis famille, portefeuille, lignes. positions : { id, a, valeur, portefeuille }. */
 export function arbre(E, positions) {
   const premier = E.personnes?.[0]?.id || "", attend = positions.filter((p) => aRanger(p.a)), F = new Map(), dans = (f, cle, x) => { const B = F.get(f) ?? F.set(f, new Map()).get(f); return B.get(cle) ?? B.set(cle, { cle, enveloppe: x.enveloppe, plateforme: nomPlateforme(x.plateforme), qui: x.qui || premier, L: [], total: 0 }).get(cle); };
-  for (const p of positions) { if (aRanger(p.a)) continue; const b = dans(familleDe(p.a), clePortefeuille(p.a, premier), { enveloppe: enveloppeDe(p.a), plateforme: p.a.plateforme, qui: p.a.qui }); b.L.push(p); b.total += p.valeur; }
+  for (const p of positions) { if (aRanger(p.a)) continue; const b = dans((p.a.classe === "especes-titres" && FAM_ENV[enveloppeDe(p.a)]) || familleDe(p.a), clePortefeuille(p.a, premier), { enveloppe: enveloppeDe(p.a), plateforme: p.a.plateforme, qui: p.a.qui }); b.L.push(p); b.total += p.valeur; }
   for (const x of portefeuillesVides(E)) dans(FAM_ENV[x.enveloppe], x.cle, x); const somme = (L, f) => L.reduce((t, x) => t + f(x), 0);
   return { attend, familles: GROUPES.filter((g) => F.has(g.id)).map((g) => { const B = [...F.get(g.id).values()].map((b) => ({ ...b, L: b.L.sort((x, y) => y.valeur - x.valeur) })).sort((x, y) => y.total - x.total); return { ...g, B, total: somme(B, (b) => b.total), n: somme(B, (b) => b.L.length) }; }).sort((x, y) => y.total - x.total) };
 }

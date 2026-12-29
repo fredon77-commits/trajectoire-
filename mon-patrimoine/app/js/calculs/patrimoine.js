@@ -2,6 +2,7 @@ import { somme } from "./budget.js";
 import { CLASSES } from "../contenu/classes.js";
 import { PLACEMENTS } from "../contenu/taux.js";
 import { plafondDe, plafondDeClasse } from "./plafonds.js";
+import { connu } from "../pepite/titres-connus.js";
 import { classeDe, etatDe, enPlacement, enveloppeDe, ajouterOp, retirerOp, jourDe, suivre, accorder, prixCompte } from "./mouvements.js";
 
 const PAR_ID = Object.fromEntries(CLASSES.map((c) => [c.id, c]));
@@ -98,9 +99,13 @@ const MOTS = [["lep", /\blep\b|epargne populaire/], ["ldds", /\bldds?\b|developp
 // La classe annoncée par le nom. Un nom qui en cite plusieurs (« Livret A, LDDS ou LEP ») n'en désigne aucune.
 export function classeDuNom(nom) { const L = MOTS.filter(([, r]) => r.test(plat(nom))).map(([c]) => c), x = L.filter((c) => c !== "etf" && !(c === "action" && L.includes("etf"))); return x.length === 1 ? x[0] : !x.length && L.length ? "etf" : null; }
 const CLASSE_ENV = { livret: "livret-a", pea: "etf", cto: "etf", "assurance-vie": "unites-de-compte", per: "per", crypto: "altcoin", crowdfunding: "crowdfunding-immo", scpi: "scpi", metaux: "or", "private-equity": "private-equity", autre: "autre" };
-export const classeSupport = (l) => { const c = classeDuNom(l.nom) || l.classe || CLASSE_ENV[l.enveloppe] || "autre"; return c === "or" && l.enveloppe === "cto" ? "or-papier" : c; };
+// « Nvidia » dans un compte-titres est une action, pas un ETF : le nom d'une entreprise connue le dit.
+const entreprise = (l) => { const t = ["cto", "pea"].includes(l.enveloppe) ? connu(l.nom) : null; return t && !t.approche && t.net && t.genre === "action" ? "action" : null; };
+export const classeSupport = (l) => { const c = classeDuNom(l.nom) || l.classe || entreprise(l) || CLASSE_ENV[l.enveloppe] || "autre"; return c === "or" && l.enveloppe === "cto" ? "or-papier" : c; };
 const PROCHES = [["livret-a", "ldds", "lep", "livret-jeune", "cel", "livret-bancaire", "compte-a-terme"], ["fonds-euros", "assurance-vie", "capitalisation", "assurance-vie-lux"], ["obligations", "monetaire", "fonds", "unites-de-compte"], ["scpi", "opci", "fractionne"],
   ["etf", "fonds", "unites-de-compte"], ["or", "or-papier"], ["bitcoin", "ethereum", "altcoin", "staking"], ["per", "madelin", "prefon"], ["crowdfunding-immo", "crowdlending"]];
+// Un Livret A, il n'y en a qu'un. Un ETF, une action ou un fonds, on en a plusieurs : un autre nom est un autre support, jamais proposé d'avance.
+const PLUSIEURS = new Set(["etf", "action", "fonds", "unites-de-compte", "obligations", "scpi", "altcoin", "crowdfunding-immo", "crowdlending", "private-equity", "autre"]);
 const CONTRATS = { pea: ["pea", "pea-pme"], cto: ["cto"], "assurance-vie": ["assurance-vie", "capitalisation", "assurance-vie-lux"], per: ["per"] };
 
 // { choix : lignes du même type, cible : ligne retenue ou null (à créer), conseil : présélection, demander : la personne doit-elle trancher ? }
@@ -115,7 +120,7 @@ export function destination(l, actifs, cibles = {}) {
   // Une assurance vie ou un PER noté en un seul montant : le contrat contient déjà ce support, le versement va dedans.
   const contrat = !dette && !exact.length && memo === undefined && ["assurance-vie", "per"].includes(l.enveloppe) && plat(l.plateforme) ? actifs.filter((a) => a.classe === l.enveloppe && plat(a.plateforme) === plat(l.plateforme) && (!l.qui || !a.qui || l.qui === a.qui)) : []; if (contrat.length === 1) return { choix, cible: contrat[0].id, conseil: contrat[0].id, demander: false };
   if (memo !== null && seul.length === 1) return { choix, cible: seul[0].id, conseil: seul[0].id, demander: false };
-  return { choix, cible: null, conseil: (dette ? choix[0] : choix.find((a) => (meme(a) || a.classe === c) && !ailleurs(a)))?.id ?? null, demander: choix.length > 0 };
+  return { choix, cible: null, conseil: (dette ? choix[0] : choix.find((a) => (meme(a) || (a.classe === c && !PLUSIEURS.has(c))) && !ailleurs(a)))?.id ?? null, demander: choix.length > 0 };
 }
 
 // Ce qui rentre encore là où va ce versement : { place, max, nom, sur: "solde" | "versements" }, ou null s'il n'y a pas de plafond. cible : comme dans cocherLigne.

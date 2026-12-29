@@ -94,6 +94,7 @@ export const lier = (...ids) => ids.map(fiche).filter(Boolean).map((f) => ({ id:
 // Une demande d'aide ne mène jamais à un placement ni à un abonnement : ces fiches ne proposent que d'autres fiches d'aide.
 const AIDE = new Set(["plus-rien-pour-manger", "nuit-dehors", "expulsion", "loyer-impaye", "coupure-energie", "huissier", "recouvrement", "argent-controle", "partir-violences", "surendettement", "duree-surendettement", "surendettement-refuse", "dossier-depose", "reste-a-vivre", "saisie-compte", "effacer-dettes", "fiche-banque-de-france", "point-conseil-budget", "banque-ferme-compte", "droit-au-compte", "credit-pour-dettes", "credit-pour-decouvert", "clients-fragiles", "compte-joint-vide", "pension-impayee", "aides", "frais-decouvert", "decouvert-tous-les-mois", "reduire-courses"]);
 const suivre = (f, L) => (AIDE.has(f.id) ? [...L.filter((x) => AIDE.has(x.id)), ...lier("point-conseil-budget", "aides")].filter((x, i, T) => x.id !== f.id && T.findIndex((y) => y.id === x.id) === i) : L).slice(0, 2);
+export const ficheAide = (id) => AIDE.has(id);
 const voisines = (f) => suivre(f, chercher(f.q, AIDE.has(f.id) ? 6 : 3).filter((x) => x.id !== f.id && x.score > 4 && (AIDE.has(f.id) || x.theme === f.theme)).map((x) => ({ id: x.id, q: x.q })).slice(0, AIDE.has(f.id) ? 6 : 2));
 const montrer = (f, plus = {}) => ({ texte: texteDe(f, parcours()), source: f.source, verifie: f.verifie, id: f.id, contact: /^(vraie-personne|nous-contacter|moderation-communaute)$/.test(f.id), ...plus });
 

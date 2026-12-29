@@ -559,9 +559,9 @@ export function tenirJusqua(m, fin, compris) {
 const ETAPE_MOT = { comptes: "solde", charges: "montant", depenses: "montant", revenus: "montant" };
 // Un mois terminé : son reste n'est réel que si ses soldes de fin de mois ont été recopiés. Sinon c'est un calcul, et c'est dit. Le mois en cours suit.
 function resteFini(m, E) {
-  const v = bilanDe(m).finApres, x = eur(Math.abs(v)), nom = moisNom(m.cle), oubli = moisFini(m) ? Budget.pasNote(m) : 0, reel = E.mois[moisReel()], w = reel?.genere ? bilanDe(reel).finApres : null, suite = w === null ? "" : ` ${finMois(reel)}, ${finira(w)}.`;
+  const oubli = moisFini(m) ? Budget.reservePasNotee(m, true) : 0, v = bilanDe(m).finApres - oubli, x = eur(Math.abs(v)), nom = moisNom(m.cle), reel = E.mois[moisReel()], w = reel?.genere ? bilanDe(reel).finApres : null, suite = w === null ? "" : ` ${finMois(reel)}, ${finira(w)}.`;
   if (Budget.finSure(m)) return `Fin ${nom}, il t’${v < 0 ? "a manqué" : "est resté"} ${x}.${suite}`;
-  return `${cap(nom)} est terminé. D’après ce que tu as noté, il t’${v < 0 ? "aurait manqué" : "en serait resté"} ${x} : c’est un calcul, pas ton solde.${oubli ? ` ${eur(oubli)} de budgets n’ont jamais été notés.` : ""}${suite}${Dit.sansPaye(m, v)}`;
+  return `${cap(nom)} est terminé. D’après ce que tu as noté, il t’${v < 0 ? "aurait manqué" : "en serait resté"} ${x} : c’est un calcul, pas ton solde.${oubli ? ` J’y compte ${eur(oubli)} de budgets jamais notés.` : ""}${suite}${Dit.sansPaye(m, v)}`;
 }
 Object.assign(LIRE, {
   // Combien de temps l'argent des comptes suffit, si plus rien n'arrive : ce mois-ci d'abord, puis des mois entiers de charges et de budgets.

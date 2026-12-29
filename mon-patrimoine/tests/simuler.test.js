@@ -10,7 +10,7 @@ const OUTILS = ["projection", "revenu", "objectif", "retrait", "equilibre", "bou
 const neuf = (quoi = "riche") => { monde(quoi, "patrimoine"); faire("sim-quand", { v: "date" }); faire("sim-combien", { v: "depart" }); Etat.maj?.(() => {}); }, pres = (a, b, dit, e = 0.01) => assert.ok(Math.abs(a - b) <= e, `${dit} : ${a} au lieu de ${b}`);
 
 test("chaque outil s'ouvre sans trou, avec ou sans patrimoine, montants cachés ou non", () => {
-  for (const quoi of ["vide", "simple", "riche"]) for (const discret of [false, true]) for (const o of OUTILS) { neuf(quoi); E().reglages.discret = discret; const h = voir(o), t = nu(h); assert.doesNotMatch(h, /undefined|NaN|\[object|Infinity/, `${o}, ${quoi}`); assert.equal([...h.matchAll(/data-a="sim-outil"/g)].length, 8); assert.equal((h.match(/<h1>/g) || []).length, 1); assert.ok(t.length > 150, `${o}, ${quoi} : ${t}`); }
+  for (const quoi of ["vide", "simple", "riche"]) for (const discret of [false, true]) for (const o of OUTILS) { neuf(quoi); E().reglages.discret = discret; const h = voir(o), t = nu(h); assert.doesNotMatch(h, /undefined|NaN|\[object|Infinity/, `${o}, ${quoi}`); assert.equal([...h.matchAll(/data-a="sim-outil"/g)].length, ["retrait", "equilibre", "bouclier"].includes(o) ? 8 : 5); assert.equal((h.match(/<h1>/g) || []).length, 1); assert.ok(t.length > 150, `${o}, ${quoi} : ${t}`); }
   E().reglages.discret = false;
 });
 test("les mots : une simulation au conditionnel, jamais une promesse ni un jugement", () => {

@@ -1,10 +1,7 @@
 // Les phrases et les écrans qui avaient arrêté les débutants simulés du 26 décembre : elles ne doivent plus jamais tomber à côté.
-import { test, mock } from "node:test"; import assert from "node:assert/strict";
+import { test } from "node:test"; import assert from "node:assert/strict";
 import { monde, E, M } from "./pepite-aide.js"; import { fil } from "./pepite-fil.js";
 import { aMettre } from "../app/js/calculs/epargne.js";
-
-// Ces phrases parlent du 29 et du 30 : la date est figée avant, sinon elles changent de sens le jour venu.
-mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-28T12:00:00+01:00") });
 
 const dire = async (q, quoi = "simple", parcours = "budget") => { monde(quoi, parcours); return String(await fil().parle(q)).replace(/\s+/g, " "); };
 

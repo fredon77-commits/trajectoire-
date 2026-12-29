@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { monde, E, M, CLE, propres } from "./pepite-aide.js";
 import { scannerMois, scannerPatrimoine, corriger } from "../app/js/calculs/scan.js";
 import { appliquerReleve } from "../app/js/calculs/classement.js";
-import { bilanDe } from "../app/js/etat.js";
+import { bilanDe } from "../app/js/etat.js"; import { semblable } from "../app/js/calculs/semblables.js";
 
 const JOUR = `${CLE}-15`, OPT = { jour: JOUR }; let k = 0; const id = () => `n${k++}`, voir = (o = {}) => scannerMois(E(), M(), { ...OPT, bilan: bilanDe(M()), ...o }), pat = (o = {}) => scannerPatrimoine(E(), { ...OPT, ...o }), trouve = (R, r) => R.L.find((t) => r.test(t.cle));
 const faire = (ou, L, choix) => corriger(E(), ou, CLE, L.map((t) => ({ t, v: choix })), { id, jour: JOUR }), n = (R, p) => R.points.find((x) => x.id === p)?.n;
@@ -63,4 +63,13 @@ test("le patrimoine : propre, puis un plafond, un prix, un mouvement en double e
   monde("riche"); for (const a of E().actifs) a.maj = JOUR; let R = pat({ total: 300000 + 500000 + 300000 }); assert.deepEqual(R.L, []); assert.ok(R.points.length >= 7); assert.equal(n(pat({ total: 5 }), "total"), 1);
   const [l, e, b] = E().actifs; l.valeur = 3000000; e.prixAchat = 400; b.maj = "2020-01-01"; E().actifs.push({ id: "s", classe: "action", nom: "Exemple SA", enveloppe: "cto", quantite: null, prix: 1000, maj: JOUR, ops: [{ id: "1", t: "achat", d: "2026-02-03", q: 2, prix: 900, montant: 1800 }, { id: "2", t: "achat", d: "2026-02-03", q: 2, prix: 900, montant: 1800 }] }); R = pat();
   assert.deepEqual(["plafond", "prix", "double", "jour"].map((p) => n(R, p)), [1, 1, 1, 1]); assert.deepEqual(trouve(R, /^plafond:/).action.slice(0, 2), ["actif", { v: "a1" }]); assert.equal(trouve(R, /^prix:/).action[1].v, "a2"); const t = trouve(R, /^mouvement:/); assert.equal(corriger(E(), "patrimoine", CLE, [{ t, v: "oui" }], { id, jour: JOUR }).n, 1); assert.equal(E().actifs.find((x) => x.id === "s").quantite ?? E().actifs.find((x) => x.id === "s").ops.length, 2 - (E().actifs.find((x) => x.id === "s").quantite === null ? 1 : 0)); assert.equal(n(pat(), "double"), 0);
+});
+
+test("un compte à découvert, aujourd’hui ou à la fin du mois, n’est jamais « tout concorde »", () => {
+  monde("simple", "budget"); NEUTRE(); const c = M().comptes[0], seul = [{ id: c.id, apres: -2000 }]; let R = voir({ bilan: { finApres: -2000, parCompte: seul }, soldes: { [c.id]: 5000 } }); let t = trouve(R, /^rouge:/); assert.match(t.dit, /finirait le mois à découvert de 20,00 €/); assert.equal(n(R, "rouge"), 1);
+  R = voir({ bilan: { finApres: -2000, parCompte: seul }, soldes: { [c.id]: -7575 } }); t = trouve(R, /^rouge:/); assert.match(t.dit, /à découvert de 75,75 € aujourd’hui, et de 20,00 € à la fin du mois/); R = voir({ bilan: { finApres: 100, parCompte: [{ id: c.id, apres: 100 }] }, soldes: { [c.id]: 100 } }); assert.equal(trouve(R, /^rouge:/), undefined); assert.equal(n(R, "rouge"), 0);
+});
+test("« Carburant scooter » et « Scooter essence » : le scan demande si c’est le même poste, puis les réunit", () => {
+  monde("simple", "budget"); NEUTRE(); M().depenses.push({ id: "s1", nom: "Carburant scooter", icone: "fuel", budget: 4000, ops: [], compte: M().comptes[0].id }, { id: "s2", nom: "Scooter essence", icone: "fuel", budget: 5000, ops: [], compte: M().comptes[0].id }); const t = trouve(voir(), /^postes2:s1,s2/); assert.match(t.dit, /Ressemble à « Scooter essence »/); assert.equal(t.sur, false);
+  for (const [a, b] of [["Assurance auto", "Assurance habitation"], ["Essence voiture", "Essence scooter"], ["Restaurant", "Courses"], ["Téléphone Alix", "Téléphone Noa"]]) assert.notEqual(semblable(a, b), "meme", `${a} / ${b}`); for (const [a, b] of [["Essence voiture", "Carburant auto"], ["Resto midi", "Restaurant du midi"]]) assert.equal(semblable(a, b), "meme", `${a} / ${b}`);
 });

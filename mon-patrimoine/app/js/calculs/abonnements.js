@@ -3,11 +3,13 @@
 import { CATEGORIES } from "../contenu/marchands.js";
 import { plat, classer, categorieDe } from "./classement.js";
 import { cleMois, decaler, dansLaSuite, estPassee } from "./budget.js";
+import { changerDort, dormeurs, endormir, prochainMois, tombe } from "./rythme.js";
 
 export const FAMILLE = new Set(["streaming", "abonnements", "sport", "telephone", "internet", "telecom", "transports-abo"]);
 // Un achat en ligne ou un loisir payé chaque mois au même montant peut être un abonnement. Des courses ou un plein, non.
 const POSSIBLES = new Set(["achats", "loisirs", "culture"]);
 const objet = (x) => x !== null && typeof x === "object" && !Array.isArray(x), CHOIX = new Set(["garde", "stop", "non"]);
+const nomDuMois = (cle) => new Date(+cle.slice(0, 4), +cle.slice(5) - 1, 1).toLocaleDateString("fr-FR", { month: "long" });
 const DATE = /^\d{4}-\d\d-\d\d$/;
 
 export const cleAbo = (nom) => { const p = plat(nom), x = p.replace(/ /g, "-").replace(/[^\w.:-]/g, "").replace(/^-+|-+$/g, "").slice(0, 44); if (x.length > 1) return x; let n = 5381; for (const c of p) n = ((n * 33) ^ c.codePointAt(0)) >>> 0; return `x${n.toString(36)}`; };
@@ -68,17 +70,18 @@ function series(ops) {
 export function reperer(e, reel = cleMois()) {
   const vide = { ref: null, surs: [], doutes: [], arretes: [], non: [], parMois: 0, parAn: 0 }, ref = moisDeRef(e, reel); if (!ref) return vide;
   const D = decisions(e), m = e.mois[ref], K = Object.keys(e.mois).sort(), avant = K.filter((k) => k < ref).pop(), T = new Map();
-  const noms = [...m.charges, ...m.depenses].map((x) => cleAbo(x.nom)), double = (k) => noms.filter((x) => x === k).length > 1;
-  const poser = (x) => { const d = D[x.cle] || {}, an = d.rythme === "an"; T.set(x.cle, { ...x, choix: d.choix || null, rythme: an ? "an" : "mois", le: d.le, resilie: !!d.resilie, parMois: an ? Math.round(x.montant / 12) : x.montant, parAn: an ? x.montant : x.montant * 12 }); };
+  const dort = dormeurs(m, "charges"), noms = [...m.charges, ...dort, ...m.depenses].map((x) => cleAbo(x.nom)), double = (k) => noms.filter((x) => x === k).length > 1;
+  const poser = (x) => { const d = D[x.cle] || {}, n = d.rythme === "an" ? 12 : x.tous || 1; T.set(x.cle, { ...x, choix: d.choix || null, rythme: n === 12 ? "an" : n > 1 ? String(n) : "mois", le: d.le, resilie: !!d.resilie, parMois: Math.round(x.montant / n), parAn: Math.round((x.montant * 12) / n) }); };
   const cleDe = (x) => { const k = cleAbo(x.nom); return double(k) ? `${k}:${String(x.id).replace(/[^\w.:-]/g, "").slice(0, 18)}` : k; };
   const memeAvant = (l, x) => (avant ? e.mois[avant][l].find((y) => y.id === x.id) ?? e.mois[avant][l].find((y) => plat(y.nom) === plat(x.nom)) : null);
   const vues = (l, x) => K.filter((k) => k <= ref && e.mois[k][l].some((y) => (y.id === x.id || plat(y.nom) === plat(x.nom)) && proche(y.montant || 0, x.montant || 0))).length;
 
   // 1. Les charges : le nom dit presque tout.
-  for (const x of m.charges) {
+  // Une cotisation du trimestre ou de l'année compte à son vrai rythme, même les mois où elle ne tombe pas.
+  for (const x of [...m.charges, ...dort]) {
     if (!(x.montant > 0)) continue; const cat = rayonCharge(x.nom), cle = cleDe(x), dit = D[cle], connu = cat && FAMILLE.has(cat); if (!connu && !dit && (cat || vues("charges", x) < 2)) continue;
-    const y = memeAvant("charges", x), ecart = y?.montant > 0 && !proche(y.montant, x.montant) ? x.montant - y.montant : 0;
-    poser({ cle, nom: x.nom, icone: x.icone || CATEGORIES[cat]?.icone || "refresh-cw", montant: x.montant, source: "charge", id: x.id, jour: x.jour ?? null, fin: !!x.unefois, sur: !!connu, ecart, raison: connu ? "Dans tes charges" : "Une charge qui revient chaque mois" });
+    const attend = dort.includes(x), y = x.tous ? null : memeAvant("charges", x), ecart = y?.montant > 0 && !proche(y.montant, x.montant) ? x.montant - y.montant : 0;
+    poser({ cle, nom: x.nom, icone: x.icone || CATEGORIES[cat]?.icone || "refresh-cw", montant: x.montant, source: "charge", id: x.id, jour: x.jour ?? null, fin: !!x.unefois, sur: !!connu, ecart, ...(x.tous ? { tous: x.tous, du: x.du } : {}), raison: attend ? `Prochaine fois en ${nomDuMois(prochainMois(x, ref))}` : connu ? "Dans tes charges" : "Une charge qui revient chaque mois" });
   }
   // 2. Ce qui a été payé, noté à la main ou lu dans un relevé.
   const postes = new Set();
@@ -109,16 +112,22 @@ export function reperer(e, reel = cleMois()) {
   return { ref, surs, doutes: L.filter((x) => !x.choix && !x.sur), arretes: L.filter((x) => x.choix === "stop"), non: Object.entries(D).filter(([, d]) => d.choix === "non").map(([cle, d]) => ({ cle, nom: d.nom || d.ligne?.nom || cle })), parMois: surs.reduce((t, x) => t + x.parMois, 0), parAn: surs.reduce((t, x) => t + x.parAn, 0) };
 }
 
+/** Les abonnements qui ont augmenté depuis le mois d'avant, le plus fort d'abord. Une réponse déjà donnée ne se redemande pas, et une variation de quelques centimes ne compte pas. */
+export const hausses = (r) => r.surs.filter((x) => x.ecart >= 50 && x.rythme !== "an" && !x.choix).sort((a, b) => b.ecart - a.ecart);
+
 // --- décider ----------------------------------------------------------------------------------------
 const LISTE = { charge: "charges", poste: "depenses" };
+// La ligne du mois, ou celle qui attend son tour.
+const laLigne = (m, x) => { const l = LISTE[x.source]; return l && [...m[l], ...dormeurs(m, l)].find((y) => y.id === x.id); };
 // Les mois à venir : ceux d'après le mois en cours. Un mois déjà vécu n'est jamais retouché.
 const suite = (ref, reel) => decaler(ref > reel ? ref : reel, 1);
-const memoriser = (x, l) => ({ nom: x.nom, icone: x.icone, montant: x.montant, ...(x.jour ? { jour: x.jour } : {}), ...(l?.compte ? { compte: l.compte } : {}), ...(x.source === "poste" ? { poste: true } : {}), ...(x.source === "depense" ? { vu: true } : {}) });
+const memoriser = (x, l) => ({ nom: x.nom, icone: x.icone, montant: x.montant, ...(x.jour ? { jour: x.jour } : {}), ...(l?.compte ? { compte: l.compte } : {}), ...(l?.tous ? { tous: l.tous, du: l.du } : {}), ...(x.source === "poste" ? { poste: true } : {}), ...(x.source === "depense" ? { vu: true } : {}) });
 
 // Enlever une ligne des mois à venir : elle reste dans le mois en cours, où elle peut encore être prélevée.
 function sortir(e, x, ref, reel) {
   const l = LISTE[x.source]; if (!l) return; const s = suite(ref, reel);
   for (const k of Object.keys(e.mois)) if (k >= ref && k < s) e.mois[k][l] = e.mois[k][l].map((y) => (y.id === x.id ? { ...y, unefois: true } : y));
+  if (l === "charges") for (const k of Object.keys(e.mois)) if (k >= ref) e.mois[k] = changerDort(e.mois[k], l, x.id, () => null);
   dansLaSuite(e.mois, s, (m) => ({ ...m, [l]: m[l].filter((y) => y.id !== x.id) }));
 }
 // La remettre : dans le mois en cours et dans les mois déjà préparés après lui.
@@ -126,21 +135,25 @@ function rentrer(e, x, ligne, ref, reel, id) {
   const l = ligne?.poste || x.source === "poste" ? "depenses" : "charges", s = suite(ref, reel); if (ligne?.vu) return; // seulement vu dans les dépenses : rien n'avait été enlevé
   let base = null;
   for (const k of Object.keys(e.mois)) if (k >= ref && k < s) e.mois[k][l] = e.mois[k][l].map((y) => { if (y.id !== x.id && plat(y.nom) !== plat(x.nom)) return y; const { unefois, ...z } = y; return (base = z); });
-  if (!base) { const { poste, montant, ...r } = ligne || {}, C = e.mois[ref].comptes, compte = C.some((c) => c.id === r.compte) ? r.compte : C[0]?.id; base = poste ? { ...r, id, budget: montant, ops: [], compte } : { ...r, id, montant, compte, etat: "avenir" }; e.mois[ref][l] = [...e.mois[ref][l], base]; }
-  dansLaSuite(e.mois, s, (m) => (m[l].some((y) => y.id === base.id) ? m : { ...m, [l]: [...m[l], l === "depenses" ? { ...base, ops: [] } : { ...base, etat: "avenir" }] }));
+  if (!base) { const { poste, montant, ...r } = ligne || {}, C = e.mois[ref].comptes, compte = C.some((c) => c.id === r.compte) ? r.compte : C[0]?.id; base = poste ? { ...r, id, budget: montant, ops: [], compte } : { ...r, id, montant, compte, etat: "avenir" }; if (tombe(base, ref)) e.mois[ref][l] = [...e.mois[ref][l], base]; else e.mois[ref] = endormir(e.mois[ref], l, base); }
+  dansLaSuite(e.mois, s, (m) => (m[l].some((y) => y.id === base.id) || dormeurs(m, l).some((y) => y.id === base.id) ? m : !tombe(base, m.cle) ? endormir(m, l, { ...base, etat: "avenir" }) : { ...m, [l]: [...m[l], l === "depenses" ? { ...base, ops: [] } : { ...base, etat: "avenir" }] }));
 }
 
 /** Note la décision de la personne, et l'applique aux mois à venir. x : une ligne rendue par reperer. */
 export function decider(e, x, choix, { reel = cleMois(), le, id }) {
-  const ref = moisDeRef(e, reel), avant = decisions(e)[x.cle] || {}, l = LISTE[x.source] && e.mois[ref][LISTE[x.source]].find((y) => y.id === x.id), ligne = l || !avant.ligne ? memoriser(x, l) : avant.ligne, sorti = avant.choix === "stop";
+  const ref = moisDeRef(e, reel), avant = decisions(e)[x.cle] || {}, l = laLigne(e.mois[ref], x), ligne = l || !avant.ligne ? memoriser(x, l) : avant.ligne, sorti = avant.choix === "stop";
   if (choix === "stop") sortir(e, x, ref, reel);
   if (sorti && choix !== "stop" && avant.rythme !== "an" && (l || x.source === "memoire")) rentrer(e, x, ligne, ref, reel, id);
   const D = objet(e.abos) ? e.abos : {}, { [x.cle]: _, ...reste } = D;
   e.abos = choix || avant.rythme ? { ...reste, [x.cle]: { ...(choix ? { choix } : {}), ...(avant.rythme ? { rythme: avant.rythme } : {}), le, nom: x.nom, ligne } } : reste;
 }
+// Une charge notée « tous les trois mois » ou « une fois par an » revient chaque mois, dès ce mois-ci.
+function chaqueMois(e, x, ref) {
+  const nu = ({ tous, du, ...y }) => y; for (const k of Object.keys(e.mois)) if (k >= ref) { const d = dormeurs(e.mois[k], "charges").find((y) => y.id === x.id), m = changerDort(e.mois[k], "charges", x.id, () => null); e.mois[k] = { ...m, charges: d ? [...m.charges, { ...nu(d), etat: "avenir" }] : m.charges.map((y) => (y.id === x.id ? nu(y) : y)) }; }
+}
 /** Payé chaque mois ou une fois par an. Une fois par an : la ligne n'est pas reprise le mois suivant. */
 export function rythmer(e, x, rythme, { reel = cleMois(), le, id }) {
-  const ref = moisDeRef(e, reel), avant = decisions(e)[x.cle] || {}, l = LISTE[x.source] && e.mois[ref][LISTE[x.source]].find((y) => y.id === x.id), ligne = l || !avant.ligne ? memoriser(x, l) : avant.ligne; if ((avant.rythme || "mois") === rythme) return;
+  const ref = moisDeRef(e, reel), avant = decisions(e)[x.cle] || {}, l = laLigne(e.mois[ref], x), ligne = l || !avant.ligne ? memoriser(x, l) : avant.ligne; if ((avant.rythme || "mois") === rythme) return rythme === "mois" && x.tous ? chaqueMois(e, x, ref) : undefined;
   if (avant.choix !== "stop") { if (rythme === "an") sortir(e, x, ref, reel); else if (l || x.source === "memoire") rentrer(e, x, ligne, ref, reel, id); }
   const { [x.cle]: _, ...reste } = objet(e.abos) ? e.abos : {}, y = { ...(avant.choix ? { choix: avant.choix } : {}), ...(rythme === "an" ? { rythme: "an" } : {}), le: avant.le || le, nom: x.nom, ligne };
   e.abos = y.choix || y.rythme ? { ...reste, [x.cle]: y } : reste;

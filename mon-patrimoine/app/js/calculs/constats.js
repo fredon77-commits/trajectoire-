@@ -57,7 +57,7 @@ export function constats(E, { jour = jourDe(), tous = false, eur = euros } = {})
     if (r && part > r.seuil) dire("ligne-lourde", 80 + part / 20, G[0].groupe === "immobilier" ? "info" : "alerte", r.titre, `${G[0].nom} représente ${pc(part)} de ${fin ? "tes placements" : "tes biens"}. ${r.suite}`, r.pourquoi, voir(G[0].id), ids(G), G[0].id);
   }
   const crypto = place.filter((p) => p.groupe === "crypto").sort((a, b) => b.valeur - a.valeur), partCrypto = financier ? (somme(crypto, (p) => p.valeur) / financier) * 100 : 0;
-  if (partCrypto > 10) dire("crypto", 78, "alerte", "Beaucoup de crypto", `${pc(partCrypto)} de tes placements sont en crypto, l’un des placements qui bougent le plus.`, "Une crypto peut perdre plus de la moitié de sa valeur en quelques mois, et aucune garantie ne la protège. Garder, vendre ou acheter reste ton choix.", voir(crypto[0].id, "Voir ma plus grosse crypto"), ids(crypto));
+  if (partCrypto > 10 && somme(crypto, (p) => p.valeur) >= 100000) dire("crypto", 78, "alerte", "Beaucoup de crypto", `${pc(partCrypto)} de tes placements sont en crypto, l’un des placements qui bougent le plus.`, "Une crypto peut perdre plus de la moitié de sa valeur en quelques mois, et aucune garantie ne la protège. Garder, vendre ou acheter reste ton choix.", voir(crypto[0].id, "Voir ma plus grosse crypto"), ids(crypto));
 
   // Les livrets : jamais une alarme sur un montant qui ne baisse pas
   const tenu = (qui, cl) => somme(biens.filter((p) => p.c.id === cl && p.qui === qui), (p) => p.valeur);

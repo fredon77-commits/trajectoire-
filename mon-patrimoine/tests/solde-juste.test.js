@@ -25,16 +25,16 @@ test("un solde du jour se génère tout de suite", () => { le(12); poser(janvier
 
 const noter = (v, x, quand) => { faire("op-neuve", { v }); faire("op-montant", {}, el(x)); if (quand) faire("op-quand", { o: "1" }); if (quand === "avant") { faire("op-quand", { o: "x" }); } };
 test("une dépense d’avant le solde est déjà dedans : le reste du mois ne baisse pas deux fois", () => {
-  le(6); poser(janvier({ comptes: [C(100000, "2027-01-06")] })); const avant = fin(); noter("co", "45", "hier"); assert.match(feuille(), /Quand ton compte affichait 1 000 €, aujourd’hui, cette dépense était déjà partie \?/); faire("op-ok", {}, el());
+  le(6); poser(janvier({ comptes: [C(100000, "2027-01-06")] })); const avant = fin(); noter("co", "45", "hier"); assert.match(feuille(), /Ta banque l’a déjà retirée de tes 1 000 € \?/); faire("op-ok", {}, el());
   const o = M().depenses[0].ops[0]; assert.deepEqual([o.montant, o.date, o.inclus], [4500, "2027-01-05", true]); assert.equal(fin(), avant + 4500, "déjà sortie du solde, elle libère d’autant le budget"); assert.match(bulle(), /Elle était déjà dans ton solde : je ne garde plus 45 € pour « Courses »/);
 });
 test("le même jour, on demande à chaque dépense, sans rien cocher d’avance", () => {
   le(7); poser(janvier({ comptes: [C(100000, "2027-01-07")] })); const avant = fin(); noter("co", "20"); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops.length, 0); assert.match(bulle(), /Dis-moi si ton solde compte déjà/);
   faire("op-deja", { o: "0" }); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, undefined); assert.equal(fin(), avant); noter("re", "12"); faire("op-ok", {}, el()); assert.equal(M().depenses[1].ops.length, 0, "une réponse d’avant ne répond pas pour celle-ci"); faire("op-deja", { o: "1" }); faire("op-ok", {}, el()); assert.equal(M().depenses[1].ops[0].inclus, true);
 });
-test("après le solde, aucune question", () => { le(9); poser(janvier()); noter("co", "20"); assert.doesNotMatch(feuille(), /cette dépense était déjà partie/); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, undefined); });
+test("après le solde, aucune question", () => { le(9); poser(janvier()); noter("co", "20"); assert.doesNotMatch(feuille(), /Ta banque l’a déjà retirée/); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, undefined); });
 test("corriger la date d’une dépense la remet du bon côté du solde", () => {
-  le(9); poser(janvier({ depenses: [P("co", "Courses", 30000, [{ id: "o", montant: 2000, note: "", date: "2027-01-08" }])] })); faire("op-ouvrir", { e: "co", v: "o" }); assert.doesNotMatch(feuille(), /cette dépense était déjà partie/); faire("op-date", {}, el("2027-01-03")); assert.match(feuille(), /cette dépense était déjà partie/); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, true);
+  le(9); poser(janvier({ depenses: [P("co", "Courses", 30000, [{ id: "o", montant: 2000, note: "", date: "2027-01-08" }])] })); faire("op-ouvrir", { e: "co", v: "o" }); assert.doesNotMatch(feuille(), /Ta banque l’a déjà retirée/); faire("op-date", {}, el("2027-01-03")); assert.match(feuille(), /Ta banque l’a déjà retirée/); faire("op-ok", {}, el()); assert.equal(M().depenses[0].ops[0].inclus, true);
 });
 
 test("l’argent parti sans être noté se range dans les postes choisis, au centime", () => {
@@ -90,4 +90,32 @@ test("deux « Salaire » se distinguent dans « Ce qui doit passer »", () => {
 });
 test("tout est vert : valider la dernière étape ramène à l’accueil", async () => {
   le(12); poser(janvier({ genere: null, etapes: { comptes: 1, charges: 1, depenses: 1 }, revenus: [L("s", "Salaire", 150000, "avenir")] })); nav.pile = [{ page: "etape", p: { v: "charges" } }]; nav.page = "etape"; nav.p = { v: "revenus" }; faire("valider-etape", {}, el()); await new Promise((f) => minuterie(f, 320)); assert.equal(nav.page, "mois");
+});
+test("un solde effacé (retour en arrière) puis retapé : c’est celui d’aujourd’hui, les charges déjà parties ne sont pas retirées une deuxième fois", async () => {
+  await import("../app/js/ecrans/comptes-mois.js"); const vide = () => { le(14); poser(janvier({ comptes: [C(null)], depenses: [P("co", "Courses", 30000, [{ id: "o", montant: 4000, note: "", date: "2027-01-10" }])], charges: [L("lo", "Loyer", 60000, "passe", { jour: 5 })], revenus: [L("sa", "Salaire", 200000, "avenir", { jour: 28 })] })); }, juste = (d) => { assert.equal(Etat.soldesDuJourDe(M()).cc, 30000, d); assert.equal(fin(), 30000 + 200000 - 26000, d); assert.equal(M().comptes[0].soldeLe, "2027-01-14", d); };
+  vide(); faire("compte-corriger", { v: "cc" }); assert.match(feuille(), /Ce que ta banque affiche maintenant/); faire("cc-solde", {}, el("300")); faire("cc-ok", {}, el()); juste("compte par compte");
+  vide(); faire("compte-solde", { v: "cc" }, el("3")); faire("compte-solde", { v: "cc" }, el("300")); juste("dans l’étape");
+  vide(); faire("soldes"); faire("solde-neuf", { v: "cc" }, el("300")); faire("soldes-ok", {}, el()); if (nav.feuilles.at(-1)?.cle === "soldes" || nav.feuilles.length) faire("soldes-ok", {}, el()); juste("mettre à jour mes soldes");
+});
+test("sans aucun solde, pas de beau temps : la page redemande le solde", () => {
+  le(14); poser(janvier({ comptes: [C(null)] }), "epargne"); const t = net(Mois.mois()); assert.doesNotMatch(t, /Beau temps|Épargne conseillée|il te restera/); assert.match(t, /Mes comptes/);
+});
+
+const fin29 = (x = {}) => ({ ...janvier(), comptes: [C(200000, "2027-01-29")], matelas: 15000, genere: +new Date(2027, 0, 5), depenses: [P("co", "Courses", 31000, [{ id: "o", montant: 31000, note: "", date: "2027-01-20", inclus: true }])], charges: [L("lo", "Loyer", 60000, "inclus", { jour: 5 })], revenus: [L("sa", "Salaire", 180000, "inclus", { jour: 28 })], ...x });
+test("l’épargne conseillée prévient quand le mois prochain coûte plus que le matelas, et donne le montant qui suffit", () => {
+  le(29); poser(fin29(), "epargne"); const b = Etat.B(), t = net(Mois.mois()); assert.equal(b.aMettre, 185000); assert.match(t, /En février, il te faudra environ 899 € avant « Salaire », le 28\. Il t’en resterait 150 €\. Mettre plutôt 1 101 € de côté/); assert.match(t, /Épargne conseillée ce mois-ci/);
+  const v = Mois.mois().match(/data-a="ep-prudent" data-v="(\d+)"/)[1]; faire("ep-prudent", { v }); assert.equal(M().voulu, 110100); assert.doesNotMatch(net(Mois.mois()), /il te faudra environ/); faire("ep-conseil"); assert.match(net(Mois.mois()), /il te faudra environ/);
+  poser(fin29({ matelas: 95000 }), "epargne"); assert.doesNotMatch(net(Mois.mois()), /il te faudra environ/, "le matelas suffit : rien à dire");
+  poser(fin29({ revenus: [L("sa", "Salaire", 180000, "inclus", { jour: 2 })] }), "epargne"); assert.doesNotMatch(net(Mois.mois()), /il te faudra environ/, "une paye du 2 couvre le mois");
+});
+test("une fois l’épargne mise de côté, la carte dit que c’est fait et ne repousse pas à la refaire", () => {
+  le(29); poser(fin29(), "epargne"); faire("mis-neuf"); faire("mis-ok", {}, el()); const t = net(Mois.mois()); assert.match(t, /Mis de côté ce mois-ci, c’est fait/); assert.match(t, /J’en mets encore/); assert.doesNotMatch(t, /Épargne conseillée|C’est déjà viré/); assert.match(Mois.mois(), /data-n="185000"/);
+});
+test("dans le rouge, l’argent mis de côté il y a peu passe avant les démarches", () => {
+  le(3, 2); poser({ ...janvier(), cle: "2027-02", comptes: [C(15000, "2027-02-02")], genere: +new Date(2027, 1, 2), charges: [L("lo", "Loyer", 60000, "avenir", { jour: 5 })], revenus: [L("sa", "Salaire", 180000, "avenir", { jour: 28 })] }, "epargne"); E().mois["2027-01"] = fin29({ versements: [{ id: "v", montant: 110100, date: "2027-01-29" }] });
+  faire("fiche-aide", { v: "solutions" }); assert.match(feuille(), /D’abord, ton épargne Tu as mis 1 101 € de côté depuis janvier/); nav.feuilles = []; E().parcours = "budget"; faire("fiche-aide", { v: "solutions" }); assert.doesNotMatch(feuille(), /épargne/);
+});
+test("un mois fini sans vrai solde : la fin de mois de chaque compte fait le total affiché en grand", async () => {
+  const { pasNoteParCompte, reservePasNotee } = await import("../app/js/calculs/budget.js"), m = { cle: "2026-11", genere: 1, comptes: [{ id: "a", solde: 90000, soldeLe: "2026-11-20" }, { id: "b", solde: 40000, soldeLe: "2026-11-20" }], charges: [], revenus: [], versements: [], depenses: [{ id: "x", budget: 30000, compte: "a", ops: [{ id: "o", montant: 10000 }] }, { id: "y", budget: 10100, compte: "a", comptes: ["a", "b"], parts: { a: 5100, b: 5000 }, ops: [] }, { id: "z", budget: 700, compte: "parti", ops: [] }] };
+  const P = pasNoteParCompte(m, true); assert.equal(P.a + P.b, reservePasNotee(m, true)); assert.equal(P.b, 5000); assert.deepEqual(pasNoteParCompte(m, false), {}); assert.deepEqual(pasNoteParCompte({ ...m, comptes: m.comptes.map((c) => ({ ...c, soldeLe: "2026-11-30" })) }, true), {}, "un vrai solde de fin de mois : plus rien à deviner");
 });

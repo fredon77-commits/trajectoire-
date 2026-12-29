@@ -58,3 +58,41 @@ test("revenir en arrière garde les mois et ce qui a été noté depuis, et pré
   maj(() => { M().depenses[0].ops.push({ id: "apres", montant: 4800, date: le(3) }); const z = decaler(m.cle, 1); E().mois[z] = moisSuivant(M(), z); });
   const [v] = versions(); assert.deepEqual(v.L.map((x) => [x.l, x.neuf, x.vide]), [["comptes", false, true]]); assert.equal(typeof revenirA(v.n), "function"); assert.equal(M().comptes[0].solde, null); assert.ok(M().depenses[0].ops.some((o) => o.id === "apres")); assert.equal(Object.keys(E().mois).includes(decaler(m.cle, 1)), true);
 });
+test("un budget écrit à la main en cours de mois, changé par l’IA : 30 € de plus prévus, 30 € de moins à la fin, jamais plus", () => {
+  monde("vide", "budget"); const m = M(); Object.assign(m, { comptes: [{ id: "cc", personne: E().personnes[0].id, nom: "Compte courant", solde: 124000, soldeLe: le(10) }], charges: [], revenus: [], depenses: [{ id: "co", nom: "Courses", icone: "tag", budget: 32000, compte: "cc", ops: [] }], partiel: le(10), genere: 1, etapes: { comptes: 1, charges: 1, depenses: 1 } }); const avant = fin(E()), P = dit2(m), r = ligne(P, "Courses");
+  assert.equal(finAvec(E(), m.cle, [retenue(r)], fin, { jour: le(16), id }), avant - 3000); function dit2(x) { return proposer(E(), x, bloc("DEPENSE | nom=Courses | montant=350"), { parcours: "budget", jour: le(16), id }); }
+  function retenue(x) { const o = x.options?.find((y) => /350/.test(y.texte)); return o ? { ...x, faire: o.faire } : x; }
+});
+
+test("un mois lancé : la charge neuve dont le jour n’est pas venu est allumée, celle d’un jour passé attend ; une rentrée sans date demande si elle est déjà là", () => {
+  const m = lance(); const P = dit(m, "CHARGE | nom=Cours de poterie | montant=29,90 | jour=30", "CHARGE | nom=Pressing | montant=12 | jour=3", "REVENU | nom=Vente de vélo | montant=80 | frequence=0"), avant = peser(E(), m.cle, P.mois, fin, { jour: le(27), id });
+  const a = ligne(P, "Cours de poterie"), v = ligne(P, "Vente de vélo"); assert.deepEqual([a.sur, a.effet], [true, -2990]); const b = ligne(P, "Pressing"); assert.ok(!b.effet || !b.sur, "un jour passé ne s’allume pas s’il change la fin du mois");
+  assert.match(v.doute, /déjà sur ton compte/); assert.deepEqual(v.options.map((o) => o.effet), [0, 8000]); assert.equal(v.sur, false);
+  assert.equal(finAvec(E(), m.cle, [{ ...v, faire: v.options[1].faire }], fin, { jour: le(27), id }) - avant, 8000);
+});
+test("revenir à la version d’avant après un virement : l’argent viré ne disparaît pas", () => {
+  monde("vide", "epargne"); const m = M(); m.comptes = [{ id: "a", personne: "p1", nom: "Compte courant", solde: null }]; m.virementsFaits = [];
+  const avant = JSON.parse(JSON.stringify(E())), apres = JSON.parse(JSON.stringify(E())); apres.mois[m.cle].comptes = [{ ...m.comptes[0], solde: 210000 }, { id: "b", personne: "p1", nom: "Compte joint", solde: 64000 }];
+  const actuel = JSON.parse(JSON.stringify(apres)), x = actuel.mois[m.cle]; x.comptes[0].solde -= 22300; x.comptes[1].solde += 22300; x.virementsFaits = [{ id: "v", de: "a", vers: "b", montant: 22300 }];
+  const r = defaire(...elaguer(avant, apres), actuel).mois[m.cle]; assert.deepEqual(r.comptes.map((c) => [c.id, c.solde]), [["a", null]]); assert.deepEqual(r.virementsFaits, []);
+  const y = JSON.parse(JSON.stringify(actuel)); y.mois[m.cle].charges = [{ id: "z", nom: "Exemple", montant: 1000 }]; const s = defaire(actuel, y, y).mois[m.cle]; assert.deepEqual([s.comptes.map((c) => c.solde), s.virementsFaits.length], [[187700, 86300], 1], "un remplissage sans solde laisse les virements");
+});
+
+test("un poste vide suit le compte annoncé pour les lignes sans compte ; un poste déjà rempli ne bouge pas", () => {
+  monde("vide", "epargne"); const m = M(); m.comptes = [{ id: "perso", personne: "p1", nom: "Compte courant", solde: 20000 }, { id: "joint", personne: "p1", nom: "Compte joint", solde: 400000 }]; m.charges = [{ id: "l", nom: "Loyer", montant: 90000, compte: "joint", etat: "avenir", jour: 5 }, { id: "e", nom: "Électricité", montant: 7000, compte: "joint", etat: "avenir", jour: 8 }];
+  m.depenses = [{ id: "co", nom: "Courses", icone: "tag", budget: null, compte: "perso", ops: [] }, { id: "re", nom: "Restaurant", icone: "tag", budget: 9000, compte: "perso", ops: [] }]; const P = dit(m, "DEPENSE | nom=Courses | montant=500", "DEPENSE | nom=Restaurant | montant=100", "DEPENSE | nom=Carburant | montant=60");
+  assert.equal(ligne(P, "Courses").faire.champs.compte, "joint"); assert.equal(ligne(P, "Restaurant").faire.champs.compte, undefined); assert.match(P.avis.join(" "), /je les mets sur « Compte joint »/); assert.equal(ligne(P, "Carburant").faire.neuf.compte, "joint");
+});
+
+test("« 300 € dont 40 déjà dépensés » : ce qui reste part du vrai chiffre, et redire la même chose ne change rien", () => {
+  monde("vide", "epargne"); const m = M(); m.partiel = le(24); m.depenses = [];
+  const P = dit(m, "DEPENSE | nom=Courses | montant=300 | deja=40", "DEPENSE | nom=Carburant | montant=100 | déjà dépensé=130", "DEPENSE | nom=Restaurant | montant=100"); assert.deepEqual(ligne(P, "Courses").dit.map((t) => t.replace(/\s/g, " ")), ["300 € pour le mois", "40 € déjà dépensés", "reste 260 €"]); assert.match(ligne(P, "Carburant").dit.join(), /budget dépassé/); assert.match(ligne(P, "Restaurant").dit.join(), /je compte .* les jours qui restent|je compte .* à partir du 24/);
+  appliquerMois(E(), m.cle, P.mois, { jour: le(27), id }); const x = M().depenses.find((d) => d.nom === "Courses"); assert.deepEqual([x.mois, resteDe(x)], [30000, 26000]); assert.ok(x.ops.every((o) => o.inclus), "déjà sorti du compte : jamais retiré deux fois");
+  assert.ok(dit(M(), "DEPENSE | nom=Courses | montant=300 | deja=40").mois.every((r) => r.etat === "pareil" || r.sorte === "pareil"));
+  assert.match(message(E(), M(), { parcours: "epargne", jour: le(27) }), /DEPENSE \| nom=Courses \| montant=400 \| deja=150/);
+});
+test("l’IA dit un autre compte pour une charge déjà notée : on le montre, et rien ne bouge sans un oui", () => {
+  monde("couple", "epargne"); const m = M(), [a, b] = m.comptes; m.charges = [{ id: "n", nom: "Netflix", montant: 1349, jour: 6, compte: a.id, etat: "avenir" }]; const nom = (c) => { const p = E().personnes.find((x) => x.id === c.personne); return `${c.nom} ${p?.nom || ""}`; };
+  const P = dit(m, `CHARGE | nom=Netflix | montant=13,49 | jour=6 | compte=${nom(b)}`), r = ligne(P, "Netflix"); assert.equal(r.etat, "change"); assert.match(r.dit.join(" "), /→/); assert.equal(r.pris ?? false, false); assert.equal(r.faire.champs.compte, b.id);
+  assert.equal(ligne(dit(m, `CHARGE | nom=Netflix | montant=13,49 | jour=6 | compte=${nom(a)}`), "Netflix").etat, "pareil"); assert.equal(ligne(dit(m, "CHARGE | nom=Netflix | montant=13,49 | jour=6"), "Netflix").etat, "pareil", "sans compte, rien à dire");
+});

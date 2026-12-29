@@ -10,6 +10,7 @@
 .piece-or > i::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1.500px rgb(201 131 18 / .35); }
 .piece-or:active > i { transform: scale(.9) translateY(2px); }
 .piece-or span { position: relative; z-index: 1; padding-bottom: 0; } .piece-or .pepite { width: 34px; height: 34px; }
+.onglets .cote button[data-dit]::before { content: ""; position: absolute; z-index: 1; top: 7px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: var(--rouge); border: 2px solid var(--fond); box-sizing: content-box; }
 .piece-or[data-dit] > i::before { content: ""; position: absolute; z-index: 1; right: -4px; top: -2px; width: 14px; height: 14px; border-radius: 50%; background: var(--rouge); border: 3px solid var(--fond); }
 body.bloque .piece-or > i { animation: none; }
 
@@ -83,8 +84,6 @@ body.bloque .piece-or > i { animation: none; }
 .sf-equipe .sf-avis { margin-top: 8px; padding: 9px 12px; border-radius: 14px; background: var(--creux); color: var(--encre); font-weight: 600; } .sf-equipe .dit .sf-avis { animation: sf-dire .32s both; animation-delay: calc(var(--n) * 90ms); } .sf-fin > .i { color: var(--or); }
 @keyframes sf-dire { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .sf-equipe .dit .sf-avis { animation: none; } }
-.idee.invite { border: 2.500px dashed var(--bleu-t); border-radius: 16px; background: var(--bleu-f); box-shadow: none; }
-@media (min-width: 900px) { .idee.invite .idee-pied { max-width: 460px; } }
 
 /* sans IA connectée : le guide. Deux grandes portes, des tuiles, puis des réponses à toucher */
 .pep.guide.vide .pep-scene { height: 150px; } .pep.guide.vide .aura .pepite { width: 116px; height: 116px; } .pep.guide.vide .aura::before, .pep.guide.vide .aura::after { width: 118px; height: 118px; } .g-ex.g-ex .pastille, .g-tuile .pastille { background: var(--creux); }

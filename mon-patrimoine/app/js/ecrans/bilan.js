@@ -1,10 +1,9 @@
 // « Mon bilan » : tout ce qu'on a, où on en est et les trois choses à faire, sur un seul écran. Aucun chiffre n'est calculé ici : ils viennent du mois et du patrimoine.
 import { E, maj, auj, avoir, bilanDe, optionsDe, compteNom, moisNom, moisReel, parcours, enDemo, copieAProposer } from "../etat.js";
-import { aVirer, depense, estPassee, jourReel, joursRestants, leJour, pagesDe, parJour, somme } from "../calculs/budget.js";
+import { aVirer, depense, estPassee, finDuMois, jourReel, joursRestants, leJour, pagesDe, parJour, PEU_DE_JOURS, somme } from "../calculs/budget.js";
 import { comptesDuJour } from "../calculs/possede.js";
-import { constats } from "../calculs/constats.js";
+import { constats } from "../calculs/constats.js"; import { totalDepuis } from "../calculs/performance.js";
 import { etatPoste } from "../calculs/alertes.js";
-import { duJour } from "../calculs/chemin.js";
 import { candidates, trois } from "../calculs/priorites.js";
 import { idees, ouvertes } from "../pepite/idees.js";
 import { pepite } from "../pepite.js";
@@ -14,13 +13,13 @@ import { pret, etatMois, budgetsDe } from "./mois.js";
 import { estOk } from "./etapes.js";
 import { aRanger } from "./mieux-ranger.js";
 import { depots } from "./importer.js";
-import { moi } from "./plus.js";
-import { lignes, vieuxPrix } from "./periodes.js";
+import { enLettres, lignes, quandPeriode, vieuxPrix } from "./periodes.js";
 import { gainDesPlacements } from "./patrimoine-vues.js";
+import { quandVirer } from "./comptes-mois.js"; import { reperer, hausses } from "../calculs/abonnements.js";
 
 const riche = () => parcours() === "patrimoine";
 /** Le mois dont parle le bilan : celui d'aujourd'hui, sinon le dernier connu. Jamais celui qu'on feuillette. */
-const leMois = () => { const r = moisReel(), K = Object.keys(E.mois).sort(); return E.mois[r] || E.mois[K.filter((k) => k < r).at(-1)] || E.mois[K[0]] || null; };
+export const leMois = () => { const r = moisReel(), K = Object.keys(E.mois).sort(); return E.mois[r] || E.mois[K.filter((k) => k < r).at(-1)] || E.mois[K[0]] || null; };
 
 // --- les chiffres -----------------------------------------------------------------------------------------------
 const TON = { vert: "circle-check", neutre: "chart-line", orange: "circle-alert", rouge: "triangle-alert" };
@@ -35,8 +34,8 @@ function partsDuMois(m, b) {
   return { comptes, rentre, charges, depenses: b.resteBudgets, cote };
 }
 function teteMois(m) {
-  const b = bilanDe(m), e = etatMois(m, b), P = partsDuMois(m, b), nom = moisNom(m.cle), v = b.finApres;
-  const ton = e.ciel === "orage" ? "rouge" : e.ciel === "nuage" ? "orange" : "vert", dit = e.fini ? "Ce mois est terminé" : v < 0 ? "Dans le rouge à la fin du mois" : ton === "vert" ? "Dans le vert" : e.mots;
+  const b = bilanDe(m), e = etatMois(m, b), P = partsDuMois(m, b), nom = moisNom(m.cle), v = e.fin, jamais = e.fini && !e.sur ? somme(m.revenus.filter((r) => !estPassee(r)), (r) => r.montant) : 0;
+  const ton = e.ciel === "orage" ? "rouge" : e.ciel === "nuage" ? "orange" : "vert", dit = e.fini ? (jamais ? `${eur(jamais)} pas encore confirmés : c’est arrivé ?` : e.sur ? "Ce mois est terminé" : "Ce mois est terminé, c’est une estimation") : v < 0 ? "Dans le rouge à la fin du mois" : ton === "vert" ? "Dans le vert" : e.mots;
   return `<div class="bl-tete"><small>Fin ${nom}, il t${e.fini ? (v < 0 ? "’aurait manqué" : "e serait resté") : v < 0 ? "e manquera" : "e restera"}</small><b class="tres-gros" data-k="grand" data-n="${Math.abs(v)}"></b>${mot(ton, dit)}</div>
   ${e.fini ? "" : grille([["bl-comptes", "Sur mes comptes", P.comptes, versMois], ["bl-rentre", "Encore à recevoir", P.rentre, versEtape("revenus"), "+"], ["bl-charges", "Charges à payer", 0 - P.charges, versEtape("charges")], ["bl-dep", "Dépenses prévues", 0 - P.depenses, versEtape("depenses")], ...(P.cote ? [["bl-cote", parcours() === "budget" ? "Mis à part" : "Mis de côté", -P.cote, versMois]] : [])])}`;
 }
@@ -53,7 +52,9 @@ function partsDuPatrimoine(s) {
 function tetePatrimoine(s) {
   const P = partsDuPatrimoine(s), sous = [...s.comptes, ...Object.values(s.duMois)].filter((c) => c.solde <= -100).length, G = gainDesPlacements(s), versPat = 'data-a="aller" data-v="patrimoine" data-racine="1"';
   const dit = s.net < 0 ? ["rouge", "Tes dettes dépassent tes biens"] : sous ? ["orange", sous > 1 ? `${sous} comptes à découvert` : "Un compte à découvert"] : G?.g ? [G.g > 0 ? "vert" : "neutre", `${G.titre} depuis l’achat : ${G.dit}`] : ["vert", s.dette ? "Tes biens dépassent tes dettes" : "Sans crédit ni dette"];
-  return `<div class="bl-tete"><small>Ce que je possède vraiment</small><b class="tres-gros" data-k="grand" data-n="${s.net}" data-rond></b>${mot(...dit)}</div>
+  // Ce que le total a fait en un mois : la question qu'on se pose en ouvrant cette page. Ce n'est pas un gain, on le dit.
+  const t = totalDepuis(E.histo, s, "1m"), evo = t?.g ? mot("neutre", `${eur(t.g, { signe: true, rond: Math.abs(t.g) >= 10000 })} ${t.complet ? quandPeriode("1m") : `depuis le ${enLettres(t.depuis)}`}, ajouts et dépenses compris`) : "";
+  return `<div class="bl-tete"><small>Ce que je possède vraiment</small><b class="tres-gros" data-k="grand" data-n="${s.net}" data-rond></b>${mot(...dit)}${evo}</div>
   ${grille([["bl-comptes", "Comptes courants", P.comptes, versMois], ["bl-places", "Épargne et placements", P.places, versPat], ...(P.biens ? [["bl-biens", "Immobilier et biens", P.biens, versPat]] : []), ["bl-dettes", "Crédits et dettes", 0 - P.dettes, versPat]])}`;
 }
 
@@ -61,15 +62,17 @@ function tetePatrimoine(s) {
 const tuile = (k, d, nom, v, ton, dit, plus = "") => `<button class="carte bl-tuile" data-k="${k}" ${d}><small>${nom}</small><b class="${ton === "rouge" ? "moins" : ""}">${v}</b>${plus}<span class="bl-dit ${ton}">${dit}</span></button>`;
 function tuiles(m, ok) {
   if (!m || !ok) return riche() || !m ? `<button class="carte bl-tuile large" data-k="bl-prep" ${versMois}><small>Mon mois</small><b>À préparer</b><span class="bl-dit">Tes étapes faites, ta fin de mois s’affiche ici</span></button>` : "";
-  const b = bilanDe(m), e = etatMois(m, b), x = b.depense, prevu = budgetsDe(m), j = joursRestants(m.cle), T = e.T, serre = !!T?.serre && T.parJour < parJour(b, m.cle), jour = Math.floor((serre ? T.parJour : parJour(b, m.cle)) / 100) * 100, trop = m.depenses.filter((d) => etatPoste(d).niveau === "trop").length;
-  const fin = tuile("bl-fin", versMois, `Fin ${moisNom(m.cle)}`, eur(b.finApres), b.finApres < 0 ? "rouge" : e.ciel === "soleil" ? "vert" : "orange", e.fini ? "Mois terminé" : b.finApres < 0 ? "Dans le rouge" : e.ciel === "soleil" ? "Dans le vert" : e.mots);
+  const b = bilanDe(m), e = etatMois(m, b), x = b.depense, prevu = budgetsDe(m), j = joursRestants(m.cle), T = e.T, serre = !!T?.serre && T.parJour < parJour(b, m.cle), tenir = serre ? T.jours : j, court = !e.fini && (tenir <= PEU_DE_JOURS || (serre && !T.revenu)), jour = court ? Math.floor(Math.max(0, serre ? T.reste : Math.min(b.resteBudgets, b.sansDepenser ?? b.resteBudgets)) / 100) * 100 : Math.floor((serre ? T.parJour : parJour(b, m.cle)) / 100) * 100, trop = m.depenses.filter((d) => etatPoste(d).niveau === "trop").length;
+  const fin = tuile("bl-fin", versMois, `Fin ${moisNom(m.cle)}`, eur(e.fin), e.fin < 0 ? "rouge" : e.ciel === "soleil" ? "vert" : "orange", e.fini ? "Mois terminé" : b.finApres < 0 ? "Dans le rouge" : e.ciel === "soleil" ? "Dans le vert" : e.mots);
   const dep = tuile("bl-depenses", versEtape("depenses"), "Dépensé ce mois", eur(x), trop ? "orange" : "vert", `${prevu ? `sur ${eur(prevu)} prévus` : "Rien n’était prévu"}${trop ? `, ${trop > 1 ? `${trop} postes débordent` : "un poste déborde"}` : ""}`, barre(prevu ? Math.min(100, (x / prevu) * 100) : 0, { cl: trop ? "orange" : "" }));
-  const reste = tuile("bl-jour", versMois, "Par jour", e.fini ? "–" : eur(jour, { rond: true }), jour ? "vert" : "orange", e.fini ? "Mois terminé" : jour ? (serre && T.revenu ? `jusqu’au ${leJour(T.au).slice(3)}, avant « ${h(T.revenu.nom)} »` : serre ? "en attendant tes revenus" : `pour tes dépenses, ${j > 1 ? `encore ${j} jours` : "aujourd’hui"}`) : serre ? (T.revenu ? `Plus de marge avant ${leJour(T.au)}` : "Plus de marge avant tes revenus") : !b.resteBudgets && b.finApres >= 0 ? (b.budgets ? "Tes budgets du mois sont utilisés" : "Aucune dépense prévue") : b.finApres < 0 ? `Il manque déjà ${eur(-b.finApres, { rond: true })}` : "Plus de marge ce mois-ci");
+  const reste = tuile("bl-jour", versMois, court || j <= 1 ? "Disponible" : "Par jour", e.fini ? "–" : eur(jour, { rond: true }), jour ? "vert" : "orange", e.fini ? "Mois terminé" : jour ? (serre && T.revenu ? `jusqu’au ${leJour(T.au).slice(3)}, avant « ${h(T.revenu.nom)} »` : serre ? "en attendant tes revenus" : `pour tes dépenses, ${j > 1 ? (court ? `d’ici le ${+finDuMois(m.cle).slice(8)}` : `encore ${j} jours`) : "aujourd’hui"}`) : serre ? (T.revenu ? `Plus de marge avant ${leJour(T.au)}` : "Plus de marge avant tes revenus") : !b.resteBudgets && b.finApres >= 0 ? (b.budgets ? "Tes budgets du mois sont utilisés" : "Aucune dépense prévue") : b.finApres < 0 ? `Il manque déjà ${eur(-b.finApres, { rond: true })}` : "Plus de marge ce mois-ci");
   const matelas = () => { const plein = b.finApres >= b.matelas; return tuile("bl-matelas", versEtape("matelas"), "Mon matelas", eur(b.matelas), plein ? "vert" : "orange", plein ? "Gardé jusqu’à la fin du mois" : b.finApres < 0 ? "Entamé en entier" : `Il en restera ${eur(b.finApres)}`); };
   return riche() ? fin + dep : dep + (parcours() === "epargne" && b.matelas ? matelas() : reste);
 }
 
 // --- les trois choses à faire --------------------------------------------------------------------------------------
+// Un avis sur ses placements (« Beaucoup de crypto ») n'est pas une chose à faire : il reste dans l'onglet Patrimoine, sous « À remarquer ».
+const A_FAIRE = new Set(["compte-double", "dettes-cheres"]);
 const joursDepuis = (d) => Math.round((Date.parse(auj()) - Date.parse(d)) / 864e5);
 export function aFaire(jour = new Date()) {
   const m = leMois(); if (!m || !E.parcours) return [];
@@ -77,9 +80,9 @@ export function aFaire(jour = new Date()) {
   const vieux = ok ? m.comptes.filter((c) => c.soldeLe && c.soldeLe < auj()).map((c) => ({ c, j: joursDepuis(c.soldeLe) })).filter((x) => x.j >= 7).sort((a, b) => b.j - a.j) : [];
   const vrai = (c) => jourReel(m.cle, c.jour), part = ok ? m.charges.filter((c) => !estPassee(c) && c.montant > 0 && c.jour && vrai(c) >= n && vrai(c) <= n + 3).sort((a, b) => vrai(a) - vrai(b) || b.montant - a.montant)[0] : null, compte = part && (m.comptes.find((c) => c.id === part.compte) || m.comptes[0]);
   const limite = ok ? m.depenses.map((d) => ({ d, ...etatPoste(d) })).filter((x) => x.niveau === "seuil" && depense(x.d) > 0).sort((a, b) => a.reste - b.reste)[0] : null;
-  const B = riche() && E.actifs.length ? lignes("biens", "tous") : [], mal = B.length ? constats(E, { jour: auj(), eur }).find((c) => c.ton === "alerte") : null, apprend = enDemo() ? null : duJour(moi(), auj());
+  const B = riche() && E.actifs.length ? lignes("biens", "tous") : [], mal = B.length ? constats(E, { jour: auj(), eur }).find((c) => A_FAIRE.has(c.regle)) : null;
   const V = ok && m.comptes.length > 1 ? aVirer(m, { options: optionsDe(m), b: bilanDe(m) }).liste[0] : null, qui = (c) => compteNom(c, m);
-  return trois(candidates({ eur, virement: V ? { montant: V.montant, de: qui(V.de), vers: qui(V.vers), tard: !!V.tard } : null, idees: L, soldes: vieux.length ? { jours: vieux[0].j, noms: vieux.map((x) => x.c.nom) } : null, charge: part ? { nom: part.nom, dans: vrai(part) - n, montant: part.montant, compte: compte?.nom || "ton compte" } : null, poste: limite ? { id: limite.d.id, nom: limite.d.nom, reste: limite.reste } : null, ranger: ok ? aRanger(m) : 0, sansPrix: B.filter((p) => p.inconnue).length, vieux: B.filter(vieuxPrix).length, constat: mal, copie: !enDemo() && copieAProposer(E, jour), lecon: apprend?.quoi === "lecon" ? apprend.lecon : null }));
+  return trois(candidates({ eur, virement: V ? { montant: V.montant, de: qui(V.de), vers: qui(V.vers), tard: !!V.tard, quand: quandVirer(m, V), regle: !!E.virements } : null, idees: L, soldes: vieux.length ? { jours: vieux[0].j, noms: vieux.map((x) => x.c.nom) } : null, charge: part ? { nom: part.nom, dans: vrai(part) - n, montant: part.montant, compte: compte?.nom || "ton compte" } : null, poste: limite ? { id: limite.d.id, nom: limite.d.nom, reste: limite.reste } : null, ranger: ok ? aRanger(m) : 0, sansPrix: B.filter((p) => p.inconnue).length, vieux: B.filter(vieuxPrix).length, constat: mal, hausse: ok ? hausses(reperer(E))[0] || null : null, copie: !enDemo() && copieAProposer(E, jour) }));
 }
 function liste(L) {
   if (!L.length) return `<div class="carte bl-rien">${pepite({ t: 56, humeur: "fete" })}<div><b>Tout est en ordre</b><p>Rien à faire pour l’instant. Reviens quand tu veux.</p></div></div>`;

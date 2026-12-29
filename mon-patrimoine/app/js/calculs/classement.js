@@ -1,7 +1,7 @@
 // Ranger un relevé : nettoyer les libellés, trouver la place de chaque opération, remplir le mois. Rien n'est envoyé.
 // Règle d'or : sans indice, « à vérifier ». Jamais de rangement au hasard, jamais une opération comptée deux fois.
 import { CATEGORIES, ENSEIGNES, MOTS, MCC, RUBRIQUES, SOCIETE, PRENOMS } from "../contenu/marchands.js";
-import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estRepris, virementsVus, avantBudget, jourReel, suivreLigne } from "./budget.js";
+import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estPassee, estRepris, virementsVus, avantBudget, jourReel, suivreLigne } from "./budget.js";
 import { jumelle } from "./semblables.js";
 import { ressemble } from "./rapprocher.js";
 
@@ -404,7 +404,7 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
     const d = o.poste && (depenses.find((x) => x.id === o.poste) || depenses.find((x) => plat(x.nom) === plat(o.poste))), sorti = d ? (d.ops || []).reduce((t, y) => t + y.montant, 0) - (ranger.get(d.id) || []).reduce((t, y) => t + y.montant, 0) : 0;
     if (d && sorti >= o.montant) { (ranger.get(d.id) ?? ranger.set(d.id, []).get(d.id)).push(o); ligneDe.set(o.id, d.id); } else aPart.push(o);
   }
-  const dansPoste = new Set(aPart.map((o) => o.id)), charges = lignes("charges", "charge", -1, nomCharge, { icone: "receipt", unefois: (o) => o.cat === "impots" && o.nature === "carte" });
+  const dansPoste = new Set(aPart.map((o) => o.id)), charges = lignes("charges", "charge", -1, nomCharge, { icone: "receipt", unefois: (o) => (o.cat === "impots" && o.nature === "carte") || (o.cat === "frais" && !/cotis|forfait|offre|abonn|tenue/.test(plat(o.libelle))) });
   // Une rentrée jamais expliquée est notée « Autre rentrée », pour ce mois seulement. Un virement qui semble venir d'un autre compte à soi n'en est pas une : comme pour la sortie, il ne compte pas.
   neuves.forEach((o) => { if (o.montant > 0 && (dansPoste.has(o.id) || (!o.sur && o.genre !== "virement-interne"))) o.remplace = { ...o, genre: "revenu", sur: true, cat: null, poste: dansPoste.has(o.id) ? "Remboursement" : "Autre rentrée" }; });
   const garde = neuves.map((o) => o.remplace || o); neuves.forEach((o) => { delete o.remplace; }); neuves.splice(0, neuves.length, ...garde);
@@ -428,8 +428,19 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
   return { ...mois, charges, revenus, depenses, versements, ...(releves ? { releves } : {}), ...(solde === null ? {} : { ...(mois.virementsFaits?.length ? { virementsFaits: virementsVus(mois, ou) } : {}), comptes: mois.comptes.map((c) => { if (c.id !== ou) return c; const { estimation, ...x } = c; return { ...x, solde, ...(date ? { soldeLe: date } : {}) }; }) }) };
 }
 
+// « Pas noté sur le moment » : le relevé dit enfin ce que c'était. La ligne fond d'autant, sinon la même dépense compterait deux fois.
+// trou : le jour du solde d'avant (ecrans/mois.js). Une charge ou un versement déjà compté avant ce relevé n'explique rien.
+function eclaircir(avant, apres, { ops, compte, paires = new Map() }) {
+  const seul = apres.comptes.length < 2, ici = (o, d) => seul || (o.compte ?? d.compte) === compte; if (!apres.depenses.some((d) => (d.ops || []).some((o) => o.trou && ici(o, d)))) return apres;
+  const passee = (o) => { const x = avant.charges.find((c) => c.id === o.poste); return !!x && estPassee(x); }, mis = (o) => (avant.versements || []).some((v) => v.montant === -o.montant && !v.sig);
+  const L = ops.filter((o) => o.montant < 0 && !o.deja && !paires.has(o.id) && !["virement-interne", "a-ignorer"].includes(o.genre) && !(o.genre === "charge" && passee(o)) && !(o.genre === "epargne" && mis(o))).map((o) => ({ date: o.date, reste: -o.montant }));
+  return { ...apres, depenses: apres.depenses.map((d) => ((d.ops || []).some((o) => o.trou && ici(o, d)) ? { ...d, ops: d.ops.flatMap((o) => {
+    if (!o.trou || !ici(o, d)) return [o]; let v = o.montant; for (const x of L) if (v > 0 && x.reste > 0 && x.date > o.trou && x.date <= o.date) { const t = Math.min(v, x.reste); v -= t; x.reste -= t; } return v > 0 ? [v === o.montant ? o : { ...o, montant: v }] : [];
+  }) } : d)) };
+}
+
 // --- remplir tout un mois -------------------------------------------------------------------------------------------
-const arrondi = (c) => Math.ceil(c / 500) * 500;
+const arrondi = (c) => Math.ceil(c / 500) * 500, COURANT = /course|aliment|supermarche|epicerie|carburant|essence|transport|train|restau|cantine|retrait|espece/;
 // Un mois qui n'existe pas encore prend les lignes du mois le plus proche avant lui, sinon après.
 /** Ce qu'un relevé apprend aux mois d'après, déjà préparés mais pas encore lancés : ses charges et ses revenus qui reviennent, et ses comptes. Un mois lancé ne bouge pas : la personne l'a réglé elle-même. Rend les mois touchés. */
 export function suivreReleve(tous, cle, avant, apres) {
@@ -451,7 +462,7 @@ export function remplir(mois, { releves, epargne = false, aujourdhui, refus = ne
   for (const r of releves) {
     const c = m.comptes.find((x) => x.id === r.compte), dernier = r.ops.filter((o) => o.date.startsWith(cle)).map((o) => o.date).sort().pop();
     const { solde, date, prend } = soldeSuivi(c, r), garde = r.solde !== null && !prend; // garde : le solde noté à la main, plus récent, reste
-    m = appliquerReleve(m, { ...r, solde, date, dansSolde: solde !== null || garde || !m.genere || !c || c.solde === null || !!(c.soldeLe && dernier && c.soldeLe >= dernier), epargne });
+    m = eclaircir(m, appliquerReleve(m, { ...r, solde, date, dansSolde: solde !== null || garde || !m.genere || !c || c.solde === null || !!(c.soldeLe && dernier && c.soldeLe >= dernier), epargne }), r);
   }
   const seul = m.comptes.length < 2, prevues = [], tout = releves.flatMap((r) => r.ops.map((o) => ({ ...o, compte: seul ? m.comptes[0]?.id : r.compte }))), avant = tout.filter((o) => o.date.slice(0, 7) < cle && o.sur), derniers = [...new Set(avant.map((o) => o.date.slice(0, 7)))].sort(), precedent = derniers.pop();
   const couvert = tout.length ? tout.map((o) => o.date).sort().pop() : null, dansMois = !!couvert && couvert >= `${cle}-01`;
@@ -482,13 +493,17 @@ export function remplir(mois, { releves, epargne = false, aujourdhui, refus = ne
     }
     return trouve ? total : null;
   };
+  // Le vétérinaire ou le coiffeur, vu une seule fois : c'est dépensé, ce n'est pas un budget de chaque mois. Le mois d'après repart de 0 €.
+  const uneFois = (d) => !d.fin && !COURANT.test(plat(d.nom)) && tout.filter((o) => o.montant < 0 && o.date.slice(0, 7) <= cle && ["depense", "retrait"].includes(o.genre) && idDe(o.sur || o.cat === "proches" ? o : { poste: null }) === d.id).length < 2;
+  const vuSeul = (d, s) => ({ ...budgetVu(d, s), leger: { a: s, de: { budget: 0 } } });
   m = { ...m, depenses: m.depenses.map(({ neuf: cree, ...d }) => {
     // Un poste à 0 € où un relevé range une dépense : « 16 € sur 16 € », pour ce mois seulement. Le mois suivant repart de 0 €.
     const nul = d.budget === 0 || (d.leger?.de?.budget === 0 && d.leger.a === d.budget), v = Math.max(0, depense(d));
-    if (nul && v && v !== d.budget && d.ops.every((o) => o.sig)) return { ...budgetVu(d, v), leger: { a: v, de: { budget: 0 } } };
+    if (nul && v && v !== d.budget && d.ops.every((o) => o.sig)) return vuSeul(d, v);
     if (plan.has(d.id)) return d; const s = Math.max(0, depense(d)), nb = (d.ops || []).filter((o) => o.sig).length;
-    if (fini || (planifie && cree)) { budgets.push({ id: d.id, budget: s, estime: false }); return budgetVu(d, s); }
+    if (fini || (planifie && cree)) { budgets.push({ id: d.id, budget: s, estime: false }); return s && uneFois(d) ? vuSeul(d, s) : budgetVu(d, s); }
     if (planifie || !couvert) return d;
+    if (s && nb && uneFois(d)) { budgets.push({ id: d.id, budget: s, estime: false }); return vuSeul(d, s); }
     const j = dansMois ? +couvert.slice(8) * (couvert.startsWith(cle)) || nbJours(cle) : 0, h = habitude(d); let b = null, estime = true;
     if (h !== null) b = Math.max(arrondi(h), Math.ceil(s / 100) * 100);
     else if (j >= 10) { const p = nb > 2 && j < nbJours(cle) - 1 ? arrondi((s / j) * nbJours(cle)) : s; estime = p !== s; b = Math.max(p, s); }

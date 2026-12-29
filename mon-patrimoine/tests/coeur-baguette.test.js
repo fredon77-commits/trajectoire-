@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { M, monde, sansIA } from "./pepite-aide.js";
-const { carteIA } = await import("../app/js/ecrans/baguette.js"), { existe } = await import("../app/js/icones.js");
+const { carteVite } = await import("../app/js/ecrans/vite.js"), { existe } = await import("../app/js/icones.js");
 globalThis.requestAnimationFrame ??= () => 0;
 
 test("chaque image demandée par un écran existe", () => {
@@ -12,6 +12,6 @@ test("chaque image demandée par un écran existe", () => {
   assert.deepEqual([...manque], []);
 });
 test("la carte de la baguette dit ce qu'elle fait : remplir le mois, le compléter, ou mettre le patrimoine à jour", () => {
-  monde("vide"); assert.match(carteIA(), /Remplir \p{L}+ avec mon IA/u); monde("simple"); M().genere = true; assert.match(carteIA(), /(?:Compléter|Préparer) \p{L}+ avec mon IA/u); monde("riche", "patrimoine"); assert.match(carteIA("patrimoine"), /Mettre à jour avec mon IA/); assert.match(carteIA("patrimoine"), /data-v="patrimoine"/);
+  monde("vide"); assert.match(carteVite(), /Remplir \p{L}+<\/b>[^]*Avec mon IA/u); monde("simple"); M().genere = true; assert.match(carteVite(), /(?:Compléter|Préparer) \p{L}+<\/b>[^]*Avec mon IA/u); monde("riche", "patrimoine"); assert.match(carteVite("patrimoine"), /Mettre à jour mon patrimoine/); assert.match(carteVite("patrimoine"), /data-v="patrimoine"/);
 });
-test("sans IA connectée, la baguette reste proposée : elle ne dépend pas de la connexion", () => { sansIA(); monde("simple"); assert.match(carteIA(), /data-a="baguette"/); });
+test("sans IA connectée, la baguette reste proposée : elle ne dépend pas de la connexion", () => { sansIA(); monde("simple"); assert.match(carteVite(), /data-a="baguette"/); });

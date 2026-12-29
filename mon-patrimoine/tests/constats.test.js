@@ -45,7 +45,7 @@ test("garantie des dépôts : par personne et par banque, Livret A, LDDS et LEP 
   const av = (v) => regle(tous(E({ classe: "assurance-vie", valeur: eu(v), cout: 1, plateforme: "Assureur A" })), "garantie-assurance"); assert.ok(av(60000)); assert.equal(av(50000), undefined);
 });
 test("crypto, dettes chères, une seule plateforme", () => {
-  assert.ok(regle(tous(E({ classe: "bitcoin", valeur: 1100 }, { classe: "etf", valeur: 8900 })), "crypto")); assert.equal(regle(tous(E({ classe: "bitcoin", valeur: 1000 }, { classe: "etf", valeur: 9000 })), "crypto"), undefined);
+  assert.ok(regle(tous(E({ classe: "bitcoin", valeur: 110000 }, { classe: "etf", valeur: 890000 })), "crypto")); assert.equal(regle(tous(E({ classe: "bitcoin", valeur: 100000 }, { classe: "etf", valeur: 900000 })), "crypto"), undefined); assert.equal(regle(tous(E({ classe: "bitcoin", valeur: 8000 }, { classe: "etf", valeur: 60000 })), "crypto"), undefined, "80 €, pas de quoi alerter");
   assert.match(regle(tous(E({ classe: "revolving", valeur: eu(900), taux: 21.5 })), "dettes-cheres").texte, /21,5\u00a0% par an/); assert.equal(regle(tous(E({ classe: "credit-conso", valeur: eu(900), taux: 2 })), "dettes-cheres"), undefined); assert.equal(regle(tous(E({ classe: "credit-immo", valeur: eu(900) })), "dettes-cheres"), undefined);
   const t = (p) => ["etf", "fonds", "obligations"].map((classe) => ({ classe, valeur: eu(12000), cout: 1, plateforme: p })); assert.ok(regle(tous(E(...t("Courtier A"))), "une-plateforme")); assert.equal(regle(tous(E(...t("Courtier A"), { classe: "etf", valeur: 1, plateforme: "Courtier B" })), "une-plateforme"), undefined);
 });
@@ -61,6 +61,6 @@ test("trois au plus, les plus utiles d'abord, jamais deux qui se contredisent", 
   const sage = constats(E({ classe: "livret-a", valeur: eu(22950) }, { classe: "lep", valeur: eu(10000) }), { jour: JOUR, depensesMois: eu(1000) }).map((x) => x.regle); assert.ok(sage.includes("livret-plafond"));
 });
 test("« C'est noté » range un conseil trois mois", () => {
-  const e = E({ classe: "bitcoin", valeur: 5000, cout: 1 }, { classe: "etf", valeur: 5000, cout: 1 }), voit = (jour) => constats(e, { jour }).some((x) => x.id === "crypto"); assert.ok(voit(JOUR)); noterConstat(e, "crypto", JOUR); assert.ok(!voit(JOUR)); assert.ok(!voit("2027-03-01")); assert.ok(voit("2027-03-25")); assert.ok(regle(tous(e), "crypto"));
+  const e = E({ classe: "bitcoin", valeur: 500000, cout: 1 }, { classe: "etf", valeur: 500000, cout: 1 }), voit = (jour) => constats(e, { jour }).some((x) => x.id === "crypto"); assert.ok(voit(JOUR)); noterConstat(e, "crypto", JOUR); assert.ok(!voit(JOUR)); assert.ok(!voit("2027-03-01")); assert.ok(voit("2027-03-25")); assert.ok(regle(tous(e), "crypto"));
 });
 test("les montants passent par la fonction donnée, pour le mode discret", () => { assert.match(regle(tous(E({ classe: "revolving", valeur: eu(900) }), { eur: () => "•••" }), "dettes-cheres").texte, /Il reste •••/); assert.deepEqual(tous(E()), []); });

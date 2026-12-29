@@ -44,13 +44,13 @@ test("21 : dans « Mon budget », le ton est prudent sans un mot d’épargne", 
 const pro = () => mois("2026-12", { matelas: 0, comptes: [{ id: "cc", personne: "p1", nom: "Perso", solde: 64020 }, { id: "pr", personne: "p1", nom: "Pro", solde: 485000 }], charges: [L("a", "Loyer", 82000, 5), L("b", "Électricité", 5900, 10), L("d", "Mutuelle", 3000, 13), L("e", "Crédit", 7400, 16)], depenses: [P("c", "Courses", 69000)] });
 const montants = (t) => [...t.matchAll(/([\d ]+(?:,\d\d)?) € de (?:« )?Pro/g)].map((x) => x[1].trim());
 test("22 : un seul montant de virement, le même en haut et en bas, et il suffit pour tout le mois", () => {
-  le(2026, 12, 3); poser("epargne", "2026-12", pro()); const x = alerte(), b = Etat.B(); assert.equal(b.parCompte[0].fin, 64020 - 98300 - 69000); assert.deepEqual(x.action, ["virer", { de: "pr", vers: "cc", m: 103300 }]);
+  le(2026, 12, 4); poser("epargne", "2026-12", pro()); const x = alerte(), b = Etat.B(); assert.equal(b.parCompte[0].fin, 64020 - 98300 - 69000); assert.deepEqual(x.action, ["virer", { de: "pr", vers: "cc", m: 103300 }]);
   assert.match(propres(x.texte), /« Perso » n’a pas assez pour ces 820 €\. Vire 1 033 € depuis « Pro » avec l’appli de ta banque : ça couvre aussi la suite du mois\./); assert.deepEqual(montants(ecran().replace(/.*Compte par compte/, "")), ["1 033"]);
-  faire("virer", { de: "pr", vers: "cc", m: "103300" }, el()); for (const j of [3, 8, 11, 14]) { le(2026, 12, j); for (const c of M().charges) if (c.jour < j) c.etat = "passe"; assert.equal(alerte(), undefined, `plus rien à virer le ${j}`); }
+  faire("virer", { de: "pr", vers: "cc", m: "103300" }, el()); for (const j of [4, 8, 11, 14]) { le(2026, 12, j); for (const c of M().charges) if (c.jour < j) c.etat = "passe"; assert.equal(alerte(), undefined, `plus rien à virer le ${j}`); }
 });
 test("22 : l’argent qui n’est pas encore là se vire plus tard, sans montant contradictoire", () => {
-  le(2026, 12, 3); const m = pro(); m.comptes[1].solde = 40000; m.revenus = [L("f", "Facture", 200000, 20, { compte: "pr" })]; poser("epargne", "2026-12", m); const x = alerte(), V = Bu.aVirer(M(), { b: Etat.B() }); assert.equal(V.trou, 18000); assert.equal(x.action[1].m, 40000, "tout ce que Pro peut donner aujourd’hui"); assert.match(propres(x.texte), /Vire 400 € depuis « Pro »/);
-  assert.deepEqual(V.liste.map((v) => [v.montant, !!v.tard]), [[40000, false], [63300, true]]); assert.match(ecran(), /400 € de Pro vers Perso C’est fait 633 € de Pro vers Perso, plus tard dans le mois/);
+  le(2026, 12, 4); const m = pro(); m.comptes[1].solde = 40000; m.revenus = [L("f", "Facture", 200000, 20, { compte: "pr" })]; poser("epargne", "2026-12", m); const x = alerte(), V = Bu.aVirer(M(), { b: Etat.B() }); assert.equal(V.trou, 18000); assert.equal(x.action[1].m, 40000, "tout ce que Pro peut donner aujourd’hui"); assert.match(propres(x.texte), /Vire 400 € depuis « Pro »/);
+  assert.deepEqual(V.liste.map((v) => [v.montant, !!v.tard]), [[40000, false], [63300, true]]); assert.match(ecran(), /400 € de Pro vers Perso C’est fait 633 € de Pro vers Perso Plus tard, quand « Facture » sera arrivé, le 20/);
 });
 
 // --- 23 et 25 -------------------------------------------------------------------------------------
@@ -81,10 +81,10 @@ test("24 : écrit à la main dans les revenus, il est reconnu à son nom ; des i
 });
 
 // --- 27 et 36 --------------------------------------------------------------------------------------
-test("27 et 36 : sans abonnement, l’import passe après les étapes, le dit, et se tait dans le rouge", () => {
-  le(2026, 12, 4); const vide = () => mois("2026-12", { genere: null, etapes: {}, matelas: null, comptes: [{ id: "cc", personne: "p1", nom: "C", solde: null }] }), rang = (t) => t.indexOf("Importer mes documents") - t.indexOf("Mes comptes");
-  for (const p of ["budget", "epargne"]) { poser(p, "2026-12", vide()); E().abo = { ...E().abo, actif: false, source: null }; const t = ecran(); assert.ok(t.includes("Mes comptes")); assert.ok(rang(t) > 0, `${p} : après les étapes`); assert.match(t, /Importer mes documents Abonnement :/); E().mois["2026-12"].comptes[0].solde = 10000; E().mois["2026-12"].charges = [L("l", "Loyer", 50000)]; assert.doesNotMatch(ecran(), /Importer mes documents/, "mois dans le rouge"); }
-  poser("patrimoine", "2026-12", vide()); assert.ok(rang(ecran()) < 0, "avec l’abonnement, toujours en premier"); assert.doesNotMatch(ecran(), /Abonnement :/);
+test("27 et 36 : sans abonnement, l’import est un petit lien, le dit, et se tait dans le rouge", () => {
+  le(2026, 12, 4); const vide = () => mois("2026-12", { genere: null, etapes: {}, matelas: null, comptes: [{ id: "cc", personne: "p1", nom: "C", solde: null }] }), rang = (t) => t.search(/importer un relevé|Mes documents/) - t.indexOf("Avec mon IA");
+  for (const p of ["budget", "epargne"]) { poser(p, "2026-12", vide()); E().abo = { ...E().abo, actif: false, source: null }; const t = ecran(); assert.ok(t.includes("Mes comptes")); assert.ok(rang(t) > 0, `${p} : la baguette d’abord`); assert.match(t, /Ou importer un relevé \(abonnement\)/); E().mois["2026-12"].comptes[0].solde = 10000; E().mois["2026-12"].charges = [L("l", "Loyer", 50000)]; assert.doesNotMatch(ecran(), /importer un relevé|abonnement\)/i, "mois dans le rouge"); }
+  poser("patrimoine", "2026-12", vide()); assert.match(ecran(), /Avec mon IA Mes documents/, "avec l’abonnement, les deux côte à côte"); assert.doesNotMatch(ecran(), /\(abonnement\)/);
 });
 test("27 et 36 : après l’achat, on arrive à l’import demandé", async () => {
   le(2026, 12, 4); poser("budget", "2026-12", mois("2026-12")); E().abo = { ...E().abo, actif: false, source: null }; faire("importer", {}); assert.equal(nav.page, "abonnement"); assert.match(net(abonnement()), /L’import des relevés en fait partie\. Il s’ouvrira juste après/);

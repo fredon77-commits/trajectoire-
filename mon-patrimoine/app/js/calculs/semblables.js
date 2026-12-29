@@ -22,9 +22,11 @@ const PAYE = /\b(?:salaires?|paies?|payes?|jobs?|interim|missions?|travail|emplo
 const CAF = /\bcaf\b/, DE_LA_CAF = /\b(?:apl|als|alf|rsa|aides? au logement|allocations? logement|allocations? familiales?|allocs?|prime d activite|caf)\b/, parCaf = (a, b) => (CAF.test(plat(a)) && DE_LA_CAF.test(plat(b))) || (CAF.test(plat(b)) && DE_LA_CAF.test(plat(a)));
 const famille = (nom) => { const r = reconnaitre(nom); return r?.exact && !r.vague && !r.faute ? { sorte: plat(r.sorte), parent: plat(r.parent || r.sorte) } : null; };
 
+// « Carburant scooter » et « Scooter essence » : chaque mot est ramené à son plus courant avant de comparer.
+const COURANTS = { carburant: "essence", gasoil: "essence", gazole: "essence", diesel: "essence", resto: "restaurant", voiture: "auto", vehicule: "auto", vetement: "habit", fringue: "habit", portable: "telephone", mobile: "telephone", appartement: "logement", maison: "logement" }, courant = (L) => [...new Set(L.map((m) => COURANTS[m] || m))].sort();
 export function semblable(a, b) {
   a = sigle(enFrancais(a)); b = sigle(enFrancais(b));
-  const A = mots(a), B = mots(b); if (!A.length || !B.length || autres(a, b)) return ""; if (A.length === B.length && A.every((m, i) => memeMot(m, B[i]))) return "meme";
+  const A = mots(a), B = mots(b); if (!A.length || !B.length || autres(a, b)) return ""; if (A.length === B.length && A.every((m, i) => memeMot(m, B[i]))) return "meme"; const A2 = courant(A), B2 = courant(B); if (A2.length > 1 && A2.length === B2.length && A2.every((m, i) => memeMot(m, B2[i]))) return "meme";
   if (parCaf(a, b) || enseigne(a, b) || enseigne(b, a)) return "proche"; const x = famille(a), y = famille(b); if (x && y) return x.sorte === y.sorte ? "meme" : x.parent === y.parent ? "proche" : ""; if (SEULS.has(rayon(a)) && rayon(a) === rayon(b)) return "proche";
   const [petit, grand] = A.length <= B.length ? [A, B] : [B, A]; return petit.every((m) => grand.some((n) => memeMot(m, n))) ? "proche" : "";
 }

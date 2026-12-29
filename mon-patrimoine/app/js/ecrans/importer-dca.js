@@ -1,5 +1,5 @@
 // L'aperçu d'un DCA lu dans des documents : écran de versements programmés, relevé, tableau. On voit ce qui est nouveau, ce qui change, ce qui est déjà pareil. Rien n'est écrit avant le dernier bouton.
-import { E, M, maj, photo, id, moisNom, noterPatrimoine } from "../etat.js";
+import { E, M, bilanDe, maj, photo, id, moisNom, noterPatrimoine } from "../etat.js";
 import { planRepris } from "../calculs/budget.js";
 import { comparer, distinguer, duProgramme, duReleve, duTableau, ecrire, remplacer, reunir } from "../calculs/dca.js";
 import { ENVELOPPES } from "../contenu/classes.js";
@@ -74,14 +74,19 @@ function apercuTout(avant, bas) {
 const bascule = () => `<div class="carte" data-k="dcai-bascule">${inter("dcai-tout", P.tout, "Tout remplacer par ce DCA", { aide: P.tout ? "Ce que tu avais noté avant s’en va. Tu peux revenir à la version précédente." : "Ce que tu avais noté avant s’en irait. Là, je le garde." })}</div>`;
 export function apercuDca(avant = "") {
   const n = choisies().length, a = depart()?.montant || 0, t = total(), trou = P.lignes.filter(manque).length, flou = P.lignes.some((x) => x.source === "flou"), rien = P.tout ? !n : !n && !P.retirer.size;
-  if (P.tout) return apercuTout(avant, `${RISQUE}<div class="collant">${bouton(trou ? (trou > 1 ? `Complète ${trou} lignes` : "Complète une ligne") : rien ? "Garde au moins un support" : "Remplacer tout mon DCA", "dcai-ok", { off: !!trou || rien, icone: trou || rien ? "circle-alert" : "wand-sparkles" })}</div>`);
+  if (P.tout) return apercuTout(avant, `${effetMois()}${RISQUE}<div class="collant">${bouton(trou ? (trou > 1 ? `Complète ${trou} lignes` : "Complète une ligne") : rien ? "Garde au moins un support" : "Remplacer tout mon DCA", "dcai-ok", { off: !!trou || rien, icone: trou || rien ? "circle-alert" : "wand-sparkles" })}</div>`);
   return `${avant}${parle(`J’ai lu ${pluriel(P.lignes.length, "versement")}. Regarde, corrige, puis valide. Je n’ai encore rien changé.`, { humeur: "clin" })}
   ${flou ? `<p class="aide alerte">${ico("triangle-alert", 16)} <span>Une image ne dit pas si ce sont des versements programmés. Vérifie que chaque montant est bien ce que tu verses.</span></p>` : ""}
   <div class="carte dcai-total"><span>Mon DCA par mois</span><b>${a && a !== t ? `${eur(a)} → ` : ""}${eur(t)}</b></div>
   ${utile() ? bascule() : ""}
   ${listes()}
   ${P.reste.length ? `<h2>Pas vus dans tes documents</h2><p class="doux">Ils sont dans ton DCA. Je les garde, sauf si tu les décoches.</p><div class="carte">${P.reste.map((l) => (l.fait ? `<div class="ligne-info"><span>${h(l.nom)}<small>Déjà versé ce mois-ci</small></span><b>${eur(l.montant)}</b></div>` : inter("dcai-garder", !P.retirer.has(l.id), h(l.nom), { d: { v: l.id }, aide: eur(l.montant) }))).join("")}</div>` : ""}
-  ${RISQUE}<div class="collant">${bouton(trou ? (trou > 1 ? `Complète ${trou} lignes` : "Complète une ligne") : rien ? "Coche au moins une ligne" : "Mettre mon DCA à jour", "dcai-ok", { off: !!trou || rien, icone: trou || rien ? "circle-alert" : "check" })}</div>`;
+  ${effetMois()}${RISQUE}<div class="collant">${bouton(trou ? (trou > 1 ? `Complète ${trou} lignes` : "Complète une ligne") : rien ? "Coche au moins une ligne" : "Mettre mon DCA à jour", "dcai-ok", { off: !!trou || rien, icone: trou || rien ? "circle-alert" : "check" })}</div>`;
+}
+// Le mois met tout de suite de côté l'argent de ce DCA : on le dit avant, avec la fin de mois. Le calcul se fait sur une copie, rien ne s'écrit.
+function effetMois() {
+  const m = M(); if (!m?.genere || !choisies().length) return ""; let n = 0; const e = structuredClone(E), k = e.mois[m.cle], base = structuredClone(depart()), o = { id: () => `essai${n++}` };
+  try { k.plan = P.tout ? remplacer(e, k, base, choisies(), { ...o, garder: garde().map((l) => l.id), verses: P.verses }) : ecrire(base, choisies(), { ...o, retirer: [...P.retirer], E: e }); const a = bilanDe(m).finApres, b = bilanDe(k).finApres; return a === b ? "" : `<p class="aide" data-k="dcai-effet">${ico("lock", 16)} <span>Ton mois ${b < a ? "met cet argent de côté" : "en met moins de côté"} : fin de mois ${eur(a)} → <b>${eur(b)}</b>. Tu peux le dégeler quand tu veux.</span></p>`; } catch { return ""; }
 }
 const L = (d) => P.lignes[+d.v];
 agir({

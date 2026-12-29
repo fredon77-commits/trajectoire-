@@ -1,5 +1,7 @@
 // Deux outils sans affichage : rendre inoffensif un fichier venu d'ailleurs, et annuler un geste sans perdre les suivants.
 
+import { devirer } from "./budget.js";
+
 // Seuls ces champs contiennent du texte libre. L'affichage les échappe toujours.
 const LIBRES = new Set(["nom", "note", "prenom", "plateforme", "pourquoi", "sujet", "titre", "texte", "pseudo", "sig", "phrase", "libelle"]);
 const CLE = /^[\w.:-]{1,64}$/, SUR = /[^\w.:+\- ]/g, INTERDITES = new Set(["__proto__", "constructor", "prototype"]);
@@ -37,17 +39,26 @@ function etatsDe(r, apres, actuel) {
 }
 // Remet ce que le geste (avant → apres) avait changé, en gardant tout ce qui a bougé depuis (actuel). Un chiffre que la personne a retapé ensuite est le sien : il reste.
 export function defaire(avant, apres, actuel) {
+  if (objet(actuel?.mois) && objet(apres?.mois) && objet(avant?.mois)) actuel = { ...actuel, mois: Object.fromEntries(Object.entries(actuel.mois).map(([k, m]) => [k, avant.mois[k] && apres.mois[k] ? sansVirements(avant.mois[k], apres.mois[k], m) : m])) };
+  return remettre(avant, apres, actuel);
+}
+// Un virement noté depuis a déplacé de l'argent entre deux soldes que le retour va changer : il est défait d'abord, sinon l'argent quitte un compte sans arriver sur l'autre.
+function sansVirements(avant, apres, m) {
+  const C = new Set((apres.comptes || []).filter((c) => { const a = (avant.comptes || []).find((x) => x.id === c.id); return !a || !egal(a.solde, c.solde); }).map((c) => c.id)), V = new Set((apres.virementsFaits || []).map((v) => v.id)); if (!C.size) return m;
+  return (m.virementsFaits || []).filter((v) => !V.has(v.id) && (C.has(v.de) || C.has(v.vers))).reduce((x, v) => devirer(x, v.id), m);
+}
+function remettre(avant, apres, actuel) {
   if (egal(avant, apres)) return actuel;
   if (objet(avant) && objet(apres) && objet(actuel)) {
     const garde = retouches(apres, actuel), fin = (x) => (liste(actuel.comptes) && liste(apres.comptes) ? etatsDe(x, apres, actuel) : x), r = { ...actuel };
     for (const k of new Set([...Object.keys(avant), ...Object.keys(apres)])) {
-      if (garde.has(k)) continue; if (!(k in avant)) { if (egal(actuel[k], apres[k])) delete r[k]; } else if (!(k in apres)) r[k] = k in actuel ? actuel[k] : avant[k]; else { const v = defaire(avant[k], apres[k], actuel[k]); if (v === undefined) delete r[k]; else r[k] = v; }
+      if (garde.has(k)) continue; if (!(k in avant)) { if (egal(actuel[k], apres[k])) delete r[k]; } else if (!(k in apres)) r[k] = k in actuel ? actuel[k] : avant[k]; else { const v = remettre(avant[k], apres[k], actuel[k]); if (v === undefined) delete r[k]; else r[k] = v; }
     }
     return fin(r);
   }
   if (liste(avant) && liste(apres) && liste(actuel)) {
     const A = new Map(avant.map((x) => [x.id, x])), P = new Map(apres.map((x) => [x.id, x]));
-    const r = actuel.filter((x) => A.has(x.id) || !P.has(x.id)).map((x) => (A.has(x.id) && P.has(x.id) ? defaire(A.get(x.id), P.get(x.id), x) : x));
+    const r = actuel.filter((x) => A.has(x.id) || !P.has(x.id)).map((x) => (A.has(x.id) && P.has(x.id) ? remettre(A.get(x.id), P.get(x.id), x) : x));
     avant.forEach((x, i) => {
       if (P.has(x.id) || r.some((y) => y.id === x.id)) return;
       let j = -1; for (let k = i - 1; k >= 0 && j < 0; k--) j = r.findIndex((y) => y.id === avant[k].id);

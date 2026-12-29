@@ -82,3 +82,8 @@ test("un document : la ligne absente du fichier reste, sauf si tu dis que le fic
   dansPea(); U.faire("imp-reconstruire", { d: "d1" }); dit = nu(Import.apercuLignes()); assert.match(dit, /Je la retire quand tu valides\./); assert.match(dit, /Retirer 1 ligne/); assert.equal(E().actifs.length, 3); const v = versions()[0]?.n || 0;
   U.faire("imp-lignes-ok", {}, {}); assert.deepEqual(E().actifs.map((a) => a.id), ["un", "deux"]); assert.ok(versions()[0].n > v); revenirA(versions()[0].n); assert.equal(E().actifs.length, 3, "et ça se défait");
 });
+test("une phrase dite à son IA : un budget divisé par deux ou plus attend un oui, un petit changement est déjà allumé", () => {
+  ouvrir("riche", "patrimoine"); const d = M().depenses[0]; d.budget = 45000; d.ops = [];
+  const dire = (n) => { recevoir(`MON CAP\nDEPENSE | nom=${d.nom} | montant=${n}\nFIN`, true); U.nav.page = "baguette"; return propres(baguette()).replace(/<svg.*?<\/svg>/gs, ""); }, choisi = (t) => /<button class="puce on"[^>]*>(?:<[^>]+>|\s)*([^<]+)/.exec(t.slice(t.indexOf("bag-q2")))?.[1].trim();
+  assert.match(choisi(dire(60)), /^Garder/); assert.match(choisi(dire(420)), /^Mettre/);
+});

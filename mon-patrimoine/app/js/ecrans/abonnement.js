@@ -37,7 +37,8 @@ const atouts = () => `<div class="carte atouts">${ATOUTS.map(([i, t, x, c]) => `
 const fermee = () => `<section class="page-abo"><div class="abo-haut">${pepite({ t: 72, humeur: "content", cl: "flotte" })}<h1>Tout mon patrimoine</h1><p>Ce parcours n’est pas encore ouvert. Tu peux déjà le visiter dans la démo.</p></div>${demo()}${atouts()}<div class="liens">${legal("conditions")}${legal("confidentialite")}</div></section>`;
 // La personne venait pour importer un relevé : une fois abonnée, on l'y emmène.
 const voulu = () => (nav.p.suite === "importer" ? { v: nav.p.quoi || "releve" } : null);
-const ouvrir = (veut) => { demarrer("patrimoine"); if (veut) faire("importer", veut); };
+// Abonné pour importer un relevé : la personne garde son parcours. Sinon, le parcours complet s’ouvre.
+const ouvrir = (veut) => { if (veut?.v === "releve" && ["budget", "epargne"].includes(E.parcours)) aller("mois", {}, { racine: true }); else demarrer("patrimoine"); if (veut) faire("importer", veut); };
 const annuel = () => E.abo.base === "annuel";
 /** Jours qui restent sur une année payée d'avance ; null au mois, qui se renouvelle tout seul. */
 export const joursRestants = (abo = E.abo) => (abo.actif && abo.base === "annuel" && abo.expire ? Math.ceil((Date.parse(abo.expire) - Date.now()) / 864e5) : null);

@@ -133,7 +133,7 @@ test("35, 63 : « depuis le début » et « en décembre » trouvent les dépens
 /* --- 8 : un mois terminé, une paye jamais arrivée --- */
 test("8 : le mois terminé dit ce qu'il resterait sans la paye jamais marquée, et comment la marquer", async () => {
   poser("2027-01-01T10:00:00", "budget", avant31()); const [r, ok, apres] = await suite(["il me reste combien ?", "Salaire est arrivé", "il me reste combien ?"]);
-  assert.match(r, /« Salaire », 385,60 €, n’est pas marqué arrivé : sans ça, il t’aurait manqué 41,10 €\. C’est tombé \? Dis-moi « Salaire est arrivé »/); assert.match(ok, /\[noté\] Salaire/); assert.doesNotMatch(apres, /n’est pas marqué/);
+  assert.match(r, /« Salaire », 385,60 €, n’est pas marqué arrivé : sans ça, il t’aurait manqué 101,10 €\. C’est tombé \? Dis-moi « Salaire est arrivé »/); assert.match(ok, /\[noté\] Salaire/); assert.doesNotMatch(apres, /n’est pas marqué/);
   const m = avant31(); m.revenus[0].etat = "passe"; poser("2027-01-01T10:00:00", "budget", m); await chacune(["il me reste combien ?", "combien il me restait en décembre"], /^(?!.*marqué arrivé)/);
 });
 

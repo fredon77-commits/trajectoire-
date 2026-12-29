@@ -1,16 +1,15 @@
-import { E, M, B, bilanDe, compteNom, maj, photo, id, premium, noterPatrimoine, auChangement, moisNom, moisReel } from "../etat.js";
-import { somme, planRepris, soldesDuJour } from "../calculs/budget.js";
+import { E, M, B, bilanDe, soldesDuJourDe, compteNom, maj, photo, id, premium, noterPatrimoine, auChangement, moisNom, moisReel } from "../etat.js";
+import { somme, estPassee, planRepris, soldesDuJour } from "../calculs/budget.js";
 import { ajuster, repartir, ecart, placeLigne, chargesEnDouble } from "../calculs/repartition.js";
 import { classeDe, classeDuNom, classeSupport, pocheDe, existant, destination, cocherLigne, payeurDe, mesurer } from "../calculs/patrimoine.js";
 import { ENVELOPPES } from "../contenu/classes.js";
 import { enveloppeDe, nomPf } from "../calculs/mouvements.js";
-import { h, ico, eur, pct, agir, faire, nav, bouton, aller, rendre, pluie, vibrer, montant, texte, lire, dire, secouer, ouvrir, fermer, feuille, champ, pluriel, segments, barre, inter } from "../ui.js";
+import { h, ico, eur, pct, agir, faire, nav, bouton, aller, rendre, pluie, vibrer, montant, texte, lire, dire, secouer, ouvrir, fermer, feuille, confirmer, champ, pluriel, segments, barre, inter } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { degelerDca, planGele, pasDe, verse as dejaVerse, vusAuReleve, dernierDca, historiqueDca } from "../calculs/dca.js";
 import { tuto, RISQUE } from "./dca-tuto.js";
 import { cleLieu, fermer as clore, lieux, ligneMienne, ouvrir as rouvrir, ranger } from "../calculs/lieux-dca.js";
-import { onglets } from "./frais.js";
-import { boutonIA } from "./avec-ia.js";
+import { onglets } from "./frais.js"; import { ressemble } from "../calculs/rapprocher.js";
 
 const SERIE = { livret: 1, euros: 2, monde: 3, or: 4, scpi: 6, oblig: 7, crypto: 8, emergents: 5, dette: 0 };
 export { SERIE };
@@ -25,7 +24,8 @@ const aElle = (p) => !!p && (p.valide || p.ecrit || p.lignes.length > 0);
 const planNeuf = (total, o = {}) => ({ montant: total, valide: false, pas: 0, rythme: "mois", ...o, lignes: [] });
 // Ce que le mois laisse à répartir : une indication, jamais écrite dans un plan déjà commencé. Un versement fait hors du plan est déjà parti.
 function dispo(m, b0) {
-  const b = b0.gelDca ? bilanDe(m, { sansDca: true }) : b0, x = b.voulu ?? b.epargne; // le DCA validé est gelé : ce que le mois laisse se compte sans lui if (!m.genere || !x) return 0;
+  const b = b0.gelDca ? bilanDe(m, { sansDca: true }) : b0, x = b.voulu ?? b.epargne; // le DCA validé est gelé : ce que le mois laisse se compte sans lui
+  if (!m.genere || !x) return 0;
   return Math.max(0, x - somme(m.versements.filter((v) => !v.ligne && !m.plan?.lignes.some((l) => l.id === v.id)), (v) => v.montant));
 }
 // Le plan part toujours d'une somme écrite par la personne. Dès qu'il y a une ligne ou un montant à elle, plus rien ne bouge sans elle.
@@ -39,6 +39,8 @@ export const temps = (p) => (!aElle(p) ? 0 : p.valide ? 2 : pasDe(p) === 0 ? 0 :
 export const depuis = (m) => (aElle(m.plan) ? m.plan : planRepris(E.mois, m.cle));
 /** Le montant affiché tant qu'il n'est pas validé : celui qu'on tape, sinon ce que le mois laisse, sinon celui du dernier DCA. */
 const voulu = (m, b, p) => S.libre ?? ((p?.ecrit && p.montant) || dispo(m, b) || p?.montant || null);
+// Ce que la personne verse d'habitude, quand le mois laisse plus : c'est le premier bouton, tout placer vient après.
+const habitude = (m, b, p) => { if (S.libre !== null || (p?.ecrit && p.montant) || !p) return null; const D = dernierDca(E.mois, m.cle, p.lignes, E.actifs); return D?.total > 0 && D.total < dispo(m, b) ? D : null; };
 const propose = (p, v) => (p && v ? repartir(p, v, contexte()) : p);
 /** L'onglet DCA. */
 export function plan() {
@@ -53,27 +55,32 @@ const passe = (m) => (m.cle >= moisReel() || E.mois[moisReel()] ? "" : `<div cla
 function tete(m, b, p, n) {
   const v = n ? p.montant : voulu(m, b, p), d = dispo(m, b), fait = n === 2 ? dejaVerse(p) : 0, N = p?.lignes.length || 0, F = n === 2 ? p.lignes.filter((l) => l.fait).length : 0, mot = (ton, i, t) => `<p class="bl-mot ${ton}">${ico(i, 18)}<span>${t}</span></p>`;
   const titre = n === 2 ? `DCA ${du(m.cle)}` : n ? "DCA validé" : S.libre !== null || (p?.ecrit && p.montant) ? "Mon DCA, à mon choix" : d ? "DCA que tu peux te permettre" : v ? "Comme la dernière fois" : `DCA ${du(m.cle)}`;
-  const dit = n === 2 ? (F === N ? mot("vert", "circle-check", m.cle < moisReel() ? `C’est fait pour ${moisNom(m.cle)}` : "C’est fait pour ce mois-ci") : mot("neutre", "check-check", `${N - F > 1 ? `${N - F} versements pas encore cochés` : "1 versement pas encore coché"}, ${eur(Math.max(0, p.montant - fait))} prévus`)) + (d > v && m.cle >= moisReel() ? maxi(d) : "") : n ? (d > v ? `${mot("neutre", "info", `Tu pourrais aller jusqu’à ${eur(d)}`)}${maxi(d)}` : ecart(p) ? mot("neutre", "check-check", "Il reste à le répartir") : mot("vert", "circle-check", "Le compte est bon, tu peux valider")) : mot("neutre", "calendar-days", laisse(m, b));
+  const dit = n === 2 ? (F === N ? mot("vert", "circle-check", m.cle < moisReel() ? `C’est fait pour ${moisNom(m.cle)}` : "C’est fait pour ce mois-ci") : mot("neutre", "check-check", `${N - F > 1 ? `${N - F} versements pas encore cochés` : "1 versement pas encore coché"}, ${eur(Math.max(0, p.montant - fait))} ${m.cle < moisReel() ? "pas versés" : "prévus"}`)) : n ? (d > v ? `${mot("neutre", "info", `Tu pourrais aller jusqu’à ${eur(d)}`)}${maxi(d)}` : ecart(p) ? mot("neutre", "check-check", "Il reste à le répartir") : mot("vert", "circle-check", "Le compte est bon, tu peux valider")) : mot("neutre", "calendar-days", laisse(m, b));
   return `<div class="bande dca-tete">${onglets("dca")}<div class="bl-tete"><small>${titre}</small><b class="tres-gros">${n === 2 ? `${eur(fait)}<em> placés sur ${eur(p.montant)}</em>` : v ? eur(v) : "À toi de jouer"}</b>${dit}${planGele(p) && m.cle >= moisReel() ? `<button class="btn creux dca-degel" data-a="dca-degeler">${ico("lock-open", 18)}<span>Dégeler le montant</span></button>` : ""}</div>${n === 2 ? barre(p.montant ? (fait / p.montant) * 100 : 0, { cl: "vert" }) : ""}${n && N ? "" : `<div class="dca-imps">${remplir("dca-imp")}</div>`}</div>`;
 }
 const maxi = (d) => `<button class="puce dca-max" data-a="dca-max" data-v="${d}">${ico("arrow-up", 16)} Passer à ${eur(d)}</button>`;
 // La baguette de cette page : tout le DCA d'un coup, chaque portefeuille et chaque support. Elle compare, elle montre, et la personne dit oui.
 const baguetteDca = () => `<button class="carte bag-carte" data-k="bag-dca" data-a="ia-prompt" data-v="dca"><span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 26)}</span><span><b>Baguette DCA</b><small>Tout mon DCA d’un coup avec mon IA : chaque portefeuille, chaque support. Tu vois le résumé, puis tu valides.</small></span>${ico("chevron-right", 20)}</button>`;
-// Remplir son DCA sans rien taper : un document, ou la réponse de son IA. En haut tant que rien n'est réparti, sous le tableau ensuite.
-const remplir = (cl) => `<button class="${cl}" data-a="importer" data-v="dca">${ico("file-up", 20)}<span>Importer mon DCA</span></button>${boutonIA("dca", cl)}`, remplirBas = () => `<div class="duo dca-bas">${remplir("btn creux")}</div>`;
+// Remplir son DCA depuis un document : en haut tant que rien n'est réparti, sous le tableau ensuite. Avec son IA, c'est la Baguette DCA, sur la même page.
+const remplir = (cl) => `<button class="${cl}" data-a="importer" data-v="dca">${ico("file-up", 20)}<span>Importer mon DCA</span></button>`, remplirBas = () => `<div class="dca-bas">${remplir("btn creux")}</div>`;
 const laisse = (m, b) => (!m.genere ? "Ton mois n’est pas encore généré. Écris le montant de ton choix." : dispo(m, b) ? "Calculé avec ton mois, ton matelas gardé. Rien ne t’oblige à tout placer." : b.epargne ? "Ton épargne du mois est déjà mise de côté." : m.matelas === null ? "Tu n’as pas encore choisi ton matelas." : "Ton reste de fin de mois ne dépasse pas ton matelas.");
 
 // --- 1. le montant ---------------------------------------------------------------------------------------------------
 function combien(m, b, p) {
-  const v = voulu(m, b, p), d = dispo(m, b), q = propose(p, v), D = p && dernierDca(E.mois, m.cle, p.lignes, E.actifs), avant = D?.total || 0;
-  return `<div class="dca-choix">${bouton(v ? `Valider ${eur(v)} et répartir` : "Écris un montant", "plan-libre", { off: !v, icone: v ? "arrow-right" : "circle-alert", cl: "soleil" })}
+  const H = habitude(m, b, p), v = H?.total || voulu(m, b, p), d = dispo(m, b), q = propose(p, v), D = p && dernierDca(E.mois, m.cle, p.lignes, E.actifs), avant = D?.total || 0;
+  return `<div class="dca-choix">${H ? `${bouton(`Comme en ${moisNom(H.cle)}, ${eur(H.total)}`, "plan-libre", { icone: "arrow-right", cl: "soleil", d: { v: H.total } })}${bouton(`Aller jusqu’à ${eur(d)}`, "plan-libre", { cl: "creux", d: { v: d } })}` : bouton(v ? `Valider ${eur(v)} et répartir` : "Écris un montant", "plan-libre", { off: !v, icone: v ? "arrow-right" : "circle-alert", cl: "soleil" })}
   <label class="ep-libre" data-k="dca-libre"><span>Un autre montant</span>${montant("plan-libre-montant", S.libre ?? ((p?.ecrit && p.montant) || null), { ph: d ? String(Math.round(d / 100)) : avant ? String(Math.round(avant / 100)) : "0", nom: "Le montant de mon choix" })}</label>
-  ${(avant && avant !== v) || (d && d !== v) ? `<div class="puces centre">${d && d !== v ? `<button class="puce" data-a="dca-comme" data-v="${d}">Le maximum, ${eur(d)}</button>` : ""}${avant && avant !== v ? `<button class="puce" data-a="dca-comme" data-v="${avant}">Comme en ${moisNom(D.cle)}, ${eur(avant)}</button>` : ""}</div>` : ""}${prudence(m, b, v)}</div>
+  ${!H && ((avant && avant !== v) || (d && d !== v)) ? `<div class="puces centre">${d && d !== v ? `<button class="puce" data-a="dca-comme" data-v="${d}">Le maximum, ${eur(d)}</button>` : ""}${avant && avant !== v ? `<button class="puce" data-a="dca-comme" data-v="${avant}">Comme en ${moisNom(D.cle)}, ${eur(avant)}</button>` : ""}</div>` : ""}${prudence(m, b, v)}</div>
   ${q?.lignes.length ? `<div class="titre-bloc" data-k="dca-t"><h2>Répartition du DCA</h2></div><p class="doux dca-dit">${D ? `Ce que ça donne avec tes proportions ${du(D.cle)}. Tu pourras tout changer après avoir validé ton montant.` : "Valide d’abord ton montant, puis change ce que tu veux."}</p>${tableau(q, D, m, 0)}` : `<p class="doux dca-dit">Juste après, tu choisis où va cet argent, support par support.</p>`}`;
+}
+// L'argent d'une paye pas encore arrivée ne se place pas aujourd'hui : on dit ce qui peut partir maintenant, et quand le reste sera là.
+function avantPaye(m, b, v) {
+  const x = b.gelDca ? bilanDe(m, { sansDca: true }) : b, la = Math.max(0, x.maintenant || 0); if (!m.genere || !x.paye || !(v > la)) return "";
+  const paye = `« ${h(x.paye.nom)} »${x.paye.jour ? `, le ${x.paye.jour === 1 ? "1er" : x.paye.jour}` : ""}`; return `<p class="aide" data-k="dca-paye">${ico("calendar-days", 16)} <span>${la >= 1000 ? `Aujourd’hui, ${eur(la)} peuvent partir. Le reste après ${paye}.` : `Place-les après ${paye} : avant, ton compte serait trop juste.`}</span></p>`;
 }
 function prudence(m, b, v) {
   const d = dispo(m, b), enTout = b.finApres + b.dejaPlace + (b.gelReste || 0); if (!m.genere || !v) return "";
-  return v > Math.max(0, enTout) ? `<div class="carte constat conseil-rouge">${ico("triangle-alert", 22)}<div><b>Tu n’as pas cette somme sur tes comptes</b><p>À la fin du mois, il te restera ${eur(Math.max(0, enTout), { rond: true })} en tout. Garde ce montant seulement si tu as déjà cet argent ailleurs, sans emprunter.</p></div></div>` : b.epargne && v > d ? `<p class="aide alerte">${ico("triangle-alert", 16)} C’est ${eur(v - d)} de plus que ce que tu peux mettre de côté ce mois-ci : ton matelas sera entamé.</p>` : "";
+  return v > Math.max(0, enTout) ? `<div class="carte constat conseil-rouge">${ico("triangle-alert", 22)}<div><b>Tu n’as pas cette somme sur tes comptes</b><p>À la fin du mois, il te restera ${eur(Math.max(0, enTout), { rond: true })} en tout. Garde ce montant seulement si tu as déjà cet argent ailleurs, sans emprunter.</p></div></div>` : b.epargne && v > d ? `<p class="aide alerte">${ico("triangle-alert", 16)} C’est ${eur(v - d)} de plus que ce que tu peux mettre de côté ce mois-ci : ton matelas sera entamé.</p>` : avantPaye(m, b, v);
 }
 
 // --- 2. la répartition : un portefeuille par ligne, le dernier DCA à côté de celui-ci -----------------------------------
@@ -88,7 +95,7 @@ export const vieux = (D, x) => (D ? `<span class="dca-v"><i class="lecteur">En $
 export const case_ = (on, a, v, nom) => (a ? `<button class="dca-case" data-a="${a}" data-v="${h(v)}" role="checkbox" aria-checked="${on}" aria-label="${h(nom)}, versé"><i class="${on ? "ok" : ""}">${on ? ico("check", 20) : ""}</i></button>` : `<span class="dca-case" aria-hidden="true"><i class="${on ? "ok" : ""}">${on ? ico("check", 20) : ""}</i></span>`);
 // Ce qui change par rapport au dernier mois : « + 10 € », « inchangé », « nouveau ».
 const change = (l, D) => { if (!D) return ""; const a = D.de.get(l.id) || 0, d = l.montant - a; return !a ? "nouveau" : !d ? "inchangé" : `${d > 0 ? "+" : "−"} ${eur(Math.abs(d))}`; };
-export const etatDe = (l, D, n) => (l.fait ? (n === 2 ? "Fait" : "Déjà versé, donc verrouillé") : n === 2 ? `À faire${change(l, D) ? `, ${change(l, D)}` : ""}` : !l.montant ? "Aucun versement ce mois-ci" : l.toujours ? "Toujours ce montant" : l.fixe ? "Fixé par toi" : D ? (D.de.get(l.id) ? "D’après tes proportions" : "Nouveau") : "");
+export const etatDe = (l, D, n) => (l.fait ? (n === 2 ? "Fait" : "Déjà versé, donc verrouillé") : n === 2 ? `À faire${change(l, D) ? `, ${change(l, D)}` : ""}` : !l.montant ? "Aucun versement ce mois-ci" : l.toujours || l.fixe ? "Montant fixe" : D ? (D.de.get(l.id) ? "Suit ton total" : "Nouveau") : "");
 const noms = (L) => { const N = L.map(nomLigne); return N.length > 3 ? `${N.slice(0, 2).join(", ")} et ${N.length - 2} autres` : `${N.slice(0, -1).join(", ")} et ${N.at(-1)}`; };
 const bas = (t) => t[0].toLowerCase() + t.slice(1);
 function tableau(p, D, m, n) {
@@ -157,7 +164,7 @@ function checklist(m, b, p) {
   return `${fini ? `<div class="carte avance ok">${pepite({ t: 74, humeur: "fete" })}<div><b>${reste ? `Tout est coché. ${eur(reste)} prévus n’ont pas été versés.` : m.cle < moisReel() ? `C’est fait pour ${moisNom(m.cle)}` : "C’est fait pour ce mois-ci"}</b><small>Le mois prochain, tu retrouveras ce DCA à côté du nouveau montant.</small></div></div>` : ""}${vusCarte(m)}${doubles(m)}
   <div class="titre-bloc" data-k="dca-t"><h2>Check-list du DCA</h2><span>${faits.length} sur ${pluriel(p.lignes.length, "fait")}</span></div>
   ${fini ? "" : `<p class="doux dca-dit">Fais le versement chez ta banque ou ton courtier, puis coche : <b class="t-rouge">rouge, à faire</b>, <b class="t-vert">vert, c’est fait</b>.</p>`}
-  ${haut ? `<p class="aide alerte">${ico("triangle-alert", 16)} ${d ? `Ce mois-ci te laisse ${eur(d)}, ton DCA en demande ${eur(p.montant)}.` : "Ce mois-ci ne dégage pas de quoi suivre ce DCA sans entamer ton matelas."}</p>` : ""}
+  ${haut ? `<p class="aide alerte">${ico("triangle-alert", 16)} ${d ? `Ce mois-ci te laisse ${eur(d)}, ton DCA en demande ${eur(p.montant)}.` : "Ce mois-ci ne dégage pas de quoi suivre ce DCA sans entamer ton matelas."}</p>` : fini ? "" : avantPaye(m, b, reste)}
   ${tableau(p, D, m, 2)}${D?.partis.length ? `<p class="aide">${ico("info", 16)} ${D.partis.length > 1 ? "Des supports ne reçoivent plus rien" : `« ${h(D.partis[0].nom)} » ne reçoit plus rien`}. Si le versement est programmé chez ton courtier, pense à l’arrêter.</p>` : ""}
   ${p.lignes.length - faits.length > 1 ? bouton("Tout cocher", "dca-tout", { icone: "check-check" }) : ""}
   ${bouton("Modifier la répartition", "plan-modifier", { cl: "creux", icone: "pencil" })}${remplirBas()}
@@ -182,7 +189,7 @@ function ficheCible() {
 function fichePayeur() {
   const l = L(F.v), m = M(); if (!l) return ""; const S = soldesDuJour(m, { personnes: E.personnes, partage: E.reglages.partage });
   return feuille("De quel compte part l’argent ?", `<p class="doux">${eur(l.montant)} pour « ${h(nomLigne(l))} ». Je m’en souviendrai la prochaine fois. Pour changer, décoche le versement et recoche-le.</p>
-  <div class="reponses">${m.comptes.map((c) => `<button class="reponse cible" data-k="${h(c.id)}" data-a="payeur" data-v="${h(c.id)}"><span>${h(c.nom)}${prenom(c.personne) ? `<small>${h(prenom(c.personne))}</small>` : ""}</span>${Number.isFinite(S[c.id]) ? `<b>${eur(S[c.id])}</b>` : ""}</button>`).join("")}</div>`);
+  <div class="reponses">${m.comptes.map((c) => `<button class="reponse cible" data-k="${h(c.id)}" data-a="payeur" data-v="${h(c.id)}"><span>${h(c.nom)}${prenom(c.personne) ? `<small>${h(prenom(c.personne))}</small>` : ""}</span>${Number.isFinite(c.solde) ? `<b>${eur(S[c.id])}</b>` : "<small>solde à renseigner</small>"}</button>`).join("")}</div>`);
 }
 
 // Le même plan, en résumé sur la page du mois.
@@ -223,6 +230,7 @@ const fichePlein = () => { const l = L(F.v), r = F.plein; return !l || !r ? "" :
 function cocher(l, cible, o = {}) {
   F.compte = o.compte ?? null; let r; const releve = l.fait ? [] : vusDe(l).map((v) => v.id); maj(() => { r = cocherLigne(E, M(), l, { cible, id, eur, releve, ...o }); if (r.ok) noterPatrimoine(); }); if (!r.ok) { Object.assign(F, { v: l.id, plein: r, cible }); vibrer(); return ouvrir("plein", fichePlein); } vibrer(l.fait ? [12, 30, 20] : 8);
   if (l.fait) pluie(M().plan.lignes.every((x) => x.fait) ? 40 : 9, document.querySelector(`.dca-case[data-v="${l.id}"]`));
+  const suite = l.fait && F.tout ? M().plan.lignes.filter((x) => !x.fait) : []; if (suite.length) coches(suite, true); else F.tout = false;
 }
 // Un achat de ce mois-ci déjà noté sur cette ligne, à la main ou par une IA, et pas par ce plan : c'est peut-être ce versement.
 function achatNote(l, cible) {
@@ -237,11 +245,19 @@ function ficheDeja() {
 }
 const payer = (l, cible) => { if (achatNote(l, cible)) { Object.assign(F, { v: l.id, cible }); return ouvrir("dca-deja", ficheDeja); } suitePayer(l, cible); };
 const suitePayer = (l, cible) => { if (somme(vusDe(l), (v) => v.montant) < l.montant && payeurDe(E, M(), l, cible).demander) { Object.assign(F, { v: l.id, cible }); return ouvrir("payeur", fichePayeur); } cocher(l, cible); };
-// Plusieurs lignes d'un coup. Celle qui demande une réponse (quel compte, quel crédit, un plafond) s'ouvre ensuite, seule.
+// Un support que rien ne rapproche d'une ligne déjà là : sa ligne se crée, sans question. Un nom voisin, un livret ou un crédit : la personne dit laquelle.
+const aCreer = (l, x) => x.demander && l.poche !== "dette" && !x.conseil && !x.choix.some((a) => ressemble(a.nom, l.nom));
+// Plusieurs lignes d'un coup. Celle qui demande une réponse (quel compte, quel crédit, un plafond) s'ouvre ensuite, puis les autres se cochent toutes seules.
 function coches(T, demande = false) {
-  const r = photo(); let n = 0, reste = null;
-  maj(() => { for (const l of T) { const x = destination(l, E.actifs, E.cibles), releve = vusDe(l); if (x.demander || achatNote(l, x.cible) || (demande && somme(releve, (v) => v.montant) < l.montant && payeurDe(E, M(), l, x.cible ?? null).demander)) { reste ??= l; continue; } if (cocherLigne(E, M(), l, { cible: x.cible ?? null, id, eur, releve: releve.map((v) => v.id) }).ok) n++; else reste ??= l; } if (n) noterPatrimoine(); });
-  vibrer(n ? [12, 30, 20] : 8); if (n) { if (M().plan.lignes.every((x) => x.fait)) pluie(40); dire(pluriel(n, "versement coché", "versements cochés"), { annuler: r }); } if (reste) faire("plan-cocher", { v: reste.id });
+  const r = photo(); let n = 0, reste = null; F.tout = demande;
+  maj(() => { for (const l of T) { const x = destination(l, E.actifs, E.cibles), releve = vusDe(l); if ((x.demander && !(demande && aCreer(l, x))) || achatNote(l, x.cible) || (demande && somme(releve, (v) => v.montant) < l.montant && payeurDe(E, M(), l, x.cible ?? null).demander)) { reste ??= l; continue; } if (cocherLigne(E, M(), l, { cible: x.cible ?? null, id, eur, releve: releve.map((v) => v.id) }).ok) n++; else reste ??= l; } if (n) noterPatrimoine(); });
+  vibrer(n ? [12, 30, 20] : 8); if (n) { if (M().plan.lignes.every((x) => x.fait)) pluie(40); dire(pluriel(n, "versement coché", "versements cochés"), { annuler: r }); } if (reste) faire("plan-cocher", { v: reste.id, suite: 1 }); else F.tout = false;
+}
+// Cocher, c'est dire « l'argent est parti ». Si les comptes n'ont pas encore cette somme, on demande avant de les mettre à découvert.
+function tropTot(T) {
+  const m = M(), t = somme(T, (l) => Math.max(0, l.montant - somme(vusDe(l), (v) => v.montant))); if (m.cle !== moisReel() || !m.comptes.length || !m.comptes.every((c) => Number.isFinite(c.solde))) return null;
+  const la = somme(Object.values(soldesDuJourDe(m)), (x) => x), venir = m.revenus.filter((r) => !estPassee(r) && r.montant > 0)[0]; if (la < 0 || la >= t) return null;
+  return { titre: "Tout est déjà parti ?", texte: `Il y a ${eur(la)} sur tes comptes, et ces versements font ${eur(t)}. ${venir ? `Tu attends encore « ${venir.nom} ». ` : ""}Coche seulement ce qui est vraiment viré.`, oui: "Oui, tout est viré", non: "Pas encore", ton: "plein" };
 }
 const haut = () => globalThis.scrollTo?.({ top: 0, behavior: "instant" });
 // Un support ajouté prend ce qui manque encore. Ce montant-là n'est pas le choix de la personne : « Ajuster » peut le changer.
@@ -254,7 +270,7 @@ agir({
   "vers-plan": () => { if (!premium()) return aller("abonnement"); S.tuto = false; if (nav.page !== "dca") aller("dca"); },
   "plan-libre-montant": (d, el) => { const v = lu(el); if (!Number.isNaN(v)) { S.libre = v; rendre(); } },
   "dca-comme": (d) => { S.libre = +d.v; vibrer(6); rendre(); },
-  "plan-libre": (d, el) => { const m = M(), p = depuis(m), v = voulu(m, B(), p); if (!v) return secouer(el); maj(() => { m.plan = { ...(p ? repartir(p, v, contexte()) : planNeuf(v)), montant: v, ecrit: true, valide: false, pas: 2 }; seule(m.plan); }); S.libre = null; vibrer(8); haut(); },
+  "plan-libre": (d, el) => { const m = M(), p = depuis(m), v = +d?.v || voulu(m, B(), p); if (!v) return secouer(el); maj(() => { m.plan = { ...(p ? repartir(p, v, contexte()) : planNeuf(v)), montant: v, ecrit: true, valide: false, pas: 2 }; seule(m.plan); }); S.libre = null; vibrer(8); haut(); },
   "dca-changer": () => { maj(() => { E.mois[E.courant] = degelerDca(M()); }); S.libre = null; vibrer(6); haut(); },
   // Le montant redevient libre. La répartition et ce qui est coché restent écrits : on les retrouve en validant.
   "dca-degeler": () => { const r = photo(); maj(() => { E.mois[E.courant] = degelerDca(M()); }); S.libre = null; vibrer(8); haut(); dire("Montant dégelé, ta répartition est gardée", { annuler: r }); },
@@ -267,7 +283,7 @@ agir({
   "dca-retirer": (d) => { const r = photo(), p = M().plan, l = L(d.v); if (!l || l.fait) return; const g = sesLieux(p).find((x) => x.lignes.includes(l))?.cle; maj(() => { p.perso = true; p.lignes = p.lignes.filter((x) => x !== l); }); fermer("dca-ligne"); if (!sesLieux(M().plan).some((x) => x.cle === g)) fermer("dca-pf"); vibrer(); dire(`« ${l.nom} » n’est plus dans ton DCA`, { annuler: r }); },
   // Une ligne du mois dernier, revenue avec le montant qu'elle avait.
   "dca-remettre": (d) => { const m = M(), p = m.plan, x = dernierDca(E.mois, m.cle, p.lignes, E.actifs)?.partis.find((l) => l.id === d.v); if (!x) return; const { fait, cree, pris, avant, apres, parts, actif, inclus, voulu: _, base, fixe, ...l } = x; maj(() => { p.perso = true; p.lignes.push({ ...l, id: `${String(l.id).replace(/-\d{4}-\d\d$/, "")}-${m.cle}`, fait: false, actif: null }); }); vibrer(8); },
-  "dca-vus": () => coches(M().plan.lignes.filter((l) => !l.fait && vusDe(l).length)), "dca-tout": () => coches(M().plan.lignes.filter((l) => !l.fait), true),
+  "dca-vus": () => coches(M().plan.lignes.filter((l) => !l.fait && vusDe(l).length)), "dca-tout": () => { const T = M().plan.lignes.filter((l) => !l.fait), x = tropTot(T); if (x) confirmer(x, () => coches(T, true)); else coches(T, true); },
   "double-plan": (d) => { const m = M(), c = m.charges.find((x) => x.id === d.v), r = photo(); if (!c) return; maj(() => { m.charges = m.charges.filter((x) => x !== c); if (c.etat === "inclus") for (const i of d.l.split(",")) { const l = L(i); if (l) l.inclus = true; } }); vibrer(); dire(`« ${c.nom} » est retiré de tes charges`, { annuler: r }); }, // déjà parti du compte : la case cochée ne le retirera pas une deuxième fois
   "double-charge": (d) => { const r = photo(), I = d.l.split(","); maj(() => { const p = M().plan, x = p.lignes.filter((l) => I.includes(l.id)); p.lignes = p.lignes.filter((l) => !x.includes(l)); p.montant = Math.max(0, p.montant - somme(x, (l) => l.montant)); p.perso = p.ecrit = true; if (!p.lignes.length) p.valide = false; }); vibrer(); dire("C’est retiré de ton plan", { annuler: r }); },
   "double-deux": (d) => maj(() => { for (const i of d.l.split(",")) { const l = L(i); if (l) l.deux = true; } }),
@@ -290,7 +306,7 @@ agir({
   "plan-modifier": () => { maj(() => { M().plan = { ...rouvrir(M().plan), perso: true, pas: 2 }; }); haut(); },
   // Décocher pour changer : une ligne, un portefeuille, ou tout. L'achat sort du patrimoine et l'argent revient sur le compte, jusqu'à ce qu'elle recoche.
   "dca-rouvrir": (d) => { const p = M().plan, g = sesLieux(p).find((x) => x.cle === d.v), T = p.lignes.filter((l) => l.fait && (!d.v || l.id === d.v || g?.lignes.includes(l))), r = photo(); if (!T.length) return; maj(() => { for (const l of T) cocherLigne(E, M(), l, { cible: l.actif, id, eur }); noterPatrimoine(); }); vibrer([12, 30, 20]); dire(`${pluriel(T.length, "versement décoché", "versements décochés")} : change ce que tu veux, puis recoche`, { annuler: r }); },
-  "plan-cocher": (d) => { const l = L(d.v), x = !l.fait ? destination(l, E.actifs, E.cibles) : null; if (x?.demander) { F.v = l.id; return ouvrir("cible", ficheCible); } if (!x) return cocher(l, null); payer(l, x.cible ?? null); },
+  "plan-cocher": (d) => { if (!d.suite) F.tout = false; const l = L(d.v), x = !l.fait ? destination(l, E.actifs, E.cibles) : null; if (x?.demander) { F.v = l.id; return ouvrir("cible", ficheCible); } if (!x) return cocher(l, null); payer(l, x.cible ?? null); },
   "dca-deja": (d) => { const l = L(F.v); fermer("dca-deja"); if (!l || l.fait) return; if (d.v === "oui") { const o = achatNote(l, F.cible); cocher(l, F.cible, { dejaNote: true, sur: true, ...(o ? { montant: o.montant, releve: [...new Set([...vusDe(l).map((v) => v.id), ...o.versements])] } : {}) }); } else suitePayer(l, F.cible); },
   "dca-paye": (d) => { const m = M(), p = m.plan; if (!p) return; const T = d.l.startsWith("pf:") ? lieux(p, E.actifs, premier()).find((g) => `pf:${g.cle}` === d.l)?.lignes || [] : p.lignes.filter((l) => l.id === d.l); if (!T.length) return dire("Valide d’abord ton montant.", { ton: "non" }); vibrer(6); maj(() => { for (const l of T) if (!l.fait) l.compte = d.v; }); },
   payeur: (d) => { const l = L(F.v); fermer("payeur"); if (l && !l.fait) cocher(l, F.cible, { compte: d.v }); },

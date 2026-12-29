@@ -174,7 +174,7 @@ test("un autre mois affiché : un solde ou un revenu dicté demande lequel", asy
   monde("simple", "budget"); assert.equal((await plan("j'ai 850 euros sur mon compte")).question, null, "le bon mois est affiché : pas de question");
 });
 test("le reste d'un mois fini n'est jamais donné comme un reste réel", async () => {
-  avant(); assert.match(dire("reste"), /est terminé\. D’après ce que tu as noté, il t’en serait resté [\d ]+ € : c’est un calcul, pas ton solde\. .*jamais été notés\. Fin .*, il te restera 325 €\./); assert.doesNotMatch(dire("reste").split(". Fin")[0], /restera/);
+  avant(); assert.match(dire("reste"), /est terminé\. D’après ce que tu as noté, il t’en serait resté [\d ]+ € : c’est un calcul, pas ton solde\. .*jamais notés\. Fin .*, il te restera 325 €\./); assert.doesNotMatch(dire("reste").split(". Fin")[0], /restera/);
   avant((x) => { x.comptes[0].soldeLe = Budget.finDuMois(x.cle); for (const l of [...x.charges, ...x.revenus]) l.etat = "inclus"; }); assert.match(dire("reste"), /^Fin .*, il t’est resté /); for (const [quoi, o] of [["decouvert"], ["reste", { achat: 9000 }], ["reste", { sans: "CAF" }], ["compte-fin", { nom: "Compte courant" }]]) assert.match(dire(quoi, o), new RegExp(`fin ${Budget.decaler(CLE, 0) && new Date().toLocaleDateString("fr-FR", { month: "long" })}`, "i"), quoi);
   avant(); assert.match(dire("depense", { nom: "Courses" }), /^Courses, en .* : 42 € notés sur 400 €\.$/); assert.doesNotMatch(dire("depense", { nom: "Courses" }), /reste/); avant(); delete E().mois[CLE]; assert.match(dire("decouvert"), /est terminé, et .* n’est pas encore généré/);
 });

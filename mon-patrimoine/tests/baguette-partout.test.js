@@ -7,7 +7,7 @@ const brancher = (...R) => { dits.length = 0; IA.brancher({ nom: "Claude", noms:
 const abonne = (m, p) => { monde(m, p); E().abo = { actif: true, formule: "mensuel" }; U.nav.feuilles.length = 0; U.nav.page = "mois"; U.nav.p = {}; };
 const repondre = async (i, t) => { U.faire("ia-rep", { v: String(i) }, { value: t }); U.faire("ia-repondre", {}, null); await pause(); };
 test("la grande baguette : six sections en parcours patrimoine, une seule sinon", () => {
-  abonne("riche", "patrimoine"); IA.brancher(null); for (const v of ["mois", "patrimoine", "rangement", "dca", "frais", "tout"]) { U.faire("baguette", { v }); const t = propres(baguette()); assert.equal((t.match(/data-a="bag-section"/g) || []).length, 6); assert.match(t, /Copier le message/); assert.match(t, /Vérifier ce qui est déjà noté/); }
+  abonne("riche", "patrimoine"); IA.brancher(null); for (const v of ["mois", "patrimoine", "rangement", "dca", "frais", "tout"]) { U.faire("baguette", { v }); const t = propres(baguette()); assert.equal((t.match(/data-a="bag-section"/g) || []).length, 6); assert.match(t, /Copier le message/); assert.doesNotMatch(t, /Vérifier ce qui est déjà noté/, "c’est le bouton Vérifier, en haut"); }
   U.faire("baguette", { v: "patrimoine" }); assert.doesNotMatch(baguette(), /Quel mois remplir/); U.faire("baguette", { v: "tout" }); assert.match(baguette(), /Quel mois remplir/); abonne("simple", "budget"); U.faire("baguette", { v: "patrimoine" }); const t = propres(baguette()); assert.doesNotMatch(t, /bag-section|DCA|Patrimoine/);
 });
 test("trois mois au choix : le précédent, celui en cours, le suivant", () => {
@@ -48,4 +48,10 @@ test("un DCA rempli par son IA : la version d’avant reste à portée", async (
   abonne("riche", "patrimoine"); IA.brancher(null); const { recevoirIA } = await import("../app/js/ecrans/avec-ia.js"), { importer } = await import("../app/js/ecrans/importer.js"), { versions } = await import("../app/js/services/versions.js"), avant = JSON.stringify(M().plan ?? null);
   assert.equal(await recevoirIA("MON CAP DCA\nNom | Montant | Fréquence | Compte | Courtier | ISIN\nFonds Climat | 40 | chaque mois | PEA | Courtier Deux | \nFIN", "dca"), true); importer(); U.faire("dcai-ok", {}, null); assert.ok(M().plan.lignes.some((l) => l.nom === "Fonds Climat")); assert.equal(versions()[0].quoi, "DCA mis à jour");
   U.faire("baguette", { v: "dca" }); const t = propres(baguette()); assert.match(t, /DCA mis à jour/); assert.match(t, /Revenir à la version précédente/); U.faire("bag-revenir", { v: String(versions()[0].n) }, null); const f = feuille(); if (/Mon DCA/.test(f)) { const oui = /data-a="(oui|conf[a-z-]*)"/.exec(f)?.[1]; if (oui) U.faire(oui, {}, null); } assert.equal(JSON.stringify(M().plan ?? null), avant);
+});
+
+test("sans abonnement, la baguette remplit le mois section par section ; le relevé ligne à ligne et le patrimoine restent dans l’abonnement", async () => {
+  const { CONFIG } = await import("../app/js/config.js"); if (CONFIG.importsOfferts) return;
+  for (const v of ["comptes", "revenus", "charges", "depenses"]) { monde("simple", "budget"); E().abo.actif = false; U.nav.feuilles.length = 0; U.nav.page = "mois"; U.faire("ia-prompt", { v }); assert.equal(U.nav.page, "mois", v); assert.match(feuille(), /Copier le message/, v); }
+  for (const v of ["releve", "portefeuille", "rangement"]) { monde("simple", "budget"); E().abo.actif = false; U.nav.feuilles.length = 0; U.nav.page = "mois"; U.faire("ia-prompt", { v }); assert.equal(U.nav.page, "abonnement", v); }
 });

@@ -228,9 +228,9 @@ function finir() {
   for (const g of G) { const d = g.sources.map((s) => dits.get(s.id)).find(Boolean); if (d) Object.assign(g, { compte: d.compte, personne: d.personne, dit: true }); }
   const K = moisLus(), k = E.courant, prepare = M() && vierge(M()) && G.some((g) => g.sources.some((s) => soldePour(s, k, { verifie: s.verifie, aujourdhui: auj() })));
   if (!S.mois || !K.includes(S.mois)) S.mois = K.includes(k) || prepare ? k : K[0] || k; S.etape = "apercu";
-  for (const x of K) if (x !== S.mois && !E.mois[x] && joursLus(x) < 8 && K.some((y) => joursLus(y) >= 8)) S.sans.add(x);
+  for (const x of K) if (x !== S.mois && x !== auj().slice(0, 7) && !E.mois[x] && joursLus(x) < 8 && K.some((y) => joursLus(y) >= 8)) S.sans.add(x);
 }
-// Combien de jours du mois le relevé raconte. Quelques jours d'un mois qui n'existe pas ici n'en font pas un mois : on ne le crée pas sans le demander.
+// Combien de jours du mois le relevé raconte. Quelques jours d'un mois passé qui n'existe pas ici n'en font pas un mois : on ne le crée pas sans le demander. Le mois en cours, lui, commence toujours par quelques jours.
 const joursLus = (k) => { const D = lues().flatMap((s) => s.ops.map((o) => o.date)).sort(), a = D[0] > `${k}-01` ? D[0] : `${k}-01`, b = D.at(-1).startsWith(k) ? D.at(-1) : `${k}-31`; return D.length ? +b.slice(8) - +a.slice(8) + 1 : 0; };
 // Les opérations déjà importées se reconnaissent sur tous les comptes et tous les mois : par leur signature, ou par la date et le montant quand la banque a changé leur nom.
 // Rend le compte qui en connaît le plus : { compte, nom, n } si c'est au moins trois opérations, ou la moitié du fichier ; sinon null.
@@ -471,7 +471,7 @@ agir({
   },
   "imp-livrets": () => { const r = photo(), n = livrets().length; maj(rangerLivrets); garderPortes(); vibrer(); aller("patrimoine", {}, { racine: true }); dire(n > 1 ? "Tes livrets sont à jour" : "Ton livret est à jour", { annuler: r }); suivante(); },
   "imp-ok": (d, el) => {
-    if (S.etape !== "apercu") return; if (enSuspens() || el?.getAttribute("aria-disabled") === "true") return secouer(el); const K = choisis(), R = K.map((k) => calculer(k)), n = R.reduce((t, x) => t + x.ops.length, 0), but = S.mois, r = photo(), seul = Object.keys(E.mois).length === 1 && M() && vierge(M()) && !K.includes(E.courant) ? E.courant : null; let suivis = [];
+    if (S.etape !== "apercu") return; if (enSuspens() || el?.getAttribute("aria-disabled") === "true") return secouer(el); const K = choisis(), R = K.map((k) => calculer(k)), n = R.reduce((t, x) => t + x.ops.length, 0), reel = auj().slice(0, 7), but = [E.courant >= reel && E.courant, reel].find((k) => K.includes(k)) || S.mois, r = photo(), seul = Object.keys(E.mois).length === 1 && M() && vierge(M()) && !K.includes(E.courant) ? E.courant : null; let suivis = [];
     const der = K.at(-1), connu = E.mois[der] ?? E.mois[Object.keys(E.mois).filter((k) => k < der).sort().pop()] ?? { comptes: [], charges: [], revenus: [] }; // ce que la personne avait avant ce relevé
     let appris = E.appris || { marchands: {}, formats: {} }; const T = monnaies().map((x) => [x, { v: taux(x), d: auj() }]); for (const c of S.corr) if (c.regle) appris = retenir(appris, c.op, c.choix); if (Object.keys(S.formats).length) appris = { ...appris, formats: { ...appris.formats, ...S.formats } };
     maj(() => {

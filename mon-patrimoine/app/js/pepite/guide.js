@@ -28,14 +28,18 @@ const N = {
     : { texte: "On fait quoi ?", choix: [
       X.m.genere ? vers("Comprendre mon mois", "mois", "chart-pie", 1) : vers("Finir mon mois", "finir", "list-checks", 1),
       vers("Mettre à jour mes chiffres", "remplir", "pencil", 3),
-      vers("Dépenser moins", "moins", "scissors", 2),
-      ...(X.p === "patrimoine" ? [vers("Mon patrimoine", "patrimoine", "gem", 4)] : []),
-      ...(X.p !== "budget" ? [vers("Mettre de côté", "cote", "piggy-bank", 3)] : []),
+      X.p === "patrimoine" ? vers("Mon patrimoine", "patrimoine", "gem", 4) : X.p === "epargne" ? vers("Mettre de côté", "cote", "piggy-bank", 3) : vers("Dépenser moins", "moins", "scissors", 2),
       vers("J’ai un souci d’argent", "souci", "life-buoy", 7),
-      vers("Mes aides et mes droits", "aides", "hand-coins", 5),
-      vers("Comprendre un mot", "mots", "book-open", 6),
-      vers("Le site, mode d’emploi", "site", "circle-question-mark", 1),
+      vers("Autre chose", "autres", "ellipsis", 6),
     ] }),
+  // Quatre choix d'abord, le reste ici : on lit moins, et rien ne manque.
+  autres: (X) => ({ texte: "De quoi tu as besoin ?", choix: [
+    ...(X.p !== "budget" ? [vers("Dépenser moins", "moins", "scissors", 2)] : []),
+    ...(X.p === "patrimoine" ? [vers("Mettre de côté", "cote", "piggy-bank", 3)] : []),
+    vers("Mes aides et mes droits", "aides", "hand-coins", 5),
+    vers("Comprendre un mot", "mots", "book-open", 6),
+    vers("Le site, mode d’emploi", "site", "circle-question-mark", 1),
+  ] }),
 
   finir: (X) => { const L = aFaire(X); return L.length
     ? { texte: `Ton mois n’est pas encore prêt. Il reste ${enListe(L.map((e) => NOMS[e]))}. Par quoi on commence ?`, choix: [...avecIA(X), ...documents(X, "releve"), ...L.map((e) => va(dernier(NOMS[e].replace(/^t(?=es|on)/, "m")), ["etape", { v: e }], ...ICONES[e], "À la main"))] }

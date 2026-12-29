@@ -1,15 +1,29 @@
 // L'épargne du mois : ce qu'il restera à la fin du mois, moins le matelas. Rien n'est gardé en plus pour les mois d'après, le matelas est là pour ça (demande de Fred, 28/12).
 // On suit quand même le compte jour après jour dans le mois : une paye du 28 ne se met pas de côté le 1er, et le loyer du lendemain est déjà pris. C'est « maintenant », puis « attend ».
-import { cleMois, joursRestants, estPassee, estRepris, somme, enCaisse, moisSuivant } from "./budget.js";
+import { cleMois, finDuMois, joursRestants, estPassee, estRepris, somme, enCaisse, moisSuivant } from "./budget.js";
 
 const euros = (c) => Math.floor(c / 100) * 100, apres = (cle) => cleMois(new Date(+cle.slice(0, 4), +cle.slice(5), 1));
 /** Le mois d'après : celui qui est préparé, sinon les lignes qui reviennent. */
-const suivant = (mois, suite) => { const S = suite?.charges.length || suite?.revenus.length ? suite : moisSuivant(mois, apres(mois.cle)); return { charges: S.charges.filter((c) => !estPassee(c)), revenus: S.revenus.filter((r) => !estRepris(r)) }; };
+const suivant = (mois, suite) => { const S = suite?.charges.length || suite?.revenus.length ? suite : moisSuivant(mois, apres(mois.cle)); return { cle: S.cle || apres(mois.cle), charges: S.charges.filter((c) => !estPassee(c)), revenus: S.revenus.filter((r) => !estRepris(r)), depenses: S.depenses || [] }; };
 
+/** Ce qui ne tombe pas chaque mois et part le mois d'après : une cotisation du trimestre, une taxe. On le dit à côté de l'épargne, sans le retirer du calcul. */
+export const rares = (mois, suite = null) => suivant(mois, suite).charges.filter((c) => c.tous && c.montant >= 5000).sort((x, y) => y.montant - x.montant);
+/** Ce qu'il faudra payer le mois d'après avant sa première paye : les charges datées d'avant, et la part des budgets de ces jours-là. L'épargne se calcule sans lui (demande de Fred) : on le dit à côté, la personne décide.
+ * -> { total, paye: { nom, jour } }, ou null si aucune paye n'a de date ou si elle arrive dès les premiers jours. */
+export function avantPaye(mois, suite = null) {
+  const S = suivant(mois, suite), R = S.revenus.filter((r) => r.montant > 0); if (!R.length || !R.every((r) => r.jour)) return null;
+  const p = R.reduce((a, r) => (r.jour < a.jour ? r : a)); if (p.jour < 4) return null; const n = +finDuMois(S.cle).slice(8);
+  return { total: somme(S.charges.filter((c) => c.montant > 0 && c.jour && c.jour < p.jour), (c) => c.montant) + Math.round((somme(S.depenses, (d) => d.budget || 0) * (p.jour - 1)) / n), paye: { nom: p.nom, jour: p.jour } };
+}
+/** Les charges du mois suivant qui partent avant la première paye, dans ses dix premiers jours : cet argent doit déjà être là. */
+export function premieres(mois, suite = null) {
+  const S = suivant(mois, suite), R = S.revenus.filter((r) => r.montant > 0), paye = R.length && R.every((r) => r.jour) ? Math.min(...R.map((r) => r.jour)) : 11;
+  return S.charges.filter((c) => c.montant > 0 && c.jour && c.jour <= 10 && c.jour < paye).sort((x, y) => y.montant - x.montant);
+}
 /** Les charges du tout début du mois d'après, avant la première rentrée : de l'argent à garder. { L, total }, ou null quand rien ne presse. */
 export function aGarder(mois, { jour = new Date(), suite = null } = {}) {
   const n = joursRestants(mois.cle, jour); if (mois.cle !== cleMois(jour) || !n || n > 10) return null;
-  const S = suivant(mois, suite), R = S.revenus.filter((r) => r.montant > 0), paye = R.length && R.every((r) => r.jour) ? Math.min(...R.map((r) => r.jour)) : 11, L = S.charges.filter((c) => c.montant > 0 && c.jour && c.jour <= 10 && c.jour < paye).sort((x, y) => y.montant - x.montant), total = somme(L, (c) => c.montant);
+  const L = premieres(mois, suite), total = somme(L, (c) => c.montant);
   return total >= 1000 ? { L, total } : null;
 }
 

@@ -1,7 +1,7 @@
 // « Fais-moi un bilan » : où la personne en est, avec ses chiffres à elle, puis la chose la plus utile à regarder.
 // bilan(dit, E) -> une réponse, ou null si la phrase demande autre chose. Aucun chiffre n'est calculé ici : tout vient du mois et du patrimoine.
 import { bilanDe, parcours } from "../etat.js";
-import { cleMois, pagesDe, dansPage, manquePour, parJour, tenable } from "../calculs/budget.js";
+import { cleMois, pagesDe, dansPage, manquePour, parJour, joursRestants, PEU_DE_JOURS } from "../calculs/budget.js";
 import { possede } from "../calculs/possede.js";
 import { constats } from "../calculs/constats.js"; import { dureeMois } from "../calculs/epargne.js";
 import { GROUPES } from "../contenu/classes.js";
@@ -65,12 +65,12 @@ function duPatrimoine(E, depenses) {
 /** Une seule chose à regarder : d'abord ce qui coince, sinon ce qui aide. */
 function regarder(m, E, veut, depenses) {
   const b = m?.genere && veut.mois && m.cle >= cleMois() ? bilanDe(m) : null;
-  if (b?.finApres < 0) { const j = tenable(b, m.cle); return j ? `À regarder d’abord : pour ne pas finir sous zéro, vise ${eur(j)} par jour au plus.` : "À regarder d’abord : la fin de mois passe sous zéro. On cherche ensemble ce qui peut attendre ?"; }
+  if (b?.finApres < 0) { return b.sansDepenser >= 100 ? `À regarder d’abord : pour ne pas finir sous zéro, dépense au plus ${eur(b.sansDepenser)} d’ici la fin du mois.` : "À regarder d’abord : la fin de mois passe sous zéro. On cherche ensemble ce qui peut attendre ?"; }
   if (b && b.parCompte.length > 1 && b.parCompte.some((c) => c.apres < 0)) return "À regarder d’abord : un de tes comptes finit sous zéro, alors que l’ensemble tient. Un virement entre tes comptes suffit.";
   if (b && parcours() !== "budget" && b.matelas && b.finApres < b.matelas) return `À regarder d’abord : il manque ${eur(b.matelas - b.finApres)} pour garder ton matelas entier.`;
   const c = veut.patrimoine ? constats(E, { depensesMois: depenses, eur, tous: true }).find((x) => x.ton === "alerte" && !/^(?:achat|date|prix)-/.test(x.regle)) : null; if (c) return `À regarder d’abord : ${c.titre.charAt(0).toLowerCase()}${c.titre.slice(1).replace(/\.$/, "")}. ${c.texte}`;
   if (b && parcours() !== "budget" && m.matelas !== null && b.maintenant) return `Bonne nouvelle : tu peux encore mettre ${eur(b.maintenant)} de côté sans toucher à ton matelas.`;
-  const j = b ? Math.floor(parJour(b, m.cle) / 100) * 100 : 0; return j ? `Pour tes dépenses prévues, ça fait ${eur(j)} par jour jusqu’à la fin du mois.` : "";
+  const j = b && joursRestants(m.cle) > PEU_DE_JOURS ? Math.floor(parJour(b, m.cle) / 100) * 100 : 0; return j ? `Pour tes dépenses prévues, ça fait ${eur(j)} par jour jusqu’à la fin du mois.` : "";
 }
 
 // « Le bilan de mon PEA », « le point sur mon Bitcoin » : ces lignes-là, pas tout le reste.

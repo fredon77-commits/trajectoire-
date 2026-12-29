@@ -5,7 +5,7 @@ import { h, ico, eur, pct, agir, bouton, champ, montant, rendre, ouvrir, fermer,
 
 // « Ce qui a bougé » : la même carte à la voix et au doigt. Les chiffres viennent de calculs/effets.js, jamais d'ici.
 const VUES = 3, S = { tout: {}, f: null };
-const parts = (q) => (E.reglages.discret ? "•••" : q.toLocaleString("fr-FR", { maximumFractionDigits: 8 }).replace("-", "\u2212"));
+const parts = (q) => (E.reglages.discret ? "•••" : q.toLocaleString("fr-FR", { maximumFractionDigits: Math.abs(q) >= 1 ? 4 : 8 }).replace("-", "\u2212"));
 const lu = (v, unite, o) => (v === null || v === undefined ? "" : unite === "parts" ? parts(v) : unite === "pct" ? (E.reglages.discret ? "•••" : pct(v, { d: 2 })) : unite === "eur" || !unite ? eur(v, o) : String(v));
 const SIGNES = ["encaisse", "gain"], meme = (l) => l.avant !== null && l.avant !== undefined && l.avant === l.apres;
 const ton = (l) => (SIGNES.includes(l.cle) && l.apres ? (l.apres > 0 ? "plus" : "moins") : "");

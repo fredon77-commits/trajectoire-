@@ -1,5 +1,5 @@
 // Le scan : il vérifie la page ouverte, un mois, le patrimoine, les frais ou tout le site, dit ce qui ne colle pas, et corrige seulement ce que la personne valide.
-import { E, M, maj, photo, id, auj, parcours, noterPatrimoine, bilanDe, moisNom, deMois } from "../etat.js";
+import { E, M, maj, photo, id, auj, parcours, noterPatrimoine, bilanDe, moisNom, moisReel, soldesDuJourDe, deMois } from "../etat.js";
 import { corriger, scannerMois, scannerPatrimoine } from "../calculs/scan.js";
 import { scannerFrais } from "../calculs/frais.js";
 import { oublier } from "../calculs/baguette.js";
@@ -18,7 +18,7 @@ const lesMois = () => Object.keys(E.mois).sort().reverse(), choixDe = () => (pat
 const ici = (page) => admis({ patrimoine: "patrimoine", rangement: "patrimoine", dca: "patrimoine", simuler: "patrimoine", actif: "patrimoine", portefeuille: "patrimoine", frais: "frais", bilan: "tout", plus: "tout" }[page] || "mois");
 /** Une partie du site, relue : { src, nom, cle, vus, L, points }. Chaque trouvaille porte k, unique dans tout le site. */
 const PARTIES = {
-  mois: (cle) => ({ nom: grand(moisNom(cle)), ...scannerMois(E, E.mois[cle], { jour: auj(), bilan: E.mois[cle]?.genere ? bilanDe(E.mois[cle]) : null, eur }) }),
+  mois: (cle) => ({ nom: grand(moisNom(cle)), ...scannerMois(E, E.mois[cle], { jour: auj(), bilan: E.mois[cle]?.genere ? bilanDe(E.mois[cle]) : null, soldes: E.mois[cle]?.genere && cle === moisReel() ? soldesDuJourDe(E.mois[cle]) : null, eur }) }),
   patrimoine: () => ({ nom: "Patrimoine", ...scannerPatrimoine(E, { jour: auj(), catalogue, total: total(), eur }) }),
   frais: () => ({ nom: "Frais", ...scannerFrais(E, tableau(), { jour: auj(), vu: (cle) => !!E.vus?.baguette?.[cle], dit: deux }) }),
 };
@@ -33,7 +33,7 @@ const OPT = () => ({ id, jour: auj(), epargne: parcours() !== "budget", catalogu
 const reparer = (X, C) => { let n = 0, soldes = false; const G = new Map(); for (const c of C) { const k = `${c.t.ou}|${c.t.mois}`; (G.get(k) ?? G.set(k, []).get(k)).push(c); } for (const L of G.values()) { const r = corriger(X, L[0].t.ou, L[0].t.mois, L, OPT()); n += r.n; if (r.soldes && L[0].t.mois === M().cle) soldes = true; } return { n, soldes }; };
 
 /** Le bouton, en haut, à gauche de la baguette : un cadre de scan, bleu et brillant. Il vérifie la page où l'on est, puis laisse choisir le reste. */
-export const boutonScan = (page) => { if (!M()) return ""; const v = ici(page); return `<button class="rond nu h-scan" data-k="scan" data-a="scan" data-v="${v}" aria-label="Scan : vérifier ${{ patrimoine: "mon patrimoine", frais: "mes frais", tout: "tout le site" }[v] || "mon mois"}">${ico("scan-line", 22)}</button>`; };
+export const boutonScan = (page) => { if (!M()) return ""; const v = ici(page); return `<button class="rond nu h-scan" data-k="scan" data-a="scan" data-v="${v}" aria-label="Scan : vérifier ${{ patrimoine: "mon patrimoine", frais: "mes frais", tout: "tout le site" }[v] || "mon mois"}">${ico("scan-line", 22)}<i class="h-mot" aria-hidden="true">Vérifier</i></button>`; };
 
 export function scan() {
   if (!M()) return `<section class="page-scan"><h1>Scan</h1>${parle("Commence ton mois, et je pourrai tout vérifier.")}${bouton("Commencer", "aller", { d: { v: "mois", racine: 1 } })}</section>`; S.ou = admis(nav.p.v);
@@ -52,7 +52,7 @@ const bloc = (titre, L, f) => (L.length ? `<div class="titre-bloc"><h2>${titre}<
 
 // Ce que la correction change, avant de valider : les mêmes chiffres, calculés sur une copie.
 const chiffres = (X, C) => {
-  const R = {}, seul = S.ou !== "tout"; if (C.some((c) => c.t.ou === "patrimoine")) R["Total du patrimoine"] = synthese(X.actifs).net;
+  const R = {}, seul = S.ou !== "tout"; if (C.some((c) => c.t.ou === "patrimoine")) R["Tes placements et tes biens"] = synthese(X.actifs).net;
   for (const cle of new Set(C.filter((c) => c.t.ou === "mois").map((c) => c.t.mois))) { const m = X.mois[cle]; if (!m?.genere) continue; const b = bilanDe(m); R[`Fin ${deMois(cle)}`] = b.finApres; if (seul) Object.assign(R, { "Sur tes comptes": b.soldes, "Revenus": b.revenus, "Charges": b.charges, "Dépensé": b.depense, ...(parcours() === "budget" ? {} : { "Mis de côté": m.versements.reduce((t, v) => t + v.montant, 0) }) }); } return R;
 };
 function effet(L) {
@@ -65,11 +65,11 @@ function lesFrais() { const T = tableau(); if (!T.pf.length) return ""; const sa
 function resultat() {
   const tout = parties("tout"), P = S.ou === "tout" ? tout : tout.filter((p) => p.ou === S.ou && p.cle === M().cle), L = P.flatMap((p) => p.L), vus = P.reduce((t, p) => t + p.vus, 0), corr = L.filter((t) => !t.action), n = pretes(L).length, F = P.flatMap((p) => p.points), bien = F.filter((p) => !p.n).length;
   return `<h1>Scan</h1>${tuiles(tout)}
-  <div class="carte sc-verdict ${L.length ? "a-voir" : "bien"}" data-k="sc-verdict" role="status"><span class="sc-rond">${ico(L.length ? "scan-line" : "check", 28)}</span><span><b>${L.length ? `${pluriel(L.length, "chose")} à voir` : "Tout concorde"}</b><small>J’ai vérifié ${S.ou === "frais" ? "les frais de " : ""}${S.ou === "frais" ? pluriel(vus, "contrat ou support", "contrats et supports") : `${pluriel(vus, "ligne")} dans ${quoi(S.ou)}`}. ${!L.length ? "Rien à corriger." : S.ou === "frais" ? "Voici ce qui manque ou étonne." : "Rien ne change sans ton accord."}</small></span></div>
+  <div class="carte sc-verdict ${L.length ? "a-voir" : "bien"}" data-k="sc-verdict" role="status"><span class="sc-rond">${ico(L.length ? "scan-line" : "check", 28)}</span><span><b>${L.length ? `${pluriel(L.length, "chose")} à voir` : "Tout concorde"}</b><small>J’ai vérifié ${S.ou === "frais" ? "les frais de " : ""}${S.ou === "frais" ? pluriel(vus, "contrat ou support", "contrats et supports") : `${pluriel(vus, "ligne")} dans ${quoi(S.ou)}`}. ${!L.length ? "Rien à corriger dans ce que tu as noté." : S.ou === "frais" ? "Voici ce qui manque ou étonne." : "Rien ne change sans ton accord."}</small></span></div>
   ${S.ou === "frais" ? lesFrais() : ""}
   ${S.ou === "tout" ? P.map((p) => bloc(p.nom, p.L, une)).join("") + effet(L) : `${bloc("À corriger", L.filter((t) => !t.choix && !t.action), sure)}${bloc("À toi de dire", L.filter((t) => t.choix), question)}${effet(L)}${bloc("À compléter", L.filter((t) => t.action), geste)}`}
-  <div class="titre-bloc"><h2>Ce que j’ai vérifié</h2><small>${bien} sur ${F.length}</small></div>
-  ${S.ou === "tout" ? `<div class="carte sc-parties">${P.map((p) => { const x = p.L.length; return `<details data-k="sc-p-${p.src}"><summary>${ico(x ? "triangle-alert" : "check", 18)}<span><b>${p.nom}</b></span><em class="${x ? "a-voir" : ""}">${x ? `${x} à voir` : "Rien à redire"}</em></summary><div class="sc-points">${p.points.map(point).join("")}</div></details>`; }).join("")}</div>` : `<div class="carte sc-points">${F.map(point).join("")}</div>`}
+  <details class="det sc-vu" data-k="sc-vu"><summary><span>Ce que j’ai vérifié</span><small>${bien} sur ${F.length}</small></summary>
+  ${S.ou === "tout" ? `<div class="carte sc-parties">${P.map((p) => { const x = p.L.length; return `<details data-k="sc-p-${p.src}"><summary>${ico(x ? "triangle-alert" : "check", 18)}<span><b>${p.nom}</b></span><em class="${x ? "a-voir" : ""}">${x ? `${x} à voir` : "Rien à redire"}</em></summary><div class="sc-points">${p.points.map(point).join("")}</div></details>`; }).join("")}</div>` : `<div class="carte sc-points">${F.map(point).join("")}</div>`}</details>
   ${avant()}
   ${corr.length ? `<div class="collant">${bouton(n ? `Corriger (${n})` : "Choisis une réponse pour corriger", "sc-ok", { icone: "check", off: !n })}</div>` : ""}`;
 }

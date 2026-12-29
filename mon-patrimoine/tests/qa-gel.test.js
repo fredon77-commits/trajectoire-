@@ -74,3 +74,10 @@ test("le gel reste dans son mois, et le parcours Budget ne le voit pas", () => {
   assert.equal(e(15000).mois["2026-12"].gel, 15000); for (const faux of ["150", -5, 0, null, {}, 1.5e300]) assert.ok(!("gel" in e(faux).mois["2026-12"]), String(faux));
   Etat.remplacer(e(15000)); assert.equal(Etat.B().finApres, 42000); Etat.remplacer(e(15000, "budget")); assert.equal(Etat.B().finApres, 57000); assert.equal(Etat.B().gel, 0);
 });
+test("un DCA validé et pas encore coché n’est pas parti : « Mettre à jour mes soldes » propose le vrai solde, et valider deux fois ne retire rien", () => {
+  const m = base({ gel: null, revenus: [], charges: [], depenses: [] }), o = { dca: { montant: 20000, par: { a: 20000 } } }; assert.equal(bilan(m, o).finApres, 80000, "la fin de mois en tient compte"); assert.deepEqual(Bu.soldesDuJour(m, o), { a: 100000 }, "le solde du jour, non");
+  assert.equal(Bu.nonNote(m, { a: 100000 }, [], o).montant, 0, "rien à expliquer"); const n = nouvellePhoto(m, Bu.soldesDuJour(m, o)); assert.equal(n.comptes[0].solde, 100000); assert.equal(bilan(n, o).finApres, 80000);
+});
+test("« week-end, passe lundi » ne se dit que tant que ce lundi n’est pas passé", () => {
+  const m = { cle: "2026-12" }, x = { jour: 5 }; assert.equal(Bu.passeLundi(m, x, new Date(2026, 11, 4, 10)), "week-end, passe lundi"); assert.equal(Bu.passeLundi(m, x, new Date(2026, 11, 29, 10)), ""); assert.equal(Bu.passeLundi(m, { jour: 8 }, new Date(2026, 11, 4, 10)), "");
+});

@@ -1,6 +1,6 @@
 // Mes abonnements : repérage, total, décisions. Tous les chiffres sont inventés et vérifiés à la main.
 import test from "node:test"; import assert from "node:assert/strict";
-import { reperer, decider, rythmer, oublier, cleAbo, decisions, lireNom } from "../app/js/calculs/abonnements.js";
+import { reperer, hausses, decider, rythmer, oublier, cleAbo, decisions, lireNom } from "../app/js/calculs/abonnements.js";
 import { moisVide, moisSuivant } from "../app/js/calculs/budget.js";
 
 const copie = (x) => JSON.parse(JSON.stringify(x));
@@ -92,4 +92,18 @@ test("rien, un état vide, une sauvegarde abîmée, une écriture non latine : j
   for (const e of [{ mois: {} }, etat(mois("2026-12")), { ...etat(mois("2026-12")), abos: "x" }, { ...etat(mois("2026-12")), abos: { a: 3, b: null, c: { choix: "?" }, d: { choix: "stop", ligne: { nom: 4 } } } }]) assert.equal(reperer(e, "2026-12").parMois, 0);
   assert.match(cleAbo("會員"), /^[\w.:-]{1,64}$/); assert.match(cleAbo("É".repeat(200)), /^[\w.:-]{1,64}$/); assert.equal(lireNom(""), null); assert.deepEqual(decisions({ abos: [] }), {});
   assert.equal(reperer(etat(mois("2026-12", { charges: [C("a", "Netflix", 99999999900)] })), "2026-12").parAn, 1199999998800);
+});
+
+test("un abonnement plus cher que le mois d’avant se dit ; pas des centimes, pas une fois la réponse donnée", () => {
+  const p = mois("2026-11", { charges: [C("a", "Netflix", 1399), C("b", "Internet", 2999), C("c", "Téléphone", 1099)] }), e = etat(p, mois("2026-12", { charges: [C("a", "Netflix", 1599), C("b", "Internet", 3019), C("c", "Téléphone", 999)] })), r = reperer(e, "2026-12");
+  assert.deepEqual(hausses(r).map((x) => [x.nom, x.ecart]), [["Netflix", 200]]); decider(e, hausses(r)[0], "garde", { reel: "2026-12", le: "2026-12-10" }); assert.deepEqual(hausses(reperer(e, "2026-12")), []); assert.deepEqual(hausses(reperer(etat(p), "2026-11")), []);
+});
+
+test("une charge notée une fois par an ou par trimestre compte à son vrai rythme, même les mois où elle ne tombe pas", () => {
+  const an = { ...C("a", "Amazon Prime", 6990), tous: 12, du: "2026-09" }, tri = { ...C("t", "Box Internet", 9000), tous: 3, du: "2026-09" }, e = etat(mois("2026-09", { charges: [an, tri, C("n", "Netflix", 1349)] })); let r = reperer(e, "2026-09"); const x = (n) => r.surs.find((y) => y.nom === n);
+  assert.deepEqual(["Amazon Prime", "Box Internet", "Netflix"].map((n) => [x(n).rythme, x(n).parAn]), [["an", 6990], ["3", 36000], ["mois", 16188]]); assert.equal(r.parAn, 6990 + 36000 + 16188);
+  const o = etat(mois("2026-10", { charges: [C("n", "Netflix", 1349)], dort: { charges: [an, tri], revenus: [] } })); r = reperer(o, "2026-10"); assert.equal(r.parAn, 6990 + 36000 + 16188); assert.match(x("Box Internet").raison, /Prochaine fois en décembre/);
+  decider(o, x("Amazon Prime"), "stop", { reel: "2026-10", le: "2026-10-02", id: "z" }); assert.ok(!o.mois["2026-10"].dort.charges.some((y) => y.id === "a")); r = reperer(o, "2026-10"); assert.equal(r.arretes[0].nom, "Amazon Prime");
+  decider(o, r.arretes[0], "garde", { reel: "2026-10", le: "2026-10-03", id: "z" }); assert.deepEqual(o.mois["2026-10"].dort.charges.map((y) => [y.nom, y.tous]).sort(), [["Amazon Prime", 12], ["Box Internet", 3]]);
+  r = reperer(o, "2026-10"); rythmer(o, x("Box Internet"), "mois", { reel: "2026-10", le: "2026-10-03", id: "z" }); assert.ok(o.mois["2026-10"].charges.some((y) => y.nom === "Box Internet" && !y.tous)); r = reperer(o, "2026-10"); assert.equal(x("Box Internet").parAn, 108000);
 });

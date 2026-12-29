@@ -44,7 +44,7 @@ test("une sauvegarde d'avant, ou abîmée, se relit", () => {
 });
 
 test("les écrans : la page, la carte du mois, la leçon et « Chez toi » avec ses vrais chiffres", () => {
-  for (const p of ["budget", "epargne", "patrimoine"]) { monde("riche", p); assert.match(nu(A.apprendre()), /Palier 1 sur 6 Voir clair.*Ta première minute.*Un budget, ce n’est pas se priver/, p); assert.match(A.carteApprendre(), /data-a="lecon" data-v="budget"/, p); assert.doesNotMatch(A.apprendre(), /undefined|NaN|null|\[object/, p); }
+  for (const p of ["budget", "epargne", "patrimoine"]) { monde("riche", p); assert.match(nu(A.apprendre()), /Palier 1 sur 6 Voir clair.*Ta première minute.*Un budget, ce n’est pas se priver/, p); assert.equal(A.carteApprendre(), "", "la leçon n’est pas répétée sur la page du mois"); assert.equal(A.aLire(), true, p); assert.doesNotMatch(A.apprendre(), /undefined|NaN|null|\[object/, p); }
   monde("riche", "budget"); const m = M(), b = Etat.B(); m.genere = 1; for (const l of LECONS) assert.doesNotMatch(A.chezToi(l.id), /undefined|NaN|null|Infinity|\[object/, l.id);
   assert.match(nu(A.chezToi("charges")).replace(/\s/g, " "), new RegExp(Ui.eur(m.charges.reduce((t, c) => t + (c.montant || 0), 0)).replace(/\s/g, " ").replace(/[$.]/g, "\\$&"))); assert.ok(A.chezToi("budget").includes(Ui.eur(Math.abs(b.finApres)))); m.genere = null; for (const l of LECONS) assert.equal(A.chezToi(l.id), "", "mois pas généré : rien à dire de sûr");
 });

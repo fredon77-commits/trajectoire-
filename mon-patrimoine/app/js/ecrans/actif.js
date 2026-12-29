@@ -38,7 +38,7 @@ const nomSource = (a, src) => a.verse?.find((s) => s.id === src)?.nom || "SCPI";
 // Un dividende a sa feuille (dividende.js) : le compte, son nom, les détails. Un loyer ou des intérêts gardent la feuille simple.
 const unDividende = (a, o) => !aLoyer(a) && (VERSEURS.includes(a.classe) || !!o?.src || !!o?.nom);
 const NOMS = (a, o) => { const m = mots(a); return { achat: o?.initial && !classeDe(a).financier && classeDe(a).id !== "creance" ? "Achat" : m.a, vente: m.v, revenu: o?.src ? h(nomSource(a, o.src)) : o?.nom ? h(o.nom) : (m.revenu || "Argent reçu").replace(/ reçue?s?$/, ""), frais: "Frais" }; };
-const qte = (q) => (E.reglages.discret ? "•••" : (q ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 8 }));
+const qte = (q) => (E.reglages.discret ? "•••" : (q ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: Math.abs(q ?? 0) >= 1 ? 4 : 8 }));
 
 // --- la fiche ---------------------------------------------------------------------------------------------
 export function actif() {

@@ -80,7 +80,7 @@ export const familleCrypto = (p) => ({ bitcoin: "bitcoin", ethereum: "ethereum",
 export const CRYPTOS = { bitcoin: ["Bitcoin", 8], ethereum: ["Ethereum", 1], autres: ["Autres cryptos", 5], stables: ["Cryptos stables", 3] };
 // Où est rangée une ligne, en quelques mots.
 export const rangement = (a, c = classeDe(a)) => [a.enveloppe && a.enveloppe !== "livret" && envNom(a.enveloppe) !== a.nom ? envNom(a.enveloppe) : c.nom !== a.nom ? c.nom : "", nomPlateforme(a.plateforme)].filter(Boolean).join(", ");
-export const combien = (q) => (E.reglages.discret ? "•••" : (q ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 8 }));
+export const combien = (q) => (E.reglages.discret ? "•••" : (q ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: Math.abs(q ?? 0) >= 1 ? 4 : 8 }));
 export const prenom = (qui) => (E.personnes.length > 1 && E.personnes.find((p) => p.id === (qui || E.personnes[0].id))?.nom) || "";
 // Tout est vendu : des parts parties jusqu'à la dernière, ou un bien dont il ne reste rien.
 export const vendue = (p) => (p.parts ? !p.quantite && p.ops.length > 0 : !p.valeur && !p.c.contrat && !p.nature.startsWith("garanti") && p.ops.some((o) => o.t === "vente"));

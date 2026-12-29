@@ -363,6 +363,7 @@ agir({
     if (!ouverte()) { C.sur = ouvertSur(); ouvrir("pepite", page_, { chat: true, auRevoir: () => { taire(); C.exemple = ""; relire(); deCote(); if (dictee() && !dictee().lignes.length) { Dialogue.annuler(); C.dit = ""; } if (C.plan || dictee()?.lignes.length || C.demande?.actions?.some((a) => !LIRE.has(risque(a)))) dire("Pas encore noté. Je garde tout, reviens me voir."); } }); }
     if (d.sujet) lire(cacher(C.dit)); rendre(); bas(); if (d.amorce === "depense") { C.exemple = "Par exemple : courses 42 €"; rendre(); champ(""); }
   },
+  "loupe-guide": (d) => { if (IA.accordee()) return faire("pepite"); placer(d.v); ouvrir("pepite", page_, { chat: true }); rendre(); }, // une question précise du guide, ouverte depuis la loupe
   "conv-voir": () => { ouvrir("pepite-fils", historique); },
   "conv-ouvrir": (d) => { const c = Fils.rouvrir(d.v); if (!c) return; if (C.conv !== c.id) { Dialogue.annuler(); C.pause = false; C.dit = ""; poserFil(c); deCote(); } fermer("pepite-fils"); vibrer(8); rendre(); bas(); },
   "conv-neuve": () => { if (C.conv) Fils.clore(C.conv); Dialogue.annuler(); C.pause = false; C.dit = ""; poserFil(null); deCote(); fermer("pepite-fils"); vibrer(8); rendre(); },

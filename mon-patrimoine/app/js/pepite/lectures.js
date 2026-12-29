@@ -1,6 +1,6 @@
 // Ce que Pépite répond sur l'argent des comptes : aujourd'hui, un jour précis, le creux avant la paye. Les chiffres viennent des mêmes calculs que l'écran (calculs/budget.js).
 import * as Etat from "../etat.js";
-import { decaler, depense, enRetard, estPassee, joursRestants, jusquau, leJour, parJour, soldeNote, somme, tenable } from "../calculs/budget.js";
+import { decaler, depense, enRetard, estPassee, joursRestants, jusquau, leJour, parJour, soldeNote, somme, PEU_DE_JOURS } from "../calculs/budget.js";
 import { eur } from "../ui.js";
 import { comptesLus, trouverLignes } from "./actions.js";
 import { leDate } from "./periodes.js";
@@ -63,10 +63,10 @@ export function decouvert(a, m0, E) {
 const euros = (c) => Math.floor(c / 100) * 100;
 export function parJourDit(m) {
   const b = bilanDe(m), n = joursRestants(m.cle), t = m.cle >= moisReel() ? jusquauDe(m) : null;
-  if (t?.serre && !t.revenu && t.attendus.length) { const du = somme(t.attendus, (r) => r.montant), x = euros(t.parJour), des = t.attendus.length > 1; return `Tant que ${des ? "tes revenus" : "ton revenu"} de ${eur(du)} ${des ? "ne sont pas arrivés" : "n’est pas arrivé"}, ${t.reste < 0 ? `il te manquerait ${eur(-t.reste)}` : `il te reste ${eur(t.reste)}${x && n > 1 ? `, soit ${eur(x)} par jour` : " en tout"}`}, charges payées.`; }
-  if (b.finApres < 0) { const x = euros(tenable(b, m.cle)); return x ? `Pour ne pas passer sous zéro, vise ${eur(x)} par jour au plus.` : b.sansDepenser < 0 ? `Même sans autre dépense, il te manquerait ${eur(-b.sansDepenser)} ${finMois(m)}.` : `Pour ne pas passer sous zéro, il te reste ${eur(b.sansDepenser)} à dépenser en tout.`; }
+  if (t?.serre && !t.revenu && t.attendus.length) { const du = somme(t.attendus, (r) => r.montant), x = euros(t.parJour), des = t.attendus.length > 1; return `Tant que ${des ? "tes revenus" : "ton revenu"} de ${eur(du)} ${des ? "ne sont pas arrivés" : "n’est pas arrivé"}, ${t.reste < 0 ? `il te manquerait ${eur(-t.reste)}` : `il te reste ${eur(t.reste)}${x && n > PEU_DE_JOURS ? `, soit ${eur(x)} par jour` : " en tout"}`}, charges payées.`; }
+  if (b.finApres < 0) { return b.sansDepenser < 0 ? `Même sans autre dépense, il te manquerait ${eur(-b.sansDepenser)} ${finMois(m)}.` : `Pour ne pas passer sous zéro, dépense au plus ${eur(b.sansDepenser)} d’ici la fin du mois.`; }
   if (!b.resteBudgets) return "Tes budgets du mois sont utilisés : il ne reste rien de prévu à dépenser."; const x = euros(parJour(b, m.cle));
-  return `Il te reste ${eur(b.resteBudgets)} de dépenses prévues${n < 2 ? ", et c’est le dernier jour du mois" : x ? `, soit ${eur(x)} par jour` : ` pour ${n} jours`}.`;
+  return `Il te reste ${eur(b.resteBudgets)} de dépenses prévues${n < 2 ? ", et c’est le dernier jour du mois" : x && n > PEU_DE_JOURS ? `, soit ${eur(x)} par jour` : ` pour ${n} jours`}.`;
 }
 
 /* --- sans un revenu, ou sans une dépense --- */

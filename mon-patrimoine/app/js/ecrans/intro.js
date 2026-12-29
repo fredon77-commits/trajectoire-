@@ -44,19 +44,19 @@ export function intro() {
   const p = pages[V.n]();
   return `<section class="intro" data-k="intro${V.n}"><div class="i-points" role="img" aria-label="Étape ${V.n + 1} sur ${pages.length + 1}">${[...pages, 0].map((_, i) => `<i class="${i <= V.n ? "on" : ""}"></i>`).join("")}</div>
   <div class="i-haut">${p.haut}</div><div class="i-bas"><h1>${p.titre}</h1><div class="i-texte">${p.texte}</div>
-  ${bouton(p.attend || p.bouton, "intro-suite", { cl: p.attend ? "creux" : "plein" })}<button class="lien" data-a="${V.n ? "intro-avant" : "restaurer"}">${V.n ? "Revenir" : "J’ai déjà une sauvegarde"}</button></div></section>`;
+  ${bouton(p.attend || p.bouton, "intro-suite", { cl: p.attend ? "creux" : "plein" })}<div class="i-liens"><button class="lien" data-a="${V.n ? "intro-avant" : "restaurer"}">${V.n ? "Revenir" : "J’ai déjà une sauvegarde"}</button>${V.n && V.n < pages.length - 1 ? `<button class="lien" data-a="intro-passer">Passer la visite</button>` : ""}</div></div></section>`;
 }
 
 export const PARCOURS = [
-  { id: "budget", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Un reste de fin de mois clair", "Une leçon d’une minute par jour, avec Pépite"], prix: "Gratuit", teinte: 1 },
-  { id: "epargne", nom: "Budget et épargne", icone: "piggy-bank", phrase: "Je veux aussi savoir combien je peux mettre de côté.", points: ["Tout « Mon budget »", "Un matelas de fin de mois à toi", "L’épargne possible, et un guide des placements"], prix: "Gratuit", teinte: 3 },
-  { id: "patrimoine", nom: "Tout mon patrimoine", icone: "gem", phrase: "Je veux suivre tout ce que je possède.", points: ["Tout « Budget et épargne »", "Onglets Patrimoine et Simuler", "Ton plan de versements et ta check-list du mois", "Import de tes relevés"], prix: "Abonnement", abo: true, teinte: 4 },
+  { id: "budget", niveau: "Facile", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Un reste de fin de mois clair", "Une leçon d’une minute par jour, avec Pépite"], prix: "Gratuit", teinte: 1 },
+  { id: "epargne", niveau: "Moyen", nom: "Budget et épargne", icone: "piggy-bank", phrase: "Je veux aussi savoir combien je peux mettre de côté.", points: ["Tout « Mon budget »", "Un matelas de fin de mois à toi", "L’épargne possible, et un guide des placements"], prix: "Gratuit", teinte: 3 },
+  { id: "patrimoine", niveau: "Avancé", nom: "Tout mon patrimoine", icone: "gem", phrase: "Je veux suivre tout ce que je possède.", points: ["Tout « Budget et épargne »", "Onglets Patrimoine et Simuler", "Ton plan de versements et ta check-list du mois", "Import de tes relevés"], prix: "Abonnement", abo: true, teinte: 4 },
 ];
 
 export function choix() {
   const c = nav.p.choisi ?? E.parcours;
   return `<section class="choix"><div class="i-points">${[...pages, 0].map(() => `<i class="on"></i>`).join("")}</div><h1>${E.prenom ? `${h(E.prenom)}, tu` : "Tu"} veux faire quoi ?</h1><p class="doux">Tu pourras changer quand tu veux, sans rien perdre.</p>
-  <div class="cartes-choix">${PARCOURS.map((p) => `<button class="carte-choix t${p.teinte} ${c === p.id ? "on" : ""}" data-a="choisir" data-v="${p.id}" aria-pressed="${c === p.id}">${pastille(p.icone, p.teinte, 52)}<span class="cc-t"><b>${p.nom}</b><span>${p.phrase}</span><ul>${p.points.map((x) => `<li>${ico("check", 16)}${x}</li>`).join("")}</ul></span><em class="prix ${p.abo ? "abo" : ""}">${p.abo ? `${prixMensuel()} par mois` : p.prix}</em></button>`).join("")}</div>
+  <div class="cartes-choix">${PARCOURS.map((p) => `<button class="carte-choix t${p.teinte} ${c === p.id ? "on" : ""}" data-a="choisir" data-v="${p.id}" aria-pressed="${c === p.id}">${pastille(p.icone, p.teinte, 52)}<span class="cc-t"><small class="cc-niv">Niveau ${p.niveau.toLowerCase()}</small><b>${p.nom}</b><span>${p.phrase}</span><ul>${p.points.map((x) => `<li>${ico("check", 16)}${x}</li>`).join("")}</ul></span><em class="prix ${p.abo ? "abo" : ""}">${p.abo ? `${prixMensuel()} par mois` : p.prix}</em></button>`).join("")}</div>
   <div class="collant">${bouton(c ? (c === "patrimoine" ? "Découvrir le parcours complet" : "Commencer") : "Choisis un parcours", "valider-choix", { off: !c })}</div></section>`;
 }
 
@@ -81,6 +81,8 @@ agir({
     if (V.n === pages.length - 1) { maj(() => { E.intro = true; }); return aller("choix"); }
     V.n++; maj(() => { E.vus.visite = V.n; });
   },
+  // Le principe du mois se montre toujours ; la baguette et les documents peuvent attendre.
+  "intro-passer": () => { V.n = pages.length - 1; maj(() => { E.vus.visite = V.n; }); },
   "intro-avant": () => { V.n = Math.max(0, V.n - 1); rendre(); },
   "intro-poser": (d, el) => { if (V.poses[d.v]) return; for (const [k] of PILE) V.poses[k] = 1; vibrer([12, 30, 20]); pluie(18, el); rendre(); },
   "intro-essai": (d, el) => { if (V.essais[d.v]) return; V.essais[d.v] = 1; vibrer(); pluie(7, el.querySelector(".etat")); rendre(); },

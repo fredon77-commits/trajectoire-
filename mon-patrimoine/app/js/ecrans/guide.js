@@ -1,10 +1,10 @@
 // Pépite sans IA connectée : un guide. Une question, des réponses à toucher (pepite/guide.js). Aucun champ, aucun micro : rien à mal comprendre, et rien ne part.
-import { E, M, B, parcours, moisNom } from "../etat.js";
+import { E, M, B, parcours, moisNom, moisReel } from "../etat.js";
 import { h, ico, eur, agir, bouton, rendre, fermer, faire, calme, vibrer, pastille } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { appareil } from "../grand.js";
 import { FAQ, visible } from "../contenu/faq.js";
-import { notion } from "../services/assistant.js";
+import { notion, ficheAide } from "../services/assistant.js";
 import * as Cerveau from "../services/cerveau.js";
 import * as IA from "../services/ia.js";
 import { ACTIONS, executer } from "../pepite/actions.js";
@@ -30,7 +30,7 @@ const porteIA = () => `<button class="g-porte" data-a="ia-connecter"><span class
 // Où on en est, en une phrase, avant de choisir.
 function point() {
   const m = M(); if (!m || !E.parcours) return "Je te guide pas à pas. Tu touches, je m’occupe du reste."; if (!m.genere) return "Ton mois se prépare. Tu touches, je te guide.";
-  const r = B().finApres; return r < 0 ? `Fin ${moisNom(m.cle)}, il te manquerait ${eur(-r)}. On regarde ça ensemble ?` : `Fin ${moisNom(m.cle)}, il te restera ${eur(r)}.`;
+  const r = B().finApres; if (m.cle < moisReel()) return `Fin ${moisNom(m.cle)}, il t${r < 0 ? "’aurait manqué" : "e serait resté"} ${eur(Math.abs(r))}.`; return r < 0 ? `Fin ${moisNom(m.cle)}, il te manquerait ${eur(-r)}. On regarde ça ensemble ?` : `Fin ${moisNom(m.cle)}, il te restera ${eur(r)}.`;
 }
 const bulle = (m, i) => (m.de === "moi" ? `<div class="toi" data-k="gm${i}"><p>${h(masquer(m.texte))}</p></div>` : `<div class="bot" data-k="gm${i}">${riche(m.fiche ? m.texte : masquer(m.texte))}${m.source ? source(m) : ""}${m.va ? bouton(h(m.va[2]), "guide-va", { d: { n: i }, large: false, icone: "arrow-right" }) : ""}</div>`);
 export function guide() {
@@ -56,8 +56,10 @@ const partir = ([nom, p]) => { fermer("pepite"); setTimeout(() => faire(nom, { .
 async function toucher(c) {
   vibrer(8); if (c.va) return partir(c.va); G.fil.push({ de: "moi", texte: c.t });
   if (c.vers) { G.ici = c.vers; G.choix = null; const n = noeud(c.vers, X()); dire_({ texte: n.texte }); rendre(); return montrer(); }
+  // Après une réponse, les questions voisines sont celles du même menu, pas celles qui partagent un mot. En cas d’urgence, les aides d’abord.
+  const freres = (f) => { const L = noeud(G.ici, X()).choix.filter((y) => y.fiche && y.fiche !== c.fiche && !G.fil.some((m) => m.de === "moi" && m.texte === y.t)).map((y) => ({ id: y.fiche, q: y.t })); return ficheAide(c.fiche) || L.length < 2 || G.ici.startsWith("theme:") ? f?.suites : L; };
   const suites = (L = []) => [...L.slice(0, 3).map((f) => ({ t: f.q, fiche: f.id })), { t: "Une autre question", vers: G.ici, i: "undo-2", c: 6 }];
-  if (c.fiche) { const f = notion(c.fiche); dire_(f ? { texte: sansInvite(f.texte), source: f.source, verifie: f.verifie, fiche: true } : { texte: "Cette réponse n’est plus là." }); G.choix = suites(f?.suites); rendre(); return montrer(); }
+  if (c.fiche) { const f = notion(c.fiche); dire_(f ? { texte: sansInvite(f.texte), source: f.source, verifie: f.verifie, fiche: true } : { texte: "Cette réponse n’est plus là." }); G.choix = suites(freres(f)); rendre(); return montrer(); }
   const tour = ++G.tour; G.attente = true; G.choix = []; rendre(); montrer(); await new Promise((ok) => setTimeout(ok, 0));
   const r = await calculer(c.dit).catch((e) => { console.error(e); return null; }); if (tour !== G.tour) return; G.attente = false;
   dire_({ texte: r?.texte || "Je n’ai pas encore de quoi répondre. Remplis ton mois, et je te le dis." }); G.choix = [...(APRES[c.dit] || []), ...suites()]; rendre(); montrer();

@@ -92,3 +92,9 @@ test("un nom sans espace peut se couper, sans toucher aux attributs, aux champs 
   for (const t of ['<b data-k="AMUNDI_MSCI_WORLD_SWAP">Électricité</b>', "<textarea>AMUNDI_MSCI_WORLD_SWAP</textarea>", '<path d="M4,5h16M4,12h16M4,19h16v3"/>', "<b>Remboursement mutuelle</b>"]) assert.equal(secable(t), t);
   assert.doesNotMatch(secable("<b>AAAAAAA&amp;AAAAAAAAAAAA&#39;AAAAAA</b>"), /&[a-z\d#]*<wbr>/);
 });
+test("une charge annuelle : la personne choisit le mois où elle tombe, et elle ne compte que ce mois-là", () => {
+  deuxMois("budget"); generer(); E().courant = "2026-12"; nav.page = "etape"; nav.p = { v: "charges" }; faire("ligne-neuve", { l: "charges", ou: "cc" }); faire("f-nom", {}, el("Assurance habitation")); faire("f-montant", {}, el("180")); faire("f-rythme", { o: "12" });
+  const f = nu(nav.feuilles.at(-1).vue()); assert.match(f, /La prochaine fois/); assert.match(f, /décembre 2026/i); assert.match(f, /mars 2027/i); faire("f-du", {}, { value: "2027-03" }); faire("f-ok", {}, el());
+  const m = E().mois["2026-12"]; assert.equal(m.charges.some((c) => c.nom === "Assurance habitation"), false, "elle ne compte pas en décembre"); assert.equal(m.dort.charges.find((c) => c.nom === "Assurance habitation").du, "2027-03"); assert.match(nu(Etapes.etape()), /Pas ce mois-ci \(1\)/); assert.equal(E().mois["2027-01"].charges.some((c) => c.nom === "Assurance habitation"), false);
+  assert.equal(Bu.moisSuivant(E().mois["2027-01"], "2027-02").charges.some((c) => c.nom === "Assurance habitation"), false); const mars = Bu.moisSuivant(Bu.moisSuivant(E().mois["2027-01"], "2027-02"), "2027-03"); assert.equal(mars.charges.find((c) => c.nom === "Assurance habitation")?.montant, 18000, "et revient en mars");
+});

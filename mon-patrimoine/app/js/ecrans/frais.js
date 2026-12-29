@@ -7,7 +7,7 @@ import { nomPf } from "../calculs/mouvements.js";
 import { MOYENNES, SANS_MOYENNE } from "../contenu/moyennes-frais.js";
 import { garder } from "../services/versions.js";
 import * as IA from "../services/ia.js";
-import { h, ico, eur, pct, agir, aller, barre, bouton, champ, data, dateCourte, dire, feuille, fermer, inter, nav, nombre, ouvrir, pluie, pluriel, rendre, secouer, vibrer } from "../ui.js";
+import { h, ico, eur, pct, agir, aller, barre, bouton, champ, data, dateCourte, dire, feuille, fermer, inter, nav, nombre, ouvrir, pastille, pluie, pluriel, rendre, secouer, vibrer } from "../ui.js";
 import { lateral, grand, cols } from "../grand.js";
 import { lignes } from "./periodes.js";
 
@@ -21,14 +21,19 @@ export const onglets = (on) => (lateral() || nav.pile.length ? "" : `<div class=
 function verse(P) { const p = M()?.plan || planRepris(E.mois, M()?.cle), V = new Map(), ici = new Set(P.map((l) => l.id)); if (p && p.rythme !== "une") for (const l of p.lignes) { const a = l.actif || l.vers; if (l.montant > 0 && l.poche !== "dette" && ici.has(a)) V.set(a, (V.get(a) || 0) + l.montant); } return V; }
 const manque = (n) => `${pluriel(n, "frais", "frais")} à trouver`;
 
+/** Une ligne sous le patrimoine : ce que ses placements coûtent par an, sans changer de page. Rien si aucun n'a de frais. */
+export function carteFrais() {
+  const T = tableau(); if (!T.pf.length || !T.attendus) return ""; const rien = !T.pf.some((g) => g.contrat.note || g.lignes.some((l) => l.f)), tout = !T.manquent;
+  return `<button class="carte vers-pf" data-k="cl-frais" data-a="aller" data-v="frais">${pastille("badge-percent", 4, 44)}<span><b>Ce que mes placements me coûtent</b><small>${rien && !tout ? `${manque(T.manquent)}, avec ton IA ou à la main` : `${an(T.an)} par an${T.valeur ? `, soit ${deux(T.taux)}` : ""}${tout ? "" : `. ${manque(T.manquent)}`}`}</small></span>${ico("chevron-right", 20)}</button>`;
+}
 export function frais() {
   const T = tableau(); if (!T.pf.length) return `<section class="page-frais">${onglets("frais")}<div class="etat-vide">${ico("badge-percent", 40)}<h1>Tes frais, en clair</h1><p class="doux">Un placement a souvent des frais, pris chaque année sans facture. Ajoute tes placements, et tu verras ici ce qu’ils te coûtent.</p>${bouton("Ajouter un placement", "actif-ajouter")}</div></section>`;
   const rien = !T.pf.some((g) => g.contrat.note || g.lignes.some((l) => l.f)), tout = !T.manquent;
   return `<section class="page-frais" data-k="frais">
-  <div class="bande dca-tete">${onglets("frais")}<div class="bl-tete"><small>${rien && !tout ? "Tes placements te coûtent chaque année" : `Tes frais par an${tout ? "" : ", au moins"}`}</small><b class="tres-gros">${rien && !tout ? "À découvrir" : an(T.an)}</b><p class="bl-mot ${tout ? "vert" : "neutre"}">${ico(tout ? "circle-check" : "info", 18)}<span>${rien && !tout ? "Ils sont pris sans facture : les voici un par un" : `${deux(T.taux)} de ${eur(T.valeur, { rond: true })} placés`}</span></p>${rien ? "" : partage(T)}</div>
+  <div class="bande dca-tete">${onglets("frais")}<div class="bl-tete"><small>${rien && !tout ? "Tes placements te coûtent chaque année" : `Tes frais par an${tout ? "" : ", au moins"}`}</small><b class="tres-gros">${rien && !tout ? "À découvrir" : an(T.an)}</b><p class="bl-mot neutre">${ico(rien && !tout ? "info" : "chart-pie", 18)}<span>${rien && !tout ? "Ils sont pris sans facture : les voici un par un" : `${deux(T.taux)} par an de ${eur(T.valeur, { rond: true })} placés${T.vers >= 100 ? `, plus ${an(T.vers)} pris sur ton DCA` : ""}`}</span></p>${rien ? "" : partage(T)}</div>
   <div class="fr-connus"><span>${tout ? "Tous tes frais sont notés" : `Notés : ${T.connus} sur ${T.attendus}`}</span>${barre((T.connus / Math.max(1, T.attendus)) * 100, { cl: "vert" })}</div>
   ${bouton(tout ? "Revérifier avec mon IA" : "Trouver mes frais avec mon IA", "ia-prompt", { icone: "wand-sparkles", cl: tout ? "clair" : "soleil", d: { v: "frais" } })}</div>
-  ${cols(annees(T) + (grand() ? moyennes() : ""), `<div class="titre-bloc" data-k="fr-t"><h2>Portefeuille par portefeuille</h2></div><p class="doux fr-dit">Le contrat d’abord, puis chaque support. Touche une ligne pour noter ses frais, ou les changer.</p>${T.pf.map(carte).join("")}
+  ${cols((rien && !tout ? "" : annees(T)) + (grand() ? moyennes(rien && !tout) : ""), `<div class="titre-bloc" data-k="fr-t"><h2>Portefeuille par portefeuille</h2></div><p class="doux fr-dit">Le contrat d’abord, puis chaque support. Touche une ligne pour noter ses frais, ou les changer.</p>${T.pf.map(carte).join("")}
   ${T.payes > 0 ? `<div class="carte fr-payes" data-k="fr-payes">${ico("receipt", 22)}<span><b>${eur(T.payes)} déjà payés</b><small>Les frais d’ordre et de versement que tu as notés sur tes opérations</small></span></div>` : ""}`)}
   ${grand() ? "" : moyennes()}<p class="aide">${ico("info", 16)} <span>Un calcul, pas un conseil. Vérifie ces frais dans ton contrat ou dans le document d’informations clés de chaque support. Une moyenne ne dit pas si un placement te convient. Tu peux gagner moins, ou perdre de l’argent.</span></p></section>`;
 }
@@ -40,15 +45,17 @@ function partage(T) {
 function annees(T) {
   const V = verse(T.pf.flatMap((g) => g.lignes)), mois = somme([...V.values()], (x) => x), taux = S.taux ?? EXEMPLE, L = simuler(T, { taux, verse: S.dca ? V : new Map() }), max = Math.max(1, L.at(-1).frais), vide = !(L.at(-1).frais > 0);
   return `<div class="titre-bloc" data-k="fr-ans"><h2>Et sur plusieurs années</h2></div><div class="carte fr-ans" data-k="fr-ans-c"><div class="sim-case"><label for="fr-taux"><span>Rendement par an, avant frais</span>${S.taux === null ? `<small class="etiq">exemple</small>` : ""}</label><span class="euro"><input id="fr-taux" inputmode="decimal" autocomplete="off" maxlength="6" value="${String(taux).replace(".", ",")}"${data({ i: "fr-taux", c: "fr-taux-fin" })}><b>%</b></span></div>
-  ${mois ? inter("fr-dca", S.dca, "Avec mon DCA", { aide: `${eur(mois)} par mois, sur tes lignes d’aujourd’hui` }) : ""}
+  ${mois ? inter("fr-dca", S.dca, "Avec mon DCA", { aide: `${eur(mois)} par mois sur tes placements, livrets non compris` }) : ""}
   ${vide ? `<p class="aide">${ico("info", 16)} <span>${T.manquent ? "Note un premier frais, et le calcul s’affiche ici." : "Aucun frais noté : rien à compter."}</span></p>` : `<ol class="fr-h">${L.map((x) => `<li data-k="fr-h-${x.an}"><span>${pluriel(x.an, "an")}</span>${barre((x.frais / max) * 100)}<b>${an(x.frais)}</b>${x.an > 1 && x.ecart - x.frais >= 100 ? `<small>soit ${an(x.ecart)} de moins au bout, avec ce qu’ils auraient rapporté</small>` : ""}</li>`).join("")}</ol>
-  <p class="aide">${ico("info", 16)} <span>${S.taux === null ? "Un exemple, avec " : "Avec "}<b>${deux(taux)} par an</b>, pareil chaque année. En vrai, ça monte et ça baisse.${T.manquent ? ` Il manque ${pluriel(T.manquent, "frais", "frais")} : le vrai total peut être plus haut.` : ""}</span></p>`}</div>`;
+  <p class="aide">${ico("info", 16)} <span>${S.taux === null ? "Un exemple, avec " : "Avec "}<b>${deux(taux)} par an</b>, pareil chaque année. En vrai, ça monte et ça baisse.${S.dca && mois ? " Ton DCA s’ajoute mois après mois, alors les frais montent avec lui." : ""}${T.manquent ? ` Il manque ${pluriel(T.manquent, "frais", "frais")} : le vrai total peut être plus haut.` : ""}</span></p>`}</div>`;
 }
 function carte(g) {
   const q = prenom(g.qui), c = g.contrat, bourse = BOURSE.has(g.enveloppe), reste = !c.attendu || c.complet ? "" : c.sait ? `À trouver : ${bourse ? "les frais par ordre" : "les frais sur versement"}` : "À trouver";
-  return `<div class="carte fr-pf" id="fr-${h(g.cle)}" data-k="fr-${h(g.cle)}"><div class="fr-tete"><span><b>${h(nomPf(E, g.cle) || nomContrat(g))}</b><small>${[nomPf(E, g.cle) && h(nomContrat(g)), q && h(q), eur(g.valeur, { rond: true })].filter(Boolean).join(", ")}</small></span><span><b>${g.manquent && !g.an ? "?" : an(g.an)}</b><small>${g.manquent ? manque(g.manquent) : `${deux(g.taux)} par an`}</small></span></div>
-  ${c.attendu || c.note ? rang({ d: { c: g.cle }, nom: c.attendu ? (bourse ? "Le compte" : "Le contrat") : "La plateforme", dit: c.note ? dits(c, DU_CONTRAT, bourse) || "Aucun frais" : "", an: c.an, sait: c.note, reste, i: "file-text" }) : ""}${g.vers >= 1 ? rang({ d: { c: g.cle }, k: "v", nom: "Tes versements du DCA", dit: "Ce qui est pris dessus en un an", an: g.vers, sait: true, i: "repeat" }) : ""}${g.lignes.map((l) => rang({ d: { v: l.id }, nom: l.nom, dit: l.auto ? "Aucun frais chaque année" : l.f ? dits(l.f, DU_SUPPORT) || "Aucun frais" : "", an: l.inconnue && l.t ? null : l.an, sait: l.t !== null })).join("")}
-  ${c.attendu || c.note ? "" : `<button class="lien fr-plat" data-a="frais-modifier"${data({ c: g.cle })}>Cette plateforme prend des frais ? Les noter</button>`}</div>`;
+  // Rien de noté dans ce portefeuille : une seule ligne, qui s'ouvre au toucher, au lieu de dix fois « À trouver ».
+  const plie = !c.note && g.lignes.length > 1 && !g.lignes.some((l) => l.f) && g.manquent > 1, tete = `<div class="fr-tete"><span><b>${h(nomPf(E, g.cle) || nomContrat(g))}</b><small>${[nomPf(E, g.cle) && h(nomContrat(g)), q && h(q), eur(g.valeur, { rond: true })].filter(Boolean).join(", ")}</small></span><span><b>${g.manquent && !g.an ? "?" : an(g.an)}</b><small>${g.manquent ? manque(g.manquent) : `${deux(g.taux)} par an`}</small></span></div>`;
+  const corps = `${c.attendu || c.note ? rang({ d: { c: g.cle }, nom: c.attendu ? (bourse ? "Le compte" : "Le contrat") : "La plateforme", dit: c.note ? dits(c, DU_CONTRAT, bourse) || "Aucun frais" : "", an: c.an, sait: c.note, reste, i: "file-text" }) : ""}${g.vers >= 1 ? rang({ d: { c: g.cle }, k: "v", nom: "Tes versements du DCA", dit: "Ce qui est pris dessus en un an", an: g.vers, sait: true, i: "repeat" }) : ""}${g.lignes.map((l) => rang({ d: { v: l.id }, nom: l.nom, dit: l.auto ? "Aucun frais chaque année" : l.f ? dits(l.f, DU_SUPPORT) || "Aucun frais" : "", an: l.inconnue && l.t ? null : l.an, sait: l.t !== null })).join("")}
+  ${c.attendu || c.note ? "" : `<button class="lien fr-plat" data-a="frais-modifier"${data({ c: g.cle })}>Cette plateforme prend des frais ? Les noter</button>`}`;
+  return plie ? `<details class="carte fr-pf fr-plie" id="fr-${h(g.cle)}" data-k="fr-${h(g.cle)}-p"><summary>${tete}${ico("chevron-down", 18)}</summary>${corps}</details>` : `<div class="carte fr-pf" id="fr-${h(g.cle)}" data-k="fr-${h(g.cle)}">${tete}${corps}</div>`;
 }
 // Chaque frais, dit en clair. Un zéro ne se dit que pour ce qui revient chaque année.
 const DITS = { t: ["par an", "par an"], g: ["par an pour l’option", "d’option, par an"], fixe: ["fixes par an", "fixes par an"], v: ["par versement", "par versement"], o: ["par ordre", "par ordre"], arb: ["par arbitrage", "par arbitrage"], s: ["à la sortie", "à la sortie"], tr: ["de transactions", "de transactions, par an"], perf: ["sur les résultats", "sur les résultats, par an"], e: ["à l’entrée", "à l’entrée"] }, dire1 = (k, x) => (EUROS.has(k) ? eur(x) : deux(x));
@@ -111,7 +118,7 @@ async function actualiser() {
 agir({
   "fr-moyennes": actualiser,
   "frais-modifier": ouvrirFiche,
-  "frais-voir": (d) => { aller("frais", {}, { racine: true }); setTimeout(() => document.getElementById(`fr-${d.v}`)?.scrollIntoView?.({ block: "start", behavior: "smooth" }), 80); },
+  "frais-voir": (d) => { aller("frais", {}, { racine: true }); setTimeout(() => { const x = document.getElementById(`fr-${d.v}`); if (x?.tagName === "DETAILS") x.open = true; x?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }, 80); },
   "fr-taux": (d, el) => { const x = nombre(el.value); if (x === null || Number.isNaN(x) || x < -50 || x > 50) return; S.taux = x; rendre(); }, "fr-taux-fin": (d, el) => { const x = nombre(el.value); S.taux = x === null || Number.isNaN(x) ? null : Math.max(-50, Math.min(50, x)); el.value = enTexte(S.taux ?? EXEMPLE); rendre(); },
   "fr-dca": () => { S.dca = !S.dca; vibrer(8); rendre(); },
   "fr-v": (d, el) => { F.b[d.v] = el.value; F.plus ||= !!document.querySelector?.(".fr-autres[open]"); rendre(); },

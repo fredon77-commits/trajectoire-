@@ -30,3 +30,42 @@ export function repartirComptes(C, regle) {
   for (const k of K) for (const q of sorties[k.id]) poser(k.id, q.id, R[q.id], 2);
   return { ok: true, manque: 0, etapes };
 }
+
+// --- selon les dates : un virement ne part que d'un argent déjà là ---------------------------------------------------------
+const euros = (c) => Math.floor(c / 100) * 100;
+/** Le moment le plus creux d'un compte d'ici la fin du mois, sans ses dépenses. la : ce qu'il aura à la fin, tout compté ; revenus, charges : [{ jour, montant }] encore attendus. Un revenu sans jour, ou en retard, n'est compté qu'à la fin. Rend { bas, avant } : avant, le premier jour sous zéro. depuis : le creux à partir de ce jour-là, une fois passé ce qui y tombe. */
+export function creuxDe(la, revenus = [], charges = [], jour = 0, depuis = jour) {
+  const sur = revenus.filter((r) => r.jour > jour); let x = la - somme(revenus, (r) => r.montant), bas = x + somme(charges.filter((c) => c.jour > jour), (c) => c.montant), avant = null; x = bas;
+  for (const e of [...charges.filter((c) => c.jour > jour).map((c) => ({ j: c.jour, m: -c.montant })), ...sur.map((r) => ({ j: r.jour, m: r.montant }))].sort((a, b) => a.j - b.j || a.m - b.m)) { x += e.m; if (x < 0) avant ??= e.j; bas = e.j <= depuis ? x : Math.min(bas, x); }
+  return { bas, avant };
+}
+const poserA = (C, de, vers, x) => C.map((c) => (c.id === de ? { ...c, la: c.la - x, bas: c.bas - x } : c.id === vers ? { ...c, la: c.la + x, bas: c.bas + x } : c));
+/** La règle, étalée. C : comme repartirComptes, avec bas (le creux du compte), avant (son jour), dates (les jours où un revenu y arrive) et creux(jour), son creux à partir de ce jour-là.
+ * En plus, chaque étape porte tard: true quand elle attend un revenu, avec jour quand il est connu : ce jour-là, l'argent est vraiment sur le compte, et rang 0 quand elle avance de quoi payer une charge qui part avant la paye (pour: le jour). court : ce qui manque avant la paye, sans compte pour l'avancer. */
+export function etalerComptes(C0, regle) {
+  let C = C0, avances = [], court = null; if (!repartirComptes(C, regle)?.ok) return repartirComptes(C, regle);
+  const tient = (c) => (regle.charges.includes(c.id) ? c.bas - c.sort - regle.reserve[c.id] : c.bas), libre = (c) => euros(Math.max(0, tient(c))), couper = () => {
+    const P = Object.fromEntries(C.map((c) => [c.id, c.bas < c.la ? euros(tient(c)) : tient(c)])), B = Object.fromEntries(C.map((c) => [c.id, c.bas])), X = [], T = [];
+    for (const v of repartirComptes(C, regle).etapes) {
+      const x = Math.max(0, Math.min(v.montant, P[v.de])); P[v.de] -= x; B[v.de] -= x; B[v.vers] += x; if (v.rang === 1) P[v.vers] += x;
+      if (x >= 100) X.push({ ...v, montant: x }); if (v.montant - x >= 100) T.push({ ...v, montant: v.montant - x, tard: true }); else if (x >= 100) X.at(-1).montant = v.montant;
+    }
+    return { X, T, B };
+  };
+  // Les virements du jour ne suffisent pas à tenir jusqu'à la paye : ce qui manque est avancé en une fois, d'un seul compte si possible, un compte des charges d'abord, puis la même personne.
+  for (let tour = 0; tour < 2 && !court; tour++) for (const id of regle.charges) {
+    if (couper().B[id] > -100) continue; const moi = C.find((c) => c.id === id), trou = Math.ceil(-moi.bas / 100) * 100; let reste = trou;
+    for (const d of C.filter((c) => c.id !== id && libre(c) >= 100).sort((a, b) => (libre(b) >= trou) - (libre(a) >= trou) || regle.charges.includes(b.id) - regle.charges.includes(a.id) || (b.personne === moi.personne) - (a.personne === moi.personne) || libre(b) - libre(a))) {
+      const x = Math.min(reste, libre(d)); avances.push({ de: d.id, vers: id, montant: x, rang: 0, pour: moi.avant }); C = poserA(C, d.id, id, x); reste -= x; if (reste < 100) break;
+    }
+    if (reste >= 100) court = { compte: id, montant: reste, avant: moi.avant };
+  }
+  // Ce qui attend : jour de paye après jour de paye, ce que les comptes peuvent alors donner. Un petit reste passe au jour suivant.
+  const { X, T } = couper(), suite = [], jours = [...new Set(C0.flatMap((c) => c.dates || []))].sort((a, b) => a - b); let reste = T, faits = X;
+  for (const [i, jour] of (T.length ? jours : []).entries()) {
+    for (const v of faits) C = poserA(C, v.de, v.vers, v.montant); faits = []; const avant = C; C = C.map((c) => { const c0 = C0.find((y) => y.id === c.id); return { ...c, bas: c0.creux(jour) + c.la - c0.la }; });
+    const P = couper(); if (i < jours.length - 1 && somme(P.X, (v) => v.montant) < 5000) { C = avant; continue; } faits = P.X; reste = P.T; suite.push(...P.X.map((v) => ({ ...v, tard: true, jour }))); if (!reste.length) break;
+  }
+  const E = []; for (const v of [...avances, ...X, ...suite, ...reste]) { const la = E.find((y) => y.de === v.de && y.vers === v.vers && !!y.tard === !!v.tard && y.jour === v.jour); if (la) la.montant += v.montant; else E.push({ ...v }); }
+  return { ok: true, manque: 0, etapes: E, ...(court ? { court } : {}) };
+}

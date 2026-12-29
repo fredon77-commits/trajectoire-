@@ -38,3 +38,7 @@ test("quelques jours d’un mois qui n’existe pas ici ne le créent pas sans l
 test("une grosse année, 2 400 lignes et trois comptes d’habitudes, se calcule vite", async () => {
   const plus = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, Array.from({ length: 190 }, (__, n) => L(1 + (n % 28), i + 1, `CARTE BOUTIQUE ${String.fromCharCode(65 + (n % 26))}${n % 60}`, -(300 + n * 7)))])); neuf("epargne"); await partir(annee(1, 12, plus)); const t0 = performance.now(); assert.match(dit(), /12 mois à jour/); const t = performance.now() - t0; faire("imp-ok", {}, null); assert.equal(Object.keys(E().mois).length, 12); assert.ok(t < 4000, `${Math.round(t)} ms`); console.log(`# calcul : ${Math.round(t)} ms`); assert.ok(Etat.B());
 });
+test("les premiers jours du mois en cours ne se perdent pas, et on revient au mois en cours même après avoir regardé le mois d’avant", async () => {
+  mock.timers.setTime(+new Date(2027, 0, 2, 10)); neuf("epargne"); await partir([annee(12, 12).trim(), "01/01/2027;CARTE LIDL 01/01;-41,30"].join("\n")); assert.match(dit(), /2 mois à jour d’un coup/); assert.doesNotMatch(importer(), /class=" sans"[^>]*data-v="2027-01"/);
+  faire("imp-voir", { v: "2026-12" }); faire("imp-ok", {}, null); assert.equal(E().courant, "2027-01"); assert.ok(E().mois["2027-01"].depenses.some((d) => (d.ops || []).some((o) => o.montant === 4130)), "l’achat du 1er janvier est dans janvier"); mock.timers.setTime(+new Date(2026, 11, 28, 10));
+});
