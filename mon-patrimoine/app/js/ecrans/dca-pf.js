@@ -6,7 +6,7 @@ import { cleLieu, lieux, nomLieu, ranger, renommer } from "../calculs/lieux-dca.
 import { ENVELOPPES } from "../contenu/classes.js";
 import { nommerPf, nomPf } from "../calculs/mouvements.js";
 import { h, ico, eur, agir, bouton, champ, dire, faire, feuille, fermer, lire, montant, ouvrir, pluriel, rendre, secouer, texte, vibrer } from "../ui.js";
-import { ajustable, aQui, case_, colonnes, compteur, contexte, enCours, etatDe, large, lieuDit, nomLigne, payeDepuis, premier, prenom, trop, vieux } from "./plan.js";
+import { ajustable, aQui, colonnes, compteur, contexte, enCours, etatDe, large, lieuDit, nomLigne, payeDepuis, premier, prenom, rangSupport } from "./plan.js";
 import { boutonIA } from "./avec-ia.js";
 
 const G = { cle: null, neuf: null, ordre: [], nom: "", montant: null, l: null };
@@ -18,10 +18,7 @@ const parNom = (a, b) => nomLigne(a).localeCompare(nomLigne(b), "fr");
 /** L'ordre se prend à l'ouverture et ne bouge plus : une ligne ne saute pas pendant qu'on écrit son montant. */
 const poserOrdre = (g) => { const V = verses(g); G.ordre = [...V, ...[...g.lignes.filter((l) => !V.includes(l)), ...g.garde, ...g.miens].sort(parNom)].map((l) => l.id); G.tete = V.length; };
 
-function rang(l, D, x, p, n, g) {
-  const t = n === 1 ? trop(l, x, p) : "", ed = n === 1 && !l.fait, mien = g.miens.includes(l), la = l.montant > 0 || l.fait;
-  return `<div class="dca-r ${ed ? "ed" : ""} ${la || ed ? "" : "parti"}" data-k="l-${h(l.id)}">${n === 2 ? (la ? case_(l.fait, "plan-cocher", l.id, nomLigne(l)) : `<span class="dca-case" aria-hidden="true"></span>`) : ""}<button class="dca-b" data-a="${mien ? "actif" : g.garde.includes(l) ? "dca-garde" : "dca-ligne"}" data-v="${h(mien ? l.vers : l.id)}"><span class="dca-n"><b>${h(nomLigne(l) || "Support à nommer")}</b><small class="${n === 2 && la ? (l.fait ? "vert" : "rouge") : ""}">${h(mien ? "Déjà dans ton patrimoine" : la ? etatDe(l, D, n) || "Voir le détail" : "Aucun versement ce mois-ci")}</small></span>${vieux(D, D?.de.get(l.id) || 0)}${ed ? "" : `<b class="dca-m">${eur(l.montant)}</b>`}</button>${ed ? montant("plan-ligne-montant", l.montant || null, { d: { v: l.id }, nom: `Montant pour ${l.nom}` }) : ""}${t ? `<p class="aide alerte">${ico("triangle-alert", 16)} <span>${h(t)}</span></p>` : ""}</div>`;
-}
+const rang = (l, D, x, p, n, g) => { const mien = g.miens.includes(l), la = l.montant > 0 || l.fait; return rangSupport(l, { D, x, p, n, etat: mien ? "Déjà dans ton patrimoine" : la ? etatDe(l, D, n) || "Voir le détail" : "Aucun versement ce mois-ci", ton: n === 2 && la ? (l.fait ? "vert" : "rouge") : "", action: mien ? "actif" : g.garde.includes(l) ? "dca-garde" : "dca-ligne", v: mien ? l.vers : l.id }); };
 const chezQui = (g, p) => { const T = tous(p).filter((x) => x.cle !== g.cle && x.enveloppe === g.enveloppe && x.plateforme); return `<div class="carte dca-chez" data-k="dca-chez"><b>C’est chez qui ?</b><small>Donne son nom à ce portefeuille, ou range tous ses supports dans un autre. Pour un seul, touche son nom puis « Modifier ».</small><div class="puces">${T.map((x) => `<button class="puce" data-a="dca-pf-dans" data-v="${h(x.cle)}">${h(lieuDit(x))}</button>`).join("")}<button class="puce" data-a="dca-pf-modifier">${ico("pencil", 16)} Écrire le nom</button></div></div>`; };
 function fiche() {
   const { m, p, n } = enCours(), g = p && trouver(p); if (!g) return "";
@@ -45,8 +42,9 @@ const nu = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toL
 agir({
   "dca-pf": (d) => { Object.assign(G, { cle: d.v, neuf: null, nom: "", montant: null }); montrer(); },
   "dca-pf-changer": () => { faire("plan-modifier"); const g = trouver(M().plan); if (g) poserOrdre(g); rendre(); }, // la feuille reste ouverte : les montants s'y changent aussitôt
-  "dca-garde": (d) => { const l = M().plan?.garde?.find((x) => x.id === d.v); if (l) dire(`« ${nomLigne(l)} » ne reçoit rien ce mois-ci. Touche « Changer ces supports » pour y verser.`); },
+  "dca-garde": (d) => { const l = M().plan?.garde?.find((x) => x.id === d.v); if (l) dire(`« ${nomLigne(l)} » ne reçoit rien ce mois-ci. Touche « Modifier la répartition » pour y verser.`); },
   "dca-lieu-neuf": () => { G.creer = true; G.l = { dit: "", enveloppe: "", plateforme: "", qui: premier() }; ouvrir("dca-pf-nom", ficheNom); },
+  "dca-pf-nommer": (d) => { Object.assign(G, { cle: d.v, neuf: null }); faire("dca-pf-modifier"); },
   "dca-pf-modifier": () => { const g = trouver(enCours().p); if (!g) return; G.creer = false; G.l = { dit: nomPf(E, g.cle), enveloppe: g.enveloppe, plateforme: g.plateforme, qui: g.qui }; ouvrir("dca-pf-nom", ficheNom); },
   "dpf-env": (d) => { G.l.enveloppe = d.v; vibrer(6); rendre(); }, "dpf-nom": (d, el) => { G.l.dit = el.value; }, "dpf-pf": (d, el) => { G.l.plateforme = el.value; }, "dpf-qui": (d) => { G.l.qui = d.v; rendre(); },
   "dpf-ok": (d, el) => {

@@ -30,6 +30,11 @@ import { revoirRangement } from "./ranger-actif.js";
 
 export const boutonIA = (quoi, cl = "", cadre = "") => `<button class="${cl}" data-a="ia-prompt" data-v="${quoi}"${cadre ? ` data-c="${h(cadre)}"` : ""}>${ico("wand-sparkles", 20)}<span>Avec mon IA</span></button>`;
 /** La petite baguette d'une section : dorée, à côté de son titre. cadre : un seul portefeuille, { cle, nom, enveloppe, plateforme, ids }. */
+/** La grande carte d'une section. Dès la deuxième fois, on connaît son IA : un seul geste copie le message et l'ouvre. */
+export const carteIA = (quoi, titre, texte) => {
+  const x = !directe() && importPermis() && autreIA(), corps = `<span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 26)}</span><span><b>${titre}</b><small>${x ? `En un geste avec ${h(x.nom)} : le message se copie, ${h(x.nom)} s’ouvre, tu colles. Puis tu rapportes sa réponse ici.` : texte}</small></span>${ico(x ? "arrow-up-right" : "chevron-right", 20)}`;
+  return x ? `<a class="carte bag-carte" data-k="bag-${quoi}" href="${x.url}" target="_blank" rel="noopener noreferrer" data-a="ia-vite" data-v="${x.id}" data-q="${quoi}">${corps}</a>` : `<button class="carte bag-carte" data-k="bag-${quoi}" data-a="ia-prompt" data-v="${quoi}">${corps}</button>`;
+};
 const CADRES = new Map(); export const baguetteDe = (quoi, { cadre = null, nom = "Remplir" } = {}) => { if (cadre) CADRES.set(cadre.cle, cadre); return `<button class="bag-ici ${nom ? "" : "seule"}" data-k="bag-ici-${quoi}" data-a="ia-prompt" data-v="${quoi}"${cadre ? ` data-c="${h(cadre.cle)}"` : ""} aria-label="Remplir avec mon IA : ${h(cadre?.nom || SECTIONS[quoi].titre)}">${ico("wand-sparkles", 18)}${nom ? `<span>${nom}</span>` : ""}</button>`; };
 
 const DEBUT = (S) => (S.table === "dca" ? "MON CAP DCA…" : S.table === "releve" ? "MON CAP RELEVÉ…" : S.outil === "chaine" ? "MON CAP SCENARIO…" : S.outil ? "MON CAP SIMULATION…" : S.frais ? "MON CAP FRAIS…" : S.rang ? "MON CAP RANGEMENT…" : "MON CAP…");
@@ -81,7 +86,7 @@ function lautre(claude) {
   const x = autreIA(), copie = `<button class="lien" data-a="ia-copier">${ico(I.copie && !I.ouverte ? "check" : "copy", 16)} ${I.copie && !I.ouverte ? "Message copié" : "Copier le message"}</button>`;
   if (x) return `${lien(x, "ia-ouvrir", `<span class="ia-rond" aria-hidden="true">${ico(I.ouverte ? "check" : "message-square-share", 22)}</span><span><b>${I.ouverte ? "Message copié" : `Avec ${h(x.nom)}`}</b><small>${I.ouverte ? `Touche encore pour rouvrir ${h(x.nom)}` : `Le message se copie et ${h(x.nom)} s’ouvre. Tu colles`}</small></span>${ico("arrow-up-right", 20)}`, "ia-voie")}
   ${I.ouverte ? troisGestes(x.nom, "Reviens ici, et colle-la juste en dessous.", !S().outil && !S().rang) : ""}<div class="ia-petits"><button class="lien" data-a="ia-changer">Changer d’IA</button>${copie}</div>`;
-  return `<div class="ia-lautre" data-k="ia-lautre"><b>${claude ? "Avec une autre IA" : "Avec quelle IA ?"}</b><small>Touche la tienne : le message se copie et elle s’ouvre. Tu n’as plus qu’à coller.${!S().outil && !S().rang ? " Joins-lui un relevé ou une capture si tu en as : elle partira de lui." : ""}</small>${pucesIA("ia-ouvrir", { sauf: IA.branchee() ? "claude" : "" })}${copie}</div>`;
+  return `<div class="ia-lautre" data-k="ia-lautre"><b>${claude ? "Ou dans une conversation avec ton IA" : "Avec quelle IA ?"}</b><small>${claude ? "Elle peut se servir de ce que tu lui as déjà dit. " : ""}Touche la tienne : le message se copie et elle s’ouvre. Tu n’as plus qu’à coller.${!S().outil && !S().rang ? " Joins-lui un relevé ou une capture si tu en as : elle partira de lui." : ""}</small>${pucesIA("ia-ouvrir")}${copie}</div>`;
 }
 function depart() {
   const oui = directe(), nom = h(IA.nom());
@@ -190,6 +195,7 @@ agir({
     const v = SECTIONS[d.v] ? d.v : "releve", x = SECTIONS[v]; if (!ouverteATous(x) && E.parcours && !importPermis()) return aller("abonnement", { suite: "importer", quoi: v }); const cle = d.c || null, y = cle && (CADRES.get(cle) || lieux(M()?.plan || planRepris(E.mois, M()?.cle), E.actifs, E.personnes[0]?.id || "").find((z) => z.cle === cle)), v0 = y && (nomPf(E, cle) || y.nom), g = y && { cle, nom: v0, dit: `mon portefeuille « ${v0} »`, enveloppe: y.enveloppe, plateforme: y.plateforme, ids: new Set(y.ids || []) };
     if (I.quoi !== v || (I.cadre?.cle || null) !== cle || I.phase === "pense") remettre(v, g || null); vibrer(8); ouvrir("avec-ia", vue);
   },
+  "ia-vite": (d) => { faire("ia-prompt", { v: d.q }); faire("ia-ouvrir", { v: d.v }); },
   "ia-periode": (d) => { if (I.periode === d.v) return; I.periode = d.v; I.copie = false; vibrer(8); rendre(); },
   "ia-copier": async (d, el) => { const suite = copierVite(texte()); vibrer(); if (!(await suite)) { secouer(el); return dire("Ton navigateur refuse la copie. Touche encore, ou essaie depuis un autre navigateur.", { ton: "non" }); } I.copie = true; I.ouverte = ""; rendre(); dire("Message copié. Colle-le dans ton IA."); },
   // Le lien s'ouvre tout seul : la copie part dans le même geste, l'écran ne bouge qu'après.

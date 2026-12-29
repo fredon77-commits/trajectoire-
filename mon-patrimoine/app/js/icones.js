@@ -38,6 +38,7 @@ const T = {
 "chevron-down":"<path d=\"m6 9 6 6 6-6\"/>",
 "chevron-left":"<path d=\"m15 18-6-6 6-6\"/>",
 "chevron-right":"<path d=\"m9 18 6-6-6-6\"/>",
+"chevron-up":"<path d=\"m18 15-6-6-6 6\"/>",
 "cigarette":"<path d=\"M17 12H3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h14\"/><path d=\"M18 8c0-2.5-2-2.5-2-5\"/><path d=\"M21 16a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M22 8c0-2.5-2-2.5-2-5\"/><path d=\"M7 12v4\"/>",
 "circle":"<circle cx=\"12\" cy=\"12\" r=\"10\"/>",
 "circle-alert":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>",

@@ -127,7 +127,7 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") return void echapper();
   if (ev.key !== "Enter" || ev.target.tagName !== "INPUT" || ev.target.form) return;
   const pose = ev.target.closest("[data-entree]"); if (pose) { ev.preventDefault(); const T = [...pose.querySelectorAll("input")], x = T[T.indexOf(ev.target) + 1]; return void (x ? x.focus() : pose.querySelector(".btn")?.click()); } // un petit formulaire dans une feuille : Entrée ajoute, sans fermer
-  const zone = ev.target.closest(".feuille") || document.getElementById("app"), L = [...zone.querySelectorAll("input[data-euro]")], s = L.slice(L.indexOf(ev.target) + 1).find((x) => !x.value); ev.preventDefault();
+  const zone = ev.target.closest(".feuille") || document.getElementById("app"), L = [...zone.querySelectorAll("input[data-euro]")], table = ev.target.closest(".dca-tab"), s = L.slice(L.indexOf(ev.target) + 1).find((x) => (table ? table.contains(x) : !x.value)); ev.preventDefault(); // dans le DCA, Entrée passe au support suivant
   if (s) s.focus(); else { ev.target.blur(); if (ev.target.closest(".feuille")) zone.querySelector(".f-pied .btn")?.click(); }
 });
 const garder = (f) => { secouer(f.querySelector(".feuille") || f); dire("Je garde ce que tu as écrit. Pour fermer sans enregistrer, touche la croix."); };

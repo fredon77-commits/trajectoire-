@@ -17,7 +17,7 @@ test("un portefeuille montre tout ce qu’il contient : ce qui reçoit un versem
   assert.equal(lieux(plan([ligne("Un", 100, { qui: "p1" }), ligne("Deux", 100, { qui: "p2" })]), [], "p1").length, 2);
 });
 test("à l’écran : le nom du portefeuille, même avec un seul support, et tous ses supports une fois ouvert", () => {
-  depart(plan([ligne("Fonds Alpha", 5000, { enveloppe: "assurance-vie", plateforme: "Contrat Exemple", vers: "a1" })])); assert.match(page(), /Assurance vie, Contrat Exemple Fonds Alpha .*?50 €/); const cle = Plan.plan().match(/data-a="dca-pf" data-v="([^"]+)"/)[1]; faire("dca-pf", { v: cle });
+  depart(plan([ligne("Fonds Alpha", 5000, { enveloppe: "assurance-vie", plateforme: "Contrat Exemple", vers: "a1" })])); assert.match(page(), /Assurance vie, Contrat Exemple 1 support .*?50 € Fonds Alpha .*?Voir aussi 1 autre support de ton patrimoine/); assert.doesNotMatch(page(), /Fonds Bêta/); const cle = Plan.plan().match(/data-a="dca-plier" data-v="([^"]+)"/)[1]; faire("dca-plus", { v: cle }); assert.match(page(), /Fonds Alpha.*Fonds Bêta/); faire("dca-pf", { v: cle });
   assert.match(fiche(), /Fonds Alpha.*Aussi dans ce portefeuille.*Fonds Bêta Déjà dans ton patrimoine/); assert.match(fiche(), /Ajouter un support/);
   faire("plan-ligne-montant", { v: "m-a2" }, el("20")); assert.deepEqual(M().plan.lignes.map((l) => [l.nom, l.montant, l.vers, !!l.veille]), [["Fonds Alpha", 5000, "a1", false], ["Fonds Bêta", 2000, "a2", false]]); assert.match(fiche(), /20 € de trop/);
   faire("plan-ligne-montant", { v: "m-a2" }, el("")); assert.equal(M().plan.lignes[1].veille, true); assert.match(fiche(), /Le compte est bon/); faire("plan-ligne-montant", { v: "m-inconnu" }, el("20")); assert.equal(M().plan.lignes.length, 2);
@@ -30,8 +30,8 @@ test("ajouter des supports à la suite, à 0 € aussi ; jamais deux fois le mê
   faire("dca-neuf-nom", {}, el("Fonds Êta")); faire("dca-pf-ok", {}, el()); assert.equal(M().plan.lignes.at(-1).nom, "Fonds Êta");
 });
 test("valider garde les supports à 0 € de côté, et le mois d’après les retrouve", () => {
-  depart(plan([ligne("Un", 5000), ligne("Deux", 0, { veille: true })])); assert.doesNotMatch(page(), /Un et Deux/); faire("plan-valider", {}, el()); assert.deepEqual([M().plan.lignes.map((l) => l.nom), M().plan.garde.map((l) => l.nom), M().plan.valide], [["Un"], ["Deux"], true]); assert.match(page(), /1 versement pas encore coché/);
-  faire("dca-pf", { v: Plan.plan().match(/data-a="dca-pf" data-v="([^"]+)"/)[1] }); assert.match(fiche(), /Deux Aucun versement ce mois-ci/); faire("dca-pf-changer"); assert.deepEqual([M().plan.valide, M().plan.lignes.length, M().plan.garde], [false, 2, undefined]); assert.match(brut(), /data-i="plan-ligne-montant"[^>]* data-v="Deux"/);
+  depart(plan([ligne("Un", 5000), ligne("Deux", 0, { veille: true })])); assert.match(page(), /Un .*Deux/); faire("plan-valider", {}, el()); assert.deepEqual([M().plan.lignes.map((l) => l.nom), M().plan.garde.map((l) => l.nom), M().plan.valide], [["Un"], ["Deux"], true]); assert.match(page(), /1 versement pas encore coché/);
+  faire("dca-pf", { v: Plan.plan().match(/data-a="dca-plier" data-v="([^"]+)"/)[1] }); assert.match(fiche(), /Deux Aucun versement ce mois-ci/); faire("dca-pf-changer"); assert.deepEqual([M().plan.valide, M().plan.lignes.length, M().plan.garde], [false, 2, undefined]); assert.match(brut(), /data-i="plan-ligne-montant"[^>]* data-v="Deux"/);
   const p = reporterPlan(clore(plan([ligne("Un", 5000, { fait: true }), ligne("Deux", 0, { veille: true })])), "2026-12", "2027-01"); assert.deepEqual(p.lignes.map((l) => [l.id, l.montant, !!l.veille, l.fait]), [["Un-2027-01", 5000, false, false], ["Deux-2027-01", 0, true, false]]); assert.equal(p.garde, undefined);
   assert.deepEqual(rouvrir(clore(plan([ligne("Un", 5000), ligne("Deux", 0)]))).lignes.map((l) => l.nom), ["Un", "Deux"]);
 });
