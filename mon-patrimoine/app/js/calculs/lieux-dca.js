@@ -3,7 +3,7 @@
 //
 // Une ligne à 0 € que la personne garde porte veille : true. Tant que le DCA se prépare, elle est dans p.lignes ; une fois validé, elle attend dans p.garde, et le mois d'après la retrouve (voir reporterPlan).
 import { somme } from "./budget.js";
-import { classeDe, clePortefeuille, enveloppeDe, renommerPortefeuille } from "./mouvements.js";
+import { classeDe, clePortefeuille, enveloppeDe, nommerPf, nomPf, renommerPortefeuille, suivreNom } from "./mouvements.js";
 import { cleSupport, pocheDe } from "./patrimoine.js";
 import { nomPlateforme } from "./lecture/contrat.js";
 import { ENVELOPPES } from "../contenu/classes.js";
@@ -56,5 +56,9 @@ export function ranger(E, p, ids, lieu) {
 /** Renomme tout un portefeuille : ses lignes du DCA et, si elle l'a dans son patrimoine, le même là-bas. */
 export function renommer(E, p, cle, lieu) {
   const premier = E.personnes?.[0]?.id || "", g = lieux(p, E.actifs, premier).find((x) => x.cle === cle); if (!g) return 0;
-  const n = ranger(E, p, [...g.lignes, ...g.garde].map((l) => l.id), lieu); renommerPortefeuille(E, cle, { enveloppe: lieu.enveloppe, plateforme: chez(lieu.plateforme), qui: lieu.qui || undefined }); return n + g.miens.length;
+  const n = ranger(E, p, [...g.lignes, ...g.garde].map((l) => l.id), lieu); renommerPortefeuille(E, cle, { enveloppe: lieu.enveloppe, plateforme: chez(lieu.plateforme), qui: lieu.qui || undefined }); suivreNom(E, cle, cleLieu(lieu, premier)); return n + g.miens.length;
+}
+/** Donne aux portefeuilles les vrais noms lus dans un document (x.pf). force : ils remplacent ceux d'avant. Un nom qui répète seulement le type ou l'endroit n'apprend rien. */
+export function nommerLus(E, L, { force = false } = {}) {
+  const premier = E.personnes?.[0]?.id || ""; for (const x of L) { if (!x.pf) continue; const lieu = lieuDe(x, E.actifs), cle = cleLieu(lieu, premier), n = plat(x.pf), gens = (E.personnes || []).map((p) => plat(p.nom)).filter(Boolean), type = plat(nomLieu({ enveloppe: lieu.enveloppe })), banal = [type, plat(nomLieu(lieu)), `${type} ${plat(lieu.plateforme)}`]; if (banal.some((b) => n === b || gens.some((g) => n === `${b} ${g}`)) || (!force && nomPf(E, cle))) continue; nommerPf(E, cle, x.pf); }
 }

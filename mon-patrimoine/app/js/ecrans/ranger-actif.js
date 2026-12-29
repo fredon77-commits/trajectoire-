@@ -2,7 +2,7 @@
 // Ici : la feuille « Où va cet actif ? », le type (de la liste, ou nommé par la personne), un nouveau portefeuille, et « L'arbre de mon patrimoine ». Les règles sont dans calculs/ranger-actif.js.
 import { E, maj, photo, noterPatrimoine } from "../etat.js";
 import { CLASSES, ENVELOPPES, GROUPES } from "../contenu/classes.js";
-import { classeDe, clePortefeuille, enveloppeDe, familleDe } from "../calculs/mouvements.js";
+import { classeDe, clePortefeuille, enveloppeDe, familleDe, nomPf } from "../calculs/mouvements.js";
 import { mesurer } from "../calculs/patrimoine.js";
 import { nomPlateforme } from "../calculs/lecture/contrat.js";
 import { aRanger, arbre, classeDitePar, classeLibre, classesPour, creer, deplacer, deviner, endroits, nomEnveloppe, oublier, places, proposer, typesDe, typesPour } from "../calculs/ranger-actif.js";
@@ -14,7 +14,7 @@ import { boutonIA } from "./avec-ia.js";
 import { ouvrirNeuf } from "./actif.js";
 
 const P = {}, A = { tout: null, autres: new Set() }, R = { L: [], non: new Set(), perdus: [] };
-const ICONES = { crypto: "bitcoin", crowdfunding: "rocket", scpi: "building-2", metaux: "gem", "assurance-vie": "umbrella", per: "palmtree", immobilier: "house", objets: "watch", retraite: "palmtree", livret: "piggy-bank" }, FAMILLE = { crypto: "crypto", crowdfunding: "projets", scpi: "immobilier", metaux: "metaux", "assurance-vie": "assurance", per: "retraite", retraite: "retraite", immobilier: "immobilier", objets: "objets", livret: "disponible" };
+const ICONES = { crypto: "bitcoin", crowdfunding: "rocket", scpi: "building-2", metaux: "gem", "assurance-vie": "umbrella", per: "palmtree", immobilier: "house", objets: "watch", retraite: "palmtree", livret: "piggy-bank", "private-equity": "trending-up" }, FAMILLE = { crypto: "crypto", crowdfunding: "projets", scpi: "immobilier", metaux: "metaux", "assurance-vie": "assurance", per: "retraite", retraite: "retraite", immobilier: "immobilier", objets: "objets", livret: "disponible", "private-equity": "projets" };
 const icone = (e) => ICONES[e] || "folder", teinte = (e) => G[FAMILLE[e] || "bourse"].serie, premier = () => E.personnes[0]?.id || "", lui = () => E.actifs.find((a) => a.id === P.id);
 const COURTS = { disponible: "Comptes et livrets", assurance: "Assurance vie", projets: "Prêts, crowdfunding", retraite: "Retraite", metaux: "Or, métaux" }, familles = GROUPES.filter((g) => g.id !== "dettes");
 const lieuDit = (a) => { const e = enveloppeDe(a); return [ENVELOPPES.some((x) => x.id === e) && !["autre", "livret"].includes(e) ? nomEnveloppe(e) : "", nomPlateforme(a.plateforme)].filter(Boolean).join(", "); }, attendus = () => E.actifs.filter(aRanger).length;
@@ -25,7 +25,7 @@ const but = (a, v, ic, t, nom, sous, ici) => `<button class="ar-but ${ici ? "ici
 function ouFeuille(a) {
   const cle = clePortefeuille(a, premier()), attend = aRanger(a), D = endroits(E), fam = familleDe(a);
   return feuille("Où va cet actif ?", `${tenue(a)}<p class="et ra-h">${D.length ? "Dans un de mes portefeuilles" : "Dans un portefeuille"}</p>
-  <div class="ar-grille">${D.map((x) => but("ra-pf", x.cle, icone(x.enveloppe), teinte(x.enveloppe), nomEnveloppe(x.enveloppe), [x.plateforme, prenom(x.qui)].filter(Boolean).join(", ") || pluriel(x.n, "ligne"), !attend && x.cle === cle)).join("")}<button class="ar-but neuf" data-k="ra-neuf" data-a="ra-neuf" data-but="1"><span class="pastille" style="--t:42px">${ico("plus", 21)}</span><b>Nouveau portefeuille</b><small>à créer</small></button></div>
+  <div class="ar-grille">${D.map((x) => but("ra-pf", x.cle, icone(x.enveloppe), teinte(x.enveloppe), nomPf(E, x.cle) || nomEnveloppe(x.enveloppe), [nomPf(E, x.cle) && nomEnveloppe(x.enveloppe), x.plateforme !== nomPf(E, x.cle) && x.plateforme, prenom(x.qui)].filter(Boolean).join(", ") || pluriel(x.n, "ligne"), !attend && x.cle === cle)).join("")}<button class="ar-but neuf" data-k="ra-neuf" data-a="ra-neuf" data-but="1"><span class="pastille" style="--t:42px">${ico("plus", 21)}</span><b>Nouveau portefeuille</b><small>à créer</small></button></div>
   <p class="et ra-h">Ou dans une famille</p><div class="ar-grille">${familles.map((g) => but("ra-fam", g.id, g.icone, g.serie, COURTS[g.id] || g.nom, "", !attend && fam === g.id)).join("")}</div>
   ${attend ? `<button class="lien" data-a="ra-garder">C’est bien un « ${h(classeDe(a).nom)} », laisse-le là</button>` : ""}`, { pied: P.glisse ? "" : `<div class="duo">${bouton("Modifier", "ra-modifier", { cl: "creux", icone: "pencil" })}${bouton("Supprimer", "ra-suppr", { cl: "creux rouge", icone: "trash-2" })}</div>` });
 }

@@ -246,7 +246,7 @@ function feuilleRembourser() {
 
 // --- modifier, ou créer -------------------------------------------------------------------------------------------------
 const F = {};
-const ENV_CLASSE = { derives: ["cto", "autre"], obligations: ["cto", "assurance-vie", "per", "autre"], monetaire: ["cto", "assurance-vie", "per", "autre"], pea: ["pea"], "pea-pme": ["pea"], cto: ["cto"], "assurance-vie-lux": ["assurance-vie"], pel: [], "private-equity": ["cto", "assurance-vie", "per", "pea", "autre"] };
+const ENV_CLASSE = { derives: ["cto", "autre"], obligations: ["cto", "assurance-vie", "per", "autre"], monetaire: ["cto", "assurance-vie", "per", "autre"], pea: ["pea"], "pea-pme": ["pea"], cto: ["cto"], "assurance-vie-lux": ["assurance-vie"], pel: [], "private-equity": ["private-equity", "cto", "assurance-vie", "per", "pea", "autre"], fonds: ["pea", "cto", "assurance-vie", "per", "private-equity", "autre"] };
 export const envPossibles = (c) => ENV_CLASSE[c.id] || ({ bourse: ["pea", "cto", "assurance-vie", "per", "autre"], assurance: ["assurance-vie", "per", "autre"], crypto: ["crypto", "autre"], metaux: ["metaux", "cto", "autre"] })[c.groupe] || (["scpi", "opci"].includes(c.id) ? ["scpi", "assurance-vie", "autre"] : []);
 const negatif = (a) => (F.mode === "quantite" && !classeDe(a).dette ? ["quantite", "prix", "prixAchat"] : ["valeur", "cout", "mensualite", "taux", "emprunte", "loyer", "charges"]).some((k) => a[k] < 0);
 // Donner un nombre de parts reste possible, jamais proposé d'office : 300 € de Bitcoin tapés dans « Combien » comptaient pour 300 bitcoins.

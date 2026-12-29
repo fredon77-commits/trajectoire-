@@ -8,9 +8,9 @@ import { pourLaDirecte } from "./demande-ia.js";
 import { iso, montant, morceaux } from "./lecture/nombres.js";
 
 const plat = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), propre = (s) => String(s ?? "").replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
-const ENTETES = { dca: "Nom | Montant | Fréquence | Compte | Courtier | ISIN | Titulaire", releve: "Compte | Date | Libellé | Montant" }, TITRE = { dca: "MON CAP DCA", releve: "MON CAP RELEVÉ" };
+const ENTETES = { dca: "Nom | Montant | Fréquence | Compte | Courtier | ISIN | Titulaire | Portefeuille", releve: "Compte | Date | Libellé | Montant" }, TITRE = { dca: "MON CAP DCA", releve: "MON CAP RELEVÉ" };
 // Des exemples reconnaissables : une IA qui les recopie, ou un message recollé tel quel, ne remplit rien.
-const EXEMPLES = { dca: ["Support Exemple Un | 50 | chaque mois | PEA | Courtier Exemple | | Prénom Exemple", "Support Exemple Deux | 12,50 | chaque semaine | Compte-titres | Courtier Exemple | | Prénom Exemple", "Support Exemple Trois | 0 | | Assurance vie | Contrat Exemple | | Prénom Exemple"], releve: ["Compte Exemple | 2026-01-03 | ACHAT EXEMPLE | -23,40", "Compte Exemple | 2026-01-28 | SALAIRE EXEMPLE | 1800,00", "Compte Exemple | 2026-01-31 | SOLDE DU COMPTE | 456,78"] };
+const EXEMPLES = { dca: ["Support Exemple Un | 50 | chaque mois | PEA | Courtier Exemple | | Prénom Exemple | Portefeuille Exemple Un", "Support Exemple Deux | 12,50 | chaque semaine | Compte-titres | Courtier Exemple | | Prénom Exemple | Portefeuille Exemple Deux", "Support Exemple Trois | 0 | | Assurance vie | Contrat Exemple | | Prénom Exemple | Contrat Exemple"], releve: ["Compte Exemple | 2026-01-03 | ACHAT EXEMPLE | -23,40", "Compte Exemple | 2026-01-28 | SALAIRE EXEMPLE | 1800,00", "Compte Exemple | 2026-01-31 | SOLDE DU COMPTE | 456,78"] };
 
 /** Les périodes au choix pour un relevé : du premier jour d'un mois jusqu'à aujourd'hui, ou le mois dernier en entier. */
 export const PERIODES = [["mois", "Ce mois-ci"], ["avant", "Le mois dernier"], ["trois", "3 mois"], ["douze", "12 mois"]];
@@ -20,15 +20,15 @@ export function periode(v, jour) {
 }
 
 const MISSION = {
-  dca: () => "Donne-moi le détail complet de mon DCA, c’est-à-dire l’argent que je verse régulièrement sur mes placements. Prends mes portefeuilles un par un : PEA, compte-titres, assurance vie, PER, livrets, crypto… Pour chacun, donne tous les supports qu’il contient, avec le montant versé et tous les combien.",
+  dca: () => "Donne-moi le détail complet de mon DCA, c’est-à-dire l’argent que je verse régulièrement sur mes placements. Prends mes portefeuilles un par un, avec leur vrai nom : PEA, compte-titres, assurance vie, PER, livrets, crypto, crowdfunding, métaux… Pour chacun, donne tous les supports qu’il contient, avec le montant versé et tous les combien.",
   releve: ({ du, au }) => `Donne-moi toutes les opérations de mes comptes courants, du ${du} au ${au} : chaque dépense et chaque rentrée d’argent, une par une. Donne-moi aussi le solde de chaque compte.`,
 };
 const REGLES = {
-  dca: ["N’invente rien et n’estime rien. Si tu ne connais pas le montant d’un support, demande-le-moi avant de répondre.", "Une ligne par support et par portefeuille, jamais de total, jamais deux fois la même ligne. Une assurance vie ou un PER : une ligne pour chaque support dedans, jamais une seule ligne pour tout le contrat.", "Un support qui est dans le portefeuille mais ne reçoit rien s’écrit avec 0.", "Donne ce que je verse vraiment. Aucun conseil, aucun avis sur mes choix, aucun support en plus."],
+  dca: ["N’invente rien et n’estime rien. Si tu ne connais pas le montant d’un support, demande-le-moi avant de répondre.", "Une ligne par support et par portefeuille, jamais de total, jamais deux fois la même ligne. Une assurance vie ou un PER : une ligne pour chaque support dedans, jamais une seule ligne pour tout le contrat.", "Un support qui est dans le portefeuille mais ne reçoit rien s’écrit avec 0.", "Donne-moi tout, même ce que le site connaît déjà : ta réponse peut remplacer tout ce que j’y ai noté.", "Donne ce que je verse vraiment. Aucun conseil, aucun avis sur mes choix, aucun support en plus."],
   releve: ["N’invente rien et n’estime rien. Une opération dont tu ne connais pas la date et le montant exacts : ne l’écris pas.", "Si tu n’as pas ces opérations, dis-le-moi et demande-moi un relevé. N’essaie pas de les deviner.", "Une opération par ligne, jamais un total, jamais deux fois la même. Garde le libellé de la banque, écrit pareil.", "Pour chaque compte, finis par une ligne SOLDE DU COMPTE : l’argent qu’il y a dessus, avec la date de ce solde. Si tu ne le connais pas exactement, demande-le-moi. Ne le calcule pas toi-même.", "Un virement entre mes comptes s’écrit aussi, sur chacun des deux comptes.", "Aucun conseil, aucun avis sur mes dépenses."],
 };
 const AIDE = {
-  dca: ["« Montant » : ce qui part à chaque versement, en euros, avec une virgule pour les centimes.", "« Fréquence » : chaque mois, chaque semaine ou deux fois par mois.", "« Compte » : PEA, Compte-titres, Assurance vie, PER, Livret ou Crypto. « Courtier » : la banque, la plateforme, ou le nom du contrat pour une assurance vie. Écris-le toujours.", "« Titulaire » : le prénom de la personne à qui est ce portefeuille.", "Un champ que tu ne connais pas reste vide."],
+  dca: ["« Montant » : ce qui part à chaque versement, en euros, avec une virgule pour les centimes.", "« Fréquence » : chaque mois, chaque semaine ou deux fois par mois.", "« Compte » : PEA, Compte-titres, Assurance vie, PER, Livret, Crypto, Crowdfunding, SCPI, Private equity ou Métaux précieux. « Courtier » : la banque, la plateforme, ou le nom du contrat pour une assurance vie. Écris-le toujours.", "« Titulaire » : le prénom de la personne à qui est ce portefeuille.", "« Portefeuille » : le nom que je donne à ce portefeuille, ou le nom du contrat. Le même sur toutes ses lignes.", "Un champ que tu ne connais pas reste vide."],
   releve: ["« Date » : AAAA-MM-JJ.", "« Montant » : en euros, avec une virgule pour les centimes. Une dépense s’écrit avec un signe moins, une rentrée sans signe.", "« SOLDE DU COMPTE » : avec un signe moins seulement si le compte est à découvert."],
 };
 // groupes : [{ nom, supports }], ses portefeuilles et ce qu'il y a déjà dedans.
@@ -57,7 +57,7 @@ ${AIDE[quoi].map((x) => `- ${x}`).join("\n")}
 ${direct ? pourLaDirecte(direct) : "Après le bloc, écris seulement : « Copie ce bloc et colle-le dans Mon Cap, là où tu as pris ce message. »"}`;
 }
 // Le DCA glissé dans la grande réponse, une ligne « DCA | nom=… | montant=… » par support : le même tableau que la réponse au message du DCA.
-const CLES = [["nom"], ["montant"], ["frequence"], ["compte", "enveloppe"], ["etablissement", "courtier", "plateforme"], ["isin"], ["personne", "titulaire"]];
+const CLES = [["nom"], ["montant"], ["frequence"], ["compte", "enveloppe"], ["etablissement", "courtier", "plateforme"], ["isin"], ["personne", "titulaire"], ["portefeuille"]];
 export function dcaDedans(texte) {
   const R = []; for (const l of String(texte ?? "").split(/\r?\n/)) { const s = l.replace(/\*\*|`/g, "").replace(/^\s*(?:[-*•>]\s+|\d{1,3}[.)]\s+)*\|?\s*/, ""); if (!/^dca\s*\|.*=/i.test(s)) continue; const V = new Map(s.split("|").slice(1).map((c) => { const i = c.indexOf("="); return i < 0 ? ["", ""] : [plat(c.slice(0, i)), c.slice(i + 1).trim()]; })), r = CLES.map((K) => K.map((k) => V.get(k)).find(Boolean) || ""); if (r[0] && !/^support exemple/.test(plat(r[0]))) R.push(r); }
   return R.length ? { quoi: "dca", sorte: "dca", rangs: [couper(ENTETES.dca), ...R], coupe: false } : null;

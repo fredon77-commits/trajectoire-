@@ -1,12 +1,12 @@
-import { E, M, B, maj, photo, id, premium, noterPatrimoine, auChangement, moisNom, moisReel } from "../etat.js";
+import { E, M, B, bilanDe, compteNom, maj, photo, id, premium, noterPatrimoine, auChangement, moisNom, moisReel } from "../etat.js";
 import { somme, planRepris, soldesDuJour } from "../calculs/budget.js";
 import { ajuster, repartir, ecart, placeLigne, chargesEnDouble } from "../calculs/repartition.js";
 import { classeDe, classeDuNom, classeSupport, pocheDe, existant, destination, cocherLigne, payeurDe, mesurer } from "../calculs/patrimoine.js";
 import { ENVELOPPES } from "../contenu/classes.js";
-import { enveloppeDe } from "../calculs/mouvements.js";
+import { enveloppeDe, nomPf } from "../calculs/mouvements.js";
 import { h, ico, eur, pct, agir, faire, nav, bouton, aller, rendre, pluie, vibrer, montant, texte, lire, dire, secouer, ouvrir, fermer, feuille, champ, pluriel, segments, barre, inter } from "../ui.js";
 import { pepite } from "../pepite.js";
-import { pasDe, verse as dejaVerse, vusAuReleve, dernierDca, historiqueDca } from "../calculs/dca.js";
+import { degelerDca, planGele, pasDe, verse as dejaVerse, vusAuReleve, dernierDca, historiqueDca } from "../calculs/dca.js";
 import { tuto, RISQUE } from "./dca-tuto.js";
 import { cleLieu, fermer as clore, lieux, ligneMienne, ouvrir as rouvrir, ranger } from "../calculs/lieux-dca.js";
 import { onglets } from "./frais.js";
@@ -24,8 +24,8 @@ export const envNom = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "Autre";
 const aElle = (p) => !!p && (p.valide || p.ecrit || p.lignes.length > 0);
 const planNeuf = (total, o = {}) => ({ montant: total, valide: false, pas: 0, rythme: "mois", ...o, lignes: [] });
 // Ce que le mois laisse à répartir : une indication, jamais écrite dans un plan déjà commencé. Un versement fait hors du plan est déjà parti.
-function dispo(m, b) {
-  const x = b.voulu ?? b.epargne; if (!m.genere || !x) return 0;
+function dispo(m, b0) {
+  const b = b0.gelDca ? bilanDe(m, { sansDca: true }) : b0, x = b.voulu ?? b.epargne; // le DCA validé est gelé : ce que le mois laisse se compte sans lui if (!m.genere || !x) return 0;
   return Math.max(0, x - somme(m.versements.filter((v) => !v.ligne && !m.plan?.lignes.some((l) => l.id === v.id)), (v) => v.montant));
 }
 // Le plan part toujours d'une somme écrite par la personne. Dès qu'il y a une ligne ou un montant à elle, plus rien ne bouge sans elle.
@@ -45,7 +45,7 @@ export function plan() {
   const m = M(); if (!m) return `<section class="page-plan page-dca"><div class="etat-vide">${pepite({ t: 110, humeur: "pense" })}<h1>Ouvre d’abord ton mois</h1><p class="doux">Ton DCA se range dans ton mois.</p>${bouton("Aller dans « Mon mois »", "aller", { d: { v: "mois", racine: 1 } })}</div></section>`;
   if (S.tuto) return `<section class="page-plan page-dca" data-k="dca-tuto">${tuto()}</section>`;
   const b = B(), p = depuis(m), n = temps(p);
-  return `<section class="page-plan page-dca" data-k="dca-${n}">${tete(m, b, p, n)}${passe(m)}${[combien, repartition, checklist][n](m, b, p)}
+  return `<section class="page-plan page-dca" data-k="dca-${n}">${tete(m, b, p, n)}${passe(m)}${baguetteDca()}${[combien, repartition, checklist][n](m, b, p)}
   <button class="carte dca-reprendre" data-a="dca-vue">${ico("book-open", 22)}<span><b>Le DCA, comment ça marche ?</b><small>La méthode, un exemple, et ses limites</small></span>${ico("chevron-right", 20)}</button>${RISQUE}</section>`;
 }
 // Le mois a tourné sans être préparé : ce DCA-là est celui d'avant, il ne dit rien du mois d'aujourd'hui.
@@ -54,9 +54,11 @@ function tete(m, b, p, n) {
   const v = n ? p.montant : voulu(m, b, p), d = dispo(m, b), fait = n === 2 ? dejaVerse(p) : 0, N = p?.lignes.length || 0, F = n === 2 ? p.lignes.filter((l) => l.fait).length : 0, mot = (ton, i, t) => `<p class="bl-mot ${ton}">${ico(i, 18)}<span>${t}</span></p>`;
   const titre = n === 2 ? `DCA ${du(m.cle)}` : n ? "DCA validé" : S.libre !== null || (p?.ecrit && p.montant) ? "Mon DCA, à mon choix" : d ? "DCA que tu peux te permettre" : v ? "Comme la dernière fois" : `DCA ${du(m.cle)}`;
   const dit = n === 2 ? (F === N ? mot("vert", "circle-check", m.cle < moisReel() ? `C’est fait pour ${moisNom(m.cle)}` : "C’est fait pour ce mois-ci") : mot("neutre", "check-check", `${N - F > 1 ? `${N - F} versements pas encore cochés` : "1 versement pas encore coché"}, ${eur(Math.max(0, p.montant - fait))} prévus`)) + (d > v && m.cle >= moisReel() ? maxi(d) : "") : n ? (d > v ? `${mot("neutre", "info", `Tu pourrais aller jusqu’à ${eur(d)}`)}${maxi(d)}` : ecart(p) ? mot("neutre", "check-check", "Il reste à le répartir") : mot("vert", "circle-check", "Le compte est bon, tu peux valider")) : mot("neutre", "calendar-days", laisse(m, b));
-  return `<div class="bande dca-tete">${onglets("dca")}<div class="bl-tete"><small>${titre}</small><b class="tres-gros">${n === 2 ? `${eur(fait)}<em> placés sur ${eur(p.montant)}</em>` : v ? eur(v) : "À toi de jouer"}</b>${dit}</div>${n === 2 ? barre(p.montant ? (fait / p.montant) * 100 : 0, { cl: "vert" }) : ""}${n && N ? "" : `<div class="dca-imps">${remplir("dca-imp")}</div>`}</div>`;
+  return `<div class="bande dca-tete">${onglets("dca")}<div class="bl-tete"><small>${titre}</small><b class="tres-gros">${n === 2 ? `${eur(fait)}<em> placés sur ${eur(p.montant)}</em>` : v ? eur(v) : "À toi de jouer"}</b>${dit}${planGele(p) && m.cle >= moisReel() ? `<button class="btn creux dca-degel" data-a="dca-degeler">${ico("lock-open", 18)}<span>Dégeler le montant</span></button>` : ""}</div>${n === 2 ? barre(p.montant ? (fait / p.montant) * 100 : 0, { cl: "vert" }) : ""}${n && N ? "" : `<div class="dca-imps">${remplir("dca-imp")}</div>`}</div>`;
 }
 const maxi = (d) => `<button class="puce dca-max" data-a="dca-max" data-v="${d}">${ico("arrow-up", 16)} Passer à ${eur(d)}</button>`;
+// La baguette de cette page : tout le DCA d'un coup, chaque portefeuille et chaque support. Elle compare, elle montre, et la personne dit oui.
+const baguetteDca = () => `<button class="carte bag-carte" data-k="bag-dca" data-a="ia-prompt" data-v="dca"><span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 26)}</span><span><b>Baguette DCA</b><small>Tout mon DCA d’un coup avec mon IA : chaque portefeuille, chaque support. Tu vois le résumé, puis tu valides.</small></span>${ico("chevron-right", 20)}</button>`;
 // Remplir son DCA sans rien taper : un document, ou la réponse de son IA. En haut tant que rien n'est réparti, sous le tableau ensuite.
 const remplir = (cl) => `<button class="${cl}" data-a="importer" data-v="dca">${ico("file-up", 20)}<span>Importer mon DCA</span></button>${boutonIA("dca", cl)}`, remplirBas = () => `<div class="duo dca-bas">${remplir("btn creux")}</div>`;
 const laisse = (m, b) => (!m.genere ? "Ton mois n’est pas encore généré. Écris le montant de ton choix." : dispo(m, b) ? "Calculé avec ton mois, ton matelas gardé. Rien ne t’oblige à tout placer." : b.epargne ? "Ton épargne du mois est déjà mise de côté." : m.matelas === null ? "Tu n’as pas encore choisi ton matelas." : "Ton reste de fin de mois ne dépasse pas ton matelas.");
@@ -77,7 +79,8 @@ function prudence(m, b, v) {
 // --- 2. la répartition : un portefeuille par ligne, le dernier DCA à côté de celui-ci -----------------------------------
 // Un portefeuille : le même type de compte, chez le même courtier, pour la même personne. Il porte son nom, même avec un seul support : on y trouve et on y ajoute les autres.
 export const premier = () => E.personnes[0]?.id || "", sesLieux = (p) => lieux(p, E.actifs, premier());
-export const lieuDit = (g) => [g.cle === "dette" ? "" : prenom(g.qui), g.nom].filter(Boolean).join(" · ");
+/** Le vrai nom du portefeuille s'il en a un, sinon à qui il est, son type et chez qui. */
+export const lieuDit = (g) => nomPf(E, g.cle) || [g.cle === "dette" ? "" : prenom(g.qui), g.nom].filter(Boolean).join(" · ");
 const ou = (l) => (l.poche === "dette" ? l.plateforme || "Auprès de ton organisme de crédit" : `${envNom(l.enveloppe)}${l.plateforme ? `, ${l.plateforme}` : ""}`);
 export const large = (p, D) => (Math.max(p.montant, D?.total || 0) >= 1000000 || [...p.lignes.map((l) => l.montant), ...(D ? D.de.values() : [])].some((x) => x % 100) ? " large" : "");
 export const colonnes = (D, m, cl = "") => (D ? `<div class="dca-cols ${cl}" aria-hidden="true"><span>${court(D.cle)}</span><span>${court(m.cle)}</span></div>` : "");
@@ -89,9 +92,9 @@ export const etatDe = (l, D, n) => (l.fait ? (n === 2 ? "Fait" : "Déjà versé,
 const noms = (L) => { const N = L.map(nomLigne); return N.length > 3 ? `${N.slice(0, 2).join(", ")} et ${N.length - 2} autres` : `${N.slice(0, -1).join(", ")} et ${N.at(-1)}`; };
 const bas = (t) => t[0].toLowerCase() + t.slice(1);
 function tableau(p, D, m, n) {
-  const x = contexte(), G = sesLieux(p).filter((g) => g.lignes.some((l) => l.montant > 0 || l.fait || !l.veille)), rang = (g) => {
-    const T = g.lignes.filter((l) => l.montant > 0 || l.fait || !l.veille), seul = T.length === 1 && T[0], fini = g.faits === T.length, haut = !n || n === 2 ? "" : g.lignes.map((l) => trop(l, x, p)).find(Boolean), sous = n === 2 ? (seul ? `${nomLigne(seul)} : ${bas(etatDe(seul, D, n))}` : fini ? "Tout est fait" : g.faits ? `${g.faits} sur ${T.length} faits` : `${T.length} à faire`) : seul ? nomLigne(seul) || "Support à nommer" : noms(T), nom = lieuDit(g);
-    return `<div class="dca-r" data-k="g-${h(g.cle)}">${n === 2 ? (seul ? case_(seul.fait, "plan-cocher", seul.id, nomLigne(seul)) : case_(fini)) : ""}<button class="dca-b" data-a="dca-pf" data-v="${h(g.cle)}"><span class="dca-n"><b>${h(nom)}</b><small class="${haut ? "rouge" : n === 2 ? (fini ? "vert" : "rouge") : ""}">${haut ? h(seul ? `${nomLigne(seul)} : dépasse le plafond, touche pour voir` : "Dépasse le plafond, touche pour voir") : h(sous)}</small></span>${vieux(D, somme(g.lignes, (l) => D?.de.get(l.id) || 0))}<b class="dca-m">${eur(g.total)}</b></button></div>`;
+  const x = contexte(), G = sesLieux(p).filter((g) => g.lignes.length || g.garde.length), rang = (g) => {
+    const T = g.lignes.filter((l) => l.montant > 0 || l.fait || !l.veille), seul = T.length === 1 && T[0], fini = T.length && g.faits === T.length, dit = nomPf(E, g.cle), tous = g.lignes.length + g.garde.length, haut = !n || n === 2 ? "" : g.lignes.map((l) => trop(l, x, p)).find(Boolean), sous = !T.length ? `${dit ? `${envNom(g.enveloppe)} · ` : ""}${pluriel(tous, "support")}, rien ce mois-ci` : dit && n < 2 ? `${envNom(g.enveloppe)} · ${tous === 1 ? nomLigne(seul) || "Support à nommer" : pluriel(tous, "support")}` : n === 2 ? (seul ? `${nomLigne(seul)} : ${bas(etatDe(seul, D, n))}` : fini ? "Tout est fait" : g.faits ? `${g.faits} sur ${T.length} faits` : `${T.length} à faire`) : seul ? nomLigne(seul) || "Support à nommer" : noms(T), nom = lieuDit(g);
+    return `<div class="dca-r" data-k="g-${h(g.cle)}">${n === 2 ? (!T.length ? `<span class="dca-case" aria-hidden="true"></span>` : seul ? case_(seul.fait, "plan-cocher", seul.id, nomLigne(seul)) : case_(fini)) : ""}<button class="dca-b" data-a="dca-pf" data-v="${h(g.cle)}"><span class="dca-n"><b>${h(nom)}</b><small class="${haut ? "rouge" : n === 2 && T.length ? (fini ? "vert" : "rouge") : ""}">${haut ? h(seul ? `${nomLigne(seul)} : dépasse le plafond, touche pour voir` : "Dépasse le plafond, touche pour voir") : h(sous)}</small></span>${vieux(D, somme(g.lignes, (l) => D?.de.get(l.id) || 0))}<b class="dca-m">${eur(g.total)}</b></button></div>`;
   };
   return `<div class="dca-tab${large(p, D)}" data-k="dca-tab">${colonnes(D, m)}${G.map(rang).join("")}${(D?.partis || []).map((l) => `<div class="dca-r parti" data-k="p-${h(l.id)}"><${n === 1 ? `button class="dca-b" data-a="dca-remettre" data-v="${h(l.id)}"` : `div class="dca-b"`}><span class="dca-n"><b>${h(l.nom)}</b><small>${n === 1 ? "Rien ce mois-ci. Touche pour le remettre" : "Rien ce mois-ci"}</small></span>${vieux(D, l.montant)}<b class="dca-m">${eur(0)}</b></${n === 1 ? "button" : "div"}></div>`).join("")}
   ${G.length + (D?.partis.length || 0) > 1 ? `<div class="dca-r dca-fin"><div class="dca-b"><b class="dca-n">Total</b>${vieux(D, D?.total)}<b class="dca-m">${eur(p.montant - ecart(p))}</b></div></div>` : ""}</div>`;
@@ -101,8 +104,7 @@ export const compteur = (p) => { const e = ecart(p); return `<div class="dca-tot
 export const ajustable = (p) => ecart(p) && p.lignes.filter((l) => !l.fait).length > 0;
 function repartition(m, b, p) {
   const D = dernierDca(E.mois, m.cle, p.lignes, E.actifs), e = ecart(p), rien = !p.lignes.some((l) => l.montant > 0);
-  return `<button class="lien dca-montant" data-a="dca-changer">Changer le montant</button>
-  <div class="titre-bloc" data-k="dca-t"><h2>Répartition du DCA</h2></div>
+  return `<div class="titre-bloc" data-k="dca-t"><h2>Répartition du DCA</h2></div>
   <p class="doux dca-dit">${p.lignes.length ? "Touche un portefeuille : tu y vois tous ses supports, tu en ajoutes, tu les changes ou tu les retires. Le total doit tomber juste." : `Où vont ces ${eur(p.montant)} ? C’est toi qui choisis tes supports, je n’en propose aucun.`}</p>${doubles(m)}
   ${p.lignes.length ? tableau(p, D, m, 1) : ""}
   <button class="ajout carte" data-a="plan-ligne-neuve">${ico("plus", 18)} Ajouter un support</button>${autresLieux(p)}${p.lignes.length ? remplirBas() : ""}
@@ -120,7 +122,7 @@ const nomDe = (a) => { const q = prenom(a.qui); return q && E.actifs.some((x) =>
 export const nomLigne = (l) => { const a = E.actifs.find((x) => x.id === (l.actif || l.vers)), q = prenom(l.qui); return a && a.nom === l.nom ? nomDe(a) : q && E.actifs.some((x) => x.nom === l.nom && x.qui !== l.qui) ? `${l.nom}, ${q}` : l.nom; };
 // Peu de lignes dans son patrimoine : un geste suffit pour y verser encore. Au-delà, elle ouvre le portefeuille. Toutes, dans l’ordre où elle les a notées : aucune n’est mise en avant.
 function autresLieux(p) {
-  const T = sesLieux(p), R = T.flatMap((g) => g.miens), P = T.filter((g) => !g.lignes.some((l) => l.montant > 0 || l.fait || !l.veille)), neuf = `<button class="puce" data-a="dca-lieu-neuf">${ico("folder-plus", 16)} Un nouveau portefeuille</button>`;
+  const T = sesLieux(p), R = T.flatMap((g) => g.miens), P = T.filter((g) => !g.lignes.length && !g.garde.length), neuf = `<button class="puce" data-a="dca-lieu-neuf">${ico("folder-plus", 16)} Un nouveau portefeuille</button>`;
   return `<div class="pl-miens" data-k="miens"><small>${!R.length && !P.length ? "Plusieurs supports au même endroit ?" : R.length <= 6 ? "Déjà dans ton patrimoine" : "Tes autres portefeuilles"}</small><div class="puces">${R.length <= 6 ? R.map((l) => `<button class="puce" data-a="plan-ligne-mienne" data-v="${h(l.vers)}">${ico("plus", 16)} ${h(nomDe(E.actifs.find((a) => a.id === l.vers)))}</button>`).join("") : P.map((g) => `<button class="puce" data-a="dca-pf" data-v="${h(g.cle)}">${h(lieuDit(g))}</button>`).join("")}${neuf}</div></div>`;
 }
 // Au-delà d’un plafond (livret, PEA), elle le dit tout de suite, dans le plan comme dans la check-list. Les lignes d’un même PEA, ou d’un même livret, partagent le même plafond.
@@ -130,6 +132,11 @@ export function trop(l, x, p) {
   return place <= 0 ? "Le plafond de versements est déjà atteint." : avant ? `Avec ${T.length > 2 ? "tes autres lignes" : `« ${T[0].nom} »`}, tu dépasses le plafond : il ne reste que ${eur(place)} en tout ${l.enveloppe === "pea" ? "sur ton PEA" : "sur ce livret"}.` : `Il ne reste que ${eur(place)} avant le plafond de versements.`;
 }
 export const enCours = () => { const m = M(), b = B(), p = depuis(m), n = temps(p); return { m, p: n ? p : propose(p, voulu(m, b, p)), n }; };
+// D'où part l'argent : le compte se choisit une fois, il reste d'un mois à l'autre, et les virements en tiennent compte.
+export function payeDepuis(T, quoi) {
+  const m = M(), L = T.filter((l) => !l.fait); if (m.comptes.length < 2 || !L.length) return ""; const S = new Set(L.map((l) => { const x = payeurDe(E, m, l, l.vers || null); return x.demander ? null : x.compte; })), on = S.size === 1 ? [...S][0] : null;
+  return `<div class="champ" data-k="paye"><span class="et">Payé depuis</span><div class="puces">${m.comptes.map((c) => `<button class="puce ${c.id === on ? "on" : ""}" aria-pressed="${c.id === on}" data-a="dca-paye" data-v="${h(c.id)}" data-l="${h(quoi)}">${h(compteNom(c.id, m))}</button>`).join("")}</div></div>`;
+}
 // Tout sur un support : ce mois-ci à côté du mois dernier, mois après mois, et la ligne du patrimoine qu'il remplit.
 function ficheDetail() {
   const { m, p, n } = enCours(), l = p?.lignes.find((x) => x.id === F.d); if (!l) return ""; const D = dernierDca(E.mois, m.cle, p.lignes, E.actifs), avant = D?.de.get(l.id) || 0, H = historiqueDca(E.mois, m.cle, l, E.actifs), max = Math.max(l.montant, ...H.map((x) => x.montant), 1), dette = l.poche === "dette", x = contexte(), t = trop(l, x, p);
@@ -138,6 +145,7 @@ function ficheDetail() {
   return feuille(h(nomLigne(l) || "Support à nommer"), `<div class="dca-duo">${D ? `<div><small>${cap(moisNom(D.cle))}</small><b>${eur(avant)}</b></div>` : ""}<div class="on"><small>${cap(moisNom(m.cle))}</small><b>${eur(l.montant)}</b>${change(l, D) ? `<em>${change(l, D)}</em>` : ""}</div></div>
   ${n === 1 && !l.fait ? `<label class="ep-libre"><span>Ce mois-ci</span>${montant("plan-ligne-montant", l.montant, { d: { v: l.id }, nom: `Montant pour ${l.nom}` })}</label>${t ? `<p class="aide alerte">${ico("triangle-alert", 16)} <span>${h(t)} Baisse ce montant, ou change ton plan.</span></p>` : ""}${inter("dca-toujours", l.toujours, "Toujours ce montant", { d: { v: l.id }, aide: "Il ne bouge pas quand ton DCA monte ou baisse." })}${compteur(p)}` : n === 1 ? `<p class="aide">${ico("lock", 16)} <span>Déjà versé. Décoche-le pour changer son montant.</span></p>` : n === 0 ? `<p class="doux">Valide d’abord ton montant pour changer ce chiffre.</p>` : t ? `<p class="aide alerte">${ico("triangle-alert", 16)} <span>${h(t)} Touche « Modifier la répartition » pour changer.</span></p>` : ""}
   ${n === 2 ? bouton(l.fait ? "Décocher ce versement" : "C’est versé, je coche", "plan-cocher", { d: { v: l.id }, cl: l.fait ? "creux" : "plein", icone: l.fait ? "undo-2" : "check" }) : ""}
+  ${dette ? "" : payeDepuis([l], l.id)}
   <h3>Mois après mois</h3>${H.length ? `<ul class="dca-hist">${barreMois(m.cle, l.montant, l.fait ? "fait" : "prévu", "on")}${H.map((z) => barreMois(z.cle, z.montant, { fait: "fait", prevu: "pas coché", releve: "vu sur ton relevé", rien: "rien" }[z.etat])).join("")}</ul>` : `<p class="doux">C’est son premier mois ici. Le mois prochain, tu verras ce montant à côté du nouveau.</p>`}
   <h3>Où il va</h3><div class="liste">${info("Compte", h(ou(l)))}${l.fois > 1 && l.montant ? info("En combien de fois", `${l.fois} achats de ${eur(Math.round(l.montant / l.fois))}`) : ""}${R && !l.fait ? info(`Pas placé en ${moisNom(m.plan.restait.cle)}`, eur(R)) : ""}${l.fait && l.voulu > l.montant ? info("C’était prévu à", eur(l.voulu)) : ""}${paye ? info("Parti de", h([paye.nom, prenom(paye.personne)].filter(Boolean).join(", "))) : ""}${op ? info("Achetées, au dernier prix noté", `environ ${op.q.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} part${op.q >= 2 ? "s" : ""}`) : ""}${place < Infinity ? info("Place avant le plafond", eur(place, { rond: true })) : ""}</div>
   ${cible ? `<button class="carte dca-reprendre" data-a="actif" data-v="${h(cible.id)}">${ico(dette ? "landmark" : "gem", 22)}<span><b>${h(nomDe(cible))}</b><small>${dette ? `${eur(Math.abs(y.valeur), { rond: true })} à rembourser` : `${eur(y.valeur, { rond: true })} dans ton patrimoine${Number.isFinite(y.gain) && y.gain !== null ? `, ${eur(y.gain, { signe: true, rond: true })}${Number.isFinite(y.pct) && y.pct !== null ? ` (${pct(y.pct, { signe: true })})` : ""}` : ""}`}</small></span>${ico("chevron-right", 20)}</button>` : dette ? "" : `<p class="aide">${ico("info", 16)} Pas encore dans ton patrimoine : la ligne se crée quand tu coches.</p>`}`, { sous: h(ou(l)), pied: n === 1 ? `<div class="duo">${bouton("Modifier", "plan-ligne", { cl: "creux", icone: "pencil", d: { v: l.id } })}${l.fait ? bouton("Décocher", "dca-rouvrir", { cl: "creux", icone: "undo-2", d: { v: l.id } }) : bouton("Retirer", "dca-retirer", { cl: "creux rouge", icone: "trash-2", d: { v: l.id } })}</div>` : "" });
@@ -181,7 +189,7 @@ function fichePayeur() {
 export function planResume(m, b) {
   const p = m.plan; if (!p?.valide) return "";
   const faits = p.lignes.filter((l) => l.fait).length, D = chargesEnDouble(p, m)[0], c = D && m.charges.find((x) => x.id === D.charge);
-  return `<button class="carte plan-resume ${faits === p.lignes.length ? "ok" : ""}" data-a="aller" data-v="dca" data-racine="1"><span class="jetons">${p.lignes.map((l) => `<i class="${l.fait ? "ok" : ""}"></i>`).join("")}</span><span><b>Mon DCA du mois</b><small>${faits} sur ${pluriel(p.lignes.length, "fait")}${faits < p.lignes.length ? `, ${eur(Math.max(0, p.montant - somme(p.lignes.filter((l) => l.fait), (l) => l.montant)))} prévus` : ""}</small>${c ? `<small class="limite">« ${h(c.nom)} » est aussi dans tes charges : à vérifier</small>` : ""}</span>${ico("chevron-right", 20)}</button>`;
+  return `<button class="carte plan-resume ${faits === p.lignes.length ? "ok" : ""}" data-a="aller" data-v="dca" data-racine="1">${p.lignes.length > 12 ? "" : `<span class="jetons">${p.lignes.map((l) => `<i class="${l.fait ? "ok" : ""}"></i>`).join("")}</span>`}<span><b>Mon DCA du mois</b><small>${faits} sur ${pluriel(p.lignes.length, "fait")}${faits < p.lignes.length ? `, ${eur(Math.max(0, p.montant - somme(p.lignes.filter((l) => l.fait), (l) => l.montant)))} prévus` : ""}</small>${p.lignes.length > 12 ? barre((faits / p.lignes.length) * 100, { cl: "vert", nom: `${faits} sur ${p.lignes.length}` }) : ""}${c ? `<small class="limite">« ${h(c.nom)} » est aussi dans tes charges : à vérifier</small>` : ""}</span>${ico("chevron-right", 20)}</button>`;
 }
 
 // --- fiche d'une ligne du plan ---------------------------------------------------------
@@ -247,7 +255,9 @@ agir({
   "plan-libre-montant": (d, el) => { const v = lu(el); if (!Number.isNaN(v)) { S.libre = v; rendre(); } },
   "dca-comme": (d) => { S.libre = +d.v; vibrer(6); rendre(); },
   "plan-libre": (d, el) => { const m = M(), p = depuis(m), v = voulu(m, B(), p); if (!v) return secouer(el); maj(() => { m.plan = { ...(p ? repartir(p, v, contexte()) : planNeuf(v)), montant: v, ecrit: true, valide: false, pas: 2 }; seule(m.plan); }); S.libre = null; vibrer(8); haut(); },
-  "dca-changer": () => { maj(() => { M().plan = { ...rouvrir(M().plan), pas: 0 }; }); S.libre = null; vibrer(6); haut(); },
+  "dca-changer": () => { maj(() => { E.mois[E.courant] = degelerDca(M()); }); S.libre = null; vibrer(6); haut(); },
+  // Le montant redevient libre. La répartition et ce qui est coché restent écrits : on les retrouve en validant.
+  "dca-degeler": () => { const r = photo(); maj(() => { E.mois[E.courant] = degelerDca(M()); }); S.libre = null; vibrer(8); haut(); dire("Montant dégelé, ta répartition est gardée", { annuler: r }); },
   // Le maximum que le mois laisse, d'un geste. Un montant fixé à la main ne bouge pas : ce qui manque se place ensuite.
   "dca-max": (d) => { const r = photo(), v = +d.v; if (!(v > 0)) return; maj(() => { const p = { ...rouvrir(M().plan), montant: v, ecrit: true, pas: 2 }; M().plan = p.lignes.some((l) => !l.fait && !l.fixe && !l.veille && l.montant > 0) ? ajuster(p, contexte()) : p; }); vibrer(8); haut(); const e = ecart(M().plan); dire(`Ton DCA passe à ${eur(v)}${e > 0 ? `. Il reste ${eur(e)} à placer` : ""}`, { annuler: r }); },
   "dca-vue": () => { S.tuto = true; vibrer(6); rendre(); haut(); }, "dca-commencer": () => { S.tuto = false; rendre(); haut(); },
@@ -282,6 +292,7 @@ agir({
   "dca-rouvrir": (d) => { const p = M().plan, g = sesLieux(p).find((x) => x.cle === d.v), T = p.lignes.filter((l) => l.fait && (!d.v || l.id === d.v || g?.lignes.includes(l))), r = photo(); if (!T.length) return; maj(() => { for (const l of T) cocherLigne(E, M(), l, { cible: l.actif, id, eur }); noterPatrimoine(); }); vibrer([12, 30, 20]); dire(`${pluriel(T.length, "versement décoché", "versements décochés")} : change ce que tu veux, puis recoche`, { annuler: r }); },
   "plan-cocher": (d) => { const l = L(d.v), x = !l.fait ? destination(l, E.actifs, E.cibles) : null; if (x?.demander) { F.v = l.id; return ouvrir("cible", ficheCible); } if (!x) return cocher(l, null); payer(l, x.cible ?? null); },
   "dca-deja": (d) => { const l = L(F.v); fermer("dca-deja"); if (!l || l.fait) return; if (d.v === "oui") { const o = achatNote(l, F.cible); cocher(l, F.cible, { dejaNote: true, sur: true, ...(o ? { montant: o.montant, releve: [...new Set([...vusDe(l).map((v) => v.id), ...o.versements])] } : {}) }); } else suitePayer(l, F.cible); },
+  "dca-paye": (d) => { const m = M(), p = m.plan; if (!p) return; const T = d.l.startsWith("pf:") ? lieux(p, E.actifs, premier()).find((g) => `pf:${g.cle}` === d.l)?.lignes || [] : p.lignes.filter((l) => l.id === d.l); if (!T.length) return dire("Valide d’abord ton montant.", { ton: "non" }); vibrer(6); maj(() => { for (const l of T) if (!l.fait) l.compte = d.v; }); },
   payeur: (d) => { const l = L(F.v); fermer("payeur"); if (l && !l.fait) cocher(l, F.cible, { compte: d.v }); },
   "plein-noter": (d) => { const l = L(F.v), place = F.plein?.place; fermer("plein"); if (l && !l.fait) cocher(l, F.cible, { ...(d.v === "place" ? { montant: place } : { sur: true }), ...(F.compte ? { compte: F.compte } : {}) }); },
   cible: (d) => { const l = L(F.v); if (!l || l.fait) return; fermer("cible"); payer(l, d.v || null); },

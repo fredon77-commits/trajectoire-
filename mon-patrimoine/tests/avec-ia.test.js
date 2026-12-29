@@ -19,7 +19,7 @@ test("les lignes se lisent, même en tableau, en gras, ou avec l’exemple recop
 });
 test("sans IA ni internet : la réponse du DCA arrive au résumé à valider, rien n’est écrit avant", async () => {
   monde("riche", "patrimoine"); E().abo = { actif: true, formule: "mensuel" }; const avant = JSON.stringify(M().plan); assert.equal(await recevoirIA(DCA, "dca"), true); assert.equal(U.nav.page, "importer"); const t = importer(); propres(t);
-  assert.match(t, /Amundi Emergents/); assert.match(t, /Fonds Climat/); assert.match(t, /compté 4 fois par mois/); assert.match(t, /<h3[^>]*>[^<]*Courtier Deux/, "le compte et le courtier écrits par l’IA sont gardés"); assert.equal(JSON.stringify(M().plan), avant);
+  assert.match(t, /Amundi Emergents/); assert.match(t, /Fonds Climat/); assert.match(t, /compté 4 fois par mois/); assert.match(t, /<summary><span><b>[^<]*Courtier Deux<\/b>/, "le compte et le courtier écrits par l’IA sont gardés"); assert.equal(JSON.stringify(M().plan), avant);
 });
 test("le relevé de l’IA : chaque compte à sa place, à vérifier, puis le mois se remplit", async () => {
   monde("vide", "budget"); E().abo = { actif: true, formule: "mensuel" }; const m = M(); m.comptes = [{ id: "a", personne: E().personnes[0]?.id, nom: "Compte du jour", solde: 50000 }, { id: "b", personne: E().personnes[0]?.id, nom: "Compte commun", solde: 10000 }];

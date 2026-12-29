@@ -1,5 +1,5 @@
 // « Mon bilan » : tout ce qu'on a, où on en est et les trois choses à faire, sur un seul écran. Aucun chiffre n'est calculé ici : ils viennent du mois et du patrimoine.
-import { E, maj, auj, avoir, bilanDe, compteNom, moisNom, moisReel, parcours, enDemo, copieAProposer } from "../etat.js";
+import { E, maj, auj, avoir, bilanDe, optionsDe, compteNom, moisNom, moisReel, parcours, enDemo, copieAProposer } from "../etat.js";
 import { aVirer, depense, estPassee, jourReel, joursRestants, leJour, pagesDe, parJour, somme } from "../calculs/budget.js";
 import { comptesDuJour } from "../calculs/possede.js";
 import { constats } from "../calculs/constats.js";
@@ -78,7 +78,7 @@ export function aFaire(jour = new Date()) {
   const vrai = (c) => jourReel(m.cle, c.jour), part = ok ? m.charges.filter((c) => !estPassee(c) && c.montant > 0 && c.jour && vrai(c) >= n && vrai(c) <= n + 3).sort((a, b) => vrai(a) - vrai(b) || b.montant - a.montant)[0] : null, compte = part && (m.comptes.find((c) => c.id === part.compte) || m.comptes[0]);
   const limite = ok ? m.depenses.map((d) => ({ d, ...etatPoste(d) })).filter((x) => x.niveau === "seuil" && depense(x.d) > 0).sort((a, b) => a.reste - b.reste)[0] : null;
   const B = riche() && E.actifs.length ? lignes("biens", "tous") : [], mal = B.length ? constats(E, { jour: auj(), eur }).find((c) => c.ton === "alerte") : null, apprend = enDemo() ? null : duJour(moi(), auj());
-  const V = ok && m.comptes.length > 1 ? aVirer(m, { options: { personnes: E.personnes, partage: E.reglages.partage }, b: bilanDe(m) }).liste[0] : null, qui = (c) => compteNom(c, m);
+  const V = ok && m.comptes.length > 1 ? aVirer(m, { options: optionsDe(m), b: bilanDe(m) }).liste[0] : null, qui = (c) => compteNom(c, m);
   return trois(candidates({ eur, virement: V ? { montant: V.montant, de: qui(V.de), vers: qui(V.vers), tard: !!V.tard } : null, idees: L, soldes: vieux.length ? { jours: vieux[0].j, noms: vieux.map((x) => x.c.nom) } : null, charge: part ? { nom: part.nom, dans: vrai(part) - n, montant: part.montant, compte: compte?.nom || "ton compte" } : null, poste: limite ? { id: limite.d.id, nom: limite.d.nom, reste: limite.reste } : null, ranger: ok ? aRanger(m) : 0, sansPrix: B.filter((p) => p.inconnue).length, vieux: B.filter(vieuxPrix).length, constat: mal, copie: !enDemo() && copieAProposer(E, jour), lecon: apprend?.quoi === "lecon" ? apprend.lecon : null }));
 }
 function liste(L) {

@@ -16,7 +16,7 @@ import { brancherConnexions } from "./connexions.js";
 import { lireFinary, comptes, lignes, enveloppe, deduire, regrouper, accorder, suivis, arreter } from "./finary.js";
 
 const TOUTES = 30 * 6e4, PATIENCE = 10 * 6e4, F = { ouvert: false, etape: "", erreur: "", code: "", texte: "", faits: 0, sur: 0, essai: 0, comptes: [], lus: null, choix: new Set(), plus: {} };
-const ENV = ["pea", "cto", "assurance-vie", "per", "crypto", "crowdfunding", "scpi", "autre"], TYPES = { investment: "Placements", saving: "Épargne", checking: "Compte courant", crypto: "Crypto", "real-estate": "Immobilier", loan: "Crédit", credit: "Crédit", startup: "Entreprise", other: "Autre" };
+const ENV = ["pea", "cto", "assurance-vie", "per", "crypto", "crowdfunding", "private-equity", "scpi", "autre"], TYPES = { investment: "Placements", saving: "Épargne", checking: "Compte courant", crypto: "Crypto", "real-estate": "Immobilier", loan: "Crédit", credit: "Crédit", startup: "Entreprise", other: "Autre" };
 const reglages = () => (E.vus.finary && Array.isArray(E.vus.finary.comptes) ? E.vus.finary : null), plat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), envNom = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "", plusieurs = () => E.personnes.length > 1, prenom = (p) => E.personnes.find((x) => x.id === p)?.nom || "Sans nom";
 /** Un compte relié chez Finary depuis la dernière fois qu'elle a choisi : à lui montrer, jamais à ajouter tout seul. */
 const inconnu = (m, c) => !!m.connus?.length && !m.connus.includes(c.id);

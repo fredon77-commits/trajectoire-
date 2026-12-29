@@ -181,7 +181,7 @@ export function bouclier(L) {
   return { ...dire(somme(lignes, (x) => x.mise), somme(lignes, (x) => x.recupere)), lignes };
 }
 
-const NOMS = { pea: "PEA", cto: "Compte-titres", "assurance-vie": "Assurance vie", per: "PER", livret: "Livrets et comptes", crypto: "Compte crypto", crowdfunding: "Financement participatif", scpi: "SCPI", metaux: "Métaux précieux", immobilier: "Immobilier", retraite: "Épargne retraite et salariale", objets: "Objets", autre: "Autres placements" };
+const NOMS = { pea: "PEA", cto: "Compte-titres", "assurance-vie": "Assurance vie", per: "PER", livret: "Livrets et comptes", crypto: "Compte crypto", crowdfunding: "Financement participatif", scpi: "SCPI", metaux: "Métaux précieux", "private-equity": "Private equity", immobilier: "Immobilier", retraite: "Épargne retraite et salariale", objets: "Objets", autre: "Autres placements" };
 export function portefeuilles(L) {
   const T = somme(L, (p) => p.valeur), G = {};
   for (const p of L) { const e = enveloppeDe(p.a); (G[p.portefeuille] ??= { cle: p.portefeuille, enveloppe: e, plateforme: nomPlateforme(p.a.plateforme), qui: p.qui, nom: NOMS[e] || NOMS.autre, valeur: 0, part: 0, positions: [] }).positions.push(p); G[p.portefeuille].valeur += p.valeur; }

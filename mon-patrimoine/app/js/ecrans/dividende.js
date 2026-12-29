@@ -10,7 +10,7 @@ import { lignes, portefeuilles, prenom, enLettres } from "./periodes.js";
 const D = {}, plat = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(), trouver = (v) => E.actifs.find((a) => a.id === v);
 const verse = (p) => !aLoyer(p.a) && (VERSEURS.includes(p.c.id) || CONTRATS.includes(p.c.id)), entier = (a) => !!classeDe(a).contrat;
 /** Les comptes d'où peut venir un dividende. Une ligne vendue garde le sien : son dernier dividende peut arriver après. */
-export const comptes = () => portefeuilles(lignes("biens", "tous").filter(verse)).map((p) => ({ ...p, dit: [p.nom, p.plateforme, prenom(p.qui)].filter(Boolean).join(", ") }));
+export const comptes = () => portefeuilles(lignes("biens", "tous").filter(verse)).map((p) => ({ ...p, dit: [p.nom, !p.dit && p.plateforme, prenom(p.qui)].filter(Boolean).join(", ") }));
 const leCompte = () => comptes().find((c) => c.cle === D.compte) || null, global = (c) => c?.positions.find((p) => entier(p.a))?.a || null;
 /** Ce qu'on peut toucher au lieu d'écrire : les lignes du compte, les SCPI du contrat, les noms déjà notés. */
 export function propositions(c) {

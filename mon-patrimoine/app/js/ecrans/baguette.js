@@ -184,7 +184,7 @@ const version = (d) => { const x = versions().find((v) => v.n === +d.v)?.L[+d.o]
 // Un autre rythme change ce que la ligne fait à la fin du mois.
 const rythmer = (x) => { if (lance()) peser(E, cible(), [x], fin, { jour: auj(), id, prudent: false }); vibrer(8); rendre(); };
 /** Le DCA lu dans la grande réponse passe après le reste : son propre résumé à valider. */
-const attente = { dca: null }, versDca = () => { const T = attente.dca; attente.dca = null; if (T) recevoirRangs(T); }, apresTout = (soldes) => { if (attente.dca && !soldes) setTimeout(versDca, 700); };
+const attente = { dca: null }, versDca = () => { const T = attente.dca; attente.dca = null; if (T) recevoirRangs({ ...T, tout: B.section === "dca" }); }, apresTout = (soldes) => { if (attente.dca && !soldes) setTimeout(versDca, 700); };
 export const resteDca = () => (!attente.dca || !patrimoine() ? "" : `<button class="carte bag-autre" data-k="reste-dca" data-a="bag-dca">${ico("repeat", 22)}<span><b>Il reste ton DCA</b><small>${pluriel(attente.dca.rangs.length - 1, "versement")} lu${attente.dca.rangs.length > 2 ? "s" : ""} dans la réponse de ton IA</small></span>${ico("chevron-right", 18)}</button>`);
 agir({
   baguette: (d) => {

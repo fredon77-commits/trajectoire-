@@ -60,7 +60,7 @@ export const CLASSES = [
 
 export const ENVELOPPES = [
   { id: "pea", nom: "PEA" }, { id: "cto", nom: "Compte-titres" }, { id: "assurance-vie", nom: "Assurance vie" }, { id: "per", nom: "PER" }, { id: "livret", nom: "Livret" },
-  { id: "crypto", nom: "Compte crypto" }, { id: "crowdfunding", nom: "Crowdfunding" }, { id: "scpi", nom: "SCPI en direct" }, { id: "metaux", nom: "Métaux précieux" }, { id: "autre", nom: "Autre" },
+  { id: "crypto", nom: "Compte crypto" }, { id: "crowdfunding", nom: "Crowdfunding" }, { id: "scpi", nom: "SCPI en direct" }, { id: "metaux", nom: "Métaux précieux" }, { id: "private-equity", nom: "Private equity" }, { id: "autre", nom: "Autre" },
 ];
 
 // Suggestions en un geste pour les étapes du mois.

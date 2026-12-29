@@ -18,6 +18,7 @@ import * as IA from "../services/ia.js";
 import * as Dictee from "../services/dictee.js";
 import { pepite } from "../pepite.js";
 import { importPermis, recevoirTable } from "./importer.js";
+import { nomPf } from "../calculs/mouvements.js";
 import { collee, moisVise } from "./baguette.js";
 import { remplirCases } from "./simuler.js";
 import { remplirChaine } from "./simuler-chaine.js";
@@ -35,7 +36,7 @@ const DEBUT = (S) => (S.table === "dca" ? "MON CAP DCA…" : S.table === "releve
 let I = {}; const remettre = (quoi = "releve", cadre = null) => { I.stop?.abort(); I = { quoi, cadre, periode: "mois", copie: false, coller: false, colle: "", ouverte: "", mots: "", phase: "", vus: [], Q: [], R: {}, dits: [], stop: null, noms: null }; }; remettre(); auChangement(() => remettre());
 const S = () => SECTIONS[I.quoi], directe = () => IA.accordee() && IA.remplit(), page = () => nav.page === "baguette" && !nav.feuilles.some((f) => !f.sort && f.cle === "avec-ia");
 const comptes = () => (M()?.comptes || []).map((c) => ({ id: c.id, nom: c.nom, dit: nomCompte(E, c) }));
-const portefeuilles = () => lieux(M()?.plan || planRepris(E.mois, M()?.cle), E.actifs, E.personnes[0]?.id || "").filter((g) => g.cle !== "dette").map((g) => ({ cle: g.cle, nom: [g.nom, E.personnes.length > 1 && E.personnes.find((p) => p.id === g.qui)?.nom].filter(Boolean).join(", "), supports: [...g.lignes, ...g.garde, ...g.miens].map((l) => l.nom) }));
+const nommee = (dit, ou) => (dit ? `${dit} (${ou})` : ou), portefeuilles = () => lieux(M()?.plan || planRepris(E.mois, M()?.cle), E.actifs, E.personnes[0]?.id || "").filter((g) => g.cle !== "dette").map((g) => ({ cle: g.cle, nom: nommee(nomPf(E, g.cle), [g.nom, E.personnes.length > 1 && E.personnes.find((p) => p.id === g.qui)?.nom].filter(Boolean).join(", ")), supports: [...g.lignes, ...g.garde, ...g.miens].map((l) => l.nom) }));
 // Une section du mois vise le mois affiché ; la grande baguette, celui qui y est choisi.
 const mois = () => (page() ? moisVise() : M());
 function texte() {
@@ -127,11 +128,11 @@ export function recevoirChaine(t) { const x = lireChaine(t); if (!x || (!x.etape
 export async function recevoirIA(t, quoi = null, cadre = null) {
   if (recevoirFrais(t) || recevoirChaine(t) || recevoirRangement(t)) return true;
   const T = lireTable(t); if (!T || T.rangs.length < 2 || (!T.quoi && (!quoi || estReponse(t)))) return false; const sorte = T.quoi || (quoi === "dca" ? "dca" : T.sorte); if (sorte === "dca" && cadre) situer(T.rangs, cadre);
-  return recevoirRangs({ ...T, sorte });
+  return recevoirRangs({ ...T, sorte, tout: !cadre });
 }
 export async function recevoirRangs(T) {
   if (T.sorte === "dca" && parcours() !== "patrimoine") return false; if (!importPermis()) { fermer("avec-ia"); aller("abonnement", { suite: "importer", quoi: T.sorte }); return true; }
-  const lu = await recevoirTable(T, comptes()); if (lu) { fermer("avec-ia"); vibrer(12); } return lu;
+  const lu = await recevoirTable({ tout: T.sorte === "dca", ...T }, comptes()); if (lu) { fermer("avec-ia"); vibrer(12); } return lu;
 }
 const patri = () => ["patrimoine", "portefeuille"].includes(I.quoi), envNom = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "";
 // Une ligne lue pour un portefeuille ouvert, sans dire où elle est : elle est dans celui-là. Le site le sait, l'IA n'a pas à l'apprendre.
@@ -184,7 +185,7 @@ async function dicter() {
 }
 agir({
   "ia-prompt": (d) => {
-    const v = SECTIONS[d.v] ? d.v : "releve", x = SECTIONS[v]; if (!x.outil && E.parcours && !importPermis()) return aller("abonnement", { suite: "importer", quoi: v }); const cle = d.c || null, y = cle && (CADRES.get(cle) || lieux(M()?.plan || planRepris(E.mois, M()?.cle), E.actifs, E.personnes[0]?.id || "").find((z) => z.cle === cle)), g = y && { cle, nom: y.nom, dit: `mon portefeuille « ${y.nom} »`, enveloppe: y.enveloppe, plateforme: y.plateforme, ids: new Set(y.ids || []) };
+    const v = SECTIONS[d.v] ? d.v : "releve", x = SECTIONS[v]; if (!x.outil && E.parcours && !importPermis()) return aller("abonnement", { suite: "importer", quoi: v }); const cle = d.c || null, y = cle && (CADRES.get(cle) || lieux(M()?.plan || planRepris(E.mois, M()?.cle), E.actifs, E.personnes[0]?.id || "").find((z) => z.cle === cle)), v0 = y && (nomPf(E, cle) || y.nom), g = y && { cle, nom: v0, dit: `mon portefeuille « ${v0} »`, enveloppe: y.enveloppe, plateforme: y.plateforme, ids: new Set(y.ids || []) };
     if (I.quoi !== v || (I.cadre?.cle || null) !== cle || I.phase === "pense") remettre(v, g || null); vibrer(8); ouvrir("avec-ia", vue);
   },
   "ia-periode": (d) => { if (I.periode === d.v) return; I.periode = d.v; I.copie = false; vibrer(8); rendre(); },

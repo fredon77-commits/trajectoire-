@@ -4,6 +4,8 @@ import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions, relirePortefeuilles } from "./calculs/mouvements.js";
 import { possede, photoComptes, accorderComptes } from "./calculs/possede.js";
 import { assainir, defaire } from "./calculs/surete.js";
+import { dcaGele } from "./calculs/dca.js";
+import { regleVirements } from "./calculs/repartir-comptes.js";
 import { loyersCoches, suivreLoyers } from "./calculs/loyers.js";
 import { mensualitesCochees, suivreCredits } from "./calculs/credits.js";
 import { exemple } from "./demo.js";
@@ -71,6 +73,7 @@ export function relire(brut) {
     if (!m.plan || !Array.isArray(m.plan.lignes)) m.plan = null; else m.plan.lignes = m.plan.lignes.filter((l) => l && typeof l === "object").map((l) => ({ ...l, id: String(l.id ?? id()), montant: nombre(l.montant) || 0 }));
     // Un relevé n'est gardé qu'une fois, et va au moins jusqu'à sa dernière ligne.
     if (Array.isArray(m.releves)) m.releves = [...new Map(m.releves.filter((r) => objet(r) && Array.isArray(r.ops)).map((r) => [r.id ?? id(), r])).values()].map((r) => { const der = r.ops.map((o) => String(o?.sig ?? "").slice(0, 10)).filter((d) => d.startsWith(k) && /^\d{4}-\d\d-\d\d$/.test(d)).sort().pop(); return r.au && der && r.au < der ? { ...r, au: der } : r; });
+    if ("virementsGeles" in m) { const g = m.virementsGeles; if (objet(g) && Array.isArray(g.ids)) m.virementsGeles = { le: typeof g.le === "string" ? g.le : "", ids: g.ids.map(String) }; else delete m.virementsGeles; }
     m.matelas = nombre(m.matelas); m.gel = nombre(m.gel); if (!(m.gel > 0 && m.gel <= 1e11)) delete m.gel;
   }
   if (!["budget", "epargne", "patrimoine", null].includes(e.parcours)) e.parcours = null;
@@ -78,13 +81,14 @@ export function relire(brut) {
   if (e.parcours && !e.courant) { e.courant = cleMois(); e.mois[e.courant] = moisVide(e.courant); }
   const reelOuNul = (n) => (typeof n === "number" && Number.isFinite(n) ? n : null);
   e.actifs = e.actifs.filter((a) => a && a.classe).map((a) => { const r = { ...a, id: String(a.id ?? id()) }; for (const k of ["valeur", "cout", "quantite", "prix", "prixAchat", "mensualite", "taux"]) if (k in r) r[k] = reelOuNul(r[k]); return relireActif(r); });
+  if ("virements" in e) { const v = e.virements; if (objet(v) && Array.isArray(v.charges) && v.charges.length) e.virements = { charges: v.charges.map(String), reserve: Object.fromEntries(Object.entries(objet(v.reserve) ? v.reserve : {}).filter(([, x]) => nombre(x) > 0).map(([c, x]) => [c, nombre(x)])) }; else delete e.virements; }
   if ("portefeuilles" in e) { e.portefeuilles = relirePortefeuilles(e.portefeuilles); if (!e.portefeuilles.length) delete e.portefeuilles; }
   for (const k of ["personnes", "objectifs", "histo"]) e[k] = (Array.isArray(e[k]) ? e[k] : []).filter((o) => o && typeof o === "object");
   e.personnes = e.personnes.map((p) => ({ ...p, id: String(p.id ?? id()), couleur: nombre(p.couleur) || 1 }));
   e.objectifs = e.objectifs.map((o) => ({ ...o, id: String(o.id ?? id()), cible: nombre(o.cible) || 0, deja: nombre(o.deja) || 0 }));
   // Avant la version 6.2, l'appli gardait un profil et proposait une répartition. Tout ça part ; un plan que la personne a validé ou changé reste le sien.
   delete e.profil; delete e.reponses; delete e.vus.relais;
-  for (const m of Object.values(e.mois)) if (m?.plan) { if (!m.plan.valide && !m.plan.perso && !m.plan.lignes?.some((l) => l.fait)) { if ("niveau" in m.plan) m.plan = null; } else { for (const k of ["niveau", "profil", "note", "garde"]) delete m.plan[k]; for (const l of m.plan.lignes || []) delete l.pourquoi; } }
+  for (const m of Object.values(e.mois)) if (m?.plan) { if (!m.plan.valide && !m.plan.perso && !m.plan.lignes?.some((l) => l.fait)) { if ("niveau" in m.plan) m.plan = null; } else { for (const k of ["niveau", "profil", "note"]) delete m.plan[k]; const G = Array.isArray(m.plan.garde) ? m.plan.garde.filter((l) => l && typeof l === "object" && l.id && typeof l.nom === "string" && l.veille) : []; if (G.length) m.plan.garde = G.map((l) => ({ ...l, id: String(l.id), montant: 0 })); else delete m.plan.garde; for (const l of m.plan.lignes || []) delete l.pourquoi; } }
   e.majAuto = true; delete e.puiser; // cocher un versement met toujours le patrimoine à jour : sinon l’argent sortirait du compte sans arriver nulle part
   e.histo = e.histo.filter((o) => /^\d{4}-\d\d-\d\d$/.test(o.d) && Number.isFinite(o.net));
   // Une ligne d'avant les dates de prix : son prix a été vu au plus tard le jour de la dernière photo du patrimoine.
@@ -171,9 +175,11 @@ export const M = () => E.mois[E.courant];
 // Un mois passé est fini : seul ce qui a été noté compte. Sauf s'il a été rempli après coup, ses budgets disent alors ce qui a été dépensé.
 export const moisFini = (m) => m.cle < cleMois() && !(m.genere && cleMois(new Date(m.genere)) > m.cle);
 // Le bilan d'un mois tel que l'appli le montre partout. Ni matelas ni épargne gelée dans le parcours Budget.
-const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null, gel: null } : m, { fini: moisFini(m), personnes: E.personnes, partage: E.reglages.partage }];
+const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null, gel: null } : m, { fini: moisFini(m), personnes: E.personnes, partage: E.reglages.partage, dca: parcours() === "patrimoine" && m.cle >= cleMois() ? dcaGele(E, m) : null, regle: m.cle >= cleMois() ? regleVirements(E.virements, m.comptes) : null }];
+/** Les options des calculs du mois : les mêmes pour tous les écrans. */
+export const optionsDe = (m = M()) => vu(m)[1];
 // L'épargne conseillée y est celle que les comptes peuvent donner sans passer sous le matelas avant la prochaine paye (calculs/epargne.js) : la même à l'écran et chez Pépite.
-export const bilanDe = (m) => { const V = vu(m), b = bilan(...V); return parcours() === "budget" || !m.genere ? b : m.cle < cleMois() ? passe(b) : prudent(b, V[0]); };
+export const bilanDe = (m, { sansDca = false } = {}) => { const V = vu(m); if (sansDca) V[1].dca = null; const b = bilan(...V); return parcours() === "budget" || !m.genere ? b : m.cle < cleMois() ? passe(b) : prudent(b, V[0]); };
 /** Ce qu'il y a sur chaque compte aujourd'hui, d'après ce qui est coché et noté. */
 export const soldesDuJourDe = (m = M()) => soldesDuJour(...vu(m));
 /** Ce qui est parti des comptes sans être noté, quand la personne recopie ses soldes. */

@@ -60,3 +60,7 @@ test("une réponse bancale ne range rien de travers", () => {
   assert.equal(R.lire("bonjour"), null); assert.equal(R.lire(bloc(`LIGNE | 1 | type=ETF`).replace("FIN", "")).coupe, true); const y = P(`LIGNE | ${num(E, "e1")} | compte=PEA | nom=ETF sans compte`); assert.deepEqual(y[0].faire, { enveloppe: "pea" }); assert.deepEqual(P(`LIGNE | ${num(E, "e1")} | compte=Compte crypto | nom=ETF sans compte`), [], "un ETF ne va pas dans un compte crypto");
 });
 test("un nom caché à l'IA se retrouve quand même", () => { const E = foyer(); l(E, "a1").nom = "Contrat 5550001234"; const net = (t) => String(t).replace(/\d{6,}/g, "•••"), L = R.lire(bloc(`LIGNE | ${num(E, "a1")} | type=Assurance vie | nom=Contrat •••`)).L; assert.equal(R.proposer(E, L, { net }).L[0]?.id, "a1"); });
+test("le private equity est un portefeuille comme un autre : un fonds peut y aller, et « non coté » le désigne", () => {
+  assert.ok(R.places(CLASSES.find((c) => c.id === "fonds")).includes("private-equity")); const E = foyer(), P = (...L) => R.proposer(E, R.lire(bloc(...L))?.L || []).L, y = P(`LIGNE | ${num(E, "e1")} | type=Fonds | compte=Non coté | nom=ETF sans compte`);
+  assert.equal(y[0]?.faire.enveloppe, "private-equity");
+});

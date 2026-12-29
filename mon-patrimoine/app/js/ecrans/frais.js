@@ -3,6 +3,7 @@
 import { E, M, maj, photo, auj, id, auChangement } from "../etat.js";
 import { MAX, EUROS, BOURSE, DU_CONTRAT, DU_SUPPORT, cherchables, demanderMoyennes, lireMoyennes, moyennesGardees, fraisSupport, noterFrais, nomContrat, rapprocher, sansFrais, simuler, tableauFrais } from "../calculs/frais.js";
 import { planRepris, somme } from "../calculs/budget.js";
+import { nomPf } from "../calculs/mouvements.js";
 import { MOYENNES, SANS_MOYENNE } from "../contenu/moyennes-frais.js";
 import { garder } from "../services/versions.js";
 import * as IA from "../services/ia.js";
@@ -45,7 +46,7 @@ function annees(T) {
 }
 function carte(g) {
   const q = prenom(g.qui), c = g.contrat, bourse = BOURSE.has(g.enveloppe), reste = !c.attendu || c.complet ? "" : c.sait ? `À trouver : ${bourse ? "les frais par ordre" : "les frais sur versement"}` : "À trouver";
-  return `<div class="carte fr-pf" id="fr-${h(g.cle)}" data-k="fr-${h(g.cle)}"><div class="fr-tete"><span><b>${h(nomContrat(g))}</b><small>${[q && h(q), eur(g.valeur, { rond: true })].filter(Boolean).join(", ")}</small></span><span><b>${g.manquent && !g.an ? "?" : an(g.an)}</b><small>${g.manquent ? manque(g.manquent) : `${deux(g.taux)} par an`}</small></span></div>
+  return `<div class="carte fr-pf" id="fr-${h(g.cle)}" data-k="fr-${h(g.cle)}"><div class="fr-tete"><span><b>${h(nomPf(E, g.cle) || nomContrat(g))}</b><small>${[nomPf(E, g.cle) && h(nomContrat(g)), q && h(q), eur(g.valeur, { rond: true })].filter(Boolean).join(", ")}</small></span><span><b>${g.manquent && !g.an ? "?" : an(g.an)}</b><small>${g.manquent ? manque(g.manquent) : `${deux(g.taux)} par an`}</small></span></div>
   ${c.attendu || c.note ? rang({ d: { c: g.cle }, nom: c.attendu ? (bourse ? "Le compte" : "Le contrat") : "La plateforme", dit: c.note ? dits(c, DU_CONTRAT, bourse) || "Aucun frais" : "", an: c.an, sait: c.note, reste, i: "file-text" }) : ""}${g.vers >= 1 ? rang({ d: { c: g.cle }, k: "v", nom: "Tes versements du DCA", dit: "Ce qui est pris dessus en un an", an: g.vers, sait: true, i: "repeat" }) : ""}${g.lignes.map((l) => rang({ d: { v: l.id }, nom: l.nom, dit: l.auto ? "Aucun frais chaque année" : l.f ? dits(l.f, DU_SUPPORT) || "Aucun frais" : "", an: l.inconnue && l.t ? null : l.an, sait: l.t !== null })).join("")}
   ${c.attendu || c.note ? "" : `<button class="lien fr-plat" data-a="frais-modifier"${data({ c: g.cle })}>Cette plateforme prend des frais ? Les noter</button>`}</div>`;
 }

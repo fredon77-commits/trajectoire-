@@ -97,7 +97,7 @@ const MOTS = [["lep", /\blep\b|epargne populaire/], ["ldds", /\bldds?\b|developp
   ["obligations", /obligation/], ["scpi", /\bscpi\b/], ["bitcoin", /bitcoin|\bbtc\b/], ["ethereum", /ethereum|\beth\b/], ["or", /\bor\b|\bgold\b/], ["per", /\bper\b/], ["action", /\bactions?\b/], ["etf", /\betf\b|tracker|msci|s&p|nasdaq|stoxx/]];
 // La classe annoncée par le nom. Un nom qui en cite plusieurs (« Livret A, LDDS ou LEP ») n'en désigne aucune.
 export function classeDuNom(nom) { const L = MOTS.filter(([, r]) => r.test(plat(nom))).map(([c]) => c), x = L.filter((c) => c !== "etf" && !(c === "action" && L.includes("etf"))); return x.length === 1 ? x[0] : !x.length && L.length ? "etf" : null; }
-const CLASSE_ENV = { livret: "livret-a", pea: "etf", cto: "etf", "assurance-vie": "unites-de-compte", per: "per", crypto: "altcoin", crowdfunding: "crowdfunding-immo", scpi: "scpi", metaux: "or", autre: "autre" };
+const CLASSE_ENV = { livret: "livret-a", pea: "etf", cto: "etf", "assurance-vie": "unites-de-compte", per: "per", crypto: "altcoin", crowdfunding: "crowdfunding-immo", scpi: "scpi", metaux: "or", "private-equity": "private-equity", autre: "autre" };
 export const classeSupport = (l) => { const c = classeDuNom(l.nom) || l.classe || CLASSE_ENV[l.enveloppe] || "autre"; return c === "or" && l.enveloppe === "cto" ? "or-papier" : c; };
 const PROCHES = [["livret-a", "ldds", "lep", "livret-jeune", "cel", "livret-bancaire", "compte-a-terme"], ["fonds-euros", "assurance-vie", "capitalisation", "assurance-vie-lux"], ["obligations", "monetaire", "fonds", "unites-de-compte"], ["scpi", "opci", "fractionne"],
   ["etf", "fonds", "unites-de-compte"], ["or", "or-papier"], ["bitcoin", "ethereum", "altcoin", "staking"], ["per", "madelin", "prefon"], ["crowdfunding-immo", "crowdlending"]];
@@ -136,7 +136,8 @@ const cleLigne = (l) => cleSupport([l.nom, l.plateforme, l.qui].filter(Boolean).
 const payePour = (E, l, cible) => ((E.personnes || []).length > 1 ? E.actifs.find((a) => a.id === cible)?.qui || l.qui || "" : "");
 /** { compte : celui qui paie, ou null, demander : plusieurs comptes sont possibles et la personne n'a rien dit }. cible : comme dans cocherLigne. */
 export function payeurDe(E, m, l, cible = null) {
-  const C = m.comptes || [], dit = E.payeur?.[payePour(E, l, cible)], retenu = C.find((c) => c.id === dit); if (retenu || C.length < 2) return { compte: (retenu || C[0])?.id ?? null, demander: false };
+  const C = m.comptes || [], dit = E.payeur?.[payePour(E, l, cible)], retenu = C.find((c) => c.id === l.compte) || C.find((c) => c.id === dit); // l.compte : dit pour ce support-là
+  if (retenu || C.length < 2) return { compte: (retenu || C[0])?.id ?? null, demander: false };
   return { compte: [...C].sort((a, b) => (b.solde || 0) - (a.solde || 0))[0].id, demander: !l.inclus };
 }
 // compte : celui d'où part l'argent, dit par la personne et retenu. Sans lui, payeurDe choisit, et le même compte baisse sur tous les écrans.
@@ -172,13 +173,18 @@ export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = nul
 // Les parts achetées avec ce montant, au dernier prix connu : le total ne bouge pas d'un centime, et la personne corrige la quantité dans la fiche si elle veut. Sans aucun prix, le montant attend.
 function partsAchetees(a, montant) { const prix = a.quantite > 0 ? prixCompte(a) : null; return prix ? { q: montant / prix, prix } : { q: null, prix: null }; }
 export const comptes = (actifs, sauf) => actifs.filter((x) => x.classe === "compte-courant" && x.id !== sauf && x.valeur > 0);
+// La ligne a été corrigée ou reclassée depuis : l'achat ne dit plus de combien il l'avait fait monter. Si elle vaut toujours, au centime, ce qu'elle valait avant plus ce versement, c'est bien lui qui s'en va.
+function sansLui(a, x, l) {
+  const o = a.ops.find((y) => y.id === `v${l.id}`), S = a.suivi || [], [jour, v] = S.at(-1) || []; if (a.quantite > 0 || !o || o.dv || jour !== o.d || v !== a.valeur || x.valeur !== a.valeur) return x;
+  const w = S.length > 1 ? S.at(-2)[1] : l.cree ? 0 : null; return w !== null && w + o.montant === a.valeur ? { ...x, valeur: w, suivi: S.slice(0, -1) } : x;
+}
 function decocher(E, m, l) {
   m.versements = m.versements.filter((v) => v.id !== l.id || v.sig).map((v) => { if (v.id === l.id) return { ...v, id: `lu-${v.id}` }; // vu sur le relevé : l'argent est bien parti, même décoché
      if (v.ligne !== l.id) return v; const { ligne, ...x } = v; return x; }); if (E.payeur) { const { [payePour(E, l, l.actif)]: _, ...reste } = E.payeur; E.payeur = reste; } // la prochaine fois, on redemande quel compte paie
   const a = E.actifs.find((x) => x.id === l.actif), pareil = (k) => (a[k] ?? null) === (l.apres?.[k] ?? null);
   if (a) {
     const r = a.ops?.some((o) => o.id === `v${l.id}`) && retirerOp(a, `v${l.id}`);
-    if (r) { if (r.ok) remplacer(a, r.a); } // sinon des ventes ont suivi : l'achat reste, il se corrige dans la fiche
+    if (r) { if (r.ok) remplacer(a, sansLui(a, r.a, l)); } // sinon des ventes ont suivi : l'achat reste, il se corrige dans la fiche
     else if (classeDe(a).dette) a.valeur = l.avant && pareil("valeur") ? l.avant.valeur : (a.valeur || 0) + l.montant;
     else if (l.parts && l.apres && pareil("quantite") && pareil("prixAchat")) Object.assign(a, l.avant); // rien n'a bougé depuis : retour exact
     else if (l.parts) { const q = +(a.quantite - l.parts).toFixed(10); if (a.prixAchat && l.avant?.prixAchat) a.prixAchat = q > 0 ? Math.max(0, (a.quantite * a.prixAchat - l.montant) / q) : l.avant.prixAchat; a.quantite = Math.max(0, q); }

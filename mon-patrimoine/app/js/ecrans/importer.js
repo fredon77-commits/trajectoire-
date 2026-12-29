@@ -49,7 +49,7 @@ export const carteImport = (v, dit) => avecIA(`<button class="carte imp-gros" da
 /** La réponse de son IA, lue par avec-ia.js : elle suit le même chemin qu'un document, jusqu'au même résumé à valider. Faux si rien ne s'y lit. */
 export async function recevoirTable(T, noms = []) {
   const dca = T.sorte === "dca", P = dca ? lireTableau(T.rangs) : null, C = dca ? [] : parCompte(T); if (dca ? !P : !C.length) return false;
-  vider(); aller("importer", { v: dca ? "dca" : "releve" }); S.nom = "La réponse de ton IA"; const j = jeton, coupe = T.coupe ? ["La réponse a l’air coupée avant la fin. Demande à ton IA de continuer, puis ajoute la suite."] : [];
+  vider(); aller("importer", { v: dca ? "dca" : "releve" }); S.nom = "La réponse de ton IA"; S.tout = !!T.tout; const j = jeton, coupe = T.coupe ? ["La réponse a l’air coupée avant la fin. Demande à ton IA de continuer, puis ajoute la suite."] : [];
   if (dca) S.programmes.push(P);
   for (const c of C) {
     // Un compte peut n'avoir qu'un solde : rien à lire dans son tableau.
@@ -210,7 +210,7 @@ const vierge = (m) => !m.genere && !m.charges.length && !m.revenus.length && m.c
 // Tout ce qui a été lu devient un seul DCA. Un portefeuille avec ses quantités n'en est pas un : on le dit.
 function finirDca() {
   const T = S.portes.filter((x) => !x.lu.lignes.some((l) => l.quantite > 0 || l.cout > 0) && x.lu.lignes.some((l) => l.valeur > 0)); for (const x of S.portes) if (!T.includes(x)) S.erreurs.push({ nom: x.nom, texte: "C’est la liste de tes placements, pas tes versements réguliers. Elle s’importe depuis l’onglet « Patrimoine »." }); S.portes = T;
-  const m = M(), ops = S.sources.flatMap((s) => s.ops), ctx = m ? { postes: m.depenses, charges: m.charges, revenus: m.revenus, comptes: m.comptes, personnes: [...E.personnes, { nom: E.prenom }], appris: E.appris } : {}, n = S.programmes.length || ops.length || T.length ? poserDca({ programmes: S.programmes, ops, tableaux: T.map((x) => x.lu) }, ctx) : 0;
+  const m = M(), ops = S.sources.flatMap((s) => s.ops), ctx = m ? { postes: m.depenses, charges: m.charges, revenus: m.revenus, comptes: m.comptes, personnes: [...E.personnes, { nom: E.prenom }], appris: E.appris } : {}, n = S.programmes.length || ops.length || T.length ? poserDca({ programmes: S.programmes, ops, tableaux: T.map((x) => x.lu) }, ctx, { tout: S.tout }) : 0;
   if (!n && (S.programmes.length || ops.length || T.length)) { S.erreurs.push({ nom: S.nom || "Ton document", texte: "Je n’y vois aucun achat ni versement régulier. Essaie avec la page « versements programmés » de ton courtier, ou un relevé qui montre tes achats." }); S.sources = []; S.programmes = []; S.portes = []; }
   S.etape = n ? "dca" : "choix";
 }

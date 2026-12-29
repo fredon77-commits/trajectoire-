@@ -1,9 +1,9 @@
 // Ce que les écrans du patrimoine partagent : la période choisie, les positions du moment, et les mêmes mots partout.
 import { E, maj, auj } from "../etat.js";
-import { positions, periode as calculer, portefeuilles, debutDe, apports } from "../calculs/performance.js";
+import { positions, periode as calculer, portefeuilles as parEndroit, debutDe, apports } from "../calculs/performance.js";
 import { classeDe } from "../calculs/patrimoine.js";
 import { nomPlateforme } from "../calculs/lecture/contrat.js";
-import { aParts } from "../calculs/mouvements.js";
+import { aParts, nomPf } from "../calculs/mouvements.js";
 import { instantane } from "../services/cours.js";
 import { GROUPES } from "../contenu/classes.js";
 import { h, eur, pct, data, pastille, ico, agir, jourLocal, vibrer, segments } from "../ui.js";
@@ -11,7 +11,8 @@ import { sens, prixUnite, trajet } from "./graphes.js";
 import { envNom } from "./plan.js";
 import { grand } from "../grand.js";
 
-export { portefeuilles };
+/** Les portefeuilles, avec le vrai nom que la personne leur a donné. ou : le type et l'établissement, à écrire dessous quand le nom ne les dit pas. */
+export const portefeuilles = (L) => parEndroit(L).map((g) => { const dit = nomPf(E, g.cle), chez = g.plateforme && g.plateforme !== g.nom && g.plateforme !== dit ? g.plateforme : ""; return dit ? { ...g, nom: dit, dit, ou: [g.nom, chez].filter(Boolean).join(", ") } : { ...g, ou: chez }; });
 export const G = Object.fromEntries(GROUPES.map((g) => [g.id, g]));
 // Le dernier mot est le nom court, quand il y a trop de boutons pour écrire les longs sur un téléphone.
 export const PERIODES = [["1j", "1 jour", "en 1 jour", "1 j"], ["7j", "1 semaine", "en 1 semaine", "1 sem."], ["1m", "1 mois", "en 1 mois", "1 mois"], ["6m", "6 mois", "en 6 mois", "6 mois"], ["1a", "1 an", "en 1 an", "1 an"], ["5a", "5 ans", "en 5 ans", "5 ans"], ["achat", "Depuis l’achat", "depuis l’achat", "Achat"]];

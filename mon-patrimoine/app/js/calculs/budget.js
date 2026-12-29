@@ -7,6 +7,7 @@
 //   "passe"    passé depuis la saisie du solde (compte encore dans le calcul, jusqu'à la prochaine mise à jour)
 //   null       un revenu dont on n'a pas encore dit s'il est arrivé : compté comme à venir, et l'étape reste à compléter
 
+import { repartirComptes } from "./repartir-comptes.js";
 import { avecDort, changerDort, endormir, parMois as partDuMois, tombe, trier } from "./rythme.js";
 export const somme = (liste, f = (x) => x) => liste.reduce((t, x) => t + (f(x) || 0), 0);
 // Une dépense d'avant le jour où la personne a dit ce qu'elle dépenserait encore (o.avant, voir avantBudget) ne prend rien sur ce budget-là.
@@ -208,7 +209,9 @@ export function recevoirPartie(mois, id, montant, neuf, etat = mois.genere ? "pa
 // Un revenu pris sur l'épargne : marqué (repris), ou reconnu à son nom quand la personne l'a écrit elle-même (« Repris de mon livret »). Des intérêts de livret restent un vrai revenu.
 export const estRepris = (r) => !!r.repris || /\b(repris|reprise|pris|pioche|retrait|retire|sorti|depuis|vir|virement)\b.*\b(livrets?|epargne(?! salariale)|ldds?|lep|pel|cel|assurance vie)\b/.test(nomPlat(r.nom));
 // Options : fini (mois terminé), personnes (pour reconnaître le compte commun), partage ("revenus" ou "moitie").
-export function bilan(mois, { fini = false, personnes = [], partage = "revenus" } = {}) {
+//   dca : { montant, par: { compte: centimes } }, le DCA dont le montant est validé. Il est gelé, comme une épargne gelée ; par : ce qui reste à verser depuis un compte connu.
+//   regle : celle de repartir-comptes.js. Ses virements remplacent alors ceux qui évitent seulement le découvert, tant que la personne ne les a pas faits et gelés (mois.virementsGeles).
+export function bilan(mois, { fini = false, personnes = [], partage = "revenus", dca = null, regle = null } = {}) {
   const { comptes = [], depenses = [], versements = [] } = mois, [charges, revenus] = [mois.charges || [], mois.revenus || []].map((L) => L.filter((x) => compteIci(mois, x, fini)));
   const soldes = somme(comptes, (c) => c.solde);
   const aRecevoir = somme(revenus.filter((r) => r.etat !== "inclus"), (r) => r.montant);
@@ -237,14 +240,16 @@ export function bilan(mois, { fini = false, personnes = [], partage = "revenus" 
   // Conseil du mois entier : il ne bouge pas quand on coche, ni quand on met ses soldes à jour.
   const conseil = Math.max(0, Math.floor((fin + sorti - matelas - repris - garde) / 100) * 100), dejaPlace = sorti + aSortir;
   // Une épargne gelée remplace le conseil et sort tout de suite du reste. Ce qui est vraiment mis de côté s'en déduit.
-  const gel = mois.gel > 0 ? mois.gel : 0, gelReste = Math.max(0, gel - dejaPlace), possible = gel || conseil, finApres = fin - aSortir - gelReste, gelManque = gelReste ? Math.max(0, -finApres) : 0;
+  const gel = Math.max(mois.gel > 0 ? mois.gel : 0, dca?.montant || 0), gelReste = Math.max(0, gel - dejaPlace), possible = gel || conseil, finApres = fin - aSortir - gelReste, gelManque = gelReste ? Math.max(0, -finApres) : 0;
   // Réduire le gel rend d'abord son matelas à la personne. Si c'est impossible (sansMatelas), l'écran le dit.
   const reduit = (manque) => (manque && gel - manque > dejaPlace ? euros(gel - manque) : 0), gelTrou = gelReste ? Math.max(0, matelas - finApres) : 0, gelPossible = reduit(gelTrou) || reduit(gelManque);
   // Dans ce conseil, ce que le mois dégage vraiment. Le reste était déjà sur les comptes : on ne peut pas le remettre chaque mois.
   const degage = somme(revenus, (r) => r.montant) - repris - somme(charges, (c) => c.montant) - somme(depenses, (d) => (fini ? depense(d) : Math.max(d.budget || 0, depense(d))));
   const parMois = Math.min(possible, Math.max(0, Math.floor(degage / 100) * 100));
   const resteBudgets = fini ? 0 : somme(depenses, (d) => Math.max(0, (d.budget || 0) - depense(d))), faits = mois.virementsFaits || [];
-  const proposes = virements(parCompte, partage, faits), partis = versements.filter((v) => !v.inclus && connus.has(v.compte)), cote = mettreDeCote(parCompte, proposes, aSortir + gelReste - somme(partis, (v) => v.montant), partis);
+  const parDca = Object.entries(gelReste && dca?.par ? dca.par : {}).filter(([c, x]) => connus.has(c) && x > 0).map(([compte, montant]) => ({ compte, montant })), partis = [...versements.filter((v) => !v.inclus && connus.has(v.compte)), ...(somme(parDca, (v) => v.montant) <= gelReste ? parDca : [])];
+  const R = regle && !fini && comptes.every((c) => Number.isFinite(c.solde)) ? repartirComptes(parCompte.map((c) => { const la = c.fin + somme(S, (x) => x[c.id]); return { id: c.id, personne: c.personne, la, sort: la - c.fin + somme(partis.filter((v) => v.compte === c.id), (v) => v.montant) }; }), regle) : null;
+  const proposes = R?.ok && !mois.virementsGeles ? R.etapes : virements(parCompte, partage, faits), cote = mettreDeCote(parCompte, proposes, aSortir + gelReste - somme(partis, (v) => v.montant), partis);
   for (const c of parCompte) c.apres = c.fin - cote[c.id];
   return {
     soldes, aRecevoir, chargesAVenir, depensesAVenir, fin, matelas, parCompte,
@@ -255,9 +260,11 @@ export function bilan(mois, { fini = false, personnes = [], partage = "revenus" 
     resteBudgets,
     sansDepenser: finApres + resteBudgets,        // ce qu'il resterait sans plus rien dépenser
     virements: proposes,
-    partageUtile: proposes.length > 0 && JSON.stringify(virements(parCompte, "revenus", faits)) !== JSON.stringify(virements(parCompte, "moitie", faits)),
+    repartis: R,                                  // la règle des virements, calculée : { ok, manque, etapes }, ou null
+    partageUtile: proposes.length > 0 && !(R?.ok && !mois.virementsGeles) && JSON.stringify(virements(parCompte, "revenus", faits)) !== JSON.stringify(virements(parCompte, "moitie", faits)),
     epargne: possible, conseil,                   // la somme gelée, sinon celle conseillée pour le mois, matelas gardé
     gel, gelReste, gelManque, gelPossible, sansMatelas: !!gelPossible && !reduit(gelTrou),
+    gelDca: !!dca?.montant && dca.montant >= (mois.gel || 0), // c'est le montant du DCA qui est gelé
     repris, rentre, coute, garde, creux,          // creux : rien ou presque ne rentre ce mois-ci
     parMois, dejaLa: possible - parMois,
     dejaPlace, aSortir, resteAPlacer: Math.max(0, possible - dejaPlace),

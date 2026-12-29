@@ -58,7 +58,7 @@ export function simuler(T, { taux = 0, verse = new Map(), annees = HORIZONS } = 
 }
 
 // --- le message pour son IA -----------------------------------------------------------------------------------------------
-const NOMS = { pea: "PEA", cto: "Compte-titres", "assurance-vie": "Assurance vie", per: "PER", crypto: "Compte crypto", crowdfunding: "Crowdfunding", scpi: "SCPI en direct", metaux: "Métaux précieux", retraite: "Épargne retraite" };
+const NOMS = { pea: "PEA", cto: "Compte-titres", "assurance-vie": "Assurance vie", per: "PER", crypto: "Compte crypto", crowdfunding: "Crowdfunding", scpi: "SCPI en direct", metaux: "Métaux précieux", "private-equity": "Private equity", retraite: "Épargne retraite" };
 export const nomContrat = (g) => `${NOMS[g.enveloppe] || "Portefeuille"}${g.plateforme ? `, ${g.plateforme}` : ""}`;
 /** Ce qu'on peut chercher : un contrat ou un support, une seule fois même s'il est à plusieurs endroits. -> [{ n, t: "contrat" | "support", nom, isin, cles | ids, sait }] */
 export function cherchables(T) {

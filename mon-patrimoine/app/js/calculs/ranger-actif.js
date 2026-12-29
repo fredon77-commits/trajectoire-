@@ -12,7 +12,7 @@ import { nomPlateforme } from "./lecture/contrat.js";
 const plat = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), propre = (s, n = 60) => String(s ?? "").replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e|]/g, " ").replace(/\*\*|`/g, "").replace(/\s+/g, " ").trim().slice(0, n);
 const PAR_ID = Object.fromEntries(CLASSES.map((c) => [c.id, c])), envNom = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "";
 // Où une ligne peut se loger. Un logement, un objet, un livret : nulle part ailleurs que dans sa famille.
-const PAR_CLASSE = { derives: ["cto", "autre"], obligations: ["cto", "assurance-vie", "per", "autre"], monetaire: ["cto", "assurance-vie", "per", "autre"], pea: ["pea"], "pea-pme": ["pea"], cto: ["cto"], "assurance-vie": ["assurance-vie"], capitalisation: ["assurance-vie"], "assurance-vie-lux": ["assurance-vie"], pel: [], "private-equity": ["cto", "assurance-vie", "per", "pea", "autre"], scpi: ["scpi", "assurance-vie", "per", "autre"], opci: ["scpi", "assurance-vie", "per", "autre"], fractionne: ["crowdfunding", "autre"], crowdequity: ["crowdfunding", "pea", "cto", "autre"], "parts-societe": ["pea", "cto", "autre"], "compte-courant-associe": [], "stock-options": [], "pret-proche": [], per: ["per"] };
+const PAR_CLASSE = { derives: ["cto", "autre"], obligations: ["cto", "assurance-vie", "per", "autre"], monetaire: ["cto", "assurance-vie", "per", "autre"], pea: ["pea"], "pea-pme": ["pea"], cto: ["cto"], "assurance-vie": ["assurance-vie"], capitalisation: ["assurance-vie"], "assurance-vie-lux": ["assurance-vie"], pel: [], "private-equity": ["private-equity", "cto", "assurance-vie", "per", "pea", "autre"], fonds: ["pea", "cto", "assurance-vie", "per", "private-equity", "autre"], scpi: ["scpi", "assurance-vie", "per", "autre"], opci: ["scpi", "assurance-vie", "per", "autre"], fractionne: ["crowdfunding", "autre"], crowdequity: ["crowdfunding", "pea", "cto", "private-equity", "autre"], "parts-societe": ["pea", "cto", "autre"], "compte-courant-associe": [], "stock-options": [], "pret-proche": [], per: ["per"] };
 const PAR_GROUPE = { bourse: ["pea", "cto", "assurance-vie", "per", "autre"], assurance: ["assurance-vie", "per", "autre"], crypto: ["crypto", "autre"], metaux: ["metaux", "cto", "autre"], projets: ["crowdfunding", "autre"] };
 export const places = (c) => PAR_CLASSE[c.id] || PAR_GROUPE[c.groupe] || [];
 // Là où ce type va de lui-même quand rien n'est dit : une crypto dans un compte crypto, un prêt dans le crowdfunding. Un ETF, lui, peut être n'importe où.
@@ -23,7 +23,7 @@ export const typesPour = (e, a) => classesPour(a).filter((c) => places(c).includ
 export const typesDe = (g, a) => classesPour(a).filter((c) => c.groupe === g);
 // Un type nommé par la personne prend les règles d'une classe ordinaire de sa famille.
 const BASE = { disponible: "livret-bancaire", assurance: "unites-de-compte", bourse: "fonds", metaux: "platine", projets: "crowdlending", immobilier: "fractionne", retraite: "prefon", crypto: "altcoin", objets: "autre" };
-const BASE_ENV = { pea: "fonds", cto: "fonds", "assurance-vie": "unites-de-compte", per: "unites-de-compte", crypto: "altcoin", crowdfunding: "crowdlending", scpi: "scpi", metaux: "platine", autre: "fonds" };
+const BASE_ENV = { pea: "fonds", cto: "fonds", "assurance-vie": "unites-de-compte", per: "unites-de-compte", crypto: "altcoin", crowdfunding: "crowdlending", scpi: "scpi", metaux: "platine", "private-equity": "private-equity", autre: "fonds" };
 /** La classe derrière un type libre, d'après sa famille ou le portefeuille où il va. */
 export const classeLibre = ({ groupe = null, enveloppe = null, a = null }) => { const id = (enveloppe && BASE_ENV[enveloppe]) || BASE[groupe] || "autre"; return a && aParts(a) && PAR_ID[id].contrat ? "fonds" : id; };
 /** Un nom écrit à la main qui est déjà un type connu. */
@@ -50,7 +50,7 @@ function suivrePlans(E, a) {
 }
 
 // --- les portefeuilles -------------------------------------------------------------------------------------------------
-const NOMS = { immobilier: "Immobilier", retraite: "Retraite et salariale", objets: "Objets de valeur", livret: "Comptes et livrets" }, FAM_ENV = { pea: "bourse", cto: "bourse", "assurance-vie": "assurance", per: "retraite", crypto: "crypto", crowdfunding: "projets", scpi: "immobilier", metaux: "metaux", autre: "bourse" };
+const NOMS = { immobilier: "Immobilier", retraite: "Retraite et salariale", objets: "Objets de valeur", livret: "Comptes et livrets" }, FAM_ENV = { pea: "bourse", cto: "bourse", "assurance-vie": "assurance", per: "retraite", crypto: "crypto", crowdfunding: "projets", scpi: "immobilier", metaux: "metaux", "private-equity": "projets", autre: "bourse" };
 export const nomEnveloppe = (e) => (e === "autre" ? "Autre" : envNom(e) || NOMS[e] || "Autre");
 /** Tous les endroits où il a déjà quelque chose, et ceux qu'il a créés d'avance. -> [{ cle, enveloppe, plateforme, qui, n, vide }] */
 export function endroits(E) {
@@ -121,7 +121,7 @@ export function lire(texte) {
   }
   return { L: L.slice(0, 300), coupe: f < 0 };
 }
-const RIEN = /^(?:|aucune?|vide|non|inconnue?|\?|-|n a|sans)$/, ENV_DIT = Object.fromEntries([...ENVELOPPES.map((e) => [plat(e.nom), e.id]), ["cto", "cto"], ["compte titre", "cto"], ["compte titres ordinaire", "cto"], ["plan d epargne en actions", "pea"], ["pea pme", "pea"], ["per individuel", "per"], ["financement participatif", "crowdfunding"], ["scpi", "scpi"], ["crypto", "crypto"], ["autre", "autre"]]);
+const RIEN = /^(?:|aucune?|vide|non|inconnue?|\?|-|n a|sans)$/, ENV_DIT = Object.fromEntries([...ENVELOPPES.map((e) => [plat(e.nom), e.id]), ["cto", "cto"], ["compte titre", "cto"], ["compte titres ordinaire", "cto"], ["plan d epargne en actions", "pea"], ["pea pme", "pea"], ["per individuel", "per"], ["financement participatif", "crowdfunding"], ["non cote", "private-equity"], ["capital investissement", "private-equity"], ["scpi", "scpi"], ["crypto", "crypto"], ["autre", "autre"]]);
 /** Ce que la réponse change vraiment, ligne par ligne. -> { L: [{ id, nom, faire, avant, apres }], perdus: [des lignes demandées et restées sans réponse] } */
 export function proposer(E, lus, { demandees = null, net = (x) => x } = {}) {
   const R = rangeables(E), par = new Map(R.map((x) => [x.n, x])), L = [], vus = new Set(), dit = (a) => ({ type: classeDe(a).nom, lieu: [nomCompte(a), nomPlateforme(a.plateforme)].filter(Boolean).join(", ") });

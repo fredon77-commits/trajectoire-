@@ -4,7 +4,7 @@
 //   silence : jours de calme après « Plus tard ». pages : où la carte peut paraître. dit : l'écran du mois le dit déjà.
 // Un titre ne contient jamais de montant : il sert aussi de notification, lisible par tout le monde sur l'écran verrouillé.
 import { compteDepuis, bilan, aVirer, somme, depense, estPassee, comptesDe, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour } from "../calculs/budget.js";
-import { prudent } from "../calculs/epargne.js";
+import { prudent } from "../calculs/epargne.js"; import { dcaGele } from "../calculs/dca.js"; import { regleVirements } from "../calculs/repartir-comptes.js";
 import { existant } from "../calculs/patrimoine.js";
 
 const JOUR = 864e5;
@@ -37,7 +37,7 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
   if (!p || !ici) return L;
   const eur = (c, rond) => (E.reglages?.discret ? "•••\u00a0€" : (rond || c % 100 === 0 ? F0 : F2).format((rond ? Math.floor(c / 100) * 100 : c) / 100));
   const mettre = (sujet, poids, x) => L.push({ id: `${sujet}-${ici.cle}`, sujet, poids, humeur: "content", action: null, silence: 7, pages: ["mois"], dit: false, ...x });
-  const options = (fini) => ({ fini, personnes: E.personnes || [], partage: E.reglages?.partage }), vu = (m) => (p === "budget" ? { ...m, matelas: null, gel: null } : m);
+  const options = (fini, m = null) => ({ fini, personnes: E.personnes || [], partage: E.reglages?.partage, dca: m && !fini && p === "patrimoine" ? dcaGele(E, m) : null, regle: m && !fini ? regleVirements(E.virements, m.comptes) : null }), vu = (m) => (p === "budget" ? { ...m, matelas: null, gel: null } : m);
 
   // --- le mois se prépare : la première étape encore rouge, et Pépite la remplit en une phrase
   if (!ici.genere && !ici.apres && ici.cle >= reel) {
@@ -58,7 +58,7 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
   }
 
   // Le reste parle du mois en cours. Les gestes portent sur le mois affiché : ailleurs, Pépite se tait.
-  const m = ici.cle === reel && ici.genere ? ici : null, b = m && ((x) => (p === "budget" ? x : prudent(x, vu(m), { jour: maintenant })))(bilan(vu(m), options(false)));
+  const m = ici.cle === reel && ici.genere ? ici : null, b = m && ((x) => (p === "budget" ? x : prudent(x, vu(m), { jour: maintenant })))(bilan(vu(m), options(false, m)));
   if (m) {
     const compte = (x) => (m.comptes.some((c) => c.id === x) ? x : m.comptes[0]?.id), nomCompte = (c) => { const x = m.comptes.find((y) => y.id === c), q = (E.personnes || []).find((y) => y.id === x?.personne); return `« ${(E.personnes || []).length > 1 && q ? `${q.nom} · ` : ""}${x?.nom || "Compte"} »`; };
     const finMois = jour + joursRestants(m.cle, maintenant) - 1, rouge = b.finApres + (b.gelReste || 0) < 0, reste = (d) => (d.budget || 0) - depense(d);
@@ -66,7 +66,7 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
 
     // une charge passe bientôt et le compte sera trop juste
     {
-      const V = aVirer(m, { jour: maintenant, options: options(false), b }), x = V.charge;
+      const V = aVirer(m, { jour: maintenant, options: options(false, m), b }), x = V.charge;
       if (x) {
         const quand = x.jour === jour ? "aujourd’hui" : x.jour === jour + 1 ? "demain" : `dans ${x.jour - jour} jours`, W = V.maintenant, total = somme(W, (v) => v.montant), ou = nomCompte(V.compte);
         const vire = `Vire ${W.map((v) => `${eur(v.montant)} depuis ${nomCompte(v.de)}`).join(", puis ")} avec l’appli de ta banque`, T0 = !W.length && m.comptes.length === 1 ? jusquau(vu(m), { jour: maintenant, b }) : null, texte = T0?.revenu && T0.reste < 0 ? `${ou} n’a pas assez pour ces ${eur(x.montant)}. Avant ${leJour(T0.au)}, il te manquerait ${eur(-T0.reste)}. Mieux vaut le voir maintenant : il y a des solutions.` : !W.length ? `Il manquerait ${eur(V.trou)} sur ${ou} pour ces ${eur(x.montant)}. Mieux vaut le voir maintenant : il y a des solutions.` : total <= V.trou ? `Il manquerait ${eur(V.trou)} sur ${ou} pour ces ${eur(x.montant)}. ${vire}, et c’est réglé.` : `${ou} n’a pas assez pour ces ${eur(x.montant)}. ${vire} : ${V.liste.some((v) => v.tard) ? "ça suffit pour l’instant." : "ça couvre aussi la suite du mois."}`;

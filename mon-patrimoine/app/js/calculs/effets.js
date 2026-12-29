@@ -7,7 +7,7 @@ import { plafondDe } from "./plafonds.js";
 import { positions, cleRef } from "./performance.js";
 import { compteur } from "./fiscal-crypto.js";
 import { gainsVentes, partCapital, tauxDe } from "./fiche.js";
-import { depense, bilan, decaler, estPassee, finDuMois, prevuVu, somme } from "./budget.js";
+import { cleMois, depense, bilan, decaler, estPassee, finDuMois, prevuVu, somme } from "./budget.js"; import { dcaGele } from "./dca.js";
 import { prudent } from "./epargne.js";
 import { mensualitesCochees, suivreCredits, moisCompte } from "./credits.js";
 import { FISCAL } from "../contenu/taux.js";
@@ -369,7 +369,7 @@ export function noterContrat(E, { actif = null, portefeuille = null, ouverture, 
   if (!["ouverture", "verse", "foyer", "tranche", "vente", "achat", "frais"].some((k) => c[k] !== undefined) && !c.retraits?.length) E.contrats = E.contrats.filter((x) => x !== c); return { ok: true, erreur: "", contrat: contratPour(E, { portefeuille: avant.cle }) };
 }
 // Le bilan du mois, comme l'appli le montre : ni matelas ni gel dans le parcours Budget.
-const moisVu = (E, cle) => { const m = E.mois?.[cle]; if (!m?.genere) return null; const o = { personnes: E.personnes, partage: E.reglages?.partage }; return E.parcours === "budget" ? bilan({ ...m, matelas: null, gel: null }, o) : prudent(bilan(m, o), m, { suite: E.mois[decaler(cle, 1)] }); };
+const moisVu = (E, cle) => { const m = E.mois?.[cle]; if (!m?.genere) return null; const o = { personnes: E.personnes, partage: E.reglages?.partage, dca: E.parcours === "patrimoine" && cle >= cleMois() ? dcaGele(E, m) : null }; return E.parcours === "budget" ? bilan({ ...m, matelas: null, gel: null }, o) : prudent(bilan(m, o), m, { suite: E.mois[decaler(cle, 1)] }); };
 const PLUS_TARD = "À prévoir l’an prochain, je ne retire rien.", SANS = "Je ne peux pas le calculer : il me manque ";
 
 const PROPRES = ["gain", "encaisse", "revenus", "place"]; // ces lignes parlent d'un seul placement : « de » dit lequel
