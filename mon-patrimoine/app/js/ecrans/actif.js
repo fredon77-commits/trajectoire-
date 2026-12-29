@@ -9,14 +9,14 @@ import { aPeuPres, moisCompte } from "../calculs/credits.js";
 import { somme } from "../calculs/budget.js";
 import { CLASSES } from "../contenu/classes.js";
 import { placement } from "./placer.js";
-import { h, ico, eur, pct, agir, bouton, aller, faire, retour, rendre, pluie, vibrer, nav, montant, texte, lire, nombre, dire, secouer, ouvrir, fermer, feuille, champ, pastille, pluriel, segments, inter, confirmer, barre, rebaser, saisie } from "../ui.js";
+import { h, ico, eur, pct, agir, bouton, aller, faire, retour, rendre, pluie, vibrer, nav, data, montant, texte, lire, nombre, dire, secouer, ouvrir, fermer, feuille, champ, pastille, pluriel, segments, inter, confirmer, barre, rebaser, saisie } from "../ui.js";
 import { cols } from "../grand.js";
 import { envNom } from "./plan.js";
 import { placeActif } from "./ranger-actif.js";
 import { essai, passer, champArgent, avecDoute } from "./bouge.js";
 import { contratSeul } from "./completer.js";
 import { LOUES, VERSEURS, seLoue, rendementLoyer, loyerDe, aLoyer } from "../calculs/rapporte.js";
-export { avecDoute };
+export { avecDoute }; import { parAn } from "../calculs/chiffres.js"; import { periodesSeules, chiffresLigne, fait } from "./chiffres.js";
 import { evolution, trajet, sens, prixUnite } from "./graphes.js";
 import { G, V, vieuxPrix, prixDu, enParts, prixDe, lignes, position, periode, portefeuilles, cle, quand, enBref, gain, courbeGain, horsGain, pc, pourquoiVide, onVerse, barrePeriodes, periodesVues, pasEncore, enLettres, prenom } from "./periodes.js";
 
@@ -50,7 +50,6 @@ export function actif() {
   <div class="duo">${bouton("Modifier", "actif-modifier", { cl: "creux", icone: "pencil", d: { v: a.id } })}${bouton("Supprimer", "actif-suppr", { cl: "creux rouge", icone: "trash-2", d: { v: a.id } })}</div></section>`;
 }
 // Une information, son montant, et son explication quand on la touche.
-const fait = (nom, valeur, aide, cl = "") => `<details class="det"><summary><span>${nom}</span><b class="${cl}">${valeur}</b></summary><p>${aide}</p></details>`;
 const signe = (g, p) => `${eur(g, { signe: true })}${p === null || p === undefined ? "" : ` (${pc(p)})`}`;
 
 function ficheBien(a, c) {
@@ -64,10 +63,10 @@ function ficheBien(a, c) {
   const ligne = `${parts ? fait("Quantité", qte(p.quantite), `${enParts(c) ? "Le nombre de parts que tu as" : "Ce que tu as"} aujourd’hui, après tes achats et tes ventes.`) + fait("Prix actuel", p.prix === null ? "à compléter" : prixUnite(p.prix), p.prixJour ? `Vu le ${enLettres(p.prixJour)}. Touche « ${m.prix} » pour le changer.` : `Touche « ${m.prix} » pour le noter.`) + (soldee ? "" : fait("Prix d’achat moyen", p.pru === null ? "à compléter" : prixUnite(p.pru), "La moyenne de tes prix d’achat, en tenant compte des quantités. Vendre ne la change pas.")) : ""}
   ${p.cout !== null && !soldee ? fait(parts ? "Coût des parts détenues" : verse ? "Ce que j’ai versé" : "Ce que ça m’a coûté", eur(p.cout), parts ? "Ce que tu as payé pour les parts qu’il te reste." : p.recupere ? "Ce que tu as mis, moins la part de tes versements déjà reprise dans tes retraits et tes ventes." : "Ce que tu as mis en tout.") : ""}${p.mise && p.mise !== p.cout ? fait("Total investi", eur(p.mise), "Tout ce que tu as mis depuis le début, ventes comprises.") : ""}
   ${p.recupere ? fait("Mise déjà récupérée", `${eur(p.recupere)}${p.mise ? ` (${pct(Math.round((p.recupere / p.mise) * 100))})` : ""}`, "Ce que tes ventes ont déjà remis sur ton compte.") : ""}
-  ${total && !soldee && !p.inconnue && Q.some((x) => x.id === p.id) ? fait("Part de mes placements", pct((p.valeur / total) * 100), "Le poids de cette ligne dans tous tes placements, sans les logements ni les objets.") : ""}`.trim();
+  ${total && !soldee && !p.inconnue && Q.some((x) => x.id === p.id) ? fait("Part de mes placements", pct((p.valeur / total) * 100), "Le poids de cette ligne dans tous tes placements, sans les logements ni les objets.") : ""}${soldee ? "" : chiffresLigne(p, { pf, simple, rythme: simple ? null : parAn([p], auj()) })}`.trim();
   return `<div class="carte ac-valeur" data-suivi><div class="ac-total"><small>${soldee ? "Ligne vendue en entier" : parts ? (p.prix === null ? "Valeur, au prix d’achat" : vieux ? `Valeur, au ${prixDu(p.prixJour)}` : "Valeur aujourd’hui") : simple ? "Montant" : "Valeur"}</small>${p.inconnue ? `<b class="tres-gros note" data-k="inconnu">Prix à compléter</b>` : `<b class="tres-gros" data-k="valeur" data-n="${vaut}"></b>`}${soldee ? (p.total === null ? "" : `<div class="ac-latent">${evolution(p.total, p.totalPct)}<small>${p.total >= 0 ? "gagné au total" : "perdu au total"}</small></div>`) : p.latent !== null && !simple ? `<div class="ac-latent">${bouge ? `${evolution(p.total, p.totalPct)}<small>${p.total < 0 ? "ta perte" : "ton gain"} depuis l’achat, ${p.recupere ? "ventes comprises" : p.revenus ? "revenus compris" : "frais compris"}</small>` : `${evolution(p.latent, p.latentPct)}<small>${p.latent < 0 ? "ta perte" : "ton gain"} si tu vendais tout</small>`}</div>` : ""}${p.inconnue ? bouton("Noter le prix du jour", "actif-prix", { icone: "pencil", d: { v: a.id } }) : vieux ? `<button class="p-lien ac-vieux" data-a="actif-prix" data-v="${h(a.id)}">${parts ? "Mettre le prix à jour" : "Mettre le montant à jour"}</button>` : ""}</div><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>
   ${simple && serie.length < 2 ? "" : `<div class="ac-courbe">${dessous}${courbe ? pasEncore(periodesVues([p]), parts ? "de prix" : "de valeur", `Voici ${verse && k === "achat" ? "depuis le début" : quand({ ...r, g: 0 }, k)}.`) : ""}${courbe || (simple ? "" : vide(a, r, k))}${courbe && parts ? `<p class="ac-source">${ico("info", 14)} ${a.ref ? "Prix de tes achats, de tes ventes et de tes mises à jour." : enDemo() ? "Un exemple, avec des prix inventés." : "Chaque point est un prix que tu as noté."}</p>` : ""}${barrePeriodes(k, periodesVues([p]), verse ? { achat: "Depuis le début" } : undefined)}${!parts && courbe && horsGain([p], r, k) ? `<p class="ac-source">${horsGain([p], r, k)}</p>` : ""}</div>`}</div>
-  ${compteDuMois(a)}
+  ${prevusDe(a)}${compteDuMois(a)}
   ${cols(`${taux ? livret(a, p, taux) : ""}
   <div class="duo">${bouton(soldee ? "J’en ai racheté" : m.achat, "mouvement", { icone: "plus", d: { v: a.id, t: "achat" }, off: false })}${soldee ? "" : bouton(m.vente, "mouvement", { cl: "creux", icone: "minus", d: { v: a.id, t: "vente" } })}</div>
   <div class="liste-gestes">${geste(m.prix, "refresh-cw", "actif-prix", a, p.prixJour ? `vu le ${enLettres(p.prixJour)}` : "")}${!m.revenu || c.id === "compte-courant" || c.id === "especes" ? "" : geste(m.revenu, "hand-coins", "mouvement", a, "", "revenu")}${parts ? geste("Frais payés", "receipt", "mouvement", a, "", "frais") : ""}</div>${rapportDe(a)}`, `${simple || !(p.latent === null || p.recupere || p.revenus || p.frais) ? "" : `<div class="titre-bloc"><h2>Ce que j’ai gagné</h2></div><div class="carte dets">
@@ -75,8 +74,8 @@ function ficheBien(a, c) {
   ${bouge && !soldee && p.latent !== null ? fait("Gain si tu vendais tout", signe(p.latent, p.latentPct), "Sur ce qu’il te reste, au dernier prix noté.", sens(p.latent)) : ""}
   ${p.encaisse !== null && p.recupere ? fait("Gain déjà encaissé", signe(p.encaisse), parts ? "Le gain pris sur les parts que tu as vendues : prix de vente moins prix d’achat moyen." : "La part de gain comprise dans ce que tu as déjà retiré ou vendu.", sens(p.encaisse)) : ""}
   ${p.revenus ? fait(NOMS(a).revenu, eur(p.revenus, { signe: true }), "Tout ce que cette ligne t’a versé, sans rien vendre.", "plus") : ""}${p.frais ? fait("Frais payés", eur(-p.frais), "Les frais que tu as notés. Ils sont retirés du gain total.", "moins") : ""}
-  ${bouge && !soldee ? fait("Gain en tout", signe(p.total, p.totalPct), "Ce que tu gagnerais en vendant tout, plus ce que tu as déjà encaissé et reçu, moins les frais. C’est le gain écrit en haut et dans ta liste.", `fort ${sens(p.total)}`) : ""}</div>
-  ${ligne ? `<div class="titre-bloc"><h2>Ma ligne</h2></div><div class="carte dets">${ligne}</div>` : ""}`}
+  ${bouge && !soldee ? fait("Gain en tout", signe(p.total, p.totalPct), "Ce que tu gagnerais en vendant tout, plus ce que tu as déjà encaissé et reçu, moins les frais. C’est le gain écrit en haut et dans ta liste.", `fort ${sens(p.total)}`) : ""}</div>`}
+  ${ligne ? `<div class="titre-bloc"><h2>Ma ligne</h2></div><div class="carte dets">${ligne}</div>` : ""}${simple ? "" : periodesSeules([p])}
   ${pf ? `<button class="carte vers-pf" data-a="portefeuille" data-v="${h(pf.cle)}">${pastille("folder", g.serie, 44)}<span><b>${h(pf.nom)}</b><small>${h([pf.plateforme !== pf.nom ? pf.plateforme : "", pluriel(pf.positions.length, "ligne")].filter(Boolean).join(", "))}</small></span><b>${eur(pf.valeur, { rond: true })}</b>${ico("chevron-right", 20)}</button>` : ""}
   ${contratSeul(a)}${c.groupe === "crypto" || (c.financier && enveloppeDe(a) === "cto") ? `<button class="carte vers-pf" data-a="fiscal">${pastille("landmark", g.serie, 44)}<span><b>Mes ventes et mon impôt de l’année</b><small>Titres et crypto réunis</small></span>${ico("chevron-right", 20)}</button>` : ""}
   ${journal(a, p, ops)}`)}`;
@@ -151,7 +150,7 @@ const pret = () => O.montant !== null && O.montant >= 0 && (!O.libre || O.q > 0)
 function ouvrirOp(a, t, o, s) { // s : la SCPI d’un contrat qui vient de verser (rapporte.js)
   A.argent = A.solde = null;
   const parts = aParts(a), libre = parts && ["achat", "vente"].includes(t);
-  Object.assign(O, { coupe: false, v: a.id, t, id: o?.id || null, initial: !!o?.initial, src: o?.src || (aLoyer(a) ? null : s?.id) || null, d: o ? o.d : auj(), q: o?.q ?? null, prix: o ? o.prix ?? null : libre ? a.prix ?? null : null, montant: o?.montant ?? s?.montant ?? (t === "revenu" && !o ? loyerDe(a)?.montant : null) ?? null, cout: o?.pro ? null : o?.cout ?? null, tape: {}, ordre: [], frais: Math.max(0, (o && fraisOp(o)) || 0), tq: o?.q ? quantite(o.q) : "", partie: (o?.reste ?? null) !== null, reste: o?.reste ?? null, parts, libre, crypto: classeDe(a).groupe === "crypto", contre: o?.contre || (t === "vente" && !o?.auto && !(o && a.classe === "nft") ? "euros" : null), vers: null, recu: null, trecu: "" }); O.source = { q: O.q, prix: O.prix, montant: O.montant, d: O.d, contre: O.contre || null, cout: O.cout, reste: O.reste }; ouvrir("mv", feuilleOp, { sur: () => ({ actif: O.v, ligne: O.id }) });
+  Object.assign(O, { prevu: null, coupe: false, v: a.id, t, id: o?.id || null, initial: !!o?.initial, src: o?.src || (aLoyer(a) ? null : s?.id) || null, d: o ? o.d : auj(), q: o?.q ?? null, prix: o ? o.prix ?? null : libre ? a.prix ?? null : null, montant: o?.montant ?? s?.montant ?? (t === "revenu" && !o ? loyerDe(a)?.montant : null) ?? null, cout: o?.pro ? null : o?.cout ?? null, tape: {}, ordre: [], frais: Math.max(0, (o && fraisOp(o)) || 0), tq: o?.q ? quantite(o.q) : "", partie: (o?.reste ?? null) !== null, reste: o?.reste ?? null, parts, libre, crypto: classeDe(a).groupe === "crypto", contre: o?.contre || (t === "vente" && !o?.auto && !(o && a.classe === "nft") ? "euros" : null), vers: null, recu: null, trecu: "" }); O.source = { q: O.q, prix: O.prix, montant: O.montant, d: O.d, contre: O.contre || null, cout: O.cout, reste: O.reste }; ouvrir("mv", feuilleOp, { sur: () => ({ actif: O.v, ligne: O.id }) });
 }
 const brouillon = () => ({ d: O.d || null, t: O.t, ...(O.src ? { src: O.src } : {}), q: O.libre ? O.q : null, prix: O.libre ? O.prix : null, montant: O.montant, ...(O.cout !== null && !O.parts && O.t === "vente" ? { cout: O.cout } : {}), ...(O.partie && O.t === "vente" ? { reste: resteDe(trouver(O.v)) } : {}), ...(O.crypto && ["achat", "vente"].includes(O.t) ? { contre: O.contre || undefined } : {}) });
 const essayer = () => { const a = trouver(O.v); return O.id ? modifierOp(a, O.id, brouillon()) : ajouterOp(a, { id: id(), ...brouillon() }); };
@@ -191,11 +190,22 @@ const auMax = (p, v, action) => (p.max > 0 && (v ?? 0) < p.max ? `<div class="pu
 // Ce qu'on peut encore verser ici. En corrigeant un versement, sa propre somme redevient libre.
 const aVerser = (a) => { if (!a || O.t !== "achat" || O.libre || O.parts) return null; const l = plafond(a); if (!l || (l.sur === "versements" && (a.cout ?? null) === null)) return null; const n = (O.id && opsDe(a).find((o) => o.id === O.id)?.montant) || 0; return { ...l, place: Math.max(0, l.max - (l.dedans - n)) }; };
 const placeDite = (l) => `<p class="aide ${O.coupe || !l.place ? "alerte" : ""}" role="status">${ico("info", 16)}<span>${l.place ? `${O.coupe ? "J’ai bloqué là : il" : "Il"} reste ${court(l.place)} de place avant le plafond de ${court(l.legal)}.` : `${h(l.nom)} : le plafond de ${court(l.legal)} est atteint, tu ne peux plus verser. Les intérêts, eux, se notent avec « Intérêts reçus ».`}</span></p>${l.place && l.sur === "solde" && O.montant !== l.place ? `<div class="puces"><button class="puce" data-a="mv-plein">Jusqu’au plafond : ${court(l.place)}</button></div>` : ""}`;
+const aVenir = () => !O.id && !!O.d && O.d > auj();
+const champQuand = () => champ("Quand ?", `<input class="saisie ac-date" type="date" ${O.id ? `max="${auj()}" ` : ""}value="${O.d || ""}" data-i="mv-d">`, O.initial && !O.d ? "Avec la date, je peux calculer ton gain sur chaque période." : O.id || aVenir() ? "" : "Une date à venir ? Je la garde en « prévu ».");
+// Les paiements prévus : listés sur la ligne, comptés seulement quand la personne dit qu'ils sont arrivés.
+export const ajouterPrevu = (actif, p) => maj(() => { const x = trouver(actif); x.prevus = [...(x.prevus || []), { id: id(), ...p }]; });
+export function sansPrevu(actif, idPrevu) { const x = trouver(actif); if (!x?.prevus) return; x.prevus = x.prevus.filter((p) => p.id !== idPrevu); if (!x.prevus.length) delete x.prevus; }
+export const oterPrevu = (actif, idPrevu) => maj(() => sansPrevu(actif, idPrevu));
+const NOM_PREVU = { achat: "Versement ou achat", vente: "Retrait ou vente", revenu: "Argent à recevoir", frais: "Frais à payer" };
+function prevusDe(a) {
+  if (!a.prevus?.length) return "";
+  return `<div class="titre-bloc"><h2>Prévu</h2><span>pas encore compté</span></div><div class="carte prevus">${[...a.prevus].sort((x, y) => (x.d < y.d ? -1 : 1)).map((p) => `<div data-k="prevu-${h(p.id)}"><p><span>${h(p.nom || NOM_PREVU[p.t])}<small>${h(enLettres(p.d))}${p.d <= auj() ? " : à confirmer" : ""}</small></span><b>${eur(p.montant)}</b></p><p><button class="lien"${data({ a: "prevu-fait", v: a.id, o: p.id })}>C’est arrivé</button><button class="lien"${data({ a: "prevu-oter", v: a.id, o: p.id })}>Retirer</button></p></div>`).join("")}</div>`;
+}
 function feuilleOp() {
   const a = trouver(O.v); if (!a) return feuille("Mouvement", ""); const l = aVerser(a), m = mots(a), titres = { achat: m.achat, vente: m.vente, revenu: O.src ? `Reçu de ${h(nomSource(a, O.src))}` : m.revenu || "Argent reçu", frais: "Frais payés" };
-  return feuille(O.id ? `${NOMS(a, { initial: O.initial, src: O.src })[O.t]}${O.d ? ` du ${enLettres(O.d)}` : ""}` : titres[O.t], `${champ("Quand ?", `<input class="saisie ac-date" type="date" max="${auj()}" value="${O.d || ""}" data-i="mv-d">`, O.initial && !O.d ? "Avec la date, je peux calculer ton gain sur chaque période." : "")}
+  return feuille(O.id ? `${NOMS(a, { initial: O.initial, src: O.src })[O.t]}${O.d ? ` du ${enLettres(O.d)}` : ""}` : titres[O.t], aVenir() ? `${champQuand()}${champ("Combien ?", montant("mv-montant", O.montant, { nom: "Montant prévu" }))}<p class="aide">${ico("info", 16)} <span>Cette date n’est pas arrivée : je l’ajoute à « Prévu » sur cette ligne, sans rien compter. Ce jour-là, touche « C’est arrivé ».</span></p>` : `${champQuand()}
   ${O.libre ? `${champ(enParts(classeDe(a)) ? "Combien de parts ?" : "Combien ?", `<span class="euro nu"><input inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${h(O.tq)}" placeholder="0" data-i="mv-q" data-nombre ${O.id ? "" : "data-focus"}></span>`)}${O.t === "vente" && !O.id && a.quantite > 0 ? `<div class="puces"><button class="puce ${O.q === a.quantite ? "on" : ""}" data-a="mv-tout">Tout vendre (${qte(a.quantite)})</button><button class="puce" data-a="mv-moitie">La moitié</button></div>` : ""}<div class="deux">${champ(prixDe(classeDe(a)), montant("mv-prix", O.prix, { fin: 8, nom: prixDe(classeDe(a)) }))}${champ("Montant total", montant("mv-montant", O.montant, { nom: "Montant total" }))}</div><p class="aide">${O.frais ? `Dont <b>${eur(O.frais)} de frais</b> : c’est l’écart entre le total et quantité × prix.` : "Remplis deux cases, je calcule la troisième. Si tu donnes les trois, l’écart est compté comme des frais."}</p>` : `${champ(O.t === "vente" && enBien(a) && classeDe(a).id !== "creance" ? "Combien as-tu reçu ?" : "Combien ?", montant("mv-montant", O.montant, { gros: true, focus: !O.id && l?.place !== 0 }))}${l ? placeDite(l) : ""}${euros_(a) ? champ("Cette part t’avait coûté combien ?", montant("mv-cout", O.cout, { nom: "Coût de la part vendue" }), "Facultatif. Avec cette somme, je calcule ton gain ou ta perte sur la vente.") : ""}${enBien(a) ? partVendue(a) : ""}`}
-  ${contreQuoi()}${enFace()}${apercu(a)}`, { pied: bouton(O.id ? "Enregistrer" : "C’est noté", "mv-ok") + (O.id ? bouton("Supprimer ce mouvement", "mv-suppr", { cl: "creux rouge", icone: "trash-2" }) : "") });
+  ${contreQuoi()}${enFace()}${apercu(a)}`, { pied: bouton(O.id ? "Enregistrer" : aVenir() ? "Ajouter aux prévus" : "C’est noté", "mv-ok") + (O.id ? bouton("Supprimer ce mouvement", "mv-suppr", { cl: "creux rouge", icone: "trash-2" }) : "") });
 }
 // Un bien se vend en entier, ou en partie : deux hectares sur dix-huit. Ce qui reste garde sa valeur, et sa part du prix d'achat.
 const enBien = (a) => O.t === "vente" && !O.parts && !classeDe(a).financier, resteDe = (a) => (O.reste !== null ? O.reste : a.valeur > 0 && O.montant > 0 && O.montant < a.valeur ? a.valeur - O.montant : null);
@@ -344,15 +354,25 @@ agir({
   "mv-part": (d) => { O.partie = d.o === "partie"; if (!O.partie) O.reste = null; rendre(); }, "mv-reste": (d, el) => num(el, (v) => { O.reste = v; }),
   "mv-ok": (d, el) => {
     if (document.querySelector(".voile:not(.sort) .euro.faux")) return non(el, "Un nombre est illisible ou négatif."); if (!O.d && !O.initial) return non(el, "Il manque la date.");
+    if (aVenir()) {
+      if (!(O.montant > 0)) return non(el, "Il manque le montant.");
+      const defaire = photo(); if (O.prevu) oterPrevu(O.v, O.prevu); ajouterPrevu(O.v, { t: O.t, d: O.d, montant: O.montant, ...(O.src ? { src: O.src } : {}) }); vibrer(); fermer("mv"); return dire("Ajouté aux prévus", { annuler: defaire });
+    }
     const a = trouver(O.v), l = aVerser(a); if (l && O.montant > l.place) return non(el, l.place ? `Il reste ${court(l.place)} de place.` : `Plafond de ${court(l.legal)} atteint.`);
     if (O.libre && !(O.q > 0)) return non(el, "Il manque la quantité."); if (O.partie && enBien(a) && resteDe(a) === null) return non(document.querySelector('.voile:not(.sort) [data-i="mv-reste"]')?.closest(".euro") || el, classeDe(a).id === "creance" ? "Combien te doit-on encore ?" : "Combien vaut ce qui te reste ?"); if (O.libre && O.montant === null && (!O.id || O.source.montant !== null)) return non(el, "Il manque le prix ou le montant.");
-    const g = gesteOp(), fete = (x) => { fermer("mv"); if (!O.id && O.t !== "frais" && !(x < 0)) pluie(x > 0 ? 26 : 12); };
+    const g = gesteOp(), prevu = O.prevu, solder = () => { if (prevu) sansPrevu(a.id, prevu); }, fete = (x) => { fermer("mv"); if (!O.id && O.t !== "frais" && !(x < 0)) pluie(x > 0 ? 26 : 12); };
     if (O.t === "vente" && O.contre === "echange" && !O.id && !O.vers && autresCryptos().length) return non(document.querySelector(".mv-vers") || el, "Contre quelle crypto ?");
-    if (g) { const s = essai(g); if (["argent", "solde"].includes(s.manque[0])) setTimeout(() => document.querySelector(".feuille .champ.argent")?.scrollIntoView({ block: "center", behavior: "smooth" }), 30); return passer(el, { ...s, enEuros: !O.parts }, { titre: O.id ? `Mouvement corrigé, ${a.nom}` : `${NOMS(a, { src: O.src })[O.t]}, ${a.nom}`, fin: () => fete(s.lignes.find((l) => l.cle === "encaisse")?.ecart || 0) }); }
+    if (g) { const s = essai(g); if (["argent", "solde"].includes(s.manque[0])) setTimeout(() => document.querySelector(".feuille .champ.argent")?.scrollIntoView({ block: "center", behavior: "smooth" }), 30); return passer(el, { ...s, enEuros: !O.parts }, { titre: O.id ? `Mouvement corrigé, ${a.nom}` : `${NOMS(a, { src: O.src })[O.t]}, ${a.nom}`, aussi: solder, fin: () => fete(s.lignes.find((l) => l.cle === "encaisse")?.ecart || 0) }); }
     const r = essayer(); if (!r.ok) return non(el, r.erreur);
-    avecDoute(doutes(a), () => { const defaire = photo(), x = etatDe(a), y = etatDe(r.a), z = O.t === "vente" && O.parts && !O.id && y.encaisse !== null ? y.encaisse - (x.encaisse || 0) : null; poser(r.a); vibrer([12, 30, 20]); fete(z);
+    avecDoute(doutes(a), () => { const defaire = photo(), x = etatDe(a), y = etatDe(r.a), z = O.t === "vente" && O.parts && !O.id && y.encaisse !== null ? y.encaisse - (x.encaisse || 0) : null; poser(r.a); maj(solder); vibrer([12, 30, 20]); fete(z);
       dire(O.id ? "C’est corrigé" : `${NOMS(a, { src: O.src })[O.t]} : c’est noté${z ? `, ${eur(z, { signe: true })}` : ""}`, { annuler: defaire }); });
   },
+  "prevu-fait": (d) => {
+    const a = trouver(d.v), p = a?.prevus?.find((x) => x.id === d.o); if (!p) return; const jour = p.d < auj() ? p.d : auj();
+    if (p.div) return faire("div-prevu", { v: a.id, o: p.id });
+    ouvrirOp(a, p.t, null, a.verse?.find((s) => s.id === p.src)); O.prevu = p.id; O.d = jour; if (O.libre) toucher("montant", p.montant); else { O.montant = p.montant; rendre(); }
+  },
+  "prevu-oter": (d) => { const defaire = photo(); oterPrevu(d.v, d.o); vibrer(); dire("Paiement prévu retiré", { annuler: defaire }); },
   "mv-suppr": (d, el) => {
     const a = trouver(O.v); if (a.ops?.some((o) => o.id === O.id && !o.initial)) return passer(el, essai({ type: "supprimer", actif: a.id, op: O.id }), { titre: `Mouvement supprimé, ${a.nom}`, fin: () => fermer("mv") });
     const r = retirerOp(a, O.id); if (!r.ok) return non(el, r.erreur); const defaire = photo(); poser(r.a); fermer("mv"); dire("Mouvement supprimé", { annuler: defaire });

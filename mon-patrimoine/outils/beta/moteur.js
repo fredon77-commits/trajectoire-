@@ -17,7 +17,7 @@ import { texte, couper, enCommun, fondre, relireDocs } from "./parts.js";
 const GOMME = "vide"; // ce document dit qu'un appareil a tout effacé : les autres demandent avant d'en faire autant
 const nom = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 export function moteur(P, { pause = 900, relance = 2000, rythme = 150, horloge = setTimeout, stop = clearTimeout } = {}) {
-  let B = P.base || null, R = null, manque = new Set(), occupe = false, encore = false, essais = 0, minuteur = 0, finir = null, mort = "", effacer = 0, etat = "debut", dernier = 0;
+  let B = P.base || null, R = null, manque = new Set(), occupe = false, encore = false, essais = 0, minuteur = 0, finir = null, mort = "", effacer = 0, etat = "debut", dernier = 0, vues = 0, doute = false;
   const passe = new Map(), surs = new Set(), parti = [];
   const dire = (e) => { if (e !== etat) { etat = e; P.dire(e); } };
   const plusTard = (ms) => { stop(minuteur); minuteur = horloge(tour, ms); };
@@ -30,14 +30,22 @@ export function moteur(P, { pause = 900, relance = 2000, rythme = 150, horloge =
   for (const [k, x] of Object.entries(B || {})) if (x.av) memoriser(k, x.av);
   const sur = () => { surs.clear(); for (const [k, x] of Object.entries(R)) if (x.rev !== B?.[k]?.rev) surs.add(x.rev); }; // ce que la base vient de confirmer, en réponse à une question
   const recu = (docs) => { const x = relireDocs(docs); R = x.R; manque = x.incomplet; };
+  /** La base dit d'elle-même ce qu'elle contient. Une version plus ancienne que celle déjà vue est une nouvelle en retard : à vérifier avant de se croire à jour. */
+  const nouvelles = (docs) => { const avant = R; recu(docs); vues++; if (avant && Object.keys(avant).some((k) => avant[k].rev !== R[k]?.rev && avant[k].v >= (R[k]?.v || 0))) doute = true; };
+  /** On demande à la base. Si elle a parlé pendant la question, la réponse peut dater d'avant : on garde ce qu'elle vient de dire, et on redemandera. */
+  async function relire() {
+    const n = vues, s = await P.col.get(); if (s.metadata?.fromCache) throw { code: "unavailable" }; if (n !== vues) return void (doute = true); recu(s.docs); sur(); doute = false;
+  }
 
   /** Une part change dans la base. Rend faux si un autre appareil a écrit entre-temps : il faut d'abord le rejoindre. */
   async function ecrire(k, t) {
     const tete = P.col.doc(k), s = await tete.get(); if (s.metadata?.fromCache) throw { code: "unavailable" };
-    const d = s.exists ? s.data() : null, v = Math.max(+d?.v || 0, B[k]?.v || 0) + 1, avant = d ? [d.rev, ...(Array.isArray(d.avant) ? d.avant : [])].slice(0, 100) : []; if (d && d.rev !== B[k]?.rev) { const x = await P.col.get(); if (x.metadata?.fromCache) throw { code: "unavailable" }; recu(x.docs); sur(); return false; }
-    const L = couper(t ?? "null"), rev = nom(), cote = d?.s === "a" ? "b" : "a", le = Date.now();
+    const d = s.exists ? s.data() : null, v = Math.max(+d?.v || 0, B[k]?.v || 0) + 1, avant = d ? [d.rev, ...(Array.isArray(d.avant) ? d.avant : [])].slice(0, 100) : []; if (d && d.rev !== B[k]?.rev) { await relire(); return false; }
+    const L = couper(t ?? "null"), rev = nom(), cote = d?.s === "a" ? "b" : "a", le = Date.now(), n = vues;
     for (let i = 1; i < L.length; i++) await P.col.doc(`${k}~${cote}${i}`).set({ rev, t: L[i] }); // la tête part en dernier : jusque-là, l'ancienne version reste lisible en entier
-    await tete.set({ rev, v, avant, n: L.length, s: cote, t: L[0], le, par: P.qui || "" }); noter(k, { rev, v, texte: t }, le); if (R) R[k] = { rev, v, avant, texte: t, le, par: P.qui || "" }; dernier = le; return true;
+    await tete.set({ rev, v, avant, n: L.length, s: cote, t: L[0], le, par: P.qui || "" }); noter(k, { rev, v, texte: t }, le); dernier = le;
+    if (n === vues) { if (R) R[k] = { rev, v, avant, texte: t, le, par: P.qui || "" }; } else if (R[k]?.rev !== rev) doute = true; // la base a parlé pendant l'envoi : ce qu'elle a dit reste, un autre appareil a pu écrire juste après
+    return true;
   }
   const changees = (L) => [...new Set([...Object.keys(L), ...pleines(B)])].filter((k) => !manque.has(k)).map((k) => [k, k in L ? texte(L[k]) : null]).filter(([k, t]) => t !== (B[k]?.texte ?? null));
 
@@ -54,7 +62,7 @@ export function moteur(P, { pause = 900, relance = 2000, rythme = 150, horloge =
     if (R[GOMME] && R[GOMME].rev !== B[GOMME]?.rev) { if (!P.vide(L)) return void dire("efface"); B[GOMME] = communs(R)[GOMME]; }
     // Un numéro qui n'avance pas : une réponse en retard, ou deux appareils qui ont écrit ensemble. On redemande laquelle est restée.
     const neuves = Object.keys(R).filter((k) => k !== GOMME && R[k].rev !== B[k]?.rev);
-    if (neuves.some((k) => B[k] && R[k].v <= B[k].v && !surs.has(R[k].rev))) { const s = await P.col.get(); if (s.metadata?.fromCache) throw { code: "unavailable" }; recu(s.docs); sur(); return true; }
+    if (neuves.some((k) => B[k] && R[k].v <= B[k].v && !surs.has(R[k].rev))) { await relire(); return true; }
     if (neuves.length) {
       if (!P.libre()) return void plusTard(700);
       // Le point de départ commun : notre dernière version, si celle de la base en descend. Sinon deux appareils ont écrit au même instant : on remonte à la dernière que les deux connaissent.
@@ -63,7 +71,7 @@ export function moteur(P, { pause = 900, relance = 2000, rythme = 150, horloge =
       let sortie, choc = []; if (P.sale() || croise) { ({ P: sortie, choc } = fondre(la, commun, L)); P.sale(true); } /* ce qui vient d'être sauvé n'est pas encore reparti */ else { sortie = { ...L }; for (const k of neuves) if (k in la) sortie[k] = la[k]; else delete sortie[k]; }
       for (const k of neuves) { surs.delete(R[k].rev); noter(k, R[k]); } if (choc.length) P.choc?.(la, sortie); P.poser(sortie, {}); garder(); return true;
     }
-    const aFaire = P.vide(L) && !pleines(B).length ? [] : changees(L); if (!aFaire.length) { P.sale(false); return void dire("ok"); }
+    const aFaire = P.vide(L) && !pleines(B).length ? [] : changees(L); if (!aFaire.length) { if (doute) { await relire(); return true; } P.sale(false); return void dire("ok"); }
     const t = Date.now(); while (parti.length && t - parti[0] > 6e4) parti.shift(); if (parti.length > rythme) { dire("attente"); return void plusTard(3e4); } // deux appareils qui se répondraient sans fin : on souffle
     dire("envoi"); for (const [k, v] of aFaire) { parti.push(t); if (!(await ecrire(k, v))) return true; garder(); } return true;
   }
@@ -79,7 +87,7 @@ export function moteur(P, { pause = 900, relance = 2000, rythme = 150, horloge =
   function prendre() { const la = enParts(R), avant = P.lire(); B = communs(R); P.sale(false); P.poser(la, { neuf: true, avant }); garder(); }
   function ecouter() {
     finir?.(); const t = horloge(() => { if (!R) dire("attente"); }, 1e4);
-    finir = P.col.onSnapshot((s) => { if (s.metadata?.fromCache || s.metadata?.hasPendingWrites) return; stop(t); recu(s.docs); tour(); }, (e) => { stop(t); if (e?.code === "unavailable" || e?.code === "resource_exhausted") { dire("attente"); horloge(ecouter, 8000); } else { mort = e?.code || "coupe"; dire(e?.code === "invalid_argument" ? "refus" : "coupe"); } });
+    finir = P.col.onSnapshot((s) => { if (s.metadata?.fromCache || s.metadata?.hasPendingWrites) return; stop(t); nouvelles(s.docs); tour(); }, (e) => { stop(t); if (e?.code === "unavailable" || e?.code === "resource_exhausted") { dire("attente"); horloge(ecouter, 8000); } else { mort = e?.code || "coupe"; dire(e?.code === "invalid_argument" ? "refus" : "coupe"); } });
   }
   return {
     ecouter, tour,

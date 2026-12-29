@@ -248,6 +248,7 @@ export function relireActif(a) {
   if ("paye" in r) { r.paye = (Array.isArray(r.paye) ? r.paye : []).filter((p) => p && typeof p === "object" && /^\d{4}-\d\d$/.test(p.cle) && nb(p.capital) >= 0).slice(-36).map((p, i) => ({ ...p, id: String(p.id ?? `${p.cle}-${i}`), capital: Math.round(p.capital || 0) })); if (!r.paye.length) delete r.paye; } // les mensualités déjà comptées (credits.js)
   if ("fin" in r && !(Number.isInteger(r.fin) && r.fin > 1900 && r.fin < 2200)) delete r.fin; // la dernière année d'un crédit
   if ("sansLoyer" in r) { r.sansLoyer = (Array.isArray(r.sansLoyer) ? r.sansLoyer : []).filter((m) => /^\d{4}-\d\d$/.test(m)).slice(-24); if (!r.sansLoyer.length) delete r.sansLoyer; }
+  if ("prevus" in r) { r.prevus = (Array.isArray(r.prevus) ? r.prevus : []).filter((p) => p && typeof p === "object" && TYPES.includes(p.t) && lisible(p.d) && nb(p.montant) > 0).slice(0, 120).map((p, i) => ({ id: String(p.id ?? `p${i}`), t: p.t, d: p.d, montant: Math.round(p.montant), ...(typeof p.src === "string" ? { src: p.src } : {}), ...(typeof p.nom === "string" && p.nom.trim() ? { nom: p.nom.trim().slice(0, 60) } : {}), ...(p.div === true ? { div: true } : {}) })); if (!r.prevus.length) delete r.prevus; } // les paiements à venir : jamais comptés tant qu'ils ne sont pas confirmés
   return compterAttente(r);
 }
 

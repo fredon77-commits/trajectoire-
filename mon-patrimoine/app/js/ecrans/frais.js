@@ -19,6 +19,7 @@ export const onglets = (on) => (lateral() || nav.pile.length ? "" : `<div class=
 
 // Ce que le DCA verse chaque mois sur chaque ligne. Un DCA d'une seule fois ne revient pas.
 function verse(P) { const p = M()?.plan || planRepris(E.mois, M()?.cle), V = new Map(), ici = new Set(P.map((l) => l.id)); if (p && p.rythme !== "une") for (const l of p.lignes) { const a = l.actif || l.vers; if (l.montant > 0 && l.poche !== "dette" && ici.has(a)) V.set(a, (V.get(a) || 0) + l.montant); } return V; }
+export { verse as versesParMois };
 const manque = (n) => `${pluriel(n, "frais", "frais")} à trouver`;
 
 /** Une ligne sous le patrimoine : ce que ses placements coûtent par an, sans changer de page. Rien si aucun n'a de frais. */

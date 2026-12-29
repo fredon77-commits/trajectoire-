@@ -69,6 +69,8 @@ export function positions(E, { qui = "tous", vue = "tout", cours = null } = {}) 
 // L'argent entré (+) ou sorti (-) d'une ligne ce jour-là. Un versement n'est jamais un gain.
 const flux = (p) => p.ops.filter((o) => ["achat", "vente"].includes(o.t)).map((o) => ({ d: o.d, m: o.montant === null ? null : o.t === "achat" ? o.montant : -o.montant }));
 const hors = (p) => (interetsDedans(p.a) ? [] : p.ops.filter((o) => o.t === "revenu" || (o.t === "frais" && fraisAPart(p.a))).map((o) => ({ d: o.d, m: o.t === "revenu" ? o.montant || 0 : -(o.montant || 0) })));
+/** L'argent vu de la poche : ce qui est mis (−), ce qui est repris ou reçu (+), avec sa date. */
+export const argentDe = (p) => [...flux(p).map((f) => ({ d: f.d, m: f.m === null ? null : -f.m })), ...hors(p)];
 const avant = (d, jour) => !d || d <= jour;
 const parQuantite = (p, jour) => (p.ops.length === 1 && p.ops[0].initial ? (avant(p.ops[0].d, jour) ? p.quantite : 0) : Math.max(0, somme(p.ops.filter((o) => o.q && avant(o.d, jour)), (o) => (o.t === "achat" ? o.q : o.t === "vente" ? -o.q : 0))));
 // Un montant versé sur une ligne avec des parts, sans quantité connue : il compte pour ce montant dès son jour.

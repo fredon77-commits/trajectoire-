@@ -31,6 +31,7 @@ export const LOUPE = [
   { n: "Scan de mes frais", m: "scan scanner verifier frais moyens moyenne", i: "scan-line", a: "scan", d: { v: "frais" }, de: 2 },
   // Le patrimoine
   { n: "Mon patrimoine", m: "patrimoine total net portefeuille actifs courbe argent repartition familles performance plus-value moins-value gain gains perte pertes", i: "gem", ...onglet("patrimoine"), de: 2 },
+  { n: "Mes placements en chiffres", m: "chiffres statistiques stats detail meilleur meilleurs meilleure moins bon bons pire gros grosses performance rendement gain gains perte pertes investi classement", i: "chart-column", a: "pat-chiffres", d: {}, de: 2 },
   { n: "Ajouter une ligne", m: "ajouter ligne actif placement credit action etf crypto livret immobilier scpi objet assurance vie pea per compte-titres crowdlending crowdfunding private equity bourse or", i: "plus", a: "actif-ajouter", d: {}, de: 2 },
   { n: "Noter un achat ou une vente", m: "achat acheter vente vendre vendu versement verser retrait mouvement operation", i: "arrow-up-right", ...guide("placement"), de: 2 },
   { n: "Actualiser mes montants", m: "actualiser prix cours mettre a jour valeurs", i: "refresh-cw", a: "actualiser", d: {}, de: 2 },

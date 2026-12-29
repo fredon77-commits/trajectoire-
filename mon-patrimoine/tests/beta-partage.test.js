@@ -67,3 +67,13 @@ test("trois appareils, des centaines de gestes au hasard et des coupures : à la
     x.change((e) => { const d = e.mois[CLE].depenses[h(4)]; if (h(5) === 0 && d.ops.length) { const o = d.ops[h(d.ops.length)]; otes.add(o.id); d.ops = d.ops.filter((y) => y !== o); } else { const id = `n${i}`; faits.add(id); d.ops.push(op(id, 100 + i)); } }); if (h(3) === 0) await dodo(h(14)); }
   for (const x of T) x.reseau.coupe = false; b.reveiller(); await calme(...T); const la = new Set(a.e.mois[CLE].depenses.flatMap((d) => d.ops.map((o) => o.id))), perdus = [...faits].filter((x) => !la.has(x) && !otes.has(x)), revenus = [...otes].filter((x) => la.has(x)); assert.deepEqual(perdus, []); assert.ok(revenus.length < otes.size / 2, `revenus : ${revenus}`); // au pire, une ligne supprimée au même instant ailleurs revient : jamais l'inverse
 });
+test("un autre appareil écrit juste après nous, et la base le dit avant de confirmer notre envoi : personne ne se croit à jour avec une version de moins", async () => {
+  const b = fausseBase({ delai: 1 }); let lent = false, z; const ajoute = (x, id) => x.change((e) => e.mois[CLE].depenses[0].ops.push(op(id, 700)));
+  const tardive = { collection: (r) => { const c = b.collection(r); return { ...c, doc: (id) => { const d = c.doc(id); return { ...d, set: async (x) => { await d.set(x); if (!lent || id.includes("~")) return; lent = false; const n = b.j.ecrits; ajoute(z, "z1"); while (b.j.ecrits === n) await dodo(2); await dodo(20); } }; } }; } };
+  const a = appareil(tardive, etat("simple")); await calme(a); z = appareil(b); await calme(a, z); lent = true; ajoute(a, "a1"); await calme(a, z); assert.equal(lent, false);
+  for (const x of [a, z]) for (const id of ["a1", "z1"]) assert.ok(x.e.mois[CLE].depenses[0].ops.some((o) => o.id === id), id);
+});
+test("beaucoup de petites parties très agitées : aucune ne finit avec deux versions qui se disent à jour", async () => {
+  await Promise.all(Array.from({ length: 24 }, async (_, w) => { let g = 7919 * (w + 1); const h = (k) => (g = (g * 48271) % 2147483647) % k, b = fausseBase({ delai: 6 + (w % 3) * 8 }), a = appareil(b, etat("simple")); await calme(a); const T = [a, appareil(b), appareil(b)]; await calme(...T);
+    for (let i = 0; i < 40; i++) { T[h(3)].change((e) => e.mois[CLE].depenses[h(4)].ops.push(op(`w${w}n${i}`, 100 + i))); if (h(3) === 0) await dodo(h(14)); } b.reveiller(); await calme(...T); assert.equal(T[1].e.mois[CLE].depenses.flatMap((d) => d.ops).filter((o) => o.id.startsWith(`w${w}n`)).length, 40); }));
+});

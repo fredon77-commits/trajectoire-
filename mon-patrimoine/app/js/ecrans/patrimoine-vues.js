@@ -5,12 +5,12 @@ import { bouclier } from "../calculs/performance.js";
 import { partsTexte } from "../calculs/patrimoine.js";
 import { familleDe } from "../calculs/mouvements.js";
 import { somme } from "../calculs/budget.js";
-import { h, ico, eur, agir, bouton, faire, rendre, vibrer, ouvrir, feuille, pastille, pluriel, barre, mention, segments } from "../ui.js";
+import { h, ico, eur, agir, faire, rendre, vibrer, ouvrir, feuille, pastille, pluriel, barre, mention, segments } from "../ui.js";
 import { sens } from "./graphes.js";
-import { carteRangement } from "./ranger-actif.js";
-import { G, V, lignes, periode, portefeuilles, cle, quand, gain, pc, petit, pourquoiVide, periodesVues, barrePeriodes, pasEncore, gainsEn, ligneActif, ligneDette, vendue, prenom, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
+import { carteRangement } from "./ranger-actif.js"; import { blocChiffres, lire, listeTriee, poserTri } from "./chiffres.js"; import { chiffres } from "../calculs/chiffres.js";
+import { G, V, lignes, periode, portefeuilles, cle, quand, gain, petit, pourquoiVide, periodesVues, barrePeriodes, pasEncore, gainsEn, ligneActif, ligneDette, vendue, prenom, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
 
-const S = { lecture: "compte", tri: "gros", tous: false, pf: {}, fam: null };
+const S = { lecture: "compte", pf: {}, fam: null, vueFam: "ligne" };
 export const RICHE = 6, moisDe = (k) => new Date(`${k}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "long" }), de = (x) => (/^[aeiouyéh]/i.test(x) ? `d’${x}` : `de ${x}`), gros = (v) => eur(v, { rond: Math.abs(v) >= 1000000 });
 const bougeant = (p) => p.nature === "variable" && !p.inconnue; const parValeur = (a, b) => b.valeur - a.valeur, restent = (L) => L.filter((p) => !vendue(p)), enPlace = (p) => p.c.financier && p.groupe !== "disponible";
 
@@ -57,12 +57,15 @@ function familles(s, x, D) {
   return [...F].map(([g, P]) => { const C = x.v === "tout" && g === "disponible" ? s.comptes : []; return { g, P: [...P].sort(parValeur), C, nom: pieces ? CRYPTOS[g][0] : G[g].nom, teinte: pieces ? CRYPTOS[g][1] : G[g].serie, icone: pieces ? "bitcoin" : G[g].icone, v: somme(P, vaut) + somme(C, (c) => c.solde) }; }).sort((a, b) => b.v - a.v);
 }
 const enDoute = (s) => new Set(s.doutes.map((y) => y.actif));
+// Le même tout que « Où est l’argent » : chaque bien et chaque compte, sans les crédits. Une part dite ici est la même que là-bas.
+const duTout = (s) => ({ v: somme(familles(s, regards(s, lignes("biens", "tous")).X[0], enDoute(s)), (f) => Math.max(0, f.v)), nom: "du patrimoine", dit: "tout ce que tu as, sans retirer tes crédits" });
 export function argent(s, x) {
   const F = familles(s, x, enDoute(s)), D = x.v === "tout" ? s.dettes : [], T = somme(F.filter((f) => f.v > 0), (f) => f.v), parts = partsTexte(F.map((f) => Math.max(0, f.v)), T); if (F.length + (D.length ? 1 : 0) < 2) return "";
   const rang = (g, i, nom, v, part) => `<button class="f-rang" data-k="f-${g}" data-a="pat-famille" data-v="${g}"><i class="${i}"></i><span>${nom}</span><b>${gros(v)}<small>${part}</small></b>${ico("chevron-right", 18)}</button>`;
   return `<div class="titre-bloc"><h2>Où est l’argent</h2></div><div class="carte familles">${T ? `<div class="empile" role="img" aria-label="${h(F.map((f, i) => `${f.nom} ${parts[i]}`).join(", "))}">${F.filter((f) => f.v > 0).map((f) => `<i class="s${f.teinte}" style="flex-grow:${((f.v / T) * 100).toFixed(2)}"></i>`).join("")}</div>` : ""}
   <div class="f-rangs">${F.map((f, i) => rang(f.g, `s${f.teinte}`, f.nom, f.v, parts[i])).join("")}${D.length ? rang("dettes", "dette", G.dettes.nom, -s.dette, "à rembourser") : ""}</div></div>`;
 }
+const LECTURES = [["compte", "Par compte"], ["ligne", "Ligne par ligne"]], ditGain = (r, L) => (r.g === null || r.raison === "interets" ? "" : `<p class="ac-per"><b class="${sens(r.g)}">${gain(r)}</b> <span>${L.every((p) => p.nature.startsWith("garanti")) ? "d’intérêts notés" : quand(r, "achat")}</span></p>`);
 const LOGE = ["pea", "cto", "assurance-vie", "per", "retraite", "crypto", "crowdfunding", "private-equity", "scpi"];
 function feuilleFamille() {
   const s = avoir(), x = regards(s, lignes("biens", "tous")).x, { rang, vaut } = rangeur(s); if (S.fam === "dettes") return feuille(G.dettes.nom, `<div class="ac-total"><small>À rembourser</small><b class="tres-gros" data-n="${-s.dette}"></b></div><div class="liste">${[...s.dettes].sort(parValeur).map(ligneDette).join("")}</div>`);
@@ -71,7 +74,12 @@ function feuilleFamille() {
   const K = portefeuilles(f.P).sort(parValeur), logees = K.some((y) => LOGE.includes(y.enveloppe) && y.positions.length > 1), ligne = (o) => (p) => rang(p, { note: s.duMois[p.id] ? "suit ton mois" : "", ...o }), seules = logees ? K.filter((y) => !LOGE.includes(y.enveloppe)).flatMap((y) => y.positions).sort(parValeur) : f.P;
   const compte = (y, i, T) => { const r = periode(y.positions, "achat"), vides = y.positions.filter((p) => p.inconnue).length, tout = portefeuilles(x.L).find((z) => z.cle === y.cle)?.positions.filter((p) => !vendue(p)).length || 0, ailleurs = tout - y.positions.length;
     return `<details class="f-compte" data-k="fc-${h(y.cle)}" ${T.length === 1 ? "open" : ""}><summary>${pastille(y.enveloppe === "crypto" ? "bitcoin" : "folder", y.enveloppe === "crypto" ? G.crypto.serie : G.bourse.serie, 40)}<span><b>${h([y.nom, !y.dit && y.plateforme !== y.nom ? y.plateforme : ""].filter(Boolean).join(" "))}</b><small>${h([y.dit && y.ou, prenom(y.qui), pluriel(y.positions.length, "ligne")].filter(Boolean).join(", "))}${vides ? `, <em>${vides} prix à noter</em>` : ""}</small></span><span class="a-v"><b>${gros(somme(y.positions, vaut))}</b>${petit(r)}</span>${ico("chevron-down", 18)}</summary><div class="liste">${y.positions.sort(parValeur).map(ligne({ sous: false })).join("")}</div><button class="lien" data-a="portefeuille" data-v="${h(y.cle)}">${ailleurs > 0 ? `Voir tout ce compte (${pluriel(tout, "ligne")})` : "Voir ce compte"}</button></details>`; };
-  return feuille(f.nom, `<div class="ac-total"><small>${pluriel(f.P.length + f.C.length, "ligne")}</small><b class="tres-gros" data-n="${f.v}"></b></div>${carteRangement(new Set(f.P.map((p) => p.id)))}${E.vus.rangement || !f.P.length ? "" : `<p class="aide">${ico("hand", 16)} <span>Reste appuyé sur une ligne pour la déplacer.</span></p>`}${f.P.some(bougeant) ? gainsEn() : ""}${logees ? `<div class="f-comptes">${K.filter((y) => LOGE.includes(y.enveloppe)).map(compte).join("")}</div>` : ""}${f.C.length || seules.length ? `<div class="liste">${f.C.map(ligneCompte).join("")}${seules.map(ligne()).join("")}</div>` : ""}`);
+  // Comme sur un relevé : le total, son gain, l'essentiel en chiffres, puis les lignes dans l'ordre qu'on veut, chacune avec son portefeuille. Le reste des chiffres vient après.
+  const parCompte = logees && S.vueFam === "compte", r = periode(f.P, "achat"), X = blocChiffres(f.P, { vaut, comptes: f.C, total: duTout(s) }), liees = f.C.map(ligneCompte).join("");
+  return feuille(f.nom, `<div class="ac-total"><small>${pluriel(f.P.length + f.C.length, "ligne")}</small><b class="tres-gros" data-n="${f.v}"></b>${ditGain(r, f.P)}</div>${X.haut}${carteRangement(new Set(f.P.map((p) => p.id)))}
+  <div class="p-bloc" data-bloc="lignes">${logees ? segments("fam-lecture", LECTURES, parCompte ? "compte" : "ligne", { nom: "Façon de lire la liste" }) : ""}${f.P.some(bougeant) ? gainsEn() : ""}
+  ${parCompte ? `<div class="f-comptes">${K.filter((y) => LOGE.includes(y.enveloppe)).map(compte).join("")}</div>${liees || seules.length ? `<div class="liste">${liees}${seules.map(ligne()).join("")}</div>` : ""}` : `${liees ? `<div class="liste">${liees}</div>` : ""}${f.P.length ? listeTriee(`f-${f.g}`, lire(f.P, { vaut }), { rang: (y, o) => ligne(o)(y.p), court: true, carte: false }) : ""}`}
+  ${E.vus.rangement || !f.P.length ? "" : `<p class="aide">${ico("hand", 16)} <span>Reste appuyé sur une ligne pour la déplacer.</span></p>`}</div>${X.suite}`);
 }
 
 // --- la liste, par compte ------------------------------------------------------------------------------------
@@ -90,25 +98,22 @@ function ranges(s, x, c) {
   return corps.length ? `<div class="carte liste ranges familles-l">${corps.join("")}</div>` : "";
 }
 
-// --- la liste, ligne par ligne : ce qui pèse, ce qui monte, ce qui baisse ---------------------------------------
-const TRIS = [["gros", "Plus gros"], ["mieux", "En hausse"], ["moins", "En baisse"]], VUS = 8, bouge = (y) => y.r.g !== null && y.r.p !== null && y.p.nature === "variable" && y.p.c.id !== "stablecoin";
-const parGain = (P, c) => restent(P).map((p) => ({ p, r: periode([p], c) }));
-function unParUn(P, c) {
-  const T = parGain(P, c), g = (a, b) => b.p.valeur - a.p.valeur, R = { gros: () => T.sort(g), mieux: () => T.filter((y) => bouge(y) && y.r.g > 0).sort((a, b) => b.r.p - a.r.p || g(a, b)), moins: () => T.filter((y) => bouge(y) && y.r.g < 0).sort((a, b) => a.r.p - b.r.p || g(a, b)) }[S.tri]();
-  const vus = S.tous || R.length <= VUS + 1 ? R : R.slice(0, VUS);
-  return `<div class="puces glisse" role="radiogroup" aria-label="Montrer">${TRIS.map(([v, t]) => `<button class="puce ${S.tri === v ? "on" : ""}" role="radio" aria-checked="${S.tri === v}" data-a="pat-tri" data-v="${v}">${t}</button>`).join("")}</div>
-  ${R.length ? `<div class="carte liste">${vus.map((y) => ligneActif(y.p, c, { part: S.tri !== "gros" })).join("")}</div>` : `<p class="op-dit">${ico("info", 18)}<span>${S.tri === "moins" ? "Rien n’est en baisse" : "Rien n’est en hausse"} ${quand({ g: 0, complet: true }, c)}.</span></p>`}${vus.length < R.length ? bouton(`Voir les ${R.length} lignes`, "pat-tous", { cl: "creux" }) : S.tous && R.length > VUS + 1 ? bouton("Réduire", "pat-tous", { cl: "creux" }) : ""}`;
-}
 /** Une seule liste, deux façons de la lire. Les lignes vendues restent en dessous. */
 export function tousMesBiens(s, x) {
   const tout = x.v === "tout", c = tout ? "achat" : cle(x.L), D = enDoute(s), Q = x.L.filter((p) => !D.has(p.id)), vendus = x.L.filter(vendue), deux = restent(Q).length > 2, un = deux && S.lecture === "ligne";
-  return `<div class="p-bloc" data-bloc="liste"><div class="titre-bloc"><h2>${tout ? "Tout ce que j’ai" : "Dedans"}</h2></div>${deux ? segments("pat-lecture", [["compte", "Par compte"], ["ligne", "Ligne par ligne"]], un ? "ligne" : "compte", { nom: "Façon de lire la liste" }) : ""}${Q.some(bougeant) ? gainsEn(`gains ${quand({ g: 0, complet: true }, c)}`) : ""}${un ? unParUn(Q, c) : ranges(s, x, c)}
+  return `<div class="p-bloc" data-bloc="liste"><div class="titre-bloc"><h2>${tout ? "Tout ce que j’ai" : "Dedans"}</h2></div>${deux ? segments("pat-lecture", LECTURES, un ? "ligne" : "compte", { nom: "Façon de lire la liste" }) : ""}${Q.some(bougeant) ? gainsEn(`gains ${quand({ g: 0, complet: true }, c)}`) : ""}${un ? listeTriee("page", lire(restent(Q), { c }), { c, court: true }) : ranges(s, x, c)}
   ${vendus.length ? `<details class="carte vendus" data-k="vendus"><summary><b>Déjà vendus</b><small>${pluriel(vendus.length, "ligne")}</small>${ico("chevron-down", 18)}</summary><div class="liste">${vendus.map((p) => ligneActif(p, c)).join("")}</div></details>` : ""}</div>`;
 }
-// Ce qui baisse depuis l'achat, avec son nom : la réponse est écrite, et un geste montre la liste.
-export function enBaisse(P) {
-  const L = parGain(P, "achat").filter((y) => bouge(y) && y.r.g < 0).sort((a, b) => a.r.p - b.r.p), n = L.length; if (!n) return "";
-  return `<button class="p-achat" data-k="en-baisse" data-a="pat-baisse"><span>En baisse depuis l’achat : ${h(L.slice(0, 2).map((y) => y.p.nom).join(n === 2 ? " et " : ", "))}${n > 2 ? ` et ${n - 2} de plus` : ""}</span>${ico("chevron-right", 18)}</button>`;
+// Les placements en chiffres : une ligne dans le bandeau dit combien montent et combien baissent, et ouvre tout le détail.
+const nomDe = (R) => (R.x.v === "tout" ? R.X.find((y) => y.v === "placements") : R.x) || null, tenus = (y) => (y ? restent(y.L) : []);
+export function enChiffres(R) {
+  const y = nomDe(R), L = tenus(y); if (L.length < 2) return ""; const C = chiffres(lire(y.L), { jour: auj() }), dit = [C.gagnent && `${pluriel(C.gagnent, "ligne")} en gain`, C.perdent && `${C.gagnent ? C.perdent : pluriel(C.perdent, "ligne")} en perte`].filter(Boolean).join(", ");
+  return `<button class="p-achat" data-k="en-chiffres" data-a="pat-chiffres"><span>${dit ? `En chiffres : ${dit}` : `${y.titre} en chiffres`}</span>${ico("chevron-right", 18)}</button>`;
+}
+function feuilleChiffres() {
+  const s = avoir(), R = regards(s, lignes("biens", "tous")), y = nomDe(R); if (!y) return feuille("En chiffres", `<p class="doux">Il n’y a plus rien à compter ici.</p>`);
+  const { rang, vaut } = rangeur(s), r = periode(y.L, "achat"), L = tenus(y), X = blocChiffres(y.L, { vaut, total: duTout(s) });
+  return feuille(y.titre, `<div class="ac-total"><small>${pluriel(L.length, "ligne")}</small><b class="tres-gros" data-n="${y.total}"></b>${ditGain(r, y.L)}</div>${X.haut}<div class="p-bloc" data-bloc="lignes">${L.some(bougeant) ? gainsEn() : ""}${listeTriee("chiffres", lire(L, { vaut }), { rang: (z, o) => rang(z.p, o), court: true, carte: false })}</div>${X.suite}`);
 }
 
 // --- la part de la mise déjà revenue par des ventes : une ligne en bas de page, et le détail derrière -------------
@@ -121,13 +126,12 @@ const feuilleBouclier = () => {
 };
 
 agir({
-  "pat-filtre": (d) => { if (V.vue === d.v) return; V.vue = d.v; S.tous = false; S.tri = "gros"; vibrer(8); rendre(); },
+  "pat-filtre": (d) => { if (V.vue === d.v) return; V.vue = d.v; poserTri("page"); vibrer(8); rendre(); },
   "pat-famille": (d, el, ev) => { // une seule ligne dans la famille : sa fiche, sans feuille entre les deux
     const s = avoir(), f = familles(s, regards(s, lignes("biens", "tous")).x, enDoute(s)).find((y) => y.g === d.v); if (f && f.P.length + f.C.length === 1) return f.P[0] ? faire("actif", { v: f.P[0].id }, el, ev) : faire("compte-mois", { v: f.C[0].id }, el, ev);
-    S.fam = d.v; ouvrir("famille", feuilleFamille);
+    S.fam = d.v; poserTri(`f-${d.v}`); ouvrir("famille", feuilleFamille);
   },
-  "pat-pf": (d) => { S.pf[d.v] = true; rendre(); }, "pat-lecture": (d) => { S.lecture = d.o; S.tri = "gros"; vibrer(6); rendre(); },
-  "pat-tri": (d) => { S.tri = d.v; S.tous = false; vibrer(6); rendre(); }, "pat-tous": () => { S.tous = !S.tous; rendre(); },
-  "pat-baisse": () => { Object.assign(S, { lecture: "ligne", tri: "moins", tous: false }); vibrer(6); rendre(); requestAnimationFrame(() => document.querySelector('.page-patrimoine [data-bloc="liste"]')?.scrollIntoView({ block: "start" })); },
+  "pat-pf": (d) => { S.pf[d.v] = true; rendre(); }, "pat-lecture": (d) => { S.lecture = d.o; poserTri("page"); vibrer(6); rendre(); }, "fam-lecture": (d) => { S.vueFam = d.o; vibrer(6); rendre(); },
+  "pat-chiffres": () => { poserTri("chiffres"); ouvrir("chiffres", feuilleChiffres); },
   "pat-bouclier": () => ouvrir("bouclier", feuilleBouclier),
 });

@@ -45,7 +45,7 @@ export function montrer(f) { S.f = { ...f }; S.tout.f = false; ouvrir("bouge", v
 /** Refait le geste de la carte ouverte avec une information en plus : on revient en arrière, on écrit l'information, on rejoue. Faux s'il n'y a rien à refaire. */
 export function refaire(ecrire) {
   const f = S.f; if (!f?.annuler || !f.geste || !nav.feuilles.some((x) => x.cle === "bouge" && !x.sort)) return false;
-  f.annuler(); const annuler = photo(); let s; maj(() => { ecrire(E); s = essai(f.geste); if (s.ok) s.appliquer(E); noterPatrimoine(); }); S.f = { ...f, lignes: s.ok ? s.lignes : f.lignes, annuler }; rendre(); return true;
+  f.annuler(); const annuler = photo(); let s; maj(() => { ecrire(E); s = essai(f.geste); if (s.ok) { s.appliquer(E); f.aussi?.(); } noterPatrimoine(); }); S.f = { ...f, lignes: s.ok ? s.lignes : f.lignes, annuler }; rendre(); return true;
 }
 agir({
   "bouge-tout": (d) => { S.tout[d.v] = !S.tout[d.v]; rendre(); },
@@ -61,11 +61,11 @@ export const pourquoi = (s) => s.refus || MANQUE[s.manque[0]]?.(s) || "Il manque
 export const avecDoute = (D, suite, mots = {}) => (D.length ? confirmer({ titre: "Je vérifie avec toi", texte: D.join(" "), oui: "Oui, c’est bien ça", ton: "plein", ...mots }, suite) : suite());
 export const refuser = (el, texte) => { if (el) secouer(el); dire(texte, { ton: "non" }); };
 /** Enregistre un geste déjà simulé. titre : ce qui vient d'être fait. fin(s) : fermer la feuille, fêter. carte : false pour un simple message. */
-export function passer(el, s, { titre, fin, carte = true, doutes = [] }) {
+export function passer(el, s, { titre, fin, aussi, carte = true, doutes = [] }) {
   if (!s.ok) return refuser(el, pourquoi(s)); const vu = s.alertes.filter((a) => DOUTES.includes(a.cle)), notes = s.alertes.filter((a) => !DOUTES.includes(a.cle)).map((a) => a.texte);
   avecDoute([...vu.map((a) => a.texte), ...doutes], () => {
-    const annuler = photo(); maj(() => { s.appliquer(E); noterPatrimoine(); }); vibrer([12, 30, 20]); fin?.(s);
-    if (carte && s.lignes.length) montrer({ titre, lignes: s.lignes, notes, annuler, geste: s.geste }); else dire(titre, { annuler });
+    const annuler = photo(); maj(() => { s.appliquer(E); aussi?.(); noterPatrimoine(); }); vibrer([12, 30, 20]); fin?.(s);
+    if (carte && s.lignes.length) montrer({ titre, lignes: s.lignes, notes, annuler, geste: s.geste, aussi }); else dire(titre, { annuler });
   });
 }
 // D'où vient l'argent, où il va : le choix probable est coché, un doigt suffit pour en changer.
