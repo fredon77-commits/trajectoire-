@@ -32,7 +32,7 @@ export function gainMeuble({ prix, achat, ans }) {
   if (ans >= MEUBLES.exonere) return 0; const gain = Math.max(0, prix - achat), reste = Math.max(0, 1 - (MEUBLES.parAn * Math.max(0, ans - MEUBLES.apres)) / 100); return Math.round(pc(gain * reste, MEUBLES.impot + MEUBLES.sociaux));
 }
 /** Or, argent, platine. -> { forfait, reel } : les deux calculs. reel null sans prix ou sans date d'achat. */
-export const venteMetal = ({ prix, achat = null, ans = null }) => ({ forfait: Math.round(pc(prix, FISCAL.metauxTaxe.valeur)), reel: achat === null || ans === null ? null : gainMeuble({ prix, achat, ans }) });
+export const venteMetal = ({ prix, achat = null, ans = null }) => ({ forfait: Math.round(pc(prix, FISCAL.metauxTaxe.valeur)), reel: ans !== null && ans >= MEUBLES.exonere ? 0 : achat === null || ans === null ? null : gainMeuble({ prix, achat, ans }), libre: ans !== null && ans >= MEUBLES.exonere });
 /** Un objet de valeur. genre : "precieux" (bijou, montre, art, collection) ou "meuble" (vin, moto, bateau, sac, instrument). -> { impot, forfait, reel, petit } */
 export function venteObjet({ prix, achat = null, ans = null, genre }) {
   if (prix <= FISCAL.objetsSeuil.valeur * 100) return { impot: 0, forfait: 0, reel: 0, petit: true }; const reel = achat !== null && achat >= prix ? 0 : achat === null || ans === null ? null : gainMeuble({ prix, achat, ans });

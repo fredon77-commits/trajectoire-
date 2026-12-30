@@ -36,8 +36,8 @@ agir({ cours: () => ouvrir("cours", feuilleCours), "ck-lire": () => { K.erreur =
 
 // Le fichier pour liseuse : dans la version privée seulement, tant que le livre n’a ni éditeur nommé ni numéro ISBN.
 CONFIG.livreEnFichier = true;
-// Le livre se montre au niveau 4. Ici, un rang de « Plus » le fait apparaître tout de suite, pour l'essayer.
-ailleurs.essais = (rang) => (livreLa() || enDemo() || parcours() !== "patrimoine" ? "" : rang("book-open", 3, "Voir le livre de Pépite", "À l’essai, avant le niveau 4", "livre-essai"));
+// Le livre se montre quand le coffre est ouvert. Ici, un rang de « Plus » le fait apparaître tout de suite, pour l'essayer.
+ailleurs.essais = (rang) => (livreLa() || enDemo() || parcours() !== "patrimoine" ? "" : rang("book-open", 3, "Voir le livre de Pépite", "À l’essai, avant d’ouvrir le coffre", "livre-essai"));
 agir({ "livre-essai": () => { if (!livreLa() && !enDemo()) montrerLivre(); } });
 
 // --- brancher -------------------------------------------------------------------------------------------

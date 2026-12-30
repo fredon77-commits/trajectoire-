@@ -10,8 +10,13 @@ export const GRADES = [
   { nom: "Capitaine", des: 1600, icone: "compass", dit: "Tu choisis ton cap." },
   { nom: "Amiral", des: 2200, icone: "crown", dit: "Tu navigues à ta façon, et ça se voit." },
 ];
-/** Le niveau qui offre deux mois du parcours complet. */
-export const CADEAU = 4, MOIS_OFFERTS = 2;
+/** Le coffre de Pépite : trois clés l'ouvrent, et il contient deux mois du parcours complet. On peut les gagner toutes sans rien acheter. */
+export const CADEAU = 5, MOIS_OFFERTS = 2;
+export const CLES = [
+  { id: "savoir", nom: "La clé du savoir", dit: "Réponds juste à 10 leçons", sur: 10, icone: "book-open" },
+  { id: "constance", nom: "La clé de la constance", dit: "Viens à bord 7 jours, même pas à la suite", sur: 7, icone: "calendar-days" },
+  { id: "grade", nom: "La clé du grade", dit: `Atteins le niveau ${CADEAU}, ${GRADES[CADEAU - 1].nom}`, sur: CADEAU, icone: GRADES[CADEAU - 1].icone },
+];
 
 /** Ce qui rapporte des milles. d : dit à la personne. */
 export const MILLES = {

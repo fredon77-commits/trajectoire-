@@ -1,8 +1,9 @@
 // Les milles, le niveau, les quêtes et les deux mois offerts. Que du calcul : tout se relit dans ce que la personne a déjà fait, rien n'est à cocher.
-// Ce qui est gardé dans E.chemin : escales { page: jour }, role, niveau (le plus haut déjà fêté, il ne redescend jamais), cadeau { le, sorte, fin }.
+// Ce qui est gardé dans E.chemin : escales { page: jour }, role, niveau (le plus haut déjà fêté, il ne redescend jamais), cadeau { le, sorte, fin },
+// justes et ratees { leçon: jour } (la réponse donnée), jours { jour: 1 } (les jours où la personne est venue).
 import { relireLivre } from "./livre.js";
-import { GRADES, MILLES, QUETES, ROLES, ESCALES, JOURS_PAR_MOIS, CADEAU, MOIS_OFFERTS } from "../contenu/niveaux.js";
-import { avancer } from "./chemin.js";
+import { GRADES, MILLES, QUETES, ROLES, ESCALES, JOURS_PAR_MOIS, CLES, MOIS_OFFERTS } from "../contenu/niveaux.js";
+import { avancer, LECON } from "./chemin.js";
 import { cleMois } from "./budget.js";
 
 const RANG = { budget: 0, epargne: 1, patrimoine: 2 }, rangDe = (e) => RANG[e.parcours] ?? 0, mois = (e) => Object.values(e.mois || {}), chemin = (e) => e.chemin || {};
@@ -43,8 +44,14 @@ export function plusMois(t, n = MOIS_OFFERTS) { const d = new Date(t), j = d.get
 const vivant = (abo, t) => !!abo?.actif && Date.parse(abo.expire || "") > t;
 /** Ce que ferait le cadeau : { sorte, fin }. seul : pas d'abonnement, il démarre tout de suite. annee : il s'ajoute à la fin. mois : deux prélèvements à 0 €. */
 export const cadeauPrevu = (abo, t) => { const sorte = !vivant(abo, t) || abo.base === "offert" ? "seul" : abo.base === "annuel" ? "annee" : "mois"; return { sorte, fin: plusMois(sorte === "seul" ? t : Date.parse(abo.expire)) }; };
-/** gagne : le niveau est atteint. pris : déjà activé. libre : à activer. */
-export const cadeau = (e) => { const gagne = niveau(e).n >= CADEAU, pris = chemin(e).cadeau || null; return { gagne: gagne || !!pris, pris, libre: gagne && !pris }; };
+/** Une réponse donnée à une leçon. Juste, elle compte pour la clé du savoir, sauf si la leçon a déjà été ratée le même jour : la bonne réponse vient d'être montrée. */
+export function repondre(c, id, juste, jour) { if (!juste) return c.justes[id] ? c : { ...c, ratees: { ...c.ratees, [id]: jour } }; return c.justes[id] || c.ratees[id] === jour ? c : { ...c, justes: { ...c.justes, [id]: jour } }; }
+/** Les jours où la personne est venue, ou a fait quelque chose dans le jeu. */
+export const joursABord = (e) => { const c = chemin(e); return new Set([...Object.keys(c.jours || {}), ...[c.lues, c.faits, c.escales, c.justes].flatMap((x) => Object.values(x || {}))]).size; };
+/** Les trois clés du coffre : { id, nom, dit, icone, n, sur, fait }. */
+export function cles(e) { const N = { savoir: Object.keys(chemin(e).justes || {}).length, constance: joursABord(e), grade: niveau(e).n }; return CLES.map((k) => ({ ...k, n: Math.min(N[k.id], k.sur), fait: N[k.id] >= k.sur })); }
+/** pris : le coffre est déjà ouvert. libre : les trois clés sont là, il reste à l'ouvrir. */
+export const cadeau = (e) => { const pris = chemin(e).cadeau || null, L = cles(e); return { cles: L, pris, libre: !pris && L.every((k) => k.fait) }; };
 const offert = (fin, t, x = {}) => ({ actif: true, source: "cadeau", base: "offert", expire: new Date(fin).toISOString(), achat: null, commande: null, vu: t, ...x });
 /** L'abonnement et la trace du cadeau, une fois activé. */
 export function activer(abo, t) { const { sorte, fin } = cadeauPrevu(abo, t), iso = new Date(fin).toISOString(); return { cadeau: { le: new Date(t).toISOString(), sorte, fin: iso }, abo: sorte === "seul" ? offert(fin, t) : { ...abo, expire: iso } }; }
@@ -55,10 +62,11 @@ export function resteDuCadeau(c, abo, t) {
 }
 
 // --- ce qui se garde ---
-const JOUR = /^\d{4}-\d\d-\d\d$/, objet = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
-export const jeuVide = () => ({ escales: {}, role: null, niveau: 1, cadeau: null, livre: null });
+const JOURS_GARDES = 60, JOUR = /^\d{4}-\d\d-\d\d$/, objet = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+export const jeuVide = () => ({ escales: {}, justes: {}, ratees: {}, jours: {}, role: null, niveau: 1, cadeau: null, livre: null });
 /** Une sauvegarde abîmée ou d'avant les niveaux : on garde ce qui se lit. */
 export function relireJeu(c) {
   const k = objet(c?.cadeau) && Number.isFinite(Date.parse(c.cadeau.le)) && Number.isFinite(Date.parse(c.cadeau.fin)) && ["seul", "annee", "mois"].includes(c.cadeau.sorte) ? { le: c.cadeau.le, sorte: c.cadeau.sorte, fin: c.cadeau.fin } : null;
-  return { escales: Object.fromEntries(Object.entries(objet(c?.escales) ? c.escales : {}).filter(([p, d]) => ESCALES.includes(p) && JOUR.test(d))), role: ROLES.some((r) => r.id === c?.role) ? c.role : null, niveau: Number.isInteger(c?.niveau) && c.niveau >= 1 && c.niveau <= GRADES.length ? c.niveau : 1, cadeau: k, livre: relireLivre(c?.livre) };
+  const lecons = (x) => Object.fromEntries(Object.entries(objet(x) ? x : {}).filter(([id, d]) => LECON[id] && JOUR.test(d))), jours = Object.fromEntries(Object.keys(objet(c?.jours) ? c.jours : {}).filter((d) => JOUR.test(d)).sort().slice(-JOURS_GARDES).map((d) => [d, 1]));
+  return { justes: lecons(c?.justes), ratees: lecons(c?.ratees), jours, escales: Object.fromEntries(Object.entries(objet(c?.escales) ? c.escales : {}).filter(([p, d]) => ESCALES.includes(p) && JOUR.test(d))), role: ROLES.some((r) => r.id === c?.role) ? c.role : null, niveau: Number.isInteger(c?.niveau) && c.niveau >= 1 && c.niveau <= GRADES.length ? c.niveau : 1, cadeau: k, livre: relireLivre(c?.livre) };
 }

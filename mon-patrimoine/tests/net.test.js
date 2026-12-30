@@ -86,3 +86,7 @@ test("des centaines de patrimoines : les lignes et l'écart font le total, jamai
   }
 });
 const somme = (L, k) => L.reduce((s, x) => s + x[k], 0);
+test("l’or et l’argent physiques : la taxe sur le prix, puis plus rien après 22 ans de détention", async () => {
+  const { venteMetal } = await import("../app/js/calculs/impot-vente.js"), jeune = venteMetal({ prix: 1000000, achat: 400000, ans: 21 }), vieux = venteMetal({ prix: 1000000, achat: null, ans: 22 }), sansDate = venteMetal({ prix: 1000000, achat: 400000, ans: null });
+  assert.equal(jeune.libre, false); assert.ok(jeune.forfait > 0 && jeune.reel > 0 && jeune.reel < jeune.forfait); assert.equal(vieux.libre, true); assert.equal(vieux.reel, 0); assert.equal(sansDate.libre, false); assert.equal(sansDate.reel, null);
+});

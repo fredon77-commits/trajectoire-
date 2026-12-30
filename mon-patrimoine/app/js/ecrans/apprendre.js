@@ -2,15 +2,16 @@
 import { E, M, B, maj, photo, auj, moisNom, moisReel, soldesDuJourDe, parcours, enDemo } from "../etat.js";
 import { PALIERS, LECONS } from "../contenu/lecons.js";
 import { LECON, avancer, suivante, duJour, lireLecon, prendre, accomplir, laisser, feter } from "../calculs/chemin.js";
+import { repondre } from "../calculs/niveaux.js";
 import { cleMois, parJour, prevuVu, somme } from "../calculs/budget.js";
 import { reperer } from "../calculs/abonnements.js";
 import { h, ico, eur, agir, bouton, pastille, barre, feuille, ouvrir, fermer, rendre, dire, vibrer, pluie, pluriel, faire, aller, nav, calme } from "../ui.js";
 import { pepite, parle } from "../pepite.js";
 import { cols } from "../grand.js";
 import { medailles, moi } from "./plus.js";
-import { niveauxVus, bandeNiveau, carteQuetes, carteCadeau, carteNiveau } from "./niveaux.js"; import { carteLivre } from "./lecture.js";
+import { niveauxVus, bandeNiveau, carteQuetes, carteCadeau, carteNiveau, motDeCle } from "./niveaux.js"; import { carteLivre } from "./lecture.js";
 
-const V = { id: null, dit: null, ouvert: undefined };
+const V = { id: null, dit: null, cle: "", ouvert: undefined };
 
 // --- « Chez toi » : la leçon avec ses propres chiffres. Rien à dire de sûr, rien d'affiché. ---
 const CHEZ = {
@@ -79,7 +80,7 @@ function leconFeuille() {
   return feuille(l.titre, `<div class="lecon">${parle(l.texte[0], { humeur: dit === null ? "content" : juste ? "fete" : "clin" })}${l.texte.slice(1).map((t) => `<p>${t}</p>`).join("")}
   ${l.exemple ? `<p class="le-ex"><small>Un exemple</small>${l.exemple}</p>` : ""}${chez ? `<p class="le-chez"><small>Chez toi</small>${chez}</p>` : ""}
   <fieldset class="le-q"><legend>${q}</legend>${R.map((r, i) => `<button type="button" class="le-r ${dit === null ? "" : i === bon ? "bon" : i === dit ? "non" : "autre"}" data-a="lecon-dire" data-v="${i}" ${dit === null ? "" : "disabled"}>${dit !== null && i === bon ? ico("check", 20) : ""}<span>${r}</span></button>`).join("")}</fieldset>
-  ${dit === null ? "" : `<div class="le-suite" role="status"><p><b>${juste ? "C’est ça." : "Pas tout à fait."}</b> ${suite}</p>
+  ${dit === null ? "" : `<div class="le-suite" role="status"><p><b>${juste ? "C’est ça." : "Pas tout à fait."}</b> ${suite}</p>${V.cle ? `<p class="le-cle">${ico("key-round", 18)} <span>${V.cle}</span></p>` : ""}
   ${l.geste && !deja ? `<div class="le-geste"><small>Un petit geste pour la semaine</small><b>${l.geste}</b>${pris ? `<p class="note-ok">${ico("circle-check", 18)} C’est noté. Dis-moi quand c’est fait.</p>${l.ou ? bouton(l.ou[0], l.ou[1], { d: l.ou[2], cl: "creux", large: false }) : ""}` : bouton("Je le fais", "geste-prendre", { d: { v: l.id }, cl: "creux", icone: "leaf", large: false })}</div>` : ""}
   ${l.fiche ? `<button class="lien" data-a="fiche-aide" data-v="${l.fiche}">En savoir plus</button>` : ""}</div>`}</div>`,
   { sous: `Palier ${PALIERS.indexOf(p) + 1} · ${p.nom}`, pied: dit === null ? "" : `${bouton("Terminé", "lecon-fin")}${n ? `<button class="lien" data-a="lecon" data-v="${n.id}">La suite : ${n.titre}</button>` : ""}` });
@@ -90,10 +91,10 @@ function feteFeuille() {
 }
 
 agir({
-  lecon: (d) => { if (!LECON[d.v]) return; Object.assign(V, { id: d.v, dit: null }); ouvrir("lecon", leconFeuille); document.querySelector(".f-corps")?.scrollTo?.({ top: 0 }); },
+  lecon: (d) => { if (!LECON[d.v]) return; Object.assign(V, { id: d.v, dit: null, cle: "" }); ouvrir("lecon", leconFeuille); document.querySelector(".f-corps")?.scrollTo?.({ top: 0 }); },
   "lecon-dire": (d, el) => {
     const l = LECON[V.id]; if (!l || V.dit !== null) return; V.dit = +d.v; const juste = V.dit === l.q[2]; vibrer(juste ? [12, 40, 24] : 10);
-    maj(() => { E.chemin = lireLecon(E.chemin, V.id, auj()); }); if (juste) pluie(16, el); setTimeout(() => document.querySelector(".le-suite")?.scrollIntoView({ block: "nearest", behavior: calme() ? "instant" : "smooth" }), 60);
+    maj(() => { E.chemin = repondre(lireLecon(E.chemin, V.id, auj()), V.id, juste, auj()); }); V.cle = motDeCle(V.id, juste); if (juste) pluie(16, el); setTimeout(() => document.querySelector(".le-suite")?.scrollIntoView({ block: "nearest", behavior: calme() ? "instant" : "smooth" }), 60);
   },
   "lecon-fin": () => { fermer("lecon"); const x = duJour(moi(), auj()); if (x?.quoi === "palier") return faire("palier-fete", { v: x.palier.id }); if (Object.values(E.chemin.lues).length === 1) dire("C’est ta première leçon. À demain pour la deuxième !"); },
   "geste-prendre": (d) => { const r = photo(), avant = E.chemin.geste; maj(() => { E.chemin = prendre(E.chemin, d.v, auj()); }); vibrer(); if (avant && avant.id !== d.v) dire("C’est ton nouveau geste de la semaine", { annuler: r }); },
