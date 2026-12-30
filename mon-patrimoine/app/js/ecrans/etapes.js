@@ -123,6 +123,7 @@ function bulle(m, e) {
   if (e === "charges" && !m.genere && !m.charges.length && E.vus.essai?.part > 0) return `${INFO.charges.phrase} Tu m’as dit que ${eur(E.vus.essai.part)} doivent encore partir, charges et dépenses ensemble : détaille-les ici, puis à l’étape d’après.`;
   if (e === "depenses" && entame(m)) return `Combien tu penses encore dépenser d’ici le ${dernierJour(m.cle)} ? Ce que tu as déjà payé est déjà sorti de ton solde.`;
   if (e === "depenses" && repris && finDeMoisSeule(E.mois[m.reprise])) return `Tes montants ${deMois(m.reprise)} étaient pour une fin de mois. Cette fois, mets-les pour le mois entier.`;
+  if (m.apres && m.importe && (e === "revenus" || e === "charges") && m[e].length) return `Ces lignes viennent de ton relevé ${deMois(m.cle)}. Vérifie, change ce qui ne va pas, et valide.`;
   if (e === "revenus") return repris && m.revenus.length ? `J’ai repris tes revenus ${deMois(m.reprise)}. Vérifie les montants, et dis-moi ce qui est déjà arrivé sur ton compte.` : INFO.revenus.phrase;
   return repris && ["charges", "depenses"].includes(e) ? `J’ai repris tes lignes ${deMois(m.reprise)}. Vérifie, change ce qui a bougé, et valide.` : INFO[e].phrase;
 }

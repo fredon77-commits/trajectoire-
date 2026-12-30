@@ -78,6 +78,22 @@ export function postesDuMois(L, x) {
 /** Une catégorie, mois après mois : les barres de sa fiche. Un mois sans elle vaut 0. */
 export const histoirePoste = (L, cle) => L.filter((y) => y.entier).map((y) => ({ cle: y.cle, encours: y.encours, v: dans(y, cle) }));
 
+/** Deux mois côte à côte : { L: [{ cle, nom, icone, a, b, d }], sous, a, b }, de la catégorie qui a le plus bougé à celle qui n'a pas bougé. entre et charges seulement si les deux mois les connaissent. null si l'un des deux n'est pas entier. */
+export function coteACote(a, b) {
+  if (!a?.entier || !b?.entier || a === b) return null; const N = new Map(); for (const [y, k] of [[a, "a"], [b, "b"]]) for (const p of y.postes) { const g = N.get(p.cle) || { cle: p.cle, nom: p.nom, icone: p.icone, a: 0, b: 0 }; g[k] += p.v; N.set(p.cle, g); }
+  const L = [...N.values()].filter((g) => g.a || g.b).map((g) => ({ ...g, d: g.b - g.a })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d) || y.b - x.b), tout = a.complet && b.complet;
+  return { L, tout, haut: [...(tout ? [["Ce qui est entré", a.entre, b.entre], ["Tes charges", a.charges, b.charges]] : []), ["Tes dépenses", a.depenses, b.depenses]].map(([nom, x, y]) => ({ nom, a: x, b: y, d: y - x })) };
+}
+/** À plusieurs, d'où part l'argent du mois et où il arrive, personne par personne : { P: [{ id, nom, commun, recoit, charges, depenses, sort, part }], sort, recoit }. null seul, ou tant qu'une seule personne paie. */
+export function quiPaie(E, m, fini) {
+  const G = E.personnes || []; if (G.length < 2 || !m) return null; const de = (c) => (m.comptes.find((y) => y.id === c) || m.comptes[0])?.personne, P = new Map(G.map((p) => [p.id, { id: p.id, nom: p.nom, commun: !!p.commun, recoit: 0, charges: 0, depenses: 0 }])), mettre = (c, k, v) => { const p = P.get(de(c)); if (p) p[k] += v; };
+  for (const c of m.charges || []) if (compteIci(m, c, fini)) mettre(c.compte, "charges", c.montant || 0);
+  for (const r of m.revenus || []) if (compteIci(m, r, fini) && !estRepris(r)) mettre(r.compte, "recoit", r.montant || 0);
+  for (const d of m.depenses || []) for (const o of d.ops || []) if (!(d.prorata && o.avant)) mettre(o.compte ?? d.compte, "depenses", o.montant || 0);
+  const L = [...P.values()].map((p) => ({ ...p, sort: p.charges + p.depenses })).filter((p) => p.sort > 0 || p.recoit > 0); if (L.filter((p) => p.sort > 0).length < 2) return null;
+  const N = repartir(100, L.map((p) => Math.max(0, p.sort))); return { P: L.map((p, i) => ({ ...p, part: N[i] })), sort: somme(L, (p) => p.sort), recoit: somme(L, (p) => p.recoit) };
+}
+
 /** Les plus gros achats du mois, remboursements retirés. Les charges fixes n'en sont pas. */
 export const plusGros = (x, n = 5) => [...x.achats].sort((a, b) => b.v - a.v).slice(0, n);
 
@@ -121,6 +137,11 @@ export function records(L) {
   const F = finis(L); if (F.length < 3) return null; const T = [...F].sort((a, b) => a.depenses - b.depenses), nb = F.map((x) => x.achats.length).sort((a, b) => a - b)[Math.floor(F.length / 2)], S = T.find((x) => x.achats.length * 2 >= nb), A = F.flatMap((x) => x.achats).sort((a, b) => b.v - a.v); let calme = null;
   for (const x of F.filter((y) => !y.lu)) { const J = [...new Set(x.achats.filter((a) => a.jour).map((a) => a.jour))].sort((a, b) => a - b); if (J.length < 8) continue; for (let i = 1; i < J.length; i++) { const n = J[i] - J[i - 1] - 1; if (n > (calme?.n ?? 1)) calme = { n, du: J[i - 1] + 1, au: J[i] - 1, cle: x.cle }; } }
   return { n: F.length, leger: S && S !== T.at(-1) ? { cle: S.cle, v: S.depenses } : null, charge: { cle: T.at(-1).cle, v: T.at(-1).depenses }, gros: A[0] || null, calme };
+}
+/** Ce qui rentre quand ça change d'un mois à l'autre (intérim, pourboires, heures en plus) : la moyenne, le plus petit et le plus gros mois fini. null si les rentrées se ressemblent, ou avant deux mois. */
+export function rentrees(L) {
+  const F = finis(L).filter((x) => x.entre > 0).slice(-12); if (F.length < 2) return null; const T = [...F].sort((a, b) => a.entre - b.entre), bas = T[0], haut = T.at(-1); if (haut.entre - bas.entre < haut.entre * 0.1) return null;
+  return { n: F.length, moyenne: Math.round(somme(F, (x) => x.entre) / F.length), bas: { cle: bas.cle, v: bas.entre }, haut: { cle: haut.cle, v: haut.entre } };
 }
 /** Combien de jours de vie courante tiennent dans une somme, comptés sur un mois normal : une taxe payée une fois par an ne pèse que son douzième. Avant 3 mois finis, sur le dernier connu. null quand on ne sait pas. */
 export function joursDevant(L, somme0) {

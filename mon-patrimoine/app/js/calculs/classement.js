@@ -289,6 +289,7 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
     if (g === "epargne") return rendre(g, null, sur, "Depuis un autre de tes comptes", cat);
     if (cat === "rembourse-sante" || cat === "mutuelle") { if (o.montant >= 60000) return rendre("revenu", CATEGORIES.aides.nom, false, "Remboursement ou indemnités ?", "aides"); return rendre("remboursement", posteDe("sante"), true, "Remboursement de santé", "sante"); }
     const rend = r.nature === "carte" || chercher(index(), r.t, (x) => x.cat === "rembourse"), doute = grosse(r), pourquoi = o.montant >= GROSSE ? "Un gros remboursement ?" : "Un remboursement, chaque mois ?";
+    if (cat === "rembourse") { const q = chercher(index(), r.t, (x) => CATEGORIES[x.cat].genre === "depense"); if (q && !q.faible) { cat = q.cat; g = "depense"; } } // « REMBOURSEMENT » et le nom de la boutique : l'argent revient dans la catégorie de l'achat
     if (doute && !rend && (g === "depense" || g === "charge")) g = cat = null; // le nom d'une boutique ne dit pas que c'est un achat rendu : c'est peut-être l'employeur
     const l = !rend && (g === "revenu" || !cat) ? ligneProche(r, sur && g === "revenu" ? cat : null, V) : null;
     if (l && (l.lien || (l.exact && !chezMoi(r)))) { prendre(l.l.x.id, o); return rendre("revenu", l.l.x.id, l.sur, l.lien ? `Ton revenu « ${l.l.x.nom} »` : `Même montant que « ${l.l.x.nom} »`, l.l.cat); }

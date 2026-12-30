@@ -1,6 +1,6 @@
 import { carteAnnee, revoirAnnee } from "./annee.js";
 import { carteTonMois } from "./ton-mois.js"; import { cartePoint } from "./point.js";
-import { carteCinq, carteLundi } from "./jeux.js";
+import { carteCinq, carteLundi } from "./jeux.js"; import { carteJours } from "./jour-a-jour.js";
 import { E, M, B, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe, jusquauDe, soldesDuJourDe, nonNoteDe, enDemo, copieAProposer, moisDOuverture, moisFini, commence, alaDate } from "../etat.js";
 import { jourIci, compteDepuis, finDite, partiAvant, direAvant, passeLundi, etapesDe, pagesDe, moisSuivant, moisModele, nouvellePhoto, laissees, decaler, depense, depenseVue, prevuVu, parJour, PEU_DE_JOURS, reservePasNotee, enRetard, joursRestants, meteo, cleMois, estPassee, marquer, comptesDe, partsVues, virer, devirer, manquePour, parDate, leJour, somme, degeler, choisirEpargne, gelDAvant, estRepris, finSure, finDuMois, moisDeDate, noterAilleurs, dejaDansSolde, soldeVieux, enRoute, rangerEcart, rangerArrivee, avantBudget, resteDe, sansApres, soldeDeFin } from "../calculs/budget.js";
 import { aGarder, avantPaye, rares } from "../calculs/epargne.js";
@@ -170,7 +170,7 @@ function tableau(m) {
   ${p === "patrimoine" ? dcaVus(m) + planResume(m, b) : ""}`, `${point ? "" : cartePepite("mois", dejaDit(m, b, e))}
   ${carteVite("mois", { rouge: b.finApres < 0 })}${aLaMain(m)}
   ${m.cle === moisReel() ? carteApprendre() || porteRecompenses({ mois: true }) : ""}
-  ${fini ? "" : avenir(m)}
+  ${fini ? "" : carteJours(m, b) + avenir(m)}
   ${carteAbos()}
   ${!enDemo() && copieAProposer(E) ? `<div class="carte constat copie">${ico("shield-check", 24)}<div><b>Garde une copie de tes chiffres</b><p>Ils sont seulement sur cet appareil. Avec une copie, tu retrouves tout si tu en changes.</p>${bouton("Faire une copie", "copie-voir", { cl: "creux", large: false, icone: "download" })}</div><button class="rond sobre" data-a="copie-non" aria-label="Plus tard">${ico("x", 18)}</button></div>` : ""}
   `)}`;
@@ -216,7 +216,9 @@ function solutionsFeuille(v) {
   const MIS = parcours() === "budget" ? 0 : [decaler(M().cle, -1), M().cle].reduce((t, k) => { const y = E.mois[k]; return y ? t + somme(y.versements || [], (z) => z.montant) - somme(y.revenus.filter(estRepris), (z) => z.montant || 0) : t; }, 0);
   const LIV = parcours() === "patrimoine" ? E.actifs.filter((a) => ["livret-a", "ldds", "lep", "livret-jeune", "livret-bancaire"].includes(a.classe) && a.valeur >= 1000).sort((a, b) => b.valeur - a.valeur) : [], dabord = LIV.length || MIS >= 1000;
   const epargne = LIV.length ? `<p class="doux">Tu as ${eur(somme(LIV, (a) => a.valeur))} sur ${LIV.length > 1 ? "tes livrets" : `« ${h(LIV[0].nom || "ton livret")} »`}. Reprends ce qui manque : c’est le plus simple, et c’est fait pour ça.</p>${LIV.slice(0, 3).map((a) => bouton(`Ouvrir ${h(a.nom || "mon livret")}`, "sol-livret", { icone: "piggy-bank", d: { v: a.id } })).join("")}` : `<p class="doux">Tu as mis ${eur(MIS)} de côté depuis ${moisNom(decaler(M().cle, -1))}. Reprends ce qui manque : c’est le plus simple, et c’est fait pour ça.</p>${bouton("J’ai repris de mon livret", "repris-neuf", { icone: "piggy-bank" })}`;
-  return feuille("Qui prévenir, et dans quel ordre", `${dabord ? `<div class="carte d-abord" data-k="s0"><b>D’abord, ton épargne</b>${epargne}</div>` : ""}<p class="doux">${dabord ? "Si ça ne suffit pas, parles-en tôt" : "Plus tu en parles tôt, plus il y a de solutions"}. Un appel ou un mail suffit pour commencer.</p>
+  // Souvent, il suffit que la paye arrive : on le demande avant tout le reste.
+  const R = M().revenus.filter((r) => !estPassee(r) && r.montant > 0).sort((a, b) => (a.jour || 99) - (b.jour || 99))[0], paye = R ? `<div class="carte d-abord" data-k="sp"><b>« ${h(R.nom)} » est arrivé ?</b><p class="doux">${eur(R.montant)}${R.jour ? `, attendu ${leJour(R.jour)}` : " attendus"}. Regarde ton compte. Si c’est là, mets ton solde à jour, et je recalcule tout.</p>${bouton("Oui, c’est arrivé", "sol-arrive", { icone: "check" })}</div>` : "";
+  return feuille("Qui prévenir, et dans quel ordre", `${paye}${dabord ? `<div class="carte d-abord" data-k="s0"><b>D’abord, ton épargne</b>${epargne}</div>` : ""}<p class="doux">${dabord ? "Si ça ne suffit pas, parles-en tôt" : "Plus tu en parles tôt, plus il y a de solutions"}. Un appel ou un mail suffit pour commencer.</p>
   ${x && loyer(x) ? pas(1, "Ton propriétaire ou ton agence", `Écris-lui${avant} : dis combien tu peux payer tout de suite, et propose le reste en plusieurs fois. Ta Caf ou ta MSA peut aussi t’aider.`, lien("Tout savoir sur le loyer en retard", "loyer-impaye")) : pas(1, x ? `Pour « ${h(x.nom)} », ceux que tu dois payer` : "Ceux que tu dois payer", `Contacte-les${avant} : demande un report, ou de payer en plusieurs fois.`, credit ? lien("Je n’arrive plus à rembourser", "surendettement") : "")}
   ${pas(2, "Ta banque", "Elle peut étaler un découvert ou décaler un prélèvement. Demande-le avant la date.", lien("Et prendre un crédit ?", "credit-pour-decouvert"))}
   ${pas(3, "Un Point conseil budget", "C’est gratuit et confidentiel. Quelqu’un regarde tes comptes avec toi, sans te juger, et fait les démarches avec toi.", lien("Je suis à découvert tous les mois", "decouvert-tous-les-mois"))}
@@ -591,6 +593,7 @@ agir({
   // Le montant redevient libre : celui de l'épargne, et celui du DCA s'il était validé. La répartition reste écrite.
   degeler: () => { const r = photo(), dca = planGele(M().plan); vibrer(); maj(() => { E.mois[E.courant] = { ...degelerDca(degeler(M())), gelVu: 1 }; }); dire(dca ? "Montant dégelé, ta répartition est gardée" : "Épargne dégelée", { annuler: r }); },
   "dca-montant-change": () => { maj(() => { E.mois[E.courant] = { ...degelerDca(degeler(M())), gelVu: 1 }; }); aller("dca"); }, "gel-garder": (d) => gelerIci(+d.v, `${eur(+d.v)} gelés`), "gel-non": () => gelerIci(null, "D’accord, je n’en parle plus"),
+  "sol-arrive": () => { fermer("solutions"); faire("soldes"); },
   "sol-livret": (d) => { fermer("solutions"); aller("actif", { v: d.v }); },
   "repris-neuf": () => { Object.assign(W, { neuf: true, x: { id: id(), nom: "Argent repris", icone: "piggy-bank", montant: null, compte: M().comptes[0]?.id, etat: "passe", unefois: true, repris: true, ...(M().cle === moisReel() ? { jour: new Date().getDate() } : {}) } }); ouvrir("repris", reprisFeuille, SUR_REPRIS); },
   "repris-ouvrir": (d) => { const x = M().revenus.find((y) => y.id === d.v); if (x) { Object.assign(W, { neuf: false, x: { ...x } }); ouvrir("repris", reprisFeuille, SUR_REPRIS); } },

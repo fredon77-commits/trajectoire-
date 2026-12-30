@@ -17,7 +17,7 @@ test("« combien je possède » : partout le total de la page, comptes du mois c
   }
 });
 test("ma répartition : ses parts, en chiffres, et le total fait cent", async () => {
-  for (const q of ["ma répartition", "ouvre ma répartition", "comment est réparti mon argent ?", "mon patrimoine est réparti comment ?", "la répartition de mon patrimoine", "mon argent il est réparti comment", "comment je suis réparti ?", "montre-moi ma répartition"]) { const r = await dite(q), P = [...r.matchAll(/ : (\d+(?:,\d)?) %/g)].map((x) => +x[1].replace(",", ".")); assert.ok(P.length > 1, `${q} : ${r}`); assert.ok(Math.abs(P.reduce((a, b) => a + b, 0) - 100) <= 1, `${q} : ${P}`); assert.match(r, /- Argent disponible : /, q); }
+  for (const q of ["ma répartition", "ouvre ma répartition", "comment est réparti mon argent ?", "mon patrimoine est réparti comment ?", "la répartition de mon patrimoine", "mon argent il est réparti comment", "comment je suis réparti ?", "montre-moi ma répartition"]) { const r = await dite(q), P = [...r.matchAll(/ : (\d+(?:,\d)?) %/g)].map((x) => +x[1].replace(",", ".")); assert.ok(P.length > 1, `${q} : ${r}`); assert.ok(Math.abs(P.reduce((a, b) => a + b, 0) - 100) <= 1, `${q} : ${P}`); assert.match(r, /- Comptes et épargne : /, q); }
 });
 test("ce que ses biens ont gagné : le calcul de la page ; sur un jour ou une semaine, elle dit qu'elle ne le suit pas", async () => {
   riche(); const g = periode(positions(E(), { vue: "biens" }), "achat").g; assert.ok(g > 0); assert.match(await dite("combien mon patrimoine a gagné depuis l'achat ?"), new RegExp(eur(g)));

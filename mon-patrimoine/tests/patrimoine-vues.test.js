@@ -39,7 +39,7 @@ test("ligne par ligne : les quatre tris de la page, et le chemin vers les chiffr
 test("l’argent d’une vente pas encore replacé est disponible, jamais de la crypto ni de la bourse", async () => {
   const especes = { id: "q", classe: "especes-titres", nom: "Espèces en attente", enveloppe: "crypto", plateforme: "Plateforme B", valeur: eu(1220), maj: JOUR }, av = { ...etf("u", "Fonds climat", 7, 100, 90), enveloppe: "assurance-vie", plateforme: "Assureur C" };
   chez([...TOUT(), especes, av]); const rangs = Object.fromEntries([...Page.patrimoine().matchAll(/class="f-rang".*?<span>([^<]+)<\/span><b>([^<]+)</gs)].map((x) => [x[1], propres(x[2])]));
-  assert.equal(rangs.Crypto, "3 000 €"); assert.equal(rangs["Argent disponible"], "6 220 €"); assert.equal(rangs.Bourse, "6 000 €"); assert.equal(rangs["Assurance vie et épargne longue"], "700 €");
+  assert.equal(rangs.Crypto, "3 000 €"); assert.equal(rangs["Comptes et épargne"], "6 220 €"); assert.equal(rangs.Bourse, "6 000 €"); assert.equal(rangs["Assurance vie et épargne longue"], "700 €");
   const dit = propres(await fil().parle("où est mon argent ?")); for (const [nom, v] of Object.entries(rangs)) if (nom !== "Crédits et dettes") assert.ok(dit.includes(`- ${nom} : `) && dit.includes(v), `${nom} ${v} : ${dit}`);
   assert.match(vue("placements"), /Les 1 220 € pas encore placés ne comptent pas dans ce pourcentage/);
 });

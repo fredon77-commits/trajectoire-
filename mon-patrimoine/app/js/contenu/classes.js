@@ -1,6 +1,6 @@
 // Toutes les familles d'actifs. saisie : "valeur" (un montant) ou "quantite" (nombre x prix), les deux restent possibles.
 export const GROUPES = [
-  { id: "disponible", nom: "Argent disponible", phrase: "Comptes et livrets", icone: "piggy-bank", serie: 1 },
+  { id: "disponible", nom: "Comptes et épargne", phrase: "Comptes et livrets", icone: "piggy-bank", serie: 1 },
   { id: "assurance", nom: "Assurance vie et épargne longue", phrase: "Fonds euros, unités de compte, PEL", icone: "umbrella", serie: 2 },
   { id: "bourse", nom: "Bourse", phrase: "PEA, compte-titres, ETF, actions", icone: "chart-line", serie: 3 },
   { id: "metaux", nom: "Or et métaux", phrase: "Pièces, lingots, or papier", icone: "gem", serie: 4 },

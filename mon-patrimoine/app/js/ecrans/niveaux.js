@@ -10,6 +10,8 @@ import { pepite } from "../pepite.js";
 import { demarrer } from "./intro.js";
 import { medailles, moi } from "./plus.js";
 
+/** Ce qui est déplié dans « Mes récompenses », le temps de la visite. */
+export const PLI = { niveau: false, badges: false };
 const V = { n: null }, long = (iso) => dateLongue(auj(new Date(iso))), milles = (n) => pluriel(n, "mille");
 /** Les niveaux, les quêtes et le coffre commencent au deuxième choix, « Budget et épargne ». Dans « Mon budget », il n'y a que les badges. Et la personne peut toujours les ranger. */
 export const niveauxVus = () => E.reglages.niveaux !== false && parcours() !== "budget";
@@ -104,9 +106,9 @@ agir({
     if (k.id === "constance") return dire(`${pluriel(k.n, "jour")} à bord. Reviens quand tu veux.`);
     const c = E.chemin, l = LECONS.find((x) => !c.justes[x.id] && c.ratees[x.id] !== auj()); if (l) faire("lecon", { v: l.id }); else dire("Reviens demain pour refaire tes leçons");
   },
-  "niveau-voir": () => { fermer("niveau-fete"); aller("recompenses"); },
+  "niveau-voir": () => { PLI.niveau = true; fermer("niveau-fete"); aller("recompenses"); },
   "badge-neuf": (d) => { V.badge = d.v; maj(() => { E.chemin = { ...E.chemin, badges: { ...E.chemin.badges, [d.v]: auj() } }; }); vibrer([15, 30, 40]); ouvrir("badge", feuilleBadge, { petite: true }); setTimeout(() => pluie(28), 120); },
-  "badge-tous": () => { fermer("badge"); aller("recompenses"); },
+  "badge-tous": () => { PLI.badges = true; fermer("badge"); aller("recompenses"); },
   "niveaux-montrer": () => { maj(() => { E.reglages.niveaux = !niveauxVus(); }); vibrer(8); },
   "cadeau-activer": () => {
     if (!propose() || !cadeau(moi()).libre || enDemo()) return enDemo() ? dire("Quitte d’abord la démo.", { ton: "non" }) : undefined; const avant = premium(); activerCadeau(); vibrer([20, 40, 30]); pluie(44); fermer("niveau-fete");

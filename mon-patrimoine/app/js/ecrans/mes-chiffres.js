@@ -1,13 +1,13 @@
 // « Mes chiffres » : ce que l'argent noté raconte, en images. Un mois à la fois en haut, tous les mois ensuite. Les calculs sont dans calculs/tendances.js.
 // Un chiffre inconnu ne s'affiche pas, un écart ne se juge pas, et rien ici ne parle de placement au niveau facile.
 import { E, M, auj, bilanDe, enDemo, maj, moisNom, deMois, parcours, photo } from "../etat.js";
-import { moisLus, surCent, memeJour, postesDuMois, histoirePoste, habituel, plusGros, habitudes, enUnAn, joursDevant, moisNormal, endroits, misParMois, semaines, chargesFixes, records } from "../calculs/tendances.js";
+import { moisLus, surCent, memeJour, postesDuMois, histoirePoste, habituel, plusGros, habitudes, enUnAn, joursDevant, moisNormal, endroits, misParMois, semaines, chargesFixes, records, rentrees, coteACote, quiPaie } from "../calculs/tendances.js";
 import { devinettes, devineVide } from "../calculs/devinettes.js";
 import { reperer } from "../calculs/abonnements.js";
 import { LECON } from "../calculs/chemin.js";
 import { comptesDuJour } from "../calculs/possede.js";
 import { decaler, estPassee, somme, repartir } from "../calculs/budget.js";
-import { h, ico, eur, agir, aller, bouton, barre, dire, faire, feuille, fermer, nav, ouvrir, rendre, pastille, pluie, pluriel, segments, vibrer, dateCourte } from "../ui.js";
+import { h, ico, eur, agir, aller, bouton, barre, dire, faire, feuille, fermer, nav, ouvrir, rendre, pastille, pluie, pluriel, segments, vibrer, dateCourte, calme } from "../ui.js";
 import { pepite, parle } from "../pepite.js";
 import { cols, grand } from "../grand.js";
 import { court } from "./graphes.js";
@@ -55,7 +55,7 @@ function moisApresMois(L, x) {
   const tout = V.every((y) => y.complet || !y.entier), ch = (y) => (tout && y.complet ? y.charges : 0), en = (y) => (tout && y.complet ? y.entre : 0), plus = (y) => (y.encours ? Math.max(0, y.prevu - y.depenses) : y.complet ? y.manque : 0), max = Math.max(...V.map((y) => Math.max(ch(y) + y.depenses + plus(y), en(y))), 1), H = (v) => `${Math.max(0, (v / max) * 100).toFixed(1)}%`;
   return `<section data-k="mc-mois"><div class="titre-bloc"><h2>${tout ? "Mois après mois" : "Tes dépenses, mois après mois"}</h2><span>Touche une barre</span></div><div class="carte mc-carte"><div class="mc-barres" style="--n:${V.length}">${V.map((y, i) => `<button class="${[y.cle === x.cle ? "on" : "", y.entier ? "" : "gris", saut(y, i) ? "saut" : ""].filter(Boolean).join(" ")}" data-a="mc-mois" data-v="${y.cle}" aria-pressed="${y.cle === x.cle}" aria-label="${maj1(moisNom(y.cle))} : ${rond(ch(y) + y.depenses)} ${ch(y) ? "sortis" : "de dépenses"}${y.entier ? "" : ", mois incomplet"}"><span>${en(y) ? `<em style="bottom:${H(en(y))}"></em>` : ""}${plus(y) ? `<i class="prevu" style="height:${H(plus(y))}"></i>` : ""}<i class="depenses" style="height:${H(y.depenses)}"></i>${ch(y) ? `<i class="charges" style="height:${H(ch(y))}"></i>` : ""}</span><small>${bref(y.cle)}</small></button>`).join("")}</div>
   ${tout || gris ? `<div class="mc-leg clair">${tout ? `<span><i class="charges"></i>Charges</span>` : ""}<span><i class="depenses"></i>Dépenses</span>${tout ? `<span><i class="entre"></i>Ce qui est entré</span>` : ""}${V.some((y) => !y.encours && plus(y)) ? `<span><i class="prevu"></i>Prévu, pas noté</span>` : ""}${gris ? `<span><i class="gris"></i>Mois incomplet</span>` : ""}</div>` : ""}${V.some(saut) ? `<small class="mc-note">Le trait en pointillé : il manque un ou plusieurs mois entre les deux.</small>` : ""}
-  <p class="mc-dit"><b>${maj1(moisNom(x.cle, { annee: true }))}</b> : ${en(x) ? `${eur(x.entre)} de rentrées, ` : ""}${ch(x) ? `${eur(x.charges)} de charges et ` : ""}${eur(x.depenses)} de dépenses${x.encours || plus(x) ? " notées" : ""}${plus(x) && !x.encours ? `, et ${eur(x.manque)} prévus que tu n’as pas notés` : ""}${x.lu ? ", d’après tes relevés" : ""}.${x.entier ? "" : ` ${pasEntier(x)}`}</p>${x.trous.length ? bouton("Ajouter un relevé", "importer", { cl: "creux", icone: "file-up", d: { v: "releve" } }) : ""}</div></section>`;
+  <p class="mc-dit"><b>${maj1(moisNom(x.cle, { annee: true }))}</b> : ${en(x) ? `${eur(x.entre)} de rentrées, ` : ""}${ch(x) ? `${eur(x.charges)} de charges et ` : ""}${eur(x.depenses)} de dépenses${x.encours || plus(x) ? " notées" : ""}${plus(x) && !x.encours ? `, et ${eur(x.manque)} prévus que tu n’as pas notés` : ""}${x.lu ? ", d’après tes relevés" : ""}.${x.entier ? "" : ` ${pasEntier(x)}`}</p>${x.trous.length ? bouton("Ajouter un relevé", "importer", { cl: "creux", icone: "file-up", d: { v: "releve" } }) : ""}${bouton("Comparer deux mois", "mc-comparer", { cl: "creux", icone: "scale" })}</div></section>`;
 }
 
 // --- où va l'argent, catégorie par catégorie ---
@@ -98,7 +98,26 @@ function unAn(L) {
 // --- les charges fixes, au mois et à l'année ---
 function lesFixes(x) {
   const C = chargesFixes(E.mois[x.cle], x); if (!C) return ""; const max = C.L[0].an, V = C.L.slice(0, 5), R = reperer(E), part = C.part === null ? null : surCent(x, { cote: epargne() })?.charges ?? C.part; // le même chiffre que les cent pièces, juste au-dessus
-  return `<section data-k="mc-fixes"><div class="titre-bloc"><h2>Tes charges fixes</h2><span>${rond(C.mois)} par mois</span></div><div class="carte mc-carte"><p class="mc-dit"><b class="mc-grand">${rond(C.an)}</b> en un an${part !== null && part <= 100 ? `, soit ${part} € sur 100 € qui entrent` : ""}.</p><div class="mc-deux">${V.map((c) => `<div><small>${h(c.nom)}</small><span><i class="charges" style="width:${Math.max(2, (c.an / max) * 100).toFixed(1)}%"></i></span><b>${rond(c.an)}</b></div>`).join("")}</div>${C.L.length > V.length ? `<small class="mc-note">Et ${pluriel(C.L.length - V.length, "autre")}, ${rond(somme(C.L.slice(5), (c) => c.an))} en un an.</small>` : ""}${R.surs.length > 1 ? `<button class="lien" data-a="mes-abos">${ico("refresh-cw", 18)} Dont ${pluriel(R.surs.length, "abonnement")}, ${rond(R.parAn)} en un an</button>` : ""}</div></section>`;
+  return `<section data-k="mc-fixes"><div class="titre-bloc"><h2>Tes charges fixes</h2><span>${rond(C.mois)} par mois</span></div><div class="carte mc-carte"><p class="mc-dit"><b class="mc-grand">${rond(C.an)}</b> en un an${part !== null && part <= 100 ? `, soit ${part} € sur 100 € qui entrent` : ""}.</p><div class="mc-deux">${V.map((c) => `<div><small>${h(c.nom)}</small><span><i class="charges" style="width:${Math.max(2, (c.an / max) * 100).toFixed(1)}%"></i></span><b>${rond(c.an)}</b></div>`).join("")}</div>${C.L.length > V.length ? `<small class="mc-note">Et ${pluriel(C.L.length - V.length, "autre")}, ${rond(somme(C.L.slice(5), (c) => c.an))} en un an.</small>` : ""}${C.L.some((c) => c.tous > 1) ? `<small class="mc-note">Ce qui tombe une fois par an ou par trimestre est étalé sur les mois : « Mon mois » le compte le jour où ça part.</small>` : ""}${R.surs.length > 1 ? `<button class="lien" data-a="mes-abos">${ico("refresh-cw", 18)} Dont ${pluriel(R.surs.length, "abonnement")}, ${rond(R.parAn)} en un an</button>` : ""}</div></section>`;
+}
+// À plusieurs : d'où part l'argent, et où il arrive. Des faits, jamais un jugement.
+function lesParts(x) {
+  const Q = quiPaie(E, E.mois[x.cle], !x.encours); if (!Q) return ""; const max = Math.max(...Q.P.flatMap((p) => [p.recoit, p.sort]), 1), W = (v) => `${Math.max(0, (v / max) * 100).toFixed(1)}%`;
+  return `<section data-k="mc-parts"><div class="titre-bloc"><h2>Qui paie quoi</h2><span>${maj1(moisNom(x.cle))}</span></div><div class="carte mc-carte">${Q.P.map((p) => `<div class="mc-part" data-k="mp-${h(p.id)}"><p><b>${h(p.nom || "Sans nom")}</b><em>${p.part} € sur 100 € payés</em></p><div class="mc-deux">${p.recoit > 0 ? `<div><small>Reçoit</small><span><i class="entre" style="width:${W(p.recoit)}"></i></span><b>${rond(p.recoit)}</b></div>` : ""}<div><small>Paie</small><span><i class="charges" style="width:${W(p.charges)}"></i><i class="depenses" style="width:${W(p.depenses)}"></i></span><b>${rond(p.sort)}</b></div></div></div>`).join("")}<div class="mc-leg clair"><span><i class="charges"></i>Charges</span><span><i class="depenses"></i>Dépenses notées</span></div><small class="mc-note">D’après le compte qui paie. Les virements entre vos comptes ne sont pas dedans.</small></div></section>`;
+}
+// Deux mois côte à côte, au choix.
+function feuilleCompare() {
+  const L = moisLus(E, auj()), x = leMois(L), A = L.filter((y) => y.entier && y !== x), b = x?.entier && (!x.encours || A.length < 2) ? x : A.at(-1), // un mois commencé ne se compare à un mois fini que s'il n'y a rien d'autre
+     T = A.filter((y) => y !== b), a = T.find((y) => y.cle === S.avec) || [...T].reverse().find((y) => y.cle < b?.cle) || T.at(-1), C = a && b && coteACote(a, b); if (!C) return feuille("Comparer deux mois", "<p>Il faut deux mois notés du début à la fin.</p>");
+  const max = Math.max(...C.L.flatMap((g) => [g.a, g.b]), 1), W = (v) => `${Math.max(v ? 1.5 : 0, (v / max) * 100).toFixed(1)}%`, ecart = (d) => (Math.abs(d) < 100 ? "pareil" : `${eur(d, { rond: true, signe: true })}`), an = (y) => maj1(moisNom(y.cle, { annee: y.cle.slice(0, 4) !== auj().slice(0, 4) }));
+  return feuille(`${an(a)} et ${moisNom(b.cle)}`, `${T.length > 1 ? `<div class="champ"><span class="et">Comparer ${moisNom(b.cle)} avec</span><div class="puces">${[...T].reverse().slice(0, 12).map((y) => `<button class="puce ${y === a ? "on" : ""}" aria-pressed="${y === a}" data-a="mc-avec" data-v="${y.cle}">${an(y)}</button>`).join("")}</div></div>` : ""}
+  <table class="mc-table"><thead><tr><th><span class="lecteur">Quoi</span></th><th>${an(a)}</th><th>${an(b)}</th><th>Écart</th></tr></thead><tbody>${C.haut.map((l) => `<tr><th>${l.nom}</th><td>${rond(l.a)}</td><td>${rond(l.b)}</td><td>${ecart(l.d)}</td></tr>`).join("")}</tbody></table>
+  <div class="mc-cote">${C.L.map((g) => `<div data-k="cc-${h(g.cle)}"><p><b>${h(g.nom)}</b><em>${ecart(g.d)}</em></p><span><i class="avant" style="width:${W(g.a)}"></i><small>${rond(g.a)}</small></span><span><i class="ici" style="width:${W(g.b)}"></i><small>${rond(g.b)}</small></span></div>`).join("")}</div>${b.encours ? `<small class="mc-note">${an(b)} n’est pas fini : il lui manque des jours.</small>` : ""}`, { sous: "Ce qui a le plus bougé en premier" });
+}
+// Une paye qui change chaque mois : de quoi prévoir sans se tromper vers le haut.
+function lesRentrees(L) {
+  const R = rentrees(L); if (!R) return ""; const an = (cle) => maj1(moisNom(cle, { annee: cle.slice(0, 4) !== auj().slice(0, 4) }));
+  return `<section data-k="mc-rentrees"><div class="titre-bloc"><h2>Ce qui rentre change</h2><span>Sur ${R.n} mois finis</span></div><div class="mc-tuiles">${tuile("hand-coins", "En moyenne", rond(R.moyenne), "par mois")}${tuile("arrow-down", "Ton plus petit mois", rond(R.bas.v), an(R.bas.cle))}${tuile("arrow-up", "Ton plus gros mois", rond(R.haut.v), an(R.haut.cle))}</div><p class="mc-note">Prévois ton mois avec le plus petit : s’il rentre plus, c’est une bonne surprise.</p></section>`;
 }
 // --- les records : pour sourire, jamais pour noter ---
 function lesRecords(L) {
@@ -161,7 +180,7 @@ export function mesChiffres() {
   const i = L.indexOf(x), saut = (y, ic, t) => `<button class="rond" ${y ? `data-a="mc-mois" data-v="${y.cle}"` : "disabled"} aria-label="${t}">${ico(ic, 20)}</button>`, cent = centPieces(x);
   return `<section class="page-mes-chiffres"><div class="bande mc-haut"><h1>Mes chiffres</h1>${L.length > 1 ? `<div class="mc-choix">${saut(L[i - 1], "chevron-left", "Mois d’avant")}<b>${maj1(moisNom(x.cle, { annee: true }))}</b>${saut(L[i + 1], "chevron-right", "Mois d’après")}</div>` : ""}
   ${cent || (x.achats.length ? `<div class="mc-cent"><h2>${eur(x.depenses)}</h2><p>de dépenses notées en ${moisNom(x.cle)}${x.entier ? "" : x.trous.length ? ", un mois lu en partie" : ", un mois commencé en route"}.</p></div>` : `<div class="mc-cent"><h2>Rien de noté</h2><p>Aucune dépense notée en ${moisNom(x.cle)}. Les flèches montrent tes autres mois.</p></div>`)}</div>
-  ${cols(carteDevine() + auMemeJour(L, x) + lesPostes(L, x) + lienTonMois(L, x) + moisApresMois(L, x) + misDeCoteBloc(L) + lesFixes(x) + unAn(L), normal(L) + lesSemaines(L) + lesEndroits(L) + lesHabitudes(L, x) + lesGros(x) + lesRecords(L))}</section>`;
+  ${cols(carteDevine() + auMemeJour(L, x) + lesPostes(L, x) + lienTonMois(L, x) + moisApresMois(L, x) + lesParts(x) + misDeCoteBloc(L) + lesFixes(x) + unAn(L), normal(L) + lesRentrees(L) + lesSemaines(L) + lesEndroits(L) + lesHabitudes(L, x) + lesGros(x) + lesRecords(L))}</section>`;
 }
 /** La porte, dans « Bilan ». Rien tant qu'il n'y a pas assez de lignes pour raconter quelque chose. */
 export function porteChiffres() {
@@ -174,6 +193,9 @@ export const lienChiffres = () => (porteChiffres() ? `<button class="bandeau" da
 
 agir({
   "mc-mois": (d) => { S.cle = d.v; S.plus = false; vibrer(); rendre(); },
+  "mc-comparer": () => { S.avec = null; ouvrir("mc-comparer", feuilleCompare); },
+  "parts-voir": () => { aller("mes-chiffres"); setTimeout(() => document.querySelector('[data-k="mc-parts"]')?.scrollIntoView?.({ block: "start", behavior: calme() ? "instant" : "smooth" }), 350); },
+  "mc-avec": (d) => { S.avec = d.v; vibrer(); rendre(); },
   "mc-plus": () => { S.plus = !S.plus; rendre(); },
   "mc-poste": (d) => ouvrir("mc-poste", () => fichePoste(d.v)),
   "mc-devine": () => ouvrir("mc-devine", feuilleDevine),

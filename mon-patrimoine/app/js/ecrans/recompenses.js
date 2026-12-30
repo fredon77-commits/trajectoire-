@@ -3,10 +3,10 @@ import { E, auj, enDemo, parcours, premium } from "../etat.js";
 import { CLES, GRADES } from "../contenu/niveaux.js";
 import { LECONS } from "../contenu/lecons.js";
 import { niveau, aFaire, cadeau } from "../calculs/niveaux.js";
-import { ico, bouton, inter, pluriel, dateCourte, dateLongue } from "../ui.js";
+import { ico, bouton, inter, pastille, pluriel, dateCourte, dateLongue } from "../ui.js";
 import { cols } from "../grand.js";
 import { vente } from "../services/achats.js";
-import { niveauxVus, propose, offre, badgeOr, coffre, rangCle, boutonCadeau, carteGrade, carteQuetes, ESSAI_DIT } from "./niveaux.js";
+import { niveauxVus, propose, offre, badgeOr, coffre, rangCle, boutonCadeau, carteGrade, carteQuetes, ESSAI_DIT, PLI } from "./niveaux.js";
 import { medailles, moi } from "./plus.js";
 import { ailleurs } from "../services/ailleurs.js";
 
@@ -31,7 +31,7 @@ function prochain(C) {
       : ["C’est tout pour aujourd’hui", "Reviens demain, la suite t’attend. Rien ne presse.", ""];
   return `<section class="carte ap-jour" data-k="rc-pas"><small>Pour ta prochaine clé</small><h2>${t}</h2><p>${dit}</p>${b}</section>`;
 }
-const lesCles = (C) => `<div class="titre-bloc"><h2>Les trois clés</h2><span>${sur3(gagnees(C))}</span></div><section class="carte nv-cadeau rc-liste" data-k="cadeau"><div class="nv-cles">${C.cles.map(rangCle).join("")}</div>${ESSAI_DIT}</section>`;
+const lesCles = (C) => `<div class="titre-bloc"><h2>Les trois clés</h2></div><section class="carte nv-cadeau rc-liste" data-k="cadeau"><div class="nv-cles">${C.cles.map(rangCle).join("")}</div>${ESSAI_DIT}</section>`;
 const ouvrirCoffre = () => `<section class="carte nv-cadeau pret" data-k="cadeau"><div>${boutonCadeau()}${ESSAI_DIT}</div></section>`;
 
 // --- dans « Mon budget » : tout le chemin, dit clairement, sans le faire commencer ici ---
@@ -41,12 +41,19 @@ function leChemin(L) {
   return `<section class="rc-chemin" data-k="rc-suite"><h2>${vente() ? "Le chemin vers 2 mois offerts" : "Le chemin, étape par étape"}</h2>
   <ol class="rc-suite">${P.map(([i, t, d], n) => `<li class="${n ? "" : "ici"}"><i>${ico(i, 20)}</i><span><b>${t}</b><small>${d}</small></span></li>`).join("")}</ol><p class="doux">À partir des niveaux, il faut le deuxième parcours. Il est gratuit lui aussi.${E.reglages.niveaux === false ? "" : " Tes leçons et tes jours de visite comptent déjà."}</p>${bouton("Voir les parcours", "aller", { d: { v: "choix" }, cl: "creux", icone: "signpost" })}${vente() ? ESSAI_DIT : ""}</section>`;
 }
-const mesBadges = (L) => `<section data-k="rc-badges"><div class="titre-bloc"><h2>Mes badges</h2><span>${eus(L)} sur ${L.length}</span></div><div class="m-grille">${L.map(([i, t, s, ok, R]) => `<div class="${ok ? "on" : ""}">${R ? badgeOr(R, true) : `<i>${ico(i, 30)}</i>`}<b>${t}</b><small>${ok && !R && JOUR.test(E.chemin.badges?.[i]) && !enDemo() ? `Gagné le ${dateCourte(E.chemin.badges[i])}` : s}</small></div>`).join("")}</div></section>`;
+const mesBadges = (L) => `<section data-k="rc-badges"><div class="titre-bloc"><h2>Mes badges</h2><span>${eus(L)} sur ${L.length}</span></div>${grille(L)}</section>`;
+const grille = (L) => `<div class="m-grille">${L.map(([i, t, s, ok, R]) => `<div class="${ok ? "on" : ""}">${R ? badgeOr(R, true) : `<i>${ico(i, 30)}</i>`}<b>${t}</b><small>${ok && !R && JOUR.test(E.chemin.badges?.[i]) && !enDemo() ? `Gagné le ${dateCourte(E.chemin.badges[i])}` : s}</small></div>`).join("")}</div>`;
+// Tant que le coffre est le but, une seule chose compte : les trois clés. Le niveau, les quêtes et les badges restent là, repliés, à un toucher.
+const pli = (k, ic, t, dit, corps) => `<details class="rc-pli" data-k="rc-${k}"${PLI[k] ? " open" : ""}><summary>${pastille(ic, 5, 44)}<span><b>${t}</b><small>${dit}</small></span>${ico("chevron-down", 20)}</summary><div>${corps}</div></details>`;
+function replies(L) {
+  const N = niveau(moi()), vue = `<section class="carte rc-plis" data-k="rc-plis">${pli("niveau", N.grade.icone, "Mon niveau et mes quêtes", `${N.grade.nom}, niveau ${N.n} sur ${N.sur}`, carteGrade() + carteQuetes())}${pli("badges", "trophy", "Mes badges", `${eus(L)} sur ${L.length}`, grille(L))}</section>`;
+  PLI.niveau = PLI.badges = false; return vue; // déplié une fois sur demande, ensuite c'est la personne qui décide
+}
 
 /** La page. */
 export function recompenses() {
   const R = offre(), jeu = niveauxVus(), jeuCoffre = jeu && propose() && !R, C = cadeau(moi()), { L } = medailles(), budget = parcours() === "budget";
-  const gauche = `${jeuCoffre ? (C.libre ? ouvrirCoffre() : prochain(C) + lesCles(C)) : ""}${budget && !R ? leChemin(L) : ""}`, droite = `${jeu ? `<div class="titre-bloc"><h2>Mon niveau</h2></div>${carteGrade()}${carteQuetes()}` : ""}${mesBadges(L)}`;
+  const gauche = `${jeuCoffre ? (C.libre ? ouvrirCoffre() : prochain(C) + lesCles(C)) : ""}${budget && !R ? leChemin(L) : ""}`, droite = jeuCoffre ? replies(L) : `${jeu ? `<div class="titre-bloc"><h2>Mon niveau</h2></div>${carteGrade()}${carteQuetes()}` : ""}${mesBadges(L)}`;
   return `<section class="page-recompenses"><div class="bande rc-haut"><h1>Mes récompenses</h1>${R ? hautOr(R) : jeuCoffre ? hautCoffre(C) : hautBadges(L)}</div>${gauche ? (budget ? cols(droite, gauche) : cols(gauche, droite)) : droite}
   ${budget ? "" : `<div class="carte reglages">${inter("niveaux-montrer", jeu, propose() ? "Afficher les niveaux et le coffre" : "Afficher les niveaux", { aide: "C’est facultatif. Coupé, il reste les leçons et les badges." })}</div>`}${ailleurs.recompenses?.() || ""}</section>`;
 }
