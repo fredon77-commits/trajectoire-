@@ -3,7 +3,7 @@
 import { E, bilanDe, moisReel, moisNom, parcours } from "../etat.js";
 import { eur } from "../ui.js";
 import { leJourDe } from "./moisparle.js";
-import { motDuTrop } from "./semaine2-1.js";
+import { motDuTrop } from "./mot-du-mis.js";
 
 const debutDe = (m) => (m.cle === moisReel() ? "Ce mois-ci" : `En ${moisNom(m.cle)}`);
 /** « « Salaire », le 28 » ; « « CAF » » si son jour n'est pas connu. */

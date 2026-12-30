@@ -1,0 +1,11 @@
+// Le moteur de langue de Pépite et les fiches d'aide sont ce que le site a de plus lourd (plus de la moitié de tout le code).
+// Le premier écran n'attend jamais après eux : ils arrivent juste après, au calme (main.js), ou dès qu'on ouvre Pépite, la loupe ou l'aide.
+// prendre() : une promesse, chargée une seule fois ; une coupure de réseau se rattrape à l'essai suivant.
+// vu(suite) : ce qui est déjà là, sinon null ; il se charge, puis suite() redessine l'écran, une seule fois. vu() : sans rien charger.
+const paresseux = (charge) => {
+  let la = null, attente = null; const suites = new Set(), finir = (faire) => { const L = [...suites]; suites.clear(); if (faire) for (const f of L) f(); };
+  const prendre = () => attente ??= charge().then((x) => (la = x), (e) => { attente = null; throw e; });
+  return [prendre, (suite) => { if (!la && suite) { if (!suites.size) prendre().then(() => finir(true), () => finir(false)); suites.add(suite); } return la; }];
+};
+export const [chargerFiches, fiches] = paresseux(() => import("../contenu/faq.js"));
+export const [charger, moteur] = paresseux(() => Promise.all([import("./assistant.js"), import("../ecrans/chat.js"), chargerFiches()]).then(([a]) => a));

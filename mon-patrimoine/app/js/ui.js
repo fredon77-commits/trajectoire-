@@ -165,7 +165,9 @@ export function nombres(racine) {
 // --- actions ----------------------------------------------------------------
 const actions = {};
 export const agir = (o) => { for (const k in o) { if (actions[k]) console.warn("action en double", k); actions[k] = o[k]; } };
-export const faire = (nom, d = {}, el = null, ev = null) => { if (bulles.length) bulles = bulles.filter((b) => b.ton !== "non"); return actions[nom]?.(d, el, ev); }; // un geste de plus : l'ancien refus s'efface
+export const faire = (nom, d = {}, el = null, ev = null) => { if (bulles.length) bulles = bulles.filter((b) => b.ton !== "non"); return actions[nom] ? actions[nom](d, el, ev) : tardif.geste?.(nom, d, el, ev); }; // un geste de plus : l'ancien refus s'efface
+// Un geste dont le code n'est pas encore arrivé (Pépite, juste après l'ouverture) : main.js le charge, puis le rejoue.
+export const tardif = { geste: null };
 export const connue = (nom) => nom in actions;
 
 // --- navigation : pages, feuilles, retour Android ----------------------------

@@ -11,7 +11,7 @@ test("la liste lue garde seulement ce qui a la bonne forme", () => {
 });
 test("chaque groupe va sur le compte de sa personne, toutes les lignes passent, et ça s'annule d'un geste", async () => {
   monde("couple"); M().genere = null; M().charges = []; base(LISTE); assert.equal(await brancherDepart(), true); assert.equal(compteDe(S.groupes[0], M(), E()), "cc"); assert.equal(compteDe(S.groupes[1], M(), E()), "cn");
-  assert.equal(enActions(S.groupes, ["cc", "cn"], true).filter((a) => a.args.passee).length, 5); const r = ajouter(); assert.equal(r.rates.length, 0, JSON.stringify(r.rates.map((x) => x.phrase)));
+  assert.equal(enActions(S.groupes, ["cc", "cn"], true).filter((a) => a.args.passee).length, 5); const r = await ajouter(); assert.equal(r.rates.length, 0, JSON.stringify(r.rates.map((x) => x.phrase)));
   assert.deepEqual(M().charges.map((c) => [c.nom, c.montant, c.compte]), LISTE.groupes.flatMap((g, i) => g.lignes.map((x) => [x.nom, x.montant, ["cc", "cn"][i]]))); assert.deepEqual(manquantes(S.groupes, M()), [], "rien n'est proposé deux fois");
   r.annuler(); assert.equal(M().charges.length, 0);
 });

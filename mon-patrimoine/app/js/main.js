@@ -1,5 +1,5 @@
 import { E, abonner, auChangement, enDemo, parcours, premium, moisNom } from "./etat.js";
-import { h, ico, bouton, poser, premier, nombres, nav, brancher, rendre, faire, connue, bulleVue, nonVue, fermer, lire, saisie, dire, taire, entrer, saisir, bloquee, MAL_LU, traverse, apres, arriere, echapper, saisieEnCours, secouer } from "./ui.js";
+import { h, ico, bouton, poser, premier, nombres, nav, brancher, rendre, faire, connue, bulleVue, nonVue, fermer, lire, saisie, dire, taire, entrer, saisir, bloquee, MAL_LU, traverse, apres, arriere, echapper, saisieEnCours, secouer, tardif } from "./ui.js";
 import { rebond, recentrer } from "./gestes.js";
 import { pepite } from "./pepite.js";
 import { accueil } from "./ecrans/accueil.js";
@@ -20,11 +20,10 @@ import { passage } from "./ecrans/niveaux.js";
 import { paraitre } from "./ecrans/lecture.js";
 import { CONFIG } from "./config.js";
 import { importer, importPermis } from "./ecrans/importer.js";
-import { communaute } from "./ecrans/communaute.js";
 import { aide } from "./ecrans/aide.js";
 import { plus } from "./ecrans/plus.js";
 import { proteger } from "./ecrans/connexion.js";
-import "./ecrans/chat.js";
+import { charger } from "./services/moteur.js";
 import { barreDuBas } from "./ecrans/pepite-accueil.js";
 import { baguette, boutonBaguette } from "./ecrans/baguette.js";
 import { scan, boutonScan } from "./ecrans/scan.js";
@@ -40,15 +39,16 @@ import { quandOuvert } from "./services/coffre.js";
 import { greffon } from "./services/natif.js";
 import { PAGES_PLUS } from "./ecrans/pages-plus.js";
 import { menage } from "./services/fichiers.js";
-import { reveil } from "./services/reveil.js";
 import { surPartage } from "./services/partage.js";
 let outilVu = null, barresPosees = "DEFAULT", themePose = false; // sur « Auto », on ne touche jamais au thème choisi par le téléphone ou la page hôte
 
+// L'espace d'échange est fermé : son écran ne se charge que s'il rouvre.
+let salon = () => ""; if (CONFIG.communaute) import("./ecrans/communaute.js").then((m) => { salon = m.communaute; rendre(); });
 const PAGES = {
   accueil: { vue: accueil, nu: true }, intro: { vue: intro, nu: true }, accord: { vue: accord, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, bilan: { vue: bilanPage, onglet: 1 }, baguette: { vue: baguette, titre: () => "Baguette" }, scan: { vue: scan, titre: () => "Scan" }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 }, apprendre: { vue: apprendre, onglet: 1, titre: () => (nav.pile.length ? "Apprendre" : "") },
   plan: { vue: plan, niveau: 2, titre: () => "Mon DCA" }, dca: { vue: plan, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Mon DCA" : "") }, frais: { vue: frais, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Mes frais" : "") }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
   actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, fiscal: { vue: fiscal, niveau: 2, titre: () => "Patrimoine" }, recherche: { vue: recherche, titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
-  simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, communaute: { vue: communaute, onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 }, proteger: { vue: proteger, titre: () => "Protéger" }, ...PAGES_PLUS,
+  simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, communaute: { vue: () => salon(), onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 }, proteger: { vue: proteger, titre: () => "Protéger" }, ...PAGES_PLUS,
 };
 const ONGLETS = { mois: ["calendar-days", "Mois"], bilan: ["scale", "Bilan"], apprendre: ["graduation-cap", "Apprendre"], placer: ["sprout", "Placer"], patrimoine: ["gem", "Patrimoine"], dca: ["repeat", "DCA"], frais: ["badge-percent", "Frais"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
 const PAR_PARCOURS = { budget: ["mois", "apprendre", "bilan", "communaute", "plus"], epargne: ["mois", "apprendre", "bilan", "placer", "communaute", "plus"], patrimoine: ["mois", "patrimoine", "dca", "bilan", "simuler", "communaute", "plus"] };
@@ -109,13 +109,18 @@ function peindre() {
 }
 brancher(rendu); abonner(rendre); auChangement(taire); surveiller(rendre);
 
+// Pépite et sa conversation arrivent juste après l'écran : un geste fait avant les attend, puis se rejoue une fois.
+tardif.geste = (nom, d, el, ev) => {
+  const T = setTimeout(() => dire("J’arrive…"), 500), rejouer = () => { clearTimeout(T); if (connue(nom)) faire(nom, d, el, ev); else console.warn("action inconnue", nom); };
+  charger().then(rejouer, () => { clearTimeout(T); dire("Je n’arrive pas à me charger. Vérifie ta connexion, puis touche encore.", { ton: "non" }); });
+};
+
 // --- un seul point d'écoute pour toute l'appli --------------------------------------------
 document.addEventListener("click", (ev) => {
   const el = ev.target.closest("[data-a]"); if (!el || el.disabled) return;
   if (el.tagName !== "A") ev.preventDefault();
   if (ev.isTrusted && (traverse(el) || rebond(el, ev))) return ev.preventDefault();
   if (el.classList.contains("rideau") && saisieEnCours()) return garder(el.closest(".voile"));
-  if (!connue(el.dataset.a)) return console.warn("action inconnue", el.dataset.a);
   if (bloquee(el)) return;
   faire(el.dataset.a, { ...el.dataset }, el, ev);
 });
@@ -146,7 +151,8 @@ document.documentElement.setAttribute("data-pret", "");
 const App = globalThis.Capacitor?.Plugins?.App;
 // Le lecteur d’images arrive au calme : ensuite, il marche même sans internet.
 quandOuvert(() => setTimeout(() => { if (E.parcours && !enDemo() && !navigator.connection?.saveData) Oeil.preparer(); }, 8000));
-quandOuvert(() => setTimeout(reveil, 1200)); Dictee.preparer().then((oui) => oui && rendre()); quandOuvert(() => programmer().catch(() => {})); menage().catch(() => {});
+// En économie de données, elle attend qu'on la demande.
+if (!navigator.connection?.saveData) quandOuvert(() => setTimeout(() => charger().then(() => import("./services/reveil.js")).then((m) => m.reveil()).catch(() => {}), 1200)); Dictee.preparer().then((oui) => oui && rendre()); quandOuvert(() => programmer().catch(() => {})); menage().catch(() => {});
 surPartage((x) => quandOuvert(() => { if (x.souci) dire(x.souci === "gros" ? "C’est trop gros pour moi (8 Mo au plus)." : "Je n’ai pas pu ouvrir ce que tu m’envoies.", { ton: "non" }); else if (x.fichier) faire("imp-recu", x); else dire("Envoie-moi plutôt un fichier : un relevé en CSV, PDF ou OFX.", { ton: "non" }); })); // partagé depuis une autre appli
 App?.addListener?.("backButton", () => { if (!arriere()) App.minimizeApp?.(); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !globalThis.Capacitor?.isNativePlatform?.() && !/claude/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});

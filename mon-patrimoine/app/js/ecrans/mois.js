@@ -5,13 +5,13 @@ import { h, ico, eur, agir, bouton, aller, rendre, pluie, vibrer, montant, texte
 import { cols } from "../grand.js";
 import { annoncer, recentrer } from "../gestes.js";
 import { pepite, meteoDessin } from "../pepite.js";
-import { FAQ, texteDe } from "../contenu/faq.js";
+import { fiches } from "../services/moteur.js";
 import { INFO, estOk, toutVert, surprise, ligneNeuve, auPasse, avantDebut, avancement, remplies, validerRemplies, reprendreBandeau, sorties, sansBudget } from "./etapes.js";
 import { etat } from "./intro.js";
 import { dernierCompte } from "../calculs/payeur.js";
 import { riche, source } from "./aide.js";
 import { degelerDca, pasDe, planGele } from "../calculs/dca.js"; import { planResume, dcaVus } from "./plan.js"; import { parCompte } from "./comptes-mois.js";
-import { cartePepite } from "./pepite-accueil.js"; import { resteDca, viseIA } from "./baguette.js"; import { carteVite } from "./vite.js"; import { dormeurs, prochainMois, rythmeDit } from "../calculs/rythme.js"; import { carteApprendre } from "./apprendre.js"; import { motDuMis, motDuTrop } from "../pepite/semaine2-1.js";
+import { cartePepite } from "./pepite-accueil.js"; import { resteDca, viseIA } from "./baguette.js"; import { carteVite } from "./vite.js"; import { dormeurs, prochainMois, rythmeDit } from "../calculs/rythme.js"; import { carteApprendre } from "./apprendre.js"; import { motDuMis, motDuTrop } from "../pepite/mot-du-mis.js";
 import { carteAbos } from "./mes-abos.js";
 import { gelerReste, dejaMis } from "../pepite/semaine2-5.js";
 import { boutonRembourse, motRembourse } from "./remboursement.js"; import { accorderLies } from "../calculs/rembourser.js";
@@ -553,7 +553,7 @@ agir({
   "charge-reste": (d) => { vibrer(8); maj(() => { const m = M(); m.charges = m.charges.map((x) => (x.id === d.v ? { ...x, main: true } : x)); }); },
   "corrige-ok": () => { vibrer(8); maj(() => { delete M().corrige; }); },
   "corrige-non": () => { const r = photo(); vibrer(8); maj(() => { const m = M(), S = new Set(m.corrige || []); m.charges = m.charges.map((x) => (S.has(x.id) ? marquer(m, x, false) : x)).map((x) => (S.has(x.id) ? { ...x, main: true } : x)); delete m.corrige; }); dire("C’est noté, encore à payer", { annuler: r }); },
-  "fiche-aide": (d) => d.v === "solutions" ? ouvrir("solutions", () => solutionsFeuille(d.pour)) : ouvrir("fiche-aide", () => { const f = FAQ.find((x) => x.id === d.v); return f ? feuille(h(f.q), `${f.id === "reste-fin-de-mois" ? monCalcul() : ""}<div class="fiche-r">${riche(texteDe(f, parcours()))}${source(f)}</div>`) : feuille("Aide", ""); }),
+  "fiche-aide": (d) => d.v === "solutions" ? ouvrir("solutions", () => solutionsFeuille(d.pour)) : ouvrir("fiche-aide", () => { const F = fiches(rendre), f = F?.FAQ.find((x) => x.id === d.v); return f ? feuille(h(f.q), `${f.id === "reste-fin-de-mois" ? monCalcul() : ""}<div class="fiche-r">${riche(F.texteDe(f, parcours()))}${source(f)}</div>`) : feuille("Aide", F ? "" : `<p class="aide attente" role="status">${ico("loader-circle", 18)} La réponse arrive…</p>`); }),
   partage: (d) => { vibrer(8); maj(() => { E.reglages.partage = d.o; }); },
   virer: (d, el) => { const r = photo(); vibrer(); pluie(8, el); maj(() => { E.mois[E.courant] = virer(M(), { de: d.de, vers: d.vers, montant: +d.m }, id()); }); dire("Virement noté, tes soldes suivent", { annuler: r }); },
   devirer: (d) => maj(() => { E.mois[E.courant] = devirer(M(), d.v); }),

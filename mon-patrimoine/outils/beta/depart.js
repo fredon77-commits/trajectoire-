@@ -2,7 +2,6 @@
 // Rien ne se note sans son geste : une feuille montre la liste, il choisit le compte et touche « Les ajouter ».
 import { E, M, maj, enDemo, moisReel, compteNom } from "../../app/js/etat.js";
 import { h, agir, bouton, rendre, nav, dire, eur, ouvrir, fermer, feuille, pluriel, inter, champ } from "../../app/js/ui.js";
-import { executer } from "../../app/js/pepite/actions.js";
 import { nu } from "../../app/js/pepite/mots.js";
 import { aDemander } from "../../app/js/ecrans/accord.js";
 
@@ -24,8 +23,8 @@ function vue() {
   ${G.map((g, i) => `<h3>${h(g.nom)}, ${pluriel(g.lignes.length, "charge")}, ${eur(total(g.lignes))}</h3>${multi ? champ("Elles partent de", `<select class="saisie" data-c="depart-compte" data-i="${i}">${m.comptes.map((c) => `<option value="${h(c.id)}"${c.id === (S.comptes[i] ?? compteDe(g, m, E)) ? " selected" : ""}>${h(compteNom(c.id, m))}</option>`).join("")}</select>`) : ""}<div class="carte liste">${g.lignes.map((x) => `<div class="ligne-info"><span>${h(x.nom)}</span><b>${eur(x.montant)}</b></div>`).join("")}</div>`).join("")}
   ${tard() ? inter("depart-passees", S.passees, "Déjà parties ce mois-ci", { aide: "Ton solde d’aujourd’hui les compte déjà." }) : ""}`, { pied: bouton(`Ajouter ${pluriel(G.reduce((n, g) => n + g.lignes.length, 0), "charge")}`, "depart-oui", { icone: "check" }) });
 }
-export function ajouter() {
-  const G = reste(); if (!G.length) return; const m = M(), r = executer(enActions(G, G.map((g, i) => S.comptes[i] ?? compteDe(g, m, E)), tard() && S.passees)), n = r.faits.length, rate = r.rates.map((x) => x.phrase || x.question?.texte).filter(Boolean);
+export async function ajouter() {
+  const { executer } = await import("../../app/js/pepite/actions.js"), G = reste(); if (!G.length) return; const m = M(), r = executer(enActions(G, G.map((g, i) => S.comptes[i] ?? compteDe(g, m, E)), tard() && S.passees)), n = r.faits.length, rate = r.rates.map((x) => x.phrase || x.question?.texte).filter(Boolean);
   fermer("depart"); rendre(); dire(rate.length ? `${pluriel(n, "charge ajoutée", "charges ajoutées")}. Pas notées : ${rate.length}` : pluriel(n, "charge ajoutée", "charges ajoutées"), n ? { annuler: r.annuler } : { ton: "non" }); return r;
 }
 agir({ "depart-voir": () => ouvrir("depart", vue), "depart-oui": () => ajouter(), "depart-passees": () => { S.passees = !S.passees; rendre(); }, "depart-compte": (d, el) => { S.comptes[+d.i] = el.value; } });

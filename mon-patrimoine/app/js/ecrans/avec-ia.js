@@ -13,7 +13,7 @@ import { lieux } from "../calculs/lieux-dca.js";
 import { ENVELOPPES } from "../contenu/classes.js";
 import { copierVite } from "../services/fichiers.js";
 import { autreIA, lien, pucesIA, retenirIA, troisGestes } from "./autres-ia.js";
-import { masquer } from "../services/moderation.js";
+import { masquer } from "../services/prive.js";
 import * as IA from "../services/ia.js";
 import * as Dictee from "../services/dictee.js";
 import { pepite } from "../pepite.js";

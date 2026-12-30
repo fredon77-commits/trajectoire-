@@ -9,7 +9,7 @@ import { CONFIG } from "../config.js";
 import { E, M, B, parcours } from "../etat.js";
 import { eur } from "../ui.js";
 import { enLigne } from "./api.js";
-import { masquer } from "./moderation.js";
+import { masquer } from "./prive.js";
 import { formatDirect } from "../calculs/demande-ia.js";
 import { estReponse } from "../calculs/reponse-ia.js";
 import { OFFICIEL } from "../calculs/sections-ia.js";

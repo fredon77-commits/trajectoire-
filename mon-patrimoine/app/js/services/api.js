@@ -1,6 +1,5 @@
 import { CONFIG } from "../config.js";
 import { E, maj, id } from "../etat.js";
-import { examiner, sanctionFiltre, sansFaute, motifDe } from "./moderation.js";
 
 export class Refus extends Error { constructor(code, message, d = {}) { super(message); Object.assign(this, { code, ...d }); } }
 export const enLigne = () => !!CONFIG.serveur;
@@ -19,7 +18,9 @@ export async function appel(methode, chemin, corps) {
 const OFFICIELS = [["Budget du quotidien", "Finir le mois, réduire ses charges, s’organiser à deux ou en solo.", 1], ["Premiers pas en bourse", "PEA, ETF, frais, patience : comprendre avant d’investir.", 3], ["Livrets et assurance-vie", "Livret A, LEP, LDDS, fonds en euros : l’épargne tranquille.", 4], ["Immobilier et SCPI", "Acheter, louer, emprunter, ou investir dans la pierre à plusieurs.", 6], ["Crypto sans se brûler", "Comprendre, limiter la casse, déclarer correctement.", 8], ["Impôts et déclarations", "Cases, abattements, dates : on s’aide à y voir clair.", 2]];
 const L = () => (E.salon.local ??= { groupes: OFFICIELS.map(([nom, sujet, couleur], i) => ({ id: `o${i}`, nom, sujet, couleur, officiel: true })), sujets: [], reponses: [], avertissements: 0, pause: null, banni: false });
 const moi = () => { if (L().banni) throw new Refus("supprime", "Ce profil a été supprimé par la modération."); if (!E.salon.compte) throw new Refus("non-connecte", "Crée d’abord ton profil."); return E.salon.compte; };
+let garde = null; // le garde-fou des messages, chargé au premier geste dans le salon
 function controler(texte, type) {
+  const { examiner, sanctionFiltre, sansFaute, motifDe } = garde;
   const c = type === "pseudo" ? null : moi(), l = L(), t = Date.now();
   if (c && l.pause && l.pause > t) throw new Refus("pause", `Ton profil est en pause jusqu’au ${new Date(l.pause).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.`, { jusqua: l.pause });
   const r = examiner(texte, { type }); if (r.ok) return;
@@ -64,4 +65,4 @@ const distant = {
   signaler: (x) => appel("POST", "/v1/signalements", x),
 };
 // Une seule porte d'entrée : toujours une promesse, toujours les mêmes erreurs.
-export const salon = new Proxy({}, { get: (_, k) => async (...a) => { try { return await (enLigne() ? distant : local)[k](...a); } catch (e) { if (e.code === "supprime" || e.sanction?.type === "suppression") maj(() => { E.salon.compte = null; E.salon.jeton = null; }); throw e; } } });
+export const salon = new Proxy({}, { get: (_, k) => async (...a) => { try { if (!enLigne()) garde ??= await import("./moderation.js"); return await (enLigne() ? distant : local)[k](...a); } catch (e) { if (e.code === "supprime" || e.sanction?.type === "suppression") maj(() => { E.salon.compte = null; E.salon.jeton = null; }); throw e; } } });

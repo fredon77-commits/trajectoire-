@@ -2,7 +2,7 @@
 // semaine(phrase, E) -> { actions } | { question } | { reponse } | { redit }, ou null. Rien n'est écrit ici.
 import { auj, parcours, moisNom } from "../etat.js";
 import { eur as ecrire } from "../ui.js";
-import { leJour, somme } from "../calculs/budget.js";
+import { somme } from "../calculs/budget.js";
 import { nu, propre, reconnaitre } from "./mots.js";
 import { montants } from "./nombres.js";
 import { periodeDe } from "./periodes.js";
@@ -13,10 +13,7 @@ const eur = (c) => ecrire(c, { clair: true }), A = (nom, args = {}) => ({ nom, a
 const DEBUT = "(?:(?:et|mais|bon|alors|dis moi|dis|euh|pepite|stp|sinon|ok|au fait) )*", COMBIEN = /\b(?:combien|cb|cmb|cbn|conbien|quoi|quel(?:le)? somme)\b/;
 
 /* --- plus d'épargne que ce que les comptes peuvent donner --- */
-/** « 482 € de plus que conseillé » : le même texte à l'écran et chez Pépite. b : bilanDe(m). "" quand tout va bien. */
-export const motDuTrop = (b) => (b?.trop > 0 ? `C’est ${eur(b.trop)} de plus que conseillé : ton compte passerait sous ${b.matelas ? `ton matelas de ${eur(b.matelas)}` : "zéro"}. Tu peux en reprendre une partie.` : "");
-/** Ce qui se dit au moment où elle note une somme : trop, ou trop tôt. "" : tout va bien. */
-export const motDuMis = (b) => motDuTrop(b) || (b?.tot && b.paye?.jour ? `C’est un peu tôt : avant « ${b.paye.nom} », ${leJour(b.paye.jour)}, ton compte passerait sous ${b.matelas ? `ton matelas de ${eur(b.matelas)}` : "zéro"}.` : "");
+export { motDuTrop, motDuMis } from "./mot-du-mis.js";
 
 /* --- « ma mutuelle, elle est à combien ? », « combien de loyer par an ? » : une charge de son mois --- */
 // Tous les mots de la phrase, sauf le nom de la charge, doivent être de ceux-là : le moindre mot en plus change la question.

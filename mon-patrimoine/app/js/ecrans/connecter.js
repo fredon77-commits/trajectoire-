@@ -4,7 +4,6 @@ import { maj, parcours } from "../etat.js";
 import { h, ico, agir, bouton, dire, inter, ouvrir, fermer, feuille, rendre, vibrer, faire, nav } from "../ui.js";
 import * as IA from "../services/ia.js";
 import { enLigne } from "../services/api.js";
-import { besoin } from "./communaute.js";
 import { legal } from "./legal.js";
 import { autreIA, pucesIA } from "./autres-ia.js";
 
@@ -39,7 +38,7 @@ agir({
   "ia-noms": () => { vibrer(8); if (IA.accordee()) maj(() => IA.montrerNoms(!IA.montreNoms())); else { S.noms = !S.noms; rendre(); } },
   "ia-oui": () => {
     const suite = nav.feuilles.some((x) => !x.sort && x.cle === "avec-ia") || nav.page === "baguette", f = () => { poser(S.budget && IA.budgetPermis() ? "chiffres" : "question"); if (S.noms && IA.nomsPermis()) maj(() => IA.montrerNoms(true)); fermer("connecter"); vibrer([15, 40, 25]); faire("ia-neuve", suite ? {} : { dit: 1 }, document.body); if (suite) dire("Connecté. Touche « Remplir tout de suite »"); };
-    if (!enLigne() || IA.branchee() || besoin(f)) f();
+    if (!enLigne() || IA.branchee()) f(); else import("./communaute.js").then((m) => { if (m.besoin(f)) f(); });
   },
   "ia-non": () => { poser("non"); fermer("connecter"); faire("ia-neuve", {}, document.body); dire("Débranché. Plus rien ne part"); },
   "ia-ecrire": () => { fermer("connecter"); faire("pepite", {}, document.body); },

@@ -1,5 +1,4 @@
-import { FAQ, THEMES, visible, texteDe } from "../contenu/faq.js";
-import { chercher, ailleurs } from "../services/assistant.js";
+import { moteur, fiches } from "../services/moteur.js"; import { nu } from "../pepite/mots.js";
 import { copier } from "../services/fichiers.js";
 import { CONFIG } from "../config.js";
 import { parcours } from "../etat.js";
@@ -20,17 +19,19 @@ export const besoinDeParler = () => `<span class="bot-pied"><button data-a="parl
 const ECOUTE = [["3114", "Tu vas mal, ou tu penses à mourir", "Jour et nuit, gratuit, confidentiel."], ["119", "Tu as moins de 18 ans, ou un enfant est en danger", "Jour et nuit, gratuit."], ["3919", "Une femme subit des violences", "Jour et nuit, gratuit et anonyme."], ["116 006", "Tu es victime, quelle que soit l’histoire", "Tous les jours, de 9 h à 20 h, gratuit."], ["17", "Tu es en danger maintenant", "La police ou la gendarmerie."], ["15", "Une urgence de santé", "Le 112 marche aussi, partout en Europe."]];
 const parler = () => feuille("Parler à quelqu’un", `<p>Ces numéros sont faits pour ça. Tu peux appeler même si tu hésites.</p><div class="liste-liens ecoute">${ECOUTE.map(([n, quand, detail]) => `<div><b>${quand}</b><p class="doux">${detail}</p>${appel(n, `Appeler le ${n}`)}</div>`).join("")}<div><b>Tu ne peux pas parler</b><p class="doux">Un SMS au 114 prévient les secours sans bruit.</p>${ecrire114()}</div></div>`);
 // Le parcours budget ne montre que ses propres questions.
-const permises = () => FAQ.filter((f) => visible(f, parcours()));
-const themes = () => THEMES.filter((t) => permises().some((f) => f.theme === t.id));
+const permises = () => { const F = fiches(rendre); return F ? F.FAQ.filter((f) => F.visible(f, parcours())) : []; };
+const themes = () => (fiches()?.THEMES || []).filter((t) => permises().some((f) => f.theme === t.id));
 
 // Avant de choisir un thème : quelques questions pour commencer, pas les centaines d'un coup.
 const DEBUT = ["commencer-appli", "baguette-magique", "reste-fin-de-mois", "charge-ou-depense", "ou-sont-mes-donnees", "corriger-depense", "epargne-de-secours", "calcul-patrimoine", "actualiser-prix", "tranches-impot"];
+// Le temps que la vraie recherche arrive : les questions qui contiennent tous les mots tapés.
+const parMots = (q) => { const M = nu(q).split(" ").filter((m) => m.length > 2); return M.length ? permises().filter((f) => M.every((m) => nu(f.q).includes(m))).slice(0, 12) : []; };
 export function aide() {
-  const th = themes().some((t) => t.id === S.theme) ? S.theme : null, L = S.q.trim().length > 1 ? chercher(S.q, 12, undefined, true) : th ? permises().filter((f) => f.theme === th) : DEBUT.map((i) => permises().find((f) => f.id === i)).filter(Boolean).slice(0, 8);
-  const loin = S.q.trim().length > 1 && ailleurs(S.q);
+  const th = themes().some((t) => t.id === S.theme) ? S.theme : null, q = S.q.trim().length > 1, X = q ? moteur(rendre) : null, L = q ? (X ? X.chercher(S.q, 12, undefined, true) : parMots(S.q)) : th ? permises().filter((f) => f.theme === th) : DEBUT.map((i) => permises().find((f) => f.id === i)).filter(Boolean).slice(0, 8);
+  const loin = q && X?.ailleurs(S.q);
   return `<section class="page-aide"><h1>Questions fréquentes</h1><label class="recherche">${ico("search", 20)}<input type="search" placeholder="Cherche un mot : ${parcours() === "budget" ? "loyer, courses, découvert" : "loyer, PEA, impôt"}…" value="${h(S.q)}" data-i="faq-q" aria-label="Chercher dans les questions"></label>
   ${S.q.trim().length > 1 ? "" : `<div class="puces glisse">${[[null, "Pour commencer"], ...themes().map((t) => [t.id, t.nom])].map(([v, t]) => `<button class="puce ${th === v ? "on" : ""}" data-a="faq-theme" data-v="${v ?? ""}">${t}</button>`).join("")}</div>`}
-  ${loin ? `<div class="carte constat">${ico("signpost", 22)}<div><b>Ce sujet n’est pas dans ton parcours</b><p>Le tien s’occupe du budget du quotidien.</p>${bouton("Voir les autres parcours", "aller", { cl: "creux", d: { v: "choix" }, large: false })}</div></div>` : ""}<div class="faq">${L.map((f) => `<details data-k="${f.id}"><summary>${h(f.q)}${ico("chevron-down", 18)}</summary><div>${riche(texteDe(f, parcours()))}${source(f)}</div></details>`).join("") || (loin ? "" : `<div class="etat-vide petit">${pepite({ t: 90, humeur: "pense" })}<p class="doux">Rien trouvé pour « ${h(S.q)} ». Essaie un seul mot, ou laisse Pépite te guider.</p></div>`)}</div>
+  ${loin ? `<div class="carte constat">${ico("signpost", 22)}<div><b>Ce sujet n’est pas dans ton parcours</b><p>Le tien s’occupe du budget du quotidien.</p>${bouton("Voir les autres parcours", "aller", { cl: "creux", d: { v: "choix" }, large: false })}</div></div>` : ""}<div class="faq">${L.map((f) => `<details data-k="${f.id}"><summary>${h(f.q)}${ico("chevron-down", 18)}</summary><div>${riche(fiches().texteDe(f, parcours()))}${source(f)}</div></details>`).join("") || (loin ? "" : !fiches() ? `<p class="aide attente" role="status">${ico("loader-circle", 18)} Les réponses arrivent…</p>` : `<div class="etat-vide petit">${pepite({ t: 90, humeur: "pense" })}<p class="doux">Rien trouvé pour « ${h(S.q)} ». Essaie un seul mot, ou laisse Pépite te guider.</p></div>`)}</div>
   <div class="titre-bloc"><h2>Pas trouvé ?</h2></div><div class="duo">${bouton("Me laisser guider", "pepite", { icone: "signpost" })}${bouton("Nous écrire", "contact", { cl: "creux", icone: "mail" })}</div></section>`;
 }
 const infos = () => `\n\n\n---\nAppli ${CONFIG.version}, parcours ${parcours() || "non choisi"}`;

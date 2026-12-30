@@ -100,7 +100,8 @@ test("37 : le creux annoncé est le plus profond avant la vraie paye, pas celui 
   // Une vraie paye remet le compte au-dessus de zéro : le creux d'après n'est pas mélangé avec celui d'avant.
   le(2026, 12, 4); const y = Bu.jusquau(P15({ revenus: [L("s", "Salaire", 114000, 12), L("p", "Prime", 20000, 28)], charges: [L("l", "Loyer", 20000, 10), L("k", "Crédit", 150000, 20)] })); assert.deepEqual([y.au, y.reste], [12, -51250]);
 });
-test("41 : « Voir les solutions » dit qui prévenir, dans l’ordre, avec le numéro déjà donné par l’aide", () => {
+test("41 : « Voir les solutions » dit qui prévenir, dans l’ordre, avec le numéro déjà donné par l’aide", async () => {
+  await (await import("../app/js/services/moteur.js")).chargerFiches();
   le(2026, 12, 9); poser("budget", "2026-12", P15()); const x = alerte(); assert.equal(x.bouton, "Voir les solutions"); assert.match(propres(x.texte), /n’a pas assez pour ces 825 €\. Avant le 28, il te manquerait 1 195,50 €/, "le même montant que la grande carte"); assert.match(ecran(), /devait arriver le 5\. Si c’est fait, mets ton solde à jour.*Sinon, avant le 28, il te manquerait 1 195,50 €/); faire(x.action[0], x.action[1]); const t = feuille();
   assert.match(t, /Qui prévenir, et dans quel ordre.*1\. Ton propriétaire ou ton agence Écris-lui avant le 10.*2\. Ta banque.*3\. Un Point conseil budget.*gratuit.*4\. Le 34 14.*Appeler le 34 14/); assert.match(nav.feuilles.at(-1).vue(), /href="tel:3414"/); assert.doesNotMatch(t, /Courses|Alléger|épargne/i);
   faire("fiche-aide", { v: "loyer-impaye" }); assert.match(feuille(), /Je ne peux pas payer mon loyer/); nav.feuilles = []; M().charges = [L("e", "Crédit auto", 82500, 10)]; faire("fiche-aide", { v: "solutions", pour: "e" }); assert.match(feuille(), /1\. Pour « Crédit auto », ceux que tu dois payer/);

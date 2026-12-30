@@ -30,7 +30,7 @@ test("vite : la première phrase ouvre la mémoire en moins d'une seconde, les s
 test("le réveil : par petites tranches, sans rien écrire, et la première vraie phrase n'attend plus", async () => {
   monde("riche"); oublier(); const garde = JSON.stringify(E()), { reveil } = await import("../app/js/services/reveil.js"), { reveil: regles } = await import("../app/js/services/moderation.js");
   let n = 0; for (const _ of regles()) n++; assert.ok(n > 40, "des tranches, pas un seul bloc"); reveil(); reveil(); await new Promise((ok) => setTimeout(ok, 2500)); assert.equal(JSON.stringify(E()), garde);
-  assert.match(lire("js/main.js"), /setTimeout\(reveil, /); assert.equal(classer("comment sauvegarder mes données").id, "sauvegarder");
+  assert.match(lire("js/main.js"), /import\("\.\/services\/reveil\.js"\)\)\.then\(\(m\) => m\.reveil\(\)\)/); assert.equal(classer("comment sauvegarder mes données").id, "sauvegarder");
 });
 test("Starflit 1.0 : le modèle reste, la page de démonstration est partie", async () => {
   assert.match(lire("js/contenu/faq.js"), /Starflit 1\.0/); for (const f of ["js/ecrans/plus.js", "js/ecrans/pages-plus.js", "js/pepite/actions.js"]) assert.doesNotMatch(lire(f), /starflit|équipe d’agents/i, f);

@@ -26,7 +26,7 @@ import { IDEES, CLASSES, GROUPES } from "../contenu/classes.js";
 import { eur, euros, faire, pluriel } from "../ui.js";
 import * as Dit from "./lectures.js";
 import { leJourDe } from "./moisparle.js";
-import { motDuMis } from "./semaine2-1.js";
+import { motDuMis } from "./mot-du-mis.js";
 import { direEpargne, sansMatelas, matelasDit, DEMANDE, MATELAS } from "./epargnedite.js";
 import { porteDite, partsDites, netDit, creditDit } from "./avoirs.js";
 import { nu, serrer, reconnaitre, propre, bien, proche, sigleEtf } from "./mots.js";
