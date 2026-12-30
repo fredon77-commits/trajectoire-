@@ -25,7 +25,7 @@ export function periode(L, c) {
   const k = c + L.map((p) => { if (!numeros.has(p.a)) numeros.set(p.a, ++nb); return numeros.get(p.a); }).join(); if (!garde.has(k)) garde.set(k, calculer(L, c)); return garde.get(k);
 }
 export const lignes = (vue = "tout", qui = quiVu()) => positions(E, { qui, vue, cours: instantane() });
-export const position = (id) => positions(E, { qui: "tous", vue: "biens", cours: instantane() }).find((p) => p.id === id);
+export const position = (id) => positions({ personnes: E.personnes, actifs: E.actifs.filter((a) => a.id === id) }, { qui: "tous", vue: "biens", cours: instantane() })[0];
 // Ce que la personne a touché, si c'est encore une période du site.
 const voulue = () => { const c = E.reglages.periode; return PERIODES.some((p) => p[0] === c) ? c : null; };
 // Le dernier choix de la personne s'il est possible ici. Sinon la période connue juste au-dessus, puis depuis l'achat. Sans choix : un an, sinon depuis l'achat.

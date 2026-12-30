@@ -1,0 +1,41 @@
+// Simuler, brut et net : la même règle que « Ma fiscalité », sur un capital qui a grandi. Des calculs refaits à la main, puis chaque simulateur.
+import test, { after } from "node:test"; import assert from "node:assert/strict";
+import { monde, E } from "./pepite-aide.js"; globalThis.scrollY ??= 0; globalThis.scrollTo ??= () => {};
+const { faire, nav } = await import("../app/js/ui.js"), { simuler } = await import("../app/js/ecrans/simuler.js"), { ENVELOPPES, melange, seule, sortir, viserNet, regleDite } = await import("../app/js/calculs/net-futur.js"), { contexte, vendre } = await import("../app/js/calculs/net.js"), { positions } = await import("../app/js/calculs/performance.js");
+const { revenu } = await import("../app/js/calculs/revenu.js"), { retraits } = await import("../app/js/calculs/simulations.js"), { derouler } = await import("../app/js/calculs/chaine.js"), { noterRevenu } = await import("../app/js/calculs/revenus-impot.js"), { noterProfil } = await import("../app/js/calculs/profil.js");
+const J = "2026-12-28", e = (x) => Math.round(x * 100), tout = (env, valeur, mise, ans, o = {}) => sortir(seule(env, o.age), { retrait: e(valeur), valeur: e(valeur), mise: e(mise), ans }, o).impot / 100;
+const nu = (x) => x.replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]*>/g, " ").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim(), page = (o) => { nav.pile = []; nav.page = "simuler"; nav.p = { o }; return nu(simuler()); };
+after(() => { nav.feuilles = []; nav.pile = []; });
+
+test("chaque enveloppe, 20 000 € devenus 30 000 € : l’impôt refait à la main", () => {
+  assert.equal(tout("libre", 30000, 20000, 3), 0); assert.equal(tout("titres", 30000, 20000, 3), 3140); assert.equal(tout("crypto", 30000, 20000, 3), 3140); assert.equal(tout("crypto", 300, 100, 3), 0);
+  assert.equal(tout("pea", 30000, 20000, 4), 3140); assert.equal(tout("pea", 30000, 20000, 5), 1860); assert.equal(tout("pea", 30000, 20000, 1, { age: 4 }), 1860);
+  assert.equal(tout("assurance", 30000, 20000, 7), 3000); assert.equal(tout("assurance", 30000, 20000, 8), 1720 + (10000 - 4600) * 0.075); assert.equal(tout("assurance", 30000, 20000, 8, { couple: true }), 1720 + (10000 - 9200) * 0.075);
+  assert.equal(tout("per", 30000, 20000, 9, { tranche: 11 }), 2200 + 3140); assert.deepEqual(sortir(seule("per"), { retrait: e(30000), valeur: e(30000), mise: e(20000) }).manque, ["tranche"]); for (const x of ENVELOPPES) { assert.ok(regleDite(x.id, 9, 30).endsWith("."), x.id); assert.equal(x.id === "moi" ? 0 : tout(x.id, 20000, 25000, 9, { tranche: 0 }), 0, `${x.id} : une perte ne coûte rien`); }
+});
+test("« Comme aujourd’hui » donne, sans attendre, le même impôt que « Ma fiscalité »", async () => {
+  await monde("riche", "patrimoine"); E().contrats = []; const P = positions(E(), { qui: "tous", vue: "biens" }), C = contexte(E(), { jour: J, positions: P }), L = P.filter((p) => p.c.financier && !p.c.dette && !["compte-courant", "especes"].includes(p.c.id)); for (const c of C.contrats.values()) { c.mur = true; c.ans = 9; }
+  const M = melange(C, L), vrai = vendre(C, L), x = sortir(M.parts, { retrait: M.valeur, valeur: M.valeur, mise: M.mise, ans: 0 }); assert.ok(Math.abs(x.impot - vrai.impot) <= 5, `${x.impot} ${vrai.impot}`); assert.ok(Math.abs(M.parts.reduce((t, p) => t + p.v, 0) - 1) < 1e-9); assert.ok(Math.abs(x.gain - vrai.gain) <= 5);
+});
+test("un revenu : l’impôt d’une année entière, abattement compris, et le net de la première année", () => {
+  const T = (env, age) => (y) => sortir(seule(env, age), { retrait: e(y.retrait), valeur: e(y.valeur), mise: e(y.verse), ans: Math.floor(y.mois / 12) }).impot / 100, v = { capital: 100000, mise: 50000, versement: 0, taux: 0, frais: 0, debut: 0, cible: 1, pct: 12, retrait: 0, suite: 0, pendant: 0, inflation: 0 };
+  const a = revenu({ ...v, taxe: T("titres") }); assert.equal(Math.round(a.brut), 1000); assert.ok(Math.abs(a.net - (1000 - 157)) < 0.01, String(a.net)); // 12 000 € retirés, 6 000 € de gain, 31,4 %
+  const b = revenu({ ...v, taxe: T("assurance", 9) }); assert.ok(Math.abs((a.brut - b.net) * 12 - (6000 * 0.172 + 1400 * 0.075)) < 0.05); const der = a.ans.at(-1); assert.ok(Math.abs(der.impot - 50000 * 0.314) < 1, String(der.impot)); assert.ok(Math.abs(der.retire - 100000) < 1);
+  const r = retraits({ capital: 100000, mise: 50000, retrait: 1000, taux: 0, inflation: 0, taxe: T("titres") }); assert.equal(r.mois, 100); assert.ok(Math.abs(r.ans.at(-1).impot - 15700) < 1); assert.ok(Math.abs(r.an1.impot - 1884) < 0.05); assert.equal(retraits({ capital: 1000, retrait: 100, taux: 0, inflation: 0 }).ans.at(-1).impot, 0);
+  const D = derouler({ capital: 100000, mise: 50000, taux: 0, frais: 0, inflation: 0 }, [{ id: "1", t: "retirer", somme: 10000 }, { id: "2", t: "revenu", retrait: 1000, annees: 1, suite: null }], { taxe: T("titres") }); assert.ok(Math.abs(D.R[0].impot - 1570) < 0.05); assert.ok(Math.abs(D.R[1].impot - 1884) < 0.05); assert.ok(Math.abs(D.mis - 39000) < 0.01); assert.ok(Math.abs(D.impot - 3454) < 0.05);
+  assert.deepEqual(derouler({ capital: 100, taux: 0, frais: 0, inflation: 0 }, [{ id: "1", t: "retirer", somme: 50 }]).impot, 0);
+});
+test("viser plus haut pour garder une somme après impôt", () => { const f = (b) => Math.max(0, b - 20000) * 0.314, x = viserNet(30000, f); assert.ok(Math.abs(x - f(x) - 30000) < 0.01); assert.equal(viserNet(1000, (b) => b), null); });
+test("chaque simulateur montre le brut, l’impôt et le net, et l’enveloppe se change d’un toucher", async () => {
+  await monde("riche", "patrimoine"); for (const o of ["projection", "revenu", "objectif", "retrait"]) { const t = page(o); assert.match(t, /Brut [\d ]+ € Impôt estimé (?:− [\d ]+|0) € Net estimé [\d ]+ €/, o); assert.match(t, /Où est cet argent \? Comme aujourd’hui Livret A, LEP PEA Assurance vie Compte-titres Crypto PER/, o); assert.match(t, /C’est une estimation.*D’ici là, les règles peuvent changer\./, o); assert.doesNotMatch(t, /undefined|NaN|\[object/, o); }
+  faire("sim-env", { v: "libre" }); assert.match(page("projection"), /Impôt estimé 0 €/); assert.match(page("retrait"), /Pas d’impôt sur un livret réglementé/); faire("sim-env", { v: "pea" }); assert.match(page("projection"), /PEA de plus de 5 ans : 18,6 % sur les gains/); faire("sim-env", { v: "nimporte" }); assert.equal(E().vus.simEnv, "pea");
+  assert.match(page("objectif"), /Pour garder 100 000 € après impôt, il faudrait viser environ/); assert.match(page("equilibre"), /Verser ne déclenche aucun impôt|Il faut au moins deux familles/); assert.match(page("credit"), /pas d’impôt dessus/);
+});
+test("le PER demande la tranche, puis la trouve avec le revenu", async () => {
+  await monde("vide", "patrimoine"); for (const m of Object.values(E().mois)) m.revenus = []; E().fiscal = {}; faire("sim-env", { v: "per" }); faire("sim-c", { o: "projection", k: "capital", n: 10000 }, {}); assert.match(page("projection"), /Impôt estimé à compléter Net estimé à compléter/); assert.match(page("projection"), /Trouver ma tranche/); noterProfil(E(), { situation: "celibataire" }); noterRevenu(E(), { annee: 2026, salaires: e(30000) }); assert.match(page("projection"), /Tes versements à ta tranche de 11 %/); assert.doesNotMatch(page("projection"), /à compléter/);
+});
+test("l’argent récupéré : l’impôt de ses vraies ventes, jamais un gain inventé", async () => {
+  await monde("vide", "patrimoine"); assert.match(page("bouclier"), /Écris la part de gain/); faire("sim-c", { o: "bouclier", k: "mise", n: 1000 }, {}); faire("sim-c", { o: "bouclier", k: "recu", n: 600 }, {}); faire("sim-c", { o: "bouclier", k: "gain", n: 100 }, {}); assert.match(page("bouclier"), /Brut 600 € Impôt estimé − 31 € Net estimé 569 €/);
+  const x = (enveloppe) => ({ id: "v", nom: "Exemple", classe: "action", enveloppe, plateforme: "Banque A", quantite: 5, prix: 10000, valeur: 50000, maj: J, ops: [{ id: "a", t: "achat", d: "2024-01-05", q: 10, montant: 60000 }, { id: "b", t: "vente", d: "2026-02-05", q: 5, montant: 40000 }] });
+  await monde("vide", "patrimoine"); E().actifs = [x("cto")]; assert.match(page("bouclier"), /Brut 400 € Impôt estimé − 31 € Net estimé 369 €/); E().actifs = [x("pea")]; assert.match(page("bouclier"), /Impôt estimé 0 € Net estimé 400 € .*resté dans l’enveloppe/);
+});

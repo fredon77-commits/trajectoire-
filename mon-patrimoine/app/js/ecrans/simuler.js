@@ -1,4 +1,4 @@
-import { E, M, auChangement } from "../etat.js";
+import { E, M, abonner, auChangement } from "../etat.js";
 import { synthese } from "../calculs/patrimoine.js";
 import { somme } from "../calculs/budget.js";
 import { bouclier } from "../calculs/performance.js";
@@ -11,6 +11,8 @@ import { GROUPES } from "../contenu/classes.js";
 import { h, ico, eur, euros, pct, agir, aller, pluie, rendre, nav, nombre, inter, vibrer, pluriel, data, bouton, barre } from "../ui.js";
 import { courbe, empile } from "./graphes.js";
 import { vueRevenu, barreRevenu, COMBIEN, QUAND, dureeDite, dansMois } from "./simuler-revenu.js";
+import { taxeur, carteBrutNet } from "./simuler-net.js";
+import { regimeDe } from "../calculs/net.js"; import { viserNet } from "../calculs/net-futur.js"; import { surGain } from "../calculs/impot-contrat.js"; import { gainsVentes } from "../calculs/fiche.js"; import { opsDe, aParts } from "../calculs/mouvements.js";
 import { cols } from "../grand.js";
 import { CASES, SECTIONS } from "../calculs/sections-ia.js";
 import { vueChaine, enchainer } from "./simuler-chaine.js";
@@ -31,8 +33,8 @@ const OUTILS = [
 // Le versement mensuel n'a pas d'exemple : il vient du plan qu'elle a écrit, ou elle l'écrit ici.
 const EXEMPLE = {
   projection: { capital: 0, versement: null, annees: 10, taux: 5, frais: 0.5, hausse: 0 }, objectif: { cible: 100000, capital: 0, versement: null, annees: 10, taux: 4.5 },
-  revenu: { capital: 0, versement: null, taux: 5, frais: 0.5, debut: 10, cible: 200000, pct: 4, retrait: 800, suite: null, pendant: 20, inflation: 2, impot: FISCAL.pfu.valeur, voulu: 1000 }, retrait: { capital: 50000, retrait: 500, taux: 3, inflation: 2 },
-  equilibre: { versement: null }, bouclier: { mise: 1000, recu: 350 }, credit: { montant: 200000, annees: 20, taux: 3.5, assurance: 0.3, revenus: 0, autres: 0 },
+  revenu: { capital: 0, versement: null, taux: 5, frais: 0.5, debut: 10, cible: 200000, pct: 4, retrait: 800, suite: null, pendant: 20, inflation: 2, voulu: 1000 }, retrait: { capital: 50000, retrait: 500, taux: 3, inflation: 2 },
+  equilibre: { versement: null }, bouclier: { mise: 1000, recu: 350, gain: null }, credit: { montant: 200000, annees: 20, taux: 3.5, assurance: 0.3, revenus: 0, autres: 0 },
 };
 const PERSO = new Set(["montant", "cible", "taux", "frais", "pct", "retrait", "inflation", "voulu", "mise", "recu"]); // les chiffres qui méritent l'étiquette « exemple »
 const S = {}, vider = () => Object.assign(S, { tape: {}, limite: null, sans: {}, loyer: false, quand: "date", combien: "depart", parts: false, ligne: null, venu: {}, plus: false });
@@ -53,7 +55,10 @@ function mesFrais(L, place, ex) {
 }
 /** Les placements dont une vente a déjà rendu de l'argent. */
 const rendus = () => bouclier(places().map((l) => position(l.a.id)).filter(Boolean)).lignes.filter((x) => x.recupere > 0);
-function miennes(o) {
+// Une page lit ses chiffres dix fois : ils ne se calculent qu'une fois par passage. Tout changement les efface.
+const lu = new Map(), oublier = () => lu.clear(); auChangement(oublier); abonner(oublier);
+function miennes(o) { const k = `${o} ${S.ligne}`; if (!lu.has(k)) { if (!lu.size) queueMicrotask(oublier); lu.set(k, desTiens(o)); } return lu.get(k); }
+function desTiens(o) {
   const m = M(), r = {}, plan = ["projection", "objectif", "revenu", "equilibre"].includes(o) ? duPlan() : 0; if (plan > 0) r.versement = ronds(plan);
   if (["projection", "objectif", "revenu", "retrait"].includes(o)) { const L = places(), place = somme(L, (l) => l.valeur); if (place > 0) r.capital = ronds(place);
     // Un livret grandit à son taux, sans frais, jamais à celui de l'exemple. Le reste prend les chiffres de l'exemple, et l'écran le dit.
@@ -82,13 +87,14 @@ const faits = (L) => `<div class="sim-faits">${L.filter(Boolean).map(([n, v, cl 
 const info = (t) => `<p class="aide">${ico("info", 16)} <span>${t}</span></p>`;
 const ansOu = (a) => (a ? `${a} an${a > 1 ? "s" : ""}` : "Auj.");
 // L'hypothèse se lit avec le résultat, jamais en bas de page, et la phrase de prudence avec elle.
-const PRUDENCE = "Un calcul, pas une promesse : tu peux gagner moins, ou perdre de l’argent. Avant impôt.", TOT = "Si ça baisse au début, ton argent peut s’épuiser bien plus tôt.";
+const PRUDENCE = "Un calcul, pas une promesse : tu peux gagner moins, ou perdre de l’argent.", TOT = "Si ça baisse au début, ton argent peut s’épuiser bien plus tôt.";
 const hypo = (o, v, plus = "") => {
   const x = miennes(o), libre = S.tape[o]?.taux === undefined, mien = libre && x.taux !== undefined && !x.mixte, exemple = libre && !mien, frais = v.frais ? `, moins ${pct(v.frais, { d: 2 })} de frais` : "";
   return info(`${exemple ? "Un exemple, avec " : "Avec "}<b>${pct(v.taux, { d: 2 })} par an</b>${mien ? ", le taux de tes livrets aujourd’hui" : ""}${frais}${exemple && x.mixte ? ` : tes livrets à leur taux, le reste à ${pct(EXEMPLE[o].taux, { d: 1 })}` : ""}, pareil chaque année. ${mien ? "Un calcul, pas une promesse : ce taux change avec le temps." : PRUDENCE}${plus ? ` ${plus}` : ""}`);
 };
 
 export function simuler() {
+  oublier();
   const x = OUTILS.find((y) => y.id === nav.p.o) || OUTILS[0], o = x.id;
   return `<section class="page-outil page-sim" data-k="sim-${o}"><div class="bande sim-bande"><p>Avec tes chiffres au départ, modifiables sans rien toucher à ton patrimoine.</p><nav class="puces" aria-label="Simulateurs">${OUTILS.filter((y) => !y.plus || S.plus || x.plus).map((y) => `<button class="puce ${y.id === o ? "on" : ""}" data-a="sim-outil" data-v="${y.id}"${y.id === o ? ' aria-current="true"' : ""}>${y.nom}</button>`).join("")}${S.plus || x.plus ? "" : `<button class="puce" data-a="sim-plus" aria-expanded="false">Plus…</button>`}</nav></div><div class="sim-titre"><div class="titre-bag"><h1>${x.titre || x.nom}</h1>${SECTIONS[o]?.outil ? baguetteDe(o) : ""}</div><p class="doux">${x.dit}</p></div>${venu(o)}${VUES[o]()}</section>`;
 }
@@ -103,40 +109,56 @@ export function remplirCases(o, L) {
   if (o === "revenu") { const a = (k) => L.some((x) => x.k === k); if (a("cible") && a("debut")) S.quand = "deux"; else if (a("cible")) S.quand = "somme"; else if (a("debut")) S.quand = "date"; if (a("retrait")) S.combien = "fixe"; }
   S.venu[o] = L; S.venu.avant = { ...S.venu.avant, [o]: avant }; vibrer([12, 40, 20]); if (nav.page === "simuler") { nav.p = { ...nav.p, o }; rendre(); } else aller("simuler", { o }); setTimeout(() => pluie(16, document.querySelector(".sim-venu")), 80); document.scrollingElement?.scrollTo?.({ top: 0 }); return L.length;
 }
+// Le capital de départ vient du patrimoine tant que la personne n'a rien tapé à la place : on sait alors combien il a coûté.
+const sien = (o) => S.tape[o]?.capital === undefined && miennes(o).capital !== undefined;
 const suite = (o) => bouton("Et après ? Enchaîner une étape", "sim-suite", { cl: "creux", icone: "link", d: { v: o } });
 // Les cases d'abord, le résultat juste après : côte à côte dès qu'il y a la place.
 const page = (avant, apres) => cols(avant, `<div class="sim-res" id="sim-res">${apres}</div>`);
 
+// L'argent déjà récupéré sur un placement : le brut, l'impôt de ces ventes, le net. Dans un PEA ou une assurance vie, rien n'est dû tant que l'argent y reste.
+function venteDe(p, v) {
+  const carte = (impot, dit) => `<div class="carte sim-net" data-k="sim-net"><p class="sim-nom">Ce que tes ventes t’ont rendu</p><div class="fi-res"><span><small>Brut</small><b>${euros(v.recu)}</b></span><span><small>Impôt estimé</small><b>${impot === null ? "à compléter" : impot >= 0.5 ? `−\u00a0${euros(impot)}` : euros(0)}</b></span><span class="fort"><small>Net estimé</small><b>${impot === null ? "à compléter" : euros(v.recu - impot)}</b></span></div>${info(dit)}${bouton("Ma fiscalité", "fiscalite", { cl: "creux", icone: "landmark" })}</div>`;
+  if (!p) return v.gain === null ? carte(null, "Écris la part de gain dans ce que tu as récupéré. L’impôt ne touche que le gain.") : carte(surGain(Math.min(v.gain, v.recu) * 100) / 100, `${pct(FISCAL.pfu.valeur)} sur les gains, comme sur un compte-titres.`);
+  const r = regimeDe(p); if (["pea", "assurance", "per", "salariale"].includes(r)) return carte(0, "Cet argent est resté dans l’enveloppe : l’impôt attend que tu le sortes."); const G = gainsVentes(opsDe(p.a), aParts(p.a)), g = opsDe(p.a).filter((x) => x.t === "vente").map((x) => G[x.id]);
+  return g.some((x) => x === null || x === undefined) ? carte(null, "Le prix d’achat manque sur une de ces ventes.") : !["titres", "crypto"].includes(r) ? carte(null, "Ce type de placement a sa propre règle. Elle est dans « Ma fiscalité ».") : carte(surGain(somme(g, (x) => x)) / 100, "Un impôt par année de vente, sur les gains moins les pertes. Une petite vente de crypto peut en être dispensée.");
+}
 const VUES = {
   projection() {
-    const o = "projection", v = valeurs(o), r = projection({ ...v, versement: v.versement ?? 0 }), rien = !v.capital && !v.versement;
+    const o = "projection", v = valeurs(o), r = projection({ ...v, versement: v.versement ?? 0 }), rien = !v.capital && !v.versement, T = rien ? null : taxeur({ mien: sien(o), capital: v.capital, apports: r.verse - v.capital }), taxe = T ? T.impot({ retrait: r.final, valeur: r.final, verse: r.verse - v.capital + T.mise, mois: v.annees * 12 }) : 0;
     return page(cases(caseDe(o, "capital", "Capital de départ", "€", 0, MAX), caseDe(o, "versement", "Versement par mois", "€", 0, MAX), caseDe(o, "annees", "Durée", "ans", 1, 60), caseDe(o, "taux", "Rendement par an", "%", -50, 50), caseDe(o, "frais", "Frais par an", "%", 0, 10), caseDe(o, "hausse", "Hausse des versements par an", "%", 0, 50)),
       rien ? info("Écris ce que tu as déjà, ou combien tu verses par mois : le calcul s’affiche ici.") : `${grand(`Dans ${pluriel(v.annees, "an")}, environ`, somme0(r.final))}${v.versement === null ? info("Pour l’instant, je compte sans rien verser de plus. Écris combien tu verses par mois.") : ""}${hypo(o, v)}
+      ${carteBrutNet(T, { titre: `Si tu sortais tout dans ${pluriel(v.annees, "an")}`, brut: r.final, impot: taxe, mois: v.annees * 12 })}
       ${courbe([{ nom: "Capital", serie: 1, aire: true, valeurs: r.points.map((p) => ({ x: p.an, y: p.valeur })) }, { nom: "Versé", serie: 2, valeurs: r.points.map((p) => ({ x: p.an, y: p.verse })) }], { demi: true, x: ansOu })}
       ${faits([["Total versé", euros(r.verse)], ["Gain estimé", euros(r.gain, { signe: true }), r.gain < -0.5 ? "moins" : ""], ["Frais", euros(r.frais)]])}
       ${bouton("Continuer avec un revenu", "sim-vers-revenu", { cl: "creux" })}${suite(o)}`);
   },
   revenu() {
     const o = "revenu", v = valeurs(o), rien = !v.capital && !v.versement, x = { ...v, versement: v.versement ?? 0, suite: v.suite ?? 0 }, mode = { quand: S.quand, combien: S.combien };
+    if (!rien) { const d = revenu(x, mode).debut || 0, T = taxeur({ mien: sien(o), capital: v.capital, apports: x.versement * d }); Object.assign(x, { mise: T.mise, T, taxe: (y) => T.impot(y) }); }
     return page(`${cases(etape("1. Tu investis"), caseDe(o, "capital", "Capital de départ", "€", 0, MAX), caseDe(o, "versement", "Versement par mois", "€", 0, MAX), caseDe(o, "taux", "Rendement par an", "%", -50, 50), caseDe(o, "frais", "Frais par an", "%", 0, 10),
       etape("2. Quand commencer à retirer ?"), choix("sim-quand", QUAND, S.quand, "Début des retraits"), S.quand === "somme" ? "" : caseDe(o, "debut", "Dans", "ans", 0, 60), S.quand === "date" ? "" : caseDe(o, "cible", S.quand === "deux" ? "Et dès que j’atteins" : "Dès que j’atteins", "€", 1, MAX),
-      etape("3. Combien te verser ?"), choix("sim-combien", COMBIEN.map(([a, b]) => [a, b]), S.combien, "Façon de retirer"), `<p class="doux sim-tout">${COMBIEN.find(([a]) => a === S.combien)[2]}</p>`, S.combien === "fixe" ? caseDe(o, "retrait", "Retrait par mois", "€", 1, MAX) : caseDe(o, "pct", "Retrait par an", "%", 0.1, 100), caseDe(o, "suite", "Versement que tu continues", "€", 0, MAX), caseDe(o, "pendant", "Pendant encore", "ans", 0, 60), caseDe(o, "inflation", "Hausse des prix par an", "%", -5, 30), caseDe(o, "impot", "Impôt sur les gains", "%", 0, 75),
+      etape("3. Combien te verser ?"), choix("sim-combien", COMBIEN.map(([a, b]) => [a, b]), S.combien, "Façon de retirer"), `<p class="doux sim-tout">${COMBIEN.find(([a]) => a === S.combien)[2]}</p>`, S.combien === "fixe" ? caseDe(o, "retrait", "Retrait par mois", "€", 1, MAX) : caseDe(o, "pct", "Retrait par an", "%", 0.1, 100), caseDe(o, "suite", "Versement que tu continues", "€", 0, MAX), caseDe(o, "pendant", "Pendant encore", "ans", 0, 60), caseDe(o, "inflation", "Hausse des prix par an", "%", -5, 30),
       etape("4. Le revenu que tu vises"), caseDe(o, "voulu", "Je voudrais, par mois", "€", 1, MAX))}${rien ? "" : barreRevenu(x, mode)}`,
-      rien ? info("Écris ce que tu as déjà, ou combien tu verses par mois : le calcul s’affiche ici.") : `${vueRevenu(x, mode, hypo(o, v, TOT).replace(" Avant impôt.", ""))}${S.combien === "annuel" ? "" : suite(o)}`);
+      rien ? info("Écris ce que tu as déjà, ou combien tu verses par mois : le calcul s’affiche ici.") : `${vueRevenu(x, mode, hypo(o, v, TOT))}${S.combien === "annuel" ? "" : suite(o)}`);
   },
   objectif() {
     const o = "objectif", v = valeurs(o), x = { ...v, versement: v.versement ?? 0 }, r = objectif(x), n = r.mois, t = rendementVoulu(x);
     // La courbe montre ce qu'il faudrait verser ; ce que la personne verse vraiment vient à côté, quand elle l'a écrit.
     const pts = (m) => Array.from({ length: v.annees + 1 }, (_, a) => ({ x: a, y: capitaliser(v.capital, m, v.taux, a * 12) })), deja = r.necessaire <= 0, faut = { nom: deja ? "Sans rien verser" : `Avec ${euros(Math.ceil(r.necessaire))} par mois`, valeurs: pts(r.necessaire) }, quand = n === null ? "dans plus de 60 ans" : `vers <b>${dansMois(n)}</b>`;
+    const mois = v.annees * 12, verse = Math.ceil(r.necessaire) * mois, T = taxeur({ mien: sien(o), capital: v.capital, apports: verse }), bout = Math.max(v.cible, pts(r.necessaire).at(-1).y), sortie = (b, w) => T.impot({ retrait: b, valeur: b, verse: w + T.mise, mois }), taxe = sortie(bout, verse);
+    // Pour garder la somme visée après impôt : viser plus haut, donc verser plus, et l'impôt suit.
+    const vise = taxe < 0.5 || T.manque.size ? null : viserNet(v.cible, (b) => sortie(b, objectif({ ...x, cible: b }).necessaire * mois)), plusHaut = vise ? `Pour garder ${euros(v.cible)} après impôt, il faudrait viser environ <b>${euros(vise)}</b>, soit ${euros(Math.ceil(objectif({ ...x, cible: vise }).necessaire))} par mois.` : "";
     return page(cases(caseDe(o, "cible", "Capital visé", "€", 1, MAX), caseDe(o, "capital", "Capital de départ", "€", 0, MAX), caseDe(o, "versement", "Versement par mois", "€", 0, MAX), caseDe(o, "annees", "Durée", "ans", 1, 60), caseDe(o, "taux", "Rendement par an, frais retirés", "%", -50, 50)),
       `${grand(`À verser par mois pour ${euros(v.cible)} dans ${pluriel(v.annees, "an")}`, somme0(Math.ceil(r.necessaire)))}<p>${v.capital >= v.cible ? "Tu as déjà cette somme." : deja && !v.versement ? `Ce que tu as déjà suffirait, si ça rapporte bien ${pct(v.taux, { d: 2 })} chaque année.` : v.versement === null ? "Écris ce que tu peux verser par mois : je te dis quand tu y serais." : r.necessaire <= v.versement ? `Avec ${euros(v.versement)} par mois, tu y serais ${quand}.` : `Avec ${euros(v.versement)} par mois, tu y serais ${quand}. Il te manque ${euros(r.necessaire - v.versement)} par mois pour tenir ta date.`}</p>${hypo(o, v)}
+      ${v.capital >= v.cible ? "" : carteBrutNet(T, { titre: `Si tu sortais tout dans ${pluriel(v.annees, "an")}`, brut: bout, impot: taxe, mois, plus: plusHaut })}
       ${courbe(v.versement === null ? [{ ...faut, serie: 1, aire: true }] : [{ nom: `Avec tes ${euros(v.versement)}`, serie: 1, aire: true, valeurs: pts(v.versement) }, { ...faut, serie: 2 }], { demi: true, x: ansOu, repere: { y: v.cible, nom: `Objectif ${euros(v.cible)}` } })}
       ${v.versement === null || v.capital >= v.cible ? "" : `${faits([[`Avec ${euros(v.versement)} par mois`, n === null ? "plus de 60 ans" : dureeDite(n)], ["Capital au bout", euros(r.aEcheance)], ["Rendement qu’il faudrait", t === null ? "plus de 100 % par an" : t === 0 ? "aucun, tes versements suffisent" : `${pct(t, { d: 2 })} par an`]])}${t === 0 ? "" : info("Ce taux est un calcul, pas un but. Plus un placement promet, plus tu risques de perdre.")}`}${v.versement === null || v.capital >= v.cible ? "" : suite(o)}`);
   },
   retrait() {
-    const o = "retrait", v = valeurs(o), r = retraits(v), L = r.ans.filter((p) => r.mois !== null || p.an <= 40);
+    const o = "retrait", v = valeurs(o), T = taxeur({ mien: sien(o), capital: v.capital }), r = retraits({ ...v, mise: T.mise, taxe: (y) => T.impot(y) }), L = r.ans.filter((p) => r.mois !== null || p.an <= 40);
     return page(cases(caseDe(o, "capital", "Capital disponible", "€", 1, MAX), caseDe(o, "retrait", "Retrait par mois", "€", 1, MAX), caseDe(o, "taux", "Rendement par an, frais retirés", "%", -50, 50), caseDe(o, "inflation", "Hausse des prix par an", "%", -10, 50)),
       `${grand("Ton capital tiendrait environ", `<b class="gros sim-duree">${r.mois === null ? "plus de 100 ans" : dureeDite(r.mois)}</b>`)}${S.tape.retrait?.capital === undefined && miennes(o).capital === undefined ? info(`Un exemple, avec ${euros(v.capital)}. Écris ton capital.`) : ""}${hypo(o, v, TOT)}
+      ${carteBrutNet(T, { titre: "Par mois, la première année", brut: r.an1.retire / r.an1.mois, impot: r.an1.impot / r.an1.mois, plus: r.mois === null ? "" : `En tout, tu retirerais ${euros(r.ans.at(-1).retire)}, soit environ <b>${euros(r.ans.at(-1).retire - r.ans.at(-1).impot)}</b> après impôt.` })}
       ${courbe([{ nom: "Capital", serie: 1, aire: true, valeurs: L.map((p) => ({ x: p.an, y: p.valeur })) }], { demi: true, x: (a) => (Number.isInteger(a) ? ansOu(a) : dureeDite(Math.round(a * 12))) })}
       ${faits([["Retrait la première année", euros(v.retrait * 12)], ["Par mois, l’année suivante", eur(Math.round(r.apres * 100))]])}`);
   },
@@ -146,13 +168,13 @@ const VUES = {
     const suite = !v.versement ? info("Écris combien tu veux verser : le calcul s’affiche ici.") : !R ? info("Donne au moins une part.") : !S.parts ? `<div class="carte constat">${ico("chart-pie", 22)}<div><b>${tapees ? "Ces parts sont bien les tiennes ?" : "À toi de choisir tes parts"}</b><p>${tapees ? "Dis-le-moi, et je fais le calcul." : "Pour l’instant, les cases montrent ta répartition d’aujourd’hui. Écris les parts que toi tu veux, puis dis-le-moi."}</p>${bouton("Ce sont mes parts", "sim-parts", { cl: "creux" })}</div></div>`
       : `${grand("Pour te rapprocher de tes parts", `<b class="tres-gros" data-n="${Math.round(v.versement * 100)}"></b>`)}<div class="sim-parts">${R.map((x) => `<div><p><span>${h(x.nom)}</span><b>${x.plus >= 0.005 ? eur(Math.round(x.plus * 100)) : "Rien"}</b></p>${barre(x.apres)}<small>Ta part : ${pct(x.voulue)}. Après ce versement : ${pct(x.apres)}.</small></div>`).join("")}</div>`;
     return page(cases(etape("1. Ton versement"), caseDe(o, "versement", "Versement à répartir", "€", 0, MAX), etape("2. Tes parts"), ...F.map((f) => caseDe(o, `p-${f.id}`, h(f.nom), "%", 0, 100)), Math.abs(T - 100) > 0.05 ? `<p class="aide sim-tout">${ico("info", 16)} <span>Tes parts font ${pct(T)} en tout. Je les ramène à 100 % pour le calcul.</span></p>` : ""),
-      `${suite}${info("Ces parts sont les tiennes. Mon Cap ne les propose pas et ne les juge pas : elle fait juste le calcul.")}`);
+      `${suite}${info("Ces parts sont les tiennes. Mon Cap ne les propose pas et ne les juge pas : elle fait juste le calcul.")}${info("Verser ne déclenche aucun impôt : le brut et le net sont pareils. L’impôt vient seulement quand tu vends.")}`);
   },
   bouclier() {
-    const o = "bouclier", v = valeurs(o), L = rendus(), p = v.mise > 0 ? (v.recu / v.mise) * 100 : 0, mien = L.length && !S.tape[o], a = L.find((x) => x.p.id === S.ligne) || L[0];
-    return page(`${L.length ? `<div class="sim-lignes"><p class="sim-nom">Tes placements déjà vendus en partie</p>${choix("sim-ligne", L.slice(0, 8).map((x) => [x.p.id, h(x.p.nom)]), mien ? a.p.id : null, "Mes placements")}</div>` : ""}${cases(caseDe(o, "mise", "Mise totale", "€", 0.01, MAX), caseDe(o, "recu", "Argent récupéré", "€", 0, MAX))}`,
+    const o = "bouclier", v = valeurs(o), L = rendus(), p = v.mise > 0 ? (v.recu / v.mise) * 100 : 0, mien = L.length && !S.tape[o], a = L.find((x) => x.p.id === S.ligne) || L[0], V = venteDe(mien ? a.p : null, v);
+    return page(`${L.length ? `<div class="sim-lignes"><p class="sim-nom">Tes placements déjà vendus en partie</p>${choix("sim-ligne", L.slice(0, 8).map((x) => [x.p.id, h(x.p.nom)]), mien ? a.p.id : null, "Mes placements")}</div>` : ""}${cases(caseDe(o, "mise", "Mise totale", "€", 0.01, MAX), caseDe(o, "recu", "Argent récupéré", "€", 0, MAX), mien ? "" : caseDe(o, "gain", "Dont ton gain", "€", 0, MAX))}`,
       `${grand(mien ? `Mise récupérée sur « ${h(a.p.nom)} »` : "Mise récupérée", `<b class="tres-gros">${pct(p)}</b>`)}${barre(p)}${mien || S.tape[o] ? "" : info("Un exemple. Écris ce que tu as mis, et ce que tes ventes t’ont rendu.")}
-      ${faits([["Reste à récupérer", eur(Math.round(Math.max(0, v.mise - v.recu) * 100))], v.recu > v.mise && ["Au-delà de la mise", eur(Math.round((v.recu - v.mise) * 100))]])}${info("Avant impôt. Ce que tu gardes peut encore baisser.")}`);
+      ${faits([["Reste à récupérer", eur(Math.round(Math.max(0, v.mise - v.recu) * 100))], v.recu > v.mise && ["Au-delà de la mise", eur(Math.round((v.recu - v.mise) * 100))]])}${V}${info("Ce que tu gardes peut encore baisser.")}`);
   },
   chaine: () => vueChaine(miennes("projection")),
   credit() {
@@ -166,7 +188,7 @@ const VUES = {
       `${grand("Mensualité, assurance comprise", `<b class="tres-gros" data-n="${Math.round(r.mensualite * 100)}"></b>`)}${sien ? "" : info(`Un exemple, avec ${euros(v.montant)} empruntés sur ${pluriel(v.annees, "an")}. Écris la somme qu’il te faut.`)}
     ${faits([["Intérêts", euros(r.interets)], ["Assurance", euros(r.assurance)], ["Remboursé au total", euros(r.total)]])}
     ${!sien ? "" : e ? `<div class="carte constat ${e.ton === "rouge" ? "conseil-rouge" : e.ton}">${ico(e.ton === "ok" ? "circle-check" : "triangle-alert", 22)}<div><b>${pct(e.total)} de tes revenus${deja ? ", avec tes crédits actuels" : ""}</b><p>${phrase}</p>${deja ? `<p>Ce crédit seul : ${pct(e.seul)}. Tes crédits actuels : ${eur(Math.round(deja * 100))} par mois.</p>` : ""}<p>${e.reste < 0 ? "Il ne te resterait rien pour vivre." : `Reste à vivre : <b>${euros(e.reste)}</b> par mois, avant toutes tes autres dépenses.`}</p></div></div>` : info("Écris tes revenus par mois pour voir ton taux d’effort.")}
-    ${empile([{ nom: "Capital emprunté", valeur: v.montant * 100, serie: 1 }, { nom: "Intérêts", valeur: r.interets * 100, serie: 2 }, { nom: "Assurance", valeur: r.assurance * 100, serie: 3 }])}<p class="mention">${ico("info", 16)}<span>Assurance calculée sur le capital emprunté. Hors frais de dossier et de garantie : demande toujours le TAEG.</span></p>`);
+    ${empile([{ nom: "Capital emprunté", valeur: v.montant * 100, serie: 1 }, { nom: "Intérêts", valeur: r.interets * 100, serie: 2 }, { nom: "Assurance", valeur: r.assurance * 100, serie: 3 }])}<p class="mention">${ico("info", 16)}<span>Assurance calculée sur le capital emprunté. Hors frais de dossier et de garantie : demande toujours le TAEG. Un emprunt n’est pas un revenu : pas d’impôt dessus.</span></p>`);
   },
 };
 // Une simulation devient le début d'un scénario : mêmes chiffres, mêmes dates. Un objectif se compte frais retirés, il n'en a donc pas d'autres.

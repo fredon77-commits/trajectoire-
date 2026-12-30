@@ -43,11 +43,11 @@ export function rendementVoulu({ cible, capital, versement, annees }) {
   let bas = 0, haut = 100; for (let i = 0; i < 60; i++) { const x = (bas + haut) / 2; if (a(x) < cible) bas = x; else haut = x; } return haut;
 }
 
-// Un retrait par mois qui suit les prix une fois par an. mois : quand il n'y a plus rien, null après cent ans.
-export function retraits({ capital, retrait, taux, inflation }) {
-  const g = 1 + tauxMensuel(taux), ans = [{ an: 0, valeur: capital, retire: 0 }]; let b = capital, w = retrait, retire = 0, mois = null;
-  for (let m = 1; m <= 1200; m++) { if (m > 1 && m % 12 === 1) w *= 1 + inflation / 100; b *= g; const t = Math.min(w, b); b -= t; retire += t; if (b <= 0.005) { b = 0; mois = m; } if (m % 12 === 0 || mois) ans.push({ an: m / 12, valeur: b, retire }); if (mois) break; }
-  return { mois, ans, apres: retrait * (1 + inflation / 100) };
+// Un retrait par mois qui suit les prix une fois par an. mois : quand il n'y a plus rien, null après cent ans. mise, taxe : comme dans revenu.js, pour l'impôt de chaque année.
+export function retraits({ capital, retrait, taux, inflation, mise = capital, taxe = () => 0 }) {
+  const g = 1 + tauxMensuel(taux), ans = [{ an: 0, valeur: capital, retire: 0, impot: 0 }]; let mis = mise, a = null, impot = 0, an1 = null; const solder = () => { const t = Math.max(0, taxe({ retrait: a.r, valeur: a.b, verse: a.mis, mois: a.m })); impot += t; an1 ??= { retire: a.r, mois: a.n, impot: t }; a = null; }; let b = capital, w = retrait, retire = 0, mois = null;
+  for (let m = 1; m <= 1200; m++) { if (m > 1 && m % 12 === 1) w *= 1 + inflation / 100; b *= g; a ??= { r: 0, n: 0, b, mis, m: m - 1 }; const t = Math.min(w, b); mis -= b > 0 ? (t * mis) / b : 0; b -= t; retire += t; a.r += t; a.n++; if (b <= 0.005) { b = 0; mois = m; } if (m % 12 === 0 || mois) { solder(); ans.push({ an: m / 12, valeur: b, retire, impot }); } if (mois) break; }
+  return { mois, ans, an1, apres: retrait * (1 + inflation / 100) };
 }
 
 // Un versement partagé pour se rapprocher des parts voulues par la personne, sans rien vendre. L : [{ valeur, part }], les parts sont ramenées à 100 %.

@@ -1,7 +1,8 @@
 // Des simulations à la suite : chaque étape part du capital et de la date où la précédente s'arrête. Montants en euros. Module pur.
 //
 // Un scénario : { id, nom, depart: { capital, taux, frais, inflation }, etapes: [{ id, t, ... }] }. Une valeur absente vaut null. Au départ, l'écran met les chiffres de la personne, ou un exemple. Dans une étape, le calcul attend qu'elle soit écrite.
-// derouler(depart, etapes, { moins, chute }) -> { R: [une étape déroulée], points: [{ m, valeur }], final, mois, verse, retire, frais, vide, arret }. m : le mois, compté depuis aujourd'hui.
+// taxe({ retrait, valeur, verse, mois }) -> l'impôt de ce qui sort (une année de revenu, ou une somme), en euros ; depart.mise : ce qui avait été payé pour le capital de départ. Chaque étape a alors son impot, et le tout aussi. mis : ce qui reste de l'argent versé.
+// derouler(depart, etapes, { moins, chute, taxe }) -> { R: [une étape déroulée], points: [{ m, valeur }], final, mois, verse, retire, frais, vide, arret }. m : le mois, compté depuis aujourd'hui.
 //   une étape déroulée : { id, t, debut, fin, avant, apres, verse, retire, vide, manque, loin, attend, jamais }. vide : le mois où il n'y a plus rien. loin : jamais atteint en 60 ans. attend : il manque un chiffre. jamais : l'étape ne commence pas.
 //   moins : des points de rendement en moins. chute : une baisse en %, juste après le premier retrait.
 // demanderChaine({ jour, direct }) -> le message pour son IA. lireChaine(texte) -> { depart, etapes, coupe } ou null.
@@ -32,24 +33,25 @@ export const MODELE = [{ t: "objectif", cible: 50000, versement: 300 }, { t: "re
 /** Les scénarios gardés. Une mémoire abîmée ne casse pas la page. */
 export const chainesDe = (E) => (Array.isArray(E.chaines) ? E.chaines : []).filter((c) => c && typeof c === "object" && c.id).slice(0, MAX.scenarios).map((c) => ({ id: String(c.id), nom: texte(c.nom), depart: Object.fromEntries(Object.entries(DEPART).map(([k, x]) => [k, dans(c.depart?.[k], x)])), etapes: (Array.isArray(c.etapes) ? c.etapes : []).map(etapePropre).filter((e) => e?.id).slice(0, MAX.etapes) }));
 
-export function derouler(depart, etapes, { moins = 0, chute = 0 } = {}) {
+export function derouler(depart, etapes, { moins = 0, chute = 0, taxe = null } = {}) {
   const r = tauxMensuel(depart.taux - moins), garde = (1 - depart.frais / 100) ** (1 / 12), prix = 1 + depart.inflation / 100, points = [{ m: 0, valeur: depart.capital }], R = [];
-  let b = depart.capital, m = 0, verse = 0, retire = 0, frais = 0, tombe = !chute, arret = false, vide = null;
-  const sortir = (x) => { const t = Math.min(x, b); b -= t; retire += t; if (b <= 0.005) b = 0; if (!tombe && t > 0) { tombe = true; b *= 1 - chute / 100; } return t; };
-  const mois = (plus = 0, prend = 0) => { b *= 1 + r; const f = b * (1 - garde); b -= f; frais += f; b += plus; verse += plus; if (prend) sortir(prend); m++; if (m % 12 === 0) points.push({ m, valeur: b }); };
+  let b = depart.capital, m = 0, verse = 0, retire = 0, frais = 0, tombe = !chute, arret = false, vide = null, mis = depart.mise ?? b, impot = 0, a = null;
+  const solder = () => { if (a) impot += Math.max(0, taxe({ retrait: a.r, valeur: a.b, verse: a.mis, mois: a.m })); a = null; };
+  const sortir = (x) => { const t = Math.min(x, b); if (taxe && t) { a ??= { r: 0, n: 0, b, mis, m }; a.r += t; a.n++; } mis -= b > 0 ? (t * mis) / b : 0; b -= t; retire += t; if (b <= 0.005) b = 0; if (!tombe && t > 0) { tombe = true; b *= 1 - chute / 100; } return t; };
+  const mois = (plus = 0, prend = 0) => { b *= 1 + r; const f = b * (1 - garde); b -= f; frais += f; b += plus; verse += plus; mis += plus; if (prend) { sortir(prend); if (a?.n === 12) solder(); } m++; if (m % 12 === 0) points.push({ m, valeur: b }); };
   for (const [i, e] of etapes.entries()) {
-    const x = { id: e.id, t: e.t, debut: m, avant: b, vide: null, manque: 0, loin: false, attend: !arret && !complete(e), jamais: arret }, v0 = verse, r0 = retire; R.push(x); if (x.attend) arret = true; if (arret) { Object.assign(x, { fin: m, apres: b, verse: 0, retire: 0 }); continue; }
+    const x = { id: e.id, t: e.t, debut: m, avant: b, vide: null, manque: 0, loin: false, attend: !arret && !complete(e), jamais: arret }, v0 = verse, r0 = retire, i0 = impot; R.push(x); if (x.attend) arret = true; if (arret) { Object.assign(x, { fin: m, apres: b, verse: 0, retire: 0 }); continue; }
     if (e.t === "objectif") { while (b < e.cible && m - x.debut < DUREE && m < TOUT) mois(e.versement); if (b < e.cible) x.loin = arret = true; }
-    else if (e.t === "ajouter") { b += e.somme; verse += e.somme; points.push({ m, valeur: b }); }
-    else if (e.t === "retirer") { x.manque = Math.max(0, e.somme - b); sortir(e.somme); if (!b) x.vide = m; points.push({ m, valeur: b }); }
+    else if (e.t === "ajouter") { b += e.somme; verse += e.somme; mis += e.somme; points.push({ m, valeur: b }); }
+    else if (e.t === "retirer") { x.manque = Math.max(0, e.somme - b); sortir(e.somme); solder(); if (!b) x.vide = m; points.push({ m, valeur: b }); }
     else {
       const sansFin = e.t === "revenu" && e.annees === null, n = sansFin ? DUREE : e.annees * 12; let w = e.retrait || 0;
       for (let k = 0; k < n && m < TOUT; k++) { if (k && k % 12 === 0) w *= prix; if (e.t !== "revenu") mois(e.versement || 0); else if (x.vide === null) { mois(e.suite || 0, w); if (!b) x.vide = m; } else mois(); if (sansFin && x.vide !== null) break; }
       if (sansFin && x.vide === null && i < etapes.length - 1) arret = true;
     }
-    if (m >= TOUT && i < etapes.length - 1) arret = true; if (vide === null) vide = x.vide; Object.assign(x, { fin: m, apres: b, verse: verse - v0, retire: retire - r0 });
+    solder(); if (m >= TOUT && i < etapes.length - 1) arret = true; if (vide === null) vide = x.vide; Object.assign(x, { fin: m, apres: b, verse: verse - v0, retire: retire - r0, impot: impot - i0 });
   }
-  if (points.at(-1).m !== m) points.push({ m, valeur: b }); return { R, points, final: b, mois: m, verse, retire, frais, vide, arret };
+  if (points.at(-1).m !== m) points.push({ m, valeur: b }); return { R, points, final: b, mois: m, verse, retire, frais, vide, arret, impot, mis };
 }
 /** Ce que vaudrait une somme dans m mois, en euros d'aujourd'hui. */
 export const reel = (x, m, inflation) => x / (1 + inflation / 100) ** (m / 12);
