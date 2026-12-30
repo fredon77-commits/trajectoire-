@@ -1,7 +1,7 @@
 // « Mes chiffres », côté calcul : des mois inventés, recomptés à la main.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { moisLus, surCent, memeJour, postesDuMois, histoirePoste, plusGros, habitudes, enUnAn, joursDevant, misDeCote, habituel, moisNormal, endroits, misParMois } from "../app/js/calculs/tendances.js";
+import { moisLus, surCent, memeJour, postesDuMois, histoirePoste, plusGros, habitudes, enUnAn, joursDevant, misDeCote, habituel, moisNormal, endroits, misParMois, chargesFixes, records } from "../app/js/calculs/tendances.js";
 
 const op = (id, montant, date, o = {}) => ({ id, montant, date, note: "", ...o }), poste = (id, nom, budget, ops = [], o = {}) => ({ id, nom, icone: "tag", budget, compte: "cc", ops, ...o });
 const mois = (cle, { salaire = 200000, loyer = 80000, postes = [], ...o } = {}) => ({ cle, comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: 100000 }], charges: [{ id: "c1", nom: "Loyer", montant: loyer, etat: "passe", compte: "cc" }], revenus: [{ id: "r1", nom: "Salaire", montant: salaire, etat: "passe", compte: "cc" }], depenses: postes, versements: [], virementsFaits: [], matelas: 0, etapes: {}, genere: 1, ...o });
@@ -85,4 +85,24 @@ test("là où on retourne : un même endroit, plusieurs écritures", () => {
 });
 test("mis de côté, mois par mois : ce qui est repris passe sous zéro, et rien avant deux mois", () => {
   const v = (m, x, r = 0) => ({ ...m, versements: x ? [{ montant: x, date: `${m.cle}-05` }] : [], revenus: [...m.revenus, ...(r ? [{ id: "r", nom: "Repris de mon livret", montant: r, etat: "passe", repris: true }] : [])] }), L = moisLus(E(v(OCT, 30000), v(NOV, 5000, 15000), v(DEC, 10000)), "2026-12-15"), C = misParMois(L, "2026-12-15"); assert.deepEqual(C.L.map((x) => x.v), [30000, -10000, 10000]); assert.equal(C.moyenne, 10000); assert.equal(C.depuis, 30000); assert.deepEqual(C.L.map((x) => x.part), [15, null, 5]); assert.equal(misParMois(moisLus(E(v(OCT, 30000), NOV), "2026-12-15"), "2026-12-15"), null);
+});
+
+test("mis de côté : un mois dont on ne sait rien n'est pas un mois à 0 €", () => {
+  const V = (cle, v, ops = 1) => mois(cle, { genere: `${cle}-01`, versements: v ? [{ id: `v${cle}`, montant: v }] : [], postes: ops ? [poste("d1", "Courses", 40000, [op(`o${cle}`, 1000, `${cle}-03`)])] : [] });
+  const C = misParMois(moisLus(E(V("2026-06", 30000), { ...V("2026-07", 0, 0), genere: null, apres: true }, V("2026-08", 10000), V("2026-09", 0), V("2026-10", 20000)), "2026-12-28"), "2026-12-28");
+  assert.deepEqual(C.L.map((x) => [x.cle, x.v]), [["2026-06", 30000], ["2026-08", 10000], ["2026-09", 0], ["2026-10", 20000]]); assert.equal(C.moyenne, 15000); assert.equal(C.depuis, 60000);
+});
+test("les charges fixes : au mois, à l'année, et sur 100 € qui entrent ; une taxe annuelle ne pèse que son douzième", () => {
+  const m = mois("2026-12", { salaire: 200000, loyer: 80000, postes: [poste("d1", "Courses", 40000, [op("a", 10000, "2026-12-03")])], genere: "2026-12-01" });
+  m.charges.push({ id: "t", nom: "Taxe", montant: 120000, jour: 15, tous: 12, du: "2026-12" }, { id: "u", nom: "Réparation", montant: 50000, jour: 9, unefois: true });
+  const x = moisLus(E(m), "2026-12-28").at(-1), C = chargesFixes(m, x);
+  assert.equal(C.mois, 90000); assert.equal(C.an, 1080000); assert.equal(C.part, 45); assert.deepEqual(C.L.map((c) => [c.nom, c.mois, c.an]), [["Loyer", 80000, 960000], ["Taxe", 10000, 120000]]);
+  assert.equal(chargesFixes({ ...m, genere: null }, x), null, "un mois pas encore rempli ne dit rien");
+});
+test("les records : trois mois finis au moins, jamais le mois en cours, et pas de « jours de suite » avec les dates d'une banque", () => {
+  const suite = (cle, v, J) => mois(cle, { genere: `${cle}-01`, postes: [poste("d1", "Courses", 40000, J.map((j, i) => op(`${cle}${i}`, v, `${cle}-${String(j).padStart(2, "0")}`)))] }), plein = [1, 4, 7, 9, 15, 18, 22, 25, 28];
+  const S = suite("2026-09", 1000, plein), O = suite("2026-10", 3000, plein), N = suite("2026-11", 2000, [2, 3, 5, 6, 8, 20, 21, 24, 27]), D = suite("2026-12", 90000, [1, 2]);
+  assert.equal(records(moisLus(E(O, N, D), "2026-12-28")), null);
+  const R = records(moisLus(E(S, O, N, D), "2026-12-28")); assert.equal(R.n, 3); assert.deepEqual([R.leger, R.charge], [{ cle: "2026-09", v: 9000 }, { cle: "2026-10", v: 27000 }]); assert.equal(R.gros.v, 3000); assert.deepEqual(R.calme, { n: 11, du: 9, au: 19, cle: "2026-11" });
+  const lu = (m) => ({ ...m, releves: [{ compte: "cc", du: `${m.cle}-01`, au: `${m.cle}-28` }] }); assert.equal(records(moisLus(E(lu(S), lu(O), lu(N)), "2026-12-28")).calme, null);
 });

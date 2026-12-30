@@ -8,11 +8,11 @@ import { somme } from "../calculs/budget.js";
 import { h, ico, eur, agir, faire, rendre, vibrer, ouvrir, feuille, pastille, pluriel, barre, mention, segments } from "../ui.js";
 import { sens } from "./graphes.js";
 import { carteRangement } from "./ranger-actif.js"; import { blocChiffres, lire, listeTriee, poserTri } from "./chiffres.js"; import { chiffres } from "../calculs/chiffres.js";
-import { G, V, lignes, periode, portefeuilles, cle, quand, gain, petit, pourquoiVide, periodesVues, barrePeriodes, pasEncore, gainsEn, ligneActif, ligneDette, vendue, prenom, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
+import { G, V, lignes, periode, portefeuilles, cle, quand, gain, petit, pourquoiVide, periodesVues, barrePeriodes, pasEncore, gainsAuChoix, ligneActif, ligneDette, vendue, prenom, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
 
 const S = { lecture: "compte", pf: {}, fam: null, vueFam: "ligne" };
 export const RICHE = 6, moisDe = (k) => new Date(`${k}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "long" }), de = (x) => (/^[aeiouyéh]/i.test(x) ? `d’${x}` : `de ${x}`), gros = (v) => eur(v, { rond: Math.abs(v) >= 1000000 });
-const bougeant = (p) => p.nature === "variable" && !p.inconnue; const parValeur = (a, b) => b.valeur - a.valeur, restent = (L) => L.filter((p) => !vendue(p)), enPlace = (p) => p.c.financier && p.groupe !== "disponible";
+const parValeur = (a, b) => b.valeur - a.valeur, restent = (L) => L.filter((p) => !vendue(p)), enPlace = (p) => p.c.financier && p.groupe !== "disponible";
 
 // Un compte du mois n'a pas de fiche : une petite feuille montre le même montant que la liste, et le met à jour.
 export const ligneCompte = (c) => `<button class="actif" data-k="cm-${h(c.id)}" data-a="compte-mois" data-v="${h(c.id)}">${pastille("wallet", G.disponible.serie, 40)}<span><b>${h(c.nom)}</b><small>${h([c.cle < auj().slice(0, 7) ? `ton solde ${de(moisDe(c.cle))}` : "de ton mois", prenom(c.personne)].filter(Boolean).join(", "))}</small></span><span class="a-v"><b>${gros(c.solde)}</b></span></button>`;
@@ -59,6 +59,12 @@ function familles(s, x, D) {
 const enDoute = (s) => new Set(s.doutes.map((y) => y.actif));
 // Le même tout que « Où est l’argent » : chaque bien et chaque compte, sans les crédits. Une part dite ici est la même que là-bas.
 const duTout = (s) => ({ v: somme(familles(s, regards(s, lignes("biens", "tous")).X[0], enDoute(s)), (f) => Math.max(0, f.v)), nom: "du patrimoine", dit: "tout ce que tu as, sans retirer tes crédits" });
+/** Ce que la devinette du jour a le droit de demander sur le patrimoine : les mêmes chiffres que cette page. null quand il n'y a presque rien. */
+export function pourDeviner() {
+  const s = avoir(), L = lignes("biens", "tous"); if (!restent(L).length) return null; const F = familles(s, regards(s, L).X[0], enDoute(s)).filter((f) => f.v > 0), J = auj(), des = `${+J.slice(0, 4) - 1}${J.slice(4)}`, places = restent(L).filter((p) => !["immobilier", "objets", "disponible"].includes(p.groupe) && !p.inconnue && p.valeur > 0).sort(parValeur);
+  if (F.length + places.length < 2) return null;
+  return { F: F.map((f) => ({ nom: f.nom, v: f.v })), total: somme(F, (f) => f.v), dette: s.dette, P: places.map((p) => ({ nom: p.nom, v: p.valeur })), M: places.filter((p) => p.nature === "variable").map((p) => ({ nom: p.nom, p: periode([p], "achat").p })).filter((m) => Number.isFinite(m.p)).sort((a, b) => b.p - a.p), recu: somme(L.flatMap((p) => p.ops.filter((o) => o.t === "revenu" && o.montant > 0 && o.d > des && o.d <= J)), (o) => o.montant) };
+}
 export function argent(s, x) {
   const F = familles(s, x, enDoute(s)), D = x.v === "tout" ? s.dettes : [], T = somme(F.filter((f) => f.v > 0), (f) => f.v), parts = partsTexte(F.map((f) => Math.max(0, f.v)), T); if (F.length + (D.length ? 1 : 0) < 2) return "";
   const rang = (g, i, nom, v, part) => `<button class="f-rang" data-k="f-${g}" data-a="pat-famille" data-v="${g}"><i class="${i}"></i><span>${nom}</span><b>${gros(v)}<small>${part}</small></b>${ico("chevron-right", 18)}</button>`;
@@ -77,7 +83,7 @@ function feuilleFamille() {
   // Comme sur un relevé : le total, son gain, l'essentiel en chiffres, puis les lignes dans l'ordre qu'on veut, chacune avec son portefeuille. Le reste des chiffres vient après.
   const parCompte = logees && S.vueFam === "compte", r = periode(f.P, "achat"), X = blocChiffres(f.P, { vaut, comptes: f.C, total: duTout(s) }), liees = f.C.map(ligneCompte).join("");
   return feuille(f.nom, `<div class="ac-total"><small>${pluriel(f.P.length + f.C.length, "ligne")}</small><b class="tres-gros" data-n="${f.v}"></b>${ditGain(r, f.P)}</div>${X.haut}${carteRangement(new Set(f.P.map((p) => p.id)))}
-  <div class="p-bloc" data-bloc="lignes">${logees ? segments("fam-lecture", LECTURES, parCompte ? "compte" : "ligne", { nom: "Façon de lire la liste" }) : ""}${f.P.some(bougeant) ? gainsEn() : ""}
+  <div class="p-bloc" data-bloc="lignes">${logees ? segments("fam-lecture", LECTURES, parCompte ? "compte" : "ligne", { nom: "Façon de lire la liste" }) : ""}${gainsAuChoix(f.P)}
   ${parCompte ? `<div class="f-comptes">${K.filter((y) => LOGE.includes(y.enveloppe)).map(compte).join("")}</div>${liees || seules.length ? `<div class="liste">${liees}${seules.map(ligne()).join("")}</div>` : ""}` : `${liees ? `<div class="liste">${liees}</div>` : ""}${f.P.length ? listeTriee(`f-${f.g}`, lire(f.P, { vaut }), { rang: (y, o) => ligne(o)(y.p), court: true, carte: false }) : ""}`}
   ${E.vus.rangement || !f.P.length ? "" : `<p class="aide">${ico("hand", 16)} <span>Reste appuyé sur une ligne pour la déplacer.</span></p>`}</div>${X.suite}`);
 }
@@ -101,7 +107,7 @@ function ranges(s, x, c) {
 /** Une seule liste, deux façons de la lire. Les lignes vendues restent en dessous. */
 export function tousMesBiens(s, x) {
   const tout = x.v === "tout", c = tout ? "achat" : cle(x.L), D = enDoute(s), Q = x.L.filter((p) => !D.has(p.id)), vendus = x.L.filter(vendue), deux = restent(Q).length > 2, un = deux && S.lecture === "ligne";
-  return `<div class="p-bloc" data-bloc="liste"><div class="titre-bloc"><h2>${tout ? "Tout ce que j’ai" : "Dedans"}</h2></div>${deux ? segments("pat-lecture", LECTURES, un ? "ligne" : "compte", { nom: "Façon de lire la liste" }) : ""}${Q.some(bougeant) ? gainsEn(`gains ${quand({ g: 0, complet: true }, c)}`) : ""}${un ? listeTriee("page", lire(restent(Q), { c }), { c, court: true }) : ranges(s, x, c)}
+  return `<div class="p-bloc" data-bloc="liste"><div class="titre-bloc"><h2>${tout ? "Tout ce que j’ai" : "Dedans"}</h2></div>${deux ? segments("pat-lecture", LECTURES, un ? "ligne" : "compte", { nom: "Façon de lire la liste" }) : ""}${gainsAuChoix(Q, `gains ${quand({ g: 0, complet: true }, c)}`)}${un ? listeTriee("page", lire(restent(Q), { c }), { c, court: true }) : ranges(s, x, c)}
   ${vendus.length ? `<details class="carte vendus" data-k="vendus"><summary><b>Déjà vendus</b><small>${pluriel(vendus.length, "ligne")}</small>${ico("chevron-down", 18)}</summary><div class="liste">${vendus.map((p) => ligneActif(p, c)).join("")}</div></details>` : ""}</div>`;
 }
 // Les placements en chiffres : une ligne dans le bandeau dit combien montent et combien baissent, et ouvre tout le détail.
@@ -114,7 +120,7 @@ export function enChiffres(R) {
 function feuilleChiffres() {
   const s = avoir(), R = regards(s, lignes("biens", "tous")), y = nomDe(R); if (!y) return feuille("En chiffres", `<p class="doux">Il n’y a plus rien à compter ici.</p>`);
   const { rang, vaut } = rangeur(s), r = periode(y.L, "achat"), L = tenus(y), X = blocChiffres(y.L, { vaut, total: duTout(s) });
-  return feuille(y.titre, `<div class="ac-total"><small>${pluriel(L.length, "ligne")}</small><b class="tres-gros" data-n="${y.total}"></b>${ditGain(r, y.L)}</div>${X.haut}<div class="p-bloc" data-bloc="lignes">${L.some(bougeant) ? gainsEn() : ""}${listeTriee("chiffres", lire(L, { vaut }), { rang: (z, o) => rang(z.p, o), court: true, carte: false })}</div>${X.suite}`);
+  return feuille(y.titre, `<div class="ac-total"><small>${pluriel(L.length, "ligne")}</small><b class="tres-gros" data-n="${y.total}"></b>${ditGain(r, y.L)}</div>${X.haut}<div class="p-bloc" data-bloc="lignes">${gainsAuChoix(L)}${listeTriee("chiffres", lire(L, { vaut }), { rang: (z, o) => rang(z.p, o), court: true, carte: false })}</div>${X.suite}`);
 }
 
 // --- la part de la mise déjà revenue par des ventes : une ligne en bas de page, et le détail derrière -------------

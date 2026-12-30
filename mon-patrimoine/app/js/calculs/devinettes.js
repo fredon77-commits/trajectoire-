@@ -13,15 +13,18 @@ const sommes = (v, mot) => { const pas = pasPour(v), F = [[0.45, 1.6], [0.6, 1.9
 const nombres = (n, mot, max = Infinity) => { const F = [[0.5, 1.6], [1.5, 2], [0.4, 0.7]][graine(mot) % 3]; const L = F.map((f) => Math.round(n * f)); return [n, ...L.map((x, i) => (x === n || x > max ? Math.max(0, n - 3 * (i + 1)) : x))]; };
 
 /** La leçon d'une minute qui va avec chaque question. */
-const LECON = { premier: "frugal", achats: "noter", sans: "deux-jours", semaine: "par-jour", charges: "charges", an: "abonnements", gros: "usage", tendance: "noter", endroit: "courses", mystere: "abonnements", nuit: "charges", passage: "courses", prochaine: "dates" };
+const LECON = { premier: "frugal", achats: "noter", sans: "deux-jours", semaine: "par-jour", charges: "charges", an: "abonnements", gros: "usage", tendance: "noter", endroit: "courses", mystere: "abonnements", nuit: "charges", passage: "courses", prochaine: "dates", part: "panier", lourd: "patrimoine", monte: "risque", recu: "interets", credit: "patrimoine" };
+// Ces questions parlent d'aujourd'hui, pas du dernier mois fini : elles reviennent au plus une fois par mois.
+const AUJOURDHUI = new Set(["prochaine", "part", "lourd", "monte", "recu", "credit"]);
 const LOYER = /\bloyer\b|\bcr[ée]dit (?:immo|maison|appart|logement|habitation)/i;
 /** o : { eur, pluriel, nomMois(cle), jours: ["lundi", …] } pour écrire les phrases. Les noms des postes passent par o.h.
- *  Facultatifs : o.charges, les charges du dernier mois fini [{ nom, montant }] ; o.abos, { parMois, parAn } ; o.avenir, les charges qui doivent encore partir ce mois-ci [{ nom, montant, jour }], dans l'ordre. */
+ *  Facultatifs : o.biens, au parcours Patrimoine (voir desBiens) ; o.charges, les charges du dernier mois fini [{ nom, montant }] ; o.abos, { parMois, parAn } ; o.avenir, les charges qui doivent encore partir ce mois-ci [{ nom, montant, jour }], dans l'ordre. */
 export function devinettes(L, jour, o) {
-  const x = [...L].reverse().find((y) => y.entier && !y.encours) || L.at(-1); if (!x || !x.entier || x.achats.length < 5) return [];
-  const { eur, pluriel, nomMois, jours, h } = o, mois = nomMois(x.cle), Q = [], P = postesDuMois(L, x), total = somme(P, (p) => p.v);
-  const poser = (id, q, L0, texte, dit) => { const C = [...new Set(L0.map(texte))]; if (C.length < 2) return; const R = melanger(C, jour + id); Q.push({ id, cle: `${id === "prochaine" ? jour.slice(0, 7) : x.cle}.${id}`, q, choix: R, bon: R.indexOf(C[0]), dit, lecon: LECON[id] }); };
-  // La première catégorie doit dépasser nettement le deuxième, sinon la question n'a pas une seule réponse.
+  const x = [...L].reverse().find((y) => y.entier && !y.encours) || L.at(-1), Q = [], { eur, pluriel, nomMois, jours, h } = o;
+  const poser = (id, q, L0, texte, dit) => { const C = [...new Set(L0.map(texte))]; if (C.length < 2) return; const R = melanger(C, jour + id); Q.push({ id, cle: `${AUJOURDHUI.has(id) ? jour.slice(0, 7) : x.cle}.${id}`, q, choix: R, bon: R.indexOf(C[0]), dit, lecon: LECON[id] }); };
+  if (o.biens) desBiens(o.biens, jour, o, poser); if (!x || !x.entier || x.achats.length < 5) return melanger(Q, jour);
+  const mois = nomMois(x.cle), P = postesDuMois(L, x), total = somme(P, (p) => p.v);
+  // La première catégorie doit dépasser nettement la deuxième, sinon la question n'a pas une seule réponse.
   if (P.length >= 3 && P[0].v >= P[1].v * 1.15) poser("premier", `Quelle catégorie t’a coûté le plus en ${mois} ?`, P.slice(0, 3), (p) => h(p.nom), `${h(P[0].nom)} : ${eur(P[0].v)}, soit ${Math.round((P[0].v / total) * 100)} € sur 100 € dépensés.`);
   const H = habitudes([x]);
   if (H) {
@@ -47,6 +50,16 @@ export function devinettes(L, jour, o) {
   if (A && A.parAn >= 6000) { const autres = [loyer && ["Ton loyer ou ton crédit, un mois", loyer.montant], C0 && [`« ${h(C0.nom)} », en ${mois}`, C0.v], ["Toutes tes charges fixes, un mois", x.charges]].filter((y) => y && y[1] > 0 && Math.abs(y[1] - A.parAn) > A.parAn * 0.2); if (autres.length >= 2) poser("mystere", `${eur(A.parAn, { rond: true })}. C’est quoi, chez toi ?`, ["Tes abonnements, sur un an", ...autres.slice(0, 2).map((y) => y[0])], (t) => t, `${eur(A.parMois)} par mois, douze fois. On les oublie parce qu’ils partent tout seuls.`); }
   const V = o.avenir || []; if (V.length >= 3 && V[0].jour < V[1].jour && new Set(V.slice(0, 3).map((y) => y.nom)).size === 3) poser("prochaine", "Quelle charge part la prochaine ?", V.slice(0, 3), (y) => h(y.nom), `« ${h(V[0].nom)} », ${eur(V[0].montant)}, le ${V[0].jour === 1 ? "1er" : V[0].jour}.`);
   return melanger(Q, jour);
+}
+/** Les questions sur ce que la personne possède. B : { F: [{ nom, v }] ses familles, de la plus grosse à la plus petite, total, dette, P: [{ nom, v }] ses placements, M: [{ nom, p }] leur gain en % depuis l'achat, recu: ce qui a été versé en 12 mois }.
+ *  Elles constatent, elles ne disent jamais s'il faut acheter, vendre ou changer quelque chose. */
+function desBiens(B, jour, { eur, h }, poser) {
+  const rond = (v) => eur(v, { rond: true }), net = (A, k) => A.length >= 3 && A[0][k] >= A[1][k] * 1.15, f = B.F.length > 1 ? B.F[graine(jour) % Math.min(3, B.F.length)] : null, part = f && Math.round((f.v / B.total) * 100);
+  if (f && part >= 8 && part <= 92) poser("part", `Sur 100 € que tu possèdes, combien sont dans « ${h(f.nom)} » ?`, [part, ...[-22, 19].map((d) => Math.min(97, Math.max(2, part + d)))], (n) => `${n} €`, `${part} € : ${rond(f.v)}, sur ${rond(B.total)} en tout.`);
+  if (net(B.P, "v") && new Set(B.P.slice(0, 3).map((p) => p.nom)).size === 3) poser("lourd", "Ton plus gros placement, c’est lequel ?", B.P.slice(0, 3), (p) => h(p.nom), `« ${h(B.P[0].nom)} », ${rond(B.P[0].v)} aujourd’hui.`);
+  if (B.M.length >= 3 && B.M[0].p >= 1 && B.M[0].p - B.M[1].p >= 1 && new Set([0, 1, B.M.length - 1].map((i) => B.M[i].nom)).size === 3) poser("monte", "Quelle ligne a le plus monté depuis que tu l’as ?", [B.M[0], B.M[1], B.M.at(-1)], (m) => h(m.nom), `« ${h(B.M[0].nom)} », +${String(Math.round(B.M[0].p * 10) / 10).replace(".", ",")} %. C’est le passé : ça ne dit rien de demain.`);
+  if (B.recu >= 2000) poser("recu", "Depuis un an, ton argent t’a versé combien ?", sommes(B.recu, `${jour}recu`), rond, `${rond(B.recu)} notés sur 12 mois : loyers, dividendes, intérêts.`);
+  if (B.dette > 0 && B.total > B.dette) { const reste = Math.round(((B.total - B.dette) / B.total) * 100); if (reste >= 5 && reste <= 95) poser("credit", "Sur 100 € de biens, combien sont vraiment à toi, une fois tes crédits retirés ?", [reste, ...[-20, 18].map((d) => Math.min(98, Math.max(2, reste + d)))], (n) => `${n} €`, `${reste} € : ${rond(B.total)} de biens, moins ${rond(B.dette)} de crédits. Chaque mensualité fait monter ce chiffre.`); }
 }
 /** La question du jour : la première qui n'a pas encore eu de réponse, ou null. vues : { cle: 1 si c'était juste, 0 sinon }. */
 export const duJour = (L, jour, o, vues = {}) => devinettes(L, jour, o).find((q) => !(q.cle in vues)) || null;

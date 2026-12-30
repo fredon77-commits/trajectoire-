@@ -510,7 +510,7 @@ function moisFeuille() {
   return feuille("Mes mois", `<div class="m-an">${pas(-1)}<b>${A.an}</b>${pas(1)}</div><div class="m-douze" data-k="${A.an}">${Array.from({ length: 12 }, (_, k) => caseDe(k)).join("")}</div>${finisVus() ? `<p class="aide">${ico("info", 16)} <span>Le montant : ce qu’il te restait à la fin du mois. Pour un mois pas fini, ce qui est prévu.</span></p>` : ""}${finisVus() > 1 ? bouton("Comparer mes mois", "aller", { cl: "creux", icone: "chart-column", d: { v: "mes-chiffres" } }) : ""}${revoirAnnee()}${supprimer(M())}`);
 }
 function preparerFeuille(cle) {
-  const p = E.mois[moisModele(Object.keys(E.mois), cle)], nom = moisNom(cle), L = [["charges", "charge"], ["depenses", "poste"], ["revenus", "revenu"]].filter(([l]) => p[l].length).map(([l, s]) => pluriel(p[l].length, s));
+  const p = E.mois[moisModele(Object.keys(E.mois), cle)], nom = moisNom(cle), L = [["charges", "charge"], ["depenses", "catégorie"], ["revenus", "revenu"]].filter(([l]) => p[l].length).map(([l, s]) => pluriel(p[l].length, s));
   return feuille(`Préparer ${moisNom(cle, { annee: true })}`, `<p class="doux">Je reprends tes lignes ${deMois(p.cle)}${L.length ? ` : ${L.join(", ")}` : ""}. Tu revois les montants et tu mets tes soldes.</p>${cle < moisReel() ? `<p class="aide">${ico("info", 16)} Ce mois est déjà passé : tu le remplis comme tu t’en souviens.</p>` : ""}`, { pied: `${bouton(`Préparer ${nom}`, "nouveau-mois", { icone: "calendar-plus", d: { v: cle } })}${viseIA(cle) ? bouton("Le remplir avec mon IA", "baguette", { cl: "creux", icone: "wand-sparkles", d: { o: "ia", m: cle } }) : ""}` });
 }
 // Pépite peut proposer ces gestes avant même le choix du parcours : on y ramène d'abord.

@@ -18,7 +18,7 @@ import { carteRapporte, carteDividendes } from "./rapporte.js";
 import { carteImport } from "./importer.js";
 import { carteVite } from "./vite.js";
 import { carteRangement, resteARanger } from "./ranger-actif.js";
-import { G, PERIODES, prixDe, lignes, portefeuilles, choisie, enLettres, quandPeriode, barrePeriodes, pasEncore, gainsEn, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
+import { G, PERIODES, prixDe, lignes, portefeuilles, choisie, enLettres, quandPeriode, barrePeriodes, pasEncore, gainsAuChoix, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
 import { RICHE, moisDe, de, gros, ligneCompte, doute, dejaCompte, rangeur, regards, filtre, gainPlaces, enChiffres, teteRegard, argent, tousMesBiens, recupere } from "./patrimoine-vues.js";
 import { ouvrirNeuf, enorme, avecDoute, probable } from "./actif.js"; import { portesTotal } from "./total.js"; import { livretsVus } from "../calculs/total.js";
 
@@ -73,7 +73,7 @@ function liste(s, B, titre = "Tout ce que j’ai") {
   const dettes = [...s.dettes].sort((a, b) => b.valeur - a.valeur), deja = E.actifs.filter((a) => s.deja.includes(a.id));
   if (dettes.length || deja.length) famille("dettes", "Crédits et dettes", -s.dette, court("dettes", dettes.map(ligneDette)) + deja.map(dejaCompte).join(""));
   if (finis.length) corps.push(`<details class="r-famille vendus" data-k="vendus"><summary><b>Déjà vendus</b><small>${pluriel(finis.length, "ligne")}</small>${ico("chevron-down", 18)}</summary><div>${finis.map((p) => rang(p)).join("")}</div></details>`);
-  return `<div class="titre-bloc"><h2>${titre}</h2></div>${L.some((p) => p.nature === "variable" && !p.inconnue) ? gainsEn() : ""}<div class="carte liste familles-l">${corps.join("")}</div>`;
+  return `<div class="titre-bloc"><h2>${titre}</h2></div>${gainsAuChoix(L)}<div class="carte liste familles-l">${corps.join("")}</div>`;
 }
 
 export function patrimoine() {

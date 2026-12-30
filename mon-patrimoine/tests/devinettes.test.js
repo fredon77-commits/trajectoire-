@@ -42,3 +42,10 @@ test("trop peu de lignes, ou un mois commencé en route : aucune question", () =
 test("un relevé date le week-end au lundi : aucune question sur le jour de la semaine", () => {
   const R = structuredClone(E); for (const m of Object.values(R.mois)) m.releves = { cc: {} }; const X = moisLus(R, "2026-12-15"); for (let j = 1; j <= 31; j++) assert.ok(!devinettes(X, `2026-12-${String(j).padStart(2, "0")}`, o).some((q) => q.id === "semaine"));
 });
+test("les devinettes du patrimoine : la vraie part, le vrai gain, une fois par mois, sans jamais dire quoi faire", () => {
+  const biens = { F: [{ nom: "Bourse", v: 600000 }, { nom: "Argent disponible", v: 300000 }, { nom: "Crypto", v: 100000 }], total: 1000000, dette: 250000, P: [{ nom: "Fonds Alpha", v: 400000 }, { nom: "Fonds Beta", v: 150000 }, { nom: "Action Exemple", v: 50000 }], M: [{ nom: "Action Exemple", p: 22.46 }, { nom: "Fonds Alpha", p: 8 }, { nom: "Fonds Beta", p: -3 }], recu: 12000 };
+  const T = {}; for (let j = 1; j <= 31; j++) for (const q of devinettes([], `2026-12-${String(j).padStart(2, "0")}`, { ...o, biens })) { T[q.id] = q; assert.match(q.cle, /^2026-12\.[a-z]+$/); assert.ok(LECON[q.lecon], q.id); assert.equal(new Set(q.choix).size, q.choix.length); assert.doesNotMatch(`${q.q} ${q.dit}`, /tu devrais|ach[eè]te|vends|garanti|undefined|NaN/i); if (q.id === "part") { const f = biens.F.find((y) => q.q.includes(y.nom)); assert.equal(q.choix[q.bon], `${f.v / 10000} €`); } }
+  assert.deepEqual(Object.keys(T).sort(), ["credit", "lourd", "monte", "part", "recu"]); assert.equal(T.credit.choix[T.credit.bon], "75 €"); assert.equal(T.lourd.choix[T.lourd.bon], "Fonds Alpha"); assert.equal(T.monte.choix[T.monte.bon], "Action Exemple"); assert.match(T.monte.dit, /\+22,5 %/); assert.match(T.recu.dit, /^120 € notés/);
+  assert.deepEqual(devinettes([], "2026-12-15", o), [], "sans patrimoine ni mois, rien");
+  const peu = devinettes([], "2026-12-15", { ...o, biens: { F: [{ nom: "Bourse", v: 1000 }], total: 1000, dette: 0, P: [{ nom: "Fonds Alpha", v: 1000 }], M: [], recu: 0 } }); assert.deepEqual(peu, [], "un seul bien ne se devine pas");
+});

@@ -15,11 +15,17 @@ async function mois3(parcours) {
 test("la page parle avec trois mois, dans les trois niveaux, sans chiffre cassé", async () => {
   for (const p of ["budget", "epargne", "patrimoine"]) {
     await mois3(p); const v = mesChiffres(), t = net(v); assert.doesNotMatch(v, /undefined|NaN|null|Infinity|<b>Loisirs<\/b>/, p);
-    for (const mot of ["Sur 100 € qui entrent", "Où va ton argent", "Mois après mois", "Tes habitudes", "Tes plus gros achats", "En un an, à ce rythme", "Un mois normal chez toi"]) assert.ok(t.includes(mot), `${p} : ${mot}`);
+    for (const mot of ["Sur 100 € qui entrent", "Où va ton argent", "Mois après mois", "Tes habitudes", "Tes plus gros achats", "En un an, à ce rythme", "Un mois normal chez toi", "Tes records", "Le mois le plus chargé"]) assert.ok(t.includes(mot), `${p} : ${mot}`);
     const n = [...v.matchAll(/<i class="(charges|depenses|cote|reste)" style="--i/g)].length; assert.equal(n, 100, "cent pièces, ni plus ni moins");
     if (p === "budget") assert.doesNotMatch(t, /[ée]pargne|placement|livret|\bbourse|matelas|mis de côté|invest/i); else { assert.match(t, /Mis de côté/); assert.match(t, /Mis de côté, mois par mois/); }
   }
   fin();
+});
+test("les charges fixes d'une année, les mois qui manquent dits, et la porte qui donne déjà un chiffre", async () => {
+  await mois3("budget"); assert.doesNotMatch(net(mesChiffres()), /Tes charges fixes|pointillé/, "une seule charge ne fait pas une section");
+  maj((e) => { for (const m of Object.values(e.mois)) m.charges.push({ id: "c2", nom: "Électricité", montant: 10000, etat: "passe", compte: m.comptes[0].id }); }); let t = net(mesChiffres());
+  assert.match(t, /Tes charges fixes 800 € par mois 9 600 € en un an, soit 40 € sur 100 € qui entrent/); assert.match(t, /Loyer 8 400 € Électricité 1 200 €/); assert.match(net(porteChiffres()), /Mes chiffres (Au 28, \d+ € de (plus|moins) qu’en novembre|Où va ton argent)/);
+  maj((e) => { delete e.mois["2026-10"]; }); t = mesChiffres(); assert.match(net(t), /Le trait en pointillé/); assert.equal((t.match(/class="[^"]*saut/g) || []).length, 1); fin();
 });
 test("toucher un mois le montre, et ses chiffres sont ceux des dépenses notées", async () => {
   await mois3("epargne"); faire("mc-mois", { v: "2026-11" }); const t = net(mesChiffres()), total = E().mois["2026-11"].depenses.flatMap((d) => d.ops).reduce((s, o) => s + o.montant, 0);

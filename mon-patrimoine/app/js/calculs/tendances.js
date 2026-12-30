@@ -108,6 +108,17 @@ export function moisNormal(L, { min = 3, max = 6 } = {}) {
   const moy = (f) => Math.round(somme(T, f) / T.length), entre = moy((x) => x.entre), charges = T.at(-1).fixes + moy((x) => x.seules), depenses = moy(sorti), R = T.map((x) => x.entre);
   return { n: T.length, entre, charges, depenses, manque: moy((x) => x.manque), reste: entre - charges - depenses, bas: Math.min(...R), haut: Math.max(...R) };
 }
+/** Les charges fixes d'un mois, chacune ramenée au mois et à l'an, de la plus grosse à la plus petite : { L: [{ id, nom, icone, mois, an, tous }], mois, an, part }. part : combien sur 100 € qui entrent, null sans revenu sûr. Le total est celui du mois lu. */
+export function chargesFixes(m, x) {
+  if (!m?.genere || !x?.fixes) return null; const fini = !x.encours, L = [...(m.charges || []).filter((c) => !c.unefois && compteIci(m, c, fini)), ...dormeurs(m, "charges")].filter((c) => c.montant > 0).map((c) => ({ id: c.id, nom: c.nom, icone: c.icone, mois: parMois(c), an: Math.round((c.montant * 12) / (c.tous || 1)), tous: c.tous || 0 })).sort((a, b) => b.an - a.an);
+  return L.length < 2 ? null : { L, mois: x.fixes, an: somme(L, (c) => c.an), part: x.complet && x.entre > 0 ? Math.round((x.fixes / x.entre) * 100) : null };
+}
+/** Les records, sur les mois finis qui se comparent : { n, leger, charge, gros, calme }. Rien avant 3 mois. calme : le plus long moment sans rien noter, dans un mois bien suivi, seulement quand c'est la personne qui note, car une banque date ses achats du week-end au lundi. */
+export function records(L) {
+  const F = finis(L); if (F.length < 3) return null; const T = [...F].sort((a, b) => a.depenses - b.depenses), A = F.flatMap((x) => x.achats).sort((a, b) => b.v - a.v); let calme = null;
+  for (const x of F.filter((y) => !y.lu)) { const J = [...new Set(x.achats.filter((a) => a.jour).map((a) => a.jour))].sort((a, b) => a - b); if (J.length < 8) continue; for (let i = 1; i < J.length; i++) { const n = J[i] - J[i - 1] - 1; if (n > (calme?.n ?? 1)) calme = { n, du: J[i - 1] + 1, au: J[i] - 1, cle: x.cle }; } }
+  return { n: F.length, leger: { cle: T[0].cle, v: T[0].depenses }, charge: { cle: T.at(-1).cle, v: T.at(-1).depenses }, gros: A[0] || null, calme };
+}
 /** Combien de jours de vie courante tiennent dans une somme, comptés sur un mois normal : une taxe payée une fois par an ne pèse que son douzième. Avant 3 mois finis, sur le dernier connu. null quand on ne sait pas. */
 export function joursDevant(L, somme0) {
   const F = finis(L), x = F.at(-1) || [...L].reverse().find((y) => y.entier); if (!x || !(somme0 > 0)) return null; const T = F.slice(-6), moy = (f) => somme(T, f) / T.length;
@@ -134,6 +145,7 @@ export function endroits(L, combien = 3) {
 
 /** Ce qui a été mis de côté, mois par mois : { L: [{ cle, encours, v, part }], moyenne (mois finis), depuis (depuis janvier) }. Vide tant que deux mois n'ont rien dit. part : sur 100 € entrés, quand les rentrées sont sûres. */
 export function misParMois(L, jour, n = 12) {
-  const T = L.slice(-n); if (T.filter((x) => x.cote).length < 2) return null; const D = T.slice(T.findIndex((x) => x.cote)), F = D.filter((x) => !x.encours);
-  return { L: D.map((x) => ({ cle: x.cle, encours: x.encours, v: x.cote, part: x.complet && x.entre > 0 && x.cote > 0 ? Math.round((x.cote / x.entre) * 100) : null })), moyenne: F.length ? Math.round(somme(F, (x) => x.cote) / F.length) : null, depuis: somme(L.filter((x) => x.cle.startsWith(jour.slice(0, 4))), (x) => x.cote) };
+  // Un mois dont on ne sait rien, ni dépense ni versement, n'est pas un mois à 0 € : il ne compte pas.
+  const T = L.filter((x) => x.achats.length || x.cote).slice(-n); if (T.filter((x) => x.cote).length < 2) return null; const D = T.slice(T.findIndex((x) => x.cote)), F = D.filter((x) => !x.encours), S = F.filter((x) => x.complet && x.entre > 0);
+  return { L: D.map((x) => ({ cle: x.cle, encours: x.encours, v: x.cote, part: x.complet && x.entre > 0 && x.cote > 0 ? Math.round((x.cote / x.entre) * 100) : null })), moyenne: F.length ? Math.round(somme(F, (x) => x.cote) / F.length) : null, sur100: S.length > 1 && somme(S, (x) => x.cote) > 0 ? Math.round((somme(S, (x) => x.cote) / somme(S, (x) => x.entre)) * 100) : null, depuis: somme(L.filter((x) => x.cle.startsWith(jour.slice(0, 4))), (x) => x.cote) };
 }

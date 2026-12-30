@@ -3,7 +3,7 @@ import { mesurer, enMode, quantite, classeDe, corrigerHisto } from "../calculs/p
 import { ajouterOp, modifierOp, retirerOp, chiffrerOp, fraisOp, valoriser, changerValeur, corrigerValeur, verserOuGagner, dater, opsDe, etatDe, aParts, enveloppeDe, clePortefeuille, suivreContrat } from "../calculs/mouvements.js";
 import { plafondDe } from "../calculs/plafonds.js";
 import { serieCours } from "../calculs/performance.js";
-import { nonCote } from "../calculs/rapprocher.js";
+import { nonCote, ressemble } from "../calculs/rapprocher.js";
 import { finCredit, finDite, gainsVentes, tauxDe, resteProbable } from "../calculs/fiche.js";
 import { aPeuPres, moisCompte } from "../calculs/credits.js";
 import { somme } from "../calculs/budget.js";
@@ -177,7 +177,9 @@ const GLOBAL = { pea: "pea", "pea-pme": "pea", cto: "cto", "assurance-vie": "ass
 export function doublons(n, L = E.actifs) {
   const moi = E.personnes[0]?.id, ici = L.filter((a) => a.id !== n.id && (a.qui || moi) === (n.qui || moi) && (!plat(a.plateforme) || !plat(n.plateforme) || plat(a.plateforme) === plat(n.plateforme)) && (mesurer(a).valeur > 0)), c = classeDe(n), g = GLOBAL[c.id];
   const memes = ici.filter((a) => a.classe === n.classe && (["bitcoin", "ethereum"].includes(c.id) || (a.ref && n.ref && a.ref.code === n.ref.code) || (plat(a.nom) === plat(n.nom) && !!plat(n.nom))));
-  if (memes.length) return [`Tu as déjà « ${memes[0].nom} », ${eur(mesurer(memes[0]).valeur)}. Est-ce le même argent, ou une ligne en plus ?`];
+  // Un nom écrit autrement, ou exactement le même nombre de parts au même endroit : sans doute la même ligne.
+  const env = (a) => enveloppeDe(a) || "", voisines = memes.length || classeDe(n).dette ? [] : ici.filter((a) => !GLOBAL[a.classe] && !g && env(a) === env(n) && aParts(a) === aParts(n) && (a.classe === n.classe || classeDe(a).groupe === c.groupe) && !(a.ref && n.ref) && ((plat(n.nom) !== plat(c.nom) && ressemble(a.nom, n.nom)) || (aParts(n) && n.quantite % 1 !== 0 && Math.abs(a.quantite - n.quantite) <= n.quantite * 1e-6))), x = memes[0] || voisines[0];
+  if (x) return [`Tu as déjà « ${x.nom} », ${eur(mesurer(x).valeur)}${x.lien ? ", et cette ligne se met à jour toute seule" : ""}. Est-ce le même argent, ou une ligne en plus ?`];
   const double = g ? ici.find((a) => !GLOBAL[a.classe] && a.enveloppe === g) : ici.find((a) => GLOBAL[a.classe] && GLOBAL[a.classe] === n.enveloppe); if (!double) return [];
   return [g ? `Tu as déjà des lignes dans ce contrat, comme « ${double.nom} ». Leur argent est-il déjà dans ce montant global ?` : `Tu as déjà « ${double.nom} » en montant global, ${eur(mesurer(double).valeur)}. Cette ligne est-elle déjà comptée dedans ?`];
 }

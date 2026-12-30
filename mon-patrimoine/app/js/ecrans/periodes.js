@@ -53,6 +53,9 @@ const GAINS = [["eur", "€"], ["pct", "%"], ["tout", "€ et %"]], enQuoi = () 
 const enGain = (r, m = enQuoi()) => { const e = eur(r.g, { signe: true, rond: Math.abs(r.g) >= 1000000 }), p = r.p === null ? "" : pc(r.p), un = (t, cl = "") => `<small class="${sens(r.g)}${cl}">${t}</small>`; return !p ? un(e) : E.reglages.discret || m === "pct" ? un(p) : m === "tout" ? un(`<span>${e}</span> <span>(${p})</span>`, " g-2") : un(e); };
 export const gainsEn = (dit = "gains depuis l’achat") => `<div class="g-en" data-k="g-en"><span>${dit}</span>${segments("gains-en", GAINS, enQuoi(), { nom: "Montrer les gains en euros, en pourcentage ou les deux" })}</div>`;
 
+/** Le même choix, au-dessus d'une liste : seulement s'il y a au moins deux gains à comparer. */
+export const gainsAuChoix = (L, dit) => (L.filter((p) => p.nature === "variable" && !p.inconnue).length > 1 ? gainsEn(dit) : "");
+
 // Les périodes sont toujours toutes là, dès qu'il y a une courbe. Le bouton allumé est celui que la personne a touché.
 export const barrePeriodes = (c, vues, noms = {}) => { const v0 = voulue(), sur = vues.length && v0 && !vues.includes(v0) ? v0 : c, court = !grand(); return !vues.length ? "" : `<div class="periodes" role="radiogroup" aria-label="Période">${PERIODES.map(([v, t, , bref]) => `<button type="button" role="radio" aria-checked="${v === sur}" data-a="pat-periode" data-v="${v}"${court ? ` aria-label="${noms[v] || t}"` : ""}>${court ? (noms[v] ? "Début" : bref) : noms[v] || t}</button>`).join("")}</div>`; };
 // Une période que l'histoire connue ne couvre pas encore : on le dit, et la courbe montre ce qui est connu. Rien n'est inventé.
