@@ -4,6 +4,7 @@ import { h, ico, agir, bouton, aller, rendre, pluie, vibrer, nav, texte, pastill
 import { pepite, meteoDessin } from "../pepite.js";
 import { DEPENSES_DEPART } from "../contenu/classes.js";
 import { CONFIG } from "../config.js";
+import { vente } from "../services/achats.js";
 
 // Visite guidée obligatoire : on apprend en touchant, pas en lisant.
 const V = { n: 0, essais: {}, poses: {}, dit: 0, genere: false }, DIT = [["Loyer", "house", 60000], ["Internet", "wifi", 2500], ["Téléphone", "smartphone", 1500]];
@@ -48,7 +49,7 @@ export function intro() {
 }
 
 export const PARCOURS = [
-  { id: "budget", niveau: "Facile", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Un reste de fin de mois clair", "Une leçon d’une minute par jour, avec Pépite"], prix: "Gratuit", teinte: 1 },
+  { id: "budget", niveau: "Facile", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Un reste de fin de mois clair", "Une leçon d’une minute par jour, avec Pépite", "Des badges à collectionner"], prix: "Gratuit", teinte: 1 },
   { id: "epargne", niveau: "Moyen", nom: "Budget et épargne", icone: "piggy-bank", phrase: "Je veux aussi savoir combien je peux mettre de côté.", points: ["Tout « Mon budget »", "Un matelas de fin de mois à toi", "L’épargne possible, et un guide des placements"], prix: "Gratuit", teinte: 3 },
   { id: "patrimoine", niveau: "Avancé", nom: "Tout mon patrimoine", icone: "gem", phrase: "Je veux suivre tout ce que je possède.", points: ["Tout « Budget et épargne »", "Onglets Patrimoine et Simuler", "Ton plan de versements et ta check-list du mois", "Import de tes relevés"], prix: "Abonnement", abo: true, teinte: 4 },
 ];
@@ -56,7 +57,7 @@ export const PARCOURS = [
 export function choix() {
   const c = nav.p.choisi ?? E.parcours;
   return `<section class="choix"><div class="i-points">${[...pages, 0].map(() => `<i class="on"></i>`).join("")}</div><h1>${E.prenom ? `${h(E.prenom)}, tu` : "Tu"} veux faire quoi ?</h1><p class="doux">Tu pourras changer quand tu veux, sans rien perdre.</p>
-  <div class="cartes-choix">${PARCOURS.map((p) => `<button class="carte-choix t${p.teinte} ${c === p.id ? "on" : ""}" data-a="choisir" data-v="${p.id}" aria-pressed="${c === p.id}">${pastille(p.icone, p.teinte, 52)}<span class="cc-t"><small class="cc-niv">Niveau ${p.niveau.toLowerCase()}</small><b>${p.nom}</b><span>${p.phrase}</span><ul>${p.points.map((x) => `<li>${ico("check", 16)}${x}</li>`).join("")}</ul></span><em class="prix ${p.abo ? "abo" : ""}">${p.abo ? `${prixMensuel()} par mois` : p.prix}</em></button>`).join("")}</div>
+  <div class="cartes-choix">${PARCOURS.map((p) => `<button class="carte-choix t${p.teinte} ${c === p.id ? "on" : ""}" data-a="choisir" data-v="${p.id}" aria-pressed="${c === p.id}">${pastille(p.icone, p.teinte, 52)}<span class="cc-t"><small class="cc-niv">Niveau ${p.niveau.toLowerCase()}</small><b>${p.nom}</b><span>${p.phrase}</span><ul>${[...p.points, ...(p.id === "epargne" ? [vente() ? "Des niveaux, et un coffre avec 2 mois du parcours complet" : "Des niveaux à franchir, si tu veux"] : [])].map((x) => `<li>${ico("check", 16)}${x}</li>`).join("")}</ul></span><em class="prix ${p.abo ? "abo" : ""}">${p.abo ? `${prixMensuel()} par mois` : p.prix}</em></button>`).join("")}</div>
   <div class="collant">${bouton(c ? (c === "patrimoine" ? "Découvrir le parcours complet" : "Commencer") : "Choisis un parcours", "valider-choix", { off: !c })}</div></section>`;
 }
 

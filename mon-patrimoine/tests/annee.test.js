@@ -1,0 +1,45 @@
+// « Ton année à bord » : ce qui se raconte, ce qui se tait, et quand ça se montre. Tous les chiffres sont inventés.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { monde, E } from "./pepite-aide.js";
+globalThis.scrollY ??= 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
+const { saison, raconter } = await import("../app/js/calculs/annee.js"), Etat = await import("../app/js/etat.js"), U = await import("../app/js/ui.js"), A = await import("../app/js/ecrans/annee.js"), { mois } = await import("../app/js/ecrans/mois.js");
+const nu = (t) => t.replace(/<[^>]+>/g, " ").replace(/[\s\u00a0\u202f]+/g, " "), cle = (i) => `2026-${String(i).padStart(2, "0")}`, INTERDITS = /épargne|placement|livret|\bbourse|\bPEA\b|assurance.vie|\bETF\b|invest|crypto|\bLEP\b|SCPI|matelas|patrimoine/i;
+/** n mois finis avant décembre : 2 000 € entrent, 800 € de loyer, des courses qui changent, 100 € mis de côté un mois sur deux. */
+const annee = (n = 6) => { const m0 = E().mois["2026-12"]; for (let i = 12 - n; i < 12; i++) E().mois[cle(i)] = { ...structuredClone(m0), cle: cle(i), partiel: false, genere: new Date(`${cle(i)}-01T10:00:00`).getTime(), comptes: [{ ...m0.comptes[0], solde: 50000, soldeLe: `${cle(i)}-31` }], revenus: [{ id: `r${i}`, nom: "Salaire", montant: 200000, etat: "inclus" }], charges: [{ id: `c${i}`, nom: "Loyer", montant: 80000, etat: "inclus" }], depenses: [{ id: "d1", nom: "Courses", icone: "shopping-cart", budget: 40000, ops: [{ id: `o${i}a`, montant: 30000 + i * 1000, date: `${cle(i)}-05`, note: "" }, { id: `o${i}b`, montant: 2000, date: `${cle(i)}-09`, note: "Marché" }] }], versements: i % 2 ? [{ id: `v${i}`, montant: 10000, date: `${cle(i)}-06` }] : [] }; };
+const pousser = (i, op, poste = "Loisirs") => { E().mois[cle(i)].depenses.push({ id: `p${i}`, nom: poste, icone: "ticket", budget: 0, ops: [op] }); }, conte = (jour = "2026-12-30", o = {}) => raconter(E(), saison(jour), jour, o), ch = (R, id) => R.chapitres.find((x) => x.id === id), fin = () => { U.nav.feuilles = []; U.nav.pile = []; U.nav.page = "mois"; U.nav.p = {}; };
+
+test("la saison : du 26 décembre au 31 janvier, pour l’année qui finit", () => { for (const [j, an] of [["2026-12-25", null], ["2026-12-26", 2026], ["2026-12-31", 2026], ["2027-01-01", 2026], ["2027-01-31", 2026], ["2027-02-01", null], ["2027-07-14", null]]) assert.equal(saison(j), an, j); });
+test("mis de côté, meilleur mois, plus grosse dépense : les vrais totaux, sans les charges fixes ni le mois en cours", async () => {
+  await monde("simple", "epargne"); annee(6); pousser(9, { id: "gros", montant: 90000, date: "2026-09-12", note: "Vélo" }); E().mois[cle(9)].depenses.at(-1).ops.push({ id: "rb", montant: -5000, date: "2026-09-20", rembourse: "gros" });
+  const R = conte(); assert.equal(R.mois, 7); const c = ch(R, "cote"); assert.equal(c.total, 30000); assert.equal(c.mois, 3); const m = ch(R, "mois"); assert.equal(m.cle, "2026-06", "le mois où les courses ont coûté le moins"); assert.equal(m.v, 200000 - 80000 - 38000); assert.equal(m.sur, true); assert.ok(!m.tous.some((x) => x.cle === "2026-12"), "décembre n’est pas fini");
+  const d = ch(R, "depense"); assert.equal(d.v, 85000, "ce qui a été remboursé ne compte plus"); assert.equal(d.nom, "Vélo"); assert.equal(d.poste, "Loisirs"); assert.equal(ch(R, "patrimoine"), undefined); assert.equal(R.bref.find((x) => x.id === "poste").nom, "Courses");
+  E().mois[cle(7)].revenus.push({ id: "rep", nom: "Repris de mon livret", montant: 10000, etat: "inclus", repris: true }); assert.equal(ch(conte(), "cote").total, 20000, "ce qui est repris de l’épargne se retire"); assert.equal(ch(conte("2027-01-10"), "mois").tous.length, 7, "en janvier, décembre est fini");
+});
+test("rien n’est deviné : un chapitre sans donnée se tait, une année vide ne se raconte pas", async () => {
+  await monde("vide", "budget"); let R = conte(); assert.equal(R.assez, false); assert.deepEqual(R.chapitres, []); assert.equal(A.carteAnnee(), ""); assert.match(nu(A.annee()), /entre le 26 décembre et le 31 janvier/);
+  await monde("simple", "budget"); annee(3); for (const m of Object.values(E().mois)) { m.versements = []; m.revenus = []; } R = conte(); assert.equal(ch(R, "cote"), undefined); assert.equal(ch(R, "mois"), undefined, "sans savoir ce qui est entré, pas de meilleur mois"); assert.equal(R.assez, false);
+  await monde("simple", "budget"); annee(3); for (const m of Object.values(E().mois)) { m.versements = []; for (const r of m.revenus) r.montant = 20000; } assert.equal(ch(conte(), "mois"), undefined, "que des mois dans le rouge : on n’en fêtera aucun");
+});
+test("un mois recopié d’un modèle ou tiré d’un seul relevé ne se compare pas, et ne compte pas comme noté s’il est vide", async () => {
+  await monde("simple", "epargne"); annee(6); for (const i of [6, 7, 8]) { const m = E().mois[cle(i)]; m.genere = null; m.versements = []; for (const d of m.depenses) d.ops = []; } let R = conte(); assert.equal(R.mois, 4); assert.deepEqual(ch(R, "mois").tous.map((x) => x.cle), ["2026-09", "2026-10", "2026-11"]);
+  for (const i of [9, 10]) { E().mois[cle(i)].genere = null; E().mois[cle(i)].releves = { r: 1 }; } R = conte(); assert.equal(R.mois, 4, "le relevé compte comme noté"); assert.equal(ch(R, "mois"), undefined, "un seul mois rempli à la main : rien à comparer");
+  annee(3); for (const d of E().mois[cle(10)].depenses) d.ops = []; assert.equal(ch(conte(), "mois").tous.length, 2, "généré sans une seule dépense notée : ce n’est qu’un plan");
+});
+test("un mois fini jamais vérifié se dit « environ », et ce qui était prévu compte comme dépensé", async () => {
+  await monde("simple", "epargne"); annee(3); for (const m of Object.values(E().mois)) for (const c of m.comptes) c.soldeLe = `${m.cle}-02`; const m = ch(conte(), "mois"); assert.equal(m.sur, false); assert.equal(m.v, 200000 - 80000 - 41000);
+});
+test("le patrimoine : le chemin de l’année, versements compris, ou seulement le total quand le suivi est trop court", async () => {
+  await monde("riche"); annee(4); const H = (d, net) => ({ d, net, brut: net, comptes: 100000 }); E().histo = [H("2025-11-02", 100), H("2025-12-28", 900000), H("2026-06-15", 1100000), H("2026-12-29", 1390000)]; let p = ch(conte("2026-12-30", { net: 1500000 }), "patrimoine"); assert.equal(p.v, 1500000); assert.equal(p.de, "2025-12-28"); assert.equal(p.g, 500000); assert.equal(p.serie.length, 4);
+  E().histo = [H("2026-12-05", 100000), H("2026-12-29", 1390000)]; p = ch(conte("2026-12-30", { net: 1500000 }), "patrimoine"); assert.equal(p.g, null, "trois semaines ne racontent pas une année"); assert.deepEqual(p.serie, []);
+  E().histo = [H("2026-03-01", 700000), H("2026-12-31", 1400000), H("2027-01-05", 5)]; p = ch(conte("2027-01-10", { net: 9 }), "patrimoine"); assert.equal(p.v, 1500000, "en janvier, le patrimoine de fin d’année"); assert.equal(p.le, "2026-12-31"); assert.equal(p.g, 700000);
+  E().histo = [{ d: "2026-02-01", net: 500000, brut: 500000 }, H("2026-12-20", 1)]; p = ch(conte("2026-12-30", { net: 1500000 }), "patrimoine"); assert.equal(p.g, null, "une vieille photo sans les comptes ne se compare pas");
+});
+test("la carte se montre en haut du mois, l’histoire se lit page par page, puis la carte s’en va", async () => {
+  await monde("simple", "budget"); annee(6); pousser(9, { id: "gros", montant: 90000, date: "2026-09-12", note: "Vélo <b>" }); Etat.enregistrer(); assert.match(nu(mois()), /Pépite raconte 2026 Ton année à bord/); fin(); U.faire("annee", {}); assert.equal(U.nav.page, "annee"); const vues = [];
+  for (let i = 0; i < 12 && U.nav.page === "annee"; i++) { const t = A.annee(); vues.push(nu(t)); assert.doesNotMatch(nu(t), INTERDITS); assert.doesNotMatch(t, /undefined|NaN|null|Vélo <b>/); U.faire("annee-suite", {}); }
+  assert.equal(U.nav.page, "mois"); assert.match(vues[0], /Ton année à bord 2026 7 mois notés ensemble/); assert.match(vues.join("|"), /Tu as mis à part/); assert.match(vues.join("|"), /Ton meilleur mois Juin/); assert.match(vues.join("|"), /« Vélo &lt;b&gt; », dans Loisirs, le 12 septembre\./); assert.match(vues.at(-1), /Cap sur 2027.*Va loin sans ramer/); assert.equal(E().vus.annee, 2026); assert.equal(A.carteAnnee(), ""); assert.match(A.revoirAnnee(), /Revoir ton année 2026/);
+  U.faire("annee", {}); U.faire("annee-suite", {}); U.faire("annee-avant", {}); assert.match(nu(A.annee()), /7 mois notés/); U.faire("annee-fermer", {}); assert.equal(U.nav.page, "mois"); fin();
+});
+test("rangée, la carte ne revient pas, et ça s’annule", async () => { await monde("simple", "epargne"); annee(5); assert.ok(A.carteAnnee()); U.faire("annee-ranger", {}); assert.equal(A.carteAnnee(), ""); assert.ok(A.anneePrete(), "la loupe la trouve encore"); fin(); });
+test("montants cachés : aucun chiffre ne s’écrit en clair", async () => { await monde("simple", "epargne"); annee(5); E().reglages.discret = true; fin(); U.faire("annee", {}); for (let i = 0; i < 9 && U.nav.page === "annee"; i++) { assert.doesNotMatch(nu(A.annee()), /\d[\d ]*(?:,\d\d)? €/); U.faire("annee-suite", {}); } E().reglages.discret = false; fin(); });

@@ -8,6 +8,7 @@ import { rangement } from "./ranger-actif.js";
 import { fiscalite, fiscalitePf } from "./fiscalite.js";
 import { impots } from "./impots.js";
 import { lecture } from "./lecture.js";
+import { annee } from "./annee.js";
 export const PAGES_PLUS = {
   "mes-abos": { vue: mesAbos, titre: () => "Mon mois" },
   arbre: { vue: arbre, titre: () => "Mon mois" },
@@ -16,6 +17,7 @@ export const PAGES_PLUS = {
   "fiscalite-pf": { vue: fiscalitePf, niveau: 2, titre: () => "Ma fiscalité" },
   impots: { vue: impots, titre: () => (parcours() === "patrimoine" ? "Patrimoine" : "Plus") },
   lecture: { vue: lecture, titre: () => "Lecture" },
+  annee: { vue: annee, nu: true },
   "mes-regles": { vue: mesRegles, titre: () => "Importer" },
   rapporte: { vue: mesRevenus, niveau: 2, titre: () => "Patrimoine" },
 };

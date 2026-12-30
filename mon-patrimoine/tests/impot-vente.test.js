@@ -22,8 +22,8 @@ test("un meublé dont on a déduit l'usure : elle s'ajoute au gain", () => asser
 test("des parts de SCPI : aucun forfait, avec un gain puis à perte", () => { assert.equal(immo({ prix: 11500, achat: 10000, ans: 8, societe: true }).total, e(478.93)); const p = immo({ prix: 9200, achat: 10000, ans: 4, societe: true }); assert.equal(p.total, 0); assert.equal(p.gain, e(-800)); });
 test("un box à 24 000 € : imposé seul, exonéré à deux", () => { const seul = immo({ prix: 24000, achat: 15000, ans: 7 }); assert.equal(seul.total, e(1876.07)); const deux = immo({ prix: 24000, achat: 15000, ans: 7, vendeurs: 2 }); assert.equal(deux.total, 0); assert.equal(deux.petit, true); });
 test("l'or : le forfait, l'impôt sur le gain, et sans facture", () => {
-  assert.deepEqual(venteMetal({ prix: e(10000), achat: e(6000), ans: 5 }), { forfait: e(1150), reel: e(1230.8) }); assert.deepEqual(venteMetal({ prix: e(10000), achat: e(4000), ans: 12 }), { forfait: e(1150), reel: e(1086) });
-  assert.deepEqual(venteMetal({ prix: e(900) }), { forfait: e(103.5), reel: null }); assert.equal(venteMetal({ prix: e(10000), achat: e(4000), ans: 22 }).reel, 0);
+  assert.deepEqual(venteMetal({ prix: e(10000), achat: e(6000), ans: 5 }), { forfait: e(1150), reel: e(1230.8), libre: false }); assert.deepEqual(venteMetal({ prix: e(10000), achat: e(4000), ans: 12 }), { forfait: e(1150), reel: e(1086), libre: false });
+  assert.deepEqual(venteMetal({ prix: e(900) }), { forfait: e(103.5), reel: null, libre: false }); { const v = venteMetal({ prix: e(10000), achat: e(4000), ans: 22 }); assert.equal(v.reel, 0); assert.equal(v.libre, true); }
 });
 test("une montre à 8 000 €, une caisse de vin à 9 000 €, un sac à 5 000 €", () => {
   assert.deepEqual(venteObjet({ prix: e(8000), achat: e(7000), ans: 4, genre: "precieux" }), { impot: e(520), forfait: e(520), reel: e(325.8), petit: false }); assert.equal(venteObjet({ prix: e(9000), achat: e(6000), ans: 6, genre: "meuble" }).impot, e(868.8));

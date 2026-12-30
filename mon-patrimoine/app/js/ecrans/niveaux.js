@@ -11,8 +11,8 @@ import { demarrer } from "./intro.js";
 import { moi } from "./plus.js";
 
 const V = { n: null }, long = (iso) => dateLongue(auj(new Date(iso))), milles = (n) => pluriel(n, "mille");
-/** La personne a rangé les niveaux : la page « Apprendre » reste sans eux. */
-export const niveauxVus = () => E.reglages.niveaux !== false;
+/** Les niveaux, les quêtes et le coffre commencent au deuxième choix, « Budget et épargne ». Dans « Mon budget », il n'y a que les badges. Et la personne peut toujours les ranger. */
+export const niveauxVus = () => E.reglages.niveaux !== false && parcours() !== "budget";
 const role = () => ROLES.find((r) => r.id === E.chemin.role) || null;
 
 /** Le haut de la page « Apprendre » : le grade, la jauge, ce qu'il manque. */
@@ -36,9 +36,11 @@ const feuilleRoles = () => feuille("Ton rôle à bord", `<p class="doux">Il chan
 // --- les deux mois offerts ---
 const suite = (P) => (P.sorte === "seul" ? `S’arrête tout seul le ${long(P.fin)}.` : P.sorte === "annee" ? `Ils s’ajoutent à ton année, qui finira le ${long(P.fin)}.` : `Tes 2 prochains prélèvements passent à 0 €. Le prix normal reprend le ${long(P.fin)}.`);
 const boutonCadeau = () => { const P = cadeauPrevu(E.abo, Date.now()); return `${bouton("Activer mes 2 mois offerts", "cadeau-activer", { icone: "gift" })}<p class="nv-petit">${P.sorte === "seul" ? "Sans carte bancaire. " : ""}${suite(P)}</p>`; };
+/** Le coffre se propose à partir du deuxième choix, « Budget et épargne ». Dans « Mon budget », on n'en parle pas : les clés déjà gagnées attendent. */
+const propose = () => vente() && parcours() !== "budget";
 /** Dans « Apprendre » : le cadeau à venir, à activer, ou activé. Rien quand la vente est fermée : on ne promet pas ce qu'on ne peut pas donner. */
 export function carteCadeau() {
-  if (!vente()) return ""; const C = cadeau(moi()), essai = `<p class="nv-petit">Version d’essai : récompense simulée.</p>`;
+  if (!propose() && !(vente() && E.chemin.cadeau)) return ""; const C = cadeau(moi()), essai = `<p class="nv-petit">Version d’essai : récompense simulée.</p>`;
   if (C.pris) return `<section class="carte nv-cadeau pris" data-k="cadeau">${ico("gift", 26)}<div><b>Tes 2 mois offerts</b><p>Activés le ${long(C.pris.le)}. ${C.pris.sorte === "seul" ? (Date.parse(C.pris.fin) > Date.now() ? `L’accès s’arrête tout seul le ${long(C.pris.fin)}. Rien n’est prélevé.` : `Ils se sont terminés le ${long(C.pris.fin)}. Tes chiffres sont gardés.`) : C.pris.sorte === "annee" ? "Ils sont ajoutés à la fin de ton année." : `Prix normal à partir du ${long(C.pris.fin)}.`}</p></div></section>`;
   if (C.libre) return `<section class="carte nv-cadeau pret" data-k="cadeau"><div class="nv-coffre">${coffre(true)}<div><b>Ton coffre s’ouvre</b><p>Dedans : 2 mois du parcours Patrimoine offerts. Tu les actives quand tu veux.</p></div></div>${boutonCadeau()}${essai}</section>`;
   return `<section class="carte nv-cadeau" data-k="cadeau"><div class="nv-coffre">${coffre()}<div><b>Le coffre de Pépite</b><p>Trois clés l’ouvrent. Dedans : 2 mois du parcours Patrimoine offerts, sans carte bancaire et sans rien acheter.</p></div></div><div class="nv-cles">${C.cles.map(rangCle).join("")}</div>${essai}</section>`;
@@ -47,7 +49,7 @@ const coffre = (ouvert = false) => `<svg class="nv-cof ${ouvert ? "ouvert" : ""}
 const rangCle = (k) => { const dit = k.id === "grade" ? `niveau ${k.n} sur ${k.sur}` : `${k.n} sur ${k.sur}`; return `<button class="nv-q ${k.fait ? "ok" : ""}" data-k="cle-${k.id}"${data({ a: "cle", v: k.id })}><i>${ico(k.fait ? "key-round" : k.icone, 20)}</i><span><b>${k.nom}</b><small>${k.fait ? "Elle est à toi." : `${k.dit}.`}</small>${k.fait ? "" : `<span class="ap-compte">${barre((k.n / k.sur) * 100, { nom: dit, cl: "vert" })}<em>${dit}</em></span>`}</span></button>`; };
 /** Sous une leçon : ce que la réponse change pour la clé du savoir. "" quand il n'y a rien à en dire. */
 export function motDeCle(id, juste) {
-  if (!vente() || !niveauxVus() || enDemo()) return ""; const C = cadeau(moi()), k = C.cles.find((x) => x.id === "savoir"); if (C.pris || (k.fait && E.chemin.justes[id] !== auj())) return "";
+  if (!propose() || !niveauxVus() || enDemo()) return ""; const C = cadeau(moi()), k = C.cles.find((x) => x.id === "savoir"); if (C.pris || (k.fait && E.chemin.justes[id] !== auj())) return "";
   return E.chemin.justes[id] ? (juste && E.chemin.justes[id] === auj() ? (k.fait ? "Tu as la clé du savoir." : `Clé du savoir : ${k.n} sur ${k.sur}.`) : "") : "Refais-la un autre jour : juste, elle comptera pour la clé du savoir.";
 }
 
@@ -58,11 +60,11 @@ export function carteNiveau() {
   return `<button class="carte ap-carte nv-carte" data-k="nv-carte" data-a="niveau-fete"><span class="nv-ecusson petit" style="--part:${N.part}%"><i>${ico(N.grade.icone, 22)}</i></span><span><small>Niveau ${N.n} sur ${N.sur}</small><b>Te voilà ${N.grade.nom} !</b></span>${ico("chevron-right", 20)}</button>`;
 }
 /** La troisième clé vient d'être gagnée : dit une seule fois, sur la page du mois. */
-const carteCoffre = () => (!vente() || E.vus.coffre || !cadeau(moi()).libre ? "" : `<button class="carte ap-carte nv-carte" data-k="nv-coffre" data-a="coffre-voir">${coffre(true)}<span><small>Tu as les trois clés</small><b>Ton coffre s’ouvre !</b></span>${ico("chevron-right", 20)}</button>`);
+const carteCoffre = () => (!propose() || E.vus.coffre || !cadeau(moi()).libre ? "" : `<button class="carte ap-carte nv-carte" data-k="nv-coffre" data-a="coffre-voir">${coffre(true)}<span><small>Tu as les trois clés</small><b>Ton coffre s’ouvre !</b></span>${ico("chevron-right", 20)}</button>`);
 const feuilleCoffre = () => feuille("Le coffre de Pépite", `<div class="ap-fete nv-fete"><span class="nv-grand-coffre">${coffre(true)}</span><h3>2 mois offerts</h3><p>Le parcours Patrimoine en entier. Tu les as gagnés en apprenant.</p><div class="nv-cadeau pret">${boutonCadeau()}<p class="nv-petit">Version d’essai : récompense simulée.</p></div></div>`, { pied: bouton("Plus tard", "fermer", { cl: "creux" }) });
 function feuilleFete() {
-  const N = niveau(moi()), g = GRADES[V.n - 1] || N.grade, C = vente() ? cadeau(moi()) : { libre: false };
-  return feuille(`Niveau ${V.n}`, `<div class="ap-fete nv-fete"><span class="nv-ecusson grand" style="--part:100%"><i>${ico(g.icone, 58)}</i></span><h3>${g.nom}</h3><p>${g.dit}</p>${C.libre ? `<div class="nv-cadeau pret"><div><b>Et tu gagnes 2 mois offerts</b><p>Le parcours Patrimoine en entier.</p>${boutonCadeau()}<p class="nv-petit">Version d’essai : récompense simulée.</p></div></div>` : `${V.n === CADEAU && vente() && !C.pris ? `<p class="note-ok">${ico("key-round", 18)} Tu gagnes la clé du grade, pour le coffre de Pépite.</p>` : ""}${N.suivant ? `<p class="doux">Encore ${milles(N.reste)} avant « ${N.suivant.nom} ». Rien ne presse.</p>` : ""}`}</div>`, { pied: C.libre ? bouton("Plus tard", "fermer", { cl: "creux" }) : bouton("Super", "fermer") + bouton("Voir mes quêtes", "niveau-voir", { cl: "creux" }) });
+  const N = niveau(moi()), g = GRADES[V.n - 1] || N.grade, C = propose() ? cadeau(moi()) : { libre: false };
+  return feuille(`Niveau ${V.n}`, `<div class="ap-fete nv-fete"><span class="nv-ecusson grand" style="--part:100%"><i>${ico(g.icone, 58)}</i></span><h3>${g.nom}</h3><p>${g.dit}</p>${C.libre ? `<div class="nv-cadeau pret"><div><b>Et tu gagnes 2 mois offerts</b><p>Le parcours Patrimoine en entier.</p>${boutonCadeau()}<p class="nv-petit">Version d’essai : récompense simulée.</p></div></div>` : `${V.n === CADEAU && propose() && !C.pris ? `<p class="note-ok">${ico("key-round", 18)} Tu gagnes la clé du grade, pour le coffre de Pépite.</p>` : ""}${N.suivant ? `<p class="doux">Encore ${milles(N.reste)} avant « ${N.suivant.nom} ». Rien ne presse.</p>` : ""}`}</div>`, { pied: C.libre ? bouton("Plus tard", "fermer", { cl: "creux" }) : bouton("Super", "fermer") + bouton("Voir mes quêtes", "niveau-voir", { cl: "creux" }) });
 }
 const feuilleComment = () => { const r = parcours() === "patrimoine" ? 2 : 0, N = niveau(moi()), C = new Map(carnet(moi()).lignes.map((x) => [x.id, x])); return feuille("Comment ça marche", `<p>Tu apprends, tu découvres, tu gagnes des milles. Les milles font monter ton niveau. C’est facultatif : le site marche pareil sans.</p>
   <div class="nv-bareme">${Object.entries(MILLES).filter(([, x]) => (x.de ?? 0) <= r).map(([id, x]) => `<p><span>${x.d}${C.get(id)?.n ? `<small>déjà ${milles(C.get(id).milles)} à toi</small>` : ""}</span><b>+${x.n}</b></p>`).join("")}</div><p class="aide">${ico("info", 16)} <span>Aucun mille pour acheter, vendre, verser ou posséder plus. Un niveau gagné le reste.</span></p>
@@ -70,12 +72,12 @@ const feuilleComment = () => { const r = parcours() === "patrimoine" ? 2 : 0, N 
 
 /** Une page ouverte pour la première fois compte comme une escale. Appelée par main.js après chaque dessin, sans rien redessiner. Rien n'est retenu quand les niveaux sont coupés. */
 export function passage(p) {
-  if (!E.parcours || !niveauxVus()) return false;
-  if (p === "apprendre" && !E.vus.niveaux) { E.vus.niveaux = true; enregistrer(); }
+  if (!E.parcours || E.reglages.niveaux === false) return false; // dans « Mon budget », ça se garde sans se dire : rien n'est perdu en passant au choix suivant
+  if (p === "apprendre" && niveauxVus() && !E.vus.niveaux) { E.vus.niveaux = true; enregistrer(); }
   if (!enDemo() && !E.chemin.jours[auj()]) { E.chemin = { ...E.chemin, jours: { ...E.chemin.jours, [auj()]: 1 } }; enregistrer(); }
   if (!ESCALES.includes(p) || E.chemin.escales[p]) return false;
   E.chemin = { ...E.chemin, escales: { ...E.chemin.escales, [p]: auj() } }; enregistrer(); const q = QUETES.find((x) => x.id === (p === "mes-abos" ? "abos" : p));
-  if (q && E.vus.niveaux && !enDemo()) setTimeout(() => dire(`Quête réussie : +${MILLES.quete.n} milles`), 900); return true;
+  if (q && E.vus.niveaux && niveauxVus() && !enDemo()) setTimeout(() => dire(`Quête réussie : +${MILLES.quete.n} milles`), 900); return true;
 }
 
 agir({
@@ -94,7 +96,7 @@ agir({
   "niveau-voir": () => { fermer("niveau-fete"); aller("apprendre", {}, { racine: parcours() !== "patrimoine" }); },
   "niveaux-montrer": () => { maj(() => { E.reglages.niveaux = !niveauxVus(); }); vibrer(8); },
   "cadeau-activer": () => {
-    if (!vente() || !cadeau(moi()).libre || enDemo()) return enDemo() ? dire("Quitte d’abord la démo.", { ton: "non" }) : undefined; const avant = premium(); activerCadeau(); vibrer([20, 40, 30]); pluie(44); fermer("niveau-fete");
+    if (!propose() || !cadeau(moi()).libre || enDemo()) return enDemo() ? dire("Quitte d’abord la démo.", { ton: "non" }) : undefined; const avant = premium(); activerCadeau(); vibrer([20, 40, 30]); pluie(44); fermer("niveau-fete");
     if (avant) return dire("Tes 2 mois offerts sont ajoutés"); ouvrir("cadeau", () => feuille("C’est ouvert !", `<div class="ap-fete">${pepite({ t: 130, humeur: "fete" })}<h3>2 mois offerts</h3><p>Tout le parcours Patrimoine est à toi. ${E.chemin.cadeau ? `Il s’arrête tout seul le ${long(E.chemin.cadeau.fin)}.` : ""}</p></div>`, { pied: bouton("Ouvrir le parcours Patrimoine", "cadeau-ouvrir", { icone: "gem" }) + bouton("Plus tard", "fermer", { cl: "creux" }) }), { petite: true });
   },
   "cadeau-ouvrir": () => { fermer("cadeau"); demarrer("patrimoine"); },

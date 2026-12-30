@@ -22,6 +22,7 @@ export const LOUPE = [
   { n: "Mes catégories", m: "categorie categories poste postes icone renommer ordre", i: "tag", a: "categories", d: {}, de: 0 },
   { n: "Mes abonnements", m: "abonnement abonnements resilier resiliation streaming netflix spotify telephone internet salle combien", i: "refresh-cw", a: "mes-abos", d: {}, de: 0 },
   { n: "Tous mes mois", m: "mois passe dernier precedent avant prochain suivant preparer annee historique revoir calendrier", i: "calendar-days", a: "historique", d: {}, de: 0 },
+  { n: "Ton année à bord", m: "annee bilan annuel retrospective resume recap histoire fin meilleur mois plus grosse depense pepite raconte", i: "sailboat", a: "annee", d: {}, de: 0, si: "annee" },
   // Son IA, ses documents, le scan
   { n: "Baguette magique", m: "baguette magique remplir tout ia chatgpt claude gemini mistral automatique mettre a jour message copier coller", i: "wand-sparkles", a: "baguette", d: { o: "ia" }, de: 0 },
   { n: "Revenir à la version précédente", m: "revenir arriere annuler version precedente retour defaire erreur avant", i: "undo-2", ...vers("baguette", "bag-avant"), de: 0, si: "versions" },
@@ -63,7 +64,7 @@ export const LOUPE = [
   { n: "Comprendre un mot", m: "mot mots definition lexique dictionnaire comprendre signifie veut dire", i: "book-open", ...guide("mots"), de: 0 },
   { n: "Apprendre avec Pépite", m: "apprendre lecon lecons palier paliers debutant debuter geste frugal formation cours", i: "graduation-cap", ...va("apprendre"), de: 0 },
   { n: "Le livre de Pépite", m: "livre lecture lire guide pepite frugalisme frugal frugaliste fire independance liberte liseuse kindle kobo epub", i: "book-open", a: "lecture", d: {}, de: 0, si: "livre" },
-  { n: "Mes quêtes et mon niveau", m: "niveau niveaux quete quetes mille milles grade role jeu recompense recompenses cadeau offert offerts points", i: "ship-wheel", a: "quetes", d: {}, de: 0 },
+  { n: "Mes quêtes et mon niveau", m: "niveau niveaux quete quetes mille milles grade role jeu recompense recompenses cadeau offert offerts points", i: "ship-wheel", a: "quetes", d: {}, de: 1 },
   { n: "Mes badges", m: "badge badges medaille medailles trophee trophees recompense", i: "trophy", a: "medailles", d: {}, de: 0 },
   { n: "Questions fréquentes", m: "aide faq question questions", i: "circle-question-mark", ...va("aide"), de: 0 },
   { n: "Nous écrire", m: "contact contacter mail ecrire support humain equipe", i: "mail", a: "contact", d: {}, de: 0 },

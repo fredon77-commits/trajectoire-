@@ -1,3 +1,4 @@
+import { anneePrete } from "./annee.js";
 import { CONFIG } from "../config.js";
 import { E, M, maj, parcours, premium, auj, avoir, bilanDe, compteNom, moisNom, optionsDe, soldesDuJourDe } from "../etat.js";
 import { LOUPE } from "../contenu/loupe.js"; import { LECONS } from "../contenu/lecons.js"; import { versions } from "../services/versions.js"; import { comptesDuJour } from "../calculs/possede.js";
@@ -50,7 +51,7 @@ const plusLoin = (texte) => {
 const duDca = (texte) => { const T = motsDe(texte), S = sommeDe(texte), m = M(); if (niveau() < 2 || !premium() || !m || !T.length) return []; const p = monDca().p; return (p?.lignes || []).filter((l) => l.nom && (S ? vaut(S, l.montant) : dedans(T, ` ${nu(`${l.nom} ${l.plateforme || ""}`)} `))).map((l) => ({ n: nomLigne(l), sous: `Mon DCA${l.plateforme ? `, ${h(l.plateforme)}` : ""}`, v: l.montant, i: "repeat", a: "loupe-dca", d: { v: l.id } })); };
 const niveau = () => ({ budget: 0, epargne: 1, patrimoine: 2 })[parcours()] ?? 0;
 const lus = () => sources.filter((x) => x.haut && x.detail() !== null).map((x) => ({ n: x.nom, m: "comptes lire synchroniser connecter actualiser", i: x.icone, a: x.action, d: {}, de: 2 }));
-const SI = { comptes: () => M()?.comptes.length > 1, lance: () => !!M()?.genere, versions: () => versions().length > 0, livre: () => !!E.chemin.livre, regles: () => premium() && Object.keys(E.appris?.marchands || {}).length > 0, abo: () => niveau() > 0 || premium() }, liste = () => [...LOUPE, ...lus()].filter((x) => (CONFIG.communaute || x.d.v !== "communaute") && (x.seul === undefined || x.seul === niveau()) && (!x.si || SI[x.si]()));
+const SI = { annee: anneePrete, comptes: () => M()?.comptes.length > 1, lance: () => !!M()?.genere, versions: () => versions().length > 0, livre: () => !!E.chemin.livre, regles: () => premium() && Object.keys(E.appris?.marchands || {}).length > 0, abo: () => niveau() > 0 || premium() }, liste = () => [...LOUPE, ...lus()].filter((x) => (CONFIG.communaute || x.d.v !== "communaute") && (x.seul === undefined || x.seul === niveau()) && (!x.si || SI[x.si]()));
 const VERBES = new Set(["ajouter", "supprimer", "modifier", "changer", "corriger", "enlever", "mettre"]);
 // Un mot du nom compte plus qu'un mot de la liste, et le nom le plus court passe devant : « patrimoine » ouvre « Mon patrimoine » avant son scan.
 const mots = (t) => plat(t).split(/[\s',]+/).filter(Boolean), commence = (L, x) => L.some((y) => (x.length < 3 ? y === x : y.startsWith(x)));

@@ -1,3 +1,4 @@
+import { carteAnnee, revoirAnnee } from "./annee.js";
 import { E, M, B, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe, jusquauDe, soldesDuJourDe, nonNoteDe, enDemo, copieAProposer, moisDOuverture, moisFini, commence, alaDate } from "../etat.js";
 import { compteDepuis, finDite, partiAvant, direAvant, passeLundi, etapesDe, pagesDe, moisSuivant, moisModele, nouvellePhoto, laissees, decaler, depense, depenseVue, prevuVu, parJour, PEU_DE_JOURS, reservePasNotee, enRetard, joursRestants, meteo, cleMois, estPassee, marquer, comptesDe, partsVues, virer, devirer, manquePour, parDate, leJour, somme, degeler, choisirEpargne, gelDAvant, estRepris, finSure, finDuMois, moisDeDate, noterAilleurs, dejaDansSolde, soldeVieux, enRoute, rangerEcart, rangerArrivee, avantBudget, resteDe, sansApres, soldeDeFin } from "../calculs/budget.js";
 import { aGarder, avantPaye, rares } from "../calculs/epargne.js";
@@ -62,7 +63,7 @@ function preparation(m) {
   const mot = fait ? "Tout est vert. Il ne reste qu’un geste." : n ? "Continue, tu avances bien." : m.apres ? "Ce mois est déjà passé : remplis-le comme tu t’en souviens." : m.cle > reel ? "Prépare-le tranquillement, tout reste modifiable." : joursRestants(m.cle) <= 10 ? "On part de ton solde d’aujourd’hui, jusqu’à la fin du mois." : "Ta paye ou ta pension est arrivée ? C’est le bon moment pour remplir tes étapes.";
   return `<div class="bande">${tete(m)}
   <div class="avancee"><div><h2>${E.prenom ? `Bonjour ${h(E.prenom)}` : "On prépare ton mois"}</h2><p>${mot}</p></div><div class="anneau" style="--p:${(n / L.length) * 100}" role="img" aria-label="${n} étapes sur ${L.length}"><b>${n}/${L.length}</b></div></div></div>
-  ${retourBandeau(m)}${suiteBandeau(m)}${m.cle < reel && m.cle === dernier() ? inviter() : choixMois(m)}
+  ${carteAnnee()}${retourBandeau(m)}${suiteBandeau(m)}${m.cle < reel && m.cle === dernier() ? inviter() : choixMois(m)}
   ${resteDca()}${fait ? "" : `${carteVite("mois", { rouge: m.comptes.every((c) => Number.isFinite(c.solde)) && B().finApres < 0 })}<p class="aide sans-ia">${ico("pencil", 16)} <span>Sans IA ? Remplis à la main, juste en dessous.</span></p>`}
   ${reprendreBandeau(m)}
   ${suivante === "depenses" && vides.length ? carteVides(vides) : ""}
@@ -139,7 +140,7 @@ function tableau(m) {
   ${b.aSortir || b.gelReste ? `<em>${[b.aSortir ? `${eur(b.aSortir)} déjà mis ${p === "budget" ? "à part" : "de côté"}` : "", b.gelReste ? `${eur(b.gelReste)} gelés` : ""].filter(Boolean).join(" et ")}, retirés de ce chiffre</em>` : ""}
   ${dessous.map((c) => `<em>« ${h(compteNom(c.id, m))} » ${c.soldeLe === auj() ? "est" : "serait"} à découvert de ${eur(-J[c.id])} aujourd’hui${c.soldeLe === auj() ? "" : ", d’après ce que tu as noté"}.</em>`).join("")}${serre ? tenir(T, venu, G2?.total) : `<em>${suite()}</em>`}${garder}${retard && !fini && !serre ? attendu(m, retard, sans < 0) : ""}${jamais ? jamaisArrive(jamais) : ""}</div>
   ${composition(m, b, fini)}</div>
-  ${cols(`${retourBandeau(m)}${suiteBandeau(m)}${invite ? inviter() : ""}
+  ${cols(`${carteAnnee()}${retourBandeau(m)}${suiteBandeau(m)}${invite ? inviter() : ""}
   ${trous.map((e) => `<button class="bandeau rouge" data-k="t-${e}" data-a="etape" data-v="${e}">${ico("circle-alert", 22)}<span><b>${manquePour(e, m)}</b><small>${/confirmer$/.test(manquePour(e, m)) ? "Déjà sur ton compte, ou pas encore ? Touche pour répondre." : "Compté 0 € en attendant. Touche pour compléter."}</small></span>${ico("chevron-right", 20)}</button>`).join("")}
   <div class="gestes">${[["op-neuve", "plus", "Noter une dépense"], ...(!fini ? [["soldes", "refresh-cw", "Mettre à jour mes soldes"]] : moisFini(m) && !sur ? [["soldes", "refresh-cw", `Mettre mes soldes ${finDe(m)}`]] : [])].map(([a, i, x], k) => `<button class="${k ? "" : "fort"}" data-a="${a}">${ico(i, 24)}<span>${x}</span></button>`).join("")}</div>
   ${modifs(p)}
@@ -494,7 +495,7 @@ function moisFeuille() {
     const cle = `${A.an}-${String(k + 1).padStart(2, "0")}`, m = E.mois[cle], b = m?.genere && bilanDe(m), v = b && b.finApres - reservePasNotee(m, cle < reel), mot = b ? eur(v, { rond: true }) : m ? "à finir" : "à préparer";
     return `<button class="m-case ${m ? "la" : ""} ${cle === E.courant ? "ici" : ""}" data-k="${cle}" data-a="${m ? "voir-mois" : "mois-preparer"}" data-v="${cle}"${cle === E.courant ? ' aria-current="true"' : ""}><b>${cap(moisNom(cle))}</b><span class="m-img">${b ? meteoDessin(meteo(b), 50) : ico(m ? "pencil" : "plus", 22)}</span><small class="${b && v < 0 ? "moins" : ""}">${mot}</small>${cle === reel ? "<i>ce mois-ci</i>" : ""}</button>`;
   };
-  return feuille("Mes mois", `<div class="m-an">${pas(-1)}<b>${A.an}</b>${pas(1)}</div><div class="m-douze" data-k="${A.an}">${Array.from({ length: 12 }, (_, k) => caseDe(k)).join("")}</div>${supprimer(M())}`);
+  return feuille("Mes mois", `<div class="m-an">${pas(-1)}<b>${A.an}</b>${pas(1)}</div><div class="m-douze" data-k="${A.an}">${Array.from({ length: 12 }, (_, k) => caseDe(k)).join("")}</div>${revoirAnnee()}${supprimer(M())}`);
 }
 function preparerFeuille(cle) {
   const p = E.mois[moisModele(Object.keys(E.mois), cle)], nom = moisNom(cle), L = [["charges", "charge"], ["depenses", "poste"], ["revenus", "revenu"]].filter(([l]) => p[l].length).map(([l, s]) => pluriel(p[l].length, s));
