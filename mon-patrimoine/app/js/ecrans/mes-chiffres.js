@@ -76,7 +76,7 @@ function fichePoste(cle) {
 }
 
 // --- les petites tuiles ---
-const tuile = (icone, nom, v, dit) => `<div class="mc-tuile">${ico(icone, 20)}<small>${nom}</small><b>${v}</b><span>${dit}</span></div>`;
+export const tuile = (icone, nom, v, dit) => `<div class="mc-tuile">${ico(icone, 20)}<small>${nom}</small><b>${v}</b><span>${dit}</span></div>`;
 function lesHabitudes(L, x) {
   const H = habitudes([x]), T = habitudes(L.slice(-3)), devant = joursDevant(L, somme(comptesDuJour(E, auj()), (c) => c.solde)), C = [];
   if (H) { if (H.sans) C.push(H.lu ? tuile("leaf", "Sans paiement à la banque", pluriel(H.sans, "jour"), `sur ${H.suivis}, d’après les dates de ton relevé`) : tuile("leaf", "Sans dépense notée", pluriel(H.sans, "jour"), `entre le ${H.du === 1 ? "1er" : H.du} et le ${H.au}`)); C.push(tuile("shopping-bag", "Un achat, en moyenne", eur(H.moyen), `${H.n} achats notés`), tuile("sun", "Par jour", eur(H.parJour), "sans tes charges fixes")); }
@@ -107,7 +107,7 @@ function lesEndroits(L) {
   return `<section data-k="mc-ou"><div class="titre-bloc"><h2>Là où tu vas le plus</h2><span>Sur ${pluriel(R.mois, "mois", "mois")}</span></div><ol class="mc-gros">${R.L.map((g, i) => `<li><span class="mc-rang" aria-hidden="true">${i + 1}</span><span><b>${h(g.nom)}</b><small>${pluriel(g.n, "passage")}, ${eur(g.moyen)} en moyenne</small></span><em>${rond(g.v)}</em></li>`).join("")}</ol><p class="mc-note">Souvent, ce n’est pas le plus cher qui compte, c’est ce qui revient.</p></section>`;
 }
 // Au-delà de sept barres sur un téléphone, les montants se marchent dessus : une lettre par mois, et le chiffre du plus haut et du dernier seulement.
-const serre = (T, max) => { const n = T.length > 7 && !grand(); return { cl: n ? " fin" : "", nom: (c) => (n ? moisNom(c)[0].toUpperCase() : bref(c)), mot: (v, i) => (!n || i === T.length - 1 || Math.abs(v) === max ? (v ? court(v / 100) : "0") : "") }; };
+export const serre = (T, max) => { const n = T.length > 7 && !grand(); return { cl: n ? " fin" : "", nom: (c) => (n ? moisNom(c)[0].toUpperCase() : bref(c)), mot: (v, i) => (!n || i === T.length - 1 || Math.abs(v) === max ? (v ? court(v / 100) : "0") : "") }; };
 function lesSemaines(L) {
   const W = semaines(L, auj()); if (!W) return ""; const max = Math.max(...W.S.map((x) => x.v), 1), jour = (d) => dateCourte(d).replace(/ \d{4}$/, "");
   return `<section data-k="mc-sem"><div class="titre-bloc"><h2>Semaine après semaine</h2><span>${W.moyenne !== null ? `${rond(W.moyenne)} en moyenne` : ""}</span></div><div class="carte mc-carte"><div class="mc-barres seul" style="--n:${W.S.length}" role="img" aria-label="${W.S.map((x) => `semaine du ${jour(x.du)} : ${rond(x.v)}`).join(", ")}">${W.S.map((x) => `<div class="${x.pleine ? "" : "on"}"><b>${court(x.v / 100)}</b><span><i class="depenses${x.pleine ? "" : " prevu"}" style="height:${((x.v / max) * 100).toFixed(1)}%"></i></span><small>${+x.du.slice(8)}/${+x.du.slice(5, 7)}</small></div>`).join("")}</div>

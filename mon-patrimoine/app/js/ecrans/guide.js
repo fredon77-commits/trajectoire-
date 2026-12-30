@@ -27,7 +27,7 @@ const actuels = () => G.choix || noeud(G.ici, X()).choix;
 
 // Les deux grandes portes : la baguette remplit tout, l'IA connectée répond à tout.
 const porteBaguette = () => (!M() ? "" : `<button class="g-porte or" data-a="baguette" data-o="ia"><span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 26)}</span><span><b>Tout remplir avec mon IA</b><small>La baguette magique : un message à copier, sa réponse à coller</small></span>${ico("chevron-right", 20)}</button>`);
-const porteIA = () => `<button class="g-porte" data-a="ia-connecter"><span class="g-prise" aria-hidden="true">${ico("plug", 24)}</span><span><b>${IA.possible() ? "Connecter" : "Utiliser"} mon IA</b><small>${IA.possible() ? "Pour m’écrire et me poser toutes tes questions" : "Pour poser une question à l’IA que tu utilises"}</small></span>${ico("chevron-right", 20)}</button>`;
+const porteIA = () => `<button class="g-porte" data-a="ia-connecter"><span class="g-prise" aria-hidden="true">${ico("plug", 24)}</span><span><b>${IA.possible() ? "Connecter mon IA" : "Poser une question à mon IA"}</b><small>${IA.possible() ? "Pour m’écrire et me poser toutes tes questions" : "ChatGPT, Gemini ou une autre : je prépare ton message"}</small></span>${ico("chevron-right", 20)}</button>`;
 // Où on en est, en une phrase, avant de choisir.
 function point() {
   const m = M(); if (!m || !E.parcours) return "Je te guide pas à pas. Tu touches, je m’occupe du reste."; if (!m.genere) return "Ton mois se prépare. Tu touches, je te guide.";

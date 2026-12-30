@@ -176,6 +176,19 @@ export function serieCours(p, cle, maintenant = Date.now()) {
   return { serie, g, p: L[0][1] > 0 ? (g / L[0][1]) * 100 : null, pru: p.pru, ops, depuis, complet: achat ? !!p.depuis : juste, raison: achat ? (p.depuis ? null : "date") : juste ? null : p.depuis > debut ? "recent" : "cours" };
 }
 
+/** Depuis un jour précis (celui d'une photo du total), ligne par ligne : gagne (gain hors versements), verse (ce qui y est entré, moins ce qui en est sorti), courants (de combien les comptes et espèces notés ici ont bougé).
+ * manquent : les lignes dont on ne connaît pas la valeur ce jour-là, laissées de côté. */
+export function depuisLe(L, des, maintenant = Date.now()) {
+  const fin = jourDe(maintenant), r = { gagne: 0, verse: 0, courants: 0, manquent: [], biens: false };
+  for (const p of L) {
+    if (p.inconnue) continue; if (SANS_GAIN.includes(p.c.id)) { if (p.points.length && p.points[0][0] <= des) r.courants += p.valeur - valeurA(p, des, fin); else if (p.valeur) r.manquent.push(p.id); continue; }
+    const x = departDe(p, des, TOLERE["5a"], fin), avantLui = garanti(p) && !p.depuis && !(p.points[0]?.[0] <= des); // un livret ajouté depuis, sans date : son argent existait peut-être déjà
+    if (!x || x.d > des || avantLui || flux(p).some((f) => f.m === null && f.d > des)) { if (p.valeur || p.ops.some((o) => o.d > des)) r.manquent.push(p.id); continue; }
+    const g = x.fige ? 0 : gainEntre(p, des, fin, fin); r.gagne += g; r.verse += p.valeur - valeurA(p, des, fin) - g; if (g && !p.c.financier) r.biens = true;
+  }
+  return r;
+}
+
 // Le bouclier : ce que les ventes ont déjà rendu, sur ce qui a été mis dans des lignes qui bougent. Une crypto échangée contre une autre n'est ni une mise en plus, ni de l'argent récupéré.
 export function bouclier(L) {
   const dire = (mise, recupere) => ({ mise, recupere, part: mise > 0 ? Math.min(100, (recupere / mise) * 100) : null, reste: Math.max(0, mise - recupere), surplus: Math.max(0, recupere - mise) });

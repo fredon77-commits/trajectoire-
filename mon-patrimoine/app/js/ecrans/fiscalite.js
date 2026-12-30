@@ -23,9 +23,9 @@ const ditDu = (D) => `${D.map((x) => `${env(x.montant)} sur tes ventes de ${x.an
 const sauf = (n) => (n ? `sans l’impôt de ${pluriel(n, "ligne", "lignes")} à compléter` : "");
 /** Le bouton « Fiscalité », avec ses trois montants. brut : ce qui est affiché au-dessus. */
 export function boutonNet({ brut, impot, inconnus }, d, { titre = "Fiscalité", cl = "", du = [] } = {}) {
-  const n = inconnus.reduce((s, y) => s + y.ids.length, 0);
+  const n = inconnus.reduce((s, y) => s + y.ids.length, 0), prix = n > 0 && !impot && inconnus.every((y) => y.manque?.quoi?.join() === "cout");
   return `<button class="p-net ${cl}" data-k="p-net" data-a="${d.a || "fiscalite"}"${d.v ? ` data-v="${h(d.v)}"` : ""}${d.o ? ` data-o="${h(d.o)}"` : ""}><span class="pn-t">${ico("landmark", 17)}<b>${titre}</b><small>si tu vendais tout aujourd’hui</small>${ico("chevron-right", 18)}</span>
-  <span class="pn-c"><small>Brut</small><b>${rond(brut)}</b></span><span class="pn-c"><small>Impôt estimé</small><b>${n && !impot ? "à compléter" : env(impot)}</b></span><span class="pn-c fort"><small>Net estimé</small><b>${net(brut - impot, impot || n)}</b></span>${n ? `<span class="pn-n">${sauf(n)}</span>` : ""}${du.length ? `<span class="pn-n">Impôt déjà à prévoir, à part : ${ditDu(du)}</span>` : ""}</button>`;
+  <span class="pn-c"><small>Brut</small><b>${rond(brut)}</b></span>${prix ? `<span class="pn-c large"><small>Impôt et net</small><b>Note ${n > 1 ? "tes prix" : "ton prix"} d’achat pour les voir</b></span>` : `<span class="pn-c"><small>Impôt estimé</small><b>${n && !impot ? "à compléter" : env(impot)}</b></span><span class="pn-c fort"><small>Net estimé</small><b>${net(brut - impot, impot || n)}</b></span>${n ? `<span class="pn-n">${sauf(n)}</span>` : ""}`}${du.length ? `<span class="pn-n">Impôt déjà à prévoir, à part : ${ditDu(du)}</span>` : ""}</button>`;
 }
 /** Le net de ce qu'on regarde. x : un regard de patrimoine-vues.js. */
 export function netDuRegard(x) { const P = TOUTES(); return { ...vendre(ctx(P), x.L.filter((p) => !vendue(p))), brut: x.total }; }

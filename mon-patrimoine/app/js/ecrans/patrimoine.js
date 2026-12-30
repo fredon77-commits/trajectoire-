@@ -20,7 +20,7 @@ import { carteVite } from "./vite.js";
 import { carteRangement, resteARanger } from "./ranger-actif.js";
 import { G, PERIODES, prixDe, lignes, portefeuilles, choisie, enLettres, quandPeriode, barrePeriodes, pasEncore, gainsEn, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
 import { RICHE, moisDe, de, gros, ligneCompte, doute, dejaCompte, rangeur, regards, filtre, gainPlaces, enChiffres, teteRegard, argent, tousMesBiens, recupere } from "./patrimoine-vues.js";
-import { ouvrirNeuf, enorme, avecDoute, probable } from "./actif.js";
+import { ouvrirNeuf, enorme, avecDoute, probable } from "./actif.js"; import { portesTotal } from "./total.js"; import { livretsVus } from "../calculs/total.js";
 
 const S = { tout: {} };
 const biens = () => lignes("biens", "tous"); // la page montre toujours tout le foyer : le grand chiffre, la courbe et la liste parlent de la même chose
@@ -44,7 +44,7 @@ function hauteur(s) {
   if (!P.length) return `<p class="p-vide">${ico("chart-line", 18)}<span>Pas encore de courbe. Elle se dessine au fil de tes mises à jour, mois après mois.</span></p>`;
   const c = choisie(P), t = T[c], quand = t.complet ? quandPeriode(c) : `depuis le ${enLettres(t.depuis)}`;
   return `<div class="p-courbe" data-suivi><p class="p-gain">${t.g ? `<b>${eur(t.g, { signe: true, rond: Math.abs(t.g) >= 100000 })} ${quand}</b> <span>en comptant ce que tu as ajouté ou dépensé</span>` : `<b>Le même total ${quand}</b>`}</p><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>
-  ${pasEncore(P, "ton total", `Voici depuis le ${enLettres(t.depuis)}. La courbe s’allonge à chaque mise à jour.`)}${trajet(t.serie, { cle: `total-${c}`, nom: "Ce que je possède vraiment", haut: 130 })}${barrePeriodes(c, P, { achat: "Depuis le début" })}</div>`;
+  ${pasEncore(P, "ton total", `Voici depuis le ${enLettres(t.depuis)}. La courbe s’allonge à chaque mise à jour.`)}${trajet(t.serie, { cle: `total-${c}`, nom: "Ce que je possède vraiment", haut: 130 })}${barrePeriodes(c, P, { achat: "Depuis le début" })}${portesTotal(t)}</div>`;
 }
 const tete = (s, B, net) => `<div class="carte-net pt-tete"><small class="p-titre">Ce que je possède vraiment</small>${B.length && B.every((p) => p.inconnue) && !s.comptes.length && !s.dette ? `<b class="tres-gros note" data-k="aucun">Prix à compléter</b>` : `<b class="tres-gros" data-k="total" data-n="${s.net}" data-rond></b><p class="p-dit">${phraseNet(s)}</p>`}<div class="p-etats" data-k="etats">${etats(s, B)}</div>${net}${hauteur(s)}</div>`;
 
@@ -83,15 +83,17 @@ export function patrimoine() {
   const rendu = recupere(R.P), corps = fourni ? `${argent(s, R.x)}${tousMesBiens(s, R.x)}` : tout ? liste(s, B) : liste(sien, R.x.L, "Dedans");
   return `<section class="page-patrimoine"><div class="bande">${filtre(R)}${tout ? `${tete(s, B, carteNet(R))}${gainPlaces(R) || enChiffres(R)}` : `${teteRegard(R.x, etats(sien, R.x.L), carteNet(R))}${enChiffres(R)}`}</div>
   <div class="duo p-gestes">${bouton("Ajouter", "actif-ajouter", { icone: "plus" })}${bouton("Actualiser mes montants", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
-  ${resteARanger() ? carteRangement() : ""}${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${resteARanger() ? "" : carteRangement()}${carteRapporte()}${carteFrais()}${carteImpots()}${carteLivre()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
+  ${resteARanger() ? carteRangement() : ""}${livretsLus()}${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${resteARanger() ? "" : carteRangement()}${carteRapporte()}${carteFrais()}${carteImpots()}${carteLivre()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}${carteLigne("exporter", "download", 1, "Exporter en tableau", "Tes lignes, tes mouvements, tes fins de mois et tes mois, pour un tableur")}</div></section>`;
 }
 const carteLigne = (a, icone, teinte, t, sous) => `<button class="carte vers-pf" data-k="cl-${a}" data-a="${a}">${pastille(icone, teinte, 44)}<span><b>${t}</b><small>${h(sous)}</small></span>${ico("chevron-right", 20)}</button>`;
 const DEPOSE = ["portefeuille", "Captures d’écran, PDF, relevés, PEA, crypto : dépose tout, je range."], importer = () => carteImport(...DEPOSE);
 // Des lectures de plus, branchées par la version d'essai privée. Rien dans l'appli publiée.
 const lectures = (haut = false) => sources.filter((x) => !!x.haut === haut && !x.carte?.()).map((x) => [x, x.detail()]).filter(([, t]) => t !== null).map(([x, t]) => `<button class="carte vers-pf" data-k="so-${x.id}" data-a="${x.action}">${pastille(x.icone, 3, 44)}<span><b>${h(x.titre?.() || x.nom)}</b><small>${h(t)}</small></span>${ico("chevron-right", 20)}</button>`).join(""), enAvant = () => sources.map((x) => x.carte?.() || "").join("");
+// Un livret vu dans un relevé et absent d'ici : il ne manque que son solde.
+const livretsLus = () => { const x = livretsVus(E).find((y) => !E.vus.livrets?.[y.classe]); return x ? `<div class="carte pt-livret" data-k="li-${x.classe}">${pastille("piggy-bank", 3, 44)}<div><b>J’ai vu ton ${h(x.nom)}</b><p>${eur(x.montant, { rond: true })} y sont partis, d’après ton relevé. Il manque juste son solde pour le compter ici.</p><div class="duo">${bouton("Écrire son solde", "livret-vu", { d: { v: x.classe }, icone: "plus" })}${bouton("Pas maintenant", "livret-non", { d: { v: x.classe }, cl: "creux" })}</div></div></div>` : ""; };
 // Un plan validé avant la première ligne se coche ici aussi : on revient de sa banque, on retrouve ses versements.
 const debut = (m, dm, s) => `<section class="page-patrimoine">${m ? planResume(m, dm) : ""}<div class="etat-vide">${pepite({ t: 132, humeur: "content", cl: "flotte" })}<h1>Ton patrimoine commence ici</h1><p class="doux">${s.comptes.length ? `Les comptes de ton mois y sont déjà : ${eur(s.net)}. ` : ""}Une seule ligne suffit pour démarrer. Par quoi tu commences ?</p></div>
-  ${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}
+  ${livretsLus()}${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}
   <div class="grille-familles">${[["disponible", "Un livret ou un compte"], ["bourse", "Des actions, un ETF"], ["crypto", "De la crypto"], ["immobilier", "Un logement"]].map(([g, t]) => `<button class="famille" data-a="aller" data-v="ajouter" data-g="${g}">${pastille(G[g].icone, G[g].serie, 52)}<b>${t}</b></button>`).join("")}</div>
   ${bouton("Chercher par son nom", "chercher", { icone: "search", d: { v: "ajout" } })}${bouton("Voir toutes les familles", "actif-ajouter", { cl: "creux", icone: "plus" })}${carteDividendes()}${lectures()}</section>`;
 
@@ -154,6 +156,7 @@ function revue(a) {
 agir({
   "actif-ajouter": () => aller("ajouter"),
   "actif-classe": (d) => ouvrirNeuf({ classe: d.v }),
+  "livret-vu": (d) => ouvrirNeuf({ classe: d.v }), "livret-non": (d) => { const r = photo(); maj((e) => { e.vus.livrets = { ...e.vus.livrets, [d.v]: 1 }; }); vibrer(6); dire("D’accord, je n’en parle plus", { annuler: r }); },
   "pat-tout": (d) => { S.tout[d.v] = true; rendre(); },
   "compte-mois": (d) => { Q.v = d.v; ouvrir("compte", feuilleCompte); },
   // Les soldes ne s’écrivent qu’à un endroit : la feuille du mois, qui demande ce qui est déjà passé. Sans cette question, une charge compterait deux fois.

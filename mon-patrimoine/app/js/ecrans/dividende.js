@@ -19,6 +19,8 @@ export function propositions(c) {
   for (const p of c.positions) for (const o of [...opsDe(p.a)].reverse()) if (o.nom) mettre(o.nom, p.a.id);
   return L;
 }
+/** Le compte n'a qu'une ligne qui verse : c'est elle. */
+const seule = (c) => { const P = propositions(c); return P.length === 1 && !global(c) ? P[0].nom : ""; };
 const choisie = () => propositions(leCompte()).find((x) => plat(x.nom) === plat(D.nom)) || null;
 // Sur quelle ligne l'écrire. Une ligne nouvelle n'a pas de valeur : elle ne change pas le patrimoine.
 function cible() {
@@ -49,7 +51,7 @@ const num = (el, k) => { const n = nombre(el.value), v = n === null ? null : k =
 const montrer = (actif) => ouvrir("div", vue, { sur: () => ({ actif: actif || null }) });
 /** Un dividende neuf. v : la ligne déjà choisie, s : la SCPI d'un contrat. */
 export function noterDividende({ v = null, s = null } = {}) {
-  const C = comptes(), a = v && trouver(v), c = a ? C.find((y) => y.positions.some((p) => p.id === a.id)) : C.length === 1 ? C[0] : null, src = a && sourcesDe(a).find((y) => y.id === s), P = propositions(c), nom = src?.nom || (a && !entier(a) ? a.nom : !a && P.length === 1 && !global(c) ? P[0].nom : "");
+  const C = comptes(), a = v && trouver(v), c = a ? C.find((y) => y.positions.some((p) => p.id === a.id)) : C.length === 1 ? C[0] : null, src = a && sourcesDe(a).find((y) => y.id === s), nom = src?.nom || (a && !entier(a) ? a.nom : a ? "" : seule(c));
   A.argent = A.solde = null; Object.assign(D, { prevu: null, op: null, actif: null, compte: c?.cle || null, nom, d: auj(), montant: src?.montant ?? null, auto: src?.montant ?? null, parts: null, impot: null, detail: false, toutes: false, source: {} }); montrer(v);
 }
 /** Corriger un dividende déjà noté. Faux si ce mouvement ne se corrige pas ici. */
@@ -59,7 +61,7 @@ export function revoirDividende(a, o) {
 }
 agir({
   "div-pepite": () => { faire("rapporte", { v: "dividendes" }); if (comptes().length) noterDividende(); }, "div-recu": (d) => noterDividende({ v: d.v, s: d.s }), "div-voir": (d) => { const a = trouver(d.v), o = a && opsDe(a).find((x) => x.id === d.op); if (o) revoirDividende(a, o); }, "div-prevu": (d) => { const p = trouver(d.v)?.prevus?.find((x) => x.id === d.o); if (!p) return; noterDividende({ v: d.v }); Object.assign(D, { prevu: { actif: d.v, id: p.id }, nom: p.nom || D.nom, montant: p.montant, auto: null, d: p.d < auj() ? p.d : auj() }); rendre(); }, "div-ailleurs": () => { fermer("div"); aller("ajouter", { g: "bourse" }); dire("Ajoute ton compte, puis note ton dividende."); },
-  "div-compte": (d) => { if (D.compte !== d.v) { const garde = propositions(comptes().find((c) => c.cle === d.v)).some((x) => plat(x.nom) === plat(D.nom)); if (!garde && choisie()) D.nom = ""; D.compte = d.v; D.toutes = false; A.argent = A.solde = null; } vibrer(6); rendre(); },
+  "div-compte": (d) => { if (D.compte !== d.v) { const garde = propositions(comptes().find((c) => c.cle === d.v)).some((x) => plat(x.nom) === plat(D.nom)); if (!garde && choisie()) D.nom = ""; D.compte = d.v; if (!D.nom) D.nom = seule(leCompte()); D.toutes = false; A.argent = A.solde = null; } vibrer(6); rendre(); },
   "div-qui": (d) => { const meme = plat(D.nom) === plat(d.v); D.nom = meme ? "" : d.v; const x = !meme && choisie(); if (x?.dit && (D.montant === null || D.montant === D.auto)) D.montant = D.auto = x.dit; A.argent = A.solde = null; vibrer(6); rendre(); },
   "div-nom": (d, el) => { D.nom = el.value.slice(0, 60); rendre(); }, "div-d": (d, el) => { D.d = el.value || null; rendre(); }, "div-montant": (d, el) => num(el, "montant"), "div-parts": (d, el) => num(el, "parts"), "div-impot": (d, el) => num(el, "impot"),
   "div-detail": () => { D.detail = true; vibrer(6); rendre(); }, "div-toutes": () => { D.toutes = true; rendre(); },

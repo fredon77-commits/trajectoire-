@@ -500,14 +500,14 @@ function lancer() {
 }
 
 // --- changer de mois -----------------------------------------------------------------
-const A = { an: 0 };
+const A = { an: 0 }, finisVus = () => Object.values(E.mois).filter((m) => m.genere && m.cle < moisReel()).length;
 function moisFeuille() {
   const reel = moisReel(), pas = (n) => `<button class="rond ${n < 0 ? "recul" : ""}" data-a="mois-an" data-o="${n}" aria-label="Année ${A.an + n}">${ico("chevron-right", 22)}</button>`;
   const caseDe = (k) => {
     const cle = `${A.an}-${String(k + 1).padStart(2, "0")}`, m = E.mois[cle], b = m?.genere && bilanDe(m), v = b && b.finApres - reservePasNotee(m, cle < reel), mot = b ? eur(v, { rond: true }) : m ? "à finir" : "à préparer";
     return `<button class="m-case ${m ? "la" : ""} ${cle === E.courant ? "ici" : ""}" data-k="${cle}" data-a="${m ? "voir-mois" : "mois-preparer"}" data-v="${cle}"${cle === E.courant ? ' aria-current="true"' : ""}><b>${cap(moisNom(cle))}</b><span class="m-img">${b ? meteoDessin(meteo(b), 50) : ico(m ? "pencil" : "plus", 22)}</span><small class="${b && v < 0 ? "moins" : ""}">${mot}</small>${cle === reel ? "<i>ce mois-ci</i>" : ""}</button>`;
   };
-  return feuille("Mes mois", `<div class="m-an">${pas(-1)}<b>${A.an}</b>${pas(1)}</div><div class="m-douze" data-k="${A.an}">${Array.from({ length: 12 }, (_, k) => caseDe(k)).join("")}</div>${revoirAnnee()}${supprimer(M())}`);
+  return feuille("Mes mois", `<div class="m-an">${pas(-1)}<b>${A.an}</b>${pas(1)}</div><div class="m-douze" data-k="${A.an}">${Array.from({ length: 12 }, (_, k) => caseDe(k)).join("")}</div>${finisVus() ? `<p class="aide">${ico("info", 16)} <span>Le montant : ce qu’il te restait à la fin du mois. Pour un mois pas fini, ce qui est prévu.</span></p>` : ""}${finisVus() > 1 ? bouton("Comparer mes mois", "aller", { cl: "creux", icone: "chart-column", d: { v: "mes-chiffres" } }) : ""}${revoirAnnee()}${supprimer(M())}`);
 }
 function preparerFeuille(cle) {
   const p = E.mois[moisModele(Object.keys(E.mois), cle)], nom = moisNom(cle), L = [["charges", "charge"], ["depenses", "poste"], ["revenus", "revenu"]].filter(([l]) => p[l].length).map(([l, s]) => pluriel(p[l].length, s));

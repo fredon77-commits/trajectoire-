@@ -66,7 +66,7 @@ function ficheBien(a, c) {
   ${total && !soldee && !p.inconnue && Q.some((x) => x.id === p.id) ? fait("Part de mes placements", pct((p.valeur / total) * 100), "Le poids de cette ligne dans tous tes placements, sans les logements ni les objets.") : ""}${soldee ? "" : chiffresLigne(p, { pf, simple, rythme: simple ? null : parAn([p], auj()) })}`.trim();
   return `<div class="carte ac-valeur" data-suivi><div class="ac-total"><small>${soldee ? "Ligne vendue en entier" : parts ? (p.prix === null ? "Valeur, au prix d’achat" : vieux ? `Valeur, au ${prixDu(p.prixJour)}` : "Valeur aujourd’hui") : simple ? "Montant" : "Valeur"}</small>${p.inconnue ? `<b class="tres-gros note" data-k="inconnu">Prix à compléter</b>` : `<b class="tres-gros" data-k="valeur" data-n="${vaut}"></b>`}${soldee ? (p.total === null ? "" : `<div class="ac-latent">${evolution(p.total, p.totalPct)}<small>${p.total >= 0 ? "gagné au total" : "perdu au total"}</small></div>`) : p.latent !== null && !simple ? `<div class="ac-latent">${bouge ? `${evolution(p.total, p.totalPct)}<small>${p.total < 0 ? "ta perte" : "ton gain"} depuis l’achat, ${p.recupere ? "ventes comprises" : p.revenus ? "revenus compris" : "frais compris"}</small>` : `${evolution(p.latent, p.latentPct)}<small>${p.latent < 0 ? "ta perte" : "ton gain"} si tu vendais tout</small>`}</div>` : ""}${p.inconnue ? bouton("Noter le prix du jour", "actif-prix", { icone: "pencil", d: { v: a.id } }) : vieux ? `<button class="p-lien ac-vieux" data-a="actif-prix" data-v="${h(a.id)}">${parts ? "Mettre le prix à jour" : "Mettre le montant à jour"}</button>` : ""}</div><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>
   ${simple && serie.length < 2 ? "" : `<div class="ac-courbe">${dessous}${courbe ? pasEncore(periodesVues([p]), parts ? "de prix" : "de valeur", `Voici ${verse && k === "achat" ? "depuis le début" : quand({ ...r, g: 0 }, k)}.`) : ""}${courbe || (simple ? "" : vide(a, r, k))}${courbe && parts ? `<p class="ac-source">${ico("info", 14)} ${a.ref ? "Prix de tes achats, de tes ventes et de tes mises à jour." : enDemo() ? "Un exemple, avec des prix inventés." : "Chaque point est un prix que tu as noté."}</p>` : ""}${barrePeriodes(k, periodesVues([p]), verse ? { achat: "Depuis le début" } : undefined)}${!parts && courbe && horsGain([p], r, k) ? `<p class="ac-source">${horsGain([p], r, k)}</p>` : ""}</div>`}</div>
-  ${carteLigneNet(a)}${prevusDe(a)}${compteDuMois(a)}
+  ${aMoi(a)}${carteLigneNet(a)}${prevusDe(a)}${compteDuMois(a)}
   ${cols(`${taux ? livret(a, p, taux) : ""}
   <div class="duo">${bouton(soldee ? "J’en ai racheté" : m.achat, "mouvement", { icone: "plus", d: { v: a.id, t: "achat" }, off: false })}${soldee ? "" : bouton(m.vente, "mouvement", { cl: "creux", icone: "minus", d: { v: a.id, t: "vente" } })}</div>
   <div class="liste-gestes">${geste(m.prix, "refresh-cw", "actif-prix", a, p.prixJour ? `vu le ${enLettres(p.prixJour)}` : "")}${!m.revenu || c.id === "compte-courant" || c.id === "especes" ? "" : geste(m.revenu, "hand-coins", "mouvement", a, "", "revenu")}${parts ? geste("Frais payés", "receipt", "mouvement", a, "", "frais") : ""}</div>${rapportDe(a)}`, `${simple || !(p.latent === null || p.recupere || p.revenus || p.frais) ? "" : `<div class="titre-bloc"><h2>Ce que j’ai gagné</h2></div><div class="carte dets">
@@ -334,9 +334,17 @@ function partir(a) {
   return `${c.id === "compte-courant" ? "Compte fermé ou noté par erreur : je l’enlève." : /vendu/.test(v) ? `Vendu ? Touche « ${v} ». Donné, perdu ou noté par erreur : je l’enlève.` : `${/remboursé/.test(v) ? "Remboursé" : "Argent retiré"} ? Touche « ${v} ». Donné, perdu ou noté par erreur : je l’enlève.`}${n}`;
 }
 // Le crédit d'une maison ou d'une voiture ne part pas avec elle : il se dit, pour que le total ne surprenne pas.
+function sonCredit(a) {
+  if (classeDe(a).dette || classeDe(a).financier) return null; const L = E.actifs.filter((x) => classeDe(x).dette && x.valeur > 0), loge = logementDe(classeDe(a)), n = plat(a.nom), x = L.find((y) => n && plat(y.nom).includes(n)) || (loge && E.actifs.filter((y) => logementDe(classeDe(y))).length === 1 && L.find((y) => y.classe === "credit-immo"));
+  return x || null;
+}
 function creditReste(a) {
-  if (classeDe(a).dette || classeDe(a).financier) return ""; const L = E.actifs.filter((x) => classeDe(x).dette && x.valeur > 0), loge = logementDe(classeDe(a)), n = plat(a.nom), x = L.find((y) => n && plat(y.nom).includes(n)) || (loge && E.actifs.filter((y) => logementDe(classeDe(y))).length === 1 && L.find((y) => y.classe === "credit-immo"));
-  return x ? ` Son crédit « ${x.nom} », ${eur(x.valeur)}, reste noté dans ta liste.` : "";
+  const x = sonCredit(a); return x ? ` Son crédit « ${x.nom} », ${eur(x.valeur)}, reste noté dans ta liste.` : "";
+}
+/** Un logement ou une voiture avec son crédit : ce qui reste une fois le crédit retiré. */
+function aMoi(a) {
+  const x = sonCredit(a), v = mesurer(a).valeur; if (!x || !(v > 0)) return ""; const r = v - x.valeur, gros = (n) => eur(n, { rond: Math.abs(n) >= 1000000 });
+  return `<button class="carte ac-moi" data-k="ac-moi" data-a="actif" data-v="${h(x.id)}">${ico("landmark", 22)}<span><small>Une fois ton crédit retiré</small><b>${gros(r)}</b><small>${gros(v)} moins ${gros(x.valeur)} de « ${h(x.nom)} »${r < 0 ? ". Le crédit dépasse la valeur notée" : ""}</small></span>${ico("chevron-right", 20)}</button>`;
 }
 // Dix fois le prix d'achat, ou un dixième : un zéro de trop, le plus souvent. On demande une fois.
 const zero = (v, prix, unite) => (v > 0 && prix > 0 && (v > prix * 10 || v < prix / 10) ? [`Ça vaudrait ${unite ? prixUnite(v) : eur(v)}, pour ${unite ? prixUnite(prix) : eur(prix)} payés.`] : []);

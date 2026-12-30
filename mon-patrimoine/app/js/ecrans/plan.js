@@ -7,7 +7,7 @@ import { nomPf } from "../calculs/mouvements.js";
 import { h, ico, eur, pct, agir, faire, nav, bouton, aller, rendre, pluie, vibrer, montant, texte, lire, dire, secouer, ouvrir, fermer, feuille, confirmer, champ, pluriel, segments, barre, inter } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { degelerDca, planGele, pasDe, verse as dejaVerse, vusAuReleve, dernierDca, historiqueDca } from "../calculs/dca.js";
-import { tuto, RISQUE } from "./dca-tuto.js";
+import { tuto, RISQUE } from "./dca-tuto.js"; import { versesDca } from "./total.js";
 import { cleLieu, fermer as clore, lieuDe, lieux, ligneMienne, ouvrir as rouvrir, ranger } from "../calculs/lieux-dca.js";
 import { onglets } from "./frais.js"; import { carteIA } from "./avec-ia.js"; import { ressemble } from "../calculs/rapprocher.js";
 
@@ -45,7 +45,7 @@ export function plan() {
   const m = M(); if (!m) return `<section class="page-plan page-dca"><div class="etat-vide">${pepite({ t: 110, humeur: "pense" })}<h1>Ouvre d’abord ton mois</h1><p class="doux">Ton DCA se range dans ton mois.</p>${bouton("Aller dans « Mon mois »", "aller", { d: { v: "mois", racine: 1 } })}</div></section>`;
   if (S.tuto) return `<section class="page-plan page-dca" data-k="dca-tuto">${tuto()}</section>`;
   const b = B(), p = depuis(m), n = temps(p);
-  return `<section class="page-plan page-dca" data-k="dca-${n}">${tete(m, b, p, n)}${passe(m)}${remplir()}${[combien, repartition, checklist][n](m, b, p)}
+  return `<section class="page-plan page-dca" data-k="dca-${n}">${tete(m, b, p, n)}${passe(m)}${remplir()}${[combien, repartition, checklist][n](m, b, p)}${versesDca()}
   <button class="carte dca-reprendre" data-a="dca-vue">${ico("book-open", 22)}<span><b>Le DCA, comment ça marche ?</b><small>La méthode, un exemple, et ses limites</small></span>${ico("chevron-right", 20)}</button>${RISQUE}</section>`;
 }
 // Le mois a tourné sans être préparé : ce DCA-là est celui d'avant, il ne dit rien du mois d'aujourd'hui.
