@@ -15,6 +15,8 @@ import { brancherPartage } from "./partage.js";
 import { brancherFinary, veiller as veillerFinary } from "./finary-page.js";
 import { brancherDca, tenter } from "./dca-page.js";
 import { preparer } from "../../app/js/services/dictee.js";
+import { ailleurs } from "../../app/js/services/ailleurs.js";
+import { livreLa, montrer as montrerLivre } from "../../app/js/ecrans/lecture.js";
 
 const CINQ = 5 * 6e4, K = { erreur: "", lu: null, enCours: false, inconnus: [], faits: 0 };
 const quand = (t) => { const d = new Date(t), j = jourDe(t); return `${j === auj() ? "aujourd’hui" : `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`; };
@@ -31,6 +33,12 @@ async function lireCryptos(force = false) {
 const feuilleCours = () => feuille("Cours des cryptos", `${K.erreur ? alerte("Lecture impossible", h(K.erreur)) : ""}<p>${K.lu ? `Prix lus ${quand(K.lu)} chez CoinGecko.` : "Pas encore de prix lu aujourd’hui."}</p>
   ${K.inconnus.length ? info(`Sans cours : ${K.inconnus.map(h).join(", ")}. Je garde le prix que tu as noté.`) : ""}${info("CoinGecko donne des dollars. Je les convertis en euros : il peut y avoir un petit écart.")}${info("Tes quantités et tes prix d’achat ne bougent jamais.")}`, { pied: bouton(K.enCours ? "Lecture…" : "Actualiser", "ck-lire", { icone: "refresh-cw", off: K.enCours }) });
 agir({ cours: () => ouvrir("cours", feuilleCours), "ck-lire": () => { K.erreur = ""; lireCryptos(true); } });
+
+// Le fichier pour liseuse : dans la version privée seulement, tant que le livre n’a ni éditeur nommé ni numéro ISBN.
+CONFIG.livreEnFichier = true;
+// Le livre se montre au niveau 4. Ici, un rang de « Plus » le fait apparaître tout de suite, pour l'essayer.
+ailleurs.essais = (rang) => (livreLa() || enDemo() || parcours() !== "patrimoine" ? "" : rang("book-open", 3, "Voir le livre de Pépite", "À l’essai, avant le niveau 4", "livre-essai"));
+agir({ "livre-essai": () => { if (!livreLa() && !enDemo()) montrerLivre(); } });
 
 // --- brancher -------------------------------------------------------------------------------------------
 brancherCryptos(); brancherIA().then((oui) => { if (oui) rendre(); }); brancherMicro().then(async (oui) => { if (oui && await preparer()) rendre(); });

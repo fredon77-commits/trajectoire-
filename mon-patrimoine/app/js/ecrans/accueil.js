@@ -38,7 +38,7 @@ export function accueil() {
   const A = CONFIG.abonnement;
   return `<section class="page-accueil" data-k="accueil">
   <header class="ac-barre"><span class="marque"><img src="img/logo.svg" alt="" width="36" height="36"><b>Mon Cap</b></span><nav aria-label="Dans cette page"><button data-a="ac-vers" data-v="comment">Comment ça marche</button><button data-a="ac-vers" data-v="questions">Questions</button></nav></header>
-  <div class="ac-bande ac-heros"><div class="ac-mots"><h1>Sache ce qu’il te restera à la fin du mois.</h1><p>Jamais tenu un budget ? Tu notes quelques montants, le calcul se fait tout seul, et Pépite t’explique le reste avec des mots simples.</p>${go()}<button class="lien" data-a="restaurer">J’ai déjà une sauvegarde</button></div>${calcul()}</div>
+  <div class="ac-bande ac-heros"><div class="ac-mots"><h1>Va loin sans ramer.</h1><p><b>Sache ce qu’il te restera à la fin du mois.</b> Jamais tenu un budget ? Tu notes quelques montants, le calcul se fait tout seul, et Pépite t’explique le reste avec des mots simples.</p>${go()}<button class="lien" data-a="restaurer">J’ai déjà une sauvegarde</button></div>${calcul()}</div>
 
   <div class="ac-bloc" data-bloc="comment"><h2>Trois gestes, et tu y vois clair</h2><div class="ac-trois">${GESTES.map(([i, t, x, c]) => `<div>${pastille(i, c, 48)}<h3>${t}</h3><p>${x}</p></div>`).join("")}</div>
   <div class="ac-bag"><span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 28)}</span><div><h3>Encore plus vite, avec ton IA</h3><p>Tu utilises ChatGPT, Claude ou une autre IA ? La baguette magique prépare le message à lui coller. Sa réponse remplit ton mois, et tu valides chaque ligne.</p></div></div></div>

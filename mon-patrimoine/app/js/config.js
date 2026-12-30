@@ -18,5 +18,7 @@ export const CONFIG = {
   importsOfferts: 0, // relevés que l’on peut importer sans abonnement
   // Le micro de Pépite : il ouvre la fenêtre d’écoute du téléphone et écrit dans le champ. false l’enlève partout.
   dictee: true,
+  // Le livre de Pépite en fichier pour liseuse. Fermé dans la version publique tant que l’éditeur et le numéro ISBN ne sont pas connus : play-store/avant-de-vendre.md.
+  livreEnFichier: false,
   paquet: "fr.moncap.app",
 };

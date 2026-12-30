@@ -8,7 +8,7 @@ import { h, ico, eur, agir, bouton, pastille, barre, feuille, ouvrir, fermer, re
 import { pepite, parle } from "../pepite.js";
 import { cols } from "../grand.js";
 import { medailles, moi } from "./plus.js";
-import { niveauxVus, bandeNiveau, carteQuetes, carteCadeau, carteNiveau } from "./niveaux.js";
+import { niveauxVus, bandeNiveau, carteQuetes, carteCadeau, carteNiveau } from "./niveaux.js"; import { carteLivre } from "./lecture.js";
 
 const V = { id: null, dit: null, ouvert: undefined };
 
@@ -68,7 +68,7 @@ export function apprendre() {
   ${cols(`${carteNiveau()}${l ? `<section class="carte ap-jour" data-k="ap-jour" aria-label="La minute du jour"><small>${lu ? "C’est tout pour aujourd’hui" : A.total ? "Ta minute du jour" : "Ta première minute"}</small><h2>${lu ? `Demain : ${l.titre}` : l.titre}</h2>${bouton(lu ? "La lire maintenant" : "C’est parti", "lecon", { d: { v: l.id }, cl: lu ? "creux" : "plein", icone: "book-open" })}</section>` : `<section class="carte ap-jour" data-k="ap-jour"><small>Bravo</small><h2>Tu as lu les ${LECONS.length} leçons</h2><p class="doux">Elles restent toutes ici. Et je suis là si tu as une question.</p></section>`}
   ${g ? `<section class="carte ap-geste" data-k="ap-geste"><small>Ton geste de la semaine</small><b>${g.geste}</b><div class="duo">${bouton("C’est fait", "geste-fait", { icone: "check" })}${g.ou ? bouton(g.ou[0], g.ou[1], { d: g.ou[2], cl: "creux" }) : bouton("Pas cette fois", "geste-non", { cl: "creux" })}</div>${g.ou ? `<button class="lien" data-a="geste-non">Pas cette fois</button>` : ""}</section>` : ""}
   ${jeu ? `${carteQuetes()}${carteCadeau()}` : pas ? `<div class="titre-bloc"><h2>Ton prochain pas</h2></div><div class="carte ap-pas-seul">${ligneDuPas(pas)}</div>` : ""}
-  <button class="carte medailles" data-a="medailles"><span class="m-l">${L.map(([i, , , ok]) => `<i class="${ok ? "on" : ""}">${ico(i, 22)}</i>`).join("")}</span><small>${eu ? `${eu} badge${eu > 1 ? "s" : ""} sur ${L.length}` : "Tes badges t’attendent"}</small></button>`,
+  ${carteLivre()}<button class="carte medailles" data-a="medailles"><span class="m-l">${L.map(([i, , , ok]) => `<i class="${ok ? "on" : ""}">${ico(i, 22)}</i>`).join("")}</span><small>${eu ? `${eu} badge${eu > 1 ? "s" : ""} sur ${L.length}` : "Tes badges t’attendent"}</small></button>`,
   `<div class="titre-bloc"><h2>Les six paliers</h2><span>${jeu ? dit : "Tout est ouvert"}</span></div><div class="ap-paliers">${A.paliers.map((x) => palier(x, p, lues, jeu ? null : pas)).join("")}</div>
   <p class="mention">${ico("info", 16)}<span>Ces leçons expliquent. Elles ne te disent jamais où placer ton argent.</span></p>`)}</section>`;
 }

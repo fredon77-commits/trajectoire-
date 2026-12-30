@@ -96,6 +96,18 @@ Dépôt à l’INPI : 190 € pour une classe, 40 € par classe en plus : https
 
 « Mon Cap » ne décrit pas directement une appli de budget, c’est un bon point : une marque purement descriptive peut être refusée (https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039381542/2022-06-07). Mais « cap » est un mot très courant : dépose plutôt le nom avec le logo MC. Avant de payer, cherche sur data.inpi.fr si « mon cap », « moncap » ou un nom proche est déjà pris en classes 9, 36 et 42.
 
+## 10. Le livre de Pépite
+
+« Loin sans ramer » se lit dans le site, sans formalité de plus. Le fichier pour liseuse est différent : c’est un livre numérique. Il est fermé dans la version publique (`livreEnFichier` dans `app/js/config.js`), et ouvert seulement dans ta version d’essai.
+
+Avant de l’ouvrir à tous :
+
+- écrire le nom et l’adresse de l’éditeur en première page (`fabriquer` dans `app/js/calculs/epub.js`) ;
+- demander à l’AFNIL si ce fichier a besoin d’un numéro ISBN : https://www.afnil.org/ ;
+- relire les chiffres, datés du 30 décembre 2026, et leurs sources (`SOURCES` dans `app/js/contenu/livre.js`).
+
+Le livre est écrit avec une IA et le dit sur sa couverture, en première page et dans le site. Garde cette mention.
+
 ## À qui poser quelles questions
 
 | Qui | Quoi |

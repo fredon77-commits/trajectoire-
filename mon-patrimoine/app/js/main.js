@@ -17,6 +17,7 @@ import { recherche } from "./ecrans/recherche.js";
 import { simuler } from "./ecrans/simuler.js";
 import { abonnement, joursRestants } from "./ecrans/abonnement.js";
 import { passage } from "./ecrans/niveaux.js";
+import { paraitre } from "./ecrans/lecture.js";
 import { CONFIG } from "./config.js";
 import { importer, importPermis } from "./ecrans/importer.js";
 import { communaute } from "./ecrans/communaute.js";
@@ -71,7 +72,7 @@ let avant = null;
 // Si un écran casse, on le dit et on laisse une sortie : jamais de page blanche.
 function rendu() {
   if (!ouvert()) return; // verrouillée, l'appli ne dessine rien et Pépite se tait
-  try { peindre(); passage(nav.page); } catch (e) {
+  try { peindre(); passage(nav.page); paraitre(); } catch (e) {
     console.error(e); nav.feuilles.length = 0; document.getElementById("feuilles").replaceChildren(); document.body.classList.remove("bloque", "avec-onglets", "avec-cote"); avant = "";
     document.getElementById("app").innerHTML = `<main class="page-panne"><img src="img/logo.svg" alt="" width="72" height="72"><h1>Cet écran n’a pas voulu s’ouvrir</h1><p class="doux">Tes chiffres sont toujours là. Reviens à l’accueil ; si ça recommence, fais une sauvegarde et écris-nous.</p>${bouton("Revenir à l’accueil", "aller", { d: { v: "mois", racine: 1 } })}${bouton("Sauvegarder mes données", "sauver", { cl: "creux" })}${bouton("Nous écrire", "contact", { cl: "creux" })}</main>`;
   }
