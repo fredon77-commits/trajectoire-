@@ -132,7 +132,7 @@ test("34. l’appli relit son propre tableau : le même patrimoine dans un tél�
 });
 
 // --- ce qui manque se complète, et l'impôt de l'année ----------------------------------------------------------
-const { noterContrat, contratPour, impotAnnee, impotLoyers, noterCharges } = await import("../app/js/calculs/effets.js"), { fiscal, fiscalResume } = await import("../app/js/ecrans/fiscal.js"), { portefeuille } = await import("../app/js/ecrans/portefeuille.js");
+const { noterContrat, contratPour, impotAnnee, impotLoyers, noterCharges } = await import("../app/js/calculs/effets.js"), { fiscal } = await import("../app/js/ecrans/fiscal.js"), { portefeuille } = await import("../app/js/ecrans/portefeuille.js");
 await import("../app/js/ecrans/completer.js"); const { recherche } = await import("../app/js/ecrans/recherche.js"), Mouv = await import("../app/js/calculs/mouvements.js"), { relire: rouvrir } = await import("../app/js/etat.js");
 const compteCourant = (x = {}) => ({ id: "cc", classe: "compte-courant", nom: "Compte courant", valeur: 100000, ...x }), impotDe = (L) => L.find((l) => l.cle === "impot"), saisirNb = (i, v) => { const el = { value: v, closest: () => ({ classList: { toggle() {} } }) }; faire(i, {}, el); };
 const toucher = (html, texte) => { const b = [...propres(html).matchAll(/<button[^>]*data-a="([^"]+)"([^>]*)>(.*?)<\/button>/gs)].find((m) => nu(m[3]).includes(texte)); assert.ok(b, `« ${texte} » se touche`); const d = Object.fromEntries([...b[2].matchAll(/data-([a-z-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]])); faire(b[1], d, {}); };
@@ -192,8 +192,8 @@ test("20. mes ventes et mon impôt de l’année : titres et crypto s’addition
 });
 test("20. un seul endroit, retrouvable depuis Patrimoine, la fiche et la recherche, même sans crypto", () => {
   ouvrirMonde("vide", "patrimoine"); partir("fiscal"); const an = +auj().slice(0, 4), decale = (a) => ({ ...a, maj: auj(), ops: a.ops.map((o) => ({ ...o, d: o.d.replace("2026-05-04", `${an}-01-01`) })) }); E().actifs = annee20().actifs.map(decale);
-  const t = nu(fiscal()); assert.match(t, /Mes ventes et mon impôt de l’année/); assert.match(t, /Titres en compte-titres 31,4 % de 400 € de gain ≈ 125,60 €/); assert.match(t, /Crypto 31,4 % de 2 600 € de gain ≈ 816,40 €/); assert.match(propres(fiscal()), /data-n="94200"/); assert.match(nu(fiscalResume("tout")), /≈ 942 € d’impôt à prévoir/);
-  E().actifs = E().actifs.slice(0, 1); assert.match(nu(fiscal()), /≈ 125,60 €/); assert.match(nu(Patrimoine.patrimoine()), /Mes ventes et mon impôt \d{4} ≈ 125,60 €/); partir("actif", { v: "ap" }); assert.match(propres(Actif.actif()), /data-a="fiscal"/);
+  const t = nu(fiscal()); assert.match(t, /Mes ventes et mon impôt de l’année/); assert.match(t, /Titres en compte-titres 31,4 % de 400 € de gain ≈ 125,60 €/); assert.match(t, /Crypto 31,4 % de 2 600 € de gain ≈ 816,40 €/); assert.match(propres(fiscal()), /data-n="94200"/);
+  E().actifs = E().actifs.slice(0, 1); assert.match(nu(fiscal()), /≈ 125,60 €/); assert.match(nu(Patrimoine.patrimoine()), /Mes impôts/); partir("actif", { v: "ap" }); assert.match(propres(Actif.actif()), /data-a="fiscal"/);
   partir("recherche"); faire("rech-q", {}, { value: "impot" }); assert.match(nu(recherche()), /Mes ventes et mon impôt de l’année/); faire("rech-q", {}, { value: "" }); partir();
 });
 

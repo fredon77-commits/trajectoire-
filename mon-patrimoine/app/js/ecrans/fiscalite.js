@@ -10,6 +10,7 @@ import { h, ico, eur, pct, agir, aller, rendre, vibrer, dire, nav, bouton, pasti
 import { pepite } from "../pepite.js";
 import { regards, filtre } from "./patrimoine-vues.js";
 import { ligneContrat } from "./completer.js";
+import { carteImpots } from "./impots.js";
 import { G, lignes, portefeuilles, position, prenom, vendue } from "./periodes.js";
 
 const S = { passe: new Set(), geste: {}, part: {}, quiz: {}, lignes: {} };
@@ -52,7 +53,7 @@ function question({ k, q, m, x, nom }, n) {
   const de = nom && nom.toLowerCase() !== (DE_QUOI[x.regime] || "").replace("ton ", "").toLowerCase() ? ` « ${h(nom)} »` : "", versDate = `data-a="completer" data-pf="${h(m.cle || "")}" data-q="ouverture,verse"`, puce = (o, t) => `<button class="puce" data-a="fi-dit" data-v="${h(m.cle)}" data-o="${o}">${t}</button>`;
   const [t, corps] = q === "ouverture" ? [`${x.regime === "pea" ? "Ton PEA" : "Ton assurance vie"}${de} a plus de ${x.regime === "pea" ? FISCAL.peaDuree.valeur : 8} ans ?`, `${puce("oui", "Oui")}${puce("non", "Non")}<button class="puce" ${versDate}>J’ai la date</button>`]
     : q === "verse" ? [`Combien as-tu versé sur ${DE_QUOI[x.regime] || "ce contrat"}${de}, sans les gains ?`, `<button class="puce" ${versDate}>Noter le total versé</button>`]
-    : q === "tranche" ? ["Ta tranche d’impôt ? Elle est écrite sur ton avis d’impôt.", TRANCHES.map((v) => `<button class="puce" data-a="fi-tranche" data-v="${h(m.cle)}" data-o="${v}">${pct(v)}</button>`).join("")]
+    : q === "tranche" ? ["Ta tranche d’impôt ? Elle est écrite sur ton avis d’impôt.", TRANCHES.map((v) => `<button class="puce" data-a="fi-tranche" data-v="${h(m.cle)}" data-o="${v}">${pct(v)}</button>`).join("") + `<button class="puce" data-a="impots">Je ne sais pas</button>`]
     : q === "cout" ? [`Combien as-tu payé${nom ? ` pour « ${h(nom)} »` : ""}${m.date ? ", et quand" : ""} ?`, `<button class="puce" data-a="completer" data-q="cout" data-v="${h(m.actif || "")}">Noter mon prix d’achat</button>`]
     : q === "contrat" ? [`« ${h(nom)} » est dans quel contrat ?`, `<button class="puce" data-a="ra-ligne" data-v="${h(m.actif)}">Le ranger</button>`]
     : ["Il manque une information sur tes ventes de crypto de cette année.", `<button class="puce" data-a="fiscal">Voir ce qui manque</button>`];
@@ -75,7 +76,7 @@ export function fiscalite() {
   ${demander(t.parts, P)}
   <div class="p-bloc" data-bloc="pf"><div class="titre-bloc"><h2>Chaque portefeuille</h2><span>net, s’il est vendu seul</span></div><div class="carte liste">${rangs.map(rang).join("")}${comptes ? `<div class="actif fixe" data-k="fi-cc">${pastille("wallet", G.disponible.serie, 40)}<span><b>Les comptes de ton mois</b><small>déjà à toi</small></span><span class="a-v"><b>${rond(comptes)}</b><small class="plus">pas d’impôt</small></span></div>` : ""}${s.dette && x.v === "tout" ? `<div class="actif fixe" data-k="fi-det">${pastille("receipt", 5, 40)}<span><b>Crédits et dettes</b><small>à rendre</small></span><span class="a-v"><b>${rond(-s.dette)}</b></span></div>` : ""}
   ${Math.abs(d.effet) >= 100 ? `<div class="actif fixe" data-k="fi-effet">${pastille("layers", 1, 40)}<span><b>Tout vendre la même année</b><small>${d.effet > 0 ? "un abattement ou un seuil ne sert qu’une fois par an" : "une perte réduit l’impôt d’un gain"}</small></span><span class="a-v"><b>${eur(d.effet, { signe: true, rond: true })}</b><small>d’impôt</small></span></div>` : ""}</div></div>
-  <button class="carte vers-pf" data-a="fiscal">${pastille("receipt", 8, 44)}<span><b>Mes ventes et mon impôt de l’année</b><small>Ce que tu as déjà vendu, et ce que ça coûte</small></span>${ico("chevron-right", 20)}</button></section>`;
+  <button class="carte vers-pf" data-a="fiscal">${pastille("receipt", 8, 44)}<span><b>Mes ventes de l’année</b><small>Ce que tu as déjà vendu, et ce que ça coûte</small></span>${ico("chevron-right", 20)}</button>${carteImpots()}</section>`;
 }
 
 // --- un portefeuille, ou une seule ligne -----------------------------------------------------------------------------------

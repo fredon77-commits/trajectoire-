@@ -1,0 +1,67 @@
+// « Mes impôts » : le calcul de l'année, les cases, la page dans les trois parcours, et ce qui ne doit jamais sortir du site.
+import test, { after } from "node:test"; import assert from "node:assert/strict";
+import { monde, E, M } from "./pepite-aide.js"; globalThis.scrollY ??= 0; globalThis.scrollTo ??= () => {};
+const { faire, nav } = await import("../app/js/ui.js"), { PAGES_PLUS } = await import("../app/js/ecrans/pages-plus.js"), { patrimoine } = await import("../app/js/ecrans/patrimoine.js"), { plus } = await import("../app/js/ecrans/plus.js");
+const { anneesVues, etatAnnee, anneeImpot, casesDe, noterPlus, creditsDe } = await import("../app/js/calculs/declaration.js"), { foyers, noterProfil, profilDe, effacerProfil, SECOND } = await import("../app/js/calculs/profil.js"), { noterRevenu, revenusDe } = await import("../app/js/calculs/revenus-impot.js");
+const { CALENDRIER, OUBLIS } = await import("../app/js/contenu/impots.js"), { enTexte } = await import("../app/js/ecrans/impots.js"), { auj } = await import("../app/js/etat.js");
+const nu = (x) => x.replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]*>/g, " ").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim(), J = "2026-12-28", e = (x) => x * 100;
+const page = () => { nav.page = "impots"; nav.p = {}; return PAGES_PLUS.impots.vue(); }, vue = (v) => { faire("im-vue", { o: v }); return nu(page()); }, foyer = () => foyers(E())[0], annee = (a = 2026) => anneeImpot(E(), foyer(), a, { jour: J }), cases = (a = 2026) => casesDe(E(), foyer(), a, annee(a)), feuille = () => nu(nav.feuilles.at(-1).vue());
+const debut = async (m, p) => { await monde(m, p); E().fiscal = {}; E().vus = {}; nav.feuilles = []; nav.pile = []; faire("im-an", { v: "2026" }); faire("im-vue", { o: "impot" }); faire("im-reprendre"); };
+after(() => { nav.feuilles = []; nav.pile = []; });
+
+test("trois années, et la bonne étape selon le jour", () => {
+  assert.deepEqual(anneesVues("2027-01-05"), [2026, 2027, 2028]);
+  assert.deepEqual([etatAnnee(2025, J), etatAnnee(2026, J), etatAnnee(2026, "2027-05-02"), etatAnnee(2026, "2027-06-11"), etatAnnee(2027, "2027-05-02")], ["faite", "avant", "ouverte", "faite", "avant"]);
+  for (const [a, L] of Object.entries(CALENDRIER)) { assert.deepEqual(L.map((x) => x[0]), L.map((x) => x[0]).sort(), a); assert.ok(L.every((x) => x.length === 5 && x[0].startsWith(a))); }
+  assert.ok(CALENDRIER[2027].filter((x) => x[2].startsWith("Fin en ligne")).every((x) => !x[4]), "une date pas encore annoncée n’est jamais dite sûre");
+});
+test("sans rien savoir : aucun chiffre inventé, une seule question à la fois, « Plus tard » suffit", async () => {
+  await debut("vide", "patrimoine"); M().revenus = []; assert.equal(annee().calcul, null); let t = nu(page());
+  assert.match(t, /À compléter/); assert.doesNotMatch(t, /Tranche estimée/); assert.match(t, /Ta situation, pour compter tes parts \?/); assert.equal(page().split("fi-q").length, 2);
+  let n = 0; while (/data-a="im-passer" data-v="([^"]+)"/.test(page()) && n++ < 12) faire("im-passer", { v: /data-a="im-passer" data-v="([^"]+)"/.exec(page())[1] }); assert.match(nu(page()), /réponses? à compléter/); faire("im-reprendre"); assert.match(nu(page()), /Ta situation/);
+});
+test("les paies des mois suffisent pour une première idée, toujours dite « à peu près »", async () => {
+  await debut("simple", "budget"); const r = revenusDe(E(), foyer(), 2026); assert.equal(r.gens[0].source, "mois"); assert.equal(r.sur, false); faire("im-situation", { o: "celibataire" }); faire("im-enfants", { o: "0" });
+  const t = nu(page()); assert.match(t, /evenu imposable 2026, à peu près/); assert.match(t, /D’après .* paie notés sur le site/); assert.ok(cases().every((c) => c.c !== "1AJ" || c.etat === "environ")); assert.match(vue("cases"), /1AJ Salaires formulaire 2042 ≈/);
+});
+test("un couple pacsé avec un enfant : parts, tranche, reste à payer et cases des deux", async () => {
+  await debut("simple", "patrimoine"); E().personnes = E().personnes.slice(0, 1); faire("im-situation", { o: "pacse" }); faire("im-enfants", { o: "1" }); const p = E().personnes[0].id; assert.deepEqual(foyer().gens, [p, SECOND]);
+  noterRevenu(E(), { annee: 2026, qui: p, salaires: e(32000), retenu: e(1200) }); noterRevenu(E(), { annee: 2026, qui: SECOND, salaires: e(18000) }); const Y = annee(); assert.equal(Y.calcul.foyer.parts, 2.5); assert.equal(Y.tranche, 11); assert.equal(Y.reste, Y.total - e(1200));
+  assert.deepEqual(cases().filter((c) => /^1[AB]J$/.test(c.c)).map((c) => [c.c, c.montant, c.etat]), [["1AJ", e(32000), "note"], ["1BJ", e(18000), "note"]]); const t = nu(page()); assert.match(t, /Déjà retiré des paies 1 200 €/); assert.match(t, /Te serait rendu|Reste à payer/); assert.match(t, /avec 2,5 parts/);
+});
+test("le compte commun n’est pas une personne, et ce qui est à deux n’est compté qu’une fois", async () => {
+  await debut("couple", "patrimoine"); const P = E().personnes, a = P[0].id, b = P[1].id; E().personnes = [...P.filter((p) => !p.commun), { id: "cc", nom: "Commun", commun: true }]; const x = { classe: "action", enveloppe: "cto", quantite: 1, prix: 1000, valeur: 1000, maj: J, ops: [{ id: "o1", t: "revenu", d: "2026-05-04", montant: 5000 }] };
+  E().actifs = [{ id: "z", nom: "Exemple", qui: "cc", ...x }]; const F = foyers(E()); assert.deepEqual(F.map((f) => f.id), [a, b]); assert.deepEqual(F.map((f) => anneeImpot(E(), f, 2026, { jour: J }).placements.dividendes), [5000, 0]);
+});
+test("les crédits : la moitié, dans la limite, et jamais dans le chiffre de l’impôt", async () => {
+  assert.equal(creditsDe({ enfants: 1, alternes: 0 }, e(3000), null), e(1500)); assert.equal(creditsDe({ enfants: 1, alternes: 0 }, e(9000), null), e(1750)); assert.equal(creditsDe({ enfants: 0, alternes: 0 }, null, e(50000)), e(6000));
+  await debut("simple", "budget"); noterProfil(E(), { situation: "marie", enfants: 1 }); const q = foyer().gens[0]; noterRevenu(E(), { annee: 2026, qui: q, salaires: e(60000) }); const avant = annee().total; faire("im-plus"); faire("im-p-garde", {}, { value: "3000", closest: () => ({ classList: { toggle() {} } }) }); globalThis.document.querySelector ??= () => null; faire("im-plus-ok", {}, {});
+  const Y = annee(); assert.equal(Y.credits, e(1500)); assert.equal(Y.total, avant); assert.ok(cases().some((c) => c.c === "7GA" && c.montant === e(3000))); assert.match(nu(page()), /Crédits d’impôt 1 500 €/);
+});
+test("les cases : vérifier une à une, l’avancée se garde par année, et la feuille se copie en texte", async () => {
+  await debut("riche", "patrimoine"); noterProfil(E(), { situation: "celibataire", enfants: 0 }); noterRevenu(E(), { annee: 2026, qui: foyer().gens[0], salaires: e(30000) }); E().fiscal.etranger = true; const L = cases(); assert.ok(L.some((c) => c.c === "8UU"));
+  let t = vue("cases"); assert.match(t, new RegExp(`0 sur ${L.length} vérifiées`)); assert.match(t, /Cases de la déclaration 2026\. Elles peuvent changer au printemps\./); faire("im-case", { v: "1AJ" }); assert.match(nu(page()), /D’après ce que tu as noté\. Compare avec le cumul « net imposable »/); faire("im-verif", { v: "1AJ" }); assert.match(nu(page()), new RegExp(`1 sur ${L.length} vérifiées`)); assert.deepEqual(E().vus.casesVues, { 2026: ["1AJ"] });
+  const x = enTexte(annee(), L); assert.match(x, /^Revenus de 2026, à déclarer en 2027/); assert.match(x, /1AJ {2}Salaires : 30 000 €/); assert.match(x, /C’est une estimation/); assert.doesNotMatch(x, /[\u00a0\u202f—]|undefined|null|NaN/);
+});
+test("ce que la banque a calculé se recopie : jamais un montant du site en 2CK, 2BH, 2CG", async () => {
+  await debut("riche", "patrimoine"); E().actifs[1].ops = [...(E().actifs[1].ops || []), { id: "d1", t: "revenu", d: "2026-06-01", montant: 12000 }]; for (const c of cases().filter((y) => ["2CK", "2BH", "2CG"].includes(y.c))) { assert.equal(c.montant, null); assert.equal(c.etat, "copier"); }
+});
+test("les dates et les oublis : ce qui est probable est dit, une case à cocher se retient", async () => {
+  await debut("riche", "patrimoine"); let t = vue("dates"); assert.match(t, /Les dates de 2027/); assert.match(t, /Vers le 20 mai, probable/); assert.match(t, /Probable, à confirmer/); assert.match(t, /Les oublis fréquents 0 sur/); faire("im-oubli", { v: "relire" }); assert.match(nu(page()), /oublis fréquents 1 sur/);
+  faire("im-an", { v: "2025" }); t = nu(page()); assert.match(t, /Les dates de 2026/); assert.doesNotMatch(t, /probable/i); faire("im-an", { v: "2027" }); assert.match(nu(page()), /Les dates seront annoncées au printemps/); assert.equal(new Set(OUBLIS.map((o) => o.id)).size, OUBLIS.length);
+});
+test("la page existe dans les trois parcours, sans parler de placements à qui gère son budget", async () => {
+  for (const p of ["budget", "epargne", "patrimoine"]) { await debut("simple", p); assert.match(nu(plus()), /Mes impôts Ta tranche, tes cases, les dates/); for (const v of ["impot", "cases", "dates"]) { faire("im-tous"); const t = vue(v); assert.match(t, /C’est une estimation, faite avec ce que tu as noté/); if (p === "budget") assert.doesNotMatch(t, /épargne|placement|livret|\bbourse|\bPEA\b|assurance.vie|\bETF\b|invest|\bLEP\b|crypto|SCPI|matelas/i, v); } }
+  await debut("riche", "patrimoine"); assert.match(nu(patrimoine()), /Mes impôts Tranche estimée/);
+});
+test("tout se corrige et tout s’efface, sans toucher aux mois ni au patrimoine", async () => {
+  await debut("simple", "patrimoine"); const mois = JSON.stringify(E().mois), biens = JSON.stringify(E().actifs); faire("im-situation", { o: "divorce" }); faire("im-pm", { v: "enfants", o: "1" }); faire("im-pm", { v: "alternes", o: "1" }); faire("im-seul"); const P = profilDe(E()); assert.deepEqual([P.enfants, P.alternes, P.isole], [1, 1, true]); faire("im-pm", { v: "alternes", o: "-1" }); faire("im-pm", { v: "alternes", o: "-1" }); assert.equal(profilDe(E()).alternes, 0);
+  faire("im-profil"); assert.match(feuille(), /Elles ne partent jamais vers une IA/); noterRevenu(E(), { annee: 2026, salaires: e(20000) }); effacerProfil(E()); assert.equal(profilDe(E()).situation, null); assert.equal(E().fiscal?.profil, undefined); assert.equal(JSON.stringify(E().mois), mois); assert.equal(JSON.stringify(E().actifs), biens);
+});
+test("le profil d’impôt ne part jamais vers une IA, et aucun texte ne pousse à un choix", async () => {
+  const { message, manques } = await import("../app/js/calculs/demande-ia.js"), { budgetDuMois } = await import("../app/js/services/ia.js"); await debut("riche", "patrimoine"); noterProfil(E(), { situation: "veuf", enfants: 3, naissances: [{ qui: foyer().gens[0], annee: 1951 }] }); noterRevenu(E(), { annee: 2026, salaires: 7654321, retenu: 1234567 }); noterPlus(E(), { annee: 2026, quoi: "garde", montant: 333444 });
+  const { readFileSync, readdirSync, statSync } = await import("node:fs"), tous = (d) => readdirSync(d).flatMap((f) => (statSync(`${d}/${f}`).isDirectory() ? (f === "lib" ? [] : tous(`${d}/${f}`)) : f.endsWith(".js") ? [`${d}/${f}`] : [])), racine = new URL("../app/js", import.meta.url).pathname;
+  const permis = /calculs\/(?:profil|revenus-impot|declaration|net|effets|fiscal-crypto)\.js$|contenu\/impots\.js$|ecrans\/(?:impots|fiscalite|completer|fiscal|bouge)\.js$/; assert.deepEqual(tous(racine).filter((f) => /\bE\.fiscal\b/.test(readFileSync(f, "utf8")) && !permis.test(f)).map((f) => f.slice(racine.length)), [], "un nouveau fichier lit le profil d’impôt : vérifier qu’il ne l’envoie nulle part");
+  const dit = JSON.stringify([message(E(), M(), "patrimoine", J), manques(E(), M(), "patrimoine", J), budgetDuMois()]).replace(/[\u00a0\u202f]/g, " "); assert.ok(dit.length > 2000); assert.doesNotMatch(dit, /76 ?543|12 ?345|3 ?334|1951|veuf|net imposable/i);
+  for (const v of ["impot", "cases", "dates"]) assert.doesNotMatch(vue(v), /tu devrais|mieux vaut|profite|optimis|garanti|coche la case|reporte ce montant|impôt exact|certifié|\bvous\b|—/i, v); assert.ok(auj());
+});

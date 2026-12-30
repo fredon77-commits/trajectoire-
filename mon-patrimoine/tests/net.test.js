@@ -3,7 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { contexte, vendre, detail, parLigne, regimeDe } from "../app/js/calculs/net.js";
 import { retraitPea, rachatsAssurance, sortiePer, gainDuRetrait } from "../app/js/calculs/impot-contrat.js";
-import { foyers, trancheEstimee, noterProfil } from "../app/js/calculs/profil.js";
+import { foyers, noterProfil } from "../app/js/calculs/profil.js";
+import { trancheEstimee } from "../app/js/calculs/revenus-impot.js";
 import { CLASSES } from "../app/js/contenu/classes.js";
 
 const JOUR = "2026-12-28", e = (x) => Math.round(x * 100);
@@ -52,7 +53,7 @@ test("crypto : le gain se compte sur l'ensemble, et rien sous 305 € de ventes"
 });
 test("PER : les versements à la tranche, les gains à 31,4 %", () => {
   const c = (t) => monde([["per", 30000, 20000, { enveloppe: "per" }]], { contrats: [contrat("per", null, 20000, t === null ? {} : { tranche: t })] }); assert.equal(tout(c(11)).total.net, e(24660)); assert.equal(tout(c(30)).total.net, e(20860)); assert.deepEqual(tout(c(null)).total.inconnus[0].manque.quoi, ["tranche"]);
-  const E = c(null); noterProfil(E, { situation: "celibataire", revenus: [{ annee: 2025, qui: "p1", salaires: e(45000) }] }); assert.deepEqual(trancheEstimee(E, "p1", 2026), { tranche: 30, annee: 2025 }); assert.equal(tout(E).total.net, e(20860)); // la tranche vient de ses revenus, sans la redemander
+  const E = c(null); noterProfil(E, { situation: "celibataire", revenus: [{ annee: 2025, qui: "p1", salaires: e(45000) }] }); assert.deepEqual(trancheEstimee(E, "p1", 2026), { tranche: 30, annee: 2026, sur: false }); assert.equal(tout(E).total.net, e(20860)); // la tranche vient de ses revenus, sans la redemander
   assert.deepEqual(sortiePer({ retrait: e(30000), valeur: e(30000), verse: e(20000), tranche: 30, accident: true }), { gain: e(10000), impot: 0, sociaux: e(1860) });
 });
 test("épargne salariale, or, objets, logement", () => {

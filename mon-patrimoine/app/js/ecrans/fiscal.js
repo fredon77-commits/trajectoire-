@@ -18,13 +18,6 @@ const annuel = (annee = S.annee, qui = quiVu()) => impotAnnee(E, annee || null, 
 const teinte = (c) => (c.etat === "tranquille" ? "verte" : c.etat === "depasse" ? "rouge" : "pleine");
 const seuil = (c) => eur(c.seuil, { rond: true });
 
-// Sur la page Patrimoine : une seule ligne, seulement si elle apprend quelque chose. Sans vente cette année, celle de l'an dernier reste là : c'est elle qui se déclare.
-export function fiscalResume() {
-  const an = +auj().slice(0, 4), X = [an, an - 1].map((a) => annuel(a, null)).find((x) => x.titres.liste.length || x.crypto.ventes), c = X ? null : compteur(E, { jour: auj() }); if (!X && !c.liste.length) return "";
-  const dit = X ? (X.impot === null ? "Impôt à compléter" : X.impot ? `≈ ${eur(X.impot)} d’impôt à prévoir` : "Pas d’impôt à prévoir pour l’instant") : c.liste.some((x) => x.statut === "verif") ? "Une vente à vérifier" : "Tes ventes notées cette année";
-  return `<button class="carte fc-resume" data-a="fiscal" data-an="${X ? X.annee : c.annee}">${pastille("landmark", 8, 44)}<span><b>Mes ventes et mon impôt ${X ? X.annee : c.annee}</b><small>${dit}</small></span>${ico("chevron-right", 20)}</button>`;
-}
-
 const phrase = (c) => c.etat === "depasse" ? `<b>${eur(-c.reste)} au-dessus du seuil.</b> Le gain de toutes les ventes de l’année est taxé, pas seulement ce qui dépasse.`
   : c.annee < +auj().slice(0, 4) ? `<b>${c.total ? "Sous le seuil." : "Aucune vente comptée."}</b> Rien n’est taxé pour ${c.annee}.`
   : !c.reste ? `<b>Pile au seuil.</b> Rien n’est taxé, mais la moindre vente en plus fait passer au-dessus.`

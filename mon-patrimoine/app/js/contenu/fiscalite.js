@@ -21,6 +21,9 @@ export const DERNIER_BAREME = 2026, RECOUVREMENT = 61;
 /** Le barème d'une année. Celui d'une année à venir n'existe pas encore : le dernier connu le remplace, et repris le dit. */
 export const revenuDe = (annee) => (REVENU[annee] ? { ...REVENU[annee], annee, repris: false } : { ...REVENU[annee < 2025 ? 2025 : DERNIER_BAREME], annee, repris: true });
 
+/** Garde d'un enfant de moins de 6 ans et emploi à domicile : la moitié de ce qui est payé, dans ces limites. */
+export const CREDITS = { taux: 50, garde: 3500, gardeAlternee: 1750, domicile: 12000, parEnfant: 1500, domicileMax: 15000, source: `${IMPOTS}www2/fichiers/documentation/brochure/ir_2026/pdf_som/13-RICI_2042_237a256.pdf` };
+
 /** La vente d'un logement, d'un terrain ou de parts : abattements selon les années pleines, surtaxe, forfaits. */
 export const IMMO = {
   impot: 19, sociaux: 17.2, fraisForfait: 7.5, travauxForfait: 15, travauxApres: 5, petitPrix: 15000, source: `${IMPOTS}sites/default/files/formulaires/2048-imm/2026/2048-imm_5458.pdf`,

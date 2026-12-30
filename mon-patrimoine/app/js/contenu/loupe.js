@@ -38,6 +38,7 @@ export const LOUPE = [
   { n: "Ranger mon patrimoine", m: "ranger arbre classer trier deplacer type portefeuille creer supprimer organiser", i: "list-tree", a: "rangement", d: {}, de: 2 },
   { n: "Mes dividendes", m: "dividende dividendes coupon verse versent action etf scpi recu", i: "hand-coins", a: "rapporte", d: { v: "dividendes" }, de: 2 },
   { n: "Ce que mon argent me rapporte", m: "rapporte rapportent rendement loyer loyers location dividende dividendes interet interets revenus passifs", i: "hand-coins", a: "rapporte", d: {}, de: 2 },
+  { n: "Mes impôts", m: "impot impots tranche bareme declaration declarer revenus revenu imposable parts quotient case cases formulaire 2042 feuille avis prelevement source calendrier date limite pacs mariage enfants garde credit d impot", i: "landmark", a: "impots", d: {}, de: 0 },
   { n: "Ma fiscalité, brut et net", m: "fiscalite fiscal impot impots taxe taxes net brut revente rachat racheter arbitrage arbitrer retirer pea per assurance vie cto compte-titres abattement flat tax pfu", i: "landmark", a: "fiscalite", d: {}, de: 2 },
   { n: "Mes ventes et mon impôt de l’année", m: "ventes actions titres compte-titres dividendes crypto impot impots fiscal seuil 305 declarer 2086 bitcoin", i: "landmark", a: "fiscal", d: {}, de: 2 },
   { n: "Mon DCA", m: "dca plan montant paye depuis cocher check list versements reguliers programmes repartir repartition check-list tuto geler degeler", i: "repeat", a: "vers-plan", d: {}, de: 2 },
