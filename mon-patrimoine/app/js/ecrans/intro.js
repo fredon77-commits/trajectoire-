@@ -30,7 +30,7 @@ const pages = [
     const n = PILE.filter(([k]) => V.poses[k]).length, fini = n === PILE.length;
     return {
       haut: `<div class="scene-depot"><div class="depot-pile">${PILE.map(([k, t, s, i]) => `<button class="depot-doc ${V.poses[k] ? "pris" : ""}" data-a="intro-poser" data-v="${k}" aria-pressed="${!!V.poses[k]}">${ico(V.poses[k] ? "check" : i, 26)}<b>${t}</b><small>${s}</small></button>`).join("")}</div><div class="depot-pep">${pepite({ t: fini ? 84 : 72, humeur: fini ? "fete" : "content" })}</div><div class="carnet mini">${n ? TROUVE.slice(0, n).map(([t, i, v]) => `<div class="pc-l neuf" data-k="d-${i}">${pastille(i, 1, 34)}<span class="pc-n"><b>${t}</b></span><em>${eur(v, { clair: true })}</em></div>`).join("") : `<p class="doux">Rien à taper. Donne-moi tes documents.</p>`}</div></div>`,
-      titre: fini ? "Rangé, sans rien taper" : "Dépose, je range", texte: fini ? `Des chiffres venus de ta banque, et un temps fou de gagné. Toi, tu vérifies.${CONFIG.importsOfferts ? "" : "<small>C’est dans l’abonnement. Sans lui, tu remplis avec la baguette, ou à la main.</small>"}` : "Relevés, tableaux, exports : tu peux tout mélanger. Touche une des cases, j’attrape tout d’un coup.", bouton: "Choisir mon parcours", attend: !fini && "Touche tes documents",
+      titre: fini ? "Rangé, sans rien taper" : "Dépose, je range", texte: fini ? `Des chiffres venus de ton relevé, et un temps fou de gagné. Toi, tu vérifies.${CONFIG.importsOfferts ? "" : "<small>C’est dans l’abonnement. Sans lui, tu remplis avec la baguette, ou à la main.</small>"}` : "Relevés, tableaux, exports : tu peux tout mélanger. Touche une des cases, j’attrape tout d’un coup.", bouton: "Choisir mon parcours", attend: !fini && "Touche tes documents",
     };
   },
 ];

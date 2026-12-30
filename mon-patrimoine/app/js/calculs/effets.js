@@ -370,8 +370,11 @@ export function impotAnnee(E, annee = null, { qui = null, jour = jourDe(), cours
 }
 // Location vide : les prélèvements sociaux sur les loyers de l'année. Au régime simple, après l'abattement. Au-dessus du plafond, il faut les charges réelles, que seule la personne connaît : null sans elles.
 const chargesLues = (E) => (Array.isArray(E.fiscal?.charges) ? E.fiscal.charges : []).filter((c) => c && nb(c.montant) !== null), chargesDites = (E, annee, qui) => chargesLues(E).find((c) => c.annee === annee && c.qui === qui)?.montant ?? null; // une liste : une clé « 2026|p1 » ne survivrait pas à une sauvegarde
-export function impotLoyers(E, annee, qui = premier(E)) {
-  const F = FISCAL.microFoncier.valeur, ops = E.actifs.filter((a) => a.classe === "locatif" && (a.qui || premier(E)) === qui).flatMap((a) => opsDe(a)).filter((o) => o.d?.startsWith(String(annee))), x = somme(ops.filter((o) => o.t === "revenu"), (o) => o.montant), notes = somme(ops.filter((o) => o.t === "frais"), (o) => o.montant), reel = x > F.plafond * 100, charges = chargesDites(E, annee, qui), S = FISCAL.prelevementsSociauxReduits.valeur;
+/** Ce qui se loue vide : un meublé et une location à la nuit suivent une autre règle. */
+export const loueVide = (a) => ["locatif", "parking", "commerce", "terrain"].includes(a.classe) && !["meuble", "tourisme"].includes(a.loue);
+/** plus : des loyers pas encore notés, attendus d'après leur rythme. */
+export function impotLoyers(E, annee, qui = premier(E), plus = 0) {
+  const F = FISCAL.microFoncier.valeur, ops = E.actifs.filter((a) => loueVide(a) && (a.qui || premier(E)) === qui).flatMap((a) => opsDe(a)).filter((o) => o.d?.startsWith(String(annee))), x = somme(ops.filter((o) => o.t === "revenu"), (o) => o.montant) + plus, notes = somme(ops.filter((o) => o.t === "frais"), (o) => o.montant), reel = x > F.plafond * 100, charges = chargesDites(E, annee, qui), S = FISCAL.prelevementsSociauxReduits.valeur;
   return { loyers: x, reel, charges, notes, impot: !reel ? Math.round((x * (100 - F.abattement) * S) / 1e4) : charges === null ? null : part(Math.max(0, x - charges), S) };
 }
 /** Les charges réelles d'une année de loyers. montant null : les oublier. */
@@ -432,7 +435,7 @@ function raconter(E0, E1, C) {
     const i0 = impotTitres(E0, annee, qui), i1 = impotTitres(E1, annee, qui); if (i1.impot === null) incalculable(IMPOT, `${SANS}le prix d’achat de « ${i1.manque[0]} ».`, { quoi: ["cout"], actif: i1.sans[0] });
     else mettre("impot", IMPOT, i0.impot, i1.impot, { fixe: true, estime: !!(i0.impot || i1.impot), note: i1.impot ? PLUS_TARD : i1.gains < 0 ? `Tes pertes de ${annee} se retirent de tes gains, cette année et les ${FISCAL.reportMoinsValues.valeur} suivantes.` : "Rien à prévoir pour l’instant." });
   } else if (FERMEES.includes(env) && !interetsDedans(a) && (vendu || V.type === "revenu")) mettre("impot", IMPOT, 0, 0, { fixe: true, note: `Rien tant que l’argent reste dans ${env === "assurance-vie" ? "l’assurance vie" : `le ${NOMS[env]}`}.`, ou: fin });
-  else if (a.classe === "locatif" && (V.type === "revenu" || op?.type === "revenu")) {
+  else if (loueVide(a) && (V.type === "revenu" || op?.type === "revenu")) {
     const i0 = impotLoyers(E0, annee, qui), i1 = impotLoyers(E1, annee, qui), nom = "Prélèvements sociaux à prévoir", completer = { quoi: ["charges"], annee, qui }, SUITE = "S’ajoute l’impôt sur le revenu, selon ta tranche.";
     if (i1.impot === null) incalculable(nom, `${SANS}tes charges réelles, au-dessus de ${eur(FISCAL.microFoncier.valeur.plafond * 100)} de loyers par an.`, completer);
     else mettre("impot", nom, i0.impot, i1.impot, { fixe: true, estime: true, note: i1.reel ? `Sur tes loyers de ${annee}, moins ${eur(i1.charges)} de charges réelles. ${SUITE}` : `Pour une location vide au régime simple. ${SUITE}`, completer: i1.reel ? completer : null });

@@ -1,7 +1,7 @@
 // « Ce que mon argent me rapporte » : une colonne par mois, le détail au toucher, puis ligne par ligne.
 import { E, maj, photo, auj } from "../etat.js";
-import { CONTRATS, rapporte, dividendes, quiVersent, duMois, anneesDe, parGenre, tauxValable, rendementLoyer, prochainLoyer, aLoyer } from "../calculs/rapporte.js"; import { envNom } from "./plan.js";
-import { aParts } from "../calculs/mouvements.js";
+import { CONTRATS, rapporte, dividendes, quiVersent, duMois, anneesDe, parGenre, tauxValable, rendementLoyer, prochainLoyer, aLoyer, seLoue } from "../calculs/rapporte.js"; import { envNom } from "./plan.js";
+import { aParts, opsDe } from "../calculs/mouvements.js";
 import { h, ico, eur, pct, agir, bouton, pastille, feuille, ouvrir, fermer, dire, vibrer, rendre, segments, faire, barre, nombre, mention, montant, dateCourte, aller, pluriel } from "../ui.js";
 import { G, V as P, lignes, quiVu, prenom } from "./periodes.js";
 import { partsTexte } from "../calculs/patrimoine.js"; import { somme } from "../calculs/budget.js"; import { moisLus, moisNormal } from "../calculs/tendances.js"; import { parMois } from "../calculs/rythme.js";
@@ -17,7 +17,7 @@ export function carteRapporte() {
 // Mes dividendes, en évidence sur la page Patrimoine et sur « Ce que mon argent me rapporte ». Toujours là, même sans aucune ligne : on doit savoir que ça existe.
 export function carteDividendes(ici = false) {
   const D = dividendes(biens(), an(), auj()), chiffre = (t, v) => `<span><small>${t}</small><b>${v}</b></span>`;
-  return `<button class="carte p-div" data-k="dividendes" ${ici ? `data-a="rap-vue" data-o="dividendes"` : `data-a="rapporte" data-v="dividendes"`}><span class="p-div-t">${pastille("hand-coins", 3, 44)}<span><b>Mes dividendes</b>${D.suivi ? "" : `<small>${D.L.length ? "Écris ce que verse chaque ligne, je calcule ton année" : "Ce que tes actions, ETF et fonds te versent"}</small>`}</span>${ico("chevron-right", 20)}</span>${D.suivi ? `<span class="p-div-c">${chiffre(`Reçus ${an()}`, eur(D.recu, { rond: true }))}${D.prevu ? chiffre("Sur un an", `≈ ${eur(D.prevu, { rond: true })}`) + chiffre("Par mois", `≈ ${eur(Math.round(D.prevu / 12), { rond: true })}`) : ""}</span>` : ""}</button>`;
+  return `<button class="carte p-div" data-k="dividendes" ${ici ? `data-a="rap-vue" data-o="dividendes"` : `data-a="rapporte" data-v="dividendes"`}><span class="p-div-t">${pastille("hand-coins", 3, 44)}<span><b>${D.L.some((x) => x.loue && (x.recu || x.prevu)) ? "Mes dividendes et loyers" : "Mes dividendes"}</b>${D.suivi ? "" : `<small>${D.L.length ? "Écris ce que verse chaque ligne, je calcule ton année" : "Ce que tes actions, ETF et fonds te versent"}</small>`}</span>${ico("chevron-right", 20)}</span>${D.suivi ? `<span class="p-div-c">${chiffre(`Reçus ${an()}`, eur(D.recu, { rond: true }))}${D.prevu ? chiffre("Sur un an", `≈ ${eur(D.prevu, { rond: true })}`) + chiffre("Par mois", `≈ ${eur(Math.round(D.prevu / 12), { rond: true })}`) : ""}</span>` : ""}</button>`;
 }
 // Une seule teinte : plein pour ce qui est noté, rayé pour l'estimation. La valeur s'écrit au-dessus du mois choisi, et du plus haut sinon.
 function colonnes(r) {
@@ -39,7 +39,7 @@ function mesLoyers(L, encours) {
   return `<div class="titre-bloc" id="mes-dividendes"><h2>Loyers et autres</h2>${encours && total ? `<span>≈ ${eur(total, { rond: true })} par an</span>` : ""}</div>${L.map((x) => {
     const quand = encours && x.tenue && prochainLoyer(x.p.a), retard = quand && quand < auj().slice(0, 7), plein = x.prevu && x.recu >= x.prevu;
     return `<div class="carte sv-loyer" data-k="lo-${h(x.p.id)}"><button class="sv-champ sv-src" data-a="verse-voir" data-v="${h(x.p.id)}" data-s="loyer"><span><b>${h(x.nom)}</b><small>${x.dit ? "" : "Dis combien ça te verse"}${E.personnes.length > 1 && prenom(x.p.qui) ? `${x.dit ? "" : ". "}${h(prenom(x.p.qui))}` : ""}</small></span>${x.dit ? `<span class="sv-src-m"><b>${eur(x.dit)}</b><small>${TOUS[x.mois] || "par an"}</small></span>` : ""}${ico("chevron-right", 18)}</button>
-    ${x.prevu && x.dit ? `${barre(Math.min(100, (x.recu / x.prevu) * 100), { nom: `${eur(x.recu)} reçus sur ${eur(x.prevu)}` })}<p><b>${eur(x.recu)}</b> reçus sur <b>${eur(x.prevu)}</b> attendus en ${V.annee}${plein ? ". Tout est là." : `. Reste ${eur(x.prevu - x.recu)}.`}${quand && !plein ? ` <span${retard ? ` class="sv-tard"` : ""}>${retard ? "Attendu depuis" : "Prochain :"} ${moisDit(quand)}.</span>` : ""}</p>` : x.recu ? `<p><b>${eur(x.recu)}</b> reçus en ${V.annee}</p>` : ""}
+    ${x.prevu && x.dit ? `${barre(Math.min(100, (x.recu / x.prevu) * 100), { nom: `${eur(x.recu)} reçus sur ${eur(x.prevu)}` })}<p><b>${eur(x.recu)}</b> reçus sur <b>${eur(x.prevu)}</b> attendus en ${V.annee}${plein ? ". Tout est là." : `. Reste ${eur(x.prevu - x.recu)}.`}${quand && !plein ? ` <span${retard ? ` class="sv-tard"` : ""}>${retard ? "Attendu depuis" : "Prochain :"} ${moisDit(quand)}.</span>` : ""}</p>` : x.recu ? `<p><b>${eur(x.recu)}</b> reçus en ${V.annee}</p>` : ""}${encours && x.tenue && !x.dit && x.recu ? `<div class="revient"><small>Il revient quand ?</small><div class="puces">${[["1", "chaque mois"], ["3", "tous les 3 mois"], ["12", "une fois par an"]].map(([n, t]) => `<button class="puce" data-a="rap-rythme" data-v="${h(x.p.id)}" data-o="${n}">${t}</button>`).join("")}</div></div>` : ""}
     ${encours && x.tenue ? bouton(x.dit ? `J’ai reçu ${eur(x.dit)}` : "J’ai reçu un versement", "rap-ligne", { icone: "plus", cl: "creux", d: { v: x.p.id } }) : ""}</div>`; }).join("")}`;
 }
 // Mes dividendes : ce qui est tombé, ce qui est prévu sur un an, et le dividende de chaque ligne, écrit une fois. Rien n'est deviné : sans chiffre de la personne, la case reste vide.
@@ -100,6 +100,11 @@ agir({
     const a = E.actifs.find((x) => x.id === d.v); if (!a) return; const k = aParts(a) ? "divPart" : "divAn", n = nombre(el.value), v = n === null ? null : +(n * 100).toFixed(6), avant = a[k] ?? null; if (v === avant) return;
     if (v !== null && !(v >= 0 && v <= 1e11)) { el.value = avant === null ? "" : String(avant / 100).replace(".", ","); return dire("Écris par exemple 3,20.", { ton: "non" }); }
     const r = photo(); vibrer(8); maj(() => { E.actifs = E.actifs.map((x) => { if (x.id !== d.v) return x; const { [k]: _, ...y } = x; return v === null ? y : { ...y, [k]: v }; }); }); dire(v === null ? "Dividende effacé" : "Dividende noté", { annuler: r });
+  },
+  // Un loyer noté une fois : la personne dit tous les combien il revient, et l'année se calcule.
+  "rap-rythme": (d) => {
+    const a = E.actifs.find((y) => y.id === d.v), o = a && opsDe(a).filter((y) => y.t === "revenu" && y.montant > 0 && y.d).sort((x, y) => (x.d < y.d ? -1 : 1)).at(-1), n = +d.o; if (!o || ![1, 3, 12].includes(n)) return; const r = photo();
+    maj(() => { E.actifs = E.actifs.map((y) => (y.id !== a.id ? y : { ...y, ...(seLoue(y) ? { loyer: Math.round(o.montant / n) } : {}), verse: [{ id: "loyer", nom: y.nom, montant: o.montant, mois: n }] })); }); vibrer(12); dire(`${eur(Math.round((o.montant * 12) / n), { rond: true })} sur un an`, { annuler: r });
   }, "rap-ligne": (d) => { fermer("rap-noter"); faire("mouvement", { v: d.v, t: "revenu", s: d.s }); },
   "rap-taux": (d, el) => { const a = E.actifs.find((x) => x.id === d.v), v = nombre(el.value.replace("%", "")), avant = tauxValable(a?.taux) ? a.taux : null; if (!a || v === avant) return; if (v !== null && !tauxValable(v)) { el.value = avant === null ? "" : String(avant).replace(".", ","); return dire("Écris par exemple 1,20.", { ton: "non" }); } const r = photo(); vibrer(8); maj(() => { E.actifs = E.actifs.map((x) => (x.id === d.v ? { ...x, taux: v } : x)); }); dire(v === null ? "Taux effacé" : "Taux noté", { annuler: r }); },
 });

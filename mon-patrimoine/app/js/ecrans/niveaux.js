@@ -5,7 +5,7 @@ import { niveau, quetes, aVoir, aFaire, carnet, cadeau, cadeauPrevu, cles, reste
 import { suivante } from "../calculs/chemin.js";
 import { LECONS } from "../contenu/lecons.js";
 import { vente, activerCadeau } from "../services/achats.js";
-import { ico, agir, aller, bouton, pastille, barre, feuille, ouvrir, fermer, dire, vibrer, pluie, pluriel, faire, data, dateLongue, calme } from "../ui.js";
+import { ico, agir, aller, bouton, pastille, barre, feuille, ouvrir, fermer, dire, vibrer, pluie, pluriel, faire, data, dateLongue, calme, rendre } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { demarrer } from "./intro.js";
 import { medailles, moi } from "./plus.js";
@@ -70,12 +70,21 @@ const feuilleComment = () => { const r = parcours() === "patrimoine" ? 2 : 0, N 
   <div class="nv-bareme">${Object.entries(MILLES).filter(([, x]) => (x.de ?? 0) <= r).map(([id, x]) => `<p><span>${x.d}${C.get(id)?.n ? `<small>déjà ${milles(C.get(id).milles)} à toi</small>` : ""}</span><b>+${x.n}</b></p>`).join("")}</div><p class="aide">${ico("info", 16)} <span>Aucun mille pour acheter, vendre, verser ou posséder plus. Un niveau gagné le reste.</span></p>
   <h3>Les huit niveaux</h3><ol class="nv-grades">${GRADES.map((g, i) => `<li class="${i + 1 < N.n ? "ok" : i + 1 === N.n ? "ici" : ""}"><i>${ico(g.icone, 20)}</i><b>${g.nom}</b><small>${i + 1 === N.n ? "Tu es ici" : g.des ? `dès ${g.des.toLocaleString("fr-FR")} milles` : "le départ"}</small></li>`).join("")}</ol>`); };
 
+/** Un badge ou un niveau gagné se montre le jour où il arrive. Le lendemain, il est rangé avec les autres, même sans avoir été touché. */
+function ranger() {
+  const x = nouveau(), N = !enDemo() && niveauxVus() && niveau(moi()), b = x?.[0] || "", n = N && N.monte ? N.n : 0, F = E.vus.fete || {}; if (!b && !n) return;
+  const vieux = F.d && F.d < auj(), badge = vieux && b && F.b === b, grade = vieux && n && F.n === n;
+  if (badge || grade) E.chemin = { ...E.chemin, ...(badge ? { badges: { ...E.chemin.badges, [b]: F.d } } : {}), ...(grade ? { niveau: n } : {}) };
+  else if (F.b === b && F.n === n) return;
+  E.vus.fete = badge || grade ? null : { d: auj(), b, n }; enregistrer(); if (badge || grade) rendre();
+}
 /** Une page ouverte pour la première fois compte comme une escale. Appelée par main.js après chaque dessin, sans rien redessiner. Rien n'est retenu quand les niveaux sont coupés. */
 export function passage(p) {
   if (!E.parcours || E.reglages.niveaux === false) return false; // dans « Mon budget », ça se garde sans se dire : rien n'est perdu en passant au choix suivant
   if (p === "recompenses" && niveauxVus() && !E.vus.niveaux) { E.vus.niveaux = true; enregistrer(); }
   if (!enDemo() && !E.chemin.jours[auj()]) { E.chemin = { ...E.chemin, jours: { ...E.chemin.jours, [auj()]: 1 } }; enregistrer(); }
   if (!enDemo() && !E.chemin.badges) { E.chemin = { ...E.chemin, badges: Object.fromEntries(medailles().L.filter((x) => x[3]).map((x) => [x[0], "avant"])) }; enregistrer(); } // ceux d'avant ne se fêtent pas après coup
+  if (p === "mois" || p === "apprendre") ranger();
   if (!ESCALES.includes(p) || E.chemin.escales[p]) return false;
   E.chemin = { ...E.chemin, escales: { ...E.chemin.escales, [p]: auj() } }; enregistrer(); const q = QUETES.find((x) => x.id === (p === "mes-abos" ? "abos" : p));
   if (q && E.vus.niveaux && niveauxVus() && !enDemo()) setTimeout(() => dire(`Quête réussie : +${MILLES.quete.n} milles`), 900); return true;

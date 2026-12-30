@@ -15,6 +15,15 @@ const proche = (a, b) => Math.abs(a - b) <= Math.max(100, b * 0.02), nb = (x) =>
 
 /** Les crédits qui se remboursent chaque mois. Un découvert ou un impôt à payer n'a pas de mensualité. */
 export const creditsDe = (E) => (E.actifs || []).filter((a) => classeDe(a).dette && !["decouvert", "impots-dus"].includes(a.classe));
+const loge = (a) => { const c = classeDe(a); return c.groupe === "immobilier" && !c.financier && c.id !== "sci"; };
+/** Les crédits d'un logement ou d'une voiture. Un crédit n'est qu'à un seul bien : celui dont il porte le nom le plus complet, sinon le seul logement de la liste.
+ * -> { L : ses crédits, le plus gros d'abord, ailleurs : les crédits immobiliers qu'on ne sait relier à aucun logement } */
+export function creditsDuBien(E, a) {
+  const biens = (E.actifs || []).filter((x) => { const c = classeDe(x); return !c.dette && !c.financier && nu(x.nom); }), loges = biens.filter(loge);
+  const de = (y) => { const n = ` ${nu(y.nom)} `, M = biens.filter((b) => n.includes(` ${nu(b.nom)} `)).sort((p, q) => nu(q.nom).length - nu(p.nom).length); return M[0] || (y.classe === "credit-immo" && loges.length === 1 ? loges[0] : null); };
+  const D = (E.actifs || []).filter((y) => classeDe(y).dette && y.valeur > 0).map((y) => ({ y, b: de(y) }));
+  return { L: D.filter((x) => x.b?.id === a.id).map((x) => x.y).sort((p, q) => q.valeur - p.valeur), ailleurs: loge(a) ? D.filter((x) => !x.b && x.y.classe === "credit-immo").map((x) => x.y) : [] };
+}
 /** Le crédit que paie cette charge, ou null. La mensualité d'abord, puis le nom. Deux crédits possibles, ou un doute : aucun. */
 export function creditPaye(x, C) {
   if (!(x?.montant > 0)) return null; const W = parle(x.nom), dit = CREDIT.test(nu(x.nom)), communs = (a) => { const S = siens(a); return W.filter((w) => S.has(w)).length; };

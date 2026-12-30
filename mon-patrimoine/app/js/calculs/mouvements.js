@@ -201,13 +201,14 @@ export function corrigerValeur(a, v, jour = jourDe()) {
   const suivi = L.map(([d, x], k) => (k >= i ? [d, Math.max(0, x + dif)] : [d, x])), des = L[i]?.[0] ?? a.maj ?? null, q = parts ? etatDe(a).q || 0 : 1;
   return { a: valoriser({ ...a, ...(suivi.length ? { suivi } : {}) }, v, jour), des, dif: Math.round(dif * q) };
 }
-// Une photo par jour au plus. Chaque jour pendant six semaines, puis chaque semaine pendant un an, puis chaque mois.
+// Une photo par jour au plus. Chaque jour pendant six semaines, puis la dernière de chaque semaine et de chaque mois pendant un an, puis la dernière de chaque mois.
+// La dernière, pas la première : c'est elle qui donne le prix du jour où le total a été pris en photo (totalDepuis choisit ses jours avec la même règle).
+export const seauDe = (d, jour) => { const t = Date.parse(d), j = (Date.parse(jour) - t) / 864e5; return j <= 45 ? d : j <= 400 ? `${Math.floor(t / (7 * 864e5))}:${d.slice(0, 7)}` : d.slice(0, 7); };
 export function suivre(a, jour = jourDe()) {
   const v = valeurSuivie(a), L = a.suivi || [], der = L[L.length - 1]; if (v === null || classeDe(a).dette || (aParts(a) && !(etatDe(a).q > 0))) return a;
   if (der && der[1] === v && !(a.maj > der[0])) return a;
   jour = der ? (a.maj > der[0] ? a.maj : jour) : a.maj || jour; // le jour où ce prix a été vu, pas celui où on ouvre l'appli
-  const t = Date.parse(jour), seau = (d) => { const j = (t - Date.parse(d)) / 864e5; return j <= 45 ? d : j <= 400 ? `s${Math.floor(Date.parse(d) / (7 * 864e5))}` : d.slice(0, 7); }, vus = new Set(), P = [...L.filter(([d]) => d < jour), [jour, v]];
-  const suivi = P.filter(([d], i) => { const s = seau(d); if (i && i < P.length - 1 && vus.has(s)) return false; vus.add(s); return true; });
+  const P = [...L.filter(([d]) => d < jour), [jour, v]], suivi = P.filter(([d], i) => !i || i === P.length - 1 || seauDe(d, jour) !== seauDe(P[i + 1][0], jour));
   // vu : le jour où la personne a écrit ce montant. maj avance à chaque mouvement ; sans vu, un versement d'hier noté après un autre d'aujourd'hui serait oublié.
   return { ...a, ...(!aParts(a) && !a.vu && a.maj && a.maj < jour ? { vu: a.maj } : {}), maj: jour, suivi };
 }
@@ -254,6 +255,7 @@ export function relireActif(a) {
   for (const k of ["divPart", "divAn"]) if (k in r && !(nb(r[k]) >= 0 && nb(r[k]) !== null)) delete r[k]; // ses dividendes, sur un an : par part, ou pour toute la ligne
   if ("verse" in r) { r.verse = (Array.isArray(r.verse) ? r.verse : []).filter((s) => s && typeof s === "object" && nb(s.montant) > 0 && s.montant <= 1e11).slice(0, 60).map((s, i) => ({ id: String(s.id ?? `v${i}`), nom: String(s.nom || "SCPI").slice(0, 40), montant: Math.round(s.montant), mois: [1, 3, 4, 6, 12].includes(s.mois) ? s.mois : 12 })); if (!r.verse.length) delete r.verse; } // les SCPI d'un contrat, et ce qu'elles versent (rapporte.js)
   if ("paye" in r) { r.paye = (Array.isArray(r.paye) ? r.paye : []).filter((p) => p && typeof p === "object" && /^\d{4}-\d\d$/.test(p.cle) && nb(p.capital) >= 0).slice(-36).map((p, i) => ({ ...p, id: String(p.id ?? `${p.cle}-${i}`), capital: Math.round(p.capital || 0) })); if (!r.paye.length) delete r.paye; } // les mensualités déjà comptées (credits.js)
+  if ("loue" in r && !["vide", "meuble", "tourisme"].includes(r.loue)) delete r.loue; // loué vide, meublé, ou à la nuit : le calcul de l'impôt change
   if ("fin" in r && !(Number.isInteger(r.fin) && r.fin > 1900 && r.fin < 2200)) delete r.fin; // la dernière année d'un crédit
   if ("sansLoyer" in r) { r.sansLoyer = (Array.isArray(r.sansLoyer) ? r.sansLoyer : []).filter((m) => /^\d{4}-\d\d$/.test(m)).slice(-24); if (!r.sansLoyer.length) delete r.sansLoyer; }
   if ("prevus" in r) { r.prevus = (Array.isArray(r.prevus) ? r.prevus : []).filter((p) => p && typeof p === "object" && TYPES.includes(p.t) && lisible(p.d) && nb(p.montant) > 0).slice(0, 120).map((p, i) => ({ id: String(p.id ?? `p${i}`), t: p.t, d: p.d, montant: Math.round(p.montant), ...(typeof p.src === "string" ? { src: p.src } : {}), ...(typeof p.nom === "string" && p.nom.trim() ? { nom: p.nom.trim().slice(0, 60) } : {}), ...(p.div === true ? { div: true } : {}) })); if (!r.prevus.length) delete r.prevus; } // les paiements à venir : jamais comptés tant qu'ils ne sont pas confirmés

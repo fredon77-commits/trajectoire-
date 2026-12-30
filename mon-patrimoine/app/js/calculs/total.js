@@ -6,12 +6,14 @@ import { somme } from "./budget.js";
 const valeur = (x) => x.net + (x.comptes || 0), dette = (x) => (typeof x.brut === "number" ? x.brut - x.net : null);
 
 /** Ce qui a fait bouger le total sur une période. s : ce que rend possede(). cours : les derniers prix connus.
- * -> null, ou { depuis, complet, total, L: [{ cle, v, biens? }], manquent } ; les montants de L font exactement le total. */
+ * -> null, ou { depuis, complet, total, L: [{ cle, v, biens?, nom?, n? }], manquent } ; les montants de L font exactement le total. */
 export function bouge(E, s, cle, { maintenant = Date.now() } = {}) {
   const t = totalDepuis(E.histo, s, cle, maintenant), h = t && (E.histo || []).findLast((x) => x.d === t.depuis); if (!t?.g || !h) return null;
   const seules = synthese(E.actifs), r = depuisLe(positions(E, { vue: "biens" }), t.depuis, maintenant), du = dette(h);
-  const comptes = s.net - seules.net - (h.comptes || 0) + r.courants, credits = du === null ? 0 : du - seules.dette, reste = t.g - r.gagne - r.verse - comptes - credits;
-  return { depuis: t.depuis, complet: t.complet, total: t.g, manquent: r.manquent.length, L: [{ cle: "gagne", v: r.gagne, biens: r.biens }, { cle: "verse", v: r.verse }, { cle: "comptes", v: comptes }, { cle: "credits", v: credits }, { cle: "reste", v: reste }].filter((x) => x.v) };
+  // Un dividende arrivé sur un compte est déjà dans sa ligne à lui : on ne le compte pas deux fois.
+  const comptes = s.net - seules.net - (h.comptes || 0) + r.courants - r.sortis, credits = du === null ? 0 : du - seules.dette, N = r.neuves.sort((a, b) => b.v - a.v), seule = N.length > 3 ? [{ cle: "neuve", v: somme(N, (x) => x.v), n: N.length }] : N.map((x) => ({ cle: "neuve", v: x.v, nom: x.nom }));
+  const reste = t.g - r.gagne - r.revenus - r.verse - comptes - credits - somme(seule, (x) => x.v);
+  return { depuis: t.depuis, complet: t.complet, total: t.g, manquent: r.manquent.length, L: [{ cle: "gagne", v: r.gagne, biens: r.biens }, { cle: "revenus", v: r.revenus }, { cle: "verse", v: r.verse }, { cle: "comptes", v: comptes, ...(r.sortis > 0 ? { recu: true } : {}) }, { cle: "credits", v: credits }, ...seule, { cle: "reste", v: reste }].filter((x) => x.v) };
 }
 
 /** Les fins de mois : la dernière photo de chaque mois, de la plus récente à la plus ancienne. Le mois en cours porte le total d'aujourd'hui.

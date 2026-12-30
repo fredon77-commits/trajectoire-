@@ -106,3 +106,18 @@ test("les records : trois mois finis au moins, jamais le mois en cours, et pas d
   const R = records(moisLus(E(S, O, N, D), "2026-12-28")); assert.equal(R.n, 3); assert.deepEqual([R.leger, R.charge], [{ cle: "2026-09", v: 9000 }, { cle: "2026-10", v: 27000 }]); assert.equal(R.gros.v, 3000); assert.deepEqual(R.calme, { n: 11, du: 9, au: 19, cle: "2026-11" });
   const lu = (m) => ({ ...m, releves: [{ compte: "cc", du: `${m.cle}-01`, au: `${m.cle}-28` }] }); assert.equal(records(moisLus(E(lu(S), lu(O), lu(N)), "2026-12-28")).calme, null);
 });
+
+test("un relevé du premier au dernier jour, sans solde : le mois compte, avec ses revenus et ses charges", () => {
+  const nu = (cle, o = {}) => ({ ...mois(cle, { postes: [poste("d1", "Courses", 0, [op(`${cle}a`, 5000, `${cle}-04`), op(`${cle}b`, 7000, `${cle}-20`)])] }), genere: null, comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: null }], releves: [{ compte: "cc", du: `${cle}-01`, au: `${cle}-28` }], ...o }), L = moisLus(E(nu("2026-07"), nu("2026-08"), nu("2026-09")), "2026-10-06");
+  assert.deepEqual(L.map((x) => [x.entier, x.complet, x.releve]), [[true, true, true], [true, true, true], [true, true, true]]); const N = moisNormal(L); assert.deepEqual([N.entre, N.charges, N.depenses, N.reste], [200000, 80000, 12000, 108000]); assert.ok(chargesFixes({ ...nu("2026-09"), charges: [...nu("2026-09").charges, { id: "c2", nom: "Box", montant: 3000, etat: "passe", compte: "cc" }] }, L[2]));
+  assert.equal(moisLus(E(nu("2026-09", { releves: [{ compte: "cc", du: "2026-09-12", au: "2026-09-28" }] })), "2026-10-06")[0].entier, false, "lu à moitié : il ne compte pas");
+  assert.equal(moisLus(E(nu("2026-09", { comptes: [{ id: "cc", nom: "A" }, { id: "c2", nom: "B" }] })), "2026-10-06")[0].complet, false, "un compte n'a pas été lu");
+});
+test("un treizième mois est étalé comme une facture annuelle : le mois normal est le même toute l'année", () => {
+  const an = (n, tous) => Array.from({ length: n }, (_, i) => { const cle = `2026-${String(i + 1).padStart(2, "0")}`, prime = { id: "r9", nom: "Treizième mois", montant: 240000, etat: "passe", compte: "cc", tous: 12, du: "2026-06" }, m = mois(cle, { postes: [poste("d1", "Courses", 40000, [op(`${cle}a`, 40000, `${cle}-05`)])] }); return i === 5 ? { ...m, revenus: [...m.revenus, prime] } : { ...m, dort: { revenus: [prime] } }; });
+  for (const jour of ["2026-07-10", "2026-09-10", "2026-12-10"]) { const M = an(+jour.slice(5, 7)), N = moisNormal(moisLus(E(...M), jour)); assert.deepEqual([N.entre, N.reste], [220000, 100000], jour); }
+  const M = an(7), L = moisLus(E(...M), "2026-07-10"), parts = [4, 5].map((i) => chargesFixes({ ...M[i], charges: [...M[i].charges, { id: "c2", nom: "Box", montant: 3000, etat: "passe", compte: "cc" }] }, L[i])?.part); assert.equal(parts[0], parts[1], "même part en juin et en mai");
+});
+test("le mois le plus léger n'est pas celui où l'on a cessé de noter", () => {
+  const m = (cle, n, v) => mois(cle, { postes: [poste("d1", "Courses", 48000, Array.from({ length: n }, (_, i) => op(`${cle}${i}`, v, `${cle}-${String(i * 2 + 1).padStart(2, "0")}`)))] }), L = moisLus(E(m("2026-06", 10, 4500), m("2026-07", 10, 4200), m("2026-08", 1, 1200), m("2026-09", 12, 4000)), "2026-10-06"); assert.deepEqual(records(L).leger, { cle: "2026-07", v: 42000 });
+});

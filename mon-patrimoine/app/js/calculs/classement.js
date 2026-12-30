@@ -468,7 +468,7 @@ export function remplir(mois, { releves, epargne = false, aujourdhui, refus = ne
   const couvert = tout.length ? tout.map((o) => o.date).sort().pop() : null, dansMois = !!couvert && couvert >= `${cle}-01`;
 
   // Un mois créé pour ce relevé et déjà fini ne garde que ce qui s'est vraiment passé.
-  if (neuf && fini) m = { ...m, charges: m.charges.filter((x) => x.etat !== "avenir"), revenus: m.revenus.filter((x) => x.etat) };
+  if (neuf && fini) m = { ...m, apres: true, charges: m.charges.filter((x) => x.etat !== "avenir"), revenus: m.revenus.filter((x) => x.etat) };
   // Premier usage : ce qui était là le mois d'avant et n'est pas encore passé est proposé « à venir ».
   if (!fini && precedent) for (const [l, genre, signe] of [["charges", "charge", -1], ["revenus", "revenu", 1]]) {
     if (!vides[l] || mois.etapes?.[l]) continue; const deja = new Set(m[l].map((x) => plat(x.nom))), vusIci = new Set(tout.filter((o) => o.date.startsWith(cle)).map((o) => o.cle));

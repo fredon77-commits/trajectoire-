@@ -2,7 +2,7 @@
 import { E, avoir, auj, moisNom } from "../etat.js";
 import { bouge, finsDeMois, reperes, versementsDca } from "../calculs/total.js";
 import { somme } from "../calculs/budget.js";
-import { ico, eur, agir, aller, bouton, feuille, ouvrir, rendre, vibrer, pluriel, dateCourte } from "../ui.js";
+import { h, ico, eur, agir, aller, bouton, feuille, ouvrir, rendre, vibrer, pluriel, dateCourte } from "../ui.js";
 import { choisie, PERIODES, quandPeriode, enLettres } from "./periodes.js";
 import { totalDepuis } from "../calculs/performance.js";
 import "./graphes.js";
@@ -18,8 +18,10 @@ export const portesTotal = (t) => { const a = t?.g ? `<button data-a="tt-bouge">
 // --- d'où ça vient ? ------------------------------------------------------------------------------------------------
 const MOTS = {
   gagne: (v, x) => [v > 0 ? "trending-up" : "trending-down", `${x.biens ? "Tes biens et placements" : "Tes placements"} ont ${v > 0 ? "pris" : "perdu"} de la valeur`, "Sans compter ce que tu y mets"],
-  verse: (v) => (v > 0 ? ["arrow-right", "Mis sur tes livrets et placements", "Tes versements et tes achats"] : ["arrow-left", "Repris sur tes livrets et placements", "Tes retraits, ventes et dividendes reçus"]),
-  comptes: (v) => ["wallet", "Tes comptes courants", v > 0 ? "Il y a plus dessus qu’au départ" : "Il y a moins dessus qu’au départ"],
+  revenus: () => ["hand-coins", "Dividendes, loyers et intérêts", "Ce que ton argent t’a versé"],
+  verse: (v) => (v > 0 ? ["arrow-right", "Mis sur tes livrets et placements", "Tes versements et tes achats, moins tes retraits"] : ["arrow-left", "Repris sur tes livrets et placements", "Tes retraits et tes ventes, moins tes versements"]),
+  comptes: (v, x) => ["wallet", "Tes comptes courants", `Ce qui est entré, moins ce qui est sorti${x.recu ? ", dividendes à part" : ""}`],
+  neuve: (v, x) => ["plus", x.n ? `${x.n} lignes ajoutées depuis` : `${h(x.nom)}, ligne ajoutée depuis`, "Elle n’était pas encore sur le site"].map((t, i) => (i === 2 && x.n ? "Elles n’étaient pas encore sur le site" : t)),
   credits: (v) => (v > 0 ? ["landmark", "Crédits remboursés", "Tu dois moins qu’au départ"] : ["landmark", "Crédits en plus", "Un nouveau crédit, ou noté depuis"]),
   reste: () => ["pen-line", "Ajouté, retiré ou corrigé sur le site", "Ni un gain ni une perte"],
 };
@@ -27,9 +29,9 @@ function feuilleBouge() {
   const s = avoir(), c = periodeVue(s), b = c && bouge(E, s, c); if (!b) return feuille("D’où ça vient ?", `<p class="doux">Ton total n’a pas bougé sur cette période.</p>`);
   const max = Math.max(...b.L.map((x) => Math.abs(x.v))), quand = b.complet ? quandPeriode(c) : `depuis le ${enLettres(b.depuis)}`, a = (k) => b.L.some((x) => x.cle === k);
   return feuille("D’où ça vient ?", `<p class="tt-total">Ton total : <b>${signe(b.total)}</b> ${quand}</p>
-  <div class="tt-lignes">${b.L.map((x) => { const [i, nom, dit] = MOTS[x.cle](x.v, x), l = ((Math.abs(x.v) / max) * 50).toFixed(1); return `<div class="tt-l" data-k="tt-${x.cle}">${ico(i, 20)}<span><b>${nom}</b><small>${dit}</small></span><strong class="${x.cle === "gagne" ? (x.v > 0 ? "plus" : "moins") : ""}">${signe(x.v)}</strong><i class="tt-b ${x.v > 0 ? "" : "bas"}" aria-hidden="true"><u style="width:${l}%"></u></i></div>`; }).join("")}</div>
+  <div class="tt-lignes">${b.L.map((x) => { const [i, nom, dit] = MOTS[x.cle](x.v, x), l = ((Math.abs(x.v) / max) * 50).toFixed(1); return `<div class="tt-l" data-k="tt-${x.cle}${x.nom ? `-${h(x.nom)}` : ""}">${ico(i, 20)}<span><b>${nom}</b><small>${dit}</small></span><strong class="${x.cle === "gagne" ? (x.v > 0 ? "plus" : "moins") : ""}">${signe(x.v)}</strong><i class="tt-b ${x.v > 0 ? "" : "bas"}" aria-hidden="true"><u style="width:${l}%"></u></i></div>`; }).join("")}</div>
   <p class="tt-somme"><span>En tout</span><b>${signe(b.total)}</b></p>
-  ${a("verse") && a("comptes") ? `<p class="aide">${ico("info", 16)} <span>Un versement sort de tes comptes et entre dans tes placements : à lui seul, il ne change pas ton total.</span></p>` : ""}${b.manquent && a("reste") ? `<p class="aide">${ico("info", 16)} <span>${b.manquent > 1 ? `${b.manquent} lignes n’étaient pas encore suivies ce jour-là : elles sont` : "Une ligne n’était pas encore suivie ce jour-là : elle est"} dans la dernière ligne.</span></p>` : ""}`, { pied: fins().length > 1 ? bouton("Voir mois par mois", "tt-mois", { cl: "creux", icone: "calendar-days" }) : "" });
+  ${a("verse") && a("comptes") ? `<p class="aide">${ico("info", 16)} <span>Un versement sort de tes comptes et entre dans tes placements : à lui seul, il ne change pas ton total.</span></p>` : ""}${b.manquent && a("reste") ? `<p class="aide">${ico("info", 16)} <span>${b.manquent > 1 ? `Je ne connais pas la valeur de ${b.manquent} lignes ce jour-là : elles sont` : "Je ne connais pas la valeur d’une ligne ce jour-là : elle est"} dans la dernière ligne.</span></p>` : ""}`, { pied: fins().length > 1 ? bouton("Voir mois par mois", "tt-mois", { cl: "creux", icone: "calendar-days" }) : "" });
 }
 
 // --- les fins de mois -------------------------------------------------------------------------------------------------

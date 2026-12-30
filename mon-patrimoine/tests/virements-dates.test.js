@@ -41,7 +41,7 @@ test("au hasard : aucun virement du jour ne met un compte à découvert avant la
   }
 });
 test("un prélèvement du week-end : « passe lundi » partout, jamais « demain » le vendredi", () => {
-  mock.timers.setTime(+new Date(2026, 11, 4, 10)); poser({ comptes: [C("k", 10000), C("q", 5000)], charges: [L("l", "Loyer", 60000, { jour: 5 })], revenus: [], depenses: [] }); const V = Bu.aVirer(M()); assert.equal(V.charge.jour, 7); assert.match(page(), /« Loyer » passe dans 3 jours/); assert.doesNotMatch(page(), /passe demain/); mock.timers.setTime(+new Date(2026, 11, 2, 10));
+  mock.timers.setTime(+new Date(2026, 11, 4, 10)); poser({ comptes: [C("k", 10000), C("q", 5000)], charges: [L("l", "Loyer", 60000, { jour: 5 })], revenus: [], depenses: [] }); E().vus.point = { d: "2026-12-04", n: 1 }; const V = Bu.aVirer(M()); assert.equal(V.charge.jour, 7); assert.match(page(), /« Loyer » passe dans 3 jours/); assert.doesNotMatch(page(), /passe demain/); mock.timers.setTime(+new Date(2026, 11, 2, 10));
 });
 test("deux payes, deux dates : chaque virement attend le jour où l’argent est vraiment là, et l’épargne gelée a sa ligne", () => {
   poser({ comptes: [C("k", 85000), C("q", 12000), C("k2", 43000, "p2"), C("q2", 12000, "p2")], charges: [L("l", "Loyer", 95000, { jour: 7 }), L("e", "Électricité", 11000, { jour: 14, compte: "k2" })], revenus: [L("s", "Salaire Alix", 185000, { jour: 5 }), L("r", "Salaire Noa", 210000, { jour: 28, compte: "k2" })], depenses: [P("co", "Courses", 87000, ["q", "q2"])], gel: 30000 }, ["k", "k2"], "epargne");

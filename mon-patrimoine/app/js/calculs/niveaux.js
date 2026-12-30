@@ -23,11 +23,11 @@ const FAIT = {
 };
 const etatQuete = (q, e) => { const x = (FAIT[q.id] || ((y) => !!chemin(y).escales?.[q.id]))(e); return typeof x === "object" ? { fait: x.n >= x.sur, n: Math.min(x.n, x.sur), sur: x.sur } : { fait: x }; };
 /** Toutes les quêtes de ce parcours, faites ou non. Une quête faite dans un autre parcours reste gagnée. */
-export const quetes = (e) => { const r = rangDe(e); return QUETES.map((q) => ({ ...q, ...etatQuete(q, e) })).filter((q) => q.fait || ((q.de ?? 0) <= r && r <= (q.jusqu ?? 2))); };
+export const quetes = (e) => { const r = rangDe(e); return QUETES.map((q) => ({ ...q, ...etatQuete(q, e) })).filter((q) => q.fait || (!q.cachee && (q.de ?? 0) <= r && r <= (q.jusqu ?? 2))); };
 /** Celles à montrer : une quête réussie dans un parcours plus complet garde ses milles, sans que ses mots reviennent dans un parcours plus simple. */
 export const aVoir = (e) => quetes(e).filter((q) => (q.de ?? 0) <= rangDe(e));
-/** Les trois à proposer : d'abord le mois et le rôle, puis celles du rôle choisi, puis les autres. */
-export function aFaire(e, n = 3) { const L = quetes(e).filter((q) => !q.fait), r = chemin(e).role, poids = (q) => (["mois", "role"].includes(q.id) ? 0 : r && q.roles.includes(r) ? 1 : 2); return L.map((q, i) => [q, poids(q), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]).slice(0, n); }
+/** Les trois à proposer : d'abord le mois, puis celles du rôle choisi, puis les autres. Choisir un rôle vient en dernier : il change seulement l'ordre. */
+export function aFaire(e, n = 3) { const L = quetes(e).filter((q) => !q.fait), r = chemin(e).role, poids = (q) => (q.id === "mois" ? 0 : q.id === "role" ? 3 : r && q.roles.includes(r) ? 1 : 2); return L.map((q, i) => [q, poids(q), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]).slice(0, n); }
 
 /** D'où viennent les milles : { total, lignes: [{ id, n, milles }] }. */
 export function carnet(e) {

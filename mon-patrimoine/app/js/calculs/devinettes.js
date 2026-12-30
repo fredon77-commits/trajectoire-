@@ -13,16 +13,18 @@ const sommes = (v, mot) => { const pas = pasPour(v), F = [[0.45, 1.6], [0.6, 1.9
 const nombres = (n, mot, max = Infinity) => { const F = [[0.5, 1.6], [1.5, 2], [0.4, 0.7]][graine(mot) % 3]; const L = F.map((f) => Math.round(n * f)); return [n, ...L.map((x, i) => (x === n || x > max ? Math.max(0, n - 3 * (i + 1)) : x))]; };
 
 /** La leçon d'une minute qui va avec chaque question. */
-const LECON = { premier: "frugal", achats: "noter", sans: "deux-jours", semaine: "par-jour", charges: "charges", an: "abonnements", gros: "usage", tendance: "noter", endroit: "courses", mystere: "abonnements", nuit: "charges", passage: "courses", prochaine: "dates", part: "panier", lourd: "patrimoine", monte: "risque", recu: "interets", credit: "patrimoine" };
+const LECON = { premier: "frugal", achats: "noter", sans: "deux-jours", semaine: "par-jour", charges: "charges", an: "abonnements", gros: "usage", tendance: "noter", endroit: "courses", mystere: "abonnements", nuit: "charges", fixes: "charges", abos: "abonnements", passage: "courses", prochaine: "dates", part: "panier", lourd: "patrimoine", monte: "risque", recu: "interets", credit: "patrimoine" };
 // Ces questions parlent d'aujourd'hui, pas du dernier mois fini : elles reviennent au plus une fois par mois.
+// Et celles-là ne changent presque pas d'un mois à l'autre : une fois par an suffit.
+const PAR_AN = new Set(["nuit", "fixes", "abos"]);
 const AUJOURDHUI = new Set(["prochaine", "part", "lourd", "monte", "recu", "credit"]);
 const LOYER = /\bloyer\b|\bcr[ée]dit (?:immo|maison|appart|logement|habitation)/i;
 /** o : { eur, pluriel, nomMois(cle), jours: ["lundi", …] } pour écrire les phrases. Les noms des postes passent par o.h.
- *  Facultatifs : o.biens, au parcours Patrimoine (voir desBiens) ; o.charges, les charges du dernier mois fini [{ nom, montant }] ; o.abos, { parMois, parAn } ; o.avenir, les charges qui doivent encore partir ce mois-ci [{ nom, montant, jour }], dans l'ordre. */
+ *  Facultatifs : o.fixes, ses charges fixes sur un an ; o.biens, au parcours Patrimoine (voir desBiens) ; o.charges, les charges du dernier mois fini [{ nom, montant }] ; o.abos, { parMois, parAn } ; o.avenir, les charges qui doivent encore partir ce mois-ci [{ nom, montant, jour }], dans l'ordre. */
 export function devinettes(L, jour, o) {
   const x = [...L].reverse().find((y) => y.entier && !y.encours) || L.at(-1), Q = [], { eur, pluriel, nomMois, jours, h } = o;
-  const poser = (id, q, L0, texte, dit) => { const C = [...new Set(L0.map(texte))]; if (C.length < 2) return; const R = melanger(C, jour + id); Q.push({ id, cle: `${AUJOURDHUI.has(id) ? jour.slice(0, 7) : x.cle}.${id}`, q, choix: R, bon: R.indexOf(C[0]), dit, lecon: LECON[id] }); };
-  if (o.biens) desBiens(o.biens, jour, o, poser); if (!x || !x.entier || x.achats.length < 5) return melanger(Q, jour);
+  const poser = (id, q, L0, texte, dit) => { const C = [...new Set(L0.map(texte))]; if (C.length < 2) return; const R = melanger(C, jour + id); Q.push({ id, cle: `${PAR_AN.has(id) ? `${jour.slice(0, 4)}-00` : AUJOURDHUI.has(id) ? jour.slice(0, 7) : x.cle}.${id}`, q, choix: R, bon: R.indexOf(C[0]), dit, lecon: LECON[id] }); };
+  if (o.biens) desBiens(o.biens, jour, o, poser); const loyer = desCharges(o, jour, poser); if (!x || !x.entier || x.achats.length < 5) return melanger(Q, jour);
   const mois = nomMois(x.cle), P = postesDuMois(L, x), total = somme(P, (p) => p.v);
   // La première catégorie doit dépasser nettement la deuxième, sinon la question n'a pas une seule réponse.
   if (P.length >= 3 && P[0].v >= P[1].v * 1.15) poser("premier", `Quelle catégorie t’a coûté le plus en ${mois} ?`, P.slice(0, 3), (p) => h(p.nom), `${h(P[0].nom)} : ${eur(P[0].v)}, soit ${Math.round((P[0].v / total) * 100)} € sur 100 € dépensés.`);
@@ -43,13 +45,20 @@ export function devinettes(L, jour, o) {
   if (d) poser("tendance", `En ${mois}, « ${h(d.nom)} » a coûté plus ou moins que d’habitude ?`, d.d > 0 ? ["Plus", "Moins"] : ["Moins", "Plus"], (t) => t, `${eur(Math.abs(d.d), { rond: true })} de ${d.d > 0 ? "plus" : "moins"} : ${eur(d.v, { rond: true })}, contre ${eur(d.moyenne, { rond: true })} d’habitude.`);
   const T = endroits(L), t = T.L[0];
   if (t && t.n >= 4) poser("endroit", `Combien de fois es-tu passé chez « ${h(t.nom)} » en ${T.mois > 1 ? `${T.mois} mois` : mois} ?`, nombres(t.n, `${jour}endroit`), (n) => String(n), `${t.n} fois, pour ${eur(t.v, { rond: true })} en tout. Souvent, ce qui compte, c’est ce qui revient.`);
-  const loyer = (o.charges || []).filter((y) => y.montant >= 10000 && LOYER.test(y.nom)).sort((a, b) => b.montant - a.montant)[0], C0 = P.find((p) => p.n >= 4 && /course|supermarch|aliment/i.test(p.nom)), A = o.abos;
-  if (loyer) poser("nuit", "Dormir chez toi, ça revient à combien la nuit ?", sommes(loyer.montant / 30, `${jour}nuit`), (v) => eur(v, { rond: true }), `${eur(loyer.montant / 30, { rond: true })} : « ${h(loyer.nom)} », ${eur(loyer.montant)}, divisé par 30 nuits.`);
+  const C0 = P.find((p) => p.n >= 4 && /course|supermarch|aliment/i.test(p.nom)), A = o.abos;
   if (C0) poser("passage", `Un passage en « ${h(C0.nom)} », c’est combien en moyenne, en ${mois} ?`, sommes(C0.v / C0.n, `${jour}passage`), (v) => eur(v, { rond: true }), `${eur(C0.v / C0.n)} : ${eur(C0.v)} en ${C0.n} fois.`);
   // « Le chiffre mystère » : le montant est donné, il faut trouver à quoi il correspond. Les autres montants doivent être loin, sinon deux réponses seraient justes.
   if (A && A.parAn >= 6000) { const autres = [loyer && ["Ton loyer ou ton crédit, un mois", loyer.montant], C0 && [`« ${h(C0.nom)} », en ${mois}`, C0.v], ["Toutes tes charges fixes, un mois", x.charges]].filter((y) => y && y[1] > 0 && Math.abs(y[1] - A.parAn) > A.parAn * 0.2); if (autres.length >= 2) poser("mystere", `${eur(A.parAn, { rond: true })}. C’est quoi, chez toi ?`, ["Tes abonnements, sur un an", ...autres.slice(0, 2).map((y) => y[0])], (t) => t, `${eur(A.parMois)} par mois, douze fois. On les oublie parce qu’ils partent tout seuls.`); }
-  const V = o.avenir || []; if (V.length >= 3 && V[0].jour < V[1].jour && new Set(V.slice(0, 3).map((y) => y.nom)).size === 3) poser("prochaine", "Quelle charge part la prochaine ?", V.slice(0, 3), (y) => h(y.nom), `« ${h(V[0].nom)} », ${eur(V[0].montant)}, le ${V[0].jour === 1 ? "1er" : V[0].jour}.`);
   return melanger(Q, jour);
+}
+/** Les questions sur ses charges : elles se posent dès le premier mois, sans aucune dépense notée. Rend la ligne du logement, ou undefined. */
+function desCharges(o, jour, poser) {
+  const { eur, h } = o, rond = (v) => eur(v, { rond: true }), loyer = (o.charges || []).filter((y) => y.montant >= 10000 && LOYER.test(y.nom)).sort((a, b) => b.montant - a.montant)[0], V = o.avenir || [], A = o.abos;
+  if (loyer) poser("nuit", "Dormir chez toi, ça revient à combien la nuit ?", sommes(loyer.montant / 30, `${jour}nuit`), rond, `${rond(loyer.montant / 30)} : « ${h(loyer.nom)} », ${eur(loyer.montant)}, divisé par 30 nuits.`);
+  if (o.fixes >= 60000) poser("fixes", "Toutes tes charges fixes, en un an, ça fait combien ?", sommes(o.fixes, `${jour}fixes`), rond, `${rond(o.fixes)}, soit ${rond(o.fixes / 12)} par mois. Une charge baissée une fois, c’est de l’argent en plus tous les mois.`);
+  if (A && A.parAn >= 6000) poser("abos", "Tes abonnements, en un an, ça fait combien ?", sommes(A.parAn, `${jour}abos`), rond, `${rond(A.parAn)}, soit ${rond(A.parAn / 12)} par mois.`);
+  if (V.length >= 3 && V[0].jour < V[1].jour && new Set(V.slice(0, 3).map((y) => y.nom)).size === 3) poser("prochaine", "Quelle charge part la prochaine ?", V.slice(0, 3), (y) => h(y.nom), `« ${h(V[0].nom)} », ${eur(V[0].montant)}, le ${V[0].jour === 1 ? "1er" : V[0].jour}.`);
+  return loyer;
 }
 /** Les questions sur ce que la personne possède. B : { F: [{ nom, v }] ses familles, de la plus grosse à la plus petite, total, dette, P: [{ nom, v }] ses placements, M: [{ nom, p }] leur gain en % depuis l'achat, recu: ce qui a été versé en 12 mois }.
  *  Elles constatent, elles ne disent jamais s'il faut acheter, vendre ou changer quelque chose. */

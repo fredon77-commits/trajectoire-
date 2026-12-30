@@ -51,7 +51,7 @@ export function archiver(historique, s, jour, seules = s) {
   const point = { d: jour, net: seules.net, brut: seules.brut, ...(s === seules ? {} : { comptes: s.net - seules.net }) };
   const reste = historique.filter((h) => h.d !== jour);
   const L = [...reste, point].sort((a, b) => (a.d < b.d ? -1 : 1)); if (L.length <= 730) return L;
-  const an = `${+jour.slice(0, 4) - 1}${jour.slice(4)}`; return L.filter((h, i) => h.d >= an || h.d.slice(0, 7) !== L[i - 1]?.d.slice(0, 7)).slice(-730); // au-delà d'un an, une photo par mois suffit : dix ans tiennent
+  const an = `${+jour.slice(0, 4) - 1}${jour.slice(4)}`; return L.filter((h, i) => h.d >= an || h.d.slice(0, 7) !== L[i + 1]?.d.slice(0, 7)).slice(-730); // au-delà d'un an, la dernière photo de chaque mois suffit : dix ans tiennent
 }
 
 // Une valeur notée par erreur était dans les photos depuis ce jour-là : on la retire de l'histoire, il n'y a ni gain ni perte.

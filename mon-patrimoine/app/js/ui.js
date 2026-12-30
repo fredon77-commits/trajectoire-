@@ -180,7 +180,9 @@ export function rendre() { if (prevu) return; prevu = true; queueMicrotask(() =>
 // Le retour du téléphone fait comme le bouton de l'écran : question d'avant dans le questionnaire, page d'avant dans la visite.
 const bouRetour = () => document.querySelector('#app .haut [aria-label="Retour"], #app [data-a="intro-avant"]');
 const ouvertes = () => N.feuilles.filter((f) => !f.sort);
-const profondeur = () => N.pile.length + ouvertes().length + (bouRetour() ? 1 : 0);
+// En démo, le premier écran a encore un retour : il ramène à ses vrais chiffres au lieu de quitter le site.
+const sortieDemo = () => document.querySelector('#app .demo-bande [data-a="demo-quitter"]');
+const profondeur = () => N.pile.length + ouvertes().length + (bouRetour() || sortieDemo() ? 1 : 0);
 let muet = false; // un cran d'historique resté après une fermeture par la croix : on le rend sans bruit, sinon le retour suivant ne ferait rien
 function garder() {
   const n = profondeur();
@@ -195,7 +197,7 @@ export function retenir(geste = "Refais retour") {
 export function arriere() {
   if (document.documentElement.hasAttribute("data-verrou")) return false; // verrouillée : rien ne bouge dessous
   if (ouvertes().length) return !!ouvertes().at(-1).recul?.() || retenir() || fermer(); // une feuille en plusieurs questions revient d’abord à celle d’avant
-  const b = bouRetour(); if (!b) return retour();
+  const b = bouRetour() || (N.pile.length ? null : sortieDemo()); if (!b) return retour();
   faire(b.dataset.a, { ...b.dataset }, b); return true;
 }
 // Échap ferme la feuille du dessus, sans jeter non plus une saisie commencée.

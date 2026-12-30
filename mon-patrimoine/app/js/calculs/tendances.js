@@ -26,19 +26,21 @@ function groupes(M) {
 /** Un mois lu : { cle, encours, entier, releve, jours, entre, charges, depenses, prevu, cote, postes: [{ cle, nom, icone, v, prevu, n }], achats: [{ v, nom, poste, icone, date, jour }] }.
  *  depenses : ce qui est noté, remboursements retirés. entier : ses dépenses se comparent aux autres mois (notées ou lues depuis le début). complet : ses revenus et ses charges aussi, ce qu'un relevé seul ne dit pas.
  *  la : les catégories qui existent ce mois-là, même à 0. fixes : ses charges de tous les mois, celles d'une fois par an ou par trimestre étalées. seules : ses charges d'une seule fois. trous : les jours qu'un relevé seul ne montre pas.
- *  releve : tiré d'un relevé, sans avoir été rempli. lu : un relevé y a mis des lignes. */
+ *  releve : tiré d'un relevé, sans avoir été rempli. lu : un relevé y a mis des lignes. rentre : ses revenus, une prime ou un treizième mois étalés sur l'année. */
 // Un mois commencé en route est entier quand même si un relevé a rapporté ses premières lignes.
 const depuisLeDebut = (m, A) => A.filter((a) => a.jour && a.date < m.partiel).length >= 10 && A.some((a) => a.jour && a.jour <= 5);
 function lire(m, reel, jour, R, groupe) {
-  const encours = m.cle === reel, fini = m.cle < reel, postes = new Map(), achats = [], la = new Set(), trous = fini && !m.genere && m.apres ? manques(m, jour).flatMap((x) => x.trous) : [];
+  const encours = m.cle === reel, fini = m.cle < reel, postes = new Map(), achats = [], la = new Set(), lus = Array.isArray(m.releves) ? m.releves : [], seul = fini && !m.genere && (!!m.apres || lus.length > 0), trous = seul ? manques(m, jour).flatMap((x) => x.trous) : [];
+  // Il ne manque que le solde : les relevés couvrent tous les comptes, du premier au dernier jour. Ses dépenses, ses charges et ses revenus sont connus.
+  const couvert = seul && lus.length > 0 && !trous.length && (m.comptes.length < 2 || m.comptes.every((c) => lus.some((r) => r.compte === c.id)));
   for (const d of m.depenses || []) {
     const g = groupe(d), k = g.cle, x = postes.get(k) || { ...g, v: 0, prevu: 0, n: 0, unefois: true }; x.v += depenseVue(d); x.prevu += prevuVu(d); if (!d.unefois) x.unefois = false; la.add(k);
     for (const o of d.ops || []) if (o.montant > 0) { const v = o.montant - (R.get(o.id) || 0); x.n++; if (v > 0) achats.push({ v, nom: o.note || g.nom, poste: g.nom, icone: g.icone, date: o.date || "", jour: jourDans(m.cle, o.date) }); }
     postes.set(k, x);
   }
   const P = [...postes.values()].filter((x) => x.v || x.prevu), b = fini && m.genere ? bilan(m, { fini: true }) : null;
-  const vus = (L) => (L || []).filter((x) => compteIci(m, x, fini)), entre = somme(vus(m.revenus).filter((r) => !estRepris(r)), (r) => r.montant), charges = somme(vus(m.charges), (c) => c.montant), [seules, vives] = [true, false].map((s) => vus(m.charges).filter((c) => !!c.unefois === s));
-  return { cle: m.cle, encours, releve: !m.genere && !!m.apres, lu: (!m.genere && !!m.apres) || Object.keys(m.releves || {}).length > 0, entier: (!m.partiel || depuisLeDebut(m, achats)) && !!(m.genere || m.apres) && achats.length > 0 && !trous.length, trous, la, fixes: somme([...vives, ...dormeurs(m, "charges")], parMois), seules: somme(seules, (c) => c.montant), complet: !m.partiel && !!m.genere && achats.length > 0, jours: encours ? +jour.slice(8, 10) : nbJours(m.cle), entre, charges, depenses: somme(P, (x) => x.v), prevu: somme(P, (x) => Math.max(x.v, x.prevu)), manque: b ? prevuPasNote(m) : 0, cote: misDeCote(m), postes: P.sort((a, z) => z.v - a.v), achats };
+  const vus = (L) => (L || []).filter((x) => compteIci(m, x, fini)), entre = somme(vus(m.revenus).filter((r) => !estRepris(r)), (r) => r.montant), charges = somme(vus(m.charges), (c) => c.montant), parAn = (r) => r.tous > 1, rentre = somme(vus(m.revenus).filter((r) => !estRepris(r) && !parAn(r)), (r) => r.montant) + somme([...vus(m.revenus).filter((r) => !estRepris(r) && parAn(r)), ...dormeurs(m, "revenus")], parMois), [seules, vives] = [true, false].map((s) => vus(m.charges).filter((c) => !!c.unefois === s));
+  return { cle: m.cle, encours, releve: !m.genere && (!!m.apres || couvert), lu: (!m.genere && !!m.apres) || Object.keys(m.releves || {}).length > 0, entier: (!m.partiel || depuisLeDebut(m, achats)) && !!(m.genere || m.apres || couvert) && achats.length > 0 && !trous.length, trous, la, fixes: somme([...vives, ...dormeurs(m, "charges")], parMois), seules: somme(seules, (c) => c.montant), complet: !m.partiel && (!!m.genere || (couvert && entre > 0 && charges > 0)) && achats.length > 0, jours: encours ? +jour.slice(8, 10) : nbJours(m.cle), entre, rentre, charges, depenses: somme(P, (x) => x.v), prevu: somme(P, (x) => Math.max(x.v, x.prevu)), manque: b ? prevuPasNote(m) : 0, cote: misDeCote(m), postes: P.sort((a, z) => z.v - a.v), achats };
 }
 /** Les mois vécus, du plus ancien au plus récent, le mois en cours compris. Un mois préparé d'avance n'en est pas un. */
 export function moisLus(E, jour) {
@@ -105,19 +107,20 @@ const sorti = (y) => (y.encours ? y.prevu : y.depenses + y.manque);
  *  { n, entre, charges, depenses, manque, reste, bas, haut } : bas et haut disent si les rentrées changent beaucoup. */
 export function moisNormal(L, { min = 3, max = 6 } = {}) {
   const T = finis(L).filter((x) => x.complet && x.entre > 0).slice(-max); if (T.length < min) return { encore: min - T.length, n: T.length };
-  const moy = (f) => Math.round(somme(T, f) / T.length), entre = moy((x) => x.entre), charges = T.at(-1).fixes + moy((x) => x.seules), depenses = moy(sorti), R = T.map((x) => x.entre);
+  const moy = (f) => Math.round(somme(T, f) / T.length), entre = moy((x) => x.rentre), charges = T.at(-1).fixes + moy((x) => x.seules), depenses = moy(sorti), R = T.map((x) => x.entre);
   return { n: T.length, entre, charges, depenses, manque: moy((x) => x.manque), reste: entre - charges - depenses, bas: Math.min(...R), haut: Math.max(...R) };
 }
 /** Les charges fixes d'un mois, chacune ramenée au mois et à l'an, de la plus grosse à la plus petite : { L: [{ id, nom, icone, mois, an, tous }], mois, an, part }. part : combien sur 100 € qui entrent, null sans revenu sûr. Le total est celui du mois lu. */
 export function chargesFixes(m, x) {
-  if (!m?.genere || !x?.fixes) return null; const fini = !x.encours, L = [...(m.charges || []).filter((c) => !c.unefois && compteIci(m, c, fini)), ...dormeurs(m, "charges")].filter((c) => c.montant > 0).map((c) => ({ id: c.id, nom: c.nom, icone: c.icone, mois: parMois(c), an: Math.round((c.montant * 12) / (c.tous || 1)), tous: c.tous || 0 })).sort((a, b) => b.an - a.an);
-  return L.length < 2 ? null : { L, mois: x.fixes, an: somme(L, (c) => c.an), part: x.complet && x.entre > 0 ? Math.round((x.fixes / x.entre) * 100) : null };
+  if (!(m?.genere || (x?.releve && x.complet)) || !x?.fixes) return null; const fini = !x.encours, L = [...(m.charges || []).filter((c) => !c.unefois && compteIci(m, c, fini)), ...dormeurs(m, "charges")].filter((c) => c.montant > 0).map((c) => ({ id: c.id, nom: c.nom, icone: c.icone, mois: parMois(c), an: Math.round((c.montant * 12) / (c.tous || 1)), tous: c.tous || 0 })).sort((a, b) => b.an - a.an);
+  return L.length < 2 ? null : { L, mois: x.fixes, an: somme(L, (c) => c.an), part: x.complet && x.rentre > 0 ? Math.round((x.fixes / x.rentre) * 100) : null };
 }
 /** Les records, sur les mois finis qui se comparent : { n, leger, charge, gros, calme }. Rien avant 3 mois. calme : le plus long moment sans rien noter, dans un mois bien suivi, seulement quand c'est la personne qui note, car une banque date ses achats du week-end au lundi. */
+// Le mois le plus léger est un mois où l'on a noté comme d'habitude : cesser de noter n'est pas dépenser moins.
 export function records(L) {
-  const F = finis(L); if (F.length < 3) return null; const T = [...F].sort((a, b) => a.depenses - b.depenses), A = F.flatMap((x) => x.achats).sort((a, b) => b.v - a.v); let calme = null;
+  const F = finis(L); if (F.length < 3) return null; const T = [...F].sort((a, b) => a.depenses - b.depenses), nb = F.map((x) => x.achats.length).sort((a, b) => a - b)[Math.floor(F.length / 2)], S = T.find((x) => x.achats.length * 2 >= nb), A = F.flatMap((x) => x.achats).sort((a, b) => b.v - a.v); let calme = null;
   for (const x of F.filter((y) => !y.lu)) { const J = [...new Set(x.achats.filter((a) => a.jour).map((a) => a.jour))].sort((a, b) => a - b); if (J.length < 8) continue; for (let i = 1; i < J.length; i++) { const n = J[i] - J[i - 1] - 1; if (n > (calme?.n ?? 1)) calme = { n, du: J[i - 1] + 1, au: J[i] - 1, cle: x.cle }; } }
-  return { n: F.length, leger: { cle: T[0].cle, v: T[0].depenses }, charge: { cle: T.at(-1).cle, v: T.at(-1).depenses }, gros: A[0] || null, calme };
+  return { n: F.length, leger: S && S !== T.at(-1) ? { cle: S.cle, v: S.depenses } : null, charge: { cle: T.at(-1).cle, v: T.at(-1).depenses }, gros: A[0] || null, calme };
 }
 /** Combien de jours de vie courante tiennent dans une somme, comptés sur un mois normal : une taxe payée une fois par an ne pèse que son douzième. Avant 3 mois finis, sur le dernier connu. null quand on ne sait pas. */
 export function joursDevant(L, somme0) {

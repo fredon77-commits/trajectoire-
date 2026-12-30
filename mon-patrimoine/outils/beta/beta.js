@@ -9,7 +9,6 @@ import { brancherCryptos, actualiser } from "./crypto.js";
 import { brancherIA } from "./ia.js";
 import { brancherMicro } from "./dictee.js";
 import { brancherDepart, proposer } from "./depart.js";
-import { proposerReparation } from "./reparer.js";
 import { brancherDetail } from "./detail.js";
 import { brancherPartage } from "./partage.js";
 import { brancherFinary, veiller as veillerFinary } from "./finary-page.js";
@@ -50,5 +49,5 @@ sources.push({ id: "cours", icone: "refresh-cw", nom: "Cours des cryptos", actio
 const libre = () => document.visibilityState === "visible" && !nav.feuilles.length && !["actualiser", "importer", "finary"].includes(nav.page) && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
 async function veiller() { if (!libre() || horsClaude() || enDemo() || parcours() !== "patrimoine") return; await lireCryptos(); await veillerFinary(); }
 export { lireCryptos, veiller };
-if (!globalThis.sansVeille) { setTimeout(veiller, 1200); setInterval(veiller, CINQ); document.addEventListener("visibilitychange", veiller); const r = setInterval(() => { if (proposerReparation()) clearInterval(r); }, 1500); brancherDepart().then((oui) => { if (oui) { const t = setInterval(() => { if (proposer()) clearInterval(t); }, 1500); } }); brancherDetail().then((oui) => { if (oui) rendre(); }); brancherPartage().then((oui) => { if (oui) rendre(); return brancherDca(oui); }).then((oui) => { if (oui) { rendre(); const t = setInterval(() => { if (tenter()) clearInterval(t); }, 1500); } }); brancherFinary().then((oui) => { if (oui) { rendre(); veiller(); } }); }
+if (!globalThis.sansVeille) { setTimeout(veiller, 1200); setInterval(veiller, CINQ); document.addEventListener("visibilitychange", veiller); brancherDepart().then((oui) => { if (oui) { const t = setInterval(() => { if (proposer()) clearInterval(t); }, 1500); } }); brancherDetail().then((oui) => { if (oui) rendre(); }); brancherPartage().then((oui) => { if (oui) rendre(); return brancherDca(oui); }).then((oui) => { if (oui) { rendre(); const t = setInterval(() => { if (tenter()) clearInterval(t); }, 1500); } }); brancherFinary().then((oui) => { if (oui) { rendre(); veiller(); } }); }
 rendre();

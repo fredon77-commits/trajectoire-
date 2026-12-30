@@ -44,6 +44,12 @@ export const parAn = (s) => Math.round((s.montant * 12) / s.mois);
 export const aLoyer = (a) => seLoue(a) || (a?.classe === "autre" && sourcesDe(a).length > 0);
 /** Ce qu'elle verse : { montant, mois }, en centimes tous les « mois » mois. Écrit dans « Mes dividendes » (son champ verse), sinon son loyer du mois. null : inconnu. */
 export function loyerDe(a) { if (!aLoyer(a)) return null; const s = sourcesDe(a)[0]; return s ? { montant: s.montant, mois: s.mois } : a.loyer > 0 ? { montant: a.loyer, mois: 1 } : null; }
+/** Ce que rapporte un bien en une année : { notes, reste }, en centimes. notes : les loyers notés. reste : ce qui manque pour que son rythme tienne toute l'année, ou depuis son achat. Rien sans rythme connu, ni pour un bien vendu. */
+export function loyersDe(a, annee) {
+  const notes = somme(opsDe(a).filter((o) => o.t === "revenu" && o.montant > 0 && +(o.d || "").slice(0, 4) === annee), (o) => o.montant), l = loyerDe(a), e = etatDe(a); if (!l || vendu(e)) return { notes, reste: 0 };
+  const an = e.depuis ? +e.depuis.slice(0, 4) : 0, mois = !an || an < annee ? 12 : an > annee ? 0 : 13 - +e.depuis.slice(5, 7);
+  return { notes, reste: Math.max(0, Math.round((l.montant * mois) / l.mois) - notes) };
+}
 /** Le prochain loyer attendu, "AAAA-MM" : le dernier reçu, plus son rythme. null sans rythme ou sans loyer reçu. */
 export function prochainLoyer(a) { const l = loyerDe(a), d = opsDe(a).filter((o) => o.t === "revenu" && o.montant > 0 && o.d).map((o) => o.d).sort().at(-1); if (!l || !d) return null; const n = +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1 + l.mois; return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`; }
 /** Les lignes à montrer dans « Mes dividendes ». Un bien loué dès que son loyer est connu, ou noté une fois. */
@@ -57,7 +63,7 @@ const court = (d) => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
  * -> { L: [{ p, s, nom, recu, douze, dit, prevu, rend, tenue }], recu, prevu, suivi } ; suivi : au moins une ligne en dit quelque chose. */
 export function dividendes(P, annee, jour) {
   const L = quiVersent(P).flatMap((p) => {
-    if (aLoyer(p.a)) { const T = revenus(p), l = loyerDe(p.a), tenue = !vendu(etatDe(p.a)), douze = somme(T.filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant); return [{ p, s: null, loue: true, nom: p.nom, recu: somme(T.filter((o) => +o.d.slice(0, 4) === annee), (o) => o.montant), douze, dit: l?.montant ?? null, mois: l?.mois ?? null, prevu: !tenue ? null : l ? parAn(l) : douze || null, rend: null, tenue }]; }
+    if (aLoyer(p.a)) { const T = revenus(p), l = loyerDe(p.a), tenue = !vendu(etatDe(p.a)), douze = somme(T.filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant); return [{ p, s: null, loue: true, nom: p.nom, recu: somme(T.filter((o) => +o.d.slice(0, 4) === annee), (o) => o.montant), douze, dit: l?.montant ?? null, mois: l?.mois ?? null, prevu: !tenue ? null : l ? parAn(l) : T.some((o) => o.d <= `${court(jour).slice(0, 7)}-31`) ? douze || null : null, rend: null, tenue }]; } // un seul loyer noté ne dit pas l’année : on demande tous les combien
     const S = sourcesDe(p.a), T = revenus(p), global = CONTRATS.includes(p.c.id), an = (O) => somme(O.filter((o) => +o.d.slice(0, 4) === annee), (o) => o.montant);
     const dedans = S.map((s) => { const O = T.filter((o) => o.src === s.id); return { p, s, nom: s.nom, recu: an(O), douze: 0, dit: s.montant, prevu: p.valeur > 0 ? parAn(s) : null, rend: null, tenue: p.valeur > 0 }; }), R = T.filter((o) => !S.some((s) => s.id === o.src));
     if (global && !R.length && (p.a.divAn ?? null) === null) return dedans;

@@ -36,7 +36,7 @@ export const ROLES = [
 /** Les pages qui comptent comme une escale, la première fois qu'on les ouvre. */
 export const ESCALES = ["mes-abos", "bilan", "recherche", "scan", "baguette", "aide", "impots", "simuler", "frais", "fiscalite", "mes-chiffres"];
 
-// Une quête ne se fait qu'une fois. de : le parcours à partir duquel elle existe (0 budget, 1 épargne, 2 patrimoine). jusqu : le dernier. a : [action, données].
+// Une quête ne se fait qu'une fois. cachee : plus proposée, mais gardée si elle est déjà faite. de : le parcours à partir duquel elle existe (0 budget, 1 épargne, 2 patrimoine). jusqu : le dernier. a : [action, données].
 export const QUETES = [
   { id: "mois", nom: "Génère ton mois", dit: "Remplis tes étapes, puis touche Générer.", icone: "calendar-days", roles: ["vigie", "gardien"], a: ["aller", { v: "mois", racine: 1 }] },
   { id: "role", nom: "Choisis ton rôle à bord", dit: "Il décide des quêtes que je te propose.", icone: "ship-wheel", roles: [], a: ["roles", {}] },
@@ -49,10 +49,10 @@ export const QUETES = [
   { id: "mes-chiffres", nom: "Regarde où va ton argent", dit: "Tes mois, tes habitudes, tes endroits.", icone: "chart-column", roles: ["vigie", "cuistot"], a: ["aller", { v: "mes-chiffres" }] },
   { id: "scan", nom: "Passe un scan", dit: "Il cherche les doublons et les oublis.", icone: "scan-line", roles: ["gardien"], a: ["scan", {}] },
   { id: "baguette", nom: "Rencontre la baguette magique", dit: "Ton IA remplit, toi tu valides.", icone: "wand-sparkles", roles: ["cuistot", "vigie"], a: ["baguette", {}] },
-  { id: "recherche", nom: "Essaie la loupe", dit: "Un mot, et tu trouves tout.", icone: "search", roles: ["cartographe"], a: ["aller", { v: "recherche" }] },
+  { id: "recherche", nom: "Essaie la loupe", dit: "Un mot, et tu trouves tout.", icone: "search", roles: ["cartographe"], cachee: 1, a: ["aller", { v: "recherche" }] },
   { id: "matelas", nom: "Choisis ton matelas", dit: "La somme que tu gardes toujours sur ton compte.", icone: "shield-check", roles: ["gardien"], de: 1, a: ["etape", { v: "matelas" }] },
   { id: "sauver", nom: "Fais une sauvegarde", dit: "Un fichier à garder en lieu sûr.", icone: "download", roles: ["gardien"], a: ["sauver", {}] },
-  { id: "aide", nom: "Pioche dans les questions fréquentes", dit: "Il y a sûrement la tienne.", icone: "circle-question-mark", roles: ["cartographe"], a: ["aller", { v: "aide" }] },
+  { id: "aide", nom: "Pioche dans les questions fréquentes", dit: "Il y a sûrement la tienne.", icone: "circle-question-mark", roles: ["cartographe"], cachee: 1, a: ["aller", { v: "aide" }] },
   { id: "impots", nom: "Ouvre « Mes impôts »", dit: "Ta tranche, tes cases, les dates.", icone: "landmark", roles: ["cartographe", "gardien"], a: ["aller", { v: "impots" }] },
   { id: "palier", nom: "Finis les leçons d’un palier", dit: "Cinq leçons, à ton rythme.", icone: "graduation-cap", roles: ["cartographe"], a: ["lecon-suivante", {}] },
   { id: "gestes", nom: "Fais trois petits gestes", dit: "Un par semaine, c’est très bien.", icone: "leaf", roles: ["cuistot", "gardien"], a: ["lecon", { v: "deux-jours" }] },

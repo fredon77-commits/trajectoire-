@@ -19,7 +19,7 @@
 // serieCours(position, cle, maintenant) -> { serie: [{ t, v }], g, p (de combien une part a bougé, en centimes et en %), pru, ops: [{ t, prix, type, q, montant }], depuis, complet, raison } : le prix d'une part, pour la courbe de la fiche.
 // portefeuilles(positions) -> [{ cle, enveloppe, plateforme, qui, nom, valeur, part, positions }], du plus gros au plus petit.
 import { nomPlateforme } from "./lecture/contrat.js";
-import { classeDe, enPlacement, etatDe, enveloppeDe, clePortefeuille, interetsDedans, fraisAPart, jourDe } from "./mouvements.js";
+import { classeDe, enPlacement, etatDe, enveloppeDe, clePortefeuille, interetsDedans, fraisAPart, jourDe, seauDe } from "./mouvements.js";
 import { somme } from "./budget.js";
 
 export const PERIODES = [["1j", "1 J", 1], ["7j", "7 J", 7], ["1m", "1 M"], ["3m", "3 M"], ["6m", "6 M"], ["an", "Janv."], ["1a", "1 A"], ["5a", "5 A"], ["10a", "10 A"], ["achat", "Achat"]];
@@ -40,7 +40,9 @@ export function debutDe(cle, maintenant = Date.now()) {
 const PRES = { "1j": [0, 0], "7j": [1, 2], "1m": [3, 8], "3m": [8, 20], "6m": [12, 25], an: [8, 20], "1a": [15, 31], "5a": [46, 92], "10a": [46, 92] };
 export function totalDepuis(histo, s, cle, maintenant = Date.now()) {
   const jour = jourDe(maintenant), seul = !s.comptes.length && !Object.keys(s.duMois).length, L = (histo || []).filter((x) => x.d < jour && (seul || typeof x.comptes === "number")).map((x) => ({ d: x.d, v: x.net + (x.comptes || 0) })), debut = debutDe(cle, maintenant); let i = 0, loin = 0;
-  if (debut) { const [juste, max] = PRES[cle]; i = L.findLastIndex((x) => x.d <= debut); if (i < 0 || ecart(L[i].d, debut) > max) i = L.findIndex((x) => x.d > debut); if (!L[i] || (loin = Math.abs(ecart(L[i].d, debut))) > max) return null; loin = loin > juste; }
+  // Le départ est une photo dont les prix de chaque ligne sont encore connus : la première, ou la dernière de sa semaine quand elle a plus de six semaines.
+  const sure = (k) => !k || k === L.length - 1 || seauDe(L[k].d, jour) !== seauDe(L[k + 1].d, jour);
+  if (debut) { const [juste, max] = PRES[cle]; i = L.findLastIndex((x, k) => x.d <= debut && sure(k)); if (i < 0 || ecart(L[i].d, debut) > max) i = L.findIndex((x, k) => x.d > debut && sure(k)); if (!L[i] || (loin = Math.abs(ecart(L[i].d, debut))) > max) return null; loin = loin > juste; }
   return L[i] ? { g: s.net - L[i].v, depuis: L[i].d, complet: !!debut && !loin, serie: [...L.slice(i).map((x) => ({ t: ms(x.d), v: x.v })), { t: maintenant, v: s.net }] } : null;
 }
 export const cleRef = (r) => (r?.code ? `${r.type}:${String(r.code).toUpperCase()}` : null);
@@ -176,16 +178,22 @@ export function serieCours(p, cle, maintenant = Date.now()) {
   return { serie, g, p: L[0][1] > 0 ? (g / L[0][1]) * 100 : null, pru: p.pru, ops, depuis, complet: achat ? !!p.depuis : juste, raison: achat ? (p.depuis ? null : "date") : juste ? null : p.depuis > debut ? "recent" : "cours" };
 }
 
-/** Depuis un jour précis (celui d'une photo du total), ligne par ligne : gagne (gain hors versements), verse (ce qui y est entré, moins ce qui en est sorti), courants (de combien les comptes et espèces notés ici ont bougé).
- * manquent : les lignes dont on ne connaît pas la valeur ce jour-là, laissées de côté. */
+/** Depuis un jour précis (celui d'une photo du total), ligne par ligne. Tout s'additionne :
+ * gagne (de combien les prix ont bougé), revenus (dividendes, loyers et intérêts notés), verse (l'argent mis, moins l'argent repris ; ce qui attend chez le courtier n'est pas sorti),
+ * courants (de combien les comptes notés ici ont bougé), sortis (la part des revenus arrivée sur les comptes), neuves [{ id, nom, v }] (les lignes ajoutées au site depuis), manquent (les autres, dont on ne connaît pas la valeur ce jour-là). */
 export function depuisLe(L, des, maintenant = Date.now()) {
-  const fin = jourDe(maintenant), r = { gagne: 0, verse: 0, courants: 0, manquent: [], biens: false };
+  const fin = jourDe(maintenant), r = { gagne: 0, revenus: 0, verse: 0, courants: 0, sortis: 0, neuves: [], manquent: [], biens: false }, P = new Map(), pf = (p) => { if (!P.has(p.portefeuille)) P.set(p.portefeuille, { attend: 0, recu: 0 }); return P.get(p.portefeuille); };
+  const connue = (p) => p.points[0]?.[0] <= des, inconnue = (p) => { if (!p.valeur && !p.ops.some((o) => o.d > des)) return; if (p.valeur && !connue(p) && !(p.depuis <= des)) r.neuves.push({ id: p.id, nom: p.nom, v: p.valeur }); else r.manquent.push(p.id); };
   for (const p of L) {
-    if (p.inconnue) continue; if (SANS_GAIN.includes(p.c.id)) { if (p.points.length && p.points[0][0] <= des) r.courants += p.valeur - valeurA(p, des, fin); else if (p.valeur) r.manquent.push(p.id); continue; }
-    const x = departDe(p, des, TOLERE["5a"], fin), avantLui = garanti(p) && !p.depuis && !(p.points[0]?.[0] <= des); // un livret ajouté depuis, sans date : son argent existait peut-être déjà
-    if (!x || x.d > des || avantLui || flux(p).some((f) => f.m === null && f.d > des)) { if (p.valeur || p.ops.some((o) => o.d > des)) r.manquent.push(p.id); continue; }
-    const g = x.fige ? 0 : gainEntre(p, des, fin, fin); r.gagne += g; r.verse += p.valeur - valeurA(p, des, fin) - g; if (g && !p.c.financier) r.biens = true;
+    if (p.inconnue) continue;
+    if (SANS_GAIN.includes(p.c.id)) { const ne = pasEncore(p, des); if (!ne && !connue(p)) { inconnue(p); continue; } const v = p.valeur - (ne ? 0 : valeurA(p, des, fin)); if (p.c.id === "especes-titres") pf(p).attend += v; else r.courants += v; continue; }
+    // Rien de noté depuis ce jour-là : sa valeur est connue, et elle n'a pas bougé. Achetée depuis et jamais réévaluée : elle vaut ce qui y a été mis.
+    const x = departDe(p, des, TOLERE["5a"], fin) || (p.depuis > des ? { d: des, fige: true } : connue(p) ? { d: des } : null), avantLui = garanti(p) && !p.depuis && !connue(p); // un livret ajouté depuis, sans date : son argent existait peut-être déjà
+    if (!x || x.d > des || avantLui || flux(p).some((f) => f.m === null && f.d > des)) { inconnue(p); continue; }
+    const recu = somme(p.ops.filter((o) => o.t === "revenu" && o.d > des && o.d <= fin), (o) => o.montant || 0), dehors = interetsDedans(p.a) ? 0 : recu, dif = p.valeur - valeurA(p, des, fin), g = x.fige ? recu : gainEntre(p, des, fin, fin);
+    r.gagne += g - recu; r.revenus += recu; r.verse += dif - g + dehors; pf(p).recu += dehors; if (g - recu && !p.c.financier) r.biens = true;
   }
+  for (const { attend, recu } of P.values()) { const la = Math.min(recu, Math.max(0, attend)); r.verse += attend - la; r.sortis += recu - la; }
   return r;
 }
 
