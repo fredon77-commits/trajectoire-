@@ -8,6 +8,7 @@ export const LOUPE = [
   { n: "Mettre à jour mes soldes", m: "solde soldes compte comptes courant banque corriger montant actualiser", i: "refresh-cw", a: "soldes", d: {}, de: 0 },
   { n: "Mon mois", m: "alerte alertes surveiller depassement depasser mois budget reste restera restant vivre fin accueil tableau revenus charges depenses decouvert", i: "calendar-days", ...onglet("mois"), de: 0 },
   { n: "Mon bilan", m: "bilan ou j en suis tout voir recapitulatif resume choses a faire priorites dettes possede", i: "scale", a: "bilan", d: {}, de: 0 },
+  { n: "Mes chiffres", m: "chiffre chiffres statistique statistiques stats graphique graphiques courbe evolution comparer comparaison moyenne habitude habitudes ou va mon argent mois apres mois plus gros achats an annee analyse donnees", i: "chart-column", ...va("mes-chiffres"), de: 0 },
   { n: "Compte par compte", m: "compte comptes courant solde banque debut mois joint modifier renommer", i: "landmark", ...vers("mois", "cpt-t"), de: 0 },
   { n: "Combien virer sur chaque compte", m: "virer virement virements repartir transfert transferer regle compte comptes partage partager moitie conjoint couple qui met combien", i: "arrow-left-right", a: "regle-virements", d: {}, de: 0, si: "comptes" },
   { n: "Mes rentrées d’argent", m: "rentree rentrees salaire paye paie pension retraite revenu revenus prime allocation argent recu recevoir jour", i: "banknote", ...etape("revenus"), de: 0 },

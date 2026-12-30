@@ -1,0 +1,44 @@
+// « Mes chiffres », côté écran : les trois niveaux, le mois choisi, la fiche d'un poste et les devinettes.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { monde, E, lu } from "./pepite-aide.js";
+globalThis.scrollY ??= 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
+const { nav, faire } = await import("../app/js/ui.js"), { mesChiffres, porteChiffres, carteDevine } = await import("../app/js/ecrans/mes-chiffres.js"), { maj } = await import("../app/js/etat.js"), { bilanPage } = await import("../app/js/ecrans/bilan.js");
+const net = (t) => t.replace(/<[^>]*>/g, " ").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " "), fin = () => { nav.feuilles = []; nav.pile = []; };
+let g = 5; const al = () => (g = (g * 16807) % 2147483647) / 2147483647;
+/** Trois mois inventés, à partir du mois de l'aide. */
+async function mois3(parcours) {
+  await monde("simple", parcours); const D = structuredClone(E().mois["2026-12"]);
+  maj((e) => { for (const [cle, f] of [["2026-10", 1], ["2026-11", 1.5], ["2026-12", 0.5]]) { const m = structuredClone(D); m.cle = cle; m.genere = 1; delete m.partiel; m.charges = [{ id: "c1", nom: "Loyer", montant: 70000, etat: "passe", compte: m.comptes[0].id }]; m.revenus = [{ id: "r1", nom: "Salaire", montant: 200000, etat: "passe", compte: m.comptes[0].id }]; m.versements = parcours === "budget" ? [] : [{ id: "v1", montant: 10000, date: `${cle}-04` }]; m.depenses = ["Courses", "Restaurant", "Essence", "<b>Loisirs</b>"].map((nom, i) => ({ id: `d${i}`, nom, icone: "tag", budget: 30000, compte: m.comptes[0].id, ops: Array.from({ length: 7 - i }, (_, j) => ({ id: `${cle}${i}${j}`, montant: Math.round((5000 / (i + 1)) * f * (0.7 + al())), date: `${cle}-${String(1 + Math.floor(al() * 27)).padStart(2, "0")}`, note: "" })) })); e.mois[cle] = m; } e.courant = "2026-12"; });
+}
+
+test("la page parle avec trois mois, dans les trois niveaux, sans chiffre cassé", async () => {
+  for (const p of ["budget", "epargne", "patrimoine"]) {
+    await mois3(p); const v = mesChiffres(), t = net(v); assert.doesNotMatch(v, /undefined|NaN|null|Infinity|<b>Loisirs<\/b>/, p);
+    for (const mot of ["Sur 100 € qui entrent", "Où va ton argent", "Mois après mois", "Tes habitudes", "Tes plus gros achats", "En un an, à ce rythme"]) assert.ok(t.includes(mot), `${p} : ${mot}`);
+    const n = [...v.matchAll(/<i class="(charges|depenses|cote|reste)" style="--i/g)].length; assert.equal(n, 100, "cent pièces, ni plus ni moins");
+    if (p === "budget") assert.doesNotMatch(t, /[ée]pargne|placement|livret|\bbourse|matelas|mis de côté|invest/i); else assert.match(t, /Mis de côté/);
+  }
+  fin();
+});
+test("toucher un mois le montre, et ses chiffres sont ceux des dépenses notées", async () => {
+  await mois3("epargne"); faire("mc-mois", { v: "2026-11" }); const t = net(mesChiffres()), total = E().mois["2026-11"].depenses.flatMap((d) => d.ops).reduce((s, o) => s + o.montant, 0);
+  assert.match(t, /Novembre 2026/); assert.ok(t.replace(/\s/g, "").includes(`${(total / 100).toFixed(2).replace(".", ",")}€notés`), t.slice(0, 400)); faire("mc-mois", { v: "2026-12" }); fin();
+});
+test("la fiche d'un poste : ses mois, son année, et un « et si » qui ne change rien", async () => {
+  await mois3("budget"); const avant = JSON.stringify(E().mois); faire("mc-poste", { v: "courses" }); let t = net(nav.feuilles.at(-1).vue()); assert.match(t, /Par mois, en moyenne/); assert.match(t, /En un an, à ce rythme/); assert.match(t, /Et si tu en dépensais un peu moins/);
+  faire("mc-moins", { o: "30" }); const u = net(nav.feuilles.at(-1).vue()); assert.notEqual(u, t); assert.equal(JSON.stringify(E().mois), avant); fin();
+  faire("mc-poste", { v: "nexistepas" }); assert.doesNotMatch(nav.feuilles.at(-1).vue(), /undefined/); fin();
+});
+test("les devinettes : la bonne réponse est verte, on ne répond qu'une fois, et le score ne gronde pas", async () => {
+  await mois3("budget"); assert.match(net(carteDevine()), /3 questions/); faire("mc-devine", {}); const vue = () => nav.feuilles.at(-1).vue();
+  for (let i = 0; i < 3; i++) { assert.match(net(vue()), new RegExp(`Question ${i + 1} sur 3`)); faire("mc-dire", { v: "0" }, null); const a = vue(); assert.equal([...a.matchAll(/le-r bon/g)].length, 1); assert.match(net(a), /C’est ça\.|Pas tout à fait\./); faire("mc-dire", { v: "1" }, null); assert.equal(vue(), a, "la première réponse compte"); faire("mc-suivante", {}); }
+  assert.match(net(vue()), /Demain, j’en aurai d’autres/); assert.doesNotMatch(net(vue()), /\b0 sur 3/); assert.match(net(carteDevine()), /Reviens demain/); fin();
+});
+test("sans dépense notée : une page qui dit quoi faire, et aucune porte vide dans Bilan", async () => {
+  await monde("vide", "budget"); assert.match(net(mesChiffres()), /Note tes dépenses, ou fais lire un relevé/); assert.equal(porteChiffres(), ""); assert.equal(carteDevine(), ""); await mois3("epargne"); assert.match(bilanPage(), /data-v="mes-chiffres"/); assert.ok(lu); fin();
+});
+test("des mois venus d'un relevé : on compare les dépenses seules, et les cent pièces disent où elles vont", async () => {
+  await mois3("epargne"); maj((e) => { for (const k of ["2026-10", "2026-11"]) { e.mois[k].genere = null; e.mois[k].apres = true; } }); faire("mc-mois", { v: "2026-11" }); const v = mesChiffres(), t = net(v);
+  assert.match(t, /Sur 100 € dépensés/); assert.doesNotMatch(t, /Sur 100 € qui entrent|Ce qui est entré|de rentrées/); assert.match(t, /Tes dépenses, mois après mois/); assert.equal([...v.matchAll(/<i class="(charges|depenses|cote|reste)" style="--i/g)].length, 100); assert.doesNotMatch(v, /undefined|NaN/); faire("mc-mois", { v: "2026-12" }); fin();
+});
