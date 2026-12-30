@@ -1,0 +1,117 @@
+// Brut, impôt, net : ce qu'il resterait si l'on vendait aujourd'hui une ligne, un portefeuille, les placements, ou tout. Une estimation, jamais un conseil : le site dit la règle et le chiffre, pas quoi faire.
+//
+// contexte(E, { jour, cours, positions }) -> C, calculé une fois : les contrats entiers, les foyers, les ventes déjà faites cette année.
+// vendre(C, L) -> le résultat de la vente de ces lignes-là, le même jour : { brut, gain, impot, net, inconnus: [parts sans chiffre], parts }.
+//   parts : [{ regime, cle, ids, brut, gain, impot, taux, manque: { quoi: [...], actif, cle }, suppose: [mots], ... }]. impot null : il manque quelque chose, ou le site ne connaît pas la règle. Jamais un chiffre inventé.
+//   impot (le total) additionne ce qui est connu : net est donc un maximum tant que inconnus n'est pas vide.
+// detail(C, L) -> { total, rangs, effet } : chaque portefeuille vendu seul, puis l'écart quand tout est vendu la même année (une perte réduit un gain, l'abattement ne sert qu'une fois). Les rangs et l'écart font toujours le total.
+import { positions, portefeuilles } from "./performance.js";
+import { enveloppeDe, contratsA, clePortefeuille, jourDe } from "./mouvements.js";
+import { contratPour, impotTitres } from "./effets.js";
+import { compteur, SEUIL } from "./fiscal-crypto.js";
+import { foyers, trancheEstimee } from "./profil.js";
+import { anneesPleines, dansAns, venteImmo, venteMetal, venteObjet, venteParts, lotsRestants } from "./impot-vente.js";
+import { retraitPea, rachatsAssurance, abattementAssurance, sortiePer, sortieSalariale, gainDuRetrait, surGain } from "./impot-contrat.js";
+import { FISCAL } from "../contenu/taux.js";
+import { somme } from "./budget.js";
+
+const nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), dans = (...L) => new Set(L);
+const LIBRES = dans("livret-a", "ldds", "lep", "livret-jeune"), COMPTES = dans("compte-courant", "especes", "neobanque", "especes-titres"), PRETS = dans("crowdfunding-immo", "crowdlending", "compte-courant-associe", "pret-proche", "creance"), USAGE = dans("voiture", "meubles", "materiel"), PRECIEUX = dans("montre", "bijoux", "art", "collection"), MEUBLE = dans("vin", "moto", "bateau", "mode", "musique"), SANS_REGLE = dans("nft", "stock-options", "nue-propriete", "viager", "foret", "droits", "autre");
+/** La règle d'impôt d'une ligne, trouvée d'après son enveloppe puis son type. */
+export function regimeDe(p) {
+  const e = enveloppeDe(p.a), g = p.groupe, c = p.c.id; if (["pea", "per"].includes(e)) return e; if (e === "assurance-vie") return "assurance"; if (LIBRES.has(c)) return "libre"; if (COMPTES.has(c)) return "compte";
+  if (c === "cel" || c === "pel") return "logement"; if (g === "disponible") return "interets"; if (c === "residence") return "residence"; if (SANS_REGLE.has(c)) return "inconnu"; if (c === "fonds-euros" || c === "unites-de-compte") return "sans-contrat";
+  if (g === "retraite") return ["pee", "perco"].includes(c) ? "salariale" : "inconnu"; if (e === "cto" || c === "or-papier" || c === "opci" || c === "fractionne") return "titres"; if (g === "metaux") return "metaux"; if (g === "crypto") return "crypto"; if (PRETS.has(c)) return "pret"; if (g === "projets") return "titres";
+  if (g === "immobilier") return c === "scpi" || c === "sci" ? "parts" : "immobilier"; if (g === "objets") return USAGE.has(c) ? "usage" : PRECIEUX.has(c) || MEUBLE.has(c) ? "objet" : "inconnu"; return "titres";
+}
+
+export function contexte(E, { jour = jourDe(), cours = null, positions: P = null } = {}) {
+  P ??= positions(E, { vue: "biens", cours }); const annee = +jour.slice(0, 4), premier = E.personnes?.[0]?.id || "", F = foyers(E), foyerDe = (q) => F.find((f) => f.gens.includes(q || premier)) || F[0], K = new Map();
+  for (const p of P) if (["pea", "per", "assurance", "salariale"].includes(regimeDe(p))) K.set(p.portefeuille, [...(K.get(p.portefeuille) || []), p]);
+  // Une enveloppe entière : sa valeur, ce qui y a été versé, son âge. verse estimé avec le prix d'achat des lignes quand la personne ne l'a pas dit.
+  const contrats = new Map([...K].map(([cle, L]) => {
+    const c = contratPour(E, { portefeuille: cle }), brut = contratsA(E, cle)[0], valeur = somme(L, (p) => p.valeur), couts = L.map((p) => (p.c.id === "especes-titres" ? p.valeur : p.cout)), connu = couts.every((x) => nb(x) !== null), verse = c?.verse ?? (connu ? somme(couts, (x) => x) : null), ouverture = c?.ouverture || (L.length === 1 && L[0].c.contrat ? L[0].depuis : null), seuil = cle.startsWith("pea") ? FISCAL.peaDuree.valeur : 8;
+    const ans = anneesPleines(ouverture, jour), dit = typeof brut?.mur === "boolean" && (brut.mur || (Date.parse(jour) - Date.parse(brut.murLe || jour)) / 864e5 < 366) ? brut.mur : null, euros = somme(L.filter((p) => p.c.id === "fonds-euros"), (p) => Math.max(0, p.latent || 0));
+    return [cle, { cle, qui: L[0].qui, valeur, verse, estime: c?.verse === null || !c ? verse !== null : false, ouverture, ans, mur: ans === null ? dit : ans >= seuil, tranche: c?.tranche ?? null, euros, flouEuros: L.some((p) => p.c.id === "fonds-euros" && nb(p.latent) === null), pris: somme((Array.isArray(brut?.retraits) ? brut.retraits : []).filter((r) => r.d?.startsWith(String(annee))), (r) => r.gain || 0) }];
+  }));
+  const deja = new Map(F.map((f) => {
+    const T = f.gens.map((q) => impotTitres(E, annee, q)), L = P.filter((p) => regimeDe(p) === "crypto" && f.gens.includes(p.qui)), seul = F.length > 1 && f.gens.length === 1 ? f.gens[0] : null, k = compteur(E, { annee, qui: seul, jour, cours });
+    return [f.id, { gains: somme(T, (x) => x.gains), pris: somme([...contrats.values()].filter((c) => c.cle.startsWith("assurance-vie") && f.gens.includes(c.qui)), (c) => c.pris), crypto: { valeur: somme(L, (p) => p.valeur), cout: L.some((p) => nb(p.cout) === null && p.valeur) ? null : somme(L, (p) => p.cout || 0), sans: L.filter((p) => nb(p.cout) === null && p.valeur).map((p) => p.id), ventes: k.total, gain: k.estimation ? k.estimation.gain : 0, taxe: k.etat === "depasse" } }];
+  }));
+  // Le seuil des 150 000 € d'une assurance vie se compte par personne, tous ses contrats ensemble.
+  const verseAv = (q) => somme([...contrats.values()].filter((c) => c.cle.startsWith("assurance-vie") && c.qui === q), (c) => c.verse || 0);
+  return { E, P, jour, annee, foyers: F, foyerDe, contrats, deja, verseAv, tranches: new Map() };
+}
+const tranche = (C, q) => { if (!C.tranches.has(q)) C.tranches.set(q, trancheEstimee(C.E, q, C.annee)); return C.tranches.get(q); };
+const part = (regime, L, o) => ({ regime, cle: null, ids: L.map((p) => p.id), brut: somme(L, (p) => p.valeur), gain: null, impot: 0, manque: null, suppose: [], ...o });
+const grouper = (L, f) => { const M = new Map(); for (const x of L) { const k = f(x); M.set(k, [...(M.get(k) || []), x]); } return [...M]; };
+
+const REGLES = {
+  // Titres hors PEA : les pertes et les gains de l'année se compensent dans le foyer, puis le taux unique.
+  titres(C, L) {
+    return grouper(L, (p) => C.foyerDe(p.qui).id).flatMap(([f, X]) => {
+      const sus = X.filter((p) => nb(p.latent) !== null), sans = X.filter((p) => nb(p.latent) === null && p.valeur), gain = somme(sus, (p) => p.latent), deja = C.deja.get(f).gains, impot = Math.max(0, surGain(deja + gain) - surGain(deja));
+      const suppose = [X.some((p) => enveloppeDe(p.a) === "autre") && "titres", X.some((p) => p.c.id === "fractionne") && "fractionne", X.some((p) => p.c.id === "private-equity") && "fonds"].filter(Boolean);
+      return [...(sus.length ? [part("titres", sus, { gain, impot, foyer: f, deja, suppose })] : []), ...sans.map((p) => part("titres", [p], { impot: null, foyer: f, manque: { quoi: ["cout"], actif: p.id } }))];
+    });
+  },
+  // Cryptos : le gain se calcule sur toutes les cryptos du foyer, et rien n'est dû tant que les ventes de l'année restent sous le seuil.
+  crypto(C, L) {
+    return grouper(L, (p) => C.foyerDe(p.qui).id).map(([f, X]) => {
+      const k = C.deja.get(f).crypto, vendu = somme(X, (p) => p.valeur); if (!vendu) return part("crypto", X, { gain: 0, foyer: f }); if (k.ventes + vendu <= SEUIL) return part("crypto", X, { foyer: f, petit: true, gain: k.cout === null ? null : vendu - Math.round((k.cout * vendu) / k.valeur) });
+      if (k.cout === null) return part("crypto", X, { impot: null, foyer: f, manque: { quoi: ["cout"], actif: k.sans[0], actifs: k.sans } }); if (k.gain === null) return part("crypto", X, { impot: null, foyer: f, manque: { quoi: ["ventes"] } });
+      const gain = vendu - Math.round((k.cout * vendu) / k.valeur), g0 = k.gain; return part("crypto", X, { gain, foyer: f, impot: Math.max(0, surGain(g0 + gain) - (k.taxe ? surGain(g0) : 0)) });
+    });
+  },
+  pea(C, L) {
+    return grouper(L, (p) => p.portefeuille).map(([cle, X]) => {
+      const c = C.contrats.get(cle), retrait = somme(X, (p) => p.valeur), quoi = [c.mur === null && "ouverture", c.verse === null && "verse"].filter(Boolean), gain = c.verse === null ? null : gainDuRetrait(retrait, c.valeur, c.verse); if (!retrait) return part("pea", X, { cle, contrat: c, gain: 0 });
+      if (gain === 0 && c.verse >= c.valeur) return part("pea", X, { cle, contrat: c, gain: retrait - Math.round((c.verse * retrait) / c.valeur), suppose: c.estime ? ["verse"] : [] }); if (quoi.length) return part("pea", X, { cle, contrat: c, gain, impot: null, manque: { quoi, cle } });
+      const r = retraitPea({ retrait, valeur: c.valeur, verse: c.verse, mur: c.mur }), tout = r.impot + r.sociaux; // avant 5 ans, sortir une ligne ferme le plan : on montre sa part, et l'impôt du plan entier à côté
+      return part("pea", X, { cle, contrat: c, gain: r.gain, impot: r.ferme && retrait < c.valeur ? Math.round((tout * retrait) / c.valeur) : tout, ferme: r.ferme, plan: tout, suppose: c.estime ? ["verse"] : [] });
+    });
+  },
+  assurance(C, L) {
+    return grouper(L, (p) => C.foyerDe(p.qui).id).flatMap(([f, X]) => {
+      const F = C.foyers.find((y) => y.id === f), libre = Math.max(0, abattementAssurance(F.couple) - C.deja.get(f).pris), K = grouper(X, (p) => p.portefeuille).map(([cle, Y]) => { const c = C.contrats.get(cle), retrait = somme(Y, (p) => p.valeur), gain = c.verse === null ? null : gainDuRetrait(retrait, c.valeur, c.verse), perte = c.verse !== null && c.verse >= c.valeur, quoi = [!perte && c.mur === null && "ouverture", c.verse === null && "verse"].filter(Boolean); return { cle, Y, c, retrait, gain, perte, quoi, part75: Math.min(1, (FISCAL.assuranceVieApres8Ans.valeur.jusqua * 100) / Math.max(1, C.verseAv(c.qui))) }; });
+      const ok = K.filter((k) => !k.quoi.length && !k.perte), R = rachatsAssurance(ok.map((k) => ({ gain: k.gain, euros: k.c.valeur ? (Math.min(k.c.euros, k.c.valeur - k.c.verse) * k.retrait) / k.c.valeur : 0, mur: k.c.mur, part75: k.part75 })), libre);
+      return K.map((k) => { if (k.perte) return part("assurance", k.Y, { cle: k.cle, contrat: k.c, gain: k.retrait - Math.round((k.c.verse * k.retrait) / k.c.valeur), suppose: k.c.estime ? ["verse"] : [] }); if (k.quoi.length) return part("assurance", k.Y, { cle: k.cle, contrat: k.c, gain: k.gain, impot: null, manque: { quoi: k.quoi, cle: k.cle } });
+        const r = R[ok.indexOf(k)]; return part("assurance", k.Y, { cle: k.cle, contrat: k.c, foyer: f, gain: k.gain, impot: r.impot + r.sociaux, detail: r, libre, suppose: [k.c.estime && "verse", !F.sur && k.c.mur && "foyer", k.c.flouEuros && "euros"].filter(Boolean) }); });
+    });
+  },
+  per(C, L) {
+    return grouper(L, (p) => p.portefeuille).map(([cle, X]) => {
+      const c = C.contrats.get(cle), retrait = somme(X, (p) => p.valeur), t = c.tranche ?? tranche(C, c.qui)?.tranche ?? null, gain = c.verse === null ? null : gainDuRetrait(retrait, c.valeur, c.verse), quoi = [c.verse === null && "verse", t === null && "tranche"].filter(Boolean); if (quoi.length && retrait) return part("per", X, { cle, contrat: c, gain, impot: null, manque: { quoi, cle } }); if (!retrait) return part("per", X, { cle, contrat: c, gain: 0 });
+      const r = sortiePer({ retrait, valeur: c.valeur, verse: Math.min(c.verse, c.valeur), tranche: t }); return part("per", X, { cle, contrat: c, gain: retrait - Math.round((c.verse * retrait) / c.valeur), impot: r.impot + r.sociaux, tranche: t, suppose: ["deduit", c.estime && "verse"].filter(Boolean) });
+    });
+  },
+  salariale(C, L) {
+    return grouper(L, (p) => p.portefeuille).map(([cle, X]) => { const c = C.contrats.get(cle), retrait = somme(X, (p) => p.valeur), sans = X.find((p) => nb(p.cout) === null); if (c.verse === null && retrait) return part("salariale", X, { cle, impot: null, manque: { quoi: ["cout"], actif: sans?.id } }); const r = sortieSalariale({ retrait, valeur: c.valeur, verse: c.verse }); return part("salariale", X, { cle, contrat: c, gain: retrait ? retrait - Math.round((c.verse * retrait) / c.valeur) : 0, impot: r.sociaux }); });
+  },
+  metaux: (C, L) => L.map((p) => { const x = venteMetal({ prix: p.valeur, achat: nb(p.cout), ans: anneesPleines(p.depuis, C.jour) }); return part("metaux", [p], { gain: nb(p.latent), impot: x.forfait, autre: x.reel }); }),
+  immobilier: (C, L) => L.map((p) => bien(C, p, false)), parts: (C, L) => L.map((p) => bien(C, p, true)),
+  objet: (C, L) => L.map((p) => { const x = venteObjet({ prix: p.valeur, achat: nb(p.cout), ans: anneesPleines(p.depuis, C.jour), genre: PRECIEUX.has(p.c.id) ? "precieux" : "meuble" }); return part("objet", [p], { gain: nb(p.latent), impot: x.impot, petit: x.petit, autre: x.reel, manque: x.impot === null ? { quoi: ["cout"], actif: p.id } : null }); }),
+  inconnu: (C, L) => L.map((p) => part("inconnu", [p], { gain: nb(p.latent), impot: p.valeur ? null : 0 })), "sans-contrat": (C, L) => L.map((p) => part("sans-contrat", [p], { gain: nb(p.latent), impot: p.valeur ? null : 0, manque: p.valeur ? { quoi: ["contrat"], actif: p.id } : null })),
+};
+function bien(C, p, societe) {
+  const regime = societe ? "parts" : "immobilier", ans = anneesPleines(p.depuis, C.jour); if (!p.valeur) return part(regime, [p], { gain: 0 }); if (nb(p.cout) === null || (ans === null && p.cout < p.valeur)) return part(regime, [p], { gain: nb(p.latent), impot: null, manque: { quoi: ["cout"], actif: p.id, date: nb(p.cout) !== null } });
+  const lots = societe && p.parts ? lotsRestants(p.ops) : null, x = lots ? venteParts({ lots, prix: p.valeur, q: p.partie ? p.quantite * p.partie : null, jour: C.jour }) : venteImmo({ prix: p.valeur, achat: p.cout, ans: ans ?? 0, societe, bati: p.c.id !== "terrain" }); return part(regime, [p], { gain: p.valeur - p.cout, impot: x.total, detail: x, ans, suppose: [!societe && "travaux", p.c.id === "sci" && "sci"].filter(Boolean) });
+}
+
+/** Une partie seulement de chaque ligne, dans la même proportion. f : de 0 à 1. */
+export const reduire = (L, f) => (f >= 1 ? L : L.map((p) => { const x = (v) => (nb(v) === null ? v : Math.round(v * f)), valeur = x(p.valeur), cout = x(p.cout); return { ...p, partie: f, valeur, cout, latent: nb(p.latent) === null ? null : valeur - cout }; }));
+/** Le même contrat, une fois son cap d'années passé. null : il l'a déjà passé, ou sa date manque. -> { C, le } */
+export function apresLeCap(C, cle) {
+  const c = C.contrats.get(cle), ans = cle.startsWith("pea") ? FISCAL.peaDuree.valeur : cle.startsWith("assurance-vie") ? 8 : 0; if (!c || !ans || c.mur !== false || !c.ouverture) return null;
+  return { ans, le: dansAns(c.ouverture, ans), C: { ...C, contrats: new Map([...C.contrats, [cle, { ...c, mur: true }]]) } };
+}
+export function vendre(C, L) {
+  const parts = grouper(L, regimeDe).flatMap(([r, X]) => (REGLES[r] ? REGLES[r](C, X) : [part(r, X, { gain: somme(X, (p) => p.latent || 0) })])), brut = somme(L, (p) => p.valeur), impot = somme(parts, (x) => x.impot || 0), inconnus = parts.filter((x) => x.impot === null && x.brut);
+  return { brut, gain: parts.some((x) => x.gain === null && x.brut) ? null : somme(parts, (x) => x.gain || 0), impot, net: brut - impot, inconnus, parts };
+}
+export function detail(C, L) {
+  const total = vendre(C, L), rangs = portefeuilles(L).map((y) => ({ ...y, regime: regimeDe(y.positions[0]), regimes: [...new Set(y.positions.map(regimeDe))], ...vendre(C, y.positions) })).filter((r) => r.brut).sort((a, b) => b.brut - a.brut); return { total, rangs, effet: total.impot - somme(rangs, (r) => r.impot) };
+}
+/** L'impôt de chaque ligne quand elle est vendue, et l'argent sorti, seule cette année. */
+export const parLigne = (C, L) => new Map(L.map((p) => [p.id, vendre(C, [p])]));
+export { clePortefeuille };

@@ -13,7 +13,7 @@ import { h, ico, eur, pct, agir, faire, bouton, aller, rendre, pluie, vibrer, na
 import { pepite, parle } from "../pepite.js";
 import { sens, prixUnite, trajet } from "./graphes.js";
 import { planResume } from "./plan.js"; import { carteFrais } from "./frais.js";
-import { fiscalResume } from "./fiscal.js";
+import { fiscalResume } from "./fiscal.js"; import { carteNet } from "./fiscalite.js";
 import { carteRapporte, carteDividendes } from "./rapporte.js";
 import { carteImport } from "./importer.js";
 import { carteVite } from "./vite.js";
@@ -46,7 +46,7 @@ function hauteur(s) {
   return `<div class="p-courbe" data-suivi><p class="p-gain">${t.g ? `<b>${eur(t.g, { signe: true, rond: Math.abs(t.g) >= 100000 })} ${quand}</b> <span>en comptant ce que tu as ajouté ou dépensé</span>` : `<b>Le même total ${quand}</b>`}</p><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>
   ${pasEncore(P, "ton total", `Voici depuis le ${enLettres(t.depuis)}. La courbe s’allonge à chaque mise à jour.`)}${trajet(t.serie, { cle: `total-${c}`, nom: "Ce que je possède vraiment", haut: 130 })}${barrePeriodes(c, P, { achat: "Depuis le début" })}</div>`;
 }
-const tete = (s, B) => `<div class="carte-net pt-tete"><small class="p-titre">Ce que je possède vraiment</small>${B.length && B.every((p) => p.inconnue) && !s.comptes.length && !s.dette ? `<b class="tres-gros note" data-k="aucun">Prix à compléter</b>` : `<b class="tres-gros" data-k="total" data-n="${s.net}" data-rond></b><p class="p-dit">${phraseNet(s)}</p>`}<div class="p-etats" data-k="etats">${etats(s, B)}</div>${hauteur(s)}</div>`;
+const tete = (s, B, net) => `<div class="carte-net pt-tete"><small class="p-titre">Ce que je possède vraiment</small>${B.length && B.every((p) => p.inconnue) && !s.comptes.length && !s.dette ? `<b class="tres-gros note" data-k="aucun">Prix à compléter</b>` : `<b class="tres-gros" data-k="total" data-n="${s.net}" data-rond></b><p class="p-dit">${phraseNet(s)}</p>`}<div class="p-etats" data-k="etats">${etats(s, B)}</div>${net}${hauteur(s)}</div>`;
 
 // --- la liste : tout ce que j'ai, rangé par famille ------------------------------------------------------------
 const PAR = 8;
@@ -81,7 +81,7 @@ export function patrimoine() {
   const B = biens(), C = constats(E, { jour: auj(), eur }), R = regards(s, B), tout = R.x.v === "tout", fourni = B.filter((p) => !vendue(p)).length + s.comptes.length >= RICHE, sien = { ...s, comptes: [], doutes: [], dettes: [], deja: [], duMois: {} };
   // Peu de lignes : une simple liste. À partir de six, on voit d'abord où est l'argent, et la liste se lit de deux façons.
   const rendu = recupere(R.P), corps = fourni ? `${argent(s, R.x)}${tousMesBiens(s, R.x)}` : tout ? liste(s, B) : liste(sien, R.x.L, "Dedans");
-  return `<section class="page-patrimoine"><div class="bande">${filtre(R)}${tout ? `${tete(s, B)}${gainPlaces(R)}${enChiffres(R)}` : `${teteRegard(R.x, etats(sien, R.x.L))}${enChiffres(R)}`}</div>
+  return `<section class="page-patrimoine"><div class="bande">${filtre(R)}${tout ? `${tete(s, B, carteNet(R))}${gainPlaces(R)}${enChiffres(R)}` : `${teteRegard(R.x, etats(sien, R.x.L), carteNet(R))}${enChiffres(R)}`}</div>
   <div class="duo p-gestes">${bouton("Ajouter", "actif-ajouter", { icone: "plus" })}${bouton("Actualiser mes montants", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
   ${carteRangement()}${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${carteRapporte()}${carteFrais()}${fiscalResume()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
 }

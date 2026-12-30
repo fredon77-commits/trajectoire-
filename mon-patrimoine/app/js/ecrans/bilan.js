@@ -14,7 +14,7 @@ import { estOk } from "./etapes.js";
 import { aRanger } from "./mieux-ranger.js";
 import { depots } from "./importer.js";
 import { enLettres, lignes, quandPeriode, vieuxPrix } from "./periodes.js";
-import { gainDesPlacements } from "./patrimoine-vues.js";
+import { gainDesPlacements } from "./patrimoine-vues.js"; import { ligneNet } from "./fiscalite.js";
 import { quandVirer } from "./comptes-mois.js"; import { reperer, hausses } from "../calculs/abonnements.js";
 
 const riche = () => parcours() === "patrimoine";
@@ -55,7 +55,7 @@ function tetePatrimoine(s) {
   // Ce que le total a fait en un mois : la question qu'on se pose en ouvrant cette page. Ce n'est pas un gain, on le dit.
   const t = totalDepuis(E.histo, s, "1m"), evo = t?.g ? mot("neutre", `${eur(t.g, { signe: true, rond: Math.abs(t.g) >= 10000 })} ${t.complet ? quandPeriode("1m") : `depuis le ${enLettres(t.depuis)}`}, ajouts et dépenses compris`) : "";
   return `<div class="bl-tete"><small>Ce que je possède vraiment</small><b class="tres-gros" data-k="grand" data-n="${s.net}" data-rond></b>${mot(...dit)}${evo}</div>
-  ${grille([["bl-comptes", "Comptes courants", P.comptes, versMois], ["bl-places", "Épargne et placements", P.places, versPat], ...(P.biens ? [["bl-biens", "Immobilier et biens", P.biens, versPat]] : []), ["bl-dettes", "Crédits et dettes", 0 - P.dettes, versPat]])}`;
+  ${grille([["bl-comptes", "Comptes courants", P.comptes, versMois], ["bl-places", "Épargne et placements", P.places, versPat], ...(P.biens ? [["bl-biens", "Immobilier et biens", P.biens, versPat]] : []), ["bl-dettes", "Crédits et dettes", 0 - P.dettes, versPat]])}${ligneNet(s)}`;
 }
 
 // --- les deux cartes du mois ------------------------------------------------------------------------------------

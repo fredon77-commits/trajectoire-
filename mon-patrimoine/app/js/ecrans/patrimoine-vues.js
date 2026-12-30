@@ -43,9 +43,9 @@ export function gainPlaces(R) {
   const x = gagne(R); if (!x) return ""; const { y, r } = x;
   return `<button class="p-achat" data-k="gain-places" data-a="pat-filtre" data-v="placements"><span>${y.titre} depuis l’achat</span><b class="${sens(r.g)}">${gain(r)}</b>${ico("chevron-right", 18)}</button>`;
 }
-export function teteRegard(x, etats) {
+export function teteRegard(x, etats, net = "") {
   const c = cle(x.L), r = periode(x.L, c), a = c === "achat" ? null : periode(x.L, "achat"), P = periodesVues(x.L), part = r.manquent?.length ? `, sur ${Math.max(1, Math.min(99, Math.round(r.part * 100)))} % du montant` : "", dort = somme(x.L.filter((p) => p.c.id === "especes-titres"), (p) => p.valeur), hors = [horsGain(x.L, r, c), dort && r.g !== null && r.p !== null ? `Les ${eur(dort, { rond: dort % 100 === 0 })} pas encore placés ne comptent pas dans ce pourcentage.` : ""].filter(Boolean).join(" "), courbe = r.g !== null && r.serie.length > 1 ? courbeGain(x.L, r, c, { cle: `vue-${x.v}` }) : "";
-  return `<div class="carte-net pt-tete" data-k="vue-${x.v}"><small class="p-titre">${x.titre}</small><b class="tres-gros" data-k="total" data-n="${x.total}" data-rond></b><div class="p-etats" data-k="etats">${etats}</div>
+  return `<div class="carte-net pt-tete" data-k="vue-${x.v}"><small class="p-titre">${x.titre}</small><b class="tres-gros" data-k="total" data-n="${x.total}" data-rond></b><div class="p-etats" data-k="etats">${etats}</div>${net}
   <div class="p-courbe" data-suivi><p class="p-gain">${r.g === null ? `<span>${pourquoiVide(r)}</span>` : `<b class="${sens(r.g)}">${gain(r)}</b> <span>${quand(r, c)}${part}</span>`}</p><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>${pasEncore(P, "de valeur", `Voici ${quand(r, c)}.`)}${courbe}${barrePeriodes(c, P)}
   ${a && a.g !== null ? `<p class="p-achat simple"><span>Depuis l’achat</span><b class="${sens(a.g)}">${gain(a)}</b></p>` : ""}${hors ? `<p class="p-hors">${hors}</p>` : ""}</div></div>`;
 }

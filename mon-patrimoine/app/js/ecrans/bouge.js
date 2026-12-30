@@ -1,7 +1,7 @@
 import { E, maj, photo, id, auj, noterPatrimoine } from "../etat.js";
 import { simuler } from "../calculs/effets.js";
 import { instantane } from "../services/cours.js";
-import { h, ico, eur, pct, agir, bouton, champ, montant, rendre, ouvrir, fermer, feuille, confirmer, vibrer, secouer, dire, nav } from "../ui.js";
+import { h, ico, eur, pct, agir, faire, barre, bouton, champ, montant, rendre, ouvrir, fermer, feuille, confirmer, vibrer, secouer, dire, nav } from "../ui.js";
 
 // « Ce qui a bougé » : la même carte à la voix et au doigt. Les chiffres viennent de calculs/effets.js, jamais d'ici.
 const VUES = 3, S = { tout: {}, f: null };
@@ -35,9 +35,17 @@ export function phrase(titre, lignes) {
   const D = dites(lignes).filter((l) => l.apres !== null && l.apres !== undefined && !meme(l)).slice(0, 3).map((l) => (l.cle === "encaisse" ? `${lu(Math.abs(l.apres - (l.avant || 0)), "eur")} de ${l.apres >= (l.avant || 0) ? "gain" : "perte"}` : l.cle === "impot" ? `impôt estimé à ${lu(l.apres, l.unite)}` : `${l.cle === "net" ? "ce que tu possèdes vraiment" : l.nom.toLowerCase()} ${l.avant === null || l.avant === undefined ? "à" : `passe à`} ${lu(l.apres, l.unite)}`));
   return `${titre.replace(/[.!]?$/, "")}${D.length ? ` : ${D.length > 1 ? `${D.slice(0, -1).join(", ")} et ${D.at(-1)}` : D[0]}` : ""}.`;
 }
+const env = (v) => (v === null ? "à compléter" : v ? `≈\u00a0${eur(v, { rond: true })}` : "0\u00a0€"), DEDANS = { pea: "Tant que l’argent reste dans le PEA, il n’y a pas d’impôt.", "assurance-vie": "Tant que l’argent reste dans l’assurance vie, il n’y a pas d’impôt.", per: "Tant que l’argent reste dans le PER, il n’y a pas d’impôt." };
+/** Une vente en brut, impôt et net, avec le bouclier : la part de la mise déjà revenue. v : ce que rend simuler().vente. court : dans la feuille, avant de valider. */
+export function carteVente(v, { court = false } = {}) {
+  if (!v) return ""; const p = v.mise ? Math.min(999, Math.round((v.recupere / v.mise) * 100)) : null;
+  return `<div class="bo-vente" data-k="vente"><p class="fi-res"><span><small>Brut</small><b>${eur(v.brut)}</b></span><span><small>Impôt estimé</small><b>${env(v.impot)}</b></span><span class="fort"><small>Net estimé</small><b>${v.net === null ? "à compléter" : v.impot ? `≈\u00a0${eur(v.net, { rond: true })}` : eur(v.net)}</b></span></p>${v.dedans ? `<p class="aide">${ico("info", 16)} <span>${DEDANS[v.dedans]}</span></p>` : ""}
+  ${court || p === null ? "" : `<div class="bo-bouclier"><p><span>${ico("shield-check", 18)} Bouclier</span><b>${pct(p)}</b></p>${barre(p, { cl: p >= 100 ? "verte" : "", nom: `Mise récupérée à ${pct(p)}` })}<small>${v.recupere >= v.mise ? `Tu as récupéré toute ta mise${v.recupere > v.mise ? `, et ${eur(v.recupere - v.mise)} de plus` : ""}.` : `${eur(v.recupere)} récupérés sur ${eur(v.mise)} investis.`}</small></div>`}
+  ${court ? "" : `${v.gain === null ? "" : `<p class="bo-l"><span>${v.gain < 0 ? "Perte" : "Profit"} sur cette vente</span><b class="${v.gain < 0 ? "moins" : v.gain > 0 ? "plus" : ""}">${eur(v.gain, { signe: true })}</b></p>`}${v.an ? `<p class="bo-l"><span>Impôt de ${v.annee}, avec tes autres ventes</span><b>${env(v.an)}</b></p>` : ""}<button class="lien" data-a="bo-regle" data-v="${h(v.pf)}">Comprendre cet impôt</button>`}</div>`;
+}
 const vue = () => {
-  const { titre, lignes, notes = [] } = S.f, dite = phrase(titre, lignes);
-  return feuille("Ce qui a bougé", `<p class="bo-dit">${ico("check", 18)}<span>${h(titre)}</span></p>${notes.map((t) => `<p class="op-dit">${ico("info", 18)}<span>${h(t)}</span></p>`).join("")}${bouge(lignes)}<p class="lu" role="status">${h(dite)}</p>`,
+  const { titre, lignes, notes = [], vente = null } = S.f, dite = phrase(titre, lignes);
+  return feuille("Ce qui a bougé", `<p class="bo-dit">${ico("check", 18)}<span>${h(titre)}</span></p>${notes.map((t) => `<p class="op-dit">${ico("info", 18)}<span>${h(t)}</span></p>`).join("")}${carteVente(vente)}${bouge(lignes)}<p class="lu" role="status">${h(dite)}</p>`,
     { pied: `<div class="duo">${bouton("Annuler", "bouge-annuler", { cl: "creux", icone: "undo-2" })}${bouton("C’est bon", "fermer")}</div>` });
 };
 /** Montre la carte après un geste au doigt. annuler : le retour en arrière donné par photo(). */
@@ -45,10 +53,11 @@ export function montrer(f) { S.f = { ...f }; S.tout.f = false; ouvrir("bouge", v
 /** Refait le geste de la carte ouverte avec une information en plus : on revient en arrière, on écrit l'information, on rejoue. Faux s'il n'y a rien à refaire. */
 export function refaire(ecrire) {
   const f = S.f; if (!f?.annuler || !f.geste || !nav.feuilles.some((x) => x.cle === "bouge" && !x.sort)) return false;
-  f.annuler(); const annuler = photo(); let s; maj(() => { ecrire(E); s = essai(f.geste); if (s.ok) { s.appliquer(E); f.aussi?.(); } noterPatrimoine(); }); S.f = { ...f, lignes: s.ok ? s.lignes : f.lignes, annuler }; rendre(); return true;
+  f.annuler(); const annuler = photo(); let s; maj(() => { ecrire(E); s = essai(f.geste); if (s.ok) { s.appliquer(E); f.aussi?.(); } noterPatrimoine(); }); S.f = { ...f, lignes: s.ok ? s.lignes : f.lignes, vente: s.ok ? s.vente : f.vente, annuler }; rendre(); return true;
 }
 agir({
   "bouge-tout": (d) => { S.tout[d.v] = !S.tout[d.v]; rendre(); },
+  "bo-regle": (d) => { fermer("bouge"); setTimeout(() => faire("fiscalite-pf", { v: d.v }), 200); },
   "bouge-annuler": () => { const f = S.f?.annuler; S.f.annuler = null; f?.(); fermer("bouge"); },
 });
 
@@ -65,7 +74,7 @@ export function passer(el, s, { titre, fin, aussi, carte = true, doutes = [] }) 
   if (!s.ok) return refuser(el, pourquoi(s)); const vu = s.alertes.filter((a) => DOUTES.includes(a.cle)), notes = s.alertes.filter((a) => !DOUTES.includes(a.cle)).map((a) => a.texte);
   avecDoute([...vu.map((a) => a.texte), ...doutes], () => {
     const annuler = photo(); maj(() => { s.appliquer(E); aussi?.(); noterPatrimoine(); }); vibrer([12, 30, 20]); fin?.(s);
-    if (carte && s.lignes.length) montrer({ titre, lignes: s.lignes, notes, annuler, geste: s.geste, aussi }); else dire(titre, { annuler });
+    if (carte && s.lignes.length) montrer({ titre, lignes: s.lignes, vente: s.vente, notes, annuler, geste: s.geste, aussi }); else dire(titre, { annuler });
   });
 }
 // D'où vient l'argent, où il va : le choix probable est coché, un doigt suffit pour en changer.

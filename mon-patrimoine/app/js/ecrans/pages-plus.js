@@ -5,10 +5,13 @@ import { starflit } from "./starflit.js";
 import { mesRegles } from "./mes-regles.js";
 import { arbre } from "./arbre.js";
 import { rangement } from "./ranger-actif.js";
+import { fiscalite, fiscalitePf } from "./fiscalite.js";
 export const PAGES_PLUS = {
   "mes-abos": { vue: mesAbos, titre: () => "Mon mois" },
   arbre: { vue: arbre, titre: () => "Mon mois" },
   rangement: { vue: rangement, niveau: 2, titre: () => "Patrimoine" },
+  fiscalite: { vue: fiscalite, niveau: 2, titre: () => "Patrimoine" },
+  "fiscalite-pf": { vue: fiscalitePf, niveau: 2, titre: () => "Ma fiscalité" },
   starflit: { vue: starflit, titre: () => "Pépite" },
   "mes-regles": { vue: mesRegles, titre: () => "Importer" },
   rapporte: { vue: mesRevenus, niveau: 2, titre: () => "Patrimoine" },
