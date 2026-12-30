@@ -3,15 +3,16 @@
 // Ici, que du calcul. L'écran est dans ecrans/apprendre.js, les textes dans contenu/lecons.js.
 import { LECONS, PALIERS } from "../contenu/lecons.js";
 import { depense } from "./budget.js";
+import { jeuVide, relireJeu } from "./niveaux.js";
 
-export const cheminVide = () => ({ lues: {}, geste: null, faits: {}, vus: [] });
+export const cheminVide = () => ({ lues: {}, geste: null, faits: {}, vus: [], ...jeuVide() });
 export const LECON = Object.fromEntries(LECONS.map((l) => [l.id, l])), JOURS_A_NOTER = 5;
 const JOUR = /^\d{4}-\d\d-\d\d$/, objet = (x) => x !== null && typeof x === "object" && !Array.isArray(x), dates = (x) => Object.fromEntries(Object.entries(objet(x) ? x : {}).filter(([k, d]) => LECON[k] && JOUR.test(d)));
 
 // Une sauvegarde abîmée ou d'avant cette page : on garde ce qui se lit.
 export function relireChemin(x) {
   const c = objet(x) ? x : {}, g = objet(c.geste) && LECON[c.geste.id]?.geste && JOUR.test(c.geste.depuis) ? { id: c.geste.id, depuis: c.geste.depuis } : null;
-  return { lues: dates(c.lues), geste: g, faits: dates(c.faits), vus: [...new Set(Array.isArray(c.vus) ? c.vus : [])].filter((p) => PALIERS.some((y) => y.id === p)) };
+  return { lues: dates(c.lues), geste: g, faits: dates(c.faits), vus: [...new Set(Array.isArray(c.vus) ? c.vus : [])].filter((p) => PALIERS.some((y) => y.id === p)), ...relireJeu(c) };
 }
 
 const mois = (e) => Object.values(e.mois || {});

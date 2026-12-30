@@ -187,7 +187,8 @@ export const nonNoteDe = (m, soldes, passes) => { const [x, o] = vu(m); return n
 export const B = () => bilanDe(M());
 // Est-ce qu'on tient jusqu'au prochain revenu, ou jusqu'au jour « au » ? Voir jusquau dans calculs/budget.js.
 export const jusquauDe = (m = M(), au = null) => jusquau(m, { au, b: bilanDe(m) });
-export const premium = () => enDemo() || (E.abo.actif && (!E.abo.expire || Date.parse(E.abo.expire) > Date.now() - 3 * 864e5));
+// Trois jours de marge pour un abonnement payé, le temps d'un prélèvement en retard. Les mois offerts s'arrêtent à leur date.
+export const premium = () => enDemo() || (E.abo.actif && (!E.abo.expire || Date.parse(E.abo.expire) > Date.now() - (E.abo.base === "offert" ? 0 : 3 * 864e5)));
 export const parcours = () => (E.parcours === "patrimoine" && !premium() ? "epargne" : E.parcours);
 export const compteNom = (cid, m = M()) => { const c = m.comptes.find((x) => x.id === cid); if (!c) return "Compte"; const p = E.personnes.find((x) => x.id === c.personne); const de = p?.nom ?? c.de; return (E.personnes.length > 1 && p) || (!p && de) ? `${de} · ${c.nom}` : c.nom; };
 export const moisNom = (cle, o = {}) => { const [a, m] = cle.split("-").map(Number); return new Date(a, m - 1, 1).toLocaleDateString("fr-FR", { month: "long", ...(o.annee ? { year: "numeric" } : {}) }); };

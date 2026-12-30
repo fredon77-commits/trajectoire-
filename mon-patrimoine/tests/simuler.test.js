@@ -58,5 +58,5 @@ test("la recherche trouve chaque outil, même avec les mots de tous les jours", 
   neuf(); for (const [q, o] of [["revenu passif", "revenu"], ["rééquilibrer", "equilibre"], ["bouclier", "bouclier"], ["objectif", "objectif"], ["retraits", "retrait"], ["emprunter", "credit"]]) { faire("rech-q", {}, { value: q }); assert.match(recherche(), new RegExp(`data-o="${o}"`), q); } faire("rech-q", {}, { value: "" });
 });
 test("les conditions disent ce que fait « Répartir », et la version a changé", () => {
-  const c = readFileSync(new URL("../app/legal/conditions.html", import.meta.url), "utf8"); assert.equal(CONDITIONS.version, "5"); assert.match(c, /Version 5, en vigueur/); assert.match(c, /Si tu écris tes propres parts, le site calcule comment répartir un versement pour t’en rapprocher\. Il ne propose pas ces parts\./);
+  const c = readFileSync(new URL("../app/legal/conditions.html", import.meta.url), "utf8"); assert.equal(CONDITIONS.version, "6"); assert.match(c, /Version 6, en vigueur/); assert.match(c, /Si tu écris tes propres parts, le site calcule comment répartir un versement pour t’en rapprocher\. Il ne propose pas ces parts\./);
 });

@@ -40,11 +40,11 @@ test("le geste : pris, fait ou laissé, sans reproche", () => {
 });
 test("une sauvegarde d'avant, ou abîmée, se relit", () => {
   const base = JSON.parse(JSON.stringify(Etat.neuf())); delete base.chemin; assert.deepEqual(Etat.relire(base).chemin, C.cheminVide());
-  assert.deepEqual(Etat.relire({ ...base, chemin: { lues: { budget: "2026-12-01", faux: "2026-12-01", solde: "hier" }, geste: { id: "budget", depuis: "2026-12-01" }, faits: [], vus: ["voir", "voir", "x"] } }).chemin, { lues: { budget: "2026-12-01" }, geste: null, faits: {}, vus: ["voir"] }); for (const x of [null, 3, "a", []]) assert.deepEqual(C.relireChemin(x), C.cheminVide());
+  assert.deepEqual(Etat.relire({ ...base, chemin: { lues: { budget: "2026-12-01", faux: "2026-12-01", solde: "hier" }, geste: { id: "budget", depuis: "2026-12-01" }, faits: [], vus: ["voir", "voir", "x"] } }).chemin, { ...C.cheminVide(), lues: { budget: "2026-12-01" }, vus: ["voir"] }); for (const x of [null, 3, "a", []]) assert.deepEqual(C.relireChemin(x), C.cheminVide());
 });
 
 test("les écrans : la page, la carte du mois, la leçon et « Chez toi » avec ses vrais chiffres", () => {
-  for (const p of ["budget", "epargne", "patrimoine"]) { monde("riche", p); assert.match(nu(A.apprendre()), /Palier 1 sur 6 Voir clair.*Ta première minute.*Un budget, ce n’est pas se priver/, p); assert.equal(A.carteApprendre(), "", "la leçon n’est pas répétée sur la page du mois"); assert.equal(A.aLire(), true, p); assert.doesNotMatch(A.apprendre(), /undefined|NaN|null|\[object/, p); }
+  for (const p of ["budget", "epargne", "patrimoine"]) { monde("riche", p); assert.match(nu(A.apprendre()), /Niveau 2 sur 8 Matelot.*Ta première minute.*Un budget, ce n’est pas se priver.*Tes quêtes.*Les six paliers.*1\. Voir clair/, p); assert.match(nu(A.carteApprendre()), /Te voilà Matelot/, "un niveau gagné se fête sur la page du mois"); E().chemin.niveau = 2; assert.equal(A.carteApprendre(), "", "la leçon n’est pas répétée sur la page du mois"); assert.equal(A.aLire(), true, p); assert.doesNotMatch(A.apprendre(), /undefined|NaN|null|\[object/, p); }
   monde("riche", "budget"); const m = M(), b = Etat.B(); m.genere = 1; for (const l of LECONS) assert.doesNotMatch(A.chezToi(l.id), /undefined|NaN|null|Infinity|\[object/, l.id);
   assert.match(nu(A.chezToi("charges")).replace(/\s/g, " "), new RegExp(Ui.eur(m.charges.reduce((t, c) => t + (c.montant || 0), 0)).replace(/\s/g, " ").replace(/[$.]/g, "\\$&"))); assert.ok(A.chezToi("budget").includes(Ui.eur(Math.abs(b.finApres)))); m.genere = null; for (const l of LECONS) assert.equal(A.chezToi(l.id), "", "mois pas généré : rien à dire de sûr");
 });

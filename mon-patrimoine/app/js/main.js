@@ -16,6 +16,7 @@ import { fiscal } from "./ecrans/fiscal.js";
 import { recherche } from "./ecrans/recherche.js";
 import { simuler } from "./ecrans/simuler.js";
 import { abonnement, joursRestants } from "./ecrans/abonnement.js";
+import { passage } from "./ecrans/niveaux.js";
 import { CONFIG } from "./config.js";
 import { importer, importPermis } from "./ecrans/importer.js";
 import { communaute } from "./ecrans/communaute.js";
@@ -65,12 +66,12 @@ function tete(p, onglets) {
 // Un onglet sans grand titre visible en a un pour le lecteur d'écran.
 const titrer = (vue, onglets) => (onglets && !vue.includes("<h1") ? `<h1 class="lecteur" data-k="titre-lu">${h(ONGLETS[nav.page]?.[1] || "Mon Cap")}</h1>${vue}` : vue);
 // L'année payée d'avance ne se renouvelle pas : on le dit un mois avant, une fois vu on n'insiste plus.
-const finAnnee = () => { const n = joursRestants(); return n === null || n > 31 || n < 0 || E.vus.finAnnee === E.abo.expire ? "" : `<div class="demo-bande fin-annee"><span>${ico("calendar-days", 16)} ${n > 1 ? `Ton abonnement s’arrête dans ${n} jours` : "Ton abonnement s’arrête bientôt"}</span><button data-a="abo-fin-vue">Voir</button></div>`; };
+const finAnnee = () => { const n = joursRestants(); return n === null || n > (E.abo.base === "offert" ? 7 : 31) || n < 0 || E.vus.finAnnee === E.abo.expire ? "" : `<div class="demo-bande fin-annee"><span>${ico("calendar-days", 16)} ${E.abo.base === "offert" ? `Tes 2 mois offerts s’arrêtent ${n > 1 ? `dans ${n} jours` : "bientôt"}` : n > 1 ? `Ton abonnement s’arrête dans ${n} jours` : "Ton abonnement s’arrête bientôt"}</span><button data-a="abo-fin-vue">Voir</button></div>`; };
 let avant = null;
 // Si un écran casse, on le dit et on laisse une sortie : jamais de page blanche.
 function rendu() {
   if (!ouvert()) return; // verrouillée, l'appli ne dessine rien et Pépite se tait
-  try { peindre(); } catch (e) {
+  try { peindre(); passage(nav.page); } catch (e) {
     console.error(e); nav.feuilles.length = 0; document.getElementById("feuilles").replaceChildren(); document.body.classList.remove("bloque", "avec-onglets", "avec-cote"); avant = "";
     document.getElementById("app").innerHTML = `<main class="page-panne"><img src="img/logo.svg" alt="" width="72" height="72"><h1>Cet écran n’a pas voulu s’ouvrir</h1><p class="doux">Tes chiffres sont toujours là. Reviens à l’accueil ; si ça recommence, fais une sauvegarde et écris-nous.</p>${bouton("Revenir à l’accueil", "aller", { d: { v: "mois", racine: 1 } })}${bouton("Sauvegarder mes données", "sauver", { cl: "creux" })}${bouton("Nous écrire", "contact", { cl: "creux" })}</main>`;
   }

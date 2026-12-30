@@ -57,7 +57,7 @@ const CONNAISSANCES = {
       lignes: [
         "Il concerne seulement le parcours 3. Les parcours 1 et 2 sont gratuits.",
         "Prix en France : 2,99 € par mois, ou 24,99 € par an payés en une fois.",
-        "Il n’y a pas d’essai gratuit. Un mode démo gratuit montre le parcours 3 avec des chiffres d’exemple.",
+        "Il n’y a pas d’essai gratuit, sauf les 2 mois offerts par les niveaux. Un mode démo gratuit montre le parcours 3 avec des chiffres d’exemple.",
         "L’achat et la résiliation passent par Google Play. Nous ne voyons jamais la carte bancaire.",
         "L’abonnement au mois se renouvelle tout seul jusqu’à la résiliation. L’abonnement à l’année est payé une fois et s’arrête tout seul au bout d’un an : rien à résilier.",
         "Désinstaller l’appli ne résilie pas l’abonnement au mois.",

@@ -43,7 +43,7 @@ Livrets, assurance vie, PEA, compte titres, PER, SCPI, crowdfunding, crypto, imm
 Ce qui est gratuit, ce qui est payant
 
 Les parcours 1 et 2 sont gratuits, sans limite de durée.
-Le parcours 3 demande un abonnement, au mois ou à l’année. Il n’y a pas d’essai gratuit, mais un mode démo te montre tout avec des chiffres d’exemple avant de te décider. Le prix est affiché dans l’appli avant tout achat. Au mois, il se renouvelle tout seul et se résilie à tout moment. À l’année, tu paies une fois et il s’arrête tout seul. Tu as 14 jours pour changer d’avis et être remboursé.
+Le parcours 3 demande un abonnement, au mois ou à l’année. Il n’y a pas d’essai gratuit, sauf les 2 mois offerts par les niveaux. Un mode démo te montre tout avec des chiffres d’exemple avant de te décider. Le prix est affiché dans l’appli avant tout achat. Au mois, il se renouvelle tout seul et se résilie à tout moment. À l’année, tu paies une fois et il s’arrête tout seul. Tu as 14 jours pour changer d’avis et être remboursé.
 
 Ce que l’appli ne fait pas encore
 

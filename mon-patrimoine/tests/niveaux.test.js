@@ -1,0 +1,65 @@
+// Les niveaux : ce qui rapporte des milles, ce qui n'en rapporte jamais, les quêtes, et les deux mois offerts dans tous les cas.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { monde, E, M } from "./pepite-aide.js";
+globalThis.scrollY ??= 0; globalThis.scrollTo ??= () => {};
+const N = await import("../app/js/calculs/niveaux.js"), C = await import("../app/js/contenu/niveaux.js"), { LECONS } = await import("../app/js/contenu/lecons.js"), Etat = await import("../app/js/etat.js"), Achats = await import("../app/js/services/achats.js"), U = await import("../app/js/ui.js");
+const { apprendre, carteApprendre } = await import("../app/js/ecrans/apprendre.js"), { passage, carteCadeau } = await import("../app/js/ecrans/niveaux.js"), { abonnement, joursRestants } = await import("../app/js/ecrans/abonnement.js"), { moi } = await import("../app/js/ecrans/plus.js"), { relireChemin, cheminVide } = await import("../app/js/calculs/chemin.js");
+const JOUR = 864e5, nu = (t) => t.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "), fin = () => { U.nav.feuilles = []; U.nav.pile = []; }, feuille = () => U.nav.feuilles.at(-1)?.vue() || "";
+const seul = () => { E().abo = { actif: false, source: null, base: null, expire: null, vu: null }; E().chemin = cheminVide(); E().vus = {}; };
+const monter = () => { E().chemin = { ...E().chemin, vus: ["voir", "tenir", "mieux", "proteger", "cote", "grandir"], lues: Object.fromEntries(LECONS.slice(0, 20).map((l, i) => [l.id, `2026-12-${String(i + 1).padStart(2, "0")}`])) }; };
+
+test("acheter, vendre, verser, posséder ou importer ne rapporte aucun mille", async () => {
+  await monde("simple", "patrimoine"); seul(); const avant = N.carnet(moi()).total;
+  Etat.maj((e) => { e.actifs.push({ id: "x1", classe: "cto", nom: "Fonds Alpha", valeur: 900000, qui: e.personnes[0].id }); M().versements.push({ id: "v1", montant: 50000, vers: "livret-a" }); M().depenses[0].ops.push({ id: "o1", montant: 1200, date: "2026-12-04", sig: "relevé" }); M().gel = 50000; });
+  assert.equal(N.carnet(moi()).total, avant); for (const m of Object.values(C.MILLES)) assert.doesNotMatch(m.d, /acheter|vendre|vers|import|ami|avis/i);
+  Etat.maj(() => { M().depenses[0].ops.push({ id: "o2", montant: 1200, date: "2026-12-05" }); }); assert.ok(N.carnet(moi()).total > avant, "une dépense notée à la main compte");
+});
+test("dix jours notés par mois au plus, et un vieux mois rempli après coup ne rapporte rien", () => {
+  const mois = (cle, n, genere) => ({ cle, genere, charges: [], comptes: [], depenses: [{ id: "d", nom: "Courses", ops: Array.from({ length: n }, (_, i) => ({ id: `${cle}${i}`, montant: 100, date: `${cle}-${String(i + 1).padStart(2, "0")}` })) }] });
+  const e = { parcours: "budget", chemin: cheminVide(), vus: {}, mois: { "2026-10": mois("2026-10", 25, new Date("2026-12-20T10:00:00").getTime()), "2026-12": mois("2026-12", 4, new Date("2026-12-02T10:00:00").getTime()) } };
+  assert.equal(N.joursNotes(e), 14); assert.equal(N.carnet(e).lignes.find((x) => x.id === "mois").n, 1);
+});
+test("les niveaux montent, le plus haut atteint reste acquis, et l’échelle ne recule jamais", () => {
+  const e = { parcours: "budget", chemin: cheminVide(), vus: {}, mois: {} }; let n = N.niveau(e); assert.equal(n.n, 1); assert.equal(n.grade.nom, "Mousse"); assert.equal(n.part, 0); assert.equal(n.monte, false);
+  e.chemin.niveau = 5; n = N.niveau(e); assert.equal(n.n, 5); assert.equal(n.milles, C.GRADES[4].des); assert.equal(n.part, 0); for (let i = 1; i < C.GRADES.length; i++) assert.ok(C.GRADES[i].des > C.GRADES[i - 1].des);
+  e.chemin.niveau = 8; n = N.niveau(e); assert.equal(n.suivant, null); assert.equal(n.part, 100); assert.equal(n.reste, 0);
+});
+test("les deux mois offerts se gagnent sans rien payer, dans le parcours le plus simple", () => {
+  const pos = C.QUETES.filter((q) => !q.de).length * C.MILLES.quete.n + C.MILLES.mois.n + 7 * C.MILLES.lecon.n; assert.ok(pos >= C.GRADES[C.CADEAU - 1].des, `une semaine de leçons, un mois et les quêtes : ${pos}`);
+});
+test("chaque quête mène quelque part, son icône existe, et les mots de placement restent hors du parcours budget", async () => {
+  const { existe } = await import("../app/js/icones.js"); for (const x of [...C.QUETES, ...C.GRADES, ...C.ROLES]) assert.ok(existe(x.icone), x.icone);
+  await monde("simple", "budget"); seul(); const L = N.aVoir(moi()); assert.ok(L.length >= 14); for (const q of L) assert.doesNotMatch(`${q.nom} ${q.dit}`, /épargne|placement|livret|\bbourse|PEA|invest|crypto|matelas/i, q.id);
+  for (const q of L.filter((x) => !x.fait)) { fin(); U.nav.page = "apprendre"; U.nav.p = {}; assert.doesNotThrow(() => U.faire("quete", { v: q.id }), q.id); if (Etat.enDemo()) Etat.quitterDemo(); } fin();
+  await new Promise((r) => setTimeout(r, 300)); fin(); if (Etat.enDemo()) Etat.quitterDemo();
+});
+test("le rôle change seulement l’ordre des quêtes", async () => {
+  await monde("simple", "budget"); seul(); const sans = N.quetes(moi()).map((q) => q.id); E().chemin.role = "cartographe"; assert.deepEqual(N.quetes(moi()).map((q) => q.id), sans); const [un] = N.aFaire(moi(), 1); assert.ok(un.roles.includes("cartographe") || un.id === "mois");
+});
+test("une page ouverte compte une fois, et rien n’est retenu quand les niveaux sont coupés", async () => {
+  await monde("simple", "budget"); seul(); assert.equal(passage("bilan"), true); assert.equal(passage("bilan"), false); assert.equal(E().chemin.escales.bilan, "2026-12-28"); assert.equal(passage("mois"), false);
+  E().reglages.niveaux = false; assert.equal(passage("impots"), false); assert.ok(!E().chemin.escales.impots); assert.doesNotMatch(nu(apprendre()), /Mousse|quête/i); assert.match(nu(apprendre()), /Ton prochain pas/); delete E().reglages.niveaux; assert.match(nu(apprendre()), /Tes quêtes/);
+});
+test("un niveau gagné se fête une seule fois, sur la page du mois", async () => {
+  await monde("simple", "budget"); seul(); monter(); const n = N.niveau(moi()); assert.ok(n.monte && n.n >= 4); assert.match(nu(carteApprendre()), new RegExp(`Te voilà ${n.grade.nom}`)); U.faire("niveau-fete", {}); assert.match(nu(feuille()), /2 mois offerts.*Sans carte bancaire.*S’arrête tout seul le 28 février 2027/); assert.match(nu(feuille()), /récompense simulée/); assert.equal(carteApprendre(), ""); fin();
+});
+test("sans abonnement : deux mois ouverts, rien à résilier, rien à rembourser, et l’accès s’arrête à la date", async () => {
+  await monde("simple", "budget"); seul(); assert.match(nu(carteCadeau()), /Au niveau 4, Timonier.*sans rien acheter/); U.faire("cadeau-activer", {}); assert.equal(E().chemin.cadeau, null, "pas avant le niveau"); monter(); U.faire("cadeau-activer", {}); fin();
+  assert.equal(E().abo.base, "offert"); assert.equal(E().abo.achat, null); assert.equal(Etat.premium(), true); const le = E().abo.expire; U.faire("cadeau-activer", {}); fin(); assert.equal(E().abo.expire, le, "une fois par personne");
+  U.nav.p = {}; const t = nu(abonnement()); assert.match(t, /Tes 2 mois offerts.*28 février 2027.*Rien n’est prélevé/); assert.doesNotMatch(t, /Résilier|remboursé|Renoncer|échéance/);
+  E().abo.expire = E().chemin.cadeau.fin = new Date(Date.now() - 1000).toISOString(); assert.equal(Etat.premium(), false, "aucune marge après la date"); assert.match(nu(abonnement()), /Tes 2 mois offerts sont finis Tes chiffres sont gardés\. Rien n’a été prélevé/); assert.match(nu(carteCadeau()), /se sont terminés/);
+});
+test("un abonnement pris pendant les mois offerts commence après eux, et une année reprise ne perd aucun jour", async () => {
+  await monde("simple", "budget"); seul(); monter(); U.faire("cadeau-activer", {}); fin(); const f = Date.parse(E().abo.expire); await Achats.acheter("annuel"); assert.equal(Math.round((Date.parse(E().abo.expire) - f) / JOUR), 365); assert.equal(E().abo.base, "annuel"); const r = joursRestants(); await Achats.acheter("annuel"); assert.equal(joursRestants(), r + 365);
+});
+test("déjà abonné : l’année s’allonge, le mois passe deux prélèvements, et arrêter ne fait pas perdre le cadeau", async () => {
+  await monde("simple", "budget"); seul(); monter(); await Achats.acheter("annuel"); const a = joursRestants(); U.faire("cadeau-activer", {}); fin(); assert.ok(joursRestants() - a >= 59 && joursRestants() - a <= 62); assert.equal(E().abo.base, "annuel"); assert.equal(E().chemin.cadeau.sorte, "annee");
+  await Achats.renoncer({ nom: "Alix Test", mail: "alix@example.com" }); assert.equal(E().abo.base, "offert"); assert.ok(Etat.premium()); assert.ok(E().abo.renonce, "la preuve de la rétractation reste"); assert.equal(E().chemin.cadeau.sorte, "seul"); Achats.finSimulation(); assert.equal(Etat.premium(), false, "pas deux fois");
+  seul(); monter(); await Achats.acheter("mensuel"); const m = Date.parse(E().abo.expire); assert.match(nu(carteCadeau()), /Tes 2 prochains prélèvements passent à 0 €\. Le prix normal reprend le/); assert.doesNotMatch(nu(carteCadeau()), /Sans carte bancaire/); U.faire("cadeau-activer", {}); fin(); assert.equal(Date.parse(E().abo.expire), N.plusMois(m)); Achats.finSimulation(); assert.equal(E().abo.base, "offert");
+});
+test("deux mois après le 31 décembre : le dernier jour de février", () => { assert.equal(new Date(N.plusMois(new Date(2026, 11, 31, 12).getTime())).getDate(), 28); assert.equal(new Date(N.plusMois(new Date(2026, 11, 31, 12).getTime())).getMonth(), 1); });
+test("une sauvegarde garde les niveaux, et jette ce qui est abîmé", () => {
+  const c = { ...cheminVide(), escales: { bilan: "2026-12-10", ailleurs: "2026-12-10", scan: "hier" }, role: "vigie", niveau: 4, cadeau: { le: "2026-12-28T10:00:00.000Z", sorte: "seul", fin: "2027-02-28T10:00:00.000Z" } }, r = relireChemin(c); assert.deepEqual(r.escales, { bilan: "2026-12-10" }); assert.equal(r.role, "vigie"); assert.equal(r.niveau, 4); assert.deepEqual(r.cadeau, c.cadeau);
+  const k = relireChemin({ role: "pirate", niveau: 99, cadeau: { le: "x" }, escales: 3 }); assert.equal(k.role, null); assert.equal(k.niveau, 1); assert.equal(k.cadeau, null); assert.deepEqual(k.escales, {});
+});

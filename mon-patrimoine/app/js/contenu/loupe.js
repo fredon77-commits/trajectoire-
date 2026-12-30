@@ -57,7 +57,9 @@ export const LOUPE = [
   { n: "J’ai un souci d’argent", m: "souci soucis probleme decouvert dette dettes credit surendettement impaye rouge aide galere arnaque", i: "life-buoy", ...guide("souci"), de: 0 },
   { n: "Mes aides et mes droits", m: "aide aides droit droits caf rsa apl prime activite allocation cheque energie", i: "hand-coins", ...guide("aides"), de: 0 },
   { n: "Comprendre un mot", m: "mot mots definition lexique dictionnaire comprendre signifie veut dire", i: "book-open", ...guide("mots"), de: 0 },
-  { n: "Apprendre avec Pépite", m: "apprendre lecon lecons palier paliers debutant debuter medaille medailles geste frugal formation cours", i: "graduation-cap", ...va("apprendre"), de: 0 },
+  { n: "Apprendre avec Pépite", m: "apprendre lecon lecons palier paliers debutant debuter geste frugal formation cours", i: "graduation-cap", ...va("apprendre"), de: 0 },
+  { n: "Mes quêtes et mon niveau", m: "niveau niveaux quete quetes mille milles grade role jeu recompense recompenses cadeau offert offerts points", i: "ship-wheel", a: "quetes", d: {}, de: 0 },
+  { n: "Mes badges", m: "badge badges medaille medailles trophee trophees recompense", i: "trophy", a: "medailles", d: {}, de: 0 },
   { n: "Questions fréquentes", m: "aide faq question questions", i: "circle-question-mark", ...va("aide"), de: 0 },
   { n: "Nous écrire", m: "contact contacter mail ecrire support humain equipe", i: "mail", a: "contact", d: {}, de: 0 },
   // Les réglages
