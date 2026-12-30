@@ -33,7 +33,7 @@ export const carteNet = (R) => (R.x.L.some((p) => p.valeur) ? boutonNet(netDuReg
 /** Pour le bilan : le net de tout le patrimoine sur une ligne. */
 export function ligneNet(s) {
   const P = TOUTES(); if (!P.some((p) => p.valeur)) return ""; const x = vendre(ctx(P), P), n = manquants(x);
-  return `<button class="bl-net" data-k="bl-net" data-a="fiscalite">${ico("landmark", 20)}<span><small>Net, si tu vendais tout</small><b>${net(s.net - x.impot, x.impot || n)}</b><small>brut ${rond(s.net)}, ${n && !x.impot ? "impôt à compléter" : x.impot ? `moins ${env(x.impot)} d’impôt estimé` : "pas d’impôt estimé"}${n && x.impot ? ", à compléter" : ""}${duDeja().length ? `. Déjà à prévoir, à part : ${ditDu(duDeja())}` : ""}</small></span>${ico("chevron-right", 20)}</button>`;
+  return `<button class="bl-net" data-k="bl-net" data-a="fiscalite">${ico("landmark", 20)}<span><small>Net, si tu vendais tout</small><b>${net(s.net - x.impot, x.impot || n)}</b><small>brut ${rond(s.net)}${s.dette ? ", crédits retirés" : ""}, ${n && !x.impot ? "impôt à compléter" : x.impot ? `moins ${env(x.impot)} d’impôt estimé` : "pas d’impôt estimé"}${n && x.impot ? ", à compléter" : ""}${duDeja().length ? `. Déjà à prévoir, à part : ${ditDu(duDeja())}` : ""}</small></span>${ico("chevron-right", 20)}</button>`;
 }
 /** Le net d'une seule ligne, dans sa fiche. */
 export function carteLigneNet(a) {

@@ -68,7 +68,7 @@ export const FICHES = {
   immobilier: {
     nom: "Un logement ou un terrain", etiquette: "plus-value immobilière", icone: "house", source: SOURCES.immo, chez: "service-public.gouv.fr",
     gestes: [vendre("Ton notaire calcule l’impôt et le paie pour toi, sur le prix de vente.")],
-    passe: "Le gain, c’est le prix de vente moins le prix d’achat, avec les frais et les travaux en plus dans le prix d’achat.", taxe: `Le gain : ${p(IMMO.impot)} d’impôt et ${p(IMMO.sociaux)} de prélèvements sociaux. Une surtaxe s’ajoute au-dessus de ${e(50000)} de gain.`,
+    passe: "Le gain, c’est le prix de vente moins le prix d’achat, avec les frais et les travaux en plus dans le prix d’achat.", taxe: `Le gain : ${p(IMMO.impot)} d’impôt et ${p(IMMO.sociaux)} de prélèvements sociaux. Une surtaxe s’ajoute quand il reste plus de ${e(50000)} de gain, une fois l’abattement pour la durée retiré.`,
     temps: "Un abattement grandit chaque année après 5 ans. Plus d’impôt sur le revenu après 22 ans, plus de prélèvements sociaux après 30 ans.", limite: `Je prends les forfaits : ${p(IMMO.fraisForfait)} du prix d’achat pour les frais, et ${p(IMMO.travauxForfait)} pour les travaux après ${IMMO.travauxApres} ans sur un bien bâti.`,
     quiz: ["Après 30 ans, le gain sur la vente d’un logement n’est plus taxé.", true, "L’abattement atteint 100 % : 22 ans pour l’impôt, 30 ans pour les prélèvements sociaux."],
   },

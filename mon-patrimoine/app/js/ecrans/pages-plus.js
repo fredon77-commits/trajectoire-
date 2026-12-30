@@ -1,5 +1,6 @@
 // Les pages ajoutées après coup, dans un seul endroit : main.js les réunit aux autres.
 import { parcours } from "../etat.js";
+import { nav } from "../ui.js";
 import { mesAbos } from "./mes-abos.js";
 import { mesRevenus } from "./rapporte.js";
 import { mesRegles } from "./mes-regles.js";
@@ -9,15 +10,18 @@ import { fiscalite, fiscalitePf } from "./fiscalite.js";
 import { impots } from "./impots.js";
 import { lecture } from "./lecture.js";
 import { annee } from "./annee.js";
+// À côté de la flèche : le nom de la page où elle ramène vraiment, quel que soit le chemin pris.
+const NOMS = { mois: "Mon mois", bilan: "Mon bilan", patrimoine: "Patrimoine", dca: "Mon DCA", frais: "Mes frais", simuler: "Simuler", apprendre: "Apprendre", placer: "Placer", plus: "Plus", fiscalite: "Ma fiscalité", impots: "Mes impôts", rapporte: "Mes revenus" };
+const dou = (nom) => () => NOMS[nav.pile.at(-1)?.page] || (typeof nom === "function" ? nom() : nom);
 export const PAGES_PLUS = {
-  "mes-abos": { vue: mesAbos, titre: () => "Mon mois" },
-  arbre: { vue: arbre, titre: () => "Mon mois" },
-  rangement: { vue: rangement, niveau: 2, titre: () => "Patrimoine" },
-  fiscalite: { vue: fiscalite, niveau: 2, titre: () => "Patrimoine" },
-  "fiscalite-pf": { vue: fiscalitePf, niveau: 2, titre: () => "Ma fiscalité" },
-  impots: { vue: impots, titre: () => (parcours() === "patrimoine" ? "Patrimoine" : "Plus") },
+  "mes-abos": { vue: mesAbos, titre: dou("Mon mois") },
+  arbre: { vue: arbre, titre: dou("Mon mois") },
+  rangement: { vue: rangement, niveau: 2, titre: dou("Patrimoine") },
+  fiscalite: { vue: fiscalite, niveau: 2, titre: dou("Patrimoine") },
+  "fiscalite-pf": { vue: fiscalitePf, niveau: 2, titre: dou("Ma fiscalité") },
+  impots: { vue: impots, titre: dou(() => (parcours() === "patrimoine" ? "Patrimoine" : "Plus")) },
   lecture: { vue: lecture, titre: () => "Lecture" },
   annee: { vue: annee, nu: true },
   "mes-regles": { vue: mesRegles, titre: () => "Importer" },
-  rapporte: { vue: mesRevenus, niveau: 2, titre: () => "Patrimoine" },
+  rapporte: { vue: mesRevenus, niveau: 2, titre: dou("Patrimoine") },
 };

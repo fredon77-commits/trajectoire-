@@ -78,3 +78,8 @@ test("« Ce que change la date » suit la part choisie", () => {
 test("supprimer une ligne déjà vendue en partie prévient que la vente part aussi des impôts", () => {
   poser([titre({ ops: [{ id: "a", t: "achat", d: "2024-01-05", q: 20, prix: 6000, montant: 120000 }, { id: "v", t: "vente", d: "2026-06-10", q: 10, prix: 10000, montant: 100000 }] })]); faire("actif-suppr", { v: "t" }); assert.match(nu(nav.feuilles.at(-1).vue()), /Tu y as noté 1 vente cette année\. Si tu supprimes la ligne, elle disparaît aussi de tes impôts de 2026/); nav.feuilles = [];
 });
+
+test("des crédits en cours : le bilan dit que le brut les a déjà retirés, et la flèche porte le nom de la page d’où l’on vient", async () => {
+  poser([titre()]); const { bilanPage } = await import("../app/js/ecrans/bilan.js"); assert.doesNotMatch(nu(bilanPage()), /crédits retirés/); poser([titre(), { id: "cr", classe: "credit-conso", nom: "Crédit", valeur: 20000 }]); assert.match(nu(bilanPage()), /brut [\d ]+ €, crédits retirés/);
+  const { PAGES_PLUS } = await import("../app/js/ecrans/pages-plus.js"); for (const [de, nom] of [["patrimoine", "Patrimoine"], ["plus", "Plus"], ["bilan", "Mon bilan"], ["simuler", "Simuler"]]) { nav.pile = [{ page: de, p: {} }]; assert.equal(PAGES_PLUS.fiscalite.titre(), nom); assert.equal(PAGES_PLUS.impots.titre(), nom); } nav.pile = []; assert.equal(PAGES_PLUS.fiscalite.titre(), "Patrimoine");
+});
