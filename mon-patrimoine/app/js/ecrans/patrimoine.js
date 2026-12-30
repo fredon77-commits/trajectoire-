@@ -17,7 +17,7 @@ import { carteImpots } from "./impots.js"; import { carteLivre } from "./lecture
 import { carteRapporte, carteDividendes } from "./rapporte.js";
 import { carteImport } from "./importer.js";
 import { carteVite } from "./vite.js";
-import { carteRangement } from "./ranger-actif.js";
+import { carteRangement, resteARanger } from "./ranger-actif.js";
 import { G, PERIODES, prixDe, lignes, portefeuilles, choisie, enLettres, quandPeriode, barrePeriodes, pasEncore, gainsEn, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
 import { RICHE, moisDe, de, gros, ligneCompte, doute, dejaCompte, rangeur, regards, filtre, gainPlaces, enChiffres, teteRegard, argent, tousMesBiens, recupere } from "./patrimoine-vues.js";
 import { ouvrirNeuf, enorme, avecDoute, probable } from "./actif.js";
@@ -81,9 +81,9 @@ export function patrimoine() {
   const B = biens(), C = constats(E, { jour: auj(), eur }), R = regards(s, B), tout = R.x.v === "tout", fourni = B.filter((p) => !vendue(p)).length + s.comptes.length >= RICHE, sien = { ...s, comptes: [], doutes: [], dettes: [], deja: [], duMois: {} };
   // Peu de lignes : une simple liste. À partir de six, on voit d'abord où est l'argent, et la liste se lit de deux façons.
   const rendu = recupere(R.P), corps = fourni ? `${argent(s, R.x)}${tousMesBiens(s, R.x)}` : tout ? liste(s, B) : liste(sien, R.x.L, "Dedans");
-  return `<section class="page-patrimoine"><div class="bande">${filtre(R)}${tout ? `${tete(s, B, carteNet(R))}${gainPlaces(R)}${enChiffres(R)}` : `${teteRegard(R.x, etats(sien, R.x.L), carteNet(R))}${enChiffres(R)}`}</div>
+  return `<section class="page-patrimoine"><div class="bande">${filtre(R)}${tout ? `${tete(s, B, carteNet(R))}${gainPlaces(R) || enChiffres(R)}` : `${teteRegard(R.x, etats(sien, R.x.L), carteNet(R))}${enChiffres(R)}`}</div>
   <div class="duo p-gestes">${bouton("Ajouter", "actif-ajouter", { icone: "plus" })}${bouton("Actualiser mes montants", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
-  ${carteRangement()}${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${carteRapporte()}${carteFrais()}${carteImpots()}${carteLivre()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
+  ${resteARanger() ? carteRangement() : ""}${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${resteARanger() ? "" : carteRangement()}${carteRapporte()}${carteFrais()}${carteImpots()}${carteLivre()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}</div></section>`;
 }
 const carteLigne = (a, icone, teinte, t, sous) => `<button class="carte vers-pf" data-k="cl-${a}" data-a="${a}">${pastille(icone, teinte, 44)}<span><b>${t}</b><small>${h(sous)}</small></span>${ico("chevron-right", 20)}</button>`;
 const DEPOSE = ["portefeuille", "Captures d’écran, PDF, relevés, PEA, crypto : dépose tout, je range."], importer = () => carteImport(...DEPOSE);

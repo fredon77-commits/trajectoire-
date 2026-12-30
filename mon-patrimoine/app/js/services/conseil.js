@@ -15,7 +15,7 @@ const eur = (c) => montant(c, { clair: true }), re = (s) => new RegExp(s);
 /* --- 1. De quoi on parle : un placement, ou une somme à placer --- */
 const TITRE = "(?:etfs?|trackers?|actions?|cryptos?|cryptomonnaies?|crypto monnaies?|bitcoins?|btc|ethereum|eth|solana|titres?|obligations?|nasdaq|s p 500|msci|cac 40|lingots?|(?<=\\b(?:de l|dans l|sur l|en|l) )or)";
 const POCHE = "(?:placements?|investissements?|supports?|fonds(?: euros?)?|livrets?(?: a)?|ldds|lep|pel|pea|cto|comptes? titres?|scpi|assurances? vie|av|per|portefeuilles?|bourse|crowdfunding|produits? (?:financiers?|d epargne)|dividendes?|repartition|allocation)";
-const LIEU = `(?:${TITRE}|${POCHE})`, OBJET = re(`\\b${LIEU}\\b`), PORTEFEUILLE = "(?:portefeuille|placements?|investissements?|repartition|allocation|patrimoine|epargne|etfs?|actions?|cryptos?|pea|lignes?)";
+const LIEU = `(?:${TITRE}|${POCHE})`, PORTEFEUILLE = "(?:portefeuille|placements?|investissements?|repartition|allocation|patrimoine|epargne|etfs?|actions?|cryptos?|pea|lignes?)";
 const SOMME = "\\d[\\d ]*(?: ?k\\b| ?mille| ?euros?| ?balles| ?e\\b)?", SOUS = `(?:(?:mon|mes|mn|notre|nos|cet|ces|l|tout mon|toutes? (?:mes|mon|ma)) ?(?:argent|sous|economies|epargne|thunes?|fric|pognon|ble|capital|heritage|prime)|(?:mes |les |ces )?${SOMME})`;
 const TOUT_LIEU = `(?:${LIEU}|${TITRES.source.slice(2, -2)})`;
 

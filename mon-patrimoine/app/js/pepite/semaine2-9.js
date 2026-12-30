@@ -13,7 +13,7 @@ const sansSommes = (phrase) => montants(phrase).reduce((t, m) => t.replace(m.tex
 // Les mots qui ne nomment rien : une date, un mot de liaison, une façon de payer.
 const VIDE = /^(?:\d+|et|puis|aussi|plus|encore|sinon|sur|dans|en|par|pour|avec|depuis|le|la|les|l|un|une|du|de|des|d|mon|ma|mes|ce|cet|cette|ces|c|est|ca|j|je|ai|on|a|au|aux|y|il|elle|me|m|t|moi|oui|non|mis|mets|met|note|ajoute|jai|jviens|viens|paye\w*|paie|payer|regle\w*|depense\w*|achete\w*|claque|pris|prend|deja|hier|avant|aujourd|hui|matin|midi|soir|aprem|apres|nuit|tout|toute|tous|toutes|total|heure|semaine|mois|jour|jours|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|dernier|derniere|environ|peu|pres|euros?|euro|e|balles|eur|prix|part|parts|action|actions|titre|titres|moyenne|net|brut|carte|cb|compte|comptes|chaque|an|ans|fois|plutot|bon|alors|ben|bah|euh|stp|merci|pas|mais|suis|trompe\w*|gourre\w*|corrige\w*|change\w*|faux)$/;
 const noms = (phrase) => nu(sansSommes(phrase)).split(" ").filter((w) => w.length > 1 && !VIDE.test(w));
-const memeNom = (a, b) => ` ${a} `.includes(` ${b} `) || ` ${b} `.includes(` ${a} `), sorte = (n) => nu(reconnaitre(n)?.sorte || "");
+const sorte = (n) => nu(reconnaitre(n)?.sorte || "");
 
 /* --- pendant une question --- */
 const CHIFFRE = new Set(["prix", "solde", "reste", "quantite", "nombre", "annees", "annee", "taux", "verse", "nom", "nouveau", "prenom", "total", "part", "unite", "auto", "cible", "jour", "ouverture", "enveloppe", "argent"]);

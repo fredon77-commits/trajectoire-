@@ -5,7 +5,7 @@ import { classeDe, mesurer } from "../calculs/patrimoine.js";
 import { eur as ecrire, pluriel } from "../ui.js";
 import { citer } from "./placements.js";
 import { reperer, sans } from "./nombres.js";
-import { nu, serrer, petit } from "./mots.js";
+import { serrer, petit } from "./mots.js";
 import { trouverLignes } from "./actions.js";
 import { vecu } from "./vecu.js";
 import { journee } from "./journee.js";
@@ -125,7 +125,6 @@ const MOMENT = "(?:ce soir|ce midi|demain|demain soir|aujourd hui|ce (?:samedi|d
 const PAR_MOIS = /^(?:(?:et|alors|pepite) )*(?:combien|cb)(?: (?:ca fait|je paye|je paie|on paye|on paie|je mets|je depense))? (?:pour|de|d|en) (?:l |la |le |les |mon |ma |mes )?([a-z][a-z ]{1,28}?) (?:par mois en moyenne|en moyenne par mois|en moyenne|chaque mois en moyenne)$/;
 const POUR_CE_SOIR = new RegExp(`^(?:(?:et|alors|pepite) )*(?:combien|cb) (?:est ce que )?(?:je|on) (?:peux|peut|pourrais|pourrait) (?:encore )?(?:depenser|mettre|claquer|prendre) (?:pour|dans|en|au|sur) (?:un |une |le |la |les |mon |ma |mes )?([a-z][a-z ]{1,24}?) ${MOMENT}$`);
 function detravers(s, E) {
-  if (/^(?:(?:et|alors|dis|pepite|je veux|je peux|on peut|fais|laisse) )*(?:montre\w*|ouvre|affiche|voir|presente\w*|regarder) (?:moi )?(?:ton |ta |tes |l |les |le |la |starflit )*(?:equipe|agents?|starflit|huit agents)\b/.test(s) && !/\b(?:immobiliers?|foot|co)\b/.test(s)) return { actions: [{ nom: "aller", args: { ecran: "equipe" } }] };
   const m = E.mois[E.courant]; if (!m) return null; if (parcours() === "patrimoine" && /\bpatrimoine (?:il )?(?:est |c est )?(?:reparti|repartit|compose|divise)(?:s|e|es)?\b/.test(s) && !/\d/.test(s)) return { lit: "part" };
   let x = POUR_CE_SOIR.exec(s); if (x) return { actions: [{ nom: "lire", args: { quoi: "depense", nom: haut(x[1]) } }] };
   x = PAR_MOIS.exec(s); if (x && !/\b(?:cote|epargne|livret|economies?|tout|total|depenses?|charges?|revenus?)\b/.test(x[1])) {

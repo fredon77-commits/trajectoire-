@@ -2,7 +2,7 @@
 import { E, M, maj, photo, moisReel } from "../etat.js";
 import { SEUIL, seuilDe, etatPoste, franchi, phrase, aSurveiller, vues, poserSeuil, joursDe } from "../calculs/alertes.js";
 import { dansLaSuite, prevuVu } from "../calculs/budget.js";
-import { h, ico, eur, agir, bouton, pastille, feuille, ouvrir, fermer, dire, vibrer, rendre, inter, barre } from "../ui.js";
+import { h, ico, eur, agir, bouton, feuille, ouvrir, fermer, dire, vibrer, rendre, inter, barre } from "../ui.js";
 import * as Rappels from "../services/rappels.js";
 
 export const couleurPoste = (d) => etatPoste(d).cl;

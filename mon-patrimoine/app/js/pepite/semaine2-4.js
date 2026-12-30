@@ -66,14 +66,6 @@ function passees(phrase, s, E) {
 }
 const marque = (c, cle) => A("ligne-passee", { liste: "charges", id: c.id, nom: c.nom, passee: true, ...(cle ? { mois: cle } : {}) });
 
-/* --- « et si on arrêtait Netflix, on gagnerait combien par an ? » --- */
-const STOP = "(?:arret|resili|supprim|enlev|coup|annul|stopp|vir)(?:e|es|ais|ait|ai|erais|erait|ions|ons)", GAGNE = "(?:gagn|econom|recuper|gard|epargn|rapport|fer|fai|serai|aur)[a-z]*", SI = `si (?:on|je|j|nous) ${STOP} (?:(?:le|la|les|l|mon|ma|mes|notre|nos) )?`, ANNEE = "(?: (?:par an|en un an|sur un an|a l annee|dans l annee|par mois))?", CA = "(?:on|je|j|ca|cela|nous)(?: (?:me|m|nous|en|y))?";
-const ARRET = [r(`^${DEV}${SI}([a-z0-9][a-z0-9 +]*?)(?: (?:alors )?(?:${CA} ${GAGNE} (?:combien|quoi)|(?:combien|ca) (?:${CA} )?${GAGNE}(?: combien)?|combien)${ANNEE})?$`), r(`^${DEV}(?:${CA} ${GAGNE} combien|combien (?:est ce qu )?${CA} ${GAGNE}|combien (?:d argent )?${CA} ${GAGNE})${ANNEE} ${SI}([a-z0-9][a-z0-9 +]*?)${ANNEE}$`)];
-function siArret(s, E) {
-  const x = ARRET[0].exec(s) || ARRET[1].exec(s); if (!x || (!/\b(?:combien|quoi|ca (?:fer|fai))/.test(s) && !/\bsi \w+ (?:arret|resili|annul|stopp)/.test(s))) return null; const W = x[1].split(" ").filter((w) => w.length > 2);
-  const L = trouverLignes(x[1], mois(E), ["charges", "depenses"]).filter((y) => y.sur && !y.x.fin && nu(y.x.nom).split(" ").some((w) => W.includes(w))); return L.length === 1 && (L[0].x.montant || L[0].x.budget) ? { redit: `si on arrête ${L[0].x.nom} on économise combien par an ?` } : null;
-}
-
 /** Une phrase entière, avec une seule lecture possible. */
 export function lireSemaine4(phrase, E) { const s = nu(phrase); return !s || s.length > 120 || !mois(E) ? null : passees(phrase, s, E); }
 

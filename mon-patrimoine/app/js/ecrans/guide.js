@@ -27,7 +27,7 @@ const actuels = () => G.choix || noeud(G.ici, X()).choix;
 
 // Les deux grandes portes : la baguette remplit tout, l'IA connectée répond à tout.
 const porteBaguette = () => (!M() ? "" : `<button class="g-porte or" data-a="baguette" data-o="ia"><span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 26)}</span><span><b>Tout remplir avec mon IA</b><small>La baguette magique : un message à copier, sa réponse à coller</small></span>${ico("chevron-right", 20)}</button>`);
-const porteIA = () => `<button class="g-porte" data-a="ia-connecter"><span class="g-prise" aria-hidden="true">${ico("plug", 24)}</span><span><b>Connecter mon IA</b><small>${IA.possible() ? "Pour m’écrire et me poser toutes tes questions" : "Pour poser une question à l’IA que tu utilises"}</small></span>${ico("chevron-right", 20)}</button>`;
+const porteIA = () => `<button class="g-porte" data-a="ia-connecter"><span class="g-prise" aria-hidden="true">${ico("plug", 24)}</span><span><b>${IA.possible() ? "Connecter" : "Utiliser"} mon IA</b><small>${IA.possible() ? "Pour m’écrire et me poser toutes tes questions" : "Pour poser une question à l’IA que tu utilises"}</small></span>${ico("chevron-right", 20)}</button>`;
 // Où on en est, en une phrase, avant de choisir.
 function point() {
   const m = M(); if (!m || !E.parcours) return "Je te guide pas à pas. Tu touches, je m’occupe du reste."; if (!m.genere) return "Ton mois se prépare. Tu touches, je te guide.";
@@ -40,7 +40,7 @@ export function guide() {
   <div class="pep-scene" data-k="scene"><div class="aura">${pepite({ t: 168, humeur: G.attente ? "pense" : "content", cl: "bavarde" })}</div></div>
   <div class="chat-fil">${vide ? `<div class="accueil"><h3>${E.prenom ? `Salut ${h(E.prenom)}, on` : "On"} fait quoi ?</h3><p>${h(point())}</p></div><div class="g-portes">${porteBaguette()}${porteIA()}</div>
     <div class="exemples"><small>Choisis, je t’accompagne</small></div><div class="g-tuiles">${L.map(tuile).join("")}</div>${x ? `<div class="exemples"><small>Mon conseil du moment</small></div>${carteIdee(x)}` : ""}`
-    : `${G.fil.map(bulle).join("")}${G.attente ? `<div class="bot ecrit" data-k="attente"><i></i><i></i><i></i></div>` : `<div class="exemples g-choix" data-k="choix${G.fil.length}">${L.map(ligne).join("")}<div class="g-pied"><button class="puce" data-a="guide-debut">${ico("house", 16)} Au début</button><button class="puce" data-a="ia-connecter">${ico("plug", 16)} Connecter mon IA</button></div></div>`}`}
+    : `${G.fil.map(bulle).join("")}${G.attente ? `<div class="bot ecrit" data-k="attente"><i></i><i></i><i></i></div>` : `<div class="exemples g-choix" data-k="choix${G.fil.length}">${L.map(ligne).join("")}<div class="g-pied"><button class="puce" data-a="guide-debut">${ico("house", 16)} Au début</button></div></div>`}`}
   ${vide ? besoinDeParler() : ""}</div><p class="lu" role="status" data-k="lu">${h(G.annonce)}</p></div>`;
 }
 // La réponse se lit depuis la question touchée : elle remonte en haut, les choix suivent dessous.
@@ -75,4 +75,3 @@ agir({
   guide: (d) => { if (G.attente) return; const c = actuels()[+d.n]; if (c) toucher(c); }, "guide-va": (d) => { const v = G.fil[+d.n]?.va; if (v) partir(v); },
   "guide-debut": () => { vibrer(8); placer(); rendre(); document.querySelector(".pep.guide .chat-fil")?.scrollTo({ top: 0, behavior: "instant" }); },
 });
-export { G as GUIDE };

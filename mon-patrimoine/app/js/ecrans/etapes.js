@@ -415,7 +415,6 @@ agir({
     valider(el);
   },
   reprendre: (d) => reprendre(d.v),
-  "valider-remplies": (d, el) => { const r = photo(), { faites, restent } = validerRemplies(); if (!faites.length) return; vibrer([12, 40, 24]); pluie(16, el); const n = faites.length; dire(`${pluriel(n, "étape")} validée${n > 1 ? "s" : ""}${restent.length ? `, encore ${restent.length}` : ", tout est vert"}`, { annuler: r }); },
   "personne-nom": (d, el) => maj(() => { E.personnes.find((p) => p.id === d.v).nom = el.value.slice(0, 24); }),
   "personne-plus": () => maj(() => { const p = id(); E.personnes.push({ id: p, nom: "", couleur: (E.personnes.length % 6) + 1 }); M().comptes.push(compteNeuf(p, "Compte courant")); setTimeout(() => [...document.querySelectorAll(".personne .p-tete input")].pop()?.focus(), 60); }),
   "commun-plus": () => maj(() => { const p = id(); const c = compteNeuf(p, "Compte joint"), m = M(); E.personnes.push({ id: p, nom: "Commun", couleur: 5, commun: true }); m.comptes.push(c); m.depenses = m.depenses.map((d) => (d.budget === null && !d.ops?.length ? mettreComptes(d, [c.id]) : d)); }),

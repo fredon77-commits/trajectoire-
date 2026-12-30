@@ -23,7 +23,7 @@ export function parCompte(m, b) {
     const x = m.comptes.find((y) => y.id === c.id), v = J ? J[c.id] : futur ? soldeNote(m, x) : reel(c) - (N[c.id] || 0), vide = !Number.isFinite(v), sous = J || futur ? `<small class="${c.apres < 0 ? "moins" : ""}">fin de mois : ${eur(c.apres)}${mis(c)}</small>` : c.apres !== reel(c) ? `<small>dont ${eur(reel(c) - c.apres)} gelés, pas encore mis de côté</small>` : mis(c) ? `<small>${mis(c).slice(2)}</small>` : "";
     return `<button class="ligne-info cpt-l" data-k="cpt-${h(c.id)}" data-a="compte-corriger" data-v="${h(c.id)}" aria-label="${h(compteNom(c.id, m))} : ${vide ? "solde à noter" : eur(v)}. Modifier"><span>${h(compteNom(c.id, m))}${vide ? "" : sous}</span><b class="${v < 0 ? "moins" : ""}">${vide ? "À noter" : eur(v)}</b>${ico("pencil", 18)}</button>`;
   };
-  return `<div class="titre-bloc" data-k="cpt-t"><h2>Compte par compte</h2><span>${J ? "aujourd’hui" : futur ? "au départ" : Object.keys(N).length ? "fin de mois, estimée" : "fin de mois"}</span></div><div class="carte liste comptes-mois">${b.parCompte.map(rang).join("")}</div><button class="lien cpt-modif" data-a="etape" data-v="comptes">Ajouter ou retirer un compte</button>
+  return `<div class="titre-bloc" data-k="cpt-t"><h2>Compte par compte</h2><span>${J ? "aujourd’hui" : futur ? "au départ" : Object.keys(N).length ? "fin de mois, estimée" : "fin de mois"}</span></div><div class="carte liste comptes-mois">${b.parCompte.map(rang).join("")}</div>
   ${m.comptes.length > 1 ? cesVirements(m, b, F) : ""}`;
 }
 

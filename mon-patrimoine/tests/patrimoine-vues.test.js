@@ -21,7 +21,7 @@ test("le filtre : trois boutons au plus, et un mot n’a qu’un montant sur la 
   chez([LIVRET]); assert.equal(Vues.regards(Etat.avoir(), Periodes.lignes("biens", "tous")).X.length, 1); assert.doesNotMatch(Page.patrimoine(), /class="p-filtre"/);
 });
 test("chaque vue montre son total, son gain et ses lignes, et rien des autres", () => {
-  chez(TOUT()); let t = page(); assert.match(t, /Ce que je possède vraiment/); assert.match(t, /Mes placements depuis l’achat \+1 800 € \(\+/); assert.doesNotMatch(t, /Météo|Portefeuilles|Sans crypto|Bouclier/); for (const x of ["Où est l’argent", "Tout ce que j’ai", "Par compte", "Ligne par ligne", "Crédits et dettes", "Maison"]) assert.match(t, new RegExp(x), x);
+  chez(TOUT()); let t = page(); assert.match(t, /Ce que je possède vraiment/); assert.match(t, /Mes placements depuis l’achat 2 en gain, 1 en perte \+1 800 € \(\+/); assert.doesNotMatch(t, /Météo|Portefeuilles|Sans crypto|Bouclier/); for (const x of ["Où est l’argent", "Tout ce que j’ai", "Par compte", "Ligne par ligne", "Crédits et dettes", "Maison"]) assert.match(t, new RegExp(x), x);
   t = vue("crypto"); assert.match(t, /Ma crypto 3 000 €/); assert.match(t, /\+1 000 € \(\+50 %\)/); assert.doesNotMatch(t, /ETF Monde|Maison|Livret A|Crédit maison/);
   t = vue("placements"); assert.match(t, /Mes placements 10 000 €/); assert.doesNotMatch(t, /Maison|Crédit maison/); assert.match(vue("tout"), /Maison/);
 });
@@ -32,7 +32,7 @@ test("la liste par compte fait le total, et chaque ligne s'ouvre", () => {
 });
 test("ligne par ligne : les quatre tris de la page, et le chemin vers les chiffres", () => {
   chez([...TOUT(), ...Array.from({ length: 8 }, (_, i) => etf(`x${i}`, `ETF Exemple ${i}`, 1, 90 - i, 100))]); const corps = () => Page.patrimoine().split('data-bloc="liste"')[1].split('class="pt-suite"')[0], noms = () => [...corps().matchAll(/data-a="actif"[^>]*>.*?<b>([^<]+)</gs)].map((x) => x[1]);
-  assert.match(page(), /En chiffres : 2 lignes en gain, 9 en perte/); faire("pat-lecture", { o: "ligne" }); assert.equal(noms().length, 8); assert.equal(noms()[0], "Maison");
+  assert.match(page(), /Mes placements depuis l’achat 2 en gain, 9 en perte/); faire("pat-lecture", { o: "ligne" }); assert.equal(noms().length, 8); assert.equal(noms()[0], "Maison");
   const trier = (v) => faire("tri", { v, o: "page" }); trier("moins"); assert.deepEqual(noms().slice(0, 2), ["ETF Exemple 7", "Pièces d’or"]); assert.match(nu(corps()), /ETF Exemple 7.*?[−-]17 € \([−-]17 %\)/); assert.ok(!noms().includes("Maison") && !noms().includes("Livret A"), "sans gain, une ligne n’est ni bonne ni mauvaise");
   trier("mieux"); assert.deepEqual(noms().slice(0, 3), ["Bitcoin", "ETF Monde", "ETF Europe"]); trier("gain"); assert.deepEqual(noms().slice(0, 3), ["ETF Monde", "Bitcoin", "ETF Europe"]); trier("gros"); assert.match(page(), /Voir les 14 lignes/); faire("tri-tous", { o: "page" }); assert.equal(noms().length, 14); faire("tri-tous", { o: "page" }); faire("pat-lecture", { o: "compte" });
 });

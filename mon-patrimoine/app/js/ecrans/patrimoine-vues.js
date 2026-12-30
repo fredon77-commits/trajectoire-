@@ -40,8 +40,8 @@ const gagne = ({ X, P }) => { const y = X.find((z) => z.v === "placements"), r =
 /** Le même chiffre sur Bilan : -> { titre, g, dit } ou null. */
 export const gainDesPlacements = (s) => { const x = gagne(regards(s, lignes("biens", "tous"))); return x && { titre: x.y.titre, g: x.r.g, dit: gain(x.r) }; };
 export function gainPlaces(R) {
-  const x = gagne(R); if (!x) return ""; const { y, r } = x;
-  return `<button class="p-achat" data-k="gain-places" data-a="pat-filtre" data-v="placements"><span>${y.titre} depuis l’achat</span><b class="${sens(r.g)}">${gain(r)}</b>${ico("chevron-right", 18)}</button>`;
+  const x = gagne(R); if (!x) return ""; const { y, r } = x, n = combienGagnent(y.L);
+  return `<button class="p-achat" data-k="gain-places" data-a="pat-chiffres"><span>${y.titre} depuis l’achat${n ? `<small>${n}</small>` : ""}</span><b class="${sens(r.g)}">${gain(r)}</b>${ico("chevron-right", 18)}</button>`;
 }
 export function teteRegard(x, etats, net = "") {
   const c = cle(x.L), r = periode(x.L, c), a = c === "achat" ? null : periode(x.L, "achat"), P = periodesVues(x.L), part = r.manquent?.length ? `, sur ${Math.max(1, Math.min(99, Math.round(r.part * 100)))} % du montant` : "", dort = somme(x.L.filter((p) => p.c.id === "especes-titres"), (p) => p.valeur), hors = [horsGain(x.L, r, c), dort && r.g !== null && r.p !== null ? `Les ${eur(dort, { rond: dort % 100 === 0 })} pas encore placés ne comptent pas dans ce pourcentage.` : ""].filter(Boolean).join(" "), courbe = r.g !== null && r.serie.length > 1 ? courbeGain(x.L, r, c, { cle: `vue-${x.v}` }) : "";
@@ -106,8 +106,9 @@ export function tousMesBiens(s, x) {
 }
 // Les placements en chiffres : une ligne dans le bandeau dit combien montent et combien baissent, et ouvre tout le détail.
 const nomDe = (R) => (R.x.v === "tout" ? R.X.find((y) => y.v === "placements") : R.x) || null, tenus = (y) => (y ? restent(y.L) : []);
+const combienGagnent = (L) => { if (L.length < 2) return ""; const C = chiffres(lire(L), { jour: auj() }); return [C.gagnent && `${C.gagnent} en gain`, C.perdent && `${C.perdent} en perte`].filter(Boolean).join(", "); };
 export function enChiffres(R) {
-  const y = nomDe(R), L = tenus(y); if (L.length < 2) return ""; const C = chiffres(lire(y.L), { jour: auj() }), dit = [C.gagnent && `${pluriel(C.gagnent, "ligne")} en gain`, C.perdent && `${C.gagnent ? C.perdent : pluriel(C.perdent, "ligne")} en perte`].filter(Boolean).join(", ");
+  const y = nomDe(R), L = tenus(y), dit = combienGagnent(y?.L || []); if (L.length < 2) return "";
   return `<button class="p-achat" data-k="en-chiffres" data-a="pat-chiffres"><span>${dit ? `En chiffres : ${dit}` : `${y.titre} en chiffres`}</span>${ico("chevron-right", 18)}</button>`;
 }
 function feuilleChiffres() {

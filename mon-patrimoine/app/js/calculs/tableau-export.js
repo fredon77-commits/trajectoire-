@@ -4,7 +4,7 @@
 //   compteNom(id, mois) : le nom d'un compte. bilanDe(mois) : pour le reste de fin de mois. Sans eux, ces cases restent vides. Dans « Mon budget », rien sur le patrimoine.
 // texteCsv(lignes) -> le texte du fichier. Une cellule qu'un tableur prendrait pour une formule reçoit une apostrophe devant, même si elle contient « ; » ou un guillemet. Un nombre reste un nombre.
 // relireExport(octets) -> null si ce n'est pas ce tableau, sinon la même forme que lirePortefeuille (import.js), avec monCap: true et, sur chaque ligne, classe, enveloppe, plateforme, personne (son nom), date, ops (ses mouvements) et fiche (ce que rapprocher.js recopie tel quel sur une ligne nouvelle : depuis, loyer, charges, mensualite, emprunte).
-import { classeDe, coutVendu, enveloppeDe, etatDe, fraisOp, opsDe } from "./mouvements.js";
+import { classeDe, coutVendu, etatDe, fraisOp, opsDe } from "./mouvements.js";
 import { mesurer } from "./patrimoine.js";
 import { partsDe } from "./budget.js";
 import { aLoyer, parAn } from "./rapporte.js";

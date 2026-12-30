@@ -32,7 +32,6 @@ export const IMMO = {
 };
 /** Or, argent, platine : 11,5 % du prix (taux.js), ou l'impôt sur le gain avec une facture. Les autres biens : seuil de 5 000 €, puis la règle de leur famille. */
 export const MEUBLES = { impot: 19, sociaux: 17.2, parAn: 5, apres: 2, precieux: 6.5, exonere: 22, source: `${ECO}impots-et-fiscalite/gerer-mes-autres-impots-et-taxes/vente-dobjets-precieux-quelle`, sourceMeubles: `${BOFIP}4151-PGP.html/identifiant=BOI-RPPM-PVBMC-20-10-20181231` };
-export const ASSURANCE_DEPUIS = "2017-09-27"; // les versements d'avant suivent une autre règle
 
 /** Où lire la règle, page officielle par page officielle. */
 export const SOURCES = {

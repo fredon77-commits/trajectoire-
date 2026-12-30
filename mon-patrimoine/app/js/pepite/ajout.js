@@ -5,7 +5,7 @@
 //   args : nom, genre, enveloppe, plateforme, quantite, prix, montant (ce qui a été payé en tout), frais, vendu (non, part, tout), recu (ce que la vente a rapporté),
 //          vendus (parts vendues), coutVendu (ce que la partie vendue avait coûté), part (en %), valeur (ce qui reste vaut, en tout), cours (prix d'une part aujourd'hui), date, dateVente.
 import { connu } from "./titres-connus.js";
-import { nu, propre, bien } from "./mots.js";
+import { propre, bien } from "./mots.js";
 
 const est = (v) => v !== null && v !== undefined, ENV = { cto: "Compte-titres", pea: "PEA", "assurance-vie": "Assurance vie", per: "PER" }, SUR = { cto: "ton compte-titres", pea: "ton PEA", "assurance-vie": "ton assurance vie", per: "ton PER" };
 export const GENRE = { action: "action", etf: "etf", altcoin: "altcoin", bitcoin: "bitcoin", ethereum: "ethereum" };

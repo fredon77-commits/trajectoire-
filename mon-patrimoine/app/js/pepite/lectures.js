@@ -1,6 +1,6 @@
 // Ce que Pépite répond sur l'argent des comptes : aujourd'hui, un jour précis, le creux avant la paye. Les chiffres viennent des mêmes calculs que l'écran (calculs/budget.js).
 import * as Etat from "../etat.js";
-import { decaler, depense, enRetard, estPassee, joursRestants, jusquau, leJour, parJour, soldeNote, somme, PEU_DE_JOURS } from "../calculs/budget.js";
+import { depense, estPassee, joursRestants, leJour, parJour, soldeNote, somme, PEU_DE_JOURS } from "../calculs/budget.js";
 import { eur } from "../ui.js";
 import { comptesLus, trouverLignes } from "./actions.js";
 import { leDate } from "./periodes.js";

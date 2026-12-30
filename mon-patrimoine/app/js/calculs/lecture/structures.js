@@ -1,6 +1,6 @@
 // Formats faits pour les machines : OFX, CAMT, MT940, CFONB. Le sens et la date y sont écrits, rien à deviner.
 import { arbre, tous, un, val, attr } from "./balises.js";
-import { montant, separateur, morceaux, selon, iso } from "./nombres.js";
+import { montant, morceaux, selon, iso } from "./nombres.js";
 import { hacher, propre, finCompte } from "./texte.js";
 const cent = (v) => Math.sign(v) * Math.round(Math.abs(v) / 10) || 0, lib = (...L) => { const P = []; for (const x of L) { const y = propre(x); if (y && !P.some((p) => p.toLowerCase().includes(y.toLowerCase()))) P.push(y); } return P.join(" ").slice(0, 160) || "Opération"; };
 // comptes bruts : { num, devise, nom, ops: [{ date, v, libelle, … }], debut, fin, date } en millièmes. Un même compte étalé sur plusieurs relevés est réuni.

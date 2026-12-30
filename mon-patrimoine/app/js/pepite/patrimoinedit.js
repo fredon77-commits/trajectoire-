@@ -5,7 +5,7 @@ import { eur as ecrire } from "../ui.js";
 import { PLACEMENTS } from "../contenu/taux.js";
 import { classeDe, mesurer } from "../calculs/patrimoine.js";
 import { aParts } from "../calculs/mouvements.js";
-import { nu, reconnaitre } from "./mots.js";
+import { nu } from "./mots.js";
 import { montants } from "./nombres.js";
 import { trouverActifs } from "./actions.js";
 

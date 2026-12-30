@@ -23,11 +23,13 @@ const parler = () => feuille("Parler à quelqu’un", `<p>Ces numéros sont fait
 const permises = () => FAQ.filter((f) => visible(f, parcours()));
 const themes = () => THEMES.filter((t) => permises().some((f) => f.theme === t.id));
 
+// Avant de choisir un thème : quelques questions pour commencer, pas les centaines d'un coup.
+const DEBUT = ["commencer-appli", "baguette-magique", "reste-fin-de-mois", "charge-ou-depense", "ou-sont-mes-donnees", "corriger-depense", "epargne-de-secours", "calcul-patrimoine", "actualiser-prix", "tranches-impot"];
 export function aide() {
-  const L = S.q.trim().length > 1 ? chercher(S.q, 12, undefined, true) : permises().filter((f) => !S.theme || !themes().some((t) => t.id === S.theme) || f.theme === S.theme);
+  const th = themes().some((t) => t.id === S.theme) ? S.theme : null, L = S.q.trim().length > 1 ? chercher(S.q, 12, undefined, true) : th ? permises().filter((f) => f.theme === th) : DEBUT.map((i) => permises().find((f) => f.id === i)).filter(Boolean).slice(0, 8);
   const loin = S.q.trim().length > 1 && ailleurs(S.q);
   return `<section class="page-aide"><h1>Questions fréquentes</h1><label class="recherche">${ico("search", 20)}<input type="search" placeholder="Cherche un mot : ${parcours() === "budget" ? "loyer, courses, découvert" : "loyer, PEA, impôt"}…" value="${h(S.q)}" data-i="faq-q" aria-label="Chercher dans les questions"></label>
-  ${S.q.trim().length > 1 ? "" : `<div class="puces glisse">${[[null, "Tout"], ...themes().map((t) => [t.id, t.nom])].map(([v, t]) => `<button class="puce ${S.theme === v ? "on" : ""}" data-a="faq-theme" data-v="${v ?? ""}">${t}</button>`).join("")}</div>`}
+  ${S.q.trim().length > 1 ? "" : `<div class="puces glisse">${[[null, "Pour commencer"], ...themes().map((t) => [t.id, t.nom])].map(([v, t]) => `<button class="puce ${th === v ? "on" : ""}" data-a="faq-theme" data-v="${v ?? ""}">${t}</button>`).join("")}</div>`}
   ${loin ? `<div class="carte constat">${ico("signpost", 22)}<div><b>Ce sujet n’est pas dans ton parcours</b><p>Le tien s’occupe du budget du quotidien.</p>${bouton("Voir les autres parcours", "aller", { cl: "creux", d: { v: "choix" }, large: false })}</div></div>` : ""}<div class="faq">${L.map((f) => `<details data-k="${f.id}"><summary>${h(f.q)}${ico("chevron-down", 18)}</summary><div>${riche(texteDe(f, parcours()))}${source(f)}</div></details>`).join("") || (loin ? "" : `<div class="etat-vide petit">${pepite({ t: 90, humeur: "pense" })}<p class="doux">Rien trouvé pour « ${h(S.q)} ». Essaie un seul mot, ou laisse Pépite te guider.</p></div>`)}</div>
   <div class="titre-bloc"><h2>Pas trouvé ?</h2></div><div class="duo">${bouton("Me laisser guider", "pepite", { icone: "signpost" })}${bouton("Nous écrire", "contact", { cl: "creux", icone: "mail" })}</div></section>`;
 }

@@ -1,5 +1,5 @@
 // « On m'a remboursé » : depuis une dépense notée. Le poste et la fin du mois se corrigent tout de suite.
-import { E, M, maj, photo, id, auj, moisNom, moisReel, compteNom, bilanDe } from "../etat.js";
+import { E, maj, photo, id, auj, moisNom, moisReel, compteNom, bilanDe } from "../etat.js";
 import { trouver, rendus, dejaRendu, resteARendre, moisPossibles, refus, rembourser } from "../calculs/rembourser.js";
 import { depense } from "../calculs/budget.js";
 import { h, ico, eur, agir, bouton, feuille, ouvrir, fermer, dire, vibrer, rendre, montant, lire, champ, texte, secouer, dateCourte, pluie } from "../ui.js";

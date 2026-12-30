@@ -1,7 +1,7 @@
 // Ce qui passe avant la lecture des chiffres : la faim, le prix de l'appli, une règle demandée, une question sur l'appli, un coup dur.
 // Ces phrases ont des mots que d'autres règles attrapent (« solde », « loyer », « livret A », « 800 € ») : sans ce passage, Pépite lisait ou notait les chiffres de la personne.
 // Chaque règle rend { id } (une fiche de contenu/faq.js), { texte }, { actions } ou null. Elle n'écrit jamais rien.
-import { FAQ } from "../contenu/faq.js";
+import "../contenu/faq.js";
 import { FISCAL } from "../contenu/taux.js";
 import { eur as montant } from "../ui.js";
 import { montants } from "./nombres.js";

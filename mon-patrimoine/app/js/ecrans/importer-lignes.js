@@ -7,7 +7,7 @@ import { clePortefeuille, aParts } from "../calculs/mouvements.js";
 import * as Catalogue from "../services/catalogue.js";
 import { garder as garderVersion } from "../services/versions.js";
 import { CLASSES, GROUPES } from "../contenu/classes.js";
-import { h, ico, eur, nombre, agir, faire, bouton, aller, retour, rendre, dire, vibrer, pluie, pluriel, champ, texte, pastille, ouvrir, fermer, feuille, dateCourte, inter } from "../ui.js";
+import { h, ico, eur, nombre, agir, bouton, aller, retour, rendre, dire, vibrer, pluie, pluriel, champ, texte, pastille, ouvrir, fermer, feuille, dateCourte, inter } from "../ui.js";
 import { parle } from "../pepite.js";
 import { envPossibles } from "./actif.js";
 import { envNom } from "./plan.js";

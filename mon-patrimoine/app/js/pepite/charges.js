@@ -12,7 +12,7 @@ import { PROCHE } from "./ensuite.js";
 import { eur } from "../ui.js";
 
 const A = (nom, args = {}) => ({ nom, args }), net = (c) => eur(c, { clair: true }), q = (texte, choix) => ({ question: { texte, choix } }), dit = (texte) => ({ reponse: { texte } });
-const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : ""), somme = (L, f) => L.reduce((t, x) => t + (f(x) || 0), 0), suite = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0] || "");
+const somme = (L, f) => L.reduce((t, x) => t + (f(x) || 0), 0), suite = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0] || "");
 const LE = "(?:(?:le|la|les|l|mon|ma|mes|notre|nos|un|une|du|de|d|des|au) )*", AMORCE = "(?:(?:et|bon|alors|ok|super|voila|enfin|ca y est|donc|du coup|coucou|salut|bonjour|pepite|note(?:r|z)?(?: que)?|dis|normalement) )*";
 const QUAND = "(?:aujourd hui|hier(?: soir| matin)?|ce matin|ce midi|ce soir|cet aprem|cet apres midi|cette nuit|a l instant|la|sur (?:mon|le|notre) compte)";
 

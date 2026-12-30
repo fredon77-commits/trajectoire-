@@ -77,8 +77,7 @@ test("retirer une personne en janvier laisse son prénom en décembre", () => {
 test("« je suis dans le vert ? » parle du mois en « Mon budget »", async () => {
   monde("simple", "budget"); for (const q of ["je suis dans le vert ?", "on est dans le vert ?"]) { const r = await Cerveau.demanderPlan(q, { essai: true }), t = r.texte || JSON.stringify(r.actions || ""); assert.doesNotMatch(t, /gain|parcours/, q); assert.match(t, /reste|vert/, q); }
 });
-test("« Mon budget » : ni placement dans les exemples de Starflit, ni « livret » dans les revenus", async () => {
-  const { starflit } = await import("../app/js/ecrans/starflit.js"); monde("simple", "budget"); assert.doesNotMatch(nu(starflit()), /\bpea\b|bourse|placement/i); monde("simple", "patrimoine"); assert.match(nu(starflit()), /cest koi un pea/);
+test("« Mon budget » : pas de « livret » dans les revenus", async () => {
   monde("simple", "epargne"); faire("repris-neuf"); faire("repris-montant", {}, el("60")); faire("repris-ok", {}, el()); assert.doesNotMatch(M().revenus.map((r) => r.nom).join(), /livret/i);
 });
 // --- import et affichage --------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { cleMois, decaler, moisVide, bilan, estimation, soldesDuJour, nonNote, jusquau, partsDe, sansApres, secours, dater, suivreBudgets } from "./calculs/budget.js";
+import { cleMois, moisVide, bilan, soldesDuJour, nonNote, jusquau, partsDe, sansApres, secours, dater, suivreBudgets } from "./calculs/budget.js";
 import { prudent, passe } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions, relirePortefeuilles } from "./calculs/mouvements.js";

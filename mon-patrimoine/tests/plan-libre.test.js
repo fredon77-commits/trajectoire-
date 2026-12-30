@@ -34,7 +34,7 @@ test("le plafond se dit tout de suite, sous la ligne, sans rien bloquer", () => 
 });
 test("changer la somme garde les proportions de la personne, sauf pour « toujours ce montant »", () => {
   neuf(); M().plan = { montant: 20000, valide: false, lignes: [{ id: "l", nom: "Livret A", enveloppe: "livret", plateforme: "Ma banque", montant: 20000, poids: 10, fait: false }] };
-  const passer = (v) => { clic("dca-changer"); clic("plan-libre-montant", {}, { value: v, closest: () => ({ classList: { toggle() {} } }) }); clic("plan-libre", {}, null); }; passer("300"); assert.deepEqual([M().plan.montant, M().plan.lignes[0].montant], [30000, 30000]);
+  const passer = (v) => { clic("dca-degeler"); clic("plan-libre-montant", {}, { value: v, closest: () => ({ classList: { toggle() {} } }) }); clic("plan-libre", {}, null); }; passer("300"); assert.deepEqual([M().plan.montant, M().plan.lignes[0].montant], [30000, 30000]);
   clic("dca-toujours", { v: "l" }); passer("400"); assert.deepEqual([M().plan.montant, M().plan.lignes[0].montant], [40000, 30000]); assert.match(nu(page()), /Il manque 100 €/);
 });
 test("données d’avant : profil effacé, plan automatique jamais validé retiré, plan de la personne gardé", () => {

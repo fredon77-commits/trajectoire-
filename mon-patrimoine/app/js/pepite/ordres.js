@@ -6,7 +6,7 @@
 // Pur : rien n'est écrit. Un geste faux est pire qu'un « je n'ai pas compris » : au moindre doute, une question.
 import { sans, MOIS } from "./nombres.js";
 import { nu, propre, reconnaitre, bien, sigleEtf } from "./mots.js";
-import { ACTIONS, trouverLignes, trouverActifs } from "./actions.js";
+import { trouverLignes, trouverActifs } from "./actions.js";
 import { parcours } from "../etat.js";
 import { pluriel } from "../ui.js";
 

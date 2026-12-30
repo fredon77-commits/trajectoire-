@@ -56,7 +56,7 @@ export function secret(phrase) {
   if ((p.match(/(?<![\p{L}\d])[A-Z]{2}\s?\d{2}(?:[\s.-]?[A-Z0-9]{4}){3,7}(?:[\s.-]?[A-Z0-9]{1,3})?(?![\p{L}\d])/giu) || []).some((x) => chiffres(x).length > 11)) return true;
   return (p.match(/(?<![\d,.])\d(?:[ .-]?\d){12,18}(?!\d)/g) || []).some((x) => { const n = chiffres(x), groupes = /^\d{4}([ .-]?)\d{4}\1\d{4}\1\d{4}$/.test(x) || /^\d+$/.test(x); return /^[2-6]/.test(n) && (luhn(n) || (groupes && (/(?<!\p{L})(?:carte|cb|visa|mastercard|num[ée]ro|n°)(?!\p{L})/iu.test(p) || (/^[3-6]/.test(n) && p.replace(x, "").trim().length < 4)))); });
 }
-const MONT = /x(m)(\d+)x/, val = (R, s, g) => { const m = new RegExp(`x${g}(\\d+)x`).exec(s); return m ? R[+m[1]] : null; };
+const val = (R, s, g) => { const m = new RegExp(`x${g}(\\d+)x`).exec(s); return m ? R[+m[1]] : null; };
 
 const POLI = [/\b(?:(?:h?ey?|he|eh|ok|okay|dis|dit|salut|bonjour|coucou|allo|oh) )*(?:pepites?|pepitte|peppite)\b/g, /\b(?:a la louche|grosso modo|a peu (?:de chose )?pres|plus ou moins|a vue de nez)\b|\b(?:s il (?:te|vous) plait|stp|svp|please|merci(?: beaucoup| d avance)?|bonjour|bonsoir|salut|coucou)\b/g, /\b(?:e+u+h+|h+e+u+|h+u+m+|hm+|be+n|bah|beh|hein|du coup|en fait|enfin bref|tu vois|tu sais|voila|alors|donc|genre|(?<!\b(?:je|j|on) )tiens|allez|quoi(?=\s*$)|franchement|eh|vas y|normalement|surement)\b/g,
   /\b(?:est ce que )?(?:tu (?:peux|pourrais|veux bien|vas|voudrais)|peux tu|pourrais tu|veux tu)(?: me| m| nous)?\b/g, /\b(?:je (?:voudrais|veux|souhaite)|j (?:aimerais|ai besoin)|il (?:faut|faudrait)|faut|faudrait)(?: que tu| te demander de?)?(?: me| m)?(?= +(?:mett|met|ajout|rajout|not|rempli|suppr|enlev|chang|modif|renomm|voir|savoir|ouvr|regl|valid|gener|prepar|coch|gel|degel|corrig|retir|annul|inscri|enregistr|compl|dire?\b|que))/g];

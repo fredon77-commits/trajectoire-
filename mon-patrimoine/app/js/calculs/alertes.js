@@ -1,6 +1,6 @@
 // Les alertes de budget : un seuil par poste (80 % au départ), orange quand il est franchi, rouge quand le budget est dépassé. Montants en centimes.
 import { compteDepuis, depenseVue, prevuVu, cleMois, joursRestants } from "./budget.js";
-export const SEUIL = 80, SEUILS = [50, 100];
+export const SEUIL = 80;
 /** Le seuil d'un poste. 0 : la personne ne veut pas d'alerte avant le dépassement. */
 export const seuilDe = (d) => (d?.seuil === 0 ? 0 : Number.isInteger(d?.seuil) && d.seuil >= 10 && d.seuil <= 100 ? d.seuil : SEUIL);
 // Compté seulement depuis le 11 : au-dessus de cette part, mais pas du budget du mois, ce n'est pas encore un dépassement.

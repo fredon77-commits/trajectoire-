@@ -26,7 +26,7 @@ import { ecrit, autrement } from "../pepite/oral.js";
 import { portefeuilles, lignes as positions } from "./periodes.js";
 import { ouvertSur, relire, premier, h, ico, eur, agir, bouton, aller, rendre, ouvrir, fermer, dire, faire, calme, vibrer, pastille, pluie, feuille, confirmer, pluriel } from "../ui.js";
 import { pepite } from "../pepite.js";
-import { appareil } from "../grand.js";
+import "../grand.js";
 import { riche, source, numeros, besoinDeParler, support, signalement } from "./aide.js";
 import { estRefus, phraseSujet } from "../services/sujet.js";
 import { guide, placer } from "./guide.js";

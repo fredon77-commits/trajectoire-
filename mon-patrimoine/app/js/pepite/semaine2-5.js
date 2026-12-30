@@ -1,5 +1,5 @@
 // L'épargne conseillée et le gel, comptés et dits de la même façon par l'écran et par Pépite. Et de petites aides partagées : fusion d'effets, accords.
-import { bilanDe, moisNom, parcours } from "../etat.js";
+import { bilanDe, parcours } from "../etat.js";
 import { eur } from "../ui.js";
 import { geler, somme } from "../calculs/budget.js";
 

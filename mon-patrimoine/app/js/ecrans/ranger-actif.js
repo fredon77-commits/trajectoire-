@@ -8,7 +8,7 @@ import { nomPlateforme } from "../calculs/lecture/contrat.js";
 import { aRanger, arbre, classeDitePar, classeLibre, classesPour, creer, deplacer, deviner, endroits, nomEnveloppe, oublier, places, proposer, typesDe, typesPour } from "../calculs/ranger-actif.js";
 import { garder } from "../services/versions.js";
 import { glisser } from "../glisser.js";
-import { h, ico, eur, agir, aller, bouton, champ, confirmer, dire, faire, fermer, feuille, inter, nav, ouvrir, pastille, pluie, pluriel, rendre, secouer, segments, texte, vibrer, barre } from "../ui.js";
+import { h, ico, eur, agir, aller, bouton, champ, dire, faire, fermer, feuille, inter, nav, ouvrir, pastille, pluie, pluriel, rendre, secouer, segments, texte, vibrer, barre } from "../ui.js";
 import { G, lignes, prenom, vendue } from "./periodes.js";
 import { boutonIA } from "./avec-ia.js";
 import { ouvrirNeuf } from "./actif.js";
@@ -76,6 +76,7 @@ function creerPortefeuille(el) {
 
 // --- l'arbre de mon patrimoine ---------------------------------------------------------------------------------------------
 const positions = () => lignes("biens", "tous").filter((p) => !vendue(p));
+export const resteARanger = () => E.actifs.some((a) => !classeDe(a).dette && aRanger(a));
 /** L'entrée de l'arbre, sur la page Patrimoine et dans une famille. ids : seulement ces lignes. */
 export function carteRangement(ids = null) {
   const L = E.actifs.filter((a) => !classeDe(a).dette && (!ids || ids.has(a.id))), n = L.filter(aRanger).length; if (!L.length || (ids && !n)) return "";

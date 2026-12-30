@@ -12,7 +12,7 @@ import { positions, periode, portefeuilles } from "../calculs/performance.js";
 import { simuler } from "../calculs/effets.js";
 import { somme } from "../calculs/budget.js";
 import { instantane } from "../services/cours.js";
-import { nu, bien } from "./mots.js";
+import { nu } from "./mots.js";
 import { montants } from "./nombres.js";
 import { citer } from "./placements.js";
 import { trouverActifs } from "./actions.js";
@@ -30,7 +30,7 @@ const plat = (t) => String(t).replace(/[^\x00-\x7f]/g, (c) => { const x = c.norm
 const fautes = (s) => s.replace(/\ben? at+[ea]n?te?s?\b/g, "en attente").replace(/\bj(?=(?:re)?(?:vends?|vendais|vendrais|retires?|sors) )/g, "j ").replace(/\bmoit(?:ier|iee|iees|ies)\b/g, "moitie");
 const serre = (t) => fautes(plat(t).replace(/ +/g, " ").trim());
 
-const DEB = "(?:(?:et|bon|alors|dis|dis moi|donne moi|pepite|donc|ok|mais|en fait|au fait|du coup|stp|salut|bonjour|hello|euh|ben|bah|aujourd hui|en ce moment|actuellement) )*", CB = "(?:combien|combiens|combi1|conbien|konbien|kombien|combein|cbien|cmb|cb)", LE = "(?:(?:le|la|les|l|mon|ma|mes|notre|nos|du|de|d) )*";
+const DEB = "(?:(?:et|bon|alors|dis|dis moi|donne moi|pepite|donc|ok|mais|en fait|au fait|du coup|stp|salut|bonjour|hello|euh|ben|bah|aujourd hui|en ce moment|actuellement) )*", CB = "(?:combien|combiens|combi1|conbien|konbien|kombien|combein|cbien|cmb|cb)";
 const FIN = "(?: (?:stp|svp|merci|pepite|maintenant|aujourd hui|actuellement|du coup|en ce moment|a peu pres|environ|exactement|en gros|pour l instant|s il te plait|en tout|au total|total|en euros?|a ce jour|la|deja))*", QUI = "([a-z0-9][a-z0-9 ]{1,40}?)";
 
 // --- ce qu'elle a ---------------------------------------------------------------------------------------------------------

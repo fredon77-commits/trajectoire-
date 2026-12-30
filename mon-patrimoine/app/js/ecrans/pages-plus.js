@@ -2,7 +2,6 @@
 import { parcours } from "../etat.js";
 import { mesAbos } from "./mes-abos.js";
 import { mesRevenus } from "./rapporte.js";
-import { starflit } from "./starflit.js";
 import { mesRegles } from "./mes-regles.js";
 import { arbre } from "./arbre.js";
 import { rangement } from "./ranger-actif.js";
@@ -17,7 +16,6 @@ export const PAGES_PLUS = {
   "fiscalite-pf": { vue: fiscalitePf, niveau: 2, titre: () => "Ma fiscalité" },
   impots: { vue: impots, titre: () => (parcours() === "patrimoine" ? "Patrimoine" : "Plus") },
   lecture: { vue: lecture, titre: () => "Lecture" },
-  starflit: { vue: starflit, titre: () => "Pépite" },
   "mes-regles": { vue: mesRegles, titre: () => "Importer" },
   rapporte: { vue: mesRevenus, niveau: 2, titre: () => "Patrimoine" },
 };

@@ -43,7 +43,7 @@ async function* morceaux(fichier) { // { y, image }, l'un après l'autre : jamai
 
 const souffle = () => new Promise((ok) => setTimeout(ok, 0));
 export async function lire(fichiers, { suivre = () => {}, signal = null } = {}) {
-  const F = [...fichiers], R = F.map((f) => ({ nom: f.name || "", l: 0, h: 0, mots: [], ms: 0, erreur: null })), parts = F.map(() => 0); let suivant = 0, vu = 0; if (!F.length) return R; if (signal?.aborted) throw arret(); if (!possible()) return R.map((r) => ({ ...r, erreur: "Ce navigateur ne sait pas lire les images. Mets-le à jour, ou ouvre le site avec Chrome." }));
+  const F = [...fichiers], R = F.map((f) => ({ nom: f.name || "", l: 0, h: 0, mots: [], ms: 0, erreur: null })), parts = F.map(() => 0); let suivant = 0; if (!F.length) return R; if (signal?.aborted) throw arret(); if (!possible()) return R.map((r) => ({ ...r, erreur: "Ce navigateur ne sait pas lire les images. Mets-le à jour, ou ouvre le site avec Chrome." }));
   const dire = (i, part) => { parts[i] = Math.max(parts[i], part); suivre({ fait: parts.filter((p) => p >= 1).length, total: F.length, nom: R[i].nom, part: parts.reduce((a, b) => a + b, 0) / F.length }); };
   const stop = () => { for (const o of equipe) o.lacher(); }; signal?.addEventListener("abort", stop, { once: true });
   // Deux images à la fois quand l'appareil le permet. Si le deuxième ouvrier ne vient pas, le premier fait tout.
@@ -56,7 +56,7 @@ export async function lire(fichiers, { suivre = () => {}, signal = null } = {}) 
         for await (const { y, image, l, h } of morceaux(F[i])) { if (signal?.aborted) break; if (!o?.vivant) o = embaucher(); await o.pret; await souffle(); const X = await lireImage(image, o.lire, { suivre: (p) => dire(i, Math.min(0.99, (y + p * image.height) / h)) }); r.l = l; r.h = h; r.mots.push(...X.mots.map((m) => ({ ...m, y: m.y + y, y1: m.y1 + y }))); }
         if (!r.mots.length) r.erreur = "Je ne vois pas de texte sur cette image.";
       } catch (e) { if (signal?.aborted) break; r.mots = []; r.erreur = e?.clair ? e.message : PANNE; }
-      r.ms = Date.now() - t0; vu++; dire(i, 1);
+      r.ms = Date.now() - t0; dire(i, 1);
     }
   };
   try { if (!equipe.length) embaucher(); await Promise.all([travailler(false), ...(seul ? [] : [travailler(true)])]); } finally { signal?.removeEventListener("abort", stop); finir(); }

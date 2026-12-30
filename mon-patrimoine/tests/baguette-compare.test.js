@@ -41,7 +41,7 @@ test("l’écran : un résumé d’abord, « juste, mais incomplet », et rien n
 });
 test("l’écran : ce que le fichier ne contient plus reste chez toi tant que tu ne l’allumes pas", () => {
   ouvrir(); const avant = JSON.stringify(M().charges); let t = coller(bloc("CHARGE | nom=Assurance du vélo | montant=12 | jour=5", "ABSENT | type=CHARGE | nom=Internet")), dit = nu(t);
-  assert.match(dit, /J’ai comparé avec ce que tu avais noté : 1 à ajouter, et une ligne que ton fichier ne contient plus\./); assert.match(dit, /Plus dans ton fichier/); assert.match(dit, /Une ligne éteinte reste chez toi/); assert.match(t, /role="switch" aria-checked="false"[^>]*data-a="bag-retirer"/); assert.match(dit, /Retirer « Internet » Charge fixe, 25 €, dès décembre/); assert.match(dit, /1 plus dans ton fichier/);
+  assert.match(dit, /J’ai comparé avec ce que tu avais noté : 1 à ajouter, et une ligne que ton fichier ne contient plus\./); assert.match(dit, /Plus dans ton fichier/); assert.match(dit, /Ce que tu n’actives pas reste chez toi/); assert.match(t, /role="switch" aria-checked="false"[^>]*data-a="bag-retirer"/); assert.match(dit, /Retirer « Internet » Charge fixe, 25 €, dès décembre/); assert.match(dit, /1 plus dans ton fichier/);
   assert.match(dit, /Remplir 1 ligne(?!, en retirer)/); U.faire("bag-remplir", {}, null); assert.ok(M().charges.some((c) => c.nom === "Internet"), "éteinte : elle reste"); assert.ok(M().charges.some((c) => c.nom === "Assurance du vélo")); assert.notEqual(JSON.stringify(M().charges), avant);
 });
 test("reconstruire : la ligne allumée quitte ce mois et les suivants, la fin de mois le montre, et tout se défait", () => {

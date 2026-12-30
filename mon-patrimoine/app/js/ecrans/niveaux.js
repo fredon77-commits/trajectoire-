@@ -19,7 +19,7 @@ export function bandeNiveau() {
   const N = niveau(moi()), r = role();
   return `<div class="ap-haut nv-haut"><span class="nv-ecusson" style="--part:${N.part}%"><i>${ico(N.grade.icone, 34)}</i></span><div><small>Niveau ${N.n} sur ${N.sur}${r ? ` · ${r.nom}` : ""}</small><h1>${N.grade.nom}</h1><p>${N.grade.dit}</p></div></div>
   <div class="nv-jauge" role="img" aria-label="${N.suivant ? `${milles(N.milles)}, il en manque ${N.reste} pour devenir ${N.suivant.nom}` : `${milles(N.milles)}, le plus haut niveau`}"><b style="width:${N.part}%"></b></div>
-  <div class="nv-sous"><small>${N.suivant ? `<b>${milles(N.milles)}</b>, encore ${N.reste} avant « ${N.suivant.nom} »` : `<b>${milles(N.milles)}</b>, tu es au plus haut`}</small><button class="lien" data-a="niveau-comment">Comment ça marche</button></div>`;
+  <div class="nv-sous"><small>${N.suivant ? `<b>${milles(N.milles)}</b> (tes points), encore ${N.reste} avant « ${N.suivant.nom} »` : `<b>${milles(N.milles)}</b>, tu es au plus haut`}</small><button class="lien" data-a="niveau-comment">Comment ça marche</button></div>`;
 }
 
 // --- les quêtes ---

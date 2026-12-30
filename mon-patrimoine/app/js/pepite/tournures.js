@@ -6,7 +6,7 @@ import { moisNom, moisReel, compteNom, parcours } from "../etat.js";
 import { eur as ecrire } from "../ui.js";
 import { nu, propre, reconnaitre } from "./mots.js";
 import { montants } from "./nombres.js";
-import { trouverLignes, trouverComptes, dernieres } from "./actions.js";
+import { trouverLignes, trouverComptes } from "./actions.js";
 import { comprendre, rectifie } from "./comprendre.js";
 import { DEMANDE, FIN } from "./puisje.js";
 import { PROCHE } from "./ensuite.js";

@@ -1,6 +1,6 @@
-import { E, M, maj, photo, parcours, enregistrer } from "../etat.js";
-import { marquer, estPassee } from "../calculs/budget.js";
-import { h, ico, agir, faire, bouton, vibrer, dire, pluie, rendre, ouvrir, fermer, feuille, eur } from "../ui.js";
+import { E, maj, photo, parcours, enregistrer } from "../etat.js";
+import "../calculs/budget.js";
+import { h, ico, agir, faire, bouton, vibrer, dire, pluie, rendre } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { idees, choisir, vue, plusTard, plusJamais, NIVEAUX } from "../pepite/idees.js";
 import * as Rappels from "../services/rappels.js";

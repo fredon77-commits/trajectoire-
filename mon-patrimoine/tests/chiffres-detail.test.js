@@ -47,7 +47,7 @@ test("le rendement par an : juste quand toutes les dates sont là, muet sinon", 
   chez(LOT()); assert.equal(C.parAn(P.lignes("tout", "tous"), JOUR), null, "une seule ligne sans prix d’achat, et le total ne se dit pas");
 });
 test("tous mes placements en chiffres : depuis la page, et avec la loupe", async () => {
-  chez([...LOT(), { id: "l", classe: "livret-a", nom: "Livret A", valeur: eu(2500), maj: JOUR }]); assert.match(nu(Page.patrimoine()), /En chiffres : 3 lignes en gain, 2 en perte/); assert.doesNotMatch(Page.patrimoine(), /pat-baisse|En baisse depuis/);
+  chez([...LOT(), { id: "l", classe: "livret-a", nom: "Livret A", valeur: eu(2500), maj: JOUR }]); const p = Page.patrimoine(); assert.match(nu(p), /Mes placements depuis l’achat ?3 en gain, 2 en perte/); assert.match(p, /data-k="gain-places" data-a="pat-chiffres"/); assert.doesNotMatch(p, /en-chiffres/, "une seule porte vers le détail"); assert.doesNotMatch(Page.patrimoine(), /pat-baisse|En baisse depuis/);
   faire("pat-chiffres", {}); const t = nu(sheet()); assert.match(t, /^Mes placements 6 lignes 7 500 € \+900 €/); assert.match(t, /Part du patrimoine 75 %/); assert.match(t, /Tous les chiffres Gain par période/); assert.match(sheet(), /data-suite/); fin();
   const { LOUPE, ECRANS } = await import("../app/js/contenu/loupe.js").then((m) => ({ ECRANS: Object.values(m).find((x) => Array.isArray(x) && x.some((y) => y?.n === "Mes placements en chiffres")) })); assert.ok(ECRANS || LOUPE, "la loupe le connaît");
   chez([{ id: "l", classe: "livret-a", nom: "Livret A", valeur: eu(2500), maj: JOUR }]); assert.doesNotMatch(Page.patrimoine(), /en-chiffres/, "pas de placement : pas de bouton"); faire("pat-chiffres", {}); assert.match(nu(sheet()), /Il n’y a plus rien à compter ici/); fin();

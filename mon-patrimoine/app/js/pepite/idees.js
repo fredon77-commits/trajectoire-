@@ -3,7 +3,7 @@
 //   E.parcours est le parcours réellement ouvert. action : [nom, paramètres], ou null quand il n'y a rien à faire.
 //   silence : jours de calme après « Plus tard ». pages : où la carte peut paraître. dit : l'écran du mois le dit déjà.
 // Un titre ne contient jamais de montant : il sert aussi de notification, lisible par tout le monde sur l'écran verrouillé.
-import { compteDepuis, bilan, aVirer, somme, depense, estPassee, comptesDe, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour, sansApres } from "../calculs/budget.js";
+import { compteDepuis, bilan, aVirer, somme, depense, estPassee, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour, sansApres } from "../calculs/budget.js";
 import { prudent } from "../calculs/epargne.js"; import { dcaGele } from "../calculs/dca.js"; import { regleVirements } from "../calculs/repartir-comptes.js";
 import { existant } from "../calculs/patrimoine.js";
 

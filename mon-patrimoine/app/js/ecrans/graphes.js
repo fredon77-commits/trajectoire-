@@ -2,7 +2,7 @@ import { h, eur, euros, pct, ico, premier } from "../ui.js";
 import { E } from "../etat.js";
 import { partsTexte } from "../calculs/patrimoine.js";
 import { eclaircir } from "../calculs/fiche.js";
-import { cadre, grand } from "../grand.js";
+import { cadre } from "../grand.js";
 
 // Barre empilée avec sa légende chiffrée : l'identité ne repose jamais sur la couleur seule.
 export function empile(parts, { total, part = false, action } = {}) {

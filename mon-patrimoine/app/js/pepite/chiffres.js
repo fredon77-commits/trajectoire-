@@ -7,7 +7,7 @@
 //   null                                  la réponse n'est pas dans l'appli, ou la phrase n'est pas assez claire
 // Règle : aucun montant qui ne vienne pas de ses données ou de sa phrase. Ce qui manque est dit.
 import { auj, bilanDe, parcours, moisReel as calendrier, moisNom, deMois, moisFini } from "../etat.js";
-import { decaler, depense, estPassee, somme, joursRestants } from "../calculs/budget.js";
+import { decaler, depense, estPassee, somme } from "../calculs/budget.js";
 import { classeDe, mesurer } from "../calculs/patrimoine.js";
 import { possede } from "../calculs/possede.js";
 import { positions, periode } from "../calculs/performance.js";

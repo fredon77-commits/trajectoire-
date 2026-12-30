@@ -134,7 +134,7 @@ const VUES = {
       ${carteBrutNet(T, { titre: `Si tu sortais tout dans ${pluriel(v.annees, "an")}`, brut: r.final, impot: taxe, mois: v.annees * 12 })}
       ${courbe([{ nom: "Capital", serie: 1, aire: true, valeurs: r.points.map((p) => ({ x: p.an, y: p.valeur })) }, { nom: "Versé", serie: 2, valeurs: r.points.map((p) => ({ x: p.an, y: p.verse })) }], { demi: true, x: ansOu })}
       ${faits([["Total versé", euros(r.verse)], ["Gain estimé", euros(r.gain, { signe: true }), r.gain < -0.5 ? "moins" : ""], ["Frais", euros(r.frais)]])}
-      ${bouton("Continuer avec un revenu", "sim-vers-revenu", { cl: "creux" })}${suite(o)}`);
+      ${suite(o)}`);
   },
   revenu() {
     const o = "revenu", v = valeurs(o), rien = !v.capital && !v.versement, x = { ...v, versement: v.versement ?? 0, suite: v.suite ?? 0 }, mode = { quand: S.quand, combien: S.combien };
@@ -217,7 +217,6 @@ agir({
   "sim-venu-ok": (d, el) => { const o = nav.p.o || OUTILS[0].id; delete S.venu[o]; vibrer(8); rendre(); void el; }, "sim-venu-non": () => { const o = nav.p.o || OUTILS[0].id, a = S.venu.avant?.[o]; delete S.venu[o]; if (a) { S.tape[o] = a.tape; S.quand = a.quand; S.combien = a.combien; } vibrer(8); rendre(); },
   "sim-voir": () => document.getElementById("sim-res")?.scrollIntoView({ behavior: "smooth", block: "start" }),
   // Le capital de la projection devient le départ du revenu, avec les mêmes chiffres.
-  "sim-vers-revenu": () => { const { capital, versement, taux, frais, annees } = valeurs("projection"); S.tape.revenu = { ...S.tape.revenu, capital, taux, frais, debut: annees, ...(versement === null ? {} : { versement, suite: versement }) }; S.quand = "date"; nav.p = { o: "revenu" }; rendre(); document.scrollingElement?.scrollTo({ top: 0 }); },
   "sim-suite": (d) => enchainer(...commencer(d.v)),
   "sim-parts": () => { S.parts = true; vibrer(8); rendre(); },
   "sim-ligne": (d) => { S.ligne = d.v; delete S.tape.bouclier; S.limite = null; vibrer(6); rendre(); },

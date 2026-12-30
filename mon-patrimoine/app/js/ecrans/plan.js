@@ -11,8 +11,6 @@ import { tuto, RISQUE } from "./dca-tuto.js";
 import { cleLieu, fermer as clore, lieuDe, lieux, ligneMienne, ouvrir as rouvrir, ranger } from "../calculs/lieux-dca.js";
 import { onglets } from "./frais.js"; import { carteIA } from "./avec-ia.js"; import { ressemble } from "../calculs/rapprocher.js";
 
-const SERIE = { livret: 1, euros: 2, monde: 3, or: 4, scpi: 6, oblig: 7, crypto: 8, emergents: 5, dette: 0 };
-export { SERIE };
 
 // --- le plan du mois : la personne choisit où va son argent, et combien ---------------------------------------
 // Les dépenses d'un mois complet : le dernier mois généré, jamais un mois à moitié rempli.
@@ -302,7 +300,6 @@ agir({
   "plan-libre-montant": (d, el) => { const v = lu(el); if (!Number.isNaN(v)) { S.libre = v; rendre(); } },
   "dca-comme": (d) => { S.libre = +d.v; vibrer(6); rendre(); },
   "plan-libre": (d, el) => { const m = M(), p = depuis(m), v = +d?.v || voulu(m, B(), p); if (!v) return secouer(el); maj(() => { m.plan = { ...(p ? repartir(p, v, contexte()) : planNeuf(v)), montant: v, ecrit: true, valide: false, pas: 2 }; seule(m.plan); }); S.libre = null; vibrer(8); haut(); },
-  "dca-changer": () => { maj(() => { E.mois[E.courant] = degelerDca(M()); }); S.libre = null; vibrer(6); haut(); },
   // Le montant redevient libre. La répartition et ce qui est coché restent écrits : on les retrouve en validant.
   "dca-degeler": () => { const r = photo(); maj(() => { E.mois[E.courant] = degelerDca(M()); }); S.libre = null; vibrer(8); haut(); dire("Montant dégelé, ta répartition est gardée", { annuler: r }); },
   // Le maximum que le mois laisse, d'un geste. Un montant fixé à la main ne bouge pas : ce qui manque se place ensuite.

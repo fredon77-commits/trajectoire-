@@ -1,7 +1,7 @@
 // Deuxième semaine d'essais, lot 6 : les charges, les revenus, les dépenses du mois et les questions « si… ».
 // semaine6(phrase, E, { lecture, element, vu }) -> comme quotidien() : { reponse | question | actions | redit, apres }, ou null. lecture : les mots de la dernière réponse chiffrée. vu : la dernière question répondue.
 // retouche(plan, phrase, E) -> ce qui remplace le plan juste avant de le montrer, ou null. Une date précise n'arrive qu'une fois.
-import { bilanDe, moisReel, moisNom, auj, compteNom, parcours } from "../etat.js";
+import { bilanDe, moisReel, moisNom, auj, parcours } from "../etat.js";
 import { eur as ecrire } from "../ui.js";
 import { decaler, estPassee, depense, leJour, marquer, prevuVu, somme } from "../calculs/budget.js";
 import { nu, propre, reconnaitre } from "./mots.js";
@@ -57,7 +57,7 @@ function siArret(s, phrase, E) {
   const entier = ligne(nom, E, ["charges", "depenses"]), dits = entier ? [nom] : nom.split(/ (?:et|ou) /), L = entier ? [entier] : dits.map((n) => ligne(n, E, ["charges", "depenses"]));
   if (L.some((t) => !t)) { const k = dits.length === 1 && reconnaitre(nom, "charges"); return k?.exact && !ligne(nom, E, ["revenus"]) ? dit(`« ${k.nom} » n’est pas dans tes charges du mois, alors je ne connais pas son prix. Ajoute-la si tu la paies, et je te ferai le calcul.`) : null; }
   const S = L.filter((t) => vaut(t) > 0); if (!S.length) return dit(`${enListe(L.map((t) => sien(t.x)))} : je n’ai pas de montant, alors je ne peux pas faire le calcul.`);
-  const chaque = S.filter((t) => !t.x.unefois), v = somme(chaque, vaut), une = S.filter((t) => t.x.unefois), noms = enListe(S.map((t) => sien(t.x))), T = [v ? `Sans ${enListe(chaque.map((t) => sien(t.x)))}, c’est ${eur(v)} de plus par mois, soit ${eur(12 * v)} sur un an.` : "", une.length ? `${enListe(une.map((t) => sien(t.x)))}, ${eur(somme(une, vaut))}, n’est prévu que ce mois-ci.` : ""];
+  const chaque = S.filter((t) => !t.x.unefois), v = somme(chaque, vaut), une = S.filter((t) => t.x.unefois), T = [v ? `Sans ${enListe(chaque.map((t) => sien(t.x)))}, c’est ${eur(v)} de plus par mois, soit ${eur(12 * v)} sur un an.` : "", une.length ? `${enListe(une.map((t) => sien(t.x)))}, ${eur(somme(une, vaut))}, n’est prévu que ce mois-ci.` : ""];
   if (m.genere && m.cle >= moisReel()) { const la = S.filter((t) => t.l === "depenses" || !estPassee(t.x)), gain = somme(la, (t) => (t.l === "depenses" ? Math.max(0, vaut(t) - depense(t.x)) : vaut(t))), f = bilanDe(m).finApres; T.push(gain ? `${cap(finMois(m))}, ${finira(f + gain, true)}, au lieu de ${f < 0 ? "− " : ""}${eur(Math.abs(f))}.` : `Ce mois-ci, c’est déjà payé : ça compte à partir de ${moisNom(decaler(m.cle, 1))}.`); }
   return dit([...T, `Je n’ai rien changé. Quand ce sera fait, dis-moi « supprime ${S.length === 1 ? S[0].x.nom : enListe(S.map((t) => t.x.nom))} ».`].filter(Boolean).join(" "));
 }
