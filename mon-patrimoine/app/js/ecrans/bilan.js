@@ -38,7 +38,7 @@ function teteMois(m) {
   const b = bilanDe(m), e = etatMois(m, b), P = partsDuMois(m, b), nom = moisNom(m.cle), v = e.fin, jamais = e.fini && !e.sur ? somme(m.revenus.filter((r) => !estPassee(r)), (r) => r.montant) : 0;
   const attend = e.fini && m.cle < moisReel() && !E.mois[moisReel()], ton = attend ? "neutre" : e.ciel === "orage" ? "rouge" : e.ciel === "nuage" ? "orange" : "vert", dit = e.fini ? (attend ? `${maj1(moisNom(moisReel()))} attend ton solde` : jamais ? `${eur(jamais)} pas encore confirmés : c’est arrivé ?` : e.sur ? "Ce mois est terminé" : "Ce mois est terminé, c’est une estimation") : v < 0 ? "Dans le rouge à la fin du mois" : ton === "vert" ? "Dans le vert" : e.mots;
   return `<div class="bl-tete"><small>Fin ${nom}, il t${finDite(v, e.fini, e.sur)}</small><b class="tres-gros" data-k="grand" data-n="${Math.abs(v)}"></b>${mot(ton, dit)}</div>
-  ${e.fini ? "" : grille([["bl-comptes", "Sur mes comptes", P.comptes, versMois], ["bl-rentre", "Encore à recevoir", P.rentre, versEtape("revenus"), "+"], ["bl-charges", "Charges à payer", 0 - P.charges, versEtape("charges")], ["bl-dep", b.depense ? "Dépenses à venir" : "Dépenses prévues", 0 - P.depenses, versEtape("depenses")], ...(P.cote ? [["bl-cote", "Montant gelé", -P.cote, versMois]] : [])])}`;
+  ${e.fini ? "" : grille([["bl-comptes", "Sur mes comptes", P.comptes, versMois], ...(P.rentre ? [["bl-rentre", "Encore à recevoir", P.rentre, versEtape("revenus"), "+"]] : []), ["bl-charges", "Charges à payer", 0 - P.charges, versEtape("charges")], ["bl-dep", b.depense ? "Dépenses à venir" : "Dépenses prévues", 0 - P.depenses, versEtape("depenses")], ...(P.cote ? [["bl-cote", "Montant gelé", -P.cote, versMois]] : [])])}`;
 }
 // Pas encore généré : on dit où en est la préparation, et le bouton y ramène.
 function teteAFaire(m) {
@@ -77,7 +77,7 @@ const A_FAIRE = new Set(["compte-double", "dettes-cheres"]);
 const joursDepuis = (d) => Math.round((Date.parse(auj()) - Date.parse(d)) / 864e5);
 export function aFaire(jour = new Date()) {
   const m = leMois(); if (!m || !E.parcours) return [];
-  const ok = pret(m) && m.cle === moisReel(), L = ouvertes(idees({ ...E, parcours: parcours(), courant: m.cle }, jour, { depots: depots() }), E.vus.pepite), n = jour.getDate();
+  const ok = pret(m) && m.cle === moisReel(), L = ouvertes(idees({ ...E, parcours: parcours(), courant: m.cle }, jour, { depots: depots().permis ? depots() : null }), E.vus.pepite), n = jour.getDate();
   const vieux = ok ? m.comptes.filter((c) => c.soldeLe && c.soldeLe < auj()).map((c) => ({ c, j: joursDepuis(c.soldeLe) })).filter((x) => x.j >= 7).sort((a, b) => b.j - a.j) : [];
   const vrai = (c) => jourReel(m.cle, c.jour), part = ok ? m.charges.filter((c) => !estPassee(c) && c.montant > 0 && c.jour && vrai(c) >= n && vrai(c) <= n + 3).sort((a, b) => vrai(a) - vrai(b) || b.montant - a.montant)[0] : null, compte = part && (m.comptes.find((c) => c.id === part.compte) || m.comptes[0]);
   const limite = ok ? m.depenses.map((d) => ({ d, ...etatPoste(d) })).filter((x) => x.niveau === "seuil" && depense(x.d) > 0).sort((a, b) => a.reste - b.reste)[0] : null;

@@ -1,15 +1,16 @@
 // La page « Apprendre » : une minute par jour avec Pépite, six paliers, un petit geste pour la semaine. Rien n'est fermé, rien n'est compté contre la personne.
-import { E, M, B, maj, photo, auj, moisNom, moisReel, soldesDuJourDe, parcours, enDemo } from "../etat.js";
+import { E, M, B, maj, photo, auj, moisNom, moisReel, jusquauDe, soldesDuJourDe, parcours, enDemo } from "../etat.js";
 import { PALIERS, LECONS } from "../contenu/lecons.js";
 import { LECON, avancer, suivante, duJour, lireLecon, prendre, accomplir, laisser, feter } from "../calculs/chemin.js";
 import { repondre } from "../calculs/niveaux.js";
-import { cleMois, parJour, prevuVu, somme } from "../calculs/budget.js";
+import { cleMois, estPassee, leJour, parJour, prevuVu, somme } from "../calculs/budget.js";
+import { dormeurs, parMois } from "../calculs/rythme.js";
 import { reperer } from "../calculs/abonnements.js";
 import { h, ico, eur, agir, bouton, pastille, barre, feuille, ouvrir, fermer, rendre, dire, vibrer, pluie, pluriel, faire, aller, nav, calme } from "../ui.js";
 import { pepite, parle } from "../pepite.js";
 import { cols } from "../grand.js";
 import { moi } from "./plus.js";
-import { carteNiveau, motDeCle } from "./niveaux.js"; import { porteRecompenses } from "./recompenses.js"; import { carteLivre } from "./lecture.js"; import { carteDevine } from "./mes-chiffres.js";
+import { carteBadge, carteNiveau, motDeCle } from "./niveaux.js"; import { porteRecompenses } from "./recompenses.js"; import { carteLivre } from "./lecture.js"; import { carteDevine } from "./mes-chiffres.js";
 
 const V = { id: null, dit: null, cle: "", ouvert: undefined };
 
@@ -19,11 +20,19 @@ const CHEZ = {
   solde: (m, b) => (m.comptes.every((c) => Number.isFinite(c.solde)) ? `${m.cle === moisReel() && m.genere ? `Aujourd’hui, tu as à peu près ${eur(somme(Object.values(soldesDuJourDe(m)), (x) => x))}` : `Tu as noté ${eur(b.soldes)}`} sur ${m.comptes.length > 1 ? "tes comptes" : "ton compte"}. Une fois tout passé, ${b.finApres < 0 ? `il risque de te manquer ${eur(-b.finApres)}` : `il devrait te rester ${eur(b.finApres)}`}.` : ""),
   charges: (m, b) => (b.charges ? `Tes charges fixes : ${eur(b.charges)} par mois, en ${pluriel(m.charges.filter((c) => c.montant).length, "ligne")}.` : ""),
   noter: (m) => { const n = new Set(m.depenses.flatMap((d) => (d.ops || []).map((o) => o.date))).size; return n ? `Ce mois-ci, tu as noté des dépenses sur ${pluriel(n, "jour")}.` : ""; },
-  "par-jour": (m, b) => { const x = parJour(b, m.cle); return x >= 100 ? `En ce moment, ça te fait ${eur(Math.floor(x / 100) * 100, { rond: true })} par jour.` : ""; },
+  "par-jour": (m, b) => { // le même chiffre que sur Mon mois : juste avant la paye, c'est jusqu'à la paye qu'il faut tenir
+    const T = jusquauDe(m), serre = T?.serre && T.revenu, x = serre ? T.parJour : parJour(b, m.cle); if (serre && T.reste < 0) return `En ce moment, il te manquerait ${eur(-T.reste)} avant « ${h(T.revenu.nom)} », ${leJour(T.au)}. On regarde ensemble, page Mois.`;
+    return x >= 100 ? `En ce moment, ça te fait ${eur(Math.floor(x / 100) * 100, { rond: true })} par jour${serre ? `, jusqu’${T.au === 1 ? "au 1er" : `au ${T.au}`}` : ""}.` : ""; },
   dates: (m) => { const paye = m.revenus.filter((r) => r.jour > 1 && r.montant && !r.unefois).sort((a, c) => c.montant - a.montant)[0], L = paye ? m.charges.filter((c) => c.jour && c.jour < paye.jour && c.montant) : []; return L.length ? `${pluriel(L.length, "charge")} ${L.length > 1 ? "partent" : "part"} avant le ${paye.jour}, le jour de « ${h(paye.nom)} » : ${eur(somme(L, (c) => c.montant))}.` : ""; },
   abonnements: () => { const r = reperer(E); return r.surs.length ? `J’en vois ${r.surs.length} chez toi : ${eur(r.parMois)} par mois, soit ${eur(r.parAn)} par an.` : ""; },
   courses: (m) => { const d = m.depenses.find((x) => /course|supermarch|aliment/i.test(x.nom) && x.budget); return d ? `Tu as prévu ${eur(prevuVu(d))} ce mois-ci pour « ${h(d.nom)} ».` : ""; },
   premier: (m, b) => (parcours() !== "budget" && b.resteAPlacer >= 100 && b.finApres >= 0 ? `D’après ton mois, tu pourrais mettre jusqu’à ${eur(b.resteAPlacer)} de côté, matelas gardé.` : ""),
+  annuelles: (m) => { const L = [...m.charges.filter((c) => c.tous > 1 && c.montant), ...dormeurs(m, "charges")], an = somme(L, parMois) * 12; return an >= 1000 ? `J’en vois ${L.length} chez toi, pas payée${L.length > 1 ? "s" : ""} tous les mois : ${eur(an, { rond: true })} par an, soit ${eur(an / 12, { rond: true })} à prévoir chaque mois.` : ""; },
+  avant: (m) => { const n = +auj().slice(8), c = m.charges.filter((x) => x.montant > 0 && x.jour >= n && !estPassee(x)).sort((a, z) => a.jour - z.jour)[0]; return c ? `La prochaine à partir chez toi : « ${h(c.nom)} », ${eur(c.montant)}, ${leJour(c.jour)}.` : ""; },
+  frugal: (m) => { const d = m.depenses.find((x) => /loisir|plaisir|sortie|restau|culture|voyage|vacance/i.test(x.nom) && prevuVu(x)); return d ? `Tu as prévu ${eur(prevuVu(d))} pour « ${h(d.nom)} ». C’est du plaisir, et il a sa place.` : ""; },
+  usage: (m) => { const o = m.depenses.flatMap((d) => (d.ops || []).filter((x) => x.montant >= 3000).map((x) => ({ v: x.montant, nom: x.note || d.nom }))).sort((a, z) => z.v - a.v)[0]; return o ? `Ton plus gros achat noté ce mois-ci : « ${h(o.nom)} », ${eur(o.v)}. Utilisé 10 fois, ça fait ${eur(Math.round(o.v / 10))} la fois. 50 fois, ${eur(Math.round(o.v / 50))}.` : ""; },
+  coussin: (m, b) => (parcours() !== "budget" && b.charges >= 1000 ? `Un mois de tes charges fixes, c’est ${eur(b.charges, { rond: true })}. Un premier but, plus proche.` : ""),
+  "plusieurs-fois": (m, b) => (b.finApres >= 5000 ? `Fin ${moisNom(m.cle)}, il devrait te rester ${eur(b.finApres)}. Avec 50 € de plus à payer chaque mois, ce serait ${eur(b.finApres - 5000)}.` : ""),
   regulier: (m, b) => (b.dejaPlace ? `Ce mois-ci, tu as déjà mis ${eur(b.dejaPlace)} de côté.` : ""),
 };
 export const chezToi = (id) => { const m = M(); if (!CHEZ[id] || !m?.genere || m.cle !== cleMois()) return ""; return CHEZ[id](m, B()) || ""; };
@@ -47,7 +56,7 @@ function ligneDuPas(p, bout = true) {
 // --- la carte de la page du mois : un palier franchi se fête, une fois. Les leçons et le geste de la semaine sont dans « Apprendre », pas en double ici. ---
 const mince = (humeur, titre, sous, a, d, k) => `<button class="carte ap-carte" data-k="${k}" data-a="${a}"${Object.entries(d).map(([x, v]) => ` data-${x}="${h(v)}"`).join("")}>${pepite({ t: 50, humeur })}<span><small>${sous}</small><b>${titre}</b></span>${ico("chevron-right", 20)}</button>`;
 export function carteApprendre() {
-  const x = enDemo() ? null : duJour(moi(), auj()); if (x?.quoi !== "palier") return carteNiveau();
+  const x = enDemo() ? null : duJour(moi(), auj()); if (x?.quoi !== "palier") return carteNiveau() || carteBadge();
   return mince("fete", `${x.palier.nom} : palier franchi !`, `Palier ${x.palier.rang} sur ${PALIERS.length}`, "palier-fete", { v: x.palier.id }, "ap-palier");
 }
 /** Une leçon d’une minute attend-elle aujourd’hui ? L’onglet « Apprendre » porte alors un point. */
@@ -66,11 +75,11 @@ export function apprendre() {
   return `<section class="page-apprendre"><div class="bande"><div class="ap-haut">${pepite({ t: 84, humeur: tout ? "fete" : "content" })}<div><small>${tout ? "Les six paliers" : `Palier ${p.rang} sur ${PALIERS.length}`}</small><h1>${tout ? "Tu les as tous franchis" : p.nom}</h1><p>${tout ? "Reviens relire ce que tu veux, quand tu veux." : p.but}</p></div></div>
   <div class="ap-trajet" role="img" aria-label="${pluriel(A.finis, "palier franchi", "paliers franchis")} sur ${PALIERS.length}">${A.paliers.map((x) => `<i class="${x.fini ? "ok" : x.id === p.id ? "ici" : ""}"><b style="width:${Math.round(((x.n + (x.pas.fait ? 1 : 0)) / (x.lecons.length + 1)) * 100)}%"></b></i>`).join("")}</div>
   <small>${dit}</small></div>
-  ${cols(`${carteNiveau()}${l ? `<section class="carte ap-jour" data-k="ap-jour" aria-label="La minute du jour"><small>${lu ? "C’est tout pour aujourd’hui" : A.total ? "Ta minute du jour" : "Ta première minute"}</small><h2>${lu ? `Demain : ${l.titre}` : l.titre}</h2>${bouton(lu ? "La lire maintenant" : "C’est parti", "lecon", { d: { v: l.id }, cl: lu ? "creux" : "plein", icone: "book-open" })}</section>` : `<section class="carte ap-jour" data-k="ap-jour"><small>Bravo</small><h2>Tu as lu les ${LECONS.length} leçons</h2><p class="doux">Elles restent toutes ici. Et je suis là si tu as une question.</p></section>`}
+  ${cols(`${carteNiveau()}${l ? `<section class="carte ap-jour" data-k="ap-jour" aria-label="La minute du jour"><small>${lu ? "Ta minute est faite. La suite demain, ou tout de suite" : A.total ? "Ta minute du jour" : "Ta première minute"}</small><h2>${l.titre}</h2>${bouton(lu ? "Lire la suite" : "C’est parti", "lecon", { d: { v: l.id }, cl: lu ? "creux" : "plein", icone: "book-open" })}</section>` : `<section class="carte ap-jour" data-k="ap-jour"><small>Bravo</small><h2>Tu as lu les ${LECONS.length} leçons</h2><p class="doux">Elles restent toutes ici. Et je suis là si tu as une question.</p></section>`}
   ${g ? `<section class="carte ap-geste" data-k="ap-geste"><small>Ton geste de la semaine</small><b>${g.geste}</b><div class="duo">${bouton("C’est fait", "geste-fait", { icone: "check" })}${g.ou ? bouton(g.ou[0], g.ou[1], { d: g.ou[2], cl: "creux" }) : bouton("Pas cette fois", "geste-non", { cl: "creux" })}</div>${g.ou ? `<button class="lien" data-a="geste-non">Pas cette fois</button>` : ""}</section>` : ""}
-  ${carteDevine()}${porteRecompenses()}${pas ? `<div class="titre-bloc"><h2>Le geste de « ${pas.nom} »</h2></div><div class="carte ap-pas-seul">${ligneDuPas(pas)}</div>` : ""}
+  ${carteDevine()}${porteRecompenses()}${pas && !g ? `<div class="titre-bloc"><h2>Le geste de « ${pas.nom} »</h2></div><div class="carte ap-pas-seul">${ligneDuPas(pas)}</div>` : ""}
   ${carteLivre()}`,
-  `<div class="titre-bloc"><h2>Les six paliers</h2><span>Tout est ouvert</span></div><div class="ap-paliers">${A.paliers.map((x) => palier(x, p, lues, pas)).join("")}</div>
+  `<div class="titre-bloc"><h2>Les six paliers</h2><span>Tout est ouvert</span></div><div class="ap-paliers">${A.paliers.map((x) => palier(x, p, lues, g ? null : pas)).join("")}</div>
   <p class="mention">${ico("info", 16)}<span>Ces leçons expliquent. Elles ne te disent jamais où placer ton argent.</span></p>`)}</section>`;
 }
 

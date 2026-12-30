@@ -25,7 +25,7 @@ test("ce qui n'est pas noté se dit, sans montant", async () => {
 });
 test("le mois dernier, la plus grosse dépense, où part l'argent, le meilleur placement", async () => {
   const total = await dit("j'ai dépensé combien le mois dernier"); assert.match(total, /1 105 € sortis\. 400 € de dépenses notées et 705 € de charges\./);
-  assert.match(await dit("mon plus gros achat du mois"), /Essence, 55 €/); assert.match(await dit("où part mon argent ?"), /1\. Loyer : 600 €, soit 72 %/); assert.match(await dit("quel est mon meilleur placement ?"), /ETF Monde, \+25 % \(\+1 000 €\)/);
+  assert.match(await dit("mon plus gros achat du mois"), /Essence, 55 €/); assert.match(await dit("où part mon argent ?"), /ce qui est prévu :\n1\. Loyer : 600 €, soit 44 %\n2\. Courses/); assert.match(await dit("quel est mon meilleur placement ?"), /ETF Monde, \+25 % \(\+1 000 €\)/);
 });
 test("une question générale ou un placement ne deviennent pas une dépense", async () => {
   vecu(); for (const q of ["combien pour un mariage", "combien pour vivre seul à Paris", "combien en bourse", "combien de temps pour un virement", "combien j'ai mis dans mon PEA", "combien en ETF", "combien en France gagnent plus de 5000 euros", "combien en impôts si je gagne 30000", "combien en Bitcoin"]) assert.equal(enQuoi(q, E()), null, q);

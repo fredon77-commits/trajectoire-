@@ -1,6 +1,6 @@
 // « Mes chiffres » : ce que les mois notés disent, une fois mis côte à côte. Que du calcul, l'écran est dans ecrans/mes-chiffres.js.
 // Un chiffre qu'on ne connaît pas n'existe pas : ni moyenne nationale, ni estimation cachée. Deux mois ne se comparent que s'ils parlent de la même chose.
-import { bilan, compteIci, depenseVue, estRepris, finDuMois, prevuVu, repartir, reservePasNotee, somme } from "./budget.js";
+import { bilan, compteIci, depenseVue, estRepris, finDuMois, prevuVu, prevuPasNote, repartir, somme } from "./budget.js";
 import { plat } from "./classement.js";
 import { dormeurs, parMois } from "./rythme.js";
 import { manques } from "./ranger.js";
@@ -38,7 +38,7 @@ function lire(m, reel, jour, R, groupe) {
   }
   const P = [...postes.values()].filter((x) => x.v || x.prevu), b = fini && m.genere ? bilan(m, { fini: true }) : null;
   const vus = (L) => (L || []).filter((x) => compteIci(m, x, fini)), entre = somme(vus(m.revenus).filter((r) => !estRepris(r)), (r) => r.montant), charges = somme(vus(m.charges), (c) => c.montant), [seules, vives] = [true, false].map((s) => vus(m.charges).filter((c) => !!c.unefois === s));
-  return { cle: m.cle, encours, releve: !m.genere && !!m.apres, lu: (!m.genere && !!m.apres) || Object.keys(m.releves || {}).length > 0, entier: (!m.partiel || depuisLeDebut(m, achats)) && !!(m.genere || m.apres) && achats.length > 0 && !trous.length, trous, la, fixes: somme([...vives, ...dormeurs(m, "charges")], parMois), seules: somme(seules, (c) => c.montant), complet: !m.partiel && !!m.genere && achats.length > 0, jours: encours ? +jour.slice(8, 10) : nbJours(m.cle), entre, charges, depenses: somme(P, (x) => x.v), prevu: somme(P, (x) => Math.max(x.v, x.prevu)), manque: b ? reservePasNotee(m, true) : 0, cote: misDeCote(m), postes: P.sort((a, z) => z.v - a.v), achats };
+  return { cle: m.cle, encours, releve: !m.genere && !!m.apres, lu: (!m.genere && !!m.apres) || Object.keys(m.releves || {}).length > 0, entier: (!m.partiel || depuisLeDebut(m, achats)) && !!(m.genere || m.apres) && achats.length > 0 && !trous.length, trous, la, fixes: somme([...vives, ...dormeurs(m, "charges")], parMois), seules: somme(seules, (c) => c.montant), complet: !m.partiel && !!m.genere && achats.length > 0, jours: encours ? +jour.slice(8, 10) : nbJours(m.cle), entre, charges, depenses: somme(P, (x) => x.v), prevu: somme(P, (x) => Math.max(x.v, x.prevu)), manque: b ? prevuPasNote(m) : 0, cote: misDeCote(m), postes: P.sort((a, z) => z.v - a.v), achats };
 }
 /** Les mois vécus, du plus ancien au plus récent, le mois en cours compris. Un mois préparé d'avance n'en est pas un. */
 export function moisLus(E, jour) {
@@ -112,6 +112,16 @@ export function moisNormal(L, { min = 3, max = 6 } = {}) {
 export function joursDevant(L, somme0) {
   const F = finis(L), x = F.at(-1) || [...L].reverse().find((y) => y.entier); if (!x || !(somme0 > 0)) return null; const T = F.slice(-6), moy = (f) => somme(T, f) / T.length;
   const jour = T.length >= 3 ? (x.fixes + moy((y) => y.seules) + moy(sorti)) / 30.44 : (x.fixes + sorti(x)) / nbJours(x.cle); return jour > 0 ? { jours: Math.floor(somme0 / jour), jour: Math.round(jour), cle: x.cle } : null;
+}
+
+const lundi = (d) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return jourLa(x); }, jourLa = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`, plusJours = (d, n) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return jourLa(x); };
+/** Les dernières semaines, du lundi au dimanche : { S: [{ du, au, v, n, pleine }], moyenne (semaines pleines, dès 3), lu }. null avant deux semaines.
+ *  Rien avant la première dépense datée, rien dans un mois qui ne se connaît qu'à moitié. Une semaine que personne n'a encore finie, ou que le relevé coupe, n'est pas pleine. */
+export function semaines(L, jour, n = 6) {
+  const A = L.flatMap((x) => x.achats.filter((a) => a.jour)).sort((a, b) => (a.date < b.date ? -1 : 1)); if (A.length < 5) return null;
+  const flous = new Set(L.filter((x) => !x.entier && !x.encours).map((x) => x.cle)), connus = new Set(L.map((x) => x.cle)), lu = L.at(-1).lu, debut = A[0].date, fin = lu ? A.at(-1).date : jour, S = [];
+  for (let d = lundi(fin); S.length < n && plusJours(d, 6) >= debut; d = plusJours(d, -7)) { const au = plusJours(d, 6); if (d < debut && S.length) break; if ([d, au].some((x) => x <= fin && (flous.has(x.slice(0, 7)) || !connus.has(x.slice(0, 7))))) break; const T = A.filter((a) => a.date >= d && a.date <= au); S.unshift({ du: d, au, v: somme(T, (a) => a.v), n: T.length, pleine: au <= fin && d >= debut }); }
+  const P = S.filter((x) => x.pleine); return S.length < 2 || !P.length ? null : { S, moyenne: P.length >= 3 ? Math.round(somme(P, (x) => x.v) / P.length) : null, lu: L.some((x) => x.lu) };
 }
 
 /** Là où on retourne : [{ nom, n, v, moyen }], sur les n derniers mois entiers, dès 3 passages. « Lidl » et « Lidl Villeurbanne » sont un seul endroit. Seuls les noms reconnus comptent. */

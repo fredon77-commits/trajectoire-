@@ -384,7 +384,10 @@ export const finDite = (v, fini, sur) => (!fini ? (v < 0 ? "e manquera" : "e res
 // Ce qui était prévu et n'a jamais été noté. Une fois le mois fini, le bilan le compte comme jamais dépensé.
 export const pasNote = (mois) => somme(mois.depenses, (d) => Math.max(0, (d.budget || 0) - depense(d)));
 /** Un mois fini où tout n'a pas été noté : ce qui était prévu et jamais noté est compté comme dépensé. Un seul chiffre, le plus prudent, jusqu'au vrai solde. */
-export const reservePasNotee = (mois, fini) => (fini && !mois.apres && !finSure(mois) ? somme(mois.depenses, (d) => Math.max(0, prevuVu(d) - depenseVue(d))) : 0);
+export const prevuPasNote = (mois) => (!mois.apres && !finSure(mois) ? somme(mois.depenses, (d) => Math.max(0, prevuVu(d) - depenseVue(d))) : 0);
+// Validé une fois le mois fini : ses budgets disent ce qui a été dépensé, et son bilan les compte déjà. Les retirer encore serait les compter deux fois.
+export const apresCoup = (mois) => !!mois.genere && cleMois(new Date(mois.genere)) > mois.cle;
+export const reservePasNotee = (mois, fini) => (fini && !apresCoup(mois) ? prevuPasNote(mois) : 0);
 /** La même réserve, compte par compte : la fin de mois de chacun fait alors le total affiché en grand. */
 export function pasNoteParCompte(mois, fini) {
   const R = {}; if (!reservePasNotee(mois, fini)) return R; const ids = new Set(mois.comptes.map((c) => c.id)), premier = mois.comptes[0]?.id;

@@ -5,7 +5,7 @@ import { commence } from "../../app/js/etat.js";
 
 const objet = (x) => x !== null && typeof x === "object" && !Array.isArray(x), JOUR = /^\d{4}-\d\d-\d\d$/, MOIS = /^mois-(\d{4}-\d\d)$/;
 // Propre à chaque appareil : le mois affiché, l'apparence, les montants cachés, les rappels, l'accord donné à une IA.
-const ICI = ["v", "mois", "actifs", "histo", "courant", "salon", "sauvegarde", "reglages"], PARTOUT = ["partage", "gains", "periode", "pepite"];
+const ICI = ["v", "mois", "actifs", "histo", "courant", "salon", "sauvegarde", "reglages"], PARTOUT = ["partage", "gains", "periode", "pepite", "jeux"];
 
 /** Le même texte pour les mêmes chiffres, quel que soit l'ordre dans lequel ils ont été écrits. */
 export const texte = (x) => JSON.stringify(x, (k, v) => (objet(v) ? Object.fromEntries(Object.keys(v).sort().map((c) => [c, v[c]])) : v));

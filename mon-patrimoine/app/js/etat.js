@@ -1,4 +1,4 @@
-import { cleMois, moisVide, bilan, soldesDuJour, nonNote, jusquau, partsDe, sansApres, secours, dater, finSure, suivreBudgets } from "./calculs/budget.js";
+import { apresCoup, cleMois, moisVide, bilan, soldesDuJour, nonNote, jusquau, partsDe, sansApres, secours, dater, finSure, suivreBudgets } from "./calculs/budget.js";
 import { prudent, passe } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions, relirePortefeuilles } from "./calculs/mouvements.js";
@@ -182,7 +182,7 @@ export function revenir(avant, apres) { const remettre = photo(), x = relire(def
 // Raccourcis de lecture
 export const M = () => E.mois[E.courant];
 // Un mois passé est fini : seul ce qui a été noté compte. Sauf s'il a été rempli après coup, ses budgets disent alors ce qui a été dépensé.
-export const moisFini = (m) => m.cle < cleMois() && !(m.genere && cleMois(new Date(m.genere)) > m.cle);
+export const moisFini = (m) => m.cle < cleMois() && !apresCoup(m);
 // Le bilan d'un mois tel que l'appli le montre partout. Ni matelas ni épargne gelée dans le parcours Budget.
 const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null, gel: null } : m, { fini: moisFini(m), personnes: E.personnes, partage: E.reglages.partage, dca: parcours() === "patrimoine" && m.cle >= cleMois() ? dcaGele(E, m) : null, regle: m.cle >= cleMois() ? regleVirements(E.virements, m.comptes) : null }];
 /** Les options des calculs du mois : les mêmes pour tous les écrans. */

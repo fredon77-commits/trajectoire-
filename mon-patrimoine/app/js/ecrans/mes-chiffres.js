@@ -1,14 +1,18 @@
 // « Mes chiffres » : ce que l'argent noté raconte, en images. Un mois à la fois en haut, tous les mois ensuite. Les calculs sont dans calculs/tendances.js.
 // Un chiffre inconnu ne s'affiche pas, un écart ne se juge pas, et rien ici ne parle de placement au niveau facile.
-import { E, auj, maj, moisNom, deMois, parcours } from "../etat.js";
-import { moisLus, surCent, memeJour, postesDuMois, histoirePoste, habituel, plusGros, habitudes, enUnAn, joursDevant, moisNormal, endroits, misParMois } from "../calculs/tendances.js";
-import { devinettes } from "../calculs/devinettes.js";
+import { E, auj, enDemo, maj, moisNom, deMois, parcours, photo } from "../etat.js";
+import { moisLus, surCent, memeJour, postesDuMois, histoirePoste, habituel, plusGros, habitudes, enUnAn, joursDevant, moisNormal, endroits, misParMois, semaines } from "../calculs/tendances.js";
+import { devinettes, devineVide } from "../calculs/devinettes.js";
+import { reperer } from "../calculs/abonnements.js";
+import { LECON } from "../calculs/chemin.js";
 import { comptesDuJour } from "../calculs/possede.js";
-import { somme, repartir } from "../calculs/budget.js";
-import { h, ico, eur, agir, aller, bouton, barre, feuille, fermer, nav, ouvrir, rendre, pastille, pluie, pluriel, segments, vibrer, dateCourte } from "../ui.js";
+import { estPassee, somme, repartir } from "../calculs/budget.js";
+import { h, ico, eur, agir, aller, bouton, barre, dire, faire, feuille, fermer, nav, ouvrir, rendre, pastille, pluie, pluriel, segments, vibrer, dateCourte } from "../ui.js";
 import { pepite, parle } from "../pepite.js";
 import { cols, grand } from "../grand.js";
 import { court } from "./graphes.js";
+import { jeuxVus } from "./jeux.js";
+import { lienTonMois } from "./ton-mois.js";
 
 const S = { cle: null, plus: false, moins: "10" }, MAX = 6, BARRES = 12;
 const maj1 = (s) => s[0].toUpperCase() + s.slice(1), epargne = () => parcours() !== "budget", rond = (v) => eur(v, { rond: true }), JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
@@ -104,29 +108,37 @@ function lesEndroits(L) {
 }
 // Au-delà de sept barres sur un téléphone, les montants se marchent dessus : une lettre par mois, et le chiffre du plus haut et du dernier seulement.
 const serre = (T, max) => { const n = T.length > 7 && !grand(); return { cl: n ? " fin" : "", nom: (c) => (n ? moisNom(c)[0].toUpperCase() : bref(c)), mot: (v, i) => (!n || i === T.length - 1 || Math.abs(v) === max ? (v ? court(v / 100) : "0") : "") }; };
+function lesSemaines(L) {
+  const W = semaines(L, auj()); if (!W) return ""; const max = Math.max(...W.S.map((x) => x.v), 1), jour = (d) => dateCourte(d).replace(/ \d{4}$/, "");
+  return `<section data-k="mc-sem"><div class="titre-bloc"><h2>Semaine après semaine</h2><span>${W.moyenne !== null ? `${rond(W.moyenne)} en moyenne` : ""}</span></div><div class="carte mc-carte"><div class="mc-barres seul" style="--n:${W.S.length}" role="img" aria-label="${W.S.map((x) => `semaine du ${jour(x.du)} : ${rond(x.v)}`).join(", ")}">${W.S.map((x) => `<div class="${x.pleine ? "" : "on"}"><b>${court(x.v / 100)}</b><span><i class="depenses${x.pleine ? "" : " prevu"}" style="height:${((x.v / max) * 100).toFixed(1)}%"></i></span><small>${+x.du.slice(8)}/${+x.du.slice(5, 7)}</small></div>`).join("")}</div>
+  <small class="mc-note">Le jour écrit est le lundi.${W.S.some((x) => !x.pleine) ? " Une barre rayée : la semaine n’est pas finie, ou pas entière." : ""}${W.lu ? " Ta banque date souvent les achats du week-end au lundi." : ""}</small></div></section>`;
+}
 function misDeCoteBloc(L) {
   const C = epargne() && misParMois(L, auj()); if (!C) return ""; const max = Math.max(...C.L.map((x) => Math.abs(x.v)), 1), p = [...C.L].reverse().find((x) => x.part !== null && !x.encours), Z = serre(C.L, max);
   return `<section data-k="mc-cote"><div class="titre-bloc"><h2>Mis de côté, mois par mois</h2></div><div class="carte mc-carte"><div class="mc-barres seul${Z.cl}" style="--n:${C.L.length}" role="img" aria-label="${C.L.map((x) => `${moisNom(x.cle)} : ${rond(x.v)}`).join(", ")}">${C.L.map((x, i) => `<div><b>${Z.mot(x.v, i)}</b><span><i class="${x.v < 0 ? "repris" : "cote"}" style="height:${((Math.abs(x.v) / max) * 100).toFixed(1)}%"></i></span><small>${Z.nom(x.cle)}</small></div>`).join("")}</div>
   <div class="mc-tuiles">${C.moyenne !== null ? tuile("piggy-bank", "En moyenne", rond(C.moyenne), "par mois fini") : ""}${tuile("calendar-days", "Depuis janvier", rond(C.depuis), "ce que tu as repris est retiré")}</div>${p ? `<p class="mc-dit">En ${moisNom(p.cle)}, ${p.part} € mis de côté sur 100 € entrés.</p>` : ""}${C.L.some((x) => x.v < 0) ? `<small class="mc-note">Une barre rayée : tu as repris plus que tu n’as mis. C’est à ça que ça sert.</small>` : ""}</div></section>`;
 }
 
-// --- « Devine tes chiffres » : trois questions par jour, dans une feuille qui cache la page. Aucun point, aucune perte : c'est pour se connaître. ---
-const D = { jour: "", rep: [] };
-function lesQuestions() {
-  const jour = auj(); if (D.jour !== jour) Object.assign(D, { jour, rep: [] });
-  return devinettes(moisLus(E, jour), jour, { eur, pluriel, nomMois: moisNom, jours: JOURS, h });
+// --- « Devine tes chiffres » : une question par jour, dans une feuille qui cache la page. Aucun point, aucune perte : c'est pour se connaître. ---
+const DEMO = { ...devineVide() }, jeu = () => (enDemo() ? DEMO : E.chemin.devine || devineVide()); // la démo joue sans rien écrire dans le vrai parcours
+const contexte = () => { const m = Object.values(E.mois).filter((x) => x.cle < auj().slice(0, 7) && x.genere).sort((a, b) => (a.cle < b.cle ? 1 : -1))[0], ici = E.mois[auj().slice(0, 7)], R = reperer(E), n = +auj().slice(8); return { eur, pluriel, nomMois: moisNom, jours: JOURS, h, charges: m?.charges || [], abos: R.surs.length > 1 ? R : null, avenir: ici?.genere ? ici.charges.filter((c) => c.montant > 0 && c.jour >= n && !estPassee(c)).sort((a, b) => a.jour - b.jour) : [] }; };
+/** { q, rep } : la question d'aujourd'hui, et la réponse si elle est donnée. reste : une autre attend demain. null : rien à demander. */
+function laQuestion() {
+  const jour = auj(), d = jeu(), T = devinettes(moisLus(E, jour), jour, contexte()), dite = d.jour === jour && d.rep !== null, q = dite ? T.find((x) => x.cle === d.id) : T.find((x) => !(x.cle in d.vues));
+  return dite || q ? { q: q || null, rep: dite ? d.rep : null, reste: T.some((x) => !(x.cle in d.vues) && x.cle !== q?.cle) } : null;
 }
-const justes = (Q) => Q.filter((q, i) => D.rep[i] === q.bon).length;
+const score = () => { const V = Object.values(jeu().vues), n = V.filter(Boolean).length; return V.length > 1 && n ? `${n} ${n > 1 ? "justes" : "juste"} sur ${V.length}` : ""; };
 export function carteDevine() {
-  const Q = lesQuestions(); if (!Q.length) return ""; const n = D.rep.length, fini = n >= Q.length && D.rep.at(-1) !== undefined;
-  return `<button class="carte ap-carte mc-devine" data-k="mc-devine" data-a="mc-devine">${pepite({ t: 50, humeur: fini ? "fete" : "pense" })}<span><b>Devine tes chiffres</b><small>${fini ? `${justes(Q) ? `${justes(Q)} sur ${Q.length} aujourd’hui` : "C’est fait pour aujourd’hui"}. Reviens demain.` : `${pluriel(Q.length, "question")} sur ton argent à toi`}</small></span>${ico("chevron-right", 20)}</button>`;
+  const x = jeuxVus() && laQuestion(); if (!x) return ""; const fait = x.rep !== null;
+  return `<button class="carte ap-carte mc-devine" data-k="mc-devine" data-a="mc-devine">${pepite({ t: 50, humeur: fait ? "fete" : "pense" })}<span><b>La devinette du jour</b><small>${fait ? ["C’est fait pour aujourd’hui", score()].filter(Boolean).join(" · ") : "Une question sur ton argent à toi"}</small></span>${ico("chevron-right", 20)}</button>`;
 }
 function feuilleDevine() {
-  const Q = lesQuestions(), i = Math.min(D.vue || 0, Q.length), q = Q[i]; if (!Q.length) return feuille("Devine tes chiffres", "<p>Note encore quelques dépenses, et je te prépare des questions.</p>");
-  if (!q) { const n = justes(Q); return feuille("Devine tes chiffres", `<div class="ap-fete">${pepite({ t: 120, humeur: "fete" })}<h3>${n ? `${n} sur ${Q.length}` : "Bien essayé"}</h3><p>${n === Q.length ? "Tu connais ton argent par cœur." : "Maintenant, tu les connais. C’est ça qui compte."}</p><p class="doux">Demain, j’en aurai d’autres.</p></div>`, { pied: bouton("Voir mes chiffres", "mc-voir") }); }
-  const dit = D.rep[i], juste = dit === q.bon;
-  return feuille("Devine tes chiffres", `<div class="lecon">${parle(q.q, { humeur: dit === undefined ? "pense" : juste ? "fete" : "clin" })}<fieldset class="le-q"><legend class="lecteur">${q.q}</legend>${q.choix.map((r, k) => `<button type="button" class="le-r ${dit === undefined ? "" : k === q.bon ? "bon" : k === dit ? "non" : "autre"}" data-a="mc-dire" data-v="${k}" ${dit === undefined ? "" : "disabled"}>${dit !== undefined && k === q.bon ? ico("check", 20) : ""}<span>${r}</span></button>`).join("")}</fieldset>
-  ${dit === undefined ? "" : `<div class="le-suite" role="status"><p><b>${juste ? "C’est ça." : "Pas tout à fait."}</b> ${q.dit}</p></div>`}</div>`, { sous: `Question ${i + 1} sur ${Q.length}`, pied: dit === undefined ? "" : bouton(i + 1 < Q.length ? "Question suivante" : "Voir mon score", "mc-suivante") });
+  const x = laQuestion(), non = `<button class="lien discret centre" data-a="mc-jamais">Ne plus me poser de devinette</button>`; if (!x?.q) return feuille("La devinette du jour", `<p>${x ? "C’est fait pour aujourd’hui. À demain." : "Note encore quelques dépenses, et je te prépare une question."}</p>`);
+  // Une dépense notée depuis la réponse peut changer le vrai chiffre : on ne corrige pas la personne après coup.
+  if (x.rep !== null && (x.rep === x.q.bon) !== !!jeu().vues[x.q.cle]) return feuille("La devinette du jour", "<p>C’est fait pour aujourd’hui. À demain.</p>", { pied: bouton(nav.page === "mes-chiffres" ? "Super" : "Voir mes chiffres", "mc-voir") });
+  const { q, rep } = x, dit = rep !== null, juste = rep === q.bon, l = LECON[q.lecon], s = dit && score();
+  return feuille("La devinette du jour", `<div class="lecon">${parle(q.q, { humeur: !dit ? "pense" : juste ? "fete" : "clin" })}<fieldset class="le-q"><legend class="lecteur">${q.q}</legend>${q.choix.map((r, k) => `<button type="button" class="le-r ${!dit ? "" : k === q.bon ? "bon" : k === rep ? "non" : "autre"}" data-a="mc-dire" data-v="${k}" ${dit ? "disabled" : ""}>${dit && k === q.bon ? ico("check", 20) : ""}<span>${r}</span></button>`).join("")}</fieldset>
+  ${dit ? `<div class="le-suite" role="status"><p><b>${juste ? "C’est ça." : "Voilà le vrai chiffre."}</b> ${q.dit}</p>${s ? `<p class="mc-score">${ico("sparkles", 18)} <span>${s} depuis le début.</span></p>` : ""}${l ? `<button class="bandeau" data-a="mc-lecon" data-v="${l.id}">${pastille("book-open", 3, 40)}<span><b>${l.titre}</b><small>La leçon d’une minute qui va avec</small></span>${ico("chevron-right", 20)}</button>` : ""}<p class="doux">${x.reste ? "Demain, j’en ai une autre." : "Tu as fait le tour. La suite quand ce mois sera fini."}</p></div>` : ""}${dit ? "" : non}</div>`, { pied: dit ? bouton(nav.page === "mes-chiffres" ? "Super" : "Voir mes chiffres", "mc-voir") : "" });
 }
 
 /** La page. */
@@ -136,7 +148,7 @@ export function mesChiffres() {
   const i = L.indexOf(x), saut = (y, ic, t) => `<button class="rond" ${y ? `data-a="mc-mois" data-v="${y.cle}"` : "disabled"} aria-label="${t}">${ico(ic, 20)}</button>`, cent = centPieces(x);
   return `<section class="page-mes-chiffres"><div class="bande mc-haut"><h1>Mes chiffres</h1>${L.length > 1 ? `<div class="mc-choix">${saut(L[i - 1], "chevron-left", "Mois d’avant")}<b>${maj1(moisNom(x.cle, { annee: true }))}</b>${saut(L[i + 1], "chevron-right", "Mois d’après")}</div>` : ""}
   ${cent || `<div class="mc-cent"><h2>${eur(x.depenses)}</h2><p>de dépenses notées en ${moisNom(x.cle)}${x.entier ? "" : x.trous.length ? ", un mois lu en partie" : ", un mois commencé en route"}.</p></div>`}</div>
-  ${cols(carteDevine() + auMemeJour(L, x) + lesPostes(L, x) + moisApresMois(L, x) + misDeCoteBloc(L), normal(L) + lesEndroits(L) + lesHabitudes(L, x) + lesGros(x) + unAn(L))}</section>`;
+  ${cols(carteDevine() + auMemeJour(L, x) + lesPostes(L, x) + lienTonMois(L, x) + moisApresMois(L, x) + misDeCoteBloc(L), normal(L) + lesSemaines(L) + lesEndroits(L) + lesHabitudes(L, x) + lesGros(x) + unAn(L))}</section>`;
 }
 /** La porte, dans « Bilan ». Rien tant qu'il n'y a pas assez de lignes pour raconter quelque chose. */
 export function porteChiffres() {
@@ -151,9 +163,13 @@ agir({
   "mc-mois": (d) => { S.cle = d.v; S.plus = false; vibrer(); rendre(); },
   "mc-plus": () => { S.plus = !S.plus; rendre(); },
   "mc-poste": (d) => ouvrir("mc-poste", () => fichePoste(d.v)),
-  "mc-devine": () => { const Q = lesQuestions(); D.vue = Math.min(D.rep.length, Q.length); ouvrir("mc-devine", feuilleDevine); },
-  "mc-dire": (d, el) => { const q = lesQuestions()[D.vue]; if (!q || D.rep[D.vue] !== undefined) return; D.rep[D.vue] = +d.v; const juste = +d.v === q.bon; vibrer(juste ? [12, 40, 24] : 10); rendre(); if (juste) pluie(16, el); },
-  "mc-suivante": () => { D.vue++; rendre(); if (D.vue >= lesQuestions().length && justes(lesQuestions()) === D.vue) pluie(30); },
+  "mc-devine": () => ouvrir("mc-devine", feuilleDevine),
+  "mc-dire": (d, el) => {
+    const x = laQuestion(); if (!x?.q || x.rep !== null) return; const juste = +d.v === x.q.bon, y = { jour: auj(), id: x.q.cle, rep: +d.v, vues: { ...jeu().vues, [x.q.cle]: juste ? 1 : 0 } }; vibrer(juste ? [12, 40, 24] : 10);
+    if (enDemo()) { Object.assign(DEMO, y); rendre(); } else maj(() => { E.chemin = { ...E.chemin, devine: y }; }); if (juste) pluie(16, el);
+  },
+  "mc-lecon": (d) => { fermer("mc-devine"); faire("lecon", { v: d.v }); },
+  "mc-jamais": () => { const r = photo(); fermer("mc-devine"); maj(() => { E.reglages.jeux = false; }); dire("C’est coupé. Tu peux la remettre dans Plus, Réglages.", { annuler: r }); },
   "mc-voir": () => { fermer("mc-devine"); if (nav.page !== "mes-chiffres") aller("mes-chiffres"); },
   "mc-moins": (d) => { S.moins = d.o; vibrer(); rendre(); },
   "mc-lignes": (d) => { maj(() => { if (E.mois[d.v]) E.courant = d.v; }); aller("arbre"); },

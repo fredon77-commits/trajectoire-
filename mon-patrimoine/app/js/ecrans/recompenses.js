@@ -3,7 +3,7 @@ import { E, auj, enDemo, parcours, premium } from "../etat.js";
 import { CLES, GRADES } from "../contenu/niveaux.js";
 import { LECONS } from "../contenu/lecons.js";
 import { niveau, aFaire, cadeau } from "../calculs/niveaux.js";
-import { ico, bouton, inter, pluriel, dateLongue } from "../ui.js";
+import { ico, bouton, inter, pluriel, dateCourte, dateLongue } from "../ui.js";
 import { cols } from "../grand.js";
 import { vente } from "../services/achats.js";
 import { niveauxVus, propose, offre, badgeOr, coffre, rangCle, boutonCadeau, carteGrade, carteQuetes, ESSAI_DIT } from "./niveaux.js";
@@ -35,13 +35,13 @@ const lesCles = (C) => `<div class="titre-bloc"><h2>Les trois clés</h2><span>${
 const ouvrirCoffre = () => `<section class="carte nv-cadeau pret" data-k="cadeau"><div>${boutonCadeau()}${ESSAI_DIT}</div></section>`;
 
 // --- dans « Mon budget » : tout le chemin, dit clairement, sans le faire commencer ici ---
-const EN_LETTRES = ["", "Une", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf", "Dix"];
+const JOUR = /^\d{4}-/, EN_LETTRES = ["", "Une", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf", "Dix"];
 function leChemin(L) {
   const P = [["trophy", "Des badges", `Tu es ici : ${eus(L)} sur ${L.length}.`], ["ship-wheel", "Des niveaux", `${EN_LETTRES[GRADES.length]} grades, de ${GRADES[0].nom} à ${GRADES.at(-1).nom}. Tu montes en apprenant.`], ...(vente() ? [["key-round", "Trois clés", `${CLES[0].dit}, viens ${CLES[1].sur} jours, atteins le niveau ${CLES[2].sur}.`], ["gift", "Un coffre à ouvrir", "Dedans : 2 mois du parcours Patrimoine offerts, sans carte bancaire et sans rien acheter."]] : [])];
   return `<section class="rc-chemin" data-k="rc-suite"><h2>${vente() ? "Le chemin vers 2 mois offerts" : "Le chemin, étape par étape"}</h2>
   <ol class="rc-suite">${P.map(([i, t, d], n) => `<li class="${n ? "" : "ici"}"><i>${ico(i, 20)}</i><span><b>${t}</b><small>${d}</small></span></li>`).join("")}</ol><p class="doux">À partir des niveaux, il faut le deuxième parcours. Il est gratuit lui aussi.${E.reglages.niveaux === false ? "" : " Tes leçons et tes jours de visite comptent déjà."}</p>${bouton("Voir les parcours", "aller", { d: { v: "choix" }, cl: "creux", icone: "signpost" })}${vente() ? ESSAI_DIT : ""}</section>`;
 }
-const mesBadges = (L) => `<section data-k="rc-badges"><div class="titre-bloc"><h2>Mes badges</h2><span>${eus(L)} sur ${L.length}</span></div><div class="m-grille">${L.map(([i, t, s, ok, R]) => `<div class="${ok ? "on" : ""}">${R ? badgeOr(R, true) : `<i>${ico(i, 30)}</i>`}<b>${t}</b><small>${s}</small></div>`).join("")}</div></section>`;
+const mesBadges = (L) => `<section data-k="rc-badges"><div class="titre-bloc"><h2>Mes badges</h2><span>${eus(L)} sur ${L.length}</span></div><div class="m-grille">${L.map(([i, t, s, ok, R]) => `<div class="${ok ? "on" : ""}">${R ? badgeOr(R, true) : `<i>${ico(i, 30)}</i>`}<b>${t}</b><small>${ok && !R && JOUR.test(E.chemin.badges?.[i]) && !enDemo() ? `Gagné le ${dateCourte(E.chemin.badges[i])}` : s}</small></div>`).join("")}</div></section>`;
 
 /** La page. */
 export function recompenses() {

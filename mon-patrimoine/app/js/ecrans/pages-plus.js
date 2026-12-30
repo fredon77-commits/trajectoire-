@@ -12,6 +12,7 @@ import { lecture } from "./lecture.js";
 import { annee } from "./annee.js";
 import { recompenses } from "./recompenses.js";
 import { mesChiffres } from "./mes-chiffres.js";
+import { tonMois } from "./ton-mois.js";
 // À côté de la flèche : le nom de la page où elle ramène vraiment, quel que soit le chemin pris.
 const NOMS = { mois: "Mon mois", bilan: "Mon bilan", patrimoine: "Patrimoine", dca: "Mon DCA", frais: "Mes frais", simuler: "Simuler", apprendre: "Apprendre", placer: "Placer", plus: "Plus", fiscalite: "Ma fiscalité", impots: "Mes impôts", rapporte: "Mes revenus", recompenses: "Mes récompenses", "mes-chiffres": "Mes chiffres" };
 const dou = (nom) => () => NOMS[nav.pile.at(-1)?.page] || (typeof nom === "function" ? nom() : nom);
@@ -24,6 +25,7 @@ export const PAGES_PLUS = {
   impots: { vue: impots, titre: dou(() => (parcours() === "patrimoine" ? "Patrimoine" : "Plus")) },
   lecture: { vue: lecture, titre: () => "Lecture" },
   annee: { vue: annee, nu: true },
+  "ton-mois": { vue: tonMois, nu: true },
   recompenses: { vue: recompenses, titre: dou("Apprendre") },
   "mes-chiffres": { vue: mesChiffres, titre: dou("Mon bilan") },
   "mes-regles": { vue: mesRegles, titre: () => "Importer" },

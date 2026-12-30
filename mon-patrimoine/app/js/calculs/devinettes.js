@@ -1,5 +1,6 @@
 // « Devine tes chiffres » : de petites questions dont la réponse est dans ses propres mois. Rien d'inventé : une question qui ne se pose pas vraiment ne sort pas.
-// Chaque question : { id, q, choix: [textes], bon: numéro de la bonne, dit: ce que ça veut dire }. Le même jour, les mêmes questions dans le même ordre.
+// Chaque question : { id, cle, q, choix: [textes], bon: numéro de la bonne, dit: ce que ça veut dire, lecon: la leçon qui va avec }. Le même jour, les mêmes questions dans le même ordre.
+// cle : le mois et la question, « 2026-11.premier ». Une fois répondue, elle ne revient plus pour ce mois.
 import { endroits, enUnAn, habitudes, plusGros, postesDuMois, surCent } from "./tendances.js";
 import { somme } from "./budget.js";
 
@@ -11,11 +12,15 @@ const pasPour = (v) => (v >= 200000 ? 10000 : v >= 50000 ? 5000 : v >= 10000 ? 1
 const sommes = (v, mot) => { const pas = pasPour(v), F = [[0.45, 1.6], [0.6, 1.9], [0.35, 0.65], [1.4, 1.9]][graine(mot) % 4]; return [arrondi(v, pas), ...F.map((f) => arrondi(v * f, pas))]; };
 const nombres = (n, mot, max = Infinity) => { const F = [[0.5, 1.6], [1.5, 2], [0.4, 0.7]][graine(mot) % 3]; const L = F.map((f) => Math.round(n * f)); return [n, ...L.map((x, i) => (x === n || x > max ? Math.max(0, n - 3 * (i + 1)) : x))]; };
 
-/** o : { eur, pluriel, nomMois(cle), jours: ["lundi", …] } pour écrire les phrases. Les noms des postes passent par o.h. */
+/** La leçon d'une minute qui va avec chaque question. */
+const LECON = { premier: "frugal", achats: "noter", sans: "deux-jours", semaine: "par-jour", charges: "charges", an: "abonnements", gros: "usage", tendance: "noter", endroit: "courses", mystere: "abonnements", nuit: "charges", passage: "courses", prochaine: "dates" };
+const LOYER = /\bloyer\b|\bcr[ée]dit (?:immo|maison|appart|logement|habitation)/i;
+/** o : { eur, pluriel, nomMois(cle), jours: ["lundi", …] } pour écrire les phrases. Les noms des postes passent par o.h.
+ *  Facultatifs : o.charges, les charges du dernier mois fini [{ nom, montant }] ; o.abos, { parMois, parAn } ; o.avenir, les charges qui doivent encore partir ce mois-ci [{ nom, montant, jour }], dans l'ordre. */
 export function devinettes(L, jour, o) {
   const x = [...L].reverse().find((y) => y.entier && !y.encours) || L.at(-1); if (!x || !x.entier || x.achats.length < 5) return [];
   const { eur, pluriel, nomMois, jours, h } = o, mois = nomMois(x.cle), Q = [], P = postesDuMois(L, x), total = somme(P, (p) => p.v);
-  const poser = (id, q, L0, texte, dit) => { const C = [...new Set(L0.map(texte))]; if (C.length < 2) return; const R = melanger(C, jour + id); Q.push({ id, q, choix: R, bon: R.indexOf(C[0]), dit }); };
+  const poser = (id, q, L0, texte, dit) => { const C = [...new Set(L0.map(texte))]; if (C.length < 2) return; const R = melanger(C, jour + id); Q.push({ id, cle: `${id === "prochaine" ? jour.slice(0, 7) : x.cle}.${id}`, q, choix: R, bon: R.indexOf(C[0]), dit, lecon: LECON[id] }); };
   // La première catégorie doit dépasser nettement le deuxième, sinon la question n'a pas une seule réponse.
   if (P.length >= 3 && P[0].v >= P[1].v * 1.15) poser("premier", `Quelle catégorie t’a coûté le plus en ${mois} ?`, P.slice(0, 3), (p) => h(p.nom), `${h(P[0].nom)} : ${eur(P[0].v)}, soit ${Math.round((P[0].v / total) * 100)} € sur 100 € dépensés.`);
   const H = habitudes([x]);
@@ -35,5 +40,20 @@ export function devinettes(L, jour, o) {
   if (d) poser("tendance", `En ${mois}, « ${h(d.nom)} » a coûté plus ou moins que d’habitude ?`, d.d > 0 ? ["Plus", "Moins"] : ["Moins", "Plus"], (t) => t, `${eur(Math.abs(d.d), { rond: true })} de ${d.d > 0 ? "plus" : "moins"} : ${eur(d.v, { rond: true })}, contre ${eur(d.moyenne, { rond: true })} d’habitude.`);
   const T = endroits(L), t = T.L[0];
   if (t && t.n >= 4) poser("endroit", `Combien de fois es-tu passé chez « ${h(t.nom)} » en ${T.mois > 1 ? `${T.mois} mois` : mois} ?`, nombres(t.n, `${jour}endroit`), (n) => String(n), `${t.n} fois, pour ${eur(t.v, { rond: true })} en tout. Souvent, ce qui compte, c’est ce qui revient.`);
-  return melanger(Q, jour).slice(0, 3);
+  const loyer = (o.charges || []).filter((y) => y.montant >= 10000 && LOYER.test(y.nom)).sort((a, b) => b.montant - a.montant)[0], C0 = P.find((p) => p.n >= 4 && /course|supermarch|aliment/i.test(p.nom)), A = o.abos;
+  if (loyer) poser("nuit", "Dormir chez toi, ça revient à combien la nuit ?", sommes(loyer.montant / 30, `${jour}nuit`), (v) => eur(v, { rond: true }), `${eur(loyer.montant / 30, { rond: true })} : « ${h(loyer.nom)} », ${eur(loyer.montant)}, divisé par 30 nuits.`);
+  if (C0) poser("passage", `Un passage en « ${h(C0.nom)} », c’est combien en moyenne, en ${mois} ?`, sommes(C0.v / C0.n, `${jour}passage`), (v) => eur(v, { rond: true }), `${eur(C0.v / C0.n)} : ${eur(C0.v)} en ${C0.n} fois.`);
+  // « Le chiffre mystère » : le montant est donné, il faut trouver à quoi il correspond. Les autres montants doivent être loin, sinon deux réponses seraient justes.
+  if (A && A.parAn >= 6000) { const autres = [loyer && ["Ton loyer ou ton crédit, un mois", loyer.montant], C0 && [`« ${h(C0.nom)} », en ${mois}`, C0.v], ["Toutes tes charges fixes, un mois", x.charges]].filter((y) => y && y[1] > 0 && Math.abs(y[1] - A.parAn) > A.parAn * 0.2); if (autres.length >= 2) poser("mystere", `${eur(A.parAn, { rond: true })}. C’est quoi, chez toi ?`, ["Tes abonnements, sur un an", ...autres.slice(0, 2).map((y) => y[0])], (t) => t, `${eur(A.parMois)} par mois, douze fois. On les oublie parce qu’ils partent tout seuls.`); }
+  const V = o.avenir || []; if (V.length >= 3 && V[0].jour < V[1].jour && new Set(V.slice(0, 3).map((y) => y.nom)).size === 3) poser("prochaine", "Quelle charge part la prochaine ?", V.slice(0, 3), (y) => h(y.nom), `« ${h(V[0].nom)} », ${eur(V[0].montant)}, le ${V[0].jour === 1 ? "1er" : V[0].jour}.`);
+  return melanger(Q, jour);
+}
+/** La question du jour : la première qui n'a pas encore eu de réponse, ou null. vues : { cle: 1 si c'était juste, 0 sinon }. */
+export const duJour = (L, jour, o, vues = {}) => devinettes(L, jour, o).find((q) => !(q.cle in vues)) || null;
+
+/** Ce qui se garde : la question d'aujourd'hui, la réponse, et les questions déjà vues. Une sauvegarde abîmée se relit sans casse. */
+export const devineVide = () => ({ jour: null, id: null, rep: null, vues: {} });
+export function relireDevine(x) {
+  const ok = (k) => /^\d{4}-\d\d\.[a-z]{2,20}$/.test(k), d = x && typeof x === "object" ? x : {}, V = d.vues && typeof d.vues === "object" ? d.vues : {};
+  return { jour: /^\d{4}-\d\d-\d\d$/.test(d.jour) ? d.jour : null, id: typeof d.id === "string" && ok(d.id) ? d.id : null, rep: Number.isInteger(d.rep) && d.rep >= 0 && d.rep < 3 ? d.rep : null, vues: Object.fromEntries(Object.entries(V).filter(([k]) => ok(k)).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-60).map(([k, v]) => [k, v ? 1 : 0])) };
 }

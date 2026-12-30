@@ -1,7 +1,9 @@
 // Les milles, le niveau, les quêtes et les deux mois offerts. Que du calcul : tout se relit dans ce que la personne a déjà fait, rien n'est à cocher.
 // Ce qui est gardé dans E.chemin : escales { page: jour }, role, niveau (le plus haut déjà fêté, il ne redescend jamais), cadeau { le, sorte, fin },
+// badges { badge: jour où il a été annoncé, ou "avant" }, devine (la devinette du jour, calculs/devinettes.js),
 // justes et ratees { leçon: jour } (la réponse donnée), jours { jour: 1 } (les jours où la personne est venue).
 import { relireLivre } from "./livre.js";
+import { devineVide, relireDevine } from "./devinettes.js";
 import { GRADES, MILLES, QUETES, ROLES, ESCALES, JOURS_PAR_MOIS, CLES, MOIS_OFFERTS } from "../contenu/niveaux.js";
 import { avancer, LECON } from "./chemin.js";
 import { cleMois } from "./budget.js";
@@ -68,10 +70,10 @@ export function resteDuCadeau(c, abo, t) {
 
 // --- ce qui se garde ---
 const JOURS_GARDES = 60, JOUR = /^\d{4}-\d\d-\d\d$/, objet = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
-export const jeuVide = () => ({ escales: {}, justes: {}, ratees: {}, jours: {}, role: null, niveau: 1, cadeau: null, livre: null });
+export const jeuVide = () => ({ escales: {}, justes: {}, ratees: {}, jours: {}, role: null, niveau: 1, cadeau: null, livre: null, devine: devineVide(), badges: null });
 /** Une sauvegarde abîmée ou d'avant les niveaux : on garde ce qui se lit. */
 export function relireJeu(c) {
   const k = objet(c?.cadeau) && Number.isFinite(Date.parse(c.cadeau.le)) && Number.isFinite(Date.parse(c.cadeau.fin)) && ["seul", "annee", "mois"].includes(c.cadeau.sorte) ? { le: c.cadeau.le, sorte: c.cadeau.sorte, fin: c.cadeau.fin } : null;
   const lecons = (x) => Object.fromEntries(Object.entries(objet(x) ? x : {}).filter(([id, d]) => LECON[id] && JOUR.test(d))), jours = Object.fromEntries(Object.keys(objet(c?.jours) ? c.jours : {}).filter((d) => JOUR.test(d)).sort().slice(-JOURS_GARDES).map((d) => [d, 1]));
-  return { escales: Object.fromEntries(Object.entries(objet(c?.escales) ? c.escales : {}).filter(([p, d]) => ESCALES.includes(p) && JOUR.test(d))), justes: lecons(c?.justes), ratees: lecons(c?.ratees), jours, role: ROLES.some((r) => r.id === c?.role) ? c.role : null, niveau: Number.isInteger(c?.niveau) && c.niveau >= 1 && c.niveau <= GRADES.length ? c.niveau : 1, cadeau: k, livre: relireLivre(c?.livre) };
+  return { escales: Object.fromEntries(Object.entries(objet(c?.escales) ? c.escales : {}).filter(([p, d]) => ESCALES.includes(p) && JOUR.test(d))), justes: lecons(c?.justes), ratees: lecons(c?.ratees), jours, role: ROLES.some((r) => r.id === c?.role) ? c.role : null, niveau: Number.isInteger(c?.niveau) && c.niveau >= 1 && c.niveau <= GRADES.length ? c.niveau : 1, cadeau: k, livre: relireLivre(c?.livre), devine: relireDevine(c?.devine), badges: objet(c?.badges) ? Object.fromEntries(Object.entries(c.badges).filter(([k, d]) => /^[a-z-]{2,20}$/.test(k) && (d === "avant" || JOUR.test(d)))) : null };
 }

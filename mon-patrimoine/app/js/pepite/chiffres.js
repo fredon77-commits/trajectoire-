@@ -7,7 +7,7 @@
 //   null                                  la réponse n'est pas dans l'appli, ou la phrase n'est pas assez claire
 // Règle : aucun montant qui ne vienne pas de ses données ou de sa phrase. Ce qui manque est dit.
 import { auj, bilanDe, parcours, moisReel as calendrier, moisNom, deMois, moisFini } from "../etat.js";
-import { decaler, depense, estPassee, somme } from "../calculs/budget.js";
+import { decaler, depense, depenseVue, estPassee, prevuVu, somme } from "../calculs/budget.js";
 import { classeDe, mesurer } from "../calculs/patrimoine.js";
 import { possede } from "../calculs/possede.js";
 import { positions, periode } from "../calculs/performance.js";
@@ -125,9 +125,9 @@ export function lequel(phrase, E) {
 function ouPart(phrase, E) {
   const s = nu(phrase), P0 = periodeDe(phrase, auj()), P = !P0 || P0.floue ? periodeDe("ce mois-ci", auj()) : P0; if (avantTout(E, P)) return sansMois(E, P); const S = dans(sorties(E), P);
   if (/\bplus (?:gros|grand|gro)\w* (?:depen[sc]e|achat|sortie|paiement)s?\b/.test(s) && P0) { const D = S.filter((o) => !o.charge).sort((a, b) => b.montant - a.montant)[0]; if (D) return dire(`${cap(P.dit)}, ta plus grosse dépense notée : ${D.note || D.poste}, ${eur(D.montant)}${D.jour ? `, ${D.jour.startsWith(D.cle) ? `le ${+D.jour.slice(8)}` : leDate(D.jour)}` : ""}.`); }
-  const G = new Map(), m = P.mois === moisReel() || !P0 ? E.mois[moisReel()] : null; for (const o of S) G.set(o.poste, (G.get(o.poste) || 0) + o.montant); if (m) for (const x of m.charges) if (x.montant) G.set(x.nom, Math.max(G.get(x.nom) || 0, x.montant));
+  const G = new Map(), m = P.mois === moisReel() || !P0 ? E.mois[moisReel()] : null; for (const o of S) G.set(o.poste, (G.get(o.poste) || 0) + o.montant); if (m) { for (const x of m.charges) if (x.montant) G.set(x.nom, Math.max(G.get(x.nom) || 0, x.montant)); for (const d of m.depenses) { const v = Math.max(prevuVu(d), depenseVue(d)); if (v > 0) G.set(d.nom, Math.max(G.get(d.nom) || 0, v)); } } // ce qui est prévu compte aussi : le loyer n'est pas seul à peser
   const L = [...G].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), t = somme(L, ([, v]) => v); if (!L.length) return dire(`Je n’ai aucune dépense notée ${P.dit}. Note-les au fil de l’eau, ou importe ton relevé, et je te montre où part ton argent.`);
-  return dire(`${cap(P.dit)}, ce qui pèse le plus :\n${L.slice(0, 4).map(([n, v], i) => `${i + 1}. ${n} : ${eur(v)}, soit ${Math.round((v / t) * 100)} %`).join("\n")}${L.length > 4 ? `\nEt ${pluriel(L.length - 4, "autre")}, ${eur(somme(L.slice(4), ([, v]) => v))}.` : ""}`);
+  return dire(`${cap(P.dit)}, ce qui pèse le plus${m ? ", avec ce qui est prévu" : ""} :\n${L.slice(0, 4).map(([n, v], i) => `${i + 1}. ${n} : ${eur(v)}, soit ${Math.round((v / t) * 100)} %`).join("\n")}${L.length > 4 ? `\nEt ${pluriel(L.length - 4, "autre")}, ${eur(somme(L.slice(4), ([, v]) => v))}.` : ""}`);
 }
 const trois = (j) => { const [a, m, d] = j.split("-").map(Number), x = new Date(a, m - 4, 1), z = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(Math.min(d, z)).padStart(2, "0")}`; };
 function comparer(phrase, E) {

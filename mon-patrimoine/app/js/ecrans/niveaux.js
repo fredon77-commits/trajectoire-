@@ -8,7 +8,7 @@ import { vente, activerCadeau } from "../services/achats.js";
 import { ico, agir, aller, bouton, pastille, barre, feuille, ouvrir, fermer, dire, vibrer, pluie, pluriel, faire, data, dateLongue, calme } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { demarrer } from "./intro.js";
-import { moi } from "./plus.js";
+import { medailles, moi } from "./plus.js";
 
 const V = { n: null }, long = (iso) => dateLongue(auj(new Date(iso))), milles = (n) => pluriel(n, "mille");
 /** Les niveaux, les quêtes et le coffre commencent au deuxième choix, « Budget et épargne ». Dans « Mon budget », il n'y a que les badges. Et la personne peut toujours les ranger. */
@@ -57,6 +57,10 @@ export function carteNiveau() {
   if (enDemo() || !niveauxVus()) return ""; const N = niveau(moi()); if (!N.monte) return "";
   return `<button class="carte ap-carte nv-carte" data-k="nv-carte" data-a="niveau-fete"><span class="nv-ecusson petit" style="--part:${N.part}%"><i>${ico(N.grade.icone, 22)}</i></span><span><small>Niveau ${N.n} sur ${N.sur}${propose() && !E.chemin.cadeau ? `, ${pluriel(cadeau(moi()).cles.filter((k) => k.fait).length, "clé")} sur ${CLES.length}` : ""}</small><b>Te voilà ${N.grade.nom} !</b></span>${ico("chevron-right", 20)}</button>`;
 }
+/** Un badge gagné se dit une fois, sur la page du mois, dans tous les parcours. Celui des 2 mois a sa propre fête. */
+const nouveau = () => (enDemo() || E.reglages.niveaux === false || !E.chemin.badges ? null : medailles().L.find((x) => x[3] && x[0] !== "gift" && !E.chemin.badges[x[0]]) || null);
+export function carteBadge() { const x = nouveau(); return x ? `<button class="carte ap-carte nv-carte" data-k="nv-badge" data-a="badge-neuf" data-v="${x[0]}"><span class="rc-coupe petit">${ico(x[0], 22)}</span><span><small>Badge gagné</small><b>${x[1]}</b></span>${ico("chevron-right", 20)}</button>` : ""; }
+const feuilleBadge = () => { const x = medailles().L.find((y) => y[0] === V.badge); return x ? feuille("Badge gagné !", `<div class="ap-fete nv-fete"><span class="rc-coupe grand">${ico(x[0], 58)}</span><h3>${x[1]}</h3><p>${x[2]}. C’est fait, il est à toi.</p></div>`, { pied: bouton("Super", "fermer") + bouton("Voir mes badges", "badge-tous", { cl: "creux" }) }) : feuille("Badge", ""); };
 const feuilleCoffre = () => feuille("Le coffre de Pépite", `<div class="ap-fete nv-fete"><span class="nv-grand-coffre">${coffre(true)}</span><h3>2 mois offerts</h3><p>Le parcours Patrimoine en entier. Tu les as gagnés en apprenant.</p><div class="nv-cadeau pret">${boutonCadeau()}<p class="nv-petit">Version d’essai : récompense simulée.</p></div></div>`, { pied: bouton("Plus tard", "fermer", { cl: "creux" }) });
 function feuilleFete() {
   const N = niveau(moi()), g = GRADES[V.n - 1] || N.grade, C = propose() ? cadeau(moi()) : { libre: false };
@@ -71,6 +75,7 @@ export function passage(p) {
   if (!E.parcours || E.reglages.niveaux === false) return false; // dans « Mon budget », ça se garde sans se dire : rien n'est perdu en passant au choix suivant
   if (p === "recompenses" && niveauxVus() && !E.vus.niveaux) { E.vus.niveaux = true; enregistrer(); }
   if (!enDemo() && !E.chemin.jours[auj()]) { E.chemin = { ...E.chemin, jours: { ...E.chemin.jours, [auj()]: 1 } }; enregistrer(); }
+  if (!enDemo() && !E.chemin.badges) { E.chemin = { ...E.chemin, badges: Object.fromEntries(medailles().L.filter((x) => x[3]).map((x) => [x[0], "avant"])) }; enregistrer(); } // ceux d'avant ne se fêtent pas après coup
   if (!ESCALES.includes(p) || E.chemin.escales[p]) return false;
   E.chemin = { ...E.chemin, escales: { ...E.chemin.escales, [p]: auj() } }; enregistrer(); const q = QUETES.find((x) => x.id === (p === "mes-abos" ? "abos" : p));
   if (q && E.vus.niveaux && niveauxVus() && !enDemo()) setTimeout(() => dire(`Quête réussie : +${MILLES.quete.n} milles`), 900); return true;
@@ -91,6 +96,8 @@ agir({
     const c = E.chemin, l = LECONS.find((x) => !c.justes[x.id] && c.ratees[x.id] !== auj()); if (l) faire("lecon", { v: l.id }); else dire("Reviens demain pour refaire tes leçons");
   },
   "niveau-voir": () => { fermer("niveau-fete"); aller("recompenses"); },
+  "badge-neuf": (d) => { V.badge = d.v; maj(() => { E.chemin = { ...E.chemin, badges: { ...E.chemin.badges, [d.v]: auj() } }; }); vibrer([15, 30, 40]); ouvrir("badge", feuilleBadge, { petite: true }); setTimeout(() => pluie(28), 120); },
+  "badge-tous": () => { fermer("badge"); aller("recompenses"); },
   "niveaux-montrer": () => { maj(() => { E.reglages.niveaux = !niveauxVus(); }); vibrer(8); },
   "cadeau-activer": () => {
     if (!propose() || !cadeau(moi()).libre || enDemo()) return enDemo() ? dire("Quitte d’abord la démo.", { ton: "non" }) : undefined; const avant = premium(); activerCadeau(); vibrer([20, 40, 30]); pluie(44); fermer("niveau-fete");

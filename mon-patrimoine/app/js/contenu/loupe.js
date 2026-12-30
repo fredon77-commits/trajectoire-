@@ -23,6 +23,7 @@ export const LOUPE = [
   { n: "Mes catégories", m: "categorie categories poste postes icone renommer ordre", i: "tag", a: "categories", d: {}, de: 0 },
   { n: "Mes abonnements", m: "abonnement abonnements resilier resiliation streaming netflix spotify telephone internet salle combien", i: "refresh-cw", a: "mes-abos", d: {}, de: 0 },
   { n: "Tous mes mois", m: "mois passe dernier precedent avant prochain suivant preparer annee historique revoir calendrier", i: "calendar-days", a: "historique", d: {}, de: 0 },
+  { n: "Ton mois raconté", m: "mois raconte recit histoire resume recap retrospective pepite dernier passe", i: "sailboat", a: "ton-mois", d: {}, de: 0, si: "recit" },
   { n: "Ton année à bord", m: "annee bilan annuel retrospective resume recap histoire fin meilleur mois plus grosse depense pepite raconte", i: "sailboat", a: "annee", d: {}, de: 0, si: "annee" },
   // Son IA, ses documents, le scan
   { n: "Baguette magique", m: "baguette magique remplir tout ia chatgpt claude gemini mistral automatique mettre a jour message copier coller", i: "wand-sparkles", a: "baguette", d: { o: "ia" }, de: 0 },

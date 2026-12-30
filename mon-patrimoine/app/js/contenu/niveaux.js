@@ -34,7 +34,7 @@ export const ROLES = [
 ];
 
 /** Les pages qui comptent comme une escale, la première fois qu'on les ouvre. */
-export const ESCALES = ["mes-abos", "bilan", "recherche", "scan", "baguette", "aide", "impots", "simuler", "frais", "fiscalite"];
+export const ESCALES = ["mes-abos", "bilan", "recherche", "scan", "baguette", "aide", "impots", "simuler", "frais", "fiscalite", "mes-chiffres"];
 
 // Une quête ne se fait qu'une fois. de : le parcours à partir duquel elle existe (0 budget, 1 épargne, 2 patrimoine). jusqu : le dernier. a : [action, données].
 export const QUETES = [
@@ -46,6 +46,7 @@ export const QUETES = [
   { id: "abos", nom: "Passe tes abonnements en revue", dit: "On en oublie souvent un.", icone: "repeat", roles: ["cuistot"], a: ["aller", { v: "mes-abos" }] },
   { id: "geste", nom: "Fais un petit geste", dit: "Choisis-en un dans une leçon.", icone: "leaf", roles: ["cuistot"], a: ["lecon", { v: "abonnements" }] },
   { id: "bilan", nom: "Fais le point en un écran", dit: "Tout est dans ton Bilan.", icone: "scale", roles: ["vigie"], a: ["aller", { v: "bilan", racine: 1 }] },
+  { id: "mes-chiffres", nom: "Regarde où va ton argent", dit: "Tes mois, tes habitudes, tes endroits.", icone: "chart-column", roles: ["vigie", "cuistot"], a: ["aller", { v: "mes-chiffres" }] },
   { id: "scan", nom: "Passe un scan", dit: "Il cherche les doublons et les oublis.", icone: "scan-line", roles: ["gardien"], a: ["scan", {}] },
   { id: "baguette", nom: "Rencontre la baguette magique", dit: "Ton IA remplit, toi tu valides.", icone: "wand-sparkles", roles: ["cuistot", "vigie"], a: ["baguette", {}] },
   { id: "recherche", nom: "Essaie la loupe", dit: "Un mot, et tu trouves tout.", icone: "search", roles: ["cartographe"], a: ["aller", { v: "recherche" }] },

@@ -27,12 +27,12 @@ export function carteAnnee() {
 export const revoirAnnee = () => { const an = saison(auj()); return an !== null && E.vus.annee === an && anneePrete() ? `<button class="lien" data-a="annee">Revoir ton année ${an} à bord</button>` : ""; };
 
 // --- le décor ---
-const bateau = (t) => `<span class="an-bateau" aria-hidden="true"><svg class="an-coque" width="${t}" height="${t * 1.1}" viewBox="0 0 100 110"><path d="M52 8v64" stroke="#F2C24B" stroke-width="4" stroke-linecap="round"/><path d="M56 12c20 14 28 32 28 52H56Z" fill="#fff"/><path d="M48 22C36 34 28 48 26 64h22Z" fill="#E58A6A"/><path d="M8 74h84c-4 18-14 28-28 28H34C20 102 12 92 8 74Z" fill="#B4673A"/><path d="M8 74h84l-2 8H10Z" fill="#F2C24B"/></svg>${pepite({ t: t * 0.42 })}</span>`;
+export const bateau = (t) => `<span class="an-bateau" aria-hidden="true"><svg class="an-coque" width="${t}" height="${t * 1.1}" viewBox="0 0 100 110"><path d="M52 8v64" stroke="#F2C24B" stroke-width="4" stroke-linecap="round"/><path d="M56 12c20 14 28 32 28 52H56Z" fill="#fff"/><path d="M48 22C36 34 28 48 26 64h22Z" fill="#E58A6A"/><path d="M8 74h84c-4 18-14 28-28 28H34C20 102 12 92 8 74Z" fill="#B4673A"/><path d="M8 74h84l-2 8H10Z" fill="#F2C24B"/></svg>${pepite({ t: t * 0.42 })}</span>`;
 const vague = (c, d) => `<svg class="an-vague ${c}" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="${d}"/></svg>`;
 const ONDE = "M0 26Q75 6 150 26T300 26T450 26T600 26T750 26T900 26T1050 26T1200 26V60H0Z";
 
 // --- les chapitres ---
-const gros = (v) => `<b class="tres-gros" data-n="${v}" data-de="0"${Math.abs(v) >= 1e6 ? " data-rond" : ""}></b>`, nomMois = (k) => moisNom(k);
+export const gros = (v) => `<b class="tres-gros" data-n="${v}" data-de="0"${Math.abs(v) >= 1e6 ? " data-rond" : ""}></b>`, nomMois = (k) => moisNom(k);
 const barres = (L, haut) => { const m = Math.max(...L.map((x) => x.v), 1); return `<div class="an-barres" role="img" aria-label="${maj1(nomMois(haut))} est le plus haut de tes ${L.length} mois finis">${L.map((x, i) => `<span class="${x.cle === haut ? "ici" : ""}" style="--i:${i}"><i style="height:${Math.max(5, Math.round((Math.max(0, x.v) / m) * 100))}%"></i><em>${nomMois(x.cle)[0].toUpperCase()}</em></span>`).join("")}</div>`; };
 function trait(S) {
   const T = S.map((x) => Date.parse(x.d)), a = T[0], z = T.at(-1), v = S.map((x) => x.v), b = Math.min(...v), H = Math.max(...v), P = S.map((x, i) => [Math.round(((T[i] - a) / (z - a || 1)) * 3000) / 10, Math.round((H === b ? 45 : 82 - ((v[i] - b) / (H - b)) * 74) * 10) / 10]), d = P.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("");
@@ -51,15 +51,17 @@ const BREF = {
   notees: (y) => ["pen-line", `${pluriel(y.n, "dépense notée", "dépenses notées")}`, y.mois > 1 ? `sur ${y.mois} mois` : "en un mois"], poste: (y) => [y.icone || "tag", `${h(y.nom)} : ${eur(y.v, { rond: true })}`, "ta plus grosse catégorie, hors charges fixes"],
   recu: (y) => ["hand-coins", `${eur(y.v)} reçus`, "de dividendes ou de loyers"], lecons: (y) => ["book-open", pluriel(y.n, "leçon lue", "leçons lues"), "une minute à chaque fois"], niveau: (y) => [y.icone, y.nom, `ton niveau aujourd’hui, le ${y.n}`],
 };
+/** Une page qui se raconte : le fil en haut, le mot au milieu, le bateau qui avance, et les deux boutons. nom : son titre. a : le début du nom de ses actions. c : { mot, titre, corps, suite }. */
+export const planche = ({ nom, a, ids, i, c }) => { const id = ids[i]; return `<section class="page-annee" aria-label="${nom}"><header><div class="an-fil" role="img" aria-label="Page ${i + 1} sur ${ids.length}">${ids.map((_, k) => `<i class="${k <= i ? "ok" : ""}"></i>`).join("")}</div><button class="rond" data-a="${a}-fermer" aria-label="Fermer">${ico("x", 20)}</button></header>
+  <div class="an-corps" data-k="an-${id}"><h1 tabindex="-1"><small>${c.mot}</small>${c.titre ? `<span>${c.titre}</span>` : ""}</h1>${c.corps}</div>
+  <div class="an-mer" aria-hidden="true">${vague("loin", ONDE)}<div class="an-place" style="--ou:${ids.length > 1 ? Math.round((i / (ids.length - 1)) * 100) : 0}">${bateau(118)}</div>${vague("pres", ONDE)}</div>
+  <footer>${i ? `<button class="btn creux an-avant" data-a="${a}-avant" aria-label="Page d’avant">${ico("arrow-left", 20)}</button>` : ""}${bouton(c.suite || "La suite", `${a}-suite`, { icone: id === "fin" ? "check" : id === "debut" ? "sailboat" : "arrow-right", cl: "soleil" })}</footer></section>`; };
 const pages = (R) => ["debut", ...R.chapitres.map((x) => x.id), ...(R.bref.length > 1 ? ["bref"] : []), "fin"];
 
 export function annee() {
   const R = histoire(); if (!R) return `<section class="page-annee vide"><div class="etat-vide">${pepite({ t: 96, humeur: "clin" })}<h1>Ton année à bord</h1><p>Elle se raconte entre le 26 décembre et le 31 janvier, quand au moins deux mois sont notés.</p>${bouton("Voir mon mois", "annee-fermer", { icone: "calendar-days" })}</div></section>`;
   const L = pages(R), i = Math.min(V.i, L.length - 1), id = L[i], c = CHAPITRE[id](R, R.chapitres.find((x) => x.id === id));
-  return `<section class="page-annee" aria-label="Ton année à bord"><header><div class="an-fil" role="img" aria-label="Page ${i + 1} sur ${L.length}">${L.map((_, k) => `<i class="${k <= i ? "ok" : ""}"></i>`).join("")}</div><button class="rond" data-a="annee-fermer" aria-label="Fermer">${ico("x", 20)}</button></header>
-  <div class="an-corps" data-k="an-${id}"><h1 tabindex="-1"><small>${c.mot}</small>${c.titre ? `<span>${c.titre}</span>` : ""}</h1>${c.corps}</div>
-  <div class="an-mer" aria-hidden="true">${vague("loin", ONDE)}<div class="an-place" style="--ou:${L.length > 1 ? Math.round((i / (L.length - 1)) * 100) : 0}">${bateau(118)}</div>${vague("pres", ONDE)}</div>
-  <footer>${i ? `<button class="btn creux an-avant" data-a="annee-avant" aria-label="Page d’avant">${ico("arrow-left", 20)}</button>` : ""}${bouton(c.suite || "La suite", "annee-suite", { icone: id === "fin" ? "check" : id === "debut" ? "sailboat" : "arrow-right", cl: "soleil" })}</footer></section>`;
+  return planche({ nom: "Ton année à bord", a: "annee", ids: L, i, c });
 }
 
 const vue = () => { const an = saison(auj()); if (an !== null && E.vus.annee !== an) maj(() => { E.vus.annee = an; }); }, dehors = () => { V.i = 0; if (nav.pile.length) retour(); else aller("mois", {}, { racine: true }); };

@@ -30,11 +30,27 @@ test("la fiche d'un poste : ses mois, son année, et un « et si » qui ne chang
   faire("mc-moins", { o: "30" }); const u = net(nav.feuilles.at(-1).vue()); assert.notEqual(u, t); assert.equal(JSON.stringify(E().mois), avant); fin();
   faire("mc-poste", { v: "nexistepas" }); assert.doesNotMatch(nav.feuilles.at(-1).vue(), /undefined/); fin();
 });
-test("les devinettes : la bonne réponse est verte, on ne répond qu'une fois, et le score ne gronde pas", async () => {
-  await mois3("budget"); assert.match(net(carteDevine()), /3 questions/); faire("mc-devine", {}); const vue = () => nav.feuilles.at(-1).vue();
-  for (let i = 0; i < 3; i++) { assert.match(net(vue()), new RegExp(`Question ${i + 1} sur 3`)); faire("mc-dire", { v: "0" }, null); const a = vue(); assert.equal([...a.matchAll(/le-r bon/g)].length, 1); assert.match(net(a), /C’est ça\.|Pas tout à fait\./); faire("mc-dire", { v: "1" }, null); assert.equal(vue(), a, "la première réponse compte"); faire("mc-suivante", {}); }
-  assert.match(net(vue()), /Demain, j’en aurai d’autres/); assert.doesNotMatch(net(vue()), /\b0 sur 3/); assert.match(net(carteDevine()), /Reviens demain/); fin();
+test("la devinette du jour : une seule, la première réponse compte, et le score ne gronde pas", async () => {
+  await mois3("budget"); const vue = () => nav.feuilles.at(-1).vue(), jeu = () => E().chemin.devine, dites = new Set();
+  for (let i = 0; i < 30; i++) {
+    const c = carteDevine(); if (!c) { assert.ok(i >= 5, `${i} questions seulement`); break; } assert.match(net(c), /La devinette du jour Une question sur ton argent à toi/);
+    faire("mc-devine", {}); assert.match(vue(), /Ne plus me poser de devinette/); faire("mc-dire", { v: "0" }, null); const a = vue(); assert.equal([...a.matchAll(/le-r bon/g)].length, 1); assert.match(net(a), /C’est ça\.|Voilà le vrai chiffre\./); assert.match(net(a), /Demain, j’en ai une autre\.|Tu as fait le tour\./); assert.doesNotMatch(net(a), /undefined|NaN|\b0 juste/);
+    faire("mc-dire", { v: "1" }, null); assert.equal(vue(), a, "la première réponse compte"); assert.match(net(carteDevine()), /C’est fait pour aujourd’hui/); assert.ok(!dites.has(jeu().id)); dites.add(jeu().id); fin();
+    maj((e) => { e.chemin.devine = { ...e.chemin.devine, jour: "2026-12-27" }; }); // le lendemain
+  }
+  assert.equal(carteDevine(), "", "la réserve est vide : plus de carte"); fin();
 });
+test("une dépense notée après la réponse ne transforme pas une bonne réponse en faute", async () => {
+  await mois3("budget"); faire("mc-devine", {}); faire("mc-dire", { v: "0" }, null); maj((e) => { const d = e.chemin.devine; e.chemin.devine = { ...d, vues: { ...d.vues, [d.id]: d.vues[d.id] ? 0 : 1 } }; });
+  const t = net(nav.feuilles.at(-1).vue()); assert.match(t, /C’est fait pour aujourd’hui\. À demain\./); assert.doesNotMatch(t, /C’est ça|vrai chiffre/); fin();
+});
+test("« Petits jeux » coupés : plus de devinette, plus de mois raconté, et on les remet dans « Plus »", async () => {
+  await mois3("epargne"); faire("mc-jamais", {}); assert.equal(carteDevine(), ""); assert.equal(E().reglages.jeux, false); const { plus } = await import("../app/js/ecrans/plus.js"); assert.match(net(plus()), /Petits jeux/); faire("jeux", {}); assert.ok(carteDevine()); fin();
+});
+test("semaine après semaine : la semaine en cours est claire, et la moyenne attend trois semaines pleines", async () => {
+  await mois3("budget"); const t = mesChiffres(); assert.match(t, /Semaine après semaine/); assert.match(net(t), /en moyenne/); assert.match(net(t), /la semaine n’est pas finie/); fin();
+});
+
 test("sans dépense notée : une page qui dit quoi faire, et aucune porte vide dans Bilan", async () => {
   await monde("vide", "budget"); assert.match(net(mesChiffres()), /Note tes dépenses, ou fais lire un relevé/); assert.equal(porteChiffres(), ""); assert.equal(carteDevine(), ""); await mois3("epargne"); assert.match(bilanPage(), /data-v="mes-chiffres"/); assert.ok(lu); fin();
 });
