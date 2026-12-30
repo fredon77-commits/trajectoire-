@@ -108,7 +108,7 @@ export function integrer(E, choisis, { jour = jourDe(), id }) {
       const prix = nb(l.prix) ?? (l.valeur ? l.valeur / l.quantite : null);
       if (prix !== null) { if (!avant.maj || d >= avant.maj || a.prix === null || a.prix === undefined) a = valoriser(a, prix, d); else if (!a.suivi?.some(([j]) => j === d)) a.suivi = [...(a.suivi || []), [d, prix]].sort((m, n) => (m[0] < n[0] ? -1 : 1)); } // un relevé plus ancien complète l'historique, sans écraser le prix du jour
     } else if (!parts && nb(l.valeur) !== null && !aParts(avant)) {
-      if (avant.maj && d < avant.maj) { R.aVerifier.push(avant.id); continue; }
+      if (avant.maj && d < avant.maj) { if (lien) { E.actifs[i] = a; R.changes.push(avant.id); } else R.aVerifier.push(avant.id); continue; } // son montant est plus récent que celui du compte relié : il reste, et la ligne se relie quand même
       const juge = classeDe(avant).dette ? "gain" : verserOuGagner(avant, l.valeur, d), verse = verseDe(avant, l), quoi = juge === "demander" && verse === null && x.quoi ? x.quoi : juge;
       if (quoi === "demander" && verse) { const r = ajouterOp({ ...a, maj: a.maj && a.maj <= d ? a.maj : d }, { id: id(), d, t: verse > 0 ? "achat" : "vente", montant: Math.abs(Math.round(verse)) }, { jour }); if (r.ok) a = r.a; else R.aVerifier.push(avant.id); a = valoriser(a, l.valeur, d); }
       else if (quoi === "demander") { a = valoriser(a, l.valeur, d); if (verse === null && !petit(avant, l)) R.aVerifier.push(avant.id); }

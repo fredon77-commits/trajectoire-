@@ -1,7 +1,7 @@
 // Brut, impôt, net : ce qu'il resterait si l'on vendait aujourd'hui une ligne, un portefeuille, les placements, ou tout. Une estimation, jamais un conseil : le site dit la règle et le chiffre, pas quoi faire.
 //
 // contexte(E, { jour, cours, positions }) -> C, calculé une fois : les contrats entiers, les foyers, les ventes déjà faites cette année.
-// vendre(C, L) -> le résultat de la vente de ces lignes-là, le même jour : { brut, gain, impot, net, inconnus: [parts sans chiffre], parts }.
+// vendre(C, L) -> le résultat de la vente de ces lignes-là, le même jour : { brut, gain, impot, frais, net, inconnus: [parts sans chiffre], parts, fraisParts, fraisSans }. net : le brut, moins l'impôt, moins les frais de vente notés.
 //   parts : [{ regime, cle, ids, brut, gain, impot, taux, manque: { quoi: [...], actif, cle }, suppose: [mots], ... }]. impot null : il manque quelque chose, ou le site ne connaît pas la règle. Jamais un chiffre inventé.
 //   impot (le total) additionne ce qui est connu : net est donc un maximum tant que inconnus n'est pas vide.
 // detail(C, L) -> { total, rangs, effet } : chaque portefeuille vendu seul, puis l'écart quand tout est vendu la même année (une perte réduit un gain, l'abattement ne sert qu'une fois). Les rangs et l'écart font toujours le total.
@@ -13,6 +13,7 @@ import { foyers } from "./profil.js";
 import { trancheEstimee } from "./revenus-impot.js";
 import { anneesPleines, dansAns, venteImmo, venteMetal, venteObjet, venteParts, lotsRestants } from "./impot-vente.js";
 import { retraitPea, rachatsAssurance, abattementAssurance, sortiePer, sortieSalariale, gainDuRetrait, surGain } from "./impot-contrat.js";
+import { fraisVente } from "./frais-vente.js";
 import { FISCAL } from "../contenu/taux.js";
 import { somme } from "./budget.js";
 
@@ -108,7 +109,7 @@ export function apresLeCap(C, cle) {
 }
 export function vendre(C, L) {
   const parts = grouper(L, regimeDe).flatMap(([r, X]) => (REGLES[r] ? REGLES[r](C, X) : [part(r, X, { gain: somme(X, (p) => p.latent || 0) })])), brut = somme(L, (p) => p.valeur), impot = somme(parts, (x) => x.impot || 0), inconnus = parts.filter((x) => x.impot === null && x.brut);
-  return { brut, gain: parts.some((x) => x.gain === null && x.brut) ? null : somme(parts, (x) => x.gain || 0), impot, net: brut - impot, inconnus, parts };
+  const F = fraisVente(C.E, L); return { brut, gain: parts.some((x) => x.gain === null && x.brut) ? null : somme(parts, (x) => x.gain || 0), impot, frais: F.total, net: brut - impot - F.total, inconnus, parts, fraisParts: F.parts, fraisSans: F.sans };
 }
 export function detail(C, L) {
   const total = vendre(C, L), rangs = portefeuilles(L).map((y) => ({ ...y, regime: regimeDe(y.positions[0]), regimes: [...new Set(y.positions.map(regimeDe))], ...vendre(C, y.positions) })).filter((r) => r.brut).sort((a, b) => b.brut - a.brut); return { total, rangs, effet: total.impot - somme(rangs, (r) => r.impot) };
