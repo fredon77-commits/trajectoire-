@@ -34,7 +34,7 @@ test("6. le solde du dernier jour est le vrai chiffre, même si une charge n'est
   faire("nouveau-mois", { v: "2026-10" }); nav.page = "etape"; nav.p = { v: "charges" }; assert.match(net(Etapes.etape()), /« Électricité » n’était pas passé en septembre/);
 });
 test("7 et 8. la question d'une charge en retard attend sa réponse ; « c'est réglé » corrige le mois passé, « oui » l'en retire", async () => {
-  const p = sept({ comptes: [{ ...C("a", 250000, "2026-09-27"), relu: true }], charges: [L("lo", "Loyer", 90000, { jour: 5 })], depenses: [] });
+  const p = sept({ comptes: [{ ...C("a", 250000, "2026-09-27"), relu: true }], charges: [L("lo", "Loyer", 90000, { jour: 5, main: true })], depenses: [] }); // main : la personne a dit « pas encore »
   for (const [geste, sept30, n] of [["retard-non", 250000, 1], ["retard-oui", 250000, 2]]) {
     le(2026, 10, 1); poser(structuredClone(p)); assert.equal(fin(), 160000); faire("nouveau-mois", { v: "2026-10" }); nav.page = "etape"; nav.p = { v: "comptes" }; faire("solde-neuf", {}, el()); M().comptes[0].solde = 250000; M().etapes = { comptes: 1 }; nav.p = { v: "charges" };
     assert.ok(!Etapes.remplies().includes("charges"), "« Tout valider » ne la saute pas"); faire("valider-etape", { v: "charges" }, el()); assert.ok(!M().etapes.charges); assert.match(bulle(), /« Loyer » : ça doit encore partir, ou c’est réglé \?/);
@@ -42,7 +42,7 @@ test("7 et 8. la question d'une charge en retard attend sa réponse ; « c'est r
   }
 });
 test("9. le mois suivant ne se propose pas avant le 1er, et s'il est ouvert par le menu ses charges se préparent sans solde", () => {
-  le(2026, 9, 30); poser(sept()); assert.doesNotMatch(mois(), /Prépare octobre/); le(2026, 10, 1); assert.match(mois(), /Prépare octobre/);
+  le(2026, 9, 30); poser(sept()); assert.doesNotMatch(mois(), /Prépare octobre|attend ton solde/); le(2026, 10, 1); assert.match(mois(), /^ ?Octobre attend ton solde .*Préparer octobre Septembre 2026/, "avant le chiffre de septembre");
   le(2026, 9, 30); faire("nouveau-mois", { v: "2026-10" }); nav.page = "mois"; faire("etape", { v: "charges" }, el()); assert.equal(nav.page, "etape"); assert.equal(nav.p.v, "charges");
 });
 test("12. « Si, déjà partie » coche la charge tout de suite, et une paye arrivée en partie se dit sans rien deviner", () => {
@@ -55,4 +55,4 @@ test("changer le poste d'une dépense déjà notée ne redemande pas si elle ét
   le(2026, 9, 20); poser(sept({ comptes: [C("a", 200000, "2026-09-20")], depenses: [P("co", "Courses", 30000, { ops: [{ id: "o", montant: 1500, date: "2026-09-20", inclus: true }] }), P("sa", "Santé", 5000)] })); faire("op-ouvrir", { e: "co", v: "o" }); faire("op-env", { v: "sa" }); faire("op-ok", {}, el()); assert.equal(dernier(), undefined, "la feuille se ferme"); assert.deepEqual(M().depenses[1].ops.map((o) => [o.montant, !!o.inclus]), [[1500, true]]);
   faire("soldes", {}); solde("a", "1000"); ok(); const croix = { ...el(), matches: () => true }; faire("fermer", {}, croix); assert.ok(dernier(), "la saisie est gardée"); assert.match(bulle(), /Touche encore la croix/); faire("fermer", {}, croix); assert.equal(dernier(), undefined);
 });
-test("le dernier jour du mois ne pousse pas à dépenser", () => { le(2026, 9, 30); poser(sept({ depenses: [P("co", "Courses", 14500)] })); assert.match(mois(), /Sans autre dépense aujourd’hui, il te restera 1 850 €/); assert.doesNotMatch(mois(), /pour aujourd’hui/); });
+test("le dernier jour du mois ne pousse pas à dépenser", () => { le(2026, 9, 30); poser(sept({ depenses: [P("co", "Courses", 14500)] })); assert.match(mois(), /Si tu ne dépenses plus rien aujourd’hui, il te restera 1 850 €/); assert.doesNotMatch(mois(), /pour aujourd’hui/); });

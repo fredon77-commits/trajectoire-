@@ -1,6 +1,6 @@
 // « Mes chiffres » : ce que les mois notés disent, une fois mis côte à côte. Que du calcul, l'écran est dans ecrans/mes-chiffres.js.
 // Un chiffre qu'on ne connaît pas n'existe pas : ni moyenne nationale, ni estimation cachée. Deux mois ne se comparent que s'ils parlent de la même chose.
-import { bilan, depenseVue, estRepris, finDuMois, prevuVu, repartir, reservePasNotee, somme } from "./budget.js";
+import { bilan, compteIci, depenseVue, estRepris, finDuMois, prevuVu, repartir, reservePasNotee, somme } from "./budget.js";
 import { plat } from "./classement.js";
 import { dormeurs, parMois } from "./rythme.js";
 import { manques } from "./ranger.js";
@@ -37,7 +37,7 @@ function lire(m, reel, jour, R, groupe) {
     postes.set(k, x);
   }
   const P = [...postes.values()].filter((x) => x.v || x.prevu), b = fini && m.genere ? bilan(m, { fini: true }) : null;
-  const vus = (L) => (L || []).filter((x) => !x.reporte), entre = somme(vus(m.revenus).filter((r) => !estRepris(r)), (r) => r.montant), charges = somme(vus(m.charges), (c) => c.montant), [seules, vives] = [true, false].map((s) => vus(m.charges).filter((c) => !!c.unefois === s));
+  const vus = (L) => (L || []).filter((x) => compteIci(m, x, fini)), entre = somme(vus(m.revenus).filter((r) => !estRepris(r)), (r) => r.montant), charges = somme(vus(m.charges), (c) => c.montant), [seules, vives] = [true, false].map((s) => vus(m.charges).filter((c) => !!c.unefois === s));
   return { cle: m.cle, encours, releve: !m.genere && !!m.apres, lu: (!m.genere && !!m.apres) || Object.keys(m.releves || {}).length > 0, entier: (!m.partiel || depuisLeDebut(m, achats)) && !!(m.genere || m.apres) && achats.length > 0 && !trous.length, trous, la, fixes: somme([...vives, ...dormeurs(m, "charges")], parMois), seules: somme(seules, (c) => c.montant), complet: !m.partiel && !!m.genere && achats.length > 0, jours: encours ? +jour.slice(8, 10) : nbJours(m.cle), entre, charges, depenses: somme(P, (x) => x.v), prevu: somme(P, (x) => Math.max(x.v, x.prevu)), manque: b ? reservePasNotee(m, true) : 0, cote: misDeCote(m), postes: P.sort((a, z) => z.v - a.v), achats };
 }
 /** Les mois vécus, du plus ancien au plus récent, le mois en cours compris. Un mois préparé d'avance n'en est pas un. */

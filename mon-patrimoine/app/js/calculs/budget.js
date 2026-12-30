@@ -147,7 +147,8 @@ const cloture = (c, mois) => !!c?.soldeLe && c.soldeLe >= finDuMois(mois.cle) &&
 export const soldeDeFin = (mois, x) => cloture(mois.comptes.find((c) => c.id === x.compte) || mois.comptes[0], mois);
 // Un mois fini, et un relevé qui va plus loin que la date de la ligne sans la montrer : la banque ne l'a jamais vue passer, le solde de ce relevé est déjà le bon.
 const jamaisVue = (mois, x) => { const c = mois.comptes.find((y) => y.id === x.compte) || mois.comptes[0]; return (mois.releves || []).some((r) => r.au && (r.compte ?? mois.comptes[0]?.id) === c?.id && c.soldeLe >= r.au && +r.au.slice(8) >= Math.min(jourReel(mois.cle, x.jour || 31), +finDuMois(mois.cle).slice(8) - (x.jour ? 0 : 3))); };
-const compteIci = (mois, x, fini) => !x.reporte && (!fini || estPassee(x) || !(soldeDeFin(mois, x) || jamaisVue(mois, x)));
+/** Cette ligne compte-t-elle dans ce mois-là ? La même réponse pour « Mon mois », « Mes chiffres » et « Ton année à bord ». */
+export const compteIci = (mois, x, fini) => !x.reporte && (!fini || estPassee(x) || !(soldeDeFin(mois, x) || jamaisVue(mois, x)));
 export function dejaDansSolde(mois, compte, date) {
   const c = mois.comptes.find((x) => x.id === compte) || mois.comptes[0]; if (!c?.soldeLe || !Number.isFinite(c.solde) || !date) return false;
   return date < c.soldeLe || (date === c.soldeLe && (cloture(c, mois) ? true : null));
@@ -182,16 +183,17 @@ export const jourIci = (cle, jour) => (jour ? Math.min(jour, +finDuMois(cle).sli
 export const jourReel = (cle, jour) => { const [a, m] = cle.split("-").map(Number), n = new Date(a, m, 0).getDate(), j = Math.min(jour, n), d = new Date(a, m - 1, j).getDay(); return Math.min(n, j + (d === 6 ? 2 : d === 0 ? 1 : 0)); };
 // Ce que la date dit toute seule d'une charge du mois en cours : "inclus" (partie avant que le solde soit noté, il en tient déjà compte), "passe" (partie depuis), ou "" (pas encore, ou on ne sait pas).
 //   Sans jour, une charge fixe part presque toujours avant le 15 : un mois rempli à partir de là la compte comme payée. Seulement au remplissage, jamais après (dates).
-export function dateDit(mois, x, jour = new Date()) {
+//   fini : on regarde le mois comme à son dernier soir passé.
+export function dateDit(mois, x, jour = new Date(), fini = false) {
   const c = mois.comptes.find((y) => y.id === x.compte) || mois.comptes[0]; if (mois.apres || mois.cle !== cleMois(jour) || !Number.isFinite(c?.solde)) return "";
   const le = c.soldeLe || dateIso(mois.genere ? new Date(mois.genere) : jour), k = le.slice(0, 7) === mois.cle ? +le.slice(8) : 0;
-  if (!x.jour) return !mois.dates && k >= 15 ? "inclus" : ""; const j = jourReel(mois.cle, x.jour); return j < k ? "inclus" : mois.genere && j < jour.getDate() ? "passe" : "";
+  if (!x.jour) return !mois.dates && k >= 15 ? "inclus" : ""; const j = jourReel(mois.cle, x.jour); return j < k ? "inclus" : mois.genere && j < jour.getDate() + (fini ? 1 : 0) ? "passe" : "";
 }
 // Le mois, chaque charge rangée d'après sa date. main : la personne a dit « pas encore », on la croit. auto : c'est la date qui l'a dit, elle peut encore se dédire.
 //   corrige : les charges qu'un mois déjà généré comptait encore à venir, dans une version qui ne regardait pas la date. L'écran le dit une fois.
-export function dater(mois, jour = new Date()) {
+export function dater(mois, jour = new Date(), fini = false) {
   const L = [], charges = mois.charges.map((x) => {
-    if (x.main || x.reporte || !(x.montant > 0)) return x; const d = dateDit(mois, x, jour);
+    if (x.main || x.reporte || !(x.montant > 0)) return x; const d = dateDit(mois, x, jour, fini);
     if (d && !estPassee(x)) { const { dedans, ...r } = x; if (d === "inclus") L.push(x.id); return { ...r, etat: dedans ? "inclus" : d, auto: true }; }
     if (!d && x.auto && estPassee(x) && (x.jour || !mois.genere) && mois.cle === cleMois(jour)) { const { auto, ...r } = x; return { ...r, etat: "avenir" }; } return x;
   });
@@ -386,7 +388,7 @@ export const reservePasNotee = (mois, fini) => (fini && !mois.apres && !finSure(
 /** La même réserve, compte par compte : la fin de mois de chacun fait alors le total affiché en grand. */
 export function pasNoteParCompte(mois, fini) {
   const R = {}; if (!reservePasNotee(mois, fini)) return R; const ids = new Set(mois.comptes.map((c) => c.id)), premier = mois.comptes[0]?.id;
-  for (const d of mois.depenses) { const v = Math.max(0, prevuVu(d) - depenseVue(d)); if (!v) continue; const L = comptesDe(d), P = partsDe(d), parts = L.length > 1 ? repartir(v, L.map((c) => P[c] || 0)) : [v]; L.forEach((c, i) => { const k = ids.has(c) ? c : premier; R[k] = (R[k] || 0) + parts[i]; }); }
+  for (const d of mois.depenses) { const v = Math.max(0, prevuVu(d) - depenseVue(d)); if (!v) continue; const L = comptesDe(d), P = partsDe(d), F = faitDe(d), W = L.map((c) => Math.max(0, (P[c] || 0) - (F[c] || 0))), parts = L.length > 1 ? repartir(v, somme(W, (w) => w) ? W : L.map((c) => P[c] || 0)) : [v]; /* le même partage que pendant le mois (restes) : le 1er ne change rien */ L.forEach((c, i) => { const k = ids.has(c) ? c : premier; R[k] = (R[k] || 0) + parts[i]; }); }
   return R;
 }
 // Les derniers jours, un montant par jour ne dit plus rien d'utile : on donne ce qu'il reste en tout.

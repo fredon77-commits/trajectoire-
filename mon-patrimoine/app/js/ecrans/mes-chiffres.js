@@ -7,7 +7,7 @@ import { comptesDuJour } from "../calculs/possede.js";
 import { somme, repartir } from "../calculs/budget.js";
 import { h, ico, eur, agir, aller, bouton, barre, feuille, fermer, nav, ouvrir, rendre, pastille, pluie, pluriel, segments, vibrer, dateCourte } from "../ui.js";
 import { pepite, parle } from "../pepite.js";
-import { cols } from "../grand.js";
+import { cols, grand } from "../grand.js";
 import { court } from "./graphes.js";
 
 const S = { cle: null, plus: false, moins: "10" }, MAX = 6, BARRES = 12;
@@ -65,9 +65,9 @@ function lesPostes(L, x) {
 /** La fiche d'une catégorie : ses mois côte à côte, ce que ça fait en un an, et un petit « et si ». */
 function fichePoste(cle) {
   const L = moisLus(E, auj()), x = leMois(L), p = x?.postes.find((q) => q.cle === cle) || L.flatMap((y) => y.postes).find((q) => q.cle === cle); if (!p) return feuille("Mes chiffres", "<p>Cette catégorie n’existe plus.</p>");
-  const T = histoirePoste(L, cle).slice(-BARRES), max = Math.max(...T.map((t) => t.v), 1), an = enUnAn(L).find((q) => q.cle === cle), H = habituel(L, cle), A = x.achats.filter((a) => a.poste === p.nom).sort((a, b) => b.v - a.v), base = p.unefois ? 0 : an?.mois ?? (H?.sur > 1 ? H.moyenne : x.encours ? 0 : p.v), moins = base ? Math.round((base * +S.moins) / 100) : 0;
-  return feuille(h(p.nom), `${T.length > 1 ? `<div class="mc-barres seul" style="--n:${T.length}">${T.map((t) => `<div class="${t.cle === x.cle ? "on" : ""}"><b>${t.v ? court(t.v / 100) : "0"}</b><span><i class="depenses${t.encours ? " prevu" : ""}" style="height:${((t.v / max) * 100).toFixed(1)}%"></i></span><small>${bref(t.cle)}</small></div>`).join("")}</div>` : ""}
-  <div class="mc-tuiles">${H?.sur > 1 ? tuile("calendar-days", "Par mois, en moyenne", rond(H.moyenne), `sur ${pluriel(H.sur, "mois fini", "mois finis")}`) : ""}${an ? tuile("trending-up", an.vrai ? "En un an" : "En un an, à ce rythme", rond(an.an), an.vrai ? "tes 12 derniers mois" : "12 fois ta moyenne") : ""}${A.length ? tuile("shopping-bag", `En ${moisNom(x.cle)}`, pluriel(A.length, "achat"), `${eur(Math.round(somme(A, (a) => a.v) / A.length))} en moyenne`) + tuile("arrow-up", "Le plus gros", eur(A[0].v), A[0].nom !== p.nom ? h(A[0].nom) : A[0].date ? `le ${dateCourte(A[0].date)}` : "") : ""}</div>
+  const T = histoirePoste(L, cle).slice(-BARRES), max = Math.max(...T.map((t) => t.v), 1), an = enUnAn(L).find((q) => q.cle === cle), H = habituel(L, cle), A = x.achats.filter((a) => a.poste === p.nom).sort((a, b) => b.v - a.v), base = p.unefois ? 0 : an?.mois ?? (H?.sur > 1 ? H.moyenne : x.encours ? 0 : p.v), moins = base ? Math.round((base * +S.moins) / 100) : 0, Z = serre(T, max);
+  return feuille(h(p.nom), `${T.length > 1 ? `<div class="mc-barres seul${Z.cl}" style="--n:${T.length}" role="img" aria-label="${T.map((t) => `${moisNom(t.cle)} : ${rond(t.v)}`).join(", ")}">${T.map((t, i) => `<div class="${t.cle === x.cle ? "on" : ""}"><b>${t.cle === x.cle && t.v ? court(t.v / 100) : Z.mot(t.v, i)}</b><span><i class="depenses${t.encours ? " prevu" : ""}" style="height:${((t.v / max) * 100).toFixed(1)}%"></i></span><small>${Z.nom(t.cle)}</small></div>`).join("")}</div>` : ""}
+  <div class="mc-tuiles">${p.unefois && !an ? tuile("calendar-days", "En tout", rond(somme(T, (t) => t.v)), "une dépense d’une seule fois") : H?.sur > 1 ? tuile("calendar-days", "Par mois, en moyenne", rond(H.moyenne), `sur ${pluriel(H.sur, "mois fini", "mois finis")}`) : ""}${an ? tuile("trending-up", an.vrai ? "En un an" : "En un an, à ce rythme", rond(an.an), an.vrai ? "tes 12 derniers mois" : "12 fois ta moyenne") : ""}${A.length ? tuile("shopping-bag", `En ${moisNom(x.cle)}`, pluriel(A.length, "achat"), `${eur(Math.round(somme(A, (a) => a.v) / A.length))} en moyenne`) + tuile("arrow-up", "Le plus gros", eur(A[0].v), A[0].nom !== p.nom ? h(A[0].nom) : A[0].date ? `le ${dateCourte(A[0].date)}` : "") : ""}</div>
   ${base ? `<div class="carte mc-si"><b>Et si tu en dépensais un peu moins ?</b>${segments("mc-moins", [["10", "−10 %"], ["20", "−20 %"], ["30", "−30 %"]], S.moins, { nom: "Combien de moins" })}<p>Il te resterait <b>${rond(moins)}</b> de plus par mois, soit <b>${rond(moins * 12)}</b> en un an.</p><small>C’est juste pour voir. Rien ne change dans ton mois.</small></div>` : ""}${bouton("Voir ces lignes", "mc-lignes", { cl: "creux", icone: "list-tree", d: { v: x.cle } })}`, { sous: `Tes dépenses ${deMois(x.cle)} et d’avant` });
 }
 
@@ -102,9 +102,11 @@ function lesEndroits(L) {
   const R = endroits(L); if (!R.L.length) return "";
   return `<section data-k="mc-ou"><div class="titre-bloc"><h2>Là où tu vas le plus</h2><span>Sur ${pluriel(R.mois, "mois", "mois")}</span></div><ol class="mc-gros">${R.L.map((g, i) => `<li><span class="mc-rang" aria-hidden="true">${i + 1}</span><span><b>${h(g.nom)}</b><small>${pluriel(g.n, "passage")}, ${eur(g.moyen)} en moyenne</small></span><em>${rond(g.v)}</em></li>`).join("")}</ol><p class="mc-note">Souvent, ce n’est pas le plus cher qui compte, c’est ce qui revient.</p></section>`;
 }
+// Au-delà de sept barres sur un téléphone, les montants se marchent dessus : une lettre par mois, et le chiffre du plus haut et du dernier seulement.
+const serre = (T, max) => { const n = T.length > 7 && !grand(); return { cl: n ? " fin" : "", nom: (c) => (n ? moisNom(c)[0].toUpperCase() : bref(c)), mot: (v, i) => (!n || i === T.length - 1 || Math.abs(v) === max ? (v ? court(v / 100) : "0") : "") }; };
 function misDeCoteBloc(L) {
-  const C = epargne() && misParMois(L, auj()); if (!C) return ""; const max = Math.max(...C.L.map((x) => Math.abs(x.v)), 1), p = [...C.L].reverse().find((x) => x.part !== null && !x.encours);
-  return `<section data-k="mc-cote"><div class="titre-bloc"><h2>Mis de côté, mois par mois</h2></div><div class="carte mc-carte"><div class="mc-barres seul" style="--n:${C.L.length}" role="img" aria-label="${C.L.map((x) => `${moisNom(x.cle)} : ${rond(x.v)}`).join(", ")}">${C.L.map((x) => `<div><b>${x.v ? court(x.v / 100) : "0"}</b><span><i class="${x.v < 0 ? "repris" : "cote"}" style="height:${((Math.abs(x.v) / max) * 100).toFixed(1)}%"></i></span><small>${bref(x.cle)}</small></div>`).join("")}</div>
+  const C = epargne() && misParMois(L, auj()); if (!C) return ""; const max = Math.max(...C.L.map((x) => Math.abs(x.v)), 1), p = [...C.L].reverse().find((x) => x.part !== null && !x.encours), Z = serre(C.L, max);
+  return `<section data-k="mc-cote"><div class="titre-bloc"><h2>Mis de côté, mois par mois</h2></div><div class="carte mc-carte"><div class="mc-barres seul${Z.cl}" style="--n:${C.L.length}" role="img" aria-label="${C.L.map((x) => `${moisNom(x.cle)} : ${rond(x.v)}`).join(", ")}">${C.L.map((x, i) => `<div><b>${Z.mot(x.v, i)}</b><span><i class="${x.v < 0 ? "repris" : "cote"}" style="height:${((Math.abs(x.v) / max) * 100).toFixed(1)}%"></i></span><small>${Z.nom(x.cle)}</small></div>`).join("")}</div>
   <div class="mc-tuiles">${C.moyenne !== null ? tuile("piggy-bank", "En moyenne", rond(C.moyenne), "par mois fini") : ""}${tuile("calendar-days", "Depuis janvier", rond(C.depuis), "ce que tu as repris est retiré")}</div>${p ? `<p class="mc-dit">En ${moisNom(p.cle)}, ${p.part} € mis de côté sur 100 € entrés.</p>` : ""}${C.L.some((x) => x.v < 0) ? `<small class="mc-note">Une barre rayée : tu as repris plus que tu n’as mis. C’est à ça que ça sert.</small>` : ""}</div></section>`;
 }
 
@@ -141,6 +143,9 @@ export function porteChiffres() {
   const L = moisLus(E, auj()), x = leMois(L); if (!x || x.achats.length < 3) return ""; const P = postesDuMois(L, x), n = L.filter((y) => y.entier).length, max = P[0]?.v || 1;
   return `<button class="carte mc-porte" data-k="mc-porte" data-a="aller" data-v="mes-chiffres"><span class="mc-mini" aria-hidden="true">${P.slice(0, 4).map((p) => `<i class="s${teinte(p)}" style="height:${Math.max(14, (p.v / max) * 100).toFixed(0)}%"></i>`).join("")}</span><span><b>Mes chiffres</b><small>${n > 1 ? `Où va ton argent, sur ${n} mois` : `Où va ton argent en ${moisNom(x.cle)}`}</small></span>${ico("chevron-right", 20)}</button>`;
 }
+
+/** Sous la liste de « Mon mois » : la même porte, en une ligne. */
+export const lienChiffres = () => (porteChiffres() ? `<button class="bandeau" data-k="ou-va" data-a="aller" data-v="mes-chiffres">${pastille("chart-column", 1, 40)}<span><b>Où va mon argent ?</b><small>Tes mois côte à côte, tes habitudes, tes endroits</small></span>${ico("chevron-right", 20)}</button>` : "");
 
 agir({
   "mc-mois": (d) => { S.cle = d.v; S.plus = false; vibrer(); rendre(); },

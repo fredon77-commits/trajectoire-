@@ -19,11 +19,11 @@ export const ligneSeuil = (d) => (prevuVu(d) ? `<button class="ligne-info sv-seu
 
 const S = { id: null, v: SEUIL, on: true, tous: false }, poste = () => M().depenses.find((d) => d.id === S.id);
 function seuilFeuille() {
-  const d = poste(); if (!d) return feuille("Poste supprimé", ""); const cap = Math.round((prevuVu(d) * S.v) / 100), app = Rappels.possible();
+  const d = poste(); if (!d) return feuille("Catégorie supprimée", ""); const cap = Math.round((prevuVu(d) * S.v) / 100), app = Rappels.possible();
   return feuille("Être prévenu à temps", `${inter("seuil-on", S.on, `M’alerter pour « ${h(d.nom)} »`)}
   ${S.on ? `<div class="curseur sv-cran"><div><span>Quand j’ai utilisé</span><b class="sv-val">${S.v} %</b></div><input type="range" min="50" max="100" step="5" value="${S.v}" style="--p:${(S.v - 50) * 2}%" aria-label="Seuil d’alerte" aria-valuetext="${S.v} %" data-i="seuil-cran"></div>${barre(S.v, { cl: "orange", nom: `Alerte à ${S.v} %` })}<p class="aide">${ico("bell", 16)} La barre passe à l’orange dès ${eur(cap)}, puis au rouge au-dessus de ${eur(prevuVu(d))}.</p>` : `<p class="aide">${ico("info", 16)} La barre passera seulement au rouge, au-dessus de ${eur(prevuVu(d))}.</p>`}
-  ${M().depenses.length > 1 ? inter("seuil-tous", S.tous, "Pareil pour tous mes postes") : ""}
-  ${app ? inter("seuil-notif", E.reglages.notifBudget && E.reglages.notifs, "Une notification le lendemain", { aide: "Sans montant ni nom de poste" }) : ""}`, { pied: bouton("Enregistrer", "seuil-ok", { icone: "check" }) });
+  ${M().depenses.length > 1 ? inter("seuil-tous", S.tous, "Pareil pour toutes mes catégories") : ""}
+  ${app ? inter("seuil-notif", E.reglages.notifBudget && E.reglages.notifs, "Une notification le lendemain", { aide: "Sans montant ni nom de catégorie" }) : ""}`, { pied: bouton("Enregistrer", "seuil-ok", { icone: "check" }) });
 }
 
 agir({

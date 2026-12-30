@@ -119,7 +119,7 @@ test("34. le tableau dit tout : quantité, ISIN, prix d’achat, portefeuille, m
   const t = exporte(), T = decouper(t.slice(1), ";"), ligne = (titre, k) => { const i = T.findIndex((l) => l[0] === titre); return Object.fromEntries(T[i + 1].map((c, j) => [c, T[i + 2 + k][j]])); };
   const a = ligne("Mon patrimoine", 0); assert.deepEqual([a.Nom, a.Portefeuille, a.Plateforme, a.ISIN, a["Quantité"], a["Prix d’achat moyen"], a["Prix actuel"], a.Valeur], ["Air Fictif", "PEA", "Banque A", "FR0000120073", "6", "150,5", "172,86", "1037,16"]);
   assert.deepEqual([0, 1, 2].map((k) => ligne("Mes achats, ventes, revenus et frais", k)).map((o) => [o.Date, o.Mouvement, o["Quantité"], o.Montant, o["Dont frais"]]), [["03/02/2025", "Achat", "10", "1505,00", "5,00"], ["09/01/2026", "Vente", "4", "640,00", ""], ["04/05/2026", "Revenu", "", "12,00", ""]]);
-  assert.deepEqual([0, 1].map((k) => ligne("Mes dépenses, une par une", k)).map((o) => [o.Date, o.Poste, o.Note, o.Montant]), [["03/12/2026", "Courses", "'=Marché", "42,10"], ["05/12/2026", "Courses", "", "9,90"]]); assert.match(t, /;Dépense;Courses;400,00;52,00;/);
+  assert.deepEqual([0, 1].map((k) => ligne("Mes dépenses, une par une", k)).map((o) => [o.Date, o["Catégorie"], o.Note, o.Montant]), [["03/12/2026", "Courses", "'=Marché", "42,10"], ["05/12/2026", "Courses", "", "9,90"]]); assert.match(t, /;Dépense;Courses;400,00;52,00;/);
   assert.doesNotMatch(exporte({ ...E(), parcours: "budget" }), /patrimoine|PEA|Air Fictif/i, "dans Mon budget, rien sur le patrimoine");
 });
 test("34. l’appli relit son propre tableau : le même patrimoine dans un téléphone vide, et rien de neuf dans le même", async () => {

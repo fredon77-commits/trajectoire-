@@ -3,7 +3,7 @@
 import { E, auj, photo } from "../etat.js";
 import { VERSEURS, CONTRATS, sourcesDe, aLoyer } from "../calculs/rapporte.js";
 import { classeDe, enveloppeDe, interetsDedans, opsDe } from "../calculs/mouvements.js";
-import { h, ico, eur, agir, bouton, champ, texte, montant, feuille, ouvrir, fermer, dire, vibrer, rendre, pluie, nombre, aller, faire } from "../ui.js";
+import { h, ico, eur, agir, bouton, champ, texte, montant, feuille, ouvrir, fermer, dire, vibrer, rendre, nombre, aller, faire } from "../ui.js";
 import { A, ajouterPrevu, oterPrevu, sansPrevu } from "./actif.js"; import { essai, passer, champArgent } from "./bouge.js";
 import { lignes, portefeuilles, prenom, enLettres } from "./periodes.js";
 
@@ -71,7 +71,7 @@ agir({
       ajouterPrevu(sur, { t: "revenu", div: true, d: D.d, montant: D.montant, nom: D.nom.trim() || leCompte().nom }); vibrer(); fermer("div"); return dire("Ajouté aux prévus", { annuler: defaire });
     }
     const s = essai(geste()), nom = D.nom.trim() || leCompte().nom; if (["argent", "solde"].includes(s.manque[0])) setTimeout(() => document.querySelector(".feuille .champ.argent")?.scrollIntoView({ block: "center", behavior: "smooth" }), 30);
-    const prevu = D.prevu; passer(el, s, { titre: D.op ? `Dividende corrigé, ${nom}` : `Dividende noté, ${nom}`, aussi: () => prevu && sansPrevu(prevu.actif, prevu.id), fin: () => { fermer("div"); if (!D.op) pluie(14); } });
+    const prevu = D.prevu; passer(el, s, { titre: D.op ? `Dividende corrigé, ${nom}` : `Dividende noté, ${nom}`, aussi: () => prevu && sansPrevu(prevu.actif, prevu.id), fin: () => { fermer("div"); } });
   },
   "div-suppr": (d, el) => passer(el, essai({ type: "supprimer", actif: D.actif, op: D.op }), { titre: "Dividende supprimé", fin: () => fermer("div") }),
 });

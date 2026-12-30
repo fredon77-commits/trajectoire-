@@ -19,7 +19,7 @@ export const aRanger = (m) => (m ? nombre(trouver(m)) : 0);
 /** La carte qui propose de mieux ranger, vide s'il n'y a rien à faire. */
 export function carteRanger(m) {
   const x = trouver(m), n = nombre(x); if (!n) return ""; const T = [...x.groupes, ...x.personnes].reduce((t, g) => t + g.total, 0);
-  return `<button class="carte piste-carte" data-k="mieux-ranger" data-a="mieux-ranger">${ico("layers", 22)}<span><b>${n > 1 ? `${n} lignes à mieux ranger` : "1 ligne à mieux ranger"}</b><small>${eur(T)} ${x.groupes.some((g) => g.vers !== "depense") ? "qui ne sont peut-être pas des dépenses" : "à mettre dans le bon poste"}</small></span>${ico("chevron-right", 18)}</button>`;
+  return `<button class="carte piste-carte" data-k="mieux-ranger" data-a="mieux-ranger">${ico("layers", 22)}<span><b>${n > 1 ? `${n} lignes à mieux ranger` : "1 ligne à mieux ranger"}</b><small>${eur(T)} ${x.groupes.some((g) => g.vers !== "depense") ? "qui ne sont peut-être pas des dépenses" : "à mettre dans la bonne catégorie"}</small></span>${ico("chevron-right", 18)}</button>`;
 }
 /** Des jours que ses relevés ne montrent pas : le détail des dépenses n'est pas complet, on le dit plutôt que de le laisser croire. */
 export function carteManques(m) {

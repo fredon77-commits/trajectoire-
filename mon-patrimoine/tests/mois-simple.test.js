@@ -1,0 +1,24 @@
+// « Mon mois », plus simple : le mois qui attend passe devant, une alerte se dit une seule fois, une ligne supprimée se remet, une paye à 0 € n'est à 0 € que ce mois-ci. Tout est inventé.
+import { test, mock } from "node:test";
+import assert from "node:assert/strict";
+import { E, M } from "./pepite-aide.js";
+globalThis.scrollY ??= 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
+mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 10, 10) });
+const Etat = await import("../app/js/etat.js"), Bu = await import("../app/js/calculs/budget.js"), U = await import("../app/js/ui.js"), Mois = await import("../app/js/ecrans/mois.js"), Etapes = await import("../app/js/ecrans/etapes.js"), { bilanPage } = await import("../app/js/ecrans/bilan.js");
+const nu = (s) => String(s ?? "").replace(/<[^>]+>/g, " ").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " "), le = (a, m, j) => mock.timers.setTime(+new Date(a, m - 1, j, 10)), page = () => { U.nav.page = "mois"; U.nav.p = {}; return nu(Mois.mois()); }, etape = (v) => { U.nav.page = "etape"; U.nav.p = { v }; return nu(Etapes.etape()); }, fin = () => { U.nav.feuilles = []; U.nav.pile = []; };
+const L = (id, nom, montant, o = {}) => ({ id, nom, icone: "receipt", montant, etat: "avenir", compte: "k", ...o }), P = (id, nom, budget, o = {}) => ({ id, nom, icone: "tag", budget, compte: "k", ops: [], ...o });
+const poser = (o = {}, parcours = "budget") => { const e = Etat.neuf(), cle = "2026-12"; Object.assign(e, { parcours, intro: true }); e.personnes = [{ id: "p1", nom: "Alix", couleur: 1 }]; e.mois = { [cle]: { cle, comptes: [{ id: "k", personne: "p1", nom: "Banque A", solde: 60000, soldeLe: "2026-12-10" }], charges: [L("l", "Loyer", 52000, { jour: 15 }), L("s", "Salle de sport", 2990, { jour: 20 })], revenus: [L("p", "Salaire", 165000, { jour: 28 })], depenses: [P("c", "Courses", 30000), P("a", "Autres dépenses", 5000, { fin: true })], versements: [], virementsFaits: [], matelas: 10000, etapes: { comptes: 1, charges: 1, depenses: 1, revenus: 1, matelas: 1 }, genere: +new Date(2026, 11, 2), dates: 1, plan: null, ...o } }; e.courant = cle; Etat.remplacer(e); };
+test("un seul compte : son solde est sous le grand chiffre, et l’alerte se dit une fois, avec sa solution", () => {
+  poser({ depenses: [P("c", "Courses", 30000, { ops: [{ id: "o", montant: 20000, date: "2026-12-05", inclus: true }] }), P("a", "Autres dépenses", 5000, { fin: true })], comptes: [{ id: "k", personne: "p1", nom: "Banque A", solde: 40000, soldeLe: "2026-12-10" }] }); const t = page();
+  assert.match(t, /Aujourd’hui sur ton compte 400 €/); assert.doesNotMatch(t, /Compte par compte/); assert.match(t, /Avant « Salaire », le 28, il te manquerait 149,90 €, sans compter tes dépenses d’ici là/); assert.equal(t.split("Voir les solutions").length - 1, 1); assert.doesNotMatch(t, /Ça risque de coincer|C’est serré jusqu’à/); assert.match(t, /Dépenses à venir/); assert.ok(t.indexOf("Mes dépenses") < t.indexOf("Mes récompenses"), "les dépenses d’abord"); fin();
+});
+test("le mois d’aujourd’hui pas encore préparé passe avant le chiffre du mois d’avant, sur Mon mois comme sur Bilan", () => {
+  poser(); le(2027, 1, 6); const t = page(); assert.match(t, /^ ?Janvier attend ton solde .*Préparer janvier.*Décembre 2026/); assert.equal(t.split("Préparer janvier").length - 1, 1); const b = nu(bilanPage()); assert.match(b, /Janvier attend ton solde/); assert.doesNotMatch(b, /poste/); le(2026, 12, 10); fin();
+});
+test("une ligne supprimée se remet sur la même page, dans tous les mois où elle était", () => {
+  poser(); E().mois["2027-01"] = { ...structuredClone(M()), cle: "2027-01", genere: null }; assert.doesNotMatch(etape("charges"), /Remettre/); Etapes.ligneSuppr("charges", "s"); assert.equal(M().charges.length, 1); assert.match(etape("charges"), /« Salle de sport », 29,90 €, supprimé Remettre/); assert.doesNotMatch(etape("depenses"), /Remettre/);
+  U.faire("ligne-remettre", { v: "s" }); assert.deepEqual(M().charges.map((x) => x.id), ["l", "s"]); assert.ok(E().mois["2027-01"].charges.some((x) => x.id === "s"), "et dans la suite"); assert.doesNotMatch(etape("charges"), /Remettre/); U.faire("ligne-remettre", { v: "s" }); assert.equal(M().charges.length, 2, "jamais deux fois"); fin();
+});
+test("« catégorie » partout, « poste » nulle part dans les pages du budget", () => {
+  poser({ depenses: [P("c", "Courses", 30000, { ops: [{ id: "o", montant: 40000, date: "2026-12-05", inclus: true }] }), P("a", "Autres dépenses", 5000, { fin: true })] }); for (const t of [page(), etape("depenses"), etape("charges"), etape("comptes"), nu(bilanPage())]) assert.doesNotMatch(t, /\bpostes?\b/i); U.nav.page = "mois"; U.faire("op-neuve", {}); assert.match(nu(U.nav.feuilles.at(-1).vue()), /Dans quelle catégorie \?/); fin();
+});

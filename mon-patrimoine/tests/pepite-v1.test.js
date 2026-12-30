@@ -196,7 +196,7 @@ test("le contrat s'écrit comme sur la feuille « À propos de ton PEA »", asyn
 
 test("un poste créé pour une dépense : le récapitulatif montre la dépense, jamais 0 €", async () => {
   monde("simple", "budget"); const { aConfirmer } = await import("../app/js/pepite/actions.js"); C.oublier(); let p = await C.demanderPlan("j'ai payé 54 de plein, 38,60 de courses et 11 de clopes", {}); assert.match(p.question.texte, /Clopes/); p = C.choisir(p, 0);
-  const r = aConfirmer(p.actions); assert.deepEqual(r.lignes.map((l) => [l.nom, l.montant]), [["Plein", 5400], ["Courses", 3860], ["Clopes", 1100]]); assert.match(r.lignes[2].detail, /Tabac, nouveau poste/); executer(p.actions); assert.equal(M().depenses.find((d) => d.nom === "Tabac").ops[0].montant, 1100);
+  const r = aConfirmer(p.actions); assert.deepEqual(r.lignes.map((l) => [l.nom, l.montant]), [["Plein", 5400], ["Courses", 3860], ["Clopes", 1100]]); assert.match(r.lignes[2].detail, /Tabac, nouvelle catégorie/); executer(p.actions); assert.equal(M().depenses.find((d) => d.nom === "Tabac").ops[0].montant, 1100);
 });
 
 test("ce qui ressemble à un prix d'achat ou à un reste, sans en être un", async () => {

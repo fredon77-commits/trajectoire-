@@ -11,8 +11,9 @@ for (const [quoi, p] of [["simple", "budget"], ["couple", "epargne"], ["riche", 
   for (const t of BILAN) { monde(quoi, p); const r = await rep(t); assert.ok(r.bilan, `${t} : ${r.texte}`); assert.ok(!r.appui && !r.urgence && !r.secours && !r.contact, t); assert.doesNotMatch(propres(r.texte), NUMERO, t); assert.ok(r.action, "un bouton pour aller voir"); }
 });
 test("ses chiffres sont ceux du mois et du patrimoine", async () => {
+  const { gainDesPlacements } = await import("../app/js/ecrans/patrimoine-vues.js");
   monde("riche"); const b = bilanDe(M()), s = possede(E()), x = propres((await rep("fais-moi un bilan")).texte);
-  for (const c of [b.finApres, b.revenus, b.charges, b.depense, b.budgets, b.matelas, s.net, s.gain, s.disponible]) assert.ok(x.includes(eur(c)), `${eur(c)} manque dans : ${x}`);
+  for (const c of [b.finApres, b.revenus, b.charges, b.depense, b.budgets, b.matelas, s.net, gainDesPlacements(s).g, s.disponible + s.comptes.reduce((t, c) => t + c.solde, 0)]) assert.ok(x.includes(eur(c)), `${eur(c)} manque dans : ${x}`);
 });
 test("le parcours budget ne parle ni d'épargne, ni de matelas, ni de patrimoine", async () => { monde("simple", "budget"); assert.doesNotMatch((await rep("fais-moi un bilan")).texte, /épargne|matelas|de côté|patrimoine/i); });
 test("un mois pas encore calculé : elle dit ce qu'il reste à remplir, sans chiffre inventé", async () => { monde("vide", "epargne"); const r = await rep("fais-moi un bilan"); assert.match(r.texte, /pas encore calculé/); assert.match(r.texte, /tes comptes, tes charges fixes/); assert.doesNotMatch(r.texte, /€/); });

@@ -15,7 +15,7 @@ export const ideePour = (page, jour = new Date()) => choisir(mesIdees(jour).filt
 /** L'invitation à déposer ses documents : une phrase de Pépite dans la carte « aller plus vite » (vite.js), jamais une carte de plus. Discrète, elle se tait. */
 export const invitation = (page, jour = new Date()) => (niveau() === "discrete" ? null : mesIdees(jour).find((y) => y.sujet === "depots" && y.pages.includes(page)) || null);
 /** Sur la page du mois, le virement à faire a déjà sa carte (comptes-mois.js) : Pépite ne le redit pas. Ailleurs, elle prévient. */
-export const cartePepite = (page) => { const j = new Date(), x = choisir(mesIdees(j).filter((y) => y.sujet !== "depots" && !(page === "mois" && y.action?.[0] === "virer")), E.vus.pepite, { niveau: niveau(), page, maintenant: j }); return x ? montrer(x, j) : ""; };
+export const cartePepite = (page, dejaDit = () => false) => { const j = new Date(), x = choisir(mesIdees(j).filter((y) => y.sujet !== "depots" && !(page === "mois" && y.action?.[0] === "virer") && !dejaDit(y)), E.vus.pepite, { niveau: niveau(), page, maintenant: j }); return x ? montrer(x, j) : ""; };
 function montrer(x, jour = new Date()) {
   // Noter qu'elle a été vue, une fois l'écran affiché, sans le redessiner.
   setTimeout(() => { const v = vue(E.vus.pepite, x, jour); if (JSON.stringify(v) !== JSON.stringify(E.vus.pepite)) { E.vus.pepite = v; enregistrer(); } }, 0);

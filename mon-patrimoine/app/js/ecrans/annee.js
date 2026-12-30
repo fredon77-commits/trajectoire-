@@ -48,7 +48,7 @@ const CHAPITRE = {
   fin: (R) => ({ mot: "Terre en vue", titre: `Cap sur ${R.an + 1}`, corps: `<p>Merci pour cette année. On continue, à ton rythme.</p><p class="an-slogan">Va loin sans ramer.</p>`, humeur: "fete", suite: "Terminer" }),
 };
 const BREF = {
-  notees: (y) => ["pen-line", `${pluriel(y.n, "dépense notée", "dépenses notées")}`, y.mois > 1 ? `sur ${y.mois} mois` : "en un mois"], poste: (y) => [y.icone || "tag", `${h(y.nom)} : ${eur(y.v, { rond: true })}`, "ton plus gros poste, hors charges fixes"],
+  notees: (y) => ["pen-line", `${pluriel(y.n, "dépense notée", "dépenses notées")}`, y.mois > 1 ? `sur ${y.mois} mois` : "en un mois"], poste: (y) => [y.icone || "tag", `${h(y.nom)} : ${eur(y.v, { rond: true })}`, "ta plus grosse catégorie, hors charges fixes"],
   recu: (y) => ["hand-coins", `${eur(y.v)} reçus`, "de dividendes ou de loyers"], lecons: (y) => ["book-open", pluriel(y.n, "leçon lue", "leçons lues"), "une minute à chaque fois"], niveau: (y) => [y.icone, y.nom, `ton niveau aujourd’hui, le ${y.n}`],
 };
 const pages = (R) => ["debut", ...R.chapitres.map((x) => x.id), ...(R.bref.length > 1 ? ["bref"] : []), "fin"];

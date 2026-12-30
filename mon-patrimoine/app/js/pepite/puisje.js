@@ -73,7 +73,7 @@ export function puisje(phrase, E) {
 }
 /** Pendant la saisie guidée : « peut-on ajouter un compte courant », « je peux en ajouter un autre ? » redits comme un ordre, ou la phrase telle quelle. */
 export function endirect(phrase, sujet) {
-  const s = nu(phrase), UN = { comptes: "un compte", charges: "une charge", depenses: "un poste", revenus: "un revenu" }[sujet]; if (!UN || montants(phrase).length) return phrase; const g = geste(phrase);
+  const s = nu(phrase), UN = { comptes: "un compte", charges: "une charge", depenses: "une catégorie", revenus: "un revenu" }[sujet]; if (!UN || montants(phrase).length) return phrase; const g = geste(phrase);
   if (g?.sorte === "compte" && g.verbe === "ajoute") { const t = TYPE.find(([r]) => r.test(g.dit))?.[1]; return `ajoute un ${(t || "Compte").toLowerCase()}`; }
   const d = DEMANDE.exec(s)?.[0]; if (d && new RegExp(`^en (?:ajouter|rajouter|mettre|creer|noter|avoir) (?:une?|plusieurs|d autres|deux|une? autres?)${FIN}`).test(s.slice(d.length))) return `ajoute ${UN}`; return phrase;
 }

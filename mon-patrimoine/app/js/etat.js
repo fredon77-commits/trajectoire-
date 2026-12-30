@@ -1,4 +1,4 @@
-import { cleMois, moisVide, bilan, soldesDuJour, nonNote, jusquau, partsDe, sansApres, secours, dater, suivreBudgets } from "./calculs/budget.js";
+import { cleMois, moisVide, bilan, soldesDuJour, nonNote, jusquau, partsDe, sansApres, secours, dater, finSure, suivreBudgets } from "./calculs/budget.js";
 import { prudent, passe } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions, relirePortefeuilles } from "./calculs/mouvements.js";
@@ -111,7 +111,14 @@ export function moisDOuverture(e, reel = cleMois()) {
 }
 // Chaque charge du mois en cours se range d'après son jour de départ (calculs/budget.js, dater). Vrai si quelque chose a bougé.
 const accorderBudgets = (e) => { for (const k of Object.keys(e.mois)) e.mois[k] = suivreBudgets(e.mois[k]); }; // un budget dit pour le mois entier suit les dépenses retrouvées après coup
-function selonLaDate(e) { const k = cleMois(), m = e.mois[k], n = m && dater(m); if (!m || n === m) return false; e.mois[k] = n; return true; }
+// Pas revenu avant le 1er : le dernier mois se range comme à son dernier soir, tant que le suivant n'est pas commencé. Une mensualité cochée par sa date fait baisser son crédit, comme cochée à la main.
+function selonLaDate(e) {
+  const k = cleMois(), d = commence(e.mois[k]) ? null : Object.keys(e.mois).filter((x) => x < k && e.mois[x].genere).sort().at(-1), vieux = d && !e.mois[d].apres && !finSure(e.mois[d]) ? d : null; let bouge = false;
+  for (const [cle, jour, fini] of [...(vieux ? [[vieux, new Date(+vieux.slice(0, 4), +vieux.slice(5), 0, 12), true]] : []), [k, new Date(), false]]) {
+    const m = e.mois[cle], n = m && dater(m, jour, fini); if (!m || n === m) continue; const avant = mensualitesCochees(e); e.mois[cle] = n; suivreCredits(e, avant, auj()); bouge = true;
+  }
+  return bouge;
+}
 /** À appeler avant de montrer ce qui est passé : l'appli a pu rester ouverte depuis hier. */
 export const alaDate = () => { if (selonLaDate(E)) enregistrer(); };
 /** Un premier mois jamais commencé et déjà passé ne sert plus à rien : ses lignes passent au mois d'aujourd'hui. */

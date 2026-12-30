@@ -1,11 +1,11 @@
 // Les niveaux, les quêtes, le rôle et les deux mois offerts : les morceaux que la page « Mes récompenses » assemble (recompenses.js). Tout est facultatif : un interrupteur les range, et rien ne se perd.
 import { E, maj, auj, enDemo, parcours, premium, enregistrer } from "../etat.js";
-import { GRADES, CADEAU, MILLES, ROLES, ESCALES, QUETES } from "../contenu/niveaux.js";
+import { GRADES, CADEAU, CLES, MILLES, ROLES, ESCALES, QUETES } from "../contenu/niveaux.js";
 import { niveau, quetes, aVoir, aFaire, carnet, cadeau, cadeauPrevu, cles, resteCadeau } from "../calculs/niveaux.js";
 import { suivante } from "../calculs/chemin.js";
 import { LECONS } from "../contenu/lecons.js";
 import { vente, activerCadeau } from "../services/achats.js";
-import { ico, agir, aller, bouton, pastille, barre, feuille, ouvrir, fermer, dire, vibrer, pluie, pluriel, faire, data, dateLongue } from "../ui.js";
+import { ico, agir, aller, bouton, pastille, barre, feuille, ouvrir, fermer, dire, vibrer, pluie, pluriel, faire, data, dateLongue, calme } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { demarrer } from "./intro.js";
 import { moi } from "./plus.js";
@@ -55,12 +55,12 @@ export function motDeCle(id, juste) {
 /** Sur la page du mois : un niveau gagné, dit une seule fois. */
 export function carteNiveau() {
   if (enDemo() || !niveauxVus()) return ""; const N = niveau(moi()); if (!N.monte) return "";
-  return `<button class="carte ap-carte nv-carte" data-k="nv-carte" data-a="niveau-fete"><span class="nv-ecusson petit" style="--part:${N.part}%"><i>${ico(N.grade.icone, 22)}</i></span><span><small>Niveau ${N.n} sur ${N.sur}</small><b>Te voilà ${N.grade.nom} !</b></span>${ico("chevron-right", 20)}</button>`;
+  return `<button class="carte ap-carte nv-carte" data-k="nv-carte" data-a="niveau-fete"><span class="nv-ecusson petit" style="--part:${N.part}%"><i>${ico(N.grade.icone, 22)}</i></span><span><small>Niveau ${N.n} sur ${N.sur}${propose() && !E.chemin.cadeau ? `, ${pluriel(cadeau(moi()).cles.filter((k) => k.fait).length, "clé")} sur ${CLES.length}` : ""}</small><b>Te voilà ${N.grade.nom} !</b></span>${ico("chevron-right", 20)}</button>`;
 }
 const feuilleCoffre = () => feuille("Le coffre de Pépite", `<div class="ap-fete nv-fete"><span class="nv-grand-coffre">${coffre(true)}</span><h3>2 mois offerts</h3><p>Le parcours Patrimoine en entier. Tu les as gagnés en apprenant.</p><div class="nv-cadeau pret">${boutonCadeau()}<p class="nv-petit">Version d’essai : récompense simulée.</p></div></div>`, { pied: bouton("Plus tard", "fermer", { cl: "creux" }) });
 function feuilleFete() {
   const N = niveau(moi()), g = GRADES[V.n - 1] || N.grade, C = propose() ? cadeau(moi()) : { libre: false };
-  return feuille(`Niveau ${V.n}`, `<div class="ap-fete nv-fete"><span class="nv-ecusson grand" style="--part:100%"><i>${ico(g.icone, 58)}</i></span><h3>${g.nom}</h3><p>${g.dit}</p>${C.libre ? `<div class="nv-cadeau pret"><div><b>Et tu gagnes 2 mois offerts</b><p>Le parcours Patrimoine en entier.</p>${boutonCadeau()}<p class="nv-petit">Version d’essai : récompense simulée.</p></div></div>` : `${V.n === CADEAU && propose() && !C.pris ? `<p class="note-ok">${ico("key-round", 18)} Tu gagnes la clé du grade, pour le coffre de Pépite.</p>` : ""}${N.suivant ? `<p class="doux">Encore ${milles(N.reste)} avant « ${N.suivant.nom} ». Rien ne presse.</p>` : ""}`}</div>`, { pied: C.libre ? bouton("Plus tard", "fermer", { cl: "creux" }) : bouton("Super", "fermer") + bouton("Voir mes récompenses", "niveau-voir", { cl: "creux" }) });
+  return feuille(`Niveau ${V.n}`, `<div class="ap-fete nv-fete"><span class="nv-ecusson grand" style="--part:100%"><i>${ico(g.icone, 58)}</i></span><h3>${g.nom}</h3><p>${g.dit}</p>${C.libre ? `<div class="nv-cadeau pret"><div><b>Et tu gagnes 2 mois offerts</b><p>Le parcours Patrimoine en entier.</p>${boutonCadeau()}<p class="nv-petit">Version d’essai : récompense simulée.</p></div></div>` : `${V.n === CADEAU && propose() && !C.pris ? `<p class="note-ok">${ico("key-round", 18)} Tu gagnes la clé du niveau, pour le coffre de Pépite.</p>` : ""}${N.suivant ? `<p class="doux">Encore ${milles(N.reste)} avant « ${N.suivant.nom} ». Rien ne presse.</p>` : ""}`}</div>`, { pied: C.libre ? bouton("Plus tard", "fermer", { cl: "creux" }) : bouton("Super", "fermer") + bouton("Voir mes récompenses", "niveau-voir", { cl: "creux" }) });
 }
 const feuilleComment = () => { const r = parcours() === "patrimoine" ? 2 : 0, N = niveau(moi()), C = new Map(carnet(moi()).lignes.map((x) => [x.id, x])); return feuille("Comment ça marche", `<p>Tu apprends, tu découvres, tu gagnes des milles. Les milles font monter ton niveau. C’est facultatif : le site marche pareil sans.</p>
   <div class="nv-bareme">${Object.entries(MILLES).filter(([, x]) => (x.de ?? 0) <= r).map(([id, x]) => `<p><span>${x.d}${C.get(id)?.n ? `<small>déjà ${milles(C.get(id).milles)} à toi</small>` : ""}</span><b>+${x.n}</b></p>`).join("")}</div><p class="aide">${ico("info", 16)} <span>Aucun mille pour acheter, vendre, verser ou posséder plus. Un niveau gagné le reste.</span></p>
@@ -77,6 +77,7 @@ export function passage(p) {
 }
 
 agir({
+  "rc-chemin": () => document.querySelector('[data-k="rc-suite"]')?.scrollIntoView?.({ block: "start", behavior: calme() ? "instant" : "smooth" }),
   quetes: () => ouvrir("quetes", feuilleQuetes), roles: () => ouvrir("roles", feuilleRoles), "niveau-comment": () => ouvrir("niveau-comment", feuilleComment),
   quete: (d) => { const q = quetes(moi()).find((x) => x.id === d.v); if (!q || q.fait) return; fermer("quetes"); if (q.a[0] === "aller") return aller(q.a[1].v, {}, { racine: !!q.a[1].racine }); setTimeout(() => faire(q.a[0], { ...q.a[1] }), nouvelleFeuille.has(q.a[0]) ? 220 : 0); },
   "quete-faite": () => dire("Celle-là, c’est fait"),

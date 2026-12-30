@@ -36,7 +36,7 @@ const part = (x, T) => (T > 0 ? (x / T) * 100 : null);
 /** soldes : les comptes du mois montrés avec ces lignes, en centimes. */
 export function chiffres(T, { jour, soldes = [] } = {}) {
   const tenues = T.filter((y) => !vendue(y.p)), prix = tenues.filter((y) => !y.p.inconnue), V = [...prix.map((y) => y.v), ...soldes].sort((a, b) => b - a), valeur = somme(V, (v) => v), G = T.filter(aUnGain), ici = tenues.filter((y) => aUnGain(y) && !stable(y.p));
-  const classees = trier(ici, "mieux").L, euros = trier(ici, "gain").L, vends = tenues.filter((y) => y.p.latent !== null && y.p.nature === "variable" && y.p.cout), cout = somme(vends, (y) => y.p.cout), latent = somme(vends, (y) => y.p.latent), ops = T.flatMap((y) => y.p.ops), datees = (t) => ops.filter((o) => t.includes(o.t) && o.d).map((o) => o.d).sort();
+  const classees = trier(ici, "mieux").L, euros = trier(ici, "gain").L, vends = tenues.filter((y) => y.p.latent !== null && y.p.cout && (y.p.nature === "variable" || y.p.groupe !== "disponible")), cout = somme(vends, (y) => y.p.cout), latent = somme(vends, (y) => y.p.latent), ops = T.flatMap((y) => y.p.ops), datees = (t) => ops.filter((o) => t.includes(o.t) && o.d).map((o) => o.d).sort();
   const manque = tenues.filter((y) => y.r.g === null && (y.p.nature === "variable" || y.p.mise)).length, ventes = ops.filter((o) => o.t === "vente").length, encaisse = T.some((y) => y.p.recupere && y.p.encaisse !== null) ? somme(T, (y) => (y.p.recupere && y.p.encaisse) || 0) : null;
   return {
     n: tenues.length + soldes.length, vendues: T.length - tenues.length, sansPrix: tenues.length - prix.length, valeur,

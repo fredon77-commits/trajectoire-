@@ -26,7 +26,7 @@ const EXEMPLES = {
 
 // Déposer ses documents au lieu de tout taper : le mot change tous les dix jours, pour ne pas radoter.
 const DEPOTS = {
-  releve: [["Ton relevé, et je remplis tout", "Dépose ton relevé de banque : je lis chaque ligne et je la range. Les chiffres viennent de ta banque, pas de ta mémoire."], ["On part à la pêche aux dépenses ?", "Dépose ton relevé, je ramène tout : courses, abonnements, petits achats oubliés. Toi, tu vérifies."], ["Repose tes doigts, je recopie", "Un relevé de banque, et ton mois se remplit. Bien plus rapide que de tout taper."], ["Et ce que tu as oublié de noter ?", "Ton relevé, lui, s’en souvient. Dépose-le et je range chaque ligne dans le bon poste."]],
+  releve: [["Ton relevé, et je remplis tout", "Dépose ton relevé de banque : je lis chaque ligne et je la range. Les chiffres viennent de ta banque, pas de ta mémoire."], ["On part à la pêche aux dépenses ?", "Dépose ton relevé, je ramène tout : courses, abonnements, petits achats oubliés. Toi, tu vérifies."], ["Repose tes doigts, je recopie", "Un relevé de banque, et ton mois se remplit. Bien plus rapide que de tout taper."], ["Et ce que tu as oublié de noter ?", "Ton relevé, lui, s’en souvient. Dépose-le et je range chaque ligne dans la bonne catégorie."]],
   encore: [["Un nouveau relevé est sorti ?", "Dépose-le : je mets ton mois à jour, et je repère les lignes que j’ai déjà."], ["Je te refais ton mois en un geste ?", "Dépose ton dernier relevé. Je range, tu jettes un œil, et tes chiffres sont ceux de ta banque."]],
   portefeuille: [["Tes placements, rangés tout seuls", "PEA, assurance vie, crypto : dépose tes relevés tous ensemble. Je repère le compte et je pose chaque ligne à sa place."], ["Une minute, et ton patrimoine est là", "Dépose les documents de tes banques et de tes courtiers. Les montants viennent d’eux, tu n’as rien à recopier."]],
   "portefeuille-encore": [["On remet tes placements à jour ?", "Dépose tes derniers relevés : je mets à jour les quantités et les montants, sans rien recopier."]],
@@ -45,7 +45,7 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
     if (!e) return L;
     const manque = manquePour(e, ici), pleine = !manque && (ici[e]?.length || e === "matelas"), confirmer = /confirmer/.test(manque);
     if (confirmer) mettre("etapes", 80, { silence: 1, titre: "Tes revenus sont arrivés ?", texte: `${accord(ici.revenus.filter((r) => !r.etat).length, "revenu")} à confirmer, et ton reste sera juste.`, action: ["etape", { v: "revenus" }], bouton: "On regarde" });
-    else if (pleine) mettre("etapes", 80, { silence: 1, titre: "Cette étape est prête", texte: "Un coup d’œil, tu valides, et elle passe au vert.", action: ["etape", { v: e }], bouton: "Je vérifie" });
+    else if (pleine) mettre("etapes", 80, { silence: 1, titre: { comptes: "Tes comptes sont prêts", revenus: "Tes revenus sont prêts", charges: "Tes charges sont prêtes", depenses: "Tes dépenses prévues sont prêtes", matelas: "Ton matelas est prêt" }[e] || "Cette étape est prête", texte: "Un coup d’œil, tu valides, et ta fin de mois s’affiche une fois tout au vert.", action: ["etape", { v: e }], bouton: "Je vérifie" });
     else mettre("etapes", 80, { silence: 1, titre: EXEMPLES[e][0], texte: EXEMPLES[e][1], action: ["pepite", { sujet: e }], bouton: "On remplit" });
     return L;
   }
@@ -92,10 +92,10 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
     if (!rouge) {
       // un poste dépasse
       const T = m.depenses.filter((d) => d.budget && reste(d) <= -500 && !(compteDepuis(d)?.mois >= depense(d))).sort((a, z) => reste(a) - reste(z))[0];
-      if (T) mettre("depasse", 66, { id: `depasse-${T.id}-${m.cle}`, titre: `« ${T.nom} » a débordé`, texte: `${eur(-reste(T))} de plus que prévu, ça arrive. On regarde ce qui peut attendre ?`, action: ["env", { v: T.id }], bouton: "Voir le poste" });
+      if (T) mettre("depasse", 66, { id: `depasse-${T.id}-${m.cle}`, titre: `« ${T.nom} » a débordé`, texte: `${eur(-reste(T))} de plus que prévu, ça arrive. On regarde ce qui peut attendre ?`, action: ["env", { v: T.id }], bouton: "Voir la catégorie" });
       // un poste file plus vite que le mois
       const part = (jour - debut + 1) / (finMois - debut + 1), V = m.depenses.filter((d) => d.budget >= 3000 && !d.unefois && (d.ops || []).length > 1 && reste(d) > 0 && depense(d) / d.budget >= 0.5 && depense(d) / d.budget >= part + 0.25).sort((a, z) => depense(z) / z.budget - depense(a) / a.budget)[0];
-      if (V && jour - debut >= 2) { const x = parJour({ resteBudgets: reste(V) }, m.cle, maintenant); mettre("vite", 62, { id: `vite-${V.id}-${m.cle}`, titre: `« ${V.nom} » file un peu vite`, texte: `${eur(depense(V))} sur ${eur(V.budget)}, et on est ${leJour(jour)}. ${x >= 100 ? `Vise ${eur(euroDessous(x), true)} par jour et ça passe.` : `Il reste ${eur(reste(V))} jusqu’au ${finMois}.`}`, action: ["env", { v: V.id }], bouton: "Voir le poste" }); }
+      if (V && jour - debut >= 2) { const x = parJour({ resteBudgets: reste(V) }, m.cle, maintenant); mettre("vite", 62, { id: `vite-${V.id}-${m.cle}`, titre: `« ${V.nom} » file un peu vite`, texte: `${eur(depense(V))} sur ${eur(V.budget)}, et on est ${leJour(jour)}. ${x >= 100 ? `Vise ${eur(euroDessous(x), true)} par jour et ça passe.` : `Il reste ${eur(reste(V))} jusqu’au ${finMois}.`}`, action: ["env", { v: V.id }], bouton: "Voir la catégorie" }); }
       // le matelas est entamé (jamais dans le parcours Budget)
       if (p !== "budget" && !b.gel && b.matelas > 0 && b.finApres < b.matelas) { mettre("matelas", 60, { titre: "Ton matelas est un peu entamé", texte: `Il te restera ${eur(b.finApres)}, pour un matelas de ${eur(b.matelas)}. On regarde quelle dépense peut attendre ?`, action: ["etape", { v: "depenses" }], bouton: "On regarde" }); }
       // le mois finit mieux que le précédent
@@ -105,7 +105,7 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
     // plus rien de noté depuis plusieurs jours
     if (m.depenses.length) {
       const D = m.depenses.flatMap((d) => d.ops || []).map((o) => o.date).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d || "")).sort().pop(), depuis = numero(maintenant) - (D ? numero(duJour(D)) : numero(new Date(m.genere)));
-      if (depuis >= 5) mettre("oubli", 42, { silence: 4, titre: "Tes dernières dépenses, on les note ?", texte: `${D ? `La dernière que j’ai date du ${duJour(D).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.` : "Je n’en ai encore aucune."} Un montant, un poste, et ton reste redevient juste.`, action: ["pepite", { amorce: "depense" }], bouton: "Noter une dépense" });
+      if (depuis >= 5) mettre("oubli", 42, { silence: 4, titre: "Tes dernières dépenses, on les note ?", texte: `${D ? `La dernière que j’ai date du ${duJour(D).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.` : "Je n’en ai encore aucune."} Un montant, une catégorie, et ton reste redevient juste.`, action: ["pepite", { amorce: "depense" }], bouton: "Noter une dépense" });
     }
     // tout est rentré : le bon moment pour mettre de côté
     if (p !== "budget" && !rouge && !b.gelManque && m.matelas !== null && b.maintenant >= 1000 && b.parMois && m.revenus.length && m.revenus.every(estPassee) && !m.plan?.valide) mettre("epargne", 52, { silence: 5, titre: b.gelReste ? "Il te reste à virer ton épargne" : "C’est le bon moment pour mettre de côté", texte: b.gelReste ? `Tes revenus sont là. Vire les ${eur(b.gelReste)} que tu as gelés, puis note-le ici.` : `Tes revenus sont là. En gardant ton matelas de ${eur(b.matelas)}, tu peux mettre ${eur(b.maintenant)} à l’abri.`, action: p === "patrimoine" ? ["vers-plan", {}] : ["mis-neuf", {}], bouton: p === "patrimoine" ? "On répartit" : "C’est fait, note-le" });

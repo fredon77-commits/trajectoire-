@@ -258,7 +258,7 @@ const aLaMain = () => { const p = M().plan; p.perso = true; for (const l of p.li
 const fichePlein = () => { const l = L(F.v), r = F.plein; return !l || !r ? "" : feuille("Ça ne rentre pas en entier", `<p>${h(r.texte)}</p><p class="doux">Je n’ai rien noté. ${r.place ? "Le reste du plan pourra aller ailleurs." : "Baisse la somme, ou choisis un autre endroit."}</p>`, { pied: (r.place ? bouton(`Noter ${eur(r.place)}`, "plein-noter", { d: { v: "place" } }) : "") + bouton(`J’ai vraiment versé ${eur(l.montant)}`, "plein-noter", { cl: "creux", d: { v: "tout" } }) }); };
 function cocher(l, cible, o = {}) {
   F.compte = o.compte ?? null; let r; const releve = l.fait ? [] : vusDe(l).map((v) => v.id); maj(() => { r = cocherLigne(E, M(), l, { cible, id, eur, releve, ...o }); if (r.ok) noterPatrimoine(); }); if (!r.ok) { Object.assign(F, { v: l.id, plein: r, cible }); vibrer(); return ouvrir("plein", fichePlein); } vibrer(l.fait ? [12, 30, 20] : 8);
-  if (l.fait) pluie(M().plan.lignes.every((x) => x.fait) ? 40 : 9, document.querySelector(`.dca-case[data-v="${l.id}"]`));
+  if (l.fait && M().plan.lignes.every((x) => x.fait)) pluie(40, document.querySelector(`.dca-case[data-v="${l.id}"]`));
   const suite = l.fait && F.tout ? M().plan.lignes.filter((x) => !x.fait && F.tout.has(x.id)) : []; if (suite.length) coches(suite, true); else F.tout = false;
 }
 // Un achat de ce mois-ci déjà noté sur cette ligne, à la main ou par une IA, et pas par ce plan : c'est peut-être ce versement.

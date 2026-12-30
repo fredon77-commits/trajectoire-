@@ -21,15 +21,15 @@ function hautOr(R) {
 }
 const pastilles = (C) => `<div class="rc-cles" role="img" aria-label="${sur3(gagnees(C))}">${C.cles.map((k) => `<i class="${k.fait ? "ok" : ""}">${ico("key-round", 20)}</i>`).join("")}<b>${sur3(gagnees(C))}</b></div>`;
 const hautCoffre = (C) => `<div class="rc-coffre">${coffre(C.libre)}<div><h2>${C.libre ? "Ton coffre s’ouvre" : "Le coffre de Pépite"}</h2><p>${C.libre ? "Tes trois clés sont là. Dedans : 2 mois du parcours Patrimoine offerts." : `${CLES.length === 3 ? "Trois" : CLES.length} clés l’ouvrent. Dedans : 2 mois du parcours Patrimoine offerts, sans carte bancaire et sans rien acheter.`}</p></div></div>${pastilles(C)}`;
-const hautBadges = (L) => `<div class="rc-coffre"><span class="rc-coupe">${ico("trophy", 40)}</span><div><h2>${badges(L)}</h2><p>Tu les gagnes en utilisant le site, à ton rythme.</p></div></div>`;
+const hautBadges = (L) => `<div class="rc-coffre"><span class="rc-coupe">${ico("trophy", 40)}</span><div><h2>${badges(L)}</h2><p>Tu les gagnes en utilisant le site, à ton rythme.</p></div></div>${parcours() === "budget" ? `<button class="lien rc-ensuite" data-a="rc-chemin">Ensuite : des niveaux${vente() ? ", trois clés et 2 mois offerts" : ""}. Voir le chemin</button>` : ""}`;
 
 // --- le prochain pas : une seule chose à faire, celle qui avance le plus aujourd'hui ---
 function prochain(C) {
   const c = E.chemin, [savoir, , grade] = C.cles, lu = Object.values(c.lues).includes(auj()), l = LECONS.find((x) => !c.justes[x.id] && c.ratees[x.id] !== auj()), q = grade.fait ? null : aFaire(moi(), 1)[0];
   const [t, dit, b] = !savoir.fait && l && (!lu || !q) ? [l.titre, "Une leçon d’une minute. Réponds juste, et elle compte pour la clé du savoir.", bouton("Faire la leçon", "cle", { d: { v: "savoir" }, icone: "book-open" })]
-    : q ? [q.nom, `${q.dit} Cette quête te fait monter vers la clé du grade.`, bouton("C’est parti", "quete", { d: { v: q.id }, icone: q.icone })]
+    : q ? [q.nom, `${q.dit} Cette quête te fait monter vers la clé du niveau.`, bouton("C’est parti", "quete", { d: { v: q.id }, icone: q.icone })]
       : ["C’est tout pour aujourd’hui", "Reviens demain, la suite t’attend. Rien ne presse.", ""];
-  return `<section class="carte ap-jour" data-k="rc-pas"><small>Ton prochain pas</small><h2>${t}</h2><p>${dit}</p>${b}</section>`;
+  return `<section class="carte ap-jour" data-k="rc-pas"><small>Pour ta prochaine clé</small><h2>${t}</h2><p>${dit}</p>${b}</section>`;
 }
 const lesCles = (C) => `<div class="titre-bloc"><h2>Les trois clés</h2><span>${sur3(gagnees(C))}</span></div><section class="carte nv-cadeau rc-liste" data-k="cadeau"><div class="nv-cles">${C.cles.map(rangCle).join("")}</div>${ESSAI_DIT}</section>`;
 const ouvrirCoffre = () => `<section class="carte nv-cadeau pret" data-k="cadeau"><div>${boutonCadeau()}${ESSAI_DIT}</div></section>`;
@@ -47,7 +47,7 @@ const mesBadges = (L) => `<section data-k="rc-badges"><div class="titre-bloc"><h
 export function recompenses() {
   const R = offre(), jeu = niveauxVus(), jeuCoffre = jeu && propose() && !R, C = cadeau(moi()), { L } = medailles(), budget = parcours() === "budget";
   const gauche = `${jeuCoffre ? (C.libre ? ouvrirCoffre() : prochain(C) + lesCles(C)) : ""}${budget && !R ? leChemin(L) : ""}`, droite = `${jeu ? `<div class="titre-bloc"><h2>Mon niveau</h2></div>${carteGrade()}${carteQuetes()}` : ""}${mesBadges(L)}`;
-  return `<section class="page-recompenses"><div class="bande rc-haut"><h1>Mes récompenses</h1>${R ? hautOr(R) : jeuCoffre ? hautCoffre(C) : hautBadges(L)}</div>${gauche ? cols(gauche, droite) : droite}
+  return `<section class="page-recompenses"><div class="bande rc-haut"><h1>Mes récompenses</h1>${R ? hautOr(R) : jeuCoffre ? hautCoffre(C) : hautBadges(L)}</div>${gauche ? (budget ? cols(droite, gauche) : cols(gauche, droite)) : droite}
   ${budget ? "" : `<div class="carte reglages">${inter("niveaux-montrer", jeu, propose() ? "Afficher les niveaux et le coffre" : "Afficher les niveaux", { aide: "C’est facultatif. Coupé, il reste les leçons et les badges." })}</div>`}${ailleurs.recompenses?.() || ""}</section>`;
 }
 

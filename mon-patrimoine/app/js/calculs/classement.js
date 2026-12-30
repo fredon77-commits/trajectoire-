@@ -272,7 +272,7 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
       // 4. Une ligne du mois l'attend déjà.
       const maison = !(cat && sur) && chezMoi(r), l = (sur || !cat) && g !== "retrait" ? ligneProche(r, sur ? cat : null, C) : null;
       if (l && (l.lien || !maison) && (g !== "depense" || l.lien === 4 || (l.lien && l.exact))) { prendre(l.l.x.id, o); return rendre("charge", l.l.x.id, l.sur, l.lien ? `Ta charge « ${l.l.x.nom} »` : `Même montant que « ${l.l.x.nom} »`, l.l.cat); }
-      const direct = noms.find((p) => contient(r.t, p.t)); if (direct && r.nature !== "virement") return rendre("depense", direct.id, true, "Porte le nom de ton poste");
+      const direct = noms.find((p) => contient(r.t, p.t)); if (direct && r.nature !== "virement") return rendre("depense", direct.id, true, "Porte le nom de ta catégorie");
       if (g === "retrait") return rendre("retrait", parCat.get("retrait") ?? CATEGORIES.retrait.nom, true, raison, cat);
       if (g === "charge" && sur) return rendre("charge", CATEGORIES[cat].nom, true, raison, cat);
       if (g === "depense" && sur) return rendre("depense", posteDe(cat), true, raison, cat);
@@ -496,19 +496,21 @@ export function remplir(mois, { releves, epargne = false, aujourdhui, refus = ne
   // Le vétérinaire ou le coiffeur, vu une seule fois : c'est dépensé, ce n'est pas un budget de chaque mois. Le mois d'après repart de 0 €.
   const uneFois = (d) => !d.fin && !COURANT.test(plat(d.nom)) && tout.filter((o) => o.montant < 0 && o.date.slice(0, 7) <= cle && ["depense", "retrait"].includes(o.genre) && idDe(o.sur || o.cat === "proches" ? o : { poste: null }) === d.id).length < 2;
   const vuSeul = (d, s) => ({ ...budgetVu(d, s), leger: { a: s, de: { budget: 0 } } });
+  // Ce budget-là vient du relevé, pas de la personne : tant qu'elle ne l'a pas écrit, « utilisé » n'est pas une alerte (alertes.js).
+  const duReleve = (d, s) => (s > 0 ? { ...budgetVu(d, s), leger: { a: s, de: { budget: s } } } : budgetVu(d, s));
   m = { ...m, depenses: m.depenses.map(({ neuf: cree, ...d }) => {
     // Un poste à 0 € où un relevé range une dépense : « 16 € sur 16 € », pour ce mois seulement. Le mois suivant repart de 0 €.
     const nul = d.budget === 0 || (d.leger?.de?.budget === 0 && d.leger.a === d.budget), v = Math.max(0, depense(d));
     if (nul && v && v !== d.budget && d.ops.every((o) => o.sig)) return vuSeul(d, v);
     if (plan.has(d.id)) return d; const s = Math.max(0, depense(d)), nb = (d.ops || []).filter((o) => o.sig).length;
-    if (fini || (planifie && cree)) { budgets.push({ id: d.id, budget: s, estime: false }); return s && uneFois(d) ? vuSeul(d, s) : budgetVu(d, s); }
+    if (fini || (planifie && cree)) { budgets.push({ id: d.id, budget: s, estime: false }); return s && uneFois(d) ? vuSeul(d, s) : fini ? budgetVu(d, s) : duReleve(d, s); }
     if (planifie || !couvert) return d;
     if (s && nb && uneFois(d)) { budgets.push({ id: d.id, budget: s, estime: false }); return vuSeul(d, s); }
     const j = dansMois ? +couvert.slice(8) * (couvert.startsWith(cle)) || nbJours(cle) : 0, h = habitude(d); let b = null, estime = true;
     if (h !== null) b = Math.max(arrondi(h), Math.ceil(s / 100) * 100);
     else if (j >= 10) { const p = nb > 2 && j < nbJours(cle) - 1 ? arrondi((s / j) * nbJours(cle)) : s; estime = p !== s; b = Math.max(p, s); }
     if (b === null || (b === 0 && j < 20 && h === null)) return d;
-    budgets.push({ id: d.id, budget: b, estime }); return budgetVu(d, b);
+    budgets.push({ id: d.id, budget: b, estime }); return duReleve(d, b);
   }) };
   if (m.importe) { const { importe, ...x } = m; m = x; }
   return { mois: m, prevues, budgets };

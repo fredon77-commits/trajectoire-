@@ -47,7 +47,7 @@ export function suivreCredits(E, avant, jour) {
     }
     // Déjà dans le solde, ou dans un mois dont les comptes ont été recopiés depuis : le reste à payer lu après ce jour-là la contient aussi.
     const jourPaye = [`${cle}-${String(Math.min(x.jour || (cle === ici ? 1 : 31), +finDe(cle).slice(8))).padStart(2, "0")}`, jour].sort()[0], lu = (a.paye || []).filter((p) => p.ligne && p.capital > 0 && p.av).map((p) => p.av).sort()[0] || a.maj;
-    if (!(x.etat === "passe" && cle >= vif) && (!lu || lu >= jourPaye)) continue;
+    if (!(x.etat === "passe" && !x.auto && cle >= vif) && (!lu || lu >= jourPaye)) continue; // auto : c’est la date qui l’a cochée, un reste à payer recopié depuis la contient déjà
     const q = part(a, x.montant), le = cle === ici ? jour : [finDe(cle), a.maj || ""].sort().at(-1); changer(E, { ...a, valeur: a.valeur - q.capital, maj: le, paye: [...(a.paye || []), { id: `${cle}-${x.id}`, cle, ligne: x.id, montant: x.montant, capital: q.capital, le, ...(a.maj ? { av: a.maj } : {}), ...(q.flou ? { flou: true } : {}) }].slice(-36) });
   }
 }

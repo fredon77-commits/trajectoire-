@@ -33,7 +33,7 @@ function reste(phrase, s) {
   if (!/\b(?:reste|restera|rest)\b(?: \w+){0,5}$/.test(s) || !/^(?:(?:et|si|alors|bon) )*(?:je |on |j )?(?:gagne\w*|touche\w*|ai|a|salaire|revenus?|paie|paye|loyer (?=.*\b(?:credit|copro)\b))/.test(s)) return null;
   const nets = String(phrase).toLowerCase().replace(/(\d)[\u00a0\u202f .](\d{3})(?!\d)/g, "$1$2"), tous = [...nets.matchAll(/\d+(?:[,.]\d{1,2})?/g)].map((x) => Math.round(parseFloat(x[0].replace(",", ".")) * 100)); if (tous.length < 3 || /%|\b(?:ans?|mois|jours?|semaines?|fois|le \d)\b/.test(nets.replace(/par mois|ce mois(?:[- ]ci)?/g, ""))) return null;
   const morceaux = nets.split(/[,;.\n]|\bet\b|\bmoins\b/).filter((x) => /\d/.test(x)); if (morceaux.length !== tous.length || morceaux.slice(1).some((x) => /\b(?:gagne|touche|salaire|prime|caf|aides?|revenus?|re[çc]ois|allocs?)\b/.test(x))) return null;
-  const [r, ...D] = tous, t = D.reduce((a, b) => a + b, 0), f = r - t; return dire(`${eur(r)} moins ${D.map(eur).join(", moins ")} : il reste ${f < 0 ? `un trou de ${eur(-f)}` : eur(f)}.\n\nJe n’ai rien noté. Si c’est ton vrai mois, dis-le-moi poste par poste, par exemple « mon loyer est de ${eur(D[0])} ».`);
+  const [r, ...D] = tous, t = D.reduce((a, b) => a + b, 0), f = r - t; return dire(`${eur(r)} moins ${D.map(eur).join(", moins ")} : il reste ${f < 0 ? `un trou de ${eur(-f)}` : eur(f)}.\n\nJe n’ai rien noté. Si c’est ton vrai mois, dis-le-moi ligne par ligne, par exemple « mon loyer est de ${eur(D[0])} ».`);
 }
 
 // Un bouton touché par erreur, un téléphone volé, un nom à vérifier : les mots font peur, la phrase non. Ces réponses passent avant l'aide, sauf si autre chose inquiète.

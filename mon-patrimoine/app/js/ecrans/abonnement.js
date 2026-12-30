@@ -2,7 +2,7 @@ import { E, maj, enDemo, premium, quitterDemo, auj } from "../etat.js";
 import { legal } from "./legal.js";
 import { CONFIG } from "../config.js";
 import { CLASSES } from "../contenu/classes.js";
-import { h, ico, agir, aller, bouton, rendre, dire, pluie, pastille, vibrer, nav, faire, champ, texte, feuille, ouvrir as montrer, fermer, secouer, confirmer, dateLongue as long, premier } from "../ui.js";
+import { h, ico, agir, aller, bouton, rendre, dire, pastille, vibrer, nav, faire, champ, texte, feuille, ouvrir as montrer, fermer, secouer, confirmer, dateLongue as long, premier } from "../ui.js";
 import { pepite } from "../pepite.js";
 import * as Achats from "../services/achats.js";
 import { demarrer } from "./intro.js";
@@ -78,10 +78,10 @@ agir({
   "abo-acheter": async (d, el) => {
     if (S.cours) return; const veut = voulu(); S.cours = true; rendre();
     let r; try { r = await Achats.acheter(S.base); } catch { r = { ok: false, message: "L’achat n’a pas abouti. Réessaie." }; } S.cours = false; rendre();
-    if (r.ok) { delete nav.p.offres; vibrer([20, 40, 30]); quitterDemo(); ouvrir(veut); pluie(44); dire("Abonnement simulé, tout est ouvert"); } else if (r.message) dire(r.message, { ton: "non" });
+    if (r.ok) { delete nav.p.offres; vibrer([20, 40, 30]); quitterDemo(); ouvrir(veut); dire("Abonnement simulé, tout est ouvert"); } else if (r.message) dire(r.message, { ton: "non" });
   },
   "abo-fin-vue": () => { maj(() => { E.vus.finAnnee = E.abo.expire; }); aller("abonnement"); },
-  "abo-prolonger": async () => { if (S.cours) return; S.cours = true; rendre(); let r; try { r = await Achats.acheter("annuel"); } catch { r = { ok: false, message: "L’achat n’a pas abouti. Réessaie." }; } S.cours = false; rendre(); if (r.ok) { pluie(30); dire("C’est reparti pour un an"); } else if (r.message) dire(r.message, { ton: "non" }); },
+  "abo-prolonger": async () => { if (S.cours) return; S.cours = true; rendre(); let r; try { r = await Achats.acheter("annuel"); } catch { r = { ok: false, message: "L’achat n’a pas abouti. Réessaie." }; } S.cours = false; rendre(); if (r.ok) { dire("C’est reparti pour un an"); } else if (r.message) dire(r.message, { ton: "non" }); },
   "abo-renoncer": () => { Q.souci = ""; montrer("renoncer", formulaire); }, "abo-nom": (d, el) => { Q.nom = el.value; }, "abo-mail": (d, el) => { Q.mail = el.value.trim(); },
   "abo-renoncer-ok": async (d, el) => {
     if (Q.envoi) return; const nom = Q.nom.trim();

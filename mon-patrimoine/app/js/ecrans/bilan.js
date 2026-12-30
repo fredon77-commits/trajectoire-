@@ -18,7 +18,7 @@ import { enLettres, lignes, quandPeriode, vieuxPrix } from "./periodes.js";
 import { gainDesPlacements } from "./patrimoine-vues.js"; import { ligneNet } from "./fiscalite.js";
 import { quandVirer } from "./comptes-mois.js"; import { reperer, hausses } from "../calculs/abonnements.js";
 
-const riche = () => parcours() === "patrimoine";
+const riche = () => parcours() === "patrimoine", maj1 = (s) => s[0].toUpperCase() + s.slice(1);
 /** Le mois dont parle le bilan : celui d'aujourd'hui, sinon le dernier connu. Jamais celui qu'on feuillette. */
 export const leMois = () => { const r = moisReel(), K = Object.keys(E.mois).sort(); return E.mois[r] || E.mois[K.filter((k) => k < r).at(-1)] || E.mois[K[0]] || null; };
 
@@ -36,9 +36,9 @@ function partsDuMois(m, b) {
 }
 function teteMois(m) {
   const b = bilanDe(m), e = etatMois(m, b), P = partsDuMois(m, b), nom = moisNom(m.cle), v = e.fin, jamais = e.fini && !e.sur ? somme(m.revenus.filter((r) => !estPassee(r)), (r) => r.montant) : 0;
-  const ton = e.ciel === "orage" ? "rouge" : e.ciel === "nuage" ? "orange" : "vert", dit = e.fini ? (jamais ? `${eur(jamais)} pas encore confirmés : c’est arrivé ?` : e.sur ? "Ce mois est terminé" : "Ce mois est terminé, c’est une estimation") : v < 0 ? "Dans le rouge à la fin du mois" : ton === "vert" ? "Dans le vert" : e.mots;
+  const attend = e.fini && m.cle < moisReel() && !E.mois[moisReel()], ton = attend ? "neutre" : e.ciel === "orage" ? "rouge" : e.ciel === "nuage" ? "orange" : "vert", dit = e.fini ? (attend ? `${maj1(moisNom(moisReel()))} attend ton solde` : jamais ? `${eur(jamais)} pas encore confirmés : c’est arrivé ?` : e.sur ? "Ce mois est terminé" : "Ce mois est terminé, c’est une estimation") : v < 0 ? "Dans le rouge à la fin du mois" : ton === "vert" ? "Dans le vert" : e.mots;
   return `<div class="bl-tete"><small>Fin ${nom}, il t${finDite(v, e.fini, e.sur)}</small><b class="tres-gros" data-k="grand" data-n="${Math.abs(v)}"></b>${mot(ton, dit)}</div>
-  ${e.fini ? "" : grille([["bl-comptes", "Sur mes comptes", P.comptes, versMois], ["bl-rentre", "Encore à recevoir", P.rentre, versEtape("revenus"), "+"], ["bl-charges", "Charges à payer", 0 - P.charges, versEtape("charges")], ["bl-dep", "Dépenses prévues", 0 - P.depenses, versEtape("depenses")], ...(P.cote ? [["bl-cote", "Montant gelé", -P.cote, versMois]] : [])])}`;
+  ${e.fini ? "" : grille([["bl-comptes", "Sur mes comptes", P.comptes, versMois], ["bl-rentre", "Encore à recevoir", P.rentre, versEtape("revenus"), "+"], ["bl-charges", "Charges à payer", 0 - P.charges, versEtape("charges")], ["bl-dep", b.depense ? "Dépenses à venir" : "Dépenses prévues", 0 - P.depenses, versEtape("depenses")], ...(P.cote ? [["bl-cote", "Montant gelé", -P.cote, versMois]] : [])])}`;
 }
 // Pas encore généré : on dit où en est la préparation, et le bouton y ramène.
 function teteAFaire(m) {
@@ -65,7 +65,7 @@ function tuiles(m, ok) {
   if (!m || !ok) return riche() || !m ? `<button class="carte bl-tuile large" data-k="bl-prep" ${versMois}><small>Mon mois</small><b>À préparer</b><span class="bl-dit">Tes étapes faites, ta fin de mois s’affiche ici</span></button>` : "";
   const b = bilanDe(m), e = etatMois(m, b), x = b.depense, prevu = budgetsDe(m), j = joursRestants(m.cle), T = e.T, serre = !!T?.serre && T.parJour < parJour(b, m.cle), tenir = serre ? T.jours : j, court = !e.fini && (tenir <= PEU_DE_JOURS || (serre && !T.revenu)), jour = court ? Math.floor(Math.max(0, serre ? T.reste : Math.min(b.resteBudgets, b.sansDepenser ?? b.resteBudgets)) / 100) * 100 : Math.floor((serre ? T.parJour : parJour(b, m.cle)) / 100) * 100, trop = m.depenses.filter((d) => etatPoste(d).niveau === "trop").length;
   const fin = tuile("bl-fin", versMois, `Fin ${moisNom(m.cle)}`, eur(e.fin), e.fin < 0 ? "rouge" : e.ciel === "soleil" ? "vert" : "orange", e.fini ? "Mois terminé" : b.finApres < 0 ? "Dans le rouge" : e.ciel === "soleil" ? "Dans le vert" : e.mots);
-  const dep = tuile("bl-depenses", versEtape("depenses"), "Dépensé ce mois", eur(x), trop ? "orange" : "vert", `${prevu ? `sur ${eur(prevu)} prévus` : "Rien n’était prévu"}${trop ? `, ${trop > 1 ? `${trop} postes débordent` : "un poste déborde"}` : ""}`, barre(prevu ? Math.min(100, (x / prevu) * 100) : 0, { cl: trop ? "orange" : "" }));
+  const dep = tuile("bl-depenses", versEtape("depenses"), m.cle < moisReel() ? `Dépensé en ${moisNom(m.cle)}` : "Dépensé ce mois", eur(x), trop ? "orange" : "vert", `${prevu ? `sur ${eur(prevu)} prévus` : "Rien n’était prévu"}${trop ? `, ${trop > 1 ? `${trop} catégories débordent` : "une catégorie déborde"}` : ""}`, barre(prevu ? Math.min(100, (x / prevu) * 100) : 0, { cl: trop ? "orange" : "" }));
   const reste = tuile("bl-jour", versMois, court || j <= 1 ? "Disponible" : "Par jour", e.fini ? "–" : eur(jour, { rond: true }), jour ? "vert" : "orange", e.fini ? "Mois terminé" : jour ? (serre && T.revenu ? `jusqu’au ${leJour(T.au).slice(3)}, avant « ${h(T.revenu.nom)} »` : serre ? "en attendant tes revenus" : `pour tes dépenses, ${j > 1 ? (court ? `d’ici le ${+finDuMois(m.cle).slice(8)}` : `encore ${j} jours`) : "aujourd’hui"}`) : serre ? (T.revenu ? `Plus de marge avant ${leJour(T.au)}` : "Plus de marge avant tes revenus") : !b.resteBudgets && b.finApres >= 0 ? (b.budgets ? "Tes budgets du mois sont utilisés" : "Aucune dépense prévue") : b.finApres < 0 ? `Il manque déjà ${eur(-b.finApres, { rond: true })}` : "Plus de marge ce mois-ci");
   const matelas = () => { const plein = b.finApres >= b.matelas; return tuile("bl-matelas", versEtape("matelas"), "Mon matelas", eur(b.matelas), plein ? "vert" : "orange", plein ? "Gardé jusqu’à la fin du mois" : b.finApres < 0 ? "Entamé en entier" : `Il en restera ${eur(b.finApres)}`); };
   return riche() ? fin + dep : dep + (parcours() === "epargne" && b.matelas ? matelas() : reste);
@@ -86,14 +86,14 @@ export function aFaire(jour = new Date()) {
   return trois(candidates({ eur, virement: V ? { montant: V.montant, de: qui(V.de), vers: qui(V.vers), tard: !!V.tard, quand: quandVirer(m, V), regle: !!E.virements } : null, idees: L, soldes: vieux.length ? { jours: vieux[0].j, noms: vieux.map((x) => x.c.nom) } : null, charge: part ? { nom: part.nom, dans: vrai(part) - n, montant: part.montant, compte: compte?.nom || "ton compte" } : null, poste: limite ? { id: limite.d.id, nom: limite.d.nom, reste: limite.reste } : null, ranger: ok ? aRanger(m) : 0, sansPrix: B.filter((p) => p.inconnue).length, vieux: B.filter(vieuxPrix).length, constat: mal, hausse: ok ? hausses(reperer(E))[0] || null : null, copie: !enDemo() && copieAProposer(E, jour) }));
 }
 function liste(L) {
-  if (!L.length) return `<div class="carte bl-rien">${pepite({ t: 56, humeur: "fete" })}<div><b>Tout est en ordre</b><p>Rien à faire pour l’instant. Reviens quand tu veux.</p></div></div>`;
+  if (!L.length) return `<div class="carte bl-rien">${pepite({ t: 56, humeur: "fete" })}<div><b>Rien à faire aujourd’hui</b><p>Tout est en ordre. Reviens quand tu veux.</p></div></div>`;
   return `<ol class="bl-faire">${L.map((x, i) => `<li><button class="carte bl-${x.ton}" data-k="bf-${h(x.id)}" data-a="bl-faire" data-v="${h(x.id)}"><i class="bl-n">${i + 1}</i><span><b>${h(x.titre)}</b><small>${h(x.texte)}</small></span>${ico("chevron-right", 20)}</button></li>`).join("")}</ol>`;
 }
 
 export function bilanPage() {
   const m = leMois(), ok = !!m && pret(m), s = riche() ? avoir() : null, plein = !!s && (E.actifs.length > 0 || s.comptes.length > 0), L = aFaire(), T = tuiles(m, ok);
   return `<section class="page-bilan"><h1 class="lecteur">Mon bilan</h1><div class="bande">${plein ? tetePatrimoine(s) : ok ? teteMois(m) : teteAFaire(m)}</div>
-  ${cols(T ? `<div class="bl-tuiles">${T}</div>` : "", `<div class="titre-bloc bl-titre"><h2>${L.length > 2 ? "3 choses à faire" : L.length ? pluriel(L.length, "chose à faire", "choses à faire") : "À faire"}</h2>${L.length ? `<span>${L[0].ton === "alerte" ? "La plus pressée d’abord" : "Rien d’urgent"}</span>` : ""}</div>${liste(L)}${porteChiffres()}`)}</section>`;
+  ${cols(T ? `<div class="bl-tuiles">${T}</div>` : "", `<div class="titre-bloc bl-titre"><h2>${L.length > 2 ? "3 choses à faire" : L.length ? pluriel(L.length, "chose à faire", "choses à faire") : "À faire"}</h2>${L.length ? `<span>${L[0].ton === "alerte" ? "La plus pressée d’abord" : "Quand tu veux"}</span>` : ""}</div>${liste(L)}${porteChiffres()}`)}</section>`;
 }
 
 // Le bilan parle du mois en cours : avant d'ouvrir quoi que ce soit, on s'y replace.

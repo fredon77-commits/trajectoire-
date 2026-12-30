@@ -31,7 +31,7 @@ const L = (id, nom, montant, etat, x = {}) => ({ id, nom, icone: "tag", montant,
 const P6 = (x = {}) => mois("2026-10", { comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: 100000, estime: true }], charges: [L("l", "Loyer", 85000, "avenir", { jour: 5 })], depenses: [P("c", "Courses", 35000, [2250])], ...x });
 test("12 : un mois fini jamais confirmé n'est ni félicité, ni présenté comme de l'argent restant", () => {
   le(2026, 12, 15); poser("budget", "2026-10", P6()); const t = ecran(); assert.doesNotMatch(t, /bravo|il t’est resté/i); assert.match(t, /Fin octobre, il t’aurait manqué 200 € C’est une estimation, d’après ce que tu as noté, avec les 327,50 € prévus que tu n’as pas notés\. Pour le vrai chiffre, mets ton solde du 31/);
-  assert.doesNotMatch(t, /il t’a manqué|n’ont jamais été notés/, "un seul total à l'écran"); assert.match(t, /Mettre mes soldes du 31/);
+  assert.doesNotMatch(t, /il t’a manqué|n’ont jamais été notés/, "un seul total à l'écran"); assert.match(t, /Mettre mon solde du 31/);
 });
 test("12 : le solde du 31 confirme le mois, et le « bravo » revient seulement là", () => {
   le(2026, 12, 15); poser("budget", "2026-10", P6()); faire("soldes", {}); assert.match(feuille(), /Mes soldes du 31 octobre/); assert.match(feuille(), /Pas celui d’aujourd’hui/); assert.match(brut(), /placeholder="Solde"/); assert.doesNotMatch(brut(), /value="1/, "l'estimation n'est pas proposée comme le solde du 31");
@@ -39,7 +39,7 @@ test("12 : le solde du 31 confirme le mois, et le « bravo » revient seulement 
   poser("budget", "2026-10", P6()); faire("soldes", {}); faire("solde-neuf", { v: "cc" }, el("-40")); faire("soldes-ok", {}, el()); assert.match(ecran(), /il t’a manqué 40 €/); assert.doesNotMatch(ecran(), /bravo/);
 });
 test("12 : un mois rempli après coup garde le solde du début, et ne demande pas celui du 31", () => {
-  le(2026, 12, 15); poser("budget", "2026-10", mois("2026-10", { apres: true, genere: +new Date(2026, 11, 14), charges: [L("l", "Loyer", 85000, "passe")] })); assert.match(ecran(), /d’après ce que tu as rempli/); assert.doesNotMatch(ecran(), /bravo|Mettre mes soldes|jamais été notés/);
+  le(2026, 12, 15); poser("budget", "2026-10", mois("2026-10", { apres: true, genere: +new Date(2026, 11, 14), charges: [L("l", "Loyer", 85000, "passe")] })); assert.match(ecran(), /d’après ce que tu as rempli/); assert.doesNotMatch(ecran(), /bravo|Mettre (?:mes|mon) solde|jamais été notés/);
 });
 
 // --- 14 -------------------------------------------------------------------------------------------
@@ -49,7 +49,7 @@ test("14 : ce qui a été dicté se voit tout de suite, et se valide en une fois
   faire("tout-valider", {}, el()); assert.match(ecran(), /3\/3/); assert.match(ecran(), /Générer mon mois/); assert.deepEqual(M().etapes, { comptes: 1, revenus: 1, charges: 1, depenses: 1 }, "la page des comptes vaut pour le solde et pour ce qui rentre"); assert.doesNotMatch(ecran(), /Valider ce qui est déjà rempli|Tout est juste/); assert.equal(M().partiel, undefined, "le 3, ce sont les dépenses du mois entier");
 });
 test("14 : jamais une étape vide, incomplète ou douteuse, et « validerRemplies » dit ce qui reste", () => {
-  le(2026, 10, 20); poser("epargne", "2026-10", dicte({ charges: [], depenses: [P("c", "Courses", 30000), P("r", "Restaurant", null)], revenus: [L("s", "Salaire", 142000, null)] })); const t = ecran(); assert.match(t, /2 postes · encore 300 €, 1 budget sans montant À compléter/); assert.match(t, /1 revenu à confirmer À compléter/);
+  le(2026, 10, 20); poser("epargne", "2026-10", dicte({ charges: [], depenses: [P("c", "Courses", 30000), P("r", "Restaurant", null)], revenus: [L("s", "Salaire", 142000, null)] })); const t = ecran(); assert.match(t, /2 catégories · encore 300 €, 1 budget sans montant À compléter/); assert.match(t, /1 revenu à confirmer À compléter/);
   assert.deepEqual(Etapes.validerRemplies(), { faites: [], restent: [{ etape: "comptes", manque: "1 revenu à confirmer" }, { etape: "charges", manque: "" }, { etape: "depenses", manque: "1 budget sans montant" }, { etape: "matelas", manque: "Choisis ton matelas" }] });
   poser("budget", "2026-10", dicte({ comptes: [{ id: "cc", personne: "p1", nom: "C", solde: null }] })); assert.deepEqual(Etapes.validerRemplies().faites, [], "sans solde, rien"); assert.doesNotMatch(ecran(), /Valider ce qui/);
   poser("budget", "2026-10", dicte({ charges: [L("l", "Loyer", 62000000, "avenir")] })); assert.match(ecran(), /À vérifier/); assert.deepEqual(Etapes.validerRemplies().faites, ["comptes", "depenses"], "un loyer de 620 000 € se regarde d'abord"); assert.match(M().partiel, /^2026-10-20$/, "le 20, ce sont des dépenses de fin de mois");

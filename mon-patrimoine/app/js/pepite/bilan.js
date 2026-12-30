@@ -4,7 +4,7 @@ import { bilanDe, parcours } from "../etat.js";
 import { cleMois, pagesDe, dansPage, manquePour, parJour, joursRestants, PEU_DE_JOURS } from "../calculs/budget.js";
 import { possede } from "../calculs/possede.js";
 import { constats } from "../calculs/constats.js"; import { dureeMois } from "../calculs/epargne.js";
-import { GROUPES } from "../contenu/classes.js";
+import { GROUPES } from "../contenu/classes.js"; import { gainDesPlacements } from "../ecrans/patrimoine-vues.js";
 import { eur as montant } from "../ui.js";
 import { ACTIONS } from "./actions.js";
 import { citer } from "./placements.js";
@@ -57,8 +57,10 @@ function pasPret(m) {
 }
 function duPatrimoine(E, depenses) {
   const s = possede(E), L = [`${eur(s.net)} en tout${s.dette ? `, crédits de ${eur(s.dette)} déjà retirés` : ""}`];
-  if (s.gain !== null) L.push(`${s.gain < 0 ? "Moins-value" : "Plus-value"} de ${eur(Math.abs(s.gain))}${s.connus < s.lignes.length - s.dettes.length ? ", là où tu as noté ton prix d’achat" : ""}`);
-  if (s.disponible) { const n = depenses > 0 ? s.disponible / depenses : 0; L.push(`${eur(s.disponible)} disponibles tout de suite${n ? `, ${dureeMois(n)} de dépenses` : ""}`); }
+  // Les mêmes chiffres que Patrimoine et Bilan : le gain des placements, sans la maison ni la voiture, et l’argent disponible, comptes compris.
+  const G = gainDesPlacements(s), dispo = s.lignes.filter((l) => l.c.groupe === "disponible").reduce((t, l) => t + l.valeur, 0) + s.comptes.reduce((t, c) => t + c.solde, 0);
+  if (G) L.push(`Tes placements depuis l’achat : ${G.g < 0 ? "−" : "+"}${eur(Math.abs(G.g))}`);
+  if (dispo > 0) { const n = depenses > 0 ? dispo / depenses : 0; L.push(`${eur(dispo)} d’argent disponible, livrets et comptes compris${n ? ` : ${dureeMois(n)} de dépenses` : ""}`); }
   const g = s.parGroupe[0], nom = g && GROUPES.find((x) => x.id === g.id)?.nom; if (nom && s.parGroupe.length > 1) L.push(`Ta plus grosse part : ${nom.toLowerCase()}, ${Math.round((g.valeur / s.brut) * 100)} %`);
   return `Ton patrimoine :\n${L.map((x) => `- ${x}`).join("\n")}`;
 }
@@ -69,7 +71,8 @@ function regarder(m, E, veut, depenses) {
   if (b && b.parCompte.length > 1 && b.parCompte.some((c) => c.apres < 0)) return "À regarder d’abord : un de tes comptes finit sous zéro, alors que l’ensemble tient. Un virement entre tes comptes suffit.";
   if (b && parcours() !== "budget" && b.matelas && b.finApres < b.matelas) return `À regarder d’abord : il manque ${eur(b.matelas - b.finApres)} pour garder ton matelas entier.`;
   const c = veut.patrimoine ? constats(E, { depensesMois: depenses, eur, tous: true }).find((x) => x.ton === "alerte" && !/^(?:achat|date|prix)-/.test(x.regle)) : null; if (c) return `À regarder d’abord : ${c.titre.charAt(0).toLowerCase()}${c.titre.slice(1).replace(/\.$/, "")}. ${c.texte}`;
-  if (b && parcours() !== "budget" && m.matelas !== null && b.maintenant) return `Bonne nouvelle : tu peux encore mettre ${eur(b.maintenant)} de côté sans toucher à ton matelas.`;
+  if (b?.gel && parcours() !== "budget" && b.gelReste) return b.maintenant < b.gelReste && b.paye ? `Tes ${eur(b.gelReste)} gelés ne sont pas encore virés. Attends « ${b.paye.nom} » : ton compte ne peut pas encore tout donner.` : `Il te reste à virer tes ${eur(b.gelReste)} gelés.`;
+  if (b && !b.gel && parcours() !== "budget" && m.matelas !== null && b.maintenant) return `Bonne nouvelle : tu peux encore mettre ${eur(b.maintenant)} de côté sans toucher à ton matelas.`;
   const j = b && joursRestants(m.cle) > PEU_DE_JOURS ? Math.floor(parJour(b, m.cle) / 100) * 100 : 0; return j ? `Pour tes dépenses prévues, ça fait ${eur(j)} par jour jusqu’à la fin du mois.` : "";
 }
 

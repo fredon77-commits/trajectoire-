@@ -3,7 +3,7 @@ import { E, M, maj, photo, id, auj, moisNom, moisReel, parcours, compteNom, bila
 import { aVirer, comptesDe, decaler, dejaDedans, devirer, leJour, mettreComptes, partagerReste, pasNoteParCompte, soldeNote, somme, virer } from "../calculs/budget.js";
 import { premieres } from "../calculs/epargne.js";
 import { regleVirements } from "../calculs/repartir-comptes.js";
-import { h, ico, eur, agir, bouton, champ, dire, faire, fermer, feuille, inter, lire, lireSolde, montant, ouvrir, pluie, rendre, secouer, segments, vibrer } from "../ui.js";
+import { h, ico, eur, agir, bouton, champ, dire, faire, fermer, feuille, inter, lire, lireSolde, montant, ouvrir, rendre, secouer, segments, vibrer } from "../ui.js";
 
 const nom = (c, m = M()) => `<b>${h(compteNom(c, m))}</b>`, de = (c, m) => `${/^[aeiouyéèêàâîïôû]/i.test(compteNom(c, m)) ? "d’" : "de "}${nom(c, m)}`, fini = (m) => m.cle < moisReel();
 /** La règle qui vaut pour ce mois, ou null. */
@@ -121,8 +121,8 @@ agir({
     fermer("compte-corriger"); if (ici) { faire("soldes-dits", { mois: m.cle, [c.id]: v }); return void faire("soldes-ok", { v: "1" }, el); } // la question d'avant, sans repasser par les autres comptes : qu'est-ce qui est passé ?
     const r = photo(); vibrer(); maj(() => { E.mois[m.cle] = corrigerSolde(m, c.id, v); }); dire(`« ${compteNom(c.id)} » : ${eur(v)}`, { annuler: r });
   },
-  "virements-geler": (d, el) => { const r = photo(); vibrer([12, 30, 12]); pluie(12, el); maj(() => { E.mois[E.courant] = geler(M()); }); dire(simple() ? "Virements notés, tes soldes suivent" : "Virements faits et gelés, tes soldes suivent", { annuler: r }); },
-  "virements-faits": (d, el) => { const r = photo(); vibrer(12); pluie(10, el); maj(() => { E.mois[E.courant] = faireTous(M()); }); dire("Virements notés, tes soldes suivent", { annuler: r }); },
+  "virements-geler": (d, el) => { const r = photo(); vibrer([12, 30, 12]); maj(() => { E.mois[E.courant] = geler(M()); }); dire(simple() ? "Virements notés, tes soldes suivent" : "Virements faits et gelés, tes soldes suivent", { annuler: r }); },
+  "virements-faits": (d, el) => { const r = photo(); vibrer(12); maj(() => { E.mois[E.courant] = faireTous(M()); }); dire("Virements notés, tes soldes suivent", { annuler: r }); },
   "virements-degeler": () => { const r = photo(); vibrer(8); maj(() => { E.mois[E.courant] = degeler(M()); }); dire(simple() ? "Virements retirés, je recalcule" : "Virements dégelés, je recalcule", { annuler: r }); },
   // Première fois : le compte commun sert au quotidien d'un foyer ; sans compte commun, les comptes d'où partent déjà des charges gardent les charges. Ensuite, sa règle.
   // Sans règle encore, la réserve proposée est ce qui part sur ce compte au début du mois suivant, avant la paye. Tout se change.
