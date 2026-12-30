@@ -6,7 +6,7 @@
 // relireExport(octets) -> null si ce n'est pas ce tableau, sinon la même forme que lirePortefeuille (import.js), avec monCap: true et, sur chaque ligne, classe, enveloppe, plateforme, personne (son nom), date, ops (ses mouvements) et fiche (ce que rapprocher.js recopie tel quel sur une ligne nouvelle : depuis, loyer, charges, mensualite, emprunte).
 import { classeDe, coutVendu, etatDe, fraisOp, opsDe } from "./mouvements.js";
 import { mesurer } from "./patrimoine.js";
-import { partsDe } from "./budget.js";
+import { depenseVue, partsDe, reservePasNotee, somme } from "./budget.js";
 import { aLoyer, parAn } from "./rapporte.js";
 import { CLASSES, ENVELOPPES } from "../contenu/classes.js";
 import { decoder } from "./lecture/texte.js";
@@ -39,7 +39,7 @@ export function lignesExport(E, { jour, compteNom = () => "", bilanDe = null }) 
   bloc("Mes mois", ["Mois", "Type", "Nom", "Prévu", "Réel", "Compte"], M.flatMap((m) => [
     ...m.comptes.map((c) => [m.cle, "Solde", nom(c.id, m), eur(c.solde), "", ""]), ...m.revenus.map((r) => [m.cle, "Revenu", r.nom, eur(r.montant), "", nom(r.compte, m)]), ...m.charges.map((r) => [m.cle, "Charge", r.nom, eur(r.montant), "", nom(r.compte, m)]),
     ...m.depenses.flatMap((d) => { const P = partsDe(d), R = {}; for (const o of d.ops || []) { const c = o.compte ?? d.compte; R[c] = (R[c] || 0) + (o.montant || 0); } return [...new Set([...Object.keys(P), ...Object.keys(R)])].map((c) => [m.cle, "Dépense", d.nom, eur(P[c] || 0), eur(R[c] || 0), nom(c, m)]); }),
-    ...(m.genere && bilanDe ? [[m.cle, "Reste de fin de mois", "", eur(bilanDe(m).finApres), "", ""]] : []),
+    ...(m.genere && bilanDe ? (() => { const passe = m.cle < jour.slice(0, 7), oubli = reservePasNotee(m, passe); return [["Total rentré", somme((m.revenus || []).filter((r) => !r.reporte), (r) => r.montant)], ["Total des charges", somme((m.charges || []).filter((c) => !c.reporte), (c) => c.montant)], ["Total des dépenses notées", somme(m.depenses, depenseVue)], ...(oubli ? [["Prévu, pas noté", oubli]] : []), ["Reste de fin de mois", bilanDe(m).finApres - oubli]].map(([t, v]) => [m.cle, t, "", eur(v), "", ""]); })() : []),
   ])); return L;
 }
 

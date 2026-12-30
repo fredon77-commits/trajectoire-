@@ -1,6 +1,6 @@
 import { baguetteDe } from "./avec-ia.js";
 import { SECTIONS } from "../calculs/sections-ia.js";
-import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom } from "../etat.js";
+import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe } from "../etat.js";
 import { comptesDuJour } from "../calculs/possede.js";
 import { compteDepuis, jourReel, passeLundi, manquePour, pagesDe, pageDe, dansPage, manqueSur, somme, depense, depenseVue, prevuVu, partsVues, poserBudget, luAuMois, mettrePartMois, partagerMois, finDeMoisSeule, estPassee, marquer, dejaComptee, chargesEnRetard, rangerRetards, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettrePart, partager as partFixe, recevoirPartie, recevoirTout, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes, soldeNote, virementsVus, dejaDedans } from "../calculs/budget.js";
 import { changerDort, dormeurs, endormir, prochainMois, rythmeDit, tombe, tour } from "../calculs/rythme.js";
@@ -12,11 +12,11 @@ import { loyerDe, prochainLoyer } from "../calculs/rapporte.js";
 
 import { dejaCouvert } from "../calculs/semblables.js";
 export const INFO = {
-  comptes: { nom: "Mes comptes", court: "Comptes", icone: "wallet", teinte: 1, phrase: "Combien il y a sur chaque compte courant, là, maintenant ? Regarde ta banque et recopie. Ensuite, dis-moi ce qui rentre." },
-  charges: { nom: "Mes charges fixes", court: "Charges", icone: "receipt", teinte: 7, phrase: "Tout ce qui part tout seul, chaque mois ou de temps en temps. Touche une idée pour l’ajouter, puis mets le montant." },
-  depenses: { nom: "Mes dépenses prévues", court: "Dépenses", icone: "shopping-cart", teinte: 2, phrase: "Combien tu penses dépenser ce mois-ci ? Une estimation suffit, tu pourras ajuster." },
+  comptes: { nom: "Mes comptes", court: "Comptes", icone: "wallet", teinte: 1, liste: "Ce que tu as à la banque aujourd’hui", phrase: "Combien il y a sur chaque compte courant, là, maintenant ? Regarde ta banque et recopie. Ensuite, dis-moi ce qui rentre." },
+  charges: { nom: "Mes charges fixes", court: "Charges", icone: "receipt", teinte: 7, liste: "Loyer, box, assurances", phrase: "Tout ce qui part tout seul, chaque mois ou de temps en temps. Touche une idée pour l’ajouter, puis mets le montant." },
+  depenses: { nom: "Mes dépenses prévues", court: "Dépenses", icone: "shopping-cart", teinte: 2, liste: "Courses, essence, sorties", phrase: "Combien tu penses dépenser ce mois-ci ? À peu près suffit, tu pourras ajuster." },
   revenus: { nom: "Ce qui rentre ce mois-ci", icone: "banknote", teinte: 3, phrase: "Salaire, pension, aides… Précise si c’est déjà arrivé sur ton compte. Rien d’autre à venir ? Laisse vide." }, // sur la page de « Mes comptes »
-  matelas: { nom: "Mon matelas", court: "Matelas", icone: "shield", teinte: 4, phrase: "La somme sous laquelle tu ne veux pas descendre en fin de mois. Ton filet de sécurité." },
+  matelas: { nom: "Mon matelas", court: "Matelas", icone: "shield", teinte: 4, liste: "Ce que tu veux toujours garder", phrase: "La somme sous laquelle tu ne veux pas descendre en fin de mois. Ton filet de sécurité." },
 };
 export const estOk = (page, m = M()) => dansPage(page).every((e) => !!m.etapes[e] && !manquePour(e, m));
 export const toutVert = (m = M()) => pagesDe(parcours()).every((e) => estOk(e, m));
@@ -119,6 +119,8 @@ function bulle(m, e) {
   const repris = m.reprise && !m.etapes[e];
   if (m.apres && !m.genere && e !== "matelas") return auPasse(m, e);
   if (e === "comptes" && m.cle > moisReel() && !m.genere) return `${debutDe(m)} ? ${depart(m) ? "Tu les recopieras le moment venu. En attendant, prépare le reste." : "Si tu ne les connais pas encore, mets-les à peu près : tu les corrigeras le moment venu."}`;
+  if (e === "comptes" && unSeul(m)) return "Ouvre ta banque et recopie le montant. Ensuite, dis-moi ce qui rentre.";
+  if (e === "charges" && !m.genere && !m.charges.length && E.vus.essai?.part > 0) return `${INFO.charges.phrase} Tu m’as dit que ${eur(E.vus.essai.part)} doivent encore partir, charges et dépenses ensemble : détaille-les ici, puis à l’étape d’après.`;
   if (e === "depenses" && entame(m)) return `Combien tu penses encore dépenser d’ici le ${dernierJour(m.cle)} ? Ce que tu as déjà payé est déjà sorti de ton solde.`;
   if (e === "depenses" && repris && finDeMoisSeule(E.mois[m.reprise])) return `Tes montants ${deMois(m.reprise)} étaient pour une fin de mois. Cette fois, mets-les pour le mois entier.`;
   if (e === "revenus") return repris && m.revenus.length ? `J’ai repris tes revenus ${deMois(m.reprise)}. Vérifie les montants, et dis-moi ce qui est déjà arrivé sur ton compte.` : INFO.revenus.phrase;
@@ -138,12 +140,18 @@ export function surprise(l, x, m = M()) {
 }
 
 export function etape() {
-  const m = M(), e = pageDe(nav.p.v), i = INFO[e], L = pagesDe(parcours()), manque = manqueSur(e, m), ok = estOk(e, m) || S.valide;
+  const m = M(), e = pageDe(nav.p.v), i = INFO[e], L = pagesDe(parcours()), manque = manqueSur(e, m), ok = estOk(e, m) || S.valide, reste0 = e === "depenses" && !!manque && m.depenses.some((d) => d.budget !== null), R = ilReste(e, m);
   return `<section class="page-etape" data-k="etape-${e}"><nav class="fil" aria-label="Les étapes du mois">${L.map((x) => `<button class="${estOk(x, m) ? "ok" : ""} ${x === e ? "ici" : ""}" data-k="fil-${x}" data-a="etape-voir" data-v="${x}"${x === e ? ' aria-current="step"' : ""} aria-label="${INFO[x].nom}${estOk(x, m) ? ", validé" : ""}"><i></i><span>${estOk(x, m) ? ico("check", 14) : ""}${INFO[x].court}</span></button>`).join("")}</nav>
   <div class="titre-etape">${pastille(i.icone, i.teinte, 52)}<div><small>Étape ${L.indexOf(e) + 1} sur ${L.length} · ${moisNom(m.cle)}</small><h1>${i.nom}</h1></div>${SECTIONS[e] ? baguetteDe(e) : ""}</div>
   ${parle(bulle(m, e))}
   ${reprendreBandeau(m, ["comptes", "charges"].includes(e) ? e : "rien")}${{ comptes: (x) => comptes(x) + rentrees(x), charges, depenses, matelas }[e](m)}
-  <div class="collant"><button class="btn large valide ${ok ? "ok" : manque ? "" : "pret"}" data-a="valider-etape" data-v="${e}">${ico(manque ? "pencil" : "check", 22)}<span>${ok ? "OK, tout est renseigné" : manque || "Je valide cette étape"}</span></button></div></section>`;
+  <div class="collant${R ? " avec-reste" : ""}">${R}<button class="btn large valide ${ok ? "ok" : manque && !reste0 ? "" : "pret"}" data-a="valider-etape" data-v="${e}">${ico(manque && !reste0 ? "pencil" : "check", 22)}<span>${ok ? "OK, tout est renseigné" : reste0 ? "Valider, le reste à 0 €" : e === "depenses" && manque ? "Mets au moins un montant" : manque || "Je valide cette étape"}</span></button></div></section>`;
+}
+// Le résultat se voit pendant qu'on remplit, sans attendre la fin : le même calcul que la fin du mois affichée ensuite.
+function ilReste(e, m) {
+  if (!["charges", "depenses"].includes(e) || m.apres || m.cle < moisReel() || !m.comptes.length || m.comptes.some((c) => !Number.isFinite(c.solde)) || (!m.charges.some((x) => x.montant) && !m.depenses.some((d) => d.budget))) return "";
+  const v = bilanDe(m).finApres, avant = !m.depenses.some((d) => d.budget > 0);
+  return `<p class="il-reste ${v < 0 ? "moins" : ""}" aria-live="polite">${v < 0 ? "Il te manquerait" : "Il te resterait"} <b data-n="${Math.abs(v)}"></b> ${avant ? "avant tes dépenses" : "à la fin du mois"}</p>`;
 }
 
 // --- comptes ----------------------------------------------------------------
@@ -167,7 +175,11 @@ document.addEventListener("focusout", ({ target: el }) => {
 const compteNeuf = (personne, nom) => ({ id: id(), personne, nom, solde: null, ...(M().genere ? { neuf: Date.now() } : {}) });
 // Un mois à venir n'a pas encore de solde : ses charges et ses dépenses se préparent, le solde se recopie le moment venu.
 const depart = (m) => (m.genere || m.cle <= moisReel() || !E.mois[decaler(m.cle, -1)]?.genere || m.comptes.every((c) => Number.isFinite(c.solde)) ? "" : `<button class="bandeau" data-a="etape" data-v="charges">${pastille("calendar-days", 4, 40)}<span><b>${moisNom(m.cle)[0].toUpperCase()}${moisNom(m.cle).slice(1)} n’a pas encore commencé</b><small>Prépare tes charges et tes dépenses. Tu reviendras ici le 1er, recopier tes soldes.</small></span>${ico("chevron-right", 20)}</button>`);
+// Une personne, un compte : une seule question. Le reste (plusieurs comptes, plusieurs personnes) s'ouvre d'un toucher, et reste ouvert dès qu'il sert.
+const unSeul = (m) => !m.genere && !m.apres && m.cle === moisReel() && !S.plusieurs && E.personnes.length === 1 && m.comptes.length === 1 && m.comptes[0].personne === E.personnes[0].id && /^compte courant$/i.test(m.comptes[0].nom.trim());
+const unCompte = (c) => `<div class="carte un-compte" data-k="un-${c.id}"><b class="uc-q">Combien tu as sur ton compte, aujourd’hui ?</b>${montant("compte-solde", c.solde === null ? null : Math.abs(c.solde), { d: { v: c.id }, gros: true, ph: "?", nom: "Solde de ton compte", moins: rouge(c) })}${c.estime ? `<small class="etiq">estimation</small>` : ""}<button class="puce ${rouge(c) ? "on" : ""}" data-a="compte-signe" data-v="${c.id}" aria-pressed="${rouge(c)}">${ico("diff", 18)}Je suis à découvert</button></div><button class="lien centre" data-a="comptes-plusieurs">J’ai plusieurs comptes, ou on est plusieurs</button>`;
 function comptes(m) {
+  if (unSeul(m)) return unCompte(m.comptes[0]);
   const solo = E.personnes.length === 1, orphelins = m.comptes.filter((c) => !E.personnes.some((p) => p.id === c.personne));
   return `${depart(m)}${E.personnes.map((p) => {
     const L = m.comptes.filter((c) => c.personne === p.id);
@@ -244,7 +256,7 @@ function depenses(m) {
   ${L.length ? `<div class="carte liste">${L.map((d) => { const n = comptesDe(d); return rang("depenses", d, 2, { plus: [multi && (divers || n.length > 1) ? noms(n) : "", deja(d), quand(d)].filter(Boolean).join(" · ") }); }).join("")}</div>` : `<p class="vide-texte">Aucun poste pour l’instant.</p>`}
   ${zero()}${gerer}<h2 class="h3">Ajouter un poste</h2>${idees("depenses", m)}`;
   const corps = (L, ou) => `${L.length ? `<div class="liste">${L.map((d) => { const n = comptesDe(d).length, v = montre("depenses", d, m); return rang("depenses", d, 2, { ou, plus: [n > 1 ? (v ? `${eur(v)} sur ${n} comptes` : `sur ${n} comptes`) : "", deja(d), quand(d)].filter(Boolean).join(" · ") }); }).join("")}</div>` : ""}${ajout("depenses", ou)}`;
-  const zero = () => (m.depenses.some((d) => d.budget === null) ? bouton("Mettre 0 € aux postes vides", "depenses-zero", { cl: "creux", icone: "check-check" }) : ""), gerer = bouton("Gérer mes catégories", "categories", { cl: "creux", icone: "layers" });
+  const zero = () => (m.depenses.length && m.depenses.every((d) => d.budget === null) ? `<button class="lien centre" data-a="depenses-zero">Je ne prévois aucune dépense</button>` : ""), gerer = bouton("Gérer mes catégories", "categories", { cl: "creux", icone: "layers" });
   return `${multi ? segments("depenses-vue", [["poste", "Une seule liste"], ["compte", "Un budget par compte"]], vue, { nom: "Voir mes dépenses" }) : ""}
   ${vue === "poste" ? parPoste() : `${volets("depenses", m, corps)}${zero()}${gerer}`}
   <div class="total"><span>${entame(m) ? `Total d’ici le ${dernierJour(m.cle)}` : "Total prévu"}</span><b data-n="${somme(m.depenses, (d) => montre("depenses", d, m))}"></b></div>`;
@@ -406,6 +418,7 @@ agir({
   "valider-etape": (d, el) => {
     if (S.valide) return;
     const m = M(), e = pageDe(nav.p.v), manque = manqueSur(e, m);
+    if (e === "depenses" && manque && m.depenses.some((d) => d.budget !== null)) { const r = photo(), n = m.depenses.filter((d) => d.budget === null).length; maj(() => { m.depenses = m.depenses.map((d) => (d.budget === null ? poser(d, 0) : d)); }); valider(el); return dire(`${pluriel(n, "catégorie")} à 0 €, tu peux changer quand tu veux`, { annuler: r }); }
     if (manque) { secouer(el); return versTrou(m, e); }
     if (e === "charges" && enAttente(m).length) { const c = document.querySelector('[data-k="retards"]'); c?.scrollIntoView?.({ block: "center", behavior: calme() ? "auto" : "smooth" }); secouer(c || el); return dire(`« ${enAttente(m)[0].nom} » : ça doit encore partir, ou c’est réglé ?`, { ton: "demande" }); }
     // Chaque compte mérite un coup d'œil avant de valider ses charges.
@@ -425,6 +438,7 @@ agir({
   "compte-suppr": (d) => { const c = M().comptes.find((x) => x.id === d.v); if (!c) return; if (M().comptes.length < 2) return dire("Garde au moins un compte.", { ton: "non" }); const r = photo(); fermer("compte-suppr"); maj(() => sansCompte(c.id)); dire(`Supprimé : ${c.nom || "ce compte"}`, { annuler: r }); },
   "compte-nom": (d, el) => maj(() => { trouver("comptes", d.v).nom = el.value.slice(0, 30); }),
   "compte-solde": (d, el) => lu(el, () => maj(() => { const c = trouver("comptes", d.v); const k = cleMoins(c), vide = !Number.isFinite(c.solde); MOINS[k] = rouge(c); const v = lireSolde(el, MOINS, k); c.solde = v; if (v === null || M().apres) delete c.soldeLe; else { c.soldeLe = auj(); M().virementsFaits = virementsVus(M(), c.id); if (!M().genere || vide) dejaVu(M(), c.id); } })),
+  "comptes-plusieurs": () => { S.plusieurs = true; vibrer(8); rendre(); },
   "compte-signe": (d) => { vibrer(8); maj(() => { const c = trouver("comptes", d.v); MOINS[cleMoins(c)] = !rouge(c); if (c.solde) c.solde = -c.solde; }); },
   volet: (d) => { if (d.v === compteActif() && !S.plie) S.plie = true; else deplier(d.v); rendre(); },
   "depenses-vue": (d) => { S.vue = d.o; S.plie = false; rendre(); },

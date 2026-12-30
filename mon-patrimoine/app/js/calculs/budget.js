@@ -137,7 +137,7 @@ export const inclure = (d, si = () => true) => ({ ...d, ops: (d.ops || []).map((
 // Un solde relu sur la banque, dans un mois pas encore généré : tout ce qui était déjà noté sur ce compte est dedans.
 export function dejaDedans(m, compte, jour) {
   const lui = (c) => c === compte || !m.comptes.some((y) => y.id === c), dedans = (x) => (lui(x.compte) && x.etat === "passe" ? { ...x, etat: "inclus" } : x);
-  return { ...m, charges: m.charges.map(dedans), revenus: m.revenus.map(dedans), depenses: m.depenses.map((d) => inclure(d, (o) => lui(o.compte ?? d.compte))), versements: (m.versements || []).map((v) => (v.compte === compte && !v.inclus && v.date && v.date <= jour ? { ...v, inclus: true } : v)) };
+  return { ...m, charges: m.charges.map(dedans), revenus: m.revenus.map(dedans), depenses: m.depenses.map((d) => inclure(d, (o) => lui(o.compte ?? d.compte))), versements: (m.versements || []).map((v) => (lui(v.compte) && !v.inclus && (!v.date || v.date <= jour) ? { ...v, inclus: true } : v)) };
 }
 
 // Une dépense notée après coup : payée avant le jour où le solde a été recopié, elle est déjà dedans (true). Après, non (false).
@@ -176,7 +176,9 @@ export function marquer(mois, x, passee, solde) {
 }
 // Le jour où un prélèvement part vraiment : le samedi et le dimanche, la banque attend le lundi. Le 31 d'un mois de 30 jours, c'est le 30.
 /** Un prélèvement daté du week-end passe le lundi : on le dit, sinon il a l'air oublié. */
-export const passeLundi = (mois, x, jour = new Date()) => { const j = x.jour ? jourReel(mois.cle, x.jour) : 0, ici = cleMois(jour); return j && j !== x.jour && (mois.cle > ici || (mois.cle === ici && j >= jour.getDate())) ? "week-end, passe lundi" : ""; };
+export const passeLundi = (mois, x, jour = new Date()) => { const j = x.jour ? jourReel(mois.cle, x.jour) : 0, ici = cleMois(jour); return j && j !== jourIci(mois.cle, x.jour) && (mois.cle > ici || (mois.cle === ici && j >= jour.getDate())) ? "week-end, passe lundi" : ""; };
+/** Le jour écrit dans ce mois-là : « le 31 » en septembre, c'est le 30. */
+export const jourIci = (cle, jour) => (jour ? Math.min(jour, +finDuMois(cle).slice(8)) : jour);
 export const jourReel = (cle, jour) => { const [a, m] = cle.split("-").map(Number), n = new Date(a, m, 0).getDate(), j = Math.min(jour, n), d = new Date(a, m - 1, j).getDay(); return Math.min(n, j + (d === 6 ? 2 : d === 0 ? 1 : 0)); };
 // Ce que la date dit toute seule d'une charge du mois en cours : "inclus" (partie avant que le solde soit noté, il en tient déjà compte), "passe" (partie depuis), ou "" (pas encore, ou on ne sait pas).
 //   Sans jour, une charge fixe part presque toujours avant le 15 : un mois rempli à partir de là la compte comme payée. Seulement au remplissage, jamais après (dates).
@@ -619,7 +621,7 @@ export function manquePour(etape, mois) {
   if (etape === "comptes") {
     if (!mois.comptes.length) return "Ajoute au moins un compte";
     const n = mois.comptes.filter((c) => c.solde === null || c.solde === undefined).length;
-    return n ? `${n} solde${n > 1 ? "s" : ""} à renseigner` : "";
+    return !n ? "" : mois.comptes.length === 1 ? "Écris ton solde" : `${n} solde${n > 1 ? "s" : ""} à écrire`;
   }
   if (etape === "matelas") return mois.matelas === null || mois.matelas === undefined ? "Choisis ton matelas" : "";
   const nom = { charges: "charge", depenses: "budget", revenus: "revenu" }[etape];

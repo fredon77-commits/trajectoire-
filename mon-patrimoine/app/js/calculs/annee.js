@@ -12,7 +12,8 @@ const misDe = (m) => somme(m.versements || [], (v) => v.montant) - somme((m.reve
 // Ce qui était prévu et jamais noté compte comme dépensé.
 function solde(m) {
   if (!m.genere || m.partiel || !opsDe(m).length) return null;
-  const entre = somme((m.revenus || []).filter((r) => !estRepris(r)), (r) => r.montant), depenses = somme(m.depenses || [], (d) => (m.apres ? Math.max(prevuVu(d), depenseVue(d)) : depenseVue(d))) + reservePasNotee(m, true), charges = somme(m.charges || [], (c) => c.montant);
+  // Une charge reportée au mois d'après se compte là-bas, pas deux fois.
+  const entre = somme((m.revenus || []).filter((r) => !r.reporte && !estRepris(r)), (r) => r.montant), depenses = somme(m.depenses || [], (d) => (m.apres ? Math.max(prevuVu(d), depenseVue(d)) : depenseVue(d))) + reservePasNotee(m, true), charges = somme((m.charges || []).filter((c) => !c.reporte), (c) => c.montant);
   return entre > 0 && depenses > 0 ? entre - charges - depenses : null;
 }
 /** L'année racontée : { an, mois (combien ont été notés), notees, chapitres: [{ id, … }], bref: [{ id, … }], assez }.

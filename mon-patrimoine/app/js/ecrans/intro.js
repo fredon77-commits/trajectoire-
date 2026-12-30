@@ -15,8 +15,8 @@ const pages = [
   () => {
     const n = MINI.filter(([k]) => V.essais[k]).length, vert = n === MINI.length;
     return {
-      haut: V.genere ? `<div class="carte-reste mini entre">${meteoDessin("soleil", 120)}<span>Fin du mois, il te restera</span><b class="tres-gros" data-n="34200" data-de="0">342 €</b><em>Exemple</em></div>` : `<div class="mini-etapes">${MINI.map(([k, t, i]) => `<button class="etape ${V.essais[k] ? "ok" : ""}" data-a="intro-essai" data-v="${k}">${pastille(i, V.essais[k] ? 3 : 8, 40)}<span class="e-nom"><b>${t}</b></span>${etat(V.essais[k])}</button>`).join("")}${vert ? `<button class="btn generer" data-a="intro-generer">${ico("sparkles", 22)}<span>Générer</span></button>` : ""}</div>`,
-      titre: V.genere ? "Ton reste de fin de mois" : vert ? "Tout est vert" : "Du rouge au vert", texte: V.genere ? "Un seul chiffre, clair. Si tu changes quelque chose, il se met à jour tout seul." : vert ? "Touche Générer, et regarde ce qu’il te restera." : "Moi, c’est Pépite. Chaque mois, tu remplis trois étapes. Voici un exemple : essaie, touche-les une par une.", bouton: "Suivant", attend: !V.genere && (vert ? "Touche Générer" : `Encore ${MINI.length - n} à toucher`),
+      haut: V.genere ? `<div class="carte-reste mini entre">${meteoDessin("soleil", 120)}<span>Fin du mois, il te restera</span><b class="tres-gros" data-n="34200" data-de="0">342 €</b><em>Exemple</em></div>` : `${vert ? "" : `<div class="intro-pep">${pepite({ t: 76, humeur: n ? "clin" : "content" })}</div>`}<div class="mini-etapes">${MINI.map(([k, t, i]) => `<button class="etape ${V.essais[k] ? "ok" : ""}" data-a="intro-essai" data-v="${k}">${pastille(i, V.essais[k] ? 3 : 8, 40)}<span class="e-nom"><b>${t}</b></span>${etat(V.essais[k])}</button>`).join("")}${vert ? `<button class="btn generer" data-a="intro-generer">${ico("sparkles", 22)}<span>Générer</span></button>` : ""}</div>`,
+      titre: V.genere ? "Ton reste de fin de mois" : vert ? "Tout est vert" : "Du rouge au vert", texte: V.genere ? "Un seul chiffre, clair. Si tu changes quelque chose, il se met à jour tout seul." : vert ? "Touche Générer, et regarde ce qu’il te restera." : "Moi, c’est Pépite. Chaque mois, trois étapes à remplir. Essaie : touche-les une par une.", bouton: "Suivant", attend: !V.genere && (vert ? "Touche Générer" : `Encore ${MINI.length - n} à toucher`),
     };
   },
   () => {
@@ -30,13 +30,9 @@ const pages = [
     const n = PILE.filter(([k]) => V.poses[k]).length, fini = n === PILE.length;
     return {
       haut: `<div class="scene-depot"><div class="depot-pile">${PILE.map(([k, t, s, i]) => `<button class="depot-doc ${V.poses[k] ? "pris" : ""}" data-a="intro-poser" data-v="${k}" aria-pressed="${!!V.poses[k]}">${ico(V.poses[k] ? "check" : i, 26)}<b>${t}</b><small>${s}</small></button>`).join("")}</div><div class="depot-pep">${pepite({ t: fini ? 84 : 72, humeur: fini ? "fete" : "content" })}</div><div class="carnet mini">${n ? TROUVE.slice(0, n).map(([t, i, v]) => `<div class="pc-l neuf" data-k="d-${i}">${pastille(i, 1, 34)}<span class="pc-n"><b>${t}</b></span><em>${eur(v, { clair: true })}</em></div>`).join("") : `<p class="doux">Rien à taper. Donne-moi tes documents.</p>`}</div></div>`,
-      titre: fini ? "Rangé, sans rien taper" : "Dépose, je range", texte: fini ? `Des chiffres venus de ta banque, et un temps fou de gagné. Toi, tu vérifies.${CONFIG.importsOfferts ? "" : "<small>C’est dans l’abonnement. Sans lui, tu remplis avec la baguette, ou à la main.</small>"}` : "Relevés, tableaux, exports : tu peux tout mélanger. Touche une des cases, j’attrape tout d’un coup.", bouton: "Suivant", attend: !fini && "Touche tes documents",
+      titre: fini ? "Rangé, sans rien taper" : "Dépose, je range", texte: fini ? `Des chiffres venus de ta banque, et un temps fou de gagné. Toi, tu vérifies.${CONFIG.importsOfferts ? "" : "<small>C’est dans l’abonnement. Sans lui, tu remplis avec la baguette, ou à la main.</small>"}` : "Relevés, tableaux, exports : tu peux tout mélanger. Touche une des cases, j’attrape tout d’un coup.", bouton: "Choisir mon parcours", attend: !fini && "Touche tes documents",
     };
   },
-  () => ({
-    haut: `<div class="scene-nom">${pepite({ t: 130, humeur: "content" })}</div>`,
-    titre: "Et toi, c’est quoi ton prénom ?", texte: `<span class="champ-nom">${texte("prenom", E.prenom, { ph: "Ton prénom", max: 24, auto: "given-name" })}</span><small>Il sert juste à te dire bonjour. Tu peux laisser vide.</small><small>${ico("lock", 16)} Tes chiffres restent dans ce navigateur. Pas de compte à créer, pas de pub, pas de revente.</small>`, bouton: "Choisir mon parcours",
-  }),
 ];
 export const etat = (ok, non = "À renseigner", oui = "OK") => `<span class="etat ${ok ? "ok" : ""}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg><em>${ok ? oui : non}</em></span>`;
 
@@ -45,28 +41,31 @@ export function intro() {
   const p = pages[V.n]();
   return `<section class="intro" data-k="intro${V.n}"><div class="i-points" role="img" aria-label="Étape ${V.n + 1} sur ${pages.length + 1}">${[...pages, 0].map((_, i) => `<i class="${i <= V.n ? "on" : ""}"></i>`).join("")}</div>
   <div class="i-haut">${p.haut}</div><div class="i-bas"><h1>${p.titre}</h1><div class="i-texte">${p.texte}</div>
-  ${bouton(p.attend || p.bouton, "intro-suite", { cl: p.attend ? "creux" : "plein" })}<div class="i-liens"><button class="lien" data-a="${V.n ? "intro-avant" : "restaurer"}">${V.n ? "Revenir" : "J’ai déjà une sauvegarde"}</button>${V.n && V.n < pages.length - 1 ? `<button class="lien" data-a="intro-passer">Passer la visite</button>` : ""}</div></div></section>`;
+  ${bouton(p.attend || p.bouton, "intro-suite", { cl: p.attend ? "creux" : "plein" })}<div class="i-liens"><button class="lien" data-a="${V.n ? "intro-avant" : "restaurer"}">${V.n ? "Revenir" : "J’ai déjà une sauvegarde"}</button>${V.n ? `<button class="lien" data-a="intro-passer">Passer la visite</button>` : ""}</div></div></section>`;
 }
 
 export const PARCOURS = [
-  { id: "budget", niveau: "Facile", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Un reste de fin de mois clair", "Une leçon d’une minute par jour, avec Pépite", "Des badges à collectionner"], prix: "Gratuit", teinte: 1 },
+  { id: "budget", niveau: "Facile", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Un reste de fin de mois clair", "Une leçon d’une minute par jour, avec Pépite"], prix: "Gratuit", teinte: 1 },
   { id: "epargne", niveau: "Moyen", nom: "Budget et épargne", icone: "piggy-bank", phrase: "Je veux aussi savoir combien je peux mettre de côté.", points: ["Tout « Mon budget »", "Un matelas de fin de mois à toi", "L’épargne possible, et un guide des placements"], prix: "Gratuit", teinte: 3 },
   { id: "patrimoine", niveau: "Avancé", nom: "Tout mon patrimoine", icone: "gem", phrase: "Je veux suivre tout ce que je possède.", points: ["Tout « Budget et épargne »", "Onglets Patrimoine et Simuler", "Ton plan de versements et ta check-list du mois", "Import de tes relevés"], prix: "Abonnement", abo: true, teinte: 4 },
 ];
 
+// Ce qu'on gagne en jouant se voit sur chaque carte, même repliée : des badges dans le premier parcours, les niveaux et le coffre dès le deuxième.
+const jeu = (id) => { const t = { budget: "Des badges à collectionner", epargne: vente() ? "Des niveaux, et un coffre avec 2 mois du parcours complet" : "Des niveaux à franchir, si tu veux" }[id]; return t ? `<small class="cc-jeu">${ico(id === "budget" ? "trophy" : "gift", 16)}${t}</small>` : ""; };
+
 export function choix() {
-  const c = nav.p.choisi ?? E.parcours;
-  return `<section class="choix"><div class="i-points">${[...pages, 0].map(() => `<i class="on"></i>`).join("")}</div><h1>${E.prenom ? `${h(E.prenom)}, tu` : "Tu"} veux faire quoi ?</h1><p class="doux">Tu pourras changer quand tu veux, sans rien perdre.</p>
-  <div class="cartes-choix">${PARCOURS.map((p) => `<button class="carte-choix t${p.teinte} ${c === p.id ? "on" : ""}" data-a="choisir" data-v="${p.id}" aria-pressed="${c === p.id}">${pastille(p.icone, p.teinte, 52)}<span class="cc-t"><small class="cc-niv">Niveau ${p.niveau.toLowerCase()}</small><b>${p.nom}</b><span>${p.phrase}</span><ul>${[...p.points, ...(p.id === "epargne" ? [vente() ? "Des niveaux, et un coffre avec 2 mois du parcours complet" : "Des niveaux à franchir, si tu veux"] : [])].map((x) => `<li>${ico("check", 16)}${x}</li>`).join("")}</ul></span><em class="prix ${p.abo ? "abo" : ""}">${p.abo ? `${prixMensuel()} par mois` : p.prix}</em></button>`).join("")}</div>
+  const c = nav.p.choisi ?? E.parcours, neuf = !E.parcours;
+  return `<section class="choix"><div class="i-points">${[...pages, 0].map(() => `<i class="on"></i>`).join("")}</div><h1>${E.prenom && !neuf ? `${h(E.prenom)}, tu` : "Tu"} veux faire quoi ?</h1>${neuf ? `<div class="ch-nom">${pepite({ t: 48, humeur: E.prenom ? "clin" : "content" })}<span class="champ-nom">${texte("prenom", E.prenom, { ph: "Ton prénom, si tu veux", nom: "Ton prénom, si tu veux", max: 24, auto: "given-name" })}</span></div>` : ""}<p class="doux">Tu pourras changer quand tu veux, sans rien perdre.</p>
+  <div class="cartes-choix">${PARCOURS.map((p) => `<button class="carte-choix t${p.teinte} ${c === p.id ? "on" : ""}" data-a="choisir" data-v="${p.id}" aria-pressed="${c === p.id}">${pastille(p.icone, p.teinte, 52)}<span class="cc-t"><small class="cc-niv">${p.niveau}</small><b>${p.nom}</b><span>${p.phrase}</span>${c !== p.id ? "" : `<ul>${p.points.map((x) => `<li>${ico("check", 16)}${x}</li>`).join("")}</ul>`}${jeu(p.id)}</span><em class="prix ${p.abo ? "abo" : ""}">${p.abo ? `${prixMensuel()} par mois` : p.prix}</em></button>`).join("")}</div>${neuf ? `<p class="aide">${ico("lock", 16)} Tes chiffres restent dans ce navigateur. Pas de compte à créer, pas de pub, pas de revente.</p>` : ""}
   <div class="collant">${bouton(c ? (c === "patrimoine" ? "Découvrir le parcours complet" : "Commencer") : "Choisis un parcours", "valider-choix", { off: !c })}</div></section>`;
 }
 
 // Prépare le premier mois, celui d'aujourd'hui, même s'il finit bientôt : c'est le solde d'aujourd'hui que la personne a sous les yeux. Au départ : une personne, un compte et les cinq dépenses de départ.
 export function premierMois() {
   if (E.courant && M()) return;
-  const cle = cleMois(), p = id(), c = id();
+  const cle = cleMois(), p = id(), c = id(), X = E.vus.essai?.le?.slice(0, 7) === cle ? E.vus.essai : {}; // les chiffres tapés sur la page d'accueil, s'ils sont de ce mois-ci
   E.personnes = [{ id: p, nom: E.prenom || "Moi", couleur: 1 }];
-  E.mois[cle] = { ...moisVide(cle), comptes: [{ id: c, personne: p, nom: "Compte courant", solde: null }], depenses: DEPENSES_DEPART.map(([nom, icone]) => ({ id: id(), nom, icone, budget: null, compte: c, ops: [], fin: nom === "Autres dépenses" })) };
+  E.mois[cle] = { ...moisVide(cle), comptes: [{ id: c, personne: p, nom: "Compte courant", ...(Number.isFinite(X.compte) ? { solde: X.compte, soldeLe: X.le } : { solde: null }) }], revenus: X.rentre > 0 ? [{ id: id(), nom: "Revenu", icone: "banknote", compte: c, montant: X.rentre, etat: "avenir" }] : [], depenses: DEPENSES_DEPART.map(([nom, icone]) => ({ id: id(), nom, icone, budget: null, compte: c, ops: [], fin: nom === "Autres dépenses" })) };
   E.courant = cle;
 }
 export function demarrer(parcours) {
@@ -83,7 +82,7 @@ agir({
     V.n++; maj(() => { E.vus.visite = V.n; });
   },
   // Le principe du mois se montre toujours ; la baguette et les documents peuvent attendre.
-  "intro-passer": () => { V.n = pages.length - 1; maj(() => { E.vus.visite = V.n; }); },
+  "intro-passer": () => { maj(() => { E.intro = true; }); aller("choix"); },
   "intro-avant": () => { V.n = Math.max(0, V.n - 1); rendre(); },
   "intro-poser": (d, el) => { if (V.poses[d.v]) return; for (const [k] of PILE) V.poses[k] = 1; vibrer([12, 30, 20]); pluie(18, el); rendre(); },
   "intro-essai": (d, el) => { if (V.essais[d.v]) return; V.essais[d.v] = 1; vibrer(); pluie(7, el.querySelector(".etat")); rendre(); },

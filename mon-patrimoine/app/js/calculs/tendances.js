@@ -2,6 +2,9 @@
 // Un chiffre qu'on ne connaît pas n'existe pas : ni moyenne nationale, ni estimation cachée. Deux mois ne se comparent que s'ils parlent de la même chose.
 import { bilan, depenseVue, estRepris, finDuMois, prevuVu, repartir, reservePasNotee, somme } from "./budget.js";
 import { plat } from "./classement.js";
+import { dormeurs, parMois } from "./rythme.js";
+import { manques } from "./ranger.js";
+import { cleAbo, lireNom } from "./abonnements.js";
 
 const jourDans = (cle, d) => (typeof d === "string" && d.startsWith(cle) ? +d.slice(8, 10) : null), nbJours = (cle) => +finDuMois(cle).slice(8);
 /** Ce qui a été mis de côté ce mois-là, moins ce qui a été repris. */
@@ -13,26 +16,34 @@ function rendus(E) {
   return R;
 }
 
+// Une catégorie se suit même quand on change son nom : par son identifiant d'abord, par son nom ensuite. Le nom et le dessin montrés sont les plus récents.
+function groupes(M) {
+  const parId = new Map(), parNom = new Map();
+  for (const m of [...M].reverse()) for (const d of m.depenses || []) { const n = plat(d.nom) || d.id, g = parId.get(d.id) || parNom.get(n) || { cle: n, nom: d.nom, icone: d.icone }; if (!parId.has(d.id)) parId.set(d.id, g); if (!parNom.has(n)) parNom.set(n, g); }
+  return (d) => parId.get(d.id);
+}
+
 /** Un mois lu : { cle, encours, entier, releve, jours, entre, charges, depenses, prevu, cote, postes: [{ cle, nom, icone, v, prevu, n }], achats: [{ v, nom, poste, icone, date, jour }] }.
  *  depenses : ce qui est noté, remboursements retirés. entier : ses dépenses se comparent aux autres mois (notées ou lues depuis le début). complet : ses revenus et ses charges aussi, ce qu'un relevé seul ne dit pas.
+ *  la : les catégories qui existent ce mois-là, même à 0. fixes : ses charges de tous les mois, celles d'une fois par an ou par trimestre étalées. seules : ses charges d'une seule fois. trous : les jours qu'un relevé seul ne montre pas.
  *  releve : tiré d'un relevé, sans avoir été rempli. lu : un relevé y a mis des lignes. */
 // Un mois commencé en route est entier quand même si un relevé a rapporté ses premières lignes.
 const depuisLeDebut = (m, A) => A.filter((a) => a.jour && a.date < m.partiel).length >= 10 && A.some((a) => a.jour && a.jour <= 5);
-function lire(m, reel, jour, R) {
-  const encours = m.cle === reel, fini = m.cle < reel, postes = new Map(), achats = [];
+function lire(m, reel, jour, R, groupe) {
+  const encours = m.cle === reel, fini = m.cle < reel, postes = new Map(), achats = [], la = new Set(), trous = fini && !m.genere && m.apres ? manques(m, jour).flatMap((x) => x.trous) : [];
   for (const d of m.depenses || []) {
-    const k = plat(d.nom) || d.id, x = postes.get(k) || { cle: k, nom: d.nom, icone: d.icone, v: 0, prevu: 0, n: 0 }; x.v += depenseVue(d); x.prevu += prevuVu(d);
-    for (const o of d.ops || []) if (o.montant > 0) { const v = o.montant - (R.get(o.id) || 0); x.n++; if (v > 0) achats.push({ v, nom: o.note || d.nom, poste: d.nom, icone: d.icone, date: o.date || "", jour: jourDans(m.cle, o.date) }); }
+    const g = groupe(d), k = g.cle, x = postes.get(k) || { ...g, v: 0, prevu: 0, n: 0, unefois: true }; x.v += depenseVue(d); x.prevu += prevuVu(d); if (!d.unefois) x.unefois = false; la.add(k);
+    for (const o of d.ops || []) if (o.montant > 0) { const v = o.montant - (R.get(o.id) || 0); x.n++; if (v > 0) achats.push({ v, nom: o.note || g.nom, poste: g.nom, icone: g.icone, date: o.date || "", jour: jourDans(m.cle, o.date) }); }
     postes.set(k, x);
   }
   const P = [...postes.values()].filter((x) => x.v || x.prevu), b = fini && m.genere ? bilan(m, { fini: true }) : null;
-  const vus = (L) => (L || []).filter((x) => !x.reporte), entre = somme(vus(m.revenus).filter((r) => !estRepris(r)), (r) => r.montant), charges = somme(vus(m.charges), (c) => c.montant);
-  return { cle: m.cle, encours, releve: !m.genere && !!m.apres, lu: (!m.genere && !!m.apres) || Object.keys(m.releves || {}).length > 0, entier: (!m.partiel || depuisLeDebut(m, achats)) && !!(m.genere || m.apres) && achats.length > 0, complet: !m.partiel && !!m.genere && achats.length > 0, jours: encours ? +jour.slice(8, 10) : nbJours(m.cle), entre, charges, depenses: somme(P, (x) => x.v), prevu: somme(P, (x) => Math.max(x.v, x.prevu)), manque: b ? reservePasNotee(m, true) : 0, cote: misDeCote(m), postes: P.sort((a, z) => z.v - a.v), achats };
+  const vus = (L) => (L || []).filter((x) => !x.reporte), entre = somme(vus(m.revenus).filter((r) => !estRepris(r)), (r) => r.montant), charges = somme(vus(m.charges), (c) => c.montant), [seules, vives] = [true, false].map((s) => vus(m.charges).filter((c) => !!c.unefois === s));
+  return { cle: m.cle, encours, releve: !m.genere && !!m.apres, lu: (!m.genere && !!m.apres) || Object.keys(m.releves || {}).length > 0, entier: (!m.partiel || depuisLeDebut(m, achats)) && !!(m.genere || m.apres) && achats.length > 0 && !trous.length, trous, la, fixes: somme([...vives, ...dormeurs(m, "charges")], parMois), seules: somme(seules, (c) => c.montant), complet: !m.partiel && !!m.genere && achats.length > 0, jours: encours ? +jour.slice(8, 10) : nbJours(m.cle), entre, charges, depenses: somme(P, (x) => x.v), prevu: somme(P, (x) => Math.max(x.v, x.prevu)), manque: b ? reservePasNotee(m, true) : 0, cote: misDeCote(m), postes: P.sort((a, z) => z.v - a.v), achats };
 }
 /** Les mois vécus, du plus ancien au plus récent, le mois en cours compris. Un mois préparé d'avance n'en est pas un. */
 export function moisLus(E, jour) {
-  const reel = jour.slice(0, 7), R = rendus(E);
-  return Object.values(E.mois || {}).filter((m) => m.cle <= reel && (m.genere || m.apres || (m.depenses || []).some((d) => (d.ops || []).length))).sort((a, b) => (a.cle < b.cle ? -1 : 1)).map((m) => lire(m, reel, jour, R));
+  const reel = jour.slice(0, 7), R = rendus(E), M = Object.values(E.mois || {}).filter((m) => m.cle <= reel && (m.genere || m.apres || (m.depenses || []).some((d) => (d.ops || []).length))).sort((a, b) => (a.cle < b.cle ? -1 : 1)), groupe = groupes(M);
+  return M.map((m) => lire(m, reel, jour, R, groupe));
 }
 
 /** « Sur 100 € qui entrent » : où ils vont, en euros ronds qui font toujours 100. null sans revenu, pour un mois commencé en route, ou connu par un relevé seulement.
@@ -50,35 +61,69 @@ export function memeJour(L) {
   if (D(x).length < x.achats.length || D(p).length < p.achats.length || D(p).length < 3) return null; return { v: somme(D(x).filter((a) => a.jour <= x.jours), (a) => a.v), avant: somme(D(p).filter((a) => a.jour <= j), (a) => a.v), cle: p.cle, jour: x.jours };
 }
 
-/** Chaque poste du mois x, et ce qu'il coûte d'habitude : la moyenne des mois finis où il existe. d : l'écart, null quand rien ne se compare. */
-export function postesDuMois(L, x) {
-  const avant = L.filter((y) => y.cle < x.cle && y.entier && !y.encours);
-  return x.postes.filter((p) => p.v > 0).map((p) => { const H = avant.flatMap((y) => y.postes.filter((q) => q.cle === p.cle && q.v > 0)), moyenne = H.length ? Math.round(somme(H, (q) => q.v) / H.length) : null; return { ...p, moyenne, sur: H.length, d: moyenne === null || x.encours ? null : p.v - moyenne }; });
+const finis = (L) => L.filter((y) => y.entier && !y.encours), dans = (y, cle) => y.postes.find((p) => p.cle === cle)?.v || 0;
+/** Ce que coûte une catégorie par mois : la moyenne des mois finis depuis le premier où elle existe, un mois à 0 € compris. Une seule façon de compter, partout.
+ *  { moyenne, sur (combien de mois), avec (combien où elle a coûté), cle (le premier) }, ou null quand elle n'a jamais rien coûté. */
+export function habituel(L, cle) {
+  const F = finis(L), i = F.findIndex((y) => y.la.has(cle)); if (i < 0) return null; const T = F.slice(i), avec = T.filter((y) => dans(y, cle) > 0).length;
+  return avec ? { moyenne: Math.round(somme(T, (y) => dans(y, cle)) / T.length), sur: T.length, avec, cle: T[0].cle } : null;
 }
-/** Un poste, mois après mois : les barres de sa fiche. Un mois sans ce poste vaut 0. */
-export const histoirePoste = (L, cle) => L.filter((y) => y.entier).map((y) => ({ cle: y.cle, encours: y.encours, v: y.postes.find((p) => p.cle === cle)?.v || 0 }));
+/** Chaque catégorie du mois x, et ce qu'elle coûte d'habitude. d : l'écart, null quand rien ne se compare. sur : 1 mois se nomme, il n'est pas une habitude. */
+export function postesDuMois(L, x) {
+  const avant = L.filter((y) => y.cle < x.cle);
+  return x.postes.filter((p) => p.v > 0).map((p) => { const H = habituel(avant, p.cle); return { ...p, moyenne: H ? H.moyenne : null, sur: H?.sur || 0, dernier: H?.cle || null, d: !H || x.encours ? null : p.v - H.moyenne }; });
+}
+/** Une catégorie, mois après mois : les barres de sa fiche. Un mois sans elle vaut 0. */
+export const histoirePoste = (L, cle) => L.filter((y) => y.entier).map((y) => ({ cle: y.cle, encours: y.encours, v: dans(y, cle) }));
 
 /** Les plus gros achats du mois, remboursements retirés. Les charges fixes n'en sont pas. */
 export const plusGros = (x, n = 5) => [...x.achats].sort((a, b) => b.v - a.v).slice(0, n);
 
-/** Les habitudes, sur les mois donnés : combien d'achats, combien en moyenne, les jours sans dépense, le jour de la semaine qui coûte le plus. lu : une banque a daté des lignes, et elle date souvent le week-end au lundi. Il en faut assez pour que ça veuille dire quelque chose. */
+/** Les jours qu'on suit vraiment, dans un mois : du premier au dernier jour noté. Avant et après, personne ne sait. Un relevé, lui, dit tout le mois. */
+const suivis = (x, D) => { if (!D.length) return null; if (x.lu) return [1, x.jours]; const J = D.map((a) => a.jour); return [Math.min(...J), Math.max(...J)]; };
+/** Les habitudes, sur les mois donnés : combien d'achats, combien en moyenne, les jours sans dépense notée, le jour de la semaine qui coûte le plus. Il en faut assez pour que ça veuille dire quelque chose.
+ *  sans : comptés du premier au dernier jour noté, suivis en tout, de du à au quand il n'y a qu'un mois. lu : une banque a daté des lignes, et elle date souvent le week-end au lundi. */
 export function habitudes(L) {
   const M = L.filter((x) => x.entier), A = M.flatMap((x) => x.achats), D = A.filter((a) => a.jour); if (A.length < 5) return null;
-  const total = somme(A, (a) => a.v), jours = somme(M, (x) => x.jours), pleins = new Set(D.map((a) => a.date)).size, S = Array.from({ length: 7 }, () => ({ v: 0, n: 0 }));
+  const P = M.map((x) => suivis(x, x.achats.filter((a) => a.jour))), long = (p) => (p ? p[1] - p[0] + 1 : 0), total = somme(A, (a) => a.v);
+  // Par jour : tout le mois quand il est suivi du début à la fin, sinon ses jours suivis seulement.
+  const jours = somme(M, (x) => { const i = M.indexOf(x), p = P[i]; return p && (p[0] > 5 || x.jours - p[1] >= 5) ? long(p) : x.jours; }), nb = somme(P, long), pleins = new Set(D.map((a) => a.date)).size, S = Array.from({ length: 7 }, () => ({ v: 0, n: 0 }));
   for (const a of D) { const s = S[(new Date(`${a.date}T12:00:00`).getDay() + 6) % 7]; s.v += a.v; s.n++; }
-  const top = S.reduce((a, s, i) => (s.v > S[a].v ? i : a), 0), assez = D.length >= 12 && jours >= 21 && D.length === A.length;
-  return { n: A.length, moyen: Math.round(total / A.length), total, jours, parJour: Math.round(total / jours), sans: D.length === A.length ? Math.max(0, jours - pleins) : null, semaine: assez ? S : null, top: assez ? top : null, lu: M.some((x) => x.lu) };
+  const top = S.reduce((a, s, i) => (s.v > S[a].v ? i : a), 0), assez = D.length >= 12 && nb >= 14 && D.length === A.length;
+  return { n: A.length, moyen: Math.round(total / A.length), total, jours, parJour: Math.round(total / jours), sans: D.length === A.length ? Math.max(0, nb - pleins) : null, suivis: nb, ...(M.length === 1 && P[0] ? { du: P[0][0], au: P[0][1] } : {}), semaine: assez ? S : null, top: assez ? top : null, lu: M.some((x) => x.lu) };
 }
 
-/** Ce que coûte une habitude en un an, d'après les mois finis : la moyenne du poste, douze fois. */
+/** Ce que coûte une catégorie en un an. À partir de 12 mois finis, ce qui est vraiment sorti (vrai: true). Avant, la moyenne douze fois, dès 3 mois ; ce qui n'a coûté qu'une fois n'y est pas : des vacances d'été ne reviennent pas chaque mois. */
 export function enUnAn(L) {
-  const F = L.filter((x) => x.entier && !x.encours); if (!F.length) return [];
-  const T = new Map(); for (const x of F) for (const p of x.postes) if (p.v > 0) { const t = T.get(p.cle) || { ...p, v: 0 }; t.v += p.v; T.set(p.cle, t); }
-  return [...T.values()].map((t) => { const mois = Math.round(t.v / F.length); return { cle: t.cle, nom: t.nom, icone: t.icone, mois, an: mois * 12, sur: F.length }; }).sort((a, b) => b.an - a.an);
+  const F = finis(L), vrai = F.length >= 12, T = vrai ? F.slice(-12) : F; if (F.length < 3) return [];
+  const N = new Map(T.flatMap((y) => y.postes.filter((p) => p.v > 0)).map((p) => [p.cle, p]));
+  return [...N.values()].map((p) => { const H = habituel(T, p.cle), an = vrai ? somme(T, (y) => dans(y, p.cle)) : H.moyenne * 12; return { cle: p.cle, nom: p.nom, icone: p.icone, mois: vrai ? Math.round(an / 12) : H.moyenne, an, sur: vrai ? 12 : H.sur, avec: H.avec, vrai, seul: p.unefois }; }).filter((u) => u.an > 0 && (vrai || (!u.seul && u.avec > 1 && u.sur >= 3))).map(({ seul, ...u }) => u).sort((a, b) => b.an - a.an);
 }
 
-/** Combien de jours de vie courante tiennent dans une somme : charges et dépenses du dernier mois connu, ramenées à la journée. null quand on ne sait pas. */
+const sorti = (y) => (y.encours ? y.prevu : y.depenses + y.manque);
+/** Un mois normal : la moyenne des derniers mois finis et complets (6 au plus), avec les factures rares étalées. Avant 3 mois, { encore } dit combien il en manque.
+ *  { n, entre, charges, depenses, manque, reste, bas, haut } : bas et haut disent si les rentrées changent beaucoup. */
+export function moisNormal(L, { min = 3, max = 6 } = {}) {
+  const T = finis(L).filter((x) => x.complet && x.entre > 0).slice(-max); if (T.length < min) return { encore: min - T.length, n: T.length };
+  const moy = (f) => Math.round(somme(T, f) / T.length), entre = moy((x) => x.entre), charges = T.at(-1).fixes + moy((x) => x.seules), depenses = moy(sorti), R = T.map((x) => x.entre);
+  return { n: T.length, entre, charges, depenses, manque: moy((x) => x.manque), reste: entre - charges - depenses, bas: Math.min(...R), haut: Math.max(...R) };
+}
+/** Combien de jours de vie courante tiennent dans une somme, comptés sur un mois normal : une taxe payée une fois par an ne pèse que son douzième. Avant 3 mois finis, sur le dernier connu. null quand on ne sait pas. */
 export function joursDevant(L, somme0) {
-  const x = [...L].reverse().find((y) => y.entier && !y.encours) || [...L].reverse().find((y) => y.entier); if (!x || !(somme0 > 0)) return null;
-  const jour = (x.charges + (x.encours ? x.prevu : x.depenses + x.manque)) / nbJours(x.cle); return jour > 0 ? { jours: Math.floor(somme0 / jour), jour: Math.round(jour), cle: x.cle } : null;
+  const F = finis(L), x = F.at(-1) || [...L].reverse().find((y) => y.entier); if (!x || !(somme0 > 0)) return null; const T = F.slice(-6), moy = (f) => somme(T, f) / T.length;
+  const jour = T.length >= 3 ? (x.fixes + moy((y) => y.seules) + moy(sorti)) / 30.44 : (x.fixes + sorti(x)) / nbJours(x.cle); return jour > 0 ? { jours: Math.floor(somme0 / jour), jour: Math.round(jour), cle: x.cle } : null;
+}
+
+/** Là où on retourne : [{ nom, n, v, moyen }], sur les n derniers mois entiers, dès 3 passages. « Lidl » et « Lidl Villeurbanne » sont un seul endroit. Seuls les noms reconnus comptent. */
+export function endroits(L, combien = 3) {
+  const M = L.filter((x) => x.entier).slice(-combien), G = new Map();
+  for (const x of M) for (const a of x.achats) { if (!a.nom || a.nom === a.poste) continue; const l = lireNom(a.nom, a.v); if (!l?.nom || !l.sur || l.cat === "retrait") continue; const k = cleAbo(l.nom), g = G.get(k) || { k, nom: l.nom, cat: l.cat, n: 0, v: 0 }; g.n++; g.v += a.v; G.set(k, g); }
+  const R = []; for (const g of [...G.values()].sort((a, b) => a.k.length - b.k.length)) { const p = R.find((r) => r.cat === g.cat && r.k.length >= 4 && g.k.startsWith(`${r.k}-`)); if (p) { p.n += g.n; p.v += g.v; } else R.push({ ...g }); }
+  return { mois: M.length, L: R.filter((g) => g.n >= 3).map((g) => ({ nom: g.nom, n: g.n, v: g.v, moyen: Math.round(g.v / g.n) })).sort((a, b) => b.n - a.n || b.v - a.v).slice(0, 5) };
+}
+
+/** Ce qui a été mis de côté, mois par mois : { L: [{ cle, encours, v, part }], moyenne (mois finis), depuis (depuis janvier) }. Vide tant que deux mois n'ont rien dit. part : sur 100 € entrés, quand les rentrées sont sûres. */
+export function misParMois(L, jour, n = 12) {
+  const T = L.slice(-n); if (T.filter((x) => x.cote).length < 2) return null; const D = T.slice(T.findIndex((x) => x.cote)), F = D.filter((x) => !x.encours);
+  return { L: D.map((x) => ({ cle: x.cle, encours: x.encours, v: x.cote, part: x.complet && x.entre > 0 && x.cote > 0 ? Math.round((x.cote / x.entre) * 100) : null })), moyenne: F.length ? Math.round(somme(F, (x) => x.cote) / F.length) : null, depuis: somme(L.filter((x) => x.cle.startsWith(jour.slice(0, 4))), (x) => x.cote) };
 }

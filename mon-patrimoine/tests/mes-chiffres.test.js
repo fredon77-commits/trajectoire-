@@ -9,15 +9,15 @@ let g = 5; const al = () => (g = (g * 16807) % 2147483647) / 2147483647;
 /** Trois mois inventés, à partir du mois de l'aide. */
 async function mois3(parcours) {
   await monde("simple", parcours); const D = structuredClone(E().mois["2026-12"]);
-  maj((e) => { for (const [cle, f] of [["2026-10", 1], ["2026-11", 1.5], ["2026-12", 0.5]]) { const m = structuredClone(D); m.cle = cle; m.genere = 1; delete m.partiel; m.charges = [{ id: "c1", nom: "Loyer", montant: 70000, etat: "passe", compte: m.comptes[0].id }]; m.revenus = [{ id: "r1", nom: "Salaire", montant: 200000, etat: "passe", compte: m.comptes[0].id }]; m.versements = parcours === "budget" ? [] : [{ id: "v1", montant: 10000, date: `${cle}-04` }]; m.depenses = ["Courses", "Restaurant", "Essence", "<b>Loisirs</b>"].map((nom, i) => ({ id: `d${i}`, nom, icone: "tag", budget: 30000, compte: m.comptes[0].id, ops: Array.from({ length: 7 - i }, (_, j) => ({ id: `${cle}${i}${j}`, montant: Math.round((5000 / (i + 1)) * f * (0.7 + al())), date: `${cle}-${String(1 + Math.floor(al() * 27)).padStart(2, "0")}`, note: "" })) })); e.mois[cle] = m; } e.courant = "2026-12"; });
+  maj((e) => { for (const [cle, f] of [["2026-09", 0.8], ["2026-10", 1], ["2026-11", 1.5], ["2026-12", 0.5]]) { const m = structuredClone(D); m.cle = cle; m.genere = 1; delete m.partiel; m.charges = [{ id: "c1", nom: "Loyer", montant: 70000, etat: "passe", compte: m.comptes[0].id }]; m.revenus = [{ id: "r1", nom: "Salaire", montant: 200000, etat: "passe", compte: m.comptes[0].id }]; m.versements = parcours === "budget" ? [] : [{ id: "v1", montant: 10000, date: `${cle}-04` }]; m.depenses = ["Courses", "Restaurant", "Essence", "<b>Loisirs</b>"].map((nom, i) => ({ id: `d${i}`, nom, icone: "tag", budget: 30000, compte: m.comptes[0].id, ops: Array.from({ length: 7 - i }, (_, j) => ({ id: `${cle}${i}${j}`, montant: Math.round((5000 / (i + 1)) * f * (0.7 + al())), date: `${cle}-${String(1 + Math.floor(al() * 27)).padStart(2, "0")}`, note: "" })) })); e.mois[cle] = m; } e.courant = "2026-12"; });
 }
 
 test("la page parle avec trois mois, dans les trois niveaux, sans chiffre cassé", async () => {
   for (const p of ["budget", "epargne", "patrimoine"]) {
     await mois3(p); const v = mesChiffres(), t = net(v); assert.doesNotMatch(v, /undefined|NaN|null|Infinity|<b>Loisirs<\/b>/, p);
-    for (const mot of ["Sur 100 € qui entrent", "Où va ton argent", "Mois après mois", "Tes habitudes", "Tes plus gros achats", "En un an, à ce rythme"]) assert.ok(t.includes(mot), `${p} : ${mot}`);
+    for (const mot of ["Sur 100 € qui entrent", "Où va ton argent", "Mois après mois", "Tes habitudes", "Tes plus gros achats", "En un an, à ce rythme", "Un mois normal chez toi"]) assert.ok(t.includes(mot), `${p} : ${mot}`);
     const n = [...v.matchAll(/<i class="(charges|depenses|cote|reste)" style="--i/g)].length; assert.equal(n, 100, "cent pièces, ni plus ni moins");
-    if (p === "budget") assert.doesNotMatch(t, /[ée]pargne|placement|livret|\bbourse|matelas|mis de côté|invest/i); else assert.match(t, /Mis de côté/);
+    if (p === "budget") assert.doesNotMatch(t, /[ée]pargne|placement|livret|\bbourse|matelas|mis de côté|invest/i); else { assert.match(t, /Mis de côté/); assert.match(t, /Mis de côté, mois par mois/); }
   }
   fin();
 });

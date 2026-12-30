@@ -6,7 +6,7 @@ import { SECTIONS } from "../calculs/sections-ia.js";
 import { dcaDedans } from "../calculs/table-ia.js";
 import { lireReponse, estReponse, proposer, appliquerMois, appliquerRetraits, peser, finAvec, retenir } from "../calculs/reponse-ia.js";
 import { rythmeDit, tour } from "../calculs/rythme.js";
-import { decaler, moisModele, moisSuivant, prevuVu } from "../calculs/budget.js";
+import { decaler, leJour, moisModele, moisSuivant, prevuVu } from "../calculs/budget.js";
 import { ausculterMois, oublier } from "../calculs/baguette.js"; import { nu, reconnaitre } from "../pepite/mots.js";
 import * as Catalogue from "../services/catalogue.js";
 import { garder, versions, revenirA, apresRetour } from "../services/versions.js";
@@ -87,10 +87,12 @@ function rythmeBloc(x) {
 }
 // Ce qui est déjà noté autrement : garder ou changer, les deux chiffres sous les yeux.
 const deuxDits = (x) => { const F = x.dit.filter((t) => t.includes(" → ")).map((t) => t.split(" → ")), reste = x.dit.filter((t) => !t.includes(" → ")); return { avant: F.map((f) => f[0]).join(", "), apres: F.map((f) => f[1]).join(", "), reste }; };
+// En cours de mois, une ligne reste éteinte quand son argent a déjà pu sortir du solde : on dit pourquoi, et c'est la personne qui tranche.
+const dejaSorti = (x) => { const j = x.faire?.neuf?.jour ?? x.faire?.champs?.jour; return x.quoi === "revenus" ? "Peut-être déjà dans ton solde. Active si tu l’attends encore." : j ? `Datée ${leJour(j).replace(/^le /, "du ")} : peut-être déjà sortie de ton solde. Active si elle doit encore partir.` : "Active si cet argent doit encore partir."; };
 function rangee(x) {
   if (x.options) { const on = B.choix.get(x.id), o = x.options.find((y) => y.v === on); return `<div class="bag-q2" data-k="r-${x.id}"><div><b>${h(x.nom)}</b><small>${x.dit.map(h).join(", ")}<em class="bag-doute">${h(x.doute)}</em>${bouge(o?.effet)}</small></div>${enPuces(x, x.options.map((y) => [y.v, y.texte]), on, "bag-choix")}${rythmeBloc(x)}</div>`; }
   if (x.etat === "change") { const { avant: a, apres: b, reste } = deuxDits(x), on = B.pris.has(x.id); return `<div class="bag-q2" data-k="r-${x.id}"><div><b>${h(x.nom)}</b><small>${B.dit ? "Déjà noté autrement." : "Ton IA dit autre chose que toi."}${reste.length ? ` ${reste.map((t) => grand(h(t))).join(". ")}.` : ""}${on ? bouge(x.effet) : ""}</small></div>${enPuces(x, [["non", `Garder ${a}`], ["oui", `Mettre ${b}`]], on ? "oui" : "non", "bag-change")}</div>`; }
-  return `<div data-k="r-${x.id}">${inter("bag-prend", B.pris.has(x.id) && !x.rythme?.flou, h(x.nom), { aide: `${x.dit.map(h).join(", ")}${x.doute ? `<em class="bag-doute">${h(x.doute)}</em>` : ""}${x.rythme?.flou ? "" : bouge(x.effet)}`, d: { v: x.id } })}${rythmeBloc(x)}</div>`;
+  return `<div data-k="r-${x.id}">${inter("bag-prend", B.pris.has(x.id) && !x.rythme?.flou, h(x.nom), { aide: `${x.dit.map(h).join(", ")}${x.doute ? `<em class="bag-doute">${h(x.doute)}</em>` : ""}${x.passe && !B.pris.has(x.id) && !x.doute ? `<em class="bag-doute">${dejaSorti(x)}</em>` : ""}${x.rythme?.flou ? "" : bouge(x.effet)}`, d: { v: x.id } })}${rythmeBloc(x)}</div>`;
 }
 // Avant de valider : ce que la fin du mois devient. Un mois qui n'est pas lancé n'en a pas encore.
 function effet() {

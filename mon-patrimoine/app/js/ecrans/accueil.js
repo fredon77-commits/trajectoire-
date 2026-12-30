@@ -1,6 +1,7 @@
 // La page d'accueil du site, pour quelqu'un qui n'a jamais tenu un budget : une promesse, un calcul à essayer tout de suite, une leçon d'une minute.
-// Rien n'est enregistré ici. Le prix n'apparaît que là où l'on peut s'abonner (services/achats.js). Dès qu'un parcours est choisi, le site s'ouvre directement sur le mois.
-import { ico, eur, agir, bouton, pastille, montant, lire, aller, rendre, vibrer, pluie, calme } from "../ui.js";
+// Rien n'est enregistré tant que la personne n'a pas touché « Garder mes chiffres » ou « Commencer ». Le prix n'apparaît que là où l'on peut s'abonner (services/achats.js). Dès qu'un parcours est choisi, le site s'ouvre directement sur le mois.
+import { E, maj, auj } from "../etat.js";
+import { ico, eur, agir, bouton, pastille, montant, lire, aller, rendre, vibrer, pluie, calme, dire } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { CONFIG } from "../config.js";
 import { PALIERS, LECONS } from "../contenu/lecons.js";
@@ -8,7 +9,8 @@ import { vente } from "../services/achats.js";
 import { ailleurs } from "../services/ailleurs.js";
 import { legal } from "./legal.js";
 
-const S = { compte: 32000, rentre: 165000, part: 178000, touche: false, dit: null };
+// ex : les montants encore d'exemple. mis : ceux que la personne a tapés, les seuls qu'on garde.
+const S = { compte: 32000, rentre: 165000, part: 178000, ex: { compte: 1, rentre: 1, part: 1 }, mis: {}, dit: null };
 const LECON = LECONS.find((l) => l.id === "solde");
 const CASES = [["compte", "Sur ton compte aujourd’hui"], ["rentre", "Ce qui va rentrer ce mois-ci"], ["part", "Ce qui doit encore partir"]];
 const f = (x) => x.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
@@ -18,7 +20,7 @@ function calcul() {
   const r = S.compte + S.rentre - S.part, n = nuits(), jour = Math.floor(r / n / 100);
   const mot = r < 0 ? "Tu le vois à temps, et on cherche une solution ensemble." : n > 1 && jour >= 1 ? `Ça fait ${jour} € par jour d’ici la fin du mois.` : "C’est juste. Pépite t’aide à tenir jusqu’au bout.";
   return `<div class="ac-calc"><h2>Essaie, ça prend dix secondes</h2>${CASES.map(([k, t]) => `<label><span>${t}</span>${montant("ac-montant", S[k], { d: { k }, nom: t })}</label>`).join("")}
-  ${S.faux ? `<div class="ac-reste" aria-live="polite"><small>Je ne lis pas ce montant. Écris par exemple 1 500.</small></div><p class="ac-note">Rien n’est enregistré ici.</p></div>` : `<div class="ac-reste ${r < 0 ? "moins" : ""}" aria-live="polite"><span>${r < 0 ? "Il risque de te manquer" : "Il devrait te rester"}</span><b>${eur(Math.abs(r))}</b><small>${mot}</small></div><p class="ac-note">${S.touche ? "Rien n’est enregistré ici." : "Chiffres d’exemple : mets les tiens."}</p></div>`}`;
+  ${S.faux ? `<div class="ac-reste" aria-live="polite"><small>Je ne lis pas ce montant. Écris par exemple 1 500.</small></div><p class="ac-note">Rien n’est enregistré ici.</p></div>` : `<div class="ac-reste ${r < 0 ? "moins" : ""}" aria-live="polite"><span>${r < 0 ? "Il risque de te manquer" : "Il devrait te rester"}</span><b>${eur(Math.abs(r))}</b><small>${mot}</small></div>${Object.keys(S.mis).length ? `${bouton("Garder mes chiffres", "ac-garder", { icone: "arrow-right" })}<p class="ac-note">${Object.keys(S.ex).length ? "Je garde ce que tu as tapé. Les autres montants sont des exemples." : "Je les range dans ton mois. Tu pourras tout changer."}</p>` : `<p class="ac-note">Chiffres d’exemple : mets les tiens.</p>`}</div>`}`;
 }
 function essai() {
   const [q, R, bon, suite] = LECON.q, d = S.dit;
@@ -55,9 +57,12 @@ export function accueil() {
   <div class="ac-bande ac-fin"><h2>On regarde ton mois ?</h2>${go()}</div>
   <footer class="ac-pied"><p>Mon Cap donne des repères sur le budget et l’argent. Ce n’est ni une banque, ni un conseil en investissement.</p><div class="liens">${legal("conditions")}${legal("confidentialite")}${legal("sources")}<button class="lien" data-a="contact">Nous écrire</button></div></footer></section>`;
 }
+// Le solde et ce qui rentre se retrouvent dans le premier mois (intro.js). « Ce qui doit encore partir » mélange charges et dépenses : il se rappelle, il ne se compte jamais.
+function garder() { const X = Object.fromEntries(Object.keys(S.mis).map((k) => [k, S[k]])); maj(() => { E.vus.essai = { ...X, le: auj() }; }); dire("C’est gardé pour ton mois"); }
 agir({
-  "ac-go": () => { vibrer(); aller("intro", {}, { racine: true }); },
-  "ac-montant": (d, el) => { const v = lire(el.value); S.faux = Number.isNaN(v); el.closest?.(".euro")?.classList.toggle("faux", S.faux); if (!S.faux) S[d.k] = d.k === "compte" ? v || 0 : Math.abs(v || 0); S.touche = true; rendre(); },
+  "ac-go": () => { vibrer(); if (Object.keys(S.mis).length && !S.faux) garder(); aller("intro", {}, { racine: true }); },
+  "ac-garder": (d, el) => { vibrer([12, 30]); pluie(12, el); garder(); aller("intro", {}, { racine: true }); },
+  "ac-montant": (d, el) => { const v = lire(el.value); S.faux = Number.isNaN(v); el.closest?.(".euro")?.classList.toggle("faux", S.faux); if (!S.faux) { S[d.k] = d.k === "compte" ? v || 0 : Math.abs(v || 0); if (v === null) delete S.mis[d.k]; else S.mis[d.k] = 1; } delete S.ex[d.k]; rendre(); },
   "ac-dire": (d, el) => { if (S.dit !== null) return; S.dit = +d.v; const juste = S.dit === LECON.q[2]; vibrer(juste ? [12, 40, 24] : 10); if (juste) pluie(14, el); rendre(); },
   "ac-vers": (d) => document.querySelector(`.page-accueil [data-bloc="${CSS.escape(d.v)}"]`)?.scrollIntoView({ block: "start", behavior: calme() ? "auto" : "smooth" }),
 });

@@ -25,7 +25,7 @@ export const leMois = () => { const r = moisReel(), K = Object.keys(E.mois).sort
 // --- les chiffres -----------------------------------------------------------------------------------------------
 const TON = { vert: "circle-check", neutre: "chart-line", orange: "circle-alert", rouge: "triangle-alert" };
 const mot = (ton, t) => `<p class="bl-mot ${ton}">${ico(TON[ton], 18)}<span>${t}</span></p>`;
-const case1 = ([k, nom, v, d, plus = ""]) => `<button data-k="${k}" ${d}><span>${nom}</span><b class="${v < 0 ? "bl-moins" : ""}">${plus && v >= 0 ? plus : ""}${eur(v)}</b></button>`;
+const case1 = ([k, nom, v, d, plus = ""]) => `<button data-k="${k}" ${d}><span>${nom}</span><b class="${v < 0 ? "bl-moins" : ""}">${plus && v > 0 ? plus : ""}${eur(v)}</b></button>`;
 const grille = (L) => `<div class="bl-l">${L.map(case1).join("")}</div>`;
 const versMois = 'data-a="bl-mois"', versEtape = (e) => `data-a="bl-etape" data-v="${e}"`;
 

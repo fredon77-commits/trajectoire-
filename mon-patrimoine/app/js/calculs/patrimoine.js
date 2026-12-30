@@ -156,7 +156,7 @@ export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = nul
   if (dit) E.payeur = { ...E.payeur, [payePour(E, l, cible)]: dit }; const de = dit || payeurDe(E, m, l, cible).compte;
   // Des achats du relevé sont ceux de cette ligne : ils sont déjà partis du compte. Seul ce qui manque s'ajoute.
   const vus = new Set(releve), siens = m.versements.filter((v) => vus.has(v.id) && !v.ligne); for (const v of siens) v.ligne = l.id; const manque = l.montant - somme(siens, (v) => v.montant);
-  if (manque > 0) m.versements.push({ id: l.id, montant: manque, ...(de ? { compte: de } : {}), ...(l.inclus ? { inclus: true } : {}) }); // inclus : déjà parti quand le solde a été recopié
+  if (manque > 0) m.versements.push({ id: l.id, montant: manque, ...(jour.startsWith(m.cle) ? { date: jour } : {}), ...(de ? { compte: de } : {}), ...(l.inclus ? { inclus: true } : {}) }); // inclus : déjà parti quand le solde a été recopié
   if (!E.majAuto || dejaNote) return { ok: true }; // dejaNote : cet achat est déjà dans le patrimoine, noté à la main ou par une IA
   let a = E.actifs.find((x) => x.id === cible);
   if (!a && l.poche === "dette") return { ok: true };
