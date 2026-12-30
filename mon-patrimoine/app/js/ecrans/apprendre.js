@@ -1,8 +1,8 @@
 // La page « Apprendre » : une minute par jour avec Pépite, six paliers, un petit geste pour la semaine. Rien n'est fermé, rien n'est compté contre la personne.
-import { E, M, B, maj, photo, auj, moisNom, parcours, enDemo } from "../etat.js";
+import { E, M, B, maj, photo, auj, moisNom, moisReel, soldesDuJourDe, parcours, enDemo } from "../etat.js";
 import { PALIERS, LECONS } from "../contenu/lecons.js";
 import { LECON, avancer, suivante, duJour, lireLecon, prendre, accomplir, laisser, feter } from "../calculs/chemin.js";
-import { cleMois, parJour, prevuVu, somme, estPassee } from "../calculs/budget.js";
+import { cleMois, parJour, prevuVu, somme } from "../calculs/budget.js";
 import { reperer } from "../calculs/abonnements.js";
 import { h, ico, eur, agir, bouton, pastille, barre, feuille, ouvrir, fermer, rendre, dire, vibrer, pluie, pluriel, faire, aller, nav, calme } from "../ui.js";
 import { pepite, parle } from "../pepite.js";
@@ -15,7 +15,7 @@ const V = { id: null, dit: null, ouvert: undefined };
 // --- « Chez toi » : la leçon avec ses propres chiffres. Rien à dire de sûr, rien d'affiché. ---
 const CHEZ = {
   budget: (m, b) => (b.finApres >= 0 ? `Fin ${moisNom(m.cle)}, il devrait te rester ${eur(b.finApres)}.` : `Fin ${moisNom(m.cle)}, il risque de te manquer ${eur(-b.finApres)}. On regarde ensemble, page Mois.`),
-  solde: (m, b) => (m.comptes.every((c) => Number.isFinite(c.solde)) ? `Tu as noté ${eur(b.soldes)} sur ${m.comptes.length > 1 ? "tes comptes" : "ton compte"}. Une fois tout passé, ${b.finApres < 0 ? `il risque de te manquer ${eur(-b.finApres)}` : `il devrait te rester ${eur(b.finApres)}`}.` : ""),
+  solde: (m, b) => (m.comptes.every((c) => Number.isFinite(c.solde)) ? `${m.cle === moisReel() && m.genere ? `Aujourd’hui, tu as à peu près ${eur(somme(Object.values(soldesDuJourDe(m)), (x) => x))}` : `Tu as noté ${eur(b.soldes)}`} sur ${m.comptes.length > 1 ? "tes comptes" : "ton compte"}. Une fois tout passé, ${b.finApres < 0 ? `il risque de te manquer ${eur(-b.finApres)}` : `il devrait te rester ${eur(b.finApres)}`}.` : ""),
   charges: (m, b) => (b.charges ? `Tes charges fixes : ${eur(b.charges)} par mois, en ${pluriel(m.charges.filter((c) => c.montant).length, "ligne")}.` : ""),
   noter: (m) => { const n = new Set(m.depenses.flatMap((d) => (d.ops || []).map((o) => o.date))).size; return n ? `Ce mois-ci, tu as noté des dépenses sur ${pluriel(n, "jour")}.` : ""; },
   "par-jour": (m, b) => { const x = parJour(b, m.cle); return x >= 100 ? `En ce moment, ça te fait ${eur(Math.floor(x / 100) * 100, { rond: true })} par jour.` : ""; },

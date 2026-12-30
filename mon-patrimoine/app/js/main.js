@@ -67,7 +67,7 @@ function tete(p, onglets) {
 // Un onglet sans grand titre visible en a un pour le lecteur d'écran.
 const titrer = (vue, onglets) => (onglets && !vue.includes("<h1") ? `<h1 class="lecteur" data-k="titre-lu">${h(ONGLETS[nav.page]?.[1] || "Mon Cap")}</h1>${vue}` : vue);
 // L'année payée d'avance ne se renouvelle pas : on le dit un mois avant, une fois vu on n'insiste plus.
-const finAnnee = () => { const n = joursRestants(); return n === null || n > (E.abo.base === "offert" ? 7 : 31) || n < 0 || E.vus.finAnnee === E.abo.expire ? "" : `<div class="demo-bande fin-annee"><span>${ico("calendar-days", 16)} ${E.abo.base === "offert" ? `Tes 2 mois offerts s’arrêtent ${n > 1 ? `dans ${n} jours` : "bientôt"}` : n > 1 ? `Ton abonnement s’arrête dans ${n} jours` : "Ton abonnement s’arrête bientôt"}</span><button data-a="abo-fin-vue">Voir</button></div>`; };
+const finAnnee = () => { const n = joursRestants(); return n === null || n > (E.abo.base === "offert" ? 7 : 31) || E.vus.finAnnee === E.abo.expire ? "" : `<div class="demo-bande fin-annee"><span>${ico("calendar-days", 16)} ${E.abo.base === "offert" ? `Tes 2 mois offerts s’arrêtent ${n > 1 ? `dans ${n} jours` : "bientôt"}` : n > 1 ? `Ton abonnement s’arrête dans ${n} jours` : "Ton abonnement s’arrête bientôt"}</span><button data-a="abo-fin-vue">Voir</button></div>`; };
 let avant = null;
 // Si un écran casse, on le dit et on laisse une sortie : jamais de page blanche.
 function rendu() {

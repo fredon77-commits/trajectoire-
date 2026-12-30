@@ -13,7 +13,7 @@ export const REVENU = {
   },
   2026: {
     vote: true, tranches: [[11855, 0], [30230, 11], [86438, 30], [185919, 41], [null, 45]], demiPart: 1847, premierIsole: 4356, seulEleve: 1103,
-    decote: { seul: 915, couple: 1513, taux: 45.25 }, salaires: { taux: 10, minimum: 509, maximum: 14555 }, pensions: { taux: 10, minimum: 454, maximum: 1000 },
+    decote: { seul: 915, couple: 1513, taux: 45.25 }, salaires: { taux: 10, minimum: 509, maximum: 14555 }, pensions: { taux: 10, minimum: 454, maximum: 1000, ancien: 4439 }, // ancien : gardé un an par les foyers qui avaient déjà une pension en 2025 et aucun impôt sur 2025
     age: { des: 65, montants: [[17670, 2822], [28430, 1411]] }, source: `${SP}F1419`,
   },
 };

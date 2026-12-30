@@ -63,7 +63,7 @@ const maxi = (d) => `<button class="puce dca-max" data-a="dca-max" data-v="${d}"
 const baguetteDca = () => carteIA("dca", "Baguette DCA", "Tout mon DCA d’un coup avec mon IA : chaque portefeuille, chaque support. Tu vois le résumé, puis tu valides.");
 // Et juste dessous, depuis un document : une capture, un relevé, un tableau.
 const remplir = () => `<div class="dca-remplir" data-k="dca-remplir">${baguetteDca()}<button class="btn creux" data-a="importer" data-v="dca">${ico("file-up", 20)}<span>Importer mon DCA</span></button></div>`;
-const laisse = (m, b) => (!m.genere ? "Ton mois n’est pas encore généré. Écris le montant de ton choix." : dispo(m, b) ? "Calculé avec ton mois, ton matelas gardé. Rien ne t’oblige à tout placer." : b.epargne ? "Ton épargne du mois est déjà mise de côté." : m.matelas === null ? "Tu n’as pas encore choisi ton matelas." : "Ton reste de fin de mois ne dépasse pas ton matelas.");
+const laisse = (m, b) => (m.cle < moisReel() ? `${cap(moisNom(m.cle))} est terminé. Prépare ton mois pour savoir ce qu’il laisse.` : !m.genere ? "Ton mois n’est pas encore généré. Écris le montant de ton choix." : dispo(m, b) ? "Calculé avec ton mois, ton matelas gardé. Rien ne t’oblige à tout placer." : b.epargne ? "Ton épargne du mois est déjà mise de côté." : m.matelas === null ? "Tu n’as pas encore choisi ton matelas." : "Ton reste de fin de mois ne dépasse pas ton matelas.");
 
 // --- 1. le montant ---------------------------------------------------------------------------------------------------
 function combien(m, b, p) {
@@ -201,6 +201,8 @@ function checklist(m, b, p) {
 }
 // Les achats déjà lus dans un relevé : un geste les coche, et le même argent n'est pas compté deux fois.
 const vusDe = (l) => vusAuReleve(M().plan, M(), E.actifs).get(l.id) || [];
+/** La même carte, sur la page du mois : ce qui est déjà parti d'après le relevé n'attend pas une deuxième fois dans l'épargne gelée. */
+export const dcaVus = (m) => (m.plan?.valide ? vusCarte(m) : "");
 function vusCarte(m) {
   const V = vusAuReleve(m.plan, m, E.actifs), T = m.plan.lignes.filter((l) => !l.fait && V.has(l.id)); if (!T.length) return "";
   return `<div class="carte dca-vus" data-k="dca-vus">${ico("file-text", 22)}<div><b>${T.length > 1 ? `${T.length} de tes versements sont` : "Un de tes versements est"} déjà sur ton relevé</b>${T.map((l) => { const L = V.get(l.id); return `<small>${h(nomLigne(l))} : ${eur(somme(L, (v) => v.montant))}${L.length > 1 ? `, en ${L.length} achats` : ""}</small>`; }).join("")}</div>${bouton(T.length > 1 ? "Les cocher" : "Le cocher", "dca-vus", { large: false, icone: "check" })}</div>`;
@@ -270,7 +272,7 @@ function achatNote(l, cible) {
 }
 function ficheDeja() {
   const l = L(F.v), a = l && E.actifs.find((x) => x.id === F.cible), o = l && achatNote(l, F.cible); if (!o) return ""; const j = o.ops[0].d, quand = o.ops.length > 1 ? "Ce mois-ci" : `Le ${+j.slice(8) === 1 ? "1er" : +j.slice(8)} ${moisNom(j.slice(0, 7))}`;
-  return feuille("C’est le même achat ?", `<p class="doux">${quand}, tu as déjà noté ${o.ops.length > 1 ? `${o.ops.length} achats, ${eur(o.montant)} en tout,` : `un achat de ${eur(o.montant)}`} sur « ${h(nomDe(a))} ».</p><div class="reponses"><button class="reponse" data-k="oui" data-a="dca-deja" data-v="oui"><span>Oui, c’est ce versement<small>Je coche, sans rien ajouter à ton patrimoine.</small></span></button><button class="reponse" data-k="non" data-a="dca-deja" data-v="non"><span>Non, c’est un autre achat<small>${eur(l.montant)} de plus sur cette ligne.</small></span></button></div>`);
+  const seul = !a.quantite; return feuille("C’est le même versement ?", `<p class="doux">${quand}, ${seul ? `« ${h(nomDe(a))} » a déjà monté de ${eur(o.montant)}.` : `tu as déjà noté ${o.ops.length > 1 ? `${o.ops.length} achats, ${eur(o.montant)} en tout,` : `un achat de ${eur(o.montant)}`} sur « ${h(nomDe(a))} ».`}</p><div class="reponses"><button class="reponse" data-k="oui" data-a="dca-deja" data-v="oui"><span>Oui, c’est ce versement<small>Je coche, sans rien ajouter à ton patrimoine.</small></span></button><button class="reponse" data-k="non" data-a="dca-deja" data-v="non"><span>Non, c’est un autre versement<small>${eur(l.montant)} de plus sur cette ligne.</small></span></button></div>`);
 }
 const payer = (l, cible) => { if (achatNote(l, cible)) { Object.assign(F, { v: l.id, cible }); return ouvrir("dca-deja", ficheDeja); } suitePayer(l, cible); };
 const suitePayer = (l, cible) => { if (somme(vusDe(l), (v) => v.montant) < l.montant && payeurDe(E, M(), l, cible).demander) { Object.assign(F, { v: l.id, cible }); return ouvrir("payeur", fichePayeur); } cocher(l, cible); };

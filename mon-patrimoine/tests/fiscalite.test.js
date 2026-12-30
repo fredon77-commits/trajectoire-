@@ -51,3 +51,30 @@ test("une vente notée : brut, impôt, net, bouclier et impôt de l'année", asy
   poser([titre()]); nav.feuilles = []; faire("mouvement", { v: "t", t: "vente" }); faire("mv-moitie", {}); assert.match(nu(nav.feuilles.at(-1).vue()), /Net estimé ≈ 437 €/);
 });
 test("la loupe trouve la fiscalité avec les mots de tout le monde", () => { const L = Object.values(loupe).flat(2).filter((x) => x?.a === "fiscalite"); assert.equal(L.length, 1); for (const m of ["net", "brut", "rachat", "arbitrage", "impot"]) assert.ok(L[0].m.includes(m)); });
+test("un retrait de contrat : ce qui arrive sur le compte est estimé, et la vraie somme peut s'écrire", () => {
+  const vue = () => nu(nav.feuilles.at(-1).vue()), compte = () => E().actifs.find((x) => x.id === "cc").valeur, geste = (n) => { faire("mouvement", { v: "av", t: "vente" }); faire("mv-montant", {}, { value: String(n), closest: () => ({ classList: { toggle() {} } }) }); };
+  const depart = (x) => { nav.feuilles = []; poser([{ id: "av", classe: "assurance-vie", nom: "Contrat Long", valeur: 3000000, cout: 2000000, plateforme: "Assureur A", depuis: "2015-03-01", ...x }, { id: "cc", classe: "compte-courant", nom: "Compte courant", valeur: 100000, plateforme: "Banque B" }]); };
+  depart(); geste(6000); let t = vue(); assert.match(t, /Arrivé sur ton compte € Vide : je compte le retrait sans l’impôt gardé au passage/); assert.match(nav.feuilles.at(-1).vue(), /placeholder="5.506"|placeholder="5506"/, "2 000 € de gain : 17,2 % et 7,5 % gardés"); faire("mv-ok", {}, null); assert.equal(compte(), 100000 + 550600);
+  assert.match(vue(), /Impôt de ce retrait/); assert.match(vue(), /rendue l’année d’après/);
+  depart(); geste(6000); faire("mv-arrive", {}, { value: "5656", closest: () => ({ classList: { toggle() {} } }) }); faire("mv-ok", {}, null); assert.equal(compte(), 100000 + 565600); assert.equal(E().actifs[0].ops.at(-1).arrive, 565600);
+  nav.feuilles = []; faire("mv-voir", { v: "av", op: E().actifs[0].ops.at(-1).id }); assert.match(nav.feuilles.at(-1).vue(), /mv-arrive[^>]*/); assert.match(nav.feuilles.at(-1).vue(), /value="5.?656"/);
+  depart({ depuis: null, cout: null }); geste(6000); assert.match(vue(), /Arrivé sur ton compte € Facultatif\. L’impôt est souvent gardé au passage/);
+  depart(); E().actifs[0].cout = 3000000; geste(6000); assert.doesNotMatch(vue(), /Arrivé sur ton compte/, "sans gain, rien n'est gardé"); nav.feuilles = [];
+});
+test("l'impôt des ventes déjà faites reste visible à côté du net, jusqu'au prélèvement de l'année d'après", async () => {
+  const { dejaDu } = await import("../app/js/calculs/net.js"), vendu = (d) => poser([titre({ ops: [{ id: "a", t: "achat", d: "2024-01-05", q: 20, prix: 6000, montant: 120000 }, { id: "v", t: "vente", d, q: 10, prix: 10000, montant: 100000 }] })]);
+  vendu("2026-06-10"); assert.deepEqual(dejaDu(E(), { jour: JOUR }), [{ annee: 2026, montant: 12560 }]); assert.match(nu(patrimoine()), /Impôt déjà à prévoir, à part : ≈ 126 € sur tes ventes de 2026/); assert.match(nu(bilanPage()), /Déjà à prévoir, à part : ≈ 126 €/); assert.match(nu(aller("fiscalite")), /Impôt déjà à prévoir, à part ≈ 126 € sur tes ventes de 2026, à payer l’année d’après\. Il n’est pas retiré du net/);
+  assert.deepEqual(dejaDu(E(), { jour: "2027-03-01" }), [{ annee: 2026, montant: 12560 }], "pas encore payé en mars"); assert.deepEqual(dejaDu(E(), { jour: "2027-11-01" }), [], "prélevé en septembre");
+  poser([titre()]); assert.deepEqual(dejaDu(E(), { jour: JOUR }), []); assert.doesNotMatch(nu(patrimoine()), /déjà à prévoir/i);
+});
+test("plusieurs biens : la tête de la fiche donne le total, jamais la règle d'un seul", () => {
+  const bien = (id, classe, valeur, cout) => ({ id, classe, nom: id, valeur, cout, depuis: "2020-01-01" }); poser([bien("Maison", "residence", 30000000, 20000000), bien("Studio", "locatif", 25000000, 10000000)]); const cle = /data-a="fiscalite-pf" data-v="([^"]+)"/.exec(aller("fiscalite"))[1], t = nu(aller("fiscalite-pf", { v: cle }));
+  assert.match(t, /Si tu vendais tout ce qui est ici\. Plusieurs règles se mélangent : touche une ligne pour voir la sienne/); assert.doesNotMatch(t, /0 € d’impôt/); assert.match(t, /Impôt estimé ≈ [\d ]{5,} €/); assert.match(t, /Ligne par ligne/); assert.match(nu(aller("fiscalite-pf", { v: cle, o: "Maison" })), /0 € d’impôt/);
+});
+test("« Ce que change la date » suit la part choisie", () => {
+  poser([av()], [{ id: "c", enveloppe: "assurance-vie", plateforme: "Assureur A", ouverture: "2020-03-01", verse: 1000000 }]); E().contrats[0].qui = qui(); const v = `assurance-vie|assureur-a|${qui()}`, k = `${v}|`; aller("fiscalite-pf", { v }); faire("fi-part-pose", { v: k, o: "100" }); assert.match(nu(page("fiscalite-pf")), /Ce que change la date Aujourd’hui ≈ 600 € d’impôt/);
+  faire("fi-part-pose", { v: k, o: "50" }); assert.match(nu(page("fiscalite-pf")), /Ce que change la date[^A]*Aujourd’hui ≈ 300 € d’impôt/); faire("fi-part-pose", { v: k, o: "100" });
+});
+test("supprimer une ligne déjà vendue en partie prévient que la vente part aussi des impôts", () => {
+  poser([titre({ ops: [{ id: "a", t: "achat", d: "2024-01-05", q: 20, prix: 6000, montant: 120000 }, { id: "v", t: "vente", d: "2026-06-10", q: 10, prix: 10000, montant: 100000 }] })]); faire("actif-suppr", { v: "t" }); assert.match(nu(nav.feuilles.at(-1).vue()), /Tu y as noté 1 vente cette année\. Si tu supprimes la ligne, elle disparaît aussi de tes impôts de 2026/); nav.feuilles = [];
+});

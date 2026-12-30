@@ -1,6 +1,6 @@
 // « Mon bilan » : tout ce qu'on a, où on en est et les trois choses à faire, sur un seul écran. Aucun chiffre n'est calculé ici : ils viennent du mois et du patrimoine.
 import { E, maj, auj, avoir, bilanDe, optionsDe, compteNom, moisNom, moisReel, parcours, enDemo, copieAProposer } from "../etat.js";
-import { aVirer, depense, estPassee, finDuMois, jourReel, joursRestants, leJour, pagesDe, parJour, PEU_DE_JOURS, somme } from "../calculs/budget.js";
+import { aVirer, depense, estPassee, finDite, finDuMois, jourReel, joursRestants, leJour, pagesDe, parJour, PEU_DE_JOURS, somme } from "../calculs/budget.js";
 import { comptesDuJour } from "../calculs/possede.js";
 import { constats } from "../calculs/constats.js"; import { totalDepuis } from "../calculs/performance.js";
 import { etatPoste } from "../calculs/alertes.js";
@@ -28,16 +28,16 @@ const case1 = ([k, nom, v, d, plus = ""]) => `<button data-k="${k}" ${d}><span>$
 const grille = (L) => `<div class="bl-l">${L.map(case1).join("")}</div>`;
 const versMois = 'data-a="bl-mois"', versEtape = (e) => `data-a="bl-etape" data-v="${e}"`;
 
-/** Le mois en cours en quatre montants qui s'additionnent : sur mes comptes, ce qui rentre, ce qui doit partir. La somme fait toujours la fin de mois affichée. */
+/** Le mois en cours en quatre montants qui s'additionnent : sur mes comptes (ce qui est déjà mis de côté n'y est plus), ce qui rentre, ce qui doit partir. La somme fait toujours la fin de mois affichée. */
 function partsDuMois(m, b) {
-  const rentre = somme(m.revenus.filter((r) => !estPassee(r)), (r) => r.montant), charges = somme(m.charges.filter((c) => !estPassee(c)), (c) => c.montant), cote = b.aSortir + b.gelReste, comptes = b.finApres - rentre + charges + b.resteBudgets + cote;
+  const rentre = somme(m.revenus.filter((r) => !estPassee(r)), (r) => r.montant), charges = somme(m.charges.filter((c) => !estPassee(c)), (c) => c.montant), cote = b.gelReste, comptes = b.finApres - rentre + charges + b.resteBudgets + cote;
   return { comptes, rentre, charges, depenses: b.resteBudgets, cote };
 }
 function teteMois(m) {
   const b = bilanDe(m), e = etatMois(m, b), P = partsDuMois(m, b), nom = moisNom(m.cle), v = e.fin, jamais = e.fini && !e.sur ? somme(m.revenus.filter((r) => !estPassee(r)), (r) => r.montant) : 0;
   const ton = e.ciel === "orage" ? "rouge" : e.ciel === "nuage" ? "orange" : "vert", dit = e.fini ? (jamais ? `${eur(jamais)} pas encore confirmés : c’est arrivé ?` : e.sur ? "Ce mois est terminé" : "Ce mois est terminé, c’est une estimation") : v < 0 ? "Dans le rouge à la fin du mois" : ton === "vert" ? "Dans le vert" : e.mots;
-  return `<div class="bl-tete"><small>Fin ${nom}, il t${e.fini ? (v < 0 ? "’aurait manqué" : "e serait resté") : v < 0 ? "e manquera" : "e restera"}</small><b class="tres-gros" data-k="grand" data-n="${Math.abs(v)}"></b>${mot(ton, dit)}</div>
-  ${e.fini ? "" : grille([["bl-comptes", "Sur mes comptes", P.comptes, versMois], ["bl-rentre", "Encore à recevoir", P.rentre, versEtape("revenus"), "+"], ["bl-charges", "Charges à payer", 0 - P.charges, versEtape("charges")], ["bl-dep", "Dépenses prévues", 0 - P.depenses, versEtape("depenses")], ...(P.cote ? [["bl-cote", parcours() === "budget" ? "Mis à part" : "Mis de côté", -P.cote, versMois]] : [])])}`;
+  return `<div class="bl-tete"><small>Fin ${nom}, il t${finDite(v, e.fini, e.sur)}</small><b class="tres-gros" data-k="grand" data-n="${Math.abs(v)}"></b>${mot(ton, dit)}</div>
+  ${e.fini ? "" : grille([["bl-comptes", "Sur mes comptes", P.comptes, versMois], ["bl-rentre", "Encore à recevoir", P.rentre, versEtape("revenus"), "+"], ["bl-charges", "Charges à payer", 0 - P.charges, versEtape("charges")], ["bl-dep", "Dépenses prévues", 0 - P.depenses, versEtape("depenses")], ...(P.cote ? [["bl-cote", "Montant gelé", -P.cote, versMois]] : [])])}`;
 }
 // Pas encore généré : on dit où en est la préparation, et le bouton y ramène.
 function teteAFaire(m) {

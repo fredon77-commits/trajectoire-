@@ -1,17 +1,17 @@
 // Un geste sur le patrimoine, et tout ce qu'il entraîne : la ligne, l'argent, le mois, l'impôt à prévoir. Signature et clés : CONTRAT.md, « Effets en chaîne ».
 // Le patrimoine net ne bouge que d'un gain, de frais ou d'un impôt : ce qui sort d'un endroit entre dans un autre. Ce qu'on ne sait pas se demande, jamais un chiffre inventé.
-import { classeDe, aParts, etatDe, ajouterOp, retirerOp, modifierOp, chiffrerOp, fraisOp, valoriser, corrigerValeur, changerValeur, verserOuGagner, prixLoin, partRetrait, clePortefeuille, enveloppeDe, interetsDedans, opsDe, jourDe } from "./mouvements.js";
+import { classeDe, aParts, etatDe, ajouterOp, retirerOp, modifierOp, chiffrerOp, fraisOp, valoriser, corrigerValeur, changerValeur, verserOuGagner, prixLoin, partRetrait, clePortefeuille, enveloppeDe, interetsDedans, opsDe, jourDe, dater, verser } from "./mouvements.js";
 import { versePea, corrigerHisto } from "./patrimoine.js";
 import { possede, comptesDuJour, apparier, soldeCompte, poserSolde, photoComptes, accorderComptes } from "./possede.js";
 import { plafondDe } from "./plafonds.js";
 import { positions, cleRef } from "./performance.js";
 import { compteur } from "./fiscal-crypto.js";
 import { gainsVentes, partCapital, tauxDe } from "./fiche.js";
-import { cleMois, depense, bilan, decaler, estPassee, finDuMois, prevuVu, somme } from "./budget.js"; import { dcaGele } from "./dca.js";
+import { cleMois, depense, bilan, decaler, estPassee, finDuMois, prevuVu, sansApres, somme } from "./budget.js"; import { dcaGele } from "./dca.js";
 import { prudent } from "./epargne.js";
 import { mensualitesCochees, suivreCredits, moisCompte } from "./credits.js";
 import { FISCAL } from "../contenu/taux.js";
-import { anneesPleines, venteImmo, venteParts, lotsRestants, venteObjet } from "./impot-vente.js"; import { retraitPea, rachatsAssurance, abattementAssurance } from "./impot-contrat.js"; import { profilDe } from "./profil.js";
+import { anneesPleines, venteImmo, venteParts, lotsRestants, venteObjet } from "./impot-vente.js"; import { retraitPea, rachatsAssurance, abattementAssurance, sortieSalariale } from "./impot-contrat.js"; import { profilDe } from "./profil.js";
 
 const JOUR = 864e5, nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), net10 = (q) => +q.toFixed(10), copie = (x) => JSON.parse(JSON.stringify(x));
 const plat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -32,7 +32,7 @@ export function simuler(E, geste, { jour = jourDe(), id = idNeuf, cours = null }
   };
   const vide = { ok: false, manque: [], refus: null, alertes: [], lignes: [], operation: null, suppose: [], facultatif: [], argent: null, argents: [], dernierPrix: null, possede: null, geste, appliquer: () => null }, F = copie(E); let C;
   try { C = jouer(F); } catch (e) { if (!e?.arret) throw e; return { ...vide, ...e.arret }; }
-  const lignes = raconter(E, F, C); return { ...vide, ok: true, vente: venteDe(E, F, C, lignes), alertes: C.alertes, suppose: C.suppose, facultatif: [...new Set(C.facultatif)], argent: C.argent ?? null, argents: C.choix, operation: C.op, lignes, appliquer: (G) => { const { V } = jouer(G); return { actif: V.actif ?? null, op: V.op ?? null }; } };
+  const lignes = raconter(E, F, C); return { ...vide, ok: true, vente: venteDe(E, F, C, lignes), arrive: C.arrive ?? null, alertes: C.alertes, suppose: C.suppose, facultatif: [...new Set(C.facultatif)], argent: C.argent ?? null, argents: C.choix, operation: C.op, lignes, appliquer: (G) => { const { V } = jouer(G); return { actif: V.actif ?? null, op: V.op ?? null }; } };
 }
 const GESTES = { vente, achat, echange, revenu, frais, versement, retrait, prix, credit, supprimer, corriger };
 function executer(C) {
@@ -49,6 +49,8 @@ function ligneDe(C, x = C.g.actif) {
   a.id = C.id(); C.V.neuve = a.id; E.actifs.push(a); return a;
 }
 const contratsDe = (E) => (Array.isArray(E.contrats) ? E.contrats : []).filter((c) => c && typeof c === "object"), contratDe = (E, cle) => contratsDe(E).find((c) => clePortefeuille({ classe: "autre", ...c }, premier(E)) === cle) || null;
+// Le portefeuille noté en un seul montant : sa ligne dit déjà quand il a été ouvert et ce qui y a été versé. On ne le redemande pas.
+const jourOk = (d) => (typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d) ? d : null), ligneSeule = (E, k) => { const L = E.actifs.filter((a) => cleDe(E, a) === k && !classeDe(a).dette); return L.length === 1 && entier(L[0]) ? L[0] : null; }, ouvertLe = (a) => jourOk(a.ops?.length ? a.ops.find((o) => o.initial)?.d : a.depuis);
 function contratOuvrir(C, a) { const { E } = C, k = cleDe(E, a); let c = contratDe(E, k); if (!c) { if (!Array.isArray(E.contrats)) E.contrats = []; E.contrats.push((c = { id: C.id(), enveloppe: enveloppeDe(a), plateforme: a.plateforme || "", qui: a.qui || premier(E) })); } return c; }
 // Les espèces d'un portefeuille : ce qui attend chez le courtier. La ligne naît à la première vente.
 const especesDe = (E, cle) => E.actifs.find((a) => a.classe === "especes-titres" && cleDe(E, a) === cle) || null;
@@ -103,7 +105,7 @@ function bouger(C, src, m, { nom, quoi }) {
 // La même somme dans le mois. soldeLe : le jour où ce solde a été recopié ; plus tard que le mouvement, il le contient déjà.
 function noterMois(C, m, compte, v, { ref, nom, quoi }) {
   const { d } = C, dehors = m.cle !== d.slice(0, 7), c = m.comptes.find((y) => y.id === compte), etat = nb(c?.solde) === null ? (m.genere ? "passe" : "inclus") : c.soldeLe > d ? "inclus" : "passe", cle = m.cle; C.V.mois = true;
-  if (quoi === "epargne") { m.versements.push({ id: ref, montant: v, date: d, nom, compte, ...(etat === "inclus" ? { inclus: true } : {}) }); return [{ t: "mois", cle, liste: "versements", id: ref }]; }
+  if (quoi === "epargne") { m.versements.push({ id: ref, montant: v, date: d, nom, compte, ...(dehors ? { le: d } : {}), ...(etat === "inclus" ? { inclus: true } : {}) }); return [{ t: "mois", cle, liste: "versements", id: ref }]; }
   // Une ligne attendue ce mois-ci, du même montant et du même genre : elle est arrivée, on ne l'ajoute pas une deuxième fois.
   const liste = quoi === "charge" ? "charges" : "revenus", mots = plat(nom).split(" ").filter((w) => w.length > 3), genre = quoi === "charge" ? /credit|pret|emprunt|mensualite/ : C.V.genre, L = quoi === "repris" || dehors ? [] : m[liste].filter((y) => !y.repris && Math.abs((y.montant || 0) - v) <= Math.max(100, v * 0.02) && (mots.some((w) => plat(y.nom).split(" ").includes(w)) || genre?.test(plat(y.nom))));
   const attendu = L.find((y) => !estPassee(y)); if (attendu) { const avant = attendu.etat ?? null; attendu.etat = etat; return [{ t: "marque", cle, liste, id: attendu.id, avant }]; } if (L.length) return [];
@@ -154,8 +156,8 @@ function enDouble(C, a) {
 function vente(C) {
   const { E, g } = C, a = ligneDe(C), c = classeDe(a); if (c.dette) refuser("Un crédit ne se vend pas : dis-moi ce que tu as remboursé."); if (!aParts(a) && (c.groupe === "disponible" || a.classe === "especes-titres" || entier(a))) return retrait(C);
   const crypto = c.groupe === "crypto", paye = crypto && g.contre === "paiement", x = chiffrer(C, a, true); C.V.actif = a.id; C.V.paye = paye;
-  const src = paye ? { t: "rien" } : trouverArgent(C, { montant: x.montant, ligne: a, sens: 1, garder: true }), i = noter(C, a, "vente", x, { ...(crypto && ["paiement", "non"].includes(g.contre) ? { contre: g.contre } : {}), ...(g.globale ? { globale: g.globale } : {}), ...(x.q === null && nb(g.cout) !== null ? { cout: g.cout } : {}), ...(x.q === null && nb(g.reste) !== null ? { reste: g.reste } : {}) }), lie = bouger(C, src, x.montant, { nom: `Vente ${a.nom}`, quoi: "repris" });
-  if (FERMEES.includes(enveloppeDe(a))) { if (["banque", "actif"].includes(src.t)) lie.push(...impotRetrait(C, a, x.montant, x.montant)); } // vendu, et sorti de l'enveloppe d'un coup
+  const src = paye ? { t: "rien" } : trouverArgent(C, { montant: x.montant, ligne: a, sens: 1, garder: true }), i = noter(C, a, "vente", x, { ...(crypto && ["paiement", "non"].includes(g.contre) ? { contre: g.contre } : {}), ...(g.globale ? { globale: g.globale } : {}), ...(x.q === null && nb(g.cout) !== null ? { cout: g.cout } : {}), ...(x.q === null && nb(g.reste) !== null ? { reste: g.reste } : {}) }), dehors = FERMEES.includes(enveloppeDe(a)) && ["banque", "actif", "neuf"].includes(src.t), trace = dehors ? impotRetrait(C, a, x.montant, x.montant) : [], recu = (C.sorti = dehors) ? arrivee(C, src, x.montant) : x.montant, lie = [...bouger(C, src, recu, { nom: `Vente ${a.nom}`, quoi: "repris" }), ...trace];
+  if (FERMEES.includes(enveloppeDe(a))) { if (recu < x.montant) trouver(E, a.id).ops.find((y) => y.id === i).arrive = recu; } // vendu, et sorti de l'enveloppe d'un coup
   else { const du = impotDuBien(C, a, i, x.montant); if (du) C.impot = du; }
   C.note = i; lier(C, a, i, lie, 1); C.op = enBref(C, x, { type: "vente", gain: gainPris(E, a, i) });
 }
@@ -163,6 +165,7 @@ function vente(C) {
 function impotDuBien(C, a, i, montant) {
   const c = classeDe(a); if (c.groupe === "metaux" && !auTitres(a)) return { montant: part(montant, FISCAL.metauxTaxe.valeur), note: `Taxe de ${taux(FISCAL.metauxTaxe.valeur)} du prix de vente.` };
   if (a.classe === "residence") return { montant: 0, note: "La vente de ta résidence principale n’est pas imposée." }; if (c.groupe === "immobilier") return impotBien(C, a, i);
+  if (["crowdfunding-immo", "crowdlending"].includes(a.classe)) return { montant: 0, note: "L’argent prêté qui revient n’est pas taxé. Tes intérêts le sont quand ils te sont versés : en général, la plateforme retient déjà l’impôt." };
   if (["droits", "creance"].includes(a.classe) || c.groupe === "projets") return ["creance", "pret-proche"].includes(a.classe) ? undefined : { montant: null, note: "Je ne le calcule pas pour ce type de bien." }; // de l'argent prêté qui revient n'est pas un gain
   return c.groupe === "objets" ? impotObjet(C, a, i, montant) : undefined;
 }
@@ -229,25 +232,41 @@ function versement(C) {
 }
 function retrait(C) {
   const { E } = C, a = visee(C, false), c = classeDe(a); if (c.dette) refuser("On ne retire pas d’argent d’un crédit."); if (aParts(a) || !c.financier) { C.g.actif = a.id; return vente(C); }
-  const x = chiffrer(C, a, true); C.V.actif = a.id; const src = trouverArgent(C, { montant: x.montant, sens: 1, sauf: a.id, garder: true }), trace = FERMEES.includes(enveloppeDe(a)) ? impotRetrait(C, a, x.montant) : [], quoi = { nom: `Retrait ${a.nom}`, quoi: "repris" }; C.op = enBref(C, x, { type: "retrait" });
-  if (liquide(a)) { a.valeur -= x.montant; bouger(C, src, x.montant, quoi); return; } const i = noter(C, a, "vente", x, nb(C.g.cout) !== null ? { cout: C.g.cout } : C.sortie && entier(a) && nb(etatDe(a).cout) !== null ? { cout: C.sortie.cout, pro: true } : {}); C.note = i; lier(C, a, i, [...bouger(C, src, x.montant, quoi), ...trace]); C.op.gain = gainPris(E, a, i);
+  const x = chiffrer(C, a, true); C.V.actif = a.id; const src = trouverArgent(C, { montant: x.montant, sens: 1, sauf: a.id, garder: true }), trace = FERMEES.includes(enveloppeDe(a)) ? impotRetrait(C, a, x.montant) : SALARIALE.has(a.classe) ? impotSalarial(C, a, x.montant) : [], quoi = { nom: `Retrait ${a.nom}`, quoi: "repris" }, recu = arrivee(C, src, x.montant); C.op = enBref(C, x, { type: "retrait" });
+  if (liquide(a)) { a.valeur -= x.montant; bouger(C, src, recu, quoi); return; } const i = noter(C, a, "vente", x, { arrive: recu, ...(nb(C.g.cout) !== null ? { cout: C.g.cout } : C.sortie && entier(a) && nb(etatDe(a).cout) !== null ? { cout: C.sortie.cout, pro: true } : {}) }); C.note = i; lier(C, a, i, [...bouger(C, src, recu, quoi), ...trace]); C.op.gain = gainPris(E, a, i);
+}
+// Ce qui arrive vraiment sur le compte : l'assureur, la banque ou le gestionnaire garde l'impôt au passage. La personne peut écrire la vraie somme (g.arrive).
+function arrivee(C, src, m) {
+  if (src.t === "rien") return m; const dit = nb(C.g.arrive), garde = dit !== null && dit <= m ? m - dit : Math.min(m, C.retenu || 0); C.garde_ = garde; C.arrive = m - garde;
+  if (garde && C.impot) C.impot.note += dit !== null && dit <= m ? ` Tu as reçu ${eur(m - garde)} : ${eur(garde)} ont été gardés au passage.` : ` Je compte ${eur(garde)} gardés au moment du retrait, comme d’habitude${C.impot.montant !== null && garde > C.impot.montant ? " : la différence t’est rendue l’année d’après" : ""}.`; return m - garde;
+}
+const SALARIALE = new Set(["pee", "perco"]);
+function impotSalarial(C, a, m) {
+  const e = etatDe(a), y = nb(e.cout) === null ? null : sortieSalariale({ retrait: m, valeur: e.valeur, verse: e.cout }); if (!y) { C.impot = { montant: null, note: "Je ne peux pas le calculer : il me manque ce que tu y as versé.", completer: { quoi: ["cout"] } }; return []; }
+  C.sortie = partRetrait(m, e.valeur, e.cout); C.retenu = y.sociaux; C.impot = { montant: y.sociaux, note: y.gain ? `Dans ce retrait, il y a ${eur(y.gain)} de gain : seulement les prélèvements sociaux.` : "Pas de gain dans ce retrait : rien à payer." }; return [];
+}
+/** Les gains déjà sortis des assurances vie dans l'année, pour l'abattement : les retraits notés sur les lignes, et ceux que seul le contrat a gardés. */
+export function rachatsDe(E, annee, gens = null) {
+  const an = String(annee), un = premier(E), vus = new Set(); let t = 0;
+  for (const a of E.actifs) if (enveloppeDe(a) === "assurance-vie" && !classeDe(a).dette && (!gens || gens.includes(a.qui || un))) { const G = a.ops?.length ? gainsVentes(opsDe(a), aParts(a)) : {}; for (const o of a.ops || []) { const l = o.lie?.find((y) => y.t === "contrat"); if (l?.retrait) vus.add(l.retrait); if (o.t === "vente" && o.d?.startsWith(an) && (l || entier(a))) t += Math.max(0, l ? (o.montant || 0) + l.verse : nb(G[o.id]) ?? 0); } }
+  for (const c of contratsDe(E)) if (c.enveloppe === "assurance-vie" && (!gens || gens.includes(c.qui || un))) for (const r of Array.isArray(c.retraits) ? c.retraits : []) if (!vus.has(r.id) && r.d?.startsWith(an)) t += nb(r.gain) || 0; return t;
 }
 // Ce que coûte l'argent sorti d'un PEA, d'une assurance vie ou d'un PER. Il faut la date d'ouverture et le total versé : sans eux, aucun chiffre. deja : ce que la vente vient de retirer des lignes.
 function impotRetrait(C, a, m, deja = 0) {
   const { E, g, d } = C, k = cleDe(E, a), e = enveloppeDe(a), L = E.actifs.filter((x) => cleDe(E, x) === k && !classeDe(x).dette), c = contratDe(E, k), valeur = somme(L, (x) => etatDe(x).valeur) + deja, dire = (montant, note, quoi) => { C.impot = { montant, note, ...(quoi ? { completer: { quoi } } : {}) }; return []; };
-  const verse = nb(g.verse) ?? nb(c?.verse) ?? (!deja && L.length && L.every((x) => !aParts(x) && nb(x.cout) !== null) ? somme(L, (x) => x.cout) : null), ouverture = g.ouverture || c?.ouverture || null, ans = ouverture ? (Date.parse(d) - Date.parse(ouverture)) / (365.25 * JOUR) : null, tranche = nb(g.tranche) ?? nb(c?.tranche);
+  const verse = nb(g.verse) ?? nb(c?.verse) ?? (!deja && L.length && L.every((x) => !aParts(x) && nb(etatDe(x).cout) !== null) ? somme(L, (x) => etatDe(x).cout) : null), seule = ligneSeule(E, k), ouverture = g.ouverture || c?.ouverture || (seule && ouvertLe(seule)) || null, ans = ouverture ? (Date.parse(d) - Date.parse(ouverture)) / (365.25 * JOUR) : null, tranche = nb(g.tranche) ?? nb(c?.tranche);
   const S = deja ? null : partRetrait(m, valeur, verse); C.sortie = S; // la part de gain du retrait : la même que celle notée sur la ligne
   const mur = ans !== null ? ans >= (e === "pea" ? FISCAL.peaDuree.valeur : 8) : typeof c?.mur === "boolean" && !g.ouverture ? c.mur : null, jeune = e === "pea" && mur === false; if (jeune) C.alertes.push({ cle: "pea-jeune", texte: "Ton PEA a moins de 5 ans : en sortir de l’argent peut le fermer. Vérifie avec ton courtier avant." });
   const F = [mur === null && e !== "per" && ["ouverture", `la date d’ouverture ${e === "pea" ? "du PEA" : "du contrat"}`], verse === null && ["verse", "le total que tu y as versé"], e === "per" && tranche === null && ["tranche", "ta tranche d’impôt"]].filter(Boolean); if (F.length) { C.facultatif.push(...F.map(([q]) => q)); return dire(null, `Je ne peux pas le calculer : il me manque ${F.map(([, t]) => t).join(" et ")}.`, F.map(([q]) => q)); }
   const P = S || partRetrait(m, valeur, verse) || { cout: m, gain: 0 }, gain = Math.max(0, P.gain), tete = `Dans ce retrait, il y a ${eur(gain)} de gain`, euros = valeur > 0 ? Math.min(gain, Math.round((somme(L.filter((y) => y.classe === "fonds-euros"), (y) => Math.max(0, etatDe(y).latent || 0)) * m) / valeur)) : 0, x = contratOuvrir(C, a), r = { id: C.id(), d, montant: m, gain };
   if (jeune) { const y = retraitPea({ retrait: m, valeur, verse, mur: false }); dire(y.impot + y.sociaux, `Avant ${FISCAL.peaDuree.valeur} ans, un retrait ferme le plan : tout son gain, ${eur(y.taxe)}, est taxé à ${taux(FISCAL.pfu.valeur)}. Il existe des exceptions, comme un licenciement.`); }
-  else if (e === "pea") dire(retraitPea({ retrait: m, valeur, verse, mur: true }).sociaux, `${tete}. Ton PEA a plus de 5 ans : seulement les prélèvements sociaux.`);
-  else if (e === "per") dire(part(m - gain, tranche) + part(gain, FISCAL.pfu.valeur), `${tete}. Le reste est taxé à ta tranche de ${tranche} %, si tu l’avais déduit.`);
-  else if (!mur) { const [y] = rachatsAssurance([{ gain, euros, mur: false }], 0); dire(y.impot + y.sociaux, `${tete}. Le contrat a moins de 8 ans.`); }
+  else if (e === "pea") dire((C.retenu = retraitPea({ retrait: m, valeur, verse, mur: true }).sociaux), `${tete}. Ton PEA a plus de 5 ans : seulement les prélèvements sociaux.`);
+  else if (e === "per") C.retenu = part(gain, FISCAL.pfu.valeur), dire(part(m - gain, tranche) + part(gain, FISCAL.pfu.valeur), `${tete}. Le reste est taxé à ta tranche de ${tranche} %, si tu l’avais déduit.`);
+  else if (!mur) { const [y] = rachatsAssurance([{ gain, euros, mur: false }], 0); dire((C.retenu = y.impot + y.sociaux), `${tete}. Le contrat a moins de 8 ans.`); }
   else { // après 8 ans, un abattement par an, commun à tous les contrats du foyer
-    const T = FISCAL.assuranceVieApres8Ans.valeur, foyer = nb(g.foyer) ?? nb(c?.foyer) ?? (profilDe(E).situation ? (profilDe(E).joint ? 2 : 1) : null), pris = somme(contratsDe(E).flatMap((y) => (Array.isArray(y.retraits) ? y.retraits : [])).filter((y) => y.d?.slice(0, 4) === d.slice(0, 4)), (y) => y.gain), libre = Math.max(0, abattementAssurance(foyer === 2) - pris), taxe = Math.max(0, gain - libre);
+    const T = FISCAL.assuranceVieApres8Ans.valeur, foyer = nb(g.foyer) ?? nb(c?.foyer) ?? (profilDe(E).situation ? (profilDe(E).joint ? 2 : 1) : null), pris = rachatsDe(E, d.slice(0, 4)), libre = Math.max(0, abattementAssurance(foyer === 2) - pris), taxe = Math.max(0, gain - libre);
     const qui = a.qui || premier(E), autres = somme(contratsDe(E).filter((y) => y !== c && y.enveloppe === "assurance-vie" && (y.qui || premier(E)) === qui), (y) => nb(y.verse) || 0), [y] = rachatsAssurance([{ gain, euros, mur: true, part75: Math.min(1, (T.jusqua * 100) / Math.max(1, verse + autres)) }], libre), trop = verse + autres > T.jusqua * 100;
-    if (!foyer && taxe) C.facultatif.push("foyer"); if (g.foyer) x.foyer = g.foyer; C.abattement = [libre, libre - gain + taxe];
+    if (!foyer && taxe) C.facultatif.push("foyer"); if (g.foyer) x.foyer = g.foyer; C.abattement = [libre, libre - gain + taxe]; C.retenu = y.sociaux + part(gain, T.taux); // l’assureur prend 7,5 % sans regarder l’abattement
     dire(y.impot + y.sociaux, `${tete}. ${taxe ? `${eur(taxe)} dépassent l’abattement de l’année${foyer === 2 ? " d’un couple" : foyer ? "" : ", compté pour une personne seule"}.${trop ? ` Au-delà de ${eur(T.jusqua * 100)} versés, une partie du gain est à ${taux(T.audela)}.` : ""}` : "Il tient dans l’abattement de l’année : restent les prélèvements sociaux."}`, !foyer && taxe ? ["foyer"] : null);
   }
   x.verse = Math.max(0, verse - P.cout); if (ouverture) x.ouverture = ouverture; if (e === "per") x.tranche = tranche; if (e === "assurance-vie") x.retraits = [...(x.retraits || []), r]; return [{ t: "contrat", id: x.id, verse: x.verse - verse, retrait: r.id }];
@@ -325,7 +344,7 @@ function corriger(C) {
   const la = L.find((l) => l.t === "actif" || (l.t === "op" && !jumeau)), autre = la && trouver(E, la.id || la.actif), auMois = L.find((l) => l.t === "mois"), compte = auMois && E.mois?.[auMois.cle]?.[auMois.liste].find((y) => y.id === auMois.id)?.compte, argent = autre ? (autre.classe === "especes-titres" && interne(a) && cleDe(E, autre) === cleDe(E, a) ? "courtier" : autre.id) : compte ?? "rien", recue = jumeau && trouver(E, jumeau.actif)?.ops?.find((y) => y.id === jumeau.op);
   const type = jumeau ? "echange" : !parts && classeDe(a).financier && ["achat", "vente"].includes(o.t) ? { achat: "versement", vente: "retrait" }[o.t] : o.t, cree = L.some((l) => l.t === "cree"); if (o.seul && !dit("prix")) C.prixDu = o.d; enlever(C, a.id, o.id); if (!L.length && /^v/.test(o.id)) C.meme = o.id; /* coché dans le plan : la case doit toujours retrouver son versement */ if (cree) C.V.neuve = a.id; else if (recue?.lie?.some((l) => l.t === "cree")) C.V.neuve = jumeau.actif;
   if (type === "revenu") for (const k of DITS) g[k] = k in g ? g[k] : o[k] ?? null; const ailleurs = type === "revenu" && g.vers && g.vers !== a.id ? g.vers : null; if (ailleurs) { C.V.neuve = null; if (cree && !trouver(E, a.id)?.ops?.length) E.actifs = E.actifs.filter((y) => y.id !== a.id); }
-  C.d = g.date || o.d || C.jour; C.g = { ...g, ...x, part: null, type, actif: ailleurs || a.id, remplace: true, argent: g.argent || argent, contre: jumeau ? jumeau.actif : o.contre, globale: o.globale, cout: g.cout ?? (o.pro ? null : o.cout) ?? null, reste: g.reste ?? o.reste ?? null, ...(jumeau ? { recu: g.recu ?? recue?.q } : {}) }; C.V.type = type; C.V.argent = []; GESTES[type](C); C.op.corrige = o.id; if (C.garde) E.actifs = E.actifs.filter((y) => !C.garde.has(y.id) || y.valeur);
+  C.d = g.date || o.d || C.jour; C.g = { ...g, ...x, part: null, type, actif: ailleurs || a.id, remplace: true, argent: g.argent || argent, contre: jumeau ? jumeau.actif : o.contre, globale: o.globale, cout: g.cout ?? (o.pro ? null : o.cout) ?? null, arrive: "arrive" in g ? g.arrive : dit("montant") && g.montant !== o.montant ? null : o.arrive ?? o.montant, reste: g.reste ?? o.reste ?? null, ...(jumeau ? { recu: g.recu ?? recue?.q } : {}) }; C.V.type = type; C.V.argent = []; GESTES[type](C); C.op.corrige = o.id; if (C.garde) E.actifs = E.actifs.filter((y) => !C.garde.has(y.id) || y.valeur);
 }
 
 // --- avant, après ------------------------------------------------------------------------------------------------
@@ -371,28 +390,31 @@ export function noterAchat(E, idActif, { cout, date } = {}) {
 const cleCible = (E, { actif, portefeuille }) => portefeuille || (trouver(E, actif) ? cleDe(E, trouver(E, actif)) : null);
 /** Ce que la personne a dit d'un PEA, d'une assurance vie ou d'un PER : { cle, enveloppe, ouverture, verse, foyer, tranche }, chaque information inconnue vaut null. null : ce n'est pas une de ces enveloppes. */
 export function contratPour(E, cible) {
-  const cle = cleCible(E, cible), enveloppe = cle?.split("|")[0]; if (!FERMEES.includes(enveloppe)) return null; const c = contratDe(E, cle), date = typeof c?.ouverture === "string" && /^\d{4}-\d\d-\d\d$/.test(c.ouverture) ? c.ouverture : null;
-  return { cle, enveloppe, ouverture: date, verse: nb(c?.verse), foyer: [1, 2].includes(c?.foyer) ? c.foyer : null, tranche: nb(c?.tranche), mur: !date && typeof c?.mur === "boolean" ? c.mur : null };
+  const cle = cleCible(E, cible), enveloppe = cle?.split("|")[0]; if (!FERMEES.includes(enveloppe)) return null; const c = contratDe(E, cle), l = ligneSeule(E, cle), date = jourOk(c?.ouverture) || (l ? ouvertLe(l) : null), verse = nb(c?.verse) ?? (l ? nb(etatDe(l).cout) : null);
+  return { cle, enveloppe, ouverture: date, verse, ...(nb(c?.verse) === null && verse !== null ? { deLaLigne: true } : {}), foyer: [1, 2].includes(c?.foyer) ? c.foyer : null, tranche: nb(c?.tranche), mur: !date && typeof c?.mur === "boolean" ? c.mur : null };
 }
 /** Note la date d'ouverture, le total versé (centimes), le foyer (1 ou 2) et la tranche d'impôt (en %) d'une enveloppe. mur : à défaut de date, « plus de 5 ans » pour un PEA, « plus de 8 ans » pour une assurance vie. Une clé absente ne change rien, null efface. -> { ok, erreur, contrat }. À appeler dans maj(). */
-export function noterContrat(E, { actif = null, portefeuille = null, ouverture, verse, foyer, tranche, mur }, { jour = jourDe(), id = idNeuf } = {}) {
+export function noterContrat(E, { actif = null, portefeuille = null, ouverture, verse, foyer, tranche, mur }, { jour = jourDe(), id = idNeuf, sans = null } = {}) {
   const avant = contratPour(E, { actif, portefeuille }), non = (erreur) => ({ ok: false, erreur, contrat: avant }); if (!avant) return non("Ces informations servent pour un PEA, une assurance vie ou un PER.");
   if (ouverture && (!/^\d{4}-\d\d-\d\d$/.test(ouverture) || Number.isNaN(Date.parse(ouverture)) || ouverture > jour)) return non("Cette date n’est pas encore passée, ou elle n’existe pas."); if (nb(verse) < 0) return non("Un montant négatif ne se note pas ici.");
+  if (avant.enveloppe === "pea") { const max = E.actifs.some((x) => x.classe === "pea-pme" && cleDe(E, x) === avant.cle) ? FISCAL.peaPmePlafondTotal.valeur : FISCAL.peaPlafond.valeur; if (verse > max * 100) return non(`Sur un PEA, tu ne peux pas verser plus de ${eur(max * 100)}.`); if (ouverture && ouverture < "1992-09-01") return non("Le PEA existe depuis septembre 1992 : vérifie la date."); } else if (ouverture && ouverture < "1930-01-01") return non("Cette date est trop ancienne : vérifie-la.");
   if (foyer && ![1, 2].includes(foyer)) return non("Dis-moi si tu déclares seul ou à deux."); if (nb(tranche) !== null && !FISCAL.baremeRevenus2025.valeur.some((t) => t.taux === tranche)) return non("Cette tranche d’impôt n’existe pas.");
   const a = E.actifs.find((x) => !classeDe(x).dette && cleDe(E, x) === avant.cle) || (([enveloppe, plateforme, qui]) => ({ classe: "autre", enveloppe, plateforme, qui }))(avant.cle.split("|")), c = contratOuvrir({ E, id }, a);
   for (const [k, v] of Object.entries({ ouverture, verse, foyer, tranche })) if (v !== undefined) { if (v === null || v === "") delete c[k]; else c[k] = k === "verse" ? Math.round(v) : v; }
+  const l = ligneSeule(E, avant.cle); // la ligne du contrat dit la même chose que sa fiche : une seule saisie
+  if (l) { let x = l; if (nb(verse) !== null) x = verser(x, Math.round(verse), { sans }); if (ouverture && !(x.ops || []).some((o) => !o.initial && o.d < ouverture)) x = dater(x, ouverture); if (x !== l) remplacer(E, x); }
   if (typeof mur === "boolean") { c.mur = mur; c.murLe = jour; } if (mur === null || c.ouverture) { delete c.mur; delete c.murLe; }
   if (!["ouverture", "verse", "foyer", "tranche", "vente", "achat", "frais", "mur"].some((k) => c[k] !== undefined) && !c.retraits?.length) E.contrats = E.contrats.filter((x) => x !== c); return { ok: true, erreur: "", contrat: contratPour(E, { portefeuille: avant.cle }) };
 }
 // Le bilan du mois, comme l'appli le montre : ni matelas ni gel dans le parcours Budget.
-const moisVu = (E, cle) => { const m = E.mois?.[cle]; if (!m?.genere) return null; const o = { personnes: E.personnes, partage: E.reglages?.partage, dca: E.parcours === "patrimoine" && cle >= cleMois() ? dcaGele(E, m) : null }; return E.parcours === "budget" ? bilan({ ...m, matelas: null, gel: null }, o) : prudent(bilan(m, o), m, { suite: E.mois[decaler(cle, 1)] }); };
+const moisVu = (E, cle) => { const m = E.mois?.[cle] && sansApres(E.mois[cle]); if (!m?.genere) return null; const o = { personnes: E.personnes, partage: E.reglages?.partage, dca: E.parcours === "patrimoine" && cle >= cleMois() ? dcaGele(E, m) : null }; return E.parcours === "budget" ? bilan({ ...m, matelas: null, gel: null }, o) : prudent(bilan(m, o), m, { suite: E.mois[decaler(cle, 1)] }); };
 const PLUS_TARD = "À prévoir l’an prochain, je ne retire rien.", SANS = "Je ne peux pas le calculer : il me manque ";
 
 const PROPRES = ["gain", "encaisse", "revenus", "place"]; // ces lignes parlent d'un seul placement : « de » dit lequel
 function raconter(E0, E1, C) {
   const { V, op, jour, d } = C, L = [], fin = [], annee = +d.slice(0, 4), a0 = trouver(E0, V.actif), a1 = trouver(E1, V.actif), a = a1 || a0, e0 = a0 && etatDe(a0), e1 = a1 && etatDe(a1), c = classeDe(a), env = enveloppeDe(a), qui = a.qui || premier(E1), parts = aParts(a), vendu = ["vente", "echange", "supprimer", "corriger"].includes(V.type) || op?.type === "vente", val = (e) => (!e || e.inconnue ? null : e.valeur);
-  const mettre = (cle, nom, avant, apres, { unite = "eur", note = "", estime = false, fixe = false, ou = L, completer = null, lien = null } = {}) => { if (avant !== apres || fixe) ou.push({ cle, nom, ...(PROPRES.includes(cle) ? { de: { id: a.id, nom: a.nom || c.nom } } : {}), avant, apres, ecart: avant === null || apres === null ? null : net10(apres - avant), unite, note, estime, ...(lien ? { lien } : {}), ...(completer ? { completer: { actif: a.id, op: C.note ?? null, ...completer } } : {}) }); };
-  const incalculable = (nom, note, completer) => mettre("impot", nom, null, null, { note, fixe: true, completer }), IMPOT = "Impôt à prévoir";
+  const mettre = (cle, nom, avant, apres, { unite = "eur", note = "", estime = false, fixe = false, ou = L, completer = null, lien = null, garde = false } = {}) => { if (avant !== apres || fixe) ou.push({ cle, nom, ...(PROPRES.includes(cle) ? { de: { id: a.id, nom: a.nom || c.nom } } : {}), avant, apres, ecart: avant === null || apres === null ? null : net10(apres - avant), unite, note, estime, ...(garde ? { garde } : {}), ...(lien ? { lien } : {}), ...(completer ? { completer: { actif: a.id, op: C.note ?? null, ...completer } } : {}) }); };
+  const incalculable = (nom, note, completer) => mettre("impot", nom, null, null, { note, fixe: true, completer }), IMPOT = C.garde_ ? "Impôt de ce retrait" : "Impôt à prévoir";
   if (c.dette) mettre("du", `Reste à payer, ${a.nom}`, e0?.valeur ?? null, e1?.valeur ?? 0, { note: C.interets ? `${eur(C.interets)} d’intérêts, le reste rembourse le crédit.` : "" });
   else if (parts) mettre("quantite", a.nom, e0 ? e0.q || 0 : null, e1?.q || 0, { unite: "parts" }); else mettre("valeur", a.nom, val(e0), e1 ? val(e1) : 0);
   if (V.contre) { const b0 = trouver(E0, V.contre), b1 = trouver(E1, V.contre), P = aParts(b1), v = (b) => (P ? etatDe(b).q || 0 : etatDe(b).valeur); mettre("recu", b1.nom, b0 ? v(b0) : null, v(b1), { unite: P ? "parts" : "eur" }); }
@@ -401,7 +423,7 @@ function raconter(E0, E1, C) {
   for (const i of new Set(V.argent)) { const x0 = trouver(E0, i), x1 = trouver(E1, i), x = x1 || x0; mettre("argent", x.classe === "especes-titres" && x.plateforme ? `Espèces chez ${x.plateforme}` : x.nom, x0 ? x0.valeur || 0 : null, x1?.valeur || 0); }
   if (!c.dette) mettre("revenus", "Revenus reçus", e0?.revenus ?? 0, e1?.revenus ?? 0);
   // L'impôt : une estimation, à prévoir, jamais retirée du patrimoine.
-  if (C.impot) mettre("impot", IMPOT, C.impot.montant === null ? null : 0, C.impot.montant, { fixe: true, estime: !!C.impot.montant, note: C.impot.note, completer: C.impot.completer, lien: C.impot.lien });
+  if (C.impot) mettre("impot", IMPOT, C.impot.montant === null ? null : 0, C.impot.montant, { fixe: true, estime: !!C.impot.montant, note: C.impot.note, completer: C.impot.completer, lien: C.impot.lien, garde: !!C.garde_ });
   else if (c.groupe === "crypto") {
     const o = { annee, jour, cours: C.cours }, k0 = compteur(E0, o), k1 = compteur(E1, o); if (k0.total !== k1.total || vendu) mettre("seuil", `Ventes crypto de ${annee}`, k0.total, k1.total, { fixe: true, note: k1.etat === "depasse" ? `Au-dessus de ${eur(k1.seuil)}, tes gains sont imposables.` : `Rien à payer jusqu’à ${eur(k1.seuil)} de ventes dans l’année.` });
     if (k0.total !== k1.total && (k0.estimation || k1.estimation)) { const i = (k) => (k.estimation ? k.estimation.impot : 0); if (i(k1) === null) incalculable(IMPOT, `${SANS}des prix ou des achats de l’année.`, { quoi: ["ventes"], annee }); else mettre("impot", IMPOT, i(k0), i(k1), { fixe: true, estime: true, note: PLUS_TARD }); }
@@ -416,7 +438,7 @@ function raconter(E0, E1, C) {
     else mettre("impot", nom, i0.impot, i1.impot, { fixe: true, estime: true, note: i1.reel ? `Sur tes loyers de ${annee}, moins ${eur(i1.charges)} de charges réelles. ${SUITE}` : `Pour une location vide au régime simple. ${SUITE}`, completer: i1.reel ? completer : null });
   }
   if (C.economie) mettre("economie", "Impôt en moins", 0, C.economie.montant, { estime: true, note: C.economie.note }); if (C.abattement) mettre("abattement", "Abattement restant cette année", ...C.abattement, { fixe: true });
-  const n0 = possede(E0, { jour }).net, n1 = possede(E1, { jour }).net; mettre("net", "Ce que je possède vraiment", n0, n1, { fixe: true, note: V.paye ? "Tu as dépensé cette crypto." : V.rien ? "Je n’ai noté l’argent sur aucun compte." : n0 === n1 ? "L’argent a seulement changé de place." : C.interets && n1 < n0 ? "Seuls les intérêts le font baisser." : "" });
+  const n0 = possede(E0, { jour }).net, n1 = possede(E1, { jour }).net; mettre("net", "Ce que je possède vraiment", n0, n1, { fixe: true, note: C.garde_ ? "Il baisse de l’impôt gardé au passage." : V.paye ? "Tu as dépensé cette crypto." : V.rien ? "Je n’ai noté l’argent sur aucun compte." : n0 === n1 ? "L’argent a seulement changé de place." : C.interets && n1 < n0 ? "Seuls les intérêts le font baisser." : "" });
   const m0 = V.mois ? moisVu(E0, jour.slice(0, 7)) : null, m1 = V.mois ? moisVu(E1, jour.slice(0, 7)) : null; if (m0 && m1) { mettre("finMois", "Fin de mois", m0.finApres, m1.finApres); if (E1.parcours !== "budget") mettre("epargne", "Reste à mettre de côté", m0.resteAPlacer, m1.resteAPlacer); }
   if (V.lignes.length > 1) for (const i of V.lignes) { const x = trouver(E1, i); mettre("valeur", NOMS[enveloppeDe(x)] ? `${x.nom}, ${NOMS[enveloppeDe(x)]}` : x.nom, etatDe(trouver(E0, i)).valeur, etatDe(x).valeur); } else if (parts) mettre("valeur", `Valeur de ${a.nom}`, val(e0), e1 ? val(e1) : 0);
   if (!c.dette && e0 && e1 && e1.latent !== null && (e1.q > 0 || !parts)) mettre("gain", e1.latent < 0 ? "Perte en cours" : "Gain en cours", e0.latent, e1.latent); L.push(...fin);
@@ -428,7 +450,7 @@ function raconter(E0, E1, C) {
 function venteDe(E0, E1, C, L) {
   const { V, op, d } = C; if (!op || !["vente", "retrait"].includes(V.type) || V.contre || !(op.montant > 0)) return null; const l = L.find((x) => x.cle === "impot"), x = trouver(E1, V.actif) || trouver(E0, V.actif); if (!x || classeDe(x).dette) return null;
   const s = trouver(E1, V.actif) ? etatDe(trouver(E1, V.actif)) : null, g = L.find((y) => y.cle === "encaisse"), impot = !l ? 0 : nb(l.apres) === null ? null : Math.max(0, l.apres - (l.avant || 0)), brut = op.montant, gain = nb(op.gain) ?? (g && nb(g.apres) !== null ? g.apres - (g.avant || 0) : null);
-  return { nom: x.nom, brut, gain, impot, net: impot === null ? null : brut - impot, annee: +d.slice(0, 4), an: l && l.apres > 0 && l.avant ? l.apres : null, dedans: FERMEES.includes(enveloppeDe(x)) && V.type === "vente" && !entier(x) ? enveloppeDe(x) : null, mise: s?.mise > 0 ? s.mise : null, recupere: s?.recupere || 0, completer: l?.completer || null, pf: cleDe(E1, x) };
+  return { nom: x.nom, brut, gain, impot, net: impot === null ? null : brut - impot, annee: +d.slice(0, 4), an: l && l.apres > 0 && l.avant ? l.apres : null, dedans: FERMEES.includes(enveloppeDe(x)) && V.type === "vente" && !entier(x) && !C.sorti ? enveloppeDe(x) : null, retrait: V.type === "retrait", mise: s?.mise > 0 ? s.mise : null, recupere: s?.recupere || 0, completer: l?.completer || null, pf: cleDe(E1, x) };
 }
 // La même carte pour un geste du mois : f(E) fait le changement (une charge, un salaire, une dépense). mois : les mois qui ont bougé.
 export function comparer(E, f, { jour = jourDe() } = {}) {

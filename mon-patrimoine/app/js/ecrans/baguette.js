@@ -199,7 +199,7 @@ agir({
   "bag-retirer": (d) => { if (B.retirer.has(d.v)) B.retirer.delete(d.v); else B.retirer.add(d.v); vibrer(8); rendre(); }, "bag-reconstruire": () => { for (const x of B.P?.retraits || []) B.retirer.add(x.id); vibrer(); rendre(); },
   "bag-neufs": () => { for (const x of B.P?.mois || []) if (x.etat === "change") B.pris.add(x.id); vibrer(8); rendre(); }, "bag-change": (d) => { if (d.o === "oui") B.pris.add(d.v); else B.pris.delete(d.v); vibrer(8); rendre(); },
   "bag-choix": (d) => { if (B.choix.get(d.v) === d.o) B.choix.delete(d.v); else B.choix.set(d.v, d.o); vibrer(8); rendre(); },
-  "bag-rythme": (d) => { const x = B.P?.mois.find((y) => y.id === d.v); if (!x) return; x.rythme = +d.o > 1 ? { v: d.o, du: x.rythme.du || cible(), ...(x.rythme.flou && x.rythme.v === d.o ? { flou: true } : {}) } : { v: d.o }; if (+d.o > 1) B.voir.add(x.id); else B.voir.delete(x.id); rythmer(x); },
+  "bag-rythme": (d) => { const x = B.P?.mois.find((y) => y.id === d.v); if (!x) return; x.rythme0 = !!x.rythme.flou; x.rythme = +d.o > 1 ? { v: d.o, du: x.rythme.du || cible(), ...(x.rythme.flou && x.rythme.v === d.o ? { flou: true } : {}) } : { v: d.o }; if (+d.o > 1) B.voir.add(x.id); else { if (x.rythme0 && !x.options) B.pris.add(x.id); B.voir.delete(x.id); } rythmer(x); },
   "bag-du": (d, el) => { const x = B.P?.mois.find((y) => y.id === d.v); if (!x || !el.value) return; const flou = x.rythme.flou; x.rythme = { v: x.rythme.v, du: el.value }; B.voir.delete(x.id); if (flou && !x.options) B.pris.add(x.id); rythmer(x); },
   "bag-revenir": (d) => {
     const v = versions().find((x) => x.n === +d.v); if (!v) { rendre(); return dire("Cette version n’est plus gardée.", { ton: "non" }); }

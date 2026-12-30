@@ -1,10 +1,10 @@
 // Chaque événement et tout ce qu'il entraîne, chiffres refaits à la main. Noms, banques et montants inventés.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { simuler, comparer, impotTitres } from "../app/js/calculs/effets.js";
+import { simuler, comparer, impotTitres, noterContrat, contratPour, rachatsDe } from "../app/js/calculs/effets.js";
 import { etatDe, clePortefeuille } from "../app/js/calculs/mouvements.js";
 import { synthese, photographier } from "../app/js/calculs/patrimoine.js";
-import { moisVide, ajouterSuite, changerSuite, arreterSuite, moisSuivant, bilan } from "../app/js/calculs/budget.js";
+import { moisVide, ajouterSuite, changerSuite, arreterSuite, moisSuivant, bilan, sansApres, soldesDuJour } from "../app/js/calculs/budget.js";
 import { positions } from "../app/js/calculs/performance.js";
 
 const JOUR = "2026-12-24"; let n = 0; const o = () => ({ jour: JOUR, id: () => `t${n++}` }), copie = (x) => JSON.parse(JSON.stringify(x));
@@ -35,14 +35,14 @@ test("2. tout vendre : zéro part, gain entier", () => {
 test("3. PEA : vendre dedans ne coûte rien, en sortir après 5 ans coûte les prélèvements sociaux", () => {
   const pea = (x) => action({ enveloppe: "pea", quantite: 100, prix: 10000, prixAchat: 8000, ...x }), k = "pea|courtier-a|p1", e = E([pea(), compte()], { contrats: [{ id: "c1", enveloppe: "pea", plateforme: "Courtier A", qui: "p1", ouverture: "2018-03-01", verse: 800000 }] });
   const s = ok(e, { type: "vente", actif: "alpha", montant: 50000 }); va(s, "argent", null, 50000); va(s, "impot", 0, 0); assert.match(ligne(s, "impot").note, /reste dans le PEA/); ok(e, { type: "vente", actif: "alpha", montant: 50000, argent: "courtier" });
-  const r = ok(e, { type: "retrait", portefeuille: k, montant: 100000 }); va(r, "impot", 0, 3720); va(r, "net", 1090000, 1090000); va(r, "valeur", 100000, 0); va(r, "argent", 90000, 190000); assert.equal(e.contrats[0].verse, 720000, "le versé restant suit la part retirée");
+  const r = ok(e, { type: "retrait", portefeuille: k, montant: 100000 }); va(r, "impot", 0, 3720); va(r, "net", 1090000, 1086280); assert.match(ligne(r, "net").note, /impôt gardé au passage/); va(r, "valeur", 100000, 0); va(r, "argent", 90000, 186280); assert.equal(e.contrats[0].verse, 720000, "le versé restant suit la part retirée");
   const jeune = E([pea(), compte(), { id: "es", classe: "especes-titres", nom: "Espèces en attente", enveloppe: "pea", plateforme: "Courtier A", valeur: 100000 }]), j = ok(jeune, { type: "retrait", portefeuille: k, montant: 100000, ouverture: "2024-01-01", verse: 900000 }); va(j, "impot", 0, 62800); assert.match(ligne(j, "impot").note, /ferme le plan : tout son gain, 2\s000\s€, est taxé à 31,4 %/); assert.ok(j.alertes.some((a) => a.cle === "pea-jeune"));
   const flou = ok(E([pea(), compte(), { id: "es", classe: "especes-titres", nom: "Espèces", enveloppe: "pea", plateforme: "Courtier A", valeur: 100000 }]), { type: "retrait", portefeuille: k, montant: 1000 }); va(flou, "impot", null, null); assert.deepEqual(flou.facultatif, ["ouverture", "verse"]); assert.match(ligne(flou, "impot").note, /je ne peux pas le calculer : il me manque la date/i);
   const v = ok(E([{ ...pea(), quantite: 1 }, compte({ valeur: 300000 })], { contrats: [{ id: "c1", enveloppe: "pea", plateforme: "Courtier A", qui: "p1", verse: 750000 }] }), { type: "versement", portefeuille: k, montant: 50000 }); va(v, "place", 14250000, 14200000); va(v, "net", 310000, 310000);
 });
 test("4. assurance vie : un rachat avant et après 8 ans, et un arbitrage sans impôt", () => {
   const av = (x) => ({ id: "av", classe: "assurance-vie", nom: "Contrat Long", valeur: 1200000, cout: 1000000, enveloppe: "assurance-vie", plateforme: "Assureur A", maj: JOUR, ...x }), g = { type: "retrait", actif: "av", montant: 120000 };
-  const a = ok(E([av(), compte()]), { ...g, ouverture: "2022-01-01" }); va(a, "impot", 0, 6000); const e = E([av(), compte()]), b = ok(e, { ...g, ouverture: "2015-01-01" }); va(b, "impot", 0, 3440); va(b, "abattement", 460000, 440000); assert.equal(net(e), 1290000); assert.equal(e.contrats[0].verse, 900000);
+  const a = ok(E([av(), compte()]), { ...g, ouverture: "2022-01-01" }); va(a, "impot", 0, 6000); const e = E([av(), compte()]), b = ok(e, { ...g, ouverture: "2015-01-01" }); va(b, "impot", 0, 3440); va(b, "abattement", 460000, 440000); assert.equal(net(e), 1290000 - 3440 - 1500, "l’assureur garde 17,2 % et 7,5 % du gain, sans regarder l’abattement"); assert.match(ligne(b, "impot").note, /la différence t’est rendue l’année d’après/); assert.equal(e.contrats[0].verse, 900000);
   const c = ok(e, { ...g }); va(c, "impot", 0, 3440); va(c, "abattement", 440000, 420000); assert.deepEqual(ok(E([av(), compte()]), g).facultatif, ["ouverture"]);
   const uc = E([{ id: "u", classe: "unites-de-compte", nom: "Fonds Monde", valeur: 300000, cout: 250000, enveloppe: "assurance-vie", plateforme: "Assureur A", maj: JOUR }, { id: "f", classe: "fonds-euros", nom: "Fonds euros", valeur: 200000, cout: 190000, enveloppe: "assurance-vie", plateforme: "Assureur A", maj: JOUR }]);
   const r = ok(uc, { type: "echange", actif: "u", contre: "f", montant: 50000 }); va(r, "valeur", 300000, 250000); va(r, "recu", 200000, 250000); va(r, "net", 500000, 500000); va(r, "impot", 0, 0);
@@ -162,4 +162,29 @@ test("compte du mois absent du patrimoine : il compte quand même, le net ne bou
   const v = ok(seul(livret()), { type: "versement", actif: "la", montant: 10000, argent: "m1" }); va(v, "net", 370000, 370000); const a = ok(seul(action()), { type: "vente", actif: "alpha", montant: 3000, argent: "m1" }); va(a, "net", 120000, 120000);
   const r = ok(seul(action()), { type: "revenu", actif: "alpha", montant: 1000, argent: "m1" }); va(r, "net", 120000, 121000);
   const lie = ok(E([cr, compte()], { mois: { "2026-12": mois() }, courant: "2026-12" }), { type: "credit", actif: "cr" }); va(lie, "net", -410000, -411250); assert.match(dit(lie), /Seuls les intérêts/);
+});
+test("un retrait daté du mois d'après ne change pas la fin du mois passé, mais il est bien sur le compte", () => {
+  const e = E([livret({ valeur: 300000 }), compte()], { mois: { "2026-12": mois() }, courant: "2026-12" }), fin = () => bilan(sansApres(e.mois["2026-12"]), { personnes: e.personnes }).finApres, avant = fin(), jour = { jour: "2027-01-05", id: () => `a${n++}` };
+  ok(e, { type: "retrait", actif: "la", montant: 30000, date: "2027-01-05" }, jour); const m = e.mois["2026-12"]; assert.deepEqual(m.revenus.filter((r) => r.repris).map((r) => [r.montant, r.le]), [[30000, "2027-01-05"]]); assert.equal(fin(), avant); assert.equal(soldesDuJour(m, { personnes: e.personnes }).m1, 120000, "l'argent est sur le compte aujourd'hui");
+  ok(e, { type: "versement", actif: "la", montant: 10000, date: "2027-01-05" }, jour); assert.equal(m.versements[0].le, "2027-01-05"); assert.equal(fin(), avant); assert.equal(soldesDuJour(m, { personnes: e.personnes }).m1, 110000); assert.equal(sansApres({ ...mois(), cle: undefined }).revenus.length, 1);
+});
+test("PEE : un retrait paie les prélèvements sociaux sur sa part de gain, et le compte reçoit le reste", () => {
+  const pee = (x) => ({ id: "pee", classe: "pee", nom: "PEE", valeur: 600000, cout: 400000, depuis: "2020-01-15", plateforme: "Gestion A", maj: JOUR, ...x }), g = { type: "retrait", actif: "pee", montant: 300000 };
+  const e = E([pee(), compte()]), s = ok(e, g); va(s, "impot", 0, 18600); va(s, "argent", 90000, 371400); assert.deepEqual([s.vente.brut, s.vente.impot, s.vente.net], [300000, 18600, 281400]); assert.equal(trouver(e, "pee").ops.at(-1).arrive, 281400); assert.equal(etatDe(trouver(e, "pee")).cout, 200000);
+  const f = ok(E([pee({ cout: null }), compte()]), g); va(f, "impot", null, null); va(f, "argent", 90000, 390000); assert.deepEqual(ligne(f, "impot").completer.quoi, ["cout"]);
+});
+test("un retrait dont la vraie somme reçue est écrite : c'est elle qui arrive sur le compte, et une correction la garde", () => {
+  const e = E([{ id: "av", classe: "assurance-vie", nom: "Contrat Long", valeur: 1200000, cout: 1000000, plateforme: "Assureur A", depuis: "2015-01-01", maj: JOUR }, compte()]), s = ok(e, { type: "retrait", actif: "av", montant: 120000, arrive: 116560 }); va(s, "impot", 0, 3440); va(s, "argent", 90000, 206560); assert.match(ligne(s, "impot").note, /Tu as reçu 1.165,60.€ : 34,40.€ ont été gardés/);
+  const i = trouver(e, "av").ops.at(-1).id, c = ok(e, { type: "corriger", actif: "av", op: i, date: "2026-12-23" }); assert.equal(trouver(e, "cc").valeur, 206560); assert.equal(trouver(e, "av").ops.at(-1).arrive, 116560); assert.ok(c.ok); ok(e, { type: "corriger", actif: "av", op: trouver(e, "av").ops.at(-1).id, arrive: null }); assert.equal(trouver(e, "cc").valeur, 90000 + 120000 - 4940); ok(e, { type: "supprimer", actif: "av", op: trouver(e, "av").ops.at(-1).id }); assert.equal(trouver(e, "cc").valeur, 90000); assert.equal(trouver(e, "av").valeur, 1200000);
+});
+test("la date et le versé écrits sur la ligne du contrat ne se redemandent pas, et le premier retrait use l'abattement même si la date vient après", () => {
+  const av = (x) => ({ id: "av", classe: "assurance-vie", nom: "Contrat Long", valeur: 3000000, cout: 2000000, plateforme: "Assureur A", maj: JOUR, ...x }), k = "assurance-vie|assureur-a|p1";
+  const su = E([av({ depuis: "2015-03-01" }), compte()]), s = ok(su, { type: "retrait", actif: "av", montant: 1000000 }); assert.deepEqual(s.facultatif, []); assert.equal(s.vente.impot, 57333); assert.equal(contratPour(su, { actif: "av" }).verse, 1333333);
+  const e = E([av(), compte()]); va(ok(e, { type: "retrait", actif: "av", montant: 1000000 }), "impot", null, null); assert.equal(rachatsDe(e, 2026), 333333); const c = contratPour(e, { actif: "av" }).cle; assert.ok(noterContrat(e, { portefeuille: c, ouverture: "2015-03-01" }, { jour: JOUR }).ok); assert.equal(etatDe(trouver(e, "av")).depuis, "2015-03-01", "la ligne le sait aussi");
+  const d = ok(e, { type: "retrait", actif: "av", montant: 600000 }); va(d, "abattement", 126667, 0); va(d, "impot", 0, 39900); assert.equal(rachatsDe(e, 2026), 533333); assert.equal(rachatsDe(e, 2025), 0); assert.equal(k.length, c.length);
+});
+test("le total versé donné dans la fiscalité arrive sur la ligne, retraits compris, et un PEA garde ses limites", () => {
+  const pea = (x) => ({ id: "pea", classe: "pea", nom: "PEA", valeur: 2000000, cout: null, plateforme: "Courtier A", maj: JOUR, ...x }), e = E([pea(), compte()]), k = contratPour(e, { actif: "pea" }).cle, dire = (x) => noterContrat(e, { portefeuille: k, ...x }, { jour: JOUR });
+  assert.ok(dire({ verse: 1500000 }).ok); assert.equal(etatDe(trouver(e, "pea")).latent, 500000); assert.match(dire({ verse: 90000000 }).erreur, /plus de 150.000/); assert.match(dire({ ouverture: "1900-01-01" }).erreur, /1992/); assert.equal(contratPour(e, { portefeuille: k }).verse, 1500000);
+  const f = E([pea(), compte()]); ok(f, { type: "retrait", actif: "pea", montant: 500000 }); assert.equal(etatDe(trouver(f, "pea")).cout, null); noterContrat(f, { portefeuille: k, verse: 1200000 }, { jour: JOUR }); assert.equal(etatDe(trouver(f, "pea")).cout, 1200000); assert.equal(etatDe(trouver(f, "pea")).encaisse, 100000, "le retrait déjà noté prend la même part de gain");
 });

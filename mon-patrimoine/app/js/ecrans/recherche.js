@@ -5,7 +5,7 @@ import { leMois } from "./bilan.js"; import { depenseDe, etatMois } from "./mois
 import { texteDe } from "../contenu/faq.js";
 import { chercher, presque, plat as nu, isinValide, etat as etatListe, ouvrir as charger } from "../services/catalogue.js";
 import { chercher as chercherAide } from "../services/assistant.js";
-import { classeDe, mesurer } from "../calculs/patrimoine.js"; import { aVirer, decaler, prevuVu } from "../calculs/budget.js"; import { dormeurs, prochainMois, rythmeDit } from "../calculs/rythme.js"; import { lignes as lignesLues } from "../calculs/arbre.js";
+import { classeDe, mesurer } from "../calculs/patrimoine.js"; import { aVirer, decaler, finDite, prevuVu } from "../calculs/budget.js"; import { dormeurs, prochainMois, rythmeDit } from "../calculs/rythme.js"; import { lignes as lignesLues } from "../calculs/arbre.js";
 import { CLASSES } from "../contenu/classes.js";
 import { h, ico, agir, bouton, aller, rendre, nav, pastille, ouvrir, fermer, feuille, pluriel, eur, faire, dateCourte } from "../ui.js";
 import { G, position, ligneActif, ligneDette, lignes, portefeuilles } from "./periodes.js";
@@ -60,7 +60,7 @@ function ecrans(q) {
 }
 // Une réponse tout de suite, pour qui veut juste un chiffre : « combien il me reste », « solde », « patrimoine ».
 const CHIFFRES = [
-  [/\b(?:rest\w*|fin d[eu] mois|fin|vivre|decouvert|solde)\b/, 0, () => { const m = leMois(); if (!m?.genere) return null; const { fin: v, fini } = etatMois(m, bilanDe(m)); return { n: `Fin ${moisNom(m.cle)}, il t${fini ? (v < 0 ? "’aurait manqué" : "e serait resté") : v < 0 ? "e manquera" : "e restera"}`, v: Math.abs(v), i: "calendar-days", a: "bl-mois", d: {} }; }],
+  [/\b(?:rest\w*|fin d[eu] mois|fin|vivre|decouvert|solde)\b/, 0, () => { const m = leMois(); if (!m?.genere) return null; const { fin: v, fini, sur } = etatMois(m, bilanDe(m)); return { n: `Fin ${moisNom(m.cle)}, il t${finDite(v, fini, sur)}`, v: Math.abs(v), i: "calendar-days", a: "bl-mois", d: {} }; }],
   [/\b(?:soldes?|comptes?|banque)\b/, 0, () => { const C = comptesDuJour(E, auj()); return C.length ? { n: "Sur mes comptes aujourd’hui", v: C.reduce((t, c) => t + c.solde, 0), i: "landmark", a: "bl-mois", d: {} } : null; }],
   [/\b(?:depens\w*|budget)\b/, 0, () => { const m = leMois(); return m?.genere ? { n: `Dépensé en ${moisNom(m.cle)}`, v: depenseDe(m), i: "wallet", a: "bl-mois", d: {} } : null; }],
   [/\b(?:epargn\w*|mettre de cote)\b/, 1, () => { const m = leMois(), v = m?.genere ? bilanDe(m).aMettre : 0; return v > 0 ? { n: `À mettre de côté en ${moisNom(m.cle)}`, v, i: "sprout", a: "bl-mois", d: {} } : null; }],

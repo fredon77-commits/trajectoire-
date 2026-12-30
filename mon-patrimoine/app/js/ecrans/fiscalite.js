@@ -1,7 +1,7 @@
 // « Ma fiscalité » : ce qu'il resterait en vendant aujourd'hui, tout ou un portefeuille, et la règle de chaque contrat expliquée simplement.
 // Les montants viennent de calculs/net.js, les explications de contenu/fiches-fiscales.js. Un impôt qu'on ne sait pas calculer reste « à compléter », jamais un chiffre inventé.
 import { E, maj, photo, auj, avoir } from "../etat.js";
-import { contexte, vendre, detail, parLigne, reduire, apresLeCap, regimeDe } from "../calculs/net.js";
+import { contexte, vendre, detail, parLigne, reduire, apresLeCap, regimeDe, dejaDu } from "../calculs/net.js";
 import { noterContrat } from "../calculs/effets.js";
 import { instantane } from "../services/cours.js";
 import { FISCAL } from "../contenu/taux.js";
@@ -17,21 +17,23 @@ const S = { passe: new Set(), geste: {}, part: {}, quiz: {}, lignes: {} };
 const TOUTES = () => lignes("biens", "tous"), ctx = (P) => contexte(E, { jour: auj(), cours: instantane(), positions: P }), manquants = (x) => x.inconnus.reduce((n, y) => n + y.ids.length, 0);
 const env = (n) => (n ? `≈\u00a0${eur(n, { rond: true })}` : "0\u00a0€"), rond = (n) => eur(n, { rond: Math.abs(n) >= 100000 }), net = (n, approche) => (approche ? `≈\u00a0${eur(n, { rond: true })}` : rond(n));
 
+const duDeja = () => dejaDu(E, { jour: auj(), cours: instantane() });
+const ditDu = (D) => `${D.map((x) => `${env(x.montant)} sur tes ventes de ${x.annee}`).join(" et ")}`;
 // --- les trois montants : brut, impôt, net --------------------------------------------------------------------------
 const sauf = (n) => (n ? `sans l’impôt de ${pluriel(n, "ligne", "lignes")} à compléter` : "");
 /** Le bouton « Fiscalité », avec ses trois montants. brut : ce qui est affiché au-dessus. */
-export function boutonNet({ brut, impot, inconnus }, d, { titre = "Fiscalité", cl = "" } = {}) {
+export function boutonNet({ brut, impot, inconnus }, d, { titre = "Fiscalité", cl = "", du = [] } = {}) {
   const n = inconnus.reduce((s, y) => s + y.ids.length, 0);
   return `<button class="p-net ${cl}" data-k="p-net" data-a="${d.a || "fiscalite"}"${d.v ? ` data-v="${h(d.v)}"` : ""}${d.o ? ` data-o="${h(d.o)}"` : ""}><span class="pn-t">${ico("landmark", 17)}<b>${titre}</b><small>si tu vendais tout aujourd’hui</small>${ico("chevron-right", 18)}</span>
-  <span class="pn-c"><small>Brut</small><b>${rond(brut)}</b></span><span class="pn-c"><small>Impôt estimé</small><b>${n && !impot ? "à compléter" : env(impot)}</b></span><span class="pn-c fort"><small>Net estimé</small><b>${net(brut - impot, impot || n)}</b></span>${n ? `<span class="pn-n">${sauf(n)}</span>` : ""}</button>`;
+  <span class="pn-c"><small>Brut</small><b>${rond(brut)}</b></span><span class="pn-c"><small>Impôt estimé</small><b>${n && !impot ? "à compléter" : env(impot)}</b></span><span class="pn-c fort"><small>Net estimé</small><b>${net(brut - impot, impot || n)}</b></span>${n ? `<span class="pn-n">${sauf(n)}</span>` : ""}${du.length ? `<span class="pn-n">Impôt déjà à prévoir, à part : ${ditDu(du)}</span>` : ""}</button>`;
 }
 /** Le net de ce qu'on regarde. x : un regard de patrimoine-vues.js. */
 export function netDuRegard(x) { const P = TOUTES(); return { ...vendre(ctx(P), x.L.filter((p) => !vendue(p))), brut: x.total }; }
-export const carteNet = (R) => (R.x.L.some((p) => p.valeur) ? boutonNet(netDuRegard(R.x), {}) : "");
+export const carteNet = (R) => (R.x.L.some((p) => p.valeur) ? boutonNet(netDuRegard(R.x), {}, { du: duDeja() }) : "");
 /** Pour le bilan : le net de tout le patrimoine sur une ligne. */
 export function ligneNet(s) {
   const P = TOUTES(); if (!P.some((p) => p.valeur)) return ""; const x = vendre(ctx(P), P), n = manquants(x);
-  return `<button class="bl-net" data-k="bl-net" data-a="fiscalite">${ico("landmark", 20)}<span><small>Net, si tu vendais tout</small><b>${net(s.net - x.impot, x.impot || n)}</b><small>brut ${rond(s.net)}, ${n && !x.impot ? "impôt à compléter" : x.impot ? `moins ${env(x.impot)} d’impôt estimé` : "pas d’impôt estimé"}${n && x.impot ? ", à compléter" : ""}</small></span>${ico("chevron-right", 20)}</button>`;
+  return `<button class="bl-net" data-k="bl-net" data-a="fiscalite">${ico("landmark", 20)}<span><small>Net, si tu vendais tout</small><b>${net(s.net - x.impot, x.impot || n)}</b><small>brut ${rond(s.net)}, ${n && !x.impot ? "impôt à compléter" : x.impot ? `moins ${env(x.impot)} d’impôt estimé` : "pas d’impôt estimé"}${n && x.impot ? ", à compléter" : ""}${duDeja().length ? `. Déjà à prévoir, à part : ${ditDu(duDeja())}` : ""}</small></span>${ico("chevron-right", 20)}</button>`;
 }
 /** Le net d'une seule ligne, dans sa fiche. */
 export function carteLigneNet(a) {
@@ -72,7 +74,7 @@ export function fiscalite() {
   const comptes = x.v === "tout" ? s.comptes.reduce((a, c) => a + c.solde, 0) : 0;
   return `<section class="page-patrimoine page-fi"><div class="bande"><h1>Ma fiscalité</h1>${filtre(R)}<div class="carte-net pt-tete" data-k="fi-${x.v}"><small class="p-titre">${x.v === "tout" ? "Ce qu’il te resterait en vendant tout" : x.v === "crypto" || x.titre === "Ma crypto" ? "Net, si tu vendais toute ta crypto" : "Net, si tu vendais tous tes placements"}</small><b class="tres-gros" data-k="total" data-n="${reste}" data-rond></b><p class="p-dit">Net estimé aujourd’hui${n ? `, ${sauf(n)}` : ""}.</p>
   <div class="fi-trois">${barreNet(x.total, t.impot)}<p><span><small>Brut</small><b>${rond(x.total)}</b></span><span><small>Impôt estimé</small><b>${n && !t.impot ? "à compléter" : env(t.impot)}</b></span></p></div></div></div>
-  ${mention(PRUDENCE)}
+  ${duDeja().length ? `<button class="carte fi-du" data-a="fiscal">${ico("receipt", 20)}<span><b>Impôt déjà à prévoir, à part</b><small>${ditDu(duDeja())}, à payer l’année d’après. Il n’est pas retiré du net.</small></span>${ico("chevron-right", 20)}</button>` : ""}${mention(PRUDENCE)}
   ${demander(t.parts, P)}
   <div class="p-bloc" data-bloc="pf"><div class="titre-bloc"><h2>Chaque portefeuille</h2><span>net, s’il est vendu seul</span></div><div class="carte liste">${rangs.map(rang).join("")}${comptes ? `<div class="actif fixe" data-k="fi-cc">${pastille("wallet", G.disponible.serie, 40)}<span><b>Les comptes de ton mois</b><small>déjà à toi</small></span><span class="a-v"><b>${rond(comptes)}</b><small class="plus">pas d’impôt</small></span></div>` : ""}${s.dette && x.v === "tout" ? `<div class="actif fixe" data-k="fi-det">${pastille("receipt", 5, 40)}<span><b>Crédits et dettes</b><small>à rendre</small></span><span class="a-v"><b>${rond(-s.dette)}</b></span></div>` : ""}
   ${Math.abs(d.effet) >= 100 ? `<div class="actif fixe" data-k="fi-effet">${pastille("layers", 1, 40)}<span><b>Tout vendre la même année</b><small>${d.effet > 0 ? "un abattement ou un seuil ne sert qu’une fois par an" : "une perte réduit l’impôt d’un gain"}</small></span><span class="a-v"><b>${eur(d.effet, { signe: true, rond: true })}</b><small>d’impôt</small></span></div>` : ""}</div></div>
@@ -94,8 +96,13 @@ function morceaux(x) {
 }
 const ENTIER = ["immobilier", "objet", "residence", "usage"], cible = () => { const P = TOUTES(), p = nav.p.o ? P.find((x) => x.id === nav.p.o) : null, L = p ? [p] : P.filter((x) => x.portefeuille === nav.p.v); return { P, p, tous: L, L: L.filter((x) => x.valeur && !vendue(x)) }; };
 const premierRegime = (L) => { const M = {}; for (const p of L) { const r = regimeDe(p); M[r] = (M[r] || 0) + p.valeur; } const O = Object.entries(M).sort((a, b) => (a[0] === "compte" ? 1 : 0) - (b[0] === "compte" ? 1 : 0) || b[1] - a[1]); return O.map((x) => x[0]); };
+// Ce qui est vendu dans la fiche ouverte : tout, ou la part choisie. Un PEA trop jeune se ferme : on compte le plan entier.
+function choisi(C, L, k, regime) {
+  const c = C.contrats.get(L[0].portefeuille), ferme = regime === "pea" && c?.mur === false, bloque = ferme || L.some((p) => ENTIER.includes(regimeDe(p))), part = bloque ? 100 : S.part[k] ?? 100, V = ferme && nav.p.o ? C.P.filter((p) => p.portefeuille === L[0].portefeuille) : L; return { bloque, part, V: reduire(V, part / 100) };
+}
+const resultat = (r) => { const manque = r.inconnus.length > 0; return `<div class="fi-res"><span><small>Brut</small><b>${rond(r.brut)}</b></span><span><small>Impôt estimé</small><b>${manque && !r.impot ? "à compléter" : env(r.impot)}</b></span><span class="fort"><small>Net estimé</small><b>${manque && !r.impot ? "à compléter" : net(r.net, r.impot)}</b></span></div>${manque ? `<p class="aide">${sauf(manquants(r))}</p>` : barreNet(r.brut, r.impot)}`; };
 function simulateur(C, L, f, k, regime) {
-  const g = f.gestes.find((x) => x.id === S.geste[k]) || f.gestes.find((x) => x.calcul) || f.gestes[0]; if (!g) return ""; const c = C.contrats.get(L[0].portefeuille), ferme = regime === "pea" && c?.mur === false, bloque = ferme || L.some((p) => ENTIER.includes(regimeDe(p))), part = bloque ? 100 : S.part[k] ?? 100, V = ferme && nav.p.o ? C.P.filter((p) => p.portefeuille === L[0].portefeuille) : L, r = vendre(C, reduire(V, part / 100)), manque = r.inconnus.length > 0;
+  const g = f.gestes.find((x) => x.id === S.geste[k]) || f.gestes.find((x) => x.calcul) || f.gestes[0]; if (!g) return ""; const { bloque, part, V } = choisi(C, L, k, regime), r = vendre(C, V), manque = r.inconnus.length > 0;
   const choix = f.gestes.length > 1 ? segments("fi-geste", f.gestes.map((x) => [x.id, x.nom]), g.id, { d: { v: k }, nom: "Ce que je fais" }) : "", zero = `<b class="tres-gros plus" data-k="fi-zero">0\u00a0€ d’impôt</b>`;
   const corps = g.zero ? `${zero}<p>${g.dit}</p>` : `<p>${g.dit}</p>${bloque ? "" : `<div class="curseur fi-cur"><div><span>${nav.p.o ? "J’en vends" : regime === "titres" || regime === "crypto" ? "Je vends" : "Je sors"}</span><b class="sv-val">${pct(part)}</b></div><input type="range" min="5" max="100" step="5" value="${part}" style="--p:${((part - 5) / 95) * 100}%" aria-label="Quelle part" aria-valuetext="${pct(part)}" data-i="fi-part" data-v="${h(k)}"><div class="puces">${[25, 50, 75, 100].map((v) => `<button class="puce ${part === v ? "on" : ""}" data-a="fi-part-pose" data-v="${h(k)}" data-o="${v}" aria-pressed="${part === v}">${v === 100 ? "Tout" : pct(v)}</button>`).join("")}</div></div>`}
   <div class="fi-res"><span><small>Brut</small><b>${rond(r.brut)}</b></span><span><small>Impôt estimé</small><b>${manque ? "à compléter" : env(r.impot)}</b></span><span class="fort"><small>Net estimé</small><b>${manque ? "à compléter" : net(r.net, r.impot)}</b></span></div>${manque ? "" : barreNet(r.brut, r.impot)}
@@ -103,9 +110,9 @@ function simulateur(C, L, f, k, regime) {
   return `<div class="carte fi-sim" data-k="sim-${g.id}">${choix}${corps}<p class="aide">${PRUDENCE_COURTE}</p></div>`;
 }
 const leJour = (d) => { const x = jourLocal(d), n = x.getDate(); return `${n === 1 ? "1er" : n} ${x.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}`; };
-function deuxDates(C, L) {
-  const cle = L[0].portefeuille, x = apresLeCap(C, cle); if (!x) return ""; const V = C.P.filter((p) => p.portefeuille === cle && p.valeur), a = vendre(C, V), b = vendre(x.C, V); if (a.inconnus.length || b.inconnus.length) return "";
-  const col = (t, r) => `<div><small>${t}</small><b>${env(r.impot)}</b><span>d’impôt</span></div>`; return `<div class="titre-bloc"><h2>Ce que change la date</h2></div><div class="carte fi-dates"><div class="deux-c">${col("Aujourd’hui", a)}${col(`À partir du ${leJour(x.le)}`, b)}</div><p class="aide">${ico("info", 16)} <span>${DEUX_DATES}</span></p></div>`;
+function deuxDates(C, L, k, regime) {
+  const x = apresLeCap(C, L[0].portefeuille); if (!x) return ""; const { V, part } = choisi(C, L, k, regime), a = vendre(C, V), b = vendre(x.C, V); if (a.inconnus.length || b.inconnus.length) return "";
+  const col = (t, r) => `<div><small>${t}</small><b>${env(r.impot)}</b><span>d’impôt</span></div>`; return `<div class="titre-bloc"><h2>Ce que change la date</h2>${part < 100 ? `<span>pour ${pct(part)}</span>` : ""}</div><div class="carte fi-dates"><div class="deux-c">${col("Aujourd’hui", a)}${col(`À partir du ${leJour(x.le)}`, b)}</div><p class="aide">${ico("info", 16)} <span>${DEUX_DATES}</span></p></div>`;
 }
 function quiz(regime, f) {
   if (!f.quiz) return ""; const [q, vrai, dit] = f.quiz, r = S.quiz[regime] ?? E.vus.quizFiscal?.[regime], puce = (o, t) => `<button class="puce ${r === undefined ? "" : (o === "1") === vrai ? "bon" : ""}" data-a="fi-quiz" data-v="${regime}" data-o="${o}" ${r === undefined ? "" : "disabled"}>${t}</button>`;
@@ -122,11 +129,11 @@ const regle = (f) => `<div class="titre-bloc"><h2>${f.nom}, simplement</h2></div
 const regleSeule = (r) => { const f = ficheDe(r); return `<section class="page-actif page-fi"><h1>La règle d’impôt</h1>${regle(f)}${quiz(r, f)}${bouton("Voir ma fiscalité", "fiscalite", { cl: "creux" })}<p class="aide">${ico("info", 16)} <span>${POUR_TOUS}</span></p></section>`; };
 export function fiscalitePf() {
   const { P, p, L, tous } = cible(); if (!L.length && tous.length) return regleSeule(regimeDe(tous[0])); if (!L.length) return `<section class="page-actif"><div class="etat-vide">${ico("folder-open", 40)}<h1>Rien à calculer ici</h1><p class="doux">Cette ligne ou ce portefeuille n’a pas de valeur connue.</p></div>${bouton("Voir ma fiscalité", "fiscalite")}</section>`;
-  const C = ctx(P), R = premierRegime(L), regime = R[0], f = ficheDe(regime), pf = portefeuilles(P.filter((x) => x.portefeuille === L[0].portefeuille))[0], k = `${L[0].portefeuille}|${p?.id || ""}`, t = vendre(C, L), nom = p ? p.nom : pf.nom, dates = deuxDates(C, L);
-  return `<section class="page-actif page-fi"><div class="ac-tete">${pastille(f.icone, G[L[0].groupe].serie, 52)}<div><h1>${h(nom)}</h1><small>${h([p ? pf.nom : pf.ou, prenom(L[0].qui), f.etiquette].filter(Boolean).join(", "))}</small></div></div>
-  ${demander(t.parts, P)}${simulateur(C, L, f, k, regime)}${dates}
-  ${regle(f)}${quiz(regime, f)}${uneParUne(C, L, k)}
-  ${R.length > 1 && !p ? `<p class="aide">${ico("info", 16)} <span>Ici, plusieurs règles se mélangent. Touche une ligne pour voir la sienne.</span></p>` : ""}${ligneContrat({ portefeuille: L[0].portefeuille })}
+  const C = ctx(P), R = premierRegime(L), regime = R[0], f = ficheDe(regime), pf = portefeuilles(P.filter((x) => x.portefeuille === L[0].portefeuille))[0], k = `${L[0].portefeuille}|${p?.id || ""}`, t = vendre(C, L), nom = p ? p.nom : pf.nom, dates = deuxDates(C, L, k, regime), melange = !p && R.filter((x) => x !== "compte").length > 1;
+  return `<section class="page-actif page-fi"><div class="ac-tete">${pastille(f.icone, G[L[0].groupe].serie, 52)}<div><h1>${h(nom)}</h1><small>${h([p ? pf.nom : pf.ou, prenom(L[0].qui), melange ? "" : f.etiquette].filter(Boolean).join(", "))}</small></div></div>
+  ${demander(t.parts, P)}${melange ? `<div class="carte fi-sim"><p>Si tu vendais tout ce qui est ici. Plusieurs règles se mélangent : touche une ligne pour voir la sienne.</p>${resultat(t)}<p class="aide">${PRUDENCE_COURTE}</p></div>${uneParUne(C, L, k)}` : `${simulateur(C, L, f, k, regime)}${dates}
+  ${regle(f)}${quiz(regime, f)}${uneParUne(C, L, k)}`}
+  ${ligneContrat({ portefeuille: L[0].portefeuille })}
   <p class="aide">${ico("info", 16)} <span>${POUR_TOUS}</span></p>${mention(PRUDENCE)}</section>`;
 }
 

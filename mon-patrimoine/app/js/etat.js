@@ -1,4 +1,4 @@
-import { cleMois, decaler, moisVide, bilan, estimation, soldesDuJour, nonNote, jusquau, partsDe, secours, dater, suivreBudgets } from "./calculs/budget.js";
+import { cleMois, decaler, moisVide, bilan, estimation, soldesDuJour, nonNote, jusquau, partsDe, sansApres, secours, dater, suivreBudgets } from "./calculs/budget.js";
 import { prudent, passe } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions, relirePortefeuilles } from "./calculs/mouvements.js";
@@ -114,9 +114,11 @@ const accorderBudgets = (e) => { for (const k of Object.keys(e.mois)) e.mois[k] 
 function selonLaDate(e) { const k = cleMois(), m = e.mois[k], n = m && dater(m); if (!m || n === m) return false; e.mois[k] = n; return true; }
 /** À appeler avant de montrer ce qui est passé : l'appli a pu rester ouverte depuis hier. */
 export const alaDate = () => { if (selonLaDate(E)) enregistrer(); };
+/** Un premier mois jamais commencé et déjà passé ne sert plus à rien : ses lignes passent au mois d'aujourd'hui. */
+export function avancerVide(e, reel = cleMois()) { const [k, ...autres] = Object.keys(e.mois); if (!k || autres.length || k >= reel || commence(e.mois[k])) return e; e.mois = { [reel]: { ...e.mois[k], cle: reel } }; e.courant = reel; return e; }
 function charger() {
   let t = null;
-  try { t = stock?.getItem(CLE); if (t) { const e = relire(t); e.courant = moisDOuverture(e); accorderComptes(e, null, auj()); selonLaDate(e); return e; } }
+  try { t = stock?.getItem(CLE); if (t) { const e = avancerVide(relire(t)); e.courant = moisDOuverture(e); accorderComptes(e, null, auj()); selonLaDate(e); return e; } }
   catch { try { stock?.setItem(CLE + ":illisible", t); } catch { /* plein */ } }
   return neuf();
 }
@@ -179,7 +181,7 @@ const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null, gel: null } 
 /** Les options des calculs du mois : les mêmes pour tous les écrans. */
 export const optionsDe = (m = M()) => vu(m)[1];
 // L'épargne conseillée y est celle que les comptes peuvent donner sans passer sous le matelas avant la prochaine paye (calculs/epargne.js) : la même à l'écran et chez Pépite.
-export const bilanDe = (m, { sansDca = false } = {}) => { const V = vu(m); if (sansDca) V[1].dca = null; const b = bilan(...V); return parcours() === "budget" || !m.genere ? b : m.cle < cleMois() ? passe(b) : prudent(b, V[0]); };
+export const bilanDe = (m, { sansDca = false } = {}) => { const V = vu(sansApres(m)); if (sansDca) V[1].dca = null; const b = bilan(...V); return parcours() === "budget" || !m.genere ? b : m.cle < cleMois() ? passe(b) : prudent(b, V[0]); };
 /** Ce qu'il y a sur chaque compte aujourd'hui, d'après ce qui est coché et noté. */
 export const soldesDuJourDe = (m = M()) => soldesDuJour(...vu(m));
 /** Ce qui est parti des comptes sans être noté, quand la personne recopie ses soldes. */
@@ -188,7 +190,7 @@ export const B = () => bilanDe(M());
 // Est-ce qu'on tient jusqu'au prochain revenu, ou jusqu'au jour « au » ? Voir jusquau dans calculs/budget.js.
 export const jusquauDe = (m = M(), au = null) => jusquau(m, { au, b: bilanDe(m) });
 // Trois jours de marge pour un abonnement payé, le temps d'un prélèvement en retard. Les mois offerts s'arrêtent à leur date.
-export const premium = () => enDemo() || (E.abo.actif && (!E.abo.expire || Date.parse(E.abo.expire) > Date.now() - (E.abo.base === "offert" ? 0 : 3 * 864e5)));
+export const premium = () => enDemo() || (E.abo.actif && (!E.abo.expire || Date.parse(E.abo.expire) > Date.now() - (["offert", "annuel"].includes(E.abo.base) ? 0 : 3 * 864e5)));
 export const parcours = () => (E.parcours === "patrimoine" && !premium() ? "epargne" : E.parcours);
 export const compteNom = (cid, m = M()) => { const c = m.comptes.find((x) => x.id === cid); if (!c) return "Compte"; const p = E.personnes.find((x) => x.id === c.personne); const de = p?.nom ?? c.de; return (E.personnes.length > 1 && p) || (!p && de) ? `${de} · ${c.nom}` : c.nom; };
 export const moisNom = (cle, o = {}) => { const [a, m] = cle.split("-").map(Number); return new Date(a, m - 1, 1).toLocaleDateString("fr-FR", { month: "long", ...(o.annee ? { year: "numeric" } : {}) }); };

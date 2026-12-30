@@ -141,7 +141,7 @@ test("19. un retrait de PEA : « à compléter » se touche, et l’impôt se ca
   faire("mouvement", { v: "air", t: "vente" }); saisirNb("mv-q", "10"); saisirNb("mv-prix", "200"); faire("arg-choix", { v: "cc" }); faire("mv-ok", {}, {});
   const carte = nav.feuilles.at(-1).vue(); assert.match(nu(carte), /date d’ouverture du PEA et le total que tu y as versé/); assert.equal(E().actifs[0].quantite, 90);
   toucher(carte, "à compléter"); assert.match(feuilleDite(), /À propos de ton PEA/); faire("cp-ouverture", {}, { value: "2015-02-01" }); saisirNb("cp-verse", "10000"); faire("cp-ok", {}, {});
-  const apres = nu(nav.feuilles.find((f) => f.cle === "bouge").vue()); assert.match(apres, /Impôt à prévoir.*186 €/, "2 000 € retirés dont 1 000 € de gain, à 18,6 %"); assert.equal(E().actifs[0].quantite, 90, "la vente n’est notée qu’une fois"); assert.equal(E().actifs[1].valeur, 300000);
+  const apres = nu(nav.feuilles.find((f) => f.cle === "bouge").vue()); assert.doesNotMatch(apres, /Tant que l’argent reste/); assert.match(apres, /Impôt de ce retrait.*186 €/, "2 000 € retirés dont 1 000 € de gain, à 18,6 %"); assert.equal(E().actifs[0].quantite, 90, "la vente n’est notée qu’une fois"); assert.equal(E().actifs[1].valeur, 281400, "la banque garde 186 €"); assert.match(apres, /Compte courant.*2 814 €/);
   assert.deepEqual([contratPour(E(), { actif: "air" }).ouverture, contratPour(E(), { actif: "air" }).verse], ["2015-02-01", 900000], "les versements qui restent suivent le retrait");
   partir("portefeuille", { v: contratPour(E(), { actif: "air" }).cle }); const page = portefeuille(); assert.match(nu(page), /Ouvert le 1er février 2015, 9 000 € versés/); toucher(page, "Date d’ouverture"); faire("cp-ouverture", {}, { value: "2016-03-01" }); faire("cp-ok", {}, {}); assert.equal(contratPour(E(), { actif: "air" }).ouverture, "2016-03-01", "et ça se corrige plus tard"); partir();
 });
@@ -149,13 +149,13 @@ test("19. depuis une carte de Pépite, l’opération déjà notée est refaite 
   ouvrirMonde("vide", "patrimoine"); partir(); E().actifs = [air({ quantite: 100, prix: 20000, prixAchat: 10000, depuis: "2015-02-01", maj: auj() }), compteCourant()]; let n = 0;
   const s = simuler(E(), { type: "vente", actif: "air", quantite: 10, prix: 20000, argent: "cc" }, { jour: auj(), id: () => `n${n++}` }), { op } = s.appliquer(E()), l = impotDe(s.lignes); assert.deepEqual([l.completer.quoi, l.completer.actif], [["ouverture", "verse"], "air"]);
   faire("completer", { v: "air", op, q: l.completer.quoi.join(","), c: "chat-7" }); assert.match(feuilleDite(), /juste avant cette opération/); faire("cp-ouverture", {}, { value: "2015-02-01" }); saisirNb("cp-verse", "10000"); faire("cp-ok", {}, {});
-  assert.match(nu(nav.feuilles.find((f) => f.cle === "bouge").vue()), /C’est complété.*Impôt à prévoir.*186 €/); assert.deepEqual([E().actifs[0].quantite, E().actifs[0].ops.filter((o) => o.t === "vente").length, E().actifs[1].valeur, contratPour(E(), { actif: "air" }).verse], [90, 1, 300000, 900000]);
+  assert.match(nu(nav.feuilles.find((f) => f.cle === "bouge").vue()), /C’est complété.*Impôt de ce retrait.*186 €/); assert.deepEqual([E().actifs[0].quantite, E().actifs[0].ops.filter((o) => o.t === "vente").length, E().actifs[1].valeur, contratPour(E(), { actif: "air" }).verse], [90, 1, 281400, 900000]);
   faire("bouge-annuler", {}, {}); assert.equal(contratPour(E(), { actif: "air" }).verse, null); assert.equal(E().actifs[0].quantite, 90, "la vente, elle, reste notée"); partir();
 });
 test("19. des espèces sorties du PEA, sans mouvement sur la ligne : complétées aussi", () => {
   ouvrirMonde("vide", "patrimoine"); partir(); E().actifs = [air({ quantite: 10, prix: 90000, prixAchat: 80000, maj: auj() }), { id: "es", classe: "especes-titres", nom: "Espèces", enveloppe: "pea", plateforme: "Banque A", valeur: 100000 }, compteCourant()];
   faire("mouvement", { v: "es", t: "vente" }); saisirNb("mv-montant", "1000"); faire("arg-choix", { v: "cc" }); faire("mv-ok", {}, {}); toucher(nav.feuilles.at(-1).vue(), "à compléter"); faire("cp-ouverture", {}, { value: "2015-02-01" }); saisirNb("cp-verse", "8000"); faire("cp-ok", {}, {});
-  assert.match(nu(nav.feuilles.find((f) => f.cle === "bouge").vue()), /Impôt à prévoir.*37,20 €/, "1 000 € retirés, 20 % de gain, à 18,6 %"); assert.equal(E().actifs.find((a) => a.id === "cc").valeur, 200000); partir();
+  assert.match(nu(nav.feuilles.find((f) => f.cle === "bouge").vue()), /Impôt de ce retrait.*37,20 €/, "1 000 € retirés, 20 % de gain, à 18,6 %"); assert.equal(E().actifs.find((a) => a.id === "cc").valeur, 196280); partir();
 });
 test("19. les informations d’une enveloppe : notées par une fonction, vérifiées, effaçables, et elles suivent le portefeuille", () => {
   const e = monde([air()]), c = { jour: JOUR, id: () => "k1" }; assert.deepEqual(contratPour(e, { actif: "air" }), { cle: "pea|banque-a|p1", enveloppe: "pea", ouverture: null, verse: null, foyer: null, tranche: null, mur: null });

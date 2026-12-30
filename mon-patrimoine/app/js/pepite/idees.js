@@ -3,7 +3,7 @@
 //   E.parcours est le parcours réellement ouvert. action : [nom, paramètres], ou null quand il n'y a rien à faire.
 //   silence : jours de calme après « Plus tard ». pages : où la carte peut paraître. dit : l'écran du mois le dit déjà.
 // Un titre ne contient jamais de montant : il sert aussi de notification, lisible par tout le monde sur l'écran verrouillé.
-import { compteDepuis, bilan, aVirer, somme, depense, estPassee, comptesDe, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour } from "../calculs/budget.js";
+import { compteDepuis, bilan, aVirer, somme, depense, estPassee, comptesDe, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour, sansApres } from "../calculs/budget.js";
 import { prudent } from "../calculs/epargne.js"; import { dcaGele } from "../calculs/dca.js"; import { regleVirements } from "../calculs/repartir-comptes.js";
 import { existant } from "../calculs/patrimoine.js";
 
@@ -99,7 +99,7 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
       // le matelas est entamé (jamais dans le parcours Budget)
       if (p !== "budget" && !b.gel && b.matelas > 0 && b.finApres < b.matelas) { mettre("matelas", 60, { titre: "Ton matelas est un peu entamé", texte: `Il te restera ${eur(b.finApres)}, pour un matelas de ${eur(b.matelas)}. On regarde quelle dépense peut attendre ?`, action: ["etape", { v: "depenses" }], bouton: "On regarde" }); }
       // le mois finit mieux que le précédent
-      const av = E.mois[decaler(m.cle, -1)], y = av?.genere && bilan(vu(av), options(!(cleMois(new Date(av.genere)) > av.cle)));
+      const av = E.mois[decaler(m.cle, -1)], y = av?.genere && bilan(sansApres(vu(av)), options(!(cleMois(new Date(av.genere)) > av.cle)));
       if (y && !b.gel && jour >= 15 && b.finApres - y.finApres >= 2000) mettre("bravo", 34, { humeur: "fete", silence: 60, titre: "Ce mois finit mieux que le dernier", texte: `Il te restera ${eur(b.finApres)} fin ${moisNom(m.cle)}, contre ${eur(y.finApres)} le mois d’avant. Bien joué.`, bouton: "Merci Pépite" });
     }
     // plus rien de noté depuis plusieurs jours

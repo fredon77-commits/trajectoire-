@@ -16,8 +16,8 @@ export const ENVELOPPES = [
 const REGLE = {
   moi: () => "Chaque part de ton patrimoine garde sa règle d’impôt.", libre: () => "Pas d’impôt sur un livret réglementé.",
   pea: (a) => (a >= 5 ? "PEA de plus de 5 ans : 18,6 % sur les gains." : "PEA de moins de 5 ans : 31,4 % sur les gains, et le plan se ferme."),
-  assurance: (a) => (a >= 8 ? "Contrat de plus de 8 ans : un abattement chaque année, puis 7,5 %, plus 17,2 %." : "Contrat de moins de 8 ans : 30 % sur les gains."),
-  titres: () => "31,4 % sur les gains.", crypto: () => "31,4 % sur les gains, rien jusqu’à 305 € de ventes par an.", per: (a, t) => `Tes versements à ta tranche${t === null ? "" : ` de ${t} %`}, les gains à 31,4 %.`,
+  assurance: (a) => (a >= 8 ? "Contrat de plus de 8 ans : 17,2 % sur les gains, puis 7,5 % sur ce qui dépasse l’abattement de l’année." : "Contrat de moins de 8 ans : 30 % sur les gains."),
+  titres: () => "31,4 % sur les gains.", crypto: () => "31,4 % sur les gains, rien jusqu’à 305 € de ventes par an.", per: (a, t) => `À la sortie d’un PER, tout est compté : tes versements à ta tranche${t === null ? "" : ` de ${t} %`}, les gains à 31,4 %. En face, tes versements avaient pu baisser ton impôt à l’entrée.`,
 };
 /** La règle en une phrase. age : l'âge du contrat au moment de sortir. */
 export const regleDite = (env, age = 0, tranche = null) => REGLE[env](age, tranche);

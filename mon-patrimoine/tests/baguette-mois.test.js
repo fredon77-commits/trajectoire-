@@ -3,10 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { monde, E, M } from "./pepite-aide.js";
 import { bilanDe, maj, photo } from "../app/js/etat.js";
-import { lireReponse, proposer, appliquerMois, peser, finAvec } from "../app/js/calculs/reponse-ia.js";
+import { lireReponse, proposer, appliquerMois, peser, finAvec, retenir } from "../app/js/calculs/reponse-ia.js";
 import { message } from "../app/js/calculs/demande-ia.js";
 import { semblable, jumelle } from "../app/js/calculs/semblables.js";
-import { decaler, moisSuivant, prevuVu, resteDe, budgetDuMois, mettreMois, suivreBudgets, partsVues, mettreComptes, mettrePart, partagerMois, luAuMois } from "../app/js/calculs/budget.js";
+import { decaler, depenseVue, moisSuivant, prevuVu, resteDe, budgetDuMois, mettreMois, suivreBudgets, partsVues, mettreComptes, mettrePart, partagerMois, luAuMois } from "../app/js/calculs/budget.js";
 import { elaguer, defaire } from "../app/js/calculs/surete.js";
 import { garder, versions, revenirA } from "../app/js/services/versions.js";
 
@@ -95,4 +95,31 @@ test("l’IA dit un autre compte pour une charge déjà notée : on le montre, e
   monde("couple", "epargne"); const m = M(), [a, b] = m.comptes; m.charges = [{ id: "n", nom: "Netflix", montant: 1349, jour: 6, compte: a.id, etat: "avenir" }]; const nom = (c) => { const p = E().personnes.find((x) => x.id === c.personne); return `${c.nom} ${p?.nom || ""}`; };
   const P = dit(m, `CHARGE | nom=Netflix | montant=13,49 | jour=6 | compte=${nom(b)}`), r = ligne(P, "Netflix"); assert.equal(r.etat, "change"); assert.match(r.dit.join(" "), /→/); assert.equal(r.pris ?? false, false); assert.equal(r.faire.champs.compte, b.id);
   assert.equal(ligne(dit(m, `CHARGE | nom=Netflix | montant=13,49 | jour=6 | compte=${nom(a)}`), "Netflix").etat, "pareil"); assert.equal(ligne(dit(m, "CHARGE | nom=Netflix | montant=13,49 | jour=6"), "Netflix").etat, "pareil", "sans compte, rien à dire");
+});
+
+test("« déjà dépensé » dit par l’IA : jamais perdu, ni compté deux fois", () => {
+  const au = (m, j, ...L) => proposer(E(), m, bloc(...L), { parcours: "epargne", jour: le(j), id }), txt = (r) => r.dit.join(" ").replace(/\s/g, " "), poser = (P, j) => maj(() => appliquerMois(E(), M().cle, P.mois.map((r) => retenir(r)).filter(Boolean), { jour: le(j), id })), x = () => M().depenses.find((d) => d.nom === "Courses");
+  // Un mois tout neuf, le 3, avec le solde du jour : les 180 € sont déjà sortis du compte.
+  monde("vide", "epargne"); let m = M(); m.comptes = [{ id: "c", personne: "p1", nom: "Compte courant", solde: null }]; m.charges = []; m.revenus = []; m.depenses = []; m.matelas = 0;
+  let P = au(m, 3, "COMPTE | nom=Compte courant | solde=2000", "CHARGE | nom=Loyer | montant=700 | jour=5", "DEPENSE | nom=Courses | montant=450 | deja=180"); assert.match(txt(ligne(P, "Courses")), /450 € par mois 180 € déjà dépensés reste 270 €/); assert.equal(ligne(P, "Courses").sur, true); poser(P, 3); assert.deepEqual([depenseVue(x()), prevuVu(x()), resteDe(x())], [18000, 45000, 27000]); M().genere = Date.now(); assert.equal(bilanDe(M()).fin, 103000);
+  assert.equal(au(M(), 3, "DEPENSE | nom=Courses | montant=450 | deja=180").mois[0].etat, "pareil", "redire la même chose ne change rien");
+  // Deux semaines plus tard, 143 € notés à la main, et l'IA en a vu 170 : seulement 27 € de plus, montrés avant.
+  for (const solde of [true, false]) {
+    monde("vide", "epargne"); m = M(); m.genere = Date.now(); m.comptes = [{ id: "c", personne: "p1", nom: "Compte courant", solde: 50000, soldeLe: solde ? le(14) : le(2) }]; m.charges = []; m.revenus = []; m.matelas = 0; m.etapes = { depenses: true }; m.depenses = [{ id: "co", nom: "Courses", icone: "tag", budget: 22000, compte: "c", ops: [{ id: "o", montant: 14300, date: le(10), ...(solde ? { inclus: true } : {}) }] }]; const av = bilanDe(m).fin;
+    P = au(m, 14, "DEPENSE | nom=Courses | montant=220 | deja=170"); assert.equal(P.mois[0].etat, "change"); assert.match(txt(P.mois[0]), /170 € déjà dépensés reste 50 €/); poser(P, 14); assert.deepEqual([depenseVue(x()), resteDe(x())], [17000, 5000]); assert.equal(bilanDe(M()).fin, solde ? av + 2700 : av, solde ? "déjà sorti du solde du jour" : "sorti depuis le vieux solde : la fin du mois ne bouge pas");
+  }
+  // Moins que ce qui est noté, ou un relevé importé : ce qui est noté gagne.
+  assert.equal(au(M(), 14, "DEPENSE | nom=Courses | montant=220 | deja=90").mois[0].etat, "pareil"); M().releves = [{ id: "r" }]; assert.equal(au(M(), 14, "DEPENSE | nom=Courses | montant=220 | deja=210").mois[0].etat, "pareil");
+});
+test("la même réponse dit « Courses » puis « Alimentation » : un seul budget, même quand « Courses » était déjà là", () => {
+  monde("vide", "budget"); const m = M(); m.depenses = [{ id: "co", nom: "Courses", icone: "tag", budget: null, compte: m.comptes[0].id, ops: [] }]; const P = dit(m, "DEPENSE | nom=Courses | montant=450", "DEPENSE | nom=Alimentation | montant=450"), a = P.mois.find((r) => r.nom === "Alimentation");
+  assert.equal(ligne(P, "Courses").sur, true); assert.equal(a.sur, false); assert.match(a.doute, /Ressemble à « Courses ».*dans la même réponse/s);
+});
+test("un virement entre ses comptes n’est ni un revenu ni une charge, sauf si elle le dit", () => {
+  monde("couple", "budget"); const m = M(), c = m.comptes[1]; const P = dit(m, "REVENU | nom=Virement depuis le compte joint | montant=300 | jour=4", `CHARGE | nom=Virement vers ${c.nom} | montant=200`, "REVENU | nom=Virement de papa | montant=50 | jour=6"), v = ligne(P, "Virement depuis le compte joint");
+  assert.equal(v.sur, false); assert.match(v.doute, /Alors ce n’est pas un revenu/); assert.equal(retenir(v, "hors")?.faire ?? null, null); assert.equal(retenir(v, "autre").faire.neuf.montant, 30000); assert.ok(!/virement/i.test(ligne(P, "Virement de papa").doute || ""), "l’argent d’un proche reste un revenu");
+});
+test("une mensualité donnée à l’année est ramenée au mois, et un compte joint rangé dans les placements reste un compte", () => {
+  monde("riche", "patrimoine"); const P = dit(M(), "DETTE | nom=Prêt Exemple | type=Crédit auto | reste=8000 | mensualite=2520/an | date=" + le(26), "PLACEMENT | nom=Compte joint | type=Livret bancaire | valeur=815,40 | date=" + le(26)); const d = P.patrimoine.find((x) => x.nom === "Prêt Exemple"), j = P.patrimoine.find((x) => x.nom === "Compte joint");
+  assert.equal(d.fiche.mensualite, 21000); assert.equal(j.classe, "compte-courant");
 });

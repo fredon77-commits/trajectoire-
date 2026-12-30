@@ -1,5 +1,5 @@
 import { E, M, B, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe, jusquauDe, soldesDuJourDe, nonNoteDe, enDemo, copieAProposer, moisDOuverture, moisFini, commence, alaDate } from "../etat.js";
-import { compteDepuis, partiAvant, direAvant, passeLundi, etapesDe, pagesDe, moisSuivant, moisModele, nouvellePhoto, laissees, decaler, depense, depenseVue, prevuVu, parJour, PEU_DE_JOURS, reservePasNotee, enRetard, joursRestants, meteo, cleMois, estPassee, marquer, comptesDe, partsVues, virer, devirer, manquePour, parDate, leJour, somme, geler, degeler, choisirEpargne, gelDAvant, estRepris, aVirer, finSure, finDuMois, moisDeDate, noterAilleurs, dejaDansSolde, soldeVieux, enRoute, rangerEcart, rangerArrivee, avantBudget, chargesEnRetard, resteDe, soldeDeFin } from "../calculs/budget.js";
+import { compteDepuis, finDite, partiAvant, direAvant, passeLundi, etapesDe, pagesDe, moisSuivant, moisModele, nouvellePhoto, laissees, decaler, depense, depenseVue, prevuVu, parJour, PEU_DE_JOURS, reservePasNotee, enRetard, joursRestants, meteo, cleMois, estPassee, marquer, comptesDe, partsVues, virer, devirer, manquePour, parDate, leJour, somme, geler, degeler, choisirEpargne, gelDAvant, estRepris, aVirer, finSure, finDuMois, moisDeDate, noterAilleurs, dejaDansSolde, soldeVieux, enRoute, rangerEcart, rangerArrivee, avantBudget, chargesEnRetard, resteDe, sansApres, soldeDeFin } from "../calculs/budget.js";
 import { aGarder, avantPaye, rares } from "../calculs/epargne.js";
 import { h, ico, eur, agir, bouton, aller, rendre, pluie, vibrer, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, barre, calme, pluriel, dateCourte, confirmer, nav, faire, lireSolde } from "../ui.js";
 import { cols } from "../grand.js";
@@ -10,7 +10,7 @@ import { INFO, estOk, toutVert, resume, surprise, ligneNeuve, auPasse, avantDebu
 import { etat } from "./intro.js";
 import { dernierCompte } from "../calculs/payeur.js";
 import { riche, source } from "./aide.js";
-import { degelerDca, pasDe, planGele } from "../calculs/dca.js"; import { planResume } from "./plan.js"; import { parCompte } from "./comptes-mois.js";
+import { degelerDca, pasDe, planGele } from "../calculs/dca.js"; import { planResume, dcaVus } from "./plan.js"; import { parCompte } from "./comptes-mois.js";
 import { cartePepite } from "./pepite-accueil.js"; import { resteDca, viseIA } from "./baguette.js"; import { carteVite } from "./vite.js"; import { dormeurs, prochainMois, rythmeDit } from "../calculs/rythme.js"; import { carteApprendre } from "./apprendre.js"; import { motDuMis, motDuTrop } from "../pepite/semaine2-1.js";
 import { carteAbos } from "./mes-abos.js";
 import { gelerReste, dejaMis } from "../pepite/semaine2-5.js";
@@ -124,7 +124,7 @@ function tableau(m) {
   const noteLe = (r) => { const c = m.comptes.find((x) => x.id === r.compte) || m.comptes[0]; return c?.soldeLe?.slice(0, 7) === m.cle ? +c.soldeLe.slice(8) : 0; }, venu = !fini && m.cle === moisReel() ? m.revenus.filter((r) => !estPassee(r) && r.montant > 0 && r.jour && r.jour <= +auj().slice(8) && r.jour > noteLe(r)).sort((x, y) => y.montant - x.montant)[0] || null : null;
   const garde = reservePasNotee(m, fini), v = b.finApres - garde; // le chiffre affiché
   // Le reste du mois n'est pas tout à dépenser : le loyer du 3 arrive avant la paye. Les autres parcours le lisent dans la carte de l'épargne.
-  const G2 = p === "budget" && !fini && b.finApres > 0 ? aGarder(m, { suite: E.mois[decaler(m.cle, 1)] }) : null, court = G2 && b.finApres < G2.total ? G2.total - b.finApres : 0;
+  const G2 = p === "budget" && !fini && b.finApres > 0 ? aGarder(m, { suite: E.mois[decaler(m.cle, 1)] }) : null, court = G2 && !G2.flou && b.finApres < G2.total ? G2.total - b.finApres : 0;
   const suite = () => {
     if (fini && sur) return b.finApres < 0 || b.parCompte.some((c) => c.fin < 0) ? "Ce mois est terminé." : "Ce mois est terminé, bravo.";
     if (fini) return `C’est une estimation, d’après ce que tu as ${m.apres ? "rempli" : "noté"}${garde >= 100 ? `, avec les ${eur(garde)} prévus que tu n’as pas notés` : ""}. Pour le vrai chiffre, mets ton solde ${finDe(m)}.`;
@@ -133,9 +133,9 @@ function tableau(m) {
     if (b.finApres < 0) return b.sansDepenser < 0 ? `Même sans autre dépense, il manquerait ${eur(-b.sansDepenser)}.` : `Pour ne pas finir dans le rouge, dépense au plus ${eur(b.sansDepenser)} d’ici la fin du mois.`;
     return b.resteBudgets && j <= 7 && b.resteBudgets > (3 * b.budgets * j) / +finDuMois(m.cle).slice(8) ? `Encore ${eur(b.resteBudgets, { rond: true })} de dépenses prévues d’ici la fin du mois. As-tu tout noté ?` : b.resteBudgets ? `Encore ${eur(b.resteBudgets, { rond: true })} de dépenses prévues${court || j <= PEU_DE_JOURS ? "" : `, soit ${parJourDit(parJour(b, m.cle))} par jour`}` : b.budgets ? "Tes budgets du mois sont utilisés" : "Aucune autre dépense prévue d’ici la fin du mois";
   };
-  const noms = G2 && [...G2.L.slice(0, 2).map((c) => `« ${h(c.nom)} »`), ...(G2.L.length > 2 ? [pluriel(G2.L.length - 2, "autre charge", "autres charges")] : [])], garder = G2 ? `<em data-k="garder">Garde ${eur(G2.total)} pour ${noms.length > 1 ? `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}, qui partent` : `${noms[0]}, qui part`} début ${moisNom(decaler(m.cle, 1))}.${court >= 100 ? ` Avec tes dépenses prévues, il en manquerait ${eur(court)}.` : ""}</em>` : "";
+  const noms = G2 && [...G2.L.slice(0, 2).map((c) => `« ${h(c.nom)} »`), ...(G2.L.length > 2 ? [pluriel(G2.L.length - 2, "autre charge", "autres charges")] : [])], garder = G2 ? `<em data-k="garder">Garde ${eur(G2.total)} pour ${noms.length > 1 ? `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}, qui partent` : `${noms[0]}, qui part`} début ${moisNom(decaler(m.cle, 1))}.${court >= 100 ? ` Avec tes dépenses prévues, il en manquerait ${eur(court)}.` : ""}</em>${G2.flou ? `<div class="jamais" data-k="sans-jour"><em>« ${h(G2.flou.nom)} » arrive quel jour ? S’il est là avant, tu n’as rien à garder.</em><div class="puces"><button class="puce" data-a="etape" data-v="revenus">Noter le jour</button></div></div>` : ""}` : "";
   return `<div class="bande">${tete(m)}
-  <div class="carte-reste ${ciel} ${v < 0 ? "neg" : ""}">${meteoDessin(ciel, 118)}<small class="ciel-mot">${mots}</small><span>${v < 0 ? `Fin ${nom}, il t${!fini ? "e manquera" : sur ? "’a manqué" : "’aurait manqué"}` : `Fin ${nom}, il t${!fini ? "e restera" : sur ? "’est resté" : "e serait resté"}`}</span><b class="tres-gros" data-n="${Math.abs(v)}" data-de="0"></b>
+  <div class="carte-reste ${ciel} ${v < 0 ? "neg" : ""}">${meteoDessin(ciel, 118)}<small class="ciel-mot">${mots}</small><span>Fin ${nom}, il t${finDite(v, fini, sur)}</span><b class="tres-gros" data-n="${Math.abs(v)}" data-de="0"></b>
   ${b.aSortir || b.gelReste ? `<em>${[b.aSortir ? `${eur(b.aSortir)} déjà mis ${p === "budget" ? "à part" : "de côté"}` : "", b.gelReste ? `${eur(b.gelReste)} gelés` : ""].filter(Boolean).join(" et ")}, retirés de ce chiffre</em>` : ""}
   ${dessous.map((c) => `<em>« ${h(compteNom(c.id, m))} » ${c.soldeLe === auj() ? "est" : "serait"} à découvert de ${eur(-J[c.id])} aujourd’hui${c.soldeLe === auj() ? "" : ", d’après ce que tu as noté"}.</em>`).join("")}${serre ? tenir(T, venu, G2?.total) : `<em>${suite()}</em>`}${garder}${retard && !fini && !serre ? attendu(m, retard, sans < 0) : ""}${jamais ? jamaisArrive(jamais) : ""}</div>
   ${composition(m, b, fini)}</div>
@@ -151,7 +151,7 @@ function tableau(m) {
   ${cartePepite("mois")}
   ${m.cle === moisReel() ? carteApprendre() : ""}
   ${p === "budget" ? "" : epargne(m, b, fini)}
-  ${p === "patrimoine" ? planResume(m, b) : ""}
+  ${p === "patrimoine" ? dcaVus(m) + planResume(m, b) : ""}
   ${carteAlertes(m)}
   <div class="titre-bloc"><h2>Mes dépenses</h2><span>${eur(depenseDe(m))} ${fini ? `dépensé${depenseDe(m) >= 200 ? "s" : ""}` : `dépensés sur ${eur(budgetsDe(m))}`}</span></div>${carteArbre(m)}${importPermis() ? carteManques(m) : ""}
   <div class="carte liste">${postes(m)}<div class="ajouts"><button class="ajout" data-a="ligne-neuve" data-l="depenses">${ico("plus", 18)} Ajouter un poste</button><button class="ajout" data-a="categories">${ico("layers", 18)} Gérer</button></div></div>
@@ -235,7 +235,7 @@ function quandMettre(b) {
 const libre = (b) => { const on = b.voulu !== undefined; return `<label class="ep-libre" data-k="ep-libre"><span>${on ? "Mon montant" : "Un autre montant"}</span>${montant("ep-voulu", on ? b.voulu : null, { ph: String(Math.round(b.epargne / 100)), nom: "Le montant d’épargne de mon choix" })}</label>`; };
 const choisie = (b) => { const w = b.aMettre, fin = b.finApres - w, a = Math.min(w, b.maintenant ?? w), y = Math.min(w, b.resteAPlacer) - a; return `<p class="aide ${fin < b.matelas ? "alerte" : ""}" data-k="ep-fin">${ico(fin < b.matelas ? "triangle-alert" : "info", 16)} <span>${fin < 0 ? `Il te manquerait ${eur(-fin)} à la fin du mois.` : `Ce montant mis de côté, il te restera ${eur(fin)} à la fin du mois${fin < b.matelas ? `, moins que ton matelas de ${eur(b.matelas)}` : ""}.`}</span></p>${w <= b.resteAPlacer && y > 0 ? quandMettre({ ...b, maintenant: a, attend: y }) : ""}`; };
 function carteEpargne(m, b, fini) {
-  const p = parcours(), v = b.epargne, choix = b.voulu !== undefined, reprises = m.revenus.filter(estRepris), reprendre = p === "epargne" && !fini ? `<button class="lien" data-a="repris-neuf">J’ai repris de mon livret</button>` : "", duPlan = new Set((m.plan?.lignes || []).map((l) => l.id)), L = m.versements.filter((x) => !duPlan.has(x.id));
+  const p = parcours(), v = b.epargne, choix = b.voulu !== undefined, ici = sansApres(m), reprises = ici.revenus.filter(estRepris), reprendre = p === "epargne" && !fini ? `<button class="lien" data-a="repris-neuf">J’ai repris de mon livret</button>` : "", duPlan = new Set((m.plan?.lignes || []).map((l) => l.id)), L = ici.versements.filter((x) => !duPlan.has(x.id));
   const nomme = (x) => `${x.sorte ? `<b class="mis-sorte">${h(x.sorte)}</b> · ` : ""}${x.nom ? `${h(x.nom)}, ` : ""}`, rendu = somme(reprises, (x) => x.montant || 0), replie = L.length + reprises.length > 3, liste = L.length || reprises.length ? `${replie ? `<details class="mis-replie" data-k="mis"><summary><span>${L.length ? `<b>${eur(somme(L, (x) => x.montant))}</b> mis de côté` : `<b>${eur(rendu)}</b> repris`}<small>${L.length ? `en ${L.length} fois` : ""}${L.length && reprises.length ? ` · ${eur(rendu)} repris` : ""}</small></span>${ico("chevron-down", 18)}</summary>` : ""}<div class="liste mis">${reprises.map((x) => `<div class="ligne-info" data-k="${x.id}"><button class="l-op" data-a="repris-ouvrir" data-v="${x.id}"><b>${eur(x.montant || 0)}</b><small>repris de ton épargne${x.jour ? ` ${leJour(x.jour)}` : ""}</small></button><button class="rond sobre" data-a="repris-suppr" data-v="${x.id}" aria-label="Supprimer ${eur(x.montant || 0)} repris de ton épargne">${ico("x", 18)}</button></div>`).join("")}${L.map((x) => `<div class="ligne-info" data-k="${x.id}"><button class="l-op" data-a="mis-ouvrir" data-v="${x.id}"><b>${eur(x.montant)}</b><small>${nomme(x)}${x.nom ? "" : "mis de côté"}${x.date ? `${x.nom ? "" : " "}le ${dateCourte(x.date)}` : ""}</small></button><button class="rond sobre" data-a="mis-suppr" data-v="${x.id}" aria-label="Supprimer ${eur(x.montant)} mis de côté">${ico("x", 18)}</button></div>`).join("")}</div>${replie ? "</details>" : ""}` : "";
   const trop = !fini && motDuTrop(b), alerte = trop ? `<p class="aide alerte">${ico("triangle-alert", 16)} ${trop}</p>` : "";
   const suite = trop && p === "epargne" ? bouton("J’ai repris de mon livret", "repris-neuf", { cl: "soleil" }) : p === "patrimoine" ? (m.plan?.valide ? "" : bouton("Répartir cette épargne", "vers-plan", { icone: "arrow-right", cl: "soleil" })) : `<div class="duo">${bouton("J’ai mis de côté", "mis-neuf", { icone: "check", cl: "soleil" })}${b.aMettre ? bouton("Geler ce montant", "gel-ouvrir", { icone: "lock", cl: "creux" }) : bouton("Où le placer ?", "vers-placer", { icone: "book-open", cl: "creux" })}</div>${b.aMettre ? `<p class="aide" data-k="ep-deux">C’est déjà viré ? Touche le premier. Pas encore ? Gèle-le : je le garde pour toi dans le calcul.</p>` : ""}`;
@@ -349,25 +349,28 @@ function jumelle(m, d, v) {
   if (O.op || !d || !(v >= 100)) return ""; const le = O.date || auj(), large = v % 100 ? 10 : 3, x = (d.ops || []).find((o) => o.montant === v && o.date && Math.abs(Date.parse(o.date) - Date.parse(le)) <= large * 864e5);
   return x ? `<p class="aide alerte" data-k="jumelle">${ico("copy", 16)} <span>Tu as déjà ${eur(v)} dans « ${h(d.nom)} » ${x.date === auj() ? "aujourd’hui" : `le ${dateCourte(x.date)}`}. Si c’est la même, ne l’ajoute pas.</span></p>` : "";
 }
+// Le mois d'aujourd'hui n'est pas encore préparé : il s'ouvre avec les lignes du mois d'avant, et la dépense y va.
+const aOuvrir = (k) => k === moisReel() && !E.mois[k] && k > E.courant && !O.op;
 function opMoisFeuille() {
   const k = moisDeDate(O.date, auj()), ici = E.courant, an = { annee: k?.slice(0, 4) !== ici.slice(0, 4) }; if (!k) return feuille("Date à revoir", "");
-  return feuille("Dans quel mois la compter ?", `<p class="doux">Cette dépense est du ${dateCourte(O.date)}${an.annee ? ` ${k.slice(0, 4)}` : ""}, et tu regardes ${moisNom(ici, an)}.</p>`, { pied: (E.mois[k] ? bouton(`En ${moisNom(k, an)}`, "op-ranger", { icone: "calendar-days", d: { v: k } }) : "") + (voisin(k) ? bouton(`En ${moisNom(ici, an)}, le mois affiché`, "op-ranger", { cl: "creux", d: { v: ici } }) : "") + bouton("Changer la date", "fermer", { cl: "creux", icone: "pencil" }) });
+  return feuille("Dans quel mois la compter ?", `<p class="doux">Cette dépense est du ${dateCourte(O.date)}${an.annee ? ` ${k.slice(0, 4)}` : ""}, et tu regardes ${moisNom(ici, an)}.</p>`, { pied: (E.mois[k] || aOuvrir(k) ? bouton(`En ${moisNom(k, an)}`, "op-ranger", { icone: "calendar-days", d: { v: k } }) : "") + (voisin(k) ? bouton(`En ${moisNom(ici, an)}, le mois affiché`, "op-ranger", { cl: "creux", d: { v: ici } }) : "") + bouton("Changer la date", "fermer", { cl: "creux", icone: "pencil" }) });
 }
 function garderOp(el, cle) {
   const x = M().depenses.find((y) => y.id === O.env); if (!x) return; const D = dejaLa(M()), { compte, date, inclus, avant: vieille, ...o } = O.op || { id: id() }, dite = O.date || date || (O.op ? null : auj()), ailleurs = cle !== E.courant, r = photo();
   const qui = O.compte && (comptesDe(x).length > 1 || O.compte !== x.compte) && payeurs(x).includes(O.compte) ? { compte: O.compte } : {}, neuf = { ...o, montant: O.montant, note: O.note.trim(), ...(dite ? { date: dite } : {}), ...qui, ...((D.demande ? D.oui : inclus) ? { inclus: true } : {}), ...((!O.op || O.date !== O.avant ? avantBudget(M(), dite) : vieille) ? { avant: true } : {}) }, finAvant = bilanDe(M()).finApres;
-  let retenue = false;
+  let retenue = false, ouvert = false;
   maj(() => {
     if (O.op?.sig && neuf.note !== (O.op.note || "")) retenue = retenirNote(E, O.op, neuf.note);
     const avant = O.op && M().depenses.find((y) => y.id === O.de);
     if (!ailleurs && avant === x) x.ops = x.ops.map((y) => (y.id === neuf.id ? neuf : y)); else { if (avant) avant.ops = avant.ops.filter((y) => y.id !== neuf.id); if (!ailleurs) (x.ops ??= []).push(neuf); }
+    if (ailleurs && !E.mois[cle]) { const p = E.mois[moisModele(Object.keys(E.mois), cle)]; E.mois[cle] = { ...moisSuivant(p, cle), reprise: p.cle }; ouvert = true; }
     if (ailleurs) E.mois[cle] = noterAilleurs(E.mois[cle], x, { ...neuf, compte: O.compte }, moisFini(E.mois[cle]));
     accorderLies(E, cle, neuf.id);
   });
   // Déjà dans le solde, elle libère ce qui était gardé pour elle : la fin de mois monte. Sans un mot, on croit à une erreur.
   const rend = O.op && neuf.inclus && !ailleurs && O.montant < O.op.montant ? Math.max(0, finAvant - bilanDe(M()).finApres) : 0;
   const libre = !O.op && neuf.inclus && O.montant > 0 && !ailleurs ? bilanDe(M()).finApres - finAvant : 0;
-  vibrer(); if (!O.op) pluie(8, el); fermer("op"); if (ailleurs) return dire(`Dépense comptée en ${moisNom(cle)}`, { annuler: r });
+  vibrer(); if (!O.op) pluie(8, el); fermer("op"); if (ailleurs) return dire(`Dépense comptée en ${moisNom(cle)}${ouvert ? ". Il te reste à préparer ce mois" : ""}`, { annuler: r });
   if (!O.op || O.de === x.id || !proposerRegle(neuf, x)) dire(O.op ? (O.op.montant === O.montant ? (retenue ? "Note retenue : je la remettrai aux prochains imports" : "Dépense modifiée") : E.reglages.discret ? "Montant modifié" : `Dépense modifiée : ${eur(O.montant)} au lieu de ${eur(O.op.montant)}${rend >= 100 ? `. Ton solde ne bouge pas, et je garde ${eur(rend)} de plus pour la suite de « ${x.nom} »` : ""}`) : O.montant < 0 ? "Remboursement noté" : libre > 0 ? `Notée. Elle était déjà dans ton solde : je ne garde plus ${eur(libre)} pour « ${x.nom} », ta fin de mois remonte` : (neuf.avant ? `Notée. Elle date d’avant le ${dateCourte(M().partiel)}, quand tu as rempli tes budgets : ils ne bougent pas` : phraseSeuil(x, neuf)) || (neuf.inclus ? "Notée. Ton solde la comptait déjà" : "Dépense notée"), { annuler: r });
 }
 // Un mois rempli en cours de route : ce qui était parti avant ne se devine pas, la personne peut le dire.

@@ -51,6 +51,13 @@ test("crypto : le gain se compte sur l'ensemble, et rien sous 305 € de ventes"
   const E = monde([["bitcoin", 15000, 3000], ["ethereum", 5000, 2000]]), C = contexte(E, { jour: JOUR }), [a, b] = C.P; assert.equal(vendre(C, [a, b]).impot, e(4710)); assert.equal(vendre(C, [b]).gain, e(5000 - (5000 * 5000) / 20000)); assert.equal(parLigne(C, C.P).get("a1").impot, e(3750 * 0.314));
   const p = tout(monde([["bitcoin", 300, 200]])).total; assert.equal(p.impot, 0); assert.equal(p.parts[0].petit, true); assert.equal(tout(monde([["bitcoin", 310, 210]])).total.impot, e(31.4));
 });
+test("crypto : chaque vente a pris sa part du prix d'achat total, ce qui reste est taxé sur le vrai gain", () => {
+  // 0,1 BTC acheté 30 000 l'unité, vaut 80 000 ; 2 ETH achetés 2 500, valent 1 500. Vendu 0,0035 puis 0,05 BTC. Il reste 6 720 € achetés 4 887 € au sens de la règle : 1 833 € de gain.
+  const op = (id, t, d, q, prix) => ({ id, t, d, q, prix: prix * 100, montant: Math.round(q * prix * 100), ...(t === "vente" ? { contre: "euros" } : {}) }), E = monde([]); E.actifs = [
+    { id: "b", nom: "Bitcoin", classe: "bitcoin", qui: "p1", quantite: 0.0465, prix: e(80000), prixAchat: e(30000), maj: JOUR, ops: [op("o1", "achat", "2024-01-10", 0.1, 30000), op("o2", "vente", "2026-12-28", 0.0035, 80000), op("o3", "vente", "2026-12-28", 0.05, 80000)] },
+    { id: "t", nom: "Ethereum", classe: "ethereum", qui: "p1", quantite: 2, prix: e(1500), prixAchat: e(2500), maj: JOUR, ops: [op("o4", "achat", "2024-01-10", 2, 2500)] }];
+  const C = contexte(E, { jour: JOUR }), r = vendre(C, C.P), k = [...C.deja.values()][0].crypto; assert.equal(r.brut, e(6720)); assert.equal(Math.round(k.cout / 100), 4887); assert.equal(Math.round(r.parts[0].gain / 100), 1833); assert.equal(Math.round(r.impot / 100), 575);
+});
 test("PER : les versements à la tranche, les gains à 31,4 %", () => {
   const c = (t) => monde([["per", 30000, 20000, { enveloppe: "per" }]], { contrats: [contrat("per", null, 20000, t === null ? {} : { tranche: t })] }); assert.equal(tout(c(11)).total.net, e(24660)); assert.equal(tout(c(30)).total.net, e(20860)); assert.deepEqual(tout(c(null)).total.inconnus[0].manque.quoi, ["tranche"]);
   const E = c(null); noterProfil(E, { situation: "celibataire", revenus: [{ annee: 2025, qui: "p1", salaires: e(45000) }] }); assert.deepEqual(trancheEstimee(E, "p1", 2026), { tranche: 30, annee: 2026, sur: false }); assert.equal(tout(E).total.net, e(20860)); // la tranche vient de ses revenus, sans la redemander

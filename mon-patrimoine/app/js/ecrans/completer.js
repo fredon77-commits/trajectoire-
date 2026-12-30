@@ -21,6 +21,8 @@ function vue() {
     ${champ(`Charges réelles de ${F.annee}`, montant("cp-charges", F.charges, { gros: true, focus: true, nom: "Charges réelles" }), x.notes && F.charges === x.notes ? "J’ai repris les frais que tu as déjà notés sur tes biens. Complète si besoin." : "Travaux, assurance, taxe foncière, intérêts du crédit : ce que tu as payé pour tes locations.")}
     <a class="aide" href="${h(FISCAL.microFoncier.source)}" target="_blank" rel="noopener">${ico("landmark", 16)} Les charges acceptées, sur service-public.gouv.fr</a>`, { pied: bouton("Enregistrer", "cp-ok") });
   }
+  if (F.genre === "cout" && seul(a)) return feuille("Ce que tu as versé", `<p class="doux">Dans « ${h(a.nom)} », sans les gains. Je m’en sers pour ton gain et ton impôt.</p>
+    ${champ("Total versé", montant("cp-cout", F.cout, { gros: true, focus: true, nom: "Total versé" }))}${champ("Depuis le", jour(F.date, "cp-date", "Date du premier versement"), "Facultatif.")}`, { pied: bouton("Enregistrer", "cp-ok") });
   if (F.genre === "cout") return feuille("Ton prix d’achat", `<p class="doux">Pour « ${h(a?.nom || "")} ». Je m’en sers pour ton gain et ton impôt.</p>
     ${champ(parts ? "Prix d’achat d’une part" : "Prix d’achat, frais compris", montant("cp-cout", F.cout, { gros: true, focus: true, fin: parts ? 8 : 0, nom: "Prix d’achat" }))}${champ("Acheté le", jour(F.date, "cp-date", "Date d’achat"), "Facultatif.")}`, { pied: bouton("Enregistrer", "cp-ok") });
   return feuille(`À propos de ${NOM[e]}`, `<p class="doux">Avec ces informations, j’estime l’impôt quand tu sors de l’argent. Tu les trouves sur ton relevé ou dans l’appli de ton contrat.</p>
@@ -37,7 +39,7 @@ function ouvrirPour(d) {
   if (quoi.includes("ventes")) { fermer(); return faire("fiscal", d.an ? { an: d.an } : {}); }
   if (quoi.includes("charges")) { const annee = +d.an || +auj().slice(0, 4), qui = d.qui || E.personnes[0]?.id, x = impotLoyers(E, annee, qui); Object.assign(F, { genre: "charges", annee, qui, charges: x.charges ?? (x.notes || null) }); }
   else if (quoi.includes("cout")) { if (!a) return dire("Cette ligne n’est plus là.", { ton: "non" }); const o = achatDe(a); Object.assign(F, { genre: "cout", cout: aParts(a) ? o?.prix ?? a.prixAchat ?? null : o?.montant ?? a.cout ?? null, date: o?.d || a.depuis || null }); }
-  else { const c = contratPour(E, d.pf ? { portefeuille: d.pf } : { actif: d.v }); if (!c) return dire("Cette ligne n’est plus là.", { ton: "non" }); Object.assign(F, { genre: "enveloppe", enveloppe: c.enveloppe, cle: c.cle, ouverture: c.ouverture || (seul(a) && a.depuis) || null, verse: c.verse ?? (seul(a) && !operation() ? a.cout ?? null : null), foyer: c.foyer, tranche: c.tranche }); }
+  else { const c = contratPour(E, d.pf ? { portefeuille: d.pf } : { actif: d.v }); if (!c) return dire("Cette ligne n’est plus là.", { ton: "non" }); Object.assign(F, { genre: "enveloppe", enveloppe: c.enveloppe, cle: c.cle, ouverture: c.ouverture, verse: c.deLaLigne && operation() ? c.verse + (operation().cout || 0) : c.verse, foyer: c.foyer, tranche: c.tranche }); }
   F.avant = F.carte === "f" || !!operation(); // l'opération sera rejouée avec cette information : il faut donc le total d'avant
   ouvrir("completer", vue, { sur: () => ({ actif: F.actif, portefeuille: F.cle }) });
 }
@@ -45,7 +47,7 @@ function ouvrirPour(d) {
 function ecrire(X) {
   if (F.genre === "charges") { noterCharges(X, F.annee, F.qui, F.charges); return ""; }
   if (F.genre === "cout") { const a = X.actifs.find((x) => x.id === F.actif), o = a && achatDe(a), q = a && aParts(a) ? o?.q ?? a.quantite : null; return noterAchat(X, F.actif, { cout: q ? Math.round(F.cout * q) : F.cout, date: F.date || undefined }) ? "" : "Je n’ai pas pu noter ce prix. Vérifie la date."; }
-  const r = noterContrat(X, { portefeuille: F.cle, ouverture: F.ouverture || null, verse: F.verse, ...(F.enveloppe === "per" ? { tranche: F.tranche } : {}), ...(F.enveloppe === "assurance-vie" ? { foyer: F.foyer } : {}) }, { jour: auj() }); return r.ok ? "" : r.erreur;
+  const r = noterContrat(X, { portefeuille: F.cle, ouverture: F.ouverture || null, verse: F.verse, ...(F.enveloppe === "per" ? { tranche: F.tranche } : {}), ...(F.enveloppe === "assurance-vie" ? { foyer: F.foyer } : {}) }, { jour: auj(), sans: operation()?.id || null }); return r.ok ? "" : r.erreur;
 }
 const non = (el, t) => { secouer(el); dire(t, { ton: "non" }); }, copie = () => JSON.parse(JSON.stringify({ actifs: E.actifs, contrats: E.contrats, fiscal: E.fiscal, personnes: E.personnes }));
 const lu = (k, fin) => (d, el) => { const v = lire(el.value, fin); el.closest(".euro").classList.toggle("faux", Number.isNaN(v) || v < 0); if (!Number.isNaN(v) && !(v < 0)) { F[k] = v; rendre(); } };
@@ -61,8 +63,8 @@ agir({
     // Une opération vient d'être notée : on la refait avec l'information en plus, pour que son impôt et ce qui reste versé soient justes.
     if (F.carte === "f" && refaire(ecrire)) return fermer("completer");
     const op = operation(), annuler = photo(); let s = null;
-    maj(() => { ecrire(E); if (op) { s = essai({ type: "corriger", actif: F.actif, op: op.id }); if (s.ok) s.appliquer(E); } noterPatrimoine(); }); fermer("completer");
-    const L = s?.ok ? s.lignes.filter((l) => ["impot", "abattement", "encaisse"].includes(l.cle)) : []; if (L.length) montrer({ titre: "C’est complété", lignes: L, annuler }); else dire("C’est noté", { annuler });
+    maj(() => { ecrire(E); if (op) { s = essai({ type: "corriger", actif: F.actif, op: op.id, arrive: op.arrive ?? null }); if (s.ok) s.appliquer(E); } noterPatrimoine(); }); fermer("completer");
+    const L = s?.ok ? s.lignes.filter((l) => ["impot", "abattement", "encaisse", "argent"].includes(l.cle)) : []; if (L.length) montrer({ titre: "C’est complété", lignes: L, annuler }); else dire("C’est noté", { annuler });
   },
 });
 

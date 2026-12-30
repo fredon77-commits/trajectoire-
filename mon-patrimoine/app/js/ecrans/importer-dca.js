@@ -10,8 +10,8 @@ import { nomPf } from "../calculs/mouvements.js";
 import { RISQUE } from "./dca-tuto.js";
 import { garder } from "../services/versions.js";
 
-const P = { lignes: [], reste: [], retirer: new Set(), sans: false, tout: false, verses: true };
-export const viderDca = () => { P.lignes = []; P.reste = []; P.retirer = new Set(); P.sans = P.tout = false; P.verses = true; };
+const P = { lignes: [], reste: [], perdus: [], retirer: new Set(), sans: false, tout: false, verses: true };
+export const viderDca = () => { P.lignes = []; P.reste = []; P.perdus = []; P.retirer = new Set(); P.sans = P.tout = false; P.verses = true; };
 export const dcaLu = () => P.lignes.length > 0;
 const depart = () => M()?.plan || planRepris(E.mois, M()?.cle) || null;
 
@@ -23,7 +23,7 @@ export function poserDca({ programmes = [], ops = [], tableaux = [] }, ctx = {},
   // Quelqu'un qui n'est pas dans le foyer : son portefeuille garde son propre nom, il ne se mélange pas à ceux de la personne.
   const foyer = E.personnes.length > 1 || T.some(qui), aQui = (x) => { const q = x.titulaire && qui(x.titulaire); return { ...x, ...(q && E.personnes.length > 1 ? { qui: q.id } : {}), ...(x.titulaire && !q && foyer && !/commun|joint|famille/.test(plat(x.titulaire)) ? { dehors: true } : {}) }; }, c = comparer(depart(), distinguer(lues.map(aQui), E.personnes[0]?.id), E.actifs);
   // Un achat vu une seule fois sur un relevé n'est peut-être pas un DCA : il n'est pas coché d'avance. Un versement en pause non plus.
-  P.lignes = c.lignes.map((x, i) => ({ ...x, i, on: !["fait", "la"].includes(x.etat) && !x.pause && (x.montant > 0 || (x.montant === 0 && !(x.avant > 0))) && (x.source !== "releve" || x.sur || !!x.id) })); P.reste = c.reste;
+  P.lignes = c.lignes.map((x, i) => ({ ...x, i, on: !["fait", "la"].includes(x.etat) && !x.pause && (x.montant > 0 || (x.montant === 0 && !(x.avant > 0))) && (x.source !== "releve" || x.sur || !!x.id) })); P.reste = c.reste; P.perdus = [...new Set(programmes.flatMap((lu) => lu.perdus || []))];
   for (const x of P.lignes) x.on0 = x.on; if (tout && utile() && P.lignes.length >= actuelles().length) basculer(true); return P.lignes.length;
 }
 
@@ -64,19 +64,21 @@ function apercuTout(avant, bas) {
   const C = choisies(), n = paquets().filter(([, T]) => T.some((x) => x.on)).length, V = C.filter((x) => x.verse && x.montant > 0), R = changes().filter((x) => x.on && x.verse === undefined), gardes = garde(), partis = P.reste.length - gardes.length, puce = (x, t) => `<span><b>${x}</b> ${t}</span>`;
   return `${avant}${parle("J’ai comparé avec ton DCA d’aujourd’hui. Voici le nouveau, en entier. Rien ne change avant ton accord.", { humeur: "clin" })}
   <div class="bag-bilan" data-k="dcai-bilan" role="status">${puce(n, n > 1 ? "portefeuilles" : "portefeuille")}${puce(C.length, C.length > 1 ? "supports" : "support")}${puce(eur(total()), "par mois")}${partis ? puce(partis, partis > 1 ? "lignes retirées" : "ligne retirée") : ""}</div>
-  ${bascule()}
+  ${perdus()}${bascule()}
   <h2>Ton DCA, portefeuille par portefeuille</h2><p class="doux">Touche un portefeuille pour voir ses supports, ou corriger un montant.</p>${parPaquet()}
   ${P.reste.length ? `<details class="carte" data-k="dcai-partis"><summary>${partis ? `${pluriel(partis, "ligne")} ${partis > 1 ? "s’en vont" : "s’en va"}` : "Tout est gardé"}</summary><p class="doux">Elles ne sont pas dans le nouveau DCA. Allume celles que tu veux garder.</p>${P.reste.map((l) => inter("dcai-garder", !P.retirer.has(l.id), h(l.nom), { d: { v: l.id }, aide: `${eur(l.montant)}${l.fait ? ", déjà coché" : ""}` })).join("")}</details>` : ""}
   ${V.length ? `<div class="carte">${inter("dcai-verses", P.verses, `Cocher ${V.length > 1 ? `les ${V.length} versements déjà faits` : "le versement déjà fait"}`, { aide: "Ton patrimoine ne bouge pas : je note seulement que c’est versé." })}</div>` : ""}
   ${R.length ? `<p class="aide">${ico("info", 16)} <span>${pluriel(R.length, "versement")} ${R.length > 1 ? "étaient cochés" : "était coché"} avec un autre montant. Tu ${R.length > 1 ? "les recocheras" : "le recocheras"} quand c’est fait.</span></p>` : ""}
   ${bas}`;
 }
+// Un support dont le montant ne se lit pas : il se dit, il ne disparaît jamais.
+const perdus = () => (P.perdus.length ? `<p class="aide alerte" data-k="dcai-perdus">${ico("triangle-alert", 16)} <span>Je n’ai pas su lire le montant de ${P.perdus.slice(0, 6).map((n) => `« ${h(n)} »`).join(", ")}${P.perdus.length > 6 ? ` et ${P.perdus.length - 6} de plus` : ""}. Demande à ton IA un nombre seul, ou ajoute-le à la main.</span></p>` : "");
 const bascule = () => `<div class="carte" data-k="dcai-bascule">${inter("dcai-tout", P.tout, "Tout remplacer par ce DCA", { aide: P.tout ? "Ce que tu avais noté avant s’en va. Tu peux revenir à la version précédente." : "Ce que tu avais noté avant s’en irait. Là, je le garde." })}</div>`;
 export function apercuDca(avant = "") {
   const n = choisies().length, a = depart()?.montant || 0, t = total(), trou = P.lignes.filter(manque).length, flou = P.lignes.some((x) => x.source === "flou"), rien = P.tout ? !n : !n && !P.retirer.size;
   if (P.tout) return apercuTout(avant, `${effetMois()}${RISQUE}<div class="collant">${bouton(trou ? (trou > 1 ? `Complète ${trou} lignes` : "Complète une ligne") : rien ? "Garde au moins un support" : "Remplacer tout mon DCA", "dcai-ok", { off: !!trou || rien, icone: trou || rien ? "circle-alert" : "wand-sparkles" })}</div>`);
   return `${avant}${parle(`J’ai lu ${pluriel(P.lignes.length, "versement")}. Regarde, corrige, puis valide. Je n’ai encore rien changé.`, { humeur: "clin" })}
-  ${flou ? `<p class="aide alerte">${ico("triangle-alert", 16)} <span>Une image ne dit pas si ce sont des versements programmés. Vérifie que chaque montant est bien ce que tu verses.</span></p>` : ""}
+  ${flou ? `<p class="aide alerte">${ico("triangle-alert", 16)} <span>Une image ne dit pas si ce sont des versements programmés. Vérifie que chaque montant est bien ce que tu verses.</span></p>` : ""}${perdus()}
   <div class="carte dcai-total"><span>Mon DCA par mois</span><b>${a && a !== t ? `${eur(a)} → ` : ""}${eur(t)}</b></div>
   ${utile() ? bascule() : ""}
   ${listes()}

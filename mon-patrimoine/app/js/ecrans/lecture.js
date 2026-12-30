@@ -81,7 +81,7 @@ const OUTILS = {
   heure() {
     const r = vraieHeure(V), t = r && enMinutes(V.prix, r.vrai);
     return `<h4>Ton vrai salaire de l’heure</h4><div class="lv-cases">${champ("Salaire net par mois", montant("lv-net", V.net, { nom: "Salaire net par mois" }))}${champ("Heures payées par mois", `<input class="saisie" type="number" inputmode="numeric" min="1" max="400" value="${V.heures ?? ""}" data-i="lv-heures" aria-label="Heures payées par mois">`)}${champ("Ce que travailler te coûte", montant("lv-frais", V.frais, { nom: "Ce que travailler te coûte, par mois" }), "Essence, repas, garde, par mois")}${champ("Heures en plus par mois", `<input class="saisie" type="number" inputmode="numeric" min="0" max="400" placeholder="0" value="${V.plus ?? ""}" data-i="lv-plus" aria-label="Heures en plus par mois">`, "Trajets et préparation")}</div>
-    ${r ? `<div class="lv-res"><small>Une heure de ta vie vaut</small><b>${eur(Math.round(r.vrai))}</b>${Math.round(r.papier) !== Math.round(r.vrai) ? `<small>au lieu de ${eur(Math.round(r.papier))} sur le papier</small>` : ""}</div>${champ("Un achat qui te fait hésiter", montant("lv-prix", V.prix, { nom: "Prix de l’achat" }))}${t ? `<p class="lv-dit">Il te coûte <b>${heureDite(t)}</b> de ta vie.</p>` : ""}` : `<p class="doux">Note ton salaire et tes heures, je fais le calcul.</p>`}`;
+    ${["net", "frais"].includes(V.faux) ? illisible : r ? `<div class="lv-res"><small>Une heure de ta vie vaut</small><b>${eur(Math.round(r.vrai))}</b>${Math.round(r.papier) !== Math.round(r.vrai) ? `<small>au lieu de ${eur(Math.round(r.papier))} sur le papier</small>` : ""}</div>${champ("Un achat qui te fait hésiter", montant("lv-prix", V.prix, { nom: "Prix de l’achat" }))}${V.faux === "prix" ? illisible : t ? `<p class="lv-dit">Il te coûte <b>${heureDite(t)}</b> de ta vie.</p>` : ""}` : `<p class="doux">Note ton salaire et tes heures, je fais le calcul.</p>`}`;
   },
   duree() {
     const m = duMois(), p = V.part ?? m?.part ?? 0.15, pp = Math.round(p * 100), a = Math.round(annees(pp / 100));
@@ -89,7 +89,7 @@ const OUTILS = {
   },
   nombre() {
     const m = duMois(), d = V.mois ?? (m ? Math.round(m.sort / 1000) * 1000 : 150000), R = reserves(d);
-    return `<h4>Ta zone à toi</h4><p class="lv-prudence">${typo(PRUDENCE)}</p>${champ("Tes dépenses par mois", montant("lv-mois", d, { nom: "Dépenses par mois" }))}${d > 0 ? `<div class="lv-t"><table><thead><tr><th>Retrait par an</th><th>Réserve</th></tr></thead><tbody>${R.map((x) => `<tr><td>${pct(x.part, { d: x.part % 1 ? (x.part * 10) % 1 ? 2 : 1 : 0 })}</td><td>${eur(x.somme, { rond: true })}</td></tr>`).join("")}</tbody></table></div><p class="lv-info">${typo("Un calcul scolaire, avant impôts. Une zone pour se repérer, jamais une promesse.")}</p>` : ""}${chez(m && V.mois === null, `J’ai repris tes charges et tes dépenses ${m ? de(m.nom) : ""}.`)}`;
+    return `<h4>Ta zone à toi</h4><p class="lv-prudence">${typo(PRUDENCE)}</p>${champ("Tes dépenses par mois", montant("lv-mois", d, { nom: "Dépenses par mois" }))}${V.faux === "mois" ? illisible : d > 0 ? `<div class="lv-t"><table><thead><tr><th>Retrait par an</th><th>Réserve</th></tr></thead><tbody>${R.map((x) => `<tr><td>${pct(x.part, { d: x.part % 1 ? (x.part * 10) % 1 ? 2 : 1 : 0 })}</td><td>${eur(x.somme, { rond: true })}</td></tr>`).join("")}</tbody></table></div><p class="lv-info">${typo("Un calcul scolaire, avant impôts. Une zone pour se repérer, jamais une promesse.")}</p>` : ""}${chez(m && V.mois === null, `J’ai repris tes charges et tes dépenses ${m ? de(m.nom) : ""}.`)}`;
   },
 };
 const de = (nom) => (/^[aeiouyâéèê]/i.test(nom) ? `d’${nom}` : `de ${nom}`);
@@ -114,7 +114,9 @@ async function fabriquer() {
   } catch { S.etat = ""; dire("Le fichier n’a pas été enregistré.", { ton: "non" }); } rendre();
 }
 
-const lisible = (poser) => (d, el) => { const v = lire(el.value), faux = Number.isNaN(v) || v < 0; el.closest(".euro")?.classList.toggle("faux", faux); if (!faux) { poser(v); rendre(); } };
+// Un montant illisible efface le résultat d'avant : sinon il a l'air d'être la réponse à ce qu'on vient d'écrire.
+const lisible = (k) => (d, el) => { const v = lire(el.value), faux = Number.isNaN(v) || v < 0; el.closest(".euro")?.classList.toggle("faux", faux); V.faux = faux ? k : null; if (!faux) V[k] = v; rendre(); };
+const illisible = `<p class="lv-info" role="status">Je ne lis pas ce montant. Écris par exemple 1 500.</p>`;
 const entier = (poser, max) => (d, el) => { const n = Math.round(+el.value); poser(el.value.trim() && Number.isFinite(n) && n >= 0 && n <= max ? n : null); rendre(); };
 const noter = (id) => { if (L.CHAPITRE[id] && !E.chemin.livre.lus[id]) maj(() => { E.chemin = { ...E.chemin, livre: lu(E.chemin.livre, id, auj()) }; }); };
 const page = (p) => { nav.p = p; rendre(); globalThis.scrollTo?.({ top: 0, behavior: "instant" }); };
@@ -128,6 +130,6 @@ agir({
   "livre-fini": (d, el) => { const k = L?.CHAPITRE[d.v]; if (!k) return; const neuf = !E.chemin.livre.lus[k.id]; noter(k.id); if (neuf && !avance(E.chemin.livre, k.cote).suite) { vibrer([15, 30, 40]); pluie(36, el); } page({ o: k.cote }); },
   "livre-sommaire": (d) => page({ o: d.o }),
   liseuse: () => { S.etat = ""; ouvrir("liseuse", vueLiseuse); }, "livre-sorte": (d) => { S.sorte = d.o; rendre(); }, "livre-fichier": fabriquer,
-  "lv-net": lisible((v) => { V.net = v; }), "lv-frais": lisible((v) => { V.frais = v; }), "lv-prix": lisible((v) => { V.prix = v; }), "lv-mois": lisible((v) => { V.mois = v; }),
+  "lv-net": lisible("net"), "lv-frais": lisible("frais"), "lv-prix": lisible("prix"), "lv-mois": lisible("mois"),
   "lv-heures": entier((n) => { V.heures = n; }, 744), "lv-plus": entier((n) => { V.plus = n; }, 744), "lv-part": (d, el) => { V.part = +el.value / 100; rendre(); },
 });

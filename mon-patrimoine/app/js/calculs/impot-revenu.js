@@ -4,7 +4,7 @@ import { revenuDe, RECOUVREMENT } from "../contenu/fiscalite.js";
 import { FISCAL } from "../contenu/taux.js";
 
 export const SITUATIONS = [
-  { id: "celibataire", nom: "Célibat", icone: "user" }, { id: "couple", nom: "En couple, sans pacs ni mariage", court: "En couple", icone: "users", deux: true }, { id: "pacse", nom: "Pacs", icone: "handshake", joint: true, deux: true },
+  { id: "celibataire", nom: "Célibataire", icone: "user" }, { id: "couple", nom: "En couple, sans pacs ni mariage", court: "En couple", icone: "users", deux: true }, { id: "pacse", nom: "Pacs", icone: "handshake", joint: true, deux: true },
   { id: "marie", nom: "Mariage", icone: "heart", joint: true, deux: true }, { id: "divorce", nom: "Séparation ou divorce", icone: "undo-2" }, { id: "veuf", nom: "Veuvage", icone: "leaf" },
 ];
 /** Mariés et pacsés font une seule déclaration. Les autres, une chacun. */
@@ -27,14 +27,14 @@ export const trancheDe = (q, tranches) => tranches.find(([max]) => max === null 
 /** Ce qui se retire d'un salaire ou d'une pension avant le barème. frais : les frais réels, si la personne les a choisis. */
 export const netSalaire = (s, B, frais = null) => (nb(frais) > 0 ? pos(s - frais) : s - Math.min(s, Math.max(B.salaires.minimum, Math.min(B.salaires.maximum, (s * B.salaires.taux) / 100))));
 const nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
-function netPensions(L, B) { const T = L.reduce((s, x) => s + x, 0), a = L.reduce((s, x) => s + Math.min(x, Math.max(B.pensions.minimum, (x * B.pensions.taux) / 100)), 0); return T - Math.min(a, B.pensions.maximum); }
+function netPensions(L, B, max = B.pensions.maximum) { const T = L.reduce((s, x) => s + x, 0), a = L.reduce((s, x) => s + Math.min(x, Math.max(B.pensions.minimum, (x * B.pensions.taux) / 100)), 0); return T - Math.min(a, max); }
 
 /** L'impôt d'un foyer.
  * gens : [{ salaires, pensions, frais, naissance }] (une ou deux personnes). autres : ce qui s'ajoute au barème, déjà net (loyers après abattement, activité…). deductions : versements sur un PER, pension versée…
- * reductions : jamais remboursées. credits : remboursés. -> chaque étape du calcul, pour pouvoir la montrer. */
-export function impotRevenu({ annee, foyer = {}, gens = [], autres = 0, deductions = 0, reductions = 0, credits = 0 }) {
+ * ancien : garde l'ancienne limite des 10 % sur les pensions. reductions : jamais remboursées. credits : remboursés. -> chaque étape du calcul, pour pouvoir la montrer. */
+export function impotRevenu({ annee, foyer = {}, gens = [], autres = 0, deductions = 0, reductions = 0, credits = 0, ancien = false }) {
   const B = revenuDe(annee), P = partsDe(foyer, B), joint = ensemble(foyer.situation), salaires = gens.reduce((s, g) => s + (g.salaires || 0), 0), pensions = gens.map((g) => g.pensions || 0), brut = salaires + pensions.reduce((s, x) => s + x, 0) + autres;
-  const apres = gens.reduce((s, g) => s + netSalaire(g.salaires || 0, B, g.frais), 0) + netPensions(pensions.filter((x) => x > 0), B) + autres, global = pos(apres - deductions);
+  const apres = gens.reduce((s, g) => s + netSalaire(g.salaires || 0, B, g.frais), 0) + netPensions(pensions.filter((x) => x > 0), B, (ancien && B.pensions.ancien) || undefined) + autres, global = pos(apres - deductions);
   const vieux = gens.filter((g) => g.naissance && annee - g.naissance > B.age.des).length, age = vieux ? vieux * (B.age.montants.find(([max]) => global <= max)?.[1] || 0) : 0, imposable = pos(global - age);
   const avec = parPart(imposable / P.parts, B.tranches) * P.parts, sans = parPart(imposable / P.base, B.tranches) * P.base, plafonne = sans - P.plafond > avec + 1e-9, droits = plafonne ? sans - P.plafond : avec;
   const D = B.decote[joint ? "couple" : "seul"], decote = Math.min(droits, pos(D - (droits * B.decote.taux) / 100)), impot0 = pos(droits - decote), reduit = Math.min(reductions, impot0), avantCredits = impot0 - reduit, exempte = avantCredits < RECOUVREMENT, du = exempte ? 0 : avantCredits;

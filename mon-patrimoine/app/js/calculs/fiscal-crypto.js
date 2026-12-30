@@ -40,9 +40,22 @@ export function compteur(E, { annee, qui = null, jour = jourDe(), cours = null }
 
 // Méthode officielle : gain = prix de cession − prix total d'acquisition × prix de cession ÷ valeur de toutes les cryptos à ce moment. Chaque vente use sa part du prix d'acquisition, les suivantes partent du reste.
 const RANG = { achat: 0, vente: 1 };
-function estimer(E, annee, T, { qui, cours }) {
+/** Le prix total d'acquisition qu'il reste aujourd'hui, une fois retirée la part de chaque vente passée -> { vendu, acquis }. acquis : null s'il manque un prix ou un achat. vendu : le total des ventes qui comptent, toutes années. */
+export function acquisRestant(E, { qui = null, jour = jourDe(), cours = null } = {}) {
+  const T = toutes(E, qui), V = T.filter((c) => c.compte && (!c.d || c.d <= jour)), vendu = somme(V, (c) => c.montant); if (!V.length) return { vendu, acquis: null }; const x = estimer(E, +jour.slice(0, 4), T, { qui, cours, jusquau: jour }); return { vendu, acquis: x.manque.length ? null : x.acquis };
+}
+/** L'impôt des ventes d'une seule crypto, toutes années, en centimes : sa part de l'impôt de chaque année, au prorata de ses gains. 0 sous le seuil. null : il manque un prix, une date ou un achat. */
+export function impotVentesDe(E, idActif, { qui = null, jour = jourDe(), cours = null } = {}) {
+  const V = toutes(E, qui).filter((c) => c.actif === idActif && c.statut !== "prevu" && c.contre !== "echange" && c.contre !== "non"); if (V.some((c) => !c.compte || !c.annee)) return null; let t = 0;
+  for (const annee of new Set(V.map((c) => c.annee))) {
+    const K = compteur(E, { annee, qui, jour, cours }); if (K.etat !== "depasse") continue; const x = K.estimation; if (!x || x.impot === null) return null;
+    const plus = (L) => somme(L, (y) => Math.max(0, y.gain)), tous = plus(x.detail); if (tous) t += (x.impot * plus(x.detail.filter((y) => V.some((c) => c.id === y.id)))) / tous;
+  }
+  return Math.round(t);
+}
+function estimer(E, annee, T, { qui, cours, jusquau = null }) {
   const manque = [], dire = (quoi, a, d = null) => { const x = { quoi, actif: a?.id ?? null, nom: a?.nom || "", d }; if (!manque.some((y) => y.quoi === x.quoi && y.actif === x.actif && y.nom === x.nom && y.d === x.d)) manque.push(x); };
-  const P = positions(E, { vue: "crypto", qui: qui || "tous", cours }), comptees = T.filter((c) => c.compte && c.annee <= annee), fin = comptees.map((c) => c.d).sort().at(-1), debut = comptees.map((c) => c.d).sort()[0];
+  const P = positions(E, { vue: "crypto", qui: qui || "tous", cours }), comptees = T.filter((c) => c.compte && c.annee <= annee), fin = jusquau || comptees.map((c) => c.d).sort().at(-1), debut = comptees.map((c) => c.d).sort()[0];
   if (new Set(P.map((p) => p.qui)).size > 1) dire("plusieurs"); for (const c of T.filter((x) => x.source === "main" && x.statut !== "prevu" && (!x.d || x.d <= fin))) dire("suivi", { id: null, nom: c.nom }, c.d); if (P.some((p) => p.a.classe === "nft" && (p.valeur || p.ops.length))) dire("nft");
   const L = [];
   for (const p of P) for (const o of p.ops) {
@@ -65,7 +78,7 @@ function estimer(E, annee, T, { qui, cours }) {
     }
     Q.set(p, Math.max(0, Q.get(p) - (o.q || 0)));
   }
-  if (manque.length || !detail.length) return { gain: null, impot: null, detail: [], manque };
+  if (jusquau) return { acquis: Math.round(acquis), manque }; if (manque.length || !detail.length) return { gain: null, impot: null, detail: [], manque };
   const gain = Math.round(somme(detail, (x) => x.gain)); return { gain, impot: Math.max(0, Math.round((gain * FISCAL.pfu.valeur) / 100)), detail: detail.map((x) => ({ ...x, gain: Math.round(x.gain) })), manque };
 }
 

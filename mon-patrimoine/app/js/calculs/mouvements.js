@@ -109,8 +109,10 @@ export const prixLoin = (a, prix, d) => a.prix > 0 && prix > 0 && !!a.maj && Mat
 // prix : false quand le prix du mouvement n'apprend rien (versement coché au prix déjà connu). Le mouvement garde alors seul : true, et sa date ne donne pas de cours.
 // Ce qu'on sait d'un dividende, en plus de son montant : son nom (ce qui l'a versé), le nombre de parts, l'impôt déjà retenu (compris dans le montant, qui est avant impôt).
 const precis = (o) => { const nom = typeof o.nom === "string" ? o.nom.trim().slice(0, 60) : ""; return { ...(nom ? { nom } : {}), ...(nb(o.parts) > 0 ? { parts: o.parts } : {}), ...(nb(o.impot) > 0 && o.impot < nb(o.montant) ? { impot: Math.round(o.impot) } : {}) }; };
+// Sorti d'un contrat, l'argent arrive souvent sans l'impôt, déjà gardé par l'assureur ou la banque. arrive : ce qui est vraiment arrivé sur le compte, quand ce n'est pas tout le montant.
+const arriveDe = (o) => (o.t === "vente" && nb(o.arrive) !== null && o.arrive >= 0 && o.arrive < nb(o.montant) ? { arrive: Math.round(o.arrive) } : {});
 export function ajouterOp(a, op, { jour = jourDe(), prix: noterPrix = true, base } = {}) {
-  const depart = base || opsDe(a), parts = aParts(a) || (!depart.length && op.q > 0), attend = parts && op.t === "achat" && op.attente === true && !(op.q > 0), reste = op.t === "vente" && !parts && !classeDe(a).financier && nb(op.reste) >= 0 ? nb(op.reste) : null, o = { id: String(op.id), d: op.d || null, t: op.t, q: parts && ["achat", "vente"].includes(op.t) ? nb(op.q) : null, prix: null, montant: nb(op.montant), ...(op.initial ? { initial: true } : {}), ...(op.estime === true && op.t === "achat" && op.q > 0 ? { estime: true } : {}), ...(op.t === "revenu" && op.src ? { src: String(op.src) } : {}), ...(op.t === "revenu" ? precis(op) : {}), ...(contreValide(op) ? { contre: op.contre } : {}), ...(op.t === "vente" && nb(op.globale) > 0 ? { globale: Math.round(op.globale) } : {}), ...(!parts && coutVendu(op) !== null ? { cout: Math.round(op.cout), ...(op.pro ? { pro: true } : {}) } : {}), ...(reste !== null ? { reste: Math.round(reste) } : {}) };
+  const depart = base || opsDe(a), parts = aParts(a) || (!depart.length && op.q > 0), attend = parts && op.t === "achat" && op.attente === true && !(op.q > 0), reste = op.t === "vente" && !parts && !classeDe(a).financier && nb(op.reste) >= 0 ? nb(op.reste) : null, o = { id: String(op.id), d: op.d || null, t: op.t, q: parts && ["achat", "vente"].includes(op.t) ? nb(op.q) : null, prix: null, montant: nb(op.montant), ...(op.initial ? { initial: true } : {}), ...(op.estime === true && op.t === "achat" && op.q > 0 ? { estime: true } : {}), ...(op.t === "revenu" && op.src ? { src: String(op.src) } : {}), ...(op.t === "revenu" ? precis(op) : {}), ...(contreValide(op) ? { contre: op.contre } : {}), ...(op.t === "vente" && nb(op.globale) > 0 ? { globale: Math.round(op.globale) } : {}), ...(!parts && coutVendu(op) !== null ? { cout: Math.round(op.cout), ...(op.pro ? { pro: true } : {}) } : {}), ...arriveDe(op), ...(reste !== null ? { reste: Math.round(reste) } : {}) };
   if (!TYPES.includes(o.t)) return refus("t", "Choisis un achat, une vente, un revenu ou des frais.");
   if (o.d ? !JOUR.test(o.d) || o.d > jour : !o.initial) return refus("d", o.d ? "Cette date n’est pas encore passée, ou elle n’existe pas." : "Il manque la date.");
   if (attend) o.q = null; else if (o.q !== null || (parts && !["revenu", "frais"].includes(o.t))) {
@@ -224,6 +226,12 @@ export function accorder(a, jour = jourDe()) {
 }
 export function dater(a, d) { if (a.ops?.length) { const i = a.ops.find((o) => o.initial); return i ? aligner(a, a.ops.map((o) => (o === i ? { ...o, d: d || null } : o))) : a; } return { ...a, depuis: d || null }; }
 
+/** Un contrat noté en un seul montant : ce qu'il y reste de versé, dit après coup. Les retraits notés sans coût prennent la même proportion. sans : le mouvement qui va être refait. */
+export function verser(a, verse, { sans = null } = {}) {
+  if (!a.ops?.length) return { ...a, cout: verse }; const O = opsDe(a), i = O.find((o) => o.initial), { valeur } = etatDe(a); if (!i || aParts(a)) return a;
+  const L = O.map((o) => { const x = o.t === "vente" && o.id !== sans && coutVendu(o) === null ? partRetrait(o.montant, valeur, verse) : null; return x ? { ...o, cout: x.cout, pro: true } : o; });
+  const depart = verse - somme(L.filter((o) => o.t === "achat" && !o.initial), (o) => o.montant || 0) + somme(L.filter((o) => o.t === "vente" && o.id !== sans), (o) => o.cout ?? o.montant ?? 0); return depart < 0 ? a : aligner(a, L.map((o) => (o.id === i.id ? { ...o, montant: Math.round(depart) } : o)));
+}
 // Relit les champs facultatifs d'une sauvegarde. Ce qui est abîmé disparaît, le reste de la ligne ne bouge pas.
 const lisible = (d) => typeof d === "string" && JOUR.test(d);
 export function relireActif(a) {
@@ -231,7 +239,7 @@ export function relireActif(a) {
   if ("ops" in r) {
     r.ops = (Array.isArray(r.ops) ? r.ops : []).filter((o) => o && TYPES.includes(o.t) && (lisible(o.d) || o.initial)).map((o, i) => {
       let id = String(o.id ?? `op${i}`); while (vus.has(id)) id += "b"; vus.add(id);
-      const { contre, globale, cout, nom, parts, impot, ...o1 } = o, c = coutVendu(o); o = { ...o1, ...(o.t === "revenu" ? precis(o) : {}), ...(contreValide(o) ? { contre } : {}), ...(o.t === "vente" && nb(globale) > 0 ? { globale: Math.round(globale) } : {}), ...(c === null ? {} : { cout: Math.round(c) }) };
+      const { contre, globale, cout, nom, parts, impot, arrive, ...o1 } = o, c = coutVendu(o); o = { ...o1, ...(o.t === "revenu" ? precis(o) : {}), ...(contreValide(o) ? { contre } : {}), ...(o.t === "vente" && nb(globale) > 0 ? { globale: Math.round(globale) } : {}), ...(c === null ? {} : { cout: Math.round(c) }), ...arriveDe(o) };
       return { ...o, id, d: lisible(o.d) ? o.d : null, q: nb(o.q) > 0 ? o.q : null, prix: nb(o.prix) >= 0 ? nb(o.prix) : null, montant: nb(o.montant) >= 0 && nb(o.montant) !== null ? Math.round(o.montant) : null };
     });
     if (!r.ops.length && !(Array.isArray(a.ops) && !a.ops.length)) delete r.ops;

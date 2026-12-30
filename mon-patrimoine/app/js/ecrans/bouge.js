@@ -22,13 +22,13 @@ function dites(lignes) {
 }
 // Trois lignes d'abord : ce qui vient de changer, puis un impôt s'il y en a un (ou s'il n'est pas calculé), puis le compte qui a bougé, et toujours le grand chiffre. Le reste attend derrière « Voir tout ».
 function essentiel(L) {
-  if (L.length <= VUES) return L; const net = L.find((l) => l.cle === "net"), rang = (l) => (l === L[0] ? 0 : l.cle === "impot" && l.apres !== 0 ? 1 : l.cle === "argent" ? 2 : 3), R = L.filter((l) => l !== net).map((l, i) => [rang(l), i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, VUES - (net ? 1 : 0)).map((x) => x[2]);
+  const N = VUES + (L.some((l) => l.garde) ? 1 : 0); if (L.length <= N) return L; const net = L.find((l) => l.cle === "net"), rang = (l) => (l === L[0] ? 0 : l.cle === "impot" && l.apres !== 0 ? 1 : l.cle === "argent" ? 2 : 3), R = L.filter((l) => l !== net).map((l, i) => [rang(l), i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, N - (net ? 1 : 0)).map((x) => x[2]);
   return L.filter((l) => l === net || R.includes(l));
 }
 /** Les lignes avant, après. cle sépare deux cartes ouvertes en même temps (une par message de Pépite). */
 export function bouge(brutes, cle = "f") {
   const lignes = dites(brutes), tout = S.tout[cle], L = tout ? lignes : essentiel(lignes); if (!lignes.length) return "";
-  return `<div class="bouge"><ul>${L.map((l) => ligne(l, cle)).join("")}</ul>${lignes.length > VUES ? `<button class="lien" data-a="bouge-tout" data-v="${h(cle)}" aria-expanded="${!!tout}">${tout ? "Voir moins" : `Voir tout (${lignes.length})`}</button>` : ""}</div>`;
+  return `<div class="bouge"><ul>${L.map((l) => ligne(l, cle)).join("")}</ul>${lignes.length > essentiel(lignes).length ? `<button class="lien" data-a="bouge-tout" data-v="${h(cle)}" aria-expanded="${!!tout}">${tout ? "Voir moins" : `Voir tout (${lignes.length})`}</button>` : ""}</div>`;
 }
 /** Une seule phrase, pour la voix : ce qui compte le plus, dans l'ordre de la carte. */
 export function phrase(titre, lignes) {
@@ -41,7 +41,7 @@ export function carteVente(v, { court = false } = {}) {
   if (!v) return ""; const p = v.mise ? Math.min(999, Math.round((v.recupere / v.mise) * 100)) : null;
   return `<div class="bo-vente" data-k="vente"><p class="fi-res"><span><small>Brut</small><b>${eur(v.brut)}</b></span><span><small>Impôt estimé</small><b>${env(v.impot)}</b></span><span class="fort"><small>Net estimé</small><b>${v.net === null ? "à compléter" : v.impot ? `≈\u00a0${eur(v.net, { rond: true })}` : eur(v.net)}</b></span></p>${v.dedans ? `<p class="aide">${ico("info", 16)} <span>${DEDANS[v.dedans]}</span></p>` : ""}
   ${court || p === null ? "" : `<div class="bo-bouclier"><p><span>${ico("shield-check", 18)} Bouclier</span><b>${pct(p)}</b></p>${barre(p, { cl: p >= 100 ? "verte" : "", nom: `Mise récupérée à ${pct(p)}` })}<small>${v.recupere >= v.mise ? `Tu as récupéré toute ta mise${v.recupere > v.mise ? `, et ${eur(v.recupere - v.mise)} de plus` : ""}.` : `${eur(v.recupere)} récupérés sur ${eur(v.mise)} investis.`}</small></div>`}
-  ${court ? "" : `${v.gain === null ? "" : `<p class="bo-l"><span>${v.gain < 0 ? "Perte" : "Profit"} sur cette vente</span><b class="${v.gain < 0 ? "moins" : v.gain > 0 ? "plus" : ""}">${eur(v.gain, { signe: true })}</b></p>`}${v.an ? `<p class="bo-l"><span>Impôt de ${v.annee}, avec tes autres ventes</span><b>${env(v.an)}</b></p>` : ""}<button class="lien" data-a="bo-regle" data-v="${h(v.pf)}">Comprendre cet impôt</button>`}</div>`;
+  ${court ? "" : `${v.gain === null ? "" : `<p class="bo-l"><span>${v.gain < 0 ? "Perte" : v.retrait ? "Gain" : "Profit"} ${v.retrait ? "compris dans ce retrait" : "sur cette vente"}</span><b class="${v.gain < 0 ? "moins" : v.gain > 0 ? "plus" : ""}">${eur(v.gain, { signe: true })}</b></p>`}${v.an ? `<p class="bo-l"><span>Impôt de ${v.annee}, avec tes autres ventes</span><b>${env(v.an)}</b></p>` : ""}<button class="lien" data-a="bo-regle" data-v="${h(v.pf)}">Comprendre cet impôt</button>`}</div>`;
 }
 const vue = () => {
   const { titre, lignes, notes = [], vente = null } = S.f, dite = phrase(titre, lignes);

@@ -18,7 +18,7 @@ function calcul() {
   const r = S.compte + S.rentre - S.part, n = nuits(), jour = Math.floor(r / n / 100);
   const mot = r < 0 ? "Tu le vois à temps, et on cherche une solution ensemble." : n > 1 && jour >= 1 ? `Ça fait ${jour} € par jour d’ici la fin du mois.` : "C’est juste. Pépite t’aide à tenir jusqu’au bout.";
   return `<div class="ac-calc"><h2>Essaie, ça prend dix secondes</h2>${CASES.map(([k, t]) => `<label><span>${t}</span>${montant("ac-montant", S[k], { d: { k }, nom: t })}</label>`).join("")}
-  <div class="ac-reste ${r < 0 ? "moins" : ""}" aria-live="polite"><span>${r < 0 ? "Il risque de te manquer" : "Il devrait te rester"}</span><b>${eur(Math.abs(r))}</b><small>${mot}</small></div><p class="ac-note">${S.touche ? "Rien n’est enregistré ici." : "Chiffres d’exemple : mets les tiens."}</p></div>`;
+  ${S.faux ? `<div class="ac-reste" aria-live="polite"><small>Je ne lis pas ce montant. Écris par exemple 1 500.</small></div><p class="ac-note">Rien n’est enregistré ici.</p></div>` : `<div class="ac-reste ${r < 0 ? "moins" : ""}" aria-live="polite"><span>${r < 0 ? "Il risque de te manquer" : "Il devrait te rester"}</span><b>${eur(Math.abs(r))}</b><small>${mot}</small></div><p class="ac-note">${S.touche ? "Rien n’est enregistré ici." : "Chiffres d’exemple : mets les tiens."}</p></div>`}`;
 }
 function essai() {
   const [q, R, bon, suite] = LECON.q, d = S.dit;
@@ -57,7 +57,7 @@ export function accueil() {
 }
 agir({
   "ac-go": () => { vibrer(); aller("intro", {}, { racine: true }); },
-  "ac-montant": (d, el) => { const v = lire(el.value); S[d.k] = Number.isFinite(v) ? Math.abs(v) : 0; S.touche = true; rendre(); },
+  "ac-montant": (d, el) => { const v = lire(el.value); S.faux = Number.isNaN(v); el.closest?.(".euro")?.classList.toggle("faux", S.faux); if (!S.faux) S[d.k] = d.k === "compte" ? v || 0 : Math.abs(v || 0); S.touche = true; rendre(); },
   "ac-dire": (d, el) => { if (S.dit !== null) return; S.dit = +d.v; const juste = S.dit === LECON.q[2]; vibrer(juste ? [12, 40, 24] : 10); if (juste) pluie(14, el); rendre(); },
   "ac-vers": (d) => document.querySelector(`.page-accueil [data-bloc="${CSS.escape(d.v)}"]`)?.scrollIntoView({ block: "start", behavior: calme() ? "auto" : "smooth" }),
 });

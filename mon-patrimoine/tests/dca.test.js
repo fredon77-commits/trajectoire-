@@ -140,3 +140,7 @@ test("« Tout cocher » sans l’argent sur les comptes : on demande avant de le
   faire("dca-tout"); assert.equal(m.plan.lignes[0].fait, false, "rien n’est coché sans un oui"); assert.match(nu(nav.feuilles.at(-1).vue()), /Tout est déjà parti \? Il y a 745 € sur tes comptes, et ces versements font 2 610 €\. Tu attends encore « Salaire »/);
   m.comptes[0].solde = 400000; faire("dca-tout"); assert.equal(M().plan.lignes[0].fait, true, "l’argent est là : aucune question");
 });
+test("un montant de DCA écrit autrement se lit, et celui qu’on ne lit pas se dit", () => {
+  const H = ["Nom", "Montant", "Fréquence", "Compte"], lu = lireTableau([H, ["A", "100/mois", "chaque mois", "PEA"], ["B", "1 200 € par an", "", "PEA"], ["C", "environ 60", "mensuel", "PEA"], ["D", "1,200.00", "mensuel", "PEA"], ["E", "12,50", "chaque semaine", "PEA"], ["F", "cent euros", "mensuel", "PEA"]]);
+  assert.deepEqual(lu.lignes.map((l) => [l.nom, l.montant, l.chaque]), [["A", 10000, "mois"], ["B", 120000, "rare"], ["C", 6000, "mois"], ["D", 120000, "mois"], ["E", 1250, "semaine"]]); assert.deepEqual(lu.perdus, ["F"]);
+});

@@ -1,25 +1,27 @@
 // Ce que la personne a dit pour ses impôts : sa situation, ses enfants, ses revenus. Rien d'obligatoire. Jamais demandé : santé, handicap, dons, syndicat, numéro fiscal, prénoms des enfants.
-// E.fiscal.profil = { situation, enfants, alternes, isole, chez (qui compte les enfants, sans mariage ni pacs), naissances: [{ qui, annee }], revenus: [{ annee, qui, salaires, pensions, frais }] }. Montants en centimes.
+// E.fiscal.profil = { situation, enfants, alternes, isole, chez (qui compte les enfants, sans mariage ni pacs), depuis (l'année du mariage ou du pacs), naissances: [{ qui, annee }], revenus: [{ annee, qui, salaires, pensions, frais }] }. Montants en centimes.
 import { ensemble, SITUATIONS } from "./impot-revenu.js";
+import { jourDe } from "./mouvements.js";
 
 const nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), entier = (x, max) => Math.min(max, Math.max(0, Math.floor(nb(x) ?? 0))), liste = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === "object") : []);
 /** La deuxième personne d'une déclaration commune, quand le site ne connaît qu'une personne. Son prénom n'est jamais demandé. */
 export const SECOND = "p2";
-export function profilDe(E) {
-  const p = E.fiscal?.profil && typeof E.fiscal.profil === "object" ? E.fiscal.profil : {}, situation = SITUATIONS.some((s) => s.id === p.situation) ? p.situation : null;
-  return { situation, joint: ensemble(situation), enfants: entier(p.enfants, 15), alternes: entier(p.alternes, 15), isole: p.isole === true, chez: typeof p.chez === "string" ? p.chez : null, naissances: liste(p.naissances).filter((n) => nb(n.annee) > 1900), revenus: liste(p.revenus) };
+/** annee : l'année des revenus. Avant le mariage ou le pacs, chacun déclarait de son côté. */
+export function profilDe(E, annee = +jourDe().slice(0, 4)) {
+  const p = E.fiscal?.profil && typeof E.fiscal.profil === "object" ? E.fiscal.profil : {}, dite = SITUATIONS.some((s) => s.id === p.situation) ? p.situation : null, depuis = ensemble(dite) && nb(p.depuis) > 1900 ? p.depuis : null, situation = depuis && annee < depuis ? "celibataire" : dite;
+  return { situation, dite, depuis, joint: ensemble(situation), enfants: entier(p.enfants, 15), alternes: entier(p.alternes, 15), isole: p.isole === true, chez: typeof p.chez === "string" ? p.chez : null, naissances: liste(p.naissances).filter((n) => nb(n.annee) > 1900), revenus: liste(p.revenus) };
 }
 /** Écrit une partie du profil. À appeler dans maj(). */
 export function noterProfil(E, x) { E.fiscal = { ...(E.fiscal && typeof E.fiscal === "object" ? E.fiscal : {}), profil: { ...(E.fiscal?.profil || {}), ...x } }; }
 /** Qui déclare avec qui. -> [{ id, gens: [ids], couple, sur }] : sur faux quand la personne ne l'a pas dit. Sans réponse, chacun déclare de son côté, sauf si un contrat dit « en couple ». */
-export function foyers(E) {
+export function foyers(E, annee) {
   // Le compte commun n'est pas une personne : ce qui est à deux compte dans la première déclaration.
-  const communs = new Set((E.personnes || []).filter((p) => p.commun).map((p) => p.id)), gens = [...new Set([...(E.personnes || []).map((p) => p.id), ...E.actifs.map((a) => a.qui).filter(Boolean)])].filter((q) => !communs.has(q)), P = profilDe(E), dit = liste(E.contrats).some((c) => c.foyer === 2), couple = P.situation ? P.joint : dit, sur = !!P.situation || dit || gens.length < 2; if (!gens.length) gens.push("");
+  const communs = new Set((E.personnes || []).filter((p) => p.commun).map((p) => p.id)), gens = [...new Set([...(E.personnes || []).map((p) => p.id), ...E.actifs.map((a) => a.qui).filter(Boolean)])].filter((q) => !communs.has(q)), P = profilDe(E, annee), dit = !P.depuis && liste(E.contrats).some((c) => c.foyer === 2), couple = P.situation ? P.joint : dit, sur = !!P.situation || dit || gens.length < 2; if (!gens.length) gens.push("");
   const avec = (f, i) => (i || !communs.size ? f : { ...f, tous: [...f.gens, ...communs] }); if (!couple) return gens.map((g, i) => avec({ id: g, gens: [g], couple: false, sur }, i)); const [a, b, ...reste] = gens; return [avec({ id: a, gens: [a, b || SECOND], couple: true, sur }, 0), ...reste.map((g) => ({ id: g, gens: [g], couple: false, sur }))];
 }
 /** Ce que le barème doit savoir d'un foyer. Les enfants comptent dans une seule déclaration : celle du couple marié ou pacsé, sinon celle de la personne choisie (la première, sans réponse). */
-export function foyerFiscal(E, foyer) {
-  const P = profilDe(E), F = foyers(E), chez = F.length < 2 || foyer.couple || foyer.id === (F.some((f) => f.id === P.chez) ? P.chez : F[0].id);
+export function foyerFiscal(E, foyer, annee) {
+  const P = profilDe(E, annee), F = foyers(E, annee), chez = F.length < 2 || foyer.couple || foyer.id === (F.some((f) => f.id === P.chez) ? P.chez : F[0].id);
   return { situation: foyer.couple ? (P.joint ? P.situation : "marie") : P.joint || !P.situation ? "celibataire" : P.situation, enfants: chez ? P.enfants : 0, alternes: chez ? P.alternes : 0, isole: chez && P.isole && P.situation !== "couple" };
 }
 /** Efface tout ce que la personne a dit pour ses impôts, pas ses contrats ni ses charges. */

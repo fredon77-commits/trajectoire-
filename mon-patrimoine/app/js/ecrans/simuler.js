@@ -1,4 +1,4 @@
-import { E, M, abonner, auChangement } from "../etat.js";
+import { E, M, abonner, auChangement, auj } from "../etat.js";
 import { synthese } from "../calculs/patrimoine.js";
 import { somme } from "../calculs/budget.js";
 import { bouclier } from "../calculs/performance.js";
@@ -12,7 +12,7 @@ import { h, ico, eur, euros, pct, agir, aller, pluie, rendre, nav, nombre, inter
 import { courbe, empile } from "./graphes.js";
 import { vueRevenu, barreRevenu, COMBIEN, QUAND, dureeDite, dansMois } from "./simuler-revenu.js";
 import { taxeur, carteBrutNet } from "./simuler-net.js";
-import { regimeDe } from "../calculs/net.js"; import { viserNet } from "../calculs/net-futur.js"; import { surGain } from "../calculs/impot-contrat.js"; import { gainsVentes } from "../calculs/fiche.js"; import { opsDe, aParts } from "../calculs/mouvements.js";
+import { regimeDe } from "../calculs/net.js"; import { viserNet } from "../calculs/net-futur.js"; import { surGain } from "../calculs/impot-contrat.js"; import { gainsVentes } from "../calculs/fiche.js"; import { opsDe, aParts } from "../calculs/mouvements.js"; import { impotVentesDe } from "../calculs/fiscal-crypto.js"; import { foyers } from "../calculs/profil.js"; import { instantane } from "../services/cours.js";
 import { cols } from "../grand.js";
 import { CASES, SECTIONS } from "../calculs/sections-ia.js";
 import { vueChaine, enchainer } from "./simuler-chaine.js";
@@ -119,8 +119,12 @@ const page = (avant, apres) => cols(avant, `<div class="sim-res" id="sim-res">${
 function venteDe(p, v) {
   const carte = (impot, dit) => `<div class="carte sim-net" data-k="sim-net"><p class="sim-nom">Ce que tes ventes t’ont rendu</p><div class="fi-res"><span><small>Brut</small><b>${euros(v.recu)}</b></span><span><small>Impôt estimé</small><b>${impot === null ? "à compléter" : impot >= 0.5 ? `−\u00a0${euros(impot)}` : euros(0)}</b></span><span class="fort"><small>Net estimé</small><b>${impot === null ? "à compléter" : euros(v.recu - impot)}</b></span></div>${info(dit)}${bouton("Ma fiscalité", "fiscalite", { cl: "creux", icone: "landmark" })}</div>`;
   if (!p) return v.gain === null ? carte(null, "Écris la part de gain dans ce que tu as récupéré. L’impôt ne touche que le gain.") : carte(surGain(Math.min(v.gain, v.recu) * 100) / 100, `${pct(FISCAL.pfu.valeur)} sur les gains, comme sur un compte-titres.`);
-  const r = regimeDe(p); if (["pea", "assurance", "per", "salariale"].includes(r)) return carte(0, "Cet argent est resté dans l’enveloppe : l’impôt attend que tu le sortes."); const G = gainsVentes(opsDe(p.a), aParts(p.a)), g = opsDe(p.a).filter((x) => x.t === "vente").map((x) => G[x.id]);
-  return g.some((x) => x === null || x === undefined) ? carte(null, "Le prix d’achat manque sur une de ces ventes.") : !["titres", "crypto"].includes(r) ? carte(null, "Ce type de placement a sa propre règle. Elle est dans « Ma fiscalité ».") : carte(surGain(somme(g, (x) => x)) / 100, "Un impôt par année de vente, sur les gains moins les pertes. Une petite vente de crypto peut en être dispensée.");
+  const r = regimeDe(p); if (["pea", "assurance", "per", "salariale"].includes(r)) return carte(0, "Cet argent est resté dans l’enveloppe : l’impôt attend que tu le sortes."); if (r === "crypto") { // le gain d'une vente se calcule avec toutes les cryptos de la déclaration, pas avec cette seule ligne
+    const F = foyers(E), f = F.find((x) => (x.tous || x.gens).includes(p.a.qui || E.personnes[0]?.id)), impot = impotVentesDe(E, p.a.id, { qui: F.length > 1 && f?.gens.length === 1 ? f.gens[0] : null, jour: auj(), cours: instantane() });
+    return impot === null ? carte(null, "Il me manque un prix, une date ou un achat sur tes cryptos. « Ma fiscalité » dit lequel.") : carte(impot / 100, impot ? "Un impôt par année de vente, sur un gain calculé avec l’ensemble de tes cryptos, comme le demande la règle officielle." : `Pas d’impôt : pas plus de ${euros(FISCAL.cryptoSeuil.valeur)} de ventes dans l’année, ou pas de gain.`);
+  }
+  const G = gainsVentes(opsDe(p.a), aParts(p.a)), g = opsDe(p.a).filter((x) => x.t === "vente").map((x) => G[x.id]);
+  return g.some((x) => x === null || x === undefined) ? carte(null, "Le prix d’achat manque sur une de ces ventes.") : r !== "titres" ? carte(null, "Ce type de placement a sa propre règle. Elle est dans « Ma fiscalité ».") : carte(surGain(somme(g, (x) => x)) / 100, "Un impôt par année de vente, sur les gains moins les pertes.");
 }
 const VUES = {
   projection() {
@@ -187,7 +191,7 @@ const VUES = {
     ${inconnus.length ? `<p class="aide alerte">${ico("triangle-alert", 16)} Sans mensualité, je ne peux pas compter : ${h(inconnus.join(", "))}. Ajoute-la dans ton patrimoine, ou écris-la avec tes autres crédits.</p>` : ""}`,
       `${grand("Mensualité, assurance comprise", `<b class="tres-gros" data-n="${Math.round(r.mensualite * 100)}"></b>`)}${sien ? "" : info(`Un exemple, avec ${euros(v.montant)} empruntés sur ${pluriel(v.annees, "an")}. Écris la somme qu’il te faut.`)}
     ${faits([["Intérêts", euros(r.interets)], ["Assurance", euros(r.assurance)], ["Remboursé au total", euros(r.total)]])}
-    ${!sien ? "" : e ? `<div class="carte constat ${e.ton === "rouge" ? "conseil-rouge" : e.ton}">${ico(e.ton === "ok" ? "circle-check" : "triangle-alert", 22)}<div><b>${pct(e.total)} de tes revenus${deja ? ", avec tes crédits actuels" : ""}</b><p>${phrase}</p>${deja ? `<p>Ce crédit seul : ${pct(e.seul)}. Tes crédits actuels : ${eur(Math.round(deja * 100))} par mois.</p>` : ""}<p>${e.reste < 0 ? "Il ne te resterait rien pour vivre." : `Reste à vivre : <b>${euros(e.reste)}</b> par mois, avant toutes tes autres dépenses.`}</p></div></div>` : info("Écris tes revenus par mois pour voir ton taux d’effort.")}
+    ${!sien ? (e ? `<div class="carte constat">${ico("info", 22)}<div><b>${pct(e.total)} de tes revenus</b><p>Avec cet exemple${deja ? " et tes crédits actuels" : ""}. Le repère des banques : ${max} % au plus, tous crédits compris.</p></div></div>` : "") : e ? `<div class="carte constat ${e.ton === "rouge" ? "conseil-rouge" : e.ton}">${ico(e.ton === "ok" ? "circle-check" : "triangle-alert", 22)}<div><b>${pct(e.total)} de tes revenus${deja ? ", avec tes crédits actuels" : ""}</b><p>${phrase}</p>${deja ? `<p>Ce crédit seul : ${pct(e.seul)}. Tes crédits actuels : ${eur(Math.round(deja * 100))} par mois.</p>` : ""}<p>${e.reste < 0 ? "Il ne te resterait rien pour vivre." : `Reste à vivre : <b>${euros(e.reste)}</b> par mois, avant toutes tes autres dépenses.`}</p></div></div>` : info("Écris tes revenus par mois pour voir ton taux d’effort.")}
     ${empile([{ nom: "Capital emprunté", valeur: v.montant * 100, serie: 1 }, { nom: "Intérêts", valeur: r.interets * 100, serie: 2 }, { nom: "Assurance", valeur: r.assurance * 100, serie: 3 }])}<p class="mention">${ico("info", 16)}<span>Assurance calculée sur le capital emprunté. Hors frais de dossier et de garantie : demande toujours le TAEG. Un emprunt n’est pas un revenu : pas d’impôt dessus.</span></p>`);
   },
 };

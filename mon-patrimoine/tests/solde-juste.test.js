@@ -78,6 +78,12 @@ test("un montant qui change vaut pour la suite, ou pour ce mois-ci seulement", (
   assert.match(net(Etapes.etape()), /300 € d’habitude\. 450 € :/); faire("ligne-revient", { l: "revenus", v: "al", o: "fois" }); assert.equal(Bu.moisSuivant(M(), "2027-02").revenus[0].montant, 30000); faire("ligne-revient", { l: "revenus", v: "al", o: "mois" }); assert.equal(Bu.moisSuivant(M(), "2027-02").revenus[0].montant, 45000);
 });
 
+test("dans un mois passé, « tous les mois » dit quels mois suivants changent aussi", () => {
+  le(12, 2); poser(janvier({ reprise: "2026-12", charges: [L("el", "Électricité", 13000, "passe")] })); E().mois["2026-12"] = { ...janvier(), cle: "2026-12", charges: [L("el", "Électricité", 11000, "passe")] }; E().mois["2027-02"] = { ...janvier(), cle: "2027-02", charges: [L("el", "Électricité", 13000, "avenir")] }; nav.page = "etape"; nav.p = { v: "charges" };
+  assert.match(net(Etapes.etape()), /110 € d’habitude\. 130 € :.*Février change aussi\./); faire("ligne-revient", { l: "charges", v: "el", o: "fois" }); assert.doesNotMatch(net(Etapes.etape()), /change aussi/); assert.equal(E().mois["2027-02"].charges[0].montant, 11000);
+  faire("ligne-revient", { l: "charges", v: "el", o: "mois" }); E().mois["2027-03"] = { ...E().mois["2027-02"], cle: "2027-03" }; assert.match(net(Etapes.etape()), /Février et mars changent aussi\./); le(12); assert.doesNotMatch(net(Etapes.etape()), /change(?:nt)? aussi/, "le mois en cours : rien à dire");
+});
+
 test("partager une dépense entre comptes ne change pas son total", () => {
   const d = Bu.mettreComptes(P("co", "Courses", 40000), ["a", "b"]); assert.deepEqual([Bu.partager(d, "a", 30000).budget, Bu.partager(d, "a", 30000).parts], [40000, { a: 30000, b: 10000 }]); assert.equal(Bu.partager(d, "a", 50000).budget, 50000); assert.deepEqual(Bu.partager(d, "a", 50000).parts, { a: 50000, b: 0 });
 });

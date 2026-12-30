@@ -44,7 +44,7 @@ const voulu = () => (nav.p.suite === "importer" ? { v: nav.p.quoi || "releve" } 
 const ouvrir = (veut) => { if (veut?.v === "releve" && ["budget", "epargne"].includes(E.parcours)) aller("mois", {}, { racine: true }); else demarrer("patrimoine"); if (veut) faire("importer", veut); };
 const annuel = () => E.abo.base === "annuel", offert = () => E.abo.base === "offert";
 /** Jours qui restent sur une année payée d'avance ou sur les mois offerts ; null au mois, qui se renouvelle tout seul. */
-export const joursRestants = (abo = E.abo) => (abo.actif && ["annuel", "offert"].includes(abo.base) && abo.expire ? Math.ceil((Date.parse(abo.expire) - Date.now()) / 864e5) : null);
+export const joursRestants = (abo = E.abo) => (abo.actif && ["annuel", "offert"].includes(abo.base) && Date.parse(abo.expire || "") > Date.now() ? Math.ceil((Date.parse(abo.expire) - Date.now()) / 864e5) : null);
 // Les deux mois gagnés par les niveaux : rien n'est payé, donc rien à résilier ni à rembourser.
 function cadeau() {
   if (nav.p.offres) return offres();

@@ -47,8 +47,11 @@ export const OUBLIS = [
   { id: "per", de: 2, t: "Un versement sur un PER", d: "Il compte pour l’année où il arrive, en 6NS ou 6NT. À deux, chaque personne a sa case.", pour: (X, E) => E.actifs.some((a) => a.classe === "per") },
 ];
 
-export const COMPARE = (ou) => `D’après ce que tu as noté. Compare avec ${ou} et avec ce qui est déjà rempli sur impots.gouv.fr. Si c’est différent, cherche pourquoi avant de valider.`;
-export const RECOPIE = (ou) => `Recopie ce que dit ${ou}.`;
+export const COMPARE = (ou) => (ou === "ta situation" ? "D’après ta situation. Regarde si c’est déjà rempli sur impots.gouv.fr." : `D’après ce que tu as noté. Compare avec ${ou} et avec ce qui est déjà rempli sur impots.gouv.fr. Si c’est différent, cherche pourquoi avant de valider.`);
+export const RECOPIE = (ou) => `Recopie ce que ${/^(?:tes|les) /.test(ou) ? "disent" : "dit"} ${ou}.`;
+/** « à recopier du document fiscal », jamais « de le ». */
+export const deOu = (ou) => (ou.startsWith("le ") ? `du ${ou.slice(3)}` : ou.startsWith("les ") ? `des ${ou.slice(4)}` : `de ${ou}`);
 export const CASES_CHANGENT = `Cases de la déclaration ${CASES_DE}. Elles peuvent changer au printemps.`;
-export const MOINS_HAUT = "Certaines situations donnent droit à une part en plus ou à une réduction. Le site ne te les demande pas, donc ton impôt réel peut être plus bas.";
+export const MOINS_HAUT = "Pas compté ici : une activité à ton compte, une pension alimentaire, des dons, des revenus de l’étranger, un handicap. Avec eux, ton impôt réel peut être différent.";
+export const A_TON_COMPTE = "Tu travailles à ton compte ? Je ne sais pas encore calculer cet impôt-là : le simulateur officiel, dans l’onglet « Dates », le fait.";
 export const NE_NOTE_PAS = "Ne note pas ici ton état de santé, tes dons ou ton syndicat.";

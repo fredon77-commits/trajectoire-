@@ -1,8 +1,8 @@
 import { baguetteDe } from "./avec-ia.js";
 import { SECTIONS } from "../calculs/sections-ia.js";
-import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe } from "../etat.js";
+import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom } from "../etat.js";
 import { comptesDuJour } from "../calculs/possede.js";
-import { compteDepuis, jourReel, passeLundi, manquePour, pagesDe, pageDe, dansPage, manqueSur, somme, depense, depenseVue, prevuVu, partsVues, poserBudget, luAuMois, mettrePartMois, partagerMois, finDeMoisSeule, estPassee, marquer, dejaComptee, chargesEnRetard, rangerRetards, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettreBudget, mettrePart, partager as partFixe, recevoirPartie, recevoirTout, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes, soldeNote, virementsVus, dejaDedans } from "../calculs/budget.js";
+import { compteDepuis, jourReel, passeLundi, manquePour, pagesDe, pageDe, dansPage, manqueSur, somme, depense, depenseVue, prevuVu, partsVues, poserBudget, luAuMois, mettrePartMois, partagerMois, finDeMoisSeule, estPassee, marquer, dejaComptee, chargesEnRetard, rangerRetards, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettrePart, partager as partFixe, recevoirPartie, recevoirTout, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes, soldeNote, virementsVus, dejaDedans } from "../calculs/budget.js";
 import { changerDort, dormeurs, endormir, prochainMois, rythmeDit, tombe, tour } from "../calculs/rythme.js";
 import { classeDe } from "../calculs/mouvements.js";
 import { rebaser, oublierQuestion, h, ico, eur, agir, bouton, aller, faire, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel, dateCourte, confirmer, lireSolde, rangAnnuler } from "../ui.js";
@@ -61,13 +61,15 @@ function relier(L, lignes) {
   return { neuves, vides };
 }
 const LOUES = ["locatif", "parking", "commerce", "secondaire", "terrain", "foret"], recent = (d) => typeof d === "string" && d <= auj() && Date.parse(auj()) - Date.parse(d) <= 62 * 864e5;
+// Un solde noté il y a plus d'une semaine ne dit plus ce qu'il y a sur le compte : on ne le propose pas.
+const soldeFrais = (d) => !d || Date.parse(auj()) - Date.parse(d) <= 7 * 864e5;
 /** { comptes, charges, revenus } : pour chaque liste, { x: { nom, montant, qui… }, y: la ligne du mois à remplir, ou null pour une nouvelle }. Vide hors du parcours Patrimoine et une fois le mois généré. */
 export function duPatrimoine(m = M()) {
   const R = { comptes: [], charges: [], revenus: [] }; if (parcours() !== "patrimoine" || !m || m.genere || m.apres || m.cle < moisReel()) return R;
   const un = E.personnes.find((p) => !p.commun)?.id, qui = (a) => (E.personnes.some((p) => p.id === a.qui) ? a.qui : un);
   // Le solde d'aujourd'hui ne vaut que pour le mois en cours.
   if (m.cle === moisReel()) {
-    const libres = [...m.comptes], prendre = (f) => { const i = libres.findIndex(f); return i < 0 ? null : libres.splice(i, 1)[0]; }, P = E.actifs.filter((a) => a.classe === "compte-courant" && Number.isFinite(a.valeur)).map((a) => ({ nom: a.nom, montant: a.valeur, qui: qui(a), le: /^\d{4}-\d\d-\d\d$/.test(a.maj) ? a.maj : null }));
+    const libres = [...m.comptes], prendre = (f) => { const i = libres.findIndex(f); return i < 0 ? null : libres.splice(i, 1)[0]; }, P = E.actifs.filter((a) => a.classe === "compte-courant" && Number.isFinite(a.valeur) && soldeFrais(a.maj)).map((a) => ({ nom: a.nom, montant: a.valeur, qui: qui(a), le: /^\d{4}-\d\d-\d\d$/.test(a.maj) ? a.maj : null }));
     if (m.comptes.some((c) => c.solde === null)) {
       const suite = P.filter((x) => { const y = prendre((c) => c.personne === x.qui && sans(c.nom) === sans(x.nom)) || prendre((c) => sans(c.nom) === sans(x.nom)); if (y && y.solde === null) R.comptes.push({ x, y }); return !y; });
       for (const x of suite) { const y = prendre((c) => c.personne === x.qui && c.solde === null && /^compte( courant| \d+)?$/i.test(c.nom.trim())); R.comptes.push({ x, y }); }
@@ -208,7 +210,9 @@ const rang = (l, x, i, { plus = "", sous = "", ou } = {}) => {
 const VIRE = /\bvirements?\b(?!.*\b(?:loyer|parents?|enfants?|ecole|avocat|syndic)\b)|\bcompte (?:joint|commun)\b/;
 // Un montant qui n'est plus celui du mois d'avant : il vaut pour la suite, ou pour ce mois-ci seulement (un rappel de pension, une facture de trois mois).
 const dAvant = (l, x, m) => { const y = m.reprise && E.mois[m.reprise]?.[l].find((z) => z.id === x.id); return x.habituel ?? (y && !x.partDe ? y.habituel ?? y.prevu ?? y.montant : null); };
-const revient = (l, x, m) => { const v = dAvant(l, x, m); return x.unefois || x.montant === null || !Number.isFinite(v) || (v === x.montant && x.habituel === undefined) || x.prevu !== undefined ? "" : `<div class="revient"><small>${eur(v)} d’habitude. ${eur(x.montant)} :</small>${segments("ligne-revient", [["mois", "tous les mois"], ["fois", "ce mois-ci"]], x.habituel === undefined ? "mois" : "fois", { d: { l, v: x.id }, nom: `${x.nom} : ce montant revient ou pas` })}</div>`; };
+// Dans un mois passé, « tous les mois » touche aussi ceux d'après : on le dit, avec leur nom.
+const apresAussi = (l, x, m) => { const K = x.habituel !== undefined || m.cle >= moisReel() ? [] : Object.keys(E.mois).filter((k) => k > m.cle && E.mois[k][l].some((z) => z.id === x.id && z.montant === x.montant && !z.unefois)).sort(); return !K.length ? "" : `<small>${K.length > 2 ? "Les mois suivants changent aussi" : `${((t) => t[0].toUpperCase() + t.slice(1))(K.map((k) => moisNom(k)).join(" et "))} change${K.length > 1 ? "nt" : ""} aussi`}.</small>`; };
+const revient = (l, x, m) => { const v = dAvant(l, x, m); return x.unefois || x.montant === null || !Number.isFinite(v) || (v === x.montant && x.habituel === undefined) || x.prevu !== undefined ? "" : `<div class="revient"><small>${eur(v)} d’habitude. ${eur(x.montant)} :</small>${segments("ligne-revient", [["mois", "tous les mois"], ["fois", "ce mois-ci"]], x.habituel === undefined ? "mois" : "fois", { d: { l, v: x.id }, nom: `${x.nom} : ce montant revient ou pas` })}${apresAussi(l, x, m)}</div>`; };
 // Une taxe, une assurance annuelle : reprise chaque mois sans rien dire, elle fausse tout le reste. On demande une fois, sur place.
 const PARFOIS = /\bannue\w*|\bpar an\b|\btaxes?\b|\bfonciere?s?\b|\btrimestr\w*|\bsemestr\w*|\bcontrole technique\b|\bvignette\b|\blicence\b/;
 const RYTHMES = [["mois", "chaque mois"], ["3", "tous les 3 mois"], ["12", "une fois par an"], ["fois", "une seule fois"]], rythmeDe = (x) => (x.unefois ? "fois" : x.tous ? String(x.tous) : "mois");

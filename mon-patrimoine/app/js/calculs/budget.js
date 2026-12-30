@@ -375,6 +375,8 @@ export const finDuMois = (cle) => { const [a, m] = cle.split("-").map(Number); r
 // Le solde d'un relevé des trois derniers jours vaut celui du dernier : la banque n'a rien eu d'autre à montrer.
 const relevePlein = (mois, c) => (mois.releves || []).some((r) => r.au && (r.compte ?? mois.comptes[0]?.id) === c.id && r.au === c.soldeLe && +r.au.slice(8) >= +finDuMois(mois.cle).slice(8) - 3);
 export const finSure = (mois) => mois.comptes.length > 0 && mois.comptes.every((c) => Number.isFinite(c.solde) && (c.soldeLe >= finDuMois(mois.cle) || relevePlein(mois, c)));
+/** « Fin décembre, il t… » : ce qui arrivera, ce qui est sûr (soldes recopiés à la fin), ou ce qu'on calcule après coup. Les mêmes mots partout. */
+export const finDite = (v, fini, sur) => (!fini ? (v < 0 ? "e manquera" : "e restera") : sur ? (v < 0 ? "’a manqué" : "’est resté") : v < 0 ? "’aurait manqué" : "e serait resté");
 // Ce qui était prévu et n'a jamais été noté. Une fois le mois fini, le bilan le compte comme jamais dépensé.
 export const pasNote = (mois) => somme(mois.depenses, (d) => Math.max(0, (d.budget || 0) - depense(d)));
 /** Un mois fini où tout n'a pas été noté : ce qui était prévu et jamais noté est compté comme dépensé. Un seul chiffre, le plus prudent, jusqu'au vrai solde. */
@@ -393,6 +395,8 @@ export const tenable = (b, cle, jour) => { const j = joursRestants(cle, jour); r
 // Ce qu'il y a sur les comptes aujourd'hui : le dernier solde, et tout ce qui a été coché ou noté depuis.
 export const enCaisse = (mois, b = bilan(mois)) => b.soldes + somme(mois.revenus.filter((r) => r.etat === "passe"), (r) => r.montant) - somme(mois.charges.filter((c) => c.etat === "passe"), (c) => c.montant) - somme(mois.depenses, (d) => depense(d) - dejaSorti(d)) - b.aSortir;
 // Le même, compte par compte : { cc : 85,48 €… }. Une épargne gelée, ou un DCA validé et pas encore coché, n'est pas encore partie.
+/** Le mois sans ce qui est arrivé après sa fin (le : la vraie date). Tant que le mois suivant n'est pas préparé, ces lignes restent ici pour le solde du jour, mais elles ne changent pas la fin de celui-ci. */
+export const sansApres = (mois) => { const fin = `${mois.cle}-31`, apres = (x) => typeof x.le === "string" && x.le > fin, L = ["charges", "revenus", "versements"]; return mois.cle && L.some((l) => mois[l]?.some(apres)) ? { ...mois, ...Object.fromEntries(L.map((l) => [l, (mois[l] || []).filter((x) => !apres(x))])) } : mois; };
 export const soldesDuJour = ({ gel, ...mois }, options) => estimation({ ...mois, charges: mois.charges.filter(estPassee), revenus: mois.revenus.filter(estPassee) }, { ...options, dca: null, fini: true });
 // Tenir jusqu'au prochain revenu : ce qu'il y a vraiment sur les comptes, jour après jour, sans l'argent dont l'arrivée n'est pas sûre.
 //   jusquau(mois, { jour, au, b }) : jour, aujourd'hui (Date). au, le jour du mois visé (28) ; sans lui, tout ce qui reste du mois. b, le bilan déjà calculé, facultatif.

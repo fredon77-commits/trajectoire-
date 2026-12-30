@@ -21,6 +21,7 @@ export const FICHES = {
     gestes: [rien("arbitrer", "Vendre dedans", "repeat", "Tu vends une ligne et l’argent reste dans le PEA. Tu peux acheter autre chose avec."), { id: "vendre", nom: "Retirer", icone: "hand-coins", calcul: true, dit: `L’argent part sur ton compte. Avant ${FISCAL.peaDuree.valeur} ans, un retrait ferme le plan, sauf dans quelques cas prévus par la loi.` }],
     passe: "Tant que l’argent reste dans le plan, rien n’est taxé : ni tes ventes, ni tes dividendes.", taxe: "La part de gain comprise dans ton retrait. Ce que tu as versé ressort sans impôt.",
     temps: `Avant ${FISCAL.peaDuree.valeur} ans : ${T("pfu")} du gain. Après : ${T("prelevementsSociaux")} de prélèvements sociaux, et plus d’impôt sur le revenu.`,
+    limite: "Sur un PEA ouvert avant 2018, les gains les plus anciens peuvent garder un taux plus bas : ce que je calcule est alors un maximum.",
     quiz: ["Vendre une action dans un PEA déclenche un impôt.", false, "Tant que l’argent reste dans le PEA, rien n’est taxé."],
   },
   assurance: {
@@ -112,5 +113,5 @@ export const ficheDe = (r) => FICHES[r] || FICHES.inconnu;
 /** Ce que le calcul a supposé, faute de mieux. Dit en clair sous le chiffre. */
 export const SUPPOSE = {
   verse: "J’ai pris tes prix d’achat comme total versé.", foyer: "J’ai compté l’abattement d’une personne seule.", euros: "Je compte les prélèvements sociaux du fonds euros comme pas encore pris.", deduit: "Je suppose que tu as déduit tes versements de tes impôts.",
-  titres: "Je prends la règle des titres hors PEA.", fractionne: "Un bien fractionné suit la règle des titres, sauf contrat particulier.", fonds: "Certains fonds non cotés ont une règle plus douce, sous conditions.", travaux: "Je prends les forfaits de frais et de travaux, pas tes factures.", sci: "Je suppose une SCI à l’impôt sur le revenu.",
+  titres: "Je prends la règle des titres hors PEA.", fractionne: "Un bien fractionné suit la règle des titres, sauf contrat particulier.", fonds: "Certains fonds non cotés ont une règle plus douce, sous conditions.", crypto: "Il me manque un prix pour tes ventes d’avant : je pars du prix d’achat de ce qu’il te reste.", travaux: "Je prends les forfaits de frais et de travaux, pas tes factures.", sci: "Je suppose une SCI à l’impôt sur le revenu.",
 };

@@ -1,5 +1,6 @@
 // Pépite sans IA connectée : un guide. Une question, des réponses à toucher (pepite/guide.js). Aucun champ, aucun micro : rien à mal comprendre, et rien ne part.
 import { E, M, B, parcours, moisNom, moisReel } from "../etat.js";
+import { finDite, finSure, reservePasNotee } from "../calculs/budget.js";
 import { h, ico, eur, agir, bouton, rendre, fermer, faire, calme, vibrer, pastille } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { appareil } from "../grand.js";
@@ -30,7 +31,7 @@ const porteIA = () => `<button class="g-porte" data-a="ia-connecter"><span class
 // Où on en est, en une phrase, avant de choisir.
 function point() {
   const m = M(); if (!m || !E.parcours) return "Je te guide pas à pas. Tu touches, je m’occupe du reste."; if (!m.genere) return "Ton mois se prépare. Tu touches, je te guide.";
-  const r = B().finApres; if (m.cle < moisReel()) return `Fin ${moisNom(m.cle)}, il t${r < 0 ? "’aurait manqué" : "e serait resté"} ${eur(Math.abs(r))}.`; return r < 0 ? `Fin ${moisNom(m.cle)}, il te manquerait ${eur(-r)}. On regarde ça ensemble ?` : `Fin ${moisNom(m.cle)}, il te restera ${eur(r)}.`;
+  const fini = m.cle < moisReel(), r = B().finApres - reservePasNotee(m, fini); if (fini) return `Fin ${moisNom(m.cle)}, il t${finDite(r, true, finSure(m))} ${eur(Math.abs(r))}.`; return r < 0 ? `Fin ${moisNom(m.cle)}, il te manquerait ${eur(-r)}. On regarde ça ensemble ?` : `Fin ${moisNom(m.cle)}, il te restera ${eur(r)}.`;
 }
 const bulle = (m, i) => (m.de === "moi" ? `<div class="toi" data-k="gm${i}"><p>${h(masquer(m.texte))}</p></div>` : `<div class="bot" data-k="gm${i}">${riche(m.fiche ? m.texte : masquer(m.texte))}${m.source ? source(m) : ""}${m.va ? bouton(h(m.va[2]), "guide-va", { d: { n: i }, large: false, icone: "arrow-right" }) : ""}</div>`);
 export function guide() {

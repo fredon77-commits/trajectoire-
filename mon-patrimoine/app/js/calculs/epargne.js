@@ -20,11 +20,12 @@ export function premieres(mois, suite = null) {
   const S = suivant(mois, suite), R = S.revenus.filter((r) => r.montant > 0), paye = R.length && R.every((r) => r.jour) ? Math.min(...R.map((r) => r.jour)) : 11;
   return S.charges.filter((c) => c.montant > 0 && c.jour && c.jour <= 10 && c.jour < paye).sort((x, y) => y.montant - x.montant);
 }
-/** Les charges du tout début du mois d'après, avant la première rentrée : de l'argent à garder. { L, total }, ou null quand rien ne presse. */
+/** Les charges du tout début du mois d'après, avant la première rentrée : de l'argent à garder. { L, total, flou }, ou null quand rien ne presse. flou : la plus grosse rentrée dont on ne connaît pas le jour ; elle arrive peut-être avant. */
 export function aGarder(mois, { jour = new Date(), suite = null } = {}) {
   const n = joursRestants(mois.cle, jour); if (mois.cle !== cleMois(jour) || !n || n > 10) return null;
   const L = premieres(mois, suite), total = somme(L, (c) => c.montant);
-  return total >= 1000 ? { L, total } : null;
+  const flou = suivant(mois, suite).revenus.filter((r) => r.montant > 0 && !r.jour).sort((x, y) => y.montant - x.montant)[0] || null;
+  return total >= 1000 ? { L, total, flou } : null;
 }
 
 // aMettre(mois, b, { jour }) : b, le bilan du mois. Rend null si on ne peut rien dire de sûr (mois fini, solde manquant).
