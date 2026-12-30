@@ -69,7 +69,7 @@ test("un PEA noté en entier et sa ligne détaillée : prévenu avant de compter
 });
 
 // --- la carte « Ce qui a bougé », les plafonds, le plan, le fil de Pépite ---------------------------------------
-const { bouge, phrase, champArgent } = await import("../app/js/ecrans/bouge.js"), { chezMoi } = await import("../app/js/ecrans/recherche.js"), P = await import("../app/js/ecrans/periodes.js"), { plan } = await import("../app/js/ecrans/plan.js"), { fiscal } = await import("../app/js/ecrans/fiscal.js"), { support } = await import("../app/js/ecrans/aide.js"); await import("../app/js/ecrans/chat.js"); await import("../app/js/ecrans/patrimoine.js");
+const { bouge, phrase, champArgent } = await import("../app/js/ecrans/bouge.js"), { chezMoi } = await import("../app/js/ecrans/recherche.js"), P = await import("../app/js/ecrans/periodes.js"), { plan } = await import("../app/js/ecrans/plan.js"), { fiscal, compteurCrypto } = await import("../app/js/ecrans/fiscal.js"), { support } = await import("../app/js/ecrans/aide.js"); await import("../app/js/ecrans/chat.js"); await import("../app/js/ecrans/patrimoine.js");
 const haute = () => propres(ui.nav.feuilles.filter((f) => !f.sort).at(-1)?.vue() || ""), seul = () => { ui.taire(); ui.nav.feuilles = []; }, saisir = (i, v, d = {}) => { const el = champ("", { i, euro: "true", ...d }); el.value = v; ui.faire(i, el.dataset, el); return propres(el.value); };
 const L6 = [{ cle: "quantite", nom: "ETF Monde", avant: 10, apres: 5, unite: "parts" }, { cle: "encaisse", nom: "Gain encaissé", avant: 0, apres: 12000, unite: "eur" }, { cle: "net", nom: "Patrimoine net", avant: 100000, apres: 100000, unite: "eur" }, { cle: "impot", nom: "Impôt", avant: null, apres: 3600, unite: "eur", estime: true }, { cle: "x", nom: "Espèces", avant: null, apres: 60000, unite: "eur" }, { cle: "y", nom: "Sixième", avant: 1, apres: 2, unite: "parts" }];
 
@@ -104,7 +104,7 @@ test("le plan du mois est rangé par plateforme et dit toujours ce qui manque", 
 });
 test("ventes crypto : deux années au moins, et ce qui est prévu ou à vérifier compte dans l'alerte", () => {
   monde("riche"); const an = new Date().getFullYear(); E().actifs = []; E().cessions = [{ id: "c1", d: null, annee: an, contre: "euros", montant: 20000, nom: "X", statut: "fait" }, { id: "c2", d: null, annee: an, contre: "euros", montant: 12000, nom: "Y", statut: "prevu" }];
-  const t = propres(fiscal()); assert.match(t, new RegExp(`data-v="${an}".*data-v="${an - 1}"`, "s")); assert.match(t, /Avec 120 € prévus.*320 €.*au-dessus du seuil/s);
+  const t = propres(fiscal()); assert.match(t, new RegExp(`data-v="${an}".*data-v="${an - 1}"`, "s")); assert.match(propres(compteurCrypto()), /Avec ce qui est prévu.*320 €.*au-dessus du seuil/s);
 });
 test("une question sans réponse part au support avec la question, encodée", () => { const u = support("le taux & « le reste » ?"); assert.match(u, /^mailto:[^?]+\?subject=/); assert.match(decodeURIComponent(u.split("body=")[1]), /le taux & « le reste » \?/); assert.equal(u.split("body=")[1].includes("&"), false); });
 

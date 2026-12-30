@@ -10,8 +10,8 @@ import { brancherIA } from "./ia.js";
 import { brancherMicro } from "./dictee.js";
 import { brancherDepart, proposer } from "./depart.js";
 import { brancherDetail } from "./detail.js";
-import { brancherPartage } from "./partage.js";
-import { brancherFinary, veiller as veillerFinary } from "./finary-page.js";
+import { brancherPartage, etatPartage } from "./partage.js";
+import { brancherFinary, relireFinary, veiller as veillerFinary } from "./finary-page.js";
 import { brancherDca, tenter } from "./dca-page.js";
 import { preparer } from "../../app/js/services/dictee.js";
 import { ailleurs } from "../../app/js/services/ailleurs.js";
@@ -24,11 +24,11 @@ const info = (t, i = "info") => `<p class="aide">${ico(i, 16)} <span>${t}</span>
 
 // --- les cours des cryptos --------------------------------------------------------------------------------
 const cryptos = () => E.actifs.filter((a) => classeDe(a).groupe === "crypto" && a.quantite > 0);
-async function lireCryptos(force = false) {
+async function lireCryptos(force = false, muet = false) {
   if (K.enCours || enDemo() || !E.parcours || !cryptos().length) return; K.enCours = true; if (force) { rendre(); await rafraichir("CoinGecko"); }
   const r = await actualiser(() => E, (f) => { if (!enDemo()) maj(() => { f(); noterPatrimoine(); }); }, { force, redessiner: rendre }).catch((e) => ({ erreur: e, faits: 0, inconnus: [] }));
   Object.assign(K, { enCours: false, erreur: r.erreur ? raison(r.erreur, "CoinGecko") : "", inconnus: r.inconnus, faits: r.faits }); if (r.faits) K.lu = Date.now(); rendre();
-  if (force) dire(K.erreur || `${pluriel(r.faits, "cours", "cours")} à jour`, K.erreur ? { ton: "non" } : {});
+  if (force && !muet) dire(K.erreur || `${pluriel(r.faits, "cours", "cours")} à jour`, K.erreur ? { ton: "non" } : {});
 }
 const feuilleCours = () => feuille("Cours des cryptos", `${K.erreur ? alerte("Lecture impossible", h(K.erreur)) : ""}<p>${K.lu ? `Prix lus ${quand(K.lu)} chez CoinGecko.` : "Pas encore de prix lu aujourd’hui."}</p>
   ${K.inconnus.length ? info(`Sans cours : ${K.inconnus.map(h).join(", ")}. Je garde le prix que tu as noté.`) : ""}${info("CoinGecko donne des dollars. Je les convertis en euros : il peut y avoir un petit écart.")}${info("Tes quantités et tes prix d’achat ne bougent jamais.")}`, { pied: bouton(K.enCours ? "Lecture…" : "Actualiser", "ck-lire", { icone: "refresh-cw", off: K.enCours }) });
@@ -48,6 +48,11 @@ sources.push({ id: "cours", icone: "refresh-cw", nom: "Cours des cryptos", actio
 // On ne lit rien pendant que la personne écrit ou vérifie quelque chose.
 const libre = () => document.visibilityState === "visible" && !nav.feuilles.length && !["actualiser", "importer", "finary"].includes(nav.page) && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
 async function veiller() { if (!libre() || horsClaude() || enDemo() || parcours() !== "patrimoine") return; await lireCryptos(); await veillerFinary(); }
+// Tirer la page vers le bas : les autres appareils, les cours et Finary, tout de suite. Au-delà de vingt secondes, la lecture finit sans faire attendre.
+ailleurs.relire = async () => {
+  if (horsClaude()) return ""; let t; const tard = new Promise((ok) => { t = setTimeout(ok, 2e4, null); }), pat = parcours() === "patrimoine";
+  const r = await Promise.race([Promise.all([etatPartage.m?.tour?.(), pat ? lireCryptos(true, true) : null, pat ? relireFinary() : ""]), tard]); clearTimeout(t); return r ? r[2] || "" : "La lecture continue toute seule";
+};
 export { lireCryptos, veiller };
 if (!globalThis.sansVeille) { setTimeout(veiller, 1200); setInterval(veiller, CINQ); document.addEventListener("visibilitychange", veiller); brancherDepart().then((oui) => { if (oui) { const t = setInterval(() => { if (proposer()) clearInterval(t); }, 1500); } }); brancherDetail().then((oui) => { if (oui) rendre(); }); brancherPartage().then((oui) => { if (oui) rendre(); return brancherDca(oui); }).then((oui) => { if (oui) { rendre(); const t = setInterval(() => { if (tenter()) clearInterval(t); }, 1500); } }); brancherFinary().then((oui) => { if (oui) { rendre(); veiller(); } }); }
 rendre();

@@ -95,6 +95,6 @@ agir({
     if (c === "patrimoine" && !premium()) return aller("abonnement", { depuis: "choix" });
     demarrer(c);
   },
-  "lancer-demo": () => { maj(() => { E.vus.demo = true; }); entrerDemo(); maj(); aller("patrimoine", {}, { racine: true }); pluie(20); },
+  "lancer-demo": () => { maj(() => { E.vus.demo = true; }); entrerDemo(); maj(); aller("patrimoine", {}, { racine: true }); nav.avant = []; pluie(20); },
 });
 export const prixMensuel = () => eur(Math.round(CONFIG.abonnement.mensuel.prix * 100), { clair: true });

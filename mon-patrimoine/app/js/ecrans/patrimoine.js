@@ -13,7 +13,7 @@ import { h, ico, eur, pct, agir, faire, bouton, aller, rendre, pluie, vibrer, na
 import { pepite, parle } from "../pepite.js";
 import { sens, prixUnite, trajet } from "./graphes.js";
 import { planResume } from "./plan.js"; import { carteFrais } from "./frais.js";
-import { carteImpots } from "./impots.js"; import { carteLivre } from "./lecture.js"; import { carteNet } from "./fiscalite.js";
+import { carteImpots } from "./impots.js"; import { carteLivre } from "./lecture.js"; import { carteNet } from "./fiscalite.js"; import { carteCompteur } from "./fiscal.js";
 import { carteRapporte, carteDividendes } from "./rapporte.js";
 import { carteImport } from "./importer.js";
 import { carteVite } from "./vite.js";
@@ -81,7 +81,7 @@ export function patrimoine() {
   const B = biens(), C = constats(E, { jour: auj(), eur }), R = regards(s, B), tout = R.x.v === "tout", fourni = B.filter((p) => !vendue(p)).length + s.comptes.length >= RICHE, sien = { ...s, comptes: [], doutes: [], dettes: [], deja: [], duMois: {} };
   // Peu de lignes : une simple liste. À partir de six, on voit d'abord où est l'argent, et la liste se lit de deux façons.
   const rendu = recupere(R.P), corps = fourni ? `${argent(s, R.x)}${tousMesBiens(s, R.x)}` : tout ? liste(s, B) : liste(sien, R.x.L, "Dedans");
-  return `<section class="page-patrimoine"><div class="bande">${filtre(R)}${tout ? `${tete(s, B, carteNet(R))}${gainPlaces(R) || enChiffres(R)}` : `${teteRegard(R.x, etats(sien, R.x.L), carteNet(R))}${enChiffres(R)}`}</div>
+  return `<section class="page-patrimoine"><div class="bande">${filtre(R)}${tout ? `${tete(s, B, carteNet(R))}${gainPlaces(R) || enChiffres(R)}` : `${teteRegard(R.x, etats(sien, R.x.L), carteNet(R) + (R.x.L.length && R.x.L.every((p) => p.c.groupe === "crypto") ? carteCompteur() : ""))}${enChiffres(R)}`}</div>
   <div class="duo p-gestes">${bouton("Ajouter", "actif-ajouter", { icone: "plus" })}${bouton("Actualiser mes montants", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
   ${resteARanger() ? carteRangement() : ""}${livretsLus()}${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${resteARanger() ? "" : carteRangement()}${carteRapporte()}${carteFrais()}${carteImpots()}${carteLivre()}${rendu ? carteLigne("pat-bouclier", "hand-coins", 2, "Argent déjà récupéré", rendu) : ""}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}${carteLigne("exporter", "download", 1, "Exporter en tableau", "Tes lignes, tes mouvements, tes fins de mois et tes mois, pour un tableur")}</div></section>`;
 }

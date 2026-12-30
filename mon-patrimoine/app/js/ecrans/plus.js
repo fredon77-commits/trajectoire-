@@ -1,6 +1,6 @@
 import { ailleurs } from "../services/ailleurs.js";
 import { E, maj, neuf, relire, remplacer, enDemo, vraies, quitterDemo, premium, parcours, auj, memoire, stockagePlein, compteNom, bilanDe, moisReel } from "../etat.js";
-import { h, ico, agir, bouton, aller, rendre, dire, vibrer, ouvrir, fermer, feuille, champ, inter, segments, confirmer, pastille, texte, dateCourte, pluriel } from "../ui.js";
+import { h, ico, agir, bouton, aller, rendre, dire, vibrer, ouvrir, fermer, feuille, champ, inter, segments, confirmer, pastille, texte, dateCourte, pluriel, nav } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { CONFIG } from "../config.js";
 import { PARCOURS } from "./intro.js";
@@ -95,5 +95,5 @@ agir({
     });
   },
   "profil-partir": () => confirmer({ titre: "Supprimer ton profil en ligne ?", texte: "L’identifiant qui sert à Pépite en ligne est effacé de notre serveur. Pépite continue de te répondre.", oui: "Supprimer" }, async () => { try { await salon.partir(); maj(() => { E.reglages.enligne = "non"; }); dire("Profil supprimé"); } catch (e) { dire(e.message, { ton: "non" }); } }),
-  "demo-quitter": () => { quitterDemo(); maj(); if (E.parcours) aller("mois", {}, { racine: true }); else aller("choix", {}, { racine: true }); dire("Tu retrouves tes chiffres"); },
+  "demo-quitter": () => { quitterDemo(); maj(); if (E.parcours) aller("mois", {}, { racine: true }); else aller("choix", {}, { racine: true }); nav.avant = []; dire("Tu retrouves tes chiffres"); },
 });

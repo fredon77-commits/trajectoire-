@@ -77,7 +77,7 @@ function ficheBien(a, c) {
   ${bouge && !soldee ? fait("Gain en tout", signe(p.total, p.totalPct), "Ce que tu gagnerais en vendant tout, plus ce que tu as déjà encaissé et reçu, moins les frais. C’est le gain écrit en haut et dans ta liste.", `fort ${sens(p.total)}`) : ""}</div>`}
   ${ligne ? `<div class="titre-bloc"><h2>Ma ligne</h2></div><div class="carte dets">${ligne}</div>` : ""}${simple ? "" : periodesSeules([p])}
   ${pf ? `<button class="carte vers-pf" data-a="portefeuille" data-v="${h(pf.cle)}">${pastille("folder", g.serie, 44)}<span><b>${h(pf.nom)}</b><small>${h([pf.plateforme !== pf.nom ? pf.plateforme : "", pluriel(pf.positions.length, "ligne")].filter(Boolean).join(", "))}</small></span><b>${eur(pf.valeur, { rond: true })}</b>${ico("chevron-right", 20)}</button>` : ""}
-  ${contratSeul(a)}${c.groupe === "crypto" || (c.financier && enveloppeDe(a) === "cto") ? `<button class="carte vers-pf" data-a="fiscal">${pastille("landmark", g.serie, 44)}<span><b>Mes ventes et mon impôt de l’année</b><small>Titres et crypto réunis</small></span>${ico("chevron-right", 20)}</button>` : ""}
+  ${contratSeul(a)}${c.groupe === "crypto" || (c.financier && enveloppeDe(a) === "cto") ? `<button class="carte vers-pf" data-a="${c.groupe === "crypto" ? "compteur-crypto" : "fiscal"}">${pastille(c.groupe === "crypto" ? "coins" : "landmark", g.serie, 44)}<span><b>${c.groupe === "crypto" ? "Compteur fiscal crypto" : "Mes ventes et mon impôt de l’année"}</b><small>${c.groupe === "crypto" ? "Tes ventes de l’année face au seuil d’impôt" : "Titres et crypto réunis"}</small></span>${ico("chevron-right", 20)}</button>` : ""}
   ${journal(a, p, ops)}`)}`;
 }
 // Un bien loué : ce que le bien rapporte, avec la définition à côté du chiffre.

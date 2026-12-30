@@ -171,9 +171,9 @@ export const tardif = { geste: null };
 export const connue = (nom) => nom in actions;
 
 // --- navigation : pages, feuilles, retour Android ----------------------------
-const N = { page: "mois", p: {}, pile: [], feuilles: [], sens: "" };
+const N = { page: "mois", p: {}, pile: [], feuilles: [], sens: "", avant: [], fonds: new Set() }; // avant : les onglets d’où l’on vient ; fonds : les pages qui sont des onglets
 export const nav = N;
-let rendu = () => {}, garde = !!globalThis.history?.state?.mp;
+let rendu = () => {};
 export const brancher = (f) => (rendu = f);
 let prevu = false;
 export function rendre() { if (prevu) return; prevu = true; queueMicrotask(() => { prevu = false; rendu(); }); }
@@ -182,12 +182,12 @@ const bouRetour = () => document.querySelector('#app .haut [aria-label="Retour"]
 const ouvertes = () => N.feuilles.filter((f) => !f.sort);
 // En démo, le premier écran a encore un retour : il ramène à ses vrais chiffres au lieu de quitter le site.
 const sortieDemo = () => document.querySelector('#app .demo-bande [data-a="demo-quitter"]');
-const profondeur = () => N.pile.length + ouvertes().length + (bouRetour() || sortieDemo() ? 1 : 0);
-let muet = false; // un cran d'historique resté après une fermeture par la croix : on le rend sans bruit, sinon le retour suivant ne ferait rien
-function garder() {
-  const n = profondeur();
-  try { if (n && !garde) { history.pushState({ mp: 1 }, ""); garde = true; } else if (!n && garde && !muet) { muet = true; history.back(); } } catch { /* bac à sable */ }
-}
+const profondeur = () => N.pile.length + ouvertes().length + N.avant.length + (!N.pile.length && bouRetour() ? 1 : 0) + (sortieDemo() ? 1 : 0);
+// La flèche retour du téléphone recule dans l'historique du navigateur : il lui faut des crans, sinon elle ferme le site. Chaque toucher en pose un, jusqu'à trois d'avance.
+// Un cran posé sans toucher ne sert à rien : Chrome le saute. D'où la réserve, et un cran remis juste après un retour seulement s'il n'en reste aucun.
+let crans = globalThis.history?.state?.mp || 0, muet = false;
+const poserCran = () => { try { history.pushState({ mp: crans + 1 }, ""); crans++; } catch { /* bac à sable */ } };
+addEventListener("click", (ev) => { if (ev.isTrusted) setTimeout(() => { if (!muet && crans < Math.min(profondeur() + 3, 24)) poserCran(); }, 0); });
 // Le retour du téléphone sur une saisie commencée : la première fois on la garde, la deuxième ferme.
 let retenu = 0; const GARDE = "Je garde ce que tu as écrit.";
 export function retenir(geste = "Refais retour") {
@@ -197,27 +197,35 @@ export function retenir(geste = "Refais retour") {
 export function arriere() {
   if (document.documentElement.hasAttribute("data-verrou")) return false; // verrouillée : rien ne bouge dessous
   if (ouvertes().length) return !!ouvertes().at(-1).recul?.() || retenir() || fermer(); // une feuille en plusieurs questions revient d’abord à celle d’avant
-  const b = bouRetour() || (N.pile.length ? null : sortieDemo()); if (!b) return retour();
+  const b = bouRetour() || (N.pile.length || N.avant.length ? null : sortieDemo()); if (!b) return retour() || ongletDavant();
   faire(b.dataset.a, { ...b.dataset }, b); return true;
 }
 // Échap ferme la feuille du dessus, sans jeter non plus une saisie commencée.
 export const echapper = () => { if (ouvertes().length && !document.documentElement.hasAttribute("data-verrou") && !ouvertes().at(-1).recul?.() && !retenir("Refais Échap")) fermer(); };
-addEventListener("popstate", () => { garde = false; if (muet) muet = false; else arriere(); setTimeout(garder, 0); });
+addEventListener("popstate", (ev) => {
+  const n = ev.state?.mp || 0, recule = n < crans; crans = n; if (muet) return void (muet = false); if (!recule) return;
+  if (arriere()) return void setTimeout(() => { if (!crans) poserCran(); }, 0);
+  if (crans) { muet = true; history.go(-crans); } dire("Refais retour pour quitter le site."); // plus rien derrière : les crans en trop s'en vont, le prochain retour quitte
+});
 try { history.scrollRestoration = "manual"; } catch { /* bac à sable */ } // sinon le navigateur remet la page à l'ancienne hauteur, après nous
 const haut = () => document.scrollingElement?.scrollTo({ top: 0, behavior: "instant" });
 
 export function aller(page, p = {}, { racine = false } = {}) {
   N.feuilles = [];
-  if (racine) N.pile = []; else N.pile.push({ page: N.page, p: N.p, y: scrollY });
+  if (racine) { const f = N.pile[0] || { page: N.page, p: N.p, y: globalThis.scrollY ?? 0 }; if (N.fonds.has(f.page) && f.page !== page) N.avant = [...N.avant.filter((x) => x.page !== f.page && x.page !== page), f].slice(-8); N.pile = []; } else N.pile.push({ page: N.page, p: N.p, y: globalThis.scrollY ?? 0 });
   oublierQuestion(); N.page = page; N.p = p; N.sens = racine ? "fond" : "avant"; rendu(); haut(); replacer();
 }
 export function retour() {
   const f = N.feuilles.filter((x) => !x.sort).pop();
   if (f) return fermer(f.cle);
-  const x = N.pile.pop();
-  if (x) { oublierQuestion(); N.page = x.page; N.p = x.p; N.sens = "arriere"; rendu(); requestAnimationFrame(() => scrollTo({ top: x.y, behavior: "instant" })); return true; }
-  return false;
+  return revenirSur(N.pile.pop());
 }
+function revenirSur(x) {
+  if (!x) return false;
+  oublierQuestion(); N.page = x.page; N.p = x.p; N.sens = "arriere"; rendu(); requestAnimationFrame(() => scrollTo({ top: x.y, behavior: "instant" })); return true;
+}
+// Sur un onglet, le retour du téléphone ramène à l'onglet d'où l'on vient.
+const ongletDavant = () => revenirSur(N.avant.pop());
 export function ouvrir(cle, vue, o = {}) {
   const deja = N.feuilles.find((f) => f.cle === cle && !f.sort);
   N.feuilles = N.feuilles.filter((f) => f.cle !== cle); N.feuilles.push({ cle, vue, dou: deja?.dou || document.activeElement, rang: deja?.rang ?? ++nb, ...o }); if (!deja) { ouverte = Date.now(); setTimeout(placerBulle, 340); } rendu();
@@ -328,7 +336,7 @@ export function apres() {
   const v = [...document.querySelectorAll(".voile:not(.sort)")].pop() || null;
   document.getElementById("app").inert = !!v;
   if (v !== entree) { entree = v; if (v && !v.contains(document.activeElement) && !v.querySelector("[data-focus]")) v.querySelector("h2")?.focus({ preventScroll: true }); }
-  tenir([...document.querySelectorAll(AJUSTES)]); placerBulle(); garder();
+  tenir([...document.querySelectorAll(AJUSTES)]); placerBulle();
 }
 addEventListener("resize", () => { tenir([...document.querySelectorAll(AJUSTES)]); placerBulle(); }); document.addEventListener("scrollend", placerBulle, true);
 document.addEventListener("focusin", ({ target: e }) => { if (e.dataset?.vrai !== undefined && e.value === POINTS) e.value = e.dataset.vrai; });

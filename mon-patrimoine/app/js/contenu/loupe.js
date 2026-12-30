@@ -5,6 +5,7 @@ const va = (v, plus) => ({ a: "aller", d: { v, ...plus } }), onglet = (v) => va(
 export const LOUPE = [
   // Les gestes de tous les jours
   { n: "Noter une dépense", m: "noter ajouter saisir depense depenses achat acheter ticket courses", i: "pen-line", a: "op-neuve", d: {}, de: 0 },
+  { n: "Actualiser le site", m: "actualiser rafraichir recharger mettre a jour mise a jour synchroniser relire tirer", i: "refresh-cw", a: "tout-relire", d: {}, de: 0 },
   { n: "Mettre à jour mes soldes", m: "solde soldes compte comptes courant banque corriger montant actualiser", i: "refresh-cw", a: "soldes", d: {}, de: 0 },
   { n: "Mon mois", m: "alerte alertes surveiller depassement depasser mois budget reste restera restant vivre fin accueil tableau revenus charges depenses decouvert", i: "calendar-days", ...onglet("mois"), de: 0 },
   { n: "Mon bilan", m: "bilan ou j en suis tout voir recapitulatif resume choses a faire priorites dettes possede", i: "scale", a: "bilan", d: {}, de: 0 },
@@ -53,7 +54,8 @@ export const LOUPE = [
   { n: "Ce que mon argent me rapporte", m: "rapporte rapportent rendement loyer loyers location dividende dividendes interet interets revenus passifs", i: "hand-coins", a: "rapporte", d: {}, de: 2 },
   { n: "Mes impôts", m: "impot impots tranche bareme declaration declarer revenus revenu imposable parts quotient familial parent isole surtaxe micro auto entrepreneur entreprise independant case cases 2ch 2dc 2tr 2bh 3vg formulaire 2042 feuille avis prelevement source calendrier date limite pacs mariage enfants garde credit d impot", i: "landmark", a: "impots", d: {}, de: 0 },
   { n: "Ma fiscalité, brut et net", m: "fiscalite fiscal impot impots taxe taxes surtaxe net brut revente rachat racheter arbitrage arbitrer retirer pea per assurance vie cto compte-titres abattement flat tax pfu", i: "landmark", a: "fiscalite", d: {}, de: 2 },
-  { n: "Mes ventes et mon impôt de l’année", m: "ventes actions titres compte-titres dividendes crypto impot impots fiscal seuil 305 declarer 2086 bitcoin", i: "landmark", a: "fiscal", d: {}, de: 2 },
+  { n: "Mes ventes et mon impôt de l’année", m: "ventes actions titres compte-titres dividendes impot impots fiscal declarer", i: "landmark", a: "fiscal", d: {}, de: 2 },
+  { n: "Compteur fiscal crypto", m: "crypto bitcoin ventes paiement carte seuil 305 marge impot impots fiscal cession cessions declarer 2086 operation", i: "coins", a: "compteur-crypto", d: {}, de: 2 },
   { n: "Mon DCA", m: "dca plan montant paye depuis cocher check list versements reguliers programmes repartir repartition check-list tuto geler degeler", i: "repeat", a: "vers-plan", d: {}, de: 2 },
   { n: "Importer mon DCA", m: "importer dca versements programmes capture courtier", i: "file-up", a: "importer", d: { v: "dca" }, de: 2 },
   { n: "Mes frais", m: "frais cout couts gestion courtage droits entree combien coute contrat support ter", i: "badge-percent", ...onglet("frais"), de: 2 },

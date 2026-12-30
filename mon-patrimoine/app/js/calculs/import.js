@@ -75,7 +75,7 @@ async function ouvrir(b, nom, o, niveau) {
   const C = separer(t); await souffler(); return tabler(C.lignes, { format: "csv", nom, sep: C.sep }, o);
 }
 async function tablerPdf(x, nom, o) {
-  const ctx = { format: "pdf", nom, banque: banqueDe({ nom, texte: x.entete }), dates: x.dates }, r = await tabler(x.lignes, ctx, o), bis = o.portefeuille || (r.ok && r.verifie !== false && r.sur >= 0.8) ? null : x.autre?.();
+  const ctx = { format: "pdf", nom, banque: banqueDe({ nom, texte: x.entete }), dates: x.dates, avis: x.avis }, r = await tabler(x.lignes, ctx, o), bis = o.portefeuille || (r.ok && r.verifie !== false && r.sur >= 0.8) ? null : x.autre?.();
   const lu = bis ? mieux(r, await tabler(bis.lignes, { ...ctx, avis: bis.avis }, o)) : r, noms = nomsEnTete(x.lignes); if (noms.length) for (const c of lu.comptes || []) c.noms ??= noms; return lu;
 }
 /** Un relevé en papier, lu sur une image : pages = [[{ x, x1, y, h, s }]], posées comme celles d'un PDF. null si ce n'est pas un tableau d'opérations, ou si une question reste ouverte. */

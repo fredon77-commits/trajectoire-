@@ -36,7 +36,7 @@ function vue() {
 const seul = (a) => !!a && !!classeDe(a).contrat;
 function ouvrirPour(d) {
   const quoi = (d.q || "").split(","), a = trouver(d.v); Object.assign(F, { genre: null, enveloppe: null, cle: null, actif: d.v || null, op: d.op || null, carte: d.c || "", faux: false });
-  if (quoi.includes("ventes")) { fermer(); return faire("fiscal", d.an ? { an: d.an } : {}); }
+  if (quoi.includes("ventes")) { fermer(); return faire("compteur-crypto", d.an ? { an: d.an } : {}); }
   if (quoi.includes("charges")) { const annee = +d.an || +auj().slice(0, 4), qui = d.qui || E.personnes[0]?.id, x = impotLoyers(E, annee, qui); Object.assign(F, { genre: "charges", annee, qui, charges: x.charges ?? (x.notes || null) }); }
   else if (quoi.includes("cout")) { if (!a) return dire("Cette ligne n’est plus là.", { ton: "non" }); const o = achatDe(a); Object.assign(F, { genre: "cout", cout: aParts(a) ? o?.prix ?? a.prixAchat ?? null : o?.montant ?? a.cout ?? null, date: o?.d || a.depuis || null }); }
   else { const c = contratPour(E, d.pf ? { portefeuille: d.pf } : { actif: d.v }); if (!c) return dire("Cette ligne n’est plus là.", { ton: "non" }); Object.assign(F, { genre: "enveloppe", enveloppe: c.enveloppe, cle: c.cle, ouverture: c.ouverture, verse: c.deLaLigne && operation() ? c.verse + (operation().cout || 0) : c.verse, foyer: c.foyer, tranche: c.tranche }); }

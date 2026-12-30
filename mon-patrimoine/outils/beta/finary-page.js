@@ -5,6 +5,7 @@ import { h, ico, eur, agir, faire, bouton, aller, retour, rendre, nav, dire, int
 import { parle } from "../../app/js/pepite.js";
 import { sources } from "../../app/js/services/cours.js";
 import { garder } from "../../app/js/services/versions.js";
+import { ailleurs } from "../../app/js/services/ailleurs.js";
 import { rapprocher, integrer } from "../../app/js/calculs/rapprocher.js";
 import { classeDe, jourDe, aParts } from "../../app/js/calculs/mouvements.js";
 import { doublons } from "../../app/js/ecrans/actif.js";
@@ -22,6 +23,7 @@ const reglages = () => (E.vus.finary && Array.isArray(E.vus.finary.comptes) ? E.
 /** Un compte relié chez Finary depuis la dernière fois qu'elle a choisi : à lui montrer, jamais à ajouter tout seul. */
 const inconnu = (m, c) => !!m.connus?.length && !m.connus.includes(c.id);
 const quand = (t) => { const d = new Date(t), j = jourDe(t); return `${j === auj() ? "aujourd’hui" : `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`; };
+const heure = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const info = (t, i = "info") => `<p class="aide">${ico(i, 16)} <span>${t}</span></p>`, alerte = (titre, t) => `<div class="carte constat alerte">${ico("triangle-alert", 22)}<div><b>${titre}</b><p>${t}</p></div></div>`;
 
 // --- ce que je ne peux pas deviner -----------------------------------------------------------------------------------------
@@ -98,12 +100,38 @@ async function premiereFois() {
 }
 /** Relire les comptes suivis. En fond, les achats et les ventes ne se relisent que si une quantité a bougé. */
 async function relire(M, { fond = false } = {}) {
-  const moi = ++tour, demo = enDemo(); if (!fond) { F.coupee = false; attendre("Je relis tes comptes…"); await rafraichir("Finary"); }
+  const moi = ++tour, demo = enDemo(); F.lit = fond; if (fond) temoinVif(); if (!fond) { F.coupee = false; attendre("Je relis tes comptes…"); await rafraichir("Finary"); }
   try {
     const r = await comptes(lireFinary), C = r.comptes.filter((c) => M.comptes.includes(c.id)); M = { ...M, neufs: r.comptes.filter((c) => inconnu(M, c)).map((c) => c.nom).slice(0, 12) }; const Q = new Map(suivis(E).map((a) => [a.lien.id, a.lien.vu?.quantite ?? null])), change = (c, H) => H.some((x) => { const i = String(x.attributes?.holding_id || x.id), q = Number(x.attributes?.quantity); return Q.has(i) && Q.get(i) !== null && Number.isFinite(q) && q !== Q.get(i); });
     const l = await lignes(lireFinary, C, { mouvements: fond ? change : true, ...(fond ? {} : { avance: (n, sur) => { if (moi === tour) attendre(`Je relis tes comptes : ${n} sur ${sur}`, n, sur); } }) }); if (fond) await tranquille(moi); if (moi !== tour || demo !== enDemo() || (fond && !libre())) return;
     F.coupee = false; ranger(M, C, l, { fond, avis: r.avis }); if (fond) rendre();
-  } catch (e) { if (moi === tour) { if (!fond) return echec(e); F.essai = Date.now(); if (COUPEE.includes(e?.code)) { F.coupee = true; rendre(); } } } // un simple raté se retente tout seul ; une connexion coupée se dit
+  } catch (e) { if (moi === tour) { if (!fond) return echec(e); F.essai = Date.now(); F.motif = raison(e, "Finary"); if (COUPEE.includes(e?.code)) { F.coupee = true; rendre(); } } } // un simple raté se retente tout seul ; une connexion coupée se dit
+  finally { if (moi === tour && F.lit) { F.lit = false; temoinVif(); } }
+}
+
+// --- le témoin, tout en haut du site ----------------------------------------------------------------------------------------
+const VIEUX = 30 * 6e4, ilYA = (t) => { const n = Math.floor(Math.max(0, Date.now() - t) / 6e4); return n < 1 ? "à l’instant" : n < 60 ? `il y a ${n} min` : ""; };
+/** Ce que dit le témoin : { etat: "ok" | "lit" | "vieux" | "stop", mot, dit }, ou null s'il n'a rien à faire là. */
+export function etatTemoin() {
+  const m = reglages(); if (!F.ouvert || enDemo() || E.vus.finaryStop || parcours() !== "patrimoine") return null;
+  if (!m) return nav.page === "patrimoine" ? null : F.seule ? { etat: "lit", mot: "Finary se branche", dit: F.sur ? `${F.faits} comptes lus sur ${F.sur}` : "si Claude demande ton accord, touche « Autoriser »" } : { etat: "stop", mot: "Finary n’est pas branché", dit: "touche ici" }; // sur Patrimoine, la grande carte le dit déjà
+  if (F.lit || F.etape === "attente") return { etat: "lit", mot: "Finary actif", dit: "lecture en cours…" };
+  if (F.coupee) return { etat: "stop", mot: "Finary arrêté", dit: m.lu ? `lu ${quand(m.lu)}, touche ici` : "touche ici" };
+  if (!m.lu) return { etat: "vieux", mot: "Finary", dit: "pas encore lu" };
+  if (Date.now() - m.lu > VIEUX) return { etat: "vieux", mot: "Finary", dit: `lu ${quand(m.lu)}` };
+  return { etat: "ok", mot: "Finary actif", dit: `à jour à ${heure(m.lu)}, ${ilYA(m.lu)}` };
+}
+export const temoin = () => { const t = etatTemoin(); return t ? `<div class="temoin" data-k="fy-temoin" data-etat="${t.etat}"><button class="te-mot" data-a="finary"><i aria-hidden="true"></i><span><b>${t.mot}</b> <small>${t.dit}</small></span></button><button class="te-relire" data-a="tout-relire" aria-label="Relire Finary maintenant">${ico("refresh-cw", 18)}</button></div>` : ""; };
+/** Les minutes passent sans redessiner la page : seuls les mots du témoin changent. */
+function temoinVif() {
+  const el = globalThis.document?.querySelector?.(".temoin"), t = etatTemoin(); if (!el || !t) return; if (el.dataset.etat !== t.etat) el.dataset.etat = t.etat;
+  for (const [q, v] of [["b", t.mot], ["small", t.dit]]) { const x = el.querySelector(q); if (x && x.textContent !== v) x.textContent = v; }
+}
+/** Relire tout de suite, parce que la personne le demande. Rend la phrase à dire, { texte, ton }, ou "" s'il n'y a rien à lire. */
+export async function relireFinary() {
+  if (!F.ouvert || horsClaude() || enDemo() || E.vus.finaryStop || parcours() !== "patrimoine" || F.etape || F.lit || F.seule) return ""; const m = reglages(), avant = m?.lu || 0; F.essai = Date.now();
+  if (!m) { F.attend = ""; if (E.vus.finaryAttend) maj(() => { delete E.vus.finaryAttend; }); await premiereFois(); return F.attend ? { texte: F.attend, ton: "non" } : reglages() ? `Finary est branché, lu à ${heure(reglages().lu)}` : ""; }
+  F.coupee = false; F.motif = ""; await rafraichir("Finary"); await relire(m, { fond: true }); const lu = reglages()?.lu || 0; return lu > avant ? `Tout est à jour, Finary lu à ${heure(lu)}` : F.motif ? { texte: F.motif, ton: "non" } : "";
 }
 
 // --- la page ----------------------------------------------------------------------------------------------------------------
@@ -188,5 +216,6 @@ export async function veiller() {
   if (!F.ouvert || F.etape || horsClaude() || enDemo() || parcours() !== "patrimoine" || !libre() || Date.now() - (m.lu || 0) < TOUTES || Date.now() - F.essai < PATIENCE) return; F.essai = Date.now(); await relire(m, { fond: true });
 }
 export async function brancherFinary() {
-  if ((await fiche("depart/finary"))?.oui !== true) return false; brancher(); return true;
+  if ((await fiche("depart/finary"))?.oui !== true) return false; brancher(); ailleurs.temoin = temoin;
+  if (!globalThis.sansVeille) { setInterval(temoinVif, 10e3); setInterval(() => { veiller().catch(() => {}); }, 6e4); } return true; // la veille regarde chaque minute, et lit toutes les dix
 }

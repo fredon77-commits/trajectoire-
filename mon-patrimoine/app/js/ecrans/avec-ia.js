@@ -19,7 +19,7 @@ import * as Dictee from "../services/dictee.js";
 import { pepite } from "../pepite.js";
 import { importPermis, recevoirTable } from "./importer.js";
 import { nomPf } from "../calculs/mouvements.js";
-import { collee, moisVise } from "./baguette.js";
+import { collee, moisVise, soldesDits } from "./baguette.js";
 import { remplirCases } from "./simuler.js";
 import { remplirChaine } from "./simuler-chaine.js";
 import { demanderChaine, estDemandeChaine, lireChaine } from "../calculs/chaine.js";
@@ -152,6 +152,7 @@ async function ranger(t, dit = false) {
   if (S().outil) { const L = lireCases(quoi, t); if (!L?.cases.length) return false; const n = remplirCases(quoi, L.cases); if (!n) return false; remettre(quoi); fermer("avec-ia"); return true; }
   if (await recevoirIA(t, S().table ? quoi : null, cadre)) { remettre(quoi); return true; }
   // La réponse au message de la baguette se range aussi, peu importe où elle est collée. Une section du mois remplit le mois affiché.
+  if (quoi === "soldes" && !ici) { const n = soldesDits(t); if (n) { remettre(quoi); fermer("avec-ia"); vibrer(12); dire(n > 1 ? `${n} soldes remplis. Vérifie, puis touche « Mettre à jour ».` : "Solde rempli. Vérifie, puis touche « Mettre à jour »."); return true; } }
   if (estReponse(t) || dcaDedans(t)) { fermer("avec-ia"); if (collee(t, "", patri() ? "patrimoine" : "", ici ? null : M()?.cle, dit)) { remettre(quoi); return true; } dire("Commence d’abord ton mois, puis recolle la réponse.", { ton: "non" }); return true; }
   return false;
 }

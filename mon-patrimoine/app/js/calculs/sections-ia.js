@@ -18,6 +18,7 @@ export const SECTIONS = {
   frais: { nom: "Frais", titre: "Mes frais", quoi: "ce que coûtent tes contrats et tes supports, avec la source", frais: true, ex: "0,6 % par an sur mon assurance vie, 0,2 % sur mon ETF" },
   tout: { nom: "Tout d’un coup", titre: "Tout mon site", quoi: "ton mois, ton patrimoine et ton DCA", zones: [...TOUT, "placements", "dettes"], dca: true, ex: "Tout ce que tu veux, en vrac" },
   comptes: { titre: "Mes comptes et ce qui rentre", quoi: "tes comptes courants, ce qu’il y a dessus et tes revenus", zones: ["comptes", "revenus"], ex: "1 250 sur mon compte courant, salaire 1 900 le 28" },
+  soldes: { titre: "Mes soldes", quoi: "ce qu’il y a aujourd’hui sur chacun de tes comptes courants", zones: ["comptes"], ex: "1 250 sur mon compte courant, 320 sur le compte joint" },
   revenus: { titre: "Mes revenus", quoi: "ce qui rentre chaque mois, et quel jour", zones: ["revenus"], ex: "Salaire 1 900 le 28, allocations 140 le 5" },
   charges: { titre: "Mes charges fixes", quoi: "tes charges fixes, leur montant et leur jour", zones: ["charges"], ex: "Loyer 650 le 5, internet 30 le 12, assurance 45 le 8" },
   depenses: { titre: "Mes dépenses prévues", quoi: "ce que tu prévois de dépenser, catégorie par catégorie", zones: ["depenses"], ex: "400 de courses, 80 d’essence, 60 de sorties" },

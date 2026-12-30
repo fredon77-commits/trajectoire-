@@ -19,8 +19,9 @@ test("le bouton « Fiscalité » montre le brut, l'impôt et le net, sur Patrimo
   poser([{ id: "l", classe: "livret-a", nom: "Livret A", valeur: 300000 }]); assert.match(nu(patrimoine()), /Impôt estimé 0 € Net estimé 3 000 €/); assert.match(nu(bilanPage()), /pas d’impôt estimé/); poser([]); assert.doesNotMatch(nu(bilanPage()), /si tu vendais tout/);
 });
 test("ce qui manque est demandé, jamais remplacé par un chiffre, et un doigt suffit", () => {
-  poser([pea(), titre()]); let t = nu(aller("fiscalite")); assert.match(t, /Une réponse à me donner Ton PEA a plus de 5 ans \? Oui Non J’ai la date/); assert.match(t, /sans l’impôt de 1 ligne à compléter/); assert.match(t, /PEA .*1 000 € impôt à compléter/);
+  poser([pea(), titre()]); let t = nu(aller("fiscalite")); assert.match(t, /Une réponse à me donner Ton PEA a plus de 5 ans \? Oui Non J’ai la date/); assert.match(t, /sans l’impôt de 1 ligne à compléter/); assert.match(t, /PEA .*1 000 € plus de 5 ans \?/);
   const cle = `pea|banque-a|${qui()}`; faire("fi-dit", { v: cle, o: "oui" }); assert.equal(E().contrats[0].mur, true); t = nu(page()); assert.doesNotMatch(t, /à me donner|à compléter/); assert.match(t, /≈ 926 € impôt ≈ 74 €/, "18,6 % de 400 €");
+  t = nu(aller("fiscalite-pf", { v: cle })); assert.match(t, /Prélèvements sociaux, et rien d’autre 18,6 % du gain, car le plan a plus de 5 ans ≈ 74 €/); E().contrats = []; assert.match(nu(page("fiscalite-pf")), /Impôt estimé à compléter Net estimé à compléter Une réponse à me donner Ton PEA a plus de 5 ans \? Oui Non J’ai la date/, "la question se pose sous le résultat");
   faire("fi-dit", { v: cle, o: "non" }); t = nu(aller("fiscalite-pf", { v: cle })); assert.match(t, /Avant 5 ans, un retrait ferme le plan/); assert.match(t, /Impôt estimé ≈ 126 €/); assert.doesNotMatch(t, /Je sors/, "le plan se ferme : pas de curseur");
   const z = relire(JSON.parse(JSON.stringify(E()))); assert.equal(z.contrats[0].mur, false, "la réponse reste après une sauvegarde"); assert.ok(z.contrats[0].murLe);
 });

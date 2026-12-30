@@ -172,3 +172,17 @@ main .carte.vite { display: grid; grid-template-columns: auto minmax(0, 1fr); al
 .bag-reste { display: block; text-align: center; font-size: 14px; color: var(--doux); padding-bottom: 6px; } .bag-quand { justify-self: start; }
 /* « Voir les solutions » : un bouton par livret, bien séparés. */
 .d-abord .btn { margin-top: 10px; }
+/* Tirer vers le bas pour mettre à jour : la pastille suit le doigt, puis tourne pendant la lecture. */
+html { overscroll-behavior-y: contain; }
+.tirer { position: fixed; z-index: 88; top: calc(var(--haut) + 6px); left: 50%; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 18px 8px 12px; border-radius: 22px; background: var(--carte); color: var(--encre); box-shadow: 0 8px 28px rgb(6 20 26 / .28); font: 600 15px/1.2 var(--sans); white-space: nowrap; pointer-events: none; transform: translate(-50%, calc(var(--y, 0px) - 58px)); }
+.tirer > i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--bleu-t); transform: rotate(var(--tour, 0deg)); }
+.tirer[data-etat="lache"] > i { color: var(--vert-t); } .tirer[data-etat="court"] { transition: transform .22s ease-out; } .tirer[data-etat="court"] > i { color: var(--vert-t); animation: te-tour .9s linear infinite; }
+.tirer[data-etat="part"] { transform: translate(-50%, -80px); opacity: 0; transition: transform .24s ease-in, opacity .24s; }
+@keyframes te-tour { to { transform: rotate(1turn); } }
+/* Le témoin d'une lecture branchée : une ligne fine sous le bandeau, dans sa couleur. */
+.temoin { display: flex; align-items: center; gap: 4px; padding: 0 8px 4px 16px; background: var(--deep); color: var(--sur-deep); } .temoin button { min-height: 44px; color: inherit; background: none; } .te-mot { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 14px; } .te-mot span { min-width: 0; } .te-mot small { font-size: 14px; color: var(--deep-d); font-variant-numeric: tabular-nums; } .te-relire { flex: none; display: grid; place-items: center; width: 44px; }
+.te-mot > i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--te, #6FD6A0); box-shadow: 0 0 0 4px color-mix(in srgb, var(--te, #6FD6A0) 26%, transparent); } .temoin[data-etat="vieux"] { --te: #E9B949; } .temoin[data-etat="stop"] { --te: #FF8A6B; } .temoin[data-etat="lit"] .te-relire .i { animation: te-tour .9s linear infinite; } .temoin[data-etat="ok"] .te-mot > i { animation: te-bat 2.4s ease-in-out infinite; }
+@keyframes te-bat { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--te, #6FD6A0) 10%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .tirer, .tirer > i, .temoin .i, .temoin i { animation: none !important; transition: none !important; } }
+/* La fiche des soldes : le relevé ou son IA d'abord, recopier ensuite. */
+.sd-vite { margin-bottom: 4px; } .lien.sd-lien { justify-self: start; }

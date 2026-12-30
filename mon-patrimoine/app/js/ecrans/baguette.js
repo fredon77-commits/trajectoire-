@@ -149,6 +149,11 @@ export function recevoir(texte, dit = false) {
 const ouvrirReponse = () => { vibrer(); if (nav.page === "baguette") { rendre(); globalThis.scrollTo?.(0, 0); } else aller("baguette", { v: B.ou }); };
 /** Chez Pépite : la réponse de l'IA collée dans la conversation part ici, tout entière. */
 export const collee = (texte, phrase = "", ou = "", cle = null, dit = false) => { if (ou && ou !== B.ou) remettre(ou); const k = cle || moisCite(phrase); if (k) B.cible = k; const r = recevoir(texte, dit); if (r && r !== "dca") ouvrirReponse(); return !!r; };
+/** Demandés depuis la fiche des soldes, et sans aucun doute : ils se posent dedans tout de suite, et la personne valide là. Sinon false, et la réponse se montre ligne par ligne. */
+export function soldesDits(texte) {
+  const m = M(); if (!m?.genere || !estReponse(texte)) return 0; const lu = lireReponse(texte), P = proposer(E, m, lu, { parcours: parcours(), jour: auj(), id }), X = P.mois.filter((x) => x.etat !== "pareil");
+  if (!X.length || lu.coupe || lu.refus.length || P.refus.length || P.patrimoine.length || X.some((x) => x.etat !== "solde" || !x.sur || x.doute)) return 0; porterSoldes(Object.assign({}, ...X.map((x) => x.faire.soldes)), m.cle); return X.length;
+}
 /** Le mois que la personne nomme (« pour janvier », « ce mois-ci », « le mois prochain »), s'il peut être rempli. Sinon, le choix habituel. */
 function moisCite(phrase) {
   const s = nu(phrase), L = cibles(), k = L.find((x) => new RegExp(`\\b${nu(moisNom(x))}\\b`).test(s)); if (k) return k;

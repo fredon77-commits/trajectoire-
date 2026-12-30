@@ -41,6 +41,6 @@ agir({
 export function brancherEssaiJeu() {
   const avant = ailleurs.essais, rangee = (rang) => (enDemo() ? "" : rang("flask-conical", 6, "Retester les récompenses", enEssai() ? "Essai en cours" : "Rien que dans ta version", "jeu-ouvrir"));
   ailleurs.essais = (rang) => `${avant?.(rang) || ""}${rangee(rang)}`;
-  ailleurs.recompenses = () => (enDemo() ? "" : `<div class="carte ap-pas-seul" data-k="jeu-essai" style="display:grid;gap:12px"><b>Rien que dans ta version</b><p class="doux">Rejoue ce parcours comme un nouvel arrivant, puis remets le tien.</p>${bouton("Retester les récompenses", "jeu-ouvrir", { cl: "creux", icone: "flask-conical" })}${enEssai() ? bouton("Remettre mon vrai parcours", "jeu-remettre", { icone: "undo-2" }) : ""}</div>`);
+  ailleurs.recompenses = () => (enDemo() ? "" : `<div class="carte ap-pas-seul" data-k="jeu-essai" style="display:grid;gap:12px;padding-block:16px"><b>Rien que dans ta version</b><p class="doux">Rejoue ce parcours comme un nouvel arrivant, puis remets le tien.</p>${bouton("Retester les récompenses", "jeu-ouvrir", { cl: "creux", icone: "flask-conical" })}${enEssai() ? bouton("Remettre mon vrai parcours", "jeu-remettre", { icone: "undo-2" }) : ""}</div>`);
   ailleurs.bande = () => (enEssai() ? `<div class="demo-bande" data-k="jeu-bande"><span>${ico("flask-conical", 16)} Essai des récompenses</span><button data-a="jeu-remettre">Remettre</button></div>` : "");
 }

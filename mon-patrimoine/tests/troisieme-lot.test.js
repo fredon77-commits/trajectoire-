@@ -36,3 +36,16 @@ test("Mes récompenses : le coffre et les trois clés d'abord, le reste replié,
   await monde("simple", "epargne"); const v = recompenses(); assert.equal((v.match(/class="rc-pli"/g) || []).length, 2); assert.equal((v.match(/rc-pli"[^>]* open/g) || []).length, 0); assert.match(nu(v), /Les trois clés.*Mon niveau et mes quêtes.*niveau 2 sur 8.*Mes badges/);
   U.faire("badge-tous"); assert.match(recompenses(), /data-k="rc-badges" open/); assert.doesNotMatch(recompenses(), /rc-pli"[^>]* open/); fin();
 });
+test("une paye qui change : les derniers montants se voient avant de générer, jamais pour une paye fixe", async () => {
+  await monde("vide", "epargne"); const { etape } = await import("../app/js/ecrans/etapes.js");
+  const rev = (v, x = {}) => ({ id: "s", nom: "Salaire", montant: v, compte: "a", etat: null, jour: 12, ...x });
+  X.maj((e) => { e.mois = { "2026-10": { ...passe("2026-10"), revenus: [rev(148000)] }, "2026-11": { ...passe("2026-11"), revenus: [rev(113000)] }, "2026-12": { ...passe("2026-12"), revenus: [rev(113000)], genere: null } }; e.courant = "2026-12"; });
+  U.nav.page = "etape"; U.nav.p = { v: "comptes" }; const t = () => nu(etape());
+  assert.match(t(), /1 480 € en octobre, 1 130 € en novembre\. Mets le montant de ce mois\./); X.maj((e) => { e.mois["2026-10"].revenus[0].montant = 113000; }); assert.doesNotMatch(t(), /Mets le montant de ce mois/); fin();
+});
+test("un salaire de l'année tapé à la place du mois : le douzième est proposé, et s'annule ; une taxe annuelle, jamais", async () => {
+  await monde("vide", "epargne"); const { etape } = await import("../app/js/ecrans/etapes.js"), sal = (v) => ({ id: "s", nom: "Salaire", montant: v, compte: "a", etat: null, jour: 12 });
+  X.maj((e) => { e.mois = { "2026-12": { ...passe("2026-12"), revenus: [sal(1704000)], charges: [{ id: "t", nom: "Taxe foncière", montant: 980000, compte: "a", jour: 15 }], genere: null } }; e.courant = "2026-12"; });
+  U.nav.page = "etape"; U.nav.p = { v: "comptes" }; assert.match(nu(etape()), /C’est par an : mettre 1 420 € par mois/); U.faire("montant-an", { l: "revenus", v: "s" }); assert.equal(X.E.mois["2026-12"].revenus[0].montant, 142000); assert.doesNotMatch(nu(etape()), /C’est par an/);
+  U.faire("bulle-annuler"); assert.equal(X.E.mois["2026-12"].revenus[0].montant, 1704000); U.nav.p = { v: "charges" }; assert.doesNotMatch(nu(etape()), /C’est par an/); fin();
+});

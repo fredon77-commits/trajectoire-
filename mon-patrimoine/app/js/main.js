@@ -2,6 +2,7 @@ import { ailleurs } from "./services/ailleurs.js";
 import { E, abonner, auChangement, enDemo, parcours, premium, moisNom } from "./etat.js";
 import { h, ico, bouton, poser, premier, nombres, nav, brancher, rendre, faire, connue, bulleVue, nonVue, fermer, lire, saisie, dire, taire, entrer, saisir, bloquee, MAL_LU, traverse, apres, arriere, echapper, saisieEnCours, secouer, tardif } from "./ui.js";
 import { rebond, recentrer } from "./gestes.js";
+import { brancherTirer } from "./tirer.js";
 import { pepite } from "./pepite.js";
 import { accueil } from "./ecrans/accueil.js";
 import { intro, choix } from "./ecrans/intro.js";
@@ -13,7 +14,7 @@ import { plan } from "./ecrans/plan.js"; import "./ecrans/dca-pf.js";
 import { patrimoine, ajouter, actualiser } from "./ecrans/patrimoine.js";
 import { actif } from "./ecrans/actif.js";
 import { portefeuille } from "./ecrans/portefeuille.js";
-import { fiscal } from "./ecrans/fiscal.js";
+import { fiscal, compteurCrypto } from "./ecrans/fiscal.js";
 import { recherche } from "./ecrans/recherche.js";
 import { simuler } from "./ecrans/simuler.js";
 import { abonnement, joursRestants } from "./ecrans/abonnement.js";
@@ -48,7 +49,7 @@ let salon = () => ""; if (CONFIG.communaute) import("./ecrans/communaute.js").th
 const PAGES = {
   accueil: { vue: accueil, nu: true }, intro: { vue: intro, nu: true }, accord: { vue: accord, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, bilan: { vue: bilanPage, onglet: 1 }, baguette: { vue: baguette, titre: () => "Baguette" }, scan: { vue: scan, titre: () => "Scan" }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 }, apprendre: { vue: apprendre, onglet: 1, titre: () => (nav.pile.length ? "Apprendre" : "") },
   plan: { vue: plan, niveau: 2, titre: () => "Mon DCA" }, dca: { vue: plan, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Mon DCA" : "") }, frais: { vue: frais, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Mes frais" : "") }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
-  actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, fiscal: { vue: fiscal, niveau: 2, titre: () => "Patrimoine" }, recherche: { vue: recherche, titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
+  actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, fiscal: { vue: fiscal, niveau: 2, titre: () => "Patrimoine" }, "compteur-crypto": { vue: compteurCrypto, niveau: 2, titre: () => "Patrimoine" }, recherche: { vue: recherche, titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
   simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, communaute: { vue: () => salon(), onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 }, proteger: { vue: proteger, titre: () => "Protéger" }, ...PAGES_PLUS,
 };
 const ONGLETS = { mois: ["calendar-days", "Mois"], bilan: ["scale", "Bilan"], apprendre: ["graduation-cap", "Apprendre"], placer: ["sprout", "Placer"], patrimoine: ["gem", "Patrimoine"], dca: ["repeat", "DCA"], frais: ["badge-percent", "Frais"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };
@@ -91,7 +92,7 @@ function peindre() {
   const r = document.documentElement; const t = { clair: "light", sombre: "dark" }[E.reglages.theme]; if (t) { r.dataset.theme = t; themePose = true; } else if (themePose) { delete r.dataset.theme; themePose = false; }
   const cle = p === PAGES.accord ? "accord" : `${nav.page}:${JSON.stringify(nav.p.v ?? "")}${nav.p.g ?? ""}${nav.p.s ?? ""}${nav.p.o ?? ""}`, onglets = !p.nu && E.parcours && nav.pile.length === 0 && p.onglet && !p.titre?.(), L = PAR_PARCOURS[pc] || [];
   const ouvertes = nav.feuilles.filter((f) => !f.sort).length, bord = !p.nu && !!E.parcours && lateral(); // sur le côté, la barre reste aussi sur les pages de détail
-  poser(document.getElementById("app"), `${enDemo() ? `<div class="demo-bande"><span>${ico("play", 16)} Démo, chiffres inventés</span><button data-a="demo-quitter">Quitter</button></div>` : onglets ? ailleurs.bande?.() || finAnnee() : ""}${p.nu ? "" : tete(p, onglets)}<main class="${nav.sens}" data-k="${h(cle)}">${titrer(p.vue(), onglets)}</main>${onglets || bord ? barreDuBas(bord ? L.flatMap((x) => (x === "dca" ? [x, "frais"] : [x])) : L, (nav.pile[0]?.page || nav.page) === "frais" && !bord ? "dca" : nav.pile[0]?.page || nav.page, ONGLETS, bord) : ""}`);
+  poser(document.getElementById("app"), `${enDemo() ? `<div class="demo-bande"><span>${ico("play", 16)} Démo, chiffres inventés</span><button data-a="demo-quitter">Quitter</button></div>` : onglets ? ailleurs.bande?.() || finAnnee() : ""}${p.nu ? "" : tete(p, onglets)}${onglets && !enDemo() ? ailleurs.temoin?.() || "" : ""}<main class="${nav.sens}" data-k="${h(cle)}">${titrer(p.vue(), onglets)}</main>${onglets || bord ? barreDuBas(bord ? L.flatMap((x) => (x === "dca" ? [x, "frais"] : [x])) : L, (nav.pile[0]?.page || nav.page) === "frais" && !bord ? "dca" : nav.pile[0]?.page || nav.page, ONGLETS, bord) : ""}`);
   // Ce que montrait une feuille n'existe plus (ligne retirée, retour en arrière) : elle se ferme, sans passer par une feuille blanche.
   const dit = (f) => { const v = f.vue(); if (v) return (f.vu = v); if (!f.sort) setTimeout(() => f.sort || fermer(f.cle)); return f.vu || ""; };
   const non = nonVue(); let dansPied = false; const enPied = (f, t) => (non && !f.sort && f === nav.feuilles.filter((x) => !x.sort).at(-1) && t.includes('<div class="f-pied">') ? ((dansPied = true), t.replace('<div class="f-pied">', `<div class="f-pied">${non}`)) : t);
@@ -108,7 +109,7 @@ function peindre() {
   const h1 = document.querySelector("#app h1"), ecran = cle + (p.nu || nav.page === "etape" ? h1?.textContent : "");
   if (ecran !== avant) { const premier = avant === null; avant = ecran; document.title = `${h1?.textContent || p.titre?.() || ONGLETS[nav.page]?.[1] || "Bienvenue"} · Mon Cap`; if (!premier && !ouvertes && !foc) recentrer({ force: true }); } else if (titre && !ouvertes) recentrer();
 }
-brancher(rendu); abonner(rendre); auChangement(taire); surveiller(rendre);
+brancher(rendu); brancherTirer(); abonner(rendre); nav.fonds = new Set(Object.keys(PAGES).filter((k) => PAGES[k].onglet)); auChangement(() => { nav.avant = []; taire(); }); surveiller(rendre);
 
 // Pépite et sa conversation arrivent juste après l'écran : un geste fait avant les attend, puis se rejoue une fois.
 tardif.geste = (nom, d, el, ev) => {
