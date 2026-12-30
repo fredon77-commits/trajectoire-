@@ -13,17 +13,21 @@ const montants = (html, cl) => [...html.matchAll(new RegExp(`class="${cl}".*?</b
 
 test("le filtre : trois boutons au plus, et un mot n’a qu’un montant sur la page", () => {
   chez(TOUT()); const s = Etat.avoir(), B = Periodes.lignes("biens", "tous"), { X } = Vues.regards(s, B), v = Object.fromEntries(X.map((x) => [x.v, x.total]));
-  assert.deepEqual(Object.keys(v), ["tout", "placements", "crypto"]); assert.equal(v.tout, s.net); assert.equal(v.crypto, eu(3000)); assert.equal(v.placements, eu(5000 + 1000 + 3000 + 1000));
+  assert.deepEqual(Object.keys(v), ["tout", "placements", "crypto"]); assert.equal(v.tout, s.net); assert.equal(v.crypto, eu(3000)); assert.equal(v.placements, eu(5000 + 5000 + 1000 + 3000 + 1000), "le capital financier compte le livret");
   const F = [...Page.patrimoine().matchAll(/class="r-titre"><b>([^<]+)</g)].map((x) => x[1]); assert.ok(F.includes("Placements hors crypto") && F.includes("Crypto") && !F.includes("Placements"), F.join());
   // Pas de crypto : pas de bouton « Crypto ». Des placements seuls gardent le même nom de bouton.
   chez([etf("e", "ETF Monde", 12, 512, 410)]); assert.deepEqual(Vues.regards(Etat.avoir(), Periodes.lignes("biens", "tous")).X.map((x) => x.nom), ["Tout", "Placements"]);
-  chez([LIVRET, etf("e", "ETF Monde", 10, 500, 400)]); assert.deepEqual(Vues.regards(Etat.avoir(), Periodes.lignes("biens", "tous")).X.map((x) => x.nom), ["Tout", "Placements"]);
+  chez([LIVRET, etf("e", "ETF Monde", 10, 500, 400)]); assert.deepEqual(Vues.regards(Etat.avoir(), Periodes.lignes("biens", "tous")).X.map((x) => [x.nom, x.total]), [["Tout", eu(10000)], ["Financier", eu(10000)]]);
+  chez([LIVRET, btc(), MAISON]); assert.deepEqual(Vues.regards(Etat.avoir(), Periodes.lignes("biens", "tous")).X.map((x) => [x.nom, x.total]), [["Tout", eu(208000)], ["Financier", eu(8000)], ["Crypto", eu(3000)]]);
+  // L'argent de tous les jours et l'immobilier n'y sont jamais.
+  chez([{ id: "cc", classe: "compte-courant", nom: "Compte Exemple", valeur: eu(900), maj: JOUR }, { id: "es", classe: "especes", nom: "Tirelire", valeur: eu(70), maj: JOUR }, etf("e", "ETF Monde", 10, 500, 400), MAISON]); assert.deepEqual(Vues.regards(Etat.avoir(), Periodes.lignes("biens", "tous")).X.slice(1).map((x) => [x.nom, x.total]), [["Placements", eu(5000)]]);
   chez([LIVRET]); assert.equal(Vues.regards(Etat.avoir(), Periodes.lignes("biens", "tous")).X.length, 1); assert.doesNotMatch(Page.patrimoine(), /class="p-filtre"/);
 });
 test("chaque vue montre son total, son gain et ses lignes, et rien des autres", () => {
   chez(TOUT()); let t = page(); assert.match(t, /Ce que je possède vraiment/); assert.match(t, /Mes placements depuis l’achat 2 en gain, 1 en perte \+1 800 € \(\+/); assert.doesNotMatch(t, /Météo|Portefeuilles|Sans crypto|Bouclier/); for (const x of ["Où est l’argent", "Tout ce que j’ai", "Par compte", "Ligne par ligne", "Crédits et dettes", "Maison"]) assert.match(t, new RegExp(x), x);
   t = vue("crypto"); assert.match(t, /Ma crypto 3 000 €/); assert.match(t, /\+1 000 € \(\+50 %\)/); assert.doesNotMatch(t, /ETF Monde|Maison|Livret A|Crédit maison/);
-  t = vue("placements"); assert.match(t, /Mes placements 10 000 €/); assert.doesNotMatch(t, /Maison|Crédit maison/); assert.match(vue("tout"), /Maison/);
+  t = vue("placements"); assert.match(t, /Mon capital financier 15 000 € 5 000 € de livrets et 10 000 € de placements/); assert.match(t, /\+1 800 € \(\+/); assert.match(t, /tes livrets n’y comptent pas/); assert.match(t, /Livret A/); assert.doesNotMatch(t, /Maison|Crédit maison/);
+  faire("pat-chiffres"); assert.match(nu(nav.feuilles.at(-1).vue()), /^Mes placements 4 lignes 10 000 €/); nav.feuilles = []; assert.match(vue("tout"), /Maison/);
 });
 test("la liste par compte fait le total, et chaque ligne s'ouvre", () => {
   chez(TOUT()); const s = Etat.avoir(), html = Page.patrimoine(), F = [...html.matchAll(/class="r-titre"><b>([^<]+)<\/b><b>([^<]+)</g)].map((x) => [x[1], +propres(x[2]).replace(/[^\d−,]/g, "").replace("−", "-").replace(",", ".")]);

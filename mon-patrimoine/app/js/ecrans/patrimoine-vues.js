@@ -3,7 +3,7 @@
 import { E, auj, avoir } from "../etat.js";
 import { bouclier } from "../calculs/performance.js";
 import { partsTexte } from "../calculs/patrimoine.js";
-import { familleDe } from "../calculs/mouvements.js";
+import { familleDe, enCapital } from "../calculs/mouvements.js";
 import { somme } from "../calculs/budget.js";
 import { h, ico, eur, agir, faire, rendre, vibrer, ouvrir, feuille, pastille, pluriel, barre, mention, segments } from "../ui.js";
 import { sens } from "./graphes.js";
@@ -26,17 +26,20 @@ export function rangeur(s) {
   return { rang, vaut };
 }
 
-// --- le filtre : tout, les placements, et la crypto à part quand il y a aussi autre chose -----------------------
+// --- le filtre : tout, le capital financier, et la crypto à part quand il y a aussi autre chose -----------------------
+// Avec des livrets, le bouton du milieu les compte : c'est le capital financier, livrets et placements. Les gains, eux, ne se lisent que sur les placements (G) : un livret ne monte ni ne baisse.
 export function regards(s, B) {
-  const P = B.filter(enPlace), C = P.filter((p) => p.groupe === "crypto"), A = P.filter((p) => p.groupe !== "crypto"), mixte = restent(C).length > 0 && restent(A).length > 0, tout = { v: "tout", nom: "Tout", titre: "Ce que je possède vraiment", L: B, total: s.net }, X = [tout];
-  const un = (v, nom, titre, L) => X.push({ v, nom, titre, L, total: somme(L, (p) => p.valeur) });
-  if (restent(P).length) un("placements", restent(A).length ? "Placements" : "Crypto", restent(A).length ? "Mes placements" : "Ma crypto", P);
+  const P = B.filter(enPlace), K = B.filter((p) => !enPlace(p) && enCapital(p.c)), C = P.filter((p) => p.groupe === "crypto"), A = P.filter((p) => p.groupe !== "crypto"), livrets = somme(K, (p) => p.valeur), mixte = restent(C).length > 0 && (restent(A).length > 0 || livrets > 0), tout = { v: "tout", nom: "Tout", titre: "Ce que je possède vraiment", L: B, total: s.net }, X = [tout];
+  const un = (v, nom, titre, L, o = {}) => X.push({ v, nom, titre, L, total: somme(L, (p) => p.valeur), ...o });
+  if (restent(P).length) { if (livrets > 0) un("placements", "Financier", "Mon capital financier", [...K, ...P], { G: P, livrets, dit: restent(A).length ? "Mes placements" : "Ma crypto" }); else un("placements", restent(A).length ? "Placements" : "Crypto", restent(A).length ? "Mes placements" : "Ma crypto", P); }
   if (mixte) un("crypto", "Crypto", "Ma crypto", C);
   return { X, x: X.find((y) => y.v === V.vue) || tout, P, C };
 }
 export const filtre = ({ X, x }) => (X.length < 2 ? "" : `<div class="p-filtre" style="--n:${X.length}" role="radiogroup" aria-label="Ce que je regarde">${X.map((y) => `<button role="radio" aria-checked="${y === x}" data-a="pat-filtre" data-v="${y.v}"><b>${y.nom}</b><small>${eur(y.total, { rond: true })}</small></button>`).join("")}</div>`);
 // Dans « Tout », une ligne dit ce que les placements ont gagné, et y mène.
-const gagne = ({ X, P }) => { const y = X.find((z) => z.v === "placements"), r = y && periode(P, "achat"); return r && r.g !== null ? { y, r } : null; };
+/** Les placements seuls, sans les livrets : ce que l'on regarde quand on parle de gains. */
+const placesDe = (y) => (y?.G ? { ...y, titre: y.dit, L: y.G, total: y.total - y.livrets } : y);
+const gagne = ({ X, P }) => { const y = placesDe(X.find((z) => z.v === "placements")), r = y && periode(P, "achat"); return r && r.g !== null ? { y, r } : null; };
 /** Le même chiffre sur Bilan : -> { titre, g, dit } ou null. */
 export const gainDesPlacements = (s) => { const x = gagne(regards(s, lignes("biens", "tous"))); return x && { titre: x.y.titre, g: x.r.g, dit: gain(x.r) }; };
 export function gainPlaces(R) {
@@ -44,8 +47,8 @@ export function gainPlaces(R) {
   return `<button class="p-achat" data-k="gain-places" data-a="pat-chiffres"><span>${y.titre} depuis l’achat${n ? `<small>${n}</small>` : ""}</span><b class="${sens(r.g)}">${gain(r)}</b>${ico("chevron-right", 18)}</button>`;
 }
 export function teteRegard(x, etats, net = "") {
-  const c = cle(x.L), r = periode(x.L, c), a = c === "achat" ? null : periode(x.L, "achat"), P = periodesVues(x.L), part = r.manquent?.length ? `, sur ${Math.max(1, Math.min(99, Math.round(r.part * 100)))} % du montant` : "", dort = somme(x.L.filter((p) => p.c.id === "especes-titres"), (p) => p.valeur), hors = [horsGain(x.L, r, c), dort && r.g !== null && r.p !== null ? `Les ${eur(dort, { rond: dort % 100 === 0 })} pas encore placés ne comptent pas dans ce pourcentage.` : ""].filter(Boolean).join(" "), courbe = r.g !== null && r.serie.length > 1 ? courbeGain(x.L, r, c, { cle: `vue-${x.v}` }) : "";
-  return `<div class="carte-net pt-tete" data-k="vue-${x.v}"><small class="p-titre">${x.titre}</small><b class="tres-gros" data-k="total" data-n="${x.total}" data-rond></b><div class="p-etats" data-k="etats">${etats}</div>${net}
+  const g = x.G || x.L, c = cle(g), r = periode(g, c), a = c === "achat" ? null : periode(g, "achat"), P = periodesVues(g), part = r.manquent?.length ? `, sur ${Math.max(1, Math.min(99, Math.round(r.part * 100)))} % du montant` : "", dort = somme(x.L.filter((p) => p.c.id === "especes-titres"), (p) => p.valeur), hors = [x.livrets && r.g !== null ? "Ce gain est celui de tes placements : tes livrets n’y comptent pas." : "", horsGain(g, r, c), dort && r.g !== null && r.p !== null ? `Les ${eur(dort, { rond: dort % 100 === 0 })} pas encore placés ne comptent pas dans ce pourcentage.` : ""].filter(Boolean).join(" "), courbe = r.g !== null && r.serie.length > 1 ? courbeGain(g, r, c, { cle: `vue-${x.v}` }) : "";
+  return `<div class="carte-net pt-tete" data-k="vue-${x.v}"><small class="p-titre">${x.titre}</small><b class="tres-gros" data-k="total" data-n="${x.total}" data-rond></b>${x.livrets ? `<p class="p-dit">${eur(x.livrets, { rond: true })} de livrets et ${eur(x.total - x.livrets, { rond: true })} de placements</p>` : ""}<div class="p-etats" data-k="etats">${etats}</div>${net}
   <div class="p-courbe" data-suivi><p class="p-gain">${r.g === null ? `<span>${pourquoiVide(r)}</span>` : `<b class="${sens(r.g)}">${gain(r)}</b> <span>${quand(r, c)}${part}</span>`}</p><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>${pasEncore(P, "de valeur", `Voici ${quand(r, c)}.`)}${courbe}${barrePeriodes(c, P)}
   ${a && a.g !== null ? `<p class="p-achat simple"><span>Depuis l’achat</span><b class="${sens(a.g)}">${gain(a)}</b></p>` : ""}${hors ? `<p class="p-hors">${hors}</p>` : ""}</div></div>`;
 }
@@ -106,12 +109,12 @@ function ranges(s, x, c) {
 
 /** Une seule liste, deux façons de la lire. Les lignes vendues restent en dessous. */
 export function tousMesBiens(s, x) {
-  const tout = x.v === "tout", c = tout ? "achat" : cle(x.L), D = enDoute(s), Q = x.L.filter((p) => !D.has(p.id)), vendus = x.L.filter(vendue), deux = restent(Q).length > 2, un = deux && S.lecture === "ligne";
+  const tout = x.v === "tout", c = tout ? "achat" : cle(x.G || x.L), D = enDoute(s), Q = x.L.filter((p) => !D.has(p.id)), vendus = x.L.filter(vendue), deux = restent(Q).length > 2, un = deux && S.lecture === "ligne";
   return `<div class="p-bloc" data-bloc="liste"><div class="titre-bloc"><h2>${tout ? "Tout ce que j’ai" : "Dedans"}</h2></div>${deux ? segments("pat-lecture", LECTURES, un ? "ligne" : "compte", { nom: "Façon de lire la liste" }) : ""}${gainsAuChoix(Q, `gains ${quand({ g: 0, complet: true }, c)}`)}${un ? listeTriee("page", lire(restent(Q), { c }), { c, court: true }) : ranges(s, x, c)}
   ${vendus.length ? `<details class="carte vendus" data-k="vendus"><summary><b>Déjà vendus</b><small>${pluriel(vendus.length, "ligne")}</small>${ico("chevron-down", 18)}</summary><div class="liste">${vendus.map((p) => ligneActif(p, c)).join("")}</div></details>` : ""}</div>`;
 }
 // Les placements en chiffres : une ligne dans le bandeau dit combien montent et combien baissent, et ouvre tout le détail.
-const nomDe = (R) => (R.x.v === "tout" ? R.X.find((y) => y.v === "placements") : R.x) || null, tenus = (y) => (y ? restent(y.L) : []);
+const nomDe = (R) => placesDe(R.x.v === "tout" ? R.X.find((y) => y.v === "placements") : R.x) || null, tenus = (y) => (y ? restent(y.L) : []);
 const combienGagnent = (L) => { if (L.length < 2) return ""; const C = chiffres(lire(L), { jour: auj() }); return [C.gagnent && `${C.gagnent} en gain`, C.perdent && `${C.perdent} en perte`].filter(Boolean).join(", "); };
 export function enChiffres(R) {
   const y = nomDe(R), L = tenus(y), dit = combienGagnent(y?.L || []); if (L.length < 2) return "";

@@ -27,18 +27,20 @@ const heure = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", 
 const info = (t, i = "info") => `<p class="aide">${ico(i, 16)} <span>${t}</span></p>`, alerte = (titre, t) => `<div class="carte constat alerte">${ico("triangle-alert", 22)}<div><b>${titre}</b><p>${t}</p></div></div>`;
 
 // --- ce que je ne peux pas deviner -----------------------------------------------------------------------------------------
-const manque = (c) => { const x = F.plus[c.id]; return { env: c.type === "investment" && !x.env, qui: plusieurs() && !x.qui }; }, aDire = (c) => { const m = manque(c); return m.env || m.qui; };
+const manqueA = (c, x) => ({ env: c.type === "investment" && !x.env, qui: plusieurs() && !x.qui }), manque = (c) => manqueA(c, F.plus[c.id]), aDire = (c) => { const m = manque(c); return m.env || m.qui; };
 /** À qui est ce compte : le nom que Finary donne, s'il désigne une seule personne du foyer. */
 const quiDit = (c) => { const Q = E.personnes.filter((p) => plat(p.nom).length > 1 && (c.gens || []).some((g) => ` ${plat(g)} `.includes(` ${plat(p.nom)} `))); return Q.length === 1 && (c.gens || []).length === 1 ? Q[0].id : ""; };
+/** Ce que je sais d'un compte sans rien demander : son type, à qui il est, le nom de sa maison ici. Tant que la personne n'a rien validé, je le relis dans ses propres lignes, qui passent avant le titulaire donné par Finary : un seul compte Finary suit souvent tout un foyer. */
+const devine = (c, L, m = reglages()) => { if (m && !m.sur) m = null; const d = deduire(L.filter((l) => l.lien.compte === c.id), E.actifs, { premier: E.personnes[0]?.id || "", compte: c }), env = m?.env?.[c.id] || enveloppe(c) || d.enveloppe || ""; return { env, qui: m?.qui?.[c.id] || d.qui || quiDit(c) || "", pf: m?.pf?.[c.id] ?? d.plateforme ?? c.banque ?? "", seul: !!(enveloppe(c) || d.enveloppe) }; };
 function preparer(C, L) {
-  const m = reglages(), premier = E.personnes[0]?.id || "";
-  F.plus = Object.fromEntries(C.map((c) => { const d = deduire(L.filter((l) => l.lien.compte === c.id), E.actifs, { premier }), env = m?.env?.[c.id] || enveloppe(c) || d.enveloppe || ""; return [c.id, { env, qui: m?.qui?.[c.id] || quiDit(c) || d.qui || "", pf: m?.pf?.[c.id] ?? d.plateforme ?? c.banque ?? "", seul: !!(enveloppe(c) || d.enveloppe) }]; }));
+  const m = reglages();
+  F.plus = Object.fromEntries(C.map((c) => [c.id, devine(c, L, m)]));
   F.choix = new Set(C.filter((c) => (m ? m.comptes.includes(c.id) || (inconnu(m, c) && c.type !== "checking") : c.type !== "checking")).map((c) => c.id));
 }
 /** Les lignes des comptes choisis, chacune avec son compte, sa maison et sa personne, face à ce qui est déjà noté. */
 function preparees(C, L, M) {
   const premier = E.personnes[0]?.id || "", X = L.filter((l) => M.comptes.includes(l.lien.compte)).map((l) => { const e = M.env?.[l.lien.compte], q = plusieurs() ? M.qui?.[l.lien.compte] : null, pf = M.pf?.[l.lien.compte], dette = l.classe && classeDe(l).dette; return { ...l, ...(e && !dette ? { enveloppe: e } : {}), ...(q ? { qui: q } : {}), ...(pf !== undefined ? { plateforme: pf } : {}) }; });
-  return accorder(regrouper(X, C.filter((c) => M.comptes.includes(c.id)), E.actifs), E.actifs, { premier });
+  return accorder(regrouper(X, C.filter((c) => M.comptes.includes(c.id)), E.actifs, { premier }), E.actifs, { premier });
 }
 const bilan = (K) => { const T = K.filter((x) => x.juste !== null); return { justes: T.filter((x) => x.juste).length, sur: T.length, ecarts: T.filter((x) => !x.juste).map(({ nom, dit, lu, rate }) => ({ nom, dit, lu, rate: !!rate })) }; };
 
@@ -60,15 +62,19 @@ const choisis = () => { const L = F.comptes.filter((c) => F.choix.has(c.id)), de
 // --- ce qui se fait tout seul -------------------------------------------------------------------------------------------------
 /** Reconnue sans aucun doute : le même titre au même endroit, la même quantité, presque la même valeur. Le reste se demande. */
 const vautLigne = (l) => (l.quantite > 0 && l.prix !== null ? l.quantite * l.prix : l.valeur), vautActif = (a) => (aParts(a) ? (a.prix ? a.quantite * a.prix : null) : a.valeur);
-const certaine = (x) => { const a = E.actifs.find((y) => y.id === x.actif), v = a && vautActif(a), w = vautLigne(x.ligne); return x.etat === "connu" && !x.demander && !x.garde && !x.mouvement && (v === null || !(v > 0) || (w > 0 && Math.abs(w / v - 1) <= 0.25)); };
+const certaine = (x) => { const a = E.actifs.find((y) => y.id === x.actif), v = a && vautActif(a), w = vautLigne(x.ligne); return x.etat === "connu" && (!x.demander || bouge(a, w)) && !x.garde && !x.mouvement && (v === null || !(v > 0) || (w > 0 && Math.abs(w / v - 1) <= 0.25)); };
+/** Un contrat noté en un seul montant, à sa première lecture : un petit écart est la vie du placement, pas un versement à deviner. */
+const bouge = (a, w) => !!a && !a.lien && Math.abs(w - a.valeur) <= Math.max(500, a.valeur * 0.03);
+/** Des parts en plus ou en moins depuis qu'elle a noté sa ligne : sûr quand le code est le même et que presque tout le reste du compte vient d'être reconnu. */
+const suivante = (x, R, S) => { if (x.etat !== "connu" || x.demander || x.garde || !x.mouvement || !x.ligne.isin) return false; const a = E.actifs.find((y) => y.id === x.actif), L = R.filter((y) => y.ligne.lien.compte === x.ligne.lien.compte); return !!a && String(a.ref?.code || a.isin || "").toUpperCase() === x.ligne.isin && L.length > 3 && L.filter((y) => S.has(y)).length >= (L.length - 1) * 0.7; };
 /** Vraiment neuve : rien de ce qui est noté ne lui ressemble, ni par le nom, ni par le nombre de parts, ni par un montant global. */
-const inedite = (x) => x.etat === "nouveau" && !!x.classe && !x.choix.length && !doublons({ id: "", classe: x.classe, nom: x.ligne.nom, enveloppe: x.ligne.enveloppe, plateforme: x.ligne.plateforme, qui: x.ligne.qui, quantite: x.ligne.quantite, prix: x.ligne.prix, valeur: x.ligne.valeur, ...(x.ligne.isin ? { ref: { type: "isin", code: x.ligne.isin } } : {}) }).length;
+const inedite = (x) => x.etat === "nouveau" && !!x.classe && !x.choix.length && !doublons({ id: "", classe: x.classe, nom: x.ligne.nom, enveloppe: x.ligne.enveloppe, plateforme: x.ligne.plateforme, qui: x.ligne.qui, quantite: x.ligne.quantite, prix: x.ligne.prix, valeur: x.ligne.valeur, ...(x.ligne.isin ? { ref: { type: "isin", code: x.ligne.isin } } : {}) }, E.actifs.filter((a) => a.lien?.source !== "finary")).length; // une ligne déjà reliée à une autre ligne de Finary n'est pas celle-ci
 /** L'annuler d'un ajout tout seul : la ligne s'en va, et la prochaine lecture ne la remet pas. */
 const refuser = (ids) => maj(() => { E.actifs = E.actifs.filter((a) => !(a.lien?.source === "finary" && ids.includes(a.lien.id))); const m = E.vus.finary; if (m) { m.non = [...new Set([...(m.non || []), ...ids])].slice(-400); m.ajouts = (m.ajouts || []).filter((x) => !ids.includes(x.id)); } noterPatrimoine(); });
 
 /** Range ce qui vient d'être lu. fond : ce qui est sûr se fait tout seul, le reste attend la personne. */
 function ranger(M, C, l, { fond = false, avis = [] } = {}) {
-  const premier = E.personnes[0]?.id, refus = new Set(M.non || []), T = preparees(C, l.lignes, M), garde = T.filter((x) => !refus.has(x.lien.id)), R = rapprocher(garde, E.actifs, { premier }), relie = (x) => E.actifs.find((a) => a.id === x.actif)?.lien?.id === x.ligne.lien.id, connues = R.filter((x) => (relie(x) && !x.demander && x.etat === "connu") || (fond && certaine(x))), neuves = fond && M.sur ? R.filter(inedite) : [], reste = R.filter((x) => !connues.includes(x) && !neuves.includes(x));
+  const premier = E.personnes[0]?.id, refus = new Set(M.non || []), T = preparees(C, l.lignes, M), garde = T.filter((x) => !refus.has(x.lien.id)), R = rapprocher(garde, E.actifs, { premier }), S = new Set(R.filter(certaine)), relie = (x) => E.actifs.find((a) => a.id === x.actif)?.lien?.id === x.ligne.lien.id, connues = R.filter((x) => (relie(x) && !x.demander && x.etat === "connu") || (fond && (S.has(x) || suivante(x, R, S)))), neuves = fond && M.sur ? R.filter(inedite) : [], reste = R.filter((x) => !connues.includes(x) && !neuves.includes(x));
   const vus = new Set(T.map((x) => x.lien.id)), suivies = C.filter((c) => M.comptes.includes(c.id)), absentes = () => suivis(E).filter((a) => M.comptes.includes(a.lien.compte) && l.lus.includes(a.lien.compte) && !vus.has(a.lien.id) && !(classeDe(a).dette && !a.valeur) && (a.quantite || a.valeur));
   const noter = (plus = {}) => { E.vus.finary = { comptes: M.comptes, env: M.env || {}, qui: M.qui || {}, pf: M.pf || {}, connus: M.connus || [], neufs: M.neufs || [], non: (M.non || []).slice(-400), lu: Date.now(), soucis: suivies.filter((c) => c.souci).map((c) => ({ nom: c.nom, lu: c.lu })), absentes: absentes().slice(0, 12).map((a) => a.nom), sur: !!M.sur, ajouts: (M.ajouts || []).slice(-8), nouvelles: 0, controle: bilan(l.controle.filter((x) => M.comptes.includes(x.id))), ...plus }; };
   const poser = () => { integrer(E, [...connues, ...neuves].map((x) => ({ ligne: x.ligne, actif: x.actif, classe: x.classe })), { jour: auj(), id }); for (const a of suivis(E)) if (a.lien.id.startsWith("d:") && l.lus.includes(a.lien.compte) && !vus.has(a.lien.id)) Object.assign(a, { valeur: 0, maj: auj() }); }; // le compte n'est plus dans le rouge
@@ -98,13 +104,20 @@ async function premiereFois() {
     const M = { ...choisis(), connus: r.comptes.filter((c) => !flous.includes(c)).map((c) => c.id).slice(0, 300), neufs: flous.map((c) => c.nom).slice(0, 12) }; F.lus = null; ranger(M, r.comptes.filter((c) => M.comptes.includes(c.id)), l, { fond: true, avis: r.avis });
   } catch (e) { if (moi !== tour) return; console.warn("Finary", e?.code || e?.message); F.code = e?.code || ""; F.attend = raison(e, "Finary"); if (COUPEE.includes(e?.code) || e?.code === "cancelled") maj(() => { E.vus.finaryAttend = Date.now(); }); } finally { if (moi === tour) { F.seule = false; rendre(); } }
 }
+/** Un compte neuf dont les lignes disent sans aucun doute ce qu'il est et à qui se suit tout seul. Les autres attendent sa réponse ; un compte vide n'est pas une question. */
+function accueillir(M, C, N, l) {
+  const oui = [], flous = [], X = {}; for (const c of N) { const x = devine(c, l.lignes, M), m = manqueA(c, x), vide = !c.valeur && !l.lignes.some((y) => y.lien.compte === c.id); if (vide || !l.lus.includes(c.id)) continue; X[c.id] = x; (m.env || m.qui ? flous : oui).push(c); }
+  if (!M.sur) for (const c of C) { const x = devine(c, l.lignes, M); M = { ...M, ...Object.fromEntries(["env", "qui", "pf"].filter((k) => x[k]).map((k) => [k, { ...(M[k] || {}), [c.id]: x[k] }])) }; } // rien n'est encore validé : ce que j'avais deviné d'une lecture incomplète se corrige
+  const de = (k) => ({ ...(M[k] || {}), ...Object.fromEntries(oui.filter((c) => X[c.id][k]).map((c) => [c.id, X[c.id][k]])) });
+  return { ...M, comptes: [...M.comptes, ...oui.map((c) => c.id)], connus: [...(M.connus || []), ...oui.map((c) => c.id)].slice(-300), env: de("env"), qui: de("qui"), pf: de("pf"), neufs: flous.map((c) => c.nom).slice(0, 12) };
+}
 /** Relire les comptes suivis. En fond, les achats et les ventes ne se relisent que si une quantité a bougé. */
 async function relire(M, { fond = false } = {}) {
   const moi = ++tour, demo = enDemo(); F.lit = fond; if (fond) temoinVif(); if (!fond) { F.coupee = false; attendre("Je relis tes comptes…"); await rafraichir("Finary"); }
   try {
-    const r = await comptes(lireFinary), C = r.comptes.filter((c) => M.comptes.includes(c.id)); M = { ...M, neufs: r.comptes.filter((c) => inconnu(M, c)).map((c) => c.nom).slice(0, 12) }; const Q = new Map(suivis(E).map((a) => [a.lien.id, a.lien.vu?.quantite ?? null])), change = (c, H) => H.some((x) => { const i = String(x.attributes?.holding_id || x.id), q = Number(x.attributes?.quantity); return Q.has(i) && Q.get(i) !== null && Number.isFinite(q) && q !== Q.get(i); });
-    const l = await lignes(lireFinary, C, { mouvements: fond ? change : true, ...(fond ? {} : { avance: (n, sur) => { if (moi === tour) attendre(`Je relis tes comptes : ${n} sur ${sur}`, n, sur); } }) }); if (fond) await tranquille(moi); if (moi !== tour || demo !== enDemo() || (fond && !libre())) return;
-    F.coupee = false; ranger(M, C, l, { fond, avis: r.avis }); if (fond) rendre();
+    const r = await comptes(lireFinary), N = r.comptes.filter((c) => inconnu(M, c) && !M.comptes.includes(c.id) && c.type !== "checking"); let C = r.comptes.filter((c) => M.comptes.includes(c.id)); const Q = new Map(suivis(E).map((a) => [a.lien.id, a.lien.vu?.quantite ?? null])), change = (c, H) => H.some((x) => { const i = String(x.attributes?.holding_id || x.id), q = Number(x.attributes?.quantity); return Q.has(i) && Q.get(i) !== null && Number.isFinite(q) && q !== Q.get(i); });
+    const l = await lignes(lireFinary, [...C, ...N], { mouvements: fond ? change : true, ...(fond ? {} : { avance: (n, sur) => { if (moi === tour) attendre(`Je relis tes comptes : ${n} sur ${sur}`, n, sur); } }) }); if (fond) await tranquille(moi); if (moi !== tour || demo !== enDemo() || (fond && !libre())) return;
+    F.coupee = false; M = accueillir(M, C, N, l); C = r.comptes.filter((c) => M.comptes.includes(c.id)); ranger(M, C, l, { fond, avis: r.avis }); if (fond) rendre();
   } catch (e) { if (moi === tour) { if (!fond) return echec(e); F.essai = Date.now(); F.motif = raison(e, "Finary"); if (COUPEE.includes(e?.code)) { F.coupee = true; rendre(); } } } // un simple raté se retente tout seul ; une connexion coupée se dit
   finally { if (moi === tour && F.lit) { F.lit = false; temoinVif(); } }
 }

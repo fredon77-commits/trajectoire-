@@ -63,3 +63,24 @@ export function jumelle(nom, montant, L, { ecart = 0.02, jour = null, revenu = f
   // Le même montant, au même moment, sous un nom que rien ne rapproche : « Salaire » et « Virement employeur ». Deux familles connues et différentes ne se confondent pas.
   const connu = (n) => !!(famille(n) || rayon(n)), f = connu(nom), x = L.find((y) => memeMontant(montant, y.montant, ecart) && !(jour && y.jour && ecart < 0.05 && Math.abs(jour - y.jour) > 4) && !(f && connu(y.nom))); return x ? { x, lien: "montant" } : null;
 }
+
+// --- une charge et la ligne du relevé qui la paie -----------------------------------------------------------------
+// Un abonnement passe souvent sous le nom de la société qui encaisse : « ChatGPT » est prélevé par « OpenAI ». large : la société vend beaucoup d'autres choses, le montant doit donc coller.
+const ENCAISSE = [[/\b(?:chat ?gpt|gpt plus)\b/, /\bopenai\b/], [/\bclaude\b/, /\banthropic\b/], [/\b(?:icloud|apple (?:music|tv|one|arcade))\b/, /\b(?:apple|itunes)\b/, 1], [/\b(?:youtube|google (?:one|drive|play)|play store|gemini)\b/, /\bgoogle\b/, 1], [/\b(?:prime|audible|kindle)\b/, /\b(?:amazon|amzn)\b/, 1], [/\b(?:xbox|game ?pass|office|onedrive|copilot)\b/, /\b(?:microsoft|msft)\b/, 1], [/\b(?:playstation|ps plus|psn)\b/, /\bsony\b/, 1], [/\b(?:instagram|facebook)\b/, /\b(?:meta|facebk)\b/, 1]];
+const COURANT = /^(?:abonnements?|mensuels?|mensuelles?|annuels?|forfaits?|cartes?|paiements?|achats?|france|paris|services?|clubs?|comptes?|assurances?|credits?|banques?|provisions?|frais|cotisations?|maisons?|autos?|voitures?|societe|online|store|shop|web|internet|telephones?|mobiles?|plus|premium|solo|duo|family|famille|enfants?|cours|ecoles?|loyers?|garanties?|mutuelles?|sante|electricite|salles?|sports?|transports?|parking|pour|avec|chez|mois|virements?|prelevements?|transfer|outgoing|incoming|card|payment|subscription|subscr)$/;
+/** Ce que les noms disent : 3 le même nom, 2 la société qui encaisse, 1 un mot rare en commun ou une société très large, 0 rien. libelle : tel qu'écrit par la banque ; nom : le même, nettoyé. */
+export function memePayeur(charge, libelle, nom = "") {
+  const c = plat(charge), l = plat(libelle), n = plat(nom), U = c.split(" ").filter((m) => m && !VIDES.test(m)), u = U.join(" "); if (!u || !l) return 0;
+  const dans = (a, b) => ` ${a} `.includes(` ${b} `), serre = (t) => t.replace(/ /g, ""); if (u.length > 2 && !(U.length === 1 && COURANT.test(u)) && (dans(l, u) || (serre(u).length > 4 && serre(l).includes(serre(u))))) return 3;
+  if (n.length > 3 && !COURANT.test(n) && (dans(c, n) || (serre(n).length > 4 && serre(c).includes(serre(n))))) return 3;
+  for (const [a, b, large] of ENCAISSE) if (a.test(c) && b.test(l)) return large ? 1 : 2;
+  return U.some((m) => m.length > 3 && !COURANT.test(m) && !/^\d+$/.test(m) && dans(l, m)) ? 1 : 0;
+}
+/** Cette ligne paie-t-elle cette charge ? "sur", "doute" ou "". charge : { nom, montant, jour } ; ligne : { libelle, nom, montant (positif), jour }. */
+export function paieLaCharge(charge, ligne) {
+  const m = charge.montant, v = ligne.montant; if (!(m > 0) || !(v > 0)) return ""; const f = memePayeur(charge.nom, ligne.libelle || ligne.nom, ligne.nom), exact = m === v, pres = (p) => Math.abs(m - v) <= Math.max(m, v) * p;
+  const jours = charge.jour && ligne.jour ? Math.min(Math.abs(charge.jour - ligne.jour), 31 - Math.abs(charge.jour - ligne.jour)) : null;
+  if (f > 1) return pres(f === 3 ? 0.15 : 0.25) || Math.abs(m - v) <= 200 ? "sur" : pres(0.5) ? "doute" : ""; // un abonnement en dollars change un peu chaque mois
+  if (f === 1) return exact || (pres(0.03) && jours !== null && jours < 4) ? "sur" : pres(0.15) ? "doute" : "";
+  return exact && v % 100 && v >= 300 && jours !== null && jours < 4 ? "doute" : ""; // rien dans le nom, mais le même montant au centime, au même moment
+}

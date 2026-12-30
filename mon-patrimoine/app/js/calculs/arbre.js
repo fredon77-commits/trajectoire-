@@ -2,7 +2,7 @@
 import { ajouterCompte, avantBudget, dejaDansSolde, depense } from "./budget.js";
 import { budgetVu, classer, nettoyer, plat } from "./classement.js";
 import { deSig } from "./ranger.js";
-import { jumelle } from "./semblables.js";
+import { jumelle, paieLaCharge } from "./semblables.js";
 
 const ID = () => `a-${Math.random().toString(36).slice(2, 10)}`;
 /** Toutes les lignes du mois : { id, sig, date, montant (négatif : sorti), nom, libelle, compte, quoi, d, x, o, main }.
@@ -39,8 +39,8 @@ const suivre = (d) => { const nul = d.budget === 0 || (d.leger?.de?.budget === 0
 /** Déplace une ligne. cible : { quoi: "depense", id } ou { quoi: "depense", nom, icone } (poste à créer), { quoi: "charge" | "revenu" | "cote" | "rien" }.
  *  Change m, et rend { nom, poste, avec } (avec : la charge ou le revenu déjà prévu qu'elle rejoint), ou null si rien ne bouge. */
 export function basculer(m, id, cible, { neuf = ID } = {}) {
-  const l = lignes(m).find((x) => x.id === id); if (!l || l.lie || (cible.quoi !== "depense" && !possibles(l).includes(cible.quoi))) return null;
-  if (cible.quoi === "depense" ? l.d && (cible.id ? l.d.id === cible.id : plat(l.d.nom) === plat(cible.nom)) : l.quoi === cible.quoi) return null;
+  const l = lignes(m).find((x) => x.id === id), vers = cible.vers ? m.charges.find((x) => x.id === cible.vers) : null; if (!l || l.lie || (cible.vers ? !vers || vers === l.x : cible.quoi !== "depense" && !possibles(l).includes(cible.quoi))) return null;
+  if (vers ? false : cible.quoi === "depense" ? l.d && (cible.id ? l.d.id === cible.id : plat(l.d.nom) === plat(cible.nom)) : l.quoi === cible.quoi) return null;
   const suivie = !!l.t && (m.releves || []).some((r) => r.ops?.includes(l.t)), t = suivie ? l.t : { id: l.id, sig: l.sig, montant: l.montant }, v = Math.abs(l.montant), seul = (m.comptes || []).length < 2, liste = { charge: "charges", revenu: "revenus" };
   const dedans = l.o ? !!l.o.inclus : l.quoi === "cote" ? !!l.x.inclus : l.x ? l.x.etat === "inclus" : t.inclus ?? dejaDansSolde(m, l.compte, l.date) === true, etat = dedans ? "inclus" : "passe";
   // La ligne quitte l'endroit où elle est. Une charge ou un revenu qui n'a plus de ligne s'en va avec elle, sauf s'il était prévu avant qu'on l'y range : il reprend alors son montant.
@@ -62,12 +62,21 @@ export function basculer(m, id, cible, { neuf = ID } = {}) {
   else if (cible.quoi === "rien") t.inclus = dedans;
   else {
     // Déjà prévue ce mois-ci, sous le même nom ou presque, et pas encore reconnue sur un relevé : c'est elle, on ne l'ajoute pas une deuxième fois.
-    const k = liste[cible.quoi], prises = new Set((m.releves || []).flatMap((r) => (r.ops || []).map((y) => y.ligne))), jour = +l.date.slice(8), libres = m[k].filter((x) => !prises.has(x.id) && x.montant > 0 && !x.reporte), j = jumelle(l.nom, v, libres, { jour, revenu: k === "revenus" }), x = j && j.lien !== "montant" ? j.x : null;
-    if (x) { const { auto, main, dedans: q, ...y } = x; m[k] = m[k].map((z) => (z === x ? { ...y, montant: v, etat } : z)); lier(x.id, { rendre: structuredClone(x) }); R.avec = x.nom; }
+    const k = liste[cible.quoi], prises = new Set((m.releves || []).flatMap((r) => (r.ops || []).map((y) => y.ligne))), jour = +l.date.slice(8), libres = m[k].filter((x) => !prises.has(x.id) && x.montant > 0 && !x.reporte), j = vers ? null : jumelle(l.nom, v, libres, { jour, revenu: k === "revenus" }), x = vers ? m[k].find((y) => y.id === vers.id) : j && j.lien !== "montant" ? j.x : null;
+    if (x) { const { auto, main, dedans: q, ...y } = x; m[k] = m[k].map((z) => (z === x ? { ...y, montant: v, etat, ...(vers && !seul && l.compte ? { compte: l.compte } : {}), ...(vers && !y.jour && jour ? { jour } : {}) } : z)); lier(x.id, { rendre: structuredClone(x) }); R.avec = x.nom; }
     else { const z = { id: `${k[0]}-${t.id}`, nom, icone: k === "charges" ? "receipt" : "banknote", montant: v, etat, compte: l.compte ?? m.comptes?.[0]?.id, jour, ...(k === "revenus" ? { unefois: true } : {}) }; m[k] = [...m[k].filter((y) => y.id !== z.id), z]; lier(z.id); }
   }
   m.depenses = m.depenses.map((d) => (touchees.has(d.id) ? suivre(d) : d)); return R;
 }
+/** Le même paiement écrit deux fois : une charge notée à la main, et la ligne qui la paie, lue dans un relevé ou notée ailleurs. [{ cle, c (la charge), l (la ligne), sur }]. non : les paires que la personne a dites différentes. */
+export function doubles(m, { non = {} } = {}) {
+  const L = lignes(m), prises = new Set((m.releves || []).flatMap((r) => (r.ops || []).map((t) => t.ligne)).filter(Boolean)), libres = m.charges.filter((c) => c.montant > 0 && !c.reporte && !prises.has(c.id)); if (!libres.length) return [];
+  const V = L.filter((l) => l.montant < 0 && !l.lie && (l.quoi === "depense" || (l.quoi === "charge" && l.x.id === `c-${l.t?.id}`))), P = [];
+  for (const c of libres) for (const l of V) { const cle = `payee:${c.id},${l.id}`; if (non[cle]) continue; const s = paieLaCharge(c, { nom: l.nom, libelle: l.libelle || `${l.nom} ${l.main && l.d ? l.d.nom : ""}`, montant: -l.montant, jour: +l.date.slice(8) || null }); if (s) P.push({ cle, c, l, sur: s === "sur", ecart: Math.abs(c.montant + l.montant) }); }
+  const C = new Set(), D = new Set(); return P.sort((a, b) => b.sur - a.sur || a.ecart - b.ecart).filter((p) => !C.has(p.c.id) && !D.has(p.l.id) && C.add(p.c.id) && D.add(p.l.id)); // chaque charge et chaque ligne une seule fois, la meilleure d'abord
+}
+/** N'en compter qu'un : la charge reste, avec le vrai montant et le vrai jour, et la ligne la rejoint. Change m. */
+export const fondre = (m, { c, l }) => basculer(m, l.id, { quoi: "charge", vers: c.id });
 /** Les autres lignes du même commerçant, rangées ailleurs : on propose de les déplacer aussi. */
 export function memes(m, l, cles) { const k = cles?.get(l.id); return k ? lignes(m).filter((x) => x.id !== l.id && !x.main && !x.lie && cles.get(x.id) === k && Math.sign(x.montant) === Math.sign(l.montant)) : []; }
 /** Ce que le site sait de chaque ligne importée : { cle, apprenable, nature, cat, sur, genre, poste, nom }, par identifiant. */

@@ -15,6 +15,9 @@ export const classeDe = (a) => { const c = PAR_ID[a.classe] || PAR_ID.autre; ret
 const JOUR = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, TYPES = ["achat", "vente", "revenu", "frais"], net = (q) => (Math.abs(q) < 1e-9 ? 0 : +q.toFixed(10));
 // L'argent de tous les jours est dans le patrimoine, pas dans les placements.
 export const enPlacement = (c) => !!c.financier && c.groupe !== "disponible"; // comme sur la page Patrimoine : un livret est de l’épargne, pas un placement
+const TOUS_LES_JOURS = new Set(["compte-courant", "especes", "neobanque"]);
+/** Le capital financier : les livrets et tous les placements, crypto comprise. Sans l'argent de tous les jours, sans l'immobilier, sans les crédits. */
+export const enCapital = (c) => !!c.financier && !c.dette && !TOUS_LES_JOURS.has(c.id);
 export const jourDe = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), eur = (c) => (c / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 ? 2 : 0 }), qte = (q) => q.toLocaleString("fr-FR", { maximumFractionDigits: 8 });
 
