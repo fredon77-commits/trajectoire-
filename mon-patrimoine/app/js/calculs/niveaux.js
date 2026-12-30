@@ -52,6 +52,11 @@ export const joursABord = (e) => { const c = chemin(e); return new Set([...Objec
 export function cles(e) { const N = { savoir: Object.keys(chemin(e).justes || {}).length, constance: joursABord(e), grade: niveau(e).n }; return CLES.map((k) => ({ ...k, n: Math.min(N[k.id], k.sur), fait: N[k.id] >= k.sur })); }
 /** pris : le coffre est déjà ouvert. libre : les trois clés sont là, il reste à l'ouvrir. */
 export const cadeau = (e) => { const pris = chemin(e).cadeau || null, L = cles(e); return { cles: L, pris, libre: !pris && L.every((k) => k.fait) }; };
+/** Où en sont les mois offerts : { etat: "avant" | "encours" | "fini", debut, fin, jours, part }. jours : ceux qui restent. part : ce qu'il en reste, sur 100. null : pas de cadeau. */
+export function resteCadeau(c, t) {
+  if (!c) return null; const fin = Date.parse(c.fin), debut = Math.min(fin - 864e5, Math.max(Date.parse(c.le), plusMois(fin, -MOIS_OFFERTS))), reste = fin - Math.max(t, debut);
+  return { etat: reste <= 0 ? "fini" : t < debut ? "avant" : "encours", debut, fin, jours: Math.max(0, Math.ceil(reste / 864e5)), part: Math.max(0, Math.round((reste / (fin - debut)) * 100)) };
+}
 const offert = (fin, t, x = {}) => ({ actif: true, source: "cadeau", base: "offert", expire: new Date(fin).toISOString(), achat: null, commande: null, vu: t, ...x });
 /** L'abonnement et la trace du cadeau, une fois activé. */
 export function activer(abo, t) { const { sorte, fin } = cadeauPrevu(abo, t), iso = new Date(fin).toISOString(); return { cadeau: { le: new Date(t).toISOString(), sorte, fin: iso }, abo: sorte === "seul" ? offert(fin, t) : { ...abo, expire: iso } }; }

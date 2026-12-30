@@ -11,7 +11,9 @@ import { greffon } from "../services/natif.js";
 import { enregistrer as fichier, lireFichier } from "../services/fichiers.js";
 import { decaler } from "../calculs/budget.js";
 import { avancer } from "../calculs/chemin.js";
-import { niveau as rangDe } from "../calculs/niveaux.js";
+import { resteCadeau } from "../calculs/niveaux.js";
+import { vente } from "../services/achats.js";
+import { motRecompenses } from "./recompenses.js";
 import { lignesExport, texteCsv } from "../calculs/tableau-export.js";
 import { legal } from "./legal.js";
 import { enLigne, salon } from "../services/api.js";
@@ -25,10 +27,12 @@ const rang = (icone, teinte, titre, sous, a, d = "") => `<button class="rang" da
 /** La personne elle-même, avec son vrai parcours : dans la démo, les paliers restent les siens. */
 export const moi = () => (enDemo() ? { ...vraies(), chemin: E.chemin } : { ...E, parcours: parcours() });
 export function medailles() {
-  const S = [...E.serie.mois].sort(); let suite = 0; for (let k = S[S.length - 1]; k && S.includes(k); k = decaler(k, -1)) suite++;
-  const gen = Object.values(E.mois).filter((m) => m.genere), c = E.chemin, lecons = Object.keys(c.lues).length, gestes = Object.keys(c.faits).length, pages = Object.keys(c.escales).length, quiz = Object.keys(E.vus.quizFiscal || {}).length, ops = Object.values(E.mois).flatMap((m) => m.depenses.flatMap((d) => d.ops || [])), jours = new Set(ops.map((o) => o.date)).size, verts = gen.filter((m) => m.cle < moisReel() && bilanDe(m).fin >= 0).length;
+  const e = moi(), S = [...e.serie.mois].sort(); let suite = 0; for (let k = S[S.length - 1]; k && S.includes(k); k = decaler(k, -1)) suite++;
+  const gen = Object.values(e.mois).filter((m) => m.genere), c = E.chemin, lecons = Object.keys(c.lues).length, gestes = Object.keys(c.faits).length, pages = Object.keys(c.escales).length, quiz = Object.keys(e.vus.quizFiscal || {}).length, ops = Object.values(e.mois).flatMap((m) => m.depenses.flatMap((d) => d.ops || [])), jours = new Set(ops.map((o) => o.date)).size, verts = gen.filter((m) => m.cle < moisReel() && bilanDe(m).fin >= 0).length;
   const L = [["flag", "Premier mois", "Générer ton premier mois", gen.length >= 1], ["flame", "Trois d’affilée", `Trois mois de suite${suite && suite < 3 ? ` · ${suite}/3` : ""}`, suite >= 3], ["notebook-pen", "Carnet tenu", `Noter tes dépenses 10 jours${jours < 10 ? ` · ${jours}/10` : ""}`, jours >= 10], ["sun", "Dans le vert", `Trois mois qui finissent bien${verts < 3 ? ` · ${verts}/3` : ""}`, verts >= 3], ["trophy", "Une année entière", `Douze mois suivis${gen.length < 12 ? ` · ${gen.length}/12` : ""}`, gen.length >= 12], ["book-open", "Dix leçons", `Lire dix leçons${lecons < 10 ? ` · ${lecons}/10` : ""}`, lecons >= 10], ["leaf", "Trois gestes", `Faire trois petits gestes${gestes < 3 ? ` · ${gestes}/3` : ""}`, gestes >= 3], ["compass", "Explorateur", `Ouvrir sept pages du site${pages < 7 ? ` · ${pages}/7` : ""}`, pages >= 7]];
   if (parcours() === "patrimoine") L.push(["landmark", "Curieux des impôts", `Répondre à trois questions d’impôt${quiz < 3 ? ` · ${quiz}/3` : ""}`, quiz >= 3]);
+  // Le badge des 2 mois offerts : devant une fois gagné, avec les jours qui restent.
+  const R = resteCadeau(c.cadeau, Date.now()); if (R) L.unshift(["gift", "2 mois offerts", R.etat === "fini" ? "Gagnés et utilisés" : R.etat === "avant" ? "Gagnés, ils arrivent" : `Encore ${pluriel(R.jours, "jour")}`, true, R]); else if (vente()) L.push(["gift", "2 mois offerts", parcours() === "budget" ? "Ouvrir le coffre, au parcours suivant" : "Ouvrir le coffre de Pépite", false]);
   return { suite, L };
 }
 const PRESENCE = { discrete: "Elle attend que tu l’appelles.", normale: "Une idée par jour, quand elle sert vraiment.", presente: "Elle te propose tout ce qui peut t’aider, sujet par sujet." };
@@ -40,11 +44,11 @@ function reglagesPepite() {
   ${IA.accordee() || IA.possible() ? inter("ia-connecter", IA.accordee(), IA.accordee() ? `Mon IA : ${h(IA.nom())}` : "Connecter mon IA", { aide: IA.accordee() ? "Connectée. Tu peux écrire à Pépite. Touche pour régler ou débrancher." : "Pour écrire à Pépite et lui poser toutes tes questions. Sans IA, elle te guide avec des choix à toucher." }) : bouton("Utiliser mon IA", "ia-connecter", { cl: "creux", icone: "plug" })}${coupees ? bouton(`Réentendre les idées coupées (${coupees})`, "pep-reentendre", { cl: "creux", icone: "lightbulb" }) : ""}</div>`;
 }
 export function plus() {
-  const p = PARCOURS.find((x) => x.id === parcours()), { suite } = medailles(), A = avancer(moi()), N = rangDe(moi());
+  const p = PARCOURS.find((x) => x.id === parcours()), { suite } = medailles(), A = avancer(moi());
   return `<section class="page-plus"><div class="p-haut">${pepite({ t: 70, humeur: "content" })}<div><h1>${E.prenom ? h(E.prenom) : "Plus"}</h1><small>Parcours « ${p?.nom || ""} »${suite > 1 ? ` · ${suite} mois d’affilée` : ""}</small></div></div>
   ${enDemo() ? `<div class="carte constat alerte">${ico("play", 22)}<div><b>Tu es dans la démo</b><p>Rien de ce que tu changes ici n’est gardé.</p></div></div>` : ""}
   ${!memoire() ? `<div class="carte constat alerte">${ico("triangle-alert", 22)}<div><b>Rien ne sera gardé</b><p>Ce navigateur bloque l’enregistrement. Sauvegarde tes données avant de fermer.</p></div></div>` : stockagePlein() ? `<div class="carte constat alerte">${ico("triangle-alert", 22)}<div><b>Mémoire pleine</b><p>Le dernier changement n’a pas pu être enregistré. Fais une sauvegarde.</p></div></div>` : ""}
-  <div class="carte rangs">${rang("landmark", 8, "Mes impôts", "Ta tranche, tes cases, les dates", "impots")}${parcours() !== "patrimoine" ? "" : rang("graduation-cap", 3, "Apprendre avec Pépite", E.reglages.niveaux === false ? `Palier ${A.ici.rang} sur ${A.paliers.length}, ${A.ici.nom.toLowerCase()}` : `Niveau ${N.n}, ${N.grade.nom}`, "aller", 'data-v="apprendre"')}${rang("circle-question-mark", 1, "Questions fréquentes", parcours() === "budget" ? "Budget et site" : "Budget, impôts, bourse, site", "aller", 'data-v="aide"')}${rang("mail", 5, "Nous écrire", CONFIG.mail, "contact")}</div>
+  <div class="carte rangs">${rang("landmark", 8, "Mes impôts", "Ta tranche, tes cases, les dates", "impots")}${rang("trophy", 4, "Mes récompenses", motRecompenses(), "aller", 'data-v="recompenses"')}${parcours() !== "patrimoine" ? "" : rang("graduation-cap", 3, "Apprendre avec Pépite", `Palier ${A.ici.rang} sur ${A.paliers.length}, ${A.ici.nom.toLowerCase()}`, "aller", 'data-v="apprendre"')}${rang("circle-question-mark", 1, "Questions fréquentes", parcours() === "budget" ? "Budget et site" : "Budget, impôts, bourse, site", "aller", 'data-v="aide"')}${rang("mail", 5, "Nous écrire", CONFIG.mail, "contact")}</div>
   <div class="carte rangs">${ailleurs.connexions?.(rang) || ""}${ailleurs.essais?.(rang) || ""}${rang("signpost", 4, "Changer de parcours", p?.nom || "", "aller", 'data-v="choix"')}${parcours() !== "budget" || premium() ? rang("crown", 7, "Mon abonnement", E.abo.actif && premium() ? (E.abo.base === "offert" ? `2 mois offerts, jusqu’au ${dateCourte(auj(new Date(E.abo.expire)))}` : E.abo.source === "simulation" ? "Simulation en cours" : "Actif") : "Voir ce qu’il ouvre", "aller", 'data-v="abonnement"') : ""}${premium() ? rang("file-up", 2, "Importer mes documents", "Relevés, captures, placements", "importer", 'data-v="releve"') : ""}${premium() && Object.keys(E.appris?.marchands || {}).length ? rang("lightbulb", 5, "Mes règles", "Ce que Pépite range toute seule", "regles") : ""}</div>
   <h2 class="h3" data-k="reglages">Réglages</h2><div class="carte reglages">${champ("Mon prénom", texte("prenom", E.prenom, { ph: "Ton prénom", max: 24, auto: "given-name" }))}<div class="champ"><span class="et">Apparence</span>${segments("theme", [["auto", "Auto"], ["clair", "Clair"], ["sombre", "Sombre"]], E.reglages.theme, { nom: "Apparence" })}</div>
   ${inter("vibre", E.reglages.vibre, "Petites vibrations")}</div>
@@ -61,7 +65,7 @@ export function remettre(x) { x.abo = E.abo; x.accord = E.accord; x.reglages.rap
 export function repartir() { const x = neuf(); Rappels.retirer().catch(() => {}); Rappels.couper().catch(() => {}); Verrou.effacer(); Fils.oublier(); remplacer(x); maj(); aller("accueil", {}, { racine: true }); }
 let jour = 1;
 agir({
-  medailles: () => ouvrir("medailles", () => feuille("Mes badges", `<div class="m-grille">${medailles().L.map(([i, t, s, ok]) => `<div class="${ok ? "on" : ""}"><i>${ico(i, 30)}</i><b>${t}</b><small>${s}</small></div>`).join("")}</div>`)),
+  medailles: () => aller("recompenses"),
   theme: (d) => maj(() => { E.reglages.theme = d.o; }), discret: () => { vibrer(8); maj(() => { E.reglages.discret = !E.reglages.discret; }); }, vibre: () => { maj(() => { E.reglages.vibre = !E.reglages.vibre; }); vibrer(); },
   rappel: () => { if (!Rappels.possible()) return dire("Mets un rappel dans l’agenda de ton téléphone, le jour de ta paye."); if (E.reglages.rappel) return Rappels.retirer().then(() => dire("Rappel retiré")); jour = 1; ouvrir("rappel", () => feuille("Me rappeler chaque mois", `<p class="doux">Ta paye arrive quel jour, en général ?</p><div class="jours">${Array.from({ length: 28 }, (_, i) => `<button class="${jour === i + 1 ? "on" : ""}" data-a="rappel-jour" data-v="${i + 1}">${i + 1}</button>`).join("")}</div>`, { pied: bouton("Activer le rappel", "rappel-ok", { icone: "bell" }) })); },
   "rappel-jour": (d) => { jour = +d.v; rendre(); }, "rappel-ok": async () => { let ok = false; try { ok = await Rappels.poser(jour); } catch { /* refusé */ } fermer("rappel"); dire(ok ? `Rappel le ${jour} de chaque mois` : "Autorise les notifications dans les réglages du téléphone.", ok ? {} : { ton: "non" }); },

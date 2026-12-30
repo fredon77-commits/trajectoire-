@@ -41,7 +41,7 @@ export function carteLivre() {
 const TAILLES = [17, 19, 21, 24], taille = () => (Number.isInteger(E.reglages.lecture) && TAILLES[E.reglages.lecture] ? E.reglages.lecture : 1);
 const attente = () => { demander(); return `<section class="page-lecture"><h1>${TITRE}</h1><p class="doux" role="status">${rate ? "Le livre n’a pas voulu s’ouvrir. Vérifie ta connexion." : "J’ouvre le livre…"}</p>${rate ? bouton("Réessayer", "livre-encore", { cl: "creux", icone: "refresh-cw" }) : ""}</section>`; };
 export function lecture() {
-  if (!livreLa()) return `<section class="page-lecture"><div class="etat-vide">${pepite({ t: 96, humeur: "clin" })}<h1>La lecture</h1><p>Un livre t’attend ici. Il apparaîtra quand tu auras activé tes 2 mois offerts dans le parcours Patrimoine.</p>${bouton("Voir mon niveau", "aller", { d: { v: "apprendre" }, icone: "ship-wheel" })}</div></section>`;
+  if (!livreLa()) return `<section class="page-lecture"><div class="etat-vide">${pepite({ t: 96, humeur: "clin" })}<h1>La lecture</h1><p>Un livre t’attend ici. Il apparaîtra quand tu auras activé tes 2 mois offerts dans le parcours Patrimoine.</p>${bouton("Voir mes récompenses", "aller", { d: { v: "recompenses" }, icone: "gift" })}</div></section>`;
   if (!L) return attente(); const { o, v } = nav.p;
   if (v === "avant") return annexe(L.AVANT.titre, mettreEnPage(L.AVANT.corps));
   if (v === "livres") return annexe(L.LIVRES.titre, mettreEnPage(L.LIVRES.corps));

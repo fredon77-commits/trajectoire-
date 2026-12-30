@@ -16,6 +16,7 @@ import { brancherFinary, veiller as veillerFinary } from "./finary-page.js";
 import { brancherDca, tenter } from "./dca-page.js";
 import { preparer } from "../../app/js/services/dictee.js";
 import { ailleurs } from "../../app/js/services/ailleurs.js";
+import { brancherEssaiJeu } from "./essai-jeu.js";
 import { livreLa, montrer as montrerLivre } from "../../app/js/ecrans/lecture.js";
 
 const CINQ = 5 * 6e4, K = { erreur: "", lu: null, enCours: false, inconnus: [], faits: 0 };
@@ -39,6 +40,8 @@ CONFIG.livreEnFichier = true;
 // Le livre se montre quand le coffre est ouvert. Ici, un rang de « Plus » le fait apparaître tout de suite, pour l'essayer.
 ailleurs.essais = (rang) => (livreLa() || enDemo() || parcours() !== "patrimoine" ? "" : rang("book-open", 3, "Voir le livre de Pépite", "À l’essai, avant d’ouvrir le coffre", "livre-essai"));
 agir({ "livre-essai": () => { if (!livreLa() && !enDemo()) montrerLivre(); } });
+
+brancherEssaiJeu(); // rejouer le parcours des récompenses
 
 // --- brancher -------------------------------------------------------------------------------------------
 brancherCryptos(); brancherIA().then((oui) => { if (oui) rendre(); }); brancherMicro().then(async (oui) => { if (oui && await preparer()) rendre(); });

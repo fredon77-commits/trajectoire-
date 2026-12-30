@@ -8,8 +8,8 @@ import { reperer } from "../calculs/abonnements.js";
 import { h, ico, eur, agir, bouton, pastille, barre, feuille, ouvrir, fermer, rendre, dire, vibrer, pluie, pluriel, faire, aller, nav, calme } from "../ui.js";
 import { pepite, parle } from "../pepite.js";
 import { cols } from "../grand.js";
-import { medailles, moi } from "./plus.js";
-import { niveauxVus, bandeNiveau, carteQuetes, carteCadeau, carteNiveau, motDeCle } from "./niveaux.js"; import { carteLivre } from "./lecture.js";
+import { moi } from "./plus.js";
+import { carteNiveau, motDeCle } from "./niveaux.js"; import { porteRecompenses } from "./recompenses.js"; import { carteLivre } from "./lecture.js";
 
 const V = { id: null, dit: null, cle: "", ouvert: undefined };
 
@@ -61,16 +61,16 @@ function palier(p, ici, lues, pas) {
   ${on ? `<div class="ap-corps"><p class="doux">${p.but}</p>${p.lecons.map((l) => rangLecon(l, lues)).join("")}${ligneDuPas(p, p.id !== pas?.id)}</div>` : ""}</div>`;
 }
 export function apprendre() {
-  const A = avancer(moi()), lues = E.chemin.lues, lu = Object.values(lues).includes(auj()), l = suivante(E), g = E.chemin.geste && LECON[E.chemin.geste.id], tout = A.finis === PALIERS.length, { L } = medailles(), eu = L.filter((x) => x[3]).length, p = A.ici, pas = A.paliers.find((x) => !x.pas.fait);
-  const jeu = niveauxVus(), dit = A.total ? `${pluriel(A.total, "leçon lue", "leçons lues")} en ${pluriel(A.jours, "jour")}` : "Une minute par jour, et tu avances.";
-  return `<section class="page-apprendre"><div class="bande">${jeu ? bandeNiveau() : `<div class="ap-haut">${pepite({ t: 84, humeur: tout ? "fete" : "content" })}<div><small>${tout ? "Les six paliers" : `Palier ${p.rang} sur ${PALIERS.length}`}</small><h1>${tout ? "Tu les as tous franchis" : p.nom}</h1><p>${tout ? "Reviens relire ce que tu veux, quand tu veux." : p.but}</p></div></div>
+  const A = avancer(moi()), lues = E.chemin.lues, lu = Object.values(lues).includes(auj()), l = suivante(E), g = E.chemin.geste && LECON[E.chemin.geste.id], tout = A.finis === PALIERS.length, p = A.ici, pas = A.paliers.find((x) => !x.pas.fait);
+  const dit = A.total ? `${pluriel(A.total, "leçon lue", "leçons lues")} en ${pluriel(A.jours, "jour")}` : "Une minute par jour, et tu avances.";
+  return `<section class="page-apprendre"><div class="bande"><div class="ap-haut">${pepite({ t: 84, humeur: tout ? "fete" : "content" })}<div><small>${tout ? "Les six paliers" : `Palier ${p.rang} sur ${PALIERS.length}`}</small><h1>${tout ? "Tu les as tous franchis" : p.nom}</h1><p>${tout ? "Reviens relire ce que tu veux, quand tu veux." : p.but}</p></div></div>
   <div class="ap-trajet" role="img" aria-label="${pluriel(A.finis, "palier franchi", "paliers franchis")} sur ${PALIERS.length}">${A.paliers.map((x) => `<i class="${x.fini ? "ok" : x.id === p.id ? "ici" : ""}"><b style="width:${Math.round(((x.n + (x.pas.fait ? 1 : 0)) / (x.lecons.length + 1)) * 100)}%"></b></i>`).join("")}</div>
-  <small>${dit}</small>`}</div>
+  <small>${dit}</small></div>
   ${cols(`${carteNiveau()}${l ? `<section class="carte ap-jour" data-k="ap-jour" aria-label="La minute du jour"><small>${lu ? "C’est tout pour aujourd’hui" : A.total ? "Ta minute du jour" : "Ta première minute"}</small><h2>${lu ? `Demain : ${l.titre}` : l.titre}</h2>${bouton(lu ? "La lire maintenant" : "C’est parti", "lecon", { d: { v: l.id }, cl: lu ? "creux" : "plein", icone: "book-open" })}</section>` : `<section class="carte ap-jour" data-k="ap-jour"><small>Bravo</small><h2>Tu as lu les ${LECONS.length} leçons</h2><p class="doux">Elles restent toutes ici. Et je suis là si tu as une question.</p></section>`}
   ${g ? `<section class="carte ap-geste" data-k="ap-geste"><small>Ton geste de la semaine</small><b>${g.geste}</b><div class="duo">${bouton("C’est fait", "geste-fait", { icone: "check" })}${g.ou ? bouton(g.ou[0], g.ou[1], { d: g.ou[2], cl: "creux" }) : bouton("Pas cette fois", "geste-non", { cl: "creux" })}</div>${g.ou ? `<button class="lien" data-a="geste-non">Pas cette fois</button>` : ""}</section>` : ""}
-  ${jeu ? `${carteQuetes()}${carteCadeau()}` : pas ? `<div class="titre-bloc"><h2>Ton prochain pas</h2></div><div class="carte ap-pas-seul">${ligneDuPas(pas)}</div>` : ""}
-  ${carteLivre()}<button class="carte medailles" data-a="medailles"><span class="m-l">${L.map(([i, , , ok]) => `<i class="${ok ? "on" : ""}">${ico(i, 22)}</i>`).join("")}</span><small>${eu ? `${eu} badge${eu > 1 ? "s" : ""} sur ${L.length}` : "Tes badges t’attendent"}</small></button>`,
-  `<div class="titre-bloc"><h2>Les six paliers</h2><span>${jeu ? dit : "Tout est ouvert"}</span></div><div class="ap-paliers">${A.paliers.map((x) => palier(x, p, lues, jeu ? null : pas)).join("")}</div>
+  ${porteRecompenses()}${pas ? `<div class="titre-bloc"><h2>Ton prochain pas</h2></div><div class="carte ap-pas-seul">${ligneDuPas(pas)}</div>` : ""}
+  ${carteLivre()}`,
+  `<div class="titre-bloc"><h2>Les six paliers</h2><span>Tout est ouvert</span></div><div class="ap-paliers">${A.paliers.map((x) => palier(x, p, lues, pas)).join("")}</div>
   <p class="mention">${ico("info", 16)}<span>Ces leçons expliquent. Elles ne te disent jamais où placer ton argent.</span></p>`)}</section>`;
 }
 

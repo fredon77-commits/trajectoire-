@@ -12,7 +12,7 @@ import { etat } from "./intro.js";
 import { dernierCompte } from "../calculs/payeur.js";
 import { riche, source } from "./aide.js";
 import { degelerDca, pasDe, planGele } from "../calculs/dca.js"; import { planResume, dcaVus } from "./plan.js"; import { parCompte } from "./comptes-mois.js";
-import { cartePepite } from "./pepite-accueil.js"; import { resteDca, viseIA } from "./baguette.js"; import { carteVite } from "./vite.js"; import { dormeurs, prochainMois, rythmeDit } from "../calculs/rythme.js"; import { carteApprendre } from "./apprendre.js"; import { motDuMis, motDuTrop } from "../pepite/mot-du-mis.js";
+import { cartePepite } from "./pepite-accueil.js"; import { resteDca, viseIA } from "./baguette.js"; import { carteVite } from "./vite.js"; import { dormeurs, prochainMois, rythmeDit } from "../calculs/rythme.js"; import { carteApprendre } from "./apprendre.js"; import { porteRecompenses } from "./recompenses.js"; import { motDuMis, motDuTrop } from "../pepite/mot-du-mis.js";
 import { carteAbos } from "./mes-abos.js";
 import { gelerReste, dejaMis } from "../pepite/semaine2-5.js";
 import { boutonRembourse, motRembourse } from "./remboursement.js"; import { accorderLies } from "../calculs/rembourser.js";
@@ -150,7 +150,7 @@ function tableau(m) {
   ${corrigeCarte(m)}
   ${carteRanger(m)}
   ${cartePepite("mois")}
-  ${m.cle === moisReel() ? carteApprendre() : ""}
+  ${m.cle === moisReel() ? carteApprendre() + porteRecompenses({ mois: true }) : ""}
   ${p === "budget" ? "" : epargne(m, b, fini)}
   ${p === "patrimoine" ? dcaVus(m) + planResume(m, b) : ""}
   ${carteAlertes(m)}

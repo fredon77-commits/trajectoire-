@@ -10,8 +10,9 @@ import { fiscalite, fiscalitePf } from "./fiscalite.js";
 import { impots } from "./impots.js";
 import { lecture } from "./lecture.js";
 import { annee } from "./annee.js";
+import { recompenses } from "./recompenses.js";
 // À côté de la flèche : le nom de la page où elle ramène vraiment, quel que soit le chemin pris.
-const NOMS = { mois: "Mon mois", bilan: "Mon bilan", patrimoine: "Patrimoine", dca: "Mon DCA", frais: "Mes frais", simuler: "Simuler", apprendre: "Apprendre", placer: "Placer", plus: "Plus", fiscalite: "Ma fiscalité", impots: "Mes impôts", rapporte: "Mes revenus" };
+const NOMS = { mois: "Mon mois", bilan: "Mon bilan", patrimoine: "Patrimoine", dca: "Mon DCA", frais: "Mes frais", simuler: "Simuler", apprendre: "Apprendre", placer: "Placer", plus: "Plus", fiscalite: "Ma fiscalité", impots: "Mes impôts", rapporte: "Mes revenus", recompenses: "Mes récompenses" };
 const dou = (nom) => () => NOMS[nav.pile.at(-1)?.page] || (typeof nom === "function" ? nom() : nom);
 export const PAGES_PLUS = {
   "mes-abos": { vue: mesAbos, titre: dou("Mon mois") },
@@ -22,6 +23,7 @@ export const PAGES_PLUS = {
   impots: { vue: impots, titre: dou(() => (parcours() === "patrimoine" ? "Patrimoine" : "Plus")) },
   lecture: { vue: lecture, titre: () => "Lecture" },
   annee: { vue: annee, nu: true },
+  recompenses: { vue: recompenses, titre: dou("Apprendre") },
   "mes-regles": { vue: mesRegles, titre: () => "Importer" },
   rapporte: { vue: mesRevenus, niveau: 2, titre: dou("Patrimoine") },
 };
