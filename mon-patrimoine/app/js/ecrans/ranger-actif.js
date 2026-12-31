@@ -80,7 +80,7 @@ export const resteARanger = () => E.actifs.some((a) => !classeDe(a).dette && aRa
 /** L'entrée de l'arbre, sur la page Patrimoine et dans une famille. ids : seulement ces lignes. */
 export function carteRangement(ids = null) {
   const L = E.actifs.filter((a) => !classeDe(a).dette && (!ids || ids.has(a.id))), n = L.filter(aRanger).length; if (!L.length || (ids && !n)) return "";
-  return `<button class="carte ar-carte" data-k="rangement" data-a="rangement"><span class="ar-mini" aria-hidden="true">${ico("list-tree", 24)}</span><span><b>${n ? `${pluriel(n, "ligne")} à ranger` : "Ranger mon patrimoine"}</b><small>${n ? "Choisis leur portefeuille et leur type, ou laisse ton IA le faire" : "Déplace, ajoute, modifie, supprime : tout au même endroit"}</small></span>${ico("chevron-right", 18)}</button>`;
+  return `<button class="carte ar-carte" data-k="rangement" data-a="rangement"><span class="ar-mini" aria-hidden="true">${ico("list-tree", 24)}</span><span><b>${n ? `${pluriel(n, "ligne")} à ranger` : "Ranger mon patrimoine"}</b><small>${n ? `Choisis ${n > 1 ? "leur portefeuille et leur type" : "son portefeuille et son type"}, ou laisse ton IA le faire` : "Déplace, ajoute, modifie, supprime : tout au même endroit"}</small></span>${ico("chevron-right", 18)}</button>`;
 }
 /** Sur la fiche d'un actif : son type et son portefeuille, à toucher pour les changer. */
 export function placeActif(a) {

@@ -21,5 +21,5 @@ export function carteLundi() {
 
 agir({
   jeux: () => { vibrer(8); maj(() => { E.reglages.jeux = !jeuxVus(); }); },
-  "cinq-voir": () => { maj(() => { E.vus.cinq = true; }); aller("mes-chiffres"); },
+  "cinq-voir": () => { const m = Object.values(E.mois).filter((x) => x.depenses.some((d) => (d.ops || []).length)).at(-1); maj(() => { E.vus.cinq = true; }); aller("mes-chiffres", { cle: m?.cle }); }, // le mois de ces dépenses, pas un mois neuf et vide
 });

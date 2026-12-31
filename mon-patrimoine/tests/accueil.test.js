@@ -15,7 +15,8 @@ test("le calcul de la page suit ce qu’on tape, et rien n’est enregistré tan
 test("la mini-leçon répond une fois, avec le bon résultat", () => { faire("ac-dire", { v: "0" }); assert.match(nu(accueil()), /Pas tout à fait\. 500 moins 450 : il reste 50 €/); faire("ac-dire", { v: "1" }); assert.match(nu(accueil()), /Pas tout à fait/); });
 test("tous les paliers y sont, le prix dit ce qui est gratuit et ce qui ne l’est pas, et aucun mot interdit", () => {
   const t = nu(accueil()); for (const p of PALIERS) assert.ok(t.includes(p.nom), p.nom); assert.match(t, /Budget et épargne sont gratuits\. .*Patrimoine est sur abonnement : 2,99 € par mois ou 24,99 € par an/);
-  assert.doesNotMatch(t, /garanti|sans risque|100 % sécurisé|n° ?1|meilleur|fructifier|expert|agréé|certifié/i); assert.doesNotMatch(t, /\b(?:vous|votre|vos)\b/i); assert.doesNotMatch(accueil(), /[—–']s?(?=[a-zà-ü])/u);
+  // « Expert » nomme un stade d'apprentissage, une seule fois, avec sa mention à côté (avis du 31 décembre).
+  assert.equal(t.match(/expert/gi).length, 1); assert.match(t, /Expert .*Garder le net.*Des niveaux d’apprentissage, pas un diplôme ni un conseil/); assert.doesNotMatch(t, /garanti|sans risque|100 % sécurisé|n° ?1|meilleur|fructifier|agréé|certifié/i); assert.doesNotMatch(t, /\b(?:vous|votre|vos)\b/i); assert.doesNotMatch(accueil(), /[—–']s?(?=[a-zà-ü])/u);
 });
 test("« Commencer » ouvre la visite, et la page passe avant la visite pour une personne nouvelle", () => {
   faire("ac-go", {}); assert.equal(nav.page, "intro"); delete Etat.E.vus.essai; const main = readFileSync(new URL("../app/js/main.js", import.meta.url), "utf8"); assert.match(main, /E\.intro \? "choix" : E\.vus\.visite \? "intro" : "accueil"/);

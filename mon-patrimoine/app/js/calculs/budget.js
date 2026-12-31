@@ -156,6 +156,8 @@ export function dejaDansSolde(mois, compte, date) {
 // Le mois n'est pas encore généré et un solde date d'un autre jour : ce qui est arrivé ou parti depuis n'y est pas. Rend le plus vieux jour, ou null.
 export const soldeVieux = (mois, jour) => (mois.genere || mois.apres || mois.cle !== jour.slice(0, 7) ? null : mois.comptes.filter((c) => Number.isFinite(c.solde) && c.soldeLe && c.soldeLe < jour).map((c) => c.soldeLe).sort()[0] ?? null);
 
+/** Le « Revenu » global tapé sur la page d'accueil (essai) s'efface dès que son détail est donné : un salaire, une aide. Une petite aide seule ne remplace pas une paye : il faut au moins la moitié de la somme. */
+export const detailler = (R) => { const g = R.find((x) => x.essai && x.nom === "Revenu"); return g && 2 * somme(R.filter((x) => x !== g && !x.unefois), (x) => x.montant) >= g.montant ? R.filter((x) => x !== g) : R; };
 export const estPassee = (x) => x.etat === "inclus" || x.etat === "passe";
 // Une charge ou un revenu dit passé : le solde noté le contient-il déjà ? true, false, ou null quand rien ne permet de le savoir (on le demande, sinon l'argent serait compté deux fois).
 //   Avant de générer, le solde vient d'être recopié : oui. Pas recopié depuis : la ligne était « pas encore passée », donc non. Recopié depuis : non si sa date est plus tard que le solde, sinon on ne sait pas.
@@ -177,7 +179,7 @@ export function marquer(mois, x, passee, solde) {
 }
 // Le jour où un prélèvement part vraiment : le samedi et le dimanche, la banque attend le lundi. Le 31 d'un mois de 30 jours, c'est le 30.
 /** Un prélèvement daté du week-end passe le lundi : on le dit, sinon il a l'air oublié. */
-export const passeLundi = (mois, x, jour = new Date()) => { const j = x.jour ? jourReel(mois.cle, x.jour) : 0, ici = cleMois(jour); return j && j !== jourIci(mois.cle, x.jour) && (mois.cle > ici || (mois.cle === ici && j >= jour.getDate())) ? "week-end, passe lundi" : ""; };
+export const passeLundi = (mois, x, jour = new Date()) => { const j = x.jour ? jourReel(mois.cle, x.jour) : 0, ici = cleMois(jour); return j && j !== jourIci(mois.cle, x.jour) && (mois.cle > ici || (mois.cle === ici && j >= jour.getDate())) ? `week-end, passe lundi${new Date(+mois.cle.slice(0, 4), +mois.cle.slice(5) - 1, j).getDay() === 1 ? ` ${j}` : ""}` : ""; };
 /** Le jour écrit dans ce mois-là : « le 31 » en septembre, c'est le 30. */
 export const jourIci = (cle, jour) => (jour ? Math.min(jour, +finDuMois(cle).slice(8)) : jour);
 export const jourReel = (cle, jour) => { const [a, m] = cle.split("-").map(Number), n = new Date(a, m, 0).getDate(), j = Math.min(jour, n), d = new Date(a, m - 1, j).getDay(); return Math.min(n, j + (d === 6 ? 2 : d === 0 ? 1 : 0)); };
@@ -300,6 +302,8 @@ export function virements(parCompte, partage = "revenus", faits = []) {
   const foyers = [...new Set(C.map((c) => c.qui))].map((q) => C.filter((c) => c.qui === q));
   for (const L of foyers) couvrir(L, L);
   const gens = foyers.filter((L) => !L[0].commun).map((L) => { const siens = new Set(L.map((c) => c.id)); return { L, poids: partage === "moitie" ? 1 : somme(L, (c) => c.revenus), dispo: somme(L, (c) => Math.max(0, euros(c.fin))), deja: somme(faits.filter((v) => siens.has(v.de) && !siens.has(v.vers)), (v) => euros(v.montant)) }; });
+  // Quelques euros en tout ne se partagent pas : 4 € de l'un et 3 € de l'autre, c'est deux virements pour rien. Un seul, du compte le mieux garni.
+  const peu = somme(creux(C), manque); if (peu > 0 && peu < 2000) couvrir(plein(C.filter((c) => !c.commun)).slice(0, 1), C);
   for (const p of parts(somme(creux(C), manque), gens)) couvrir(p.L, C, p.part - p.deja);
   couvrir(C.filter((c) => c.commun), C);
   for (const m of creux(C)) for (const p of plein(C)) if (m.fin < 0) prendre(p, m, Math.min(p.fin, -m.fin)); // les derniers centimes
@@ -490,18 +494,21 @@ export const habituel = ({ leger, ...d }) => (Number.isFinite(d.mois) ? { ...met
 // fois : prélevé deux fois ce mois-ci (classement.js). deux : c'était déjà le cas le mois d'avant ; si ça recommence, c'est une habitude.
 // Une étape prévue, prise par le mois « cle ». Un montant « pour ce mois-là seulement » (habituel) ne vaut que le mois dit.
 const prendre = (z, { des, champs }, cle) => { const { habituel: h, ...w } = z, { habituel: n, ...c } = champs; return !("montant" in champs) ? { ...z, ...champs } : n === undefined ? { ...w, ...c } : cle > des ? { ...w, ...c, montant: n } : { ...w, ...c, habituel: n }; };
-const suivante = ({ dedans, main, auto, pasDedans, suite, reporte, fois, deux, habituel: h, prevu, ...x }, cle) => { const y = { ...x, ...(fois ? { deux: true } : {}), ...(Number.isFinite(h) ? { montant: h } : Number.isFinite(prevu) ? { montant: prevu } : {}) }; let z = y, s = suite; while (s && cle >= s.des) { z = prendre(z, s, cle); s = s.puis; } return s ? { ...z, suite: s } : z; };
+const suivante = ({ dedans, main, auto, pasDedans, pasEncore, suite, reporte, fois, deux, habituel: h, prevu, ...x }, cle) => { const y = { ...x, ...(fois ? { deux: true } : {}), ...(Number.isFinite(h) ? { montant: h } : Number.isFinite(prevu) ? { montant: prevu } : {}) }; let z = y, s = suite; while (s && cle >= s.des) { z = prendre(z, s, cle); s = s.puis; } return s ? { ...z, suite: s } : z; };
 /** Le montant attendu pour cette ligne au mois « cle », changements prévus compris. */
 export const prevuEn = (x, cle) => { const z = suivante(x, cle); return z.habituel ?? z.montant ?? null; };
 /** Ce qu'une charge coûte sur les douze prochains mois, promotions et changements prévus compris. */
 export const surDouze = (x, cle) => { const v = Number.isFinite(x.habituel) ? x.habituel : x.montant || 0; if (x.tous) return Math.round((v * 12) / x.tous); let y = { ...x, montant: v }, t = v; delete y.habituel; for (let i = 1; i < 12; i++) { y = suivante(y, decaler(cle, i)); t += y.montant || 0; } return t; };
+/** Un budget donné en cours de mois ne valait que pour ses derniers jours. Au mois d'après, le même rythme sur le mois entier, aux 5 € près : 130 € pour 15 jours deviennent 260 € pour 30. C'est écrit à l'étape, et la personne corrige. */
+export const joursDuPartiel = (p) => (typeof p?.partiel === "string" && p.partiel.slice(0, 7) === p.cle ? +finDuMois(p.cle).slice(8) + 1 - +p.partiel.slice(8) : 0);
+export const moisEntier = (d, p, cle) => { const n = joursDuPartiel(p); return !n || d.unefois || !(d.budget > 0) || Number.isFinite(d.mois) ? d : mettreBudget(d, Math.max(d.budget, Math.round((d.budget * +finDuMois(cle).slice(8)) / n / 500) * 500)); };
 export function moisSuivant(p, cle) {
   const C = trier(p, cle, "charges", p.charges.filter((c) => !c.unefois)), R = trier(p, cle, "revenus", p.revenus.filter((r) => !r.unefois && !p.revenus.some((x) => x.id === r.partDe)).map(({ partDe, ...r }) => r)), ou = (x) => (p.comptes.some((c) => c.id === x.compte) ? x : { ...x, compte: p.comptes[0]?.id ?? null });
   return avecDort({
     ...moisVide(cle),
     comptes: p.comptes.map(({ neuf, soldeLe, relu, ...c }) => ({ ...c, solde: null })),
     charges: C.la.map((c) => ({ ...suivante(ou(c), cle), etat: "avenir" })),
-    depenses: p.depenses.filter((d) => !d.unefois).map((d) => ({ ...suivante(habituel(d), cle), ops: [] })),
+    depenses: p.depenses.filter((d) => !d.unefois).map((d) => ({ ...suivante(habituel(cle > p.cle ? moisEntier(d, p, cle) : d), cle), ops: [] })),
     revenus: R.la.map((r) => ({ ...suivante(ou(r), cle), etat: null })),
     matelas: p.matelas,
     plan: reporterPlan(p.plan, p.cle, cle),
@@ -512,6 +519,10 @@ const endormi = (x, cle) => { const { etat, ...y } = suivante(x, cle); return y;
 
 // Des charges que la personne a vues en retard : leur jour était passé (sans date : le mois finissait) quand elle a recopié son solde, et elle ne les a pas dites passées. On propose de les reporter, sinon elles disparaissent avec le mois.
 export const chargesEnRetard = (p) => p.charges.filter((x) => { const c = p.comptes.find((y) => y.id === x.compte) || p.comptes[0]; return p.genere && !estPassee(x) && !x.reporte && x.montant > 0 && c?.relu && c.soldeLe?.slice(0, 7) === p.cle && (+c.soldeLe.slice(8) > (x.jour || 24) || c.soldeLe >= finDuMois(p.cle)); });
+// L'argent attendu et jamais vu arriver : la personne a dit « pas encore », n'a pas de date, ou a recopié son solde sans lui. Le mois d'après le demande, sinon il disparaît.
+export const revenusEnRetard = (p) => (!p?.genere ? [] : p.revenus.filter((x) => { const c = p.comptes.find((y) => y.id === x.compte) || p.comptes[0]; return !estPassee(x) && !x.reporte && !x.repris && x.montant > 0 && (x.pasEncore || !x.jour || (c?.relu && c.soldeLe?.slice(0, 7) === p.cle && +c.soldeLe.slice(8) > x.jour)); }));
+/** Ces revenus quittent le mois p et s'ajoutent au mois m, une seule fois. nom : comment les appeler. -> [p, m] */
+export const reporterRevenus = (p, m, L, id, nom) => [{ ...p, revenus: p.revenus.map((x) => (L.some((y) => y.id === x.id) ? { ...x, reporte: true } : x)) }, { ...m, attenduVu: 1, revenus: [...m.revenus, ...L.map((x) => ({ id: id(), nom: nom(x), icone: x.icone, montant: x.montant, compte: m.comptes.some((c) => c.id === x.compte) ? x.compte : m.comptes[0]?.id ?? null, etat: "avenir", unefois: true }))] }];
 // La réponse. partie : elle doit encore partir, elle quitte ce mois. Sinon elle est réglée : dans le solde noté, ou passée juste après s'il est du jour même.
 export const rangerRetards = (p, L, partie) => { const S = new Set(L.map((x) => x.id)), le = (x) => +((p.comptes.find((c) => c.id === x.compte) || p.comptes[0])?.soldeLe || "").slice(8); return { ...p, charges: p.charges.map((x) => (!S.has(x.id) ? x : partie ? { ...x, reporte: true } : { ...x, etat: x.jour && x.jour >= le(x) ? "passe" : "inclus" })) }; };
 // L'épargne gelée le mois d'avant et pas encore mise de côté : elle est toujours sur le compte, on propose de la garder. { cle, montant }, ou null si ce mois a déjà répondu (gel, gelVu).
@@ -568,10 +579,12 @@ export function rangerArrivee(mois, { trop, compte }, quoi, neuf, jour) {
   if (!(trop > 0) || !quoi) return mois; if (quoi.startsWith("partie:")) return recevoirPartie(mois, quoi.slice(7), trop, neuf, "inclus"); if (quoi.startsWith("tout:")) return recevoirTout(mois, quoi.slice(5), trop, neuf, "inclus"); if (!["epargne", "autre"].includes(quoi)) return mois;
   return { ...mois, revenus: [...mois.revenus, { id: neuf, ...(quoi === "epargne" ? { nom: "Argent repris", icone: "piggy-bank", repris: true } : { nom: "Autre argent reçu", icone: "banknote" }), montant: trop, compte: compte ?? mois.comptes[0]?.id, etat: "inclus", unefois: true, ...(jour ? { jour } : {}) }] };
 }
+// Une mission ou de l'intérim ne paie jamais pareil : le mois d'après repart du dernier montant reçu, pas de l'ancien.
+const IRREGULIER = /\b(?:missions?|int[ée]rim|vacations?|freelance|piges?|extras?|pourboires?|heures? sup)/i;
 /** Cette paye est plus petite que prévu, et rien d'autre n'arrivera : ce qui est reçu est tout. Le mois d'après reprend le montant prévu. */
 export function recevoirTout(mois, id, montant, neuf, etat = mois.genere ? "passe" : "inclus") {
   const r = mois.revenus.find((x) => x.id === id); if (!r || estPassee(r) || !(montant > 0)) return mois; const prevu = r.prevu ?? r.montant ?? 0;
-  if (!mois.revenus.some((x) => x.partDe === id)) return { ...mois, revenus: mois.revenus.map((x) => (x === r ? { ...marquer(mois, x, true), etat, montant, ...(montant === prevu ? {} : { prevu }) } : x)) };
+  if (!mois.revenus.some((x) => x.partDe === id)) return { ...mois, revenus: mois.revenus.map((x) => (x === r ? { ...marquer(mois, x, true), etat, montant, ...(montant === prevu || IRREGULIER.test(r.nom || "") ? {} : { prevu }) } : x)) };
   const m = recevoirPartie(mois, id, montant, neuf, etat); return { ...m, revenus: m.revenus.map((x) => (x.id === id ? { ...x, montant: 0, prevu, etat } : x)) };
 }
 // Les lignes, en plus petit nombre, dont la somme fait exactement ce total. null si aucune, ou s'il y a trop de lignes pour que ce soit un indice.

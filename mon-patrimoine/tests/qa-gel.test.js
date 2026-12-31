@@ -79,5 +79,5 @@ test("un DCA validé et pas encore coché n’est pas parti : « Mettre à jour 
   assert.equal(Bu.nonNote(m, { a: 100000 }, [], o).montant, 0, "rien à expliquer"); const n = nouvellePhoto(m, Bu.soldesDuJour(m, o)); assert.equal(n.comptes[0].solde, 100000); assert.equal(bilan(n, o).finApres, 80000);
 });
 test("« week-end, passe lundi » ne se dit que tant que ce lundi n’est pas passé", () => {
-  const m = { cle: "2026-12" }, x = { jour: 5 }; assert.equal(Bu.passeLundi(m, x, new Date(2026, 11, 4, 10)), "week-end, passe lundi"); assert.equal(Bu.passeLundi(m, x, new Date(2026, 11, 29, 10)), ""); assert.equal(Bu.passeLundi(m, { jour: 8 }, new Date(2026, 11, 4, 10)), "");
+  const m = { cle: "2026-12" }, x = { jour: 5 }; assert.equal(Bu.passeLundi(m, x, new Date(2026, 11, 4, 10)), "week-end, passe lundi 7"); assert.equal(Bu.passeLundi(m, x, new Date(2026, 11, 29, 10)), ""); assert.equal(Bu.passeLundi(m, { jour: 8 }, new Date(2026, 11, 4, 10)), "");
 });

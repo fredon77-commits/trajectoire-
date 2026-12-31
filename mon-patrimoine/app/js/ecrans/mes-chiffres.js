@@ -23,7 +23,7 @@ const TEINTES = { "shopping-cart": 1, utensils: 7, fuel: 4, "train-front": 3, "h
 const leMois = (L) => L.find((x) => x.cle === S.cle) || (L.at(-1)?.achats.length >= 3 ? L.at(-1) : [...L].reverse().find((x) => x.entier)) || L.at(-1);
 
 // --- cent pièces : où va l'argent qui entre ---
-const PARTS = [["charges", "Charges fixes"], ["depenses", "Dépenses"], ["cote", "Mis de côté"], ["reste", "Il reste"]];
+const PARTS = [["charges", "Charges fixes"], ["depenses", "Dépenses"], ["cote", "Mis de côté"], ["reste", "Rien de prévu"]];
 /** Sans revenus sûrs, les cent pièces racontent les dépenses seules : les trois plus grosses catégories, et le reste. */
 function centDepenses(x) {
   const P = x.postes.filter((p) => p.v > 0), total = somme(P, (p) => p.v); if (P.length < 3 || !x.entier) return "";
@@ -36,7 +36,7 @@ function centPieces(x) {
   const c = surCent(x, { cote: epargne() }); if (!c) return centDepenses(x);
   const P = PARTS.filter(([k]) => k !== "cote" || c.cote).map(([k, t]) => [k, t, c[k]]), plein = P.reduce((t, [, , n]) => t + n, 0), L = P.flatMap(([k, , n]) => Array(n).fill(k)).slice(0, 100);
   return `<div class="mc-cent" data-k="cent-${x.cle}"><h2>Sur 100 € qui entrent</h2><div class="mc-pieces" role="img" aria-label="${P.map(([, t, n]) => `${t} : ${n} €`).join(", ")}">${L.map((k, i) => `<i class="${k}" style="--i:${i}"></i>`).join("")}</div>
-  <div class="mc-leg">${P.map(([k, t, n]) => `<span><i class="${k}"></i>${t}<b>${n} €</b></span>`).join("")}</div>${c.trop ? `<p>Il sort ${plein > 100 ? plein : 100 + c.trop} € pour 100 € qui entrent.${x.encours && M()?.cle === x.cle && bilanDe(M()).finApres >= 0 ? " Ce que tu avais déjà sur ton compte couvre la différence." : " Ça arrive, un mois chargé."}</p>` : x.encours ? "<p>Avec ce qui est encore prévu d’ici la fin du mois. Ici, on part de ce qui entre. « Mon mois » part de ton solde : les deux restes peuvent différer.</p>" : x.manque ? `<p>Avec ${eur(x.manque)} prévus que tu n’as pas notés.</p>` : ""}</div>`;
+  <div class="mc-leg">${P.map(([k, t, n]) => `<span><i class="${k}"></i>${t}<b>${n} €</b></span>`).join("")}</div>${c.trop ? `<p>Il sort ${plein > 100 ? plein : 100 + c.trop} € pour 100 € qui entrent.${x.encours && M()?.cle === x.cle && bilanDe(M()).finApres >= 0 ? " Ce que tu avais déjà sur ton compte couvre la différence." : " Ça arrive, un mois chargé."}</p>` : x.encours ? "<p>Avec ce qui est encore prévu d’ici la fin du mois.</p>" : x.manque ? `<p>Avec ${eur(x.manque)} prévus que tu n’as pas notés.</p>` : ""}</div>`;
 }
 
 const pasEntier = (x) => (x.trous.length ? `Il manque ${x.trous.map(([a, b]) => `du ${a === 1 ? "1er" : a} au ${b}`).join(", et ")} : ce mois ne compte pas dans tes moyennes.` : "Un mois commencé en route : il ne compte pas dans tes moyennes.");
@@ -174,7 +174,7 @@ function feuilleDevine() {
 
 /** La page. */
 export function mesChiffres() {
-  if (S.p !== nav.p) { S.p = nav.p; S.cle = null; } // rouverte : elle repart du mois qui parle
+  if (S.p !== nav.p) { S.p = nav.p; S.cle = nav.p?.cle ?? null; } // rouverte : elle repart du mois qui parle
   const L = moisLus(E, auj()), x = leMois(L);
   if (!x || (!x.achats.length && L.length < 2)) return `<section class="page-mes-chiffres"><div class="etat-vide">${pepite({ t: 96, humeur: "clin" })}<h1>Mes chiffres</h1><p>Note tes dépenses, ou fais lire un relevé. Dès les premières lignes, je te montre où va ton argent.</p>${bouton("Noter une dépense", "op-neuve", { icone: "plus" })}</div></section>`;
   const i = L.indexOf(x), saut = (y, ic, t) => `<button class="rond" ${y ? `data-a="mc-mois" data-v="${y.cle}"` : "disabled"} aria-label="${t}">${ico(ic, 20)}</button>`, cent = centPieces(x);

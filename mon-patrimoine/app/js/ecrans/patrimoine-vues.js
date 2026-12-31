@@ -12,6 +12,8 @@ import { G, V, lignes, periode, portefeuilles, cle, quand, gain, petit, pourquoi
 
 const S = { lecture: "compte", pf: {}, fam: null, vueFam: "ligne" };
 export const RICHE = 6, moisDe = (k) => new Date(`${k}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "long" }), de = (x) => (/^[aeiouyéh]/i.test(x) ? `d’${x}` : `de ${x}`), gros = (v) => eur(v, { rond: Math.abs(v) >= 1000000 });
+/** Avec des SCPI, rangées dans les placements, « Immobilier » voudrait dire deux totaux : celui-ci est ce qu’on possède soi-même. */
+export const mursDits = (L) => (L.some((p) => p.groupe === "immobilier" && p.c.financier && !vendue(p)) ? "Immobilier en direct" : "Immobilier");
 const parValeur = (a, b) => b.valeur - a.valeur, restent = (L) => L.filter((p) => !vendue(p)), enPlace = (p) => p.c.financier && p.groupe !== "disponible";
 
 // Un compte du mois n'a pas de fiche : une petite feuille montre le même montant que la liste, et le met à jour.
@@ -98,12 +100,13 @@ function feuilleFamille() {
 
 // --- la liste, par compte ------------------------------------------------------------------------------------
 // Quand la crypto a son propre groupe, l'autre le dit : le mot « Placements » n'a qu'un seul montant sur la page.
-const RANGS = [["comptes", "Comptes et épargne", (p) => p.groupe === "disponible"], ["places", "Placements", (p) => enPlace(p) && p.groupe !== "crypto"], ["crypto", "Crypto", (p) => p.groupe === "crypto"], ["murs", "Immobilier", (p) => !p.c.financier && p.groupe === "immobilier"], ["objets", "Autres biens", (p) => !p.c.financier && !["immobilier", "disponible"].includes(p.groupe)]], PAR = 5;
+const RANGS = [["comptes", "Comptes et épargne", (p) => p.groupe === "disponible"], ["places", "Placements", (p) => enPlace(p) && p.groupe !== "crypto"], ["crypto", "Crypto", (p) => p.groupe === "crypto"], ["murs", "", (p) => !p.c.financier && p.groupe === "immobilier"], ["objets", "Autres biens", (p) => !p.c.financier && !["immobilier", "disponible"].includes(p.groupe)]], PAR = 5;
 function ranges(s, x, c) {
   const { rang, vaut } = rangeur(s), D = enDoute(s), tout = x.v === "tout", L = restent(x.L).filter((p) => !D.has(p.id)), corps = [], cryptos = L.some((p) => p.groupe === "crypto");
   const pf = (y) => { const r = periode(y.positions, c), vides = y.positions.filter((p) => p.inconnue).length, sous = [y.ou, prenom(y.qui), pluriel(y.positions.length, "ligne")].filter(Boolean).join(", "); return `<button class="actif pf-l" data-k="pf-${h(y.cle)}" data-a="portefeuille" data-v="${h(y.cle)}">${pastille(y.enveloppe === "crypto" ? "bitcoin" : "folder", y.enveloppe === "crypto" ? G.crypto.serie : G.bourse.serie, 40)}<span><b>${h(y.nom)}</b><small>${datee(fPf(y.positions), h(sous))}${vides ? `, <em>${vides} prix à noter</em>` : ""}</small></span><span class="a-v"><b${vides === y.positions.length ? ' class="note"' : ""}>${vides === y.positions.length ? "prix à noter" : gros(y.valeur)}</b>${vides === y.positions.length ? "" : petit(r)}</span></button>`; };
   const groupe = (k, nom, v, R, fin = "") => { if (!R.length && !fin) return; const vus = S.pf[k] || R.length <= PAR + 1 ? R : R.slice(0, PAR); corps.push(`<div class="r-famille" data-k="rg-${k}"><p class="r-titre"><b>${nom}</b><b>${gros(v)}</b></p>${vus.join("")}${vus.length < R.length ? `<button class="lien" data-a="pat-pf" data-v="${k}">Voir les ${R.length - vus.length} autres</button>` : ""}${fin}</div>`); };
-  for (const [k, nom, est] of RANGS) {
+  for (const [k, titre, est] of RANGS) {
+    const nom = k === "murs" ? mursDits(L) : titre;
     const Q = L.filter(est).sort((a, b) => vaut(b) - vaut(a)), C = k === "comptes" && tout ? s.comptes : [], total = somme(Q, vaut) + somme(C, (y) => y.solde), doutes = k === "comptes" && tout ? s.doutes.map(doute).join("") : "";
     if (!["places", "crypto"].includes(k)) { groupe(k, nom, total, [...C.map(ligneCompte), ...Q.map((p) => rang(p, { c, note: s.duMois[p.id] ? "suit ton mois" : "" }))], doutes); continue; }
     groupe(k, k === "places" && cryptos ? "Placements hors crypto" : nom, total, portefeuilles(Q).sort(parValeur).map((y) => (y.positions.length === 1 ? rang(y.positions[0], { c }) : pf(y))));

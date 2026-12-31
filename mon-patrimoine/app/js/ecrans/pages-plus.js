@@ -2,7 +2,6 @@
 import { parcours } from "../etat.js";
 import { nav } from "../ui.js";
 import { mesAbos } from "./mes-abos.js";
-import { mesRevenus } from "./rapporte.js";
 import { mesRegles } from "./mes-regles.js";
 import { arbre } from "./arbre.js";
 import { rangement } from "./ranger-actif.js";
@@ -34,5 +33,5 @@ export const PAGES_PLUS = {
   "mes-chiffres": { vue: mesChiffres, titre: dou("Mon bilan") },
   "total-mois": { vue: totalMois, niveau: 2, titre: dou("Patrimoine") },
   "mes-regles": { vue: mesRegles, titre: () => "Importer" },
-  rapporte: { vue: mesRevenus, niveau: 2, titre: dou("Patrimoine") },
+  rapporte: { vue: pageTardive("mesRevenus"), niveau: 2, titre: dou("Patrimoine") },
 };

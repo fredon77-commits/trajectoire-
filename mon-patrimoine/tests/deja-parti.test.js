@@ -42,7 +42,7 @@ test("l'étape des charges demande le jour dès le départ, et dit ce qu'elle a 
   assert.match(t, /On est le 26 : j’ai compté 1 charge comme déjà payée\. Mets le jour où chacune part/); assert.match(v, /data-i="charge-jour"/); assert.match(t, /part le.*c’est payé.*part le.*à venir/);
 });
 test("dans le rouge : l'addition est montrée, et les gros restes de fin de mois sont questionnés", () => {
-  le(12, 26); poser({ dates: 1 }, { solde: 30000 }); const t = ecran(); assert.match(t, /Sur ton compte.*300 €.*Charges pas encore dans ce solde −1 200 €.*Dépenses, faites depuis ou prévues −690 €.*Fin décembre −1 590 €/); assert.match(t, /Prêt maison, 1 200 € Déjà retiré de tes 300 € \?/); assert.match(t, /Courses : encore 560 € en \d jours \?/); assert.match(t, /Tu paies aussi depuis un autre compte \?/);
+  le(12, 26); poser({ dates: 1 }, { solde: 30000 }); const t = ecran(); assert.match(t, /Sur ton compte.*300 €.*Charges pas encore dans ce solde −1 200 €.*Dépenses notées depuis ce solde −60 €.*Dépenses encore prévues −630 €.*Fin décembre −1 590 €/); assert.match(t, /Prêt maison, 1 200 € Déjà retiré de tes 300 € \?/); assert.match(t, /Courses : encore 560 € en \d jours \?/); assert.match(t, /Tu paies aussi depuis un autre compte \?/);
   faire("charge-reste", { v: "p" }); assert.doesNotMatch(ecran(), /Déjà retiré de tes/); assert.equal(M().charges[0].etat, "avenir"); poser({ dates: 1 }, { solde: 30000 }); faire("charge-partie", { v: "p" }, null); assert.equal(fin(), 30000 - 69000);
 });
 test.after(() => { nav.feuilles = []; taire(); });

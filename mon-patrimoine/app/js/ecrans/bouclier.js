@@ -10,7 +10,7 @@ import { plat } from "../calculs/classement.js";
 import { lignes, position, enLettres } from "./periodes.js";
 
 const S = { zero: false, qui: "tous" }, F = {};
-const compte = (p) => p.nature === "variable" && p.parts && p.investi > 0, taux = (t) => pct(Math.round(t));
+const compte = (p) => p.nature === "variable" && p.parts && p.investi > 0, taux = (t) => pct(t < 100 ? Math.min(99, Math.round(t)) : Math.round(t)); // 100 % veut dire « tout est revenu », à l'euro près
 const tout = () => bouclier(lignes("biens", "tous").filter((p) => compte(p) && (S.qui === "tous" || p.qui === S.qui)));
 
 const dit = (x) => (!x.recupere ? `Rien de vendu, ${eur(x.mise)} mis` : x.recupere >= x.mise ? `Mise récupérée${x.surplus ? `, et ${eur(x.surplus)} de plus` : ""}` : `Reste ${eur(x.reste)} sur ${eur(x.mise)}`);

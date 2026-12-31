@@ -43,7 +43,7 @@ export const CATEGORIES = {
   energie: { genre: "charge", nom: "Électricité, gaz", icone: "zap", alias: "electricite,gaz,energie,chauffage,fioul,edf,engie" },
   eau: { genre: "charge", nom: "Eau", icone: "droplets", alias: "eau" },
   internet: { genre: "charge", nom: "Internet", icone: "wifi", alias: "internet,box,fibre,wifi", famille: "telecom" },
-  telephone: { genre: "charge", nom: "Téléphone", icone: "smartphone", alias: "telephone,mobile,portable,forfait", famille: "telecom" },
+  telephone: { genre: "charge", nom: "Téléphone", icone: "smartphone", alias: "telephone,mobile,portable,forfait,tel", famille: "telecom" },
   telecom: { genre: "charge", nom: "Téléphone, internet", icone: "smartphone", alias: "telecom,telephone internet", famille: "telecom" },
   "assurance-logement": { genre: "charge", nom: "Assurance logement", icone: "shield", alias: "assurance logement,assurance habitation,assurance maison,habitation", famille: "assurance" },
   "assurance-auto": { genre: "charge", nom: "Assurance auto", icone: "car", alias: "assurance auto,assurance voiture,assurance moto", famille: "assurance" },

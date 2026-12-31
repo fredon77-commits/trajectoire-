@@ -48,7 +48,7 @@ const remplacer = (a, x) => { for (const k in a) if (!(k in x)) delete a[k]; ret
 export function photographier(actifs, jour) { for (const a of actifs) { const x = suivre(accorder(a, jour), jour); if (x !== a) remplacer(a, x); } }
 // Une photo par jour au plus. net et brut : les lignes du patrimoine. comptes : ce que les comptes courants du mois ajoutent à ce net ; une vieille photo ne l'a pas.
 export function archiver(historique, s, jour, seules = s) {
-  const point = { d: jour, net: seules.net, brut: seules.brut, ...(s === seules ? {} : { comptes: s.net - seules.net }) };
+  const point = { d: jour, net: seules.net, brut: seules.brut, ...(s === seules ? {} : { comptes: s.net - seules.net, cpt: (s.comptes || []).map((c) => c.id) }) }; // cpt : quels comptes, pour ne pas prendre un compte ajouté plus tard pour une rentrée d'argent
   const reste = historique.filter((h) => h.d !== jour);
   const L = [...reste, point].sort((a, b) => (a.d < b.d ? -1 : 1)); if (L.length <= 730) return L;
   const an = `${+jour.slice(0, 4) - 1}${jour.slice(4)}`; return L.filter((h, i) => h.d >= an || h.d.slice(0, 7) !== L[i + 1]?.d.slice(0, 7)).slice(-730); // au-delà d'un an, la dernière photo de chaque mois suffit : dix ans tiennent

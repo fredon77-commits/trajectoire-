@@ -95,7 +95,7 @@ glisser({ prendre: (v) => prendre(v, true), lacher: (b) => { if (b.dataset.a ===
 agir({
   arbre: (d) => { if (d?.v === "import") Object.assign(A, { mois: null, tout: true }); aller("arbre"); }, "ar-vu": () => maj(() => { E.vus.arbre = 1; }), "ar-mois": (d) => { if (E.mois[d.v]) maj(() => { E.courant = d.v; }); }, "ar-compte": (d) => { A.compte = d.v || null; rendre(); },
   "ar-tout": (d) => { A.tout = !!d.o; A.autres = new Set(); rendre(); }, "ar-branche": (d) => { if (!A.autres.delete(d.v)) A.autres.add(d.v); vibrer(8); rendre(); }, "ar-plus": (d) => { A.plus.add(d.v); rendre(); },
-  "ar-ligne": (d) => { const l = lignes(M()).find((x) => x.id === d.v); if (l?.lie) return faire("op-ouvrir", { v: l.o.id, e: l.d.id }); prendre(d.v, false); }, "ar-toutes": () => { P.toutes = !P.toutes; vibrer(8); rendre(); },
+  "ar-ligne": (d) => { const l = lignes(M()).find((x) => x.id === d.v); if (l?.lie || (l?.main && l.quoi === "depense" && l.o)) return faire("op-ouvrir", { v: l.o.id, e: l.d.id }); prendre(d.v, false); }, "ar-toutes": () => { P.toutes = !P.toutes; vibrer(8); rendre(); },
   "ar-poser": (d, el) => poser(cibleDe(d.v), el),
   "ar-neuf": () => { P.neuf = true; P.nom = ""; rendre(); }, "ar-neuf-non": () => { P.neuf = false; rendre(); }, "ar-nom": (d, el) => { P.nom = el.value; },
   "ar-neuf-ok": (d, el) => { const nom = (d.v || P.nom).trim(); if (!nom) { secouer(el); return dire("Donne-lui un nom.", { ton: "non" }); } const c = Object.values(CATEGORIES).find((x) => plat(x.nom) === plat(nom)); poser({ quoi: "depense", nom: cap(nom), icone: c?.icone || reconnaitre(nom, "depenses")?.icone || "tag" }, el); },

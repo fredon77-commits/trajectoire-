@@ -6,7 +6,7 @@
 //   impot (le total) additionne ce qui est connu : net est donc un maximum tant que inconnus n'est pas vide.
 // detail(C, L) -> { total, rangs, effet } : chaque portefeuille vendu seul, puis l'écart quand tout est vendu la même année (une perte réduit un gain, l'abattement ne sert qu'une fois). Les rangs et l'écart font toujours le total.
 import { positions, portefeuilles } from "./performance.js";
-import { enveloppeDe, contratsA, clePortefeuille, jourDe } from "./mouvements.js";
+import { enveloppeDe, contratsA, clePortefeuille, etatDe, jourDe } from "./mouvements.js";
 import { contratPour, impotTitres, rachatsDe } from "./effets.js";
 import { acquisRestant, compteur, gainDesVentes, SEUIL } from "./fiscal-crypto.js";
 import { foyers } from "./profil.js";
@@ -27,14 +27,19 @@ export function regimeDe(p) {
   if (g === "immobilier") return c === "scpi" || c === "sci" ? "parts" : "immobilier"; if (g === "objets") return USAGE.has(c) ? "usage" : PRECIEUX.has(c) || MEUBLE.has(c) ? "objet" : "inconnu"; return "titres";
 }
 
+// L'argent né dans l'enveloppe et resté dedans : un dividende ou le gain d'une vente gardés en espèces, ou replacés. Ce n'est pas un versement, l'impôt le compte comme du gain.
+function nesDedans(E, cle, premier) {
+  const D = (E.actifs || []).filter((a) => clePortefeuille(a, premier) === cle), ids = new Set(D.map((a) => a.id)), reste = (o) => (o.lie || []).some((l) => l.t === "actif" && ids.has(l.id));
+  return somme(D, (a) => { const V = (a.ops || []).filter((o) => o.t === "vente"), e = V.length && V.every(reste) ? etatDe(a).encaisse || 0 : 0; return e + somme((a.ops || []).filter((o) => o.t === "revenu" && reste(o)), (o) => o.montant || 0); });
+}
 export function contexte(E, { jour = jourDe(), cours = null, positions: P = null } = {}) {
   P ??= positions(E, { vue: "biens", cours }); const annee = +jour.slice(0, 4), premier = E.personnes?.[0]?.id || "", F = foyers(E), foyerDe = (q) => F.find((f) => f.gens.includes(q || premier)) || F[0], K = new Map();
   for (const p of P) if (["pea", "per", "assurance", "salariale"].includes(regimeDe(p))) K.set(p.portefeuille, [...(K.get(p.portefeuille) || []), p]);
   // Une enveloppe entière : sa valeur, ce qui y a été versé, son âge. verse estimé avec le prix d'achat des lignes quand la personne ne l'a pas dit.
   const contrats = new Map([...K].map(([cle, L]) => {
-    const c = contratPour(E, { portefeuille: cle }), brut = contratsA(E, cle)[0], valeur = somme(L, (p) => p.valeur), couts = L.map((p) => (p.c.id === "especes-titres" ? p.valeur : p.cout)), connu = couts.every((x) => nb(x) !== null), verse = c?.verse ?? (connu ? somme(couts, (x) => x) : null), ouverture = c?.ouverture || (L.length === 1 && L[0].c.contrat ? L[0].depuis : null), seuil = cle.startsWith("pea") ? FISCAL.peaDuree.valeur : 8;
-    const ans = anneesPleines(ouverture, jour), dit = typeof brut?.mur === "boolean" && (brut.mur || (Date.parse(jour) - Date.parse(brut.murLe || jour)) / 864e5 < 366) ? brut.mur : null, euros = somme(L.filter((p) => p.c.id === "fonds-euros"), (p) => Math.max(0, p.latent || 0));
-    return [cle, { cle, qui: L[0].qui, valeur, verse, estime: c?.verse === null || !c ? verse !== null : false, ouverture, ans, mur: ans === null ? dit : ans >= seuil, tranche: c?.tranche ?? null, euros, flouEuros: L.some((p) => p.c.id === "fonds-euros" && nb(p.latent) === null) }];
+    const c = contratPour(E, { portefeuille: cle }), brut = contratsA(E, cle)[0], valeur = somme(L, (p) => p.valeur), couts = L.map((p) => (p.c.id === "especes-titres" ? p.valeur : p.cout)), connu = couts.every((x) => nb(x) !== null), verse = c?.verse ?? (connu ? Math.max(0, somme(couts, (x) => x) - nesDedans(E, cle, premier)) : null), ouverture = c?.ouverture || (L.length === 1 && L[0].c.contrat ? L[0].depuis : null), seuil = cle.startsWith("pea") ? FISCAL.peaDuree.valeur : 8;
+    const ans = anneesPleines(ouverture, jour), vieux = ans === null && anneesPleines(L.map((p) => p.depuis).filter(Boolean).sort()[0] || null, jour) >= seuil, dit = typeof brut?.mur === "boolean" && (brut.mur || (Date.parse(jour) - Date.parse(brut.murLe || jour)) / 864e5 < 366) ? brut.mur : null, euros = somme(L.filter((p) => p.c.id === "fonds-euros"), (p) => Math.max(0, p.latent || 0));
+    return [cle, { cle, qui: L[0].qui, valeur, verse, estime: c?.verse === null || !c ? verse !== null : false, ouverture, ans, mur: ans === null ? dit ?? (vieux || null) : ans >= seuil, tranche: c?.tranche ?? null, euros, flouEuros: L.some((p) => p.c.id === "fonds-euros" && nb(p.latent) === null) }];
   }));
   const deja = new Map(F.map((f) => {
     const T = f.gens.map((q) => impotTitres(E, annee, q)), L = P.filter((p) => regimeDe(p) === "crypto" && f.gens.includes(p.qui)), seul = F.length > 1 && f.gens.length === 1 ? f.gens[0] : null, k = compteur(E, { annee, qui: seul, jour, cours }), R = L.length ? acquisRestant(E, { qui: seul, jour, cours }) : { vendu: 0 }, lignes = L.some((p) => nb(p.cout) === null && p.valeur) ? null : somme(L, (p) => p.cout || 0);

@@ -31,3 +31,20 @@ test("Supprimer la ligne dans le mois défait aussi le livret ; en changer le mo
 test("Hors du parcours Patrimoine, et pour une ligne qui se met à jour ailleurs, rien ne bouge", async () => {
   await chez([liv("l1", "Livret A", 800000, { lien: { source: "x", id: "1" } })]); importer([op("o1", -20000, "Livret A")], 225000); assert.equal(a("l1").valeur, 800000); await chez([liv("l1", "Livret A", 800000)]); S.maj((e) => { e.parcours = "epargne"; }); importer([op("o1", -20000, "Livret A")], 225000); assert.equal(a("l1").valeur, 800000);
 });
+test("L’argent noté avant d’ouvrir le patrimoine rejoint un livret en un toucher, une seule fois", async () => {
+  const { patrimoine } = await import("../app/js/ecrans/patrimoine.js"), prec = "2026-10", F = () => net(U.nav.feuilles.filter((f) => !f.sort).at(-1).vue());
+  await chez([]); S.maj((e) => { e.mois[prec] = { ...JSON.parse(JSON.stringify(e.mois[cle])), cle: prec, versements: [{ id: "a", montant: 40000, date: `${prec}-05`, compte: "cc" }] }; e.mois[cle].versements = [{ id: "b", montant: 30000, date: le(10), compte: "cc" }, { id: "inv", montant: 9900, date: le(11), sorte: "Investissement" }]; e.mois[cle].revenus = [{ id: "r", nom: "Argent repris", repris: true, unefois: true, montant: 5000, jour: 12, etat: "passe" }]; });
+  assert.equal(Mis.sansPlace(E(), J).net, 65000, "400 + 300 - 50, l’investissement n’est pas pour un livret"); assert.match(net(patrimoine()), /Tu as mis 650 € de côté C’est ce que tu as noté depuis octobre\. Sur quel livret \?.*Livret A LDDS LEP Autre livret Ailleurs/); const t = total();
+  U.faire("mp-neuf", { v: "livret-a" }); assert.match(F(), /Combien y a-t-il dessus aujourd’hui \?/); U.faire("mp-ok", {}); assert.equal(E().actifs.length, 1); assert.equal(E().actifs[0].valeur, 65000); assert.equal(total(), t + 65000); assert.equal(Mis.sansPlace(E(), J), null); assert.doesNotMatch(net(patrimoine()), /Tu as mis/); U.faire("bulle-annuler"); assert.equal(total(), t); assert.ok(Mis.sansPlace(E(), J));
+  U.faire("mp-neuf", { v: "ldds" }); U.faire("mp-montant", {}, { value: "1000", closest: () => ({ classList: { toggle() {} } }) }); U.faire("mp-ok", {}); assert.equal(E().actifs[0].valeur, 100000); assert.equal(total(), t + 100000); U.faire("bulle-annuler");
+  U.faire("mp-ailleurs", {}); assert.equal(Mis.sansPlace(E(), J), null); assert.equal(total(), t); U.nav.feuilles = [];
+});
+test("Au parcours complet, « J’ai mis de côté » monte le livret habituel tout de suite, et le total ne bouge pas", async () => {
+  await chez([liv("l1", "Livret A", 800000), liv("l2", "LDDS", 100000, { classe: "ldds" })]); const t = total(), noter = (v, sur) => { U.faire("mis-neuf", {}); U.faire("mis-montant", {}, { value: v, closest: () => ({ classList: { toggle() {} } }) }); if (sur !== undefined) U.faire("mis-sur", { v: sur }); const p = net(U.nav.feuilles.filter((f) => !f.sort).at(-1).vue()); U.faire("mis-ok", {}); return p; };
+  assert.match(noter("50", "l2"), /Sur quel livret \? Livret A LDDS Je dirai après/); assert.equal(a("l2").valeur, 105000); assert.equal(total(), t); assert.match(net(U.bulleVue()), /« LDDS » : 1 050 €/); noter("20"); assert.equal(a("l2").valeur, 107000, "le dernier choisi revient"); assert.equal(total(), t);
+  noter("10", ""); assert.equal(total(), t - 1000); assert.equal(Mis.sansPlace(E(), J).net, 1000); U.faire("mp-ici", { v: "l1" }); assert.equal(a("l1").valeur, 801000); assert.equal(total(), t); assert.equal(M().versements.length, 3); U.nav.feuilles = [];
+});
+test("Un livret lu ailleurs suit déjà tout seul, et un livret recopié après coup contient déjà l’argent", async () => {
+  await chez([liv("l1", "Livret A", 800000, { lien: { source: "x" } })]); S.maj(() => { M().versements = [{ id: "b", montant: 30000, date: le(10) }]; }); assert.equal(Mis.sansPlace(E(), J), null);
+  await chez([liv("l1", "Livret A", 830000, { maj: le(20), vu: le(20) })]); S.maj(() => { M().versements = [{ id: "b", montant: 30000, date: le(10) }]; }); U.faire("mp-ici", { v: "l1" }); assert.equal(a("l1").valeur, 830000); assert.match(net(U.bulleVue()), /le compte déjà/); assert.equal(Mis.sansPlace(E(), J), null);
+});

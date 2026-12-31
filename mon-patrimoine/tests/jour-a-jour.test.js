@@ -13,7 +13,7 @@ test("le creux avant la paye : le bon soir, le bon montant, courses comprises", 
   assert.equal(X.S.length, 22); assert.equal(X.S[0].v, 50000 - 1000); assert.deepEqual(X.bas, { j: 27, v: 50000 - 40000 - 3000 - 18000 }); assert.equal(X.apres.id, "Salaire"); assert.equal(X.fin, b.finApres); assert.equal(X.fin, 50000 - 43000 + 150000 - 22000);
 });
 test("un revenu en retard ou sans jour n'est pas supposé là, une charge sans jour part tout de suite", () => {
-  const m = mois({ charges: [L("Eau", 2000)], revenus: [L("Aide", 15000, 5), L("Prime", 9000)], depenses: [] }), b = Bu.bilan(m, { jour: JOUR }), X = jourAJour(m, { jour: JOUR, b }); assert.equal(X.S[0].v, 48000); assert.equal(X.fin + 24000, b.finApres); assert.equal(X.attendus.length, 2); assert.equal(X.sansDate.length, 1);
+  const m = mois({ charges: [L("Eau", 2000)], revenus: [L("Aide", 15000, 5), L("Prime", 9000)], depenses: [] }), b = Bu.bilan(m, { jour: JOUR }), X = jourAJour(m, { jour: JOUR, b }); assert.equal(X.S[0].v, 48000); assert.equal(X.fin, b.finApres); assert.equal(X.bas.v, 48000); assert.equal(X.S.at(-2).v, 48000, "comptés seulement le dernier soir"); assert.equal(X.attendus.length, 2); assert.equal(X.sansDate.length, 1);
 });
 test("rien à dire : mois passé, solde manquant, deux derniers jours", () => {
   const m = mois({}); assert.equal(jourAJour({ ...m, cle: "2026-11" }, { jour: JOUR }), null); assert.equal(jourAJour({ ...m, comptes: [{ ...m.comptes[0], solde: null }] }, { jour: JOUR }), null); assert.equal(jourAJour(m, { jour: new Date(2026, 11, 30, 9) }), null); assert.ok(jourAJour(m, { jour: new Date(2026, 11, 29, 9) })); assert.equal(jourAJour({ ...m, cle: "2027-02" }, { jour: JOUR }).S.length, 28);
@@ -27,6 +27,6 @@ test("au hasard : le dernier soir égale la fin de mois affichée, et aucun soir
 });
 test("dans « Mon mois » : la carte dit le jour, ce qui arrive après, et la même fin que le grand chiffre, dans les trois niveaux", async () => {
   for (const p of ["budget", "epargne", "patrimoine"]) for (const w of ["simple", "couple", "riche"]) {
-    await monde(w, p); const m = M(); m.genere ||= 1; const b = Etat.bilanDe(m), X = jourAJour(m, { b }), v = carteJours(m, b); if (!X) { assert.equal(v, ""); continue; } const t = net(v); assert.doesNotMatch(v, /undefined|NaN|Infinity/); assert.doesNotMatch(t, /null/); assert.match(t, /Ton point le plus bas, le \d/); assert.equal(X.fin + Bu.somme(X.attendus, (r) => r.montant), b.finApres, `${p} ${w}`); if (p === "budget") assert.doesNotMatch(t, /[ée]pargne|matelas|placement|livret/i);
+    await monde(w, p); const m = M(); m.genere ||= 1; const b = Etat.bilanDe(m), X = jourAJour(m, { b }), v = carteJours(m, b); if (!X) { assert.equal(v, ""); continue; } const t = net(v); assert.doesNotMatch(v, /undefined|NaN|Infinity/); assert.doesNotMatch(t, /null/); assert.match(t, /Ton point le plus bas, le \d/); assert.equal(X.fin, b.finApres, `${p} ${w}`); if (p === "budget") assert.doesNotMatch(t, /[ée]pargne|matelas|placement|livret/i);
   }
 });

@@ -4,7 +4,7 @@ import { E, maj, auj } from "../etat.js";
 import { ico, eur, agir, bouton, pastille, montant, lire, aller, rendre, vibrer, pluie, calme, dire } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { CONFIG } from "../config.js";
-import { PALIERS, LECONS } from "../contenu/lecons.js";
+import { PALIERS, STADES, LECONS } from "../contenu/lecons.js";
 import { vente } from "../services/achats.js";
 import { ailleurs } from "../services/ailleurs.js";
 import { legal } from "./legal.js";
@@ -39,16 +39,16 @@ const go = (cl = "soleil") => bouton("Commencer", "ac-go", { cl, icone: "arrow-r
 export function accueil() {
   const A = CONFIG.abonnement;
   return `<section class="page-accueil" data-k="accueil">
-  <header class="ac-barre"><span class="marque"><img src="img/logo.svg" alt="" width="36" height="36"><b>Mon Cap</b></span><nav aria-label="Dans cette page"><button data-a="ac-vers" data-v="comment">Comment ça marche</button><button data-a="ac-vers" data-v="questions">Questions</button></nav></header>
+  <header class="ac-barre"><span class="marque"><img src="img/logo.svg" alt="" width="36" height="36"><b>Mon Cap</b></span><nav aria-label="Dans cette page"><button data-a="ac-vers" data-v="comment">Comment ça marche</button><button data-a="ac-vers" data-v="questions">Questions</button><button class="ac-aa" data-a="ac-taille" aria-label="Changer la taille des caractères"><span aria-hidden="true">A</span><b aria-hidden="true">A</b></button></nav></header>
   <div class="ac-bande ac-heros"><div class="ac-mots"><h1>Va loin sans ramer.</h1><p><b>Sache ce qu’il te restera à la fin du mois.</b> Jamais tenu un budget ? Tu notes quelques montants, le calcul se fait tout seul, et Pépite t’explique le reste avec des mots simples.</p>${go()}<button class="lien" data-a="restaurer">J’ai déjà une sauvegarde</button></div>${calcul()}</div>
 
   <div class="ac-bloc" data-bloc="comment"><h2>Trois gestes, et tu y vois clair</h2><div class="ac-trois">${GESTES.map(([i, t, x, c]) => `<div>${pastille(i, c, 48)}<h3>${t}</h3><p>${x}</p></div>`).join("")}</div>
-  <div class="ac-bag"><span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 28)}</span><div><h3>Encore plus vite, avec ton IA</h3><p>Tu utilises ChatGPT, Claude ou une autre IA ? La baguette magique prépare le message à lui coller. Sa réponse remplit ton mois, et tu valides chaque ligne.</p></div></div></div>
+  <div class="ac-bag"><span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 28)}</span><div><h3>Presque rien à taper</h3><p>Écris ton mois en une phrase, comme tu parles : je range chaque montant à sa place. Tu utilises ChatGPT, Claude ou une autre IA ? La baguette magique prépare le message à lui coller, et sa réponse remplit ton mois.</p></div></div></div>
 
   <div class="ac-bande ac-prof"><div class="ac-mots">${pepite({ t: 116, humeur: S.dit === null ? "content" : S.dit === LECON.q[2] ? "fete" : "clin", cl: "flotte" })}<h2>Pépite, ta prof de budget</h2><p>Une leçon d’une minute par jour, une question, parfois un geste pour la semaine. Voici la deuxième : « ${LECON.titre} ».</p></div>${essai()}</div>
 
-  <div class="ac-bloc"><h2>Tu avances palier par palier</h2><p class="doux">Tu commences par ton mois. Le reste s’ouvre quand tu en as envie.</p><ol class="ac-paliers">${PALIERS.map((p) => `<li>${pastille(p.icone, p.teinte, 44)}<span><b>${p.nom}</b><small>${p.but}</small></span></li>`).join("")}</ol>
-  ${vente() ? `<p class="ac-prix"><b>Budget et épargne sont gratuits.</b> Au dernier palier, l’onglet Patrimoine est sur abonnement : ${f(A.mensuel.prix)} par mois ou ${f(A.annuel.prix)} par an, avec une démo pour le visiter avant.</p>` : ""}</div>
+  <div class="ac-bloc"><h2>Du premier budget au dernier palier</h2><p class="doux">Tu commences par ton mois. Le reste se fait à ton rythme, et ce que tu connais déjà se saute en cinq questions.</p>${STADES.map((s) => `<h3 class="ac-stade">Niveau ${s.nom}</h3><ol class="ac-paliers">${PALIERS.filter((p) => s.paliers.includes(p.id)).map((p) => `<li>${pastille(p.icone, p.teinte, 44)}<span><b>${p.nom}</b><small>${p.but}</small></span></li>`).join("")}</ol>`).join("")}<p class="aide">Des niveaux d’apprentissage, pas un diplôme ni un conseil. Un placement peut toujours perdre de la valeur.</p>
+  ${vente() ? `<p class="ac-prix"><b>Budget et épargne sont gratuits.</b> Les leçons aussi. L’onglet Patrimoine est sur abonnement : ${f(A.mensuel.prix)} par mois ou ${f(A.annuel.prix)} par an, avec une démo pour le visiter avant.</p>` : ""}</div>
 
   <div class="ac-bande ac-sur"><h2>Tes chiffres restent chez toi</h2><div class="ac-trois">${SUR().map(([i, t, x]) => `<div>${ico(i, 28)}<h3>${t}</h3><p>${x}</p></div>`).join("")}</div></div>
 
@@ -64,5 +64,6 @@ agir({
   "ac-garder": (d, el) => { vibrer([12, 30]); pluie(12, el); garder(); aller("intro", {}, { racine: true }); },
   "ac-montant": (d, el) => { const v = lire(el.value); S.faux = Number.isNaN(v); el.closest?.(".euro")?.classList.toggle("faux", S.faux); if (!S.faux) { S[d.k] = d.k === "compte" ? v || 0 : Math.abs(v || 0); if (v === null) delete S.mis[d.k]; else S.mis[d.k] = 1; } delete S.ex[d.k]; rendre(); },
   "ac-dire": (d, el) => { if (S.dit !== null) return; S.dit = +d.v; const juste = S.dit === LECON.q[2]; vibrer(juste ? [12, 40, 24] : 10); if (juste) pluie(14, el); rendre(); },
+  "ac-taille": () => { const n = { gros: "tres", tres: "" }[E.reglages.taille || ""] ?? "gros"; vibrer(8); maj(() => { if (n) E.reglages.taille = n; else delete E.reglages.taille; }); dire({ gros: "Caractères plus gros", tres: "Caractères très gros" }[n] || "Taille normale"); },
   "ac-vers": (d) => document.querySelector(`.page-accueil [data-bloc="${CSS.escape(d.v)}"]`)?.scrollIntoView({ block: "start", behavior: calme() ? "auto" : "smooth" }),
 });

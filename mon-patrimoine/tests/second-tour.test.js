@@ -56,5 +56,5 @@ test("les loyers dans l’impôt : une année entière d’après le rythme, un 
   const sans = Ra.loyersDe(a, 2026); assert.equal(sans.notes, 100000); assert.equal(sans.reste || 0, 0); const avec = Ra.loyersDe({ ...a, loyer: 50000, verse: [{ id: "loyer", nom: "Loyer", montant: 50000, mois: 1 }] }, 2026); assert.equal(avec.notes, 100000); assert.ok(avec.reste > 0); assert.equal(typeof De.placementsDe, "function");
 });
 test("les leçons : trois réponses possibles, une seule bonne, et pas toujours à la même place", () => {
-  assert.equal(LECONS.length, 30); const P = [0, 0, 0]; for (const l of LECONS) { const [q, c, bon, dit] = l.q; assert.equal(c.length, 3, l.id); assert.equal(new Set(c).size, 3, l.id); assert.ok(bon >= 0 && bon < 3 && q && dit, l.id); P[bon]++; assert.doesNotMatch(`${q}${c.join("")}${dit}`, /—|·|\bvous\b|\bvotre\b/i, l.id); } assert.ok(Math.max(...P) <= 20, P.join(" "));
+  assert.equal(LECONS.length, 40); const P = [0, 0, 0]; for (const l of LECONS) { const [q, c, bon, dit] = l.q; assert.equal(c.length, 3, l.id); assert.equal(new Set(c).size, 3, l.id); assert.ok(bon >= 0 && bon < 3 && q && dit, l.id); P[bon]++; assert.doesNotMatch(`${q}${c.join("")}${dit}`, /—|·|\bvous\b|\bvotre\b/i, l.id); } assert.ok(Math.max(...P) <= 22, P.join(" "));
 });

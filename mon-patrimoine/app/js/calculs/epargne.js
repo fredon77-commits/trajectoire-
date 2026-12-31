@@ -8,6 +8,14 @@ const suivant = (mois, suite) => { const S = suite?.charges.length || suite?.rev
 
 /** Ce qui ne tombe pas chaque mois et part le mois d'après : une cotisation du trimestre, une taxe. On le dit à côté de l'épargne, sans le retirer du calcul. */
 export const rares = (mois, suite = null) => suivant(mois, suite).charges.filter((c) => c.tous && c.montant >= 5000).sort((x, y) => y.montant - x.montant);
+/** Une grosse charge rare arrive le mois d'après (une taxe, une assurance) : est-ce que ça passe, avec ce qui rentre et ce qui part d'habitude ? Tout part de ce qu'il restera fin de ce mois-ci.
+ * -> { cle, x, autres, fin, bas: { j, v }, avant }, ou null quand rien de rare n'arrive ou qu'on ne sait pas ce qui rentre. */
+export function grosMois(mois, b, suite = null) {
+  if (suite?.genere) return null; const S = suivant(mois, suite), L = S.charges.filter((c) => c.tous && c.montant >= 5000).sort((x, y) => y.montant - x.montant), R = S.revenus.filter((r) => r.montant > 0); if (!L.length || !R.length || !Number.isFinite(b?.finApres)) return null;
+  const n = +finDuMois(S.cle).slice(8), budgets = somme(S.depenses, (d) => d.budget || 0), le = (x, sans) => Math.min(x.jour || sans, n);
+  const J = Array.from({ length: n }, (_, i) => { const k = i + 1; return { j: k, v: b.finApres + somme(R.filter((r) => le(r, n) <= k), (r) => r.montant) - somme(S.charges.filter((c) => c.montant > 0 && le(c, 1) <= k), (c) => c.montant) - Math.round((budgets * k) / n) }; });
+  const bas = J.reduce((a, y) => (y.v < a.v ? y : a)), avant = R.filter((r) => r.jour > bas.j).sort((p, q) => p.jour - q.jour)[0]; return { cle: S.cle, x: L[0], autres: L.length - 1, fin: J.at(-1).v, bas, avant: avant ? avant.nom : null };
+}
 /** Ce qu'il faudra avoir de côté pour le début du mois d'après : les charges datées et la part des budgets, jusqu'à la veille de chaque rentrée, moins ce qui est déjà rentré. Le creux le plus profond compte : une petite aide du 5 ne cache pas un salaire du 28. L'épargne se calcule sans lui (demande de Fred) : on le dit à côté, la personne décide.
  * -> { total, paye: { nom, jour } }, ou null si une rentrée n'a pas de date, ou si l'argent arrive dès les premiers jours. */
 export function avantPaye(mois, suite = null) {
@@ -20,11 +28,11 @@ export function premieres(mois, suite = null) {
   const S = suivant(mois, suite), R = S.revenus.filter((r) => r.montant > 0), paye = R.length && R.every((r) => r.jour) ? Math.min(...R.map((r) => r.jour)) : 11;
   return S.charges.filter((c) => c.montant > 0 && c.jour && c.jour <= 10 && c.jour < paye).sort((x, y) => y.montant - x.montant);
 }
-/** Les charges du tout début du mois d'après, avant la première rentrée : de l'argent à garder. { L, total, flou }, ou null quand rien ne presse. flou : la plus grosse rentrée dont on ne connaît pas le jour ; elle arrive peut-être avant. */
-export function aGarder(mois, { jour = new Date(), suite = null } = {}) {
-  const n = joursRestants(mois.cle, jour); if (mois.cle !== cleMois(jour) || !n || n > 10) return null;
+/** Les charges du tout début du mois d'après, avant la première rentrée : de l'argent à garder. { L, total, flou }, ou null quand rien ne presse. flou : la plus grosse rentrée dont on ne connaît pas le jour ; elle arrive peut-être avant. tot : dès le début du mois, et pas seulement les dix derniers jours. */
+export function aGarder(mois, { jour = new Date(), suite = null, tot = false } = {}) {
+  const n = joursRestants(mois.cle, jour); if (mois.cle !== cleMois(jour) || !n || (n > 10 && !tot)) return null;
   const L = premieres(mois, suite), total = somme(L, (c) => c.montant);
-  const flou = suivant(mois, suite).revenus.filter((r) => r.montant > 0 && !r.jour).sort((x, y) => y.montant - x.montant)[0] || null;
+  const flou = suivant(mois, suite).revenus.filter((r) => r.montant >= total && !r.jour).sort((x, y) => y.montant - x.montant)[0] || null; // plus petite que ce qu'il faut garder, elle n'y change presque rien
   return total >= 1000 ? { L, total, flou } : null;
 }
 

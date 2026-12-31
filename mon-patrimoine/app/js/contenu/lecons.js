@@ -1,10 +1,11 @@
 // Les leçons de Pépite, pour quelqu'un qui n'a jamais touché à la finance : une minute, une idée, une question, et parfois un geste pour la semaine.
-// Six paliers, de « voir clair » au patrimoine. Cinq leçons chacun, et un pas dans la vraie vie (calculs/chemin.js sait s'il est fait).
+// Huit paliers, de « voir clair » au net après impôt, en trois stades : débutant, intermédiaire, expert. Cinq leçons chacun, et un pas dans la vraie vie (calculs/chemin.js sait s'il est fait).
 // Aucun placement n'est conseillé. Les chiffres officiels viennent de contenu/taux.js, ou de la fiche d'aide nommée par `fiche`, qui porte sa source et sa date.
 //   texte : deux ou trois petits paragraphes. exemple : un calcul simple, inventé. q : [question, réponses, numéro de la bonne, ce que Pépite dit ensuite].
 //   geste : ce que la personne peut essayer cette semaine. ou : l'écran qui aide à le faire. Une phrase tirée de ses propres chiffres s’ajoute dans ecrans/apprendre.js.
-import { PLACEMENTS } from "./taux.js";
+import { PLACEMENTS, FISCAL } from "./taux.js";
 
+const pc = (n) => `${n.toLocaleString("fr-FR")}\u00a0%`, eur = (n) => `${n.toLocaleString("fr-FR")}\u00a0€`;
 const livret = (id) => PLACEMENTS.find((p) => p.id === id), taux = (id) => `${livret(id).taux.toLocaleString("fr-FR")}\u00a0%`, plafond = (id) => `${livret(id).plafond.toLocaleString("fr-FR").replace(/[\s\u202f]/g, "\u00a0")}\u00a0€`;
 
 export const PALIERS = [
@@ -14,6 +15,15 @@ export const PALIERS = [
   { id: "proteger", nom: "Te protéger", but: "Avoir un coussin pour les imprévus.", icone: "shield-check", teinte: 2, fini: "Tu as choisi ton matelas, et tu connais les pièges." },
   { id: "cote", nom: "Mettre de côté", but: "Garder un peu chaque mois, sans y penser.", icone: "piggy-bank", teinte: 4, fini: "Tu as commencé à mettre de côté, à ton rythme." },
   { id: "grandir", nom: "Faire grandir", but: "Comprendre le patrimoine et les placements.", icone: "sprout", teinte: 5, fini: "Tu parles la langue de l’argent. C’est toi qui choisis la suite." },
+  { id: "suivre", nom: "Suivre tes placements", but: "Lire un gain, une perte et ce qui est versé.", icone: "chart-line", teinte: 1, fini: "Tu sais lire une ligne sans te laisser impressionner." },
+  { id: "net", nom: "Garder le net", but: "Voir venir l’impôt et les frais avant de décider.", icone: "receipt", teinte: 5, fini: "Tu regardes le net avant le brut. C’est un bon réflexe." },
+];
+
+// Trois stades, dans l'ordre des paliers. « Expert » nomme le stade, jamais la personne : la mention `note` s'affiche avec lui (avis du 31 décembre).
+export const STADES = [
+  { id: "debutant", nom: "Débutant", dit: "Tu prends ton mois en main.", icone: "sprout", paliers: ["voir", "tenir", "mieux"], mot: "Tu sais ce qu’il te reste, tu tiens ton mois et tu dépenses mieux." },
+  { id: "intermediaire", nom: "Intermédiaire", dit: "Tu te protèges, et tu mets de côté.", icone: "shield-check", paliers: ["proteger", "cote", "grandir"], mot: "Ton coussin a commencé, et les mots de l’argent ne te font plus peur." },
+  { id: "expert", nom: "Expert", dit: "Tu lis un gain, un impôt et des frais.", icone: "compass", paliers: ["suivre", "net"], mot: "Tu lis un placement, son impôt et ses frais avant de décider.", note: "Un niveau d’apprentissage, pas un diplôme ni un conseil. Un placement peut toujours perdre de la valeur." },
 ];
 
 export const LECONS = [
@@ -88,4 +98,27 @@ export const LECONS = [
     q: ["Un ETF, c’est plutôt…", ["Un panier qui suit un marché", "Un livret à taux fixe", "Une action d’une seule entreprise"], 0, "Il suit un marché : il monte et il baisse avec lui."], fiche: "cest-quoi-etf" },
   { id: "frais", palier: "grandir", titre: "Les petits frais qui pèsent lourd", texte: ["Des frais de 1 % par an, ça paraît rien. Mais ils reviennent chaque année, sur toute la somme.", "Avant de signer, cherche trois lignes : les frais d’achat, les frais du contrat, les frais du fonds."], exemple: "100 € par mois sur 20 ans, à 5 % par an, une hypothèse non garantie : environ 39 300 € avec 0,3 % de frais, 34 500 € avec 1,5 %.",
     q: ["1 % de frais par an sur 10 000 €, ça fait…", ["10 € par an", "100 € par an", "1 000 € par an"], 1, "100 € la première année, même si ça baisse."], fiche: "poids-des-frais" },
+  // --- 7. Suivre tes placements : lire ses chiffres comme quelqu'un d'expérimenté
+  { id: "papier", palier: "suivre", titre: "Gagné sur le papier, ou pour de vrai", texte: ["Tant que tu n’as pas vendu, un gain peut encore disparaître. On l’appelle « latent » : il existe sur le papier.", "Quand tu vends, il devient « réalisé ». Une perte aussi est latente tant que tu gardes. Mais ta ligne vaut déjà moins, et rien ne dit qu’elle remontera. Si l’entreprise disparaît, tu peux tout perdre sans avoir vendu."], exemple: "Tu achètes 500 €, ça vaut 620 € : 120 € de plus-value latente, soit 24 %.",
+    q: ["Acheté 500 €, ça vaut 620 €, rien n’est vendu. Tu as…", ["620 € de gain réalisé", "120 € de gain réalisé", "120 € de gain sur le papier"], 2, "Demain, ça peut être plus, ou moins."], fiche: "cest-quoi-plus-value" },
+  { id: "mise", palier: "suivre", titre: "Retrouver sa mise de départ", texte: ["Quand tu vends une partie d’une ligne, l’argent reçu te rend un bout de ta mise, avant impôt. Ce qui reste peut encore monter ou baisser.", "Dans le parcours Patrimoine, le bouclier montre la part déjà récupérée. Il ne protège pas ton argent. C’est une façon de lire, pas un conseil de vendre."], exemple: "1 000 € mis, puis 400 € repris en vendant un morceau : 40 % de la mise est revenue.",
+    q: ["Tu as mis 800 €, et déjà repris 200 €. Tu as retrouvé…", ["25 % de ta mise", "75 % de ta mise", "Toute ta mise"], 0, "200 sur 800, un quart. Les 600 € restants dépendent encore du marché."], fiche: "cest-quoi-plus-value" },
+  { id: "chaque-mois", palier: "suivre", titre: "La même somme, chaque mois", texte: ["Mettre la même somme à date fixe s’appelle le DCA. Quand le prix baisse, elle achète plus de parts. Quand il monte, moins.", "Ton prix d’achat devient une moyenne. Ça évite de chercher le bon moment, mais ça ne protège pas d’une baisse."], exemple: "100 € quand la part est à 10 €, puis 100 € quand elle est à 20 € : 15 parts, à 13,33 € en moyenne.",
+    q: ["Avec le DCA, si le prix baisse, la même somme…", ["Est protégée", "Achète plus de parts", "Achète moins de parts"], 1, "Plus de parts, oui. Mais celles que tu as déjà valent moins."], fiche: "cest-quoi-dca" },
+  { id: "verse", palier: "suivre", titre: "Ce que ça verse, ce que ça vaut", texte: ["Certains placements versent de l’argent : dividendes, loyers, intérêts. Le rendement, c’est ce qui est versé en un an, comparé à la valeur.", "Un dividende sort de l’entreprise : le prix de l’action baisse souvent d’autant ce jour-là. Pour juger, regarde les deux ensemble."], exemple: "Une ligne à 1 000 € verse 40 € dans l’année : 4 % de rendement.",
+    q: ["2 000 € placés versent 60 € par an. Le rendement est de…", ["6 %", "30 %", "3 %"], 2, "60 sur 2 000 : 3 %. Rien ne dit que ce sera pareil l’an prochain."], fiche: "cest-quoi-dividende" },
+  { id: "remonter", palier: "suivre", titre: "Baisser de 20 %, remonter de 25 %", texte: ["Après une baisse, il faut une hausse plus forte pour revenir au départ, parce qu’on repart d’une somme plus petite.", "Voilà pourquoi une grosse perte pèse si longtemps, et pourquoi l’argent dont tu as besoin bientôt n’est pas de l’argent à risquer."], exemple: "100 € perdent 50 % : il reste 50 €. Pour revoir 100 €, il faut doubler.",
+    q: ["1 000 € baissent de 20 %. Pour revenir à 1 000 €, il faut…", ["+ 20 %", "+ 25 %", "+ 80 %"], 1, "De 800 à 1 000, il manque 200 : un quart de 800."], fiche: "rendement-bourse" },
+
+  // --- 8. Garder le net : l'impôt et les frais, avec les règles vérifiées de contenu/taux.js
+  { id: "net", palier: "net", titre: "Le brut n’est pas pour toi", texte: ["Quand tu vends sur un compte-titres, l’argent se partage en trois : les frais de ta plateforme, l’impôt s’il y a un gain, et toi. Ce qui arrive sur ton compte s’appelle le net.", `Un gain y est souvent taxé à ${pc(FISCAL.pfu.valeur)}. L’impôt porte sur le gain, pas sur toute la vente.`], exemple: `Tu vends 3 000 € ce que tu avais payé 2 000 € : ${eur(1000 * FISCAL.pfu.valeur / 100)} d’impôt, sur les 1 000 € de gain.`,
+    q: ["Acheté 2 000 €, vendu 3 000 €. L’impôt se calcule sur…", ["1 000 €", "3 000 €", "2 000 €"], 0, "Seulement sur ce que tu as gagné."], fiche: "flat-tax" },
+  { id: "enveloppe", palier: "net", titre: "Même placement, impôt différent", texte: ["Un même fonds peut se trouver dans un PEA, une assurance vie ou un compte-titres. C’est l’enveloppe, et depuis quand tu l’as, qui décident de l’impôt.", `Après ${FISCAL.peaDuree.valeur} ans, un gain retiré d’un PEA paie ${pc(FISCAL.prelevementsSociaux.valeur)}. Sur un compte-titres, ${pc(FISCAL.pfu.valeur)}. En échange, le PEA a ses règles : un plafond, et des placements limités.`],
+    q: ["Ce qui change l’impôt sur un même fonds, c’est…", ["Son nom", "La couleur de l’application", "L’enveloppe où il se trouve"], 2, "Et la date d’ouverture. Note-la, elle compte."], fiche: "pea-ou-compte-titres" },
+  { id: "seuil", palier: "net", titre: `Cryptos : le seuil de ${FISCAL.cryptoSeuil.valeur} €`, texte: [`On additionne toutes les ventes de cryptos du foyer dans l’année. Jusqu’à ${FISCAL.cryptoSeuil.valeur} €, aucun impôt sur les gains, mais tu déclares quand même tes ventes.`, "Au-dessus, ce sont tous les gains de l’année qui sont taxés, pas seulement ce qui dépasse. Échanger une crypto contre une autre ne compte pas, payer avec, si."],
+    q: ["Tu vends pour 200 €, puis pour 150 €, la même année.", ["Le seuil est dépassé", "Rien, chaque vente est petite", "Seuls 45 € comptent"], 0, "200 et 150 font 350 €. C’est le total de l’année qui compte."], fiche: "impot-crypto" },
+  { id: "perte", palier: "net", titre: "Une perte peut servir", texte: ["Sur des actions ou des fonds en compte-titres, une perte réalisée se retire des gains de la même année.", `S’il en reste, elle peut encore servir pendant ${FISCAL.reportMoinsValues.valeur} ans. Il faut l’avoir déclarée. Elle ne réduit ni les dividendes, ni les gains en cryptos.`], exemple: "500 € de gains et 300 € de pertes dans l’année : l’impôt se calcule sur 200 €.",
+    q: ["500 € de gains, 300 € de pertes, sur des actions. L’impôt porte sur…", ["500 €", "200 €", "800 €"], 1, "Les pertes se retirent d’abord."], fiche: "rien-vendu-impots" },
+  { id: "trois-questions", palier: "net", titre: "Trois questions avant de vendre", texte: ["De combien ai-je besoin, une fois l’impôt et les frais payés ? Est-ce que ce retrait ferme mon contrat ? Est-ce que l’argent met du temps à arriver ?", `Un retrait d’un PEA de moins de ${FISCAL.peaDuree.valeur} ans, par exemple, ferme en général le plan. Le site te montre les chiffres, et c’est toi qui décides.`],
+    q: ["Retirer de l’argent d’un PEA ouvert il y a deux ans, en général…", ["Ne change rien", "Rapporte plus", "Ferme le plan"], 2, "Il existe quelques cas prévus par la loi. Regarde avant, pas après."], fiche: "retirer-du-pea" },
 ];

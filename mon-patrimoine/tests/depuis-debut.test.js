@@ -13,7 +13,7 @@ test("1 000 € mis, 500 € revenus, 700 € encore là, 20 € de dividendes :
 });
 test("une ligne tout vendue compte encore, une ligne sans prix d’achat est dite et laissée de côté", async () => {
   await poser([action("A", { quantite: 0, ops: [{ id: "a", t: "achat", d: "2026-01-05", q: 10, prix: 10000, montant: 100000 }, { id: "v", t: "vente", d: "2026-06-05", q: 10, prix: 13000, montant: 130000 }] }), { id: "B", nom: "Action B", classe: "action", enveloppe: "cto", plateforme: "Courtier Exemple", qui: "p1", quantite: 2, prix: 5000, maj: J }]);
-  const r = depuisDebut(P()); assert.equal(r.brut, e(300)); assert.equal(r.sans, 1); assert.deepEqual(suivies(P()).map((p) => p.id), ["A"]); assert.match(page(), /sans une ligne dont je ne sais pas ce que tu as mis|sans 1 ligne dont je ne sais pas ce que tu as mis/);
+  const r = depuisDebut(P()); assert.equal(r.brut, e(300)); assert.equal(r.sans, 1); assert.deepEqual(suivies(P()).map((p) => p.id), ["A"]); assert.match(page(), /Une ligne n’est pas comptée ici : son prix d’achat manque/);
 });
 test("les ventes d’avant le suivi (bouclier) entrent dans le résultat", async () => {
   await poser([action("A", { quantite: 1, ops: null, prixAchat: 40000, prix: 50000, avant: { mise: 60000, recupere: 42000, partiel: true, le: J, note: "Relevé inventé" } })]); const r = depuisDebut(P()); assert.deepEqual([r.mis, r.rendu, r.brut], [e(1000), e(420), e(-80)]);

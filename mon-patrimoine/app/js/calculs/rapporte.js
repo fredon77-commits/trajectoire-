@@ -54,6 +54,11 @@ export function loyersDe(a, annee) {
   const an = e.depuis ? +e.depuis.slice(0, 4) : 0, mois = !an || an < annee ? 12 : an > annee ? 0 : 13 - +e.depuis.slice(5, 7);
   return { notes, reste: Math.max(0, Math.round((l.montant * mois) / l.mois) - notes) };
 }
+/** La même chose pour des parts (SCPI) : ce que la personne a écrit pour un an, une fois retiré ce qui est noté. Sans chiffre écrit, rien n'est prévu. */
+export function partsDe(a, annee) {
+  const notes = somme(opsDe(a).filter((o) => o.t === "revenu" && o.montant > 0 && +(o.d || "").slice(0, 4) === annee), (o) => o.montant), e = etatDe(a), dit = aParts(a) ? (a.divPart > 0 && e.q > 0 ? a.divPart * e.q : 0) : a.divAn > 0 && a.valeur > 0 ? a.divAn : 0; if (!dit) return { notes, reste: 0 };
+  const an = e.depuis ? +e.depuis.slice(0, 4) : 0, mois = !an || an < annee ? 12 : an > annee ? 0 : 13 - +e.depuis.slice(5, 7); return { notes, reste: Math.max(0, Math.round((dit * mois) / 12) - notes) };
+}
 /** Le prochain loyer attendu, "AAAA-MM" : le dernier reçu, plus son rythme. null sans rythme ou sans loyer reçu. */
 export function prochainLoyer(a) { const l = loyerDe(a), d = opsDe(a).filter((o) => o.t === "revenu" && o.montant > 0 && o.d).map((o) => o.d).sort().at(-1); if (!l || !d) return null; const n = +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1 + l.mois; return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`; }
 /** Les lignes à montrer dans « Mes dividendes ». Un bien loué dès que son loyer est connu, ou noté une fois. */
@@ -78,6 +83,10 @@ export function dividendes(P, annee, jour) {
   return { L, recu: somme(L, (x) => x.recu), prevu: somme(L, (x) => x.prevu || 0), suivi: L.some((x) => x.recu || x.prevu) };
 }
 
+/** Un seul chiffre pour tout le site : ce que l'argent rapporte sur un an. Les dividendes et loyers prévus, plus les intérêts des livrets sur une année pleine, au solde d'aujourd'hui. -> { verses, interets, total } */
+export function surUnAn(P, annee, jour) {
+  const verses = dividendes(P, annee, jour).prevu, interets = somme(P.filter((p) => p.valeur > 0 && estLivret(p)), (p) => { const t = tauxDe(p), d = somme(revenus(p).filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant); return t ? Math.round((p.valeur * t.taux) / 100) : d; }); return { verses, interets, total: verses + interets };
+}
 /** P : les positions (vue « biens »). jour : aujourd'hui, "AAAA-MM-JJ". */
 export function rapporte(P, annee, jour) {
   const reel = +jour.slice(0, 4), mois = Array.from({ length: 12 }, (_, i) => ({ i, note: 0, estime: 0 })), sources = [], inconnus = [];

@@ -7,14 +7,24 @@ import { somme } from "./budget.js";
 const nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), plat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), premier = (E) => E.personnes?.[0]?.id || "";
 const PAIE = /\b(?:salaires?|paies?|payes?|jobs?|interim|missions?|travail|employeur|remuneration|chomage|france travail|pole emploi|13e mois|treizieme mois)\b/, RETRAITE = /\b(?:retraites?|pensions? de (?:retraite|reversion)|reversion|agirc|arrco|carsat|cnav)\b/, NON = /\b(?:alimentaire|prime d activite|caf|apl|rsa|remboursement)\b/;
 const CSG_PERDUE = 0.035; // la part de la CSG qui reste imposable : un salaire net imposable dépasse d'environ 3,5 % ce qui est versé, avant l'impôt à la source
+const genre = (n) => (NON.test(n) ? null : RETRAITE.test(n) ? "pensions" : PAIE.test(n) ? "salaires" : null);
+// « Retraite Monique » : un mot de plus que la sorte de revenu, et qui n'est ni un régime ni un mot courant. Sans doute un prénom.
+const COURANT = /\b(?:de|du|des|la|le|les|l|d|et|ma|mon|mes|net|nette|nets|base|complementaire|principale|secteur|prive|public|regime|general|securite|sociale|assurance|cnav|carsat|agirc|arrco|msa|cnracl|ircantec|sre|etat|mensuel|mensuelle|mois|entreprise|societe|partiel|partielle|temps|soir|week|end|weekend|extra|extras|heures|sup|supplementaires|solde|acompte|reste|fin|debut|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|\d+)\b/g;
+const prenom = (n) => n.replace(new RegExp(PAIE.source, "g"), " ").replace(new RegExp(RETRAITE.source, "g"), " ").replace(COURANT, " ").split(" ").some((x) => x.length > 2);
+/** Une seule personne notée, et plusieurs paies ou retraites différentes : laquelle est à qui ? -> [{ cle, nom, montant }], ou [] quand il n'y a rien à demander. Sans la réponse, deux retraites compteraient pour une seule personne. */
+export function aQui(E, annee) {
+  const P = (E.personnes || []).filter((p) => !p.commun), F = profilDe(E, annee); if (P.length > 1 || F.aDeux || (F.dite && !F.joint)) return [];
+  const vus = new Map(); for (const cle of Object.keys(E.mois || {}).filter((k) => k.startsWith(String(annee))).sort()) for (const r of E.mois[cle].revenus || []) { const n = plat(r.nom); if (genre(n) && r.montant > 0) vus.set(n, { cle: n, nom: r.nom, montant: r.montant }); }
+  const L = [...vus.values()]; return L.length > 1 && (F.joint || L.some((x) => prenom(x.cle))) ? L : [];
+}
 /** Ce que les mois du site disent des paies d'une année, ramené à douze mois. -> { [qui]: { salaires, pensions, mois } }, en centimes, tel que versé sur le compte. */
 export function paiesNotees(E, annee) {
   // Une paie arrivée sur le compte joint : son prénom dit à qui elle est. Sinon, la première paie du mois va à la première personne, la deuxième à l'autre.
-  const R = {}, un = premier(E), P = (E.personnes || []).filter((p) => !p.commun), gens = new Set(P.map((p) => p.id)), duo = [P[0]?.id || un, P[1]?.id || (profilDe(E, annee).joint ? SECOND : P[0]?.id || un)], rangs = [], communs = new Set((E.personnes || []).filter((p) => p.commun).map((p) => p.id));
+  const R = {}, un = premier(E), P = (E.personnes || []).filter((p) => !p.commun), gens = new Set(P.map((p) => p.id)), duo = [P[0]?.id || un, P[1]?.id || (profilDe(E, annee).joint ? SECOND : P[0]?.id || un)], rangs = [], communs = new Set((E.personnes || []).filter((p) => p.commun).map((p) => p.id)), F = profilDe(E, annee), autre = P.length < 2 && F.joint && F.aDeux ? new Set(F.aDeux) : null;
   const deQui = (n, i) => { const p = P.find((x) => { const t = plat(x.nom).split(" ")[0]; return t.length > 2 && new RegExp(`\\b${t}\\b`).test(n); }); if (p) return p.id; const k = `${n}#${i}`; if (!rangs.includes(k)) rangs.push(k); return duo[Math.min(1, rangs.indexOf(k))]; };
   for (const [cle, m] of Object.entries(E.mois || {})) if (cle.startsWith(String(annee))) {
     const vus = {}, memes = {}; for (const r of m.revenus || []) {
-      const n = plat(r.nom), quoi = NON.test(n) ? null : RETRAITE.test(n) ? "pensions" : PAIE.test(n) ? "salaires" : null; if (!quoi || !(r.montant > 0)) continue; const q0 = (m.comptes || []).find((c) => c.id === r.compte)?.personne, q = gens.has(q0) ? q0 : communs.has(q0) ? deQui(n, (memes[n] = (memes[n] || 0) + 1)) : un;
+      const n = plat(r.nom), quoi = genre(n); if (!quoi || !(r.montant > 0)) continue; const q0 = (m.comptes || []).find((c) => c.id === r.compte)?.personne, q = autre ? (autre.has(n) ? SECOND : un) : gens.has(q0) ? q0 : communs.has(q0) ? deQui(n, (memes[n] = (memes[n] || 0) + 1)) : un;
       vus[q] ??= { salaires: 0, pensions: 0 }; vus[q][quoi] += r.montant;
     }
     for (const [q, x] of Object.entries(vus)) { R[q] ??= { salaires: 0, pensions: 0, mois: 0 }; R[q].salaires += x.salaires; R[q].pensions += x.pensions; R[q].mois += 1; }
@@ -23,10 +33,10 @@ export function paiesNotees(E, annee) {
 }
 const noteDe = (P, annee, q) => { const r = P.revenus.find((x) => x.annee === annee && x.qui === q); return r && (nb(r.salaires) !== null || nb(r.pensions) !== null) ? r : null; };
 /** Les personnes d'un foyer, prêtes pour le barème (en euros). */
-export const gensPour = (P, L) => L.map((g) => ({ salaires: (nb(g.salaires) ?? 0) / 100, pensions: (nb(g.pensions) ?? 0) / 100, frais: nb(g.frais) > 0 ? g.frais / 100 : null, naissance: P.naissances.find((n) => n.qui === g.qui)?.annee ?? null }));
+export const gensPour = (P, L) => L.map((g) => ({ salaires: Math.round((nb(g.salaires) ?? 0) / 100), pensions: Math.round((nb(g.pensions) ?? 0) / 100), frais: nb(g.frais) > 0 ? g.frais / 100 : null, naissance: P.naissances.find((n) => n.qui === g.qui)?.annee ?? null }));
 /** source : "note" (la personne l'a écrit), "mois" (à peu près, d'après ses paies), "repris" (la même chose que l'année de), null (inconnu). */
 export function revenusDe(E, foyer, annee) {
-  const P = profilDe(E, annee), M = paiesNotees(E, annee), F = foyerFiscal(E, foyer, annee), L = foyer.gens.map((q) => { const r = noteDe(P, annee, q), m = M[q]; return r ? { qui: q, salaires: nb(r.salaires), pensions: nb(r.pensions), frais: nb(r.frais), retenu: nb(r.retenu), source: "note" } : { qui: q, salaires: null, pensions: null, frais: null, retenu: null, source: null, verse: m || null }; });
+  const P = profilDe(E, annee), M = aQui(E, annee).length ? {} : paiesNotees(E, annee), F = foyerFiscal(E, foyer, annee), L = foyer.gens.map((q) => { const r = noteDe(P, annee, q), m = M[q]; return r ? { qui: q, salaires: nb(r.salaires), pensions: nb(r.pensions), frais: nb(r.frais), retenu: nb(r.retenu), source: "note" } : { qui: q, salaires: null, pensions: null, frais: null, retenu: null, source: null, verse: m || null }; });
   // Des paies versées au salaire imposable : on ajoute la CSG non déductible et l'impôt à la source, qu'on suppose déjà retiré. L'impôt dépend du salaire, et l'inverse : quelques tours suffisent.
   const A = L.filter((g) => g.verse); if (A.length) {
     let t = 0; for (let i = 0; i < 40; i++) {

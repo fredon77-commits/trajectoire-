@@ -11,3 +11,5 @@ export const detailPrix = (l, x) => la()?.detailPrix(l, x) ?? "";
 export const carteRevoir = () => la()?.carteRevoir() ?? "";
 export const lienRevoir = (id, cle) => la()?.lienRevoir(id, cle) ?? "";
 export const aRevoir = () => la()?.aRevoir() ?? null;
+// Ce que l'argent rapporte et la part de chacun : la page Patrimoine s'ouvre sans les attendre.
+export const carteRapporte = () => la()?.carteRapporte() ?? "", carteDividendes = () => la()?.carteDividendes() ?? "", aChacun = (s) => la()?.aChacun(s) ?? "";

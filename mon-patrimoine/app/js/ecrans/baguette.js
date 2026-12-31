@@ -7,7 +7,7 @@ import { dcaDedans } from "../calculs/table-ia.js";
 import { lireReponse, estReponse, proposer, appliquerMois, appliquerRetraits, peser, finAvec, retenir } from "../calculs/reponse-ia.js";
 import { rythmeDit, tour } from "../calculs/rythme.js";
 import { decaler, leJour, moisModele, moisSuivant, prevuVu } from "../calculs/budget.js";
-import { ausculterMois, oublier } from "../calculs/baguette.js"; import { ditUnis, unirSurs } from "./meme-paiement.js"; import { nu, reconnaitre } from "../pepite/mots.js";
+import { ausculterMois, oublier } from "../calculs/baguette.js"; import { memeNom } from "../calculs/en-vrac.js"; import { ditUnis, unirSurs } from "./meme-paiement.js"; import { nu, reconnaitre } from "../pepite/mots.js";
 import * as Catalogue from "../services/catalogue.js";
 import { garder, versions, revenirA, apresRetour } from "../services/versions.js";
 import { poserDocs, apercuLignes, viderLignes, lignesLues } from "./importer-lignes.js";
@@ -138,6 +138,8 @@ function reponse() {
 let partis = 0; const retires = () => (B.P?.retraits || []).filter((x) => B.retirer?.has(x.id)), auMoisAussi = () => cochees().length > 0 || retires().some((x) => x.l !== "actifs");
 const icone = (nom, liste) => reconnaitre(nom, liste)?.icone || null, faireMois = (R) => { const P = cochees(), k = cible(), m = moisVise(); B.base = null; if (auMoisAussi() && !E.mois[k]) { B.base = JSON.parse(JSON.stringify(m)); E.mois[k] = m; } if (P.length) E.courant = k; B.soldes = Object.assign({}, ...P.map((x) => x.faire.soldes || {})); const { fait } = appliquerMois(E, k, P, { jour: auj(), id, icone }); partis = appliquerRetraits(E, k, retires()); B.unis = unirSurs([k]); if (partis) noterPatrimoine(); for (const r of R || []) if (r.ligne.qui && !E.personnes.some((p) => p.id === r.ligne.qui)) r.ligne.qui = E.personnes[0]?.id; return fait; };
 // Chaque ligne vient d’être relue : les étapes complètes passent au vert, sans les rouvrir une par une.
+// L'IA a donné les dépenses du mois : une catégorie de départ dont elle ne dit rien passe à 0 €, au lieu de laisser une étape à finir. C'est dit, et ça s'annule avec le reste.
+const sansUnMot = (m, C) => { const D = C.filter((x) => x.l === "depenses"); if (!m || m.genere || D.length < 2) return []; const Z = m.depenses.filter((d) => d.budget === null && !d.ops?.length && !D.some((x) => memeNom(x.nom, d.nom))); for (const d of Z) d.budget = 0; return Z.map((d) => d.nom); };
 const auVert = () => { const m = M(); if (m && !m.genere && !sorties(m).length) validerRemplies(); };
 // Un mois lancé : les soldes donnés par l'IA passent par la feuille des soldes, qui demande où est parti l'écart.
 const porterSoldes = (S, k) => { if (S && Object.keys(S).length) setTimeout(() => faire("soldes-dits", { mois: k, ...S }), 60); };
@@ -220,5 +222,5 @@ agir({
   "bag-prend": (d) => { if (!B.pris.delete(d.v)) B.pris.add(d.v); vibrer(8); rendre(); }, "bag-retour": () => { const { section: x, cible: vise } = B; viderLignes(); attente.dca = null; remettre(B.ou); Object.assign(B, { section: x, cible: vise }); if (nav.page === "baguette") rendre(); else retour(); globalThis.scrollTo?.(0, 0); },
   "bag-remplir": (d, el) => { const { ou } = B, k = cible(), C = cochees(), X = retires(); let n = 0; if (!C.length && !X.length) return; defait.f = null; if (auMoisAussi()) ouvrirMois(k); const r = photo();
     const S = Object.assign({}, ...C.map((x) => x.faire.soldes || {})); if (C.length && !X.length && C.every((x) => x.faire.soldes && !x.faire.alias)) { remettre(ou); aller("mois", {}, { racine: true }); apresTout(true); return porterSoldes(S, k); }
-    const enPlus = C.filter((x) => x.options && B.choix.get(x.id) === "autre").map((x) => nu(x.nom)); maj(() => { n = faireMois(); tranche(E.mois[k], enPlus); }); auVert(); const pret = !M().genere && toutVert(M()), revient = garder(r, { quoi: "La réponse de ton IA", cle: k, base: B.base }); remettre(ou); vibrer(); if (n) pluie(20, el); aller(X.length && !C.length && X.every((x) => x.l === "actifs") ? "patrimoine" : "mois", {}, { racine: true }); porterSoldes(S, k); apresTout(Object.keys(S).length); dire(pret ? "Tout est vert : touche Générer" : bravo(n, k) || "Rien n’a changé", { annuler: revient }); },
+    const enPlus = C.filter((x) => x.options && B.choix.get(x.id) === "autre").map((x) => nu(x.nom)); let zeros = []; maj(() => { n = faireMois(); tranche(E.mois[k], enPlus); zeros = sansUnMot(E.mois[k], C); }); auVert(); const pret = !M().genere && toutVert(M()), revient = garder(r, { quoi: "La réponse de ton IA", cle: k, base: B.base }); remettre(ou); vibrer(); if (n) pluie(20, el); aller(X.length && !C.length && X.every((x) => x.l === "actifs") ? "patrimoine" : "mois", {}, { racine: true }); porterSoldes(S, k); apresTout(Object.keys(S).length); dire((pret ? "Tout est vert : touche Générer" : bravo(n, k) || "Rien n’a changé") + (zeros.length ? `. Rien pour ${zeros.join(", ")} : 0 €` : ""), { annuler: revient }); },
 });

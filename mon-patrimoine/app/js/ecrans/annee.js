@@ -2,7 +2,7 @@
 import { E, maj, photo, auj, moisNom, parcours, avoir, enDemo } from "../etat.js";
 import { saison, raconter } from "../calculs/annee.js";
 import { dividendes } from "../calculs/rapporte.js";
-import { niveau } from "../calculs/niveaux.js";
+import { rang } from "../calculs/niveaux.js";
 import { h, ico, eur, agir, aller, retour, rendre, nav, bouton, pastille, pluriel, vibrer, pluie, dire, dateCourte, dateLongue } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { lignes } from "./periodes.js";
@@ -12,7 +12,7 @@ import { moi } from "./plus.js";
 const V = { i: 0 }, maj1 = (s) => s[0].toUpperCase() + s.slice(1), budget = () => parcours() === "budget", cote = () => (budget() ? "à part" : "de côté");
 /** L'histoire de l'année qui finit, ou null hors saison ou quand il n'y a pas assez à raconter. */
 export function histoire() {
-  const an = E.parcours ? saison(auj()) : null; if (an === null) return null; const tout = parcours() === "patrimoine", N = niveauxVus() && !enDemo() ? niveau(moi()) : null;
+  const an = E.parcours ? saison(auj()) : null; if (an === null) return null; const tout = parcours() === "patrimoine", N = niveauxVus() && !enDemo() ? rang(moi()) : null;
   const R = raconter(E, an, auj(), { net: tout ? avoir().net : null, recu: tout ? dividendes(lignes("biens", "tous"), an, auj()).recu : 0, lecons: enDemo() ? 0 : Object.keys(E.chemin.lues).length, niveau: N && N.n > 1 ? { n: N.n, nom: N.grade.nom, icone: N.grade.icone } : null });
   return R.assez ? R : null;
 }
@@ -49,7 +49,7 @@ const CHAPITRE = {
 };
 const BREF = {
   notees: (y) => ["pen-line", `${pluriel(y.n, "dépense notée", "dépenses notées")}`, y.mois > 1 ? `sur ${y.mois} mois` : "en un mois"], poste: (y) => [y.icone || "tag", `${h(y.nom)} : ${eur(y.v, { rond: true })}`, "ta plus grosse catégorie, hors charges fixes"],
-  recu: (y) => ["hand-coins", `${eur(y.v)} reçus`, "de dividendes ou de loyers"], lecons: (y) => ["book-open", pluriel(y.n, "leçon lue", "leçons lues"), "une minute à chaque fois"], niveau: (y) => [y.icone, y.nom, `ton niveau aujourd’hui, le ${y.n}`],
+  recu: (y) => ["hand-coins", `${eur(y.v)} reçus`, "de dividendes ou de loyers"], lecons: (y) => ["book-open", pluriel(y.n, "leçon lue", "leçons lues"), "une minute à chaque fois"], niveau: (y) => [y.icone, y.nom, `ton grade aujourd’hui, palier ${y.n}`],
 };
 /** Une page qui se raconte : le fil en haut, le mot au milieu, le bateau qui avance, et les deux boutons. nom : son titre. a : le début du nom de ses actions. c : { mot, titre, corps, suite }. */
 export const planche = ({ nom, a, ids, i, c }) => { const id = ids[i]; return `<section class="page-annee" aria-label="${nom}"><header><div class="an-fil" role="img" aria-label="Page ${i + 1} sur ${ids.length}">${ids.map((_, k) => `<i class="${k <= i ? "ok" : ""}"></i>`).join("")}</div><button class="rond" data-a="${a}-fermer" aria-label="Fermer">${ico("x", 20)}</button></header>

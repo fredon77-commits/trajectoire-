@@ -11,7 +11,8 @@ export function bouge(E, s, cle, { maintenant = Date.now() } = {}) {
   const t = totalDepuis(E.histo, s, cle, maintenant), h = t && (E.histo || []).findLast((x) => x.d === t.depuis); if (!t?.g || !h) return null;
   const seules = synthese(E.actifs), r = depuisLe(positions(E, { vue: "biens" }), t.depuis, maintenant), du = dette(h);
   // Un dividende arrivé sur un compte est déjà dans sa ligne à lui : on ne le compte pas deux fois.
-  const comptes = s.net - seules.net - (h.comptes || 0) + r.courants - r.sortis, credits = du === null ? 0 : du - seules.dette, N = r.neuves.sort((a, b) => b.v - a.v), seule = N.length > 3 ? [{ cle: "neuve", v: somme(N, (x) => x.v), n: N.length }] : N.map((x) => ({ cle: "neuve", v: x.v, nom: x.nom }));
+  if (Array.isArray(h.cpt)) for (const c of s.comptes || []) if (c.solde && !h.cpt.includes(c.id)) r.neuves.push({ id: c.id, nom: c.nom, v: c.solde, compte: true });
+  const comptes = s.net - seules.net - (h.comptes || 0) - somme(r.neuves.filter((x) => x.compte), (x) => x.v) + r.courants - r.sortis, credits = du === null ? 0 : du - seules.dette, N = r.neuves.sort((a, b) => b.v - a.v), seule = N.length > 3 ? [{ cle: "neuve", v: somme(N, (x) => x.v), n: N.length }] : N.map((x) => ({ cle: "neuve", v: x.v, nom: x.nom, ...(x.compte ? { compte: true } : {}) }));
   const reste = t.g - r.gagne - r.revenus - r.verse - comptes - credits - somme(seule, (x) => x.v);
   return { depuis: t.depuis, complet: t.complet, total: t.g, manquent: r.manquent.length, L: [{ cle: "gagne", v: r.gagne, biens: r.biens }, { cle: "revenus", v: r.revenus }, { cle: "verse", v: r.verse }, { cle: "comptes", v: comptes, ...(r.sortis > 0 ? { recu: true } : {}) }, { cle: "credits", v: credits }, ...seule, { cle: "reste", v: reste }].filter((x) => x.v) };
 }

@@ -45,7 +45,7 @@ const pro = () => mois("2026-12", { matelas: 0, comptes: [{ id: "cc", personne: 
 const montants = (t) => [...t.matchAll(/([\d ]+(?:,\d\d)?) € de (?:« )?Pro/g)].map((x) => x[1].trim());
 test("22 : un seul montant de virement, le même en haut et en bas, et il suffit pour tout le mois", () => {
   le(2026, 12, 4); poser("epargne", "2026-12", pro()); const x = alerte(), b = Etat.B(); assert.equal(b.parCompte[0].fin, 64020 - 98300 - 69000); assert.deepEqual(x.action, ["virer", { de: "pr", vers: "cc", m: 103300 }]);
-  assert.match(propres(x.texte), /« Perso » n’a pas assez pour ces 820 €\. Vire 1 033 € depuis « Pro » avec l’appli de ta banque : ça couvre aussi la suite du mois\./); assert.deepEqual(montants(ecran().replace(/.*Compte par compte/, "")), ["1 033"]);
+  assert.match(propres(x.texte), /« Perso » n’a pas assez pour ces 820 €\. Vire 1 033 € depuis « Pro » avec l’appli de ta banque : de quoi tenir tout le mois, pas seulement ce jour-là\./); assert.deepEqual(montants(ecran().replace(/.*Compte par compte/, "")), ["1 033"]);
   faire("virer", { de: "pr", vers: "cc", m: "103300" }, el()); for (const j of [4, 8, 11, 14]) { le(2026, 12, j); for (const c of M().charges) if (c.jour < j) c.etat = "passe"; assert.equal(alerte(), undefined, `plus rien à virer le ${j}`); }
 });
 test("22 : l’argent qui n’est pas encore là se vire plus tard, sans montant contradictoire", () => {
@@ -69,7 +69,7 @@ test("25 : réduire le gel rend d’abord le matelas, ou dit qu’il n’y en au
 
 // --- 24 -------------------------------------------------------------------------------------------
 test("24 : « J’ai repris de mon livret » remplit le compte sans gonfler l’épargne conseillée", () => {
-  le(2026, 12, 4); const m = () => mois("2026-12", { matelas: 50000, revenus: [L("s", "Salaire", 180000, 5)], charges: [L("l", "Loyer", 70000)] }); poser("epargne", "2026-12", m()); const avant = Etat.B(); assert.match(ecran(), /J’ai mis de côté.*J’ai repris de mon livret/);
+  le(2026, 12, 4); const m = () => mois("2026-12", { matelas: 50000, revenus: [L("s", "Salaire", 180000, 5)], charges: [L("l", "Loyer", 70000)] }); poser("epargne", "2026-12", m()); const avant = Etat.B(); assert.match(ecran(), /J’ai mis de côté/);
   faire("repris-neuf"); assert.match(feuille(), /J’ai repris de mon livret .*Ce n’est pas un revenu/); faire("repris-ok", {}, el()); assert.equal(M().revenus.length, 1, "sans montant, rien n’est noté"); faire("repris-montant", {}, el("1500")); faire("repris-ok", {}, el());
   let b = Etat.B(); assert.equal(b.finApres, avant.finApres + 150000); assert.equal(b.epargne, avant.epargne); assert.match(ecran(), /1 500 € repris de ton épargne le 4/); const r = relu().mois["2026-12"].revenus.at(-1); assert.deepEqual([r.montant, r.repris, r.unefois, r.etat], [150000, true, true, "passe"]);
   faire("repris-ouvrir", { v: r.id }); faire("repris-montant", {}, el("200")); faire("repris-inclus"); faire("repris-ok", {}, el()); b = Etat.B(); assert.equal(b.finApres, avant.finApres, "déjà dans le solde"); assert.equal(b.epargne, avant.epargne - 20000, "ce solde contient 200 € venus du livret"); faire("repris-suppr", { v: r.id }); assert.equal(M().revenus.length, 1);
@@ -102,9 +102,9 @@ test("37 : le creux annoncé est le plus profond avant la vraie paye, pas celui 
 });
 test("41 : « Voir les solutions » dit qui prévenir, dans l’ordre, avec le numéro déjà donné par l’aide", async () => {
   await (await import("../app/js/services/moteur.js")).chargerFiches();
-  le(2026, 12, 9); poser("budget", "2026-12", P15()); const x = alerte(); assert.equal(x.bouton, "Voir les solutions"); assert.match(propres(x.texte), /n’a pas assez pour ces 825 €\. Avant le 28, il te manquerait 1 195,50 €/, "le même montant que la grande carte"); assert.match(ecran(), /Sans « Prime d’activité », il te manquerait 1 195,50 € avant le 28.*devait arriver le 5\. C’est fait/); faire(x.action[0], x.action[1]); const t = feuille();
+  le(2026, 12, 9); poser("budget", "2026-12", P15()); const x = alerte(); assert.equal(x.bouton, "Voir les solutions"); assert.match(propres(x.texte), /n’a pas assez pour ces 825 €\. Avant le 28, il te manquerait 1 195,50 €/, "le même montant que la grande carte"); assert.match(ecran(), /« Prime d’activité » devait arriver le 5\. C’est fait \?.*Pas encore.*Qui prévenir/, "la question d’abord, et l’aide reste là"); faire("pas-encore"); assert.match(ecran(), /Sans « Prime d’activité », il te manquerait 1 195,50 € avant le 28/); faire(x.action[0], x.action[1]); const t = feuille();
   assert.match(t, /Qui prévenir, et dans quel ordre.*1\. Ton propriétaire ou ton agence Écris-lui avant le 10.*2\. Ta banque.*3\. Un Point conseil budget.*gratuit.*4\. Le 34 14.*Appeler le 34 14/); assert.match(nav.feuilles.at(-1).vue(), /href="tel:3414"/); assert.doesNotMatch(t, /Courses|Alléger|épargne/i);
-  faire("fiche-aide", { v: "loyer-impaye" }); assert.match(feuille(), /Je ne peux pas payer mon loyer/); nav.feuilles = []; M().charges = [L("e", "Crédit auto", 82500, 10)]; faire("fiche-aide", { v: "solutions", pour: "e" }); assert.match(feuille(), /1\. Pour « Crédit auto », ceux que tu dois payer/);
+  faire("fiche-aide", { v: "loyer-impaye" }); assert.match(feuille(), /Je ne peux pas payer mon loyer/); nav.feuilles = []; M().charges = [L("e", "Crédit auto", 82500, 10)]; faire("fiche-aide", { v: "solutions", pour: "e" }); assert.match(feuille(), /1\. Appelle pour « Crédit auto »/);
 });
 test("41 : dans le rouge, prévenir vient en premier et la nourriture n’est jamais ce qu’on rogne", () => {
   le(2026, 12, 4); poser("budget", "2026-12", P15({ depenses: [P("c", "Courses", 22000), P("s", "Santé", 15000), P("r", "Restaurant", 3000)] })); const t = ecran().replace(/.*Ça coince ce mois-ci/, ""); assert.ok(t.indexOf("Qui prévenir") > 0); assert.ok(t.indexOf("Qui prévenir") < t.indexOf("Alléger")); assert.match(t, /Alléger « Restaurant »/); assert.doesNotMatch(t, /Alléger « (Courses|Santé) »/);

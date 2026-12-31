@@ -3,7 +3,7 @@
 //   Un virement lu dans un relevé monte le livret qu'il nomme, s'il n'y en a qu'un. Au moindre doute, rien : « Sur quel livret ? » le demande sur la ligne (ecrans/mois.js).
 //   Trace sur le livret : { t: "releve", cle, liste, id }. Supprimer l'opération du livret laisse alors le mois tel quel : le relevé a vu l'argent partir.
 import { plat } from "./classement.js";
-import { aParts, ajouterOp, classeDe, retirerOp } from "./mouvements.js";
+import { aParts, ajouterOp, classeDe, retirerOp, valoriser } from "./mouvements.js";
 
 const LISTES = ["versements", "revenus"], NOMS = [["livret-jeune", /\blivret jeune\b/], ["livret-a", /\blivret a\b/], ["ldds", /\bldds?\b|developpement durable/], ["lep", /\blep\b|epargne populaire/], ["cel", /\bcel\b|compte epargne logement/], ["pel", /\bpel\b|plan epargne logement/]];
 const SORTES = new Set([...NOMS.map(([c]) => c), "livret-bancaire"]), jours = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
@@ -32,6 +32,24 @@ export function relierMis(E, { cle, liste, id, actif }, jour) {
 }
 /** Une ligne du relevé qui n'est reliée à rien, alors qu'un livret pourrait la recevoir. */
 export function sansLivret(E, cle, liste, x) { if (!lu(liste, x) || x.ailleurs || !livrets(E).length) return false; return !traces(E).some(({ l }) => l.cle === cle && l.liste === liste && l.id === x.id) && /\b(?:livrets?|ldds?|lep|cel|pel|epargne)\b/.test(plat(x.nom)); }
+/** L'argent noté « mis de côté » à la main et qui n'est encore sur aucun livret du patrimoine. -> { L, net, des } ou null. Un livret lu ailleurs (version privée) suit déjà tout seul : rien à demander. */
+export function sansPlace(E, jour) {
+  if (E?.parcours !== "patrimoine" || (E.actifs || []).some((a) => SORTES.has(a.classe) && a.lien)) return null;
+  const pris = new Set(traces(E).map(({ l }) => cleDe(l.cle, l.liste, l.id))), L = [];
+  for (const [cle, m] of Object.entries(E.mois || {})) for (const liste of LISTES) for (const x of m[liste] || []) {
+    if (!(x.montant > 0) || x.sig || x.ailleurs || x.ligne || x.sorte || pris.has(cleDe(cle, liste, x.id)) || (liste === "revenus" && (!x.repris || String(x.id).startsWith("p-")))) continue;
+    const d = dateDe(cle, x); if (d && d <= jour) L.push({ cle, liste, id: x.id, d, v: liste === "versements" ? x.montant : -x.montant });
+  }
+  const net = L.reduce((t, x) => t + x.v, 0); return net > 0 ? { L: L.sort((a, b) => a.d.localeCompare(b.d)), net, des: L.reduce((d, x) => (x.d < d ? x.d : d), jour) } : null;
+}
+/** Range cet argent : sur un livret déjà là (« actif »), ou sur un nouveau (« neuf ») qui vaut « valeur » aujourd'hui. Sans l'un ni l'autre, il est ailleurs, et on n'en parle plus. À appeler dans maj(). */
+export function placerMis(E, { actif, neuf, valeur }, jour) {
+  const P = sansPlace(E, jour); if (!P) return; const laisser = (x) => { const y = E.mois[x.cle][x.liste].find((z) => z.id === x.id); if (y) y.ailleurs = true; };
+  if (neuf) { const relie = valeur >= P.net; E.actifs = [...E.actifs, { ...neuf, valeur: relie ? valeur - P.net : valeur, maj: relie ? P.des : jour }]; if (!relie) return P.L.forEach(laisser); }
+  const n = neuf?.id ?? actif, vu = neuf ? "" : E.actifs.find((y) => y.id === n)?.maj || ""; // un montant recopié après coup contient déjà ce virement
+  for (const x of P.L) if (!n || (vu && x.d < vu) || !relierMis(E, { cle: x.cle, liste: x.liste, id: x.id, actif: n }, jour)) laisser(x);
+  if (neuf) { const a = E.actifs.find((y) => y.id === n); remettre(E, valoriser(a, valeur, jour)); }
+}
 export function suivreMisDeCote(E, avant, jour) {
   if (E?.parcours !== "patrimoine" || !avant.traces) return;
   // Supprimé ou changé dans le mois : le livret suit. Un placement en parts garde son histoire : on ne sait pas si l'achat a eu lieu.

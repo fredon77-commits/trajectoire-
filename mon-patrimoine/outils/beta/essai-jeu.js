@@ -3,8 +3,8 @@
 import { E, maj, auj, enDemo } from "../../app/js/etat.js";
 import { agir, aller, bouton, dire, feuille, fermer, h, ico, nav, ouvrir } from "../../app/js/ui.js";
 import { cheminVide, relireChemin } from "../../app/js/calculs/chemin.js";
-import { CLES } from "../../app/js/contenu/niveaux.js";
-import { LECONS } from "../../app/js/contenu/lecons.js";
+import { CLES, ESCALES, QUETES } from "../../app/js/contenu/niveaux.js";
+import { LECONS, STADES } from "../../app/js/contenu/lecons.js";
 import { activerCadeau } from "../../app/js/services/achats.js";
 import { ailleurs } from "../../app/js/services/ailleurs.js";
 
@@ -13,7 +13,7 @@ export const enEssai = () => !!E.vus.essaiJeu;
 /** Met le vrai parcours de côté, une seule fois : un deuxième essai repart du même vrai parcours. */
 function deCote() { if (!enEssai()) E.vus.essaiJeu = copie({ le: Date.now(), parcours: E.parcours, chemin: E.chemin, abo: E.abo, coffre: !!E.vus.coffre, finAnnee: E.vus.finAnnee ?? null }); }
 const neuf = () => { E.chemin = cheminVide(); E.abo = sansAbo(); delete E.vus.coffre; delete E.vus.finAnnee; if (E.parcours === "patrimoine") E.parcours = "epargne"; };
-const troisCles = () => { const j = auj(), t = Date.parse(`${j}T12:00:00`); E.chemin = { ...E.chemin, niveau: Math.max(E.chemin.niveau, CLES[2].sur), justes: Object.fromEntries(LECONS.slice(0, CLES[0].sur).map((l) => [l.id, j])), jours: Object.fromEntries(Array.from({ length: CLES[1].sur }, (_, i) => [auj(new Date(t - i * JOUR)), 1])) }; };
+const troisCles = () => { const j = auj(), t = Date.parse(`${j}T12:00:00`); const P = STADES[0].paliers, faits = Object.fromEntries(LECONS.filter((l) => P.includes(l.palier)).map((l) => [l.id, j])); E.chemin = { ...E.chemin, lues: faits, justes: faits, vus: [...P], escales: Object.fromEntries(QUETES.filter((q) => ESCALES.includes(q.id)).slice(0, CLES[1].sur).map((q) => [q.id, j])), jours: Object.fromEntries(Array.from({ length: CLES[2].sur }, (_, i) => [auj(new Date(t - i * JOUR)), 1])) }; };
 /** Les mois offerts s'arrêtent dans n jours. Zéro ou moins : ils sont finis. */
 const finDans = (n) => { const fin = new Date(Date.now() + n * JOUR - 6e4).toISOString(), le = new Date(Date.parse(fin) - 61 * JOUR).toISOString(); E.chemin = { ...E.chemin, cadeau: { le, sorte: "seul", fin } }; E.abo = { ...E.abo, expire: fin }; };
 
@@ -32,7 +32,7 @@ export function remettre() {
   maj(() => { E.chemin = relireChemin(x.chemin); E.abo = x.abo; E.parcours = x.parcours; for (const k of ["coffre", "finAnnee"]) if (x[k]) E.vus[k] = x[k]; else delete E.vus[k]; delete E.vus.essaiJeu; }); return true;
 }
 const vue = () => feuille("Retester les récompenses", `<p class="doux">Rien que dans ta version. Tes comptes, tes mois et ton patrimoine ne bougent pas. Pendant l’essai, l’onglet Patrimoine se cache, comme chez un nouvel arrivant.</p>
-  <div class="carte rangs">${Object.entries(MOMENTS).map(([v, [i, t, s]]) => `<button class="rang" data-a="jeu-essai" data-v="${v}">${ico(i, 22)}<span><b>${t}</b><small>${s}</small></span>${ico("chevron-right", 18)}</button>`).join("")}</div><p class="aide">${ico("info", 16)} <span>Ton niveau compte aussi tes mois déjà remplis : il peut dépasser le premier.</span></p>`, { pied: enEssai() ? bouton("Remettre mon vrai parcours", "jeu-remettre", { icone: "undo-2" }) : "" });
+  <div class="carte rangs">${Object.entries(MOMENTS).map(([v, [i, t, s]]) => `<button class="rang" data-a="jeu-essai" data-v="${v}">${ico(i, 22)}<span><b>${t}</b><small>${s}</small></span>${ico("chevron-right", 18)}</button>`).join("")}</div><p class="aide">${ico("info", 16)} <span>Tes mois déjà remplis comptent aussi : certains pas peuvent être déjà faits.</span></p>`, { pied: enEssai() ? bouton("Remettre mon vrai parcours", "jeu-remettre", { icone: "undo-2" }) : "" });
 agir({
   "jeu-ouvrir": () => { if (enDemo()) return dire("Quitte d’abord la démo.", { ton: "non" }); ouvrir("jeu-essai", vue); },
   "jeu-essai": (d) => { if (!essayer(d.v)) return; fermer("jeu-essai"); if (nav.page !== "recompenses") aller("recompenses"); dire(`Essai : ${h(MOMENTS[d.v][1]).toLowerCase()}`); },

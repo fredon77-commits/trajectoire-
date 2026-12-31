@@ -1,5 +1,5 @@
 import { plafondDe } from "../calculs/plafonds.js";
-import { E, M, maj, photo, id, auj, avoir, bilanDe, noterPatrimoine } from "../etat.js";
+import { E, M, enDemo, maj, photo, id, auj, avoir, bilanDe, noterPatrimoine, moisNom } from "../etat.js";
 import { mesurer, classeDe, corrigerHisto } from "../calculs/patrimoine.js";
 import { valoriser, changerValeur, corrigerValeur, verserOuGagner, aParts } from "../calculs/mouvements.js";
 import { resteProbable } from "../calculs/fiche.js";
@@ -13,16 +13,15 @@ import { h, ico, eur, pct, agir, faire, bouton, aller, rendre, pluie, vibrer, na
 import { pepite, parle } from "../pepite.js";
 import { sens, prixUnite, trajet } from "./graphes.js";
 import { planResume } from "./plan.js"; import { carteFrais } from "./frais.js";
-import { carteImpots } from "./tard.js"; import { carteLivre } from "./lecture.js"; import { carteNet } from "./fiscalite.js"; import { carteCompteur } from "./fiscal.js";
-import { carteRapporte, carteDividendes } from "./rapporte.js";
+import { carteImpots, carteRapporte, carteDividendes, aChacun } from "./tard.js"; import { carteLivre } from "./lecture.js"; import { carteNet } from "./fiscalite.js"; import { carteCompteur } from "./fiscal.js";
 import { carteDepot, carteImport } from "./importer.js";
 import { carteVite } from "./vite.js";
 import { carteRangement, resteARanger } from "./ranger-actif.js";
 import { G, PERIODES, prixDe, lignes, portefeuilles, choisie, enLettres, quandPeriode, barrePeriodes, pasEncore, gainsAuChoix, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
-import { RICHE, moisDe, de, gros, ligneCompte, doute, dejaCompte, rangeur, regards, filtre, gainPlaces, enChiffres, teteRegard, argent, tousMesBiens } from "./patrimoine-vues.js";
+import { RICHE, mursDits, moisDe, de, gros, ligneCompte, doute, dejaCompte, rangeur, regards, filtre, gainPlaces, enChiffres, teteRegard, argent, tousMesBiens } from "./patrimoine-vues.js";
 import { carteBouclier } from "./bouclier.js";
 import { datee, fDette, fPf } from "./fraicheur.js";
-import { ouvrirNeuf, enorme, avecDoute, probable } from "./actif.js"; import { portesTotal } from "./total.js"; import { livretsVus } from "../calculs/total.js";
+import { ouvrirNeuf, enorme, avecDoute, probable } from "./actif.js"; import { portesTotal } from "./total.js"; import { livretsVus } from "../calculs/total.js"; import { livrets, placerMis, sansPlace } from "../calculs/mis-de-cote.js";
 
 const S = { tout: {} };
 const biens = () => lignes("biens", "tous"); // la page montre toujours tout le foyer : le grand chiffre, la courbe et la liste parlent de la même chose
@@ -52,7 +51,7 @@ const tete = (s, B, net) => `<div class="carte-net pt-tete"><small class="p-titr
 
 // --- la liste : tout ce que j'ai, rangé par famille ------------------------------------------------------------
 const PAR = 8;
-const FAMILLES = [["dispo", "Comptes et épargne", (p) => p.groupe === "disponible"], ["places", "Placements", (p) => p.c.financier && p.groupe !== "disponible"], ["murs", "Immobilier", (p) => !p.c.financier && p.groupe === "immobilier"], ["autres", "Autres biens", (p) => !p.c.financier && p.groupe !== "immobilier"]];
+const FAMILLES = [["dispo", "Comptes et épargne", (p) => p.groupe === "disponible"], ["places", "Placements", (p) => p.c.financier && p.groupe !== "disponible"], ["murs", "", (p) => !p.c.financier && p.groupe === "immobilier"], ["autres", "Autres biens", (p) => !p.c.financier && p.groupe !== "immobilier"]];
 const Q = { v: null }, compteVu = () => avoir().comptes.find((c) => c.id === Q.v);
 function feuilleCompte() {
   const c = compteVu(); if (!c) return feuille("Mon compte", `<p class="doux">Ce compte n’est plus dans ton mois.</p>`); const ici = c.cle === auj().slice(0, 7), qui = prenom(c.personne);
@@ -65,7 +64,8 @@ function liste(s, B, titre = "Tout ce que j’ai") {
   const court = (k, X) => (S.tout[k] || X.length <= PAR + 1 ? X.join("") : `${X.slice(0, PAR).join("")}<button class="lien" data-a="pat-tout" data-v="${h(k)}">Voir les ${X.length - PAR} autres</button>`);
   // Sur deux colonnes, le nom d'une famille reste avec sa ligne du haut : les deux dans le même bloc.
   const famille = (k, nom, v, dedans) => { const i = dedans.startsWith("<button") ? dedans.indexOf("</button>") + 9 : 0; corps.push(`<div class="r-famille" data-k="fa-${k}"><div class="r-tete" data-k="ft-${k}"><p class="r-titre"><b>${nom}</b><b>${gros(v)}</b></p>${dedans.slice(0, i)}</div>${dedans.slice(i)}</div>`); };
-  for (const [k, nom, de] of FAMILLES) {
+  for (const [k, titre, de] of FAMILLES) {
+    const nom = k === "murs" ? mursDits(L) : titre;
     const mois = (p) => (s.duMois[p.id] ? 1 : 0), F = L.filter(de).sort((a, b) => mois(b) - mois(a) || tri(a, b)), comptes = k === "dispo" ? s.comptes : []; if (!F.length && !comptes.length) continue; const total = somme(F, vaut) + somme(comptes, (c) => c.solde);
     if (k !== "places") { famille(k, nom, total, court(k, [...comptes.map(ligneCompte), ...F.filter((p) => !D.has(p.id)).map((p) => rang(p, { note: s.duMois[p.id] ? "suit ton mois" : "" }))]) + s.doutes.filter(() => k === "dispo").map(doute).join("")); continue; }
     // Une enveloppe avec plusieurs lignes a son propre total. Les lignes seules passent devant : elles disent elles-mêmes où elles sont.
@@ -82,10 +82,10 @@ export function patrimoine() {
   const m = M(), dm = m ? bilanDe(m) : null, s = avoir(); if (!E.actifs.length) return debut(m, dm, s);
   const B = biens(), C = constats(E, { jour: auj(), eur }), R = regards(s, B), tout = R.x.v === "tout", fourni = B.filter((p) => !vendue(p)).length + s.comptes.length >= RICHE, sien = { ...s, comptes: [], doutes: [], dettes: [], deja: [], duMois: {} };
   // Peu de lignes : une simple liste. À partir de six, on voit d'abord où est l'argent, et la liste se lit de deux façons.
-  const corps = fourni ? `${argent(s, R.x)}${tousMesBiens(s, R.x)}` : tout ? liste(s, B) : liste(sien, R.x.L, "Dedans");
+  const corps = fourni ? `${argent(s, R.x)}${tousMesBiens(s, R.x)}` : tout ? liste(s, B) : liste(sien, R.x.L, "Dedans"), chacun = tout && E.personnes.length > 1 ? aChacun(s) : "";
   return `<section class="page-patrimoine"><div class="bande">${filtre(R)}${tout ? `${tete(s, B, carteNet(R))}${gainPlaces(R) || enChiffres(R)}` : `${teteRegard(R.x, etats(sien, R.x.L), carteNet(R) + (R.x.L.length && R.x.L.every((p) => p.c.groupe === "crypto") ? carteCompteur() : ""))}${enChiffres(R)}`}</div>
   <div class="duo p-gestes">${bouton("Ajouter", "actif-ajouter", { icone: "plus" })}${bouton("Actualiser mes montants", "actualiser", { cl: "creux", icone: "refresh-cw" })}</div>
-  ${resteARanger() ? carteRangement() : ""}${livretsLus()}${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}${carteBouclier(R.P, true)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${resteARanger() ? "" : carteRangement()}${carteRapporte()}${carteFrais()}${carteBouclier(R.P, false)}${carteImpots()}${carteLivre()}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}${carteLigne("exporter", "download", 1, "Exporter en tableau", "Tes lignes, tes mouvements, tes fins de mois et tes mois, pour un tableur")}</div></section>`;
+  ${resteARanger() ? carteRangement() : ""}${misSansPlace()}${livretsLus()}${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}${carteBouclier(R.P, true)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}${chacun}<div class="pt-suite">${resteARanger() ? "" : carteRangement()}${carteRapporte()}${carteFrais()}${carteBouclier(R.P, false)}${carteImpots()}${carteLivre()}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}${carteLigne("exporter", "download", 1, "Exporter en tableau", "Tes lignes, tes mouvements, tes fins de mois et tes mois, pour un tableur")}</div></section>`;
 }
 const carteLigne = (a, icone, teinte, t, sous) => `<button class="carte vers-pf" data-k="cl-${a}" data-a="${a}">${pastille(icone, teinte, 44)}<span><b>${t}</b><small>${h(sous)}</small></span>${ico("chevron-right", 20)}</button>`;
 const DEPOSE = ["portefeuille", "Captures d’écran, PDF, relevés, PEA, crypto : dépose tout, je range."], importer = () => (E.actifs.length ? carteDepot : carteImport)(...DEPOSE);
@@ -93,9 +93,13 @@ const DEPOSE = ["portefeuille", "Captures d’écran, PDF, relevés, PEA, crypto
 const lectures = (haut = false) => sources.filter((x) => !!x.haut === haut && !x.carte?.()).map((x) => [x, x.detail()]).filter(([, t]) => t !== null).map(([x, t]) => `<button class="carte vers-pf" data-k="so-${x.id}" data-a="${x.action}">${pastille(x.icone, 3, 44)}<span><b>${h(x.titre?.() || x.nom)}</b><small>${h(t)}</small></span>${ico("chevron-right", 20)}</button>`).join(""), enAvant = () => sources.map((x) => x.carte?.() || "").join("");
 // Un livret vu dans un relevé et absent d'ici : il ne manque que son solde.
 const livretsLus = () => { const x = livretsVus(E).find((y) => !E.vus.livrets?.[y.classe]); return x ? `<div class="carte pt-livret" data-k="li-${x.classe}">${pastille("piggy-bank", 3, 44)}<div><b>J’ai vu ton ${h(x.nom)}</b><p>${eur(x.montant, { rond: true })} y sont partis, d’après ton relevé. Il manque juste son solde pour le compter ici.</p><div class="duo">${bouton("Écrire son solde", "livret-vu", { d: { v: x.classe }, icone: "plus" })}${bouton("Pas maintenant", "livret-non", { d: { v: x.classe }, cl: "creux" })}</div></div></div>` : ""; };
+// Ce qu'on a noté « mis de côté » dans ses mois, avant d'arriver ici ou depuis : un toucher, et le livret le compte.
+const SOMMES = [["livret-a", "Livret A"], ["ldds", "LDDS"], ["lep", "LEP"], ["livret-bancaire", "Autre livret"]], MP = { classe: null, nom: "", v: null };
+const misSansPlace = () => { const P = enDemo() ? null : sansPlace(E, auj()); if (!P) return ""; const L = livrets(E), a = new Set(L.map((x) => x.classe)); return `<div class="carte pt-livret" data-k="mis-place">${pastille("piggy-bank", 3, 44)}<div><b>Tu as mis ${eur(P.net)} de côté</b><p>${P.L.length > 1 ? `C’est ce que tu as noté depuis ${moisNom(P.des.slice(0, 7))}.` : "Tu l’as noté dans ton mois."} Sur quel livret ? Je le compte ici.</p><div class="puces">${L.map((x) => `<button class="puce" data-a="mp-ici" data-v="${h(x.id)}">${h(x.nom)}</button>`).join("")}${SOMMES.filter(([c]) => !a.has(c)).map(([c, n]) => `<button class="puce" data-a="mp-neuf" data-v="${c}">${n}</button>`).join("")}<button class="puce" data-a="mp-ailleurs">Ailleurs</button></div></div></div>`; };
+const misFeuille = () => { const P = sansPlace(E, auj()); return feuille(MP.nom, `<p class="gel-mot">Combien y a-t-il dessus aujourd’hui ?</p>${montant("mp-montant", MP.v, { gros: true, d: { pos: 1 }, nom: "Montant sur ce livret" })}${P ? `<p class="aide">${ico("info", 16)} ${eur(P.net)}, c’est ce que tu as noté. S’il y a plus dessus, écris le vrai montant.</p>` : ""}`, { pied: bouton("C’est bon", "mp-ok", { icone: "check" }) }); };
 // Un plan validé avant la première ligne se coche ici aussi : on revient de sa banque, on retrouve ses versements.
 const debut = (m, dm, s) => `<section class="page-patrimoine">${m ? planResume(m, dm) : ""}<div class="etat-vide">${pepite({ t: 132, humeur: "content", cl: "flotte" })}<h1>Ton patrimoine commence ici</h1><p class="doux">${s.comptes.length ? `Les comptes de ton mois y sont déjà : ${eur(s.net)}. ` : ""}Une seule ligne suffit pour démarrer. Par quoi tu commences ?</p></div>
-  ${livretsLus()}${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}
+  ${misSansPlace()}${livretsLus()}${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}
   <div class="grille-familles">${[["disponible", "Un livret ou un compte"], ["bourse", "Des actions, un ETF"], ["crypto", "De la crypto"], ["immobilier", "Un logement"]].map(([g, t]) => `<button class="famille" data-a="aller" data-v="ajouter" data-g="${g}">${pastille(G[g].icone, G[g].serie, 52)}<b>${t}</b></button>`).join("")}</div>
   ${bouton("Chercher par son nom", "chercher", { icone: "search", d: { v: "ajout" } })}${bouton("Voir toutes les familles", "actif-ajouter", { cl: "creux", icone: "plus" })}${carteDividendes()}${lectures()}</section>`;
 
@@ -113,7 +117,7 @@ const feuilleSans = () => { const L = biens().filter((p) => p.inconnue); return 
 export function ajouter() {
   const g = nav.p.g && G[nav.p.g];
   if (!g) return `<section class="page-ajouter" data-k="aj"><h1>Qu’est-ce que tu ajoutes ?</h1><button class="recherche faux" data-a="chercher" data-v="ajout">${ico("search", 20)}<span>Un nom, un code ISIN, un symbole…</span></button>${carteDepot(...DEPOSE)}<p class="doux">Ou choisis une famille, je te montre tout ce qui existe dedans.</p><div class="grille-familles">${GROUPES.map((x) => { const n = E.actifs.filter((a) => classeDe(a).groupe === x.id).length; return `<button class="famille" data-a="aller" data-v="ajouter" data-g="${x.id}">${pastille(x.icone, x.serie, 56)}<b>${x.nom}</b><small>${n ? pluriel(n, "ligne") : x.phrase}</small></button>`; }).join("")}</div></section>`;
-  return `<section class="page-ajouter" data-k="aj-${g.id}"><h1>${g.nom}</h1><p class="doux">${g.phrase}</p>${["bourse", "crypto", "metaux", "assurance"].includes(g.id) ? `<button class="recherche faux" data-a="chercher" data-v="ajout">${ico("search", 20)}<span>Chercher par nom ou par code</span></button>` : ""}<div class="grille-classes">${CLASSES.filter((c) => c.groupe === g.id).map((c) => `<button class="classe" data-a="actif-classe" data-v="${c.id}">${pastille(c.icone, g.serie, 44)}<b>${c.nom}</b></button>`).join("")}${g.id === "dettes" ? "" : `<button class="classe neuve" data-a="ra-creer" data-v="${g.id}"><span class="pastille" style="--t:44px">${ico("plus", 22)}</span><b>Autre, je le nomme</b></button>`}</div></section>`;
+  return `<section class="page-ajouter" data-k="aj-${g.id}"><h1>${g.nom}</h1><p class="doux">${g.phrase}</p>${["bourse", "crypto", "metaux", "assurance"].includes(g.id) ? `<button class="recherche faux" data-a="chercher" data-v="ajout">${ico("search", 20)}<span>Chercher par nom ou par code</span></button>` : ""}<div class="grille-classes">${CLASSES.filter((c) => c.groupe === g.id).sort((a, b) => (a.id === "derives") - (b.id === "derives")).map((c) => `<button class="classe" data-a="actif-classe" data-v="${c.id}">${pastille(c.icone, g.serie, 44)}<b>${c.nom}</b>${c.id === "derives" ? "<small>Très risqué</small>" : ""}</button>`).join("")}${g.id === "dettes" ? "" : `<button class="classe neuve" data-a="ra-creer" data-v="${g.id}"><span class="pastille" style="--t:44px">${ico("plus", 22)}</span><b>Autre, je le nomme</b></button>`}</div></section>`;
 }
 
 // --- actualiser : tous les montants sur un seul écran ------------------------------------------------
@@ -158,6 +162,11 @@ function revue(a) {
 agir({
   "actif-ajouter": () => aller("ajouter"),
   "actif-classe": (d) => ouvrirNeuf({ classe: d.v }),
+  "mp-ici": (d) => { const r = photo(), avant = E.actifs.find((x) => x.id === d.v); if (!avant) return; maj((e) => { placerMis(e, { actif: d.v }, auj()); noterPatrimoine(); }); const a = E.actifs.find((x) => x.id === d.v); vibrer(); dire(a.valeur !== avant.valeur ? `« ${a.nom} » : ${eur(a.valeur)}` : `« ${a.nom} » le compte déjà : son montant est plus récent`, { annuler: r }); },
+  "mp-neuf": (d) => { Object.assign(MP, { classe: d.v, nom: d.v === "livret-bancaire" ? "Livret bancaire" : SOMMES.find(([c]) => c === d.v)[1], v: sansPlace(E, auj())?.net ?? null }); ouvrir("mp", misFeuille, { petite: true }); },
+  "mp-montant": (d, el) => { const v = lire(el.value); el.closest(".euro").classList.toggle("faux", Number.isNaN(v)); MP.v = Number.isNaN(v) || v === null ? null : Math.abs(v); },
+  "mp-ok": (d, el) => { if (!(MP.v > 0)) { secouer(el); return dire("Mets un montant.", { ton: "non" }); } const r = photo(), x = sansPlace(E, auj())?.L.at(-1), m = x && E.mois[x.cle], c = m?.comptes.find((y) => y.id === m[x.liste].find((z) => z.id === x.id)?.compte); maj((e) => { placerMis(e, { neuf: { id: id(), classe: MP.classe, nom: MP.nom, cout: null, quantite: null, prix: null, prixAchat: null, enveloppe: null, plateforme: "", qui: c?.personne ?? e.personnes[0]?.id }, valeur: MP.v }, auj()); noterPatrimoine(); }); vibrer(); fermer("mp"); dire(`« ${MP.nom} » : ${eur(MP.v)}, compté ici`, { annuler: r }); },
+  "mp-ailleurs": () => { const r = photo(); maj((e) => placerMis(e, {}, auj())); vibrer(6); dire("D’accord, je ne te le demande plus", { annuler: r }); },
   "livret-vu": (d) => ouvrirNeuf({ classe: d.v }), "livret-non": (d) => { const r = photo(); maj((e) => { e.vus.livrets = { ...e.vus.livrets, [d.v]: 1 }; }); vibrer(6); dire("D’accord, je n’en parle plus", { annuler: r }); },
   "pat-tout": (d) => { S.tout[d.v] = true; rendre(); },
   "compte-mois": (d) => { Q.v = d.v; ouvrir("compte", feuilleCompte); },

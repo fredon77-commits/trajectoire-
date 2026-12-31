@@ -1,7 +1,7 @@
 // Ranger un relevé : nettoyer les libellés, trouver la place de chaque opération, remplir le mois. Rien n'est envoyé.
 // Règle d'or : sans indice, « à vérifier ». Jamais de rangement au hasard, jamais une opération comptée deux fois.
 import { CATEGORIES, ENSEIGNES, MOTS, MCC, RUBRIQUES, SOCIETE, PRENOMS } from "../contenu/marchands.js";
-import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estPassee, estRepris, virementsVus, avantBudget, jourReel, suivreLigne } from "./budget.js";
+import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estPassee, estRepris, virementsVus, avantBudget, jourReel, suivreLigne, detailler } from "./budget.js";
 import { jumelle, memePayeur, nomCommun } from "./semblables.js";
 import { ressemble } from "./rapprocher.js";
 
@@ -431,7 +431,7 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
   const cochees = (mois.plan?.lignes || []).filter((l) => l.fait && l.nom), decompter = (o) => { const l = cochees.find((y) => ressemble(y.nom, o.nom) && versements.some((v) => v.id === y.id && !v.sig && v.montant > 0)); if (!l) return null; versements = versements.map((v) => (v.id === l.id ? { ...v, montant: v.montant + o.montant } : v)).filter((v) => v.id !== l.id || v.montant > 0); return l.id; };
   if (epargne) for (const o of rangees("epargne")) if (o.montant < 0) { const i = versements.findIndex((v) => v.montant === -o.montant && !v.sig), ligne = i < 0 && decompter(o); versements = i >= 0 ? versements.map((v, j) => (j === i ? { ...v, sig: o.sig, inclus: v.inclus || dansSolde, ...(o.sorte && !v.sorte ? { sorte: o.sorte } : {}) } : v)) : [...versements, { id: `v-${o.id}`, ...(ligne ? { ligne } : {}), montant: -o.montant, nom: String(o.nom).slice(0, 40), date: o.date, sig: o.sig, ...(o.sorte ? { sorte: o.sorte } : {}), ...(dansSolde ? { inclus: true } : {}) }]; }
   const suivi = dedans.filter((o) => o.genre), releves = suivi.length ? [...(mois.releves || []), { id: `r-${suivi[0].id}`, compte: ou ?? null, du: suivi.map((o) => o.date).sort()[0], au: [date?.startsWith(mois.cle) ? date : "", ...suivi.map((o) => o.date)].sort().pop(), ...(solde === null ? {} : { solde, soldeAu: date }), ops: suivi.map((o) => ({ id: o.id, sig: o.sig, montant: o.montant, ...(ligneDe.has(o.id) ? { ligne: ligneDe.get(o.id) } : {}) })) }] : mois.releves;
-  return { ...mois, charges, revenus, depenses, versements, ...(releves ? { releves } : {}), ...(solde === null ? {} : { ...(mois.virementsFaits?.length ? { virementsFaits: virementsVus(mois, ou) } : {}), comptes: mois.comptes.map((c) => { if (c.id !== ou) return c; const { estimation, ...x } = c; return { ...x, solde, ...(date ? { soldeLe: date } : {}) }; }) }) };
+  return { ...mois, charges, revenus: detailler(revenus), depenses, versements, ...(releves ? { releves } : {}), ...(solde === null ? {} : { ...(mois.virementsFaits?.length ? { virementsFaits: virementsVus(mois, ou) } : {}), comptes: mois.comptes.map((c) => { if (c.id !== ou) return c; const { estimation, ...x } = c; return { ...x, solde, ...(date ? { soldeLe: date } : {}) }; }) }) };
 }
 
 // « Pas noté sur le moment » : le relevé dit enfin ce que c'était. La ligne fond d'autant, sinon la même dépense compterait deux fois.

@@ -7,14 +7,14 @@ import { importPermis } from "./importer.js";
 import { invitation } from "./pepite-accueil.js";
 
 const DOCS = { mois: "releve", patrimoine: "portefeuille" };
-const notees = (m) => m.charges.length + m.revenus.length + m.versements.length + m.depenses.filter((d) => d.budget > 0 || d.ops?.length).length;
+const notees = (m) => m.charges.length + m.revenus.filter((r) => !r.essai).length + m.versements.length + m.depenses.filter((d) => d.budget > 0 || d.ops?.length).length;
 /** Son IA n'est proposée ici que si elle épargne vraiment du travail : rien n'est encore noté. Ensuite, la baguette reste en haut de l'écran, et la main va plus vite pour une ligne.
  *  Pour le mois : celui qu'on regarde s'il est passé, sinon celui qui se prépare ou qui court. rouge : le mois finit mal, on ne propose rien de payant. */
 export function carteVite(ou = "mois", { rouge = false } = {}) {
   const m = M(); if (!m) return ""; const pat = ou === "patrimoine", reel = moisReel(), k = m.cle < reel ? m.cle : moisAFaire(), nom = k && moisNom(k), permis = importPermis(), docs = pat || m.cle <= reel; if (!k) return "";
   const vide = pat ? !E.actifs.length : !notees(m), x = docs && permis ? invitation(ou) : null, importer = (cl) => bouton("Mes documents", "importer", { cl, icone: "file-up", d: { v: DOCS[ou] } }), dite = x && `${h(x.titre)}${/[.!?…]$/.test(x.titre) ? "" : "."} ${h(x.texte)}`;
   if (!vide) return x ? `<div class="carte vite" data-k="vite">${pepite({ t: 54, humeur: x.humeur })}<div><b>${pat ? "Mettre à jour mon patrimoine" : `Compléter ${moisNom(m.cle)}`}</b><small>${dite}</small></div><div class="duo">${importer("creux")}</div></div>` : "";
-  const titre = pat ? "Remplir mon patrimoine" : `${k === m.cle ? "Remplir" : "Préparer"} ${nom}`, dit = !docs || !permis ? "Dis tout d’une phrase à ton IA : elle remplit, tu vérifies." : pat ? "Une phrase, des captures ou des PDF : tout se range, tu vérifies." : "Une phrase à ton IA, ou tes relevés : tout se remplit, tu vérifies.";
+  const titre = pat ? "Remplir mon patrimoine" : `${k === m.cle ? "Remplir" : "Préparer"} ${nom}`, dit = !docs || !permis ? "Ton IA te connaît déjà ? Elle remplit, tu vérifies." : pat ? "Une phrase, des captures ou des PDF : tout se range, tu vérifies." : "Une phrase à ton IA, ou tes relevés : tout se remplit, tu vérifies.";
   return `<div class="carte vite" data-k="vite">${x ? pepite({ t: 54, humeur: x.humeur }) : `<span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 26)}</span>`}<div><b>${titre}</b><small>${dite || dit}</small></div>
   <div class="duo">${bouton("Avec mon IA", "baguette", { cl: "dore", icone: "wand-sparkles", d: { v: ou, ...(k < reel ? { m: k } : {}) } })}${docs && (pat || permis) ? importer("creux") : ""}</div>
   ${docs && !pat && !permis && !rouge ? `<button class="lien" data-a="importer" data-v="releve">Ou importer un relevé (abonnement)</button>` : ""}</div>`;

@@ -49,10 +49,10 @@ const raconte = (a) => !!a.ops?.length || !!a.depuis || nb(a.prixAchat) !== null
 // Cocher un versement du DCA estime les parts, au dernier prix connu. Quand la vraie quantité arrive, elle corrige ce versement : personne n'a rien vendu.
 const juste = (a, q, d) => { const e = net(q - (a.quantite || 0)), i = (a.ops || []).findLastIndex((o) => o.estime && o.t === "achat" && o.q > 0 && (!o.d || o.d <= d)), o = a.ops?.[i]; if (!o || !e || Math.abs(e) >= Math.min(1, o.q)) return null; const { estime, ...x } = o, n = net(o.q + e); return a.ops.map((y, k) => (k === i ? { ...x, q: n, prix: x.montant ? x.montant / n : x.prix } : y)); };
 
-// Ce qu'une ligne lue sait, et que la ligne déjà notée ne dit pas encore. Rien de ce qui est noté n'est remplacé. Seules les lignes qui portent une fiche (tableau exporté, réponse d'une IA) en savent autant.
+// Ce qu'une ligne lue sait, et que la ligne déjà notée ne dit pas encore. Rien de ce qui est noté n'est remplacé. Seules les lignes qui portent une fiche (tableau exporté, réponse d'une IA) en savent autant. Un compte relié, lui, peut dire ce qu'une ligne suivie en montant a coûté, quand personne ne l'a noté.
 const creux = (x) => x === null || x === undefined || x === "";
 export function aCombler(a, l) {
-  const f = l.fiche, R = {}, c = classeDe(a); if (!f) return null; const mettre = (k, v) => { if (!creux(v) && creux(a[k])) R[k] = v; }, seul = !a.ops?.length;
+  const f = l.fiche, R = {}, c = classeDe(a); if (!f) return l.lien && !c.dette && !aParts(a) && !a.ops?.length && nb(a.cout) === null && nb(l.cout) !== null ? { cout: l.cout } : null; const mettre = (k, v) => { if (!creux(v) && creux(a[k])) R[k] = v; }, seul = !a.ops?.length;
   if (c.dette) { mettre("mensualite", f.mensualite); mettre("emprunte", f.emprunte); mettre("taux", nb(l.taux)); } else { if (!aParts(a) && seul) mettre("cout", nb(l.cout)); if (seul) mettre("depuis", f.depuis); mettre("enveloppe", f.enveloppe); mettre("loyer", f.loyer); mettre("charges", f.charges); if (!a.verse?.length) { if (aParts(a)) mettre("divPart", f.divPart ?? (nb(f.divAn) !== null && a.quantite > 0 ? f.divAn / a.quantite : null)); else mettre("divAn", f.divAn); } if (!a.ref?.code) mettre("isin", l.isin); }
   mettre("plateforme", l.plateforme); return Object.keys(R).length ? R : null;
 }
@@ -115,7 +115,7 @@ export function integrer(E, choisis, { jour = jourDe(), id }) {
       const prix = nb(l.prix) ?? (l.valeur ? l.valeur / l.quantite : null);
       if (prix !== null) { if (!avant.maj || d >= avant.maj || a.prix === null || a.prix === undefined) a = valoriser(a, prix, d); else if (!a.suivi?.some(([j]) => j === d)) a.suivi = [...(a.suivi || []), [d, prix]].sort((m, n) => (m[0] < n[0] ? -1 : 1)); } // un relevé plus ancien complète l'historique, sans écraser le prix du jour
     } else if (!parts && nb(l.valeur) !== null && !aParts(avant)) {
-      if (avant.maj && d < avant.maj) { if (lien) { E.actifs[i] = a; R.changes.push(avant.id); } else R.aVerifier.push(avant.id); continue; } // son montant est plus récent que celui du compte relié : il reste, et la ligne se relie quand même
+      if (avant.maj && d < avant.maj) { if (lien) { E.actifs[i] = { ...a, ...relireActif({ ...a, ...(l.fiche ? null : aCombler(avant, l)) }) }; R.changes.push(avant.id); } else R.aVerifier.push(avant.id); continue; } // son montant est plus récent que celui du compte relié : il reste, et la ligne se relie quand même
       const juge = classeDe(avant).dette ? "gain" : verserOuGagner(avant, l.valeur, d), verse = verseDe(avant, l), quoi = juge === "demander" && verse === null && x.quoi ? x.quoi : juge;
       if (quoi === "demander" && verse) { const r = ajouterOp({ ...a, maj: a.maj && a.maj <= d ? a.maj : d }, { id: id(), d, t: verse > 0 ? "achat" : "vente", montant: Math.abs(Math.round(verse)) }, { jour }); if (r.ok) a = r.a; else R.aVerifier.push(avant.id); a = valoriser(a, l.valeur, d); }
       else if (quoi === "demander") { a = valoriser(a, l.valeur, d); if (verse === null && !petit(avant, l)) R.aVerifier.push(avant.id); }

@@ -10,7 +10,7 @@ import { idees, ouvertes } from "../pepite/idees.js";
 import { pepite } from "../pepite.js";
 import { h, ico, eur, agir, faire, aller, barre, pluriel, vibrer } from "../ui.js";
 import { cols } from "../grand.js";
-import { pret, etatMois, budgetsDe } from "./mois.js";
+import { pret, etatMois, budgetsDe, prudenceDe } from "./mois.js";
 import { estOk } from "./etapes.js";
 import { aRanger } from "./mieux-ranger.js";
 import { depots } from "./importer.js";
@@ -62,13 +62,15 @@ function tetePatrimoine(s) {
 
 // --- les deux cartes du mois ------------------------------------------------------------------------------------
 const tuile = (k, d, nom, v, ton, dit, plus = "") => `<button class="carte bl-tuile" data-k="${k}" ${d}><small>${nom}</small><b class="${ton === "rouge" ? "moins" : ""}">${v}</b>${plus}<span class="bl-dit ${ton}">${dit}</span></button>`;
+// Sous le matelas gardé : l'argent gelé, ou ce qu'on peut mettre de côté sans se retrouver à court avant la paye. Le même montant que sur « Mon mois ».
+const coteDit = (m, b) => { if (m.cle !== moisReel()) return "Gardé jusqu’à la fin du mois"; if (b.gelReste) return `Gardé, et ${eur(b.gelReste)} gelés en plus`; const Q = prudenceDe(m, b), v = Q ? Q.v : b.aMettre; return v > 0 ? `Gardé, et ${eur(v)} à mettre de côté` : "Gardé jusqu’à la fin du mois"; };
 function tuiles(m, ok) {
   if (!m || !ok) return riche() || !m ? `<button class="carte bl-tuile large" data-k="bl-prep" ${versMois}><small>Mon mois</small><b>À préparer</b><span class="bl-dit">Tes étapes faites, ta fin de mois s’affiche ici</span></button>` : "";
   const b = bilanDe(m), e = etatMois(m, b), x = b.depense, prevu = budgetsDe(m), j = joursRestants(m.cle), T = e.T, serre = !!T?.serre && T.parJour < parJour(b, m.cle), tenir = serre ? T.jours : j, court = !e.fini && (tenir <= PEU_DE_JOURS || (serre && !T.revenu)), jour = court ? Math.floor(Math.max(0, serre ? T.reste : Math.min(b.resteBudgets, b.sansDepenser ?? b.resteBudgets)) / 100) * 100 : Math.floor((serre ? T.parJour : parJour(b, m.cle)) / 100) * 100, trop = m.depenses.filter((d) => etatPoste(d).niveau === "trop").length;
   const fin = tuile("bl-fin", versMois, `Fin ${moisNom(m.cle)}`, eur(e.fin), e.fin < 0 ? "rouge" : e.ciel === "soleil" ? "vert" : "orange", e.fini ? "Mois terminé" : b.finApres < 0 ? "Dans le rouge" : e.ciel === "soleil" ? "Dans le vert" : e.mots);
   const dep = tuile("bl-depenses", versEtape("depenses"), m.cle < moisReel() ? `Dépensé en ${moisNom(m.cle)}` : "Dépensé ce mois", eur(x), trop ? "orange" : "vert", `${prevu ? `sur ${eur(prevu)} prévus` : "Rien n’était prévu"}${trop ? `, ${trop > 1 ? `${trop} catégories débordent` : "une catégorie déborde"}` : ""}`, barre(prevu ? Math.min(100, (x / prevu) * 100) : 0, { cl: trop ? "orange" : "" }));
   const reste = tuile("bl-jour", versMois, court || j <= 1 ? "Disponible" : "Par jour", e.fini ? "–" : eur(jour, { rond: true }), jour ? "vert" : "orange", e.fini ? "Mois terminé" : jour ? (serre && T.revenu ? `jusqu’au ${leJour(T.au).slice(3)}, avant « ${h(T.revenu.nom)} »` : serre ? "en attendant tes revenus" : `pour tes dépenses, ${j > 1 ? (court ? `d’ici le ${+finDuMois(m.cle).slice(8)}` : `encore ${j} jours`) : "aujourd’hui"}`) : serre ? (T.revenu ? `Plus de marge avant ${leJour(T.au)}` : "Plus de marge avant tes revenus") : !b.resteBudgets && b.finApres >= 0 ? (b.budgets ? "Tes budgets du mois sont utilisés" : "Aucune dépense prévue") : b.finApres < 0 ? `Il manque déjà ${eur(-b.finApres, { rond: true })}` : "Plus de marge ce mois-ci");
-  const matelas = () => { const plein = b.finApres >= b.matelas; return tuile("bl-matelas", versEtape("matelas"), "Mon matelas", eur(b.matelas), plein ? "vert" : "orange", plein ? "Gardé jusqu’à la fin du mois" : b.finApres < 0 ? "Entamé en entier" : `Il en restera ${eur(b.finApres)}`); };
+  const matelas = () => { const plein = b.finApres >= b.matelas; return tuile("bl-matelas", versEtape("matelas"), "Mon matelas", eur(b.matelas), plein ? "vert" : "orange", plein ? coteDit(m, b) : b.finApres < 0 ? "Entamé en entier" : `Il en restera ${eur(b.finApres)}`); };
   return riche() ? fin + dep : dep + (parcours() === "epargne" && b.matelas ? matelas() : reste);
 }
 

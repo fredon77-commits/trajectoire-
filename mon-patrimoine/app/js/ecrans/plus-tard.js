@@ -2,3 +2,8 @@
 export { impots, carteImpots } from "./impots.js";
 export { boussole, carteBoussole, detailPrix } from "./inflation.js";
 export { revoir, carteRevoir, lienRevoir, aRevoir } from "./revoir.js";
+// Simuler ne sert qu’au parcours Patrimoine : un débutant n’a pas à l’attendre.
+export { simuler } from "./simuler.js";
+// Ce que l’argent rapporte, et la part de chacun : sous le total du patrimoine.
+export { mesRevenus, carteRapporte, carteDividendes } from "./rapporte.js";
+export { aChacun } from "./a-chacun.js";

@@ -1,6 +1,6 @@
 // Pépite sans IA connectée : un guide. Une question, des réponses à toucher (pepite/guide.js). Aucun champ, aucun micro : rien à mal comprendre, et rien ne part.
 import { E, M, B, parcours, moisNom, moisReel } from "../etat.js";
-import { finDite, finSure, reservePasNotee } from "../calculs/budget.js";
+import { finDite, finSure, reservePasNotee, somme, prevuVu } from "../calculs/budget.js";
 import { h, ico, eur, agir, bouton, rendre, fermer, faire, calme, vibrer, pastille } from "../ui.js";
 import { pepite } from "../pepite.js";
 
@@ -13,13 +13,17 @@ import { noeud, sansInvite } from "../pepite/guide.js";
 import { ouvertes } from "../pepite/idees.js";
 import { importPermis } from "./importer.js";
 import { riche, source, besoinDeParler } from "./aide.js";
-import { mesIdees, carteIdee } from "./pepite-accueil.js";
+import { mesIdees, carteIdee } from "./pepite-accueil.js"; import { prudenceDe } from "./mois.js";
 
 const G = { fil: [], ici: "accueil", tour: 0, attente: false, annonce: "", choix: null };
-const X = () => { const p = parcours() || "budget"; const m = M(), mettre = m?.genere && m.cle === moisReel() && p !== "budget" ? B().aMettre || 0 : 0; return { E, m, p, permis: importPermis(), faqs: FAQ.filter((f) => visible(f, p)), mettre, mettre_: eur(mettre) }; };
+const X = () => { const p = parcours() || "budget"; const m = M(), ici = m?.genere && m.cle === moisReel() && p !== "budget" ? B() : null, gele = ici?.gelReste || 0, mettre = gele ? 0 : ici?.aMettre || 0; return { E, m, p, permis: importPermis(), faqs: FAQ.filter((f) => visible(f, p)), mettre, mettre_: eur(mettre), gele, gele_: eur(gele), gelDca: !!ici?.gelDca, prudent: mettre > 0 ? prudentDit(m) : null }; };
+// Le même avertissement que la carte de l'épargne : le début du mois d'après commence parfois avant la paye.
+const prudentDit = (m) => { const Q = prudenceDe(m, B()); return Q && parcours() !== "patrimoine" ? { v: Q.v ? Q.v + B().dejaPlace : 0, v_: eur(Q.v), n: Q.n, paye: Q.A.paye.nom } : null; };
 /** Repart de zéro, à l'accueil ou sur une question précise (une étape du mois, un placement). */
 export function placer(id = "accueil") { Object.assign(G, { fil: [], ici: id, tour: G.tour + 1, attente: false, annonce: "", choix: null }); if (id !== "accueil") G.fil.push({ de: "pepite", texte: noeud(id, X()).texte }); }
 
+// Une réponse écrite pour tout le monde, puis la même avec ses chiffres à elle, quand le mois est rempli.
+const chezMoi = (id) => { const m = M(), b = id === "epargne-de-secours" && m?.genere && m.cle === moisReel() ? B() : null, x = b ? b.charges + Math.max(b.budgets, somme(m.depenses, (d) => prevuVu(d))) : 0; return x >= 10000 ? `\n\nChez toi : tes charges et tes dépenses prévues font ${eur(x, { rond: true })} pour un mois entier. Trois mois, c’est environ ${eur(Math.round((3 * x) / 10000) * 10000, { rond: true })}.` : ""; };
 const masquer = (t) => (E.reglages.discret ? String(t).replace(/[+\u2212-]?\d[\d\s\u00a0\u202f]*(?:[.,]\d+)?[\s\u00a0\u202f]*€/g, "•••\u00a0€") : String(t));
 const ligne = (c, i) => `<button class="ex g-ex" data-a="guide" data-n="${i}" data-k="g${G.fil.length}-${i}">${c.i ? pastille(c.i, c.c || 1, 38) : `<span class="g-rond" aria-hidden="true">${ico("chevron-right", 18)}</span>`}<span>${h(masquer(c.t))}${c.s ? `<small>${h(c.s)}</small>` : ""}</span></button>`;
 const tuile = (c, i) => `<button class="g-tuile" data-a="guide" data-n="${i}">${pastille(c.i, c.c || 1, 40)}<b>${h(c.t)}</b></button>`;
@@ -59,7 +63,7 @@ async function toucher(c) {
   // Après une réponse, les questions voisines sont celles du même menu, pas celles qui partagent un mot. En cas d’urgence, les aides d’abord.
   const freres = (f) => { const L = noeud(G.ici, X()).choix.filter((y) => y.fiche && y.fiche !== c.fiche && !G.fil.some((m) => m.de === "moi" && m.texte === y.t)).map((y) => ({ id: y.fiche, q: y.t })); return ficheAide(c.fiche) || L.length < 2 || G.ici.startsWith("theme:") ? f?.suites : L; };
   const suites = (L = []) => [...L.slice(0, 3).map((f) => ({ t: f.q, fiche: f.id })), { t: "Une autre question", vers: G.ici, i: "undo-2", c: 6 }];
-  if (c.fiche) { const f = notion(c.fiche); dire_(f ? { texte: sansInvite(f.texte), source: f.source, verifie: f.verifie, fiche: true } : { texte: "Cette réponse n’est plus là." }); G.choix = suites(freres(f)); rendre(); return montrer(); }
+  if (c.fiche) { const f = notion(c.fiche); dire_(f ? { texte: sansInvite(f.texte) + chezMoi(c.fiche), source: f.source, verifie: f.verifie, fiche: true } : { texte: "Cette réponse n’est plus là." }); G.choix = suites(freres(f)); rendre(); return montrer(); }
   const tour = ++G.tour; G.attente = true; G.choix = []; rendre(); montrer(); await new Promise((ok) => setTimeout(ok, 0));
   const r = await calculer(c.dit).catch((e) => { console.error(e); return null; }); if (tour !== G.tour) return; G.attente = false;
   dire_({ texte: r?.texte || "Je n’ai pas encore de quoi répondre. Remplis ton mois, et je te le dis." }); G.choix = [...(APRES[c.dit] || []), ...suites()]; rendre(); montrer();

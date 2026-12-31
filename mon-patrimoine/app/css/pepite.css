@@ -25,7 +25,7 @@ body.bloque .piece-or > i { animation: none; }
 .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* son écran : elle est là, en grand, puis elle laisse la place à la conversation */
-.voile[data-k="pepite"] .feuille { height: 100dvh; max-height: 100dvh; border-radius: 0; padding-top: var(--haut); background: linear-gradient(180deg, var(--or-f), var(--fond) 340px); } .voile[data-k="pepite"] .poignee { display: none; }
+.voile[data-k="pepite"] .feuille { height: calc(100dvh / var(--zoom, 1)); max-height: calc(100dvh / var(--zoom, 1)); border-radius: 0; padding-top: var(--haut); background: linear-gradient(180deg, var(--or-f), var(--fond) 340px); } .voile[data-k="pepite"] .poignee { display: none; }
 .pep .chat-tete { padding: 8px; border: 0; text-align: center; } .pep .chat-tete h2 { font-size: 19px; line-height: 1.1; } .pep .chat-tete small { display: block; color: var(--doux); font-size: 14px; line-height: 1.2; } .pep .chat-tete .rond { flex: none; width: 48px; height: 48px; }
 .pep-scene { flex: none; height: 96px; display: grid; place-items: center; transition: height .45s var(--file); } .pep.vide .pep-scene { height: 206px; }
 .aura { position: relative; display: grid; place-items: center; width: 150px; height: 100%; } .aura .pepite { position: relative; width: 84px; height: 84px; transition: width .45s var(--file), height .45s var(--file); } .pep.vide .aura .pepite { width: 158px; height: 158px; }

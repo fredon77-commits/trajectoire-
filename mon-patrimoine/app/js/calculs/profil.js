@@ -1,5 +1,5 @@
 // Ce que la personne a dit pour ses impôts : sa situation, ses enfants, ses revenus. Rien d'obligatoire. Jamais demandé : santé, handicap, dons, syndicat, numéro fiscal, prénoms des enfants.
-// E.fiscal.profil = { situation, enfants, alternes, isole, chez (qui compte les enfants, sans mariage ni pacs), depuis (l'année du mariage ou du pacs), naissances: [{ qui, annee }], revenus: [{ annee, qui, salaires, pensions, frais }] }. Montants en centimes.
+// E.fiscal.profil = { situation, enfants, alternes, isole, chez (qui compte les enfants, sans mariage ni pacs), depuis (l'année du mariage ou du pacs), naissances: [{ qui, annee }], aDeux: [les paies et retraites de l'autre personne, quand tout arrive sur un seul compte], revenus: [{ annee, qui, salaires, pensions, frais }] }. Montants en centimes.
 import { ensemble, SITUATIONS } from "./impot-revenu.js";
 import { jourDe } from "./mouvements.js";
 
@@ -9,7 +9,7 @@ export const SECOND = "p2";
 /** annee : l'année des revenus. Avant le mariage ou le pacs, chacun déclarait de son côté. */
 export function profilDe(E, annee = +jourDe().slice(0, 4)) {
   const p = E.fiscal?.profil && typeof E.fiscal.profil === "object" ? E.fiscal.profil : {}, dite = SITUATIONS.some((s) => s.id === p.situation) ? p.situation : null, depuis = ensemble(dite) && nb(p.depuis) > 1900 ? p.depuis : null, situation = depuis && annee < depuis ? "celibataire" : dite;
-  return { situation, dite, depuis, joint: ensemble(situation), enfants: entier(p.enfants, 15), alternes: entier(p.alternes, 15), isole: p.isole === true, chez: typeof p.chez === "string" ? p.chez : null, naissances: liste(p.naissances).filter((n) => nb(n.annee) > 1900), revenus: liste(p.revenus) };
+  return { situation, dite, depuis, joint: ensemble(situation), enfants: entier(p.enfants, 15), alternes: entier(p.alternes, 15), isole: p.isole === true, chez: typeof p.chez === "string" ? p.chez : null, naissances: liste(p.naissances).filter((n) => nb(n.annee) > 1900), revenus: liste(p.revenus), aDeux: Array.isArray(p.aDeux) ? p.aDeux.filter((x) => typeof x === "string") : null };
 }
 /** Écrit une partie du profil. À appeler dans maj(). */
 export function noterProfil(E, x) { E.fiscal = { ...(E.fiscal && typeof E.fiscal === "object" ? E.fiscal : {}), profil: { ...(E.fiscal?.profil || {}), ...x } }; }
