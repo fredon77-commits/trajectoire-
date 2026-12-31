@@ -398,7 +398,13 @@ export function contratPour(E, cible) {
   const cle = cleCible(E, cible), enveloppe = cle?.split("|")[0]; if (!FERMEES.includes(enveloppe)) return null; const c = contratDe(E, cle), l = ligneSeule(E, cle), date = jourOk(c?.ouverture) || (l ? ouvertLe(l) : null), verse = nb(c?.verse) ?? (l ? nb(etatDe(l).cout) : null);
   // Plusieurs lignes, chacune avec sa date et ce qu'elle a coûté, et jamais rien de vendu : leur total est une proposition, à confirmer. Un arbitrage à l'intérieur du contrat compterait deux fois.
   const S = date && verse !== null ? [] : E.actifs.filter((a) => cleDe(E, a) === cle && !classeDe(a).dette), P = S.length > 1 && S.every((a) => nb(etatDe(a).cout) > 0 && ouvertLe(a) && !(a.ops || []).some((o) => o.t === "vente")) ? { ouverture: S.map(ouvertLe).sort()[0], verse: somme(S, (a) => etatDe(a).cout) } : null;
-  return { cle, enveloppe, ouverture: date, verse, ...(P ? { propose: P } : {}), ...(nb(c?.verse) === null && verse !== null ? { deLaLigne: true } : {}), foyer: [1, 2].includes(c?.foyer) ? c.foyer : null, tranche: nb(c?.tranche), mur: !date && typeof c?.mur === "boolean" ? c.mur : null };
+  const plusVieille = date ? null : E.actifs.filter((a) => cleDe(E, a) === cle && !classeDe(a).dette).map(ouvertLe).filter(Boolean).sort()[0] || null;
+  return { cle, enveloppe, ouverture: date, verse, ...(P ? { propose: P } : {}), ...(plusVieille ? { ligneLe: plusVieille } : {}), ...(nb(c?.verse) === null && verse !== null ? { deLaLigne: true } : {}), foyer: [1, 2].includes(c?.foyer) ? c.foyer : null, tranche: nb(c?.tranche), mur: !date && typeof c?.mur === "boolean" ? c.mur : null };
+}
+/** Une seule ligne d'un contrat sans prix d'achat, et le total versé du contrat est noté : ce qui reste est à elle. Proposé, jamais écrit tout seul. null dès qu'une vente ou un autre prix manquant brouille le compte. */
+export function resteDuContrat(E, idActif) {
+  const a = E.actifs.find((x) => x.id === idActif), c = a && contratPour(E, { actif: idActif }); if (!c || c.deLaLigne || !(c.verse > 0)) return null; const D = E.actifs.filter((x) => x.id !== idActif && cleDe(E, x) === c.cle && !classeDe(x).dette);
+  if ([a, ...D].some((x) => (x.ops || []).some((o) => o.t === "vente")) || D.some((x) => nb(etatDe(x).cout) === null)) return null; const r = c.verse - somme(D, (x) => etatDe(x).cout); return r > 0 ? r : null;
 }
 /** Note la date d'ouverture, le total versé (centimes), le foyer (1 ou 2) et la tranche d'impôt (en %) d'une enveloppe. mur : à défaut de date, « plus de 5 ans » pour un PEA, « plus de 8 ans » pour une assurance vie. Une clé absente ne change rien, null efface. -> { ok, erreur, contrat }. À appeler dans maj(). */
 export function noterContrat(E, { actif = null, portefeuille = null, ouverture, verse, foyer, tranche, mur }, { jour = jourDe(), id = idNeuf, sans = null } = {}) {

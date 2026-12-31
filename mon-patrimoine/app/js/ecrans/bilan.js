@@ -2,7 +2,7 @@
 import { E, maj, auj, avoir, bilanDe, optionsDe, compteNom, moisNom, moisReel, parcours } from "../etat.js";
 import { aVirer, depense, estPassee, finDite, finDuMois, jourReel, joursRestants, leJour, pagesDe, parJour, PEU_DE_JOURS, somme } from "../calculs/budget.js";
 import { comptesDuJour } from "../calculs/possede.js";
-import { porteChiffres } from "./mes-chiffres.js"; import { aRevoir, carteBoussole } from "./tard.js";
+import { porteChiffres } from "./mes-chiffres.js"; import { aRevoir, carteBoussole, porteEcart } from "./tard.js";
 import { constats } from "../calculs/constats.js"; import { totalDepuis } from "../calculs/performance.js";
 import { etatPoste } from "../calculs/alertes.js";
 import { candidates, trois } from "../calculs/priorites.js";
@@ -44,7 +44,10 @@ function teteMois(m) {
 // Pas encore généré : on dit où en est la préparation, et le bouton y ramène.
 function teteAFaire(m) {
   const L = pagesDe(parcours()), n = m ? L.filter((e) => estOk(e, m)).length : 0, C = comptesDuJour(E, auj()), vieux = C.map((c) => c.cle).sort()[0];
-  return `<div class="bl-tete"><small>${!C.length ? "Mon bilan" : vieux < auj().slice(0, 7) ? `Mes comptes, d’après ${moisNom(vieux)}` : "Sur mes comptes aujourd’hui"}</small><b class="tres-gros" data-k="grand" ${C.length ? `data-n="${somme(C, (c) => c.solde)}">` : `>${n ? "Il se prépare" : "Il commence ici"}`}</b>${mot("neutre", `Mon mois : ${n} ${n > 1 ? "étapes faites" : "étape faite"} sur ${L.length}`)}</div>`;
+  // Tout vient d'un même mois, le dernier rempli : la même phrase et le même chiffre que « Mon mois ». Les charges sans les salaires feraient peur pour rien.
+  const p = vieux && vieux < auj().slice(0, 7) && C.every((c) => c.cle === vieux) && E.mois[vieux]?.genere ? E.mois[vieux] : null, e = p && etatMois(p, bilanDe(p)), etapes = `Mon mois : ${n} ${n > 1 ? "étapes faites" : "étape faite"} sur ${L.length}`;
+  if (e) return `<div class="bl-tete"><small>Fin ${moisNom(vieux)}, il t${finDite(e.fin, e.fini, e.sur)}</small><b class="tres-gros" data-k="grand" data-n="${Math.abs(e.fin)}"></b>${mot("neutre", etapes)}</div>`;
+  return `<div class="bl-tete"><small>${!C.length ? "Mon bilan" : vieux < auj().slice(0, 7) ? `Mes comptes, d’après ${moisNom(vieux)}` : "Sur mes comptes aujourd’hui"}</small><b class="tres-gros" data-k="grand" ${C.length ? `data-n="${somme(C, (c) => c.solde)}">` : `>${n ? "Il se prépare" : "Il commence ici"}`}</b>${mot("neutre", etapes)}</div>`;
 }
 /** Tout ce qu'on possède, en parts qui s'additionnent : comptes courants, épargne et placements, biens, moins les dettes. */
 function partsDuPatrimoine(s) {
@@ -96,13 +99,14 @@ function liste(L) {
 export function bilanPage() {
   const m = leMois(), ok = !!m && pret(m), s = riche() ? avoir() : null, plein = !!s && (E.actifs.length > 0 || s.comptes.length > 0), L = aFaire(), T = tuiles(m, ok);
   return `<section class="page-bilan"><h1 class="lecteur">Mon bilan</h1><div class="bande">${plein ? tetePatrimoine(s) : ok ? teteMois(m) : teteAFaire(m)}</div>
-  ${cols(T ? `<div class="bl-tuiles">${T}</div>` : "", `<div class="titre-bloc bl-titre"><h2>${L.length > 2 ? "3 choses à faire" : L.length ? pluriel(L.length, "chose à faire", "choses à faire") : "À faire"}</h2>${L.length ? `<span>${L[0].ton === "alerte" ? "La plus pressée d’abord" : "Quand tu veux"}</span>` : ""}</div>${liste(L)}<div class="bl-portes">${porteChiffres()}${m ? carteBoussole() : ""}</div>`)}</section>`;
+  ${cols(T ? `<div class="bl-tuiles">${T}</div>` : "", `<div class="titre-bloc bl-titre"><h2>${L.length > 2 ? "3 choses à faire" : L.length ? pluriel(L.length, "chose à faire", "choses à faire") : "À faire"}</h2>${L.length ? `<span>${L[0].ton === "alerte" ? "La plus pressée d’abord" : "Quand tu veux"}</span>` : ""}</div>${liste(L)}<div class="bl-portes">${m?.genere ? porteEcart(m) : ""}${porteChiffres()}${m ? carteBoussole() : ""}</div>`)}</section>`;
 }
 
 // Le bilan parle du mois en cours : avant d'ouvrir quoi que ce soit, on s'y replace.
 const replacer = () => { const m = leMois(); if (m && E.courant !== m.cle) maj(() => { E.courant = m.cle; }); };
 agir({
   bilan: () => aller("bilan", {}, { racine: true }),
+  "bl-ecart": (d, el) => { replacer(); faire("ecart-fin", {}, el); },
   "bl-mois": () => { replacer(); aller("mois", {}, { racine: true }); },
   "bl-etape": (d) => { replacer(); const m = leMois(); if (!m || !pret(m)) return aller("mois", {}, { racine: true }); faire("etape", { v: d.v }); },
   "bl-faire": (d, el) => { const x = aFaire().find((y) => y.id === d.v); if (!x) return; vibrer(); replacer(); faire(x.action[0], x.action[1], el); },

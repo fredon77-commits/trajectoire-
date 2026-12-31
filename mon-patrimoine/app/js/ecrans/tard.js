@@ -14,8 +14,9 @@ export const aRevoir = () => la()?.aRevoir() ?? null;
 // Ce que l'argent rapporte et la part de chacun : la page Patrimoine s'ouvre sans les attendre.
 export const carteRapporte = () => la()?.carteRapporte() ?? "", carteDividendes = () => la()?.carteDividendes() ?? "", aChacun = (s) => la()?.aChacun(s) ?? "";
 // Ce qui a été viré le mois d’avant, à refaire d’un toucher.
-export const commeAvant = (m, b) => la()?.commeAvant(m, b) ?? "", carteFixes = (m) => la()?.carteFixes(m) ?? "";
+export const commeAvant = (m, b) => la()?.commeAvant(m, b) ?? "", carteFixes = (m) => la()?.carteFixes(m) ?? "", ligneARefaire = (v) => la()?.ligneARefaire(v) ?? null;
 // Le premier chiffre annoncé pour la fin du mois, et ce qui l’a fait bouger.
-export const ligneEcart = (m, b) => la()?.ligneEcart(m, b) ?? "";
+export const ligneEcart = (m, b) => la()?.ligneEcart(m, b) ?? "", porteEcart = (m) => la()?.porteEcart(m) ?? "";
 // À son compte : ce qu’il faut garder sur ce qu’on encaisse.
+export const rappelImpot = () => la()?.rappelImpot() ?? "";
 export const lienGarder = (o) => la()?.lienGarder(o) ?? "";

@@ -27,8 +27,8 @@ const PAS = {
   proteger: (e) => ({ fait: mois(e).some((m) => m.etapes?.matelas || (e.parcours !== "budget" && m.matelas > 0)) }), // un matelas choisi le reste, même en repassant par « Mon budget »
   cote: (e) => ({ fait: mois(e).some((m) => m.gel > 0 || (m.versements || []).some((v) => v.montant > 0)) }),
   grandir: (e) => ({ fait: !!e.vus?.demo || e.parcours === "patrimoine" || !!e.chemin?.cadeau || !!e.actifs?.length }), // le vrai patrimoine vaut la démo, et le pas reste fait une fois les 2 mois finis
-  suivre: (e) => ({ fait: !!e.chemin?.escales?.simuler }), // la démo compte autant que l'abonnement
-  net: (e) => ({ fait: !!e.chemin?.escales?.fiscalite }),
+  suivre: (e) => ({ fait: !!e.chemin?.epreuves?.suivre }), // trois questions justes (epreuve.js) : ouvrir une page ne suffit pas
+  net: (e) => ({ fait: !!e.chemin?.epreuves?.net }),
 };
 
 /** Le premier palier du niveau où la personne a choisi de commencer. Ceux d'avant restent ouverts, et reviennent après. */

@@ -84,6 +84,17 @@ function estimer(E, annee, T, { qui, cours, jusquau = null }) {
   const gain = Math.round(somme(detail, (x) => x.gain)); return { gain, impot: Math.max(0, Math.round((gain * FISCAL.pfu.valeur) / 100)), detail: detail.map((x) => ({ ...x, gain: Math.round(x.gain) })), manque };
 }
 
+/** Ce que valaient toutes les cryptos juste avant une vente, d'après les prix notés sur le site ce jour-là ou avant. -> { valeur, vieux (jours du prix le plus ancien), sans: [noms sans prix], jumeau (un achat le même jour) } ou null. Une proposition à vérifier, jamais écrite toute seule. */
+export function valeurAvant(E, idActif, idOp, { qui = null, cours = null } = {}) {
+  const P = positions(E, { vue: "crypto", qui: qui || "tous", cours }).filter((p) => p.a.classe !== "nft"), v = P.find((p) => p.id === idActif)?.ops.find((o) => o.id === idOp); if (!v?.d) return null; let valeur = 0, vieux = 0, jumeau = false; const sans = [];
+  for (const p of P) {
+    const avant = p.ops.filter((o) => !o.d || o.d < v.d); if (p.ops.some((o) => o.t === "achat" && o.d === v.d)) jumeau = true;
+    const q = avant.reduce((n, o) => (o.t === "achat" ? n + (o.q || 0) : o.t === "vente" ? Math.max(0, n - (o.q || 0)) : n), 0), x = p.points.findLast(([j]) => j <= v.d), prix = p.id === idActif && v.prix > 0 ? v.prix : x?.[1];
+    if (p.parts ? !(q > 1e-9) : !avant.length) continue; if (!(prix > 0)) { sans.push(p.nom); continue; } valeur += p.parts ? q * prix : prix; if (!(p.id === idActif && v.prix > 0)) vieux = Math.max(vieux, ecart(x[0], v.d));
+  }
+  return valeur > 0 ? { valeur: Math.round(valeur), vieux, sans, jumeau } : null;
+}
+
 // --- noter à la main ------------------------------------------------------------------------------------
 const non = (champ, erreur) => ({ ok: false, champ, erreur });
 export function verifier(c, { jour = jourDe() } = {}) {

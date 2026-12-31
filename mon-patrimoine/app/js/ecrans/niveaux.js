@@ -22,7 +22,7 @@ export const resteDit = (p) => { const n = p.lecons.length - p.n; return `encore
 /** Où en est la personne : son niveau, son palier, son grade, et ce qu'il lui reste. */
 export function carteGrade() {
   const N = rang(moi()), r = role(), p = N.palier, part = N.tout ? 100 : Math.round(((p.n + (p.pas.fait ? 1 : 0)) / (p.lecons.length + 1)) * 100), reste = N.tout ? `Tu as franchi les ${N.sur} paliers` : `${p.nom} : ${resteDit(p)}, et tu deviens ${N.prochain.nom}`;
-  return `<div class="carte rc-grade" data-k="rc-grade"><div class="ap-haut nv-haut"><span class="nv-ecusson" style="--part:${part}%"><i>${ico(N.grade.icone, 34)}</i></span><div><small>Niveau ${N.niveau.nom}, palier ${N.n} sur ${N.sur}</small><h3>${N.grade.nom}</h3><p>${r ? `${r.nom}. ` : ""}${N.grade.dit}</p></div></div>
+  return `<div class="carte rc-grade" data-k="rc-grade"><div class="ap-haut nv-haut"><span class="nv-ecusson" style="--part:${part}%"><i>${ico(N.grade.icone, 34)}</i></span><div><small>${N.tout ? `Les ${N.sur} paliers franchis` : `Niveau ${N.niveau.nom}, palier ${N.n} sur ${N.sur} en cours`}</small><h3>${N.grade.nom}</h3><p>${r ? `${r.nom}. ` : ""}${N.grade.dit}</p></div></div>
   <div class="nv-jauge" role="img" aria-label="${reste}"><b style="width:${part}%"></b></div>
   <div class="nv-sous"><small>${reste}</small><button class="lien" data-a="niveau-comment">Comment ça marche</button></div>${N.niveau.note ? `<p class="ap-note">${N.niveau.note}</p>` : ""}${N.tout ? "" : bouton("Continuer mon palier", "cle", { d: { v: "savoir" }, cl: "creux", icone: "graduation-cap" })}</div>`;
 }
@@ -68,7 +68,6 @@ function ranger() {
 }
 /** Une page ouverte pour la première fois compte comme une escale. Appelée par main.js après chaque dessin, sans rien redessiner. Rien n'est retenu quand les niveaux sont coupés. */
 export function passage(p) {
-  if (E.parcours && E.reglages.niveaux === false && ["simuler", "fiscalite"].includes(p) && !E.chemin.escales[p]) { E.chemin = { ...E.chemin, escales: { ...E.chemin.escales, [p]: auj() } }; enregistrer(); } // le pas de deux paliers, niveaux ou pas
   if (!E.parcours || E.reglages.niveaux === false) return false; // dans « Mon budget », ça se garde sans se dire : rien n'est perdu en passant au choix suivant
   if (p === "recompenses" && niveauxVus() && !E.vus.niveaux) { E.vus.niveaux = true; enregistrer(); }
   if (!enDemo() && !E.chemin.jours[auj()]) { E.chemin = { ...E.chemin, jours: { ...E.chemin.jours, [auj()]: 1 } }; enregistrer(); }

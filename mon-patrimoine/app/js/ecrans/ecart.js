@@ -1,7 +1,7 @@
 // « Annoncé le 2 décembre : 412 € » : sur Mon mois, le premier chiffre donné et ce qui l'a fait bouger, ligne par ligne. Rien à remplir, rien n'est jugé.
 import { M, bilanDe, moisFini, moisNom, parcours } from "../etat.js";
 import { ecart } from "../calculs/annonce.js"; import { reservePasNotee, somme } from "../calculs/budget.js";
-import { h, ico, eur, agir, feuille, ouvrir, pluriel, vibrer } from "../ui.js";
+import { h, ico, eur, agir, feuille, ouvrir, pastille, pluriel, vibrer } from "../ui.js";
 import { enLettres } from "./periodes.js";
 
 const PEU = 1000, VUS = 7, signe = (v) => eur(v, { signe: true }), de = (m, b = bilanDe(m)) => { const fini = moisFini(m); return ecart(m, b, { fini, garde: reservePasNotee(m, fini) }); };
@@ -9,6 +9,11 @@ const PEU = 1000, VUS = 7, signe = (v) => eur(v, { signe: true }), de = (m, b = 
 export function ligneEcart(m, b) {
   const x = m.genere ? de(m, b) : null; if (!x || Math.abs(x.ecart) < PEU) return "";
   return `<button class="m-solde" data-k="m-ecart" data-a="ecart-fin"><span>Annoncé le ${enLettres(x.le)}<small>${eur(Math.abs(x.ecart))} de ${x.ecart > 0 ? "plus" : "moins"} ${moisFini(m) ? "à l’arrivée" : "aujourd’hui"} : pourquoi ?</small></span><b class="${x.avant < 0 ? "bl-moins" : ""}">${eur(x.avant)}</b>${ico("chevron-right", 18)}</button>`;
+}
+/** Dans « Mon bilan » : ce qui était annoncé et ce qui est arrivé, catégorie par catégorie. */
+export function porteEcart(m) {
+  const x = de(m, bilanDe(m)); if (!x?.L.length) return ""; const d = Math.abs(x.ecart) < PEU ? "comme annoncé" : `${eur(Math.abs(x.ecart))} de ${x.ecart > 0 ? "plus" : "moins"} qu’annoncé le ${enLettres(x.le)}`;
+  return `<button class="carte vers-pf" data-k="bl-ecart" data-a="bl-ecart">${pastille("diff", 3, 44)}<span><b>Prévu et réel, ligne par ligne</b><small>${d[0].toUpperCase()}${d.slice(1)}</small></span>${ico("chevron-right", 20)}</button>`;
 }
 // Une ligne se lit en trois mots : ce qui a changé, et de combien à combien. Un montant de charge se montre sans son signe.
 const n = (v) => eur(Math.abs(v));

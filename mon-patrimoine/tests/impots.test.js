@@ -52,7 +52,7 @@ test("les dates et les oublis : ce qui est probable est dit, une case à cocher 
 });
 test("la page existe dans les trois parcours, sans parler de placements à qui gère son budget", async () => {
   for (const p of ["budget", "epargne", "patrimoine"]) { await debut("simple", p); assert.match(nu(plus()), /Mes impôts Ta tranche, tes cases, les dates/); for (const v of ["impot", "cases", "dates"]) { faire("im-tous"); const t = vue(v); assert.match(t, /C’est une estimation, faite avec ce que tu as noté/); if (p === "budget") assert.doesNotMatch(t, /épargne|placement|livret|\bbourse|\bPEA\b|assurance.vie|\bETF\b|invest|\bLEP\b|crypto|SCPI|matelas/i, v); } }
-  await debut("riche", "patrimoine"); assert.match(nu(patrimoine()), /Mes impôts Tranche estimée/);
+  await debut("riche", "patrimoine"); assert.match(nu(patrimoine()), /Mes impôts À compléter : \d+ questions/); faire("im-situation", { o: "celibataire" }); assert.match(nu(patrimoine()), /Mes impôts Tranche estimée/);
 });
 test("tout se corrige et tout s’efface, sans toucher aux mois ni au patrimoine", async () => {
   await debut("simple", "patrimoine"); const mois = JSON.stringify(E().mois), biens = JSON.stringify(E().actifs); faire("im-situation", { o: "divorce" }); faire("im-pm", { v: "enfants", o: "1" }); faire("im-pm", { v: "alternes", o: "1" }); faire("im-seul"); const P = profilDe(E()); assert.deepEqual([P.enfants, P.alternes, P.isole], [1, 1, true]); faire("im-pm", { v: "alternes", o: "-1" }); faire("im-pm", { v: "alternes", o: "-1" }); assert.equal(profilDe(E()).alternes, 0);

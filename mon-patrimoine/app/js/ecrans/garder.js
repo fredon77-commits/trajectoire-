@@ -8,6 +8,12 @@ const G = { m: "services", libre: null, v: null, t: null }, TRANCHES = () => rev
 export function partager(v, metier, { libere = null, tranche = null } = {}) {
   const M = METIERS[metier], urssaf = Math.round((v * U[metier]) / 100), impot = libere ? Math.round((v * M.libere) / 100) : libere === false && tranche !== null ? Math.round((v * (1 - M.abattement / 100) * tranche) / 100) : null; return { urssaf, impot, reste: v - urssaf - (impot || 0) };
 }
+const limite = (x) => eur(x * 100, { rond: true });
+/** Au-dessus des seuils, la TVA arrive : on le dit avec le montant tapé. an : l'année du montant, quand on la connaît. */
+export function tvaDit(v, metier, an = 0) {
+  const [bas, haut] = TVA_MICRO[metier] || TVA_MICRO.services, x = (v || 0) / 100; if (x <= bas) return ""; const si = an ? "" : "Si c’est ton total de l’année, tu";
+  return `<p class="op-dit" data-k="tva">${ico("triangle-alert", 18)}<span>${si || "Tu"} dépasses ${limite(x > haut ? haut : bas)}, la limite sans TVA. ${x > haut ? "Tu la factures dès le jour où tu l’as dépassée" : `Tu la factures à partir du 1er janvier ${an ? an + 1 : "suivant"}`}. <a href="${TVA_MICRO.source}" target="_blank" rel="noopener">La règle officielle</a></span></p>`;
+}
 const ligne = (k, nom, dit, v) => `<div class="gd-l" data-k="gd-${k}"><span><b>${nom}</b><small>${dit}</small></span><strong>${v}</strong></div>`;
 function vue() {
   const M = METIERS[G.m], v = G.v || 0, x = partager(v, G.m, { libere: G.libre, tranche: G.t }), [bas, haut] = TVA_MICRO[G.m], puce = (on, a, o, t) => `<button class="puce ${on ? "on" : ""}" aria-pressed="${!!on}" data-a="${a}" data-o="${o}">${t}</button>`;
@@ -16,7 +22,7 @@ function vue() {
   ${champ("Encaissé, avant de rien retirer", montant("gd-montant", G.v, { gros: true, focus: !G.v, nom: "Encaissé" }))}
   <div class="champ"><span class="et">Ton impôt part avec tes cotisations ?</span><div class="puces">${puce(G.libre === true, "gd-libre", "1", "Oui, versement libératoire")}${puce(G.libre === false, "gd-libre", "0", "Non, ou je ne sais pas")}</div></div>
   ${G.libre === false ? `<div class="champ"><span class="et">Ta tranche d’impôt</span><div class="puces">${TRANCHES().map((t) => puce(G.t === t, "gd-tranche", t, pct(t))).join("")}</div></div>` : ""}
-  ${v > 0 ? `<div class="carte gd">${ligne("urssaf", "Pour l’Urssaf", `${pct(U[G.m], { d: 1 })} de cotisations`, eur(x.urssaf))}${ligne("impot", "Pour l’impôt", G.libre ? `${pct(M.libere, { d: 1 })}, payé avec l’Urssaf` : x.impot === null ? (G.libre === null ? "Réponds juste au-dessus" : "Choisis ta tranche") : `À peu près : ${pct(G.t)} de ${eur(Math.round(v * (1 - M.abattement / 100)))}`, x.impot === null ? "?" : eur(x.impot))}${ligne("reste", "Il te reste", x.impot === null ? "Avant l’impôt" : "Avant tes frais", eur(x.reste))}</div>` : ""}
+  ${v > 0 ? `<div class="carte gd">${ligne("urssaf", "Pour l’Urssaf", `${pct(U[G.m], { d: 1 })} de cotisations`, eur(x.urssaf))}${ligne("impot", "Pour l’impôt", G.libre ? `${pct(M.libere, { d: 1 })}, payé avec l’Urssaf` : x.impot === null ? (G.libre === null ? "Réponds juste au-dessus" : "Choisis ta tranche") : `À peu près : ${pct(G.t)} de ${eur(Math.round(v * (1 - M.abattement / 100)))}`, x.impot === null ? "?" : eur(x.impot))}${ligne("reste", "Il te reste", x.impot === null ? "Avant l’impôt" : "Avant tes frais", eur(x.reste))}</div>${tvaDit(v, G.m)}` : ""}
   <details class="det"><summary><span>La TVA, jusqu’où je n’en facture pas ?</span></summary><p class="aide">Tant que tu encaisses ${eur(bas * 100, { rond: true })} au plus dans l’année, tu restes sans TVA. Entre ${eur(bas * 100, { rond: true })} et ${eur(haut * 100, { rond: true })}, elle arrive au 1er janvier suivant. Au-dessus, tout de suite. La première année, ces limites se comptent au prorata. <a href="${TVA_MICRO.source}" target="_blank" rel="noopener">La règle officielle</a></p></details>
   <p class="aide">${ico("info", 16)} <span>Estimation avec les taux ${U.annee}. Une petite contribution à la formation s’ajoute. Avec l’Acre, tu paies moins au début.${G.m === "liberal" ? ` À la Cipav, c’est ${pct(U.cipav, { d: 1 })}.` : ""} <a href="${U.source}" target="_blank" rel="noopener">Les taux officiels</a></span></p>`);
 }

@@ -7,7 +7,7 @@ import { nomPf } from "../calculs/mouvements.js";
 import { h, ico, eur, pct, agir, faire, nav, bouton, aller, rendre, pluie, vibrer, montant, texte, lire, dire, secouer, ouvrir, fermer, feuille, confirmer, champ, pluriel, segments, barre, inter } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { degelerDca, planGele, pasDe, verse as dejaVerse, vusAuReleve, dernierDca, historiqueDca } from "../calculs/dca.js";
-import { tuto, RISQUE } from "./dca-tuto.js"; import { versesDca } from "./total.js";
+import { tuto, RISQUE } from "./dca-tuto.js"; import { versesDca } from "./total.js"; import { rappelImpot } from "./tard.js";
 import { cleLieu, fermer as clore, lieuDe, lieux, ouvrir as rouvrir, ranger } from "../calculs/lieux-dca.js";
 import { ajouter as ajouterDca, avantDe, changer as changerDca, deplacer, laLigne, moisApres, racineDe, remettre as remettreDca, retirer as retirerDca, retires } from "../calculs/portee-dca.js";
 import { onglets } from "./frais.js"; import { boutonIA, carteIA } from "./avec-ia.js"; import { ressemble } from "../calculs/rapprocher.js";
@@ -68,7 +68,7 @@ function combien(m, b, p) {
   const H = habitude(m, b, p), v = H?.total || voulu(m, b, p), d = dispo(m, b), q = propose(p, v), D = p && dernierDca(E.mois, m.cle, p.lignes, E.actifs), avant = D?.total || 0;
   return `<div class="dca-choix">${H ? `${bouton(`Comme en ${moisNom(H.cle)}, ${eur(H.total)}`, "plan-libre", { icone: "arrow-right", cl: "soleil", d: { v: H.total } })}${bouton(`Aller jusqu’à ${eur(d)}`, "plan-libre", { cl: "creux", d: { v: d } })}` : bouton(v ? `Valider ${eur(v)} et répartir` : "Écris un montant", "plan-libre", { off: !v, icone: v ? "arrow-right" : "circle-alert", cl: "soleil" })}
   <label class="ep-libre" data-k="dca-libre"><span>Un autre montant</span>${montant("plan-libre-montant", S.libre ?? ((p?.ecrit && p.montant) || null), { ph: d ? String(Math.round(d / 100)) : avant ? String(Math.round(avant / 100)) : "0", nom: "Le montant de mon choix" })}</label>
-  ${!H && ((avant && avant !== v) || (d && d !== v)) ? `<div class="puces centre">${d && d !== v ? `<button class="puce" data-a="dca-comme" data-v="${d}">Le maximum, ${eur(d)}</button>` : ""}${avant && avant !== v ? `<button class="puce" data-a="dca-comme" data-v="${avant}">Comme en ${moisNom(D.cle)}, ${eur(avant)}</button>` : ""}</div>` : ""}${prudence(m, b, v)}</div>
+  ${!H && ((avant && avant !== v) || (d && d !== v)) ? `<div class="puces centre">${d && d !== v ? `<button class="puce" data-a="dca-comme" data-v="${d}">Le maximum, ${eur(d)}</button>` : ""}${avant && avant !== v ? `<button class="puce" data-a="dca-comme" data-v="${avant}">Comme en ${moisNom(D.cle)}, ${eur(avant)}</button>` : ""}</div>` : ""}${prudence(m, b, v)}${rappelImpot()}</div>
   ${q?.lignes.length ? `<div class="titre-bloc" data-k="dca-t"><h2>Répartition du DCA</h2></div><p class="doux dca-dit">${D ? `Ce que ça donne avec tes proportions ${du(D.cle)}. Tu pourras tout changer après avoir validé ton montant.` : "Valide d’abord ton montant, puis change ce que tu veux."}</p>${tableau(q, D, m, 0)}` : `<p class="doux dca-dit">Juste après, tu choisis où va cet argent, support par support.</p>`}`;
 }
 // L'argent d'une paye pas encore arrivée ne se place pas aujourd'hui : on dit ce qui peut partir maintenant, et quand le reste sera là.

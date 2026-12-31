@@ -46,10 +46,12 @@ const grille = (L) => `<div class="m-grille">${L.map(([i, t, s, ok, R]) => `<div
 // Tant que le coffre est le but, une seule chose compte : les trois clés. Le grade, les quêtes et les badges restent là, repliés, à un toucher.
 const pli = (k, ic, t, dit, corps) => `<details class="rc-pli" data-k="rc-${k}"${PLI[k] ? " open" : ""}><summary>${pastille(ic, 5, 44)}<span><b>${t}</b><small>${dit}</small></span>${ico("chevron-down", 20)}</summary><div>${corps}</div></details>`;
 function replies(L) {
-  const N = rang(moi()), vue = `<section class="carte rc-plis" data-k="rc-plis">${pli("niveau", N.grade.icone, "Mon grade et mes quêtes", `${N.grade.nom}, palier ${N.n} sur ${N.sur}`, carteGrade() + carteQuetes())}${pli("badges", "trophy", "Mes badges", `${eus(L)} sur ${L.length}`, grille(L))}</section>`;
+  const N = rang(moi()), vue = `<section class="carte rc-plis" data-k="rc-plis">${pli("niveau", N.grade.icone, "Mon grade et mes quêtes", motNiveau(N), carteGrade() + carteQuetes())}${pli("badges", "trophy", "Mes badges", `${eus(L)} sur ${L.length}`, grille(L))}</section>`;
   PLI.niveau = PLI.badges = false; return vue; // déplié une fois sur demande, ensuite c'est la personne qui décide
 }
 
+// Une seule échelle partout, le niveau et le palier en cours. Le grade, lui, est déjà gagné : il se lit dans sa carte.
+const motNiveau = (N) => (N.tout ? `Les ${N.sur} paliers franchis` : `Niveau ${N.niveau.nom}, palier ${N.n} sur ${N.sur}`);
 /** La page. */
 export function recompenses() {
   const R = offre(), jeu = niveauxVus(), jeuCoffre = jeu && propose() && !R, C = cadeau(moi()), { L } = medailles(), budget = parcours() === "budget";
@@ -61,7 +63,7 @@ export function recompenses() {
 /** En quelques mots, pour « Plus ». */
 export function motRecompenses() {
   const R = offre(), L = medailles().L; if (R && R.etat !== "fini") return R.etat === "avant" ? "2 mois offerts, bientôt" : `2 mois offerts, encore ${pluriel(R.jours, "jour")}`;
-  if (niveauxVus()) { const N = rang(moi()); return propose() && !R ? `${N.grade.nom}, ${sur3(gagnees(cadeau(moi())))}` : `${N.grade.nom}, palier ${N.n} sur ${N.sur}`; }
+  if (niveauxVus()) { const N = rang(moi()); return propose() && !R ? `${motNiveau(N)}, ${sur3(gagnees(cadeau(moi())))}` : motNiveau(N); }
   return badges(L);
 }
 /** La porte de la page, sur « Mon mois » et dans « Apprendre ». Sur « Mon mois », rien dans la démo ni quand la personne a rangé ses niveaux, sauf pendant ses 2 mois. */

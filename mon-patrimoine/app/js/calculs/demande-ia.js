@@ -45,7 +45,7 @@ export const nomCompte = (E, c) => { const p = E.personnes?.length > 1 && E.pers
 
 export function absents(E, m, parcours) {
   const R = [], reste = (zone, noms, deja) => { const D = deja.map(plat), L = noms.filter((n) => !D.some((d) => d === plat(n) || d.includes(plat(n))) && !dejaCouvert(n, deja)); if (L.length) R.push({ zone, noms: L }); };
-  reste("comptes", COMPTES, (m?.comptes || []).map((c) => c.nom)); reste("revenus", IDEES.revenus.flatMap((x) => (x[0] === "CAF" ? AIDES : [x[0]])), [...(m?.revenus || []), ...dormeurs(m, "revenus")].map((x) => x.nom)); reste("charges", IDEES.charges.map((x) => x[0]), [...(m?.charges || []), ...dormeurs(m, "charges")].map((x) => x.nom)); reste("depenses", IDEES.depenses.map((x) => x[0]), (m?.depenses || []).map((x) => x.nom));
+  reste("comptes", COMPTES, (m?.comptes || []).flatMap((c) => [c.nom, ...(/\b(commun|joint)/.test(plat(c.nom)) || (E.personnes || []).find((p) => p.id === c.personne)?.commun ? ["Compte joint"] : [])])); reste("revenus", IDEES.revenus.flatMap((x) => (x[0] === "CAF" ? AIDES : [x[0]])), [...(m?.revenus || []), ...dormeurs(m, "revenus")].map((x) => x.nom)); reste("charges", IDEES.charges.map((x) => x[0]), [...(m?.charges || []), ...dormeurs(m, "charges")].map((x) => x.nom)); reste("depenses", IDEES.depenses.map((x) => x[0]), (m?.depenses || []).map((x) => x.nom));
   if (parcours === "patrimoine") for (const g of GROUPES) { const pris = new Set((E.actifs || []).map((a) => a.classe)), L = CLASSES.filter((c) => c.groupe === g.id && !pris.has(c.id) && c.id !== "compte-courant" && c.id !== "decouvert").map((c) => c.nom); if (L.length) R.push({ zone: g.id === "dettes" ? "dettes" : "placements", titre: g.nom, noms: L }); }
   return R;
 }

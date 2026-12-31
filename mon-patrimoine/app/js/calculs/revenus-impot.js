@@ -31,6 +31,12 @@ export function paiesNotees(E, annee) {
   }
   for (const x of Object.values(R)) { x.salaires = Math.round((x.salaires / x.mois) * 12); x.pensions = Math.round((x.pensions / x.mois) * 12); } return R;
 }
+// « Activité indépendante », « Honoraires », « Micro-entreprise » : de l'argent de clients, pas une paie.
+const CLIENTS = /\b(?:independante?|auto ?entrepreneu\w*|auto ?entreprise|micro ?entreprise|micro ?entrepreneu\w*|honoraires|freelance|clients?|factures?|chiffre d affaires|a mon compte)\b|\bactivite\b(?! partielle)/;
+/** Une rentrée de l'année qui ressemble à une activité à son compte. -> { nom, qui } ou null */
+export function activiteNotee(E, annee) {
+  const gens = new Set((E.personnes || []).filter((p) => !p.commun).map((p) => p.id)); for (const [cle, m] of Object.entries(E.mois || {})) if (cle.startsWith(String(annee))) for (const r of m.revenus || []) { const n = plat(r.nom); if (r.montant > 0 && CLIENTS.test(n) && !NON.test(n)) { const q = (m.comptes || []).find((c) => c.id === r.compte)?.personne; return { nom: r.nom, qui: gens.has(q) ? q : premier(E) }; } } return null;
+}
 const noteDe = (P, annee, q) => { const r = P.revenus.find((x) => x.annee === annee && x.qui === q); return r && (nb(r.salaires) !== null || nb(r.pensions) !== null || nb(r.ca) !== null) ? r : null; };
 const COMPTE = ["ca", "regime", "metier"], compteDe = (r) => (nb(r?.ca) > 0 ? Object.fromEntries(COMPTE.map((k) => [k, r[k]])) : {});
 /** Tout ce qu'une personne gagne et qui compte pour l'impôt, en centimes : une activité à son compte y est après son abattement. */

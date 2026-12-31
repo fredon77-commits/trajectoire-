@@ -54,10 +54,10 @@ export function resteDuCadeau(c, abo, t) {
 
 // --- ce qui se garde ---
 const JOURS_GARDES = 60, JOUR = /^\d{4}-\d\d-\d\d$/, objet = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
-export const jeuVide = () => ({ escales: {}, justes: {}, ratees: {}, jours: {}, role: null, depart: null, cadeau: null, livre: null, devine: devineVide(), badges: null });
+export const jeuVide = () => ({ escales: {}, justes: {}, ratees: {}, jours: {}, role: null, depart: null, cadeau: null, livre: null, devine: devineVide(), epreuves: {}, badges: null });
 /** Une sauvegarde abîmée ou d'avant les niveaux : on garde ce qui se lit. */
 export function relireJeu(c) {
   const k = objet(c?.cadeau) && Number.isFinite(Date.parse(c.cadeau.le)) && Number.isFinite(Date.parse(c.cadeau.fin)) && ["seul", "annee", "mois"].includes(c.cadeau.sorte) ? { le: c.cadeau.le, sorte: c.cadeau.sorte, fin: c.cadeau.fin } : null;
   const lecons = (x) => Object.fromEntries(Object.entries(objet(x) ? x : {}).filter(([id, d]) => LECON[id] && JOUR.test(d))), jours = Object.fromEntries(Object.keys(objet(c?.jours) ? c.jours : {}).filter((d) => JOUR.test(d)).sort().slice(-JOURS_GARDES).map((d) => [d, 1]));
-  return { escales: Object.fromEntries(Object.entries(objet(c?.escales) ? c.escales : {}).filter(([p, d]) => ESCALES.includes(p) && JOUR.test(d))), justes: lecons(c?.justes), ratees: lecons(c?.ratees), jours, role: ROLES.some((r) => r.id === c?.role) ? c.role : null, depart: STADES.some((s) => s.id === c?.depart) ? c.depart : null, cadeau: k, livre: relireLivre(c?.livre), devine: relireDevine(c?.devine), badges: objet(c?.badges) ? Object.fromEntries(Object.entries(c.badges).filter(([k, d]) => /^[a-z-]{2,20}$/.test(k) && (d === "avant" || JOUR.test(d)))) : null };
+  return { escales: Object.fromEntries(Object.entries(objet(c?.escales) ? c.escales : {}).filter(([p, d]) => ESCALES.includes(p) && JOUR.test(d))), justes: lecons(c?.justes), ratees: lecons(c?.ratees), jours, role: ROLES.some((r) => r.id === c?.role) ? c.role : null, depart: STADES.some((s) => s.id === c?.depart) ? c.depart : null, cadeau: k, livre: relireLivre(c?.livre), devine: relireDevine(c?.devine), epreuves: Object.fromEntries(Object.entries(objet(c?.epreuves) ? c.epreuves : {}).filter(([k, d]) => ["suivre", "net"].includes(k) && JOUR.test(d))), badges: objet(c?.badges) ? Object.fromEntries(Object.entries(c.badges).filter(([k, d]) => /^[a-z-]{2,20}$/.test(k) && (d === "avant" || JOUR.test(d)))) : null };
 }

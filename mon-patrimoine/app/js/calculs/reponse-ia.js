@@ -315,10 +315,12 @@ const UNE_SEULE = new Set(["residence", "per", "livret-a", "ldds", "lep", "livre
 const MONDE = /\b(?:world|monde|acwi)\b/, COURANT = /^(?:mon |mes |le )?(?:comptes? (?:courants?|cheques?|bancaires?|joints?|communs?|de depot)|courant)\b/; // deux ETF Monde, un compte courant rangé en espèces
 function memesBiens(E, l, dette, cites) {
   const un = E.personnes?.[0]?.id, vaut = (x) => (x.quantite > 0 ? (x.prix ? Math.round(x.prix * x.quantite) : null) : x.valeur), lieu = (x) => !plat(x.plateforme) || !plat(l.plateforme) || plat(x.plateforme) === plat(l.plateforme), W = l.quantite ? null : l.valeur, V = vaut(l) ?? l.valeur;
-  return (E.actifs || []).filter((x) => { const c = classeDe(x); if (!!c.dette !== dette || (x.qui || un) !== (l.qui || un) || (cites.includes(plat(x.nom)) && !UN_PAR_PERSONNE.has(x.classe)) || !(vaut(x) > 0 || x.quantite > 0)) return false;
+  // À qui ? Quand l'IA ne le dit pas, ou quand l'un des deux est au compte commun, le même montant suffit pour demander.
+  const commun = (q) => !!E.personnes?.find((p) => p.id === q)?.commun, sien = (x) => (x.qui || un) === (l.qui || un), peut = (x) => sien(x) || !l.qui || commun(x.qui) || commun(l.qui);
+  return (E.actifs || []).filter((x) => { const c = classeDe(x); if (!!c.dette !== dette || !peut(x) || (cites.includes(plat(x.nom)) && !UN_PAR_PERSONNE.has(x.classe)) || !(vaut(x) > 0 || x.quantite > 0)) return false;
     if (dette) return voisin(vaut(x), l.valeur, 0.05) || (l.fiche.mensualite > 0 && l.fiche.mensualite === x.mensualite);
     if (CONTRATS[x.classe] && CONTRATS[x.classe] === l.enveloppe && x.classe !== l.classe) return W !== null && lieu(x) && voisin(vaut(x), W, 0.02);
-    if (x.classe !== l.classe && x.classe !== "autre") return false; if (UNE_SEULE.has(x.classe)) return true; if (!lieu(x) || (x.enveloppe && l.enveloppe && x.enveloppe !== l.enveloppe)) return false;
+    if (x.classe !== l.classe && x.classe !== "autre") return false; if (UNE_SEULE.has(x.classe)) return sien(x) || voisin(vaut(x), V, 0.02); if (!lieu(x) || (x.enveloppe && l.enveloppe && x.enveloppe !== l.enveloppe)) return false;
     if (x.classe === "etf" && MONDE.test(plat(x.nom)) && MONDE.test(plat(l.nom)) && !/\b(?:emergents?|emerging|em|ex)\b/.test(`${plat(x.nom)} ${plat(l.nom)}`)) return true;
     return x.quantite > 0 && l.quantite > 0 ? Math.abs(x.quantite - l.quantite) < 1e-9 || (voisin(x.quantite, l.quantite, 0.1) && voisin(x.prix, l.prix, 0.03)) : voisin(vaut(x), V, 0.02); }).map((x) => x.id);
 }
