@@ -33,7 +33,7 @@ test("un remboursement qui nomme la boutique revient dans la catégorie de l'ach
   assert.equal(L[1].genre, "remboursement"); assert.equal(L[1].poste, L[0].poste); assert.ok(L[1].sur); assert.equal(L[2].genre, "remboursement"); assert.equal(L[2].poste, null);
 });
 test("Mes récompenses : le coffre et les trois clés d'abord, le reste replié, les badges ouverts à la demande", async () => {
-  await monde("simple", "epargne"); const v = recompenses(); assert.equal((v.match(/class="rc-pli"/g) || []).length, 2); assert.equal((v.match(/rc-pli"[^>]* open/g) || []).length, 0); assert.match(nu(v), /Les trois clés.*Mon grade et mes quêtes.*palier 1 sur 8.*Mes badges/);
+  await monde("simple", "epargne"); const v = recompenses(); assert.equal((v.match(/class="rc-pli"/g) || []).length, 2); assert.equal((v.match(/rc-pli"[^>]* open/g) || []).length, 0); assert.match(nu(v), /Les trois clés.*Mon grade et mes quêtes.*Ton niveau de départ est à choisir.*Choisir mon niveau.*Mes badges/);
   U.faire("badge-tous"); assert.match(recompenses(), /data-k="rc-badges" open/); assert.doesNotMatch(recompenses(), /rc-pli"[^>]* open/); fin();
 });
 test("une paye qui change : les derniers montants se voient avant de générer, jamais pour une paye fixe", async () => {

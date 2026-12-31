@@ -5,7 +5,7 @@ import { rang, aFaire, cadeau } from "../calculs/niveaux.js"; import { suivante 
 import { ico, bouton, inter, pastille, pluriel, dateCourte, dateLongue } from "../ui.js";
 import { cols } from "../grand.js";
 import { vente } from "../services/achats.js";
-import { niveauxVus, propose, offre, badgeOr, coffre, rangCle, boutonCadeau, carteGrade, carteQuetes, ESSAI_DIT, PLI } from "./niveaux.js";
+import { niveauxVus, propose, offre, badgeOr, coffre, rangCle, boutonCadeau, carteGrade, aChoisir, carteQuetes, ESSAI_DIT, PLI } from "./niveaux.js";
 import { medailles, moi } from "./plus.js";
 import { ailleurs } from "../services/ailleurs.js";
 
@@ -56,14 +56,14 @@ const motNiveau = (N) => (N.tout ? `Les ${N.sur} paliers franchis` : `Niveau ${N
 export function recompenses() {
   const R = offre(), jeu = niveauxVus(), jeuCoffre = jeu && propose() && !R, C = cadeau(moi()), { L } = medailles(), budget = parcours() === "budget";
   const gauche = `${jeuCoffre ? (C.libre ? ouvrirCoffre() : prochain(C) + lesCles(C)) : ""}${budget && !R ? leChemin(L) : ""}`, droite = jeuCoffre ? replies(L) : `${jeu ? `<div class="titre-bloc"><h2>Mon grade</h2></div>${carteGrade()}${carteQuetes()}` : ""}${mesBadges(L)}`;
-  return `<section class="page-recompenses"><div class="bande rc-haut"><h1>Mes récompenses</h1>${jeu ? `<button class="lien rc-ensuite rc-niv" data-a="aller" data-v="apprendre"${parcours() === "patrimoine" ? "" : ' data-racine="1"'}>${ico("graduation-cap", 18)} ${motNiveau(rang(moi()))}</button>` : ""}${R ? hautOr(R) : jeuCoffre ? hautCoffre(C) : hautBadges(L)}</div>${gauche ? (budget ? cols(droite, gauche) : cols(gauche, droite)) : droite}
+  return `<section class="page-recompenses"><div class="bande rc-haut"><h1>Mes récompenses</h1>${jeu ? `<button class="lien rc-ensuite rc-niv" data-a="aller" data-v="apprendre"${parcours() === "patrimoine" ? "" : ' data-racine="1"'}>${ico("graduation-cap", 18)} ${aChoisir() ? "Choisis ton niveau de départ" : motNiveau(rang(moi()))}</button>` : ""}${R ? hautOr(R) : jeuCoffre ? hautCoffre(C) : hautBadges(L)}</div>${gauche ? (budget ? cols(droite, gauche) : cols(gauche, droite)) : droite}
   ${budget ? "" : `<div class="carte reglages">${inter("niveaux-montrer", jeu, propose() ? "Grades, quêtes et coffre" : "Grades et quêtes", { aide: "C’est facultatif. Coupé, il reste les paliers et les badges." })}</div>`}${ailleurs.recompenses?.() || ""}</section>`;
 }
 
 /** En quelques mots, pour « Plus ». */
 export function motRecompenses() {
   const R = offre(), L = medailles().L; if (R && R.etat !== "fini") return R.etat === "avant" ? "2 mois offerts, bientôt" : `2 mois offerts, encore ${pluriel(R.jours, "jour")}`;
-  if (niveauxVus()) { const N = rang(moi()); return propose() && !R ? `${motNiveau(N)}, ${sur3(gagnees(cadeau(moi())))}` : motNiveau(N); }
+  if (niveauxVus()) { const N = aChoisir() ? "Ton niveau de départ est à choisir" : motNiveau(rang(moi())); return propose() && !R ? `${N}, ${sur3(gagnees(cadeau(moi())))}` : N; }
   return badges(L);
 }
 /** La porte de la page, sur « Mon mois » et dans « Apprendre ». Sur « Mon mois », rien dans la démo ni quand la personne a rangé ses niveaux, sauf pendant ses 2 mois. */

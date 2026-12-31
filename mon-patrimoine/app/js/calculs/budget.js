@@ -293,11 +293,11 @@ function mettreDeCote(parCompte, liste, total, partis = []) {
   const L = Object.keys(R).sort((x, y) => R[y] - R[x]); for (const c of L) { const x = Math.min(total, Math.max(0, R[c])); P[c] = x; total -= x; }
   if (L.length) P[L[0]] += total; for (const v of partis) P[v.compte] += v.montant; return P;
 }
-/** Les virements « tous les mois » pas encore faits ce mois-ci : [{ id, de, vers, montant, cle }]. Le dernier noté compte, jusqu'à trois mois en arrière. Un virement du même sens déjà noté ce mois-ci, d'au moins la moitié, c'est lui. */
+/** Les virements « tous les mois » pas encore faits ce mois-ci : [{ id, de, vers, montant, cle, jour }]. Le dernier noté compte, jusqu'à trois mois en arrière, ou celui annoncé d'avance (fixesNeufs). Un virement du même sens déjà noté ce mois-ci, d'au moins la moitié, c'est lui. */
 export function virementsFixes(tous, m, reel = cleMois()) {
   if (m.cle !== reel || !m.genere || m.comptes.length < 2) return []; const ici = new Set(m.comptes.map((c) => c.id)), cote = (v) => `${v.de}|${v.vers}`, faits = m.virementsFaits || [], vus = new Set(faits.filter((v) => v.tous).map(cote)), L = [];
-  for (let k = decaler(m.cle, -1), n = 0; n < 3; n++, k = decaler(k, -1)) for (const v of [...(tous[k]?.virementsFaits || [])].reverse()) { const x = cote(v); if (!v.tous || vus.has(x) || !ici.has(v.de) || !ici.has(v.vers)) continue; vus.add(x); if (somme(faits.filter((y) => cote(y) === x), (y) => y.montant) * 2 < v.montant) L.push({ id: v.id, de: v.de, vers: v.vers, montant: v.montant, cle: k }); }
-  return L;
+  for (let k = m.cle, n = 0; n < 4; n++, k = decaler(k, -1)) for (const v of [...(tous[k]?.fixesNeufs || []), ...(n ? tous[k]?.virementsFaits || [] : [])].reverse()) { const x = cote(v); if (!v.tous || vus.has(x) || !ici.has(v.de) || !ici.has(v.vers)) continue; vus.add(x); if (somme(faits.filter((y) => cote(y) === x), (y) => y.montant) * 2 < v.montant) L.push({ id: v.id, de: v.de, vers: v.vers, montant: v.montant, cle: k, ...(v.jour ? { jour: v.jour } : {}) }); }
+  return L.sort((x, y) => (x.jour || 99) - (y.jour || 99));
 }
 // Un virement fixe que son compte ne peut pas donner ce mois-ci sans finir à découvert ne compte que pour ce qu'il peut donner. prevu : son montant habituel.
 function tenables(fixes, parCompte) { const R = Object.fromEntries(parCompte.map((c) => [c.id, c.fin])); return fixes.map((v) => { const x = Math.min(v.montant, Math.max(0, euros(R[v.de]))); R[v.de] -= x; R[v.vers] += x; return { ...v, montant: x, prevu: v.montant }; }); }
@@ -374,7 +374,7 @@ function parts(besoin, gens) {
 }
 // Virement fait dans la vraie vie : l'argent change de compte, le total ne bouge pas.
 const deplacer = (mois, de, vers, x) => mois.comptes.map((c) => (c.id === de ? { ...c, solde: c.solde - x } : c.id === vers ? { ...c, solde: c.solde + x } : c));
-export const virer = (mois, { de, vers, montant, tous }, id) => ({ ...mois, comptes: deplacer(mois, de, vers, montant), virementsFaits: [...(mois.virementsFaits || []), { id, de, vers, montant, ...(tous ? { tous: true } : {}) }] });
+export const virer = (mois, { de, vers, montant, tous, jour }, id) => ({ ...mois, comptes: deplacer(mois, de, vers, montant), virementsFaits: [...(mois.virementsFaits || []), { id, de, vers, montant, ...(tous ? { tous: true, ...(jour ? { jour } : {}) } : {}) }] });
 export function devirer(mois, id) {
   const v = (mois.virementsFaits || []).find((x) => x.id === id); if (!v || v.inclus) return mois;
   return { ...mois, comptes: deplacer(mois, v.de, v.vers, -v.montant), virementsFaits: mois.virementsFaits.filter((x) => x !== v) };

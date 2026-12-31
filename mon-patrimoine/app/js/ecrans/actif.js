@@ -298,9 +298,30 @@ export function resteCredit(mensualite, fin, taux, jour = auj()) {
 const partDe = () => (F.part === "deux" ? 100 : F.part === "autre" ? F.pour : +F.part), maPart = (v) => (v === null || v === undefined ? v : Math.round((v * (partDe() || 0)) / 100)), duNeuf = () => (F.du !== null ? F.du : resteCredit(F.mens, F.fin, F.taux));
 // La mensualité déjà notée dans les charges, sauf si un autre crédit du patrimoine la porte déjà : celle de la maison ne remplit pas le studio.
 const creditMois = () => { const m = M(), pris = E.actifs.map((a) => a.mensualite).filter((v) => v > 0), x = m?.charges?.find((l) => !pris.includes(l.montant) && /cr[eé]dit|pr[eê]t|emprunt/i.test(l.nom) && /immo|maison|appart|logement|habitation/i.test(l.nom)); return x?.montant || null; };
+// Les mots d'un placement, le jour où on l'ajoute : ce que c'est, ce qu'on peut perdre, et la leçon d'une minute. Plus rien dès que la leçon est réussie, ou après quelques lignes. Aucun avis.
+const CLAIR = {
+  etf: ["Un ETF contient beaucoup d’actions ou d’obligations à la fois. Il suit le plus souvent un indice, quand il monte et quand il baisse.", "mots"],
+  action: ["Une action est une petite part d’une entreprise. Son prix bouge chaque jour, et tu peux perdre ce que tu as mis.", "mots"],
+  fonds: ["Un fonds réunit l’argent de beaucoup de gens, placé par un gérant. Il peut monter ou baisser.", "mots"],
+  obligations: ["Une obligation est un prêt à un État ou à une entreprise. Elle verse des intérêts, et sa valeur peut baisser.", "mots"],
+  pea: ["Un PEA est une enveloppe : dedans, des actions et des fonds, surtout européens. Leur valeur peut baisser.", "enveloppe"],
+  cto: ["Un compte-titres est une enveloppe qui accepte tous les titres. Leur valeur peut baisser.", "enveloppe"],
+  "assurance-vie": ["Une assurance vie est une enveloppe : un fonds en euros, qui bouge peu, et des unités de compte, qui peuvent baisser.", "enveloppe"],
+  "unites-de-compte": ["Ce sont des fonds logés dans une assurance vie. Leur valeur n’est pas protégée : elle peut baisser.", "enveloppe"],
+  per: ["Un PER bloque ton argent jusqu’à la retraite, sauf quelques cas. Ce qu’il contient peut baisser.", "enveloppe"],
+  scpi: ["Une SCPI achète des immeubles à plusieurs et te verse ta part des loyers. Ni les loyers ni le prix de la part ne sont sûrs.", "risque"],
+  "crowdfunding-immo": ["Tu prêtes de l’argent à un projet immobilier, et il est bloqué jusqu’à la fin. Si le projet échoue, tu peux tout perdre.", "risque"],
+  crowdlending: ["Tu prêtes de l’argent à une entreprise, et il est bloqué jusqu’à la fin. Si elle échoue, tu peux tout perdre.", "risque"],
+  stablecoin: ["Un stablecoin cherche à suivre une monnaie, souvent le dollar. Il peut décrocher, et tu peux perdre ce que tu as mis.", "risque"],
+  or: ["L’or ne verse rien. Il ne rapporte que si son prix monte, et son prix peut baisser.", "risque"],
+}, CRYPTO = ["Personne ne garantit la valeur d’une crypto. Son prix change très vite, et tu peux perdre tout ce que tu as mis.", "risque"];
+function enClair(c) {
+  const [dit, l] = CLAIR[c.id] || (c.groupe === "crypto" ? CRYPTO : []); if (!dit || enDemo() || E.chemin.justes[l] || E.actifs.filter((x) => { const y = classeDe(x); return y.financier && y.groupe !== "disponible"; }).length > 4) return "";
+  return `<div class="ac-clair" data-k="ac-clair"><p>${dit}</p><button class="lien" data-a="lecon" data-v="${l}">${ico("graduation-cap", 16)} La leçon, une minute</button></div>`;
+}
 function ficheNeuve() {
   const a = F.a, c = classeDe(a), par = F.mode === "quantite", x = mesurer(enMode(a, F.mode)), g = G[c.groupe], taux = c.taux && placement(c.taux), env = envPossibles(c), lim = plafond(a), bout = lim?.sur === "solde", connu = c.groupe === "disponible" || c.contrat || ["bitcoin", "ethereum", "pel"].includes(c.id) || !!a.ref, murs = logementDe(c), nom = champ("Nom", texte("ac-nom", a.nom, { ph: c.nom, max: 60 })), verse = onVerse(par ? a : { ...a, quantite: null, ops: null }, c), dette = aCredit(c), pc_ = partDe(), autre = murs && !["100", "deux"].includes(F.part), du = duNeuf();
-  return feuille(h(a.nom || c.nom), `<div class="fiche-tete">${pastille(c.icone, g.serie, 52)}<p class="doux">${c.nom === a.nom ? h(g.nom) : h(c.nom)}</p></div>
+  return feuille(h(a.nom || c.nom), `<div class="fiche-tete">${pastille(c.icone, g.serie, 52)}<p class="doux">${c.nom === a.nom ? h(g.nom) : h(c.nom)}</p></div>${enClair(c)}
   ${par ? `<div class="deux">${champ(c.unite ? `Combien (${c.unite})` : "Combien j’en ai", `<input class="saisie" inputmode="decimal" value="${quantite(a.quantite)}" placeholder="0" data-i="ac-quantite" data-nombre data-focus>`)}${champ("Prix de chacun", montant("ac-prix", a.prix, { fin: 8 }))}</div>${x.valeur ? `<p class="op-dit">${ico("info", 18)}<span>${quantite(a.quantite)} × ${prixUnite(a.prix)} : ça vaut <b>${eur(x.valeur)}</b> aujourd’hui.</span></p>` : ""}` : champ(murs && !["terrain", "foret", "parking"].includes(c.id) ? "Combien vaut le logement aujourd’hui ?" : "Combien ça vaut aujourd’hui ?", montant("ac-valeur", a.valeur, { gros: true, focus: true }), a.valeur || c.groupe === "disponible" ? "" : murs ? "Une estimation suffit. Tu la corrigeras quand tu veux." : c.groupe === "objets" ? "Le prix où tu pourrais le revendre." : "Le total est sur ton application ou ton relevé.")}
   ${bout ? arret(lim, F.coupe, "ac-interets") + auMax(lim, a.valeur, "ac-plein") : ""}${modeLien(c)}
   ${murs ? `<div class="champ"><span class="et">Il est à toi en entier ?</span>${adultes().length > 1 ? `<div class="puces" data-k="ac-part">${[["100", "Oui"], ["deux", "À nous deux"], ["50", "La moitié"], ["autre", "Une autre part"]].map(([k, t]) => `<button class="puce ${F.part === k ? "on" : ""}" aria-pressed="${F.part === k}" data-a="ac-part" data-o="${k}">${t}</button>`).join("")}</div>` : segments("ac-part", [["100", "Oui"], ["50", "La moitié"], ["autre", "Une autre part"]], F.part, { nom: "Ma part du logement" })}</div>${F.part === "autre" ? champ("Ma part", `<span class="euro"><input inputmode="decimal" value="${F.pour ? h(String(F.pour).replace(".", ",")) : ""}" placeholder="0" data-i="ac-pour" data-nombre aria-label="Ma part en pour cent"><b>%</b></span>`) : ""}${autre && pc_ > 0 && a.valeur ? `<p class="op-dit">${ico("info", 18)}<span>Je compte ta part : <b>${eur(maPart(a.valeur))}</b>.</span></p>` : ""}` : ""}

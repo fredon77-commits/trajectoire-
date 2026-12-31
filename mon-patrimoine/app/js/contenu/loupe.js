@@ -17,7 +17,7 @@ export const LOUPE = [
   { n: "Pourquoi ma fin de mois a changé", m: "pourquoi change changement ecart difference prevu reel annonce fin de mois baisse monte bouge expliquer explication", i: "diff", a: "ecart-fin", d: {}, de: 0 },
   { n: "Prévu et dépensé, par catégorie", m: "prevu reel depense categorie budget tableau tableur comparer ecart deborde reste", i: "layers", a: "prevu-reel", d: {}, de: 0, si: "lance" },
   { n: "Combien virer sur chaque compte", m: "virer virement virements repartir transfert transferer regle compte comptes partage partager moitie conjoint couple qui met combien", i: "arrow-left-right", a: "regle-virements", d: {}, de: 0, si: "comptes" },
-  { n: "J’ai fait un virement entre mes comptes", m: "virement virements vire transfert transfere deplace deplacer compte comptes commun joint", i: "arrow-left-right", a: "virement-neuf", d: {}, de: 0, si: "comptes" },
+  { n: "Noter un virement entre mes comptes", m: "virement virements vire transfert transfere deplace deplacer compte comptes commun joint", i: "arrow-left-right", a: "virement-neuf", d: {}, de: 0, si: "comptes" },
   { n: "J’ai reçu de l’argent", m: "recu recois recevoir remboursement rembourse rembourser vente vendu occasion cadeau prime ami argent rentre", i: "banknote", a: "rentre-neuf", d: {}, de: 0, si: "lance" },
   { n: "Mes rentrées d’argent", m: "rentree rentrees salaire paye paie pension retraite revenu revenus prime allocation argent recu recevoir jour", i: "banknote", ...etape("revenus"), de: 0 },
   { n: "Mes charges fixes", m: "charge charges fixes loyer facture factures prelevement prelevements electricite eau gaz assurance mutuelle internet telephone jour date", i: "receipt", ...etape("charges"), de: 0 },

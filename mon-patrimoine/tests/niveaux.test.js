@@ -93,7 +93,7 @@ test("dans « Mon budget », on gagne seulement des badges, et la suite est anno
 });
 
 test("une seule page pour tout : le prochain pas, les clés, le grade, les quêtes, les badges, dans cet ordre", async () => {
-  await monde("simple", "epargne"); seul(); const t = nu(recompenses()); assert.match(t, /Mes récompenses Niveau Débutant, palier 1 sur 8 Le coffre de Pépite.*0 clé sur 3 Pour ta prochaine clé.*Faire la leçon.*Les trois clés.*Mon grade.*Mes quêtes.*Mes badges/); assert.equal(t.split("2 mois offerts").length - 1, 1, "le badge à gagner, dit une fois");
+  await monde("simple", "epargne"); seul(); const t = nu(recompenses()); assert.match(t, /Mes récompenses Choisis ton niveau de départ Le coffre de Pépite.*0 clé sur 3 Pour ta prochaine clé.*Faire la leçon.*Les trois clés.*Mon grade.*Mes quêtes.*Mes badges/); assert.equal(t.split("2 mois offerts").length - 1, 1, "le badge à gagner, dit une fois");
   U.faire("cle", { v: "savoir" }); U.faire("lecon-dire", { v: LECONS[0].q[2] }); fin(); assert.match(nu(recompenses()), /Pour ta prochaine clé.*Cette quête compte pour la clé de la curiosité/, "une leçon par jour, puis une quête"); assert.match(nu(porteRecompenses({ mois: true })), /0 clé sur 3 avant tes 2 mois offerts/);
   U.faire("medailles", {}); assert.equal(U.nav.page, "recompenses"); fin(); U.nav.page = "mois";
 });

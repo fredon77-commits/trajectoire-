@@ -61,7 +61,7 @@ function ligneDuPas(p, bout = true) {
 }
 
 // --- l'invitation à monter : une seule fois par marche, le jour où elle sert. « Pas maintenant » la range pour de bon : le chemin reste dans « Apprendre ». ---
-const DEUX_MOIS = 2, PEU = 5000, DE_QUOI = 100000;
+const DEUX_MOIS = 2, PEU = 5000, ASSEZ = 10000, DE_QUOI = 100000;
 /** « Je te préviens 7 jours avant » : la fin des 2 mois offerts, dite une fois sur « Mon mois », sans rien vendre. Puis une fois finie : sinon deux onglets disparaissent sans un mot. */
 function carteFin() {
   const R = enDemo() || E.chemin.cadeau?.sorte !== "seul" ? null : offre();
@@ -73,7 +73,12 @@ function carteMonter() {
   if (enDemo() || !E.parcours || premium() || parcours() === "patrimoine") return ""; const vers = parcours() === "budget" ? "epargne" : "patrimoine"; if (E.vus.monter?.[vers]) return "";
   const A = avancer(moi()), L = Object.values(moi().mois).filter((m) => m.genere), non = bouton("Pas maintenant", "monter-non", { d: { v: vers }, cl: "creux" });
   const carte = (t, dit, b) => `<section class="carte ap-monter" data-k="ap-monter">${pepite({ t: 54, humeur: "clin" })}<div><b>${t}</b><p>${dit}</p></div><div class="duo">${b}${non}</div></section>`;
-  if (vers === "epargne") { const verts = L.filter((m) => moisFini(m) && bilanDe(m).fin >= PEU).length; return verts >= DEUX_MOIS || A.stades[0].fini ? carte(A.stades[0].fini ? "Le parcours « Budget et épargne » t’attend" : "Il te reste de l’argent, deux mois de suite", "Le parcours suivant te dit combien tu peux mettre à part sans te gêner. Il est gratuit, et tes chiffres te suivent.", bouton("Voir ce parcours", "monter-oui", { d: { v: vers } })) : ""; }
+  if (vers === "epargne") {
+    // Un mois fini avec de l'argent, et celui d'aujourd'hui qui en laisse aussi : c'est déjà le bon moment, avec ses chiffres à elle.
+    const finis = L.filter(moisFini).sort((x, y) => x.cle.localeCompare(y.cle)), verts = finis.filter((m) => bilanDe(m).fin >= PEU).length, d = finis.at(-1), n = L.find((m) => m.cle === moisReel()), reste = d && n ? [bilanDe(d).fin, bilanDe(n).finApres] : [], bon = reste.length && reste.every((v) => v >= ASSEZ);
+    if (!(verts >= DEUX_MOIS || bon || A.stades[0].fini)) return ""; const dit = "Le parcours suivant te dit combien tu peux mettre à part sans te gêner. Il est gratuit, et tes chiffres te suivent.";
+    return carte(A.stades[0].fini ? "Le parcours « Budget et épargne » t’attend" : verts >= DEUX_MOIS ? "Il te reste de l’argent, deux mois de suite" : "Il te reste de l’argent, ce mois-ci aussi", bon ? `Environ ${eur(reste[0], { rond: true })} fin ${moisNom(d.cle)}, et ${eur(reste[1], { rond: true })} prévus fin ${moisNom(n.cle)}. ${dit}` : dit, bouton("Voir ce parcours", "monter-oui", { d: { v: vers } }));
+  }
   const mis = L.filter((m) => (m.versements || []).some((v) => v.montant > 0)).length; const cote = somme(L, (m) => somme(m.versements || [], (v) => v.montant) - somme((m.revenus || []).filter((r) => r.repris), (r) => r.montant));
   // Les trois clés sont là, et il y a vraiment quelque chose à suivre : c'est le bon jour pour ouvrir le coffre. Avant, on ne presse pas : les 2 mois compteraient à vide.
   if (cadeau(moi()).libre && propose() && !E.chemin.cadeau) return cote >= DE_QUOI ? carte(`Tu as ${eur(cote, { rond: true })} de côté`, "Tes 2 mois offerts peuvent t’aider à les suivre. Active-les le jour où tu veux : ils t’attendent.", bouton("Voir mon coffre", "coffre-voir", {})) : "";
@@ -83,8 +88,8 @@ function carteMonter() {
 
 // --- la carte de la page du mois : un palier franchi se fête, une fois. Les leçons et le geste de la semaine sont dans « Apprendre », pas en double ici. ---
 const mince = (humeur, titre, sous, a, d, k) => `<button class="carte ap-carte" data-k="${k}" data-a="${a}"${Object.entries(d).map(([x, v]) => ` data-${x}="${h(v)}"`).join("")}>${pepite({ t: 50, humeur })}<span><small>${sous}</small><b>${titre}</b></span>${ico("chevron-right", 20)}</button>`;
-/** En haut du mois, sous les gestes : la fin des 2 mois offerts, ou l’invitation à monter. Une fois chacune, et jamais un jour de fête ni quand le mois est serré. */
-export const carteHaut = (calme) => (enDemo() || duJour(moi(), auj())?.quoi === "palier" ? "" : carteFin() || (calme ? carteMonter() : ""));
+/** En haut du mois, sous les gestes : la fin des 2 mois offerts, ou l’invitation à monter. Une fois chacune, et jamais quand le mois est serré. Un palier pas encore fêté ne les cache plus : il a sa place plus bas. */
+export const carteHaut = (calme) => (enDemo() ? "" : carteFin() || (calme ? carteMonter() : ""));
 export function carteApprendre() {
   const x = enDemo() ? null : duJour(moi(), auj()); if (x?.quoi !== "palier") return carteBadge();
   return mince("fete", `${x.palier.nom} : palier franchi !`, `Palier ${x.palier.rang} sur ${PALIERS.length}`, "palier-fete", { v: x.palier.id }, "ap-palier");

@@ -22,7 +22,7 @@ test("le compte commun paie les courses : son creux se voit, avec ce que l’aut
 });
 test("un virement fait de son côté se note en trois gestes, et la fin du mois ne bouge pas", async () => {
   await poser({ comptes: [{ id: "cc", personne: "p1", nom: "Compte A", solde: 100000, soldeLe: "2026-12-28" }, { id: "c2", personne: "p1", nom: "Compte B", solde: 20000, soldeLe: "2026-12-28" }], revenus: [], charges: [], depenses: [] });
-  const avant = B().finApres; assert.match(nu(ecran()), /J’ai fait un virement entre mes comptes/); faire("virement-neuf"); faire("virement-montant", {}, { value: "300", closest: () => ({ classList: { toggle() {} } }) }); assert.match(fiche(), /Depuis .*Compte A.*Vers .*Compte B/); faire("virement-ok");
+  const avant = B().finApres; assert.match(nu(ecran()), /Noter un virement entre mes comptes/); faire("virement-neuf"); faire("virement-montant", {}, { value: "300", closest: () => ({ classList: { toggle() {} } }) }); assert.match(fiche(), /Depuis .*Compte A.*Vers .*Compte B/); faire("virement-ok");
   assert.deepEqual(M().comptes.map((c) => c.solde), [70000, 50000]); assert.equal(B().finApres, avant); assert.equal(M().virementsFaits.length, 1); faire("bulle-annuler"); assert.deepEqual(M().comptes.map((c) => c.solde), [100000, 20000]);
   faire("virement-neuf"); faire("virement-vers", { v: "cc" }); faire("virement-de", { v: "c2" }); assert.equal(M().comptes[0].solde, 100000); fin();
 });

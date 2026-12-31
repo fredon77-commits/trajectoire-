@@ -265,3 +265,5 @@ main:has(> .page-annee:not(.vide)) { padding: 0; } main > .page-annee:not(.vide)
 .im-cpt { display: grid; gap: 14px; } .im-cpt .doux { margin: 0; }
 .rc-haut .rc-niv { display: flex; justify-content: flex-start; align-items: center; gap: 8px; width: auto; margin: 0; } .pr-l .barre { grid-column: 2 / -1; margin: 2px 0 0; } .pr-l strong { font-size: 15px; font-weight: 600; color: var(--doux); white-space: nowrap; } .pr-l strong.pr-plus { color: var(--or-t); }
 .mc-ou { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--trait); } .mc-ou p { display: flex; justify-content: space-between; gap: 12px; margin: 0; } .mc-ou p b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ac-clair { display: grid; gap: 0; justify-items: start; padding: 12px 14px 4px; border-radius: 14px; margin-bottom: 14px; background: var(--creux); } .ac-clair p { margin: 0; } .ac-clair .lien { margin: 0; padding-inline: 0; }
+.mc-ou small { color: var(--doux); }
