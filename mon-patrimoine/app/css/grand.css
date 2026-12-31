@@ -32,7 +32,7 @@
 }
 
 /* le mois : le reste et la répartition côte à côte, dès qu'un montant y tient à l'aise */
-@media (min-width: 700px) { .page-mois > .bande:has(.compo) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; } .page-mois > .bande > .tete-mois { grid-column: 1 / -1; } .compo { align-content: start; } }
+@media (min-width: 700px) { .page-mois > .bande:has(.compo) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; } .page-mois > .bande > .tete-mois { grid-column: 1 / -1; } .compo { align-content: start; } .page-mois > .bande:has(.compo):has(.m-solde) { grid-template-rows: auto auto 1fr; } .page-mois > .bande:has(.compo):has(.m-solde) > .carte-reste { grid-row: span 2; } }
 
 /* la barre sur le côté : même pétrole que la tête, Pépite au milieu */
 @media (min-width: 1000px), (min-width: 600px) and (max-device-height: 640px) {

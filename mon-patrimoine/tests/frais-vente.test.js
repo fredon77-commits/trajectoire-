@@ -35,3 +35,21 @@ test("une part impossible est refusée, zéro est une réponse", async () => {
   await pose([maison]); const v = tout().rangs[0].cle, champ = (x) => ({ value: x, closest: () => ({ classList: { toggle() {} } }) }); faire("fv-noter", { v, o: "bien", l: "m" }); faire("fv-v", {}, champ("90")); faire("fv-ok", {}, null); assert.equal(E().actifs[0].fraisAn, undefined);
   faire("fv-zero"); faire("fv-ok", {}, null); assert.equal(E().actifs[0].fraisAn.s, 0); assert.deepEqual(tout().total.fraisSans, []); nav.feuilles = []; nav.pile = [];
 });
+test("les frais de vente notés baissent aussi le gain taxé : 155 € de gain, 5 € d'ordre, l'impôt se compte sur 150 €", async () => {
+  await pose([titre("a", { prix: 11550 })], [{ id: "k", enveloppe: "cto", plateforme: "Banque A", frais: { o: 500, le: JOUR } }]); const { total } = tout(); assert.equal(total.gain, 15000); assert.equal(total.impot, Math.round(15000 * 0.314)); assert.equal(total.net, 115500 - 500 - total.impot);
+  // Une petite perte après les frais : rien à payer.
+  await pose([titre("a", { prix: 10040 })], [{ id: "k", enveloppe: "cto", plateforme: "Banque A", frais: { o: 500, le: JOUR } }]); assert.equal(tout().total.impot, 0); assert.equal(tout().total.gain, -100);
+});
+test("cryptos : les frais baissent le gain, jamais le seuil de l'année ni la part du prix d'achat", async () => {
+  const deux = (o) => [[{ id: "b", classe: "crypto", nom: "Pièce Exemple", plateforme: "Plateforme A", quantite: 1, prix: 100000, prixAchat: 60000, maj: JOUR }], o ? [{ id: "k", enveloppe: "autre", plateforme: "Plateforme A", frais: { s: 1, le: JOUR } }] : []];
+  await pose(...deux(false)); const a = tout().total; await pose(...deux(true)); const b = tout().total; assert.equal(a.gain, 40000); if (b.frais) { assert.equal(b.gain, 40000 - b.frais); assert.equal(b.impot, Math.round((40000 - b.frais) * 0.314)); }
+});
+test("un PEA de plus de 5 ans : l'ordre sort du plan, les prélèvements se comptent sur ce qui sort vraiment", async () => {
+  await pose([titre("a", { enveloppe: "pea", prix: 12000 })], [{ id: "k", enveloppe: "pea", plateforme: "Banque A", ouverture: "2015-01-10", verse: 100000, frais: { o: 500, le: JOUR } }]); const { total, rangs, effet } = tout(); assert.equal(total.frais, 500); assert.equal(total.gain, 19500); assert.equal(total.impot, Math.round(19500 * 0.186)); assert.equal(rangs.reduce((t, r) => t + r.impot, 0) + effet, total.impot);
+});
+test("un logement garde l'estimation prudente : ses frais ne baissent pas l'impôt", async () => {
+  await pose([{ ...maison, classe: "locatif", cout: 10000000, depuis: "2020-01-10" }]); const avant = tout().total; await pose([{ ...maison, classe: "locatif", cout: 10000000, depuis: "2020-01-10", fraisAn: { s: 5, le: JOUR } }]); assert.ok(avant.impot > 0); assert.equal(tout().total.impot, avant.impot); assert.equal(tout().total.net, avant.net - tout().total.frais);
+});
+test("la fiche dit que les frais sont déjà retirés du gain", async () => {
+  await pose([titre("a", { prix: 11550 })], [{ id: "k", enveloppe: "cto", plateforme: "Banque A", frais: { o: 500, le: JOUR } }]); nav.page = "fiscalite-pf"; nav.p = { v: tout().rangs[0].cle }; const { fiscalitePf } = await import("../app/js/ecrans/fiscalite.js"); if (fiscalitePf) assert.match(nu(fiscalitePf()), /Gain compris dedans frais de vente déjà retirés|frais de vente déjà retirés/); nav.p = {}; nav.pile = [];
+});

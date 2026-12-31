@@ -9,7 +9,7 @@ const nu = (s) => String(s).replace(/<[^>]+>/g, " ").replace(/[\u00a0\u202f]/g, 
 
 test("la fiche des soldes : importer ses relevés ou recopier, sans détour par une IA", () => {
   monde("simple", "epargne"); M().genere = Date.now(); U.faire("soldes"); let v = feuille(); assert.match(v, /data-a="importer" data-v="releve"/); assert.doesNotMatch(v, /ia-prompt/, "taper le solde va plus vite que passer par son IA"); fin();
-  E().abo = { ...E().abo, actif: false, expire: null }; U.faire("soldes"); v = feuille(); assert.match(nu(v), /importer un relevé \(abonnement\)/i); assert.doesNotMatch(nu(v), /Avec mon IA/); fin();
+  E().abo = { ...E().abo, actif: false, expire: null }; U.faire("soldes"); v = feuille(); assert.doesNotMatch(nu(v), /importer un relevé|abonnement|Avec mon IA/i, "sans l'abonnement, l'import n'est pas dit ici : on recopie, c'est tout"); fin();
   monde("vide", "epargne"); M().genere = null; const f = nu(mois()); assert.doesNotMatch(f, /sd-vite/); fin();
 });
 test("sur « Mon mois », l'import est un vrai bouton, à côté de « Noter une dépense »", () => {

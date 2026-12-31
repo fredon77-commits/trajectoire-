@@ -79,7 +79,7 @@ export function reperer(e, reel = cleMois()) {
   // 1. Les charges : le nom dit presque tout.
   // Une cotisation du trimestre ou de l'année compte à son vrai rythme, même les mois où elle ne tombe pas.
   for (const x of [...m.charges, ...dort]) {
-    if (!(x.montant > 0)) continue; const cat = rayonCharge(x.nom), cle = cleDe(x), dit = D[cle], connu = cat && FAMILLE.has(cat); if (!connu && !dit && (cat || vues("charges", x) < 2)) continue;
+    if (!(x.montant > 0)) continue; const cat = rayonCharge(x.nom) || (x.icone === "tv" ? "streaming" : null), cle = cleDe(x), dit = D[cle], connu = cat && FAMILLE.has(cat); if (!connu && !dit && (cat || vues("charges", x) < 2)) continue;
     const attend = dort.includes(x), y = x.tous ? null : memeAvant("charges", x), ecart = y?.montant > 0 && !proche(y.montant, x.montant) ? x.montant - y.montant : 0;
     poser({ cle, nom: x.nom, icone: x.icone || CATEGORIES[cat]?.icone || "refresh-cw", montant: x.montant, source: "charge", id: x.id, jour: x.jour ?? null, fin: !!x.unefois, sur: !!connu, ecart, ...(x.suite && !x.tous && !dit?.rythme ? { an: surDouze(x, ref) } : {}), ...(x.tous ? { tous: x.tous, du: x.du } : {}), raison: attend ? `Prochaine fois en ${nomDuMois(prochainMois(x, ref))}` : connu ? "Dans tes charges" : "Une charge qui revient chaque mois" });
   }

@@ -25,6 +25,8 @@ export function lexique(question) {
   if (!demande && !seul) return null;
   if (!demande && A_SOI.includes(fini)) return null; const t = mot(fini); return t ? (t.id ? { id: t.id } : { texte: t.texte, ...(t.lien && { lien: t.lien }) }) : null;
 }
+/** Un mot tapé tout seul dans la loupe, ou sa question : { titre, texte }, ou null. Le mot doit être dans la liste, rien n'est deviné. */
+export function sensDuMot(question) { const s = plat(question).replace(DEBUT, "").replace(FIN, ""), t = mot(s.replace(AVANT, "").replace(APRES, "").replace(FIN, "")) || mot(s); return t?.texte ? { titre: t.titre, texte: t.texte } : null; }
 /** « C'est quoi l'usufruit, le notaire m'en a parlé et j'ai fait semblant de comprendre » : la demande de sens seule, sans ce qui la suit. Vide si rien ne la suit. */
 export function demandeSeule(question) {
   const t = String(question ?? "").trim(), d = plat(t).replace(DEBUT, ""); if (d.replace(AVANT, "") === d) return "";

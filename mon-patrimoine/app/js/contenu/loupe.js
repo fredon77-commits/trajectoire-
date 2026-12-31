@@ -68,6 +68,7 @@ export const LOUPE = [
   { n: "Atteindre un objectif", m: "simuler objectif combien verser", i: "target", ...sim("objectif"), de: 2 },
   { n: "Combien de temps mon capital tiendrait", m: "simuler retraits retirer duree capital", i: "hourglass", ...sim("retrait"), de: 2 },
   { n: "Répartir mon versement", m: "simuler reequilibrer equilibre parts repartition", i: "layers", ...sim("equilibre"), de: 2 },
+  { n: "Mes prix d’achat qui manquent", m: "prix achat manquant manquants manque revient pru cout paye verse completer", i: "tag", a: "prix-manquants", d: {}, de: 2, si: "prix" },
   { n: "Simuler mon bouclier", m: "simuler bouclier mise ventes recupere", i: "shield-check", ...sim("bouclier"), de: 2 },
   { n: "Enchaîner des simulations", m: "simuler enchainer scenario scenarios chronologie etapes suite objectif puis revenu", i: "link", ...sim("chaine"), de: 2 },
   { n: "Emprunter pour un logement", m: "simuler credit immobilier pret mensualite taux effort", i: "house", ...sim("credit"), de: 2 },

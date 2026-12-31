@@ -1,6 +1,6 @@
 import { parente, voisine } from "./parente.js";
 import { urgente } from "./urgence.js";
-import { motInconnu, demandeSeule } from "./lexique.js";
+import { motInconnu, demandeSeule } from "./lexique.js"; export { sensDuMot } from "./lexique.js";
 import { E, M, B, parcours, moisNom, avoir } from "../etat.js";
 import { FAQ, visible, texteDe } from "../contenu/faq.js";
 import { LECONS } from "../contenu/lecons.js";

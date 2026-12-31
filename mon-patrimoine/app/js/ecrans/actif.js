@@ -1,7 +1,7 @@
 import { E, M, maj, photo, id, auj, noterPatrimoine, avoir, enDemo } from "../etat.js";
 import { mesurer, enMode, quantite, classeDe, corrigerHisto } from "../calculs/patrimoine.js";
 import { ajouterOp, modifierOp, retirerOp, chiffrerOp, fraisOp, valoriser, changerValeur, corrigerValeur, verserOuGagner, dater, opsDe, etatDe, aParts, enveloppeDe, clePortefeuille, suivreContrat } from "../calculs/mouvements.js";
-import { plafondDe } from "../calculs/plafonds.js";
+import { plafondDe } from "../calculs/plafonds.js"; import { fraisContrat } from "../calculs/frais.js";
 import { serieCours } from "../calculs/performance.js";
 import { nonCote, ressemble } from "../calculs/rapprocher.js";
 import { finCredit, finDite, gainsVentes, tauxDe, resteProbable } from "../calculs/fiche.js";
@@ -230,11 +230,13 @@ const enBien = (a) => O.t === "vente" && !O.parts && !classeDe(a).financier, res
 const partVendue = (a) => { const pret = classeDe(a).id === "creance"; if (O.id && O.source.reste === null) return ""; return `${O.id ? "" : segments("mv-part", [["tout", pret ? "La totalité" : "En entier"], ["partie", pret ? "Une partie" : "J’en ai vendu une partie"]], O.partie ? "partie" : "tout", { nom: pret ? "Ce qu’on m’a remboursé" : "Ce que j’ai vendu" })}${O.partie ? champ(pret ? "Ce qu’on te doit encore" : "Ce qui te reste vaut", montant("mv-reste", resteDe(a), { nom: pret ? "Ce qu’on te doit encore" : "Valeur de ce qui reste" }), pret ? "" : "Une estimation suffit. Corrige ce montant s’il n’est pas bon.") : ""}`; };
 // La dernière ligne d'un PEA change de banque : la date d'ouverture et le total versé la suivent (suivreContrat).
 const poser = (a) => maj(() => { const i = E.actifs.findIndex((x) => x.id === a.id), un = E.personnes[0]?.id, cle = i < 0 ? null : clePortefeuille(E.actifs[i], un); if (i < 0) E.actifs.push(a); else E.actifs[i] = a; if (cle) suivreContrat(E, cle, a); noterPatrimoine(); });
+// L'écart entre le total tapé et quantité × prix est juste le prix d'un ordre chez ce courtier, tel qu'il est noté : ce sont ses frais, le prix du titre n'a pas bougé.
+const fraisDits = (T, prix, vente) => { const a = trouver(O.v), o = a ? fraisContrat(E, clePortefeuille(a, E.personnes[0]?.id)).o : 0, brut = T.q > 0 && prix ? Math.round(T.q * prix) : 0; return !!o && !!brut && T.montant !== null && Math.abs((vente ? brut - T.montant : T.montant - brut) - o) <= 1; };
 // Ce que la personne tape reste ce qu'elle a tapé. Le reste se recalcule à chaque chiffre : la quantité jamais, l'écart devient des frais.
 function toucher(k, v) {
   O.tape[k] = v; O.ordre = [...O.ordre.filter((x) => x !== k), k]; const T = O.tape, S = O.source, vente = O.t === "vente", dit = (x) => x in T, f0 = O.id ? Math.max(0, fraisOp({ ...S, t: O.t }) || 0) : 0; let x;
   if (O.id) { const q = dit("q") ? T.q : S.q, prix = dit("prix") ? T.prix : S.prix, suit = q > 0 && prix !== null ? Math.round(q * prix) + (vente ? -f0 : f0) : null; x = chiffrerOp({ q, prix, montant: dit("montant") ? T.montant : CHIFFRES.some((y) => T[y] === null) ? null : suit }, O.ordre, vente); }
-  else x = chiffrerOp({ q: T.q, montant: T.montant, prix: dit("prix") ? T.prix : dit("q") && dit("montant") ? null : S.prix }, O.ordre, vente); // le prix proposé cède dès que la personne donne les deux autres
+  else x = chiffrerOp({ q: T.q, montant: T.montant, prix: dit("prix") ? T.prix : dit("q") && dit("montant") && !fraisDits(T, S.prix, vente) ? null : S.prix }, O.ordre, vente); // le prix proposé cède dès que la personne donne les deux autres
   for (const n of CHIFFRES) O[n] = T[n] === null ? null : x[n]; O.frais = CHIFFRES.some((n) => O[n] === null) ? 0 : x.frais;
   if (!dit("q")) O.tq = O.q === null ? "" : quantite(O.q); rendre();
 }

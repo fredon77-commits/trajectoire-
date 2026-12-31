@@ -25,7 +25,8 @@ export function sorteDe(a) {
 }
 /** Une ligne du patrimoine. prixJour : le jour du prix qui la compte, quand un cours l'a mis à jour. bon : le jour où la personne a dit « c'est toujours juste ». */
 export function fraicheurActif(a, { jour, prixJour = null }) {
-  const lu = lecteurs.map((f) => f(a)).find(Boolean) || null; return mesure(dernier(a.bon, lu ?? (aParts(a) ? dernier(prixJour, a.maj) : a.vu || a.maj || prixJour)), sorteDe(a), jour);
+  const lu = lecteurs.map((f) => f(a)).find(Boolean) || null, s = sorteDe(a), geste = s === "livret" && !lu ? (a.ops || []).reduce((d, o) => (o && !o.initial && o.d <= jour && o.d > d ? o.d : d), "") : ""; // un livret suit ses versements et ses retraits notés : son montant date du dernier
+  return mesure(dernier(a.bon, geste, lu ?? (aParts(a) ? dernier(prixJour, a.maj) : a.vu || a.maj || prixJour)), s, jour);
 }
 export const fraicheurPosition = (p, jour) => fraicheurActif(p.a, { jour, prixJour: p.prixJour });
 /** Un compte du mois : le jour de son dernier solde écrit. Un solde estimé n'est jamais « frais ». */

@@ -209,7 +209,7 @@ export const deMois = (cle) => { const n = moisNom(cle); return /^[ao]/.test(n) 
 export const moisReel = () => cleMois();
 // Changer de téléphone sans copie fait tout perdre : on le rappelle une fois le premier mois généré, puis une fois par mois au plus.
 const instant = (x) => (typeof x === "number" ? x : Date.parse(x) || 0);
-export const copieAProposer = (e, jour = new Date()) => !ailleurs.ligne && Object.values(e.mois).some((m) => m.genere) && jour.getTime() - Math.max(instant(e.sauvegarde), instant(e.vus.copie)) >= 30 * 864e5;
+export const copieAProposer = (e, jour = new Date()) => !ailleurs.ligne && Object.values(e.mois).some((m) => m.genere && jour.getTime() - instant(m.genere) >= 3 * 864e5) && jour.getTime() - Math.max(instant(e.sauvegarde), instant(e.vus.copie)) >= 30 * 864e5;
 /** Le seul grand chiffre du patrimoine, comptes courants compris : le même sur tous les écrans. */
 export const avoir = () => possede(E, { jour: auj() });
 export function noterPatrimoine() { accorder(); photographier(E.actifs, auj()); const s = avoir(); if (E.actifs.length || E.histo.length) E.histo = archiver(E.histo, s, auj(), synthese(E.actifs)); return s; }

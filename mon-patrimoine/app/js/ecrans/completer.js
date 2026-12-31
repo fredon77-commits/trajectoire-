@@ -2,11 +2,11 @@
 // data-q : ce qui manque (completer.quoi de effets.js), séparé par des virgules : ouverture, verse, foyer, tranche (une enveloppe), cout (le prix d'achat d'une ligne), charges (celles des loyers d'une année), ventes (la page de l'impôt).
 import { E, maj, photo, auj, noterPatrimoine } from "../etat.js";
 import { contratPour, noterContrat, noterCharges, noterAchat, impotLoyers } from "../calculs/effets.js";
-import { classeDe, aParts, opsDe, enveloppeDe } from "../calculs/mouvements.js";
+import { classeDe, aParts, opsDe, enveloppeDe, nomPf } from "../calculs/mouvements.js";
 import { FISCAL } from "../contenu/taux.js";
 import { h, ico, eur, pct, agir, faire, bouton, champ, montant, lire, rendre, ouvrir, fermer, feuille, segments, dire, vibrer, secouer } from "../ui.js";
 import { essai, montrer, refaire } from "./bouge.js";
-import { enLettres } from "./periodes.js";
+import { enLettres, lignes } from "./periodes.js"; import { sansMise } from "../calculs/depuis-debut.js";
 
 const F = {}, NOM = { pea: "ton PEA", "assurance-vie": "ton assurance vie", per: "ton PER" };
 const trouver = (v) => E.actifs.find((a) => a.id === v), ENVELOPPE = ["ouverture", "verse", "foyer", "tranche"];
@@ -49,10 +49,27 @@ function ecrire(X) {
   if (F.genre === "cout") { const a = X.actifs.find((x) => x.id === F.actif), o = a && achatDe(a), q = a && aParts(a) ? o?.q ?? a.quantite : null; return noterAchat(X, F.actif, { cout: q ? Math.round(F.cout * q) : F.cout, date: F.date || undefined }) ? "" : "Je n’ai pas pu noter ce prix. Vérifie la date."; }
   const r = noterContrat(X, { portefeuille: F.cle, ouverture: F.ouverture || null, verse: F.verse, ...(F.enveloppe === "per" ? { tranche: F.tranche } : {}), ...(F.enveloppe === "assurance-vie" ? { foyer: F.foyer } : {}) }, { jour: auj(), sans: operation()?.id || null }); return r.ok ? "" : r.erreur;
 }
+// --- tous les prix d'achat qui manquent, sur un seul écran ---------------------------------------------------------------
+// Une case par ligne, on remplit celles qu'on sait, et tout s'enregistre d'un coup. Seules les lignes où ce prix se note vraiment sont là.
+const C = { x: {}, faux: {} }, total = (a, v) => { const o = achatDe(a), q = aParts(a) ? o?.q ?? a.quantite : null; return q ? Math.round(v * q) : v; };
+export const aPrix = () => sansMise(lignes("biens", "tous")).filter((p) => p.valeur > 0 && noterAchat({ actifs: [JSON.parse(JSON.stringify(p.a))] }, p.id, { cout: 100 })).sort((a, b) => b.valeur - a.valeur);
+function vueCouts() {
+  const L = aPrix(), n = L.filter((p) => C.x[p.id] > 0).length; if (!L.length) return feuille("Tes prix d’achat", `<p class="note-ok">${ico("circle-check", 18)} Il n’en manque aucun.</p>`);
+  return feuille("Tes prix d’achat", `<p class="doux">Remplis ceux que tu connais, laisse les autres vides. Ils sont dans l’appli de ton courtier ou sur ton relevé, souvent sous le nom « prix de revient ».</p>
+    ${L.map((p) => { const a = p.a, parts = aParts(a), v = C.x[p.id]; return `<div class="cp-l" data-k="cp-${h(p.id)}"><span><b>${h(p.nom)}</b><small>${[h(nomPf(E, p.portefeuille) || a.plateforme || ""), parts ? "prix à l’unité" : seul(a) ? "total versé" : "prix payé en tout", `vaut ${eur(p.valeur)}`].filter(Boolean).join(", ")}</small></span>${montant("cp-couts", v ?? null, { d: { v: p.id }, fin: parts ? 8 : 0, nom: `${parts ? "Prix d’achat à l’unité" : "Prix payé"}, ${p.nom}` })}${v > 0 && surprenant(total(a, v), p.valeur) ? `<small class="cp-dit">${ico("info", 16)} ${eur(total(a, v))} payés pour ${eur(p.valeur)} aujourd’hui. Vérifie que c’est le prix ${parts ? "d’une seule unité" : "payé en tout"}.</small>` : ""}</div>`; }).join("")}`, { pied: bouton(n ? `Enregistrer ${n > 1 ? `ces ${n} prix` : "ce prix"}` : "Enregistrer", "cp-couts-ok", { icone: "check", off: !n }) });
+}
+// Dix fois plus ou dix fois moins que la valeur du jour : presque toujours un total mis à la place d'un prix. On le dit, sans bloquer.
+const surprenant = (paye, vaut) => paye > vaut * 10 || paye < vaut / 10;
 const non = (el, t) => { secouer(el); dire(t, { ton: "non" }); }, copie = () => JSON.parse(JSON.stringify({ actifs: E.actifs, contrats: E.contrats, fiscal: E.fiscal, personnes: E.personnes }));
 const lu = (k, fin) => (d, el) => { const v = lire(el.value, fin); el.closest(".euro").classList.toggle("faux", Number.isNaN(v) || v < 0); if (!Number.isNaN(v) && !(v < 0)) { F[k] = v; rendre(); } };
 
 agir({
+  "prix-manquants": () => { Object.assign(C, { x: {}, faux: {} }); vibrer(6); ouvrir("couts", vueCouts); },
+  "cp-couts": (d, el) => { const a = trouver(d.v), v = lire(el.value, a && aParts(a) ? 8 : 0), faux = Number.isNaN(v) || v < 0; el.closest(".euro").classList.toggle("faux", faux); C.faux[d.v] = faux; if (!faux) { C.x[d.v] = v; rendre(); } },
+  "cp-couts-ok": (d, el) => {
+    if (Object.values(C.faux).some(Boolean)) return non(el, "Un montant est illisible ou négatif."); const L = Object.entries(C.x).filter(([v, x]) => x > 0 && trouver(v)); if (!L.length) return non(el, "Remplis au moins un prix."); const annuler = photo(); let n = 0;
+    maj(() => { for (const [v, x] of L) if (noterAchat(E, v, { cout: total(trouver(v), x) })) n++; noterPatrimoine(); }); vibrer(); fermer("couts"); dire(n > 1 ? `${n} prix d’achat notés` : "Prix d’achat noté", { annuler });
+  },
   completer: (d) => ouvrirPour(d),
   "cp-ouverture": (d, el) => { F.ouverture = el.value || null; rendre(); }, "cp-date": (d, el) => { F.date = el.value || null; rendre(); },
   "cp-verse": lu("verse"), "cp-charges": lu("charges"), "cp-cout": (d, el) => { const a = trouver(F.actif); return lu("cout", a && aParts(a) ? 8 : 0)(d, el); },

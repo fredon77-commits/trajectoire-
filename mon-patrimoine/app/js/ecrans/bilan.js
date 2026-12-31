@@ -1,5 +1,5 @@
 // « Mon bilan » : tout ce qu'on a, où on en est et les trois choses à faire, sur un seul écran. Aucun chiffre n'est calculé ici : ils viennent du mois et du patrimoine.
-import { E, maj, auj, avoir, bilanDe, optionsDe, compteNom, moisNom, moisReel, parcours, enDemo, copieAProposer } from "../etat.js";
+import { E, maj, auj, avoir, bilanDe, optionsDe, compteNom, moisNom, moisReel, parcours } from "../etat.js";
 import { aVirer, depense, estPassee, finDite, finDuMois, jourReel, joursRestants, leJour, pagesDe, parJour, PEU_DE_JOURS, somme } from "../calculs/budget.js";
 import { comptesDuJour } from "../calculs/possede.js";
 import { porteChiffres } from "./mes-chiffres.js"; import { aRevoir, carteBoussole } from "./tard.js";
@@ -84,7 +84,7 @@ export function aFaire(jour = new Date()) {
   const limite = ok ? m.depenses.map((d) => ({ d, ...etatPoste(d) })).filter((x) => x.niveau === "seuil" && depense(x.d) > 0).sort((a, b) => a.reste - b.reste)[0] : null;
   const B = riche() && E.actifs.length ? lignes("biens", "tous") : [], mal = B.length ? constats(E, { jour: auj(), eur }).find((c) => A_FAIRE.has(c.regle)) : null;
   const V = ok && m.comptes.length > 1 ? aVirer(m, { options: optionsDe(m), b: bilanDe(m) }).liste[0] : null, qui = (c) => compteNom(c, m);
-  return trois(candidates({ eur, virement: V ? { montant: V.montant, de: qui(V.de), vers: qui(V.vers), tard: !!V.tard, quand: quandVirer(m, V), regle: !!E.virements } : null, idees: L, soldes: vieux.length ? { jours: vieux[0].j, noms: vieux.map((x) => x.c.nom) } : null, charge: part ? { nom: part.nom, dans: vrai(part) - n, montant: part.montant, compte: compte?.nom || "ton compte" } : null, poste: limite ? { id: limite.d.id, nom: limite.d.nom, reste: limite.reste } : null, ranger: ok ? aRanger(m) : 0, sansPrix: B.filter((p) => p.inconnue).length, vieux: B.filter(vieuxPrix).length, constat: mal, hausse: ok ? hausses(reperer(E))[0] || null : null, revoir: ok ? aRevoir() : null, copie: !enDemo() && copieAProposer(E, jour) }));
+  return trois(candidates({ eur, virement: V ? { montant: V.montant, de: qui(V.de), vers: qui(V.vers), tard: !!V.tard, quand: quandVirer(m, V), regle: !!E.virements } : null, idees: L, soldes: vieux.length ? { jours: vieux[0].j, noms: vieux.map((x) => x.c.nom) } : null, charge: part ? { nom: part.nom, dans: vrai(part) - n, montant: part.montant, compte: compte?.nom || "ton compte" } : null, poste: limite ? { id: limite.d.id, nom: limite.d.nom, reste: limite.reste } : null, ranger: ok ? aRanger(m) : 0, sansPrix: B.filter((p) => p.inconnue).length, vieux: B.filter(vieuxPrix).length, constat: mal, hausse: ok ? hausses(reperer(E))[0] || null : null, revoir: ok ? aRevoir() : null }));
 }
 function liste(L) {
   if (!L.length) return `<div class="carte bl-rien">${pepite({ t: 56, humeur: "fete" })}<div><b>Rien à faire aujourd’hui</b><p>Tout est en ordre. Reviens quand tu veux.</p></div></div>`;

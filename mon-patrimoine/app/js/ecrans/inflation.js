@@ -6,7 +6,7 @@ import { PRIX, LOYERS } from "../contenu/inflation.js";
 import { decaler } from "../calculs/budget.js";
 import { argentDe } from "../calculs/performance.js"; import { estLivret, tauxDe } from "../calculs/rapporte.js";
 import { h, ico, eur, pct, agir, aller, bouton, champ, dire, faire, fermer, feuille, lire, montant, ouvrir, pastille, pluriel, rendre, secouer, segments, vibrer, nav } from "../ui.js";
-import * as IA from "../services/ia.js";
+import * as IA from "../services/ia.js"; import { lienRevoir } from "./tard.js";
 import { lignes, vendue } from "./periodes.js"; import { placementsVus } from "./patrimoine-vues.js";
 
 const S = { cap: "revenus", ans: 1, panier: 5, cherche: false }, F = {}, pat = () => parcours() === "patrimoine", plus = () => E.prixLus;
@@ -111,7 +111,7 @@ const laLigne = (l, v) => { const m = E.mois[leMois()]; return [...(m?.[l] || []
 const pile = (y) => Math.abs(y.brut - y.prix) < 0.25;
 function ficheLigne(l, v) {
   const x = laLigne(l, v); if (!x) return feuille("La boussole", "<p>Cette ligne n’existe plus.</p>"); const c = compteurs(l), y = c?.L.find((z) => z.id === v), n = S.ans;
-  return feuille(h(x.nom), `${y?.avant ? `<div class="bs-duel"><span><small>${l === "revenus" ? "Cette rentrée" : "Cette charge"}</small><b>${p1(y.brut, { signe: true })}</b></span><i>${pile(y) ? "=" : y.ecart > 0 ? "&gt;" : "&lt;"}</i><span><small>Les prix</small><b>${p1(y.prix, { signe: true })}</b></span></div><p class="doux">${y.depuis ? `Depuis ${moisNom(y.depuis, { annee: true })}` : `En ${unAn(n)}`}. ${pile(y) ? "Elle suit les prix." : Math.abs(y.ecart) < 50 ? "Moins de 50 centimes d’écart par mois avec la hausse des prix." : `Soit ${eur(Math.abs(y.ecart))} ${y.ecart > 0 ? "de plus" : "de moins"} par mois que si elle avait suivi les prix.`}</p>` : ""}${histoirePrix(l, x, { duel: !!y?.avant })}`, { pied: bouton("Modifier la ligne", "bs-modifier", { icone: "pencil", cl: "creux", d: { l, v } }) });
+  return feuille(h(x.nom), `${y?.avant ? `<div class="bs-duel"><span><small>${l === "revenus" ? "Cette rentrée" : "Cette charge"}</small><b>${p1(y.brut, { signe: true })}</b></span><i>${pile(y) ? "=" : y.ecart > 0 ? "&gt;" : "&lt;"}</i><span><small>Les prix</small><b>${p1(y.prix, { signe: true })}</b></span></div><p class="doux">${y.depuis ? `Depuis ${moisNom(y.depuis, { annee: true })}` : `En ${unAn(n)}`}. ${pile(y) ? "Elle suit les prix." : Math.abs(y.ecart) < 50 ? "Moins de 50 centimes d’écart par mois avec la hausse des prix." : `Soit ${eur(Math.abs(y.ecart))} ${y.ecart > 0 ? "de plus" : "de moins"} par mois que si elle avait suivi les prix.`}</p>` : ""}${histoirePrix(l, x, { duel: !!y?.avant })}${l === "charges" ? lienRevoir(x.id) : ""}`, { pied: bouton("Modifier la ligne", "bs-modifier", { icone: "pencil", cl: "creux", d: { l, v } }) });
 }
 // Un ancien prix : l'année, le montant. Rien d'autre.
 function feuilleAncien() {
