@@ -22,7 +22,7 @@ export function candidates({ idees = [], soldes = null, charge = null, virement 
   if (constat) mettre("constat", 53, "alerte", "triangle-alert", constat.titre.replace(/\.$/, ""), constat.texte, ["constat", { v: constat.id }]);
   if (charge && !dit("trop-juste") && !dit("tenir")) mettre("charge", 50, "faire", "calendar-days", `« ${charge.nom} » part ${charge.dans ? (charge.dans === 1 ? "demain" : `dans ${charge.dans} jours`) : "aujourd’hui"}`, `Garde ${eur(charge.montant)} sur « ${charge.compte} ».`, ["etape", { v: "charges" }]);
   if (hausse) mettre("hausse", 48, "faire", "trending-up", `« ${hausse.nom} » a augmenté`, `${eur(hausse.ecart)} de plus par mois. Tu le gardes ?`, ["mes-abos", {}]);
-  if (vieux) mettre("vieux-prix", 45, "faire", "refresh-cw", "Des montants datent un peu", `${pl(vieux, "ligne n’a", "lignes n’ont")} pas bougé depuis deux mois.`, ["actualiser", {}]);
+  if (vieux) mettre("vieux-prix", 45, "faire", "refresh-cw", "Des montants datent un peu", `${pl(vieux, "prix à revoir", "prix à revoir")} dans ton patrimoine.`, ["actualiser", {}]);
   if (copie) mettre("copie", 38, "faire", "shield-check", "Garde une copie de tes chiffres", "Ils sont seulement sur cet appareil. Avec une copie, tu retrouves tout.", ["copie-voir", {}]);
   return L;
 }

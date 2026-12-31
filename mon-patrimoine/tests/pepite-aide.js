@@ -9,7 +9,9 @@ export function feuilleValidee(ecran) {
   if (ecran?.[0] !== "soldes-dits") return; const { mois, ...V } = ecran[1], m = etat.E.mois[mois]; feuilleValidee.dits = Object.keys(V); for (const id of Object.keys(V)) if (!m.comptes.some((c) => c.id === id)) throw new Error(`compte inconnu : ${id}`);
   const n = nouvellePhoto(m, { ...etat.soldesDuJourDe(m), ...V }, []); etat.E.mois[mois] = { ...n, comptes: n.comptes.map((c) => ({ ...c, soldeLe: etat.auj() })) };
 }
-export const propres = (s) => String(s ?? "").replace(/[\u00a0\u202f]/g, " ");
+/** Les dates de fraîcheur changent chaque jour : on les retire du texte lu, leur propre essai (fraicheur.test.js) les regarde. */
+export const sansDates = (s) => String(s ?? "").replace(/<span class="fra-d"[^>]*><i[^>]*><\/i><span[^>]*>[^<]*<\/span>[^<]*<\/span>(, )?/g, "").replace(/<i class="fra[^>]*><\/i><span class="lecteur">[^<]*<\/span>/g, "");
+export const propres = (s) => sansDates(s).replace(/[\u00a0\u202f]/g, " ");
 /** Les charges « à venir » de ces mondes le restent, quel que soit le jour où l'essai tourne : la personne les a dites pas encore passées. La règle de la date a ses essais (deja-parti). */
 export const figer = () => { for (const m of Object.values(etat.E.mois)) { if (m.genere) m.dates = 1; for (const c of m.charges) if (c.etat === "avenir" && !c.reporte) c.main = true; } };
 const L = (id, nom, montant, o = {}) => ({ id, nom, icone: "receipt", montant, etat: "avenir", compte: "cc", ...o }), P = (id, nom, budget, o = {}) => ({ id, nom, icone: "tag", budget, compte: "cc", ops: [], ...o });

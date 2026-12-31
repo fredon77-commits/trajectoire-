@@ -186,3 +186,21 @@ html { overscroll-behavior-y: contain; }
 @media (prefers-reduced-motion: reduce) { .tirer, .tirer > i, .temoin .i, .temoin i { animation: none !important; transition: none !important; } }
 /* La fiche des soldes : le relevé ou son IA d'abord, recopier ensuite. */
 .sd-vite { margin-bottom: 4px; } .lien.sd-lien { justify-self: start; }
+/* La pastille de fraîcheur : un cadran qui se vide avec le temps. Discrète dans une liste, plus grande dans une fiche. */
+.fra { --fc: #1F9D63; position: relative; display: inline-block; flex: none; width: 13px; height: 13px; vertical-align: -1px; border-radius: 50%; } .fra[data-f="tiede"] { --fc: #C77E05; } .fra[data-f="vieux"] { --fc: #CC4327; } .fra[data-f="sans"] { --fc: var(--doux); }
+.fra::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--fc) calc(var(--fp, 1) * 1turn), color-mix(in srgb, var(--fc) 26%, transparent) 0); -webkit-mask: radial-gradient(closest-side, transparent 58%, #000 62%); mask: radial-gradient(closest-side, transparent 58%, #000 62%); }
+.fra::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: var(--fc); animation: fra-bat 2.8s ease-in-out 3; } .fra[data-f="sans"]::after { display: none; }
+.fra[data-f="tiede"]::after { animation: fra-bat 2.2s ease-in-out infinite; } .fra[data-f="vieux"]::after { animation: fra-alerte 1.3s ease-in-out infinite; } .fra.fort::after { animation-iteration-count: infinite; } .fra.fort { width: 16px; height: 16px; } .fra.grand { width: 52px; height: 52px; }
+@keyframes fra-bat { 50% { transform: scale(1.7); opacity: .45; } } @keyframes fra-alerte { 0%, 100% { transform: scale(1); } 40% { transform: scale(2); opacity: .5; } }
+:is(.bande, .haut, .bl-tete, .bl-l) .fra { --fc: #6FD6A0; } :is(.bande, .haut, .bl-tete, .bl-l) .fra[data-f="tiede"] { --fc: #F3BC4E; } :is(.bande, .haut, .bl-tete, .bl-l) .fra[data-f="vieux"] { --fc: #FF8F73; }
+.fra-d { white-space: nowrap; } .fra-d > .fra { margin-right: 5px; } .fra-d[data-f="tiede"] { color: var(--or-t); } .fra-d[data-f="vieux"] { color: var(--rouge-t); font-weight: 600; }
+.bl-l .fra { margin-left: 6px; } button.marque { padding: 0; background: none; color: inherit; text-align: left; min-height: 44px; } .marque small .fra { width: 12px; height: 12px; margin-right: 5px; }
+.fra-b { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 0; background: none; color: var(--doux); font-size: 14.5px; text-align: left; } .fra-b b { display: inline; color: var(--encre); font-weight: 600; }
+.fra-tete { display: flex; align-items: center; gap: 16px; } .fra-tete p { display: grid; gap: 2px; min-width: 0; } .fra-tete span { color: var(--doux); } .fra-cle { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--doux); } .fra-cle .fra { margin-right: 4px; }
+.fra-r { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--trait); } .fra-r:first-child { border-top: 0; } .fra-l { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; background: none; color: inherit; text-align: left; } .fra-l > span { flex: 1; min-width: 0; display: grid; } .fra-l small { color: var(--doux); font-size: 14px; } .fra-l > b { flex: none; font-variant-numeric: tabular-nums; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fra:not([data-f="sans"]) { --fc: #6FD6A0; } :root:not([data-theme="light"]) .fra[data-f="tiede"] { --fc: #F3BC4E; } :root:not([data-theme="light"]) .fra[data-f="vieux"] { --fc: #FF8F73; } }
+:root[data-theme="dark"] .fra:not([data-f="sans"]) { --fc: #6FD6A0; } :root[data-theme="dark"] .fra[data-f="tiede"] { --fc: #F3BC4E; } :root[data-theme="dark"] .fra[data-f="vieux"] { --fc: #FF8F73; }
+@media (prefers-reduced-motion: reduce) { .fra::after { animation: none !important; } }
+/* La note d’une ligne : du texte libre, gardé avec ses retours à la ligne. */
+.ac-note { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; color: inherit; } .ac-note p { flex: 1; min-width: 0; white-space: pre-line; overflow-wrap: anywhere; } .ac-note .i { flex: none; color: var(--doux); } .ac-note-t { width: 100%; min-height: 200px; resize: vertical; line-height: 1.5; }
+.sv-contrat { flex: none; font-size: 1.05rem; white-space: nowrap; }

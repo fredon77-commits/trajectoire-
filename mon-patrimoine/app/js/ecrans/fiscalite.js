@@ -14,6 +14,7 @@ import { carteImpots } from "./impots.js";
 import { carteCompteur } from "./fiscal.js";
 import { carteFraisVente } from "./frais-vente.js";
 import { G, lignes, portefeuilles, position, prenom, vendue } from "./periodes.js";
+import { datee, fPf, fPos } from "./fraicheur.js";
 
 const S = { passe: new Set(), geste: {}, part: {}, quiz: {}, lignes: {} };
 const TOUTES = () => lignes("biens", "tous"), ctx = (P) => contexte(E, { jour: auj(), cours: instantane(), positions: P }), manquants = (x) => x.inconnus.reduce((n, y) => n + y.ids.length, 0);
@@ -24,9 +25,9 @@ const ditDu = (D) => `${D.map((x) => `${env(x.montant)} sur tes ventes de ${x.an
 // --- les trois montants : brut, impôt, net --------------------------------------------------------------------------
 const sauf = (n) => (n ? `sans l’impôt de ${pluriel(n, "ligne", "lignes")} à compléter` : "");
 /** Le bouton « Fiscalité », avec ses trois montants. brut : ce qui est affiché au-dessus. */
-export function boutonNet({ brut, impot, inconnus, frais = 0 }, d, { titre = "Fiscalité", cl = "", du = [] } = {}) {
+export function boutonNet({ brut, impot, inconnus, frais = 0 }, d, { titre = "Fiscalité", cl = "", du = [], quand = "si tu vendais tout aujourd’hui" } = {}) {
   const n = inconnus.reduce((s, y) => s + y.ids.length, 0), prix = n > 0 && !impot && inconnus.every((y) => y.manque?.quoi?.join() === "cout");
-  return `<button class="p-net ${cl}" data-k="p-net" data-a="${d.a || "fiscalite"}"${d.v ? ` data-v="${h(d.v)}"` : ""}${d.o ? ` data-o="${h(d.o)}"` : ""}><span class="pn-t">${ico("landmark", 17)}<b>${titre}</b><small>si tu vendais tout aujourd’hui</small>${ico("chevron-right", 18)}</span>
+  return `<button class="p-net ${cl}" data-k="p-net" data-a="${d.a || "fiscalite"}"${d.v ? ` data-v="${h(d.v)}"` : ""}${d.o ? ` data-o="${h(d.o)}"` : ""}><span class="pn-t">${ico("landmark", 17)}<b>${titre}</b><small>${quand}</small>${ico("chevron-right", 18)}</span>
   <span class="pn-c"><small>Brut</small><b>${rond(brut)}</b></span>${prix ? `<span class="pn-c large"><small>Impôt et net</small><b>Note ${n > 1 ? "tes prix" : "ton prix"} d’achat pour les voir</b></span>` : `<span class="pn-c"><small>${frais ? "Impôt et frais" : "Impôt estimé"}</small><b>${n && !impot && !frais ? "à compléter" : env(impot + frais)}</b></span><span class="pn-c fort"><small>Net estimé</small><b>${net(brut - impot - frais, impot || frais || n)}</b></span>${frais ? `<span class="pn-d">${impot || !n ? `Impôt ${env(impot)}, frais` : "Frais"} de vente ${env(frais)}</span>` : ""}${n ? `<span class="pn-n">${sauf(n)}</span>` : ""}`}${du.length ? `<span class="pn-n">Impôt déjà à prévoir, à part : ${ditDu(du)}</span>` : ""}</button>`;
 }
 /** Le net de ce qu'on regarde. x : un regard de patrimoine-vues.js. */
@@ -40,7 +41,7 @@ export function ligneNet(s) {
 /** Le net d'une seule ligne, dans sa fiche. */
 export function carteLigneNet(a) {
   const P = TOUTES(), p = P.find((x) => x.id === a.id); if (!p || !p.valeur || p.inconnue) return ""; const r = regimeDe(p); if (r === "compte") return "";
-  return `<div class="carte p-net-c">${boutonNet({ ...vendre(ctx(P), [p]), brut: p.valeur }, { a: "fiscalite-pf", v: p.portefeuille, o: a.id })}</div>`;
+  return `<div class="carte p-net-c">${boutonNet({ ...vendre(ctx(P), [p]), brut: p.valeur }, { a: "fiscalite-pf", v: p.portefeuille, o: a.id }, p.c.id === "obligations-non-cotees" ? { quand: "si tout t’était remboursé au nominal" } : {})}</div>`;
 }
 export function cartePfNet(x) { const P = TOUTES(), L = x.positions.filter((p) => p.valeur); return L.length ? `<div class="carte p-net-c">${boutonNet({ ...vendre(ctx(P), L), brut: x.valeur }, { a: "fiscalite-pf", v: x.cle })}</div>` : ""; }
 
@@ -75,7 +76,7 @@ const demander = (parts, P, ici) => { const T = questionsDe(parts, P); if (!T.le
 const etiquette = (r) => { const R = r.regimes.filter((x) => x !== "compte"); return ficheDe(R[0] || r.regimes[0]).etiquette; };
 const montantDe = (r) => (r.inconnus.length ? `<b>${rond(r.brut)}</b><small class="fc-verif">${manqueCourt(r.inconnus)}</small>` : `<b>${net(r.net, r.impot || r.frais)}</b>${ditImpot(r)}`);
 const ditImpot = (r) => (r.impot ? `<small>impôt ${env(r.impot)}</small>` : `<small class="plus">pas d’impôt</small>`);
-const rang = (r) => `<button class="actif" data-k="fi-${h(r.cle)}" data-a="fiscalite-pf" data-v="${h(r.cle)}">${pastille(ficheDe(r.regime).icone, G[r.positions[0].groupe].serie, 40)}<span><b>${h(r.nom)}</b><small>${h([r.ou, prenom(r.qui), etiquette(r) === "pas d’impôt" ? "" : etiquette(r)].filter(Boolean).join(", "))}</small></span><span class="a-v">${montantDe(r)}</span></button>`;
+const rang = (r) => `<button class="actif" data-k="fi-${h(r.cle)}" data-a="fiscalite-pf" data-v="${h(r.cle)}">${pastille(ficheDe(r.regime).icone, G[r.positions[0].groupe].serie, 40)}<span><b>${h(r.nom)}</b><small>${datee(fPf(r.positions), h([r.ou, prenom(r.qui), etiquette(r) === "pas d’impôt" ? "" : etiquette(r)].filter(Boolean).join(", ")))}</small></span><span class="a-v">${montantDe(r)}</span></button>`;
 export function fiscalite() {
   const s = avoir(), P = TOUTES(), R = regards(s, P), x = R.x, L = x.L.filter((p) => !vendue(p)), C = ctx(P), d = detail(C, L), t = d.total, n = manquants(t), reste = x.total - t.impot - t.frais, noms = new Map(portefeuilles(L).map((y) => [y.cle, y])), rangs = d.rangs.map((r) => ({ ...r, nom: noms.get(r.cle)?.nom || r.nom, ou: noms.get(r.cle)?.ou || "" }));
   if (!L.some((p) => p.valeur)) return `<section class="page-actif"><h1>Ma fiscalité</h1><div class="etat-vide">${pepite({ t: 110 })}<p class="doux">Ajoute une première ligne à ton patrimoine : je te dirai sa règle d’impôt.</p></div>${bouton("Ajouter une ligne", "actif-ajouter", { icone: "plus" })}</section>`;
@@ -141,7 +142,7 @@ const det = (t, corps, ouvert) => (corps ? `<details class="det" ${ouvert ? "ope
 const LIGNES = 6;
 function uneParUne(C, L, k) {
   if (L.length < 2) return ""; const N = parLigne(C, L), T = [...L].sort((a, b) => b.valeur - a.valeur), vus = S.lignes[k] ? T : T.slice(0, LIGNES + 1 === T.length ? LIGNES + 1 : LIGNES);
-  return `<div class="titre-bloc"><h2>Ligne par ligne</h2><span>net, si elle est vendue seule</span></div><div class="carte liste">${vus.map((p) => { const r = N.get(p.id); return `<button class="actif" data-k="fl-${h(p.id)}" data-a="fiscalite-pf" data-v="${h(p.portefeuille)}" data-o="${h(p.id)}">${pastille(p.c.icone, G[p.groupe].serie, 40)}<span><b>${h(p.nom)}</b><small>brut ${rond(p.valeur)}</small></span><span class="a-v">${montantDe(r)}</span></button>`; }).join("")}${vus.length < T.length ? `<button class="lien" data-a="fi-lignes" data-v="${h(k)}">Voir les ${T.length} lignes</button>` : ""}</div>`;
+  return `<div class="titre-bloc"><h2>Ligne par ligne</h2><span>net, si elle est vendue seule</span></div><div class="carte liste">${vus.map((p) => { const r = N.get(p.id); return `<button class="actif" data-k="fl-${h(p.id)}" data-a="fiscalite-pf" data-v="${h(p.portefeuille)}" data-o="${h(p.id)}">${pastille(p.c.icone, G[p.groupe].serie, 40)}<span><b>${h(p.nom)}</b><small>${datee(fPos(p))}, brut ${rond(p.valeur)}</small></span><span class="a-v">${montantDe(r)}</span></button>`; }).join("")}${vus.length < T.length ? `<button class="lien" data-a="fi-lignes" data-v="${h(k)}">Voir les ${T.length} lignes</button>` : ""}</div>`;
 }
 const regle = (f) => `<div class="titre-bloc"><h2>${f.nom}, simplement</h2></div><div class="carte fi-regle">${det("Ce qui se passe", f.passe, true)}${det("Ce qui est taxé", f.taxe)}${det("Ce qui change avec le temps", f.temps)}${det("Bon à savoir", f.limite)}${det("Où le vérifier", `<a href="${h(f.source)}" target="_blank" rel="noopener">La règle sur ${f.chez}</a>`)}</div>`;
 // Tout est vendu : plus rien à simuler, il reste la règle.

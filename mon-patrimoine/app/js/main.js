@@ -1,7 +1,7 @@
 import { ailleurs } from "./services/ailleurs.js";
 import { E, abonner, auChangement, enDemo, parcours, premium, moisNom } from "./etat.js";
 import { h, ico, bouton, poser, premier, nombres, nav, brancher, rendre, faire, connue, bulleVue, nonVue, fermer, lire, saisie, dire, taire, entrer, saisir, bloquee, MAL_LU, traverse, apres, arriere, echapper, saisieEnCours, secouer, tardif } from "./ui.js";
-import { rebond, recentrer } from "./gestes.js";
+import { rebond, recentrer } from "./gestes.js"; import { fHaut } from "./ecrans/fraicheur.js";
 import { brancherTirer } from "./tirer.js";
 import { pepite } from "./pepite.js";
 import { accueil } from "./ecrans/accueil.js";
@@ -57,14 +57,19 @@ const PAR_PARCOURS = { budget: ["mois", "apprendre", "bilan", "communaute", "plu
 if (!CONFIG.communaute) for (const k in PAR_PARCOURS) PAR_PARCOURS[k] = PAR_PARCOURS[k].filter((x) => x !== "communaute");
 const NIVEAU = { budget: 0, epargne: 1, patrimoine: 2 };
 // Le nom de la page dans le bandeau, avec sa petite ligne dessous.
-const leDate = () => premier(new Date().toLocaleDateString("fr-FR", { weekday: innerWidth < 385 ? "short" : "long", day: "numeric", month: "long" }));
+const leDate = () => premier(new Date().toLocaleDateString("fr-FR", { weekday: innerWidth < 430 ? "short" : "long", day: "numeric", month: "long" }));
 const TITRES = { mois: ["Mon mois", leDate], bilan: ["Mon bilan", leDate], apprendre: ["Apprendre", () => "Une minute par jour"], patrimoine: ["Mon patrimoine", leDate], dca: ["Mon DCA", leDate], frais: ["Mes frais", leDate], simuler: ["Simuler", () => "C’est pour essayer"] };
 
 // Ces pages ont leur propre baguette et leur propre scan, même quand on y arrive par une autre.
 const A_ELLES = ["dca", "frais"];
+// Le cadran du bandeau résume la fraîcheur de tout le site ; il se touche avec le titre.
+function marque() {
+  const t = TITRES[nav.page], f = E.parcours && t ? fHaut() : null, dedans = `<img src="img/logo.svg" alt="" width="36" height="36"><span><b>${t?.[0] || "Mon Cap"}</b>${t ? `<small>${f ? f.cadran : ""}${t[1]()}</small>` : ""}</span>`;
+  return f ? `<button class="marque" data-a="fraicheur" aria-label="${h(t[0])}. ${f.dit}. Voir le détail">${dedans}</button>` : `<span class="marque">${dedans}</span>`;
+}
 function tete(p, onglets) {
   const sous = nav.pile.length > 0 || (p.titre && p.titre());
-  return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : `<span class="marque"><img src="img/logo.svg" alt="" width="36" height="36"><span><b>${TITRES[nav.page]?.[0] || "Mon Cap"}</b>${TITRES[nav.page] ? `<small>${TITRES[nav.page][1]()}</small>` : ""}</span></span>`}<span class="h-droite">${E.parcours && (onglets || lateral() || A_ELLES.includes(nav.page)) && !["baguette", "scan"].includes(nav.page) ? [boutonScan, boutonBaguette].map((f) => f(A_ELLES.includes(nav.page) ? nav.page : nav.pile[0]?.page || nav.page)).join("") : ""}${E.parcours && nav.page !== "recherche" ? `<button class="rond nu" data-a="chercher" aria-label="Rechercher">${ico("search", 21)}<i class="h-mot" aria-hidden="true">Loupe</i></button>` : ""}<button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}<i class="h-mot" aria-hidden="true">${E.reglages.discret ? "Montrer" : "Cacher"}</i></button>${onglets ? "" : `<button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button>`}</span></header>`;
+  return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : marque()}<span class="h-droite">${E.parcours && (onglets || lateral() || A_ELLES.includes(nav.page)) && !["baguette", "scan"].includes(nav.page) ? [boutonScan, boutonBaguette].map((f) => f(A_ELLES.includes(nav.page) ? nav.page : nav.pile[0]?.page || nav.page)).join("") : ""}${E.parcours && nav.page !== "recherche" ? `<button class="rond nu" data-a="chercher" aria-label="Rechercher">${ico("search", 21)}<i class="h-mot" aria-hidden="true">Loupe</i></button>` : ""}<button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}<i class="h-mot" aria-hidden="true">${E.reglages.discret ? "Montrer" : "Cacher"}</i></button>${onglets ? "" : `<button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button>`}</span></header>`;
 }
 // Un onglet sans grand titre visible en a un pour le lecteur d'écran.
 const titrer = (vue, onglets) => (onglets && !vue.includes("<h1") ? `<h1 class="lecteur" data-k="titre-lu">${h(ONGLETS[nav.page]?.[1] || "Mon Cap")}</h1>${vue}` : vue);

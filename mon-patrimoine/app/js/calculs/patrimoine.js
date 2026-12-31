@@ -95,7 +95,7 @@ export function existant(actifs, { personnes = [], contrats = [] } = {}) {
 const plat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 export const cleSupport = (nom) => plat(nom).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "sans-nom";
 const MOTS = [["lep", /\blep\b|epargne populaire/], ["ldds", /\bldds?\b|developpement durable/], ["livret-jeune", /livret jeune/], ["livret-a", /livret a\b/], ["pel", /\bpel\b/], ["cel", /\bcel\b/], ["fonds-euros", /fonds? (en )?euros?\b/],
-  ["obligations", /obligation/], ["scpi", /\bscpi\b/], ["bitcoin", /bitcoin|\bbtc\b/], ["ethereum", /ethereum|\beth\b/], ["or", /\bor\b|\bgold\b/], ["per", /\bper\b/], ["action", /\bactions?\b/], ["etf", /\betf\b|tracker|msci|s&p|nasdaq|stoxx/]];
+  ["obligations-non-cotees", /obligations? (?:convertibles? |simples? )?(?:en actions )?non cotees?|obligations? convertibles?|\boca\b/], ["obligations", /obligation(?!s? (?:convertible|non cotee|simples? non))/], ["scpi", /\bscpi\b/], ["bitcoin", /bitcoin|\bbtc\b/], ["ethereum", /ethereum|\beth\b/], ["or", /\bor\b|\bgold\b/], ["per", /\bper\b/], ["action", /\bactions?\b/], ["etf", /\betf\b|tracker|msci|s&p|nasdaq|stoxx/]];
 // La classe annoncée par le nom. Un nom qui en cite plusieurs (« Livret A, LDDS ou LEP ») n'en désigne aucune.
 export function classeDuNom(nom) { const L = MOTS.filter(([, r]) => r.test(plat(nom))).map(([c]) => c), x = L.filter((c) => c !== "etf" && !(c === "action" && L.includes("etf"))); return x.length === 1 ? x[0] : !x.length && L.length ? "etf" : null; }
 const CLASSE_ENV = { livret: "livret-a", pea: "etf", cto: "etf", "assurance-vie": "unites-de-compte", per: "per", crypto: "altcoin", crowdfunding: "crowdfunding-immo", scpi: "scpi", metaux: "or", "private-equity": "private-equity", autre: "autre" };
@@ -105,7 +105,7 @@ export const classeSupport = (l) => { const c = classeDuNom(l.nom) || l.classe |
 const PROCHES = [["livret-a", "ldds", "lep", "livret-jeune", "cel", "livret-bancaire", "compte-a-terme"], ["fonds-euros", "assurance-vie", "capitalisation", "assurance-vie-lux"], ["obligations", "monetaire", "fonds", "unites-de-compte"], ["scpi", "opci", "fractionne"],
   ["etf", "fonds", "unites-de-compte"], ["or", "or-papier"], ["bitcoin", "ethereum", "altcoin", "staking"], ["per", "madelin", "prefon"], ["crowdfunding-immo", "crowdlending"]];
 // Un Livret A, il n'y en a qu'un. Un ETF, une action ou un fonds, on en a plusieurs : un autre nom est un autre support, jamais proposé d'avance.
-const PLUSIEURS = new Set(["etf", "action", "fonds", "unites-de-compte", "obligations", "scpi", "altcoin", "crowdfunding-immo", "crowdlending", "private-equity", "autre"]);
+const PLUSIEURS = new Set(["etf", "action", "fonds", "unites-de-compte", "obligations", "scpi", "altcoin", "crowdfunding-immo", "crowdlending", "private-equity", "obligations-non-cotees", "autre"]);
 const CONTRATS = { pea: ["pea", "pea-pme"], cto: ["cto"], "assurance-vie": ["assurance-vie", "capitalisation", "assurance-vie-lux"], per: ["per"] };
 
 // { choix : lignes du même type, cible : ligne retenue ou null (à créer), conseil : présélection, demander : la personne doit-elle trancher ? }

@@ -10,7 +10,7 @@ import { parle } from "../pepite.js";
 import { IDEES, nomIcone } from "../contenu/classes.js";
 import { loyerDe, prochainLoyer } from "../calculs/rapporte.js";
 
-import { dejaCouvert } from "../calculs/semblables.js";
+import { dejaCouvert } from "../calculs/semblables.js"; import { cadranSeul, datee, fCharge } from "./fraicheur.js";
 export const INFO = {
   comptes: { nom: "Mes comptes", court: "Comptes", icone: "wallet", teinte: 1, liste: "Ce que tu as à la banque aujourd’hui", phrase: "Combien il y a sur chaque compte courant, là, maintenant ? Regarde ta banque et recopie. Ensuite, dis-moi ce qui rentre." },
   charges: { nom: "Mes charges fixes", court: "Charges", icone: "receipt", teinte: 7, liste: "Loyer, box, assurances", phrase: "Tout ce qui part tout seul, chaque mois ou de temps en temps. Touche une idée pour l’ajouter, puis mets le montant." },
@@ -218,8 +218,8 @@ const detail = (d, ou) => {
 };
 const rang = (l, x, i, { plus = "", sous = "", ou } = {}) => {
   const poste = l === "depenses", ouvert = poste && deplies.has(`${x.id}|${ou || ""}`);
-  const v = montre(l, x, M(), ou), nom = h(x.nom);
-  return `<div class="l-bloc" data-k="${x.id}"><div class="ligne ${v === null ? "vide" : ""}">${pastille(x.icone || "package", i, 40)}<button class="l-nom" ${poste ? `data-a="poste-deplier" data-v="${x.id}" data-o="${ou || ""}" aria-expanded="${ouvert}"` : `data-a="ligne-ouvrir" data-l="${l}" data-v="${x.id}"`}><b>${nom}${poste ? ` ${ico(ouvert ? "chevron-down" : "chevron-right", 16)}` : ""}</b>${plus ? `<span class="mini-etat">${plus}</span>` : ""}</button>${montant("ligne-montant", v, { d: { l, v: x.id, pos: 1, ou }, ph: "?", nom: x.nom })}<button class="rond sobre" data-a="ligne-suppr" data-l="${l}" data-v="${x.id}"${ou ? ` data-ou="${ou}"` : ""} aria-label="Supprimer ${nom}">${ico("x", 18)}</button></div>${sous}${ouvert ? detail(x, ou) : ""}
+  const v = montre(l, x, M(), ou), nom = h(x.nom), age = l === "charges" ? fCharge(l, x) : null, vieille = age?.etat === "frais" ? null : age;
+  return `<div class="l-bloc" data-k="${x.id}"><div class="ligne ${v === null ? "vide" : ""}">${pastille(x.icone || "package", i, 40)}<button class="l-nom" ${poste ? `data-a="poste-deplier" data-v="${x.id}" data-o="${ou || ""}" aria-expanded="${ouvert}"` : `data-a="ligne-ouvrir" data-l="${l}" data-v="${x.id}"`}><b>${nom}${age?.etat === "frais" ? ` ${cadranSeul(age)}` : ""}${poste ? ` ${ico(ouvert ? "chevron-down" : "chevron-right", 16)}` : ""}</b>${plus || vieille ? `<span class="mini-etat">${datee(vieille)}${plus}</span>` : ""}</button>${montant("ligne-montant", v, { d: { l, v: x.id, pos: 1, ou }, ph: "?", nom: x.nom })}<button class="rond sobre" data-a="ligne-suppr" data-l="${l}" data-v="${x.id}"${ou ? ` data-ou="${ou}"` : ""} aria-label="Supprimer ${nom}">${ico("x", 18)}</button></div>${sous}${ouvert ? detail(x, ou) : ""}
   ${!ou && surprise(l, x) ? `<div class="etonne"><span>${eur(v)} pour « ${nom} », c’est bien ça ?</span><button data-a="montant-sur" data-l="${l}" data-v="${x.id}">Oui</button></div>${parAn12(l, x) ? `<button class="lien" data-k="par-an" data-a="montant-an" data-l="${l}" data-v="${x.id}">C’est par an : mettre ${eur(parAn12(l, x))} par mois</button>` : ""}` : ""}</div>`;
 };
 const VIRE = /\bvirements?\b(?!.*\b(?:loyer|parents?|enfants?|ecole|avocat|syndic)\b)|\bcompte (?:joint|commun)\b/;

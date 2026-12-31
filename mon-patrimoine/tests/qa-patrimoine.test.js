@@ -98,4 +98,4 @@ test("T1 : les crédits viennent du patrimoine, sinon des charges, sans compter 
   assert.deepEqual(creditsConnus(actifs, []).inconnus, ["Conso"]); assert.deepEqual(creditsConnus([], charges).credits.map((x) => x.id), ["1", "2", "5"]);
 });
 
-test("D16 : le nombre de types annoncé vient de la liste", () => { assert.equal(CLASSES.filter((c) => !c.dette).length, 80); assert.equal(CLASSES.filter((c) => c.dette).length, 9); });
+test("D16 : le nombre de types annoncé vient de la liste", () => { assert.equal(CLASSES.filter((c) => !c.dette).length, 81); assert.equal(CLASSES.filter((c) => c.dette).length, 9); });

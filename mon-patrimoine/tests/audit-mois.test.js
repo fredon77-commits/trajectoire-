@@ -20,7 +20,7 @@ test("une dépense du 2 décembre va en décembre, même si ce mois n’est pas 
   nav.feuilles = [];
 });
 test("Bilan : ce qui est déjà mis de côté n’est plus « sur mes comptes »", () => {
-  le(2026, 11, 20); poser("epargne", [nov]); const avant = /data-k="bl-comptes"[^>]*><span>[^<]+<\/span><b[^>]*>([^<]+)</.exec(bilan())[1]; M().versements = [{ id: "v", nom: "Livret", montant: 5000, date: "2026-11-20", compte: "cc" }]; const apres = /data-k="bl-comptes"[^>]*><span>[^<]+<\/span><b[^>]*>([^<]+)</.exec(bilan())[1];
+  le(2026, 11, 20); poser("epargne", [nov]); const avant = /data-k="bl-comptes"[^>]*><span>[^<]+<\/span><b[^>]*>([^<]+)</.exec(propres(bilan()))[1]; M().versements = [{ id: "v", nom: "Livret", montant: 5000, date: "2026-11-20", compte: "cc" }]; const apres = /data-k="bl-comptes"[^>]*><span>[^<]+<\/span><b[^>]*>([^<]+)</.exec(propres(bilan()))[1];
   const n = (t) => +t.replace(/[^\d,-]/g, "").replace(",", "."); assert.equal(n(avant) - n(apres), 50); assert.doesNotMatch(net(bilan()), /Montant gelé/);
 });
 test("Combien virer : le compte joint d’un couple sert au quotidien, pas aux charges", () => {

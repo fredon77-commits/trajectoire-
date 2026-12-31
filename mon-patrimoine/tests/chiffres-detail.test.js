@@ -1,9 +1,9 @@
 // Le détail du patrimoine en chiffres : les quatre tris, les gains en euros et en pourcentage, et des statistiques recalculées à part. Tout est inventé.
 import test from "node:test"; import assert from "node:assert/strict";
-const { monde, propres, E } = await import("./pepite-aide.js"); globalThis.scrollY ??= 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0); globalThis.navigator.vibrate ??= () => {};
+const { monde, propres, sansDates, E } = await import("./pepite-aide.js"); globalThis.scrollY ??= 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0); globalThis.navigator.vibrate ??= () => {};
 const Etat = await import("../app/js/etat.js"), Fiche = await import("../app/js/ecrans/actif.js"), Page = await import("../app/js/ecrans/patrimoine.js"), Pf = await import("../app/js/ecrans/portefeuille.js"), P = await import("../app/js/ecrans/periodes.js"), C = await import("../app/js/calculs/chiffres.js"), Ch = await import("../app/js/ecrans/chiffres.js"), { faire, nav } = await import("../app/js/ui.js"), { nommerPf } = await import("../app/js/calculs/mouvements.js");
 const eu = (n) => Math.round(n * 100), JOUR = Etat.auj(), ilya = (m, j = 0) => { const d = new Date(`${JOUR}T12:00`); d.setMonth(d.getMonth() - m); d.setDate(d.getDate() - j); return Etat.auj(d); };
-const nu = (html) => propres(html.replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]*data-n="(-?\d+)"[^>]*>/g, (_, n) => ` ${(n / 100).toLocaleString("fr-FR")} € `).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+const nu = (html) => propres(sansDates(html).replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]*data-n="(-?\d+)"[^>]*>/g, (_, n) => ` ${(n / 100).toLocaleString("fr-FR")} € `).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 const titre = (id, nom, q, prix, achat, o = {}) => ({ id, classe: "action", nom, enveloppe: "cto", plateforme: "Courtier Exemple", quantite: q, prix: eu(prix), prixAchat: achat === null ? null : eu(achat), depuis: ilya(24), maj: JOUR, suivi: achat === null ? [] : [[ilya(24), eu(achat)], [ilya(12, 1), eu(achat)], [ilya(1, 1), eu((achat + prix) / 2)], [JOUR, eu(prix)]], ...o });
 //              valeur  coût   gain    %
 // Alpha        1 000    500   +500   +100

@@ -165,7 +165,7 @@ function vente(C) {
 function impotDuBien(C, a, i, montant) {
   const c = classeDe(a); if (c.groupe === "metaux" && !auTitres(a)) return { montant: part(montant, FISCAL.metauxTaxe.valeur), note: `Taxe de ${taux(FISCAL.metauxTaxe.valeur)} du prix de vente.` };
   if (a.classe === "residence") return { montant: 0, note: "La vente de ta résidence principale n’est pas imposée." }; if (c.groupe === "immobilier") return impotBien(C, a, i);
-  if (["crowdfunding-immo", "crowdlending"].includes(a.classe)) return { montant: 0, note: "L’argent prêté qui revient n’est pas taxé. Tes intérêts le sont quand ils te sont versés : en général, la plateforme retient déjà l’impôt." };
+  if (["crowdfunding-immo", "crowdlending", "obligations-non-cotees"].includes(a.classe)) return { montant: 0, note: "L’argent prêté qui revient n’est pas taxé. Tes intérêts le sont quand ils te sont versés : en général, la plateforme retient déjà l’impôt." };
   if (["droits", "creance"].includes(a.classe) || c.groupe === "projets") return ["creance", "pret-proche"].includes(a.classe) ? undefined : { montant: null, note: "Je ne le calcule pas pour ce type de bien." }; // de l'argent prêté qui revient n'est pas un gain
   return c.groupe === "objets" ? impotObjet(C, a, i, montant) : undefined;
 }
@@ -299,12 +299,12 @@ function prix(C) {
   const { E, g, d } = C, a = ligneDe(C), e = etatDe(a); C.V.actif = a.id;
   if (aParts(a)) {
     const p = nb(g.prix) ?? (nb(g.montant) !== null && e.q > 0 ? g.montant / e.q : null); if (!(p > 0)) demander("prix"); if (a.prix > 0 && Math.abs(p / a.prix - 1) > 0.6) C.alertes.push({ cle: "prix-loin", texte: `C’est bien ${p > a.prix ? "plus haut" : "plus bas"} que le dernier prix (${eur(Math.round(a.prix))}${a.maj ? ` le ${leJour(a.maj)}` : ""}). C’est le prix d’une seule part ?` });
-    for (const x of jumelles(E, a)) { C.V.lignes.push(x.id); if (g.quoi === "erreur") { corrige(E, x, p, d); continue; } if (!x.maj || d >= x.maj) remplacer(E, valoriser(x, p, d)); else x.suivi = [...(x.suivi || []).filter(([j]) => j !== d), [d, p]].sort((m, n) => (m[0] < n[0] ? -1 : 1)); }
+    for (const x of jumelles(E, a)) { C.V.lignes.push(x.id); if (g.quoi === "erreur") { corrige(E, x, p, d); continue; } if (!x.maj || d >= x.maj) remplacer(E, { ...valoriser(x, p, d), bon: d }); else x.suivi = [...(x.suivi || []).filter(([j]) => j !== d), [d, p]].sort((m, n) => (m[0] < n[0] ? -1 : 1)); }
     C.op = enBref(C, { prix: p }); return;
   }
   const v = nb(g.montant) ?? nb(g.prix); if (v === null) demander("montant"); if (a.maj && d < a.maj) refuser(`Un montant plus récent est déjà noté, le ${leJour(a.maj)}.`); if (g.quoi === "erreur") { corrige(E, a, v, d); C.op = enBref(C, { montant: Math.round(v) }, { quoi: "erreur" }); return; }
   const juge = classeDe(a).dette ? "gain" : g.quoi || verserOuGagner(a, v, d); if (juge === "demander") demander("quoi", { dif: Math.round(v) - (a.valeur || 0) });
-  const r = changerValeur(a, v, juge, C.id(), d); if (!r.ok) refuser(r.erreur); remplacer(E, r.a); C.op = enBref(C, { montant: Math.round(v) }, { quoi: juge });
+  const r = changerValeur(a, v, juge, C.id(), d); if (!r.ok) refuser(r.erreur); remplacer(E, { ...r.a, bon: d }); C.op = enBref(C, { montant: Math.round(v) }, { quoi: juge });
 }
 // Une mensualité paie d'abord les intérêts. anticipe : tout rembourse le capital. reste : le nouveau reste dû, lu chez la banque.
 function credit(C) {

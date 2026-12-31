@@ -9,6 +9,7 @@ import { GROUPES } from "../contenu/classes.js";
 import { h, eur, pct, data, pastille, ico, agir, jourLocal, vibrer, segments } from "../ui.js";
 import { sens, prixUnite, trajet } from "./graphes.js";
 import { envNom } from "./plan.js";
+import { datee, fDette, fPos } from "./fraicheur.js";
 import { grand } from "../grand.js";
 
 /** Les portefeuilles, avec le vrai nom que la personne leur a donné. ou : le type et l'établissement, à écrire dessous quand le nom ne les dit pas. */
@@ -77,7 +78,7 @@ export function horsGain(L, r, c) {
 // Un prix de plus de deux mois se dit, partout où on le voit.
 export const joursDepuis = (d) => (d ? Math.max(0, Math.round((+jourLocal(auj()) - +jourLocal(d)) / 864e5)) : null);
 export const mouvant = (p) => p.valeur > 0 && (p.parts || p.nature === "variable") && !vendue(p);
-export const vieuxPrix = (p) => mouvant(p) && p.prixJour && joursDepuis(p.prixJour) > 60;
+export const vieuxPrix = (p) => mouvant(p) && fPos(p).etat === "vieux";
 export const prixDu = (d, parts = true) => { const x = jourLocal(d), m = x.toLocaleDateString("fr-FR", { month: "long", ...(Date.now() - x > 300 * 864e5 ? { year: "numeric" } : {}) }); return `${parts ? "prix" : "montant"} ${/^[aeiouyéh]/i.test(m) ? "d’" : "de "}${m}`; };
 export const familleCrypto = (p) => ({ bitcoin: "bitcoin", ethereum: "ethereum", stablecoin: "stables" })[p.c.id] || "autres";
 export const CRYPTOS = { bitcoin: ["Bitcoin", 8], ethereum: ["Ethereum", 1], autres: ["Autres cryptos", 5], stables: ["Cryptos stables", 3] };
@@ -88,7 +89,7 @@ export const prenom = (qui) => (E.personnes.length > 1 && E.personnes.find((p) =
 export { vendue };
 // Une ligne à toucher. trie : ce que la liste compare, "pct" ou "eur" ; ce chiffre-là s'écrit toujours. sous : ce qui la distingue d'une autre du même nom (enveloppe et banque), sinon sa quantité. montre : le montant à écrire quand ce n'est pas celui de la fiche. note : un mot de plus.
 export const ligneActif = (p, c, { sous = true, montre = p.valeur, note = "", trie = null } = {}) => {
-  const r = periode([p], c), vieux = vieuxPrix(p) ? `<em>${prixDu(p.prixJour, p.parts)}</em>` : "", m = trie && enQuoi() !== trie ? "tout" : enQuoi(), place = sous ? nomPf(E, p.portefeuille) || rangement(p.a, p.c) : "", qui = prenom(p.a.qui), t = [sous ? place : p.parts ? `${combien(p.quantite)}${p.prix === null ? "" : ` × ${prixUnite(p.prix)}`}` : p.c.nom !== p.nom ? p.c.nom : "", place.includes(qui) ? "" : qui, c === "achat" && p.encaisse >= 100 && p.total > p.valeur ? `${eur(p.encaisse, { rond: true })} déjà encaissés` : "", note].filter(Boolean).join(", ");
-  return `<button class="actif" data-k="${h(p.id)}"${data({ a: "actif", v: p.id })} data-prise="pa:${h(p.id)}">${pastille(p.c.icone, G[p.groupe].serie, 40)}<span><b>${h(p.nom)}</b>${t || vieux ? `<small>${vieux}${vieux && t ? ", " : ""}${h(t)}</small>` : ""}</span><span class="a-v"><b${p.inconnue ? ' class="note"' : ""}>${vendue(p) ? "Vendu" : p.inconnue ? "prix à noter" : eur(montre, { rond: Math.abs(montre) >= 1000000 })}</b>${vendue(p) ? (p.total === null ? "" : `<small class="${sens(p.total)}">${eur(p.total, { signe: true })}</small>`) : (p.nature === "variable" || p.latent !== null) && !(p.nature === "usage" && r.g === null) ? petit(r, p, m) : ""}</span></button>`;
+  const r = periode([p], c), m = trie && enQuoi() !== trie ? "tout" : enQuoi(), place = sous ? nomPf(E, p.portefeuille) || rangement(p.a, p.c) : "", qui = prenom(p.a.qui), t = [sous ? place : p.parts ? `${combien(p.quantite)}${p.prix === null ? "" : ` × ${prixUnite(p.prix)}`}` : p.c.nom !== p.nom ? p.c.nom : "", place.includes(qui) ? "" : qui, c === "achat" && p.encaisse >= 100 && p.total > p.valeur ? `${eur(p.encaisse, { rond: true })} déjà encaissés` : "", note].filter(Boolean).join(", ");
+  return `<button class="actif" data-k="${h(p.id)}"${data({ a: "actif", v: p.id })} data-prise="pa:${h(p.id)}">${pastille(p.c.icone, G[p.groupe].serie, 40)}<span><b>${h(p.nom)}</b><small>${vendue(p) ? h(t) : datee(fPos(p), h(t))}</small></span><span class="a-v"><b${p.inconnue ? ' class="note"' : ""}>${vendue(p) ? "Vendu" : p.inconnue ? "prix à noter" : eur(montre, { rond: Math.abs(montre) >= 1000000 })}</b>${vendue(p) ? (p.total === null ? "" : `<small class="${sens(p.total)}">${eur(p.total, { signe: true })}</small>`) : (p.nature === "variable" || p.latent !== null) && !(p.nature === "usage" && r.g === null) ? petit(r, p, m) : ""}</span></button>`;
 };
-export const ligneDette = (l) => `<button class="actif" data-k="${h(l.a.id)}"${data({ a: "actif", v: l.a.id })}>${pastille(l.c.icone, G[l.c.groupe].serie, 40)}<span><b>${h(l.a.nom)}</b><small>${h([l.a.mensualite ? `${eur(l.a.mensualite)} par mois` : l.c.nom !== l.a.nom ? l.c.nom : "", l.a.plateforme, prenom(l.a.qui)].filter(Boolean).join(", "))}</small></span><span class="a-v"><b>${eur(-l.valeur, { rond: l.valeur >= 1000000 })}</b></span></button>`;
+export const ligneDette = (l) => `<button class="actif" data-k="${h(l.a.id)}"${data({ a: "actif", v: l.a.id })}>${pastille(l.c.icone, G[l.c.groupe].serie, 40)}<span><b>${h(l.a.nom)}</b><small>${datee(fDette(l.a), h([l.a.mensualite ? `${eur(l.a.mensualite)} par mois` : l.c.nom !== l.a.nom ? l.c.nom : "", l.a.plateforme, prenom(l.a.qui)].filter(Boolean).join(", ")))}</small></span><span class="a-v"><b>${eur(-l.valeur, { rond: l.valeur >= 1000000 })}</b></span></button>`;

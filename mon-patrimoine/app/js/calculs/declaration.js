@@ -25,7 +25,7 @@ export const anneesVues = (jour = jourDe()) => { const a = +jour.slice(0, 4); re
 export function etatAnnee(annee, jour = jourDe()) { const p = annee + 1, d = jour.slice(5); return +jour.slice(0, 4) > p || (+jour.slice(0, 4) === p && d > "06-10") ? "faite" : +jour.slice(0, 4) === p && d >= "04-08" ? "ouverte" : "avant"; }
 
 // --- les placements et les loyers --------------------------------------------------------------------------------------
-const OBLIGATIONS = new Set(["obligations", "monetaire"]), PIERRE = new Set(["locatif", "parking", "commerce", "terrain", "secondaire"]);
+const OBLIGATIONS = new Set(["obligations", "obligations-non-cotees", "monetaire"]), PIERRE = new Set(["locatif", "parking", "commerce", "terrain", "secondaire"]);
 const seulDe = (E, foyer) => (foyers(E).length > 1 && foyer.gens.length === 1 ? foyer.gens[0] : null);
 /** Ce que l'année a rapporté, rangé comme sur la déclaration. Tout est brut, en centimes. */
 export function placementsDe(E, foyer, annee, { jour = jourDe(), cours = null } = {}) {

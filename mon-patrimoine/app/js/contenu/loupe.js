@@ -6,6 +6,7 @@ export const LOUPE = [
   // Les gestes de tous les jours
   { n: "Noter une dépense", m: "noter ajouter saisir depense depenses achat acheter ticket courses", i: "pen-line", a: "op-neuve", d: {}, de: 0 },
   { n: "Actualiser le site", m: "actualiser rafraichir recharger mettre a jour mise a jour synchroniser relire tirer", i: "refresh-cw", a: "tout-relire", d: {}, de: 0 },
+  { n: "Mes montants sont-ils à jour ?", m: "jour date obsolete ancien vieux perime frais recent derniere mise a jour verifier montant pastille cadran", i: "clock", a: "fraicheur", d: {}, de: 0 },
   { n: "Mettre à jour mes soldes", m: "solde soldes compte comptes courant banque corriger montant actualiser", i: "refresh-cw", a: "soldes", d: {}, de: 0 },
   { n: "Mon mois", m: "alerte alertes surveiller depassement depasser mois budget reste restera restant vivre fin accueil tableau revenus charges depenses decouvert", i: "calendar-days", ...onglet("mois"), de: 0 },
   { n: "Mon bilan", m: "bilan ou j en suis tout voir recapitulatif resume choses a faire priorites dettes possede", i: "scale", a: "bilan", d: {}, de: 0 },

@@ -46,7 +46,8 @@ const agir = (nom, args, doux = false) => { R.gestes++; let r; if (process.env.T
 const M = () => Etat.E.mois[Etat.E.courant];
 // « Mon bilan » : les parts affichées font le grand chiffre, au centime.
 function voirBilan(ou) {
-  voir("bilan"); const h = String(V.bilan()), L = [...h.matchAll(/<button data-k="bl-[^>]*><span>[^<]*<\/span><b class="[^"]*">([^<]*)<\/b>/g)].map((x) => Math.round(Number(x[1].replace(/[−–]/g, "-").replace(/[^\d,-]/g, "").replace(",", ".")) * 100)), m = Etat.E.mois[Etat.moisReel()], net = Etat.parcours() === "patrimoine";
+  voir("bilan"); const h = String(V.bilan()), cases = h.match(/<button data-k="bl-[^"]*"[^>]*><span>/g) || [], L = [...h.matchAll(/<button data-k="bl-[^"]*"[^>]*><span>(?:(?!<\/button>)[\s\S])*?<b class="[^"]*">([^<]*)<\/b><\/button>/g)].map((x) => Math.round(Number(x[1].replace(/[−–]/g, "-").replace(/[^\d,-]/g, "").replace(",", ".")) * 100)), m = Etat.E.mois[Etat.moisReel()], net = Etat.parcours() === "patrimoine";
+  R.controles++; if (L.length !== cases.length) faute(`bilan (${ou}) : des cases ne sont pas lues`, `${L.length} sur ${cases.length}`);
   if (L.length) egal(`bilan (${ou})`, somme(L, (x) => x), /possède vraiment/.test(h) ? Etat.avoir().net : bilanDe(m).finApres, `${L} ${net}`);
 }
 

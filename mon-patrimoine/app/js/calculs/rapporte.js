@@ -33,9 +33,13 @@ export function rendementLoyer(a, jour) {
   return { base, loyers, charges, brut: part(loyers), net: part(loyers === null || charges === null ? null : loyers - charges), loyersDe: loyers === null ? null : dit ? "mois" : "notes", chargesDe: charges === null ? null : typeof a.charges === "number" ? "mois" : "notes", manque: [loyers === null && "loyer", base === null && "cout", charges === null && "charges"].filter(Boolean) };
 }
 
+/** De l’argent prêté à une entreprise, avec un taux écrit au contrat. Ces intérêts sont prévus, jamais reçus tant qu’ils ne sont pas notés. */
+export const PRETES = ["obligations-non-cotees", "crowdlending", "crowdfunding-immo"];
+export const tauxContrat = (a) => (PRETES.includes(a?.classe) && tauxValable(a.taux) ? a.taux : null);
+
 // --- les dividendes -----------------------------------------------------------------------------------------
 /** Ce qui peut verser un dividende, ou un revenu de parts (SCPI). Un PEA ou un compte-titres noté en un seul montant aussi : la personne écrit le total. */
-export const VERSEURS = ["action", "etf", "fonds", "siic", "scpi", "opci", "parts-societe", "pea", "pea-pme", "cto", "unites-de-compte", "crowdfunding-immo", "crowdlending", "fractionne"];
+export const VERSEURS = ["action", "etf", "fonds", "siic", "scpi", "opci", "parts-societe", "pea", "pea-pme", "cto", "unites-de-compte", "crowdfunding-immo", "crowdlending", "obligations-non-cotees", "fractionne"];
 /** Un contrat noté en un seul montant : ce qu'il y a dedans et qui verse (une SCPI, par exemple) s'écrit à part, dans son champ verse : [{ id, nom, montant, mois }]. montant : ce qui tombe tous les « mois » mois (1, 3, 6 ou 12), en centimes. */
 export const CONTRATS = ["assurance-vie", "capitalisation", "assurance-vie-lux", "per"];
 export const sourcesDe = (a) => (Array.isArray(a?.verse) ? a.verse : []);
@@ -68,8 +72,8 @@ export function dividendes(P, annee, jour) {
     const dedans = S.map((s) => { const O = T.filter((o) => o.src === s.id); return { p, s, nom: s.nom, recu: an(O), douze: 0, dit: s.montant, prevu: p.valeur > 0 ? parAn(s) : null, rend: null, tenue: p.valeur > 0 }; }), R = T.filter((o) => !S.some((s) => s.id === o.src));
     if (global && !R.length && (p.a.divAn ?? null) === null) return dedans;
     const n = p.quantite, dit = aParts(p.a) ? p.a.divPart ?? null : p.a.divAn ?? null, douze = somme(R.filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant), tout = aParts(p.a) ? n > 0 : p.valeur > 0;
-    const prevu = !tout ? null : dit !== null ? Math.round(aParts(p.a) ? dit * n : dit) : global ? null : douze || null;
-    return [...dedans, { p, s: null, nom: p.nom, recu: an(R), douze, dit, prevu, rend: prevu && p.valeur > 0 ? (prevu / p.valeur) * 100 : null, tenue: tout }];
+    const tx = dit === null ? tauxContrat(p.a) : null, prevu = !tout ? null : dit !== null ? Math.round(aParts(p.a) ? dit * n : dit) : tx !== null ? Math.round((p.valeur * tx) / 100) : global ? null : douze || null;
+    return [...dedans, { p, s: null, nom: p.nom, recu: an(R), douze, dit, contrat: tx, prevu, rend: prevu && p.valeur > 0 ? (prevu / p.valeur) * 100 : null, tenue: tout }];
   }).filter((x) => x.recu || x.tenue).sort((a, b) => (b.prevu ?? -1) - (a.prevu ?? -1) || b.recu - a.recu || b.p.valeur - a.p.valeur);
   return { L, recu: somme(L, (x) => x.recu), prevu: somme(L, (x) => x.prevu || 0), suivi: L.some((x) => x.recu || x.prevu) };
 }

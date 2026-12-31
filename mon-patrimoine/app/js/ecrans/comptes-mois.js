@@ -3,6 +3,7 @@ import { E, M, maj, photo, id, auj, moisNom, moisReel, parcours, compteNom, bila
 import { aVirer, comptesDe, decaler, dejaDedans, devirer, leJour, mettreComptes, partagerReste, pasNoteParCompte, soldeNote, somme, virer } from "../calculs/budget.js";
 import { premieres } from "../calculs/epargne.js";
 import { regleVirements } from "../calculs/repartir-comptes.js";
+import { datee, fCompte } from "./fraicheur.js";
 import { h, ico, eur, agir, bouton, champ, dire, faire, fermer, feuille, inter, lire, lireSolde, montant, ouvrir, rendre, secouer, segments, vibrer } from "../ui.js";
 
 const nom = (c, m = M()) => `<b>${h(compteNom(c, m))}</b>`, de = (c, m) => `${/^[aeiouyéèêàâîïôû]/i.test(compteNom(c, m)) ? "d’" : "de "}${nom(c, m)}`, fini = (m) => m.cle < moisReel();
@@ -20,7 +21,7 @@ export function parCompte(m, b) {
   // Un mois passé : de l'argent gelé mais jamais viré est toujours sur le compte. On le montre comme la banque, et on dit la part gelée.
   const parti = m.versements.filter((v) => !v.inclus), connu = m.comptes.length === 1 || parti.every((v) => m.comptes.some((c) => c.id === v.compte)), reel = (c) => (F && b.gelReste && connu ? c.fin - somme(parti.filter((v) => m.comptes.length === 1 || v.compte === c.id), (v) => v.montant) : c.apres);
   const rang = (c) => {
-    const x = m.comptes.find((y) => y.id === c.id), v = J ? J[c.id] : futur ? soldeNote(m, x) : reel(c) - (N[c.id] || 0), vide = !Number.isFinite(v), sous = J || futur ? `<small class="${c.apres < 0 ? "moins" : ""}">fin de mois : ${eur(c.apres)}${mis(c)}</small>` : c.apres !== reel(c) ? `<small>dont ${eur(reel(c) - c.apres)} gelés, pas encore mis de côté</small>` : mis(c) ? `<small>${mis(c).slice(2)}</small>` : "";
+    const x = m.comptes.find((y) => y.id === c.id), age = J ? datee(fCompte({ id: c.id, cle: m.cle })) : "", v = J ? J[c.id] : futur ? soldeNote(m, x) : reel(c) - (N[c.id] || 0), vide = !Number.isFinite(v), sous = J || futur ? `<small class="${c.apres < 0 ? "moins" : ""}">${age ? `${age}, ` : ""}fin de mois : ${eur(c.apres)}${mis(c)}</small>` : c.apres !== reel(c) ? `<small>dont ${eur(reel(c) - c.apres)} gelés, pas encore mis de côté</small>` : mis(c) ? `<small>${mis(c).slice(2)}</small>` : "";
     return `<button class="ligne-info cpt-l" data-k="cpt-${h(c.id)}" data-a="compte-corriger" data-v="${h(c.id)}" aria-label="${h(compteNom(c.id, m))} : ${vide ? "solde à noter" : eur(v)}. Modifier"><span>${h(compteNom(c.id, m))}${vide ? "" : sous}</span><b class="${v < 0 ? "moins" : ""}">${vide ? "À noter" : eur(v)}</b>${ico("pencil", 18)}</button>`;
   };
   return `<div class="titre-bloc" data-k="cpt-t"><h2>Compte par compte</h2><span>${J ? "aujourd’hui" : futur ? "au départ" : Object.keys(N).length ? "fin de mois, estimée" : "fin de mois"}</span></div><div class="carte liste comptes-mois">${b.parCompte.map(rang).join("")}</div>

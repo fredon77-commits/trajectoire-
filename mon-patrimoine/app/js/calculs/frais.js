@@ -17,7 +17,7 @@ const plat = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,
 const lien = (u) => (/^https:\/\/[^\s"'<>]{4,400}$/i.test(String(u ?? "")) ? String(u) : null);
 
 // Ce qu'on détient en direct ne coûte rien chaque année : une action, un livret, une pièce d'or, un bitcoin. Tout ce qui est géré par quelqu'un a des frais.
-const DIRECT = new Set(["action", "siic", "especes-titres", "or", "argent", "platine", "crowdfunding-immo", "crowdlending", "parts-societe", "compte-courant-associe", "stock-options", "pret-proche", "pel"]), TOUS = new Set(["disponible", "crypto"]);
+const DIRECT = new Set(["action", "siic", "especes-titres", "or", "argent", "platine", "crowdfunding-immo", "crowdlending", "obligations-non-cotees", "parts-societe", "compte-courant-associe", "stock-options", "pret-proche", "pel"]), TOUS = new Set(["disponible", "crypto"]);
 export const sansFrais = (c) => DIRECT.has(c.id) || TOUS.has(c.groupe);
 // Un contrat a ses propres frais : ceux de l'assureur, ou la garde des titres. Ailleurs, on ne les demande pas.
 export const AVEC_CONTRAT = new Set(["assurance-vie", "per", "pea", "cto"]), BOURSE = new Set(["pea", "cto"]);

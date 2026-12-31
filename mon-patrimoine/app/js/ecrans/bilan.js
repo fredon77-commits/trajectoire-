@@ -16,7 +16,7 @@ import { aRanger } from "./mieux-ranger.js";
 import { depots } from "./importer.js";
 import { enLettres, lignes, quandPeriode, vieuxPrix } from "./periodes.js";
 import { gainDesPlacements } from "./patrimoine-vues.js"; import { ligneNet } from "./fiscalite.js";
-import { quandVirer } from "./comptes-mois.js"; import { reperer, hausses } from "../calculs/abonnements.js";
+import { agesBilan, cadranSeul } from "./fraicheur.js"; import { quandVirer } from "./comptes-mois.js"; import { reperer, hausses } from "../calculs/abonnements.js";
 
 const riche = () => parcours() === "patrimoine", maj1 = (s) => s[0].toUpperCase() + s.slice(1);
 /** Le mois dont parle le bilan : celui d'aujourd'hui, sinon le dernier connu. Jamais celui qu'on feuillette. */
@@ -25,7 +25,8 @@ export const leMois = () => { const r = moisReel(), K = Object.keys(E.mois).sort
 // --- les chiffres -----------------------------------------------------------------------------------------------
 const TON = { vert: "circle-check", neutre: "chart-line", orange: "circle-alert", rouge: "triangle-alert" };
 const mot = (ton, t) => `<p class="bl-mot ${ton}">${ico(TON[ton], 18)}<span>${t}</span></p>`;
-const case1 = ([k, nom, v, d, plus = ""]) => `<button data-k="${k}" ${d}><span>${nom}</span><b class="${v < 0 ? "bl-moins" : ""}">${plus && v > 0 ? plus : ""}${eur(v)}</b></button>`;
+// f : la fraîcheur du montant, en petit cadran à côté du nom.
+const case1 = ([k, nom, v, d, plus = "", f = null]) => `<button data-k="${k}" ${d}><span>${nom}${f ? cadranSeul(f) : ""}</span><b class="${v < 0 ? "bl-moins" : ""}">${plus && v > 0 ? plus : ""}${eur(v)}</b></button>`;
 const grille = (L) => `<div class="bl-l">${L.map(case1).join("")}</div>`;
 const versMois = 'data-a="bl-mois"', versEtape = (e) => `data-a="bl-etape" data-v="${e}"`;
 
@@ -38,7 +39,7 @@ function teteMois(m) {
   const b = bilanDe(m), e = etatMois(m, b), P = partsDuMois(m, b), nom = moisNom(m.cle), v = e.fin, jamais = e.fini && !e.sur ? somme(m.revenus.filter((r) => !estPassee(r)), (r) => r.montant) : 0;
   const attend = e.fini && m.cle < moisReel() && !E.mois[moisReel()], ton = attend ? "neutre" : e.ciel === "orage" ? "rouge" : e.ciel === "nuage" ? "orange" : "vert", dit = e.fini ? (attend ? `${maj1(moisNom(moisReel()))} attend ton solde` : jamais ? `${eur(jamais)} pas encore confirmés : c’est arrivé ?` : e.sur ? "Ce mois est terminé" : "Ce mois est terminé, c’est une estimation") : v < 0 ? "Dans le rouge à la fin du mois" : ton === "vert" ? "Dans le vert" : e.mots;
   return `<div class="bl-tete"><small>Fin ${nom}, il t${finDite(v, e.fini, e.sur)}</small><b class="tres-gros" data-k="grand" data-n="${Math.abs(v)}"></b>${mot(ton, dit)}</div>
-  ${e.fini ? "" : grille([["bl-comptes", "Sur mes comptes", P.comptes, versMois], ...(P.rentre ? [["bl-rentre", "Encore à recevoir", P.rentre, versEtape("revenus"), "+"]] : []), ["bl-charges", "Charges à payer", 0 - P.charges, versEtape("charges")], ["bl-dep", b.depense ? "Dépenses à venir" : "Dépenses prévues", 0 - P.depenses, versEtape("depenses")], ...(P.cote ? [["bl-cote", "Montant gelé", -P.cote, versMois]] : [])])}`;
+  ${e.fini ? "" : grille([["bl-comptes", "Sur mes comptes", P.comptes, versMois, "", agesBilan().comptes], ...(P.rentre ? [["bl-rentre", "Encore à recevoir", P.rentre, versEtape("revenus"), "+"]] : []), ["bl-charges", "Charges à payer", 0 - P.charges, versEtape("charges")], ["bl-dep", b.depense ? "Dépenses à venir" : "Dépenses prévues", 0 - P.depenses, versEtape("depenses")], ...(P.cote ? [["bl-cote", "Montant gelé", -P.cote, versMois]] : [])])}`;
 }
 // Pas encore généré : on dit où en est la préparation, et le bouton y ramène.
 function teteAFaire(m) {
@@ -51,12 +52,12 @@ function partsDuPatrimoine(s) {
   return { comptes: somme(s.comptes, (c) => c.solde) + somme(B.filter(courant), (l) => l.valeur), places: somme(B.filter((l) => !courant(l) && l.c.financier), (l) => l.valeur), biens: somme(B.filter((l) => !courant(l) && !l.c.financier), (l) => l.valeur), dettes: s.dette };
 }
 function tetePatrimoine(s) {
-  const P = partsDuPatrimoine(s), sous = [...s.comptes, ...Object.values(s.duMois)].filter((c) => c.solde <= -100).length, G = gainDesPlacements(s), versPat = 'data-a="aller" data-v="patrimoine" data-racine="1"';
+  const P = partsDuPatrimoine(s), A = agesBilan(s), sous = [...s.comptes, ...Object.values(s.duMois)].filter((c) => c.solde <= -100).length, G = gainDesPlacements(s), versPat = 'data-a="aller" data-v="patrimoine" data-racine="1"';
   const dit = s.net < 0 ? ["rouge", "Tes dettes dépassent tes biens"] : sous ? ["orange", sous > 1 ? `${sous} comptes à découvert` : "Un compte à découvert"] : G?.g ? [G.g > 0 ? "vert" : "neutre", `${G.titre} depuis l’achat : ${G.dit}`] : ["vert", s.dette ? "Tes biens dépassent tes dettes" : "Sans crédit ni dette"];
   // Ce que le total a fait en un mois : la question qu'on se pose en ouvrant cette page. Ce n'est pas un gain, on le dit.
   const t = totalDepuis(E.histo, s, "1m"), evo = t?.g ? mot("neutre", `${eur(t.g, { signe: true, rond: Math.abs(t.g) >= 10000 })} ${t.complet ? quandPeriode("1m") : `depuis le ${enLettres(t.depuis)}`}, ajouts et dépenses compris`) : "";
   return `<div class="bl-tete"><small>Ce que je possède vraiment</small><b class="tres-gros" data-k="grand" data-n="${s.net}" data-rond></b>${mot(...dit)}${evo}</div>
-  ${grille([["bl-comptes", "Comptes courants", P.comptes, versMois], ["bl-places", "Épargne et placements", P.places, versPat], ...(P.biens ? [["bl-biens", "Immobilier et biens", P.biens, versPat]] : []), ...(P.dettes ? [["bl-dettes", "Crédits et dettes", -P.dettes, versPat]] : [])])}${ligneNet(s)}`;
+  ${grille([["bl-comptes", "Comptes courants", P.comptes, versMois, "", A.comptes], ["bl-places", "Épargne et placements", P.places, versPat, "", A.places], ...(P.biens ? [["bl-biens", "Immobilier et biens", P.biens, versPat, "", A.biens]] : []), ...(P.dettes ? [["bl-dettes", "Crédits et dettes", -P.dettes, versPat, "", A.dettes]] : [])])}${ligneNet(s)}`;
 }
 
 // --- les deux cartes du mois ------------------------------------------------------------------------------------

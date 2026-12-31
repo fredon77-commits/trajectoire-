@@ -20,6 +20,7 @@ import { carteVite } from "./vite.js";
 import { carteRangement, resteARanger } from "./ranger-actif.js";
 import { G, PERIODES, prixDe, lignes, portefeuilles, choisie, enLettres, quandPeriode, barrePeriodes, pasEncore, gainsAuChoix, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
 import { RICHE, moisDe, de, gros, ligneCompte, doute, dejaCompte, rangeur, regards, filtre, gainPlaces, enChiffres, teteRegard, argent, tousMesBiens, recupere } from "./patrimoine-vues.js";
+import { datee, fDette, fPf } from "./fraicheur.js";
 import { ouvrirNeuf, enorme, avecDoute, probable } from "./actif.js"; import { portesTotal } from "./total.js"; import { livretsVus } from "../calculs/total.js";
 
 const S = { tout: {} };
@@ -68,7 +69,7 @@ function liste(s, B, titre = "Tout ce que j’ai") {
     if (k !== "places") { famille(k, nom, total, court(k, [...comptes.map(ligneCompte), ...F.filter((p) => !D.has(p.id)).map((p) => rang(p, { note: s.duMois[p.id] ? "suit ton mois" : "" }))]) + s.doutes.filter(() => k === "dispo").map(doute).join("")); continue; }
     // Une enveloppe avec plusieurs lignes a son propre total. Les lignes seules passent devant : elles disent elles-mêmes où elles sont.
     const P = portefeuilles(F).sort((a, b) => b.valeur - a.valeur), seules = P.filter((x) => x.positions.length === 1).map((x) => x.positions[0]).sort(tri), groupes = P.filter((x) => x.positions.length > 1);
-    famille(k, nom, total, court(k, seules.map((p) => rang(p))) + groupes.map((x) => `<div class="r-groupe" data-k="rg-${h(x.cle)}"><button class="r-env" data-a="portefeuille" data-v="${h(x.cle)}"><span><b>${h(x.nom === "Livrets et comptes" ? "Épargne logement" : x.nom)}</b><small>${h([x.ou, prenom(x.qui)].filter(Boolean).join(", "))}</small></span><b>${gros(x.valeur)}</b>${ico("chevron-right", 18)}</button>${court(x.cle, [...x.positions].sort(tri).map((p) => rang(p, { sous: false })))}</div>`).join(""));
+    famille(k, nom, total, court(k, seules.map((p) => rang(p))) + groupes.map((x) => `<div class="r-groupe" data-k="rg-${h(x.cle)}"><button class="r-env" data-a="portefeuille" data-v="${h(x.cle)}"><span><b>${h(x.nom === "Livrets et comptes" ? "Épargne logement" : x.nom)}</b><small>${datee(fPf(x.positions), h([x.ou, prenom(x.qui)].filter(Boolean).join(", ")))}</small></span><b>${gros(x.valeur)}</b>${ico("chevron-right", 18)}</button>${court(x.cle, [...x.positions].sort(tri).map((p) => rang(p, { sous: false })))}</div>`).join(""));
   }
   const dettes = [...s.dettes].sort((a, b) => b.valeur - a.valeur), deja = E.actifs.filter((a) => s.deja.includes(a.id));
   if (dettes.length || deja.length) famille("dettes", "Crédits et dettes", -s.dette, court("dettes", dettes.map(ligneDette)) + deja.map(dejaCompte).join(""));
@@ -118,7 +119,7 @@ export function ajouter() {
 // La saisie reste un brouillon jusqu'à « C'est à jour » : une valeur qui change peut être un gain, un versement ou une erreur corrigée, on demande si on ne sait pas.
 const B = { v: {}, ou: {}, libre: {}, coupe: {} }, soldeMax = (a) => { const l = a.quantite > 0 ? null : plafondDe(a, E.actifs, E.personnes[0]?.id); return l?.sur === "solde" ? l.max : null; };
 const age = (d) => { if (!d) return "jamais vu"; const n = Math.round((+jourLocal(auj()) - +jourLocal(d)) / 864e5); return n < 1 ? "vu aujourd’hui" : n === 1 ? "vu hier" : n < 45 ? `vu il y a ${n} jours` : n < 700 ? `vu il y a ${Math.round(n / 30.4)} mois` : `vu il y a ${Math.round(n / 365)} ans`; };
-const vieux = (a) => !a.maj || jourLocal(auj()) - jourLocal(a.maj) > 25 * 864e5 || (a.quantite > 0 && !a.prix);
+const vieux = (a) => fDette(a).etat !== "frais" || (a.quantite > 0 && !a.prix);
 // Le même Bitcoin chez deux plateformes n'a qu'un prix : une seule case pour toutes ses lignes.
 const ensemble = (a) => (a.quantite > 0 ? jumelles(E, a).filter((x) => x.quantite > 0) : [a]);
 function aRevoir() { const vus = new Set(); return E.actifs.filter((a) => !(a.ops?.length && aParts(a) && !(a.quantite > 0)) && !(!a.valeur && ["especes-titres", "especes"].includes(a.classe)) && !vendue({ ...mesurer(a), quantite: mesurer(a).q, a, c: classeDe(a), nature: classeDe(a).nature, ops: a.ops || [], parts: aParts(a) })).flatMap((a) => { if (vus.has(a.id)) return []; const J = ensemble(a); J.forEach((x) => vus.add(x.id)); return [{ a, J, c: classeDe(a), ...mesurer(a) }]; }); }
@@ -176,7 +177,7 @@ agir({
     const vus = new Set(aRevoir().flatMap((l) => l.J.map((x) => x.id))); // ce que la page a montré, et rien d'autre : un prix pas vu garde sa date
     const fous = aRevoir().map((l) => l.a).filter((a) => B.v[a.id] !== undefined && !classeDe(a).dette && B.ou[a.id] !== "erreur" && enorme(a.quantite > 0 ? a.prix : a.valeur, B.v[a.id], a.quantite > 0));
     avecDoute(fous.length ? [`${fous.slice(0, 3).map((a) => { const x = a.quantite > 0 ? a.prix : a.valeur; return `« ${a.nom} » change de ${pct((B.v[a.id] / x - 1) * 100, { signe: true, d: 0 })}`; }).join(", ")}${fous.length > 3 ? ` et ${fous.length - 3} de plus` : ""}.`] : [], () => {
-      const r = photo(); maj(() => { E.actifs = E.actifs.map((a) => (vus.has(a.id) ? revue(a) : a)); noterPatrimoine(); }); Object.assign(B, { v: {}, ou: {} });
+      const r = photo(); maj(() => { E.actifs = E.actifs.map((a) => { const r = vus.has(a.id) ? revue(a) : a; return r === a ? a : { ...r, bon: auj() }; }); noterPatrimoine(); }); Object.assign(B, { v: {}, ou: {} });
       vibrer(); pluie(16, el); aller("patrimoine", {}, { racine: true }); dire("Patrimoine à jour", { annuler: r });
     });
   },
