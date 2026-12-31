@@ -24,6 +24,14 @@ export const revenuDe = (annee) => (REVENU[annee] ? { ...REVENU[annee], annee, r
 /** Garde d'un enfant de moins de 6 ans et emploi à domicile : la moitié de ce qui est payé, dans ces limites. */
 export const CREDITS = { taux: 50, garde: 3500, gardeAlternee: 1750, domicile: 12000, parEnfant: 1500, domicileMax: 15000, source: `${IMPOTS}www2/fichiers/documentation/brochure/ir_2026/pdf_som/13-RICI_2042_237a256.pdf` };
 
+/** À son compte. abattement : ce que l'administration enlève en micro-entreprise, jamais moins de 305 €. libere : le versement libératoire, payé avec les cotisations. max : au-delà deux ans de suite, plus de micro. cases : première puis deuxième personne, 2042 C PRO. */
+export const ABATTEMENT_MINI = 305, METIERS = {
+  vente: { nom: "Vente", dit: "Commerce, restauration, fabrication pour vendre", abattement: 71, libere: 1, max: { 2025: 188700, 2026: 203100 }, cases: { micro: ["5KO", "5LO"], libere: ["5TA", "5UA"], reel: ["5KC", "5LC"] } },
+  services: { nom: "Services", dit: "Artisan, dépannage, coiffure, transport", abattement: 50, libere: 1.7, max: { 2025: 77700, 2026: 83600 }, cases: { micro: ["5KP", "5LP"], libere: ["5TB", "5UB"], reel: ["5KC", "5LC"] } },
+  liberal: { nom: "Libéral", dit: "Conseil, soin, cours, création", abattement: 34, libere: 2.2, max: { 2025: 77700, 2026: 83600 }, cases: { micro: ["5HQ", "5IQ"], libere: ["5TE", "5UE"], reel: ["5QC", "5RC"] } },
+}, REGIMES = { micro: "Micro-entreprise", libere: "Micro, versement libératoire", reel: "Au réel" };
+export const SOURCE_COMPTE = "https://entreprendre.service-public.gouv.fr/vosdroits/F23267";
+
 /** La vente d'un logement, d'un terrain ou de parts : abattements selon les années pleines, surtaxe, forfaits. */
 export const IMMO = {
   impot: 19, sociaux: 17.2, fraisForfait: 7.5, travauxForfait: 15, travauxApres: 5, petitPrix: 15000, source: `${IMPOTS}sites/default/files/formulaires/2048-imm/2026/2048-imm_5458.pdf`,

@@ -38,3 +38,11 @@ test("une année sans barème reprend le dernier connu et le dit", () => { asser
 test("dividendes et intérêts : les deux calculs, côte à côte", () => {
   const d = (t) => Math.round(deuxCalculs({ dividendes: 1000 }, t).bareme * 100) / 100, n = (t) => Math.round(deuxCalculs({ interets: 1000 }, t).bareme * 100) / 100; assert.equal(deuxCalculs({ dividendes: 1000 }, 11).fixe, 314); assert.deepEqual([0, 11, 30, 41].map(d), [186, 244.52, 345.6, 404.12]); assert.deepEqual([11, 30].map(n), [288.52, 465.6]);
 });
+test("à son compte : micro, versement libératoire et réel", async () => {
+  const { aSonCompte } = await import("../app/js/calculs/impot-revenu.js"), un = { situation: "celibataire" }, c = (ca, regime, metier) => ({ compte: { ca, regime, metier } }), v = (foyer, ...gens) => impotRevenu({ annee: 2025, foyer, gens });
+  assert.equal(v(un, c(40000, "micro", "liberal")).impot, 1468, "34 % d'abattement"); assert.equal(v(un, c(26400, "reel", "liberal")).impot, 1468, "le même bénéfice, au réel : pas d'abattement");
+  assert.deepEqual(["vente", "services", "liberal"].map((m) => aSonCompte({ ca: 10000, metier: m }, 2025).net), [2900, 5000, 6600]); assert.equal(aSonCompte({ ca: 400, metier: "liberal" }, 2025).net, 95, "jamais moins de 305 €"); assert.equal(aSonCompte({ ca: 200 }, 2025).net, 0);
+  assert.equal(aSonCompte({ ca: 40000, regime: "libere", metier: "liberal" }, 2025).verse, 880); assert.equal(v(un, c(40000, "libere", "liberal")).impot, 0, "seule, elle a déjà tout payé");
+  const D = { situation: "marie" }, x = v(D, { salaires: 35000 }, c(50000, "libere", "liberal")), tout = v(D, { salaires: 35000 }, c(50000, "micro", "liberal")); assert.equal(x.imposable, 64500); assert.equal(x.impot, Math.round((tout.droits - tout.decote) * 31500 / 64500), "le taux de tout le foyer, sur les autres revenus"); assert.ok(x.impot < tout.impot);
+  assert.equal(aSonCompte({ ca: 80000, metier: "services" }, 2025).trop, true); assert.equal(aSonCompte({ ca: 80000, metier: "services" }, 2026).trop, false); assert.equal(aSonCompte({ ca: 300000, regime: "reel" }, 2026).trop, false);
+});

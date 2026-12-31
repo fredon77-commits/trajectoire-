@@ -259,3 +259,4 @@ main:has(> .page-annee:not(.vide)) { padding: 0; } main > .page-annee:not(.vide)
 .tr-x { width: 36px; height: 44px; margin: 0 -10px 0 -8px; display: grid; place-items: center; color: var(--doux); }
 .tr-q:empty { display: none; } .tr-q { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } .tr-q .puce { min-height: 38px; padding: 6px 12px; font-size: 14px; } .tr-q .puce.alerte { border-color: var(--rouge-t); color: var(--rouge-t); }
 .tr-reste { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--or-f); } .tr-reste b, .tr-reste small { display: block; } .tr-reste small { margin-top: 4px; }
+.im-cpt { display: grid; gap: 14px; } .im-cpt .doux { margin: 0; }

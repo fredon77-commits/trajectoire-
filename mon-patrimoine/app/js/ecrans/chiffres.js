@@ -8,7 +8,7 @@ import { somme } from "../calculs/budget.js";
 import { h, ico, eur, pct, agir, bouton, barre, vibrer, rendre, pluriel, jourLocal } from "../ui.js";
 import { sens, prixUnite } from "./graphes.js";
 import { tableau, versesParMois } from "./frais.js";
-import { PERIODES, periode, periodesVues, portefeuilles, gain, pc, prenom, ligneActif, enLettres, quand } from "./periodes.js";
+import { PERIODES, periode, periodesVues, portefeuilles, gain, pc, prenom, ligneActif, enLettres, quand } from "./periodes.js"; import { partager } from "../calculs/a-deux.js";
 
 export const lire = (L, { c = "achat", vaut = (p) => p.valeur } = {}) => L.map((p) => ({ p, r: periode([p], c), v: vaut(p) }));
 const deux = (g, p) => gain({ g, p }), part = (x) => (x === null ? "" : x > 0 && x < 1 ? "< 1\u00a0%" : pct(x, { d: x < 10 ? 1 : 0 }));
@@ -101,7 +101,7 @@ export function blocChiffres(L, { vaut, comptes = [], total = null, pf = true } 
     parmi("Par type", [...ids.map((p) => [p.c.nom, vaut ? vaut(p) : p.valeur]), ...comptes.map((c) => ["Compte courant", c.solde])]),
     pf ? parmi("Par portefeuille", K.map((y) => [[y.nom, y.ou, !y.dit && prenom(y.qui)].filter(Boolean).join(", "), somme(y.positions, vaut || ((p) => p.valeur))])) : "",
     pf && chez.size < K.length ? parmi("Par banque ou plateforme", ids.map((p) => [ou(p), vaut ? vaut(p) : p.valeur])) : "",
-    E.personnes.length > 1 ? parmi("Par personne", [...ids.map((p) => [prenom(p.a.qui) || "Sans nom", vaut ? vaut(p) : p.valeur]), ...comptes.map((c) => [prenom(c.personne) || "Sans nom", c.solde])]) : "",
+    E.personnes.length > 1 ? parmi("Par personne", [...ids.flatMap((p) => partager(p.a, E, vaut ? vaut(p) : p.valeur).map(([q, v]) => [prenom(q) || "Sans nom", v])), ...comptes.map((c) => [prenom(c.personne) || "Sans nom", c.solde])]) : "",
   ].join("");
   return { haut: haut || bilan ? `<div class="chi" data-k="chi">${bilan}${haut ? `<div class="carte dets">${haut}</div>` : ""}${suite ? `<button class="lien chi-v" data-a="chi-voir">${ico("chart-column", 18)} Tous les chiffres, plus bas</button>` : ""}</div>` : "", suite: suite ? `<div class="chi" data-k="chi-s" data-suite><div class="titre-bloc"><h2>Tous les chiffres</h2></div>${suite}</div>` : "" };
 }

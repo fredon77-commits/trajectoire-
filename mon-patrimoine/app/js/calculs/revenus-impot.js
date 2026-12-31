@@ -1,7 +1,7 @@
 // Ce qu'un foyer gagne dans une année, pour estimer sa tranche : noté par la personne, sinon deviné avec les paies de ses mois, sinon repris de l'année d'avant. La source est toujours dite.
 // paiesNotees(E, annee) -> ce que les mois disent. revenusDe(E, foyer, annee) -> { gens, connu, sur }. trancheEstimee(E, qui, annee) -> { tranche, annee, sur } ou null. noterRevenu(E, …) écrit.
 import { profilDe, foyers, foyerFiscal, suivreSecond, SECOND } from "./profil.js";
-import { impotRevenu } from "./impot-revenu.js";
+import { impotRevenu, aSonCompte } from "./impot-revenu.js";
 import { somme } from "./budget.js";
 
 const nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), plat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), premier = (E) => E.personnes?.[0]?.id || "";
@@ -31,12 +31,15 @@ export function paiesNotees(E, annee) {
   }
   for (const x of Object.values(R)) { x.salaires = Math.round((x.salaires / x.mois) * 12); x.pensions = Math.round((x.pensions / x.mois) * 12); } return R;
 }
-const noteDe = (P, annee, q) => { const r = P.revenus.find((x) => x.annee === annee && x.qui === q); return r && (nb(r.salaires) !== null || nb(r.pensions) !== null) ? r : null; };
+const noteDe = (P, annee, q) => { const r = P.revenus.find((x) => x.annee === annee && x.qui === q); return r && (nb(r.salaires) !== null || nb(r.pensions) !== null || nb(r.ca) !== null) ? r : null; };
+const COMPTE = ["ca", "regime", "metier"], compteDe = (r) => (nb(r?.ca) > 0 ? Object.fromEntries(COMPTE.map((k) => [k, r[k]])) : {});
+/** Tout ce qu'une personne gagne et qui compte pour l'impôt, en centimes : une activité à son compte y est après son abattement. */
+export const gagneDe = (g, annee) => (g.salaires || 0) + (g.pensions || 0) + (g.ca > 0 ? Math.round(aSonCompte({ ...g, ca: g.ca / 100 }, annee).net * 100) : 0);
 /** Les personnes d'un foyer, prêtes pour le barème (en euros). */
-export const gensPour = (P, L) => L.map((g) => ({ salaires: Math.round((nb(g.salaires) ?? 0) / 100), pensions: Math.round((nb(g.pensions) ?? 0) / 100), frais: nb(g.frais) > 0 ? g.frais / 100 : null, naissance: P.naissances.find((n) => n.qui === g.qui)?.annee ?? null }));
+export const gensPour = (P, L) => L.map((g) => ({ salaires: Math.round((nb(g.salaires) ?? 0) / 100), pensions: Math.round((nb(g.pensions) ?? 0) / 100), frais: nb(g.frais) > 0 ? g.frais / 100 : null, naissance: P.naissances.find((n) => n.qui === g.qui)?.annee ?? null, ...(nb(g.ca) > 0 ? { compte: { ca: g.ca / 100, regime: g.regime, metier: g.metier } } : {}) }));
 /** source : "note" (la personne l'a écrit), "mois" (à peu près, d'après ses paies), "repris" (la même chose que l'année de), null (inconnu). */
 export function revenusDe(E, foyer, annee) {
-  const P = profilDe(E, annee), M = aQui(E, annee).length ? {} : paiesNotees(E, annee), F = foyerFiscal(E, foyer, annee), L = foyer.gens.map((q) => { const r = noteDe(P, annee, q), m = M[q]; return r ? { qui: q, salaires: nb(r.salaires), pensions: nb(r.pensions), frais: nb(r.frais), retenu: nb(r.retenu), source: "note" } : { qui: q, salaires: null, pensions: null, frais: null, retenu: null, source: null, verse: m || null }; });
+  const P = profilDe(E, annee), M = aQui(E, annee).length ? {} : paiesNotees(E, annee), F = foyerFiscal(E, foyer, annee), L = foyer.gens.map((q) => { const r = noteDe(P, annee, q), m = M[q]; return r ? { qui: q, salaires: nb(r.salaires), pensions: nb(r.pensions), frais: nb(r.frais), retenu: nb(r.retenu), ...compteDe(r), source: "note" } : { qui: q, salaires: null, pensions: null, frais: null, retenu: null, source: null, verse: m || null }; });
   // Des paies versées au salaire imposable : on ajoute la CSG non déductible et l'impôt à la source, qu'on suppose déjà retiré. L'impôt dépend du salaire, et l'inverse : quelques tours suffisent.
   const A = L.filter((g) => g.verse); if (A.length) {
     let t = 0; for (let i = 0; i < 40; i++) {
@@ -45,12 +48,12 @@ export function revenusDe(E, foyer, annee) {
     }
     for (const g of A) { g.source = "mois"; g.mois = g.verse.mois; g.paie = Math.round((g.verse.salaires + g.verse.pensions) / 12); }
   }
-  for (const g of L) if (!g.source) for (const a of [annee - 1, annee - 2]) { const r = noteDe(P, a, g.qui); const y = r || (a >= annee - 1 && Object.keys(E.mois || {}).some((k) => k.startsWith(String(a))) ? revenusDe(E, { ...foyer, gens: [g.qui], couple: false }, a).gens[0] : null); if (y && (nb(y.salaires) !== null || nb(y.pensions) !== null)) { Object.assign(g, { salaires: nb(y.salaires), pensions: nb(y.pensions), frais: nb(y.frais), source: "repris", de: a }); break; } }
+  for (const g of L) if (!g.source) for (const a of [annee - 1, annee - 2]) { const r = noteDe(P, a, g.qui); const y = r || (a >= annee - 1 && Object.keys(E.mois || {}).some((k) => k.startsWith(String(a))) ? revenusDe(E, { ...foyer, gens: [g.qui], couple: false }, a).gens[0] : null); if (y && (nb(y.salaires) !== null || nb(y.pensions) !== null || nb(y.ca) !== null)) { Object.assign(g, { salaires: nb(y.salaires), pensions: nb(y.pensions), frais: nb(y.frais), ...compteDe(y), source: "repris", de: a }); break; } }
   for (const g of L) delete g.verse; const sans = L.filter((g) => !g.source).map((g) => g.qui); return { gens: L, sans, connu: !sans.length, sur: L.every((g) => g.source === "note") };
 }
 
 /** Les revenus et salaires d'une année pour une personne. Une clé absente ne change rien. */
-export function noterRevenu(E, { annee, qui, ...x }) { const q = qui || premier(E), F = E.fiscal && typeof E.fiscal === "object" ? E.fiscal : {}, P = F.profil || {}, L = suivreSecond(Array.isArray(P.revenus) ? P.revenus : [], E), r = { ...(L.find((y) => y.annee === annee && y.qui === q) || { annee, qui: q }) }; for (const [k, v] of Object.entries(x)) if (["salaires", "pensions", "frais", "retenu"].includes(k)) { if (nb(v) === null || v < 0) delete r[k]; else r[k] = Math.round(v); } E.fiscal = { ...F, profil: { ...P, revenus: [...L.filter((y) => y.annee !== annee || y.qui !== q), ...(Object.keys(r).length > 2 ? [r] : [])] } }; }
+export function noterRevenu(E, { annee, qui, ...x }) { const q = qui || premier(E), F = E.fiscal && typeof E.fiscal === "object" ? E.fiscal : {}, P = F.profil || {}, L = suivreSecond(Array.isArray(P.revenus) ? P.revenus : [], E), r = { ...(L.find((y) => y.annee === annee && y.qui === q) || { annee, qui: q }) }; for (const [k, v] of Object.entries(x)) if (["regime", "metier"].includes(k)) r[k] = v; else if (["salaires", "pensions", "frais", "retenu", "ca"].includes(k)) { if (nb(v) === null || v < 0) delete r[k]; else r[k] = Math.round(v); } if (!(r.ca > 0)) for (const k of COMPTE) delete r[k]; E.fiscal = { ...F, profil: { ...P, revenus: [...L.filter((y) => y.annee !== annee || y.qui !== q), ...(Object.keys(r).length > 2 ? [r] : [])] } }; }
 /** La tranche estimée d'une personne, avec les revenus de l'année, notés ou devinés. null : inconnue. */
 export function trancheEstimee(E, qui, annee) {
   const f = foyers(E, annee).find((x) => x.gens.includes(qui)); if (!f) return null; const R = revenusDe(E, f, annee); if (!R.connu) return null;

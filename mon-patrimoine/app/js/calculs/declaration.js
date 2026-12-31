@@ -11,12 +11,13 @@ import { loyersDe, partsDe } from "./rapporte.js";
 import { regimeDe } from "./net.js";
 import { compteur, SEUIL } from "./fiscal-crypto.js";
 import { profilDe, foyers, foyerFiscal } from "./profil.js";
-import { impotRevenu } from "./impot-revenu.js";
+import { separer, entier } from "./a-deux.js";
+import { impotRevenu, aSonCompte } from "./impot-revenu.js";
 import { revenusDe, gensPour } from "./revenus-impot.js";
 import { rachatsAssurance, abattementAssurance } from "./impot-contrat.js";
 import { anneesPleines } from "./impot-vente.js";
 import { FISCAL } from "../contenu/taux.js";
-import { revenuDe, CREDITS } from "../contenu/fiscalite.js";
+import { revenuDe, CREDITS, METIERS } from "../contenu/fiscalite.js";
 import { somme } from "./budget.js";
 
 const nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), pc = (x, t) => Math.round((x * t) / 100), T = (k) => FISCAL[k].valeur, premier = (E) => E.personnes?.[0]?.id || "";
@@ -29,6 +30,7 @@ const OBLIGATIONS = new Set(["obligations", "obligations-non-cotees", "monetaire
 const seulDe = (E, foyer) => (foyers(E).length > 1 && foyer.gens.length === 1 ? foyer.gens[0] : null);
 /** Ce que l'année a rapporté, rangé comme sur la déclaration. Tout est brut, en centimes. */
 export function placementsDe(E, foyer, annee, { jour = jourDe(), cours = null } = {}) {
+  const F = foyers(E, annee); E = separer(E, (a, b) => F.some((f) => (f.tous || f.gens).includes(a) && (f.tous || f.gens).includes(b)));
   const an = String(annee), un = premier(E), A = E.actifs.filter((a) => !classeDe(a).dette && (foyer.tous || foyer.gens).includes(a.qui || un)), X = { dividendes: 0, interets: 0, participatifs: 0, logement: 0, retenu: 0, scpi: 0, autres: [], contrats: [], meubles: 0, tourisme: 0, estime: false, aDire: [] };
   for (const a of A) {
     const c = classeDe(a), r = regimeDe({ a, c, groupe: c.groupe }), O = opsDe(a).filter((o) => o.d?.startsWith(an)); if (!O.length) continue;
@@ -46,7 +48,7 @@ export function placementsDe(E, foyer, annee, { jour = jourDe(), cours = null } 
   const k = compteur(E, { annee, qui: seulDe(E, foyer), jour, cours }); X.crypto = { ventes: k.total, etat: k.etat, gain: k.estimation ? k.estimation.gain : 0, impot: k.etat === "depasse" ? k.estimation?.impot ?? null : 0, manque: k.estimation?.manque || [] };
   // Les loyers : ceux notés, et ceux qui manquent si un rythme est connu, comme les salaires comptés sur l'année. aDire : un logement dont on ne sait pas s'il est loué vide ou meublé.
   const plus = new Map(); for (const a of A) if (PIERRE.has(a.classe)) {
-    const { notes, reste } = loyersDe(a, annee); if (!(notes + reste)) continue; if (reste) X.estime = true; if (!a.loue && ["locatif", "secondaire"].includes(a.classe)) X.aDire.push(a.id);
+    const { notes, reste } = loyersDe(a, annee); if (!(notes + reste)) continue; if (reste) X.estime = true; if (!a.loue && ["locatif", "secondaire"].includes(a.classe)) X.aDire.push(entier(a.id));
     if (a.loue === "meuble") X.meubles += notes + reste; else if (a.loue === "tourisme") X.tourisme += notes + reste; else if (loueVide(a)) plus.set(a.qui || un, (plus.get(a.qui || un) || 0) + reste);
   }
   for (const a of A) if (regimeDe({ a, c: classeDe(a), groupe: classeDe(a).groupe }) === "parts") { const { reste } = partsDe(a, annee); if (reste) { X.scpi += reste; X.estime = true; X.scpiEstime = true; } }
@@ -82,6 +84,7 @@ export function anneeImpot(E, foyer, annee, { jour = jourDe(), cours = null } = 
   const autres = ((foncier || 0) + meuble + perCapital) / 100, garde = plusDe(E, foyer, annee, "garde"), domicile = plusDe(E, foyer, annee, "domicile"), per = plusDe(E, foyer, annee, "per"), credits = creditsDe(F, garde, domicile, plusDe(E, foyer, annee, "gardes")) / 100, ancien = ancienneLimite(E, foyer, annee, R), bareme = { annee, foyer: F, gens: gensPour(P, R.gens), deductions: (per || 0) / 100, ancien: ancien === true };
   const calcul = R.connu ? impotRevenu({ ...bareme, autres, credits }) : null; if (!R.connu) manque.unshift({ quoi: "revenus", gens: R.sans });
   if (calcul) ajouter("revenu", autres ? "Sur tes revenus et tes loyers" : "Sur tes revenus", calcul.impot * 100, "", "avis"); else ajouter("revenu", "Sur tes revenus", null, R.sans.length < R.gens.length ? "Il manque un des deux revenus." : "Il me manque tes revenus de l’année.", "avis");
+  const verses = somme(bareme.gens.filter((g) => g.compte), (g) => aSonCompte(g.compte, annee).verse); if (verses) ajouter("libere", "Versement libératoire de ton activité", verses * 100, "Payé avec tes cotisations.", "source");
   if (foncier) ajouter("loyers", "Prélèvements sociaux sur tes loyers", pc(foncier, S17), `${S17} %`.replace(".", ","), "avis"); if (meuble) ajouter("meuble", "Prélèvements sociaux sur tes locations meublées", pc(meuble, S18), `${S18} %`.replace(".", ","), "avis");
   // Titres : les pertes de l'année et celles d'avant réduisent les gains, jamais les dividendes.
   const pertes = plusDe(E, foyer, annee, "pertes") || 0, gains = X.gains > 0 ? Math.max(0, X.gains - pertes) : X.gains;
@@ -105,7 +108,7 @@ export function deuxFacons(b, autres, { dividendes, interets, gains }, taux = T(
 }
 
 // --- les cases ------------------------------------------------------------------------------------------------------------------
-const OU = { paie: "le cumul « net imposable » de ton bulletin de décembre", caisse: "l’attestation fiscale de ta caisse de retraite", banque: "le document fiscal de ta banque ou de ton courtier", assureur: "le relevé fiscal de ton assureur", plateforme: "l’historique de ta plateforme", loyers: "tes quittances ou le relevé de ton agence", per: "l’attestation de ton PER", garde: "l’attestation de Pajemploi, de la crèche ou de l’assistante maternelle", domicile: "l’attestation du Cesu ou de l’entreprise", scpi: "le bordereau fiscal de ta SCPI" };
+const OU = { paie: "le cumul « net imposable » de ton bulletin de décembre", caisse: "l’attestation fiscale de ta caisse de retraite", banque: "le document fiscal de ta banque ou de ton courtier", assureur: "le relevé fiscal de ton assureur", plateforme: "l’historique de ta plateforme", loyers: "tes quittances ou le relevé de ton agence", per: "l’attestation de ton PER", garde: "l’attestation de Pajemploi, de la crèche ou de l’assistante maternelle", domicile: "l’attestation du Cesu ou de l’entreprise", scpi: "le bordereau fiscal de ta SCPI", urssaf: "l’attestation fiscale de ton compte Urssaf", comptable: "ta déclaration de résultat, souvent faite par ton comptable" };
 /** Les cases de la déclaration, dans l'ordre des pages. montant null : à recopier ou à compléter. etat : "note" | "environ" | "copier" | "manque". */
 export function casesDe(E, foyer, annee, Y) {
   const X = Y.placements, L = [], col = (a, b, i) => (i ? b : a), qui = (g) => (foyer.gens.length > 1 ? g.qui : null), ajouter = (c, form, nom, montant, ou, o = {}) => L.push({ c, form, nom, montant: nb(montant), ou: OU[ou] || ou || "", etat: nb(montant) === null ? o.etat || "copier" : o.etat || "note", ...o });
@@ -115,6 +118,7 @@ export function casesDe(E, foyer, annee, Y) {
   Y.revenus.gens.forEach((g, i) => {
     const etat = g.source === "note" ? "note" : g.source ? "environ" : "manque"; if (nb(g.salaires) || !g.source) ajouter(col("1AJ", "1BJ", i), "2042", "Salaires", g.source ? g.salaires : null, "paie", { etat, qui: qui(g), plus: "Ne retire pas les 10 % toi-même : c’est automatique. Une allocation chômage va en " + col("1AP", "1BP", i) + "." });
     if (nb(g.frais) > 0) ajouter(col("1AK", "1BK", i), "2042", "Frais réels", g.frais, "tes justificatifs, à garder", { qui: qui(g) }); if (nb(g.pensions)) ajouter(col("1AS", "1BS", i), "2042", "Retraites", g.pensions, "caisse", { etat, qui: qui(g) });
+    if (nb(g.ca) > 0) { const r = g.regime || "micro", M = METIERS[g.metier] || METIERS.services; ajouter(M.cases[r][i ? 1 : 0], "2042 C PRO", r === "reel" ? "Bénéfice de ton activité" : "Chiffre d’affaires de ton activité", g.ca, r === "reel" ? "comptable" : "urssaf", { etat, qui: qui(g), plus: r === "reel" ? "Le bénéfice, charges et cotisations déjà retirées." : r === "libere" ? "Au versement libératoire, seulement cette case. Dans la case ordinaire, tu paierais deux fois." : `Tout ce que tu as encaissé : l’abattement de ${M.abattement} % est automatique.` }); }
   });
   const banque = X.dividendes || X.interets || X.participatifs, dehors = E.fiscal?.source === false && !X.retenu, d2047 = dehors ? " Ta banque ne retient rien : si elle est à l’étranger, le formulaire 2047 se remplit d’abord." : ""; if (X.dividendes) ajouter("2DC", dehors ? "2042 et 2047" : "2042", "Dividendes", X.dividendes, "banque", { plus: `Le montant brut, avant tout impôt retenu.${d2047}` }); if (X.interets) ajouter("2TR", dehors ? "2042 et 2047" : "2042", "Intérêts", X.interets, "banque", { plus: "Le montant brut. Livret A, LDDS et LEP ne s’y mettent jamais." }); if (X.participatifs) ajouter("2TT", "2042", "Intérêts de prêts à des entreprises", X.participatifs, "banque");
   if (banque && !dehors) for (const [c, nom] of [["2CK", "Impôt déjà retenu par ta banque"], ["2BH", "Revenus déjà soumis aux prélèvements sociaux"], ["2CG", "Autres revenus déjà soumis aux prélèvements sociaux"]]) ajouter(c, "2042", nom, null, "banque", { plus: c === "2CK" ? "Vide alors que ta banque a retenu 12,8 % ? Tu paierais deux fois." : "Souvent déjà remplie. Elle évite de payer deux fois." });

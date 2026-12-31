@@ -89,7 +89,7 @@ test("les cases de la famille, la garde enfant par enfant, et les réponses qui 
   faire("im-etranger", { o: "1" }); assert.match(nu(page()), /J’ai un compte hors de France Oui/); assert.match(page(), /data-a="im-etranger" data-o="0"/); assert.match(vue("cases"), /8UU/); faire("im-case", { v: "8UU" }); assert.match(nu(page()), /Recopie ce que disent tes relevés/);
 });
 test("ce qui ne se peut pas est refusé, et des frais réels trop petits se disent", async () => {
-  await debut("vide", "budget"); M().revenus = []; const q = foyer().gens[0], el = (v) => ({ value: v, closest: () => ({ classList: { toggle() {} } }) }); faire("im-rev", { v: q }); faire("im-salaires", {}, el("30000")); faire("im-retenu", {}, el("900000")); globalThis.document.querySelector ??= () => null; faire("im-rev-ok", {}, {}); assert.equal(annee().calcul, null); assert.match(feuille(), /à ton compte \?/);
+  await debut("vide", "budget"); M().revenus = []; const q = foyer().gens[0], el = (v) => ({ value: v, closest: () => ({ classList: { toggle() {} } }) }); faire("im-rev", { v: q }); faire("im-salaires", {}, el("30000")); faire("im-retenu", {}, el("900000")); globalThis.document.querySelector ??= () => null; faire("im-rev-ok", {}, {}); assert.equal(annee().calcul, null); assert.match(feuille(), /Je travaille à mon compte/);
   faire("im-retenu", {}, el("1500")); faire("im-frais", {}, el("2000")); assert.match(feuille(), /Les 10 % automatiques enlèvent plus : 3 000 €/); faire("im-frais", {}, el("4000")); assert.doesNotMatch(feuille(), /automatiques enlèvent plus/); faire("im-rev-ok", {}, {}); assert.ok(annee().calcul);
 });
 test("deux retraites sur un seul compte : on demande laquelle est à qui, et aucun montant n’est dit avant", async () => {

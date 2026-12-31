@@ -22,6 +22,7 @@ const MOTS = {
   verse: (v) => (v > 0 ? ["arrow-right", "Mis sur tes livrets et placements", "Tes versements et tes achats, moins tes retraits"] : ["arrow-left", "Repris sur tes livrets et placements", "Tes retraits et tes ventes, moins tes versements"]),
   comptes: (v, x) => ["wallet", "Tes comptes courants", `Ce qui est entré, moins ce qui est sorti${x.recu ? ", dividendes à part" : ""}`],
   neuve: (v, x) => ["plus", x.n ? `${x.n} lignes ajoutées depuis` : `${h(x.nom)}, ${x.compte ? "compte ajouté" : "ligne ajoutée"} depuis`, x.compte ? "Il n’était pas encore sur le site" : "Elle n’était pas encore sur le site"].map((t, i) => (i === 2 && x.n ? "Elles n’étaient pas encore sur le site" : t)),
+  apart: (v, x) => ["wallet", `${h(x.nom)}, mis à part depuis`, "Son argent n’est plus compté ici"],
   credits: (v) => (v > 0 ? ["landmark", "Crédits remboursés", "Tu dois moins qu’au départ"] : ["landmark", "Crédits en plus", "Un nouveau crédit, ou noté depuis"]),
   reste: () => ["pen-line", "Ajouté, retiré ou corrigé sur le site", "Ni un gain ni une perte"],
 };

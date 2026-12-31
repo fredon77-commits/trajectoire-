@@ -8,7 +8,7 @@ import { h, ico, eur, agir, faire, rendre, vibrer, ouvrir, feuille, pastille, pl
 import { sens } from "./graphes.js";
 import { carteRangement } from "./ranger-actif.js"; import { blocChiffres, lire, listeTriee, poserTri } from "./chiffres.js"; import { chiffres } from "../calculs/chiffres.js";
 import { datee, fCompte, fPf } from "./fraicheur.js";
-import { G, V, lignes, periode, portefeuilles, cle, quand, gain, petit, pourquoiVide, periodesVues, barrePeriodes, pasEncore, gainsAuChoix, ligneActif, ligneDette, vendue, prenom, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
+import { G, V, lignes, periode, portefeuilles, cle, quand, gain, petit, pourquoiVide, periodesVues, barrePeriodes, pasEncore, gainsAuChoix, ligneActif, ligneDette, vendue, prenom, deQui, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
 
 const S = { lecture: "compte", pf: {}, fam: null, vueFam: "ligne" };
 export const RICHE = 6, moisDe = (k) => new Date(`${k}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "long" }), de = (x) => (/^[aeiouyéh]/i.test(x) ? `d’${x}` : `de ${x}`), gros = (v) => eur(v, { rond: Math.abs(v) >= 1000000 });
@@ -24,7 +24,7 @@ export const dejaCompte = (a) => `<button class="actif" data-k="${h(a.id)}" data
 // Le montant d'une ligne est celui que le total compte. Deux lignes que rien ne distingue à l'écran : on les numérote.
 export function rangeur(s) {
   const T = new Map(s.lignes.map((l) => [l.a.id, l.valeur])), vus = {}, vaut = (p) => T.get(p.id) ?? 0;
-  const rang = (p, { c = "achat", ...o } = {}) => { const k = [p.nom, rangement(p.a, p.c), prenom(p.a.qui), o.sous === false ? combien(p.quantite) : ""].join("|"), n = (vus[k] = (vus[k] || 0) + 1); return ligneActif(p, c, { montre: T.has(p.id) ? vaut(p) : p.valeur, ...o, note: [o.note, n > 1 ? `ligne ${n}` : ""].filter(Boolean).join(", ") }); };
+  const rang = (p, { c = "achat", ...o } = {}) => { const k = [p.nom, rangement(p.a, p.c), deQui(p.a), o.sous === false ? combien(p.quantite) : ""].join("|"), n = (vus[k] = (vus[k] || 0) + 1); return ligneActif(p, c, { montre: T.has(p.id) ? vaut(p) : p.valeur, ...o, note: [o.note, n > 1 ? `ligne ${n}` : ""].filter(Boolean).join(", ") }); };
   return { rang, vaut };
 }
 

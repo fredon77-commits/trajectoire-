@@ -1,7 +1,7 @@
 // « Me verser un revenu » : le résultat, la courbe et les tableaux où toucher une ligne change la case.
 import { moisNom, moisReel } from "../etat.js";
 import { decaler } from "../calculs/budget.js";
-import { revenu, pourToucher } from "../calculs/revenu.js";
+import { revenu, pourToucher, avecPension } from "../calculs/revenu.js";
 import { ico, euros, pct, data } from "../ui.js";
 import { courbe } from "./graphes.js"; import { carteBrutNet } from "./simuler-net.js";
 import { grand } from "../grand.js";
@@ -27,6 +27,13 @@ const pli = (t, corps) => (grand() ? `<h3>${t}</h3>${corps}` : `<details class="
 export function barreRevenu(v, mode) {
   const x = revenu(v, mode); return `<button type="button" class="sim-barre" data-a="sim-voir"><span>${x.debut === null ? "Montant jamais atteint" : `<b>${euros(x.brut)} par mois</b>, ${x.fin ? `pendant ${ansDe(x.duree)}` : "encore de l’argent après 60 ans"}`}</span><b>Voir</b></button>`;
 }
+// Une retraite déjà prévue change tout : le capital donne plus avant elle, moins après. But : ce qu'il faut sans elle, pour comparer.
+function carteRetraite(v, part, but) {
+  if (!(v.pension > 0)) return ""; if (v.pensionDans === null) return `<p class="aide" data-k="sim-pension">${ico("info", 16)} <span>Écris dans combien d’années ta retraite arrive : je la compte dans ton revenu.</span></p>`;
+  const r = avecPension(v, part), quand = v.pensionDans > 0 ? `en ${dansMois(Math.round(v.pensionDans * 12))}` : "dès maintenant", tot = v.pensionDans * 12 > (r.mois ?? Infinity), gagne = r.mois !== null && but.mois !== null ? but.mois - r.mois : 0, n = r.mois;
+  return `<div class="carte constat" data-k="sim-pension">${ico("sunrise", 22)}<div><b>Avec ta retraite de ${euros(v.pension)} par mois</b><p>${n === null ? `Même avec elle, tu n’atteindrais pas ${euros(v.voulu)} par mois en 60 ans.` : `${n ? `Tu y serais vers <b>${dansMois(n)}</b>, dans ${dureeDite(n)}` : "<b>Tu y es déjà</b>"}, avec ${euros(r.capital)} d’aujourd’hui${gagne > 0 ? `. C’est ${dureeDite(gagne)} plus tôt que sans elle` : ""}.`}</p>
+  <p>${tot ? `Tes placements donneraient ${euros(r.avant)} par mois, puis ${r.apres ? euros(r.apres) : "plus rien"} quand elle arrive, ${quand}.` : r.apres ? `Elle arrive ${quand} : tes placements donneraient les ${euros(r.apres)} qui manquent.` : `Elle arrive ${quand}, et suffit à elle seule.`}${v.loyers > 0 ? " Tes loyers d’aujourd’hui sont comptés." : ""} Avant impôts.</p></div></div>`;
+}
 export function vueRevenu(v, mode, hypo) {
   const annuel = mode.combien === "annuel", fixe = mode.combien === "fixe", essai = (o, m = {}) => revenu({ ...v, taxe: null, ...o }, { ...mode, ...m }), x = revenu(v, mode), an0 = +moisReel().slice(0, 4);
   if (x.debut === null) return `<p class="sim-nom">Ton revenu</p><b class="gros">Pas encore</b><p>Avec ces chiffres, tu n’atteindrais pas ${euros(v.cible)} en 60 ans. Augmente le versement, ou baisse le montant visé.</p>${hypo}`;
@@ -45,6 +52,6 @@ export function vueRevenu(v, mode, hypo) {
   ${pli("Selon le rendement", `<p class="doux">${annuel ? "Le revenu par mois 20 ans après le départ, en euros d’aujourd’hui." : "Combien de temps le capital tiendrait."} En ligne, le rendement par an. En colonne, ce que tu retires${fixe ? " par mois" : " par an"}.</p>${tableau([`<span class="lecteur">Rendement</span>`, ...(fixe ? [500, 1000, 1500, 2000] : [3, 4, 5, 6, 8]).map(dit)], avec([2, 3, 4, 5, 6, 7], v.taux).map((n) => ({ on: n === v.taux, c: [pct(n, { d: 2 }), ...(fixe ? [500, 1000, 1500, 2000] : [3, 4, 5, 6, 8]).map((a) => fin(essai({ taux: n, [cle]: a })))] })), { cl: "grille", nom: "Selon le rendement" })}`)}
   ${pli("Et si ça se passe mal ?", tableau(["Ce qui arrive", "Par mois*", bout], [["Tes chiffres", {}], ["Chute de 30 % juste après le départ", { chute: 30 }], ["Rendement 2 points plus bas", { taux: v.taux - 2 }], [`Prix qui montent de ${pct(mal)} par an`, { inflation: mal }], ["Plus aucun versement après le départ", { suite: 0 }], ["Tout à la fois", { chute: 30, taux: v.taux - 2, inflation: mal, suite: 0 }]].map(([t, o], i) => { const q = essai(o); return { on: !i, c: [t, reel(q), fin(q)] }; }), { nom: "Et si ça se passe mal" }))}
   <p class="doux">* En euros d’aujourd’hui, avant impôt.${annuel ? "" : " « 60 ans + » : il resterait de l’argent 60 ans après le départ."}</p>
-  <h3>Pour te verser ${euros(v.voulu)} par mois</h3><p>En retirant ${pct(part, { d: 2 })} par an, il te faudrait <b>${euros((v.voulu * 1200) / part)}</b> avec les prix d’aujourd’hui. ${v.loyers > 0 && v.loyers < v.voulu ? `En comptant tes loyers d’aujourd’hui, environ ${euros(v.loyers)} par mois, ce serait <b>${euros(((v.voulu - v.loyers) * 1200) / part)}</b>. ` : ""}${but.mois === null ? "Tu n’y arriverais pas en 60 ans avec ces versements." : but.mois ? `Tu y serais vers <b>${dansMois(but.mois)}</b>, dans ${dureeDite(but.mois)}${v.inflation > 0 ? ` : avec la hausse des prix, il faudra alors ${euros(but.capital)}` : ""}.` : "Tu les as déjà."}</p>
+  <h3>Pour te verser ${euros(v.voulu)} par mois</h3><p>En retirant ${pct(part, { d: 2 })} par an, il te faudrait <b>${euros((v.voulu * 1200) / part)}</b> avec les prix d’aujourd’hui. ${v.loyers > 0 && v.loyers < v.voulu ? `En comptant tes loyers d’aujourd’hui, environ ${euros(v.loyers)} par mois, ce serait <b>${euros(((v.voulu - v.loyers) * 1200) / part)}</b>. ` : ""}${but.mois === null ? "Tu n’y arriverais pas en 60 ans avec ces versements." : but.mois ? `Tu y serais vers <b>${dansMois(but.mois)}</b>, dans ${dureeDite(but.mois)}${v.inflation > 0 ? ` : avec la hausse des prix, il faudra alors ${euros(but.capital)}` : ""}.` : "Tu les as déjà."}</p>${carteRetraite(v, part, but)}
   <details class="det sim-ans"><summary><span>Voir année par année</span></summary>${tableau(["Année", "Capital", "Par mois", "Total retiré"], L.map((p, i) => ({ on: i === Math.ceil(k), c: [an0 + i, euros(p.valeur), p.brut ? euros(p.brut) : tiret, euros(p.retire)] })), { nom: "Année par année" })}</details>`;
 }

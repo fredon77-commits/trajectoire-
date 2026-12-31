@@ -2,6 +2,7 @@
 import { positions, totalDepuis, depuisLe, debutDe } from "./performance.js";
 import { synthese } from "./patrimoine.js";
 import { somme } from "./budget.js";
+import { aPart } from "./a-part.js";
 
 const valeur = (x) => x.net + (x.comptes || 0), dette = (x) => (typeof x.brut === "number" ? x.brut - x.net : null);
 
@@ -12,9 +13,10 @@ export function bouge(E, s, cle, { maintenant = Date.now() } = {}) {
   const seules = synthese(E.actifs), r = depuisLe(positions(E, { vue: "biens" }), t.depuis, maintenant), du = dette(h);
   // Un dividende arrivé sur un compte est déjà dans sa ligne à lui : on ne le compte pas deux fois.
   if (Array.isArray(h.cpt)) for (const c of s.comptes || []) if (c.solde && !h.cpt.includes(c.id)) r.neuves.push({ id: c.id, nom: c.nom, v: c.solde, compte: true });
-  const comptes = s.net - seules.net - (h.comptes || 0) - somme(r.neuves.filter((x) => x.compte), (x) => x.v) + r.courants - r.sortis, credits = du === null ? 0 : du - seules.dette, N = r.neuves.sort((a, b) => b.v - a.v), seule = N.length > 3 ? [{ cle: "neuve", v: somme(N, (x) => x.v), n: N.length }] : N.map((x) => ({ cle: "neuve", v: x.v, nom: x.nom, ...(x.compte ? { compte: true } : {}) }));
-  const reste = t.g - r.gagne - r.revenus - r.verse - comptes - credits - somme(seule, (x) => x.v);
-  return { depuis: t.depuis, complet: t.complet, total: t.g, manquent: r.manquent.length, L: [{ cle: "gagne", v: r.gagne, biens: r.biens }, { cle: "revenus", v: r.revenus }, { cle: "verse", v: r.verse }, { cle: "comptes", v: comptes, ...(r.sortis > 0 ? { recu: true } : {}) }, { cle: "credits", v: credits }, ...seule, { cle: "reste", v: reste }].filter((x) => x.v) };
+  const P = Array.isArray(h.cpt) ? aPart(E).filter((x) => x.sorti && h.cpt.includes(x.id)) : [];
+  const comptes = s.net - seules.net + somme(P, (x) => x.sorti) - (h.comptes || 0) - somme(r.neuves.filter((x) => x.compte), (x) => x.v) + r.courants - r.sortis, credits = du === null ? 0 : du - seules.dette, N = r.neuves.sort((a, b) => b.v - a.v), seule = N.length > 3 ? [{ cle: "neuve", v: somme(N, (x) => x.v), n: N.length }] : N.map((x) => ({ cle: "neuve", v: x.v, nom: x.nom, ...(x.compte ? { compte: true } : {}) }));
+  const reste = t.g - r.gagne - r.revenus - r.verse - comptes - credits - somme(seule, (x) => x.v) + somme(P, (x) => x.sorti);
+  return { depuis: t.depuis, complet: t.complet, total: t.g, manquent: r.manquent.length, L: [{ cle: "gagne", v: r.gagne, biens: r.biens }, { cle: "revenus", v: r.revenus }, { cle: "verse", v: r.verse }, { cle: "comptes", v: comptes, ...(r.sortis > 0 ? { recu: true } : {}) }, { cle: "credits", v: credits }, ...seule, ...P.map((x) => ({ cle: "apart", v: -x.sorti, nom: x.nom })), { cle: "reste", v: reste }].filter((x) => x.v) };
 }
 
 /** Les fins de mois : la dernière photo de chaque mois, de la plus récente à la plus ancienne. Le mois en cours porte le total d'aujourd'hui.

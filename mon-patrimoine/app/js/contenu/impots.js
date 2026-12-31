@@ -52,6 +52,5 @@ export const RECOPIE = (ou) => `Recopie ce que ${/^(?:tes|les) /.test(ou) ? "dis
 /** « à recopier du document fiscal », jamais « de le ». */
 export const deOu = (ou) => (ou.startsWith("le ") ? `du ${ou.slice(3)}` : ou.startsWith("les ") ? `des ${ou.slice(4)}` : `de ${ou}`);
 export const CASES_CHANGENT = `Cases de la déclaration ${CASES_DE}. Elles peuvent changer au printemps.`;
-export const MOINS_HAUT = "Pas compté ici : une activité à ton compte, une pension alimentaire, des dons, des revenus de l’étranger, un handicap. Avec eux, ton impôt réel peut être différent.";
-export const A_TON_COMPTE = "Tu travailles à ton compte ? Je ne sais pas encore calculer cet impôt-là : le simulateur officiel, dans l’onglet « Dates », le fait.";
+export const MOINS_HAUT = "Pas compté ici : une pension alimentaire, des dons, des revenus de l’étranger, un handicap. Avec eux, ton impôt réel peut être différent.";
 export const NE_NOTE_PAS = "Ne note pas ici ton état de santé, tes dons ou ton syndicat.";

@@ -34,3 +34,11 @@ export function pourToucher(v, part) {
   const r = tauxMensuel(v.taux), garde = (1 - v.frais / 100) ** (1 / 12), faut = (m) => (v.voulu * 12 * (1 + v.inflation / 100) ** (m / 12)) / (part / 100);
   let b = v.capital; for (let m = 0; m <= LIMITE; m++) { if (b >= faut(m)) return { mois: m, capital: faut(m) }; b = b * (1 + r) * garde + v.versement; } return { mois: null, capital: null };
 }
+
+/** Le même but quand une retraite ou une rente est déjà prévue : v.pension par mois, en euros d'aujourd'hui, qui arrive dans v.pensionDans années ; v.loyers, déjà là.
+ * Avant elle, le capital donne tout ; ensuite, seulement ce qui manque. -> { mois, capital (en euros d'aujourd'hui), avant, apres } ; mois null : pas en 60 ans. avant, apres : ce que le capital doit donner par mois. */
+export function avecPension(v, part) {
+  const r = (1 + tauxMensuel(v.taux)) * (1 - v.frais / 100) ** (1 / 12), prix = (1 + v.inflation / 100) ** (1 / 12), vrai = r / prix - 1, but = Math.round(v.pensionDans * 12), avant = Math.max(0, v.voulu - (v.loyers || 0)), apres = Math.max(0, avant - v.pension), pont = avant - apres;
+  const faut = (m) => { const n = Math.max(0, but - m); return (apres * 1200) / part + pont * (Math.abs(vrai) < 1e-9 ? n : (1 - (1 + vrai) ** -n) / vrai); };
+  let b = v.capital; for (let m = 0; m <= LIMITE; m++) { if (b >= faut(m) * prix ** m - 0.005) return { mois: m, capital: faut(m), avant, apres }; b = b * r + v.versement; } return { mois: null, capital: null, avant, apres };
+}

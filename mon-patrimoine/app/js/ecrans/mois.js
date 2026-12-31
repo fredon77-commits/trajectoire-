@@ -13,7 +13,7 @@ import { INFO, estOk, toutVert, resteAFaire, surprise, ligneNeuve, auPasse, avan
 import { etat } from "./intro.js";
 import { dernierCompte } from "../calculs/payeur.js";
 import { riche, source } from "./aide.js";
-import { degelerDca, pasDe, planGele } from "../calculs/dca.js"; import { planResume, dcaVus } from "./plan.js"; import { aFlot, attendVirement, parCompte } from "./comptes-mois.js";
+import { degelerDca, pasDe, planGele } from "../calculs/dca.js"; import { carteAPart } from "./a-part.js"; import { planResume, dcaVus } from "./plan.js"; import { aFlot, attendVirement, parCompte } from "./comptes-mois.js";
 import { cartePepite } from "./pepite-accueil.js"; import { resteDca, viseIA } from "./baguette.js"; import { carteVite } from "./vite.js"; import { porteTraite, peutTraite } from "./traite.js"; import { dormeurs, prochainMois, rythmeDit } from "../calculs/rythme.js"; import { carteApprendre, carteHaut } from "./apprendre.js"; import { porteRecompenses } from "./recompenses.js"; import { motDuMis, motDuTrop } from "../pepite/mot-du-mis.js";
 import { carteAbos } from "./mes-abos.js"; import { carteRevoir, commeAvant } from "./tard.js"; import { lienChiffres } from "./mes-chiffres.js"; import { soldeNote } from "../calculs/budget.js";
 import { gelerReste, dejaMis } from "../pepite/semaine2-5.js";
@@ -181,7 +181,7 @@ function tableau(m) {
   <div class="gestes">${[["op-neuve", "plus", "Noter une dépense"], ...(m.genere && m.cle === moisReel() ? [["rentre-neuf", "banknote", "J’ai reçu de l’argent"]] : []), ...(!fini ? [["soldes", "refresh-cw", m.comptes.length > 1 ? "Mettre à jour mes soldes" : "Mettre à jour mon solde"]] : moisFini(m) && !sur ? [finVue(m) ? ["soldes", "refresh-cw", `Reprendre ${m.comptes.length > 1 ? "mes soldes" : "mon solde"} du ${jourDuLendemain(m)}`, "lendemain"] : ["soldes", "refresh-cw", `Mettre ${m.comptes.length > 1 ? "mes soldes" : "mon solde"} ${finDe(m)}`]] : []), ...(importPermis() && m.cle <= moisReel() ? [["importer", "file-up", "Importer mes relevés", "releve"]] : [])].map(([a, i, x, v], k) => `<button class="${k ? "" : "fort"}" data-a="${a}"${v ? ` data-v="${v}"` : ""}>${ico(i, 24)}<span>${x}</span></button>`).join("")}</div>
   ${m.cle === moisReel() ? carteHaut(!serre && b.finApres >= 0) : ""}${b.finApres + b.gelReste < 0 && !fini ? coince(m, b) : m.genere && !fini ? dejaPartie(m) : ""}${m.cle === moisReel() ? carteCinq() || (serre || b.finApres < 0 ? "" : carteLundi()) : ""}
   ${p === "budget" && m.genere && m.cle === moisReel() && !G2?.L.some((c) => c.tous) ? carteGros(m, b) : ""}${modifs(p)}
-  ${resteDca()}${m.comptes.length > 1 ? parCompte(m, b) : ""}
+  ${resteDca()}${m.comptes.length > 1 ? parCompte(m, b) : ""}${carteAPart()}
   ${corrigeCarte(m)}
   <div class="titre-bloc"><h2>Mes dépenses</h2><span>${depenseDe(m) || budgetsDe(m) ? depenseDit(m, fini) : ""}</span></div>${carteAlertes(m)}${cartePayee(m)}${carteRanger(m)}${carteArbre(m)}${importPermis() ? carteManques(m) : ""}
   <div class="carte liste">${postes(m)}<div class="ajouts"><button class="ajout" data-a="ligne-neuve" data-l="depenses">${ico("plus", 18)} Ajouter une catégorie</button><button class="ajout" data-a="categories">${ico("layers", 18)} Gérer</button></div></div>${lienChiffres()}

@@ -32,7 +32,7 @@ const OUTILS = [
 // Le versement mensuel n'a pas d'exemple : il vient du plan qu'elle a écrit, ou elle l'écrit ici.
 const EXEMPLE = {
   projection: { capital: 0, versement: null, annees: 10, taux: 5, frais: 0.5, hausse: 0 }, objectif: { cible: 100000, capital: 0, versement: null, annees: 10, taux: 4.5 },
-  revenu: { capital: 0, versement: null, taux: 5, frais: 0.5, debut: 10, cible: 200000, pct: 4, retrait: 800, suite: null, pendant: 20, inflation: 2, voulu: 1000 }, retrait: { capital: 50000, retrait: 500, taux: 3, inflation: 2 },
+  revenu: { capital: 0, versement: null, taux: 5, frais: 0.5, debut: 10, cible: 200000, pct: 4, retrait: 800, suite: null, pendant: 20, inflation: 2, voulu: 1000, pension: null, pensionDans: null }, retrait: { capital: 50000, retrait: 500, taux: 3, inflation: 2 },
   equilibre: { versement: null }, bouclier: { mise: 1000, recu: 350, gain: null }, credit: { montant: 200000, annees: 20, taux: 3.5, assurance: 0.3, revenus: 0, autres: 0 },
 };
 const PERSO = new Set(["montant", "cible", "taux", "frais", "pct", "retrait", "inflation", "voulu", "mise", "recu"]); // les chiffres qui méritent l'étiquette « exemple »
@@ -140,7 +140,7 @@ const VUES = {
     return page(`${cases(etape("1. Tu investis"), caseDe(o, "capital", "Capital de départ", "€", 0, MAX), caseDe(o, "versement", "Versement par mois", "€", 0, MAX), caseDe(o, "taux", "Rendement par an", "%", -50, 50), caseDe(o, "frais", "Frais par an", "%", 0, 10),
       etape("2. Quand commencer à retirer ?"), choix("sim-quand", QUAND, S.quand, "Début des retraits"), S.quand === "somme" ? "" : caseDe(o, "debut", "Dans", "ans", 0, 60), S.quand === "date" ? "" : caseDe(o, "cible", S.quand === "deux" ? "Et dès que j’atteins" : "Dès que j’atteins", "€", 1, MAX),
       etape("3. Combien te verser ?"), choix("sim-combien", COMBIEN.map(([a, b]) => [a, b]), S.combien, "Façon de retirer"), `<p class="doux sim-tout">${COMBIEN.find(([a]) => a === S.combien)[2]}</p>`, S.combien === "fixe" ? caseDe(o, "retrait", "Retrait par mois", "€", 1, MAX) : caseDe(o, "pct", "Retrait par an", "%", 0.1, 100), caseDe(o, "suite", "Versement que tu continues", "€", 0, MAX), caseDe(o, "pendant", "Pendant encore", "ans", 0, 60), caseDe(o, "inflation", "Hausse des prix par an", "%", -5, 30),
-      etape("4. Le revenu que tu vises"), caseDe(o, "voulu", "Je voudrais, par mois", "€", 1, MAX))}${rien ? "" : barreRevenu(x, mode)}`,
+      etape("4. Le revenu que tu vises"), caseDe(o, "voulu", "Je voudrais, par mois", "€", 1, MAX))}${affiner(o, ["pension", "pensionDans"], "Ajouter ma retraite", [caseDe(o, "pension", "Ma retraite prévue, par mois", "€", 0, MAX), caseDe(o, "pensionDans", "Elle arrive dans", "ans", 0, 60), `<p class="doux sim-tout">Ton estimation officielle est sur info-retraite.fr. Note-la en euros d’aujourd’hui.</p>`])}${rien ? "" : barreRevenu(x, mode)}`,
       rien ? info("Écris ce que tu as déjà, ou combien tu verses par mois : le calcul s’affiche ici.") : `${vueRevenu(x, mode, hypo(o, v, TOT))}${S.combien === "annuel" ? "" : suite(o)}`);
   },
   objectif() {
