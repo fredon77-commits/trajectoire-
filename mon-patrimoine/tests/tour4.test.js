@@ -42,3 +42,8 @@ test("la première semaine notée, même pas entière, a sa barre", () => {
 test("un budget utilisé au centime près n’est pas « à surveiller » ; un euro de plus, si", async () => {
   const { aSurveiller } = await import("../app/js/calculs/alertes.js"), m = (v) => ({ cle, depenses: [{ id: "p", nom: "Parking", budget: 920, compte: "cc", ops: [{ id: "o", montant: v, date: le(3) }] }] }); assert.equal(aSurveiller(m(920)).length, 0); assert.equal(aSurveiller(m(1020)).length, 1); assert.equal(aSurveiller(m(800)).length, 1);
 });
+test("avant la paye du 28 : une petite aide du 5 ne cache pas le creux, une paye du 2 le comble", async () => {
+  const { avantPaye } = await import("../app/js/calculs/epargne.js"), C = (id, montant, jour) => ({ id, nom: id, montant, jour, compte: "cc", etat: "avenir" }), S = (revenus) => ({ cle: "2027-02", charges: [C("Loyer", 80000, 3), C("Assurance", 5000, 12)], revenus, depenses: [{ id: "c", nom: "Courses", budget: 28000, ops: [] }] }), m = { cle: "2027-01", charges: [], revenus: [], depenses: [] };
+  assert.deepEqual(avantPaye(m, S([C("Salaire", 200000, 28)])), { total: 80000 + 5000 + 27000, paye: { nom: "Salaire", jour: 28 } }); assert.deepEqual(avantPaye(m, S([C("Aide", 15000, 5), C("Salaire", 200000, 28)])), { total: 80000 + 5000 + 27000 - 15000, paye: { nom: "Salaire", jour: 28 } });
+  assert.equal(avantPaye(m, S([C("Salaire", 200000, 2)])), null); assert.equal(avantPaye(m, S([C("Salaire", 200000, 2), C("Prime", 10000, 20)])), null, "la paye du 2 couvre tout"); assert.equal(avantPaye(m, S([C("Salaire", 200000, null)])), null, "sans date, rien d'inventé");
+});

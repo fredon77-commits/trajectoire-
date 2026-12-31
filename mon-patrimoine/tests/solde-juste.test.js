@@ -109,9 +109,12 @@ test("sans aucun solde, pas de beau temps : la page redemande le solde", () => {
 
 const fin29 = (x = {}) => ({ ...janvier(), comptes: [C(200000, "2027-01-29")], matelas: 15000, genere: +new Date(2027, 0, 5), depenses: [P("co", "Courses", 31000, [{ id: "o", montant: 31000, note: "", date: "2027-01-20", inclus: true }])], charges: [L("lo", "Loyer", 60000, "inclus", { jour: 5 })], revenus: [L("sa", "Salaire", 180000, "inclus", { jour: 28 })], ...x });
 test("l’épargne conseillée prévient quand le mois prochain coûte plus que le matelas, et donne le montant qui suffit", () => {
-  le(29); poser(fin29(), "epargne"); const b = Etat.B(), t = net(Mois.mois()); assert.equal(b.aMettre, 185000); assert.match(t, /En février, il te faudra environ 899 € avant « Salaire », le 28\. Il t’en resterait 150 €\. Mettre plutôt 1 101 € de côté/); assert.match(t, /Épargne conseillée ce mois-ci/);
+  le(29); poser(fin29(), "epargne"); const b = Etat.B(), t = net(Mois.mois()); assert.equal(b.aMettre, 185000); assert.match(t, /En février, il te faudra environ 899 € avant « Salaire », le 28\. Si tu mets tout de côté, il ne te restera que 150 €\. Mettre plutôt 1 101 € de côté/); assert.match(t, /Épargne conseillée ce mois-ci/);
   const v = Mois.mois().match(/data-a="ep-prudent" data-v="(\d+)"/)[1]; faire("ep-prudent", { v }); assert.equal(M().voulu, 110100); assert.doesNotMatch(net(Mois.mois()), /il te faudra environ/); faire("ep-conseil"); assert.match(net(Mois.mois()), /il te faudra environ/);
   poser(fin29({ matelas: 95000 }), "epargne"); assert.doesNotMatch(net(Mois.mois()), /il te faudra environ/, "le matelas suffit : rien à dire");
+  // Au niveau complet, la même phrase, sans rien proposer de changer : le montant conseillé reste le même. Dans « Mon budget », on n'en parle pas.
+  poser(fin29(), "patrimoine"); { const x = net(Mois.mois()); assert.equal(Etat.B().aMettre, 185000); assert.match(x, /En février, il te faudra environ 899 € avant « Salaire », le 28\. Si tu mets tout de côté, il ne te restera que 150 €\./); assert.doesNotMatch(x, /Mettre plutôt/); } poser(fin29(), "budget"); assert.doesNotMatch(net(Mois.mois()), /il te faudra environ/);
+  poser(fin29({ matelas: 0 }), "patrimoine"); assert.match(net(Mois.mois()), /Si tu mets tout de côté, il ne te restera rien\./);
   poser(fin29({ revenus: [L("sa", "Salaire", 180000, "inclus", { jour: 2 })] }), "epargne"); assert.doesNotMatch(net(Mois.mois()), /il te faudra environ/, "une paye du 2 couvre le mois");
 });
 test("une fois l’épargne mise de côté, la carte dit que c’est fait et ne repousse pas à la refaire", () => {

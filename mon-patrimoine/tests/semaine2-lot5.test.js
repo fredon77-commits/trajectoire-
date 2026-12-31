@@ -50,7 +50,8 @@ test("T5-15 : les phrases voisines n’ajoutent rien au gel", async () => {
 test("la carte compte sur le matelas seulement : rien n’est gardé en plus pour le mois d’après, et le compte tombe juste", () => {
   poser(); const b = Etat.B(); assert.equal(b.fin, 800000); assert.equal(b.epargne, 750000); assert.equal(b.matelas + b.epargne, b.fin); assert.deepEqual([b.jusqua, b.sansJour, b.auRythme], [undefined, undefined, undefined]);
   assert.match(carte(), /Matelas 500 € À mettre de côté 7 500 €/); assert.doesNotMatch(carte(), /Gardé pour|doit te servir|comme si elles duraient/); assert.equal(Etat.B().aMettre, 750000, "prévenir pour février ne change pas le calcul");
-  poser(undefined, "patrimoine"); assert.doesNotMatch(carte(), /février/, "au niveau complet, rien sur le mois d’après");
+  // Accord de Fred du 31/12 : au niveau complet aussi, une phrase prévient quand février ne serait plus couvert. Rien d'autre : ni montant changé, ni montant proposé.
+  poser(undefined, "patrimoine"); assert.match(carte(), /En février, il te faudra environ/); assert.doesNotMatch(carte(), /Mettre plutôt|Tout garder sur mon compte|Gardé pour/); assert.equal(Etat.B().aMettre, 750000, "au niveau complet, le montant conseillé reste calculé sur le matelas seul");
 });
 test("un montant au choix, avant de geler : il passe devant le conseil, dit ce qu’il laisse, et s’efface d’un geste", () => {
   poser(); assert.match(carte(), /Un autre montant/); faire("ep-voulu", {}, el("1200")); let b = Etat.B(); assert.equal(M().voulu, 120000); assert.equal(b.aMettre, 120000); assert.equal(b.epargne, 750000, "le montant calculé ne bouge pas"); assert.equal(b.finApres, 800000, "rien n’est encore parti");
