@@ -54,7 +54,7 @@ test("renommer un portefeuille change aussi celui du patrimoine ; un support dé
 });
 test("créer un portefeuille, y mettre ses supports, le retirer du DCA", () => {
   depart(plan([ligne("Un", 5000)]), []); faire("dca-lieu-neuf"); faire("dpf-env", { v: "assurance-vie" }); faire("dpf-pf", {}, el("Contrat Tout Neuf")); faire("dpf-ok", {}, el()); assert.match(fiche(), /Assurance vie, Contrat Tout Neuf .*Ce portefeuille est vide/); faire("dca-neuf-nom", {}, el("Fonds Iota")); faire("dca-neuf-montant", {}, el("12,50")); faire("dca-neuf", {}, el()); assert.match(page(), /Assurance vie, Contrat Tout Neuf Fonds Iota/); assert.equal(M().plan.lignes[1].montant, 1250);
-  faire("dca-pf-modifier"); faire("dpf-suppr", {}, el()); assert.deepEqual(M().plan.lignes.map((l) => l.nom), ["Un"]);
+  faire("dca-pf-modifier"); faire("dpf-suppr", {}, el()); assert.match(fiche(), /Pour quand/); faire("dca-quitter-ok", { v: "tous" }); assert.deepEqual(M().plan.lignes.map((l) => l.nom), ["Un"]);
 });
 test("décocher pour changer : l’achat sort du patrimoine, l’argent revient, puis on recoche", () => {
   depart(plan([ligne("Fonds Alpha", 5000, { enveloppe: "assurance-vie", plateforme: "Contrat Exemple", vers: "a1" }), ligne("Action Gamma", 3000, { vers: "a3" })], { valide: true })); E().majAuto = true; const avant = JSON.stringify(E().actifs.map((a) => a.quantite)); E().payeur = Object.fromEntries(["", ...E().personnes.map((p) => p.id)].map((q) => [q, M().comptes[0].id])); const b = { closest: () => null, getBoundingClientRect: () => ({}), classList: { add() {}, remove() {} } }; faire("dca-tout", {}, b); assert.equal(M().plan.lignes.every((l) => l.fait), true); assert.equal(M().versements.length, 2);

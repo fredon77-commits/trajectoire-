@@ -6,7 +6,8 @@ class Refus extends Error {}
 let lib = null;
 async function charger() { if (!lib) { const m = await import("../../../lib/pdf.js"); m.GlobalWorkerOptions.workerSrc = new URL("../../../lib/pdf.worker.js", import.meta.url).href; lib = m; } return lib; }
 const PAGES = 200, DUREE = 30000;
-export async function lirePdf(octets, { motDePasse, titres } = {}) {
+/** textes : rend seulement les lignes de texte, cellule par cellule, sans chercher de tableau. */
+export async function lirePdf(octets, { motDePasse, titres, textes = false } = {}) {
   const L = await charger(), fin = Date.now() + DUREE, ouvrier = new L.PDFWorker({ verbosity: 0 }), tache = L.getDocument({ worker: ouvrier, data: octets.slice(), password: motDePasse, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, enableXfa: false, useWorkerFetch: false, isOffscreenCanvasSupported: false, isImageDecoderSupported: false, stopAtErrors: false, verbosity: 0 });
   const borner = (p) => { let t; return Promise.race([p, new Promise((_, non) => { t = setTimeout(() => non(new Refus("Ce PDF est trop long à lire. Prends plutôt un export CSV ou OFX.")), Math.max(1, fin - Date.now())); })]).finally(() => clearTimeout(t)); };
   try {
@@ -22,9 +23,12 @@ export async function lirePdf(octets, { motDePasse, titres } = {}) {
       n += M.length; if (n > 400000) throw new Refus("Ce PDF est trop long à lire. Prends plutôt un export CSV ou OFX."); pages.push(M); page.cleanup();
     }
     if (n < 15) throw Object.assign(new Refus("Ce PDF est une image, et ce navigateur ne sait pas lire les images. Mets-le à jour, ou télécharge le relevé d'origine sur le site de ta banque."), { image: true });
-    return titres ? enGrille(pages, titres) : enTableau(pages);
+    return textes ? enCellules(pages) : titres ? enGrille(pages, titres) : enTableau(pages);
   } catch (e) { throw Object.assign(e, { format: "pdf" }); } finally { tache.destroy().catch(() => {}); ouvrier.destroy(); } // coupe net un fichier piégé qui tournerait sans fin
 }
+
+/** Des textes posés sur des pages -> [[cellules d’une ligne]]. */
+export const enCellules = (pages) => pages.flatMap((M) => enLignes(M, true).map((l) => l.C.map((c) => c.s)));
 
 /** Un PDF scanné, page par page, en images : [Blob], avec coupe (une phrase) si toutes les pages n'y sont pas. */
 export async function enImages(octets, { motDePasse, max = 24, grand = 2400 } = {}) {

@@ -170,7 +170,7 @@ input[type="range"]::-moz-range-track { height: 8px; border-radius: 9px; backgro
 
 /* plan, choix d'une ligne, simulateurs : ajouts patrimoine */
 .libre { width: 100%; max-width: 280px; margin: 0 auto; } .limite { color: var(--rouge-t); } .versee { opacity: .85; } .v-t small + small { display: block; color: var(--bleu-t); } .v-t small.limite { color: var(--rouge-t); }
-.reponse.cible { width: 100%; text-align: left; } .reponse.cible .i { opacity: 1; } .reponse.cible span { min-width: 0; overflow-wrap: anywhere; } .reponse.cible small { display: block; font-size: 14px; font-weight: 500; color: var(--doux); } .reponse.cible.on small { color: inherit; } .reponse.cible > b { white-space: nowrap; }
+.reponse span > small { display: block; margin-top: 2px; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--doux); } .reponse.cible { width: 100%; text-align: left; } .reponse.cible .i { opacity: 1; } .reponse.cible span { min-width: 0; overflow-wrap: anywhere; } .reponse.cible small { display: block; font-size: 14px; font-weight: 500; color: var(--doux); } .reponse.cible.on small { color: inherit; } .reponse.cible > b { white-space: nowrap; }
 .etiq { display: block; width: fit-content; margin-top: 2px; padding: 1px 8px; border-radius: 99px; background: var(--creux); color: var(--doux); font-size: 14px; font-weight: 600; } .etiq.moi { background: var(--bleu-f); color: var(--bleu-t); } .limite { display: block; font-size: 14px; font-weight: 600; }
 .ligne.act > .euro { width: 136px; } .ligne.act.long { flex-wrap: wrap; } .ligne.act.long > .euro { width: 100%; } .constat .duo, .constat p + .btn { margin-top: 10px; } .constat .duo .btn.creux { background: var(--carte); }
 

@@ -115,7 +115,7 @@ test("un nouveau mois : le dernier DCA à côté du nouveau montant, d’après 
   faire("dca-degeler"); faire("plan-libre-montant", {}, el("200")); faire("plan-libre", {}, null); assert.deepEqual(M().plan.lignes.map((l) => l.montant), [5300, 10700, 4000], "les lignes « toujours ce montant » ne bougent pas");
 });
 test("un support qui ne reçoit plus rien reste visible, et revient d’un geste avec son montant", () => {
-  suite(); faire("dca-comme", { v: "20000" }); faire("plan-libre", {}, null); const [, or] = M().plan.lignes; faire("dca-ligne", { v: or.id }); faire("dca-retirer", { v: or.id }); let t = page(); assert.match(t, /Exemple Or Touche pour le remettre .*?60 € 0 €/); assert.match(t, /Il manque 60 €/); assert.doesNotMatch(t, /Valider la répartition/);
+  suite(); faire("dca-comme", { v: "20000" }); faire("plan-libre", {}, null); const [, or] = M().plan.lignes; M().plan.lignes = M().plan.lignes.filter((l) => l !== or); let t = page(); assert.match(t, /Exemple Or Touche pour le remettre .*?60 € 0 €/); assert.match(t, /Il manque 60 €/); assert.doesNotMatch(t, /Valider la répartition/);
   faire("dca-remettre", { v: E().mois[PASSE()].plan.lignes[1].id }); assert.deepEqual(M().plan.lignes.map((l) => [l.nom, l.montant, l.fait]), [["Exemple Monde", 10000, false], ["Livret A", 4000, false], ["Exemple Or", 6000, false]]); assert.match(page(), /Le compte est bon/); assert.equal(new Set(M().plan.lignes.map((l) => l.id)).size, 3);
 });
 test("plusieurs supports au même endroit : un seul portefeuille, et le détail de chacun dessous", () => {

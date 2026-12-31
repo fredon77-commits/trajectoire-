@@ -2,6 +2,7 @@
 // Les montants viennent de calculs/net.js, les explications de contenu/fiches-fiscales.js. Un impôt qu'on ne sait pas calculer reste « à compléter », jamais un chiffre inventé.
 import { E, maj, photo, auj, avoir } from "../etat.js";
 import { contexte, vendre, detail, parLigne, reduire, apresLeCap, regimeDe, dejaDu } from "../calculs/net.js";
+import { depuisDebut, interetsCourus, suivies } from "../calculs/depuis-debut.js";
 import { noterContrat } from "../calculs/effets.js";
 import { instantane } from "../services/cours.js";
 import { FISCAL } from "../contenu/taux.js";
@@ -10,7 +11,7 @@ import { h, ico, eur, pct, agir, aller, rendre, vibrer, dire, nav, bouton, pasti
 import { pepite } from "../pepite.js";
 import { regards, filtre } from "./patrimoine-vues.js";
 import { ligneContrat } from "./completer.js";
-import { carteImpots } from "./impots.js";
+import { carteImpots } from "./tard.js";
 import { carteCompteur } from "./fiscal.js";
 import { carteFraisVente } from "./frais-vente.js";
 import { G, lignes, portefeuilles, position, prenom, vendue } from "./periodes.js";
@@ -44,6 +45,19 @@ export function carteLigneNet(a) {
   return `<div class="carte p-net-c">${boutonNet({ ...vendre(ctx(P), [p]), brut: p.valeur }, { a: "fiscalite-pf", v: p.portefeuille, o: a.id }, p.c.id === "obligations-non-cotees" ? { quand: "si tout t’était remboursé au nominal" } : {})}</div>`;
 }
 export function cartePfNet(x) { const P = TOUTES(), L = x.positions.filter((p) => p.valeur); return L.length ? `<div class="carte p-net-c">${boutonNet({ ...vendre(ctx(P), L), brut: x.valeur }, { a: "fiscalite-pf", v: x.cle })}</div>` : ""; }
+
+// --- depuis le début : ce qui est déjà revenu, à part ---------------------------------------------------------------------
+/** L : toutes les positions regardées, vendues comprises. du : l'impôt déjà à payer sur les ventes de l'année. */
+function depuisLeDebut(L, C, { du = 0 } = {}) {
+  const r = depuisDebut(L), courus = interetsCourus(L.filter((p) => p.valeur > 0), auj()), an = auj().slice(0, 4); if (!r && !courus) return "";
+  const attente = courus ? calc(`Intérêts de ${an}, pas encore versés`, `≈\u00a0${eur(courus, { rond: courus >= 1000 })}`, "à part, estimés avec le taux de tes livrets") : ""; if (!r) return `<div class="carte fi-debut" data-k="fi-debut">${attente}</div>`;
+  const K = suivies(L).filter((p) => p.valeur > 0), t = K.length ? vendre(C, K) : { impot: 0, frais: 0, inconnus: [] }, flou = manquants(t), g = r.brut - t.impot - t.frais - du, bouge = r.rendu || r.revenus; if (!bouge && !courus) return "";
+  return `<div class="carte fi-debut" data-k="fi-debut"><h3>Depuis le début, tout compté</h3>
+  ${calc("Ce qu’il te resterait en vendant", net(r.valeur - t.impot - t.frais, t.impot || t.frais || flou), r.sans ? `sans ${pluriel(r.sans, "ligne")} dont je ne sais pas ce que tu as mis` : "")}
+  ${r.rendu ? calc("Déjà revenu par tes ventes", eur(r.rendu, { signe: true })) : ""}${r.revenus ? calc("Dividendes, loyers, intérêts reçus", eur(r.revenus, { signe: true })) : ""}${r.frais ? calc("Frais payés à part", eur(-r.frais)) : ""}${du ? calc("Impôt à payer sur tes ventes", `−\u00a0${env(du).replace("≈\u00a0", "")}`, "estimé") : ""}${calc("Tout ce que tu as mis", eur(-r.mis))}
+  ${calc("Ton résultat", `≈\u00a0${eur(g, { signe: true, rond: Math.abs(g) >= 1000 })}`, flou ? sauf(flou) : "", g >= 0 ? "fi-tot plus" : "fi-tot moins")}${attente}
+  <p class="aide">${ico("info", 16)} <span>L’argent déjà revenu est sur tes comptes, ou replacé. Il compte dans ton résultat, jamais une deuxième fois dans ton patrimoine.</span></p></div>`;
+}
 
 const barreNet = (brut, impot) => { const p = brut > 0 ? Math.max(0, Math.min(100, (impot / brut) * 100)) : 0; return `<span class="fi-barre" role="img" aria-label="${pct(p, { d: 1 })} d’impôt et de frais"><i style="width:${(100 - p).toFixed(1)}%"></i></span>`; };
 
@@ -85,6 +99,7 @@ export function fiscalite() {
   <div class="fi-trois">${barreNet(x.total, t.impot + t.frais)}<p${t.frais ? ` class="trio"` : ""}><span><small>Brut</small><b>${rond(x.total)}</b></span><span><small>Impôt estimé</small><b>${n && !t.impot ? "à compléter" : env(t.impot)}</b></span>${t.frais ? `<span><small>Frais de vente</small><b>${env(t.frais)}</b></span>` : ""}</p></div></div></div>
   ${duDeja().length ? `<button class="carte fi-du" data-a="fiscal">${ico("receipt", 20)}<span><b>Impôt déjà à prévoir, à part</b><small>${ditDu(duDeja())}, à payer l’année d’après. Il n’est pas retiré du net.</small></span>${ico("chevron-right", 20)}</button>` : ""}${mention(PRUDENCE)}
   ${demander(t.parts, P)}
+  ${depuisLeDebut(x.L, C, { du: x.v === "tout" ? duDeja().reduce((n, y) => n + y.montant, 0) : 0 })}
   <div class="p-bloc" data-bloc="pf"><div class="titre-bloc"><h2>Chaque portefeuille</h2><span>net, s’il est vendu seul</span></div><div class="carte liste">${rangs.map(rang).join("")}${comptes ? `<div class="actif fixe" data-k="fi-cc">${pastille("wallet", G.disponible.serie, 40)}<span><b>Les comptes de ton mois</b><small>déjà à toi</small></span><span class="a-v"><b>${rond(comptes)}</b><small class="plus">pas d’impôt</small></span></div>` : ""}${s.dette && x.v === "tout" ? `<div class="actif fixe" data-k="fi-det">${pastille("receipt", 5, 40)}<span><b>Crédits et dettes</b><small>à rendre</small></span><span class="a-v"><b>${rond(-s.dette)}</b></span></div>` : ""}
   ${Math.abs(d.effet) >= 100 ? `<div class="actif fixe" data-k="fi-effet">${pastille("layers", 1, 40)}<span><b>Tout vendre la même année</b><small>${d.effet > 0 ? "un abattement ou un seuil ne sert qu’une fois par an" : "une perte réduit l’impôt d’un gain"}</small></span><span class="a-v"><b>${eur(d.effet, { signe: true, rond: true })}</b><small>d’impôt</small></span></div>` : ""}</div></div>
   ${carteFraisVente(t)}${x.L.some((p) => p.c.groupe === "crypto") ? carteCompteur() : ""}<button class="carte vers-pf" data-a="fiscal">${pastille("receipt", 8, 44)}<span><b>Mes ventes de l’année</b><small>Ce que tu as déjà vendu, et ce que ça coûte</small></span>${ico("chevron-right", 20)}</button>${carteImpots()}</section>`;
@@ -153,7 +168,7 @@ export function fiscalitePf() {
   return `<section class="page-actif page-fi"><div class="ac-tete">${pastille(f.icone, G[L[0].groupe].serie, 52)}<div><h1>${h(nom)}</h1><small>${h([p ? pf.nom : pf.ou, prenom(L[0].qui), melange ? "" : f.etiquette].filter(Boolean).join(", "))}</small></div></div>
   ${melange ? `<div class="carte fi-sim"><p>Si tu vendais tout ce qui est ici. Plusieurs règles se mélangent : touche une ligne pour voir la sienne.</p>${resultat(t, P)}<p class="aide">${PRUDENCE_COURTE}</p></div>${uneParUne(C, L, k)}` : `${simulateur(C, L, f, k, regime, P)}${dates}
   ${regle(f)}${quiz(regime, f)}${uneParUne(C, L, k)}`}
-  ${ligneContrat({ portefeuille: L[0].portefeuille })}
+  ${depuisLeDebut(tous, C)}${ligneContrat({ portefeuille: L[0].portefeuille })}
   <p class="aide">${ico("info", 16)} <span>${POUR_TOUS}</span></p>${mention(PRUDENCE)}</section>`;
 }
 

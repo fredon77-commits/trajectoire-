@@ -1,15 +1,16 @@
-// « Mes impôts » : l'année passée, celle en cours et celle qui vient. Trois vues : l'impôt estimé avec la tranche, les cases de la déclaration, les dates et les oublis.
+// « Mes impôts » : l'année passée, celle en cours et celle qui vient. Trois vues : l'impôt estimé avec la tranche, les cases de la déclaration avec ses papiers, les dates et les oublis.
 // Les calculs viennent de calculs/declaration.js, les textes de contenu/impots.js. Tout est facultatif, et rien n'est envoyé : la personne remplit sa déclaration elle-même.
 import { E, maj, photo, auj, parcours, id } from "../etat.js";
 import { anneesVues, etatAnnee, anneeImpot, casesDe, noterPlus, plusDe } from "../calculs/declaration.js";
 import { noterRevenu } from "../calculs/revenus-impot.js";
+import { avecLus, lusDe } from "../calculs/lus-impot.js"; import { brancherPage, ditLu, vueDeclaration } from "./declaration.js";
 import { profilDe, noterProfil, effacerProfil, foyers, SECOND } from "../calculs/profil.js";
 import { avisDe, avisAttendu, noterAvis, retirerAvis, repondreAvis, paiementsDe, lesAvis } from "../calculs/avis-impot.js"; import { SITUATIONS, netSalaire } from "../calculs/impot-revenu.js"; import { revenuDe } from "../contenu/fiscalite.js";
 import { instantane } from "../services/cours.js";
 import { copierVite } from "../services/fichiers.js";
 import { CREDITS } from "../contenu/fiscalite.js";
 import { PRUDENCE } from "../contenu/fiches-fiscales.js";
-import { CALENDRIER, SANS_DATE, PROBABLE, OUBLIS, OUVRIR, SIMULATEUR, COMPARE, RECOPIE, CASES_CHANGENT, CASES_DE, MOINS_HAUT, A_TON_COMPTE, deOu, NE_NOTE_PAS } from "../contenu/impots.js";
+import { CALENDRIER, SANS_DATE, PROBABLE, OUBLIS, SIMULATEUR, COMPARE, RECOPIE, CASES_CHANGENT, CASES_DE, MOINS_HAUT, A_TON_COMPTE, deOu, NE_NOTE_PAS } from "../contenu/impots.js";
 import { h, ico, eur, pct, agir, faire, aller, rendre, vibrer, dire, secouer, ouvrir, fermer, feuille, confirmer, bouton, champ, montant, inter, segments, pastille, pluriel, mention, lire, pluie } from "../ui.js";
 import { pepite } from "../pepite.js";
 
@@ -22,6 +23,8 @@ const anVu = () => { const L = anneesVues(auj()); return L.includes(S.an) ? S.an
 const rond = (c) => eur(c, { rond: true }), env = (c) => (c ? `≈\u00a0${rond(c)}` : "0\u00a0€"), nomDe = (q, f) => (q === SECOND ? "Personne 2" : (E.personnes.length > 1 && E.personnes.find((p) => p.id === q)?.nom) || (f.gens.length > 1 ? `Personne ${f.gens.indexOf(q) + 1}` : ""));
 const calcul = (an = anVu(), f = foyerVu()) => anneeImpot(monde(), f, an, { jour: auj(), cours: pat() ? instantane() : null });
 
+// Les cases calculées, et celles lues sur ses papiers.
+const lesCases = (Y) => avecLus(casesDe(monde(), Y.foyer, Y.annee, Y), lusDe(E, Y.annee, Y.foyer.id), Y.foyer);
 /** Une ligne pour les autres pages : la tranche et l'impôt estimé de l'année à déclarer. */
 export function resumeImpots() {
   const an = anVu(), Y = calcul(an); return Y.calcul ? `Tranche estimée : ${pct(Y.tranche)}, impôt ${env(Y.total)} pour ${an}` : "Ta tranche, tes cases, les dates";
@@ -117,15 +120,16 @@ function feuilleAvis() {
 // --- les cases ------------------------------------------------------------------------------------------------------------
 const vues = (an) => E.vus.casesVues?.[an] || [], cleCase = (c) => (c.qui ? `${c.c}:${c.qui}` : c.c), enEuros = (c) => rond(Math.round(c / 100) * 100);
 function uneCase(c, an, f) {
-  const k = cleCase(c), ok = vues(an).includes(k), ouverte = S.ouverte === k, de = c.qui ? `, ${h(nomDe(c.qui, f))}` : "", dit = c.etat === "copier" ? RECOPIE(c.ou) : c.etat === "manque" ? "Il me manque une information pour calculer ce montant." : c.etat === "environ" ? `À peu près${c.partage ? "" : `, d’après ${c.selon || "tes mois"}`}. Le vrai montant est sur ${c.ou}.` : COMPARE(c.ou);
+  const k = cleCase(c), ok = vues(an).includes(k), ouverte = S.ouverte === k, de = c.qui ? `, ${h(nomDe(c.qui, f))}` : "", dit = c.etat === "lu" ? "" : c.etat === "copier" ? RECOPIE(c.ou) : c.etat === "manque" ? "Il me manque une information pour calculer ce montant." : c.etat === "environ" ? `À peu près${c.partage ? "" : `, d’après ${c.selon || "tes mois"}`}. Le vrai montant est sur ${c.ou}.` : COMPARE(c.ou);
   const v = c.montant === null ? `<small class="${c.etat === "manque" ? "fc-verif" : ""}">${c.etat === "manque" ? "à compléter" : c.dit || (c.c === "8UU" ? "à cocher" : "à recopier")}</small>` : `<b>${c.etat === "environ" ? "≈\u00a0" : ""}${enEuros(c.montant)}</b>`;
-  return `<div class="im-case ${ok ? "ok" : ""}" data-k="ca-${h(k)}"><button class="im-c" data-a="im-case" data-v="${h(k)}" aria-expanded="${ouverte}"><em>${ok ? ico("check", 20) : h(c.c)}</em><span><b>${c.nom}${de}</b><small>${ok ? `case ${h(c.c)}, ` : ""}formulaire ${h(c.form)}</small></span><span class="a-v">${v}</span></button>${ouverte ? `<div class="im-dit"><p>${dit}</p>${c.plus ? `<p class="aide">${ico("lightbulb", 16)} <span>${c.plus}</span></p>` : ""}<div class="duo">${c.montant !== null ? bouton("Copier", "im-copier", { cl: "creux", icone: "copy", d: { v: k } }) : c.etat === "manque" ? (c.actif ? bouton("Compléter", "completer", { cl: "creux", d: { q: "cout", v: c.actif } }) : c.ventes ? bouton("Compléter", "fiscal", { cl: "creux", d: { an } }) : bouton("Compléter", "im-rev", { cl: "creux", d: { v: c.qui || f.gens[0] } })) : ""}${bouton(ok ? "À revoir" : "C’est vérifié", "im-verif", { cl: ok ? "creux" : "plein", icone: ok ? "undo-2" : "check", d: { v: k } })}</div></div>` : ""}</div>`;
+  return `<div class="im-case ${ok ? "ok" : ""}" data-k="ca-${h(k)}"><button class="im-c" data-a="im-case" data-v="${h(k)}" aria-expanded="${ouverte}"><em>${ok ? ico("check", 20) : h(c.c)}</em><span><b>${c.nom}${de}</b><small>${ok ? `case ${h(c.c)}, ` : ""}formulaire ${h(c.form)}</small></span><span class="a-v">${v}</span></button>${ouverte ? `<div class="im-dit">${dit ? `<p>${dit}</p>` : ditLu(c)}${c.plus ? `<p class="aide">${ico("lightbulb", 16)} <span>${c.plus}</span></p>` : ""}<div class="duo">${c.montant !== null ? bouton("Copier", "im-copier", { cl: "creux", icone: "copy", d: { v: k } }) : c.etat === "manque" ? (c.actif ? bouton("Compléter", "completer", { cl: "creux", d: { q: "cout", v: c.actif } }) : c.ventes ? bouton("Compléter", "fiscal", { cl: "creux", d: { an } }) : bouton("Compléter", "im-rev", { cl: "creux", d: { v: c.qui || f.gens[0] } })) : ""}${bouton(ok ? "À revoir" : "C’est vérifié", "im-verif", { cl: ok ? "creux" : "plein", icone: ok ? "undo-2" : "check", d: { v: k } })}</div></div>` : ""}</div>`;
 }
 function vueCases(Y) {
-  const an = Y.annee, L = casesDe(monde(), Y.foyer, an, Y), n = L.filter((c) => vues(an).includes(cleCase(c))).length; if (!L.length) return `${demander(Y)}<div class="etat-vide">${pepite({ t: 90 })}<p class="doux">Rien à écrire pour l’instant. Dis-moi ton revenu : je prépare tes cases.</p></div>${bouton("Noter mon revenu", "im-rev", { d: { v: Y.foyer.gens[0] } })}`;
-  return `<div class="titre-bloc"><h2>Ta feuille, case par case</h2><span>${n} sur ${L.length} vérifiées</span></div><span class="barre im-av" role="img" aria-label="${n} cases vérifiées sur ${L.length}"><i style="width:${Math.round((n / L.length) * 100)}%"></i></span>${an + 1 !== CASES_DE ? mention(CASES_CHANGENT) : ""}<div class="carte im-cases">${L.map((c) => uneCase(c, an, Y.foyer)).join("")}</div>
-  ${bouton("Copier toute ma feuille", "im-tout", { cl: "creux", icone: "copy" })}<a class="btn plein large" href="${OUVRIR}" target="_blank" rel="noopener">${ico("external-link", 20)}<span>Ouvrir impots.gouv.fr</span></a><p class="aide">${ico("info", 16)} <span>Le site ne remplit pas et n’envoie pas ta déclaration : c’est toi qui la valides.</span></p>`;
+  const an = Y.annee, L = lesCases(Y), n = L.filter((c) => vues(an).includes(cleCase(c))).length;
+  const cases = !L.length ? `${demander(Y)}<p class="doux">Rien à écrire pour l’instant. Lis un papier, ou dis-moi ton revenu : je prépare tes cases.</p>${bouton("Noter mon revenu", "im-rev", { cl: "creux", d: { v: Y.foyer.gens[0] } })}` : `<span class="barre im-av" role="img" aria-label="${n} cases vérifiées sur ${L.length}"><i style="width:${Math.round((n / L.length) * 100)}%"></i></span>${an + 1 !== CASES_DE ? mention(CASES_CHANGENT) : ""}<div class="im-cases">${L.map((c) => uneCase(c, an, Y.foyer)).join("")}</div>`;
+  return vueDeclaration({ Y, L, nom: (q) => nomDe(q, Y.foyer), cases, vues: n, faite: passe(Y) });
 }
+brancherPage(() => { const Y = calcul(); return { Y, L: lesCases(Y), nom: (q) => nomDe(q, Y.foyer) || "Toi" }; });
 
 // --- les dates et les oublis ------------------------------------------------------------------------------------------------
 const oublisDe = (Y) => { const X = Y.placements, L = OUBLIS.filter((o) => pat() || !o.de), pour = L.filter((o) => o.tous || o.pour?.(X, E, Y.profil)); return { pour, autres: L.filter((o) => !pour.includes(o)) }; };
@@ -137,7 +141,7 @@ function vueDates(Y) {
   <div class="carte rangs"><a class="rang" href="${SIMULATEUR}" target="_blank" rel="noopener">${pastille("landmark", 1, 40)}<span><b>Le simulateur officiel</b><small>Pour comparer avec mon estimation</small></span>${ico("external-link", 18)}</a><a class="rang" href="${CREDITS.source}" target="_blank" rel="noopener">${pastille("book-open", 3, 40)}<span><b>La brochure des impôts</b><small>Réductions et crédits, page par page</small></span>${ico("external-link", 18)}</a></div>`;
 }
 
-const VUES = [["impot", "Mon impôt"], ["cases", "Mes cases"], ["dates", "Dates"]], QUAND = (an) => { const L = anneesVues(auj()); return ["passée", "en cours", "à venir"][L.indexOf(an)]; };
+const VUES = [["impot", "Mon impôt"], ["cases", "Déclaration"], ["dates", "Dates"]], QUAND = (an) => { const L = anneesVues(auj()); return ["passée", "en cours", "à venir"][L.indexOf(an)]; };
 export function impots() {
   const an = anVu(), L = foyers(monde(), an), f = foyerVu(L), Y = calcul(an, f), etat = etatAnnee(an, auj()), B = Y.bareme, r = dejaDit(Y), flou = Y.manque.some((m) => m.quoi !== "revenus");
   return `<section class="page-patrimoine page-fi page-im"><div class="bande"><h1>Mes impôts</h1><div class="p-filtre im-ans" role="radiogroup" aria-label="Année des revenus">${anneesVues(auj()).map((a) => `<button role="radio" aria-checked="${a === an}" data-a="im-an" data-v="${a}"><b>${a}</b><small>${QUAND(a)}</small></button>`).join("")}</div>${L.length > 1 ? segments("im-foyer", L.map((x) => [x.id, h(nomDe(x.id, { gens: [x.id, ""] }) || "Toi")]), f.id, { nom: "La déclaration de" }) : ""}
@@ -155,7 +159,7 @@ function feuilleProfil() {
   ${n && L.length > 1 ? `<div class="champ"><span class="et">Les enfants sont sur la déclaration de</span>${segments("im-chez", L.map((f) => [f.id, h(nomDe(f.id, { gens: [f.id, ""] }))]), P.chez || L[0].id, { nom: "Les enfants sont sur la déclaration de" })}</div>` : ""}
   ${n && P.situation && !P.joint && !["couple", "veuf"].includes(P.situation) ? inter("im-seul", P.isole, "J’élève mes enfants sans vivre en couple", { aide: "Ça peut donner une demi-part en plus" }) : ""}
   <details class="det" ${P.naissances.length ? "open" : ""}><summary><span>Plus de 65 ans ?</span></summary><div class="champ"><p class="doux">L’année de naissance suffit. Elle donne un abattement si le revenu est modeste.</p>${foyerVu().gens.map((q) => champ(nomDe(q, foyerVu()) ? `Année de naissance, ${h(nomDe(q, foyerVu()))}` : "Année de naissance", `<input class="saisie" inputmode="numeric" maxlength="4" placeholder="Facultatif" value="${P.naissances.find((x) => x.qui === q)?.annee || ""}" data-c="im-naissance" data-v="${h(q)}">`)).join("")}</div></details>
-  <p class="aide">${ico("lock", 16)} <span>Ces réponses servent seulement à ce calcul. Elles ne partent jamais vers une IA. ${NE_NOTE_PAS}</span></p>${E.fiscal?.profil ? `<button class="lien rouge" data-a="im-effacer">Effacer ce que j’ai répondu</button>` : ""}`, { pied: bouton("C’est bon", "fermer") });
+  <p class="aide">${ico("lock", 16)} <span>Ces réponses servent seulement à ce calcul. Elles ne partent vers une IA que si tu l’acceptes, à chaque fois, après avoir vu la liste. ${NE_NOTE_PAS}</span></p>${E.fiscal?.profil ? `<button class="lien rouge" data-a="im-effacer">Effacer ce que j’ai répondu</button>` : ""}`, { pied: bouton("C’est bon", "fermer") });
 }
 const fraisDit = () => { const s = (F.salaires || 0) / 100, B = revenuDe(F.an), auto = s - netSalaire(s, B); return F.frais > 0 && s && F.frais / 100 < auto ? `<b>Les 10 % automatiques enlèvent plus : ${eur(Math.round(auto) * 100, { rond: true })}.</b> Avec ces frais réels, ton impôt serait plus haut.` : "Seulement si tu les choisis à la place des 10 %. Trajets, repas : il faut pouvoir les prouver."; };
 function feuilleRevenu() {
@@ -171,7 +175,7 @@ const non = (el, t) => { secouer(el); dire(t, { ton: "non" }); };
 const note = (f, mot = "C’est noté") => { const r = photo(); maj(() => f()); vibrer(); if (mot) dire(mot, { annuler: r }); };
 const lu = (poser) => (d, el) => { const v = lire(el.value); el.closest(".euro").classList.toggle("faux", Number.isNaN(v) || v < 0); if (!Number.isNaN(v) && !(v < 0)) poser(v); };
 const fiscal = (x) => { E.fiscal = { ...(E.fiscal && typeof E.fiscal === "object" ? E.fiscal : {}), ...x }; }, basculer = (cle, an, k) => { const V = { ...(E.vus[cle] || {}) }, L = V[an] || []; V[an] = L.includes(k) ? L.filter((x) => x !== k) : [...L, k]; E.vus[cle] = V; };
-const caseVue = (k) => { const Y = calcul(); return casesDe(monde(), Y.foyer, Y.annee, Y).find((c) => cleCase(c) === k); };
+const caseVue = (k) => { const Y = calcul(); return lesCases(Y).find((c) => cleCase(c) === k); };
 /** Toute la feuille, en texte, pour la garder à côté de soi. */
 export function enTexte(Y, L) {
   const l = (c) => `${c.c}  ${c.nom}${c.qui ? ` (${nomDe(c.qui, Y.foyer)})` : ""} : ${c.montant === null ? (c.etat === "manque" ? "à compléter" : c.dit || (c.c === "8UU" ? "à cocher" : `à recopier ${deOu(c.ou)}`)) : `${c.etat === "environ" ? "à peu près " : ""}${enEuros(c.montant)}`}`;
@@ -182,7 +186,7 @@ const copie = async (t, el, mot) => { const suite = copierVite(t); vibrer(); dir
 agir({
   impots: (d) => { if (d?.an) S.an = +d.an; if (d?.v) S.vue = d.v; aller("impots"); },
   "im-an": (d) => { S.an = +d.v; S.ouverte = null; vibrer(6); rendre(); }, "im-foyer": (d) => { S.foyer = d.o; S.ouverte = null; vibrer(6); rendre(); }, "im-vue": (d) => { S.vue = d.o; vibrer(6); rendre(); },
-  "av-noter": () => { const Y = calcul(), a = avisDe(E, Y.annee, Y.foyer.id), e = surPlaces(Y); F.av = { an: Y.annee, foyer: Y.foyer.id, qui: Y.foyer.gens.length === 1 ? Y.foyer.gens[0] : null, deja: !!a, sens: !a ? "payer" : a.reste > 0 ? "payer" : a.reste < 0 ? "rendu" : "rien", reste: a ? Math.abs(a.reste) || null : null, places: a ? a.places || null : e || null, estime: e, demander: auj() >= `${Y.annee + 1}-08-01`, paye: a?.reste ? (a.main || 0) >= Math.abs(a.reste) : !a && auj() >= `${Y.annee + 1}-12-27` }; ouvrir("avis", feuilleAvis); },
+  "av-noter": (d) => { if (d?.k && anneesVues(auj()).includes(+d.k)) S.an = +d.k; const lu = d?.v === undefined ? null : +d.v, Y = calcul(), a = avisDe(E, Y.annee, Y.foyer.id), e = surPlaces(Y); F.av = { an: Y.annee, foyer: Y.foyer.id, qui: Y.foyer.gens.length === 1 ? Y.foyer.gens[0] : null, deja: !!a, sens: lu !== null ? (lu > 0 ? "payer" : lu < 0 ? "rendu" : "rien") : !a ? "payer" : a.reste > 0 ? "payer" : a.reste < 0 ? "rendu" : "rien", reste: lu !== null ? Math.abs(lu) || null : a ? Math.abs(a.reste) || null : null, places: a ? a.places || null : e || null, estime: e, demander: auj() >= `${Y.annee + 1}-08-01`, paye: a?.reste ? (a.main || 0) >= Math.abs(a.reste) : !a && auj() >= `${Y.annee + 1}-12-27` }; ouvrir("avis", feuilleAvis); },
   "av-paye": (d) => { F.av.paye = d.o === "oui"; vibrer(6); rendre(); }, "av-sens": (d) => { F.av.sens = d.o; vibrer(6); rendre(); }, "av-reste": lu((v) => { F.av.reste = v; }), "av-places": lu((v) => { F.av.places = v; }),
   "av-ok": (d, el) => { const a = F.av; if (document.querySelector(".voile:not(.sort) .euro.faux")) return non(el, "Un montant est illisible ou négatif."); if (a.sens !== "rien" && !(a.reste > 0)) return non(el, "Il manque le montant écrit sur ton avis."); note(() => noterAvis(E, { annee: a.an, foyer: a.foyer, qui: a.qui, reste: a.sens === "rien" ? 0 : a.sens === "rendu" ? -a.reste : a.reste, places: a.places || 0, paye: a.demander ? !!a.paye : null }, { jour: auj(), id }), a.sens === "payer" && !(a.demander && a.paye) ? "Noté, et retiré de ton patrimoine" : "C’est noté"); fermer("avis"); },
   "av-suppr": () => { note(() => retirerAvis(E, F.av.an, F.av.foyer), "Avis enlevé"); fermer("avis"); },
@@ -202,8 +206,8 @@ agir({
   "im-p-garde": lu((v) => { F.plus.garde = v; rendre(); }), "im-petits": (d) => { F.plus.gardes = Math.min(F.petits, Math.max(1, F.plus.gardes + +d.o)); vibrer(6); rendre(); }, "im-p-domicile": lu((v) => { F.plus.domicile = v; }), "im-p-per": lu((v) => { F.plus.per = v; }), "im-p-pertes": lu((v) => { F.plus.pertes = v; }),
   "im-plus-ok": (d, el) => { if (document.querySelector(".voile:not(.sort) .euro.faux")) return non(el, "Un montant est illisible ou négatif."); const q = foyerVu().gens[0]; note(() => { for (const [k] of AJOUTS()) noterPlus(E, { annee: F.an, qui: q, quoi: k, montant: F.plus[k] || null }); noterPlus(E, { annee: F.an, qui: q, quoi: "gardes", montant: F.plus.garde && F.plus.gardes > 1 ? F.plus.gardes : null }); }); fermer("im-plus"); },
   "im-case": (d) => { S.ouverte = S.ouverte === d.v ? null : d.v; vibrer(6); rendre(); },
-  "im-verif": (d) => { const an = anVu(), Y = calcul(), L = casesDe(monde(), Y.foyer, an, Y).map(cleCase), avant = vues(an).includes(d.v); maj(() => basculer("casesVues", an, d.v)); vibrer(); if (avant) return; S.ouverte = L.slice(L.indexOf(d.v) + 1).find((k) => !vues(an).includes(k)) || null; if (L.every((k) => vues(an).includes(k))) { pluie(); dire("Toutes tes cases sont vérifiées"); } },
+  "im-verif": (d) => { const an = anVu(), Y = calcul(), L = lesCases(Y).map(cleCase), avant = vues(an).includes(d.v); maj(() => basculer("casesVues", an, d.v)); vibrer(); if (avant) return; S.ouverte = L.slice(L.indexOf(d.v) + 1).find((k) => !vues(an).includes(k)) || null; if (L.every((k) => vues(an).includes(k))) { pluie(); dire("Toutes tes cases sont vérifiées"); } },
   "im-copier": (d, el) => { const c = caseVue(d.v); if (c?.montant !== null && c) copie(String(Math.round(c.montant / 100)), el, `${eur(Math.round(c.montant / 100) * 100, { rond: true })} copié pour la case ${c.c}`); },
-  "im-tout": (d, el) => { const Y = calcul(); copie(enTexte(Y, casesDe(monde(), Y.foyer, Y.annee, Y)), el, "Ta feuille est copiée"); },
+  "im-tout": (d, el) => { const Y = calcul(); copie(enTexte(Y, lesCases(Y)), el, "Ta feuille est copiée"); },
   "im-oubli": (d) => { maj(() => basculer("oublisVus", anVu(), d.v)); vibrer(6); },
 });

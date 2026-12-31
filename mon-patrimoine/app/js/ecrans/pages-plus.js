@@ -7,7 +7,7 @@ import { mesRegles } from "./mes-regles.js";
 import { arbre } from "./arbre.js";
 import { rangement } from "./ranger-actif.js";
 import { fiscalite, fiscalitePf } from "./fiscalite.js";
-import { impots } from "./impots.js";
+import { pageTardive } from "./tard.js";
 import { lecture } from "./lecture.js";
 import { annee } from "./annee.js";
 import { recompenses } from "./recompenses.js";
@@ -23,7 +23,7 @@ export const PAGES_PLUS = {
   rangement: { vue: rangement, niveau: 2, titre: dou("Patrimoine") },
   fiscalite: { vue: fiscalite, niveau: 2, titre: dou("Patrimoine") },
   "fiscalite-pf": { vue: fiscalitePf, niveau: 2, titre: dou("Ma fiscalité") },
-  impots: { vue: impots, titre: dou(() => (parcours() === "patrimoine" ? "Patrimoine" : "Plus")) },
+  impots: { vue: pageTardive("impots"), titre: dou(() => (parcours() === "patrimoine" ? "Patrimoine" : "Plus")) },
   lecture: { vue: lecture, titre: () => "Lecture" },
   annee: { vue: annee, nu: true },
   "ton-mois": { vue: tonMois, nu: true },

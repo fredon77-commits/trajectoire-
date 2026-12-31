@@ -6,7 +6,8 @@ import { cleLieu, lieux, nomLieu, ranger, renommer } from "../calculs/lieux-dca.
 import { ENVELOPPES } from "../contenu/classes.js";
 import { nommerPf, nomPf } from "../calculs/mouvements.js";
 import { h, ico, eur, agir, bouton, champ, dire, faire, feuille, fermer, lire, montant, ouvrir, pluriel, rendre, secouer, texte, vibrer } from "../ui.js";
-import { ajustable, aQui, colonnes, compteur, contexte, enCours, etatDe, large, lieuDit, nomLigne, payeDepuis, premier, prenom, rangSupport } from "./plan.js";
+import { ajouter } from "../calculs/portee-dca.js";
+import { ajustable, aQui, colonnes, compteur, contexte, enCours, etatDe, large, lieuDit, nomLigne, payeDepuis, premier, prenom, rangSupport, vientDAjouter } from "./plan.js";
 import { boutonIA } from "./avec-ia.js";
 
 const G = { cle: null, neuf: null, ordre: [], nom: "", montant: null, l: null };
@@ -18,7 +19,7 @@ const parNom = (a, b) => nomLigne(a).localeCompare(nomLigne(b), "fr");
 /** L'ordre se prend à l'ouverture et ne bouge plus : une ligne ne saute pas pendant qu'on écrit son montant. */
 const poserOrdre = (g) => { const V = verses(g); G.ordre = [...V, ...[...g.lignes.filter((l) => !V.includes(l)), ...g.garde, ...g.miens].sort(parNom)].map((l) => l.id); G.tete = V.length; };
 
-const rang = (l, D, x, p, n, g) => { const mien = g.miens.includes(l), la = l.montant > 0 || l.fait; return rangSupport(l, { D, x, p, n, etat: mien ? "Déjà dans ton patrimoine" : la ? etatDe(l, D, n) || "Voir le détail" : "Aucun versement ce mois-ci", ton: n === 2 && la ? (l.fait ? "vert" : "rouge") : "", action: mien ? "actif" : g.garde.includes(l) ? "dca-garde" : "dca-ligne", v: mien ? l.vers : l.id }); };
+const rang = (l, D, x, p, n, g) => { const mien = g.miens.includes(l), la = l.montant > 0 || l.fait; return rangSupport(l, { D, x, p, n, etat: mien ? "Déjà dans ton patrimoine" : la ? etatDe(l, D, n) || "Voir le détail" : "Aucun versement ce mois-ci", ton: n === 2 && la ? (l.fait ? "vert" : "rouge") : "", action: "dca-ligne", v: l.id }); };
 const chezQui = (g, p) => { const T = tous(p).filter((x) => x.cle !== g.cle && x.enveloppe === g.enveloppe && x.plateforme); return `<div class="carte dca-chez" data-k="dca-chez"><b>C’est chez qui ?</b><small>Donne son nom à ce portefeuille, ou range tous ses supports dans un autre. Pour un seul, touche son nom puis « Modifier ».</small><div class="puces">${T.map((x) => `<button class="puce" data-a="dca-pf-dans" data-v="${h(x.cle)}">${h(lieuDit(x))}</button>`).join("")}<button class="puce" data-a="dca-pf-modifier">${ico("pencil", 16)} Écrire le nom</button></div></div>`; };
 function fiche() {
   const { m, p, n } = enCours(), g = p && trouver(p); if (!g) return "";
@@ -42,7 +43,6 @@ const nu = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toL
 agir({
   "dca-pf": (d) => { Object.assign(G, { cle: d.v, neuf: null, nom: "", montant: null }); montrer(); },
   "dca-pf-changer": () => { faire("plan-modifier"); const g = trouver(M().plan); if (g) poserOrdre(g); rendre(); }, // la feuille reste ouverte : les montants s'y changent aussitôt
-  "dca-garde": (d) => { const l = M().plan?.garde?.find((x) => x.id === d.v); if (l) dire(`« ${nomLigne(l)} » ne reçoit rien ce mois-ci. Touche « Modifier la répartition » pour y verser.`); },
   "dca-lieu-neuf": () => { G.creer = true; G.l = { dit: "", enveloppe: "", plateforme: "", qui: premier() }; ouvrir("dca-pf-nom", ficheNom); },
   "dca-pf-nommer": (d) => { Object.assign(G, { cle: d.v, neuf: null }); faire("dca-pf-modifier"); },
   "dca-pf-modifier": () => { const g = trouver(enCours().p); if (!g) return; G.creer = false; G.l = { dit: nomPf(E, g.cle), enveloppe: g.enveloppe, plateforme: g.plateforme, qui: g.qui }; ouvrir("dca-pf-nom", ficheNom); },
@@ -54,14 +54,14 @@ agir({
   },
   // Tous les supports de ce portefeuille sans nom vont dans un autre, déjà connu. Un seul à déplacer : on ouvre sa ligne.
   "dca-pf-dans": (d) => { const p = M().plan, g = trouver(p), but = tous(p).find((x) => x.cle === d.v), r = photo(); if (!g || !but) return; const n = [...g.lignes, ...g.garde].length; maj(() => { ranger(E, p, [...g.lignes, ...g.garde].map((l) => l.id), { enveloppe: but.enveloppe, plateforme: but.plateforme, qui: E.personnes.length > 1 ? but.qui : "" }); noterPatrimoine(); }); G.cle = d.v; const neuf = trouver(M().plan); if (neuf) poserOrdre(neuf); vibrer(8); dire(`${pluriel(n, "support rangé", "supports rangés")} dans « ${lieuDit(but)} »`, { annuler: r }); },
-  "dpf-suppr": (d, el) => { const p = M().plan, g = trouver(p), T = g ? [...g.lignes.filter((l) => !l.fait), ...g.garde] : [], r = photo(); if (!T.length) { secouer(el); return dire(g?.faits ? "Ses versements sont déjà cochés : décoche-les d’abord." : "Il n’a aucun support dans ton DCA.", { ton: "non" }); } maj(() => { p.perso = true; p.lignes = p.lignes.filter((l) => !T.includes(l)); if (p.garde) p.garde = p.garde.filter((l) => !T.includes(l)); }); fermer("dca-pf-nom"); if (!trouver(M().plan)) fermer("dca-pf"); vibrer(); dire(`« ${lieuDit(g)} » n’est plus dans ton DCA`, { annuler: r }); },
+  "dpf-suppr": (d, el) => { const g = trouver(M().plan); if (!g || !(g.lignes.length + g.garde.length + g.miens.length)) { secouer(el); return dire("Il n’a aucun support dans ton DCA.", { ton: "non" }); } faire("dca-quitter-pf", { v: g.cle }); },
   "dca-pf-ok": (d, el) => { if (G.nom.trim()) { faire("dca-neuf", {}, el); if (G.nom.trim()) return; } fermer("dca-pf"); }, // un support écrit mais pas encore ajouté ne se perd pas
   "dca-neuf-nom": (d, el) => { G.nom = el.value; },
   "dca-neuf-montant": (d, el) => { const v = lire(el.value), faux = Number.isNaN(v) || v < 0; el.closest(".euro")?.classList.toggle("faux", faux); if (!faux) G.montant = v; },
   "dca-neuf": (d, el) => {
     const nom = G.nom.trim(), p = M().plan, g = trouver(p); if (!g) return; if (!nom) { secouer(el); return dire("Écris d’abord le nom du support.", { ton: "non" }); }
     const la = [...g.lignes, ...g.garde, ...g.miens].find((l) => nu(l.nom) === nu(nom)); if (la) { secouer(el); return dire(`« ${la.nom} » est déjà dans ce portefeuille : change son montant.`, { ton: "non" }); }
-    const v = G.montant || 0; maj(() => { const l = { id: id(), nom, enveloppe: g.enveloppe, plateforme: g.plateforme, ...(E.personnes.length > 1 && g.qui ? { qui: g.qui } : {}), montant: v, fait: false, actif: null, ...(v ? { fixe: true } : { veille: true }) }; l.poche = pocheDe(classeSupport(l), nom) || null; p.perso = true; p.lignes.push(l); });
+    const v = G.montant || 0; maj(() => { const l = { id: id(), nom, enveloppe: g.enveloppe, plateforme: g.plateforme, ...(E.personnes.length > 1 && g.qui ? { qui: g.qui } : {}), montant: v, fait: false, actif: null, ...(v ? { fixe: true } : { veille: true }) }; l.poche = pocheDe(classeSupport(l), nom) || null; vientDAjouter(ajouter(E, M().cle, l, "tous")); });
     G.nom = ""; G.montant = null; vibrer(8); rendre(); dire(v ? `« ${nom} » ajouté, ${eur(v)}` : `« ${nom} » ajouté, sans versement pour l’instant`); setTimeout(() => document.querySelector?.('.feuille [data-i="dca-neuf-nom"]')?.focus?.({ preventScroll: true }), 60);
   },
 });

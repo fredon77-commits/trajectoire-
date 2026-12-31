@@ -26,7 +26,7 @@ import { importer, importPermis } from "./ecrans/importer.js";
 import { aide } from "./ecrans/aide.js";
 import { plus } from "./ecrans/plus.js";
 import { proteger } from "./ecrans/connexion.js";
-import { charger } from "./services/moteur.js";
+import { charger, chargerTard } from "./services/moteur.js";
 import { barreDuBas } from "./ecrans/pepite-accueil.js";
 import { baguette, boutonBaguette } from "./ecrans/baguette.js";
 import { scan, boutonScan } from "./ecrans/scan.js";
@@ -120,7 +120,7 @@ brancher(rendu); brancherTirer(); abonner(rendre); nav.fonds = new Set(Object.ke
 // Pépite et sa conversation arrivent juste après l'écran : un geste fait avant les attend, puis se rejoue une fois.
 tardif.geste = (nom, d, el, ev) => {
   const T = setTimeout(() => dire("J’arrive…"), 500), rejouer = () => { clearTimeout(T); if (connue(nom)) faire(nom, d, el, ev); else console.warn("action inconnue", nom); };
-  charger().then(rejouer, () => { clearTimeout(T); dire("Je n’arrive pas à me charger. Vérifie ta connexion, puis touche encore.", { ton: "non" }); });
+  Promise.all([charger(), chargerTard()]).then(rejouer, () => { clearTimeout(T); dire("Je n’arrive pas à me charger. Vérifie ta connexion, puis touche encore.", { ton: "non" }); });
 };
 
 // --- un seul point d'écoute pour toute l'appli --------------------------------------------
@@ -160,7 +160,7 @@ const App = globalThis.Capacitor?.Plugins?.App;
 // Le lecteur d’images arrive au calme : ensuite, il marche même sans internet.
 quandOuvert(() => setTimeout(() => { if (E.parcours && !enDemo() && !navigator.connection?.saveData) Oeil.preparer(); }, 8000));
 // En économie de données, elle attend qu'on la demande.
-if (!navigator.connection?.saveData) quandOuvert(() => setTimeout(() => charger().then(() => import("./services/reveil.js")).then((m) => m.reveil()).catch(() => {}), 1200)); Dictee.preparer().then((oui) => oui && rendre()); quandOuvert(() => programmer().catch(() => {})); menage().catch(() => {});
+if (!navigator.connection?.saveData) quandOuvert(() => setTimeout(() => charger().then(chargerTard).then(() => import("./services/reveil.js")).then((m) => m.reveil()).catch(() => {}), 1200)); Dictee.preparer().then((oui) => oui && rendre()); quandOuvert(() => programmer().catch(() => {})); menage().catch(() => {});
 surPartage((x) => quandOuvert(() => { if (x.souci) dire(x.souci === "gros" ? "C’est trop gros pour moi (8 Mo au plus)." : "Je n’ai pas pu ouvrir ce que tu m’envoies.", { ton: "non" }); else if (x.fichier) faire("imp-recu", x); else dire("Envoie-moi plutôt un fichier : un relevé en CSV, PDF ou OFX.", { ton: "non" }); })); // partagé depuis une autre appli
 App?.addListener?.("backButton", () => { if (!arriere()) App.minimizeApp?.(); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !globalThis.Capacitor?.isNativePlatform?.() && !/claude/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});

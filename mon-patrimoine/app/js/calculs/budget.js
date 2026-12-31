@@ -450,13 +450,19 @@ export const moisVide = (cle) => ({ cle, comptes: [], charges: [], depenses: [],
 // Le plan se reporte aussi, à l'identique : même total, mêmes lignes, mêmes montants, cases décochées. Aucun montant n'est recalculé. Un plan fait pour une seule fois ne revient pas.
 //   restait : { cle, montant, lignes: { id de la ligne : montant } }, ce qui n'avait pas été placé le mois d'avant. mois passé : { cle, faits, sur, place } pour le montrer à côté.
 export function reporterPlan(p, de, cle) {
-  if (!p?.lignes?.length || de >= cle || p.rythme === "une" || !(p.montant > 0)) return null;
-  const voulu = (l) => l.voulu ?? l.montant, neuf = (l) => `${String(l.id).replace(/-\d{4}-\d\d$/, "")}-${cle}`, manque = p.valide ? p.lignes.map((l) => ({ ...l, montant: l.fait ? voulu(l) - l.montant : l.montant })).filter((l) => l.montant > 0) : [];
-  const lignes = p.lignes.map(({ fait, cree, pris, avant, apres, parts, actif, inclus, fixe, base, voulu: _, ...l }, i) => ({ ...l, id: neuf(l), montant: voulu(p.lignes[i]), fait: false, actif: null })), { restait, dernier, mensuel, rythme, ecrit, garde = [], ...x } = p;
+  if (!(p?.lignes?.length || p?.absents?.length) || de >= cle || p.rythme === "une" || !(p.montant > 0)) return null;
+  // Ce que la personne a décidé pour les prochains mois (voir portee-dca.js) : habituel, seul, fin, absents, caches.
+  const reste = (l) => !l.seul && !l.fin, usuel = (l) => l.habituel ?? l.voulu ?? l.montant;
+  const voulu = (l) => l.voulu ?? l.montant, neuf = (l) => `${String(l.id).replace(/-\d{4}-\d\d$/, "")}-${cle}`, manque = p.valide ? p.lignes.filter(reste).map((l) => ({ ...l, montant: l.fait ? voulu(l) - l.montant : l.montant })).filter((l) => l.montant > 0) : [];
+  const net = ({ fait, cree, pris, avant, apres, parts, actif, inclus, fixe, base, voulu: _, habituel, ...l }, montant) => ({ ...l, id: neuf(l), montant, fait: false, actif: null }), lignes = p.lignes.filter(reste).map((l) => net(l, usuel(l))), { restait, dernier, mensuel, rythme, ecrit, garde = [], absents = [], caches = [], cachesSuite, otes, ...x } = p;
+  const deja = (l) => lignes.some((y) => y.id === neuf(l) || ((l.actif || l.vers) && (l.actif || l.vers) === y.vers) || (y.nom === l.nom && y.enveloppe === l.enveloppe && (y.plateforme || "") === (l.plateforme || "")));
+  for (const l of absents) if (!deja(l)) lignes.push({ ...net(l, l.montant || 0), ...(l.montant ? {} : { veille: true }) });
   // Les supports gardés sans versement reviennent aussi, à 0 € : la personne ne les ressaisit jamais.
-  for (const { fait, cree, actif, inclus, fixe, base, ...l } of garde) if (!lignes.some((y) => y.id === neuf(l))) lignes.push({ ...l, id: neuf(l), montant: 0, veille: true, fait: false, actif: null });
+  for (const { veille, ...l } of garde.filter(reste)) if (!lignes.some((y) => y.id === neuf(l))) lignes.push({ ...net(l, l.habituel || 0), ...(l.habituel ? {} : { veille: true }) });
+  for (const l of lignes) if (l.montant > 0) delete l.veille; else l.veille = true; if (!lignes.length) return null;
+  const finis = [...p.lignes, ...garde].filter((l) => !reste(l)).map((l) => String(l.id).replace(/-\d{4}-\d\d$/, "")), muets = [...new Set([...(cachesSuite ?? caches), ...[...p.lignes, ...garde].filter((l) => l.fin).map((l) => l.actif || l.vers).filter(Boolean)])], montant = p.montant - somme(p.lignes, voulu) + somme(lignes, (l) => l.montant);
   // Un nouveau mois : la personne redit d'abord son montant, puis valide la répartition. Rien n'est validé d'avance.
-  return { ...x, valide: false, pas: 0, lignes, rythme: "mois", ...(manque.length ? { restait: { cle: de, montant: somme(manque, (l) => l.montant), lignes: Object.fromEntries(manque.map((l) => [neuf(l), l.montant])) } } : {}), ...(p.valide ? { dernier: { cle: de, faits: p.lignes.filter((l) => l.fait).length, sur: p.lignes.length, place: somme(p.lignes.filter((l) => l.fait), (l) => l.montant) } } : {}) };
+  return { ...x, montant: montant > 0 ? montant : p.montant, valide: false, pas: 0, lignes, rythme: "mois", ...(muets.length ? { caches: muets } : {}), ...(finis.length ? { otes: finis } : {}), ...(manque.length ? { restait: { cle: de, montant: somme(manque, (l) => l.montant), lignes: Object.fromEntries(manque.map((l) => [neuf(l), l.montant])) } } : {}), ...(p.valide ? { dernier: { cle: de, faits: p.lignes.filter((l) => l.fait).length, sur: p.lignes.length, place: somme(p.lignes.filter((l) => l.fait), (l) => l.montant) } } : {}) };
 }
 // Le plan à reprendre pour un mois qui n'en a pas : celui du mois le plus proche avant lui, ou null.
 export const planRepris = (tous, cle) => { const de = Object.keys(tous).filter((k) => k < cle && tous[k].plan).sort().pop(); return de ? reporterPlan(tous[de].plan, de, cle) : null; };

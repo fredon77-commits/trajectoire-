@@ -16,6 +16,7 @@ import { brancherDca, tenter } from "./dca-page.js";
 import { preparer } from "../../app/js/services/dictee.js";
 import { ailleurs } from "../../app/js/services/ailleurs.js";
 import { brancherEssaiJeu } from "./essai-jeu.js";
+import "./declaration.js";
 import { livreLa, montrer as montrerLivre } from "../../app/js/ecrans/lecture.js";
 
 const CINQ = 5 * 6e4, K = { erreur: "", lu: null, enCours: false, inconnus: [], faits: 0 };

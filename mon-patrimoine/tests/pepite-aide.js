@@ -15,6 +15,7 @@ export const propres = (s) => sansDates(s).replace(/[\u00a0\u202f]/g, " ");
 /** Les charges « à venir » de ces mondes le restent, quel que soit le jour où l'essai tourne : la personne les a dites pas encore passées. La règle de la date a ses essais (deja-parti). */
 export const figer = () => { for (const m of Object.values(etat.E.mois)) { if (m.genere) m.dates = 1; for (const c of m.charges) if (c.etat === "avenir" && !c.reporte) c.main = true; } };
 const L = (id, nom, montant, o = {}) => ({ id, nom, icone: "receipt", montant, etat: "avenir", compte: "cc", ...o }), P = (id, nom, budget, o = {}) => ({ id, nom, icone: "tag", budget, compte: "cc", ops: [], ...o });
+await (await import("../app/js/services/moteur.js")).chargerTard(); // les pages qui arrivent après le premier écran
 // On n'écrit à Pépite qu'avec une IA connectée. Ici elle se tait : tout ce qui s'affiche vient de l'appli. sansIA() : le guide à choix.
 const IA = await import("../app/js/services/ia.js"), MUETTE = { nom: "Claude", demander: async () => null }, AVEC = { ia: true };
 export const sansIA = () => { AVEC.ia = false; IA.brancher(null); };

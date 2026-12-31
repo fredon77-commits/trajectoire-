@@ -106,7 +106,7 @@ TES RÈGLES
 2. Aucun doublon. ${L.length ? "Si c’est une ligne déjà notée, écris son nom exactement comme dans la liste." : "Une seule ligne pour la même chose."}
 3. Écris les noms en français, simplement. ${placements ? "Une somme n’apparaît qu’une fois : dans le détail d’un compte ou dans son total, jamais dans les deux." : "Une somme n’apparaît qu’une fois : dans CHARGE ou dans DEPENSE, jamais dans les deux. Un virement entre mes comptes n’est ni un revenu, ni une charge."}
 4. Aucun conseil, aucun avis sur mes choix.
-5. N’écris jamais un mot de passe, un code, un numéro de carte ou un IBAN.
+5. N’écris jamais un mot de passe, un code, un numéro de carte, un IBAN ou un numéro fiscal.
 ${L.length ? `\nCE QUI EST DÉJÀ NOTÉ\n${L.map((x) => `- ${x}`).join("\n")}\n` : ""}
 LE FORMAT DE TA RÉPONSE FINALE
 Un seul bloc de code, sans rien dedans que ces lignes. La première est MON CAP, la dernière est FIN. Une information par ligne, les champs séparés par « | », chacun écrit champ=valeur. Voici un exemple de chaque ligne possible, avec des valeurs inventées à ne pas recopier :

@@ -8,4 +8,6 @@ const paresseux = (charge) => {
   return [prendre, (suite) => { if (!la && suite) { if (!suites.size) prendre().then(() => finir(true), () => finir(false)); suites.add(suite); } return la; }];
 };
 export const [chargerFiches, fiches] = paresseux(() => import("../contenu/faq.js"));
+// Mes impôts, ma déclaration : les pages de ecrans/plus-tard.js.
+export const [chargerTard, tardives] = paresseux(() => import("../ecrans/plus-tard.js"));
 export const [charger, moteur] = paresseux(() => Promise.all([import("./assistant.js"), import("../ecrans/chat.js"), chargerFiches()]).then(([a]) => a));

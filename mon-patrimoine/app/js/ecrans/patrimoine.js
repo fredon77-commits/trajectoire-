@@ -13,7 +13,7 @@ import { h, ico, eur, pct, agir, faire, bouton, aller, rendre, pluie, vibrer, na
 import { pepite, parle } from "../pepite.js";
 import { sens, prixUnite, trajet } from "./graphes.js";
 import { planResume } from "./plan.js"; import { carteFrais } from "./frais.js";
-import { carteImpots } from "./impots.js"; import { carteLivre } from "./lecture.js"; import { carteNet } from "./fiscalite.js"; import { carteCompteur } from "./fiscal.js";
+import { carteImpots } from "./tard.js"; import { carteLivre } from "./lecture.js"; import { carteNet } from "./fiscalite.js"; import { carteCompteur } from "./fiscal.js";
 import { carteRapporte, carteDividendes } from "./rapporte.js";
 import { carteImport } from "./importer.js";
 import { carteVite } from "./vite.js";

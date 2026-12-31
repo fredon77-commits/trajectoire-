@@ -19,7 +19,7 @@ const cleDe = (l, actifs, premier) => (l.poche === "dette" ? "dette" : cleLieu(l
 /** « Assurance vie, Contrat Exemple ». */
 export const nomLieu = (x) => `${ENVELOPPES.find((e) => e.id === x.enveloppe)?.nom || "Autre"}${chez(x.plateforme) ? `, ${nomPlateforme(chez(x.plateforme))}` : ""}`;
 
-const suivi = (a, L) => L.some((l) => (l.vers || l.actif ? (l.vers || l.actif) === a.id : plat(l.nom) === plat(a.nom) && (l.enveloppe || "autre") === (enveloppeDe(a) || "autre") && (!l.qui || !a.qui || l.qui === a.qui)));
+export const suivi = (a, L) => L.some((l) => (l.vers || l.actif ? (l.vers || l.actif) === a.id : plat(l.nom) === plat(a.nom) && (l.enveloppe || "autre") === (enveloppeDe(a) || "autre") && (!l.qui || !a.qui || l.qui === a.qui)));
 /** La ligne qu'un support déjà dans son patrimoine aurait dans le DCA, sans rien verser. */
 export const ligneMienne = (a) => ({ id: `m-${a.id}`, nom: a.nom, vers: a.id, ...(a.qui ? { qui: a.qui } : {}), classe: a.classe, poche: pocheDe(a.classe, a.nom) || null, enveloppe: enveloppeDe(a) || "autre", plateforme: a.plateforme || "", montant: 0, fait: false, actif: null, veille: true });
 /**
@@ -29,7 +29,7 @@ export const ligneMienne = (a) => ({ id: `m-${a.id}`, nom: a.nom, vers: a.id, ..
 export function lieux(p, actifs = [], premier = "") {
   const G = new Map(), L = p?.lignes || [], garde = p?.garde || [], tous = [...L, ...garde], dans = (cle, x) => G.get(cle) ?? G.set(cle, { cle, ...x, lignes: [], garde: [], miens: [] }).get(cle);
   for (const [liste, T] of [["lignes", L], ["garde", garde]]) for (const l of T) { const c = cleDe(l, actifs, premier), g = dans(c, c === "dette" ? { enveloppe: "dette", plateforme: "", qui: "" } : lieuDe(l, actifs)); g[liste].push(l); }
-  for (const a of actifs) if (detenu(a) && !suivi(a, tous)) { const l = ligneMienne(a); dans(cleDe(l, actifs, premier), lieuDe(l, actifs)).miens.push(l); }
+  for (const a of actifs) if (detenu(a) && !p?.caches?.includes(a.id) && !suivi(a, tous)) { const l = ligneMienne(a); dans(cleDe(l, actifs, premier), lieuDe(l, actifs)).miens.push(l); }
   return [...G.values()].map((g) => ({ ...g, qui: g.qui || (g.cle === "dette" ? "" : premier), nom: g.cle === "dette" ? "Mes crédits" : nomLieu(g), total: somme(g.lignes, (l) => l.montant), faits: g.lignes.filter((l) => l.fait).length }));
 }
 
