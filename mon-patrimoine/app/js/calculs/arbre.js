@@ -72,7 +72,7 @@ export function basculer(m, id, cible, { neuf = ID } = {}) {
 export function doubles(m, { non = {} } = {}) {
   const L = lignes(m), prises = new Set((m.releves || []).flatMap((r) => (r.ops || []).map((t) => t.ligne)).filter(Boolean)), libres = m.charges.filter((c) => c.montant > 0 && !c.reporte && !prises.has(c.id)); if (!libres.length) return [];
   const V = L.filter((l) => l.montant < 0 && !l.lie && (l.quoi === "depense" || (l.quoi === "charge" && l.x.id === `c-${l.t?.id}`))), P = [];
-  for (const c of libres) for (const l of V) { const cle = `payee:${c.id},${l.id}`; if (non[cle]) continue; const s = paieLaCharge(c, { nom: l.nom, libelle: l.libelle || `${l.nom} ${l.main && l.d ? l.d.nom : ""}`, montant: -l.montant, jour: +l.date.slice(8) || null }); if (s) P.push({ cle, c, l, sur: s === "sur", ecart: Math.abs(c.montant + l.montant) }); }
+  for (const c of libres) for (const l of V) { const cle = `payee:${c.id}:${l.id}`; if (non[cle]) continue; const s = paieLaCharge(c, { nom: l.nom, libelle: l.libelle || `${l.nom} ${l.main && l.d ? l.d.nom : ""}`, montant: -l.montant, jour: +l.date.slice(8) || null }); if (s) P.push({ cle, c, l, sur: s === "sur", ecart: Math.abs(c.montant + l.montant) }); }
   const C = new Set(), D = new Set(); return P.sort((a, b) => b.sur - a.sur || a.ecart - b.ecart).filter((p) => !C.has(p.c.id) && !D.has(p.l.id) && C.add(p.c.id) && D.add(p.l.id)); // chaque charge et chaque ligne une seule fois, la meilleure d'abord
 }
 /** N'en compter qu'un : la charge reste, avec le vrai montant et le vrai jour, et la ligne la rejoint. Change m. */

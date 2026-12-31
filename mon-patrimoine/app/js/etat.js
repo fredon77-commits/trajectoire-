@@ -1,4 +1,4 @@
-import { apresCoup, cleMois, moisVide, bilan, soldesDuJour, nonNote, jusquau, partsDe, sansApres, secours, dater, finSure, suivreBudgets } from "./calculs/budget.js";
+import { apresCoup, cleMois, moisVide, reporterPlan, bilan, soldesDuJour, nonNote, jusquau, partsDe, sansApres, secours, dater, finSure, suivreBudgets } from "./calculs/budget.js";
 import { prudent, passe } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions, relirePortefeuilles } from "./calculs/mouvements.js";
@@ -122,7 +122,11 @@ function selonLaDate(e) {
 /** À appeler avant de montrer ce qui est passé : l'appli a pu rester ouverte depuis hier. */
 export const alaDate = () => { if (selonLaDate(E)) enregistrer(); };
 /** Un premier mois jamais commencé et déjà passé ne sert plus à rien : ses lignes passent au mois d'aujourd'hui. */
-export function avancerVide(e, reel = cleMois()) { const [k, ...autres] = Object.keys(e.mois); if (!k || autres.length || k >= reel || commence(e.mois[k])) return e; e.mois = { [reel]: { ...e.mois[k], cle: reel } }; e.courant = reel; return e; }
+//   Un DCA déjà versé reste dans son mois : le mois d'aujourd'hui repart avec les mêmes lignes, à verser.
+export function avancerVide(e, reel = cleMois()) {
+  const K = Object.keys(e.mois).sort(), k = K.at(-1); if (!k || k >= reel || K.some((x) => commence(e.mois[x]))) return e; const m = e.mois[k], p = m.plan, verse = !!p?.lignes?.some((l) => l.fait) || !!m.versements?.length;
+  const { [k]: _, ...avant } = e.mois; e.mois = { ...avant, ...(verse ? { [k]: m } : {}), [reel]: { ...m, cle: reel, ...(verse ? { versements: [], virementsFaits: [] } : {}), ...(p && (verse || p.rythme !== "une") ? { plan: reporterPlan(p, k, reel) } : {}) } }; e.courant = reel; return e;
+}
 function charger() {
   let t = null;
   try { t = stock?.getItem(CLE); if (t) { const e = avancerVide(relire(t)); e.courant = moisDOuverture(e); accorderComptes(e, null, auj()); selonLaDate(e); return e; } }

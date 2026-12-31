@@ -8,7 +8,7 @@
 import { positions, portefeuilles } from "./performance.js";
 import { enveloppeDe, contratsA, clePortefeuille, jourDe } from "./mouvements.js";
 import { contratPour, impotTitres, rachatsDe } from "./effets.js";
-import { acquisRestant, compteur, SEUIL } from "./fiscal-crypto.js";
+import { acquisRestant, compteur, gainDesVentes, SEUIL } from "./fiscal-crypto.js";
 import { foyers } from "./profil.js";
 import { trancheEstimee } from "./revenus-impot.js";
 import { anneesPleines, dansAns, venteImmo, venteMetal, venteObjet, venteParts, lotsRestants } from "./impot-vente.js";
@@ -38,7 +38,7 @@ export function contexte(E, { jour = jourDe(), cours = null, positions: P = null
   }));
   const deja = new Map(F.map((f) => {
     const T = f.gens.map((q) => impotTitres(E, annee, q)), L = P.filter((p) => regimeDe(p) === "crypto" && f.gens.includes(p.qui)), seul = F.length > 1 && f.gens.length === 1 ? f.gens[0] : null, k = compteur(E, { annee, qui: seul, jour, cours }), R = L.length ? acquisRestant(E, { qui: seul, jour, cours }) : { vendu: 0 }, lignes = L.some((p) => nb(p.cout) === null && p.valeur) ? null : somme(L, (p) => p.cout || 0);
-    return [f.id, { gains: somme(T, (x) => x.gains), pris: rachatsDe(E, annee, f.gens), crypto: { valeur: somme(L, (p) => p.valeur), cout: lignes === null ? null : R.vendu ? R.acquis ?? lignes : lignes, approche: lignes !== null && !!R.vendu && R.acquis === null, sans: L.filter((p) => nb(p.cout) === null && p.valeur).map((p) => p.id), ventes: k.total, gain: k.estimation ? k.estimation.gain : 0, taxe: k.etat === "depasse" } }];
+    return [f.id, { gains: somme(T, (x) => x.gains), pris: rachatsDe(E, annee, f.gens), crypto: { valeur: somme(L, (p) => p.valeur), cout: lignes === null ? null : R.vendu ? R.acquis ?? lignes : lignes, approche: lignes !== null && !!R.vendu && R.acquis === null, sans: L.filter((p) => nb(p.cout) === null && p.valeur).map((p) => p.id), ventes: k.total, gain: k.estimation ? k.estimation.gain : 0, sous: L.length && !k.estimation && k.total ? gainDesVentes(E, { annee, qui: seul, cours }) : 0, taxe: k.etat === "depasse" } }];
   }));
   // Le seuil des 150 000 € d'une assurance vie se compte par personne, tous ses contrats ensemble.
   const verseAv = (q) => somme([...contrats.values()].filter((c) => c.cle.startsWith("assurance-vie") && c.qui === q), (c) => c.verse || 0);
@@ -62,7 +62,8 @@ const REGLES = {
     return grouper(L, (p) => C.foyerDe(p.qui).id).map(([f, X]) => {
       const k = C.deja.get(f).crypto, vendu = somme(X, (p) => p.valeur); if (!vendu) return part("crypto", X, { gain: 0, foyer: f }); if (k.ventes + vendu <= SEUIL) return part("crypto", X, { foyer: f, petit: true, gain: k.cout === null ? null : vendu - Math.round((k.cout * vendu) / k.valeur) });
       if (k.cout === null) return part("crypto", X, { impot: null, foyer: f, manque: { quoi: ["cout"], actif: k.sans[0], actifs: k.sans } }); if (k.gain === null) return part("crypto", X, { impot: null, foyer: f, manque: { quoi: ["ventes"] } });
-      const gain = vendu - Math.round((k.cout * vendu) / k.valeur), g0 = k.gain; return part("crypto", X, { gain, foyer: f, impot: Math.max(0, surGain(g0 + gain) - (k.taxe ? surGain(g0) : 0)), suppose: k.approche ? ["crypto"] : [] });
+      // Les ventes déjà faites sous le seuil n'étaient pas taxées : passer au-dessus les rend toutes taxables.
+      const gain = vendu - Math.round((k.cout * vendu) / k.valeur), g0 = k.taxe ? k.gain : k.sous || 0; return part("crypto", X, { gain, foyer: f, impot: Math.max(0, surGain(g0 + gain) - (k.taxe ? surGain(g0) : 0)), avant: k.taxe ? 0 : g0, suppose: k.approche ? ["crypto"] : [], ...(k.sous === null ? { sansAvant: true } : {}) });
     });
   },
   pea(C, L) {

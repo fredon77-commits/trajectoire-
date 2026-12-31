@@ -76,6 +76,8 @@ export function memePayeur(charge, libelle, nom = "") {
   for (const [a, b, large] of ENCAISSE) if (a.test(c) && b.test(l)) return large ? 1 : 2;
   return U.some((m) => m.length > 3 && !COURANT.test(m) && !/^\d+$/.test(m) && dans(l, m)) ? 1 : 0;
 }
+/** Un nom qui ne dit aucune marque : « Abonnements », « Salle de sport », « Téléphone ». */
+export const nomCommun = (nom) => plat(nom).split(" ").filter((m) => m && !VIDES.test(m)).every((m) => COURANT.test(m) || /^(?:streaming|musique|video|videos|tele|tv|gym|fitness|sportive?|logiciels?)$/.test(m));
 /** Cette ligne paie-t-elle cette charge ? "sur", "doute" ou "". charge : { nom, montant, jour } ; ligne : { libelle, nom, montant (positif), jour }. */
 export function paieLaCharge(charge, ligne) {
   const m = charge.montant, v = ligne.montant; if (!(m > 0) || !(v > 0)) return ""; const f = memePayeur(charge.nom, ligne.libelle || ligne.nom, ligne.nom), exact = m === v, pres = (p) => Math.abs(m - v) <= Math.max(m, v) * p;

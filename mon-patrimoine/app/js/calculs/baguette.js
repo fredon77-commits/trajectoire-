@@ -18,9 +18,12 @@ import { CATEGORIES } from "../contenu/marchands.js";
 import { CLASSES, ENVELOPPES } from "../contenu/classes.js";
 import { connu } from "../pepite/titres-connus.js";
 
-const vu = (E, cle) => !!E.vus?.baguette?.[cle], jours = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5, nomClasse = (c) => CLASSES.find((x) => x.id === c)?.nom || "", nomEnv = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "";
+/** Le nom sous lequel un « Non » est gardé. L'enregistrement n'accepte que des lettres, des chiffres et « _.:- », 64 au plus : une clé avec une virgule se perdait à la réouverture, et la question revenait. */
+export const cleSure = (cle) => { const k = String(cle).replace(/[^\w.:-]/g, "_"); if (k.length <= 64) return k; let n = 7; for (const c of k) n = (n * 31 + c.codePointAt(0)) >>> 0; return `${k.slice(0, 52)}.${n.toString(36)}`; };
+export const dejaDit = (E, cle) => !!(E.vus?.baguette?.[cleSure(cle)] || E.vus?.baguette?.[cle]);
+const vu = dejaDit, jours = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5, nomClasse = (c) => CLASSES.find((x) => x.id === c)?.nom || "", nomEnv = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "";
 const ligne = (o) => ({ nom: o.note || o.nom || "", date: o.date || null, montant: Math.abs(o.montant || 0) });
-export const oublier = (E, t, jour) => { E.vus.baguette = { ...E.vus.baguette, [t.cle]: jour }; };
+export const oublier = (E, t, jour) => { E.vus.baguette = { ...E.vus.baguette, [cleSure(t.cle)]: jour }; };
 
 // --- le mois ------------------------------------------------------------------------------------------------------
 const HORS = { "virement-interne": ["Transfert entre tes comptes", "Ce n’est pas une dépense : l’argent est toujours à toi."], epargne: ["Placements et épargne", "Ce n’est pas une dépense : c’est de l’argent mis de côté."], "a-ignorer": ["À ne pas compter", "Tu avais écarté cette ligne."] };
@@ -55,7 +58,7 @@ export function ausculterMois(E, m) {
     ajouter({ cle: `double:${[a.o.id, b.o.id].sort().join(",")}`, sur: false, nom: autre.o.note || autre.d.nom, de: m1.d.nom, vers: "", dit: autre.o.sig ? "Notée à la main, et aussi lue dans ton relevé. C’est la même ?" : "Notée deux fois le même jour. C’est la même ?", montant: a.o.montant, lignes: [ligne({ ...a.o, nom: a.d.nom }), ligne({ ...b.o, nom: b.d.nom })], choix: [{ v: "oui", texte: "Oui, enlever la deuxième" }, { v: "non", texte: "Non, garder les deux" }], geste: { t: "enlever", op: m1.o.id } });
   }
   // 5. La même charge deux fois, ou comptée en charge et en dépense prévue.
-  const C = m.charges.filter((x) => x.montant > 0); for (const [i, a] of C.entries()) for (const b of C.slice(i + 1)) if (a.montant === b.montant && a.compte === b.compte && (plat(a.nom) === plat(b.nom) ? (a.jour || 0) === (b.jour || 0) : semblable(a.nom, b.nom) === "meme" || (!!a.jour && a.jour === b.jour && a.montant % 100 !== 0))) ajouter({ cle: `charge:${a.id},${b.id}`, sur: false, nom: a.nom, de: "Charges fixes", vers: "", dit: plat(a.nom) === plat(b.nom) ? "Cette charge est écrite deux fois, avec le même montant." : `« ${b.nom} » a le même montant : c’est la même charge ?`, montant: a.montant, choix: [{ v: "oui", texte: "Enlever la deuxième" }, { v: "non", texte: "Garder les deux" }], geste: { t: "ligne", liste: "charges", id: b.id } });
+  const C = m.charges.filter((x) => x.montant > 0); for (const [i, a] of C.entries()) for (const b of C.slice(i + 1)) if (a.montant === b.montant && a.compte === b.compte && (plat(a.nom) === plat(b.nom) ? !a.jour || !b.jour || a.jour === b.jour : semblable(a.nom, b.nom) === "meme" || (!!a.jour && a.jour === b.jour && a.montant % 100 !== 0))) ajouter({ cle: `charge:${a.id},${b.id}`, sur: false, nom: a.nom, de: "Charges fixes", vers: "", dit: plat(a.nom) === plat(b.nom) ? "Cette charge est écrite deux fois, avec le même montant." : `« ${b.nom} » a le même montant : c’est la même charge ?`, montant: a.montant, choix: [{ v: "oui", texte: "Enlever la deuxième" }, { v: "non", texte: "Garder les deux" }], geste: { t: "ligne", liste: "charges", id: b.id } });
   // De l'argent mis de côté, noté comme une facture : il sortirait deux fois, en charge et en épargne.
   if (E.parcours !== "budget") for (const c of C) if (pourPlusTard(c.nom)) ajouter({ cle: `cote:${c.id}`, sur: false, nom: c.nom, de: "Charges fixes", vers: "", dit: "C’est de l’argent que tu mets de côté ? Ce n’est pas une facture : noté ici, il compte deux fois.", montant: c.montant, choix: [{ v: "oui", texte: "L’enlever de mes charges" }, { v: "non", texte: "La garder" }], geste: { t: "ligne", liste: "charges", id: c.id } });
   // Une aide ou une paye écrite deux fois gonfle la fin du mois.

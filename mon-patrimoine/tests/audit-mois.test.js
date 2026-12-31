@@ -23,9 +23,10 @@ test("Bilan : ce qui est déjà mis de côté n’est plus « sur mes comptes »
   le(2026, 11, 20); poser("epargne", [nov]); const avant = /data-k="bl-comptes"[^>]*><span>[^<]+<\/span><b[^>]*>([^<]+)</.exec(propres(bilan()))[1]; M().versements = [{ id: "v", nom: "Livret", montant: 5000, date: "2026-11-20", compte: "cc" }]; const apres = /data-k="bl-comptes"[^>]*><span>[^<]+<\/span><b[^>]*>([^<]+)</.exec(propres(bilan()))[1];
   const n = (t) => +t.replace(/[^\d,-]/g, "").replace(",", "."); assert.equal(n(avant) - n(apres), 50); assert.doesNotMatch(net(bilan()), /Montant gelé/);
 });
-test("Combien virer : le compte joint d’un couple sert au quotidien, pas aux charges", () => {
-  le(2026, 11, 2); poser("epargne", [nov]); E().personnes.push({ id: "p9", nom: "Commun", couleur: 5, commun: true }); M().comptes.push({ id: "cj", personne: "p9", nom: "Compte joint", solde: 540000, soldeLe: "2026-11-02" }); M().charges[0].compte = "cj"; faire("regle-virements"); const f = nav.feuilles.at(-1).vue();
-  assert.match(f, /data-k="rv-cj">.*?aria-checked="true" data-a="rv-sorte" data-o="0" data-v="cj">Quotidien/s); nav.feuilles = []; nav.pile = []; nav.page = "mois";
+test("Combien virer : le compte d’où partent les charges garde les charges ; sans charge, le compte joint sert au quotidien", () => {
+  const ouvrir = (compte) => { le(2026, 11, 2); poser("epargne", [nov]); E().personnes.push({ id: "p9", nom: "Commun", couleur: 5, commun: true }); M().comptes.push({ id: "cj", personne: "p9", nom: "Compte joint", solde: 540000, soldeLe: "2026-11-02" }); if (compte) M().charges[0].compte = compte; else M().charges = []; faire("regle-virements"); const f = nav.feuilles.at(-1).vue(); nav.feuilles = []; nav.pile = []; nav.page = "mois"; return f; };
+  const role = (f, c) => new RegExp(`data-k="rv-${c}">.*?aria-checked="true" data-a="rv-sorte" data-o="(.)"`, "s").exec(f)[1];
+  let f = ouvrir("cj"); assert.equal(role(f, "cj"), "1"); assert.equal(role(f, "cc"), "0"); assert.match(net(f), /600 € de charges partent d’ici chaque mois/); f = ouvrir("cc"); assert.equal(role(f, "cj"), "0"); assert.equal(role(f, "cc"), "1"); f = ouvrir(null); assert.equal(role(f, "cj"), "0");
 });
 test("sans jour de paye, le site le demande au lieu d’annoncer un manque", () => {
   le(2026, 11, 25); const M0 = (jour) => () => nov({ comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: 150000, soldeLe: "2026-11-02" }], revenus: [L("s", "Salaire", 150000, { etat: "passe", inclus: true, ...(jour ? { jour } : {}) })], depenses: [{ id: "co", nom: "Courses", icone: "cart", budget: 70000, compte: "cc", ops: [] }] });

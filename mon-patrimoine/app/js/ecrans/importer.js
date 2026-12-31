@@ -1,6 +1,7 @@
 import { E, M, maj, photo, id, auj, premium, noterPatrimoine, compteNom, moisNom, parcours, auChangement } from "../etat.js";
 import * as Lecture from "../calculs/import.js";
 import { classer, corriger, retenir, retenable, signer, dejaNotees, dejaImportees, soldePour, soldeSuivi, moisNeuf, suivreReleve, remplir, categorieDe, plat } from "../calculs/classement.js";
+import { ditUnis, unirSurs } from "./meme-paiement.js";
 import { etapesDe, manquePour, moisSuivant, secours, somme } from "../calculs/budget.js";
 import { CATEGORIES } from "../contenu/marchands.js";
 import { CONFIG } from "../config.js";
@@ -482,17 +483,17 @@ agir({
   },
   "imp-livrets": () => { const r = photo(), n = livrets().length; maj(rangerLivrets); garderPortes(); vibrer(); aller("patrimoine", {}, { racine: true }); dire(n > 1 ? "Tes livrets sont à jour" : "Ton livret est à jour", { annuler: r }); suivante(); },
   "imp-ok": (d, el) => {
-    if (S.etape !== "apercu") return; if (enSuspens() || el?.getAttribute("aria-disabled") === "true") return secouer(el); const K = choisis(), R = K.map((k) => calculer(k)), n = R.reduce((t, x) => t + x.ops.length, 0), reel = auj().slice(0, 7), but = [E.courant >= reel && E.courant, reel].find((k) => K.includes(k)) || S.mois, r = photo(), seul = Object.keys(E.mois).length === 1 && M() && vierge(M()) && !K.includes(E.courant) ? E.courant : null; let suivis = [];
+    if (S.etape !== "apercu") return; if (enSuspens() || el?.getAttribute("aria-disabled") === "true") return secouer(el); const K = choisis(), R = K.map((k) => calculer(k)), n = R.reduce((t, x) => t + x.ops.length, 0), reel = auj().slice(0, 7), but = [E.courant >= reel && E.courant, reel].find((k) => K.includes(k)) || S.mois, r = photo(), seul = Object.keys(E.mois).length === 1 && M() && vierge(M()) && !K.includes(E.courant) ? E.courant : null; let suivis = [], unis = [];
     const der = K.at(-1), connu = E.mois[der] ?? E.mois[Object.keys(E.mois).filter((k) => k < der).sort().pop()] ?? { comptes: [], charges: [], revenus: [] }; // ce que la personne avait avant ce relevé
     let appris = E.appris || { marchands: {}, formats: {} }; const T = monnaies().map((x) => [x, { v: taux(x), d: auj() }]); for (const c of S.corr) if (c.regle) appris = retenir(appris, c.op, c.choix); if (Object.keys(S.formats).length) appris = { ...appris, formats: { ...appris.formats, ...S.formats } };
     maj(() => {
       for (const x of R) { const m = structuredClone(x.mois); for (const g of actifs()) { const c = m.comptes.find((y) => y.id === compteDe(g)), s = g.sources[0]; if (c && s.fin4) c.fin4 = s.fin4; if (c && s.banque) c.banque = s.banque; } if (!m.genere && m.cle < auj().slice(0, 7) && etapesDe(parcours()).every((e) => e === "matelas" || (m.etapes[e] && !manquePour(e, m)))) m.genere = Date.now(); /* un mois fini n'a plus de matelas à choisir */ E.mois[m.cle] = m; }
       // Les mois d'après suivent : un mois encore vide repart du dernier mois lu, un mois déjà préparé reçoit les charges et les revenus qui reviennent.
       const dernier = E.mois[der]; if (seul) { delete E.mois[seul]; if (seul > der) { E.mois[seul] = { ...moisSuivant(dernier, seul), reprise: der }; suivis = [seul]; } } else suivis = suivreReleve(E.mois, der, connu, dernier);
-      rangerLivrets(); E.courant = but; if (Object.keys(appris.marchands).length || Object.keys(appris.formats).length) E.appris = appris; if (T.length) E.vus.taux = { ...E.vus.taux, ...Object.fromEntries(T) }; E.vus.depots = { ...E.vus.depots, releve: auj() }; if (!premium()) E.vus.imports = Math.max(0, Math.round(+E.vus.imports) || 0) + 1;
+      unis = unirSurs(K); rangerLivrets(); E.courant = but; if (Object.keys(appris.marchands).length || Object.keys(appris.formats).length) E.appris = appris; if (T.length) E.vus.taux = { ...E.vus.taux, ...Object.fromEntries(T) }; E.vus.depots = { ...E.vus.depots, releve: auj() }; if (!premium()) E.vus.imports = Math.max(0, Math.round(+E.vus.imports) || 0) + 1;
     }); const revient = garderVersion(r, { quoi: "Tes documents importés", cle: but });
     const m = E.mois[but], manque = m.comptes.some((c) => c.solde === null), demander = m.genere && R.find((x) => x.mois.cle === but).releves.some((x) => x.solde === null);
-    garderPortes(); vibrer(); pluie(26); aller("mois", {}, { racine: true }); dire(K.length > 1 ? `${K.length} mois remplis${suivis.length ? `, et ${suivis.map((k) => nomMois(k)).join(", ")} ${suivis.length > 1 ? "suivent" : "suit"}` : ""}` : n ? `${cap(moisNom(but))} : ${pluriel(n, "opération")} rangée${n > 1 ? "s" : ""}` : "Solde mis à jour", { annuler: revient });
+    garderPortes(); vibrer(); pluie(26); aller("mois", {}, { racine: true }); dire(`${K.length > 1 ? `${K.length} mois remplis${suivis.length ? `, et ${suivis.map((k) => nomMois(k)).join(", ")} ${suivis.length > 1 ? "suivent" : "suit"}` : ""}` : n ? `${cap(moisNom(but))} : ${pluriel(n, "opération")} rangée${n > 1 ? "s" : ""}` : "Solde mis à jour"}${unis.length ? `. ${ditUnis(unis)}` : ""}`, { annuler: revient });
     if (suivante()) return; if (n) faire("arbre", { v: "import" }); if (demander) setTimeout(() => faire("soldes"), 350); else if (!m.genere && manque) setTimeout(() => faire("etape", { v: "comptes" }), 350); // sans solde dans le fichier, on le recopie
   },
 });

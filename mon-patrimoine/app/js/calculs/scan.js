@@ -5,9 +5,10 @@
 //   points : tout ce qui a été vérifié, avec le nombre de choses à voir. 0 : rien à redire.
 //   bilan : le résultat de bilanDe(m). soldes : { compte: ce qu'il y a dessus aujourd'hui }. total : ce que la page Patrimoine affiche. eur : de quoi écrire un montant.
 // corriger(E, ou, cle, choisies, { id, jour, epargne, catalogue }) : choisies = [{ t, v }] -> { n: choses changées, soldes: un solde est à revoir }.
-import { ausculterMois, ausculterPatrimoine, appliquer, oublier } from "./baguette.js";
+import { ausculterMois, ausculterPatrimoine, appliquer, dejaDit, oublier } from "./baguette.js";
 import { arreterSuite, comptesDe, mettreBudget, partsDe, suivreLigne } from "./budget.js";
 import { deSig, manques } from "./ranger.js";
+import { doubles, fondre as fondreLigne } from "./arbre.js";
 import { plat } from "./classement.js";
 import { nomCompte } from "./demande-ia.js";
 import { accorderLies } from "./rembourser.js";
@@ -15,7 +16,7 @@ import { semblable } from "./semblables.js";
 import { classeDe, etatDe, retirerOp } from "./mouvements.js";
 import { plafondDe } from "./plafonds.js";
 
-const ecart = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5, vu = (E, cle) => !!E.vus?.baguette?.[cle], somme = (L, f) => L.reduce((t, x) => t + (f(x) || 0), 0), euros = (c) => `${(c / 100).toFixed(2).replace(".", ",")} €`;
+const ecart = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5, vu = dejaDit, somme = (L, f) => L.reduce((t, x) => t + (f(x) || 0), 0), euros = (c) => `${(c / 100).toFixed(2).replace(".", ",")} €`;
 const MOIS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."], leJour = (d) => `${+d.slice(8, 10) === 1 ? "1er" : +d.slice(8, 10)} ${MOIS[+d.slice(5, 7) - 1]}`, entre = (a, b) => (a === b ? `le ${leJour(a)}` : a.slice(0, 7) === b.slice(0, 7) ? `du ${leJour(a).split(" ")[0]} au ${leJour(b)}` : `du ${leJour(a)} au ${leJour(b)}`);
 const NON = (texte) => ({ v: "non", texte });
 
@@ -71,7 +72,9 @@ export function scannerMois(E, m, { jour, bilan = null, soldes = null, eur = eur
   }
   // La même dépense prévue deux fois, puis une charge aussi notée dans les dépenses.
   for (const [i, a] of m.depenses.entries()) for (const b of m.depenses.slice(i + 1)) if (plat(a.nom) && !a.fin && !b.fin && (plat(a.nom) === plat(b.nom) || (semblable(a.nom, b.nom) === "meme" && (a.budget || a.ops?.length) && (b.budget || b.ops?.length)))) ajouter({ cle: `postes2:${a.id},${b.id}`, point: "ecrit", nom: a.nom, de: "Mes dépenses", dit: `${plat(a.nom) === plat(b.nom) ? "Écrit deux fois." : `Ressemble à « ${b.nom} », ${eur(b.budget || 0)} prévus.`} Je peux les réunir${(a.budget || b.budget) ? `, avec un budget de ${eur(Math.max(a.budget || 0, b.budget || 0))}` : ""}.`, montant: Math.min(a.budget || 0, b.budget || 0), choix: [{ v: "oui", texte: "Les réunir" }, NON("Garder les deux")], geste: { t: "reunir", de: b.id, vers: a.id } });
-  const pris = new Set(); for (const c of m.charges) if (c.montant > 0) for (const d of m.depenses) for (const o of d.ops || []) if (o.montant === c.montant && !pris.has(o.id) && !(o.sig && lues.has(c.id)) && !o.rembourse && (semblable(c.nom, o.note || d.nom) === "meme" || (plat(o.note).length > 3 && plat(c.nom).length > 3 && (plat(o.note).includes(plat(c.nom)) || plat(c.nom).includes(plat(o.note))))) && (!c.jour || !o.date || Math.abs(+o.date.slice(8) - c.jour) <= 5)) { pris.add(o.id); ajouter({ cle: `payee:${c.id},${o.id}`, point: "double", nom: c.nom, de: `Charges fixes, et ${d.nom}`, dit: "Le même montant est dans tes charges et dans tes dépenses. C’est le même paiement ?", montant: o.montant, lignes: [{ nom: o.note || d.nom, date: o.date || null, montant: o.montant }], choix: [{ v: "oui", texte: "Oui, garder la charge" }, NON("Non, garder les deux")], geste: { t: "op", id: o.id } }); }
+  // Une charge notée à la main, et la ligne qui la paie : le même calcul que partout (arbre.js, doubles).
+  const pris = new Set(); for (const p of doubles(m)) { pris.add(p.l.id); ajouter({ cle: p.cle, point: "double", nom: p.c.nom, de: `Charges fixes, et ${p.l.d?.nom || "lignes du relevé"}`, dit: `${p.ecart ? `${eur(p.c.montant)} dans tes charges, ${eur(-p.l.montant)} dans tes dépenses.` : "Le même montant est dans tes charges et dans tes dépenses."} C’est le même paiement ?`, montant: -p.l.montant, lignes: [{ nom: p.l.nom, date: p.l.date || null, montant: -p.l.montant }], choix: [{ v: "oui", texte: "Oui, n’en compter qu’un" }, NON("Non, garder les deux")], geste: { t: "payee", cle: p.cle } }); }
+  for (const c of m.charges) if (c.montant > 0) for (const d of m.depenses) for (const o of d.ops || []) if (o.montant === c.montant && !pris.has(o.id) && !(o.sig && lues.has(c.id)) && !o.rembourse && (semblable(c.nom, o.note || d.nom) === "meme" || (plat(o.note).length > 3 && plat(c.nom).length > 3 && (plat(o.note).includes(plat(c.nom)) || plat(c.nom).includes(plat(o.note))))) && (!c.jour || !o.date || Math.abs(+o.date.slice(8) - c.jour) <= 5)) { pris.add(o.id); ajouter({ cle: `payee:${c.id},${o.id}`, point: "double", nom: c.nom, de: `Charges fixes, et ${d.nom}`, dit: "Le même montant est dans tes charges et dans tes dépenses. C’est le même paiement ?", montant: o.montant, lignes: [{ nom: o.note || d.nom, date: o.date || null, montant: o.montant }], choix: [{ v: "oui", texte: "Oui, garder la charge" }, NON("Non, garder les deux")], geste: { t: "op", id: o.id } }); }
   // De l'argent mis de côté, noté à la main puis lu dans le relevé.
   if (E.parcours !== "budget") { const V = m.versements || []; for (const [i, a] of V.entries()) for (const b of V.slice(i + 1)) if (a.montant === b.montant && a.montant > 0 && !a.sig !== !b.sig && a.nom && b.nom && semblable(a.nom, b.nom) && (!a.date || !b.date || ecart(a.date, b.date) <= 5)) { const main = a.sig ? b : a; ajouter({ cle: `versement:${a.id},${b.id}`, point: "double", nom: main.nom, de: "Mis de côté", dit: "Noté à la main, et aussi lu dans ton relevé. C’est le même versement ?", montant: a.montant, choix: [{ v: "oui", texte: "Oui, n’en garder qu’un" }, NON("Non, garder les deux")], geste: { t: "versement", id: main.id } }); } }
   // Un zéro de trop, ou une virgule oubliée : dix ou cent fois le mois d'avant.
@@ -150,6 +153,7 @@ export function corriger(E, ou, cle, choisies, { id, jour, epargne = true, catal
     else if (g.t === "transfert") { if (g.T.filter(([r, o]) => sortir(E, cle, r, o, false, nees)).length) n++; }
     else if (g.t === "fondre") { for (const k of Object.keys(E.mois)) E.mois[k] = fondre(E.mois[k], g.de, g.vers, v); n++; }
     else if (g.t === "reunir") { const a = m().depenses.find((d) => d.id === g.vers), b = m().depenses.find((d) => d.id === g.de); if (!a || !b) continue; const plusieurs = m().comptes.length > 1, { neuf, ...x } = mettreBudget(a, Math.max(a.budget || 0, b.budget || 0) || null); m().depenses = m().depenses.filter((d) => d !== b).map((d) => (d === a ? { ...x, ops: [...(a.ops || []), ...(b.ops || []).map((o) => (plusieurs && !o.compte && b.compte ? { ...o, compte: b.compte } : o))] } : d)); for (const r of m().releves || []) for (const o of r.ops) if (o.ligne === b.id) o.ligne = a.id; n++; }
+    else if (g.t === "payee") { const p = doubles(m()).find((x) => x.cle === g.cle); if (p && fondreLigne(m(), p)) { accorderLies(E, cle, p.l.id); n++; } }
     else if (g.t === "op") { m().depenses = m().depenses.map((d) => ({ ...d, ops: (d.ops || []).filter((o) => o.id !== g.id) })); accorderLies(E, cle, g.id); n++; }
     else if (g.t === "versement") { m().versements = m().versements.filter((x) => x.id !== g.id); n++; }
     else if (g.t === "montant") { const x = m()[g.liste].find((y) => y.id === g.id); if (!x) continue; const y = g.liste === "depenses" ? mettreBudget(x, g.v) : { ...x, montant: g.v }; m()[g.liste] = m()[g.liste].map((z) => (z === x ? y : z)); if (g.liste !== "depenses") suivreLigne(E.mois, cle, g.liste, x, y); n++; }

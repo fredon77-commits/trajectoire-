@@ -3,7 +3,7 @@ import { CLASSES } from "../contenu/classes.js";
 import { PLACEMENTS } from "../contenu/taux.js";
 import { plafondDe, plafondDeClasse } from "./plafonds.js";
 import { connu } from "../pepite/titres-connus.js";
-import { classeDe, etatDe, enPlacement, enveloppeDe, ajouterOp, retirerOp, jourDe, suivre, accorder, prixCompte } from "./mouvements.js";
+import { classeDe, clePortefeuille, etatDe, enPlacement, enveloppeDe, ajouterOp, retirerOp, jourDe, suivre, accorder, prixCompte } from "./mouvements.js";
 
 const PAR_ID = Object.fromEntries(CLASSES.map((c) => [c.id, c]));
 export { classeDe };
@@ -170,10 +170,16 @@ export function cocherLigne(E, m, l, { cible, id, jour = jourDe(), montant = nul
     const { q, prix } = partsAchetees(a, l.montant), r = ajouterOp(a, { id: `v${l.id}`, d: jour, t: "achat", q, prix, montant: l.montant, ...(a.quantite > 0 && !q ? { attente: true } : {}), ...(q ? { estime: true } : {}) }, { jour, prix: false });
     if (r.ok) remplacer(a, r.a); else if (!(a.quantite > 0)) a.valeur = (a.valeur || 0) + l.montant;
   }
+  verserContrat(E, a, l);
   // L'argent sort du compte courant : s'il est aussi dans le patrimoine, il ne doit pas y rester. Quand le mois a ses soldes, c'est lui qui le compte (possede.js), une seule fois.
   const compte = m.comptes?.some((c) => typeof c.solde === "number") ? null : comptes(E.actifs, a.id).sort((x, y) => y.valeur - x.valeur)[0];
   if (compte) { l.pris = { id: compte.id, montant: Math.min(compte.valeur, l.montant) }; compte.valeur -= l.pris.montant; }
   return { ok: true };
+}
+// Le total versé d'un PEA, d'une assurance vie ou d'un PER, quand la personne l'a noté, monte avec le versement : sinon l'impôt prendrait cet argent pour un gain.
+function verserContrat(E, a, l) {
+  const un = E.personnes?.[0]?.id || "", cle = clePortefeuille(a, un), c = (Array.isArray(E.contrats) ? E.contrats : []).find((x) => x && Number.isFinite(x.verse) && clePortefeuille({ classe: "autre", ...x }, un) === cle);
+  if (c && l.montant > 0 && !classeDe(a).dette) { c.verse += l.montant; l.contrat = { id: c.id, montant: l.montant }; }
 }
 // Les parts achetées avec ce montant, au dernier prix connu : le total ne bouge pas d'un centime, et la personne corrige la quantité dans la fiche si elle veut. Sans aucun prix, le montant attend.
 function partsAchetees(a, montant) { const prix = a.quantite > 0 ? prixCompte(a) : null; return prix ? { q: montant / prix, prix } : { q: null, prix: null }; }
@@ -198,6 +204,7 @@ function decocher(E, m, l) {
     if (l.cree && !a.valeur && !a.quantite) E.actifs = E.actifs.filter((x) => x !== a);
   }
   const compte = l.pris && E.actifs.find((x) => x.id === l.pris.id); if (compte) compte.valeur = (compte.valeur || 0) + l.pris.montant;
-  for (const k of ["parts", "avant", "apres", "pris"]) delete l[k];
+  const k = l.contrat && E.contrats?.find((x) => x.id === l.contrat.id); if (k && Number.isFinite(k.verse)) k.verse = Math.max(0, k.verse - l.contrat.montant);
+  for (const k of ["parts", "avant", "apres", "pris", "contrat"]) delete l[k];
   l.actif = null; l.cree = false;
 }

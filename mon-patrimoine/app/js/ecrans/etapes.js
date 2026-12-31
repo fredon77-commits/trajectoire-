@@ -10,7 +10,7 @@ import { parle } from "../pepite.js";
 import { IDEES, nomIcone } from "../contenu/classes.js";
 import { loyerDe, prochainLoyer } from "../calculs/rapporte.js";
 
-import { dejaCouvert } from "../calculs/semblables.js"; import { cadranSeul, datee, fCharge } from "./fraicheur.js";
+import { dejaCouvert } from "../calculs/semblables.js"; import { apresCharge, cartePayee } from "./meme-paiement.js"; import { cadranSeul, datee, fCharge } from "./fraicheur.js";
 export const INFO = {
   comptes: { nom: "Mes comptes", court: "Comptes", icone: "wallet", teinte: 1, liste: "Ce que tu as à la banque aujourd’hui", phrase: "Combien il y a sur chaque compte courant, là, maintenant ? Regarde ta banque et recopie. Ensuite, dis-moi ce qui rentre." },
   charges: { nom: "Mes charges fixes", court: "Charges", icone: "receipt", teinte: 7, liste: "Loyer, box, assurances", phrase: "Tout ce qui part tout seul, chaque mois ou de temps en temps. Touche une idée pour l’ajouter, puis mets le montant." },
@@ -250,7 +250,7 @@ function charges(m) {
   const passee = (c) => { const ok = estPassee(c); return `<div class="l-sous"><label class="part-le ${c.jour ? "" : "vide"}"><span>part le</span>${texte("charge-jour", c.jour ?? "", { ph: "?", max: 2, type: "tel", d: { v: c.id }, nom: `${c.nom} : jour du mois où ça part` })}</label>${m.apres && !m.genere ? "" : `<button class="bascule ${ok ? "on" : ""}" data-a="charge-etat" data-v="${c.id}" role="switch" aria-checked="${ok}" aria-label="${h(c.nom)}, c’est payé"><span>${ico(ok ? "check" : "circle", 15)}${ok ? "c’est payé" : c.jour && m.cle === moisReel() && passeLundi(m, c) && jourReel(m.cle, c.jour) >= jour ? "passe lundi" : c.jour > jour && m.cle === moisReel() ? "à venir" : "c’est payé ?"}</span></button>`}${c.unefois ? "<small>ce mois-ci seulement</small>" : c.tous ? `<small>${rythmeDit(c)}</small>` : ""}</div>`; };
   const seules = m.genere ? 0 : m.charges.filter((c) => c.auto).length, dates = m.charges.filter((c) => !c.jour).length;
   const corps = (L, ou) => `${L.length ? `<div class="${ou ? "" : "carte "}liste">${L.map((c) => rang("charges", c, 7, { sous: passee(c) + (multi && VIRE.test(sans(c.nom)) ? `<p class="aide">Un virement vers un autre de tes comptes ? Supprime cette ligne, sinon l’argent est compté deux fois.</p>` : "") + (rythme(c) || revient("charges", c, m)) })).join("")}</div>` : ou ? "" : `<p class="vide-texte">Rien pour l’instant sur ton compte.</p>`}${ou ? ajout("charges", ou) : `<h3>Ajouter en un geste</h3>${idees("charges", m)}`}`;
-  return `${retards(m)}${tout ? `<button class="bandeau" data-a="charges-passees">${pastille("check-check", 3, 40)}<span><b>On est le ${jour} : tout est déjà passé ?</b><small>Touche ici${multi ? ", pour tous tes comptes" : ""}. Tu corriges ensuite ligne par ligne.</small></span>${ico("chevron-right", 20)}</button>` : m.charges.length && !m.apres ? `<p class="aide" data-k="selon-date">${ico("calendar-days", 16)} ${seules ? `On est le ${jour} : ${seules > 1 ? `j’ai compté ${seules} charges comme déjà payées` : "j’ai compté 1 charge comme déjà payée"}. ${dates ? "Mets le jour où chacune part, je serai plus juste." : "Une erreur ? Touche « c’est payé »."}` : dates ? "Mets le jour où chaque charge part. Je saurai toute seule ce qui est déjà payé." : "Je sais quand chaque charge part : je les coche toute seule, le lendemain."}</p>` : ""}${multi ? `<p class="aide">${ico("arrow-left-right", 16)} Un virement entre tes comptes n’est pas une charge. Je te dirai quoi virer.</p>` : ""}
+  return `${retards(m)}${cartePayee(m)}${tout ? `<button class="bandeau" data-a="charges-passees">${pastille("check-check", 3, 40)}<span><b>On est le ${jour} : tout est déjà passé ?</b><small>Touche ici${multi ? ", pour tous tes comptes" : ""}. Tu corriges ensuite ligne par ligne.</small></span>${ico("chevron-right", 20)}</button>` : m.charges.length && !m.apres ? `<p class="aide" data-k="selon-date">${ico("calendar-days", 16)} ${seules ? `On est le ${jour} : ${seules > 1 ? `j’ai compté ${seules} charges comme déjà payées` : "j’ai compté 1 charge comme déjà payée"}. ${dates ? "Mets le jour où chacune part, je serai plus juste." : "Une erreur ? Touche « c’est payé »."}` : dates ? "Mets le jour où chaque charge part. Je saurai toute seule ce qui est déjà payé." : "Je sais quand chaque charge part : je les coche toute seule, le lendemain."}</p>` : ""}${multi ? `<p class="aide">${ico("arrow-left-right", 16)} Un virement entre tes comptes n’est pas une charge. Je te dirai quoi virer.</p>` : ""}
   ${multi ? volets("charges", m, corps) : corps(m.charges)}
   ${enSommeil("charges", m)}${retirees("charges", m)}
   <div class="total"><span>Total de mes charges</span><b data-n="${somme(m.charges, (c) => c.montant)}"></b></div>`;
@@ -407,7 +407,7 @@ document.addEventListener("focusout", ({ target: el }) => {
 });
 function valider(el) {
   const m = M(), ici = pageDe(nav.p.v);
-  oublierQuestion(); S.valide = true; maj(() => { E.mois[m.cle] = validerEtapes(m, dansPage(ici)); }); vibrer([12, 40, 24]); pluie(16, el);
+  oublierQuestion(); S.valide = true; maj(() => { E.mois[m.cle] = validerEtapes(m, dansPage(ici)); }); vibrer([12, 40, 24]); pluie(16, el); if (ici === "charges") apresCharge();
   setTimeout(() => {
     S.valide = false; if (nav.page !== "etape" || pageDe(nav.p.v) !== ici) return;
     const suite = !m.genere && pagesDe(parcours()).find((x) => !estOk(x) && !(x === "comptes" && m.cle > moisReel() && manquePour(x, m))); // les soldes d'un mois à venir s'écrivent le 1er
@@ -528,7 +528,7 @@ agir({
       else if (i >= 0) { L[i] = { ...x, ...(L[i].ops ? { ops: L[i].ops } : {}) }; if (dep) dansLaSuite(E.mois, m.cle, (y) => renommerPoste(y, x.id, x)); }
       else if (dep) semer(x); else L.push(x);
       if (attend) { const { etat, main, auto, ...z } = x; E.mois[m.cle] = endormir({ ...m, [F.l]: m[F.l].filter((y) => y.id !== x.id) }, F.l, z); }
-    }); vibrer(); fermer("ligne"); if (attend) dire(`« ${x.nom} » attend ${moisNom(tour(x.tous, m.cle).find((k) => tombe(x, k)))}`, { annuler: r }); else if (jumeau) dire(`« ${jumeau.nom} » existait déjà : je l’ai complété.`); else if (suivis.length) dire(suivis.length > 1 ? "C’est noté, les mois déjà préparés suivent" : `C’est noté, ${moisNom(suivis[0])} suit aussi`, { annuler: r });
+    }); vibrer(); fermer("ligne"); if (attend) dire(`« ${x.nom} » attend ${moisNom(tour(x.tous, m.cle).find((k) => tombe(x, k)))}`, { annuler: r }); else if (jumeau) dire(`« ${jumeau.nom} » existait déjà : je l’ai complété.`); else if (suivis.length) dire(suivis.length > 1 ? "C’est noté, les mois déjà préparés suivent" : `C’est noté, ${moisNom(suivis[0])} suit aussi`, { annuler: r }); if (F.l === "charges" && !attend) apresCharge();
   },
   "f-suppr": () => { fermer("ligne"); ligneSuppr(F.l, F.x.id); },
 });

@@ -7,7 +7,7 @@
 // messageDirect(m, parcours, jour, { zones, cadre, dca, noms, mots, dits }) -> le même travail pour l'IA connectée, qui ne se souvient de rien : ce que la personne vient de dire, et au plus les noms de la section (nomsNotes), si elle l'accepte.
 import { IDEES, CLASSES, GROUPES, ENVELOPPES } from "../contenu/classes.js";
 const AIDES = ["CAF", "APL", "RSA", "Prime d’activité", "AAH", "Allocations familiales"]; // par leur nom : l'IA n'en invente pas un autre, et rien ne se double
-import { classeDe, aParts } from "./mouvements.js";
+import { classeDe, aParts, nomPf, clePortefeuille } from "./mouvements.js";
 import { dejaCouvert } from "./semblables.js";
 import { dormeurs, rythmeDit } from "./rythme.js";
 
@@ -60,6 +60,7 @@ const FORMES = [ // [niveau, ligne d’exemple, ce qu’elle veut dire]
   [0, "DEPENSE | nom=Courses | montant=400 | deja=150 | compte=Compte courant", "ce que je prévois de dépenser dans un mois entier pour une catégorie. C’est un total : tous comptes et toutes personnes réunis, et ce qui est déjà dépensé ce mois-ci compris. « deja » : la part de ce total qui est déjà dépensée ce mois-ci, seulement si tu la connais. Une seule ligne par catégorie"],
   [1, "MATELAS | montant=200", "la somme sous laquelle je ne veux pas finir le mois"],
   [2, "PLACEMENT | nom=Nom du placement | type=ETF | compte=PEA | etablissement=Nom du courtier | personne=Camille | isin= | quantite=12 | prix_achat=80,50 | prix=95,10 | valeur=1141,20 | date=2026-01-15 | investi=966 | date_achat=2025-03-10 | dividendes_an=30", "une ligne par placement, par livret, par bien ou par objet de valeur"],
+  [2, "PLACEMENT | nom=Studio loué | type=Appartement ou maison en location | valeur=90000 | date=2026-01-15 | loyer=450 | charges=80", "pour un bien loué, « loyer » et « charges » sont des montants par mois. Son crédit va sur une ligne DETTE"],
   [2, "DETTE | nom=Crédit maison | type=Crédit immobilier | reste=120000 | date=2026-01-15 | mensualite=780 | taux=1,9 | etablissement=Nom de la banque | personne=Camille", "ce qu’il reste à rembourser"],
 ];
 
@@ -131,7 +132,8 @@ export function message(E, mois, parcours, jour, { zones = null, cadre = null, d
   if (m) { for (const c of m.comptes) ligne("comptes", c.nom, E.personnes?.length > 1 && propre(E.personnes.find((p) => p.id === c.personne)?.nom), c.id); const sienne = (z, x) => { if (m[z].filter((y) => propre(y.nom).toLowerCase() === propre(x.nom).toLowerCase()).length < 2) return ""; const c = m.comptes.find((y) => y.id === x.compte) || m.comptes[0]; return c ? propre(nomCompte(E, c)) : ""; }; // deux « Salaire » : le compte dit lequel est à qui
     for (const z of ["revenus", "charges"]) { for (const x of chaqueMois(m[z])) ligne(z, x.nom, [rythmeDit(x), sienne(z, x)].filter(Boolean).join(", "), x.id); for (const x of dormeurs(m, z)) ligne(z, x.nom, `${rythmeDit(x)}, pas ce mois-ci`, x.id); } for (const x of m.depenses) if (!x.fin || x.budget > 0) ligne("depenses", x.nom, "", x.id); if (n > 0 && vide(m.matelas)) ligne("matelas", "Matelas de fin de mois", "", "matelas"); }
   if (m && !dedans("comptes") && m.comptes.length) deja.push(`- Mes comptes, à écrire pareil dans « compte » : ${m.comptes.map((c) => propre(nomCompte(E, c))).join(" ; ")}`);
-  if (patri) for (const a of E.actifs || []) if (sien({ zone: "placements", id: a.id })) ligne(classeDe(a).dette ? "dettes" : "placements", a.nom || classeDe(a).nom, [classeDe({ classe: a.classe }).nom, envNom(a.enveloppe), propre(a.plateforme), aQui(E, a)].filter((x, i, L) => x && L.indexOf(x) === i).join(", "), a.id);
+  const jumeaux = new Map(); for (const a of E.actifs || []) { const k = propre(a.nom || classeDe(a).nom); jumeaux.set(k, (jumeaux.get(k) || 0) + 1); } // deux « Espèces en attente » : le nom du portefeuille dit lequel
+  if (patri) for (const a of E.actifs || []) if (sien({ zone: "placements", id: a.id })) ligne(classeDe(a).dette ? "dettes" : "placements", a.nom || classeDe(a).nom, [classeDe({ classe: a.classe }).nom, jumeaux.get(propre(a.nom || classeDe(a).nom)) > 1 ? propre(nomPf(E, clePortefeuille(a))) : "", envNom(a.enveloppe), propre(a.plateforme), aQui(E, a)].filter((x, i, L) => x && L.indexOf(x) === i).join(", "), a.id);
   const vides = []; for (const x of A) vides.push(`- ${TYPE[x.zone]}${x.titre ? `, ${x.titre}` : ""} : ${x.noms.join(", ")}`);
   if (dca) for (const g of dca.slice(0, 40)) deja.push(`- DCA, portefeuille « ${propre(g.nom)} » : ${[...new Set(g.supports.map(propre).filter(Boolean))].slice(0, 60).join(" ; ")}`);
   const types = patri ? typesDe() : "", otables = [m && dedans("revenus") && m.revenus?.length && "REVENU", m && dedans("charges") && m.charges?.length && "CHARGE", patri && dedans("placements") && (E.actifs || []).some((a) => !classeDe(a).dette && sien({ zone: "placements", id: a.id })) && "PLACEMENT", patri && dedans("dettes") && (E.actifs || []).some((a) => classeDe(a).dette && sien({ zone: "dettes", id: a.id })) && "DETTE"].filter(Boolean);

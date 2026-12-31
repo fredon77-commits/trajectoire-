@@ -61,7 +61,7 @@ const dehors = () => { V.i = 0; V.R = null; if (nav.pile.length) retour(); else 
 const tourner = (n) => { V.i = n; rendre(); globalThis.scrollTo?.(0, 0); document.querySelector(".an-corps h1")?.focus?.({ preventScroll: true }); };
 agir({
   point: () => { V.i = 0; V.R = null; vibrer(12); aller("point"); },
-  "point-suite": () => { if (!V.R) return dehors(); const n = pages(V.R).length; if (V.i >= n - 1) { vu(); return dehors(); } vibrer(8); tourner(V.i + 1); if (V.i === n - 1) { vu(); vibrer([12, 40, 24]); } },
+  "point-suite": () => { if (!V.R) return dehors(); const n = pages(V.R).length; if (V.i >= n - 1) { vu(); return dehors(); } vibrer(8); if (!V.i) vu(); tourner(V.i + 1); if (V.i === n - 1) { vu(); vibrer([12, 40, 24]); } },
   "point-avant": () => { vibrer(8); tourner(Math.max(0, V.i - 1)); }, "point-fermer": () => { vu(false); dehors(); },
   "point-faire": (d, el) => { vu(); V.i = 0; V.R = null; if (nav.pile.length) nav.pile.pop(); nav.page = "mois"; faire("bl-faire", { v: d.v }, el); },
   "point-ranger": () => { const r = photo(); vibrer(8); V.R = null; vu(false); dire("À demain. Tu le retrouves dans la loupe.", { annuler: r }); },

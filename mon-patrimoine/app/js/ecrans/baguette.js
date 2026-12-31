@@ -7,7 +7,7 @@ import { dcaDedans } from "../calculs/table-ia.js";
 import { lireReponse, estReponse, proposer, appliquerMois, appliquerRetraits, peser, finAvec, retenir } from "../calculs/reponse-ia.js";
 import { rythmeDit, tour } from "../calculs/rythme.js";
 import { decaler, leJour, moisModele, moisSuivant, prevuVu } from "../calculs/budget.js";
-import { ausculterMois, oublier } from "../calculs/baguette.js"; import { nu, reconnaitre } from "../pepite/mots.js";
+import { ausculterMois, oublier } from "../calculs/baguette.js"; import { ditUnis, unirSurs } from "./meme-paiement.js"; import { nu, reconnaitre } from "../pepite/mots.js";
 import * as Catalogue from "../services/catalogue.js";
 import { garder, versions, revenirA, apresRetour } from "../services/versions.js";
 import { poserDocs, apercuLignes, viderLignes, lignesLues } from "./importer-lignes.js";
@@ -133,12 +133,12 @@ function reponse() {
   <div class="collant">${k && eteintes() ? `<small class="bag-reste">${eteintes() > 1 ? `${eteintes()} lignes laissées de côté ne seront pas ajoutées` : "1 ligne laissée de côté ne sera pas ajoutée"}</small>` : ""}${!k && !r && attente.dca ? bouton("Voir mon DCA", "bag-dca", { icone: "repeat" }) : bouton(k ? (soldes ? "Mettre à jour mes soldes" : `Remplir ${pluriel(k, "ligne")}${r ? `, en retirer ${r}` : ""}`) : r ? `Retirer ${pluriel(r, "ligne")}` : n ? "Choisis au moins une ligne" : "Rien à remplir", "bag-remplir", { icone: "check", off: !k && !r })}<button class="lien" data-a="bag-retour">Revenir à la baguette</button></div>`;
 }
 let partis = 0; const retires = () => (B.P?.retraits || []).filter((x) => B.retirer?.has(x.id)), auMoisAussi = () => cochees().length > 0 || retires().some((x) => x.l !== "actifs");
-const icone = (nom, liste) => reconnaitre(nom, liste)?.icone || null, faireMois = (R) => { const P = cochees(), k = cible(), m = moisVise(); B.base = null; if (auMoisAussi() && !E.mois[k]) { B.base = JSON.parse(JSON.stringify(m)); E.mois[k] = m; } if (P.length) E.courant = k; B.soldes = Object.assign({}, ...P.map((x) => x.faire.soldes || {})); const { fait } = appliquerMois(E, k, P, { jour: auj(), id, icone }); partis = appliquerRetraits(E, k, retires()); if (partis) noterPatrimoine(); for (const r of R || []) if (r.ligne.qui && !E.personnes.some((p) => p.id === r.ligne.qui)) r.ligne.qui = E.personnes[0]?.id; return fait; };
+const icone = (nom, liste) => reconnaitre(nom, liste)?.icone || null, faireMois = (R) => { const P = cochees(), k = cible(), m = moisVise(); B.base = null; if (auMoisAussi() && !E.mois[k]) { B.base = JSON.parse(JSON.stringify(m)); E.mois[k] = m; } if (P.length) E.courant = k; B.soldes = Object.assign({}, ...P.map((x) => x.faire.soldes || {})); const { fait } = appliquerMois(E, k, P, { jour: auj(), id, icone }); partis = appliquerRetraits(E, k, retires()); B.unis = unirSurs([k]); if (partis) noterPatrimoine(); for (const r of R || []) if (r.ligne.qui && !E.personnes.some((p) => p.id === r.ligne.qui)) r.ligne.qui = E.personnes[0]?.id; return fait; };
 // Chaque ligne vient d’être relue : les étapes complètes passent au vert, sans les rouvrir une par une.
 const auVert = () => { const m = M(); if (m && !m.genere && !sorties(m).length) validerRemplies(); };
 // Un mois lancé : les soldes donnés par l'IA passent par la feuille des soldes, qui demande où est parti l'écart.
 const porterSoldes = (S, k) => { if (S && Object.keys(S).length) setTimeout(() => faire("soldes-dits", { mois: k, ...S }), 60); };
-const bravo = (n, k = cible()) => [n ? `${grand(moisNom(k))} : ${pluriel(n, "ligne")} remplie${n > 1 ? "s" : ""}` : "", partis ? `${pluriel(partis, "ligne")} retirée${partis > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ");
+const bravo = (n, k = cible()) => [n ? `${grand(moisNom(k))} : ${pluriel(n, "ligne")} remplie${n > 1 ? "s" : ""}` : "", partis ? `${pluriel(partis, "ligne")} retirée${partis > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ") + (B.unis?.length ? `. ${ditUnis(B.unis)}` : "");
 /** Lire une réponse collée, ici ou chez Pépite. false : ce n'en est pas une. dit : la personne vient de le dire à son IA connectée, alors tout est déjà allumé, sauf les doutes. */
 export function recevoir(texte, dit = false) {
   const dca = patrimoine() ? dcaDedans(texte) : null; attente.dca = dca; if (dca && !estReponse(texte)) { versDca(); return "dca"; } if (!estReponse(texte) || !M()) return false; const lu = lireReponse(texte), k = cible(), P = proposer(E, moisVise(), lu, { parcours: parcours(), jour: auj(), id }); if (lance()) peser(E, k, P.mois, fin, { jour: auj(), id, prudent: !debut(k) }); if (lu.coupe) P.avis.unshift("La réponse a l’air coupée avant la fin. Tu peux demander à ton IA de continuer, puis recoller le tout.");

@@ -40,6 +40,8 @@ export function compteur(E, { annee, qui = null, jour = jourDe(), cours = null }
 
 // Méthode officielle : gain = prix de cession − prix total d'acquisition × prix de cession ÷ valeur de toutes les cryptos à ce moment. Chaque vente use sa part du prix d'acquisition, les suivantes partent du reste.
 const RANG = { achat: 0, vente: 1 };
+/** Le gain des ventes déjà faites dans l'année, même sous le seuil : il redevient taxable si une autre vente fait passer au-dessus. null : il manque un prix ou une date. */
+export const gainDesVentes = (E, { annee, qui = null, cours = null } = {}) => estimer(E, annee, toutes(E, qui), { qui, cours }).gain;
 /** Le prix total d'acquisition qu'il reste aujourd'hui, une fois retirée la part de chaque vente passée -> { vendu, acquis }. acquis : null s'il manque un prix ou un achat. vendu : le total des ventes qui comptent, toutes années. */
 export function acquisRestant(E, { qui = null, jour = jourDe(), cours = null } = {}) {
   const T = toutes(E, qui), V = T.filter((c) => c.compte && (!c.d || c.d <= jour)), vendu = somme(V, (c) => c.montant); if (!V.length) return { vendu, acquis: null }; const x = estimer(E, +jour.slice(0, 4), T, { qui, cours, jusquau: jour }); return { vendu, acquis: x.manque.length ? null : x.acquis };

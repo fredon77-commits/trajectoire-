@@ -41,7 +41,7 @@ const S = {}, vider = () => Object.assign(S, { tape: {}, limite: null, sans: {},
 vider(); auChangement(vider); // aucun chiffre ne passe de la démo aux vraies données
 const ronds = (c) => Math.round(c / 100), deux = (x) => Math.round(x * 100) / 100;
 const DORT = new Set(["compte-courant", "especes", "neobanque", "especes-titres"]); // l'argent de tous les jours n'est pas placé
-const places = () => synthese(E.actifs).lignes.filter((l) => l.c.financier && !l.c.dette && !DORT.has(l.c.id) && l.valeur > 0);
+const places = () => synthese(E.actifs).lignes.filter((l) => l.c.financier && !l.c.dette && !DORT.has(l.c.id) && l.valeur > 0), enAttente = () => somme(synthese(E.actifs).lignes.filter((l) => l.c.id === "especes-titres" && l.valeur > 0), (l) => l.valeur);
 // Ce que la personne verse chaque mois : les lignes de son plan, hors crédits. Un plan « une seule fois » ne revient pas.
 const duPlan = () => { const p = M()?.plan; return !p || p.rythme === "une" ? 0 : somme(p.lignes.filter((l) => l.poche !== "dette" && l.montant > 0), (l) => l.montant); };
 /** Les familles qu'elle possède, de la plus grosse à la plus petite. */
@@ -77,7 +77,7 @@ const MIEN = { revenus: "tes revenus du mois", taux: "le taux de tes livrets", f
 const caseDe = (o, k, nom, unite, min, max) => {
   const v = valeurs(o)[k] ?? null, X = miennes(o), tape = S.tape[o]?.[k] !== undefined, mien = !tape && X[k] !== undefined, cache = mien && E.reglages.discret && unite === "€", exemple = !tape && (!mien || (k === "taux" && X.mixte) || (k === "frais" && (X.fraisSus === undefined ? X.mixte : !X.fraisSus))) && PERSO.has(k), lim = S.limite?.o === o && S.limite.k === k ? S.limite.texte : "";
   const etiq = exemple ? `<small class="etiq">exemple</small>` : mien ? `<small class="etiq moi">${k.startsWith("p-") ? "aujourd’hui" : k === "frais" && X.fraisSus ? "tes frais notés" : MIEN[k] || "tes chiffres"}</small>` : "";
-  return `<div class="sim-case" data-k="${o}-${k}"><label for="s-${o}-${k}"><span>${nom}</span>${etiq}</label><span class="euro"><input id="s-${o}-${k}" inputmode="decimal" autocomplete="off" maxlength="12" value="${cache || v === null ? "" : affiche(v)}"${cache ? ' placeholder="•••"' : v === null ? ' placeholder="À écrire"' : ""}${data({ i: "sim", c: "sim-fin", o, k, min, max, u: unite })}><b>${unite}</b></span>${lim ? `<small class="limite" role="status">${lim}</small>` : ""}</div>`;
+  return `<div class="sim-case" data-k="${o}-${k}"><label for="s-${o}-${k}"><span>${nom}</span>${etiq}</label><span class="euro"><input id="s-${o}-${k}" inputmode="decimal" autocomplete="off" maxlength="12" value="${cache || v === null ? "" : affiche(v)}"${cache ? ' placeholder="•••"' : v === null ? ' placeholder="À écrire"' : ""}${data({ i: "sim", c: "sim-fin", o, k, min, max, u: unite })}><b>${unite}</b></span>${lim ? `<small class="limite" role="status">${lim}</small>` : k === "capital" && mien && !cache && enAttente() >= 100 ? `<small class="doux">Sans les ${eur(enAttente(), { rond: true })} en attente dans tes portefeuilles.</small>` : ""}</div>`;
 };
 const MAX = 1e8, cases = (...L) => `<div class="sim-cases">${L.join("")}</div>`, etape = (t) => `<h3 class="sim-tout">${t}</h3>`;
 const choix = (a, L, on, nom) => `<div class="puces sim-tout" role="group" aria-label="${nom}">${L.map(([v, t]) => `<button type="button" class="puce ${v === on ? "on" : ""}" aria-pressed="${v === on}"${data({ a, v })}>${t}</button>`).join("")}</div>`;

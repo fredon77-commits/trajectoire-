@@ -2,7 +2,7 @@
 // Règle d'or : sans indice, « à vérifier ». Jamais de rangement au hasard, jamais une opération comptée deux fois.
 import { CATEGORIES, ENSEIGNES, MOTS, MCC, RUBRIQUES, SOCIETE, PRENOMS } from "../contenu/marchands.js";
 import { moisSuivant, moisVide, moisModele, comptesDe, partsDe, mettreBudget, depense, repartir, secours, estPassee, estRepris, virementsVus, avantBudget, jourReel, suivreLigne } from "./budget.js";
-import { jumelle } from "./semblables.js";
+import { jumelle, memePayeur, nomCommun } from "./semblables.js";
 import { ressemble } from "./rapprocher.js";
 
 // --- mots ---------------------------------------------------------------------------------------------
@@ -215,9 +215,10 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
   const ligneProche = (r, cat, lignes) => {
     const v = Math.abs(r.o.montant), F = cat && CATEGORIES[cat].famille; let best = null;
     for (const l of lignes) {
-      if (pris.has(`${l.x.id}|${r.o.date.slice(0, 7)}`)) continue; const m = l.x.montant || 0, ecart = Math.abs(m - v), nomme = l.t.length > 2 && (contient(r.t, l.t) || contient(l.t, r.n) || (r.marque && contient(l.t, r.marque)));
+      if (pris.has(`${l.x.id}|${r.o.date.slice(0, 7)}`)) continue; const m = l.x.montant || 0, ecart = Math.abs(m - v), nomme = l.t.length > 2 && (contient(r.t, l.t) || contient(l.t, r.n) || (r.marque && contient(l.t, r.marque)) || (m > 0 && ecart <= m * 0.5 && memePayeur(l.x.nom, r.o.libelle, r.n) > 1));
       if (cat === "impots" && r.nature === "carte" && m && ecart > Math.max(1500, m * 0.35)) continue; // une amende ou un timbre n'est pas l'impôt du mois
-      const lien = nomme ? 4 : cat && l.cat === cat ? 3 : F && l.cat && CATEGORIES[l.cat].famille === F ? 2 : 0, exact = ecart === 0 && v > 0, proche = !m || ecart <= Math.max(1500, m * 0.35);
+      const lien = nomme ? 4 : cat && l.cat === cat ? 3 : F && l.cat && CATEGORIES[l.cat].famille === F ? 2 : 0, exact = ecart === 0 && v > 0, plusieurs = cat && CATEGORIES[cat].famille === "abonnement", proche = !m || ecart <= Math.max(1500, m * 0.35);
+      if (!nomme && plusieurs && lien && !exact && !(l.cat === cat && nomCommun(l.x.nom))) continue; // deux abonnements vivent côte à côte : « Claude » n'est pas « Salle de sport », ni « OpenAI ». Sans le nom, il faut le montant au centime.
       if (!(lien ? lien > 2 || proche : exact && !cat && v >= 1000)) continue;
       const sur = lien ? (lien > 2 ? !m || (v <= m * 3 && v >= m / 3) : proche) : r.nature !== "carte" && lignes.filter((y) => y.x.montant === v).length === 1;
       const note = lien * 10 + (exact ? 25 : proche ? 5 : 0) + (l.x.compte && l.x.compte === r.o.compte ? 2 : 0) - (ecart / Math.max(v, m, 1));
