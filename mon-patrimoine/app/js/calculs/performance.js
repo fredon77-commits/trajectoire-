@@ -190,8 +190,9 @@ export function depuisLe(L, des, maintenant = Date.now()) {
     // Rien de noté depuis ce jour-là : sa valeur est connue, et elle n'a pas bougé. Achetée depuis et jamais réévaluée : elle vaut ce qui y a été mis.
     const x = departDe(p, des, TOLERE["5a"], fin) || (p.depuis > des ? { d: des, fige: true } : connue(p) ? { d: des } : null), avantLui = garanti(p) && !p.depuis && !connue(p); // un livret ajouté depuis, sans date : son argent existait peut-être déjà
     if (!x || x.d > des || avantLui || flux(p).some((f) => f.m === null && f.d > des)) { inconnue(p); continue; }
-    const recu = somme(p.ops.filter((o) => o.t === "revenu" && o.d > des && o.d <= fin), (o) => o.montant || 0), dehors = interetsDedans(p.a) ? 0 : recu, dif = p.valeur - valeurA(p, des, fin), g = x.fige ? recu : gainEntre(p, des, fin, fin);
-    r.gagne += g - recu; r.revenus += recu; r.verse += dif - g + dehors; pf(p).recu += dehors; if (g - recu && !p.c.financier) r.biens = true;
+    const R = p.ops.filter((o) => o.t === "revenu" && o.d > des && o.d <= fin), touche = somme(R, (o) => (o.montant || 0) - (o.impot || 0)), dedans = interetsDedans(p.a), recu = dedans ? touche : somme(R, (o) => o.montant || 0), dehors = dedans ? 0 : recu, dif = p.valeur - valeurA(p, des, fin), g = x.fige ? recu : gainEntre(p, des, fin, fin);
+    r.gagne += g - recu; r.revenus += touche; r.verse += dif - g + dehors; pf(p).recu += dedans ? 0 : touche; // l'impôt retenu n'est jamais arrivé : ce n'est ni un revenu, ni un retrait
+    if (g - recu && !p.c.financier) r.biens = true;
   }
   for (const { attend, recu } of P.values()) { const la = Math.min(recu, Math.max(0, attend)); r.verse += attend - la; r.sortis += recu - la; }
   return r;

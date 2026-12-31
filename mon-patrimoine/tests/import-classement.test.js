@@ -257,3 +257,13 @@ test("règles générales : forme de société, « & », assureur et son objet, 
 test("un virement vers son livret ne garde pas le nom de la personne", () => {
   const r = un("VIR SEPA LIVRET A MME FICTIVE ZOE EPARGNE", -150); assert.equal(r.genre, "epargne"); assert.equal(r.nom, "Livret A");
 });
+
+test("un loyer prélevé deux fois : les deux sorties comptent, une seule ligne, et le mois prochain n'en attend qu'un", async () => {
+  const L = (...j) => signer(j.map((d, i) => ({ id: `o${d}${i}`, date: `2026-11-${d}`, montant: -78000, libelle: "PRLV SEPA AGENCE EXEMPLE LOYER 11/2026" }))), { moisSuivant } = await import("../app/js/calculs/budget.js"), importer = (m, ...j) => appliquerReleve(m, { ops: classer(L(...j), m), compte: "a", solde: E(500), date: "2026-11-20" });
+  for (const charges of [[], [{ id: "loy", nom: "Loyer", montant: 78000, compte: "a", jour: 5 }]]) {
+    const m = importer({ ...depart(), charges }, "05", "12"); assert.deepEqual(m.charges.map((x) => [x.montant, x.habituel, x.fois]), [[156000, 78000, 2]]); const s = moisSuivant(m, "2026-12"); assert.deepEqual(s.charges.map((x) => [x.montant, x.fois ?? null]), [[78000, null]]); assert.equal(s.charges[0].deux, true);
+  }
+  let m = importer(depart(), "05"); m = importer(m, "12"); assert.deepEqual(m.charges.map((x) => [x.montant, x.fois]), [[156000, 2]], "lu dans deux relevés, pareil");
+  const chaque = importer({ ...depart(), charges: [{ id: "loy", nom: "Loyer", montant: 78000, compte: "a", deux: true }] }, "05", "12"); assert.deepEqual(chaque.charges.map((x) => [x.montant, x.habituel ?? null, x.fois ?? null]), [[156000, null, null]], "déjà deux fois le mois d’avant : c’est une habitude");
+  const quatre = importer(depart(), "02", "09", "16", "19"); assert.deepEqual(quatre.charges.map((x) => [x.montant, x.fois ?? null]), [[312000, null]], "une cantine à la semaine n’est pas une erreur");
+});

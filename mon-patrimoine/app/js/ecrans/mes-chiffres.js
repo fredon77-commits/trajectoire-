@@ -79,7 +79,7 @@ function fichePoste(cle) {
 export const tuile = (icone, nom, v, dit) => `<div class="mc-tuile">${ico(icone, 20)}<small>${nom}</small><b>${v}</b><span>${dit}</span></div>`;
 function lesHabitudes(L, x) {
   const H = habitudes([x]), T = habitudes(L.slice(-3)), devant = joursDevant(L, somme(comptesDuJour(E, auj()), (c) => c.solde)), C = [];
-  if (H) { if (H.sans) C.push(H.lu ? tuile("leaf", "Sans paiement à la banque", pluriel(H.sans, "jour"), `sur ${H.suivis}, d’après les dates de ton relevé`) : tuile("leaf", "Sans dépense notée", pluriel(H.sans, "jour"), `entre le ${H.du === 1 ? "1er" : H.du} et le ${H.au}`)); C.push(tuile("shopping-bag", "Un achat, en moyenne", eur(H.moyen), `${H.n} achats notés`), tuile("sun", "Par jour", eur(H.parJour), "sans tes charges fixes")); }
+  if (H) { if (H.sans) C.push(H.lu ? tuile("leaf", "Sans achat", pluriel(H.sans, "jour"), `sur ${H.suivis}, d’après les dates de ton relevé`) : tuile("leaf", "Sans dépense notée", pluriel(H.sans, "jour"), `entre le ${H.du === 1 ? "1er" : H.du} et le ${H.au}`)); C.push(tuile("shopping-bag", "Un achat, en moyenne", eur(H.moyen), `${H.n} achats notés`), tuile("sun", "Par jour", eur(H.parJour), "sans tes charges fixes")); }
   if (devant?.jours > 31 && x === L.at(-1)) C.push(tuile("life-buoy", "Sans rien recevoir, tu tiens", pluriel(devant.jours, "jour"), `avec tes comptes courants, à ${rond(devant.jour)} par jour tout compris`));
   if (!C.length) return "";
   // Une banque date souvent les achats du week-end au lundi : avec elle, pas de jour préféré.

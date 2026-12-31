@@ -2,7 +2,7 @@
 // Le nom suffit quand l'enseigne est connue. Sinon il faut le même montant, une fois par mois, au même moment. Dans le doute, on demande.
 import { CATEGORIES } from "../contenu/marchands.js";
 import { plat, classer, categorieDe } from "./classement.js";
-import { cleMois, decaler, dansLaSuite, estPassee } from "./budget.js";
+import { cleMois, decaler, dansLaSuite, estPassee, surDouze } from "./budget.js";
 import { changerDort, dormeurs, endormir, prochainMois, tombe } from "./rythme.js";
 
 export const FAMILLE = new Set(["streaming", "abonnements", "sport", "telephone", "internet", "telecom", "transports-abo"]);
@@ -71,7 +71,7 @@ export function reperer(e, reel = cleMois()) {
   const vide = { ref: null, surs: [], doutes: [], arretes: [], non: [], parMois: 0, parAn: 0 }, ref = moisDeRef(e, reel); if (!ref) return vide;
   const D = decisions(e), m = e.mois[ref], K = Object.keys(e.mois).sort(), avant = K.filter((k) => k < ref).pop(), T = new Map();
   const dort = dormeurs(m, "charges"), noms = [...m.charges, ...dort, ...m.depenses].map((x) => cleAbo(x.nom)), double = (k) => noms.filter((x) => x === k).length > 1;
-  const poser = (x) => { const d = D[x.cle] || {}, n = d.rythme === "an" ? 12 : x.tous || 1; T.set(x.cle, { ...x, choix: d.choix || null, rythme: n === 12 ? "an" : n > 1 ? String(n) : "mois", le: d.le, resilie: !!d.resilie, parMois: Math.round(x.montant / n), parAn: Math.round((x.montant * 12) / n) }); };
+  const poser = (x) => { const d = D[x.cle] || {}, n = d.rythme === "an" ? 12 : x.tous || 1; T.set(x.cle, { ...x, choix: d.choix || null, rythme: n === 12 ? "an" : n > 1 ? String(n) : "mois", le: d.le, resilie: !!d.resilie, parMois: Math.round(x.montant / n), parAn: x.an ?? Math.round((x.montant * 12) / n) }); };
   const cleDe = (x) => { const k = cleAbo(x.nom); return double(k) ? `${k}:${String(x.id).replace(/[^\w.:-]/g, "").slice(0, 18)}` : k; };
   const memeAvant = (l, x) => (avant ? e.mois[avant][l].find((y) => y.id === x.id) ?? e.mois[avant][l].find((y) => plat(y.nom) === plat(x.nom)) : null);
   const vues = (l, x) => K.filter((k) => k <= ref && e.mois[k][l].some((y) => (y.id === x.id || plat(y.nom) === plat(x.nom)) && proche(y.montant || 0, x.montant || 0))).length;
@@ -81,7 +81,7 @@ export function reperer(e, reel = cleMois()) {
   for (const x of [...m.charges, ...dort]) {
     if (!(x.montant > 0)) continue; const cat = rayonCharge(x.nom), cle = cleDe(x), dit = D[cle], connu = cat && FAMILLE.has(cat); if (!connu && !dit && (cat || vues("charges", x) < 2)) continue;
     const attend = dort.includes(x), y = x.tous ? null : memeAvant("charges", x), ecart = y?.montant > 0 && !proche(y.montant, x.montant) ? x.montant - y.montant : 0;
-    poser({ cle, nom: x.nom, icone: x.icone || CATEGORIES[cat]?.icone || "refresh-cw", montant: x.montant, source: "charge", id: x.id, jour: x.jour ?? null, fin: !!x.unefois, sur: !!connu, ecart, ...(x.tous ? { tous: x.tous, du: x.du } : {}), raison: attend ? `Prochaine fois en ${nomDuMois(prochainMois(x, ref))}` : connu ? "Dans tes charges" : "Une charge qui revient chaque mois" });
+    poser({ cle, nom: x.nom, icone: x.icone || CATEGORIES[cat]?.icone || "refresh-cw", montant: x.montant, source: "charge", id: x.id, jour: x.jour ?? null, fin: !!x.unefois, sur: !!connu, ecart, ...(x.suite && !x.tous && !dit?.rythme ? { an: surDouze(x, ref) } : {}), ...(x.tous ? { tous: x.tous, du: x.du } : {}), raison: attend ? `Prochaine fois en ${nomDuMois(prochainMois(x, ref))}` : connu ? "Dans tes charges" : "Une charge qui revient chaque mois" });
   }
   // 2. Ce qui a été payé, noté à la main ou lu dans un relevé.
   const postes = new Set();

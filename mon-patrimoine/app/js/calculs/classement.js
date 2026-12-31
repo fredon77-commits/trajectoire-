@@ -369,6 +369,8 @@ const rattacher = (d, compte) => (!compte || comptesDe(d).includes(compte) ? d :
 // Un budget déduit du relevé se partage entre les comptes comme les dépenses vues.
 export const budgetVu = (d, v) => { const L = comptesDe(d); return L.length < 2 ? { ...d, budget: v } : mettreBudget({ ...d, parts: Object.fromEntries(L.map((c, i) => [c, repartir(v, L.map((k) => Math.max(0, d.ops.filter((o) => (o.compte ?? d.compte) === k).reduce((t, o) => t + o.montant, 0))))[i]])) }, v); };
 
+// Qui a prélevé, et combien : la signature d'une ligne, sans sa date.
+const quiDe = (sig, montant) => `${montant}|${plat(String(sig || "").split("|").slice(2).join(" ").replace(/#\d+$/, "")).replace(/\d+/g, "").replace(/\s+/g, " ").trim()}`;
 // ops : lignes du fichier, rangées par classer (sans genre : ancien format, avec le poste choisi). solde : null si le fichier n'en donne pas de valable.
 // dansSolde : ces opérations sont-elles déjà comprises dans le solde du compte ? epargne : noter ce qui est mis de côté (jamais dans le parcours Budget).
 export function appliquerReleve(mois, { ops, solde = null, date = null, compte, paires = new Map(), dansSolde = solde !== null, epargne = false }) {
@@ -379,9 +381,11 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
   const apresLui = (x) => x.auto && x.jour && date?.slice(0, 7) === mois.cle && jourReel(mois.cle, x.jour) >= +date.slice(8); // rangée par sa date, après le dernier jour du relevé : ce solde-là ne la contient pas
   const passer = (x, montant) => { if (x.etat === "inclus" || !ici(x)) return x; const trouve = vu(montant); if (!trouve && apresLui(x)) return x; return solde !== null && (trouve || x.etat === "passe") ? { ...x, etat: "inclus" } : trouve ? { ...x, etat: "passe" } : x; };
   const lignes = (l, genre, signe, nommer, plus) => {
-    const L = mois[l].map((x) => passer(x, signe * x.montant)), touchees = new Map(L.map((x) => [x.id, x])), neufs = new Map();
+    const L = mois[l].map((x) => passer(x, signe * x.montant)), touchees = new Map(L.map((x) => [x.id, x])), neufs = new Map(), vus = new Map([...traces.values()].map((t) => [quiDe(t.sig, t.montant), t.ligne]));
+    // La même somme, chez le même commerçant, une deuxième fois ce mois-ci : les deux sorties comptent, sur une seule ligne. Le mois prochain n'en attend qu'une, sauf si la personne dit le contraire (fois : ecrans/etapes.js).
+    const encore = (o, v) => { const x = genre === "charge" && touchees.get(vus.get(quiDe(o.sig, o.montant))), n = x && Math.round(x.montant / v); if (!x || x.montant !== n * v || x.unefois || (x.tous || 1) > 1) return false; const deja = mois[l].find((y) => y.id === x.id)?.montant || 0; touchees.set(x.id, { ...x, montant: x.montant + v, importe: x.montant + v, ...(x.montant + v > deja && n === 1 && !x.deux ? { habituel: v, fois: 2 } : {}) }); if (n > 1 && x.fois) { const { habituel, fois, ...y } = touchees.get(x.id); touchees.set(x.id, y); } ligneDe.set(o.id, x.id); return true; };
     for (const o of rangees(genre)) {
-      let x = touchees.get(o.poste); const v = Math.abs(o.montant);
+      let x = touchees.get(o.poste); const v = Math.abs(o.montant); if (o.sig && encore(o, v)) continue;
       if (x && !neufs.has(x.id)) { // déjà réglée une fois ce mois-ci par un relevé : les montants s'ajoutent
         const avant = [...traces.values()].filter((t) => t.ligne === x.id).reduce((t, y) => t + Math.abs(y.montant), 0) + (x.importe || 0);
         x = { ...x, montant: avant + v, importe: avant + v, etat: x.etat === "inclus" ? "inclus" : etat, ...(seul ? {} : { compte: ou }) };
@@ -391,7 +395,7 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
         const nom = [...touchees.values()].some((z) => plat(z.nom) === plat(base)) && o.nom && !contient(plat(base), plat(o.nom)) ? `${base} (${o.nom})` : base;
         x = { id: `${l[0]}-${o.id}`, nom: String(nom).slice(0, 40), icone: iconeDe(o.poste) || plus.icone, montant: v, etat, compte: ou, jour: +o.date.slice(8), ...(plus.unefois(o) ? { unefois: true } : {}) }; neufs.set(x.id, { id: x.id, k });
       }
-      touchees.set(x.id, x); ligneDe.set(o.id, x.id);
+      touchees.set(x.id, x); ligneDe.set(o.id, x.id); if (o.sig) vus.set(quiDe(o.sig, o.montant), x.id);
     }
     return [...touchees.values()].map(({ importe, ...x }) => x);
   };

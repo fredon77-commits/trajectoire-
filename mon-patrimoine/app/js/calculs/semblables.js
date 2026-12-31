@@ -57,11 +57,13 @@ export function jumelle(nom, montant, L, { ecart = 0.02, jour = null, revenu = f
     if (s && famille(nom) && famille(x.nom) && !pres && !date) s = ""; if (!s && revenu && PAYE.test(plat(nom)) && PAYE.test(plat(x.nom)) && !autres(nom, x.nom)) s = "proche";
     // Le même montant au centime et le même jour : le nom peut changer du tout au tout (« Sport » et l'enseigne de la salle). Sans jour, un montant rond ne prouve rien.
     if (!s && !revenu && montant > 0 && montant === x.montant && (date || (!(jour && x.jour) && montant % 100))) s = "proche";
-    const note = s ? (date ? 2 : 0) + (pres ? 1 : 0) + (memeMontant(montant, x.montant, 0.005) ? 1 : 0) : -1; if (note > mieux) { mieux = note; proche = { x, lien: s }; }
+    // Même somme ou presque, et un vrai mot en commun (« Fibre Câblo » et « Box Câblo ») : la marque compte plus que la date.
+    const marque = mots(nom).some((m) => m.length > 3 && !COURANT.test(m) && mots(x.nom).some((n) => memeMot(m, n))); if (!s && !revenu && marque && memeMontant(montant, x.montant, 0.005)) s = "proche";
+    const note = s ? (marque && pres ? 3 : 0) + (date ? 2 : 0) + (pres ? 1 : 0) + (memeMontant(montant, x.montant, 0.005) ? 1 : 0) : -1; if (note > mieux) { mieux = note; proche = { x, lien: s }; }
   }
   if (proche || !ecart || !(montant >= 500)) return proche;
   // Le même montant, au même moment, sous un nom que rien ne rapproche : « Salaire » et « Virement employeur ». Deux familles connues et différentes ne se confondent pas.
-  const connu = (n) => !!(famille(n) || rayon(n)), f = connu(nom), x = L.find((y) => memeMontant(montant, y.montant, ecart) && !(jour && y.jour && ecart < 0.05 && Math.abs(jour - y.jour) > 4) && !(f && connu(y.nom))); return x ? { x, lien: "montant" } : null;
+  const connu = (n) => !!(famille(n) || rayon(n)), f = connu(nom), x = L.filter((y) => memeMontant(montant, y.montant, ecart) && !(jour && y.jour && ecart < 0.05 && Math.abs(jour - y.jour) > 4) && !(f && connu(y.nom))).sort((a, b) => Math.abs(a.montant - montant) - Math.abs(b.montant - montant))[0]; return x ? { x, lien: "montant" } : null;
 }
 
 // --- une charge et la ligne du relevé qui la paie -----------------------------------------------------------------

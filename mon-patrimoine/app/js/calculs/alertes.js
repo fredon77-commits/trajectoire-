@@ -24,8 +24,8 @@ export function phrase(d, eur, jours = 0) {
   return `${Math.floor(e.part)} % utilisés, reste ${eur(e.reste)}${jours > 1 ? ` pour ${jours} jours` : jours === 1 ? " pour aujourd’hui" : ""}`;
 }
 const objet = (x) => (x !== null && typeof x === "object" && !Array.isArray(x) ? x : {});
-/** Les postes à surveiller dans ce mois, les dépassés d'abord. Ceux que la personne a déjà vus à ce niveau n'y sont plus. */
-export const aSurveiller = (m) => (m.depenses || []).map((d) => ({ d, ...etatPoste(d) })).filter((x) => x.niveau && objet(m.alertesVues)[x.d.id] !== x.niveau).sort((a, b) => RANG[b.niveau] - RANG[a.niveau] || a.reste - b.reste);
+/** Les postes à surveiller dans ce mois, les dépassés d'abord. Un budget utilisé au centime près n'a rien à surveiller : c'était le montant prévu. Ceux que la personne a déjà vus à ce niveau n'y sont plus. */
+export const aSurveiller = (m) => (m.depenses || []).map((d) => ({ d, ...etatPoste(d) })).filter((x) => x.niveau && x.reste && objet(m.alertesVues)[x.d.id] !== x.niveau).sort((a, b) => RANG[b.niveau] - RANG[a.niveau] || a.reste - b.reste);
 export const vues = (m) => ({ ...m, alertesVues: { ...objet(m.alertesVues), ...Object.fromEntries(aSurveiller(m).map((x) => [x.d.id, x.niveau])) } });
 /** Changer le seuil d'un poste, ou de tous. */
 export const poserSeuil = (m, id, v, tous = false) => ({ ...m, depenses: m.depenses.map((d) => (tous || d.id === id ? { ...d, seuil: v } : d)) });

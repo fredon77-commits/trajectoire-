@@ -28,3 +28,8 @@ test("sa maison n’est pas un placement : elle n’entre pas dans le résultat"
 test("rien n’est revenu : pas de carte, et le patrimoine ne bouge jamais", async () => {
   await poser([action("A", { quantite: 10, ops: [{ id: "a", t: "achat", d: "2026-01-05", q: 10, prix: 10000, montant: 100000 }] })]); assert.doesNotMatch(page(), /tout compté|deuxième fois/); await poser([action("A")]); const { avoir } = await import("../app/js/etat.js"), avant = avoir().net; page(); assert.equal(avoir().net, avant);
 });
+
+test("l’impôt déjà retenu sur un dividende n’est jamais arrivé : il ne compte pas dans le résultat", async () => {
+  await poser([{ id: "A", nom: "Action A", classe: "action", enveloppe: "cto", plateforme: "Courtier Exemple", qui: "p1", quantite: 40, prix: 6200, maj: J, ops: [{ id: "a", t: "achat", d: "2026-01-05", q: 40, prix: 5000, montant: e(2000) }, { id: "d", t: "revenu", d: "2026-09-05", montant: e(100), impot: 3140 }] }, { id: "E", nom: "Espèces en attente", classe: "especes-titres", enveloppe: "cto", plateforme: "Courtier Exemple", qui: "p1", valeur: 6860, compte: true, maj: J }]);
+  const r = depuisDebut(P()), t = page(), x = vendre(contexte(E(), { jour: J, positions: P() }), suivies(P())); assert.deepEqual([r.revenus, r.retenu, r.brut, r.sans], [e(100), 3140, e(548.6), 0]); assert.equal(r.brut - x.impot, e(548.6) - Math.round(e(480) * 0.314)); assert.match(t, /Impôt déjà retenu dessus [-−]31,40 €/); assert.doesNotMatch(t, /dont je ne sais pas/);
+});

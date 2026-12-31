@@ -24,8 +24,8 @@ test("l’histoire d’un prix suit les mois, sans compter un montant exceptionn
   assert.deepEqual(I.histoire(e, "charges", L[1], "2026-12").map((p) => p.montant), [9000, 9600], "30 € par mois, c’est 90 € par trimestre");
   const c = I.comparer(e, "charges", "2026-12", 1); assert.equal(c.L.length, 2); assert.equal(c.total.avant, 73000); assert.equal(c.total.ici, 75200); proche(c.total.brut, 3.01); assert.equal(c.manquent.length, 0);
   I.noterAncien(e, "charges", "a", "2023-01", 66000); assert.equal(I.prixA(I.histoire(e, "charges", L[0], "2026-12"), "2024-12"), 66000);
-  const A = I.parAnnee(I.histoire(e, "charges", L[0], "2026-12")); assert.deepEqual(A.map((y) => [y.an, y.montant, y.d]), [[2023, 66000, null], [2025, 70000, 4000], [2026, 72000, 2000]]);
-  I.noterAncien(e, "charges", "a", "2023-01", 0); assert.deepEqual(e.anciens, {}, "un ancien prix effacé ne laisse rien");
+  const A = I.changements(I.histoire(e, "charges", L[0], "2026-12")); assert.deepEqual(A.map((y) => [y.an, y.montant, y.d, y.entre]), [[2023, 66000, null, null], [2025, 70000, 4000, ["2023-01", "2025-11"]], [2026, 71000, 1000, ["2025-11", "2026-01"]], [2026, 72000, 1000, ["2026-05", "2026-12"]]]);
+  I.noterAncien(e, "charges", "a", "2023-01", null); assert.deepEqual(e.anciens, {}, "un ancien prix effacé ne laisse rien");
 });
 test("un mois recopié ne prouve pas que le prix n’a pas bougé", () => {
   const L = (montant, plus) => [{ id: "a", nom: "Loyer", montant, ...plus }], e = { mois: { "2025-12": { apres: true, reprise: "2026-01", charges: L(70000) }, "2026-01": { apres: true, reprise: "2026-12", charges: L(70000) }, "2026-12": { genere: 1, charges: L(70000) }, "2027-01": { reprise: "2026-12", charges: L(71000) } } }, x = e.mois["2026-12"].charges[0];
@@ -62,4 +62,20 @@ test("les placements : le même gain qu’ailleurs, moins la hausse des prix, et
 test("la recherche d’un chiffre récent ne part qu’avec une question générale", async () => {
   await monde("riche", "patrimoine"); const IA = await import("../app/js/services/ia.js"); let vu = ""; IA.brancher({ nom: "Claude", noms: [], budget: async () => null, demander: async () => "", remplir: async () => "", chercher: async (q) => { vu = q.demande; return { texte: "PRIX | 2,5 | 2026-12 | https://www.insee.fr/fr/statistiques/9200001", sources: [] }; } }); maj((e) => { e.reglages.ia = true; });
   await U.faire("bs-chercher", {}); await new Promise((r) => setTimeout(r, 20)); assert.match(vu, /insee\.fr/); for (const c of [...M().charges, ...M().comptes]) assert.ok(!vu.includes(c.nom)); assert.deepEqual(E().prixLus, { t: 2.5, mois: "2026-12", page: 9200001 }); assert.match(page(), /\+2,5 % en un an , en décembre 2026/); IA.brancher(null); fin();
+});
+
+test("un prix vu quatorze mois plus tôt est comparé à quatorze mois de hausse, et on le dit", () => {
+  const T = (v) => [{ id: "a", nom: "Loyer", montant: v }], e = { mois: { "2025-11": { charges: T(70000) }, "2026-12": { charges: T(71500) }, "2027-01": { charges: T(71500) } } }, c = I.comparer(e, "charges", "2027-01", 1), x = c.L[0];
+  assert.equal(x.depuis, "2025-11"); proche(x.prix, I.hausse("2025-09", "2026-11")); assert.ok(x.prix > I.cumul(1) + 0.1); proche(c.total.prix, x.prix); e.mois["2025-12"] = { charges: T(70000) }; const d = I.comparer(e, "charges", "2027-01", 1); assert.equal(d.L[0].depuis, null); proche(d.total.prix, I.cumul(1)); delete e.mois["2025-12"]; e.mois["2026-12"].charges = T(70000); assert.equal(I.comparer(e, "charges", "2027-01", 1).L[0].depuis, null, "le prix n’a pas bougé entre les deux : il était le même il y a un an");
+});
+test("la boussole ne conclut pas sur une petite ligne, et « je n’existais pas » est une réponse", async () => {
+  await monde("simple", "epargne"); const m = M(), cle = m.cle; maj(() => { m.charges = [{ id: "g", nom: "Loyer", montant: 90000, compte: m.comptes[0].id }, { id: "p", nom: "Musique", montant: 1000, compte: m.comptes[0].id }]; m.revenus = [{ id: "r", nom: "Aide", montant: 20000, compte: m.comptes[0].id }]; E().anciens = {}; }); const an = `${+cle.slice(0, 4) - 1}${cle.slice(4)}`;
+  maj(() => I.noterAncien(E(), "charges", "p", an, 1000)); assert.match(net(carteBoussole()), /tu avances ou tu recules/, "1 % des charges ne dit rien de toutes les charges"); U.nav.p = { cap: "charges" }; assert.match(page(), /D’après 1 charge sur 2 : en un an/);
+  U.faire("bs-ligne", { l: "charges", v: "p" }); assert.match(net(U.nav.feuilles.at(-1).vue()), /0 % &lt; Les prix.*Moins de 50 centimes d’écart/); fin();
+  U.nav.p = { cap: "revenus" }; page(); U.faire("bs-avant", { v: "revenus" }); U.faire("bs-avant-ok", {}, null); assert.doesNotMatch(page(), /sans prix d’avant|Combien en/); assert.match(page(), /n’existait pas il y a un an/); fin();
+  maj(() => I.noterAncien(E(), "charges", "g", an, 88000)); maj(() => I.noterAncien(E(), "revenus", "r", an, 15000)); assert.match(page(), /Les deux ensemble Entre ce qui rentre et tes charges, il te reste .* € de (plus|moins) par mois/); U.nav.p = null;
+});
+test("« pareil » reprend le plus vieux prix connu, pas celui du contrat changé depuis", async () => {
+  await monde("simple", "epargne"); const m = M(), k = m.cle, avant = `${k.slice(0, 5)}${String(+k.slice(5) - 1).padStart(2, "0")}`; maj((e) => { e.anciens = {}; m.charges = [{ id: "b", nom: "Box", montant: 1599, compte: m.comptes[0].id }]; e.mois[avant] = { ...structuredClone(m), cle: avant, charges: [{ ...m.charges[0], montant: 2999 }] }; });
+  U.nav.p = { cap: "charges" }; page(); U.faire("bs-avant", { v: "charges" }); assert.match(net(U.nav.feuilles.at(-1).vue()), /29,99 €/); U.faire("bs-pareil", { v: "b" }); U.faire("bs-avant-ok", {}, null); assert.match(page(), /Box Avant : 29,99 €/); assert.match(net(detailPrix("charges", M().charges[0])), /15,99 € -?−?14 €|15,99 €/); fin(); U.nav.p = null;
 });

@@ -8,7 +8,7 @@ import { positions, cleRef } from "./performance.js";
 import { compteur } from "./fiscal-crypto.js";
 import { gainsVentes, partCapital, tauxDe } from "./fiche.js";
 import { cleMois, depense, bilan, decaler, estPassee, finDuMois, prevuVu, sansApres, somme } from "./budget.js"; import { dcaGele } from "./dca.js";
-import { prudent } from "./epargne.js";
+import { prudent } from "./epargne.js"; import { dejaAuReleve } from "./mis-de-cote.js";
 import { mensualitesCochees, suivreCredits, moisCompte } from "./credits.js";
 import { FISCAL } from "../contenu/taux.js";
 import { anneesPleines, venteImmo, venteParts, lotsRestants, venteObjet } from "./impot-vente.js"; import { retraitPea, rachatsAssurance, abattementAssurance, sortieSalariale } from "./impot-contrat.js"; import { profilDe } from "./profil.js";
@@ -104,7 +104,9 @@ function bouger(C, src, m, { nom, quoi }) {
 }
 // La même somme dans le mois. soldeLe : le jour où ce solde a été recopié ; plus tard que le mouvement, il le contient déjà.
 function noterMois(C, m, compte, v, { ref, nom, quoi }) {
-  const { d } = C, dehors = m.cle !== d.slice(0, 7), c = m.comptes.find((y) => y.id === compte), etat = nb(c?.solde) === null ? (m.genere ? "passe" : "inclus") : c.soldeLe > d ? "inclus" : "passe", cle = m.cle; C.V.mois = true;
+  const { d, E } = C, dehors = m.cle !== d.slice(0, 7), c = m.comptes.find((y) => y.id === compte), etat = nb(c?.solde) === null ? (m.genere ? "passe" : "inclus") : c.soldeLe > d ? "inclus" : "passe", cle = m.cle; C.V.mois = true;
+  // Déjà lu sur un relevé : l'argent a quitté ce compte, ou y est revenu. On relie, on ne le compte pas une deuxième fois.
+  const vers = { epargne: "versements", repris: "revenus" }[quoi], vu = vers && dejaAuReleve(E, m, vers, v, d); if (vu) { C.V.mois = false; C.alertes.push({ cle: "au-releve", texte: `Ce virement est déjà sur ton relevé du ${leJour(vu.date || `${cle}-${String(vu.jour).padStart(2, "0")}`)} : ton compte ne bouge pas une deuxième fois.` }); return [{ t: "releve", cle, liste: vers, id: vu.id }]; }
   if (quoi === "epargne") { m.versements.push({ id: ref, montant: v, date: d, nom, compte, ...(dehors ? { le: d } : {}), ...(etat === "inclus" ? { inclus: true } : {}) }); return [{ t: "mois", cle, liste: "versements", id: ref }]; }
   // Une ligne attendue ce mois-ci, du même montant et du même genre : elle est arrivée, on ne l'ajoute pas une deuxième fois.
   const liste = quoi === "charge" ? "charges" : "revenus", mots = plat(nom).split(" ").filter((w) => w.length > 3), genre = quoi === "charge" ? /credit|pret|emprunt|mensualite/ : C.V.genre, L = quoi === "repris" || dehors ? [] : m[liste].filter((y) => !y.repris && Math.abs((y.montant || 0) - v) <= Math.max(100, v * 0.02) && (mots.some((w) => plat(y.nom).split(" ").includes(w)) || genre?.test(plat(y.nom))));

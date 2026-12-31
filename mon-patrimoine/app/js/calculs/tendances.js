@@ -155,7 +155,7 @@ const lundi = (d) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate(
 export function semaines(L, jour, n = 6) {
   const A = L.flatMap((x) => x.achats.filter((a) => a.jour)).sort((a, b) => (a.date < b.date ? -1 : 1)); if (A.length < 5) return null;
   const flous = new Set(L.filter((x) => !x.entier && !x.encours).map((x) => x.cle)), connus = new Set(L.map((x) => x.cle)), lu = L.at(-1).lu, debut = A[0].date, fin = lu ? A.at(-1).date : jour, S = [];
-  for (let d = lundi(fin); S.length < n && plusJours(d, 6) >= debut; d = plusJours(d, -7)) { const au = plusJours(d, 6); if (d < debut && S.length) break; if ([d, au].some((x) => x <= fin && (flous.has(x.slice(0, 7)) || !connus.has(x.slice(0, 7))))) break; const T = A.filter((a) => a.date >= d && a.date <= au); S.unshift({ du: d, au, v: somme(T, (a) => a.v), n: T.length, pleine: au <= fin && d >= debut }); }
+  for (let d = lundi(fin); S.length < n && plusJours(d, 6) >= debut; d = plusJours(d, -7)) { const au = plusJours(d, 6), trou = [d, au].some((x) => x <= fin && (flous.has(x.slice(0, 7)) || !connus.has(x.slice(0, 7)))); if (trou && !(debut >= d && debut <= au)) break; const T = A.filter((a) => a.date >= d && a.date <= au); S.unshift({ du: d, au, v: somme(T, (a) => a.v), n: T.length, pleine: !trou && au <= fin && d >= debut }); if (trou) break; }
   const P = S.filter((x) => x.pleine); return S.length < 2 || !P.length ? null : { S, moyenne: P.length >= 3 ? Math.round(somme(P, (x) => x.v) / P.length) : null, lu: L.some((x) => x.lu) };
 }
 

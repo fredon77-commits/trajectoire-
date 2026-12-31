@@ -314,7 +314,7 @@ export const mention = (t = "Repères pédagogiques, pas un conseil personnalis�
 /** Une saisie en cours dans la feuille du dessus, avec un bouton pour l'enregistrer : un doigt à côté ne doit pas la jeter. */
 export function saisieEnCours() {
   const f = ouvertes().pop(); if (f?.pleine?.()) return true; if (!f?.touchee) return false; const v = document.querySelector(`.voile[data-k="${CSS.escape(f.cle)}"]`);
-  return !!v?.querySelector(".f-pied .btn.plein, .f-pied .btn.danger") && [...v.querySelectorAll("input:not([type=range]), textarea")].some((e) => e.value && e.isConnected);
+  return !!v?.querySelector(".f-pied .btn.plein, .f-pied .btn.danger") && [...v.querySelectorAll("input:not([type=range]):not([data-direct]), textarea")].some((e) => e.value && e.isConnected);
 }
 /** Ce que la personne regarde : la page, et l'élément de la feuille la plus haute qui en connaît un. */
 export function ouvertSur() {
