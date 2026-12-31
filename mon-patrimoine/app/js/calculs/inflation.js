@@ -1,0 +1,91 @@
+// La boussole : ce que les prix font à ce qu'on gagne, à ce qu'on paie et à ce qu'on a placé. Module pur, sans écran.
+// L'Insee donne la hausse sur un an. Entre deux mois de novembre, les prix sont supposés monter régulièrement : c'est une approche, dite comme telle à l'écran. Après le dernier chiffre connu, rien n'est inventé.
+import { LOYERS, PRIX } from "../contenu/inflation.js";
+import { plat } from "./classement.js";
+import { decaler } from "./budget.js";
+import { dormeurs } from "./rythme.js";
+
+const MOIS = /^\d{4}-(0[1-9]|1[0-2])$/, objet = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+const rang = (d) => +d.slice(0, 4) * 12 + (+d.slice(5, 7) - 1) + ((+d.slice(8, 10) || 15) - 15) / 30.4;
+const BASE = Object.entries(PRIX.novembre).sort(([a], [b]) => a - b).reduce((L, [an, t]) => [...L, [rang(`${an}-11`), L.at(-1)[1] * (1 + t / 100)]], [[rang(`${Math.min(...Object.keys(PRIX.novembre)) - 1}-11`), 1]]);
+export const DEBUT = `${Math.min(...Object.keys(PRIX.novembre)) - 1}-11`;
+
+const entre = (L, r) => { if (r <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (r <= L[i][0]) { const [a, x] = L[i - 1], [b, y] = L[i]; return x * (y / x) ** ((r - a) / (b - a)); } return L.at(-1)[1]; };
+/** Un chiffre plus récent trouvé par l'IA de la personne : { t, mois, page }, page étant le numéro de la publication de l'Insee. Abîmé, trop vieux ou étrange, il ne compte pas. */
+export const recent = (x) => (objet(x) && MOIS.test(x.mois) && x.mois > PRIX.connu && Number.isFinite(x.t) && x.t > -5 && x.t < 25 && Number.isInteger(x.page) && x.page > 0 ? { t: x.t, mois: x.mois, page: x.page, url: `https://www.insee.fr/fr/statistiques/${x.page}` } : null);
+/** Lit la ligne « PRIX | 2,8 | 2026-11 | adresse » rendue par une recherche. Sans page de l'Insee, rien n'est gardé. */
+export function lirePrix(t, sources = []) {
+  const c = String(t || "").split(/\r?\n/).map((l) => l.replace(/[*`]/g, "").split("|").map((x) => x.trim())).find((x) => /^\W*prix$/i.test(x[0]) && x.length >= 3); if (!c) return null;
+  const page = [c[3], ...sources.map((s) => s?.url)].map((u) => /^https:\/\/(?:www\.)?insee\.fr\/(?:fr|en)\/statistiques\/(\d{4,9})\b/.exec(u || "")?.[1]).find(Boolean); return page ? recent({ t: parseFloat(c[1].replace(",", ".").replace(/[^\d.-]/g, "")), mois: c[2], page: +page }) : null;
+}
+const points = (plus) => { const p = recent(plus); return p ? [...BASE.filter(([r]) => r < rang(p.mois)), [rang(p.mois), entre(BASE, rang(p.mois) - 12) * (1 + p.t / 100)]] : BASE; };
+export const dernier = (plus) => recent(plus)?.mois || PRIX.connu;
+/** De combien les prix ont monté entre deux dates, en pour cent. */
+export function hausse(de, a, plus) { const L = points(plus); return (entre(L, rang(a)) / entre(L, rang(de)) - 1) * 100; }
+/** La hausse des prix sur n années, jusqu'au dernier chiffre connu. */
+export const cumul = (n, plus) => hausse(decaler(dernier(plus), -12 * n), dernier(plus), plus);
+
+// --- l'histoire du prix d'une ligne -------------------------------------------------------------------
+/** Le nom sous lequel les anciens prix d'une ligne sont gardés. Une ligne garde le même identifiant d'un mois à l'autre. */
+export const cleLigne = (l, id) => `${l === "revenus" ? "r" : "c"}:${String(id).replace(/[^\w.-]/g, "").slice(0, 58)}`;
+const notes = (E, l, id) => { const L = objet(E.anciens) ? E.anciens[cleLigne(l, id)] : null; return Array.isArray(L) ? L.filter((x) => objet(x) && MOIS.test(x.des) && Number.isInteger(x.montant) && x.montant > 0) : []; };
+// Le montant de tous les mois, ramené au même rythme : une cotisation payée par trimestre ne se compare pas telle quelle à un mois.
+const usuel = (x) => (Number.isFinite(x.habituel) ? x.habituel : Number.isFinite(x.prevu) ? x.prevu : x.montant);
+const toutes = (m, l) => [...(m?.[l] || []), ...dormeurs(m || {}, l)].filter((x) => !x.unefois && !x.partDe && usuel(x) > 0);
+const lui = (m, l, x) => { const L = toutes(m, l), nom = plat(x.nom), N = L.filter((y) => plat(y.nom) === nom); return L.find((y) => y.id === x.id) ?? (N.length === 1 && toutes({ [l]: [x] }, l).length ? N[0] : null); };
+// Un mois rempli après coup recopie les charges du mois d'après : son montant ne prouve rien, sauf s'il a été vu sur un relevé ou s'il diffère de l'original.
+const vrai = (E, k, l, x, y) => { const m = E.mois[k]; if (!m.apres || m.genere || y.vuLe) return true; const o = m.reprise && lui(E.mois[m.reprise], l, x); return !!o && usuel(o) * (y.tous || 1) !== usuel(y) * (o.tous || 1); };
+/** Les prix d'une ligne, un par changement, du plus ancien au plus récent : [{ des, montant, dit }]. dit : noté à la main. */
+export function histoire(E, l, x, au) {
+  const P = new Map(); for (const k of Object.keys(E.mois || {}).sort()) { if (k > au) break; const y = lui(E.mois[k], l, x); if (y && vrai(E, k, l, x, y)) P.set(k, { des: k, montant: Math.round((usuel(y) * (x.tous || 1)) / (y.tous || 1)) }); }
+  for (const n of notes(E, l, x.id)) if (n.des <= au && !P.has(n.des)) P.set(n.des, { des: n.des, montant: n.montant, dit: true });
+  return [...P.values()].sort((a, b) => (a.des < b.des ? -1 : 1)).filter((p, i, L) => !i || p.montant !== L[i - 1].montant || p.dit);
+}
+export const prixA = (H, mois) => H.filter((p) => p.des <= mois).at(-1)?.montant ?? null;
+/** Année par année : le dernier prix de l'année et ce qui a changé depuis le prix d'avant. Une année sans changement ne prend pas de ligne. */
+export function parAnnee(H) {
+  const L = []; for (const p of H) { const an = +p.des.slice(0, 4), d = L.at(-1); if (d?.an === an) Object.assign(d, { montant: p.montant, des: p.montant === d.montant ? d.des : p.des, dit: p.dit }); else if (!d || p.montant !== d.montant) L.push({ an, des: p.des, montant: p.montant, avant: d?.montant ?? null, dit: p.dit }); }
+  const premier = H[0]; if (L[0] && premier && L[0].montant !== premier.montant) L[0].avant = premier.montant;
+  return L.map((y) => ({ ...y, d: y.avant === null ? null : y.montant - y.avant, pct: y.avant ? (y.montant / y.avant - 1) * 100 : null }));
+}
+export function noterAncien(E, l, id, des, montant) {
+  const k = cleLigne(l, id), L = notes(E, l, id).filter((x) => x.des !== des); if (montant > 0) L.push({ des, montant }); const T = { ...(objet(E.anciens) ? E.anciens : {}) }; if (L.length) T[k] = L.sort((a, b) => (a.des < b.des ? -1 : 1)).slice(-24); else delete T[k]; E.anciens = T;
+}
+
+// --- face aux prix ------------------------------------------------------------------------------------
+/** reel : ce qui a bougé une fois la hausse des prix retirée, en pour cent. ecart : la même chose en centimes, par mois. */
+export const face = (avant, ici, prix) => ({ avant, ici, brut: (ici / avant - 1) * 100, prix, reel: ((ici / avant) / (1 + prix / 100) - 1) * 100, ecart: Math.round(ici - avant * (1 + prix / 100)) });
+/** Ce qui rentre ou ce qui part tous les mois, comparé à n années plus tôt. L : chaque ligne avec son prix d'avant (null : à demander). Le total ne compte que les lignes dont on connaît les deux prix. */
+export function comparer(E, l, au, n, plus) {
+  const m = E.mois?.[au]; if (!m) return null; const avantLe = decaler(au, -12 * n), prix = cumul(n, plus);
+  const L = toutes(m, l).map((x) => { const H = histoire(E, l, x, au), avant = prixA(H, avantLe), parMois = (v) => Math.round(v / (x.tous || 1)), ici = usuel(x); return { id: x.id, nom: x.nom, icone: x.icone, compte: x.compte, tous: x.tous || 1, ici: parMois(ici), prixIci: ici, H, avant: avant === null ? null : parMois(avant), prixAvant: avant }; }).sort((a, b) => b.ici - a.ici);
+  const S = L.filter((x) => x.avant !== null), T = (c) => S.reduce((t, x) => t + x[c], 0), A = T("avant"), I = T("ici");
+  return { L: L.map((x) => (x.avant ? { ...x, ...face(x.avant, x.ici, prix) } : x)), sues: S.length, manquent: L.filter((x) => x.avant === null), avantLe, n, prix, total: A > 0 ? face(A, I, prix) : null };
+}
+
+// --- le loyer et son indice ---
+const indexe = (x) => /\b(loyer|redevance|fonciere|logement)/.test(plat(x.nom)) && !/taxe|assurance|credit|pret\b/.test(plat(x.nom));
+/** Une hausse de loyer face à l'indice des loyers. -> null, ou { t, v } : le trimestre qui donne ce montant au centime près, ou { trop: v } quand elle dépasse tous ceux connus. */
+export function indice(x, avant, ici, des) {
+  if (!indexe(x) || !(ici > avant) || des < "2026-01") return null; const T = LOYERS.trimestres.map(([t, , v]) => ({ t, v })), juste = T.filter((q) => Math.abs(avant * (1 + q.v / 100) - ici) <= 1); if (juste.length) return juste.at(-1);
+  const max = Math.max(...T.map((q) => q.v)); return (ici / avant - 1) * 100 > max + 0.05 ? { trop: max } : null;
+}
+export const estIndexe = indexe;
+
+/** Les placements : le gain affiché partout ailleurs, moins ce que la hausse des prix a mangé depuis chaque versement. flux(p) : [{ d, m }], m < 0 pour l'argent mis.
+ *  sans : les lignes dont une date manque. des : le mois où cet argent a été placé en moyenne, si la personne l'a dit ; sinon il est compté sans l'effet des prix. */
+export function erosion(L, flux, plus, des = null) {
+  const fin = dernier(plus), sans = [], mangeDe = (m, d) => m * (hausse(d, d > fin ? d : fin, plus) / 100); let mange = 0, depuis = null, sansDate = 0, avec = 0;
+  for (const p of L) {
+    const F = flux(p), reste = Math.max(0, (p.investi ?? p.mise ?? 0) - (p.recupere || 0));
+    if (!F.length || F.some((f) => f.m === null || !f.d)) { if (reste) { sans.push(p.id); sansDate += reste; if (des) mange += mangeDe(reste, des); } continue; }
+    avec += reste; for (const f of F) { mange -= mangeDe(f.m, f.d); if (f.m < 0 && (!depuis || f.d < depuis)) depuis = f.d; }
+  }
+  return { mange: Math.round(mange), depuis, sans, part: sansDate + avec ? sansDate / (sansDate + avec) : 0 };
+}
+/** Un livret : ce que ses intérêts laissent, une fois la hausse des prix d'un an retirée. */
+export const livretReel = (valeur, taux, plus) => { const t = cumul(1, plus), r = ((1 + taux / 100) / (1 + t / 100) - 1) * 100; return { taux, prix: t, reel: r, an: Math.round((valeur * r) / 100) }; };
+
+/** L'aiguille : de −75° (je recule) à 75° (j'avance). Elle bouge vite au début, puis de moins en moins. */
+export const angle = (reel, ample = 6) => Math.round(75 * Math.tanh(reel / ample) * 10) / 10;
+export const cote = (reel) => (reel > 0.25 ? "avance" : reel < -0.25 ? "recule" : "tient");

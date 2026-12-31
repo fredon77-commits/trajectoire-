@@ -110,5 +110,5 @@ export const FISCAL = {
   tauxEffort: r({ part: 35, duree: 25 }, "% et ans", "Mensualités de crédit, assurance comprise, rapportées aux revenus.", "https://www.economie.gouv.fr/hcsf/mesures/mesure-relative-loctroi-de-credits-immobiliers"),
   garantie: r({ depots: 100000, titres: 70000, assuranceVie: 70000 }, "€", "Par personne et par établissement. Livret A, LDDS et LEP sont garantis à part.", "https://www.economie.gouv.fr/particuliers/garantie-bancaire-des-depots"),
   fraisDecouvert: r({ parOperation: 8, parMois: 80, fragileParOperation: 4, fragileParMois: 20 }, "€", "Plafonds des commissions d’intervention.", "https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/compte-frais/les-frais-bancaires"),
-  inflation: r(2.8, "%", "Hausse des prix sur un an en novembre 2026.", "https://www.insee.fr/fr/statistiques/9161375"),
+  inflation: r(2.8, "%", "Hausse des prix sur un an en novembre 2026.", "https://www.insee.fr/fr/statistiques/9189458"),
 };

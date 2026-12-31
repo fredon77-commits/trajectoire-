@@ -1,0 +1,136 @@
+// « La boussole » : face à la hausse des prix, est-ce que j'avance, est-ce que je tiens, est-ce que je recule ? Trois caps : ce qui rentre, mes charges, mes placements (au parcours patrimoine seulement).
+// Et l'histoire du prix de chaque ligne, année par année. Les calculs sont dans calculs/inflation.js, les chiffres officiels dans contenu/inflation.js. Rien n'est jugé, rien n'est conseillé.
+import { E, M, auj, avoir, maj, photo, moisNom, moisReel, parcours } from "../etat.js";
+import { cumul, dernier, recent, lirePrix, hausse, comparer, estIndexe, histoire, indice, parAnnee, prixA, noterAncien, erosion, livretReel, angle, cote, DEBUT } from "../calculs/inflation.js";
+import { PRIX, LOYERS } from "../contenu/inflation.js";
+import { decaler } from "../calculs/budget.js";
+import { argentDe } from "../calculs/performance.js"; import { estLivret, tauxDe } from "../calculs/rapporte.js";
+import { h, ico, eur, pct, agir, aller, bouton, champ, dire, faire, fermer, feuille, lire, montant, ouvrir, pastille, pluriel, rendre, secouer, segments, vibrer, nav } from "../ui.js";
+import * as IA from "../services/ia.js";
+import { lignes, vendue } from "./periodes.js"; import { placementsVus } from "./patrimoine-vues.js";
+
+const S = { cap: "revenus", ans: 1, panier: 5, cherche: false }, F = {}, pat = () => parcours() === "patrimoine", plus = () => E.prixLus;
+const ANS = [[1, "1 an"], [2, "2 ans"], [3, "3 ans"], [5, "5 ans"]], unAn = (n) => (n === 1 ? "un an" : `${n} ans`), p1 = (x, o = {}) => pct(x, { d: 1, ...o }), rond = (c) => eur(c, { rond: true });
+const leMois = () => { const r = moisReel(), K = Object.keys(E.mois).sort(); return E.mois[r] ? r : K.filter((k) => k < r).pop() ?? K[0] ?? null; };
+const MOTS = { avance: ["Tu avances", "vert"], tient: ["Tu tiens le cap", "or"], recule: ["Tu recules", "rouge"] };
+const compteurs = (l, n = S.ans) => { const k = leMois(); return k ? comparer(E, l, k, n, plus()) : null; };
+
+/** Mes placements face aux prix : le gain depuis l'achat, le même que sur Bilan et Patrimoine, moins ce que les prix ont mangé depuis chaque versement. */
+function lesPlacements() {
+  if (!pat()) return null; const x = placementsVus(avoir()), r = x?.r, base = r?.base || 0, dedans = r ? x.L.filter((p) => !(r.manquent || []).includes(p.id)) : [], des = /^20\d\d-(0[1-9]|1[0-2])$/.test(E.placeDepuis || "") ? E.placeDepuis : null, e = erosion(dedans, argentDe, plus(), des);
+  const livrets = lignes("tout", "tous").filter((p) => p.valeur > 0 && !vendue(p) && estLivret(p)).map((p) => { const t = tauxDe(p); return t && { p, sien: t.sien, ...livretReel(p.valeur, t.taux, plus()) }; }).filter(Boolean).sort((a, b) => b.p.valeur - a.p.valeur);
+  return { r: base > 0 ? { g: r.g, mange: e.mange, vrai: r.g - e.mange, reel: ((r.g - e.mange) / base) * 100, sans: e.sans.length, part: e.part, des, depuis: e.depuis } : null, livrets };
+}
+
+// --- le cadran ----------------------------------------------------------------------------------------
+const RAYON = 84, bord = (a, r = RAYON) => { const x = (a - 90) * Math.PI / 180; return `${(100 + r * Math.cos(x)).toFixed(1)} ${(100 + r * Math.sin(x)).toFixed(1)}`; }, arc = (a, b) => `M${bord(a)}A${RAYON} ${RAYON} 0 0 1 ${bord(b)}`;
+/** a : l'angle de l'aiguille, ou null tant qu'on ne sait pas : elle cherche le nord. */
+export const cadran = (a, { petit = false } = {}) => `<svg class="bs-cadran${a === null ? " cherche" : ""}${petit ? " petit" : ""}" viewBox="0 0 200 ${petit ? 112 : 118}" aria-hidden="true"><path class="r" d="${arc(-78, -14)}"/><path class="o" d="${arc(-9, 9)}"/><path class="v" d="${arc(14, 78)}"/>
+  ${petit ? "" : Array.from({ length: 13 }, (_, i) => (i - 6) * 12.5).map((x) => `<path class="g" d="M${bord(x, 70)}L${bord(x, 64)}"/>`).join("")}<g class="aig" style="--a:${a ?? 0}deg"><path d="M100 34L107 100L100 108L93 100Z"/><circle cx="100" cy="100" r="7"/></g></svg>`;
+
+const lien = (url, t) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`;
+const leChiffre = () => { const p = recent(plus()); return { t: cumul(1, plus()), mois: moisNom(dernier(plus()), { annee: true }), url: p?.url || PRIX.source }; };
+
+// --- ce qui rentre, ce qui part ---
+const CAPS = { revenus: { nom: "Ce qui rentre", icone: "hand-coins", serie: 3, sens: 1, vide: "Aucun revenu noté ce mois-ci.", etape: "comptes" }, charges: { nom: "Mes charges", icone: "receipt", serie: 7, sens: -1, vide: "Aucune charge notée ce mois-ci.", etape: "charges" } };
+function phrase(l, c) {
+  const t = c.total, x = cote(CAPS[l].sens * t.reel), d = Math.abs(t.ecart), an = unAn(c.n), bouge = Math.abs(t.brut) < 0.05 ? "n’ont pas bougé" : `ont pris ${p1(t.brut, { signe: true })}`;
+  if (l === "revenus") return `En ${an}, ${c.manquent.length ? "ces rentrées" : "tes rentrées"} ${bouge}, et les prix ${p1(t.prix, { signe: true })}. ${x === "tient" ? "Tu achètes à peu près la même chose qu’avant." : x === "avance" ? `Chaque mois, tu peux acheter pour ${eur(d)} de plus qu’avant.` : `Pour acheter la même chose qu’avant, il faudrait ${eur(d)} de plus par mois.`}`;
+  return `En ${an}, ${c.manquent.length ? "ces charges" : "tes charges"} ${bouge}, et les prix ${p1(t.prix, { signe: true })}. ${x === "tient" ? "Elles suivent les prix, ni plus ni moins." : x === "avance" ? `Elles montent moins vite : ${eur(d)} de moins par mois que si elles avaient suivi les prix.` : `Elles montent plus vite : ${eur(d)} de plus par mois que si elles avaient suivi les prix.`}`;
+}
+const rang = (l, x, n) => `<button class="bs-rang" data-k="bs-${h(x.id)}" data-a="bs-ligne" data-l="${l}" data-v="${h(x.id)}">${pastille(x.icone || CAPS[l].icone, CAPS[l].serie, 40)}<span><b>${h(x.nom)}</b><small>${x.avant === null ? "Et avant, c’était combien ?" : x.ecart === 0 && x.avant === x.ici ? `Pareil qu’il y a ${unAn(n)}` : `Avant : ${eur(x.avant)}`}</small></span><span class="bs-m"><b>${eur(x.ici)}</b>${x.avant === null || x.avant === x.ici ? "" : `<small class="${x.ici > x.avant ? "monte" : "baisse"}">${eur(x.ici - x.avant, { signe: true })}, ${p1(x.brut, { signe: true })}</small>`}</span>${ico("chevron-right", 18)}</button>`;
+function vueMois(l) {
+  const c = compteurs(l), C = CAPS[l]; if (!c?.L.length) return { a: null, mot: "Il me manque un chiffre", ton: "or", dit: `${C.vide} Dès qu’il y en a, l’aiguille se réveille.`, corps: bouton("Les noter", "bs-noter", { icone: "plus", d: { v: C.etape } }) };
+  const t = c.total, [mot, ton] = t ? MOTS[cote(C.sens * t.reel)] : ["Il me manque un chiffre", "or"], quand = moisNom(c.avantLe, { annee: true });
+  const corps = `${c.manquent.length ? `<div class="carte bs-manque" data-k="bs-manque">${pastille("clock", 4, 44)}<div><b>${t ? `${pluriel(c.manquent.length, "ligne")} sans prix d’avant` : `Combien en ${quand} ?`}</b><p>${t ? "Elles ne comptent pas encore dans l’aiguille." : "Une seule réponse suffit pour réveiller l’aiguille. Après, elle se met à jour toute seule, mois après mois."}</p>${bouton("Compléter", "bs-avant", { icone: "pencil", d: { v: l } })}</div></div>` : ""}
+  <section data-k="bs-l-${l}"><div class="titre-bloc"><h2>${l === "charges" ? "L’histoire de tes charges" : "Ligne par ligne"}</h2><span>Par mois</span></div><div class="carte bs-liste">${c.L.map((x) => rang(l, x, c.n)).join("")}</div></section>`;
+  return { a: t ? angle(C.sens * t.reel) : null, mot, ton, dit: t ? phrase(l, c) : `Je compare ${l === "revenus" ? "ce qui rentre" : "tes charges"} avec la hausse des prix. Dis-moi juste ce que c’était il y a ${unAn(c.n)}.`, corps };
+}
+
+// --- les placements ---
+// Sans date d'achat, une seule question pour tout l'argent concerné : depuis quand, en moyenne ? La réponse garde le mois, elle ne vieillit donc pas.
+const DEPUIS = [[6, "Moins d’un an"], [12, "1 an"], [24, "2 ans"], [36, "3 ans"], [60, "5 ans"], [96, "8 ans"]], dateDe = (n) => decaler(auj().slice(0, 7), -n);
+function vuePlacements() {
+  const X = lesPlacements(), r = X?.r, L = X?.livrets || [], lv = L.length ? `<section data-k="bs-livrets"><div class="titre-bloc"><h2>Tes livrets face aux prix</h2><span>Sur un an</span></div><div class="carte bs-liste">${L.map((x) => `<button class="bs-rang" data-k="bl-${h(x.p.id)}" data-a="actif" data-v="${h(x.p.id)}">${pastille(x.p.c.icone || "piggy-bank", 2, 40)}<span><b>${h(x.p.nom)}</b><small>Rapporte ${p1(x.taux)}, les prix ${p1(x.prix, { signe: true })}</small></span><span class="bs-m"><b class="${x.an < 0 ? "baisse" : "monte"}">${eur(x.an, { signe: true, rond: true })}</b><small>en vrai, par an</small></span>${ico("chevron-right", 18)}</button>`).join("")}</div>
+  <p class="aide">${ico("info", 16)} <span>Un livret peut perdre un peu face aux prix. En échange, son capital est garanti et l’argent reste disponible : c’est une réserve, pas une course.</span></p></section>` : "";
+  if (!r) { const somme = L.reduce((t, x) => t + x.p.valeur, 0), reel = somme ? L.reduce((t, x) => t + x.reel * x.p.valeur, 0) / somme : null, [mot, ton] = reel === null ? ["Il me manque un chiffre", "or"] : MOTS[cote(reel)]; return { a: reel === null ? null : angle(reel), mot, ton, dit: reel === null ? "Note un placement avec son prix d’achat, ou un livret : je le compare avec la hausse des prix." : `Tes livrets rapportent, les prix montent. Il reste ${eur(L.reduce((t, x) => t + x.an, 0), { signe: true, rond: true })} par an, en vrai.`, corps: lv || bouton("Ajouter un placement", "aller", { icone: "plus", d: { v: "ajouter" } }) }; }
+  const vague = r.sans && !r.des && r.part > 0.1, flou = r.sans && r.des, [mot, ton] = vague && r.vrai > 0 ? ["Il me manque une date", "or"] : MOTS[cote(r.reel)];
+  return { a: vague && r.vrai > 0 ? null : angle(r.reel, 12), mot, ton, dit: vague && r.vrai > 0 ? `Tu gagnes ${rond(r.g)}. Pour savoir ce que les prix en ont mangé, dis-moi depuis quand ton argent est placé.` : r.vrai >= 0 ? `Une fois la hausse des prix retirée, il te reste un vrai gain de ${rond(r.vrai)}.` : r.g > 0 ? `Tu gagnes ${rond(r.g)}, mais les prix ont mangé plus que ça.` : `Tes placements sont en baisse, et les prix ont monté pendant ce temps.`,
+    corps: `<div class="carte bs-pf" data-k="bs-pf"><div class="calcul"><span>Gain depuis l’achat</span><b>${eur(r.g, { signe: true, rond: true })}</b></div><div class="calcul"><span>Mangé par la hausse des prix${vague ? ", au moins" : flou ? ", à peu près" : ""}</span><b class="baisse">${eur(-r.mange, { signe: true, rond: true })}</b></div><div class="calcul total"><span>Vrai résultat</span><b>${flou || vague ? "≈ " : ""}${eur(r.vrai, { signe: true, rond: true })} <small>(${p1(r.reel, { signe: true })})</small></b></div>
+    ${r.sans ? `<div class="bs-date" data-k="bs-date"><p><b>${pluriel(r.sans, "ligne")} sans date d’achat.</b> En moyenne, cet argent est placé depuis :</p><div class="puces">${DEPUIS.map(([n, t]) => `<button class="puce ${r.des === dateDe(n) ? "on" : ""}" data-a="bs-depuis" data-v="${n}" aria-pressed="${r.des === dateDe(n)}">${t}</button>`).join("")}</div></div>` : ""}
+    <p class="aide">${ico("info", 16)} <span>Chaque versement est comparé aux prix de son jour. Avant impôt et frais de vente.${r.depuis && r.depuis.slice(0, 7) < DEBUT ? ` Mes chiffres commencent en ${moisNom(DEBUT, { annee: true })}.` : ""} Un gain passé ne dit rien de la suite.</span></p></div>${lv}` };
+}
+
+// --- le panier ---
+function panier() {
+  const n = S.panier, c = cumul(n, plus()), k = decaler(dernier(plus()), -12 * n), v = 10000 * (1 + c / 100), pouvoir = 10000 / (1 + c / 100), max = 1 + cumul(8, plus()) / 100;
+  return `<section data-k="bs-panier"><div class="titre-bloc"><h2>Le panier à 100 €</h2></div><div class="carte bs-pan">${segments("bs-panier", [["1", "1 an"], ["3", "3 ans"], ["5", "5 ans"], ["8", "8 ans"]], String(n), { nom: "Depuis quand" })}
+  <div class="bs-sacs"><span style="--h:${(92 / max).toFixed(1)}px"><b>100 €</b><i>${ico("shopping-bag", 26)}</i><small>${moisNom(k, { annee: true })}</small></span><span class="ici" style="--h:${((v * 0.92) / 100 / max).toFixed(1)}px"><b>${eur(Math.round(v))}</b><i>${ico("shopping-bag", 26)}</i><small>${moisNom(dernier(plus()), { annee: true })}</small></span></div>
+  <p>Le même panier, au même endroit, coûte ${eur(Math.round(v - 10000))} de plus. Ton billet de 100 € n’achète plus que ce qui valait ${eur(Math.round(pouvoir))} à l’époque.</p></div></section>`;
+}
+
+export function boussole() {
+  if (S.p !== nav.p) { S.p = nav.p; if (nav.p?.cap) S.cap = nav.p.cap; }
+  const caps = [["revenus", "Ce qui rentre"], ["charges", "Mes charges"], ...(pat() ? [["placements", "Placements"]] : [])]; if (!caps.some(([k]) => k === S.cap)) S.cap = "revenus";
+  const X = S.cap === "placements" ? vuePlacements() : vueMois(S.cap), c = leChiffre();
+  return `<section class="page-boussole"><div class="bande bs-haut">${segments("bs-cap", caps, S.cap, { nom: "Quel cap regarder" })}<div class="bs-roue" role="img" aria-label="${X.mot}">${cadran(X.a)}<div class="bs-poles"><span>Je recule</span><span>J’avance</span></div></div><h1 class="bs-mot ${X.ton}">${X.mot}</h1><p class="bs-dit">${X.dit}</p>${S.cap === "placements" ? "" : `<div class="bs-ans">${segments("bs-ans", ANS.map(([v, t]) => [String(v), t]), String(S.ans), { nom: "Comparer avec il y a" })}</div>`}</div>
+  ${X.corps}${panier()}
+  <div class="carte bs-source" data-k="bs-source"><p><b>Les prix : ${p1(c.t, { signe: true })} en un an</b>, en ${c.mois}. ${lien(c.url, "Insee")}</p><small>C’est une moyenne pour toute la France. Tes prix à toi peuvent monter plus, ou moins. Entre deux mois de novembre, je suppose une hausse régulière.</small>${IA.cherche() ? bouton(S.cherche ? "Je cherche…" : "Chercher un chiffre plus récent", "bs-chercher", { icone: S.cherche ? "loader-circle" : "search", cl: "creux", off: S.cherche }) : ""}</div></section>`;
+}
+/** La porte, sur le Bilan : l'aiguille en petit et une phrase. */
+export function carteBoussole() {
+  const r = compteurs("revenus", 1)?.total, c = r ? null : compteurs("charges", 1)?.total, t = r || c, sens = r ? 1 : -1, reel = t && sens * t.reel, x = t && cote(reel), d = t && eur(Math.abs(t.ecart));
+  const dit = !t ? `Les prix : ${p1(leChiffre().t, { signe: true })} en un an. Et toi, tu avances ou tu recules ?` : x === "tient" ? "En un an, tu suis la hausse des prix." : r ? (x === "avance" ? `En un an, tes rentrées ont pris ${d} par mois de plus que les prix.` : `En un an, tes rentrées ont pris ${d} par mois de moins que les prix.`) : `En un an, tes charges montent ${x === "avance" ? "moins" : "plus"} vite que les prix.`;
+  return `<button class="carte mc-porte bs-porte" data-k="vers-boussole" data-a="aller" data-v="boussole">${cadran(t ? angle(reel) : null, { petit: true })}<span><b>La boussole des prix</b><small>${dit}</small></span>${ico("chevron-right", 20)}</button>`;
+}
+
+// --- l'histoire du prix d'une ligne ---
+const TRIM = (t) => `${t.slice(-1) === "1" ? "1er" : `${t.slice(-1)}e`} trimestre ${t.slice(0, 4)}`;
+/** Un loyer ou une redevance : sa dernière hausse, face à l'indice des loyers. */
+function motIndice(x, H) {
+  const [t, , v] = LOYERS.trimestres.at(-1), a = H.at(-2), b = H.at(-1), q = a && b ? indice(x, a.montant, b.montant, b.des) : null;
+  return `<p class="aide${q?.t ? " bs-ok" : ""}">${ico(q?.t ? "circle-check" : "house", 16)} <span>${q?.t ? `Cette hausse suit l’indice des loyers du ${TRIM(q.t)} (${pct(q.v, { d: 2, signe: true })}), au centime près.` : q?.trop ? `C’est plus que l’indice des loyers de l’année (${pct(q.trop, { d: 2, signe: true })} au plus). Ton bail ou ton avis d’échéance dit comment c’est calculé.` : `L’indice des loyers : ${pct(v, { d: 2, signe: true })} en un an au ${TRIM(t)}. Ton bail dit si ce loyer le suit, et à quel trimestre.`} ${lien(LOYERS.regle, "La règle")}</span></p>`;
+}
+/** Le même bloc dans la fiche d'une ligne et dans la boussole. */
+export function histoirePrix(l, x) {
+  const k = Object.keys(E.mois).sort().at(-1); if (!k || !(x.montant > 0) || x.unefois) return ""; const H = histoire(E, l, x, k), // un changement déjà préparé pour le mois prochain se voit aussi
+    A = parAnnee(H).reverse(), max = Math.max(...A.map((y) => y.montant), 1), un = H[0], de = H.at(-1), change = un && de && un.montant !== de.montant, prix = change ? hausse(un.des, dernier(plus()) > un.des ? dernier(plus()) : un.des, plus()) : 0;
+  return `<div class="bs-h" data-k="bs-h">${A.length ? `<div class="bs-annees">${A.map((y) => `<div data-k="an-${y.an}"><b>${y.an}</b><span><i style="width:${Math.max(8, (y.montant / max) * 100).toFixed(1)}%"></i></span><em>${eur(y.montant)}</em><small class="${y.d > 0 ? "monte" : y.d < 0 ? "baisse" : ""}">${y.d ? `${eur(y.d, { signe: true })} (${p1(y.pct, { signe: true })})${y.dit ? "" : ` en ${moisNom(y.des)}`}` : y.avant === null ? "premier prix connu" : "pareil"}</small></div>`).join("")}</div>` : ""}
+  ${change && un.des <= decaler(dernier(plus()), -6) ? `<p>Depuis ${moisNom(un.des, { annee: true })} : <b>${p1((de.montant / un.montant - 1) * 100, { signe: true })}</b>. Les prix : ${p1(prix, { signe: true })}.</p>` : ""}${l === "charges" && estIndexe(x) ? motIndice(x, H) : ""}<button class="lien" data-a="bs-ancien" data-l="${l}" data-v="${h(x.id)}">${ico("plus", 16)} Noter un ancien prix</button></div>`;
+}
+/** Dans la fiche d'une ligne : replié, une ligne suffit. */
+export const detailPrix = (l, x) => { const t = histoirePrix(l, x); return t && `<div class="dets bs-dets"><details class="det" data-k="bs-det"><summary><span>L’histoire de ce prix</span>${ico("chevron-down", 18)}</summary>${t}</details></div>`; };
+const laLigne = (l, v) => { const m = E.mois[leMois()]; return [...(m?.[l] || []), ...(m?.dort?.[l] || [])].find((y) => y.id === v) || M()?.[l]?.find((y) => y.id === v); };
+function ficheLigne(l, v) {
+  const x = laLigne(l, v); if (!x) return feuille("La boussole", "<p>Cette ligne n’existe plus.</p>"); const c = compteurs(l), y = c?.L.find((z) => z.id === v), n = S.ans;
+  return feuille(h(x.nom), `${y?.avant ? `<div class="bs-duel"><span><small>${l === "revenus" ? "Cette rentrée" : "Cette charge"}</small><b>${p1(y.brut, { signe: true })}</b></span><i>${Math.abs(y.ecart) < 50 ? "=" : y.ecart > 0 ? "&gt;" : "&lt;"}</i><span><small>Les prix</small><b>${p1(y.prix, { signe: true })}</b></span></div><p class="doux">En ${unAn(n)}. ${Math.abs(y.ecart) < 50 ? "Elle suit les prix." : `Soit ${eur(Math.abs(y.ecart))} ${y.ecart > 0 ? "de plus" : "de moins"} par mois que si elle avait suivi les prix.`}</p>` : ""}${histoirePrix(l, x)}`, { pied: bouton("Modifier la ligne", "bs-modifier", { icone: "pencil", cl: "creux", d: { l, v } }) });
+}
+// Un ancien prix : l'année, le montant. Rien d'autre.
+function feuilleAncien() {
+  const x = laLigne(F.l, F.v); if (!x) return feuille("Un ancien prix", ""); const an = +auj().slice(0, 4), H = histoire(E, F.l, x, leMois());
+  return feuille("Un ancien prix", `<p class="doux">« ${h(x.nom)} », c’était combien ?</p><div class="champ"><span class="et">En</span><div class="puces">${[0, 1, 2, 3, 4, 5].map((i) => an - i).map((a) => `<button class="puce ${F.an === a ? "on" : ""}" data-a="bs-an" data-v="${a}" aria-pressed="${F.an === a}">${a === an ? `Début ${a}` : a}</button>`).join("")}</div></div>${champ("Montant", montant("bs-prix", F.m, { gros: true, focus: true, ph: eur(prixA(H, `${F.an}-12`) ?? x.montant).replace(/[^\d,]/g, ""), nom: "Ancien montant" }), x.tous > 1 ? "À chaque paiement." : "Par mois.")}`, { pied: bouton("Garder", "bs-ancien-ok", { icone: "check" }) });
+}
+// Toutes les lignes d'un coup : « et il y a un an ? »
+function feuilleAvant() {
+  const l = F.l, c = compteurs(l); if (!c) return feuille("Avant", ""); const quand = moisNom(c.avantLe, { annee: true });
+  return feuille(`Et en ${quand} ?`, `<p class="doux">Laisse vide si ${l === "revenus" ? "cette rentrée" : "la charge"} n’existait pas.</p>${c.L.length > 2 ? `<button class="lien" data-a="bs-tout-pareil">${ico("check-check", 18)} Tout était pareil, je corrige ce qui a changé</button>` : ""}<div class="bs-avant">${c.L.map((x) => `<div class="bs-q" data-k="q-${h(x.id)}"><span><b>${h(x.nom)}</b><small>${eur(x.prixIci)} aujourd’hui</small></span>${montant("bs-q", F.V[x.id] === undefined ? x.prixAvant : F.V[x.id], { ph: "?", nom: `${x.nom} en ${quand}`, d: { v: x.id } })}<button class="puce" data-a="bs-pareil" data-v="${h(x.id)}">Pareil</button></div>`).join("")}</div>`, { pied: bouton("Lancer l’aiguille", "bs-avant-ok", { icone: "check" }) });
+}
+const lu = (f) => (d, el) => { const v = lire(el.value); el.closest(".euro")?.classList.toggle("faux", v !== null && !(v >= 0)); if (v === null || v >= 0) f(v, d); };
+const MOT_PRIX = `Cherche sur le site de l'Insee (insee.fr), et nulle part ailleurs, la dernière hausse sur un an de l'indice des prix à la consommation en France, ensemble des ménages, dans une publication aux résultats définitifs.
+Réponds seulement par cette ligne, sans rien d'autre, avec le vrai chiffre trouvé :
+PRIX | hausse sur un an en pour cent | mois au format AAAA-MM | adresse de la page
+Si tu ne le trouves pas sur ce site, réponds seulement : RIEN.`;
+
+agir({
+  "bs-cap": (d) => { S.cap = d.o; vibrer(8); rendre(); }, "bs-ans": (d) => { S.ans = +d.o; vibrer(8); rendre(); }, "bs-panier": (d) => { S.panier = +d.o; vibrer(8); rendre(); },
+  "bs-depuis": (d) => { const x = dateDe(+d.v), r = photo(); maj(() => { E.placeDepuis = E.placeDepuis === x ? null : x; }); vibrer(8); dire("Noté, à peu près", { annuler: r }); },
+  "bs-noter": (d) => { E.courant === leMois() || maj(() => { E.courant = leMois(); }); aller("etape", { v: d.v }); },
+  "bs-ligne": (d) => ouvrir("bs-ligne", () => ficheLigne(d.l, d.v), { petite: true }),
+  "bs-modifier": (d) => { fermer("bs-ligne"); const k = leMois(); if (E.courant !== k) maj(() => { E.courant = k; }); faire("ligne-ouvrir", { l: d.l, v: d.v }); },
+  "bs-ancien": (d) => { Object.assign(F, { l: d.l, v: d.v, an: +auj().slice(0, 4) - 1, m: null }); ouvrir("bs-ancien", feuilleAncien, { petite: true }); }, "bs-an": (d) => { F.an = +d.v; vibrer(6); rendre(); }, "bs-prix": lu((v) => { F.m = v; }),
+  "bs-ancien-ok": (d, el) => { if (!(F.m > 0)) { secouer(el); return dire("Il manque le montant.", { ton: "non" }); } const r = photo(); maj(() => noterAncien(E, F.l, F.v, `${F.an}-01`, F.m)); fermer("bs-ancien"); dire("Noté dans son histoire", { annuler: r }); },
+  "bs-avant": (d) => { Object.assign(F, { l: d.v, V: {} }); ouvrir("bs-avant", feuilleAvant); }, "bs-q": lu((v, d) => { F.V[d.v] = v; }), "bs-pareil": (d) => { const x = laLigne(F.l, d.v); F.V[d.v] = compteurs(F.l).L.find((y) => y.id === d.v)?.prixIci ?? x?.montant; vibrer(6); rendre(); },
+  "bs-tout-pareil": () => { for (const x of compteurs(F.l).L) if (F.V[x.id] === undefined && x.prixAvant === null) F.V[x.id] = x.prixIci; vibrer(6); rendre(); },
+  "bs-avant-ok": (d, el) => { const L = Object.entries(F.V).filter(([, v]) => v !== undefined); if (!L.some(([, v]) => v > 0)) { secouer(el); return dire("Un seul montant suffit.", { ton: "non" }); } const r = photo(), k = decaler(leMois(), -12 * S.ans); maj(() => L.forEach(([v, m]) => noterAncien(E, F.l, v, k, m || 0))); fermer("bs-avant"); vibrer(); dire("L’aiguille est réglée", { annuler: r }); },
+  "bs-chercher": async () => { if (S.cherche) return; S.cherche = true; rendre(); let x = null; try { const r = await IA.chercher(MOT_PRIX); x = lirePrix(r?.texte, r?.sources); } catch { /* pas de réponse : le chiffre d'avant reste */ } S.cherche = false; if (x && x.mois > dernier(plus()) && x.mois <= auj().slice(0, 7)) { const r = photo(); maj(() => { E.prixLus = { t: x.t, mois: x.mois, page: x.page }; }); dire(`Prix de ${moisNom(x.mois)} : ${p1(x.t, { signe: true })} en un an`, { annuler: r }); } else { rendre(); dire(`Rien de plus récent que ${moisNom(dernier(plus()), { annee: true })}.`); } },
+});

@@ -6,7 +6,7 @@ import { compteDepuis, jourReel, passeLundi, manquePour, pagesDe, pageDe, dansPa
 import { changerDort, dormeurs, endormir, prochainMois, rythmeDit, tombe, tour } from "../calculs/rythme.js";
 import { classeDe } from "../calculs/mouvements.js";
 import { rebaser, oublierQuestion, h, ico, eur, agir, bouton, aller, faire, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel, dateCourte, confirmer, lireSolde, rangAnnuler } from "../ui.js";
-import { parle } from "../pepite.js";
+import { detailPrix } from "./tard.js"; import { parle } from "../pepite.js";
 import { IDEES, nomIcone } from "../contenu/classes.js";
 import { loyerDe, prochainLoyer } from "../calculs/rapporte.js";
 
@@ -352,7 +352,7 @@ function ligneFeuille() {
   ${l === "revenus" && !apres ? segments("f-etat", [["1", "Déjà sur mon compte"], ["0", "Pas encore"]], x.etat ? (estPassee(x) ? "1" : "0") : "", { nom: "Arrivé ou pas encore" }) : ""}
   ${dedansBloc(m)}
   ${l !== "depenses" ? `<div class="f-jour"><span class="et">${l === "charges" ? "Quel jour ça part ?" : "Quel jour du mois ?"}</span>${texte("f-jour", F.jour, { ph: l === "charges" ? "Ex. 5" : "Facultatif", max: 2, type: "tel", nom: "Jour du mois, facultatif" })}</div>` : ""}
-  ${l === "depenses" ? inter("f-unefois", x.unefois, "Seulement ce mois-ci", { aide: `Je ne ${la} reprendrai pas le mois prochain.` }) : `<div class="champ"><span class="et">${l === "charges" ? "Elle" : "Il"} revient quand ?</span><div class="puces">${(x.tous === 2 || x.tous === 6 ? [...RYTHMES, [String(x.tous), rythmeDit(x)]] : RYTHMES).map(([v, t]) => `<button class="puce ${rythmeDe(x) === v ? "on" : ""}" data-a="f-rythme" data-o="${v}" aria-pressed="${rythmeDe(x) === v}">${t}</button>`).join("")}</div>${x.tous ? `<label class="f-du"><span>La prochaine fois</span><select class="saisie" data-c="f-du" aria-label="La prochaine fois">${tour(x.tous, m.cle).map((k) => `<option value="${k}" ${tombe(x, k) ? "selected" : ""}>${moisNom(k, { annee: true })}</option>`).join("")}</select></label><p class="aide">Les autres mois, je ne ${la} compte pas.</p>` : ""}</div>`}`,
+  ${l === "depenses" ? inter("f-unefois", x.unefois, "Seulement ce mois-ci", { aide: `Je ne ${la} reprendrai pas le mois prochain.` }) : `<div class="champ"><span class="et">${l === "charges" ? "Elle" : "Il"} revient quand ?</span><div class="puces">${(x.tous === 2 || x.tous === 6 ? [...RYTHMES, [String(x.tous), rythmeDit(x)]] : RYTHMES).map(([v, t]) => `<button class="puce ${rythmeDe(x) === v ? "on" : ""}" data-a="f-rythme" data-o="${v}" aria-pressed="${rythmeDe(x) === v}">${t}</button>`).join("")}</div>${x.tous ? `<label class="f-du"><span>La prochaine fois</span><select class="saisie" data-c="f-du" aria-label="La prochaine fois">${tour(x.tous, m.cle).map((k) => `<option value="${k}" ${tombe(x, k) ? "selected" : ""}>${moisNom(k, { annee: true })}</option>`).join("")}</select></label><p class="aide">Les autres mois, je ne ${la} compte pas.</p>` : ""}</div>`}${neuve || l === "depenses" ? "" : detailPrix(l, F.source)}`,
   { pied: bouton(neuve ? "Ajouter" : "Enregistrer", "f-ok", { d: {} }) + (neuve || x.fin ? "" : bouton("Supprimer", "f-suppr", { cl: "creux rouge", icone: "trash-2" })) });
 }
 const SUR = {

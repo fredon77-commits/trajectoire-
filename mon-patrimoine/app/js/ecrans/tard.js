@@ -4,3 +4,6 @@ import { ico, pastille, rendre } from "../ui.js";
 const la = () => { const x = tardives(); if (!x) chargerTard().then(rendre, () => {}); return x; };
 export const pageTardive = (nom) => () => la()?.[nom]() ?? `<section class="page-patrimoine"><div class="etat-vide" role="status">${ico("loader-circle", 28)}<p class="doux">J’ouvre la page…</p></div></section>`;
 export const carteImpots = () => la()?.carteImpots() ?? `<button class="carte vers-pf" data-k="vers-impots" data-a="impots">${pastille("landmark", 8, 44)}<span><b>Mes impôts</b><small>Ta tranche, tes cases, les dates</small></span>${ico("chevron-right", 20)}</button>`;
+export const carteBoussole = () => la()?.carteBoussole() ?? `<button class="carte vers-pf" data-k="vers-boussole" data-a="aller" data-v="boussole">${pastille("signpost", 4, 44)}<span><b>La boussole des prix</b><small>Tu avances ou tu recules, face à la hausse des prix ?</small></span>${ico("chevron-right", 20)}</button>`;
+// L'histoire du prix d'une ligne, dans sa fiche. Tant que la page n'est pas là, rien ne manque à la fiche.
+export const detailPrix = (l, x) => la()?.detailPrix(l, x) ?? "";

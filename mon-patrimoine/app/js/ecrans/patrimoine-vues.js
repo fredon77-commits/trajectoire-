@@ -43,6 +43,8 @@ const placesDe = (y) => (y?.G ? { ...y, titre: y.dit, L: y.G, total: y.total - y
 const sansImpot = (r) => { const T = impotPlaces(E).montant; return T && r && r.g !== null ? { g: r.g - T, p: r.base > 0 ? ((r.g - T) / r.base) * 100 : null, impot: T } : null; };
 const ligneImpot = (r) => { const x = sansImpot(r); return x ? `<p class="p-achat simple" data-k="apres-impot"><span>Après ${eur(x.impot)} d’impôt réel, d’après tes avis</span><b class="${sens(x.g)}">${gain(x)}</b></p>` : ""; };
 const gagne = ({ X, P }) => { const y = placesDe(X.find((z) => z.v === "placements")), r = y && periode(P, "achat"); return r && r.g !== null ? { y, r: sansImpot(r) || r } : null; };
+/** Les lignes et le gain derrière ce chiffre, pour la boussole : le même partout. */
+export const placementsVus = (s) => { const x = gagne(regards(s, lignes("biens", "tous"))); return x && { L: x.y.L, r: x.r }; };
 /** Le même chiffre sur Bilan : -> { titre, g, dit } ou null. */
 export const gainDesPlacements = (s) => { const x = gagne(regards(s, lignes("biens", "tous"))); return x && { titre: x.y.titre, g: x.r.g, dit: `${gain(x.r)}${x.r.impot ? ", impôt retiré" : ""}` }; };
 export function gainPlaces(R) {

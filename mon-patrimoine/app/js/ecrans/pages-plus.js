@@ -15,7 +15,7 @@ import { mesChiffres } from "./mes-chiffres.js";
 import { tonMois } from "./ton-mois.js"; import { tonPoint } from "./point.js";
 import { totalMois } from "./total.js";
 // À côté de la flèche : le nom de la page où elle ramène vraiment, quel que soit le chemin pris.
-const NOMS = { mois: "Mon mois", bilan: "Mon bilan", patrimoine: "Patrimoine", dca: "Mon DCA", frais: "Mes frais", simuler: "Simuler", apprendre: "Apprendre", placer: "Placer", plus: "Plus", fiscalite: "Ma fiscalité", impots: "Mes impôts", rapporte: "Mes revenus", recompenses: "Mes récompenses", "mes-chiffres": "Mes chiffres" };
+const NOMS = { mois: "Mon mois", bilan: "Mon bilan", patrimoine: "Patrimoine", dca: "Mon DCA", frais: "Mes frais", simuler: "Simuler", apprendre: "Apprendre", placer: "Placer", plus: "Plus", fiscalite: "Ma fiscalité", impots: "Mes impôts", rapporte: "Mes revenus", recompenses: "Mes récompenses", "mes-chiffres": "Mes chiffres", boussole: "La boussole" };
 const dou = (nom) => () => NOMS[nav.pile.at(-1)?.page] || (typeof nom === "function" ? nom() : nom);
 export const PAGES_PLUS = {
   "mes-abos": { vue: mesAbos, titre: dou("Mon mois") },
@@ -24,6 +24,7 @@ export const PAGES_PLUS = {
   fiscalite: { vue: fiscalite, niveau: 2, titre: dou("Patrimoine") },
   "fiscalite-pf": { vue: fiscalitePf, niveau: 2, titre: dou("Ma fiscalité") },
   impots: { vue: pageTardive("impots"), titre: dou(() => (parcours() === "patrimoine" ? "Patrimoine" : "Plus")) },
+  boussole: { vue: pageTardive("boussole"), titre: dou("Mon bilan") },
   lecture: { vue: lecture, titre: () => "Lecture" },
   annee: { vue: annee, nu: true },
   "ton-mois": { vue: tonMois, nu: true },

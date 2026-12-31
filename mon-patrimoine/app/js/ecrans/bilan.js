@@ -2,7 +2,7 @@
 import { E, maj, auj, avoir, bilanDe, optionsDe, compteNom, moisNom, moisReel, parcours, enDemo, copieAProposer } from "../etat.js";
 import { aVirer, depense, estPassee, finDite, finDuMois, jourReel, joursRestants, leJour, pagesDe, parJour, PEU_DE_JOURS, somme } from "../calculs/budget.js";
 import { comptesDuJour } from "../calculs/possede.js";
-import { porteChiffres } from "./mes-chiffres.js";
+import { porteChiffres } from "./mes-chiffres.js"; import { carteBoussole } from "./tard.js";
 import { constats } from "../calculs/constats.js"; import { totalDepuis } from "../calculs/performance.js";
 import { etatPoste } from "../calculs/alertes.js";
 import { candidates, trois } from "../calculs/priorites.js";
@@ -94,7 +94,7 @@ function liste(L) {
 export function bilanPage() {
   const m = leMois(), ok = !!m && pret(m), s = riche() ? avoir() : null, plein = !!s && (E.actifs.length > 0 || s.comptes.length > 0), L = aFaire(), T = tuiles(m, ok);
   return `<section class="page-bilan"><h1 class="lecteur">Mon bilan</h1><div class="bande">${plein ? tetePatrimoine(s) : ok ? teteMois(m) : teteAFaire(m)}</div>
-  ${cols(T ? `<div class="bl-tuiles">${T}</div>` : "", `<div class="titre-bloc bl-titre"><h2>${L.length > 2 ? "3 choses à faire" : L.length ? pluriel(L.length, "chose à faire", "choses à faire") : "À faire"}</h2>${L.length ? `<span>${L[0].ton === "alerte" ? "La plus pressée d’abord" : "Quand tu veux"}</span>` : ""}</div>${liste(L)}${porteChiffres()}`)}</section>`;
+  ${cols(T ? `<div class="bl-tuiles">${T}</div>` : "", `<div class="titre-bloc bl-titre"><h2>${L.length > 2 ? "3 choses à faire" : L.length ? pluriel(L.length, "chose à faire", "choses à faire") : "À faire"}</h2>${L.length ? `<span>${L[0].ton === "alerte" ? "La plus pressée d’abord" : "Quand tu veux"}</span>` : ""}</div>${liste(L)}<div class="bl-portes">${porteChiffres()}${m ? carteBoussole() : ""}</div>`)}</section>`;
 }
 
 // Le bilan parle du mois en cours : avant d'ouvrir quoi que ce soit, on s'y replace.
