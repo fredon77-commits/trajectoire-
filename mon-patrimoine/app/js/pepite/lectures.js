@@ -19,7 +19,7 @@ const present = (m, E) => (m.cle > moisReel() && E.mois[moisReel()]?.comptes.len
 function dateDes(L) { const D = L.map((c) => c.soldeLe).filter(Boolean).sort(); return D.length === L.length && D[0] === D.at(-1) ? { le: D[0], un: true } : D.length ? { le: D[0], un: false } : null; }
 /** Les soldes d'aujourd'hui, compte par compte : le dernier noté, et tout ce qui a bougé depuis. bouge : au moins un a changé. */
 export function duJour(m, C = m.comptes) {
-  const J = moisFini(m) || C.some((c) => !Number.isFinite(c.solde)) ? null : soldesDuJourDe(m), V = Object.fromEntries(C.map((c) => [c.id, J ? J[c.id] : c.solde])); return { V, bouge: C.some((c) => V[c.id] !== soldeNote(m, c)) };
+  const J = moisFini(m) ? null : soldesDuJourDe(m), V = Object.fromEntries(C.map((c) => [c.id, J && Number.isFinite(c.solde) ? J[c.id] : c.solde])); return { V, bouge: C.some((c) => V[c.id] !== soldeNote(m, c)) };
 }
 export function soldes(a, m0, E) {
   const m = present(m0, E), P = m.comptes.filter((c) => c.solde !== null), V = a.nom ? comptesLus(a.nom, m, E) : []; if (!m.comptes.length) return "Tu n’as pas encore de compte.";

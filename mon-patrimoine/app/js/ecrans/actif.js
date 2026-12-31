@@ -7,7 +7,7 @@ import { nonCote, ressemble } from "../calculs/rapprocher.js";
 import { finCredit, finDite, gainsVentes, tauxDe, resteProbable } from "../calculs/fiche.js";
 import { aPeuPres, creditsDuBien, moisCompte } from "../calculs/credits.js";
 import { somme } from "../calculs/budget.js"; import { partager } from "../calculs/a-deux.js";
-import { CLASSES } from "../contenu/classes.js";
+import { CLASSES, enMots } from "../contenu/classes.js";
 import { placement } from "./placer.js";
 import { h, ico, eur, pct, agir, bouton, aller, faire, retour, rendre, pluie, vibrer, nav, data, montant, texte, lire, nombre, dire, secouer, ouvrir, fermer, feuille, champ, pastille, pluriel, segments, inter, confirmer, barre, rebaser, saisie } from "../ui.js";
 import { cols } from "../grand.js";
@@ -298,25 +298,9 @@ export function resteCredit(mensualite, fin, taux, jour = auj()) {
 const partDe = () => (F.part === "deux" ? 100 : F.part === "autre" ? F.pour : +F.part), maPart = (v) => (v === null || v === undefined ? v : Math.round((v * (partDe() || 0)) / 100)), duNeuf = () => (F.du !== null ? F.du : resteCredit(F.mens, F.fin, F.taux));
 // La mensualité déjà notée dans les charges, sauf si un autre crédit du patrimoine la porte déjà : celle de la maison ne remplit pas le studio.
 const creditMois = () => { const m = M(), pris = E.actifs.map((a) => a.mensualite).filter((v) => v > 0), x = m?.charges?.find((l) => !pris.includes(l.montant) && /cr[eé]dit|pr[eê]t|emprunt/i.test(l.nom) && /immo|maison|appart|logement|habitation/i.test(l.nom)); return x?.montant || null; };
-// Les mots d'un placement, le jour où on l'ajoute : ce que c'est, ce qu'on peut perdre, et la leçon d'une minute. Plus rien dès que la leçon est réussie, ou après quelques lignes. Aucun avis.
-const CLAIR = {
-  etf: ["Un ETF contient beaucoup d’actions ou d’obligations à la fois. Il suit le plus souvent un indice, quand il monte et quand il baisse.", "mots"],
-  action: ["Une action est une petite part d’une entreprise. Son prix bouge chaque jour, et tu peux perdre ce que tu as mis.", "mots"],
-  fonds: ["Un fonds réunit l’argent de beaucoup de gens, placé par un gérant. Il peut monter ou baisser.", "mots"],
-  obligations: ["Une obligation est un prêt à un État ou à une entreprise. Elle verse des intérêts, et sa valeur peut baisser.", "mots"],
-  pea: ["Un PEA est une enveloppe : dedans, des actions et des fonds, surtout européens. Leur valeur peut baisser.", "enveloppe"],
-  cto: ["Un compte-titres est une enveloppe qui accepte tous les titres. Leur valeur peut baisser.", "enveloppe"],
-  "assurance-vie": ["Une assurance vie est une enveloppe : un fonds en euros, qui bouge peu, et des unités de compte, qui peuvent baisser.", "enveloppe"],
-  "unites-de-compte": ["Ce sont des fonds logés dans une assurance vie. Leur valeur n’est pas protégée : elle peut baisser.", "enveloppe"],
-  per: ["Un PER bloque ton argent jusqu’à la retraite, sauf quelques cas. Ce qu’il contient peut baisser.", "enveloppe"],
-  scpi: ["Une SCPI achète des immeubles à plusieurs et te verse ta part des loyers. Ni les loyers ni le prix de la part ne sont sûrs.", "risque"],
-  "crowdfunding-immo": ["Tu prêtes de l’argent à un projet immobilier, et il est bloqué jusqu’à la fin. Si le projet échoue, tu peux tout perdre.", "risque"],
-  crowdlending: ["Tu prêtes de l’argent à une entreprise, et il est bloqué jusqu’à la fin. Si elle échoue, tu peux tout perdre.", "risque"],
-  stablecoin: ["Un stablecoin cherche à suivre une monnaie, souvent le dollar. Il peut décrocher, et tu peux perdre ce que tu as mis.", "risque"],
-  or: ["L’or ne verse rien. Il ne rapporte que si son prix monte, et son prix peut baisser.", "risque"],
-}, CRYPTO = ["Personne ne garantit la valeur d’une crypto. Son prix change très vite, et tu peux perdre tout ce que tu as mis.", "risque"];
+// Les mots d'un placement, le jour où on l'ajoute (contenu/classes.js) : ce que c'est, ce qu'on peut perdre, et la leçon d'une minute. Plus rien dès que la leçon est réussie, ou après quelques lignes. Aucun avis.
 function enClair(c) {
-  const [dit, l] = CLAIR[c.id] || (c.groupe === "crypto" ? CRYPTO : []); if (!dit || enDemo() || E.chemin.justes[l] || E.actifs.filter((x) => { const y = classeDe(x); return y.financier && y.groupe !== "disponible"; }).length > 4) return "";
+  const [dit, l] = enMots(c) || []; if (!dit || enDemo() || E.chemin.justes[l] || E.actifs.filter((x) => { const y = classeDe(x); return y.financier && y.groupe !== "disponible"; }).length > 4) return "";
   return `<div class="ac-clair" data-k="ac-clair"><p>${dit}</p><button class="lien" data-a="lecon" data-v="${l}">${ico("graduation-cap", 16)} La leçon, une minute</button></div>`;
 }
 function ficheNeuve() {

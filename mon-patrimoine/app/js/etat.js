@@ -196,6 +196,8 @@ export const optionsDe = (m = M()) => vu(m)[1];
 export const bilanDe = (m, { sansDca = false } = {}) => { const V = vu(sansApres(m)); if (sansDca) V[1].dca = null; const b = bilan(...V); return parcours() === "budget" || !m.genere ? b : m.cle < cleMois() ? passe(b) : prudent(b, V[0]); };
 /** Ce qu'il y a sur chaque compte aujourd'hui, d'après ce qui est coché et noté. */
 export const soldesDuJourDe = (m = M()) => soldesDuJour(...vu(m));
+/** Pareil, compte par compte, même quand l'un d'eux n'a pas encore son solde (null) : les autres gardent leur vrai chiffre du jour. */
+export const soldesConnusDe = (m = M()) => { const J = soldesDuJourDe(m); return Object.fromEntries(m.comptes.map((c) => [c.id, Number.isFinite(c.solde) ? J[c.id] : null])); };
 /** Ce qui est parti des comptes sans être noté, quand la personne recopie ses soldes. */
 export const nonNoteDe = (m, soldes, passes) => { const [x, o] = vu(m); return nonNote(x, soldes, passes, o); };
 export const B = () => bilanDe(M());

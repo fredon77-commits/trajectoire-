@@ -36,7 +36,7 @@ export const ESCALES = ["mes-abos", "bilan", "recherche", "scan", "baguette", "a
 export const QUETES = [
   { id: "role", nom: "Choisis ton rôle à bord", dit: "Il décide des quêtes que je te propose.", icone: "ship-wheel", roles: [], a: ["roles", {}] },
   { id: "dates", nom: "Donne un jour à trois charges", dit: "Je sais alors ce qui doit encore partir.", icone: "clock", roles: ["vigie"], a: ["etape", { v: "charges" }] },
-  { id: "abos", nom: "Passe tes abonnements en revue", dit: "Tu gardes ou tu arrêtes ? Une première réponse suffit.", icone: "repeat", roles: ["cuistot"], a: ["aller", { v: "mes-abos" }] },
+  { id: "abos", nom: "Passe tes abonnements en revue", dit: "Tu gardes ou tu arrêtes ? Une réponse pour chacun.", icone: "repeat", roles: ["cuistot"], a: ["aller", { v: "mes-abos" }] },
   { id: "bilan", nom: "Fais le point en un écran", dit: "Tout est dans ton Bilan.", icone: "scale", roles: ["vigie"], a: ["aller", { v: "bilan", racine: 1 }] },
   { id: "mes-chiffres", nom: "Regarde où va ton argent", dit: "Tes mois, tes habitudes, tes endroits.", icone: "chart-column", roles: ["vigie", "cuistot"], a: ["aller", { v: "mes-chiffres" }] },
   { id: "scan", nom: "Passe un scan", dit: "Il cherche les doublons et les oublis.", icone: "scan-line", roles: ["gardien"], a: ["scan", {}] },

@@ -2,7 +2,7 @@
 import { E, maj, auj, enDemo, parcours, premium, enregistrer } from "../etat.js";
 import { GRADES, ROLES, ESCALES, QUETES } from "../contenu/niveaux.js";
 import { rang, gradeDe, quetes, aVoir, aFaire, cadeau, cadeauPrevu, cles, resteCadeau } from "../calculs/niveaux.js";
-import { suivante } from "../calculs/chemin.js";
+import { suivante, nouveaux } from "../calculs/chemin.js"; import { reperer } from "../calculs/abonnements.js";
 import { PALIERS, STADES } from "../contenu/lecons.js";
 import { vente, activerCadeau } from "../services/achats.js";
 import { ico, agir, aller, bouton, pastille, barre, feuille, ouvrir, fermer, dire, vibrer, pluie, pluriel, faire, data, dateLongue, calme, rendre } from "../ui.js";
@@ -68,15 +68,15 @@ function ranger() {
   if (vieux) E.chemin = { ...E.chemin, badges: { ...E.chemin.badges, [b]: F.d } }; else if (F.b === b) return;
   E.vus.fete = vieux ? null : { d: auj(), b }; enregistrer(); if (vieux) rendre();
 }
-// Ouvrir ces pages ne suffit pas : la boussole attend un prix d'avant, « Revoir mes charges » une charge regardée, et « Mes abonnements » une première réponse.
-const cles1 = (x) => Object.keys(x || {}), MERITE = { boussole: () => cles1(E.anciens).length + cles1(E.prixLus).length > 0, revoir: () => cles1(E.revoir).some((k) => k !== "foyer"), "mes-abos": () => Object.values(E.abos || {}).some((x) => x?.choix) };
+// Ouvrir ces pages ne suffit pas : la boussole attend un prix d'avant, « Revoir mes charges » une charge regardée, et « Mes abonnements » une réponse pour chacun.
+const cles1 = (x) => Object.keys(x || {}), MERITE = { boussole: () => cles1(E.anciens).length + cles1(E.prixLus).length > 0, revoir: () => cles1(E.revoir).some((k) => k !== "foyer"), "mes-abos": () => reperer(E).surs.every((x) => x.choix) };
 /** Une page ouverte pour la première fois compte comme une escale. Appelée par main.js après chaque dessin, sans rien redessiner. Rien n'est retenu quand les niveaux sont coupés. */
 export function passage(p) {
   if (!E.parcours || E.reglages.niveaux === false) return false; // dans « Mon budget », ça se garde sans se dire : rien n'est perdu en passant au choix suivant
   if (p === "recompenses" && niveauxVus() && !E.vus.niveaux) { E.vus.niveaux = true; enregistrer(); }
   if (!enDemo() && !E.chemin.jours[auj()]) { E.chemin = { ...E.chemin, jours: { ...E.chemin.jours, [auj()]: 1 } }; enregistrer(); }
   if (!enDemo() && !E.chemin.badges) { E.chemin = { ...E.chemin, badges: Object.fromEntries(medailles().L.filter((x) => x[3]).map((x) => [x[0], "avant"])) }; enregistrer(); } // ceux d'avant ne se fêtent pas après coup
-  if (p === "mois" || p === "apprendre") ranger();
+  if (p === "mois" || p === "apprendre") { ranger(); const F = enDemo() ? [] : nouveaux(E); if (F.length) { E.vus.franchis = { ...E.vus.franchis, ...Object.fromEntries(F.map((x) => [x, auj()])) }; enregistrer(); } }
   if (!ESCALES.includes(p) || E.chemin.escales[p] || (MERITE[p] && !MERITE[p]())) return false;
   E.chemin = { ...E.chemin, escales: { ...E.chemin.escales, [p]: auj() } }; enregistrer(); const q = QUETES.find((x) => x.id === (p === "mes-abos" ? "abos" : p));
   if (q && E.vus.niveaux && niveauxVus() && !enDemo()) setTimeout(() => dire(`Quête réussie : ${q.nom[0].toLowerCase()}${q.nom.slice(1)}`), 900); return true;

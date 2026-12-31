@@ -74,3 +74,25 @@ export const DEPENSES_DEPART = [["Courses", "shopping-cart"], ["Restaurant", "ut
 // Le nom français d'une icône, pour le lecteur d'écran.
 const NOMS_ICONES = { ...Object.fromEntries([...IDEES.charges, ...IDEES.depenses].reverse().map(([n, i]) => [i, n])), package: "Autre", tag: "Étiquette", music: "Musique", dumbbell: "Sport", wine: "Sorties", store: "Boutique", bike: "Vélo", "graduation-cap": "Études", house: "Maison", heart: "Cœur", laptop: "Ordinateur", sailboat: "Bateau", umbrella: "Parapluie", gift: "Cadeau", car: "Voiture", baby: "Enfant", plane: "Voyage" };
 export const nomIcone = (i) => NOMS_ICONES[i] || "Icône";
+
+// Chaque placement en une phrase : ce que c'est, ce qu'on peut perdre, et la leçon qui va avec. Aucun avis.
+const CLAIR = {
+  etf: ["Un ETF contient beaucoup d’actions ou d’obligations à la fois. Il suit le plus souvent un indice, quand il monte et quand il baisse.", "mots"],
+  action: ["Une action est une petite part d’une entreprise. Son prix bouge chaque jour, et tu peux perdre ce que tu as mis.", "mots"],
+  fonds: ["Un fonds réunit l’argent de beaucoup de gens, placé par un gérant. Il peut monter ou baisser.", "mots"],
+  obligations: ["Une obligation est un prêt à un État ou à une entreprise. Elle verse des intérêts, et sa valeur peut baisser.", "mots"],
+  pea: ["Un PEA est une enveloppe : dedans, des actions et des fonds, surtout européens. Leur valeur peut baisser.", "enveloppe"],
+  cto: ["Un compte-titres est une enveloppe qui accepte tous les titres. Leur valeur peut baisser.", "enveloppe"],
+  "assurance-vie": ["Une assurance vie est une enveloppe : un fonds en euros, qui bouge peu, et des unités de compte, qui peuvent baisser.", "enveloppe"],
+  "unites-de-compte": ["Ce sont des fonds logés dans une assurance vie. Leur valeur n’est pas protégée : elle peut baisser.", "enveloppe"],
+  per: ["Un PER bloque ton argent jusqu’à la retraite, sauf quelques cas. Ce qu’il contient peut baisser.", "enveloppe"],
+  scpi: ["Une SCPI achète des immeubles à plusieurs et te verse ta part des loyers. Ni les loyers ni le prix de la part ne sont sûrs.", "risque"],
+  "crowdfunding-immo": ["Tu prêtes de l’argent à un projet immobilier, et il est bloqué jusqu’à la fin. Si le projet échoue, tu peux tout perdre.", "risque"],
+  crowdlending: ["Tu prêtes de l’argent à une entreprise, et il est bloqué jusqu’à la fin. Si elle échoue, tu peux tout perdre.", "risque"],
+  stablecoin: ["Un stablecoin cherche à suivre une monnaie, souvent le dollar. Il peut décrocher, et tu peux perdre ce que tu as mis.", "risque"],
+  or: ["L’or ne verse rien. Il ne rapporte que si son prix monte, et son prix peut baisser.", "risque"],
+}, CRYPTO = ["Personne ne garantit la valeur d’une crypto. Son prix change très vite, et tu peux perdre tout ce que tu as mis.", "risque"];
+/** [la phrase, la leçon], ou undefined. */
+export const enMots = (c) => CLAIR[c.id] || (c.groupe === "crypto" ? CRYPTO : undefined);
+/** La leçon qui va avec ce que la personne vient de noter. */
+export const leconDe = (c) => enMots(c)?.[1] || (["livret-a", "ldds", "lep", "livret-jeune"].includes(c.id) ? "livrets" : c.id.startsWith("credit-") ? "dettes" : null);

@@ -2,7 +2,7 @@
 // Un chiffre qu'on ne connaît pas ne s'affiche pas. Rien ne dit quoi acheter, vendre ou garder.
 import { E, auj } from "../etat.js";
 import { TRIS, trier, chiffres, parGroupe } from "../calculs/chiffres.js";
-import { dividendes, rapporte } from "../calculs/rapporte.js";
+import { dividendes, rapporte, loyerDe } from "../calculs/rapporte.js";
 import { nomPlateforme } from "../calculs/lecture/contrat.js";
 import { somme } from "../calculs/budget.js";
 import { h, ico, eur, pct, agir, bouton, barre, vibrer, rendre, pluriel, jourLocal } from "../ui.js";
@@ -31,13 +31,15 @@ export const fait = (nom, valeur, aide, cl = "", sous = "") => `<details class="
 const versLigne = (nom, y, valeur, cl = "") => `<button class="det det-l" data-a="actif" data-v="${h(y.p.id)}"><span>${nom}</span><b class="${cl}">${valeur}</b><small>${h(y.p.nom)}</small></button>`;
 const bloc = (t, corps, cl = "dets") => (corps ? `<div class="chi-t"><h3>${t}</h3></div><div class="carte ${cl}">${corps}</div>` : "");
 
+// Un bien loué depuis des années, dont on n'a noté que les derniers loyers : son rendement paraît minuscule à côté du vrai.
+const loyersOublies = (p) => { const l = loyerDe(p.a), n = l && p.depuis ? (Date.parse(auj()) - Date.parse(p.depuis)) / 2629800000 : 0; return n >= 12 && (p.revenus || 0) < (l.montant / l.mois) * n * 0.7; };
 /** Ce qu'on sait de plus d'une seule ligne : son poids dans son portefeuille, depuis quand, son rythme, ses prix extrêmes, son DCA et ses frais. */
 export function chiffresLigne(p, { pf = null, simple = false, rythme = null } = {}) {
   const X = p.parts ? p.points.filter(([d, v]) => v > 0 && !(p.depuis > d)) : [], haut = X.reduce((a, x) => (x[1] >= (a?.[1] ?? 0) ? x : a), null), bas = X.reduce((a, x) => (x[1] <= (a?.[1] ?? Infinity) ? x : a), null), mois = versesParMois([p]).get(p.id) || 0, F = p.valeur > 0 ? fraisDe([p]) : null;
   return [
     pf && pf.positions.length > 1 && pf.valeur > 0 && !p.inconnue ? fait("Part de son portefeuille", part((p.valeur / pf.valeur) * 100), "Le poids de cette ligne dans le portefeuille où elle est rangée.") : "",
     p.depuis ? fait(simple ? "Ouvert depuis" : "Détenu depuis", duree(p.depuis), `Depuis le ${enLettres(p.depuis)}, d’après la première date notée.`) : "",
-    rythme !== null ? fait("Rendement par an", pc(rythme), RYTHME, sens(rythme * 100)) : "",
+    rythme !== null ? fait("Rendement par an", pc(rythme), RYTHME, sens(rythme * 100), loyersOublies(p) ? "Sans les loyers d’avant : ils ne sont pas notés ici" : "") : "",
     X.length > 2 && haut[1] > bas[1] ? fait("Prix le plus haut", prixUnite(haut[1]), `Le ${enLettres(haut[0])}, parmi les prix notés depuis ton premier achat.`) + fait("Prix le plus bas", prixUnite(bas[1]), `Le ${enLettres(bas[0])}, parmi les prix notés depuis ton premier achat.`) : "",
     mois ? fait("Ton DCA dessus", `${eur(mois)} par mois`, `Ce que ton DCA du mois verse ici, soit ${eur(mois * 12, { rond: true })} sur un an.`) : "",
     F ? fait("Frais par an", `≈ ${eur(Math.round(F.an), { rond: F.an >= 10000 })}`, "Le contrat et le support, d’après « Mes frais ».") : "",

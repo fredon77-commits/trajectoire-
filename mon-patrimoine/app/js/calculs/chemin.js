@@ -45,9 +45,12 @@ export function avancer(e) {
 export function suivante(e, apres, jour = jourDe()) {
   const c = e.chemin || {}, vus = c.vus || [], libre = (l) => !c.justes?.[l.id] && c.ratees?.[l.id] !== jour && l.id !== apres && !(vus.includes(l.palier) && c.lues?.[l.id]), i = LECONS.findIndex((l) => l.id === apres); return (i >= 0 && LECONS.slice(i + 1).find(libre)) || LECONS.slice(LECONS.findIndex((l) => l.palier === PALIERS[debut(e)].id)).find(libre) || LECONS.find(libre) || null;
 }
+// Une fête attend une semaine, puis se range : trois mois plus tard, ce n'est plus une nouvelle. e.vus.franchis retient le jour où elle a été montrée pour la première fois.
+const FETE = 7, fraiche = (e, p, jour) => { const d = e.vus?.franchis?.[p.id]; return !JOUR.test(d || "") || Date.parse(jour) - Date.parse(d) <= FETE * 864e5; };
+export const nouveaux = (e) => avancer(e).paliers.filter((p) => p.fini && !e.chemin.vus.includes(p.id) && !e.vus?.franchis?.[p.id]).map((p) => p.id);
 /** Ce que montre la page du mois aujourd'hui : un palier franchi pas encore fêté, la leçon du jour, le geste en cours, ou rien. */
 export function duJour(e, jour) {
-  const fete = avancer(e).paliers.filter((p) => p.fini && !e.chemin.vus.includes(p.id)).at(-1); if (fete) return { quoi: "palier", palier: fete }; // plusieurs d'un coup : une seule fête, la plus haute
+  const fete = avancer(e).paliers.filter((p) => p.fini && !e.chemin.vus.includes(p.id) && fraiche(e, p, jour)).at(-1); if (fete) return { quoi: "palier", palier: fete }; // plusieurs d'un coup : une seule fête, la plus haute
   const lu = Object.values(e.chemin.lues).includes(jour), l = lu ? null : suivante(e, null, jour); if (l) return { quoi: "lecon", lecon: l };
   return e.chemin.geste ? { quoi: "geste", lecon: LECON[e.chemin.geste.id] } : null;
 }

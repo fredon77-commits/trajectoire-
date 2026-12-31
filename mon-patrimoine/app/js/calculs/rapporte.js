@@ -75,6 +75,7 @@ const court = (d) => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
 /** Les dividendes, à part. Champs facultatifs de l'actif, en centimes par an : divPart (une part), divAn (toute la ligne, sans nombre de parts).
  * recu : noté cette année-là. douze : noté ces 12 derniers mois. prevu : sur un an, ce que la personne a écrit, sinon ce qu'elle a reçu ces 12 derniers mois ; null si rien n'est connu. Rien n'est deviné.
  * s : la SCPI d'un contrat (voir CONTRATS), qui a sa propre ligne. loue : un bien loué, ou ajouté à la main (dit : ce qui tombe tous les « mois » mois).
+ * seul : un seul versement noté, rien d'écrit. On demande tous les combien il revient, sans le deviner.
  * -> { L: [{ p, s, nom, recu, douze, dit, prevu, rend, tenue }], recu, prevu, suivi } ; suivi : au moins une ligne en dit quelque chose. */
 export function dividendes(P, annee, jour) {
   const L = quiVersent(P).flatMap((p) => {
@@ -84,7 +85,7 @@ export function dividendes(P, annee, jour) {
     if (global && !R.length && (p.a.divAn ?? null) === null) return dedans;
     const n = p.quantite, dit = aParts(p.a) ? p.a.divPart ?? null : p.a.divAn ?? null, douze = somme(R.filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant), tout = aParts(p.a) ? n > 0 : p.valeur > 0;
     const tx = dit === null ? tauxContrat(p.a) : null, prevu = !tout ? null : dit !== null ? Math.round(aParts(p.a) ? dit * n : dit) : tx !== null ? Math.round((p.valeur * tx) / 100) : global ? null : douze || null;
-    return [...dedans, { p, s: null, nom: p.nom, recu: an(R), douze, dit, contrat: tx, prevu, rend: prevu && p.valeur > 0 ? (prevu / p.valeur) * 100 : null, tenue: tout }];
+    return [...dedans, { p, s: null, nom: p.nom, recu: an(R), douze, dit, contrat: tx, prevu, rend: prevu && p.valeur > 0 ? (prevu / p.valeur) * 100 : null, tenue: tout, ...(tout && dit === null && tx === null && !global && R.filter((o) => o.d <= jour).length === 1 && douze ? { seul: douze } : {}) }];
   }).filter((x) => x.recu || x.tenue).sort((a, b) => (b.prevu ?? -1) - (a.prevu ?? -1) || b.recu - a.recu || b.p.valeur - a.p.valeur);
   return { L, recu: somme(L, (x) => x.recu), prevu: somme(L, (x) => x.prevu || 0), suivi: L.some((x) => x.recu || x.prevu) };
 }

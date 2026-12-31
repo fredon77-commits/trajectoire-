@@ -1,5 +1,5 @@
 // « Compte par compte » : ce qu'il y a sur chaque compte, à corriger d'un toucher, et combien virer de l'un à l'autre. La règle est celle de la personne ; le calcul est dans calculs/repartir-comptes.js.
-import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe, soldesDuJourDe, optionsDe } from "../etat.js";
+import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe, soldesDuJourDe, soldesConnusDe, optionsDe } from "../etat.js";
 import { aVirer, comptesDe, decaler, dejaDedans, devirer, leJour, mettreComptes, partagerReste, pasNoteParCompte, soldeNote, somme, virer } from "../calculs/budget.js";
 import { premieres } from "../calculs/epargne.js";
 import { creuxParCompte, lePlusBas } from "../calculs/jour-a-jour.js";
@@ -20,7 +20,7 @@ function coteDe(b, c) {
 }
 /** La section entière. Le mois en cours montre d'abord ce qu'il y a sur chaque compte aujourd'hui, un mois à venir son départ, un mois passé sa fin. */
 export function parCompte(m, b) {
-  const F = fini(m), N = pasNoteParCompte(m, F), J = m.cle === moisReel() && m.comptes.every((c) => Number.isFinite(c.solde)) ? soldesDuJourDe(m) : null, futur = m.cle > moisReel(), mis = (c) => (c.fin - c.apres >= 100 ? `, ${coteDe(b, c)}, déjà retirés` : "");
+  const F = fini(m), N = pasNoteParCompte(m, F), J = m.cle === moisReel() && m.comptes.some((c) => Number.isFinite(c.solde)) ? soldesConnusDe(m) : null, futur = m.cle > moisReel(), mis = (c) => (c.fin - c.apres >= 100 ? `, ${coteDe(b, c)}, déjà retirés` : "");
   // Un mois passé : de l'argent gelé mais jamais viré est toujours sur le compte. On le montre comme la banque, et on dit la part gelée.
   const parti = m.versements.filter((v) => !v.inclus), connu = m.comptes.length === 1 || parti.every((v) => m.comptes.some((c) => c.id === v.compte)), reel = (c) => (F && b.gelReste && connu ? c.fin - somme(parti.filter((v) => m.comptes.length === 1 || v.compte === c.id), (v) => v.montant) : c.apres);
   const rang = (c) => {
@@ -28,7 +28,7 @@ export function parCompte(m, b) {
     return `<button class="ligne-info cpt-l" data-k="cpt-${h(c.id)}" data-a="compte-corriger" data-v="${h(c.id)}" aria-label="${h(compteNom(c.id, m))} : ${vide ? "solde à noter" : `${eur(v)}${J || futur ? `, fin de mois ${eur(c.apres)}` : ""}`}. Modifier"><span>${h(compteNom(c.id, m))}${vide ? "" : sous}</span><b class="${v < 0 ? "moins" : ""}">${vide ? "À noter" : eur(v)}</b>${ico("pencil", 18)}</button>`;
   };
   return `<div class="titre-bloc" data-k="cpt-t"><h2>Compte par compte</h2><span>${J ? "aujourd’hui" : futur ? "au départ" : Object.keys(N).length ? "fin de mois, estimée" : "fin de mois"}</span></div><div class="carte liste comptes-mois">${b.parCompte.map(rang).join("")}</div>
-  ${m.comptes.length > 1 ? sousZero(m, b, J) + cesVirements(m, b, F) : ""}`;
+  ${m.comptes.length > 1 ? sousZero(m, b, m.comptes.every((c) => Number.isFinite(c.solde)) ? J : null) + cesVirements(m, b, F) : ""}`;
 }
 // Les virements à faire maintenant : ceux de chaque mois, puis ceux que le calcul ajoute.
 const proposes = (m, b) => (regleDe(m) && b.repartis ? [...(b.fixes || []).filter((v) => v.montant >= 100), ...(b.repartis.ok ? b.repartis.etapes : b.virements)] : aVirer(m, { options: optionsDe(m), b }).liste).filter((v) => !v.tard);
@@ -143,7 +143,7 @@ export function versQuotidien(m, charges, vers) {
 const CC = { v: null, ici: true, x: {}, moins: {} };
 const compte = () => M().comptes.find((c) => c.id === CC.v), jour = (c) => c?.soldeLe && `du ${+c.soldeLe.slice(8) === 1 ? "1er" : +c.soldeLe.slice(8)} ${moisNom(c.soldeLe.slice(0, 7))}`;
 // Quelque chose est passé depuis le solde noté : deux chiffres existent, celui d'aujourd'hui et celui du départ. On demande lequel la personne corrige.
-const deux = (m, c) => { if (m.cle !== moisReel() || !m.genere || !m.comptes.every((y) => Number.isFinite(y.solde)) || c.soldeLe === auj()) return null; const x = soldesDuJourDe(m)[c.id]; return Math.abs(x - soldeNote(m, c)) >= 1 ? x : null; };
+const deux = (m, c) => { if (m.cle !== moisReel() || !m.genere || !Number.isFinite(c.solde) || c.soldeLe === auj()) return null; const x = soldesDuJourDe(m)[c.id]; return Math.abs(x - soldeNote(m, c)) >= 1 ? x : null; };
 // Aucun solde noté, dans un mois en cours (après un retour en arrière) : ce qu'on tape est celui d'aujourd'hui, et tout ce qui est déjà passé est dedans.
 const premier = (m, c) => m.cle === moisReel() && !!m.genere && !Number.isFinite(c.solde);
 /** Remplace le solde noté : les virements déjà faits restent comptés par-dessus. */

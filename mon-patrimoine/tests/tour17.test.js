@@ -60,3 +60,27 @@ test("une série de mois arrêtée ne se dit plus au présent, et un habitué ch
   const { medailles } = await import("../app/js/ecrans/plus.js"), { motRecompenses, recompenses } = await import("../app/js/ecrans/recompenses.js"); poser(base("2026-12")); E().serie.mois = ["2026-05", "2026-06", "2026-07"]; assert.equal(medailles().suite, 0); E().serie.mois = ["2026-10", "2026-11"]; assert.equal(medailles().suite, 2);
   assert.match(motRecompenses(), /^Ton niveau de départ est à choisir/); assert.match(nu(recompenses()), /Choisis ton niveau de départ/); Et.maj((e) => { e.chemin.depart = "intermediaire"; }); assert.match(motRecompenses(), /^Niveau /); assert.match(nu(recompenses()), /palier \d sur 8 en cours.*Continuer mon palier/); fin();
 });
+
+test("la carte qui invite à monter dit la même fin de mois que la page du mois fini : ce qui était prévu et jamais noté est compté", () => {
+  poser([base("2026-12", { revenus: [C("r1", "Salaire", 141000, 5, "cc", "inclus")] }, 90000), base("2026-11", { depenses: [{ id: "d1", nom: "Courses", budget: 24000, ops: [{ id: "o", montant: 13000, date: "2026-11-08", inclus: true }] }], revenus: [] }, 145200)], "budget"); E().abo = { ...E().abo, actif: false }; const t = nu(mois());
+  assert.match(t, /Environ 1 342 € fin novembre/); Et.maj((e) => { e.courant = "2026-11"; }); assert.match(nu(mois()), /avec les 110 € prévus que tu n’as pas notés/); assert.match(mois(), /data-n="134200"/); fin();
+});
+
+test("une fête de palier attend une semaine, pas trois mois, à partir du jour où on l’a vue", async () => {
+  const { duJour } = await import("../app/js/calculs/chemin.js"), { LECONS } = await import("../app/js/contenu/lecons.js"), { passage } = await import("../app/js/ecrans/niveaux.js"); poser(base("2026-12")); const L = LECONS.filter((l) => l.palier === "voir").map((l) => l.id), D = Object.fromEntries(L.map((l) => [l, "2026-10-24"]));
+  Et.maj((e) => { e.chemin.lues = D; e.chemin.justes = D; }); assert.equal(duJour(E(), "2026-12-28").quoi, "palier", "leçons anciennes, pas franchi aujourd’hui : la fête est neuve"); passage("mois"); assert.equal(E().vus.franchis.voir, "2026-12-28");
+  assert.equal(duJour(E(), "2027-01-04").quoi, "palier"); assert.notEqual(duJour(E(), "2027-01-05")?.quoi, "palier"); assert.equal(Et.relire(JSON.parse(JSON.stringify(E()))).vus.franchis.voir, "2026-12-28", "gardé à la réouverture"); fin();
+});
+
+test("ce qu’on note amène la leçon qui va avec, et la quête des abonnements demande une réponse pour chacun", async () => {
+  const { apprendre } = await import("../app/js/ecrans/apprendre.js"), { passage } = await import("../app/js/ecrans/niveaux.js"); poser(base("2026-12"), "patrimoine"); Et.maj((e) => { e.chemin.depart = "debutant"; e.actifs = [{ id: "x", classe: "livret-a", nom: "Livret A", valeur: 10000 }, { id: "y", classe: "etf", nom: "ETF Exemple", valeur: 10000 }]; });
+  assert.match(nu(apprendre()), /La leçon qui va avec « ETF Exemple » Action, obligation, ETF/); Et.maj((e) => { e.chemin.justes = { mots: "2026-12-20" }; }); assert.match(nu(apprendre()), /La leçon qui va avec « Livret A » Les livrets garantis/);
+  Et.maj((e) => { e.mois["2026-12"].charges = [C("n", "Netflix", 1399, 5), C("s", "Spotify", 1099, 6)]; }); const { reperer } = await import("../app/js/calculs/abonnements.js"), L = reperer(E()).surs; assert.equal(L.length, 2); assert.equal(passage("mes-abos"), false);
+  faire("abo-choix", { v: L[0].cle, o: "garde" }); assert.equal(passage("mes-abos"), false, "un seul ne suffit pas"); faire("abo-choix", { v: L[1].cle, o: "garde" }); assert.equal(passage("mes-abos"), true); fin();
+});
+
+test("le compte d’une deuxième personne, pas encore noté, ne fait pas oublier les charges déjà parties du premier", () => {
+  poser(base("2026-12", { matelas: 0, comptes: [{ id: "ca", personne: "p1", nom: "Compte courant", solde: 420000, soldeLe: "2026-12-02" }, { id: "cb", personne: "p7", nom: "Compte courant", solde: null }], charges: [C("l", "Crédit", 105000, 8, "ca", "passe"), C("e", "Énergie", 21000, 12, "ca", "passe")], depenses: [{ id: "d1", nom: "Courses", budget: 30000, ops: [] }], revenus: [C("r1", "Salaire", 290000, 5, "ca")] }), "budget"); Et.maj((e) => { e.personnes = structuredClone(COUPLE.slice(0, 2)); });
+  const avant = Et.B().finApres; assert.equal(avant, 420000 + 290000 - 126000 - 30000); assert.match(nu(mois()), /Pierre · Compte courant fin de mois : 5 540 €.*2 940 €.*Julie · Compte courant À noter/);
+  faire("soldes", { v: "arrive" }); assert.match(nav.feuilles.at(-1).vue(), /value="5[^"]*840"/, "4 200 − 1 050 − 210 + 2 900"); faire("solde-neuf", { v: "cb" }, saisie("0")); faire("soldes-ok", {}, saisie("")); assert.equal(Et.B().finApres, avant, "la fin du mois ne bouge pas"); assert.ok(Et.M().charges.every((c) => c.etat === "inclus")); fin();
+});

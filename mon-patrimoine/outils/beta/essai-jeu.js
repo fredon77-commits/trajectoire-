@@ -12,7 +12,7 @@ const JOUR = 864e5, copie = (x) => JSON.parse(JSON.stringify(x)), sansAbo = () =
 export const enEssai = () => !!E.vus.essaiJeu;
 /** Met le vrai parcours de côté, une seule fois : un deuxième essai repart du même vrai parcours. */
 function deCote() { if (!enEssai()) E.vus.essaiJeu = copie({ le: Date.now(), parcours: E.parcours, chemin: E.chemin, abo: E.abo, coffre: !!E.vus.coffre, finAnnee: E.vus.finAnnee ?? null }); }
-const neuf = () => { E.chemin = cheminVide(); E.abo = sansAbo(); delete E.vus.coffre; delete E.vus.finAnnee; if (E.parcours === "patrimoine") E.parcours = "epargne"; };
+const neuf = () => { E.chemin = cheminVide(); E.abo = sansAbo(); delete E.vus.coffre; delete E.vus.franchis; delete E.vus.finAnnee; if (E.parcours === "patrimoine") E.parcours = "epargne"; };
 const troisCles = () => { const j = auj(), t = Date.parse(`${j}T12:00:00`); const P = STADES[0].paliers, faits = Object.fromEntries(LECONS.filter((l) => P.includes(l.palier)).map((l) => [l.id, j])); E.chemin = { ...E.chemin, lues: faits, justes: faits, vus: [...P], escales: Object.fromEntries(QUETES.filter((q) => ESCALES.includes(q.id)).slice(0, CLES[1].sur).map((q) => [q.id, j])), jours: Object.fromEntries(Array.from({ length: CLES[2].sur }, (_, i) => [auj(new Date(t - i * JOUR)), 1])) }; };
 /** Les mois offerts s'arrêtent dans n jours. Zéro ou moins : ils sont finis. */
 const finDans = (n) => { const fin = new Date(Date.now() + n * JOUR - 6e4).toISOString(), le = new Date(Date.parse(fin) - 61 * JOUR).toISOString(); E.chemin = { ...E.chemin, cadeau: { le, sorte: "seul", fin } }; E.abo = { ...E.abo, expire: fin }; };

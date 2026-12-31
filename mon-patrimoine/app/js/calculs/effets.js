@@ -434,7 +434,7 @@ function raconter(E0, E1, C) {
   if (vendu && parts && op.type === V.type && V.type !== "supprimer" && op.gain === null) mettre("encaisse", "Gain encaissé", null, null, { fixe: true, note: `${SANS}ton prix d’achat.`, completer: { quoi: ["cout"] } });
   else if (vendu && e0 && e1 && (parts || nb(op?.gain) !== null)) mettre("encaisse", e1.encaisse < e0.encaisse && V.type !== "supprimer" ? "Perte encaissée" : "Gain encaissé", e0.encaisse, e1.encaisse, { note: V.type === "echange" ? "Resté dans la ligne reçue." : "" });
   for (const i of new Set(V.argent)) { const x0 = trouver(E0, i), x1 = trouver(E1, i), x = x1 || x0; mettre("argent", x.classe === "especes-titres" && x.plateforme ? `Espèces chez ${x.plateforme}` : x.nom, x0 ? x0.valeur || 0 : null, x1?.valeur || 0); }
-  if (!c.dette) mettre("revenus", "Revenus reçus", e0?.revenus ?? 0, e1?.revenus ?? 0);
+  if (!c.dette) mettre("revenus", `Revenus reçus, ${a.nom || c.nom}`, e0?.revenus ?? 0, e1?.revenus ?? 0);
   // L'impôt : une estimation, à prévoir, jamais retirée du patrimoine.
   if (C.impot) mettre("impot", IMPOT, C.impot.montant === null ? null : 0, C.impot.montant, { fixe: true, estime: !!C.impot.montant, note: C.impot.note, completer: C.impot.completer, lien: C.impot.lien, garde: !!C.garde_ });
   else if (c.groupe === "crypto") {
@@ -451,7 +451,7 @@ function raconter(E0, E1, C) {
     else mettre("impot", nom, i0.impot, i1.impot, { fixe: true, estime: true, note: i1.reel ? `Sur tes loyers de ${annee}, moins ${eur(i1.charges)} de charges réelles. ${SUITE}` : `Pour une location vide au régime simple. ${SUITE}`, completer: i1.reel ? completer : null });
   }
   if (C.economie) mettre("economie", "Impôt en moins", 0, C.economie.montant, { estime: true, note: C.economie.note }); if (C.abattement) mettre("abattement", "Abattement restant cette année", ...C.abattement, { fixe: true });
-  const n0 = possede(E0, { jour }).net, n1 = possede(E1, { jour }).net; mettre("net", "Ce que je possède vraiment", n0, n1, { fixe: true, note: C.garde_ ? "Il baisse de l’impôt gardé au passage." : V.paye ? "Tu as dépensé cette crypto." : V.rien ? "Je n’ai noté l’argent sur aucun compte." : n0 === n1 ? "L’argent a seulement changé de place." : C.interets && n1 < n0 ? "Seuls les intérêts le font baisser." : "" });
+  const n0 = possede(E0, { jour }).net, n1 = possede(E1, { jour }).net; mettre("net", "Ce que je possède vraiment", n0, n1, { fixe: true, note: C.garde_ ? "Il baisse de l’impôt gardé au passage." : V.paye ? "Tu as dépensé cette crypto." : V.rien ? "Je n’ai noté l’argent sur aucun compte." : n0 === n1 ? (V.type === "revenu" ? "Ce versement était déjà dans le solde noté." : "L’argent a seulement changé de place.") : C.interets && n1 < n0 ? "Seuls les intérêts le font baisser." : "" });
   const m0 = V.mois ? moisVu(E0, jour.slice(0, 7)) : null, m1 = V.mois ? moisVu(E1, jour.slice(0, 7)) : null; if (m0 && m1) { mettre("finMois", "Fin de mois", m0.finApres, m1.finApres); if (E1.parcours !== "budget") mettre("epargne", "Reste à mettre de côté", m0.resteAPlacer, m1.resteAPlacer); }
   if (V.lignes.length > 1) for (const i of V.lignes) { const x = trouver(E1, i); mettre("valeur", NOMS[enveloppeDe(x)] ? `${x.nom}, ${NOMS[enveloppeDe(x)]}` : x.nom, etatDe(trouver(E0, i)).valeur, etatDe(x).valeur); } else if (parts) mettre("valeur", `Valeur de ${a.nom}`, val(e0), e1 ? val(e1) : 0);
   if (!c.dette && e0 && e1 && e1.latent !== null && (e1.q > 0 || !parts)) mettre("gain", e1.latent < 0 ? "Perte en cours" : "Gain en cours", e0.latent, e1.latent); L.push(...fin);

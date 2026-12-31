@@ -60,6 +60,8 @@ export function revenusDe(E, foyer, annee) {
 
 /** Les revenus et salaires d'une année pour une personne. Une clé absente ne change rien. */
 export function noterRevenu(E, { annee, qui, ...x }) { const q = qui || premier(E), F = E.fiscal && typeof E.fiscal === "object" ? E.fiscal : {}, P = F.profil || {}, L = suivreSecond(Array.isArray(P.revenus) ? P.revenus : [], E), r = { ...(L.find((y) => y.annee === annee && y.qui === q) || { annee, qui: q }) }; for (const [k, v] of Object.entries(x)) if (["regime", "metier"].includes(k)) r[k] = v; else if (["salaires", "pensions", "frais", "retenu", "ca"].includes(k)) { if (nb(v) === null || v < 0) delete r[k]; else r[k] = Math.round(v); } if (!(r.ca > 0)) for (const k of COMPTE) delete r[k]; E.fiscal = { ...F, profil: { ...P, revenus: [...L.filter((y) => y.annee !== annee || y.qui !== q), ...(Object.keys(r).length > 2 ? [r] : [])] } }; }
+/** L'activité en micro-entreprise déjà notée pour cette année : une seule saisie sert partout. -> { qui, ca, metier, libere, tranche } ou null */
+export function monActivite(E, annee) { const r = profilDe(E, annee).revenus.find((x) => x.annee === annee && x.ca > 0 && x.regime !== "reel"); return r ? { qui: r.qui, ca: r.ca, metier: r.metier || "services", libere: r.regime === "libere", tranche: trancheEstimee(E, r.qui, annee)?.tranche ?? null } : null; }
 /** La tranche estimée d'une personne, avec les revenus de l'année, notés ou devinés. null : inconnue. */
 export function trancheEstimee(E, qui, annee) {
   const f = foyers(E, annee).find((x) => x.gens.includes(qui)); if (!f) return null; const R = revenusDe(E, f, annee); if (!R.connu) return null;
