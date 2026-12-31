@@ -55,7 +55,7 @@ export function recompenses() {
   const R = offre(), jeu = niveauxVus(), jeuCoffre = jeu && propose() && !R, C = cadeau(moi()), { L } = medailles(), budget = parcours() === "budget";
   const gauche = `${jeuCoffre ? (C.libre ? ouvrirCoffre() : prochain(C) + lesCles(C)) : ""}${budget && !R ? leChemin(L) : ""}`, droite = jeuCoffre ? replies(L) : `${jeu ? `<div class="titre-bloc"><h2>Mon grade</h2></div>${carteGrade()}${carteQuetes()}` : ""}${mesBadges(L)}`;
   return `<section class="page-recompenses"><div class="bande rc-haut"><h1>Mes récompenses</h1>${R ? hautOr(R) : jeuCoffre ? hautCoffre(C) : hautBadges(L)}</div>${gauche ? (budget ? cols(droite, gauche) : cols(gauche, droite)) : droite}
-  ${budget ? "" : `<div class="carte reglages">${inter("niveaux-montrer", jeu, propose() ? "Afficher les grades, les quêtes et le coffre" : "Afficher les grades et les quêtes", { aide: "C’est facultatif. Coupé, il reste les paliers et les badges." })}</div>`}${ailleurs.recompenses?.() || ""}</section>`;
+  ${budget ? "" : `<div class="carte reglages">${inter("niveaux-montrer", jeu, propose() ? "Grades, quêtes et coffre" : "Grades et quêtes", { aide: "C’est facultatif. Coupé, il reste les paliers et les badges." })}</div>`}${ailleurs.recompenses?.() || ""}</section>`;
 }
 
 /** En quelques mots, pour « Plus ». */

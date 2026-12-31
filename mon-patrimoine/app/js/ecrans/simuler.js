@@ -2,7 +2,7 @@ import { E, M, abonner, auChangement, auj } from "../etat.js";
 import { synthese } from "../calculs/patrimoine.js";
 import { somme } from "../calculs/budget.js";
 import { bouclier } from "../calculs/performance.js";
-import { tauxDe } from "../calculs/rapporte.js"; import { tableauFrais } from "../calculs/frais.js";
+import { tauxDe, dividendes } from "../calculs/rapporte.js"; import { tableauFrais } from "../calculs/frais.js";
 import { lignes, position } from "./periodes.js";
 import { revenu } from "../calculs/revenu.js";
 import { projection, objectif, credit, capitaliser, borner, effort, creditsConnus, rendementVoulu, retraits, rapprocher } from "../calculs/simulations.js";
@@ -101,6 +101,8 @@ export function simuler() {
 const tauxMoyen = () => (S.moyen && S.tape.credit?.taux === S.moyen.taux ? `<p class="aide" data-k="sim-moyen">${ico("info", 16)} <span>${pct(S.moyen.taux, { d: 2 })} : taux moyen, ${h(S.moyen.date)}. <a href="${h(S.moyen.url)}" target="_blank" rel="noopener">Voir la source</a>. Ce n’est ni une offre, ni une promesse : le tien dépendra de ton dossier. Il ne compte ni l’assurance, ni les frais de dossier et de garantie : demande le TAEG.</span></p>`
   : IA.cherche() ? bouton(S.cherche ? `${h(IA.nom())} cherche…` : "Chercher le taux moyen du moment", "sim-taux", { cl: "creux", icone: S.cherche ? "loader-circle" : "search", off: S.cherche }) : "");
 // Le capital de départ vient du patrimoine tant que la personne n'a rien tapé à la place : on sait alors combien il a coûté.
+/** Ce que ses biens loués versent par mois, en euros, d'après ce qui est écrit sur chacun. Ils ne sont pas dans le capital : on les ajoute à côté. */
+const loyersMois = () => Math.round(somme(dividendes(lignes("biens", "tous"), +auj().slice(0, 4), auj()).L.filter((x) => x.loue), (x) => x.prevu || 0) / 1200);
 const sien = (o) => S.tape[o]?.capital === undefined && miennes(o).capital !== undefined;
 const suite = (o) => bouton("Et après ? Enchaîner une étape", "sim-suite", { cl: "creux", icone: "link", d: { v: o } });
 // Les cases d'abord, le résultat juste après : côte à côte dès qu'il y a la place.
@@ -134,7 +136,7 @@ const VUES = {
   },
   revenu() {
     const o = "revenu", v = valeurs(o), rien = !v.capital && !v.versement, x = { ...v, versement: v.versement ?? 0, suite: v.suite ?? 0 }, mode = { quand: S.quand, combien: S.combien };
-    if (!rien) { const d = revenu(x, mode).debut || 0, T = taxeur({ mien: sien(o), capital: v.capital, apports: x.versement * d }); Object.assign(x, { mise: T.mise, T, taxe: (y) => T.impot(y) }); }
+    if (sien(o)) x.loyers = loyersMois(); if (!rien) { const d = revenu(x, mode).debut || 0, T = taxeur({ mien: sien(o), capital: v.capital, apports: x.versement * d }); Object.assign(x, { mise: T.mise, T, taxe: (y) => T.impot(y) }); }
     return page(`${cases(etape("1. Tu investis"), caseDe(o, "capital", "Capital de départ", "€", 0, MAX), caseDe(o, "versement", "Versement par mois", "€", 0, MAX), caseDe(o, "taux", "Rendement par an", "%", -50, 50), caseDe(o, "frais", "Frais par an", "%", 0, 10),
       etape("2. Quand commencer à retirer ?"), choix("sim-quand", QUAND, S.quand, "Début des retraits"), S.quand === "somme" ? "" : caseDe(o, "debut", "Dans", "ans", 0, 60), S.quand === "date" ? "" : caseDe(o, "cible", S.quand === "deux" ? "Et dès que j’atteins" : "Dès que j’atteins", "€", 1, MAX),
       etape("3. Combien te verser ?"), choix("sim-combien", COMBIEN.map(([a, b]) => [a, b]), S.combien, "Façon de retirer"), `<p class="doux sim-tout">${COMBIEN.find(([a]) => a === S.combien)[2]}</p>`, S.combien === "fixe" ? caseDe(o, "retrait", "Retrait par mois", "€", 1, MAX) : caseDe(o, "pct", "Retrait par an", "%", 0.1, 100), caseDe(o, "suite", "Versement que tu continues", "€", 0, MAX), caseDe(o, "pendant", "Pendant encore", "ans", 0, 60), caseDe(o, "inflation", "Hausse des prix par an", "%", -5, 30),

@@ -8,7 +8,7 @@ import { garderLus, oublierLu, papiersDe } from "../calculs/lus-impot.js";
 import { demandeMontants, demandeRelecture, lignesEnvoyees, leFoyer } from "../calculs/demande-declaration.js";
 import { anneesVues } from "../calculs/declaration.js";
 import { noterRevenu } from "../calculs/revenus-impot.js";
-import { foyers } from "../calculs/profil.js";
+import { foyers, profilDe } from "../calculs/profil.js";
 import { OUVRIR } from "../contenu/impots.js";
 import { h, ico, eur, agir, aller, faire, rendre, vibrer, dire, secouer, ouvrir, fermer, feuille, bouton, montant, segments, lire, pluie } from "../ui.js";
 import { autreIA, pucesIA, retenirIA } from "./autres-ia.js";
@@ -89,7 +89,7 @@ agir({
   "de-garder": (d, el) => {
     if (document.querySelector(".voile:not(.sort) .euro.faux")) return secouer(el); const { Y } = page(), gens = Y.foyer.gens; let n = 0;
     noter(() => { for (const x of D.docs) { if (x.erreur || x.avis) continue; const deux = gens.length > 1 && x.qui === gens[1], C = x.cases.filter((c) => c.montant > 0).map((c) => ({ c: (x.sorte === "paie" && deux && CODES2[c.c]) || c.c, montant: c.montant })); n += C.length; const an = x.annee, F = foyers(E, an).find((f) => f.id === Y.foyer.id) || Y.foyer; garderLus(E, { annee: an, foyer: F.id, src: x.src || x.sorte, sorte: x.sorte, cases: C }, auj());
-      gens.forEach((q, i) => { const s = C.find((c) => c.c === ["1AJ", "1BJ"][i]), r = C.find((c) => c.c === ["8HV", "8IV"][i]), R = (E.fiscal?.profil?.revenus || []).find((y) => y.annee === an && y.qui === q); if (x.sorte === "ia") return; if (s && !(R?.salaires > 0)) noterRevenu(E, { annee: an, qui: q, salaires: s.montant }); if (r && !(R?.retenu > 0)) noterRevenu(E, { annee: an, qui: q, retenu: r.montant }); }); } }, D.docs.flatMap((x) => x.cases).length > 1 ? "Montants gardés dans ton brouillon" : "Montant gardé dans ton brouillon");
+      gens.forEach((q, i) => { const s = C.find((c) => c.c === ["1AJ", "1BJ"][i]), r = C.find((c) => c.c === ["8HV", "8IV"][i]), R = profilDe(E, an).revenus.find((y) => y.annee === an && y.qui === q); if (x.sorte === "ia") return; if (s && !(R?.salaires > 0)) noterRevenu(E, { annee: an, qui: q, salaires: s.montant }); if (r && !(R?.retenu > 0)) noterRevenu(E, { annee: an, qui: q, retenu: r.montant }); }); } }, D.docs.flatMap((x) => x.cases).length > 1 ? "Montants gardés dans ton brouillon" : "Montant gardé dans ton brouillon");
     D.docs = []; fermer("de-lu"); if (n) pluie(18);
   },
   "de-oublier": (d) => { const { Y } = page(); noter(() => oublierLu(E, Y.annee, Y.foyer.id, d.v), "C’est fait"); },

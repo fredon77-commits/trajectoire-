@@ -1,6 +1,6 @@
 // Ce qu'un foyer gagne dans une année, pour estimer sa tranche : noté par la personne, sinon deviné avec les paies de ses mois, sinon repris de l'année d'avant. La source est toujours dite.
 // paiesNotees(E, annee) -> ce que les mois disent. revenusDe(E, foyer, annee) -> { gens, connu, sur }. trancheEstimee(E, qui, annee) -> { tranche, annee, sur } ou null. noterRevenu(E, …) écrit.
-import { profilDe, foyers, foyerFiscal, SECOND } from "./profil.js";
+import { profilDe, foyers, foyerFiscal, suivreSecond, SECOND } from "./profil.js";
 import { impotRevenu } from "./impot-revenu.js";
 import { somme } from "./budget.js";
 
@@ -20,11 +20,11 @@ export function aQui(E, annee) {
 /** Ce que les mois du site disent des paies d'une année, ramené à douze mois. -> { [qui]: { salaires, pensions, mois } }, en centimes, tel que versé sur le compte. */
 export function paiesNotees(E, annee) {
   // Une paie arrivée sur le compte joint : son prénom dit à qui elle est. Sinon, la première paie du mois va à la première personne, la deuxième à l'autre.
-  const R = {}, un = premier(E), P = (E.personnes || []).filter((p) => !p.commun), gens = new Set(P.map((p) => p.id)), duo = [P[0]?.id || un, P[1]?.id || (profilDe(E, annee).joint ? SECOND : P[0]?.id || un)], rangs = [], communs = new Set((E.personnes || []).filter((p) => p.commun).map((p) => p.id)), F = profilDe(E, annee), autre = P.length < 2 && F.joint && F.aDeux ? new Set(F.aDeux) : null;
+  const R = {}, un = premier(E), P = (E.personnes || []).filter((p) => !p.commun), gens = new Set(P.map((p) => p.id)), duo = [P[0]?.id || un, P[1]?.id || (profilDe(E, annee).joint ? SECOND : P[0]?.id || un)], rangs = [], communs = new Set((E.personnes || []).filter((p) => p.commun).map((p) => p.id)), F = profilDe(E, annee), autre = F.joint && F.aDeux ? new Set(F.aDeux) : null;
   const deQui = (n, i) => { const p = P.find((x) => { const t = plat(x.nom).split(" ")[0]; return t.length > 2 && new RegExp(`\\b${t}\\b`).test(n); }); if (p) return p.id; const k = `${n}#${i}`; if (!rangs.includes(k)) rangs.push(k); return duo[Math.min(1, rangs.indexOf(k))]; };
   for (const [cle, m] of Object.entries(E.mois || {})) if (cle.startsWith(String(annee))) {
     const vus = {}, memes = {}; for (const r of m.revenus || []) {
-      const n = plat(r.nom), quoi = genre(n); if (!quoi || !(r.montant > 0)) continue; const q0 = (m.comptes || []).find((c) => c.id === r.compte)?.personne, q = autre ? (autre.has(n) ? SECOND : un) : gens.has(q0) ? q0 : communs.has(q0) ? deQui(n, (memes[n] = (memes[n] || 0) + 1)) : un;
+      const n = plat(r.nom), quoi = genre(n); if (!quoi || !(r.montant > 0)) continue; const q0 = (m.comptes || []).find((c) => c.id === r.compte)?.personne, q = autre && (P.length < 2 || q0 === duo[0]) ? (autre.has(n) ? duo[1] : un) : gens.has(q0) ? q0 : communs.has(q0) ? deQui(n, (memes[n] = (memes[n] || 0) + 1)) : un;
       vus[q] ??= { salaires: 0, pensions: 0 }; vus[q][quoi] += r.montant;
     }
     for (const [q, x] of Object.entries(vus)) { R[q] ??= { salaires: 0, pensions: 0, mois: 0 }; R[q].salaires += x.salaires; R[q].pensions += x.pensions; R[q].mois += 1; }
@@ -50,7 +50,7 @@ export function revenusDe(E, foyer, annee) {
 }
 
 /** Les revenus et salaires d'une année pour une personne. Une clé absente ne change rien. */
-export function noterRevenu(E, { annee, qui, ...x }) { const q = qui || premier(E), F = E.fiscal && typeof E.fiscal === "object" ? E.fiscal : {}, P = F.profil || {}, L = Array.isArray(P.revenus) ? P.revenus : [], r = { ...(L.find((y) => y.annee === annee && y.qui === q) || { annee, qui: q }) }; for (const [k, v] of Object.entries(x)) if (["salaires", "pensions", "frais", "retenu"].includes(k)) { if (nb(v) === null || v < 0) delete r[k]; else r[k] = Math.round(v); } E.fiscal = { ...F, profil: { ...P, revenus: [...L.filter((y) => y.annee !== annee || y.qui !== q), ...(Object.keys(r).length > 2 ? [r] : [])] } }; }
+export function noterRevenu(E, { annee, qui, ...x }) { const q = qui || premier(E), F = E.fiscal && typeof E.fiscal === "object" ? E.fiscal : {}, P = F.profil || {}, L = suivreSecond(Array.isArray(P.revenus) ? P.revenus : [], E), r = { ...(L.find((y) => y.annee === annee && y.qui === q) || { annee, qui: q }) }; for (const [k, v] of Object.entries(x)) if (["salaires", "pensions", "frais", "retenu"].includes(k)) { if (nb(v) === null || v < 0) delete r[k]; else r[k] = Math.round(v); } E.fiscal = { ...F, profil: { ...P, revenus: [...L.filter((y) => y.annee !== annee || y.qui !== q), ...(Object.keys(r).length > 2 ? [r] : [])] } }; }
 /** La tranche estimée d'une personne, avec les revenus de l'année, notés ou devinés. null : inconnue. */
 export function trancheEstimee(E, qui, annee) {
   const f = foyers(E, annee).find((x) => x.gens.includes(qui)); if (!f) return null; const R = revenusDe(E, f, annee); if (!R.connu) return null;

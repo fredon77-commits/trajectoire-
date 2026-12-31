@@ -13,3 +13,5 @@ export const lienRevoir = (id, cle) => la()?.lienRevoir(id, cle) ?? "";
 export const aRevoir = () => la()?.aRevoir() ?? null;
 // Ce que l'argent rapporte et la part de chacun : la page Patrimoine s'ouvre sans les attendre.
 export const carteRapporte = () => la()?.carteRapporte() ?? "", carteDividendes = () => la()?.carteDividendes() ?? "", aChacun = (s) => la()?.aChacun(s) ?? "";
+// Ce qui a été viré le mois d’avant, à refaire d’un toucher.
+export const commeAvant = (m, b) => la()?.commeAvant(m, b) ?? "", carteFixes = (m) => la()?.carteFixes(m) ?? "";

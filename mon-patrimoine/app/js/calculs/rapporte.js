@@ -61,6 +61,12 @@ export function partsDe(a, annee) {
 }
 /** Le prochain loyer attendu, "AAAA-MM" : le dernier reçu, plus son rythme. null sans rythme ou sans loyer reçu. */
 export function prochainLoyer(a) { const l = loyerDe(a), d = opsDe(a).filter((o) => o.t === "revenu" && o.montant > 0 && o.d).map((o) => o.d).sort().at(-1); if (!l || !d) return null; const n = +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1 + l.mois; return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`; }
+/** Les loyers attendus d'ici n mois : [{ cle, total, L: [{ id, nom, montant }] }]. Seulement un rythme dit et un premier versement noté, jamais une supposition. Ce mois-ci en fait partie tant que rien n'est noté, un retard non. */
+export function loyersAVenir(P, jour, n = 4) {
+  const m = (c) => +c.slice(0, 4) * 12 + +c.slice(5, 7) - 1, cle = (k) => `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}`, ici = m(jour), M = Array.from({ length: n }, (_, i) => ({ cle: cle(ici + i), total: 0, L: [] }));
+  for (const p of P) { const l = loyerDe(p.a), d = prochainLoyer(p.a); if (!l || !d || vendu(etatDe(p.a))) continue; for (let k = m(d); k < ici + n; k += l.mois) if (k >= ici) { const x = M[k - ici]; x.total += l.montant; x.L.push({ id: p.id, nom: p.nom, montant: l.montant }); } }
+  return M.filter((x) => x.L.length);
+}
 /** Les lignes à montrer dans « Mes dividendes ». Un bien loué dès que son loyer est connu, ou noté une fois. */
 export const verseDividende = (p) => (aLoyer(p.a) && (loyerDe(p.a) || revenus(p).length > 0)) || VERSEURS.includes(p.c.id) || (genreDe(p) === "Dividendes" && revenus(p).length > 0) || sourcesDe(p.a).length > 0 || revenus(p).some((o) => o.src);
 /** Les positions de « Mes dividendes ». D'un contrat, seulement ce qui vient de ses SCPI : ses intérêts à lui n'en sont pas. */

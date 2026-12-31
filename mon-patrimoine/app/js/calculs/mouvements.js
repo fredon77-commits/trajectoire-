@@ -156,7 +156,7 @@ export function retirerOp(a, idOp, { suite = false } = {}) {
 }
 export function modifierOp(a, idOp, op, o = {}) {
   const avant = opsDe(a).find((x) => x.id === idOp); if (!avant) return refus("id", "Ce mouvement n’existe plus.");
-  const { dv, av, ...garde } = avant, neuf = { ...garde, ...op, id: idOp }; if (avant.initial) neuf.initial = true;
+  const { dv, av, ...garde } = avant, neuf = { ...garde, ...op, id: idOp }; if (avant.initial) neuf.initial = true; if (op.estime !== true && (nb(op.q) !== null || nb(op.prix) !== null)) delete neuf.estime; // écrit à la main : ce n’est plus une estimation
   if (enAttente(avant, aParts(a)) && !(nb(neuf.q) > 0)) neuf.attente = true; // le montant se corrige sans connaître la quantité
   if (avant.pro && nb(op.cout) === null) { if (nb(neuf.reste) !== null) { delete neuf.cout; delete neuf.pro; } else neuf.cout = avant.montant ? Math.round((avant.cout * (nb(neuf.montant) || 0)) / avant.montant) : avant.cout; } // la proportion reste la même
   if (aParts(a) && nb(op.montant) === null && (nb(op.q) !== null || nb(op.prix) !== null) && nb(neuf.q) !== null && nb(neuf.prix) !== null) neuf.montant = avecFrais(neuf, Math.max(0, fraisOp(avant) || 0)); // le total suit, les frais restent

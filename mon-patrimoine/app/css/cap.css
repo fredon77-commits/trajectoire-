@@ -91,7 +91,8 @@ h1 { font-size: 29px; line-height: 1.12; font-weight: 600; } h2 { font-size: 24p
 /* retours de la première semaine d'essai */
 .bulle { background: var(--carte-bulle, #fff); color: #121B20; border: 1px solid #D3DEE3; } .bulle .i { color: #14803C; } .bulle.non .i { color: #B3261E; } .bulle.demande .i { color: #0F2F3C; } .bulle button { color: #0F2F3C; text-decoration: underline; text-underline-offset: 3px; }
 .etat { gap: 0; } .etat.ok svg { margin-right: 5px; } .etat svg { margin-right: 0; }
-.gestes button { align-content: start; min-width: 0; overflow-wrap: anywhere; hyphens: auto; } .gestes { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(88px, 6.1rem)), 1fr)); }
+.gestes button { align-content: start; min-width: 0; overflow-wrap: anywhere; hyphens: auto; } .gestes { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(88px, 6.1rem)), 1fr)); } @media (max-width: 560px) { .gestes:has(> :nth-child(4)):not(:has(> :nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dca-prix { margin: 12px 0; } .dca-prix p { margin: 0 0 8px; color: var(--doux); font-size: 14.5px; } .refaire { margin: 12px 0; padding-top: 12px; border-top: 1px solid var(--trait); } .refaire > small { display: block; margin: 2px 0 4px; color: var(--doux); } .refaire .btn { min-height: 44px; padding: 8px 14px; white-space: nowrap; background: var(--fond); } .refaire .l-op { flex-direction: column; flex-wrap: nowrap; align-items: start; justify-content: center; gap: 0; text-align: start; overflow-wrap: anywhere; } .refaire .l-op b { margin: 0; }
 .pep .chat-fil { padding-top: 18px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18px); mask-image: linear-gradient(to bottom, transparent, #000 18px); }
 .pep .bot > .btn { justify-content: flex-start; text-align: left; text-wrap: wrap; }
 .pep .bot > .btn.creux { padding-left: 0; } .ac-vide { margin: 14px 0 8px; }
@@ -224,7 +225,7 @@ main:has(> .page-annee:not(.vide)) { padding: 0; } main > .page-annee:not(.vide)
 .mc-jour { margin: 0; } .mc-bientot { display: flex; align-items: center; gap: 12px; margin: 0; } .mc-rang { flex: none !important; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--creux); font-weight: 700; font-size: 15px; }
 
 /* Mon mois : le solde du compte seul, le mois qui attend, les solutions, les lignes à remettre */
-.m-solde { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border-radius: 12px; background: var(--deep-2); color: #fff; text-align: left; } .m-solde span { flex: 1; font-size: 15px; color: var(--sur-deep); } .m-solde b { font-size: 17px; font-variant-numeric: tabular-nums; } .m-solde svg { color: var(--deep-d); }
+.m-solde { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border-radius: 12px; background: var(--deep-2); color: #fff; text-align: left; } .m-solde span { flex: 1; font-size: 15px; color: var(--sur-deep); } .m-solde small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--sur-deep-d, #A9BEC5); } .m-solde b { font-size: 17px; font-variant-numeric: tabular-nums; } .m-solde svg { color: var(--deep-d); }
 .m-attend { display: grid; gap: 14px; padding: 16px; border-radius: 14px; background: var(--deep-2); color: #fff; } .m-attend b { font: 600 20px/1.25 var(--serif); } .m-attend p { margin-top: 4px; font-size: 15px; color: var(--sur-deep); }
 .bande .m-trop { color: #FFD9A0; font-weight: 600; }
 .bande .m-solutions { justify-self: start; margin-top: 10px; background: rgb(255 255 255 / .14); box-shadow: none; color: #fff; }

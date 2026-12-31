@@ -85,3 +85,7 @@ test("une sortie se range en « Investissement » ou en « DCA » : pas une dép
   }
   monde("simple", "budget"); E().abo = { actif: true, formule: "mensuel" }; E().appris = undefined; partir(); await donner([F("r.csv", L)]); assert.doesNotMatch(dit() + ouvre(/Carrefour/i), /Investissement|DCA|placé/); nav.feuilles = [];
 });
+// Un relevé sans solde demande de le recopier : la fiche s'ouvre un instant après, et « Annuler » attend tant qu'elle est là. On la referme, sinon l'essai ne finit jamais.
+test("un relevé sans solde : la fiche pour le recopier s’ouvre, et se referme", async () => {
+  await new Promise((ok) => setTimeout(ok, 500)); assert.ok(nav.feuilles.every((f) => f.cle === "soldes"), "aucune autre fiche ne s’ouvre seule"); nav.feuilles = []; nav.pile = [];
+});

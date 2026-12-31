@@ -5,3 +5,6 @@ globalThis.Date = class Date extends Vraie {
   constructor(...a) { if (a.length) super(...a); else super(Vraie.now() + ecart); }
   static now() { return Vraie.now() + ecart; }
 };
+// Un message « Annuler » reste 8 secondes, et plus longtemps encore tant qu'une fiche est ouverte (elle s'ouvre seule après un relevé sans solde). Cette attente-là, et elle seule, ne retient pas la fin d'un essai.
+const attendre = globalThis.setTimeout;
+globalThis.setTimeout = Object.assign((f, ms, ...a) => { const t = attendre(f, ms, ...a); if (ms >= 4000 && String(f).includes("bulles")) t.unref?.(); return t; }, attendre);

@@ -14,6 +14,7 @@ export const LOUPE = [
   { n: "Compte par compte", m: "compte comptes courant solde banque debut mois joint modifier renommer", i: "landmark", ...vers("mois", "cpt-t"), de: 0 },
   { n: "Combien virer sur chaque compte", m: "virer virement virements repartir transfert transferer regle compte comptes partage partager moitie conjoint couple qui met combien", i: "arrow-left-right", a: "regle-virements", d: {}, de: 0, si: "comptes" },
   { n: "J’ai fait un virement entre mes comptes", m: "virement virements vire transfert transfere deplace deplacer compte comptes commun joint", i: "arrow-left-right", a: "virement-neuf", d: {}, de: 0, si: "comptes" },
+  { n: "J’ai reçu de l’argent", m: "recu recois recevoir remboursement rembourse rembourser vente vendu occasion cadeau prime ami argent rentre", i: "banknote", a: "rentre-neuf", d: {}, de: 0, si: "lance" },
   { n: "Mes rentrées d’argent", m: "rentree rentrees salaire paye paie pension retraite revenu revenus prime allocation argent recu recevoir jour", i: "banknote", ...etape("revenus"), de: 0 },
   { n: "Mes charges fixes", m: "charge charges fixes loyer facture factures prelevement prelevements electricite eau gaz assurance mutuelle internet telephone jour date", i: "receipt", ...etape("charges"), de: 0 },
   { n: "Mes dépenses prévues", m: "depense depenses prevu prevues budget poste postes enveloppe courses restaurant essence loisirs", i: "wallet", ...etape("depenses"), de: 0 },
@@ -41,7 +42,7 @@ export const LOUPE = [
   { n: "Vérifier tout le site", m: "scan scanner verifier verification controle audit erreur erreurs doublon doublons double concorde nettoyer chiffres anomalies entier complet", i: "scan-line", a: "scan", d: {}, de: 0 },
   // Le patrimoine
   { n: "Mon patrimoine", m: "patrimoine total net portefeuille actifs courbe argent repartition familles performance plus-value moins-value gain gains perte pertes", i: "gem", ...onglet("patrimoine"), de: 2 },
-  { n: "Mes placements en chiffres", m: "chiffres statistiques stats detail meilleur meilleurs meilleure moins bon bons pire gros grosses performance rendement gain gains perte pertes investi classement", i: "chart-column", a: "pat-chiffres", d: {}, de: 2 },
+  { n: "Mes placements en chiffres", m: "chiffres statistiques stats detail meilleur meilleurs meilleure moins bon bons pire gros grosses performance rendement gain gains perte pertes investi classement tri annualise annualisee repartition allocation", i: "chart-column", a: "pat-chiffres", d: {}, de: 2 },
   { n: "À remarquer dans mon patrimoine", m: "remarque remarques alerte alertes conseil conseils surveiller attention plafond", i: "lightbulb", a: "pat-remarques", d: {}, de: 2 },
   { n: "Ajouter une ligne", m: "ajouter ligne actif placement credit action etf crypto livret immobilier scpi objet assurance vie pea per compte-titres crowdlending crowdfunding private equity bourse or", i: "plus", a: "actif-ajouter", d: {}, de: 2 },
   { n: "Noter un achat ou une vente", m: "achat acheter vente vendre vendu versement verser retrait mouvement operation", i: "arrow-up-right", ...guide("placement"), de: 2 },

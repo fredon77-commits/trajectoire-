@@ -36,8 +36,10 @@ export function sansLivret(E, cle, liste, x) { if (!lu(liste, x) || x.ailleurs |
 export function sansPlace(E, jour) {
   if (E?.parcours !== "patrimoine" || (E.actifs || []).some((a) => SORTES.has(a.classe) && a.lien)) return null;
   const pris = new Set(traces(E).map(({ l }) => cleDe(l.cle, l.liste, l.id))), L = [];
+  // Un versement coché dans le DCA est déjà arrivé sur son support : le compter ici ferait deux fois le même argent.
+  const coches = new Set((E.actifs || []).flatMap((a) => (a.ops || []).map((o) => o.id)));
   for (const [cle, m] of Object.entries(E.mois || {})) for (const liste of LISTES) for (const x of m[liste] || []) {
-    if (!(x.montant > 0) || x.sig || x.ailleurs || x.ligne || x.sorte || pris.has(cleDe(cle, liste, x.id)) || (liste === "revenus" && (!x.repris || String(x.id).startsWith("p-")))) continue;
+    if (!(x.montant > 0) || (liste === "versements" && (coches.has(`v${x.id}`) || m.plan?.lignes?.some((l) => l.id === x.id))) || x.sig || x.ailleurs || x.ligne || x.sorte || pris.has(cleDe(cle, liste, x.id)) || (liste === "revenus" && (!x.repris || String(x.id).startsWith("p-")))) continue;
     const d = dateDe(cle, x); if (d && d <= jour) L.push({ cle, liste, id: x.id, d, v: liste === "versements" ? x.montant : -x.montant });
   }
   const net = L.reduce((t, x) => t + x.v, 0); return net > 0 ? { L: L.sort((a, b) => a.d.localeCompare(b.d)), net, des: L.reduce((d, x) => (x.d < d ? x.d : d), jour) } : null;

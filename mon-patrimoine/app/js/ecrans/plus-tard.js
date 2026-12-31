@@ -7,3 +7,5 @@ export { simuler } from "./simuler.js";
 // Ce que l’argent rapporte, et la part de chacun : sous le total du patrimoine.
 export { mesRevenus, carteRapporte, carteDividendes } from "./rapporte.js";
 export { aChacun } from "./a-chacun.js";
+// Ce qui a été viré le mois d’avant, à refaire d’un toucher, et l’argent reçu.
+export { commeAvant, carteFixes } from "./comme-avant.js";

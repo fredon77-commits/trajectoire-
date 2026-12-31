@@ -2,9 +2,10 @@
 import { E, M, maj, photo, id, auj, moisNom, moisReel, parcours, compteNom, bilanDe, soldesDuJourDe, optionsDe } from "../etat.js";
 import { aVirer, comptesDe, decaler, dejaDedans, devirer, leJour, mettreComptes, partagerReste, pasNoteParCompte, soldeNote, somme, virer } from "../calculs/budget.js";
 import { premieres } from "../calculs/epargne.js";
-import { creuxParCompte } from "../calculs/jour-a-jour.js";
+import { creuxParCompte, lePlusBas } from "../calculs/jour-a-jour.js";
 import { regleVirements } from "../calculs/repartir-comptes.js";
 import { datee, fCompte } from "./fraicheur.js";
+import { carteFixes } from "./tard.js";
 import { h, ico, eur, agir, bouton, champ, dire, faire, fermer, feuille, inter, lire, lireSolde, montant, ouvrir, rendre, secouer, segments, vibrer } from "../ui.js";
 
 const nom = (c, m = M()) => `<b>${h(compteNom(c, m))}</b>`, de = (c, m) => `${/^[aeiouyéèêàâîïôû]/i.test(compteNom(c, m)) ? "d’" : "de "}${nom(c, m)}`, fini = (m) => m.cle < moisReel();
@@ -23,7 +24,7 @@ export function parCompte(m, b) {
   // Un mois passé : de l'argent gelé mais jamais viré est toujours sur le compte. On le montre comme la banque, et on dit la part gelée.
   const parti = m.versements.filter((v) => !v.inclus), connu = m.comptes.length === 1 || parti.every((v) => m.comptes.some((c) => c.id === v.compte)), reel = (c) => (F && b.gelReste && connu ? c.fin - somme(parti.filter((v) => m.comptes.length === 1 || v.compte === c.id), (v) => v.montant) : c.apres);
   const rang = (c) => {
-    const x = m.comptes.find((y) => y.id === c.id), age = J ? datee(fCompte({ id: c.id, cle: m.cle })) : "", v = J ? J[c.id] : futur ? soldeNote(m, x) : reel(c) - (N[c.id] || 0), vide = !Number.isFinite(v), sous = J || futur ? `<small class="${c.apres < 0 ? "moins" : ""}">${age ? `${age}, ` : ""}fin de mois : ${eur(c.apres)}${mis(c)}</small>` : c.apres !== reel(c) ? `<small>dont ${eur(reel(c) - c.apres)} gelés, pas encore mis de côté</small>` : mis(c) ? `<small>${mis(c).slice(2)}</small>` : "";
+    const x = m.comptes.find((y) => y.id === c.id), age = J ? datee(fCompte({ id: c.id, cle: m.cle })) : "", v = J ? J[c.id] : futur ? soldeNote(m, x) : reel(c) - (N[c.id] || 0), vide = !Number.isFinite(v), sous = J || futur ? `<small class="${c.apres < 0 ? "moins" : ""}">fin de mois : ${eur(c.apres)}${mis(c)}${age ? ` · noté ${age}` : ""}</small>` : c.apres !== reel(c) ? `<small>dont ${eur(reel(c) - c.apres)} gelés, pas encore mis de côté</small>` : mis(c) ? `<small>${mis(c).slice(2)}</small>` : "";
     return `<button class="ligne-info cpt-l" data-k="cpt-${h(c.id)}" data-a="compte-corriger" data-v="${h(c.id)}" aria-label="${h(compteNom(c.id, m))} : ${vide ? "solde à noter" : eur(v)}. Modifier"><span>${h(compteNom(c.id, m))}${vide ? "" : sous}</span><b class="${v < 0 ? "moins" : ""}">${vide ? "À noter" : eur(v)}</b>${ico("pencil", 18)}</button>`;
   };
   return `<div class="titre-bloc" data-k="cpt-t"><h2>Compte par compte</h2><span>${J ? "aujourd’hui" : futur ? "au départ" : Object.keys(N).length ? "fin de mois, estimée" : "fin de mois"}</span></div><div class="carte liste comptes-mois">${b.parCompte.map(rang).join("")}</div>
@@ -36,10 +37,10 @@ function sousZero(m, b, J) {
   return `<div class="carte constat conseil-rouge" data-k="sous-zero">${ico("triangle-alert", 22)}<div><b>« ${h(compteNom(x.id, m))} » : il manquerait environ ${eur(-x.v, { rond: true })} ${avant}</b><p>${L.length ? "Même après les virements ci-dessous, si" : "Si"} tes dépenses prévues partent de ce compte. ${a ? `« ${h(compteNom(a.de, m))} » peut lui avancer ${eur(a.montant)} sans passer sous zéro.` : "Tes autres comptes sont justes aussi : repousse une dépense, ou paie-la d’un autre compte."}</p>${a ? bouton(`J’ai viré ${eur(a.montant)}`, "virer", { cl: "creux", icone: "check", d: { de: a.de, vers: x.id, m: a.montant } }) : ""}</div></div>`;
 }
 // Un virement fait de son côté, sans que le site l'ait proposé : l'argent change de compte, le total ne bouge pas.
-const VF = { montant: null, de: null, vers: null }, portePour = (m) => (m.genere && !fini(m) && !m[G] ? `<button class="lien cpt-regle" data-a="virement-neuf">${ico("plus", 16)} J’ai fait un virement entre mes comptes</button>` : "");
+const VF = { montant: null, de: null, vers: null, tous: false }, portePour = (m) => (m.genere && !fini(m) && !m[G] ? `${carteFixes(m)}<button class="lien cpt-regle" data-a="virement-neuf">${ico("plus", 16)} J’ai fait un virement entre mes comptes</button>` : "");
 function ficheVirement() {
   const m = M(), puces = (k, t) => `<div class="champ" data-k="vf-${k}"><span class="et">${t}</span><div class="puces">${m.comptes.filter((c) => k === "de" || c.id !== VF.de).map((c) => `<button class="puce ${VF[k] === c.id ? "on" : ""}" data-a="virement-${k}" data-v="${h(c.id)}" aria-pressed="${VF[k] === c.id}">${h(compteNom(c.id, m))}</button>`).join("")}</div></div>`, ok = VF.montant > 0 && VF.de && VF.vers;
-  return feuille("J’ai fait un virement", `${montant("virement-montant", VF.montant, { gros: true, focus: true, d: { pos: 1 }, nom: "Montant du virement" })}${puces("de", "Depuis")}${puces("vers", "Vers")}<p class="aide">${ico("info", 16)} <span>L’argent change de compte, ta fin de mois ne bouge pas.</span></p>`, { pied: bouton("Noter ce virement", "virement-ok", { icone: "check", off: !ok }) });
+  return feuille("J’ai fait un virement", `${montant("virement-montant", VF.montant, { gros: true, focus: true, d: { pos: 1 }, nom: "Montant du virement" })}${puces("de", "Depuis")}${puces("vers", "Vers")}<p class="aide">${ico("info", 16)} <span>L’argent change de compte, ta fin de mois ne bouge pas.</span></p>${inter("virement-tous", VF.tous, "Je le fais tous les mois", { aide: "Je te le repropose le mois prochain, à cocher quand il est fait." })}`, { pied: bouton("Noter ce virement", "virement-ok", { icone: "check", off: !ok }) });
 }
 
 // --- les virements -------------------------------------------------------------------------------------------------------
@@ -73,6 +74,12 @@ function ensuite(m, v) {
   return `<small>Solde ensuite : ${eur(x)}${A.length ? `, puis ${eur(x + somme(A, (r) => r.montant))} avec ${A.length > 1 ? "les revenus attendus" : `« ${h(A[0].nom)} »`}` : ""}.</small>`;
 }
 const simple = () => parcours() === "budget"; // au niveau facile, on vire et on revient en arrière : pas de « geler »
+/** De quoi compléter la réserve depuis un compte du quotidien, sans jamais le faire passer sous zéro d'ici la fin du mois. */
+function pourReserve(m, b, R, manque) {
+  const S = soldesDuJourDe(m), ici = Object.fromEntries(m.comptes.map((c) => [c.id, (S[c.id] ?? c.solde ?? 0) - somme(b.virements.filter((v) => v.de === c.id), (v) => v.montant) + somme(b.virements.filter((v) => v.vers === c.id), (v) => v.montant)])), fin = (c) => { const x = b.parCompte.find((y) => y.id === c); return x ? Math.min(x.fin, x.apres ?? x.fin) : 0; };
+  const vers = [...R.charges].filter((c) => R.reserve[c] > 0).sort((x, y) => fin(x) - R.reserve[x] - (fin(y) - R.reserve[y]))[0]; let reste = manque; if (!vers) return [];
+  return lePlusBas(m, { jour: new Date(`${auj()}T12:00:00`), ici }).filter((x) => !R.charges.includes(x.id)).map((x) => ({ de: x.id, vers, dispo: Math.min(ici[x.id], x.v, fin(x.id)) })).sort((x, y) => y.dispo - x.dispo).flatMap(({ dispo, ...v }) => { const montant = Math.min(reste, Math.floor(dispo / 100) * 100); if (montant < 1000) return []; reste -= montant; return [{ ...v, montant }]; });
+}
 function selonRegle(m, b, R) {
   const T = b.repartis, faits = (m.virementsFaits || []).filter((v) => !v.inclus), S = T.ok ? T.etapes : [], N = S.filter((v) => !v.tard), plus = S.filter((v) => v.tard), L1 = N.filter((v) => v.rang < 2), L2 = N.filter((v) => v.rang === 2), avance = L1.some((v) => !v.rang), n = N.length, garde = R.charges.some((c) => R.reserve[c]);
   const hors = partDe({ charges: m.charges.filter((c) => !["inclus", "passe"].includes(c.etat)) }, m.comptes.map((c) => c.id).filter((c) => !R.charges.includes(c))) > 0; // une charge part d’un compte du quotidien : on ne promet rien
@@ -83,8 +90,8 @@ function selonRegle(m, b, R) {
   // L'épargne gelée part du quotidien une fois les virements faits : sans cette ligne, on ne sait plus où elle est.
   const dOu = b.gelReste >= 100 && !simple() ? b.parCompte.filter((c) => c.fin - c.apres >= 100) : [], epargne = dOu.length ? `<p class="aide" data-k="vir-gel">${ico("lock", 16)} <span>Ensuite, tes ${eur(b.gelReste)} gelés sont à mettre de côté depuis ${dOu.map((c) => nom(c.id, m)).join(" et ")}.</span></p>` : "";
   // De quoi tout payer, mais pas de quoi garder aussi la réserve : deux choses différentes, à ne pas additionner dans un seul « il manque ».
-  const parti = T.ok ? 0 : somme(b.virements, (v) => v.montant), pasGarde = garde && !T.ok && T.manque - parti >= 100 && T.manque - parti <= somme(R.charges, (c) => R.reserve[c] || 0) ? T.manque - parti : 0;
-  const corps = pasGarde ? `<p class="vir-non">${ico("triangle-alert", 18)} <span>${parti ? "Ces virements paient tes charges" : "Tes charges sont couvertes"}. Pour garder aussi ta réserve, il manque encore <b>${eur(pasGarde)}</b>${m.revenus.some((r) => !["inclus", "passe"].includes(r.etat) && r.montant > 0) ? ", à voir quand tes payes seront là" : ""}.</span></p>${b.virements.map((v) => aFaire(v, m)).join("")}` : !T.ok ? `<p class="vir-non">${ico("triangle-alert", 18)} <span>Il manque <b>${eur(T.manque)}</b> sur ${R.charges.length > 1 ? "tes comptes de charges" : h(compteNom(R.charges[0], m))} pour tout payer${garde ? " et garder ta réserve" : ""}.</span></p>${b.virements.map((v) => aFaire(v, m)).join("")}`
+  const parti = T.ok ? 0 : somme(b.virements, (v) => v.montant), pasGarde = garde && !T.ok && T.manque - parti >= 100 && T.manque - parti <= somme(R.charges, (c) => R.reserve[c] || 0) ? T.manque - parti : 0, prendre = pasGarde ? pourReserve(m, b, R, pasGarde) : [];
+  const corps = pasGarde ? `<p class="vir-non">${ico("triangle-alert", 18)} <span>${parti ? "Ces virements paient tes charges" : "Tes charges sont couvertes"}. Pour garder aussi ta réserve, il manque encore <b>${eur(pasGarde)}</b>${m.revenus.some((r) => !["inclus", "passe"].includes(r.etat) && r.montant > 0) && !prendre.length ? ", à voir quand tes payes seront là" : ""}.</span></p>${b.virements.map((v) => aFaire(v, m)).join("")}${prendre.length ? `<p class="vir-t">${somme(prendre, (v) => v.montant) >= pasGarde ? "Tu peux la compléter tout de suite" : "Tu peux déjà en mettre une partie"}</p>${prendre.map((v) => aFaire(v, m)).join("")}` : ""}` : !T.ok ? `<p class="vir-non">${ico("triangle-alert", 18)} <span>Il manque <b>${eur(T.manque)}</b> sur ${R.charges.length > 1 ? "tes comptes de charges" : h(compteNom(R.charges[0], m))} pour tout payer${garde ? " et garder ta réserve" : ""}.</span></p>${b.virements.map((v) => aFaire(v, m)).join("")}`
     : S.length ? `${L1.length ? `<p class="vir-t">${avance ? "D’abord, de quoi payer tes charges" : `${L2.length ? "D’abord, entre" : "Entre"} les comptes des charges`}</p>${L1.map(ligne).join("")}` : ""}${L2.length ? `<p class="vir-t">${L1.length ? "Ensuite, vers" : plus.length ? "Maintenant, vers" : "Vers"} le quotidien</p>${L2.map(ligne).join("")}` : ""}${tard}`
     : `<p class="vir-ok">${ico("circle-check", 18)} <span>${faits.length ? "Tout est viré." : "Rien à virer : chaque compte a ce qu’il lui faut."}</span></p>`;
   const court = T.court ? `<p class="vir-non">${ico("triangle-alert", 18)} <span>Il manquera <b>${eur(T.court.montant)}</b> sur ${h(compteNom(T.court.compte, m))}${T.court.avant ? ` ${leJour(T.court.avant)}` : ""}, avant ta prochaine rentrée d’argent.</span></p>` : "";
@@ -139,12 +146,13 @@ function ficheCompte() {
   ${apres ? `<p class="aide">Avec ça, il te ${apres.finApres < 0 ? "manquera" : "restera"} <b>${eur(Math.abs(apres.finApres))}</b> fin ${moisNom(m.cle)}.</p>` : ""}${m[G] && !fini(m) ? `<p class="aide">${ico("lock", 16)} <span>${simple() ? "Tes virements sont notés : reviens en arrière pour les recalculer." : "Tes virements sont gelés : dégèle-les pour les recalculer."}</span></p>` : ""}`, { pied: bouton(ici ? "Mettre à jour" : "Enregistrer", "cc-ok", { icone: "check" }) });
 }
 agir({
-  "virement-neuf": () => { const m = M(); if (m.comptes.length < 2) return; Object.assign(VF, { montant: null, de: m.comptes[0].id, vers: m.comptes[1].id }); ouvrir("virement-neuf", ficheVirement, { petite: true }); },
+  "virement-neuf": () => { const m = M(); if (m.comptes.length < 2) return; Object.assign(VF, { montant: null, de: m.comptes[0].id, vers: m.comptes[1].id, tous: false }); ouvrir("virement-neuf", ficheVirement, { petite: true }); },
   "virement-montant": (d, el) => { const v = lire(el.value), faux = Number.isNaN(v) || v < 0; el.closest(".euro")?.classList.toggle("faux", faux); VF.montant = faux ? null : v; rendre(); },
   "virement-de": (d) => { if (VF.vers === d.v) VF.vers = VF.de; VF.de = d.v; vibrer(6); rendre(); },
+  "virement-tous": () => { VF.tous = !VF.tous; vibrer(6); rendre(); },
   "virement-vers": (d) => { VF.vers = d.v; vibrer(6); rendre(); },
   "virement-ok": (d, el) => {
-    const m = M(), v = { de: VF.de, vers: VF.vers, montant: VF.montant }; if (!(v.montant > 0) || v.de === v.vers || !m.comptes.every((c) => Number.isFinite(c.solde))) { secouer(el); return dire(m.comptes.every((c) => Number.isFinite(c.solde)) ? "Écris le montant du virement." : "Note d’abord le solde de tes comptes.", { ton: "non" }); }
+    const m = M(), v = { de: VF.de, vers: VF.vers, montant: VF.montant, tous: VF.tous }; if (!(v.montant > 0) || v.de === v.vers || !m.comptes.every((c) => Number.isFinite(c.solde))) { secouer(el); return dire(m.comptes.every((c) => Number.isFinite(c.solde)) ? "Écris le montant du virement." : "Note d’abord le solde de tes comptes.", { ton: "non" }); }
     const r = photo(); vibrer(); maj(() => { E.mois[m.cle] = virer(M(), v, id()); }); fermer("virement-neuf"); dire("Virement noté, tes soldes suivent", { annuler: r });
   },
   "compte-corriger": (d) => { const m = M(), c = m.comptes.find((y) => y.id === d.v); if (!c) return; const x = deux(m, c), n = soldeNote(m, c); Object.assign(CC, { v: c.id, ici: true, x: { ici: x, depart: Number.isFinite(n) ? n : null }, moins: {} }); ouvrir("compte-corriger", ficheCompte, { petite: true }); },

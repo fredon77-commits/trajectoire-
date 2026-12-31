@@ -89,3 +89,9 @@ test("la réserve proposée est ce qui part au début du mois suivant, avant la 
   poser({ ...Bu.moisVide("2026-12"), etapes: { comptes: 1, charges: 1, depenses: 1, revenus: 1 }, genere: 1, comptes: [C1("ca", "Banque A", 100000), C1("ta", "Banque B", 10000)], charges: [L1("l", "Loyer", 72000, 5, "ca"), L1("b", "Box", 3000, 20, "ca")], revenus: [L1("s", "Salaire", 200000, 28, "ca")], depenses: [] }, "budget");
   const auj = Etat.auj(); if (auj.slice(0, 7) !== "2026-12") return; faire("regle-virements"); assert.match(feuille(), /De quoi payer « Loyer », début janvier\. Tu peux changer/); faire("rv-ok", {}, { getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) }); assert.deepEqual(E().virements, { charges: ["ca"], reserve: { ca: 72000 } }); assert.deepEqual(Etat.B().repartis.etapes.map((v) => v.montant), [28000]);
 });
+test("charges couvertes mais réserve incomplète : le site dit d’où la prendre, sans mettre l’autre compte dans le rouge", () => {
+  const cas = (solde, courses) => { le(2026, 12, 10); poser({ ...foyer(), comptes: [C("ca", "p1", "Banque A", 100000), C("ta", "p1", "Néobanque A", solde)], charges: [L("l", "Loyer", 90000, { jour: 20 })], depenses: [P("co", "Courses", courses, ["ta"])], revenus: [] }); E().personnes = [E().personnes[0]]; E().virements = { charges: ["ca"], reserve: { ca: 50000 } }; return page(); };
+  const v = cas(200000, 30000); assert.match(v, /Pour garder aussi ta réserve, il manque encore 400 €/); assert.match(v, /Tu peux la compléter tout de suite 400 € de Néobanque A vers Banque A C’est fait/);
+  faire("virer", { de: "ta", vers: "ca", m: "40000" }); assert.doesNotMatch(page(), /il manque encore/);
+  assert.match(cas(55000, 30000), /Tu peux déjà en mettre une partie 250 €/); assert.doesNotMatch(cas(30000, 30000), /Tu peux (?:déjà|la compléter)/, "tout est pris par les courses");
+});

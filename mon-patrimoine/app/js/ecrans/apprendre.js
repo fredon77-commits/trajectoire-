@@ -41,7 +41,7 @@ export const chezToi = (id) => { const m = M(); if (!CHEZ[id] || !m?.genere || m
 // --- le pas dans la vraie vie ---
 const PAS = {
   voir: { t: "Génère ton mois", s: "Remplis tes étapes, puis touche Générer.", b: ["Ouvrir mon mois", "aller", { v: "mois", racine: 1 }] },
-  tenir: { t: "Note tes dépenses 5 jours", s: "Pas forcément à la suite. Une seule suffit pour que le jour compte. À 10 jours, un badge t’attend.", b: ["Noter une dépense", "op-neuve", {}] },
+  tenir: { t: "Note tes dépenses 5 jours", s: "Pas forcément à la suite. Une seule suffit pour que le jour compte.", b: ["Noter une dépense", "op-neuve", {}] },
   mieux: { t: "Fais un geste, un seul", s: "Choisis-en un dans une leçon, et dis-moi quand c’est fait.", b: null },
   proteger: { t: "Choisis ton matelas", s: "C’est la somme que tu gardes toujours sur ton compte à la fin du mois.", b: ["Choisir mon matelas", "etape", { v: "matelas" }] },
   cote: { t: "Mets une première somme de côté", s: "Même 5 €. Si ton mois est trop juste, ça peut attendre.", b: ["J’ai mis de côté", "mis-neuf", {}] },
@@ -59,27 +59,33 @@ function ligneDuPas(p, bout = true) {
 }
 
 // --- l'invitation à monter : une seule fois par marche, le jour où elle sert. « Pas maintenant » la range pour de bon : le chemin reste dans « Apprendre ». ---
-const DEUX_MOIS = 2, REGULIER = 3, PEU = 5000;
-/** « Je te préviens 7 jours avant » : la fin des 2 mois offerts, dite une fois sur « Mon mois », sans rien vendre. */
+const DEUX_MOIS = 2, PEU = 5000;
+/** « Je te préviens 7 jours avant » : la fin des 2 mois offerts, dite une fois sur « Mon mois », sans rien vendre. Puis une fois finie : sinon deux onglets disparaissent sans un mot. */
 function carteFin() {
-  const R = enDemo() || E.chemin.cadeau?.sorte !== "seul" ? null : offre(); if (R?.etat !== "encours" || R.jours > 7 || E.vus.finCadeau) return "";
+  const R = enDemo() || E.chemin.cadeau?.sorte !== "seul" ? null : offre();
+  if (R?.etat === "fini" && !premium() && E.vus.finCadeau !== "fini") return `<section class="carte ap-monter" data-k="ap-fin">${pepite({ t: 54, humeur: "clin" })}<div><b>Tes 2 mois offerts sont terminés</b><p>Rien n’a été prélevé. Les onglets Patrimoine et DCA se referment, et tout ce que tu y as noté est gardé pour toi.</p></div><div class="duo">${bouton("C’est noté", "fin-notee", { d: { v: "fini" } })}${bouton("Voir les offres", "aller", { d: { v: "abonnement" }, cl: "creux" })}</div></section>`;
+  if (R?.etat !== "encours" || R.jours > 7 || E.vus.finCadeau) return "";
   return `<section class="carte ap-monter" data-k="ap-fin">${pepite({ t: 54, humeur: "clin" })}<div><b>${R.jours > 1 ? `Encore ${R.jours} jours sur tes 2 mois offerts` : "Dernier jour de tes 2 mois offerts"}</b><p>Ils s’arrêtent tout seuls, rien n’est prélevé. Tu reviens au parcours gratuit et tu gardes tes chiffres.</p></div><div class="duo">${bouton("C’est noté", "fin-notee", {})}${bouton("Voir les offres", "aller", { d: { v: "abonnement" }, cl: "creux" })}</div></section>`;
 }
 function carteMonter() {
   if (enDemo() || !E.parcours || premium() || parcours() === "patrimoine") return ""; const vers = parcours() === "budget" ? "epargne" : "patrimoine"; if (E.vus.monter?.[vers]) return "";
   const A = avancer(moi()), L = Object.values(moi().mois).filter((m) => m.genere), non = bouton("Pas maintenant", "monter-non", { d: { v: vers }, cl: "creux" });
   const carte = (t, dit, b) => `<section class="carte ap-monter" data-k="ap-monter">${pepite({ t: 54, humeur: "clin" })}<div><b>${t}</b><p>${dit}</p></div><div class="duo">${b}${non}</div></section>`;
-  if (vers === "epargne") { const verts = L.filter((m) => moisFini(m) && bilanDe(m).fin >= PEU).length; return verts >= DEUX_MOIS || A.stades[0].fini ? carte(A.stades[0].fini ? "Prêt pour le niveau Intermédiaire ?" : "Il te reste de l’argent, deux mois de suite", "Le parcours suivant te dit combien tu peux mettre à part sans te gêner. Il est gratuit, et tes chiffres te suivent.", bouton("Voir ce parcours", "aller", { d: { v: "choix" } })) : ""; }
-  const mis = L.filter((m) => (m.versements || []).some((v) => v.montant > 0)).length; if (cadeau(moi()).libre || !(mis >= REGULIER || A.stades[1].fini)) return "";
+  if (vers === "epargne") { const verts = L.filter((m) => moisFini(m) && bilanDe(m).fin >= PEU).length; return verts >= DEUX_MOIS || A.stades[0].fini ? carte(A.stades[0].fini ? "Prêt pour le niveau Intermédiaire ?" : "Il te reste de l’argent, deux mois de suite", "Le parcours suivant te dit combien tu peux mettre à part sans te gêner. Il est gratuit, et tes chiffres te suivent.", bouton("Voir ce parcours", "monter-oui", { d: { v: vers } })) : ""; }
+  const mis = L.filter((m) => (m.versements || []).some((v) => v.montant > 0)).length; if (cadeau(moi()).libre || !(mis >= DEUX_MOIS || A.stades[1].fini)) return "";
   return carte("Ton argent de côté grandit", "Envie de le voir évoluer au même endroit ? La démo est gratuite, avec des chiffres inventés. Avec tes chiffres, c’est sur abonnement, facultatif.", bouton("Voir la démo", "lancer-demo", {}));
 }
 
 // --- la carte de la page du mois : un palier franchi se fête, une fois. Les leçons et le geste de la semaine sont dans « Apprendre », pas en double ici. ---
 const mince = (humeur, titre, sous, a, d, k) => `<button class="carte ap-carte" data-k="${k}" data-a="${a}"${Object.entries(d).map(([x, v]) => ` data-${x}="${h(v)}"`).join("")}>${pepite({ t: 50, humeur })}<span><small>${sous}</small><b>${titre}</b></span>${ico("chevron-right", 20)}</button>`;
+/** En haut du mois, sous les gestes : la fin des 2 mois offerts, ou l’invitation à monter. Une fois chacune, et jamais un jour de fête ni quand le mois est serré. */
+export const carteHaut = (calme) => (enDemo() || duJour(moi(), auj())?.quoi === "palier" ? "" : carteFin() || (calme ? carteMonter() : ""));
 export function carteApprendre() {
-  const x = enDemo() ? null : duJour(moi(), auj()); if (x?.quoi !== "palier") return carteFin() || carteBadge() || carteMonter();
+  const x = enDemo() ? null : duJour(moi(), auj()); if (x?.quoi !== "palier") return carteBadge();
   return mince("fete", `${x.palier.nom} : palier franchi !`, `Palier ${x.palier.rang} sur ${PALIERS.length}`, "palier-fete", { v: x.palier.id }, "ap-palier");
 }
+/** Sur la page Patrimoine, où la barre du bas n’a plus la place de l’onglet : la prochaine leçon, à un toucher. */
+export const porteApprendre = () => { const l = enDemo() ? null : suivante(moi()); return l ? `<button class="carte vers-pf" data-k="vers-apprendre" data-a="aller" data-v="apprendre">${pastille("graduation-cap", 5, 44)}<span><b>Apprendre</b><small>${l.titre}</small></span>${ico("chevron-right", 20)}</button>` : ""; };
 /** Une leçon d’une minute attend-elle aujourd’hui ? L’onglet « Apprendre » porte alors un point. */
 export const aLire = () => !enDemo() && !!E.parcours && duJour(moi(), auj())?.quoi === "lecon";
 
@@ -96,14 +102,14 @@ const aValider = (p) => p.lecons.filter((l) => !E.chemin.justes[l.id] && E.chemi
 const connu = (p, mot = "Je connais déjà") => { const n = p.fini ? 0 : aValider(p).length; return n ? `<button class="lien ap-connu" data-a="defi" data-v="${p.id}">${mot} : ${n > 1 ? `${n} questions pour les valider` : "une question pour la valider"}</button>` : ""; };
 const stade = (s, A, vue) => `<section class="ap-stade ${s.fini ? "ok" : s.id === A.stade.id ? "ici" : ""}" data-k="s-${s.id}"><div class="ap-st"><i>${ico(s.fini ? "check" : s.icone, 20)}</i><span><h3>${s.nom}</h3><small>${s.dit}</small></span><em>${s.finis} sur ${s.paliers.length}</em></div>${s.note ? `<p class="ap-note">${s.note}</p>` : ""}<div class="ap-paliers">${s.paliers.map(vue).join("")}</div></section>`;
 export function apprendre() {
-  const A = avancer(moi()), lues = E.chemin.lues, lu = Object.values(lues).includes(auj()), l = suivante(moi()), N = rang(moi()), g = E.chemin.geste && LECON[E.chemin.geste.id], tout = A.finis === PALIERS.length, p = A.ici, pas = A.paliers.find((x) => !x.pas.fait);
+  const A = avancer(moi()), lues = E.chemin.lues, lu = Object.values(lues).includes(auj()), l = suivante(moi()), N = rang(moi()), g = E.chemin.geste && LECON[E.chemin.geste.id], tout = A.finis === PALIERS.length, p = A.ici, pas = tout || p.pas.fait ? null : p; // le pas montré est toujours celui de son palier
   const dit = tout ? `${pluriel(A.total, "leçon lue", "leçons lues")} en ${pluriel(A.jours, "jour")}` : A.total ? `${resteDit(p)[0].toUpperCase()}${resteDit(p).slice(1)} pour franchir ce palier.` : "Une minute par jour, et tu avances.";
-  return `<section class="page-apprendre"><div class="bande"><div class="ap-haut">${pepite({ t: 84, humeur: tout ? "fete" : "content" })}<div><small>${tout ? `Les ${PALIERS.length} paliers` : `Niveau ${A.stade.nom}, palier ${p.rang} sur ${PALIERS.length}`}</small><h1>${tout ? "Tu les as tous franchis" : p.nom}</h1><p>${tout ? "Reviens relire ce que tu veux, quand tu veux." : p.but}</p>${niveauxVus() ? `<button class="ap-grade" data-a="niveau-comment">${ico(N.grade.icone, 18)} ${N.grade.nom}</button>` : ""}</div></div>
+  return `<section class="page-apprendre"><div class="bande"><div class="ap-haut">${pepite({ t: 84, humeur: tout ? "fete" : "content" })}<div><small>${tout ? `Les ${PALIERS.length} paliers` : A.finis || A.total || parcours() === "budget" ? `Niveau ${A.stade.nom}, palier ${p.rang} sur ${PALIERS.length}` : `Palier 1 sur ${PALIERS.length} : ce que tu connais déjà se saute`}</small><h1>${tout ? "Tu les as tous franchis" : p.nom}</h1><p>${tout ? "Reviens relire ce que tu veux, quand tu veux." : p.but}</p>${niveauxVus() ? `<button class="ap-grade" data-a="niveau-comment">${ico(N.grade.icone, 18)} ${N.grade.nom}</button>` : ""}</div></div>
   <div class="ap-trajet" role="img" aria-label="${pluriel(A.finis, "palier franchi", "paliers franchis")} sur ${PALIERS.length}">${A.stades.map((s) => `<span class="${s.id === A.stade.id ? "ici" : ""}" style="flex:${s.paliers.length}"><span>${s.paliers.map((x) => `<i><b style="width:${x.fini ? 100 : Math.round(((x.n + (x.pas.fait ? 1 : 0)) / (x.lecons.length + 1)) * 100)}%"></b></i>`).join("")}</span><small>${s.nom}</small></span>`).join("")}</div>
   <small>${dit}</small></div>
   ${cols(`${l ? `<section class="carte ap-jour" data-k="ap-jour" aria-label="La minute du jour"><small>${lu ? "Ta minute est faite. La suite demain, ou tout de suite" : E.chemin.ratees[l.id] ? "À revoir : une bonne réponse, et elle est validée" : A.total ? "Ta minute du jour" : "Ta première minute"}</small><h2>${l.titre}</h2>${bouton(lu ? "Lire la suite" : "C’est parti", "lecon", { d: { v: l.id }, cl: lu ? "creux" : "plein", icone: "book-open" })}${lu ? "" : connu(A.paliers.find((x) => x.id === l.palier), "Trop facile ? Je connais déjà")}</section>` : LECONS.some((x) => E.chemin.ratees[x.id] === auj() && !E.chemin.justes[x.id]) ? `<section class="carte ap-jour" data-k="ap-jour"><small>C’est tout pour aujourd’hui</small><h2>La suite demain</h2><p class="doux">Les questions ratées reviennent demain, la tête reposée.</p></section>` : `<section class="carte ap-jour" data-k="ap-jour"><small>Bravo</small><h2>Tu as réussi les ${LECONS.length} leçons</h2><p class="doux">Elles restent toutes ici. Et je suis là si tu as une question.</p></section>`}
   ${g ? `<section class="carte ap-geste" data-k="ap-geste"><small>Ton geste de la semaine</small><b>${g.geste}</b><div class="duo">${bouton("C’est fait", "geste-fait", { icone: "check" })}${g.ou ? bouton(g.ou[0], g.ou[1], { d: g.ou[2], cl: "creux" }) : bouton("Pas cette fois", "geste-non", { cl: "creux" })}</div>${g.ou ? `<button class="lien" data-a="geste-non">Pas cette fois</button>` : ""}</section>` : ""}
-  ${carteDevine()}${porteRecompenses()}${pas && !g ? `<div class="titre-bloc"><h2>Le geste de « ${pas.nom} »</h2></div><div class="carte ap-pas-seul">${ligneDuPas(pas)}</div>` : ""}
+  ${carteDevine()}${porteRecompenses()}${pas && !g ? `<div class="titre-bloc"><h2>Ton prochain pas</h2><span>Palier ${pas.rang}, ${pas.nom}</span></div><div class="carte ap-pas-seul">${ligneDuPas(pas)}</div>` : ""}
   ${carteLivre()}`,
   `<div class="titre-bloc"><h2>De débutant à expert</h2><span>Tout est ouvert</span></div><div class="ap-stades">${A.stades.map((s) => stade(s, A, (x) => palier(x, p, g ? null : pas))).join("")}</div>
   <p class="mention">${ico("info", 16)}<span>Ces leçons expliquent. Elles ne te disent jamais où placer ton argent.</span></p>`)}</section>`;
@@ -171,7 +177,8 @@ agir({
   "geste-non": () => { const r = photo(); maj(() => { E.chemin = laisser(E.chemin); }); dire("Pas de souci, une autre fois", { annuler: r }); },
   "palier-voir": (d) => { const ici = avancer(moi()).ici.id, on = V.ouvert === undefined ? ici : V.ouvert; V.ouvert = on === d.v ? null : d.v; vibrer(8); rendre(); },
   "palier-fete": (d) => { V.fete = d.v; maj(() => { E.chemin = feter(moi(), d.v); }); vibrer([15, 30, 40]); ouvrir("palier-fete", feteFeuille, { petite: true }); setTimeout(() => pluie(34), 120); },
-  "fin-notee": () => { maj(() => { E.vus.finCadeau = true; }); vibrer(8); },
+  "monter-oui": (d) => { vibrer(8); aller("choix", { choisi: d.v }); }, // le parcours proposé est déjà choisi : il reste à confirmer
+  "fin-notee": (d) => { maj(() => { E.vus.finCadeau = d.v || true; }); vibrer(8); },
   "monter-non": (d) => { const r = photo(); maj(() => { E.vus.monter = { ...E.vus.monter, [d.v]: true }; }); vibrer(8); dire("Pas de souci. Le chemin reste dans « Apprendre ».", { annuler: r }); },
   "palier-suite": (d) => { fermer("palier-fete"); V.ouvert = undefined; if (d.v === "apprendre" && nav.page === "apprendre") return rendre(); aller(d.v, {}, { racine: d.v === "apprendre" && parcours() !== "patrimoine" }); },
 });

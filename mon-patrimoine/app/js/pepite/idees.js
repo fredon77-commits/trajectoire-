@@ -4,7 +4,7 @@
 //   silence : jours de calme après « Plus tard ». pages : où la carte peut paraître. dit : l'écran du mois le dit déjà.
 // Un titre ne contient jamais de montant : il sert aussi de notification, lisible par tout le monde sur l'écran verrouillé.
 import { compteDepuis, jourReel, bilan, aVirer, somme, depense, estPassee, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour, sansApres } from "../calculs/budget.js";
-import { prudent } from "../calculs/epargne.js"; import { dcaGele } from "../calculs/dca.js"; import { regleVirements } from "../calculs/repartir-comptes.js";
+import { prudent, avantPaye } from "../calculs/epargne.js"; import { dcaGele } from "../calculs/dca.js"; import { regleVirements } from "../calculs/repartir-comptes.js";
 import { existant } from "../calculs/patrimoine.js";
 
 const JOUR = 864e5;
@@ -110,7 +110,9 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
       if (depuis >= 5) mettre("oubli", 42, { silence: 4, titre: "Tes dernières dépenses, on les note ?", texte: `${D ? `La dernière que j’ai date du ${duJour(D).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.` : "Je n’en ai encore aucune."} Un montant, une catégorie, et ton reste redevient juste.`, action: ["pepite", { amorce: "depense" }], bouton: "Noter une dépense" });
     }
     // tout est rentré : le bon moment pour mettre de côté
-    if (p !== "budget" && !rouge && !b.gelManque && m.matelas !== null && b.maintenant >= 1000 && b.parMois && m.revenus.length && m.revenus.every(estPassee) && !m.plan?.valide) mettre("epargne", 52, { silence: 5, titre: b.gelReste ? "Il te reste à virer ton épargne" : "C’est le bon moment pour mettre de côté", texte: b.gelReste ? `Tes revenus sont là. Vire les ${eur(b.gelReste)} que tu as gelés, puis note-le ici.` : `Tes revenus sont là. En gardant ton matelas de ${eur(b.matelas)}, tu peux mettre ${eur(b.maintenant)} à l’abri.`, action: p === "patrimoine" ? ["vers-plan", {}] : ["mis-neuf", {}], bouton: p === "patrimoine" ? "On répartit" : "C’est fait, note-le" });
+    // La même prudence que sur « Mon mois » : quand le début du mois d'après demande plus que ce qui resterait, c'est le montant réduit qui est dit, jamais les deux.
+    const Av = p !== "budget" && b.voulu === undefined && b.aMettre ? avantPaye(m, E.mois[decaler(m.cle, 1)]) : null, manqueApres = Av ? Av.total - (b.finApres - b.aMettre) : 0, sage = manqueApres >= 5000 ? Math.max(0, Math.floor((b.aMettre - manqueApres - b.matelas) / 100) * 100) : null, aAbri = sage === null ? b.maintenant : Math.min(b.maintenant, sage);
+    if (p !== "budget" && !rouge && !b.gelManque && m.matelas !== null && aAbri >= 1000 && b.parMois && m.revenus.length && m.revenus.every(estPassee) && !m.plan?.valide) mettre("epargne", 52, { silence: 5, titre: b.gelReste ? "Il te reste à virer ton épargne" : "C’est le bon moment pour mettre de côté", texte: b.gelReste ? `Tes revenus sont là. Vire les ${eur(b.gelReste)} que tu as gelés, puis note-le ici.` : `Tes revenus sont là. En gardant ton matelas de ${eur(b.matelas)}${sage === null ? "" : ` et de quoi tenir avant ta paye de ${moisNom(decaler(m.cle, 1))}`}, tu peux mettre ${eur(aAbri)} à l’abri.`, action: p === "patrimoine" ? ["vers-plan", {}] : ["mis-neuf", {}], bouton: p === "patrimoine" ? "On répartit" : "C’est fait, note-le" });
     // versements décidés, pas encore cochés
     const P = p === "patrimoine" && m.plan?.valide ? m.plan.lignes.filter((l) => !l.fait) : [];
     if (P.length && jour >= 8) mettre("versement", 55, { silence: 4, pages: ["mois", "patrimoine"], titre: P.length > 1 ? `${P.length} versements t’attendent` : "Un versement t’attend", texte: `${eur(somme(P, (l) => l.montant))} à placer comme tu l’as décidé. Coche au fur et à mesure.`, action: ["aller", { v: "dca", racine: 1 }], bouton: "Voir ma liste" });

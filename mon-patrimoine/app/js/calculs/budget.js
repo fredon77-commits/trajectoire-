@@ -358,7 +358,7 @@ function parts(besoin, gens) {
 }
 // Virement fait dans la vraie vie : l'argent change de compte, le total ne bouge pas.
 const deplacer = (mois, de, vers, x) => mois.comptes.map((c) => (c.id === de ? { ...c, solde: c.solde - x } : c.id === vers ? { ...c, solde: c.solde + x } : c));
-export const virer = (mois, { de, vers, montant }, id) => ({ ...mois, comptes: deplacer(mois, de, vers, montant), virementsFaits: [...(mois.virementsFaits || []), { id, de, vers, montant }] });
+export const virer = (mois, { de, vers, montant, tous }, id) => ({ ...mois, comptes: deplacer(mois, de, vers, montant), virementsFaits: [...(mois.virementsFaits || []), { id, de, vers, montant, ...(tous ? { tous: true } : {}) }] });
 export function devirer(mois, id) {
   const v = (mois.virementsFaits || []).find((x) => x.id === id); if (!v || v.inclus) return mois;
   return { ...mois, comptes: deplacer(mois, v.de, v.vers, -v.montant), virementsFaits: mois.virementsFaits.filter((x) => x !== v) };

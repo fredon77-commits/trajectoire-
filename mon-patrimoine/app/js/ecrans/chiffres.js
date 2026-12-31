@@ -81,7 +81,7 @@ export function blocChiffres(L, { vaut, comptes = [], total = null, pf = true } 
     bloc("Gains et pertes", [
       C.plusGagne && C.gagnent > 1 ? versLigne("Plus gros gain", C.plusGagne, eur(C.plusGagne.r.g, { signe: true }), "plus") : "", C.plusPerdu && C.gagnent + C.perdent > 1 ? versLigne("Plus grosse perte", C.plusPerdu, eur(C.plusPerdu.r.g, { signe: true }), "moins") : "",
       C.gagne && C.perdu ? fait("Tous les gains", eur(C.gagne, { signe: true }), "Le total des lignes en gain, sans les pertes.", "plus") + fait("Toutes les pertes", eur(C.perdu, { signe: true }), "Le total des lignes en perte, sans les gains.", "moins") : "",
-      C.parAn !== null ? fait("Rendement par an", pc(C.parAn), RYTHME, sens(C.parAn * 100)) : "",
+      C.parAn !== null ? fait("Rendement par an", pc(C.parAn), RYTHME, sens(C.parAn * 100)) : C.gagnent + C.perdent ? fait("Rendement par an", "plus tard", "Il me faut un an de recul en moyenne, et une date et un montant pour chaque versement.") : "",
       C.recupere && C.mise ? fait("Mise récupérée", part(Math.min(100, (C.recupere / C.mise) * 100)), `Tes ventes et tes retraits ont rendu ${eur(C.recupere)}, sur ${eur(C.mise)} mis en tout.`) : "",
     ].join("")),
     bloc("Taille des lignes", [

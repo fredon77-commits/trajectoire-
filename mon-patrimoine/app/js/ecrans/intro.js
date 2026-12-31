@@ -3,7 +3,6 @@ import { moisVide, cleMois } from "../calculs/budget.js";
 import { h, ico, agir, bouton, aller, rendre, pluie, vibrer, nav, texte, pastille, eur } from "../ui.js";
 import { pepite, meteoDessin } from "../pepite.js";
 import { DEPENSES_DEPART } from "../contenu/classes.js";
-import { STADES } from "../contenu/lecons.js";
 import { CONFIG } from "../config.js";
 import { vente } from "../services/achats.js";
 
@@ -44,9 +43,9 @@ export function intro() {
 }
 
 export const PARCOURS = [
-  { id: "budget", niveau: "Niveau Débutant", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Un reste de fin de mois clair", "Une leçon d’une minute par jour, avec Pépite"], prix: "Gratuit", teinte: 1 },
-  { id: "epargne", niveau: "Niveau Intermédiaire", nom: "Budget et épargne", icone: "piggy-bank", phrase: "Je veux aussi savoir combien je peux mettre de côté.", points: ["Tout « Mon budget »", "Un matelas de fin de mois à toi", "L’épargne possible, et un guide des placements"], prix: "Gratuit", teinte: 3 },
-  { id: "patrimoine", niveau: "Niveau Expert", nom: "Tout mon patrimoine", icone: "gem", phrase: "Je veux suivre tout ce que je possède.", points: ["Tout « Budget et épargne »", "Onglets Patrimoine et Simuler", "Ton plan de versements et ta check-list du mois", "Import de tes relevés"], prix: "Abonnement", abo: true, teinte: 4 },
+  { id: "budget", niveau: "Pour débuter", nom: "Mon budget", icone: "wallet", phrase: "Je veux juste savoir ce qu’il me reste à la fin du mois.", points: ["Un reste de fin de mois clair", "Une leçon d’une minute par jour, avec Pépite"], prix: "Gratuit", teinte: 1 },
+  { id: "epargne", niveau: "Pour aller plus loin", nom: "Budget et épargne", icone: "piggy-bank", phrase: "Je veux aussi savoir combien je peux mettre de côté.", points: ["Tout « Mon budget »", "Un matelas de fin de mois à toi", "L’épargne possible, et un guide des placements"], prix: "Gratuit", teinte: 3 },
+  { id: "patrimoine", niveau: "Pour tout suivre", nom: "Tout mon patrimoine", icone: "gem", phrase: "Je veux suivre tout ce que je possède.", points: ["Tout « Budget et épargne »", "Onglets Patrimoine et Simuler", "Ton plan de versements et ta check-list du mois", "Import de tes relevés"], prix: "Abonnement", abo: true, teinte: 4 },
 ];
 
 // Ce qu'on gagne en jouant se voit sur chaque carte, même repliée : des badges dans le premier parcours, les grades et le coffre dès le deuxième.
@@ -54,8 +53,8 @@ const jeu = (id) => { const t = { budget: "Des badges à collectionner", epargne
 
 export function choix() {
   const c = nav.p.choisi ?? E.parcours, neuf = !E.parcours;
-  return `<section class="choix"><div class="i-points">${[...pages, 0].map(() => `<i class="on"></i>`).join("")}</div><h1>${E.prenom && !neuf ? `${h(E.prenom)}, tu` : "Tu"} veux faire quoi ?</h1>${neuf ? `<div class="ch-nom">${pepite({ t: 48, humeur: E.prenom ? "clin" : "content" })}<span class="champ-nom">${texte("prenom", E.prenom, { ph: "Ton prénom, si tu veux", nom: "Ton prénom, si tu veux", max: 24, auto: "given-name" })}</span></div>` : ""}<p class="doux">Tu pourras changer quand tu veux, sans rien perdre.</p>
-  <div class="cartes-choix">${PARCOURS.map((p) => `<button class="carte-choix t${p.teinte} ${c === p.id ? "on" : ""}" data-a="choisir" data-v="${p.id}" aria-pressed="${c === p.id}">${pastille(p.icone, p.teinte, 52)}<span class="cc-t"><small class="cc-niv">${p.niveau}</small><b>${p.nom}</b><span>${p.phrase}</span>${c !== p.id ? "" : `<ul>${p.points.map((x) => `<li>${ico("check", 16)}${x}</li>`).join("")}</ul>`}${jeu(p.id)}</span><em class="prix ${p.abo ? "abo" : ""}">${p.abo ? `${prixMensuel()} par mois` : p.prix}</em></button>`).join("")}</div><p class="mention">${STADES.at(-1).note}</p>${neuf ? `<p class="aide">${ico("lock", 16)} Tes chiffres restent dans ce navigateur. Pas de compte à créer, pas de pub, pas de revente.</p>` : ""}
+  return `<section class="choix"><div class="i-points">${[...pages, 0].map(() => `<i class="on"></i>`).join("")}</div><h1>${E.prenom && !neuf ? `${h(E.prenom)}, tu` : "Tu"} veux faire quoi ?</h1>${neuf ? `<div class="ch-nom">${pepite({ t: 48, humeur: E.prenom ? "clin" : "content" })}<span class="champ-nom">${texte("prenom", E.prenom, { ph: "Ton prénom", nom: "Ton prénom, si tu veux", max: 24, auto: "given-name" })}</span></div>` : ""}<p class="doux">Tu pourras changer quand tu veux, sans rien perdre.</p>
+  <div class="cartes-choix">${PARCOURS.map((p) => `<button class="carte-choix t${p.teinte} ${c === p.id ? "on" : ""}" data-a="choisir" data-v="${p.id}" aria-pressed="${c === p.id}">${pastille(p.icone, p.teinte, 52)}<span class="cc-t"><small class="cc-niv">${p.niveau}</small><b>${p.nom}</b><span>${p.phrase}</span>${c !== p.id ? "" : `<ul>${p.points.map((x) => `<li>${ico("check", 16)}${x}</li>`).join("")}</ul>`}${jeu(p.id)}</span><em class="prix ${p.abo ? "abo" : ""}">${p.abo ? `${prixMensuel()} par mois` : p.prix}</em></button>`).join("")}</div><p class="mention">Un placement peut toujours perdre de la valeur. Ici, rien n’est un conseil.</p>${neuf ? `<p class="aide">${ico("lock", 16)} Tes chiffres restent dans ce navigateur. Pas de compte à créer, pas de pub, pas de revente.</p>` : ""}
   <div class="collant">${bouton(c ? (c === "patrimoine" ? "Découvrir le parcours complet" : "Commencer") : "Choisis un parcours", "valider-choix", { off: !c })}</div></section>`;
 }
 

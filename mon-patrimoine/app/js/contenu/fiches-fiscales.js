@@ -112,6 +112,6 @@ export const ficheDe = (r) => FICHES[r] || FICHES.inconnu;
 
 /** Ce que le calcul a supposé, faute de mieux. Dit en clair sous le chiffre. */
 export const SUPPOSE = {
-  verse: "J’ai pris tes prix d’achat comme total versé.", foyer: "J’ai compté l’abattement d’une personne seule.", euros: "Je compte les prélèvements sociaux du fonds euros comme pas encore pris.", deduit: "Je suppose que tu as déduit tes versements de tes impôts.",
+  verse: "J’ai pris tes prix d’achat comme total versé.", foyer: "J’ai compté l’abattement d’une personne seule.", euros: "Sur ton fonds euros, les prélèvements sociaux sont déjà pris chaque année. Il me manque son prix d’achat pour savoir combien : je compte au plus haut. Note ce que tu as versé dessus, et l’estimation sera plus juste.", deduit: "Je suppose que tu as déduit tes versements de tes impôts.",
   titres: "Je prends la règle des titres hors PEA.", fractionne: "Un bien fractionné suit la règle des titres, sauf contrat particulier.", fonds: "Certains fonds non cotés ont une règle plus douce, sous conditions.", crypto: "Il me manque un prix pour tes ventes d’avant : je pars du prix d’achat de ce qu’il te reste.", travaux: "Je prends les forfaits de frais et de travaux, pas tes factures.", sci: "Je suppose une SCI à l’impôt sur le revenu.",
 };

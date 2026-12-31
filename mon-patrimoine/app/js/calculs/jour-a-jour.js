@@ -21,6 +21,13 @@ const euros = (c) => Math.floor(c / 100) * 100;
  *   ici : { id: ce qu'il y a dessus aujourd'hui }, virements proposés pour aujourd'hui compris. Une rentrée sans jour, ou en retard, n'est pas comptée.
  *   -> [{ id, j, v, revenu, aide: { de, montant } | null }], le plus creux d'abord. j : le soir le plus bas. aide : ce qu'un autre compte peut avancer sans passer lui-même sous zéro. */
 export function creuxParCompte(mois, { jour = new Date(), ici = {} } = {}) {
+  const B = lePlusBas(mois, { jour, ici });
+  return B.filter((x) => x.v <= -2000 && ici[x.id] >= 0).sort((x, y) => x.v - y.v).map((x) => {
+    const D = B.filter((y) => y.id !== x.id && y.v >= 2000).sort((y, z) => z.v - y.v)[0]; return { ...x, aide: D ? { de: D.id, montant: Math.min(euros(D.v), Math.ceil(-x.v / 100) * 100) } : null };
+  });
+}
+/** Le soir le plus bas de chaque compte d'ici la fin du mois : [{ id, j, v, revenu }], ou [] quand on ne peut pas le dire. */
+export function lePlusBas(mois, { jour = new Date(), ici = {} } = {}) {
   const C = mois.comptes, n = joursRestants(mois.cle, jour); if (mois.cle !== cleMois(jour) || n < 3 || C.length < 2 || C.some((c) => !Number.isFinite(ici[c.id]))) return [];
   const du = jour.getDate(), fin = du + n - 1, ou = (c) => (C.some((x) => x.id === c) ? c : C[0].id), le = (x) => (x.jour ? Math.min(jourReel(mois.cle, x.jour), fin) : 0);
   const bas = (c) => {
@@ -28,8 +35,5 @@ export function creuxParCompte(mois, { jour = new Date(), ici = {} } = {}) {
     const S = Array.from({ length: n }, (_, i) => { const k = du + i; return { j: k, v: ici[c] + somme(R.filter((r) => Math.min(r.jour, fin) <= k), (r) => r.montant) - somme(K.filter((x) => le(x) <= k), (x) => x.montant) - Math.round((budgets * (i + 1)) / n) }; }), b = S.reduce((m, x) => (x.v < m.v ? x : m));
     return { ...b, revenu: R.filter((r) => r.jour > b.j).sort((x, y) => x.jour - y.jour)[0] || null };
   };
-  const B = C.map((c) => ({ id: c.id, ...bas(c.id) }));
-  return B.filter((x) => x.v <= -2000 && ici[x.id] >= 0).sort((x, y) => x.v - y.v).map((x) => {
-    const D = B.filter((y) => y.id !== x.id && y.v >= 2000).sort((y, z) => z.v - y.v)[0]; return { ...x, aide: D ? { de: D.id, montant: Math.min(euros(D.v), Math.ceil(-x.v / 100) * 100) } : null };
-  });
+  return C.map((c) => ({ id: c.id, ...bas(c.id) }));
 }

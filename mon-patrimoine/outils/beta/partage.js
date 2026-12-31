@@ -64,7 +64,7 @@ const repondre = (ici) => {
   if (e === "choix" && ici && P) garder(Object.assign(() => null, { paire: () => [enEtat(P, Etat.vraies()), JSON.parse(JSON.stringify(Etat.vraies()))] }), { quoi: "Ce qu’il y avait dans ton compte Claude" });
   S.m.choisir(ici); if (ici) dire("Cette version va partir sur tous tes appareils"); else if (e === "efface") dire("C’est effacé ici aussi");
 };
-agir({ partage: () => ouvrir("partage", vue), "partage-choisir": () => { fermer("partage"); ouvrir("partage-choix", S.etat === "choix" ? choix : gomme); }, "partage-ici": () => repondre(true), "partage-la": () => repondre(false), "partage-voir": () => { S.m?.ecouter(); dire("Je regarde…"); } });
+agir({ "partage-voir": () => ouvrir("partage", vue), "partage-choisir": () => { fermer("partage"); ouvrir("partage-choix", S.etat === "choix" ? choix : gomme); }, "partage-ici": () => repondre(true), "partage-la": () => repondre(false), "partage-voir": () => { S.m?.ecouter(); dire("Je regarde…"); } });
 
 // Ce que le site dit d'habitude (« tout reste sur ton appareil ») n'est plus vrai une fois le partage allumé.
 const DITS = [["Oui, elles restent chez toi. Tes comptes et tes dépenses sont gardés dans ton navigateur, sur ton appareil. Ils ne partent sur aucun serveur, nous ne pouvons pas les voir, et rien n’est jamais vendu.", "Tes comptes et tes dépenses sont gardés sur tes appareils, et dans ton compte Claude avec cette page, pour te suivre partout. Rien n’est jamais vendu."], ["Tes comptes et tes dépenses restent sur ton appareil : nous ne pouvons même pas les voir.", "Tes comptes et tes dépenses sont sur tes appareils et dans ton compte Claude."], ["tes chiffres sont rangés sur ton appareil et Pépite", "tes chiffres sont aussi sur ton appareil et Pépite"], ["Comme tout est sur ton appareil, pense à faire une sauvegarde chaque mois.", "Ce que tu notes sans réseau rejoint tes autres appareils dès qu’il revient."]];
@@ -89,6 +89,6 @@ export async function brancherPartage() {
   setInterval(() => { if (document.visibilityState === "visible") S.m?.tour(); }, 2e4); // ce que Pépite note sans rien afficher
   Coffre.suivre((quoi) => { if (quoi === "efface" && S.m) { const t = Date.now(); for (const k of [CLE, SALE]) brut.ecrire(k, null); brut.ecrire(GOMME, String(t)); S.m.vider(t); } });
   accorderFaq(); ailleurs.effacer = " et de ton compte Claude"; ailleurs.ligne = (rang) => rang("smartphone", 3, "Mes appareils", LIGNE[S.etat] || "", "partage");
-  sources.push({ id: "partage", icone: "smartphone", nom: "Mes appareils", action: "partage", detail: () => (Etat.enDemo() ? null : LIGNE[S.etat] || "") }); return true;
+  sources.push({ id: "partage", icone: "smartphone", nom: "Mes appareils", action: "partage-voir", detail: () => (Etat.enDemo() ? null : LIGNE[S.etat] || "") }); return true;
 }
 export const etatPartage = S;
