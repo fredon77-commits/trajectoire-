@@ -1,10 +1,10 @@
 // « Mes impôts » : l'année passée, celle en cours et celle qui vient. Trois vues : l'impôt estimé avec la tranche, les cases de la déclaration, les dates et les oublis.
 // Les calculs viennent de calculs/declaration.js, les textes de contenu/impots.js. Tout est facultatif, et rien n'est envoyé : la personne remplit sa déclaration elle-même.
-import { E, maj, photo, auj, parcours } from "../etat.js";
+import { E, maj, photo, auj, parcours, id } from "../etat.js";
 import { anneesVues, etatAnnee, anneeImpot, casesDe, noterPlus, plusDe } from "../calculs/declaration.js";
 import { noterRevenu } from "../calculs/revenus-impot.js";
 import { profilDe, noterProfil, effacerProfil, foyers, SECOND } from "../calculs/profil.js";
-import { SITUATIONS, netSalaire } from "../calculs/impot-revenu.js"; import { revenuDe } from "../contenu/fiscalite.js";
+import { avisDe, avisAttendu, noterAvis, retirerAvis, repondreAvis, paiementsDe, lesAvis } from "../calculs/avis-impot.js"; import { SITUATIONS, netSalaire } from "../calculs/impot-revenu.js"; import { revenuDe } from "../contenu/fiscalite.js";
 import { instantane } from "../services/cours.js";
 import { copierVite } from "../services/fichiers.js";
 import { CREDITS } from "../contenu/fiscalite.js";
@@ -90,7 +90,28 @@ const passe = (Y) => etatAnnee(Y.annee, auj()) === "faite";
 const dOu = (Y) => { const L = Y.lignes.filter((x) => x.montant > 0); return Y.calcul && Y.total > 0 && Y.calcul.impot === 0 && L.length ? `Rien sur ${retraite(Y) ? "ta pension" : Y.foyer.couple ? "vos revenus de l’année" : "tes revenus de l’année"}. Ce montant vient d’ailleurs : ${L.map((x) => `${x.nom.charAt(0).toLowerCase()}${x.nom.slice(1)} ${eur(x.montant)}`).join(", ")}. ` : ""; };
 const dejaDit = (Y) => (Y.reste === null ? (Y.credits && Y.calcul ? ["Après ce crédit", env(Math.max(0, Y.total - Y.credits))] : "") : Y.reste >= 0 ? [passe(Y) ? "Restait à payer" : "Reste à payer", env(Y.reste)] : [passe(Y) ? "A dû t’être rendu" : "Te serait rendu", env(-Y.reste)]);
 function vueImpot(Y) {
-  return `${demander(Y)}${Y.calcul ? escalier(Y.calcul) : ""}${lignes(Y)}${deuxFois(Y.deux)}${Y.calcul ? `<div class="carte dets">${pasAPas(Y.calcul, Y)}</div>` : ""}${profil(Y)}<p class="aide">${ico("info", 16)} <span>${MOINS_HAUT}</span></p>`;
+  return `${vraiImpot(Y)}${demander(Y)}${Y.calcul ? escalier(Y.calcul) : ""}${lignes(Y)}${deuxFois(Y.deux)}${Y.calcul ? `<div class="carte dets">${pasAPas(Y.calcul, Y)}</div>` : ""}${profil(Y)}<p class="aide">${ico("info", 16)} <span>${MOINS_HAUT}</span></p>`;
+}
+
+// --- l'avis est arrivé : le vrai montant -------------------------------------------------------------------------------------
+const VIENT = ["gains", "crypto", "coupons", "prets", "pea"], surPlaces = (Y) => Y.lignes.filter((x) => VIENT.includes(x.id) && x.quand === "avis" && x.montant > 0).reduce((s, x) => s + x.montant - (x.retenu || 0), 0);
+const jourDit = (d) => new Date(`${d}T12:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+// Une seule carte. Avant l'été : quand il arrive. Ensuite : le noter, une fois. Après : ce qui est déjà passé sur les comptes.
+function vraiImpot(Y) {
+  if (!pat()) return ""; const an = Y.annee, a = avisDe(E, an, Y.foyer.id); if (!a) return !avisAttendu(an, auj()) ? (an > +auj().slice(0, 4) ? "" : `<p class="aide" data-k="av-quand">${ico("calendar-days", 16)} <span>Ton avis arrive fin juillet ${an + 1}. Tu noteras ici le vrai montant, une seule fois.</span></p>`)
+    : `<div class="carte av-c" data-k="av">${pastille("mail", 8, 44)}<div><b>Ton avis ${an} est arrivé ?</b><p>Note le vrai montant une seule fois. Je le retire de ton patrimoine et de ta performance, puis je reconnais le paiement sur ton relevé.</p>${bouton("Noter mon vrai impôt", "av-noter", { icone: "pencil" })}</div></div>`;
+  const pris = new Set(); for (const b of lesAvis(E)) { if (b === a) break; paiementsDe(E, b, pris); } const P = paiementsDe(E, a, pris), du = Math.abs(a.reste), fait = du - P.reste, rendu = a.reste < 0, liste = P.surs.map((x) => `<li>${ico("check", 16)}<span>${rendu ? "Reçu" : "Payé"} le ${jourDit(x.d)}</span><b>${eur(Math.abs(x.montant))}</b><button class="lien" data-a="av-dire" data-v="${h(x.id)}" data-o="non">Ce n’est pas ça</button></li>`).join("");
+  return `<div class="carte av-c fait" data-k="av"><div><small>Ton vrai impôt sur les revenus de ${an}</small><b class="gros">${a.reste ? `${eur(du)} ${rendu ? "à te rendre" : "à payer"}` : "Rien à payer"}</b>
+  ${a.reste ? `<span class="barre" role="img" aria-label="${eur(fait)} sur ${eur(du)}"><i style="width:${Math.round((fait / du) * 100)}%"></i></span><p>${P.reste ? `${fait ? `${eur(fait)} ${rendu ? "reçus" : "payés"}, il reste` : "Il reste"} <b>${eur(P.reste)}</b>, ${rendu ? "compté dans ce qu’on te doit" : "déjà retiré de ton patrimoine"}.` : `${ico("circle-check", 18)} ${rendu ? "Tout est arrivé" : "Tout est payé"}. Rien n’est compté deux fois.`}${a.sans ? " La ligne du patrimoine a été enlevée à la main." : ""}</p>${liste ? `<ul>${liste}</ul>` : ""}` : ""}
+  ${P.doutes.slice(-2).map((x) => `<div class="av-doute" data-k="${h(x.id)}"><p>« ${h(x.nom)} », ${eur(Math.abs(x.montant))}, le ${jourDit(x.d)} : c’est ${rendu ? "ce remboursement" : "le paiement de cet impôt"} ?</p><div class="puces"><button class="puce" data-a="av-dire" data-v="${h(x.id)}" data-o="oui">Oui</button><button class="puce" data-a="av-dire" data-v="${h(x.id)}" data-o="non">Non</button></div></div>`).join("")}
+  ${a.places ? `<p>${ico("trending-down", 18)} Dont <b>${eur(a.places)}</b> sur tes placements, retirés de ta performance.</p>` : ""}<button class="lien" data-a="av-noter">${ico("pencil", 16)} Changer ce montant</button></div></div>`;
+}
+function feuilleAvis() {
+  const a = F.av, rendu = a.sens === "rendu"; return feuille(`Ton avis, revenus de ${a.an}`, `${segments("av-sens", [["payer", "À payer"], ["rendu", "On me rend"], ["rien", "Rien"]], a.sens, { nom: "Ce que dit ton avis" })}
+  ${a.sens === "rien" ? "" : champ(rendu ? "Le montant qu’on te rend" : "Le montant qu’il te reste à payer", montant("av-reste", a.reste, { gros: true, focus: true, ph: "À compléter", nom: rendu ? "Montant rendu" : "Reste à payer" }), rendu ? "Il est écrit en première page de ton avis." : "En première page de ton avis. Pas le total de l’impôt : une partie a déjà été retirée de tes paies.")}
+  ${a.sens !== "rien" && a.demander ? champ(rendu ? "Tu l’as déjà reçu ?" : "Tu l’as déjà payé ?", segments("av-paye", [["non", "Pas encore"], ["oui", rendu ? "Oui, reçu" : "Oui, tout"]], a.paye ? "oui" : "non", { nom: rendu ? "Déjà reçu" : "Déjà payé" }), a.paye ? "Alors ton compte a déjà bougé : je ne retire rien de plus de ton patrimoine." : "") : ""}
+  ${champ("Dont l’impôt de tes placements", montant("av-places", a.places, { ph: "Facultatif", nom: "Dont l’impôt de tes placements" }), a.estime ? `D’après tes ventes et tes dividendes notés, j’avais estimé ${eur(a.estime)}. Corrige avec ton avis.` : "Gains, dividendes, crypto : la part que ta performance doit perdre.")}
+  <p class="aide">${ico("info", 16)} <span>${a.sens === "rien" || (a.demander && a.paye) ? "Le site garde ce vrai montant à la place de son estimation." : rendu ? "Ce montant s’ajoute à ce qu’on te doit. Le jour où il arrive sur ton compte, il ne compte pas deux fois." : "Ce montant sort tout de suite de ton patrimoine. Le jour où il part de ton compte, il ne compte pas deux fois."}</span></p>`, { pied: bouton("Enregistrer", "av-ok", { icone: "check" }) + (a.deja ? bouton("Enlever cet avis", "av-suppr", { cl: "creux rouge", icone: "trash-2" }) : "") });
 }
 
 // --- les cases ------------------------------------------------------------------------------------------------------------
@@ -161,6 +182,11 @@ const copie = async (t, el, mot) => { const suite = copierVite(t); vibrer(); dir
 agir({
   impots: (d) => { if (d?.an) S.an = +d.an; if (d?.v) S.vue = d.v; aller("impots"); },
   "im-an": (d) => { S.an = +d.v; S.ouverte = null; vibrer(6); rendre(); }, "im-foyer": (d) => { S.foyer = d.o; S.ouverte = null; vibrer(6); rendre(); }, "im-vue": (d) => { S.vue = d.o; vibrer(6); rendre(); },
+  "av-noter": () => { const Y = calcul(), a = avisDe(E, Y.annee, Y.foyer.id), e = surPlaces(Y); F.av = { an: Y.annee, foyer: Y.foyer.id, qui: Y.foyer.gens.length === 1 ? Y.foyer.gens[0] : null, deja: !!a, sens: !a ? "payer" : a.reste > 0 ? "payer" : a.reste < 0 ? "rendu" : "rien", reste: a ? Math.abs(a.reste) || null : null, places: a ? a.places || null : e || null, estime: e, demander: auj() >= `${Y.annee + 1}-08-01`, paye: a?.reste ? (a.main || 0) >= Math.abs(a.reste) : !a && auj() >= `${Y.annee + 1}-12-27` }; ouvrir("avis", feuilleAvis); },
+  "av-paye": (d) => { F.av.paye = d.o === "oui"; vibrer(6); rendre(); }, "av-sens": (d) => { F.av.sens = d.o; vibrer(6); rendre(); }, "av-reste": lu((v) => { F.av.reste = v; }), "av-places": lu((v) => { F.av.places = v; }),
+  "av-ok": (d, el) => { const a = F.av; if (document.querySelector(".voile:not(.sort) .euro.faux")) return non(el, "Un montant est illisible ou négatif."); if (a.sens !== "rien" && !(a.reste > 0)) return non(el, "Il manque le montant écrit sur ton avis."); note(() => noterAvis(E, { annee: a.an, foyer: a.foyer, qui: a.qui, reste: a.sens === "rien" ? 0 : a.sens === "rendu" ? -a.reste : a.reste, places: a.places || 0, paye: a.demander ? !!a.paye : null }, { jour: auj(), id }), a.sens === "payer" && !(a.demander && a.paye) ? "Noté, et retiré de ton patrimoine" : "C’est noté"); fermer("avis"); },
+  "av-suppr": () => { note(() => retirerAvis(E, F.av.an, F.av.foyer), "Avis enlevé"); fermer("avis"); },
+  "av-dire": (d) => { const Y = calcul(); note(() => repondreAvis(E, Y.annee, Y.foyer.id, d.v, d.o === "oui", auj()), d.o === "oui" ? "Compté une seule fois" : "D’accord, je le laisse à part"); },
   "im-passer": (d) => { S.passe.add(d.v); vibrer(6); rendre(); }, "im-reprendre": () => { S.passe.clear(); rendre(); }, "im-tous": () => { S.tous = true; rendre(); },
   "im-situation": (d) => note(() => noterProfil(E, { situation: d.o, ...(d.o === profilDe(E, 9999).situation ? {} : { depuis: null }) }), null), "im-depuis": (d) => note(() => noterProfil(E, { depuis: +d.o }), null), "im-vers-2025": () => { S.an = 2025; rendre(); setTimeout(() => faire("im-rev", { v: foyerVu().gens[0] }), 60); }, "im-enfants": (d) => (d.o === "3" ? (note(() => noterProfil(E, { enfants: 3 }), null), ouvrir("im-profil", feuilleProfil)) : note(() => noterProfil(E, { enfants: +d.o }))), "im-isole": (d) => note(() => noterProfil(E, { isole: d.o === "1" })),
   "im-seul": () => note(() => noterProfil(E, { isole: !profilDe(E).isole }), null), "im-chez": (d) => note(() => noterProfil(E, { chez: d.o }), null), "im-pm": (d) => note(() => { const P = profilDe(E); noterProfil(E, { enfants: P.enfants, alternes: P.alternes, [d.v]: Math.max(0, P[d.v] + +d.o) }); }, null),

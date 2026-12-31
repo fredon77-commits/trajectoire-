@@ -7,7 +7,7 @@ import { assainir, defaire } from "./calculs/surete.js";
 import { dcaGele } from "./calculs/dca.js";
 import { regleVirements } from "./calculs/repartir-comptes.js";
 import { loyersCoches, suivreLoyers } from "./calculs/loyers.js";
-import { mensualitesCochees, suivreCredits } from "./calculs/credits.js";
+import { mensualitesCochees, suivreCredits } from "./calculs/credits.js"; import { accorderAvis } from "./calculs/avis-impot.js";
 import { exemple } from "./demo.js";
 import * as Coffre from "./services/coffre.js";
 import { cheminVide, relireChemin } from "./calculs/chemin.js";
@@ -167,7 +167,7 @@ let enPhoto = [];
 // Le total bouge aussi depuis « Mon mois » : la photo du jour suit, sinon la courbe perdrait un creux déjà affiché.
 function suivreTotal() { const x = E.parcours === "patrimoine" && E.histo.at(-1); if (!x) return; const s = avoir(); if (x.net + (x.comptes || 0) !== s.net) E.histo = archiver(E.histo, s, auj(), synthese(E.actifs)); }
 let comptesAvant = null; const accorder = () => { accorderComptes(E, comptesAvant, auj()); comptesAvant = photoComptes(E, auj()); };
-export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) { accorderBudgets(E); suivreCredits(E, credits, auj()); selonLaDate(E); } /* un retour en arrière a déjà remis le crédit */ accorder(); suivreTotal(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
+export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) { accorderBudgets(E); suivreCredits(E, credits, auj()); accorderAvis(E, auj()); selonLaDate(E); } /* un retour en arrière a déjà remis le crédit */ accorder(); suivreTotal(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
 // À prendre juste avant un geste : rend une fonction qui défait ce geste, et lui seul. La défaire rend à son tour de quoi le remettre, ou null s'il n'y avait plus rien à défaire.
 export const photo = () => {
   const p = { avant: JSON.stringify(E), apres: null, monde }; enPhoto.push(p);

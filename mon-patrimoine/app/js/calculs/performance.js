@@ -64,7 +64,7 @@ export function positions(E, { qui = "tous", vue = "tout", cours = null } = {}) 
     const c = classeDe(brut), crypto = c.groupe === "crypto"; if (c.dette || (qui !== "tous" && (brut.qui || premier) !== qui)) return [];
     if (vue !== "biens" && !enPlacement(c)) return []; if (vue === "crypto" && !crypto) return [];
     const m = cours?.[cleRef(brut.ref)], frais = m?.p > 0 && m.d >= (brut.maj || ""), a = frais ? { ...brut, prix: m.p, maj: m.d } : brut, e = etatDe(a), points = pointsDe(a, e.parts, e.parts ? m?.histo : null);
-    return [{ id: a.id, a: brut, c, nom: a.nom || c.nom, nature: c.nature, groupe: c.groupe, qui: a.qui || premier, portefeuille: clePortefeuille(a, premier), parts: e.parts, valeur: e.valeur, quantite: e.q, prix: e.prix, prixJour: a.maj || (e.prix !== null || !e.parts ? points.at(-1)?.[0] : null) || null, pru: e.pru, cout: e.cout, latent: e.latent, latentPct: e.latentPct, encaisse: e.encaisse, revenus: e.revenus, attente: e.attente, frais: e.frais, total: e.total, totalPct: e.totalPct, mise: e.mise, recupere: e.recupere, echVendu: e.echVendu, echRecu: e.echRecu, inconnue: e.inconnue, depuis: e.depuis, ops: e.ops, points }];
+    return [{ id: a.id, a: brut, c, nom: a.nom || c.nom, nature: c.nature, groupe: c.groupe, qui: a.qui || premier, portefeuille: clePortefeuille(a, premier), parts: e.parts, valeur: e.valeur, quantite: e.q, prix: e.prix, prixJour: a.maj || (e.prix !== null || !e.parts ? points.at(-1)?.[0] : null) || null, pru: e.pru, cout: e.cout, latent: e.latent, latentPct: e.latentPct, encaisse: e.encaisse, revenus: e.revenus, attente: e.attente, frais: e.frais, total: e.total, totalPct: e.totalPct, mise: e.mise, recupere: e.recupere, echVendu: e.echVendu, echRecu: e.echRecu, avant: e.avant, investi: e.investi, rendu: e.rendu, realise: e.realise, inconnue: e.inconnue, depuis: e.depuis, ops: e.ops, points }];
   });
 }
 
@@ -198,10 +198,12 @@ export function depuisLe(L, des, maintenant = Date.now()) {
 }
 
 // Le bouclier : ce que les ventes ont déjà rendu, sur ce qui a été mis dans des lignes qui bougent. Une crypto échangée contre une autre n'est ni une mise en plus, ni de l'argent récupéré.
+// Une seule source : les mouvements de chaque ligne, et ce qui a été vendu avant qu'elle soit suivie ici (a.avant). Récupéré : net des frais de vente, avant impôt. Ni un gain, ni un dividende.
+// -> { mise, recupere, part (100 au plus), taux (le vrai, même au-dessus de 100), reste, surplus, aRevenir, auDela, lignes, vendues }. lignes : tout, les plus récupérées d'abord. vendues : celles qui n'ont plus de part. aRevenir et auDela : ligne par ligne, une ligne dépassée ne rembourse pas les autres.
 export function bouclier(L) {
-  const dire = (mise, recupere) => ({ mise, recupere, part: mise > 0 ? Math.min(100, (recupere / mise) * 100) : null, reste: Math.max(0, mise - recupere), surplus: Math.max(0, recupere - mise) });
-  const lignes = L.filter((p) => p.parts && p.mise && p.nature === "variable").map((p) => ({ p, ...dire(p.mise - (p.echRecu || 0), (p.recupere || 0) - (p.echVendu || 0)) })).filter((x) => x.mise > 0).sort((a, b) => b.part - a.part || b.mise - a.mise);
-  return { ...dire(somme(lignes, (x) => x.mise), somme(lignes, (x) => x.recupere)), lignes };
+  const dire = (mise, recupere) => ({ mise, recupere, part: mise > 0 ? Math.min(100, (recupere / mise) * 100) : null, taux: mise > 0 ? (recupere / mise) * 100 : null, reste: Math.max(0, mise - recupere), surplus: Math.max(0, recupere - mise) });
+  const lignes = L.filter((p) => p.parts && p.investi > 0 && p.nature === "variable").map((p) => ({ p, vendue: !(p.quantite > 0) && !p.attente, ...dire(p.investi, p.rendu || 0) })).sort((a, b) => b.taux - a.taux || b.mise - a.mise), vendues = lignes.filter((x) => x.vendue);
+  return { ...dire(somme(lignes, (x) => x.mise), somme(lignes, (x) => x.recupere)), aRevenir: somme(lignes, (x) => (x.vendue ? 0 : x.reste)), auDela: somme(lignes, (x) => x.surplus), lignes, vendues };
 }
 
 const NOMS = { pea: "PEA", cto: "Compte-titres", "assurance-vie": "Assurance vie", per: "PER", livret: "Livrets et comptes", crypto: "Compte crypto", crowdfunding: "Financement participatif", scpi: "SCPI", metaux: "Métaux précieux", "private-equity": "Private equity", immobilier: "Immobilier", retraite: "Épargne retraite et salariale", objets: "Objets", autre: "Autres placements" };

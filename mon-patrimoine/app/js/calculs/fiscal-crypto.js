@@ -2,7 +2,7 @@
 // Comptent : une vente contre une monnaie officielle, un achat payé en crypto. Ne compte pas : une crypto contre une autre, stablecoins compris.
 //
 // D'où viennent les ventes : les mouvements « vente » des actifs crypto (op.contre : absent ou "euros", "paiement", "echange", "non"), et E.cessions, notées à la main pour ce que l'appli ne suit pas :
-//   { id, d, annee, contre: "euros" | "paiement" | "echange", montant (centimes ou null), statut: "fait" | "prevu" | "verif", nom, plateforme, qui? }
+//   { id, d, annee, contre: "euros" | "paiement" | "echange" | "inconnu" (nature à confirmer : toujours « à vérifier »), montant (centimes ou null), statut: "fait" | "prevu" | "verif", nom, plateforme, qui? }
 //
 // compteur(E, { annee, qui, jour, cours }) -> { annee, seuil, total, part, reste, etat, prevu, aVerifier, liste, annees, estimation }
 //   qui : null pour tout le foyer (le cas normal), ou l'id d'une personne qui déclare seule. total, prevu, aVerifier, reste : centimes. reste est négatif si le seuil est dépassé.
@@ -22,7 +22,7 @@ import { FISCAL } from "../contenu/taux.js";
 import { somme } from "./budget.js";
 
 export const SEUIL = FISCAL.cryptoSeuil.valeur * 100, PROCHE = 0.8;
-export const CONTRE = { euros: "Vente en euros", paiement: "Achat payé en crypto", echange: "Échange contre une autre crypto", non: "Ni vente, ni paiement" };
+export const CONTRE = { euros: "Vente en euros", paiement: "Achat payé en crypto", echange: "Échange contre une autre crypto", non: "Ni vente, ni paiement", inconnu: "Nature à confirmer" };
 const estCrypto = (a) => classeDe(a).groupe === "crypto", imposable = (c) => c.contre === "euros" || c.contre === "paiement", ecart = (a, b) => Math.round(Math.abs(Date.parse(a) - Date.parse(b)) / 864e5), recentes = (a, b) => ((a.d || "") < (b.d || "") ? 1 : (a.d || "") > (b.d || "") ? -1 : 0);
 
 function toutes(E, qui) {
@@ -33,7 +33,7 @@ function toutes(E, qui) {
   return [...suivies, ...main].filter((c) => !qui || c.qui === qui);
 }
 export function compteur(E, { annee, qui = null, jour = jourDe(), cours = null } = {}) {
-  const T = toutes(E, qui), an = +jour.slice(0, 4); annee ??= an; const liste = T.filter((c) => c.annee === annee).sort(recentes), total = somme(liste.filter((c) => c.compte), (c) => c.montant), brut = (s) => somme(liste.filter((c) => c.statut === s && imposable(c)), (c) => c.montant || 0);
+  const T = toutes(E, qui), an = +jour.slice(0, 4); annee ??= an; const liste = T.filter((c) => c.annee === annee).sort(recentes), total = somme(liste.filter((c) => c.compte), (c) => c.montant), brut = (s) => somme(liste.filter((c) => c.statut === s && (imposable(c) || c.contre === "inconnu")), (c) => c.montant || 0);
   const etat = total > SEUIL ? "depasse" : total >= SEUIL * PROCHE ? "proche" : "tranquille";
   return { annee, seuil: SEUIL, total, part: (total / SEUIL) * 100, reste: SEUIL - total, etat, prevu: brut("prevu"), aVerifier: brut("verif"), liste, annees: [...new Set([an, annee, ...T.map((c) => c.annee).filter(Boolean)])].sort((a, b) => b - a), estimation: etat === "depasse" ? estimer(E, annee, T, { qui, cours }) : null };
 }

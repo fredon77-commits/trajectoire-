@@ -520,7 +520,7 @@ Object.assign(LIRE, {
     if (!l || !est(l.apres)) { const n = String(l?.note || "").replace(/[.\s]+$/, ""); return /^je ne peux pas/i.test(n) ? `${tete}, ${n[0].toLowerCase()}${n.slice(1)}.` : `${tete} : je ne peux pas calculer l’impôt${n ? `. ${cap(n)}` : ""}.`; } const v = l.ecart ?? l.apres - (l.avant || 0);
     return v > 0 ? `${tete}, compte environ ${eur(v)} d’impôt : c’est une estimation, pas un conseil.${l.note ? ` ${l.note}` : ""}` : `${tete}, je ne vois pas d’impôt à prévoir.${l.note ? ` ${l.note}` : ""}`;
   },
-  // Les mêmes chiffres que la page Patrimoine : la ligne « Argent déjà récupéré », et ce qui monte ou baisse.
+  // Les mêmes chiffres que la page Patrimoine : la carte « Bouclier investi », et ce qui monte ou baisse.
   bouclier(a, m, E) {
     const L = positions(E, { cours: instantane() }).filter((p) => p.nature === "variable" && p.parts && p.mise > 0), b = bouclier(L); if (!b.mise) return `${RENDU} Je le compterai quand tu auras noté des placements qui bougent, avec leur prix d’achat.`; if (!b.recupere) return `${RENDU} Tu as mis ${eur(b.mise)}, et tu n’as encore rien vendu.`;
     return `${RENDU} Pour toi : ${eur(b.recupere)} rendus sur ${eur(b.mise)} mis dans des placements qui bougent, soit ${Math.round(b.part)} %. Ce que tu gardes peut encore baisser.`;

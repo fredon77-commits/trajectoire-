@@ -24,7 +24,7 @@ test("le filtre : trois boutons au plus, et un mot n’a qu’un montant sur la 
   chez([LIVRET]); assert.equal(Vues.regards(Etat.avoir(), Periodes.lignes("biens", "tous")).X.length, 1); assert.doesNotMatch(Page.patrimoine(), /class="p-filtre"/);
 });
 test("chaque vue montre son total, son gain et ses lignes, et rien des autres", () => {
-  chez(TOUT()); let t = page(); assert.match(t, /Ce que je possède vraiment/); assert.match(t, /Mes placements depuis l’achat 2 en gain, 1 en perte \+1 800 € \(\+/); assert.doesNotMatch(t, /Météo|Portefeuilles|Sans crypto|Bouclier/); for (const x of ["Où est l’argent", "Tout ce que j’ai", "Par compte", "Ligne par ligne", "Crédits et dettes", "Maison"]) assert.match(t, new RegExp(x), x);
+  chez(TOUT()); let t = page(); assert.match(t, /Ce que je possède vraiment/); assert.match(t, /Mes placements depuis l’achat 2 en gain, 1 en perte \+1 800 € \(\+/); assert.doesNotMatch(t, /Météo|Portefeuilles|Sans crypto|déjà récupérés/); for (const x of ["Où est l’argent", "Tout ce que j’ai", "Par compte", "Ligne par ligne", "Crédits et dettes", "Maison"]) assert.match(t, new RegExp(x), x);
   t = vue("crypto"); assert.match(t, /Ma crypto 3 000 €/); assert.match(t, /\+1 000 € \(\+50 %\)/); assert.doesNotMatch(t, /ETF Monde|Maison|Livret A|Crédit maison/);
   t = vue("placements"); assert.match(t, /Mon capital financier 15 000 € 5 000 € de livrets et 10 000 € de placements/); assert.match(t, /\+1 800 € \(\+/); assert.match(t, /tes livrets n’y comptent pas/); assert.match(t, /Livret A/); assert.doesNotMatch(t, /Maison|Crédit maison/);
   faire("pat-chiffres"); assert.match(nu(nav.feuilles.at(-1).vue()), /^Mes placements 4 lignes 10 000 €/); nav.feuilles = []; assert.match(vue("tout"), /Maison/);
@@ -63,10 +63,10 @@ test("les gains en euros, en pourcentage ou les deux : un seul réglage pour tou
 });
 test("argent déjà récupéré : une ligne en bas de page, le détail derrière, et Pépite dit pareil", async () => {
   const ops = [{ id: "1", t: "achat", d: ilya(20), q: 0.1, prix: eu(40000), montant: eu(4000) }, { id: "2", t: "vente", d: ilya(2), q: 0.05, prix: eu(50000), montant: eu(2500) }]; chez([...TOUT().filter((a) => a.id !== "b"), btc({ ops })]);
-  const b = bouclier(Periodes.lignes("tout", "tous").filter((p) => p.nature === "variable" && p.mise > 0)); assert.equal(b.recupere, eu(2500)); assert.equal(b.mise, eu(4000 + 4000 + 1000 + 1200)); const p = Math.round((2500 / 10200) * 100); assert.match(page(), /Argent déjà récupéré 2 500 € rendus par tes ventes, sur 10 200 € mis/);
+  const b = bouclier(Periodes.lignes("tout", "tous").filter((p) => p.nature === "variable" && p.mise > 0)); assert.equal(b.recupere, eu(2500)); assert.equal(b.mise, eu(4000 + 4000 + 1000 + 1200)); const p = Math.round((2500 / 10200) * 100); assert.match(page(), /Bouclier investi 2 500 € déjà récupérés sur 1 ligne 25 % de ce que tu as mis/);
   const avant = JSON.stringify(E()); for (const q of ["où en est mon bouclier ?", "c'est quoi la mise récupérée ?", "argent déjà récupéré"]) assert.match(propres(await fil().parle(q)), new RegExp(`^C’est la part de ta mise que tes ventes t’ont déjà rendue, avant impôt\\. Pour toi : 2 500 € rendus sur 10 200 € mis dans des placements qui bougent, soit ${p} %`), q); assert.equal(JSON.stringify(E()), avant);
-  faire("pat-bouclier", {}); assert.match(nu(nav.feuilles.at(-1).vue()), /Bitcoin Reste 1 500 € sur 4 000 € 63 %/); nav.feuilles = []; chez(TOUT()); assert.doesNotMatch(page(), /déjà récupéré/, "rien de vendu : la ligne n’est pas là");
-  chez([btc({ ops })]); assert.match(page(), /Argent déjà récupéré/, "la ligne existe aussi avec peu de placements");
+  const Bouclier = await import("../app/js/ecrans/bouclier.js"), plat = (t) => nu(t).replace(/\s+/g, " "); assert.match(plat(Bouclier.pageBouclier()), /Bitcoin Reste 1 500 € sur 4 000 € 63 %/); chez(TOUT()); assert.match(page(), /Bouclier investi Dès ta première vente/, "rien de vendu : une ligne discrète");
+  chez([btc({ ops })]); assert.match(page(), /Bouclier investi/, "la carte existe aussi avec peu de placements");
 });
 test("ce qui baisse, ce qui monte : Pépite donne les noms", async () => {
   for (const q of ["qu'est-ce qui baisse ?", "quel placement baisse ?", "lesquels de mes placements perdent ?"]) { chez(TOUT()); assert.match(propres(await fil().parle(q)), /^En baisse depuis l’achat : Pièces d’or \([−-]16,7 %\)\. C’est le passé/, q); }

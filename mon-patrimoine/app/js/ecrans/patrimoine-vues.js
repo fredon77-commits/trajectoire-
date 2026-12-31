@@ -1,11 +1,10 @@
 // Le patrimoine quand il est fourni : le filtre du haut, où est l'argent, et une seule liste qui se lit par compte ou ligne par ligne.
 // Avec peu de lignes, la page reste une simple liste (patrimoine.js). Chaque bloc se tait quand il n'a rien à dire.
 import { E, auj, avoir } from "../etat.js";
-import { bouclier } from "../calculs/performance.js";
-import { partsTexte } from "../calculs/patrimoine.js";
+import { partsTexte } from "../calculs/patrimoine.js"; import { impotPlaces } from "../calculs/avis-impot.js";
 import { familleDe, enCapital } from "../calculs/mouvements.js";
 import { somme } from "../calculs/budget.js";
-import { h, ico, eur, agir, faire, rendre, vibrer, ouvrir, feuille, pastille, pluriel, barre, mention, segments } from "../ui.js";
+import { h, ico, eur, agir, faire, rendre, vibrer, ouvrir, feuille, pastille, pluriel, segments } from "../ui.js";
 import { sens } from "./graphes.js";
 import { carteRangement } from "./ranger-actif.js"; import { blocChiffres, lire, listeTriee, poserTri } from "./chiffres.js"; import { chiffres } from "../calculs/chiffres.js";
 import { datee, fCompte, fPf } from "./fraicheur.js";
@@ -40,18 +39,21 @@ export const filtre = ({ X, x }) => (X.length < 2 ? "" : `<div class="p-filtre" 
 // Dans « Tout », une ligne dit ce que les placements ont gagné, et y mène.
 /** Les placements seuls, sans les livrets : ce que l'on regarde quand on parle de gains. */
 const placesDe = (y) => (y?.G ? { ...y, titre: y.dit, L: y.G, total: y.total - y.livrets } : y);
-const gagne = ({ X, P }) => { const y = placesDe(X.find((z) => z.v === "placements")), r = y && periode(P, "achat"); return r && r.g !== null ? { y, r } : null; };
+// L'impôt vraiment demandé sur les placements, d'après les avis notés, sort une seule fois du gain depuis l'achat. Le détail ligne par ligne reste avant impôt.
+const sansImpot = (r) => { const T = impotPlaces(E).montant; return T && r && r.g !== null ? { g: r.g - T, p: r.base > 0 ? ((r.g - T) / r.base) * 100 : null, impot: T } : null; };
+const ligneImpot = (r) => { const x = sansImpot(r); return x ? `<p class="p-achat simple" data-k="apres-impot"><span>Après ${eur(x.impot)} d’impôt réel, d’après tes avis</span><b class="${sens(x.g)}">${gain(x)}</b></p>` : ""; };
+const gagne = ({ X, P }) => { const y = placesDe(X.find((z) => z.v === "placements")), r = y && periode(P, "achat"); return r && r.g !== null ? { y, r: sansImpot(r) || r } : null; };
 /** Le même chiffre sur Bilan : -> { titre, g, dit } ou null. */
-export const gainDesPlacements = (s) => { const x = gagne(regards(s, lignes("biens", "tous"))); return x && { titre: x.y.titre, g: x.r.g, dit: gain(x.r) }; };
+export const gainDesPlacements = (s) => { const x = gagne(regards(s, lignes("biens", "tous"))); return x && { titre: x.y.titre, g: x.r.g, dit: `${gain(x.r)}${x.r.impot ? ", impôt retiré" : ""}` }; };
 export function gainPlaces(R) {
   const x = gagne(R); if (!x) return ""; const { y, r } = x, n = combienGagnent(y.L);
-  return `<button class="p-achat" data-k="gain-places" data-a="pat-chiffres"><span>${y.titre} depuis l’achat${n ? `<small>${n}</small>` : ""}</span><b class="${sens(r.g)}">${gain(r)}</b>${ico("chevron-right", 18)}</button>`;
+  return `<button class="p-achat" data-k="gain-places" data-a="pat-chiffres"><span>${y.titre} depuis l’achat${n || r.impot ? `<small>${[n, r.impot && `après ${eur(r.impot)} d’impôt réel`].filter(Boolean).join(", ")}</small>` : ""}</span><b class="${sens(r.g)}">${gain(r)}</b>${ico("chevron-right", 18)}</button>`;
 }
 export function teteRegard(x, etats, net = "") {
   const g = x.G || x.L, c = cle(g), r = periode(g, c), a = c === "achat" ? null : periode(g, "achat"), P = periodesVues(g), part = r.manquent?.length ? `, sur ${Math.max(1, Math.min(99, Math.round(r.part * 100)))} % du montant` : "", dort = somme(x.L.filter((p) => p.c.id === "especes-titres"), (p) => p.valeur), hors = [x.livrets && r.g !== null ? "Ce gain est celui de tes placements : tes livrets n’y comptent pas." : "", horsGain(g, r, c), dort && r.g !== null && r.p !== null ? `Les ${eur(dort, { rond: dort % 100 === 0 })} pas encore placés ne comptent pas dans ce pourcentage.` : ""].filter(Boolean).join(" "), courbe = r.g !== null && r.serie.length > 1 ? courbeGain(g, r, c, { cle: `vue-${x.v}` }) : "";
   return `<div class="carte-net pt-tete" data-k="vue-${x.v}"><small class="p-titre">${x.titre}</small><b class="tres-gros" data-k="total" data-n="${x.total}" data-rond></b>${x.livrets ? `<p class="p-dit">${eur(x.livrets, { rond: true })} de livrets et ${eur(x.total - x.livrets, { rond: true })} de placements</p>` : ""}<div class="p-etats" data-k="etats">${etats}</div>${net}
   <div class="p-courbe" data-suivi><p class="p-gain">${r.g === null ? `<span>${pourquoiVide(r)}</span>` : `<b class="${sens(r.g)}">${gain(r)}</b> <span>${quand(r, c)}${part}</span>`}</p><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>${pasEncore(P, "de valeur", `Voici ${quand(r, c)}.`)}${courbe}${barrePeriodes(c, P)}
-  ${a && a.g !== null ? `<p class="p-achat simple"><span>Depuis l’achat</span><b class="${sens(a.g)}">${gain(a)}</b></p>` : ""}${hors ? `<p class="p-hors">${hors}</p>` : ""}</div></div>`;
+  ${a && a.g !== null ? `<p class="p-achat simple"><span>Depuis l’achat</span><b class="${sens(a.g)}">${gain(a)}</b></p>` : ""}${x.v === "placements" ? ligneImpot(a || r) : ""}${hors ? `<p class="p-hors">${hors}</p>` : ""}</div></div>`;
 }
 
 // --- où est l'argent ----------------------------------------------------------------------------------------
@@ -124,17 +126,8 @@ export function enChiffres(R) {
 function feuilleChiffres() {
   const s = avoir(), R = regards(s, lignes("biens", "tous")), y = nomDe(R); if (!y) return feuille("En chiffres", `<p class="doux">Il n’y a plus rien à compter ici.</p>`);
   const { rang, vaut } = rangeur(s), r = periode(y.L, "achat"), L = tenus(y), X = blocChiffres(y.L, { vaut, total: duTout(s) });
-  return feuille(y.titre, `<div class="ac-total"><small>${pluriel(L.length, "ligne")}</small><b class="tres-gros" data-n="${y.total}"></b>${ditGain(r, y.L)}</div>${X.haut}<div class="p-bloc" data-bloc="lignes">${gainsAuChoix(L)}${listeTriee("chiffres", lire(L, { vaut }), { rang: (z, o) => rang(z.p, o), court: true, carte: false })}</div>${X.suite}`);
+  return feuille(y.titre, `<div class="ac-total"><small>${pluriel(L.length, "ligne")}</small><b class="tres-gros" data-n="${y.total}"></b>${ditGain(r, y.L)}${ligneImpot(r)}</div>${X.haut}<div class="p-bloc" data-bloc="lignes">${gainsAuChoix(L)}${listeTriee("chiffres", lire(L, { vaut }), { rang: (z, o) => rang(z.p, o), court: true, carte: false })}</div>${X.suite}`);
 }
-
-// --- la part de la mise déjà revenue par des ventes : une ligne en bas de page, et le détail derrière -------------
-const aAbri = (p) => p.nature === "variable" && p.parts && p.mise > 0;
-/** Le détail d'une ligne « Argent déjà récupéré », ou rien si rien n'a été vendu. */
-export function recupere(P) { const b = bouclier(P.filter(aAbri)); return !b.recupere || b.part === null ? "" : `${eur(b.recupere, { rond: true })} rendus par tes ventes, sur ${eur(b.mise, { rond: true })} mis`; }
-const feuilleBouclier = () => {
-  const { P } = regards(avoir(), lignes("biens", "tous")), L = bouclier(P.filter(aAbri)).lignes;
-  return feuille("Argent déjà récupéré", `<p class="doux">Pour chaque placement qui bouge : la part de ta mise que tes ventes t’ont déjà rendue. À 100 %, elles ont rendu autant que ta mise, avant impôt. Ce que tu gardes peut encore baisser.</p><div class="liste">${L.map(({ p, ...b }) => `<button class="actif pf-l" data-k="${h(p.id)}" data-a="actif" data-v="${h(p.id)}"><span><b>${h(p.nom)}</b><small>${b.recupere >= b.mise ? `Mise revenue${b.recupere > b.mise ? `, et ${eur(b.recupere - b.mise)} en plus` : ""}` : b.recupere ? `Reste ${eur(b.mise - b.recupere)} sur ${eur(b.mise)}` : `Rien de vendu, ${eur(b.mise)} mis`}</small></span><span class="a-v"><b>${Math.round(b.part || 0)} %</b></span>${barre(b.part || 0, { cl: "verte" })}</button>`).join("")}</div>${mention("Un repère pour comprendre, pas une invitation à vendre ni à garder.")}`);
-};
 
 agir({
   "pat-filtre": (d) => { if (V.vue === d.v) return; V.vue = d.v; poserTri("page"); vibrer(8); rendre(); },
@@ -144,5 +137,4 @@ agir({
   },
   "pat-pf": (d) => { S.pf[d.v] = true; rendre(); }, "pat-lecture": (d) => { S.lecture = d.o; poserTri("page"); vibrer(6); rendre(); }, "fam-lecture": (d) => { S.vueFam = d.o; vibrer(6); rendre(); },
   "pat-chiffres": () => { poserTri("chiffres"); ouvrir("chiffres", feuilleChiffres); },
-  "pat-bouclier": () => ouvrir("bouclier", feuilleBouclier),
 });

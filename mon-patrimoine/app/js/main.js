@@ -15,6 +15,7 @@ import { patrimoine, ajouter, actualiser } from "./ecrans/patrimoine.js";
 import { actif } from "./ecrans/actif.js";
 import { portefeuille } from "./ecrans/portefeuille.js";
 import { fiscal, compteurCrypto } from "./ecrans/fiscal.js";
+import { pageBouclier } from "./ecrans/bouclier.js";
 import { recherche } from "./ecrans/recherche.js";
 import { simuler } from "./ecrans/simuler.js";
 import { abonnement, joursRestants } from "./ecrans/abonnement.js";
@@ -49,7 +50,7 @@ let salon = () => ""; if (CONFIG.communaute) import("./ecrans/communaute.js").th
 const PAGES = {
   accueil: { vue: accueil, nu: true }, intro: { vue: intro, nu: true }, accord: { vue: accord, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, bilan: { vue: bilanPage, onglet: 1 }, baguette: { vue: baguette, titre: () => "Baguette" }, scan: { vue: scan, titre: () => "Scan" }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 }, apprendre: { vue: apprendre, onglet: 1, titre: () => (nav.pile.length ? "Apprendre" : "") },
   plan: { vue: plan, niveau: 2, titre: () => "Mon DCA" }, dca: { vue: plan, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Mon DCA" : "") }, frais: { vue: frais, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Mes frais" : "") }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
-  actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, fiscal: { vue: fiscal, niveau: 2, titre: () => "Patrimoine" }, "compteur-crypto": { vue: compteurCrypto, niveau: 2, titre: () => "Patrimoine" }, recherche: { vue: recherche, titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
+  actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, fiscal: { vue: fiscal, niveau: 2, titre: () => "Patrimoine" }, "compteur-crypto": { vue: compteurCrypto, niveau: 2, titre: () => "Patrimoine" }, bouclier: { vue: pageBouclier, niveau: 2, titre: () => "Patrimoine" }, recherche: { vue: recherche, titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
   simuler: { vue: simuler, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, communaute: { vue: () => salon(), onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 }, proteger: { vue: proteger, titre: () => "Protéger" }, ...PAGES_PLUS,
 };
 const ONGLETS = { mois: ["calendar-days", "Mois"], bilan: ["scale", "Bilan"], apprendre: ["graduation-cap", "Apprendre"], placer: ["sprout", "Placer"], patrimoine: ["gem", "Patrimoine"], dca: ["repeat", "DCA"], frais: ["badge-percent", "Frais"], simuler: ["chart-line", "Simuler"], communaute: ["messages-square", "Salon"], plus: ["menu", "Plus"] };

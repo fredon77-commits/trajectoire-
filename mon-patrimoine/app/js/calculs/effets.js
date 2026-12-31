@@ -453,7 +453,7 @@ function raconter(E0, E1, C) {
 function venteDe(E0, E1, C, L) {
   const { V, op, d } = C; if (!op || !["vente", "retrait"].includes(V.type) || V.contre || !(op.montant > 0)) return null; const l = L.find((x) => x.cle === "impot"), x = trouver(E1, V.actif) || trouver(E0, V.actif); if (!x || classeDe(x).dette) return null;
   const s = trouver(E1, V.actif) ? etatDe(trouver(E1, V.actif)) : null, g = L.find((y) => y.cle === "encaisse"), impot = !l ? 0 : nb(l.apres) === null ? null : Math.max(0, l.apres - (l.avant || 0)), brut = op.montant, gain = nb(op.gain) ?? (g && nb(g.apres) !== null ? g.apres - (g.avant || 0) : null);
-  return { nom: x.nom, brut, gain, impot, net: impot === null ? null : brut - impot, annee: +d.slice(0, 4), an: l && l.apres > 0 && l.avant ? l.apres : null, dedans: FERMEES.includes(enveloppeDe(x)) && V.type === "vente" && !entier(x) && !C.sorti ? enveloppeDe(x) : null, retrait: V.type === "retrait", mise: s?.mise > 0 ? s.mise : null, recupere: s?.recupere || 0, completer: l?.completer || null, pf: cleDe(E1, x) };
+  return { nom: x.nom, brut, gain, impot, net: impot === null ? null : brut - impot, annee: +d.slice(0, 4), an: l && l.apres > 0 && l.avant ? l.apres : null, dedans: FERMEES.includes(enveloppeDe(x)) && V.type === "vente" && !entier(x) && !C.sorti ? enveloppeDe(x) : null, retrait: V.type === "retrait", mise: s?.investi > 0 ? s.investi : null, recupere: s?.rendu || 0, completer: l?.completer || null, pf: cleDe(E1, x) };
 }
 // La même carte pour un geste du mois : f(E) fait le changement (une charge, un salaire, une dépense). mois : les mois qui ont bougé.
 export function comparer(E, f, { jour = jourDe() } = {}) {

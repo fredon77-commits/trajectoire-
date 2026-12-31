@@ -80,6 +80,12 @@ function compterAttente(a) {
 }
 const opsSansDate = (ops) => ops.some((o) => o.t === "achat" && !o.d);
 
+// Depuis le tout début, ventes d'avant le suivi comprises. investi et rendu : sans les échanges entre cryptos. realise : null dès qu'un prix d'achat manque.
+const depuisLeDebut = (a, r, encaisse) => { const v = avantDe(a); return { avant: v, investi: r.mise === null ? null : r.mise - r.echRecu + (v?.mise || 0), rendu: r.recupere - r.echVendu + (v?.recupere || 0), realise: encaisse === null || v?.flou ? null : encaisse + (v?.gain || 0) }; };
+/** Ce qui a été vendu avant que la ligne soit suivie ici. a.avant = { recupere (centimes, net de frais), mise? (prix d'achat des parts vendues alors, si on le connaît), partiel? (true : cette mise est un total recopié, on ne sait pas la part exacte des ventes), le, note (la source) }.
+ * -> { recupere, mise, gain, flou, le, note } ou null. flou : le prix d'achat manque, donc aucun gain n'est calculé. Jamais compté dans le gain de la ligne ni dans l'impôt : le bouclier seul le montre. */
+export const avantDe = (a) => { const v = a.avant; if (!v || !(nb(v.recupere) > 0)) return null; const mise = nb(v.mise) > 0 ? v.mise : null; const flou = mise === null || v.partiel === true; return { recupere: v.recupere, mise, gain: flou ? null : v.recupere - mise, flou, le: v.le || null, note: v.note || "" }; };
+
 // Tout ce qu'on sait d'une ligne. null : inconnu. latent = gain des parts gardées, encaisse = gain déjà pris, total = tout compris.
 export function etatDe(a) {
   const parts = aParts(a), ops = opsDe(a), r = derouler(ops, parts), c = classeDe(a), seul = !a.ops?.length;
@@ -91,7 +97,7 @@ export function etatDe(a) {
   if (c.dette) cout = encaisse = null; const inconnue = parts ? q > 0 && prix === null && !pru && !a.valeur : nb(a.valeur) === null; // valeur 0 pour les sommes, mais à dire « à compléter »
   const latent = cout === null || sansPrix || (!cout && !valeur && !r.mise) ? null : valeur - cout, autres = (interetsDedans(a) ? 0 : r.revenus) - (fraisAPart(a) ? r.frais : 0);
   const total = latent === null || encaisse === null ? null : latent + encaisse + autres;
-  return { parts, q, attente: r.attente, pru, prix, sansPrix, valeur, cout, latent, latentPct: latent !== null && cout ? (latent / cout) * 100 : null, encaisse, revenus: r.revenus, frais: r.frais, total, totalPct: total !== null && r.mise ? (total / r.mise) * 100 : null, mise: r.mise, recupere: r.recupere, echVendu: r.echVendu, echRecu: r.echRecu, depuis: r.depuis, inconnue, ops };
+  return { parts, q, attente: r.attente, pru, prix, sansPrix, valeur, cout, latent, latentPct: latent !== null && cout ? (latent / cout) * 100 : null, encaisse, revenus: r.revenus, frais: r.frais, total, totalPct: total !== null && r.mise ? (total / r.mise) * 100 : null, mise: r.mise, recupere: r.recupere, echVendu: r.echVendu, echRecu: r.echRecu, depuis: r.depuis, inconnue, ops, ...depuisLeDebut(a, r, encaisse) };
 }
 
 // --- écrire ------------------------------------------------------------------------------------------
@@ -244,13 +250,14 @@ export function relireActif(a) {
     r.ops = (Array.isArray(r.ops) ? r.ops : []).filter((o) => o && TYPES.includes(o.t) && (lisible(o.d) || o.initial)).map((o, i) => {
       let id = String(o.id ?? `op${i}`); while (vus.has(id)) id += "b"; vus.add(id);
       const { contre, globale, cout, nom, parts, impot, arrive, ...o1 } = o, c = coutVendu(o); o = { ...o1, ...(o.t === "revenu" ? precis(o) : {}), ...(contreValide(o) ? { contre } : {}), ...(o.t === "vente" && nb(globale) > 0 ? { globale: Math.round(globale) } : {}), ...(c === null ? {} : { cout: Math.round(c) }), ...arriveDe(o) };
-      return { ...o, id, d: lisible(o.d) ? o.d : null, q: nb(o.q) > 0 ? o.q : null, prix: nb(o.prix) >= 0 ? nb(o.prix) : null, montant: nb(o.montant) >= 0 && nb(o.montant) !== null ? Math.round(o.montant) : null };
+      if ("note" in o) { o.note = typeof o.note === "string" ? o.note.trim().slice(0, 90) : ""; if (!o.note) delete o.note; } return { ...o, id, d: lisible(o.d) ? o.d : null, q: nb(o.q) > 0 ? o.q : null, prix: nb(o.prix) >= 0 ? nb(o.prix) : null, montant: nb(o.montant) >= 0 && nb(o.montant) !== null ? Math.round(o.montant) : null };
     });
     if (!r.ops.length && !(Array.isArray(a.ops) && !a.ops.length)) delete r.ops;
   }
   if ("suivi" in r) { r.suivi = (Array.isArray(r.suivi) ? r.suivi : []).filter((x) => Array.isArray(x) && lisible(x[0]) && nb(x[1]) !== null).map(([d, v]) => [d, v]).sort((x, y) => (x[0] < y[0] ? -1 : 1)); if (!r.suivi.length) delete r.suivi; }
   if ("ref" in r && !(r.ref && ["isin", "crypto", "metal"].includes(r.ref.type) && typeof r.ref.code === "string" && r.ref.code)) delete r.ref;
   if ("genre" in r) { r.genre = typeof r.genre === "string" ? r.genre.replace(/\s+/g, " ").trim().slice(0, 40) : ""; if (!r.genre) delete r.genre; } if ("range" in r && r.range !== true) delete r.range;
+  if ("avant" in r) { const v = r.avant && typeof r.avant === "object" ? r.avant : {}; if (nb(v.recupere) > 0) r.avant = { recupere: Math.round(v.recupere), ...(nb(v.mise) > 0 ? { mise: Math.round(v.mise) } : {}), ...(v.partiel === true ? { partiel: true } : {}), ...(lisible(v.le) ? { le: v.le } : {}), ...(typeof v.note === "string" && v.note.trim() ? { note: v.note.trim().slice(0, 120) } : {}) }; else delete r.avant; } // les ventes d'avant le suivi (avantDe)
   if ("lien" in r && !(r.lien && typeof r.lien.source === "string" && typeof r.lien.id === "string")) delete r.lien;
   for (const k of ["maj", "depuis", "vu"]) if (k in r && !lisible(r[k])) delete r[k];
   if ("compris" in r && !(r.compris === true && classeDe(r).dette)) delete r.compris; // un crédit compté avec ses intérêts, faute du reste exact
@@ -269,7 +276,7 @@ export function relireActif(a) {
 export function relireCessions(L) {
   return (Array.isArray(L) ? L : []).filter((c) => c && typeof c === "object" && c.id !== undefined).map((c) => {
     const d = lisible(c.d) ? c.d : null, statut = ["prevu", "verif"].includes(c.statut) ? c.statut : d ? "fait" : "verif", t = (x, n) => (typeof x === "string" ? x.trim().slice(0, n) : "");
-    return { id: String(c.id), d, annee: d ? +d.slice(0, 4) : Number.isInteger(c.annee) ? c.annee : null, contre: ["euros", "paiement", "echange"].includes(c.contre) ? c.contre : "euros", montant: nb(c.montant) > 0 ? Math.round(c.montant) : null, statut, nom: t(c.nom, 60), plateforme: t(c.plateforme, 40), ...(typeof c.qui === "string" && c.qui ? { qui: c.qui } : {}) };
+    return { id: String(c.id), d, annee: d ? +d.slice(0, 4) : Number.isInteger(c.annee) ? c.annee : null, contre: ["euros", "paiement", "echange", "inconnu"].includes(c.contre) ? c.contre : "euros", montant: nb(c.montant) > 0 ? Math.round(c.montant) : null, statut: c.contre === "inconnu" ? "verif" : statut, nom: t(c.nom, 60), plateforme: t(c.plateforme, 40), ...(typeof c.qui === "string" && c.qui ? { qui: c.qui } : {}) };
   });
 }
 

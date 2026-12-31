@@ -4,7 +4,7 @@ import { compteur, noter, modifier, supprimer, jumelle, marquer, tableau, verifi
 import { impotAnnee } from "../calculs/effets.js";
 import { instantane } from "../services/cours.js";
 import { classeDe } from "../calculs/patrimoine.js";
-import { aParts, opsDe } from "../calculs/mouvements.js";
+import { aParts, opsDe, avantDe, enveloppeDe } from "../calculs/mouvements.js";
 import { FISCAL } from "../contenu/taux.js";
 import { enregistrer as fichier } from "../services/fichiers.js";
 import { ailleurs } from "../services/ailleurs.js";
@@ -21,21 +21,22 @@ const seuil = (c) => eur(c.seuil, { rond: true });
 
 const phrase = (c) => c.etat === "depasse" ? "Le gain de toutes les ventes de l’année est taxé, pas seulement ce qui dépasse."
   : c.annee < +auj().slice(0, 4) ? `Rien n’est taxé pour ${c.annee}.`
+  : c.annee > +auj().slice(0, 4) && !c.total ? `Le compteur de ${c.annee} commence à zéro le 1er janvier. Celui de ${c.annee - 1} reste gardé.`
   : !c.reste ? "Rien n’est taxé, mais la moindre vente en plus fait passer au-dessus."
   : c.total ? "Tant que tu es en dessous du seuil, rien n’est taxé." : `Jusqu’à ${seuil(c)} de ventes dans l’année, rien n’est taxé.`;
 const MOT = { tranquille: "Sous le seuil", proche: "Proche du seuil", depasse: "Seuil dépassé" }, mot = (c) => (c.reste ? MOT[c.etat] : "Pile au seuil");
 // Un arrondi ne dit jamais « 100 % » quand le seuil n'est pas atteint, ni quand il est dépassé d'un rien.
-const partDite = (c) => (c.etat === "depasse" && c.part < 100.05 ? "plus de 100\u00a0%" : c.reste > 0 && c.part >= 99.95 ? "presque 100\u00a0%" : pct(c.part, { d: 1 }));
+const partDite = (c) => (c.etat === "depasse" && c.part < 100.005 ? "plus de 100\u00a0%" : c.reste > 0 && c.part >= 99.995 ? "presque 100\u00a0%" : pct(c.part, { d: 2 }));
 const marge = (c) => (c.reste < 0 ? `Dépassement de <b>${eur(-c.reste)}</b>` : `Marge restante <b>${eur(c.reste)}</b>`);
 /** Ce qui est fait, puis ce qui est prévu, en plus clair. */
-const jauge = (c) => { const p = Math.min(100, c.part), q = Math.min(100 - p, (c.prevu / c.seuil) * 100); return `<span class="barre double-t ${teinte(c)}" role="img" aria-label="${h(`${eur(c.total)} sur ${seuil(c)}${c.prevu ? `, et ${eur(c.prevu)} prévus` : ""}`)}"><i style="width:${p.toFixed(1)}%"></i>${q > 0 ? `<i class="prevu" style="width:${q.toFixed(1)}%"></i>` : ""}</span>`; };
+const jauge = (c) => { const p = Math.min(100, c.part), q = Math.min(100 - p, (c.prevu / c.seuil) * 100); return `<span class="barre double-t ${teinte(c)}" role="img" aria-label="${h(`${eur(c.total)} sur ${seuil(c)}${c.prevu ? `, et ${eur(c.prevu)} prévus` : ""}`)}"><i style="width:${p.toFixed(1)}%${c.etat === "proche" ? ";background:var(--orange)" : ""}"></i>${q > 0 ? `<i class="prevu" style="width:${q.toFixed(1)}%"></i>` : ""}</span>`; };
 const avecCrypto = () => cryptos().length > 0 || (E.cessions || []).length > 0;
 /** Le compteur en petit, pour la vue Crypto du patrimoine, « Ma fiscalité » et « Mes ventes de l'année ». Rien sans crypto. */
 export function carteCompteur() {
   if (!avecCrypto()) return ""; const c = compteur(E, { jour: auj(), cours: instantane() });
   return `<button class="fc-mini ${c.etat}" data-k="fc-mini" data-a="compteur-crypto"><span class="fm-t">${ico("coins", 17)}<b>Compteur fiscal crypto</b>${ico("chevron-right", 18)}</span><span class="fm-l"><span><b>${eur(c.total)}</b> sur ${seuil(c)}</span><em>${mot(c)}</em></span>${jauge(c)}<span class="fm-l"><small>${c.annee}, ${partDite(c)}</small><small>${c.reste < 0 ? `dépassé de ${eur(-c.reste)}` : `reste ${eur(c.reste)}`}</small></span></button>`;
 }
-const sous = (x) => [x.d ? enBref(x.d) : x.annee ? String(x.annee) : "date à préciser", CONTRE[x.contre], x.plateforme].filter(Boolean).join(", ");
+const sous = (x) => [x.d ? enBref(x.d) : x.annee ? String(x.annee) : "date à préciser", CONTRE[x.statut === "verif" && x.montant === null ? "inconnu" : x.contre], x.plateforme].filter(Boolean).join(", ");
 const etatDe = (x) => (x.statut === "verif" ? '<small class="fc-verif">à vérifier</small>' : x.statut === "prevu" && x.d && x.d < auj() ? '<small class="fc-verif">prévue, à confirmer</small>' : `<small>${x.statut === "prevu" ? "prévue" : x.compte ? "comptée" : "pas comptée"}</small>`);
 const ligne = (x) => `<button class="actif" data-k="${h(x.id)}" data-a="fc-voir" data-v="${h(x.id)}"><span><b>${h(x.nom || CONTRE[x.contre])}</b><small>${h(sous(x))}</small></span><span class="a-v"><b>${x.montant === null ? "montant ?" : eur(x.montant)}</b>${etatDe(x)}</span></button>`;
 
@@ -62,13 +63,20 @@ function total(x) {
 const loyers = (x) => (!x.loyers.length ? "" : `<div class="titre-bloc"><h2>Et tes loyers de ${x.annee}</h2></div><div class="carte">${x.loyers.map((y) => `<div class="calcul"><span><b>Prélèvements sociaux${x.loyers.length > 1 ? `, ${h(E.personnes.find((p) => p.id === y.qui)?.nom || "")}` : ""}</b><small>${eur(y.loyers)} de loyers${y.reel ? (y.charges === null ? ", il manque tes charges réelles" : `, moins ${eur(y.charges)} de charges réelles`) : `, moins ${pct(FISCAL.microFoncier.valeur.abattement)} d’abattement`}</small></span><em>${y.impot === null ? "à compléter" : `≈ ${eur(y.impot)}`}</em></div>${y.reel ? `<button class="fc-l" data-a="completer" data-q="charges" data-an="${x.annee}" data-qui="${h(y.qui)}">${ico(y.charges === null ? "circle-alert" : "pencil", 20)}<span>${y.charges === null ? "Donner" : "Changer"} mes charges de ${x.annee}</span>${ico("chevron-right", 18)}</button>` : ""}`).join("")}<p class="aide">${ico("info", 16)} <span>Pour une location vide. S’ajoute l’impôt sur le revenu, selon ta tranche. Ce n’est pas dans le total du haut.</span></p></div>`);
 
 const puces = (L, a, on) => `<div class="puces glisse">${L.map(([v, t]) => `<button class="puce ${on === v ? "on" : ""}" data-a="${a}" data-v="${h(v)}" aria-pressed="${on === v}">${h(t)}</button>`).join("")}</div>`;
+/** Les années à proposer : celle qu'on regarde toujours comprise. En décembre, le compteur crypto montre déjà l'année suivante, à zéro. */
+const annees_ = (L, annee, suite) => [...new Set([...(suite && auj().slice(5, 7) === "12" ? [+auj().slice(0, 4) + 1] : []), annee, ...L])].sort((a, b) => b - a);
 /** L'année et la personne : les mêmes choix sur les deux pages. */
-const choix = (annees, annee) => `${puces((annees.length > 1 ? annees : [annee, annee - 1]).map((a) => [String(a), String(a)]), "fc-annee", String(annee))}${E.personnes.length > 1 ? puces([["", "Tout le foyer"], ...E.personnes.map((p) => [p.id, p.nom || "Sans nom"])], "fc-qui", quiVu() || "") + `<p class="aide">${ico("info", 16)}<span>Mariés ou pacsés : regarde « Tout le foyer », le seuil se compte à deux. En union libre : regarde chaque personne.</span></p>` : ""}`;
+const choix = (L, annee, suite = false, annees = annees_(L, annee, suite)) => `${puces((annees.length > 1 ? annees : [annee, annee - 1]).map((a) => [String(a), String(a)]), "fc-annee", String(annee))}${E.personnes.length > 1 ? puces([["", "Tout le foyer"], ...E.personnes.map((p) => [p.id, p.nom || "Sans nom"])], "fc-qui", quiVu() || "") + `<p class="aide">${ico("info", 16)}<span>Mariés ou pacsés : regarde « Tout le foyer », le seuil se compte à deux. En union libre : regarde chaque personne.</span></p>` : ""}`;
 
+/** Des ventes d'avant le suivi (a.avant, le bouclier) : sans date ni prix d'achat sûrs, elles ne peuvent pas entrer dans l'impôt. On le dit, avec le montant, au lieu de laisser croire que tout y est. */
+function anciennes(annee) {
+  const L = E.actifs.filter((a) => (!quiVu() || (a.qui || E.personnes[0]?.id) === quiVu()) && classeDe(a).groupe !== "crypto" && enveloppeDe(a) === "cto").map((a) => [a, avantDe(a)]).filter(([, v]) => v && (!v.le || +v.le.slice(0, 4) >= annee)); if (!L.length) return "";
+  return `<div class="op-dit fc-avant">${ico("circle-alert", 18)}<span><b>${eur(L.reduce((n, [, v]) => n + v.recupere, 0))} de ventes plus anciennes</b> ne sont pas dans ce calcul (${pluriel(L.length, "ligne")}) : leur date${L.some(([, v]) => v.flou) ? " ou leur prix d’achat" : ""} manque. Le document fiscal de ton courtier les donne. <button class="lien" data-a="bouclier">Voir ces lignes</button></span></div>`;
+}
 export function fiscal() {
   const x = annuel();
   return `<section class="page-actif page-fiscal"><h1>Mes ventes et mon impôt de l’année</h1>${choix(x.annees, x.annee)}
-  ${total(x)}
+  ${total(x)}${anciennes(x.annee)}
   ${carteCompteur() || `<button class="lien" data-a="fc-noter">Noter une vente de crypto</button>`}
   ${loyers(x)}<p class="aide">${ico("info", 16)} <span>Les retraits d’un PEA, d’une assurance vie ou d’un PER, l’or et les logements ont leurs propres règles. Leur impôt est dit quand tu notes l’opération, pas ici.</span></p>
   ${mention("Un repère pour t’y retrouver, pas une déclaration ni un conseil fiscal.")}</section>`;
@@ -78,7 +86,7 @@ export function fiscal() {
 export function compteurCrypto() {
   const c = calcul(), V = c.liste.filter((x) => x.statut === "verif"), D = c.liste.filter((x) => x.statut !== "verif"), apres = c.total + c.prevu, tout = apres + (c.aVerifier || 0), haut = c.etat !== "depasse" && tout > c.seuil;
   const chiffre = (t, v) => `<div><small>${t}</small><b>${eur(v)}</b></div>`;
-  return `<section class="page-actif page-fiscal"><h1>Compteur fiscal crypto</h1><p class="doux">Ventes et paiements en crypto de ton foyer fiscal, montants bruts.</p>${choix(c.annees, c.annee)}
+  return `<section class="page-actif page-fiscal"><h1>Compteur fiscal crypto</h1><p class="doux">Ventes et paiements en crypto de ton foyer fiscal, montants bruts.</p>${choix(c.annees, c.annee, true)}
   <div class="carte fc-carte ${c.etat}"><b class="tres-gros" data-n="${c.total}"></b><p>sur ${seuil(c)}, soit ${partDite(c)}. <b class="fc-mot">${mot(c)}</b></p>${jauge(c)}<p class="fc-marge">${marge(c)}</p><p class="doux">${phrase(c)}</p></div>
   <div class="fc-quatre">${chiffre("Total réalisé", c.total)}${chiffre("Total prévu", c.prevu)}${chiffre("Réalisé + prévu", apres)}${chiffre("À vérifier, non compté", c.aVerifier || 0)}</div>
   ${haut ? `<p class="op-dit">${ico("triangle-alert", 18)}<span>Avec ${[c.prevu && "ce qui est prévu", c.aVerifier && "ce qui est à vérifier"].filter(Boolean).join(" et ")}, tu arriverais à <b>${eur(tout)}</b>, au-dessus du seuil.</span></p>` : ""}
@@ -92,12 +100,12 @@ export function compteurCrypto() {
 }
 
 // --- noter à la main ---------------------------------------------------------------------------------------
-const brouillon = () => ({ id: F.id || "neuf", d: F.d || null, annee: F.d ? undefined : F.annee, contre: F.contre, montant: F.montant, nom: F.nom, plateforme: F.plateforme, statut: F.prevu ? "prevu" : "fait", ...(F.qui ? { qui: F.qui } : {}) });
+const brouillon = () => ({ id: F.id || "neuf", d: F.d || null, annee: F.d ? undefined : F.annee, contre: F.contre, montant: F.montant, nom: F.nom, plateforme: F.plateforme, statut: F.contre === "inconnu" ? "verif" : F.prevu ? "prevu" : "fait", ...(F.qui ? { qui: F.qui } : {}) });
 const feuilleChoix = () => feuille("Quelle crypto ?", `<p class="doux">Choisis-la dans ton patrimoine : ta quantité et ton gain suivront.</p><div class="liste">${cryptos().filter((a) => !aParts(a) || a.quantite > 0).map((a) => `<button class="actif" data-k="${h(a.id)}" data-a="fc-suivie" data-v="${h(a.id)}">${pastille(classeDe(a).icone, 8, 40)}<span><b>${h(a.nom)}</b><small>${h(a.plateforme || "")}</small></span>${ico("chevron-right", 18)}</button>`).join("")}</div>`, { pied: bouton("Une crypto que je ne suis pas ici", "fc-libre", { cl: "creux" }) });
 function feuilleNote() {
   const b = brouillon(), double = F.montant ? jumelle(E, b) : null;
   return feuille(F.id ? "Modifier l’opération" : "Ajouter une opération", `${champ("Montant de la vente", montant("fc-montant", F.montant, { gros: true, focus: !F.id, nom: "Montant de la vente" }), "Le montant total, avant les frais.")}
-  <div class="champ"><span class="et">C’était quoi ?</span><div class="puces">${["euros", "paiement", "echange"].map((k) => `<button class="puce ${F.contre === k ? "on" : ""}" data-a="fc-contre" data-v="${k}" aria-pressed="${F.contre === k}">${CONTRE[k]}</button>`).join("")}</div>${F.contre === "echange" ? "<small>Un échange entre cryptos ne compte pas dans le seuil.</small>" : ""}</div>
+  <div class="champ"><span class="et">C’était quoi ?</span>${F.contre === "inconnu" ? "<small>Choisis dès que tu le sais. En attendant, elle reste à vérifier et ne compte pas.</small>" : ""}<div class="puces">${["euros", "paiement", "echange"].map((k) => `<button class="puce ${F.contre === k ? "on" : ""}" data-a="fc-contre" data-v="${k}" aria-pressed="${F.contre === k}">${CONTRE[k]}</button>`).join("")}</div>${F.contre === "echange" ? "<small>Un échange entre cryptos ne compte pas dans le seuil.</small>" : ""}</div>
   ${champ("Quand ?", `<input class="saisie ac-date" type="date" value="${F.d || ""}" data-i="fc-d">`)}${inter("fc-prevu", F.prevu, "C’est prévu, pas encore fait", { aide: "Montré à part, jamais compté" })}
   <div class="deux">${champ("Quelle crypto ?", texte("fc-nom", F.nom, { ph: "Bitcoin", max: 60, nom: "Quelle crypto" }))}${champ("Où ?", texte("fc-ou", F.plateforme, { ph: "Plateforme", max: 40, nom: "Plateforme" }))}</div>
   ${E.personnes.length > 1 ? `<div class="champ"><span class="et">À qui ?</span><div class="puces">${E.personnes.map((p) => `<button class="puce ${F.qui === p.id ? "on" : ""}" data-a="fc-a" data-v="${p.id}">${h(p.nom || "Sans nom")}</button>`).join("")}</div></div>` : ""}

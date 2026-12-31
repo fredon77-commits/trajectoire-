@@ -15,7 +15,7 @@ import { anneesPleines, dansAns, venteImmo, venteMetal, venteObjet, venteParts, 
 import { retraitPea, rachatsAssurance, abattementAssurance, sortiePer, sortieSalariale, gainDuRetrait, surGain } from "./impot-contrat.js";
 import { fraisVente } from "./frais-vente.js";
 import { FISCAL } from "../contenu/taux.js";
-import { somme } from "./budget.js";
+import { somme } from "./budget.js"; import { avisDe } from "./avis-impot.js";
 
 const nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), dans = (...L) => new Set(L);
 const LIBRES = dans("livret-a", "ldds", "lep", "livret-jeune"), COMPTES = dans("compte-courant", "especes", "neobanque", "especes-titres"), PRETS = dans("crowdfunding-immo", "crowdlending", "compte-courant-associe", "pret-proche", "creance"), USAGE = dans("voiture", "meubles", "materiel"), PRECIEUX = dans("montre", "bijoux", "art", "collection"), MEUBLE = dans("vin", "moto", "bateau", "mode", "musique"), SANS_REGLE = dans("nft", "stock-options", "nue-propriete", "viager", "foret", "droits", "autre");
@@ -117,7 +117,7 @@ export function detail(C, L) {
 /** L'impôt des ventes déjà faites (titres, crypto) et pas encore payé : cette année, et l'année d'avant jusqu'au prélèvement de septembre. À part du net, qui ne parle que de ce qu'on a encore. -> [{ annee, montant }] */
 export function dejaDu(E, { jour = jourDe(), cours = null } = {}) {
   const an = +jour.slice(0, 4); return (jour.slice(5) < "09-25" ? [an - 1, an] : [an]).map((annee) => {
-    const F = foyers(E, annee); return { annee, montant: somme(F, (f) => { const seul = F.length > 1 && f.gens.length === 1 ? f.gens[0] : null, k = compteur(E, { annee, qui: seul, jour, cours }); return surGain(somme(f.gens, (q) => impotTitres(E, annee, q).gains)) + (k.etat === "depasse" ? k.estimation?.impot || 0 : 0); }) };
+    const F = foyers(E, annee).filter((f) => !avisDe(E, annee, f.id)); return { annee, montant: somme(F, (f) => { const seul = F.length > 1 && f.gens.length === 1 ? f.gens[0] : null, k = compteur(E, { annee, qui: seul, jour, cours }); return surGain(somme(f.gens, (q) => impotTitres(E, annee, q).gains)) + (k.etat === "depasse" ? k.estimation?.impot || 0 : 0); }) };
   }).filter((x) => x.montant);
 }
 /** L'impôt de chaque ligne quand elle est vendue, et l'argent sorti, seule cette année. */

@@ -57,3 +57,7 @@ test("le mouvement garde contre quoi, une sauvegarde abîmée se relit", () => {
   assert.deepEqual(relireCessions([null, 3, { id: 1, montant: "x", d: "hier", contre: "?", nom: 4 }]), [{ id: "1", d: null, annee: null, contre: "euros", montant: null, statut: "verif", nom: "", plateforme: "" }]); assert.deepEqual(relireCessions("x"), []);
 });
 test("l'export : une ligne par opération, dans l'ordre", () => { const T = tableau(E([C(12345, { nom: "Deux bières" }), C(100, { d: "2026-01-02", contre: "echange" })]), 2026); assert.equal(T.length, 3); assert.deepEqual(T[1], ["2026-01-02", "", "Bourse A", "Échange contre une autre crypto", "1,00", "Réalisée", "Non"]); assert.equal(T[2][4], "123,45"); assert.equal(T[2][6], "Oui"); });
+test("une opération dont la nature n'est pas connue : montrée à part, jamais comptée", () => {
+  const e = E([C(20000), C(12000, { id: "x", d: null, annee: 2026, contre: "inconnu", statut: "fait" })]), r = cpt({ ...e, cessions: relireCessions(e.cessions) }); assert.deepEqual([r.total, r.aVerifier, r.prevu, r.liste.find((c) => c.id === "x").statut, r.liste.find((c) => c.id === "x").compte], [20000, 12000, 0, "verif", false]);
+  assert.deepEqual([cpt(e, { annee: 2027 }).total, cpt(e, { annee: 2027 }).liste.length, cpt(e).total], [0, 0, 20000], "2027 part de zéro, 2026 reste");
+});

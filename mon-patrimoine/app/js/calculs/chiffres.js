@@ -44,7 +44,7 @@ export function chiffres(T, { jour, soldes = [] } = {}) {
     gagne: somme(G.filter((y) => y.r.g > 0), (y) => y.r.g), perdu: somme(G.filter((y) => y.r.g < 0), (y) => y.r.g),
     meilleure: classees[0] || null, pire: classees.length > 1 ? classees.at(-1) : null, plusGagne: euros[0]?.r.g > 0 ? euros[0] : null, plusPerdu: euros.at(-1)?.r.g < 0 ? euros.at(-1) : null,
     cout: vends.length ? cout : null, latent: vends.length ? latent : null, latentPct: cout ? (latent / cout) * 100 : null, encaisse, revenus: somme(T, (y) => y.p.revenus || 0), frais: somme(T, (y) => y.p.frais || 0),
-    mise: somme(T, (y) => y.p.mise || 0) || null, recupere: somme(T, (y) => y.p.recupere || 0),
+    mise: somme(T, (y) => y.p.investi ?? y.p.mise ?? 0) || null, recupere: somme(T, (y) => y.p.rendu ?? y.p.recupere ?? 0),
     grosse: V.length > 1 && prix.length ? trier(prix).L[0] : null, un: part(V[0] || 0, valeur), trois: V.length > 3 ? part(somme(V.slice(0, 3), (v) => v), valeur) : null, cinq: V.length > 5 ? part(somme(V.slice(0, 5), (v) => v), valeur) : null, moyenne: V.length > 1 ? Math.round(valeur / V.length) : null,
     parAn: parAn(T.map((y) => y.p), jour), premier: datees(["achat"])[0] || null, dernier: datees(["achat", "vente"]).at(-1) || null, achats: ops.filter((o) => o.t === "achat" && !o.initial).length, ventes,
   };
