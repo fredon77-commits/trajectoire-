@@ -2,7 +2,7 @@
 import { E, maj, photo, id, moisReel, auChangement } from "../etat.js";
 import { TYPES, DEPART, EXEMPLE, MAX, MODELE, etapePropre, complete, chainesDe, derouler, reel } from "../calculs/chaine.js";
 import { borner } from "../calculs/simulations.js";
-import { h, ico, euros, pct, agir, aller, bouton, champ, data, dire, feuille, fermer, nav, nombre, ouvrir, pluie, rendre, texte, vibrer } from "../ui.js";
+import { h, ico, euros, pct, agir, aller, bouton, champ, data, dire, feuille, fermer, nav, nombre, ouvrir, rendre, texte, vibrer } from "../ui.js";
 import { cols } from "../grand.js";
 import { courbe } from "./graphes.js";
 import { taxeur, carteBrutNet } from "./simuler-net.js";
@@ -74,7 +74,7 @@ export function vueChaine(mien = {}) {
   ${F.length ? `<p class="aide ch-prudence" data-k="ch-prudence">${ico("info", 16)} <span>${PRUDENCE}</span></p>` : ""}
   ${cols(`<ol class="ch"><li class="ch-e" data-k="ch-e-depart"><span class="ch-n" aria-hidden="true">${ico("flag", 16)}</span><div class="ch-c"><div class="ch-t"><div><b>Au départ</b><small>${dansMois(0)}</small></div></div><div class="sim-cases">${depart(c)}</div></div></li>${n ? c.etapes.map((e, i) => etape(e, i, c, D.R[i], V)).join("") : ""}</ol>
   ${n < MAX.etapes ? ajouts(n) : ""}${n ? "" : bouton("Voir un exemple", "ch-exemple", { cl: "creux", icone: "eye" })}${F.length ? `<button type="button" class="sim-barre" data-a="sim-voir"><span><b>${resume(derouler(V, F), F)}</b></span><b>Voir</b></button>` : ""}`,
-  `<div class="sim-res" id="sim-res">${F.length ? bilan(c, V, F, L) : `<p class="aide">${ico("info", 16)} <span>Choisis une première étape, puis une autre. Le résultat s’affiche ici.</span></p>`}</div>`)}`;
+  `<div class="sim-res" id="sim-res">${F.length ? bilan(c, V, F, L) : ""}</div>`)}`;
 }
 
 // --- ce qui arrive d'ailleurs ----------------------------------------------------------------------------------------------------
@@ -86,9 +86,6 @@ export function poserChaine({ depart: d = {}, etapes = [], nom = "" }) {
 }
 /** Une simulation déjà faite devient le début d'un scénario. */
 export function enchainer(d, etapes) { const r = poserChaine({ depart: d, etapes }); if (!r) return; vibrer([12, 40, 20]); dire("C’est le début de ton scénario. Et après ?", { annuler: r.retour }); setTimeout(() => { document.querySelector(".ch-apres")?.scrollIntoView?.({ block: "center", behavior: "smooth" }); }, 120); }
-/** Ce que la baguette a compris. Rend le nombre d'étapes. */
-export function remplirChaine(x) { const r = poserChaine(x); if (!r) return 0; vibrer([12, 40, 20]); setTimeout(() => pluie(16, document.querySelector(".ch-e")), 80); dire(`${r.n > 1 ? `${r.n} étapes posées` : "Une étape posée"}. Vérifie chaque chiffre.`, { annuler: r.retour }); return r.n || 1; }
-
 const reglage = () => { const c = courante(); return !c ? "" : feuille("Ce scénario", `${champ("Son nom", texte("ch-nom", S.nom, { max: 40, ph: nomDe({ ...c, nom: "" }), nom: "Le nom du scénario" }))}<div class="ch-regler">${bouton("Copier pour comparer", "ch-copier", { cl: "creux", icone: "copy" })}${bouton("Supprimer ce scénario", "ch-supprimer", { cl: "creux", icone: "trash-2" })}</div>`, { pied: bouton("Garder ce nom", "ch-nommer") }); };
 const lire = (d, el) => { const x = nombre(el.value), c = d.e === "depart" ? DEPART[d.k] : TYPES[courante()?.etapes.find((e) => e.id === d.e)?.t]?.champs[d.k]; if (!c || x === null || Number.isNaN(x)) return null; const r = borner(c.unite === "ans" ? Math.round(x) : x, c); S.limite = r.limite ? { e: d.e, k: d.k, texte: r.limite } : null; return r.v; };
 const ecrire = (d, v) => changer((c) => { if (d.e === "depart") c.depart[d.k] = v; else { const e = c.etapes.find((y) => y.id === d.e); if (e) e[d.k] = v; } }), valeur = (d) => { const c = courante(); return d.e === "depart" ? departDe(c)[d.k] : c?.etapes.find((e) => e.id === d.e)?.[d.k] ?? null; };

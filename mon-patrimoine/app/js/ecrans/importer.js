@@ -45,7 +45,9 @@ export const depots = () => ({ permis: importPermis(), releve: E.vus.depots?.rel
 // Tant que rien n'a été déposé, Pépite est posée sur le bouton : c'est elle qui invite.
 // À côté, « Avec mon IA » : elle écrit à la place du document.
 export const avecIA = (carte, v) => `<div class="imp-duo" data-k="imp-duo">${carte}${boutonIA(v, "btn creux")}</div>`;
-export const carteImport = (v, dit) => avecIA(`<button class="carte imp-gros" data-k="imp-gros" data-a="importer" data-v="${v}"><span class="imp-rond" aria-hidden="true">${ico("file-up", 26)}</span><span><b>Importer mes documents</b><small>${importPermis() ? "" : "Abonnement : "}${importPermis() ? dit : dit[0].toLowerCase() + dit.slice(1)}</small></span>${depots()[v] ? ico("chevron-right", 20) : `<i class="imp-pep" aria-hidden="true">${pepite({ t: 52 })}</i>`}</button>`, v);
+/** La même carte, seule : là où une IA ne ferait rien de plus que le site. */
+export const carteDepot = (v, dit) => `<button class="carte imp-gros" data-k="imp-gros" data-a="importer" data-v="${v}"><span class="imp-rond" aria-hidden="true">${ico("file-up", 26)}</span><span><b>Importer mes documents</b><small>${importPermis() ? "" : "Abonnement : "}${importPermis() ? dit : dit[0].toLowerCase() + dit.slice(1)}</small></span>${depots()[v] ? ico("chevron-right", 20) : `<i class="imp-pep" aria-hidden="true">${pepite({ t: 52 })}</i>`}</button>`;
+export const carteImport = (v, dit) => avecIA(carteDepot(v, dit), v);
 
 /** La réponse de son IA, lue par avec-ia.js : elle suit le même chemin qu'un document, jusqu'au même résumé à valider. Faux si rien ne s'y lit. */
 export async function recevoirTable(T, noms = []) {

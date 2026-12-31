@@ -1,7 +1,7 @@
 // Petit moteur d'affichage : on écrit du HTML, seules les différences touchent la page. Le clavier, le focus et les animations restent en place.
 import { ico } from "./icones.js";
 import { E, M } from "./etat.js";
-import { pepite } from "./pepite.js";
+import "./pepite.js";
 import { recentrer, versAnnuler, surAnnuler } from "./gestes.js";
 
 export { ico };
@@ -310,7 +310,7 @@ export const segments = (a, choix, actif, { d = {}, nom = "" } = {}) => `<div cl
 export const barre = (part, { cl = "", nom = "" } = {}) => `<span class="barre ${cl}" ${nom ? `role="img" aria-label="${h(nom)}"` : 'aria-hidden="true"'}><i style="width:${Math.max(0, Math.min(100, part)).toFixed(1)}%"></i></span>`;
 export const mention = (t = "Repères pédagogiques, pas un conseil personnalisé. Un placement peut perdre de la valeur.") => `<p class="mention">${ico("info", 16)}<span>${t}</span></p>`;
 // Pépite reste joignable depuis une feuille : elle s'ouvre par-dessus, la saisie attend dessous.
-const PIECE = `<span class="f-pep"><button data-a="pepite" aria-label="Ouvrir Pépite">${pepite({ t: 32 })}</button></span>`;
+
 /** Une saisie en cours dans la feuille du dessus, avec un bouton pour l'enregistrer : un doigt à côté ne doit pas la jeter. */
 export function saisieEnCours() {
   const f = ouvertes().pop(); if (f?.pleine?.()) return true; if (!f?.touchee) return false; const v = document.querySelector(`.voile[data-k="${CSS.escape(f.cle)}"]`);
@@ -325,7 +325,7 @@ export function ouvertSur() {
 // Pépite a pu changer la ligne pendant qu'une feuille attendait dessous : on garde ce que la personne a tapé, posé sur la version à jour.
 export const rebaser = (base, brouillon, neuf) => ({ ...neuf, ...Object.fromEntries(Object.entries(brouillon).filter(([k, v]) => v !== base?.[k])) });
 export const relire = () => ouvertes().forEach((f) => f.relire?.());
-export const feuille = (titre, corps, { pied = "", sous = "" } = {}) => `<div class="f-tete"><div><h2>${titre}</h2>${sous ? `<p>${sous}</p>` : ""}</div><span class="f-droite">${E.parcours ? PIECE : ""}<button class="rond" data-a="fermer" aria-label="Fermer">${ico("x", 20)}</button></span></div><div class="f-corps">${corps}</div>${pied ? `<div class="f-pied">${pied}</div>` : ""}`;
+export const feuille = (titre, corps, { pied = "", sous = "" } = {}) => `<div class="f-tete"><div><h2>${titre}</h2>${sous ? `<p>${sous}</p>` : ""}</div><span class="f-droite"><button class="rond" data-a="fermer" aria-label="Fermer">${ico("x", 20)}</button></span></div><div class="f-corps">${corps}</div>${pied ? `<div class="f-pied">${pied}</div>` : ""}`;
 // La croix prévient elle aussi une fois. Un bouton « Annuler » ferme tout de suite.
 agir({ fermer: (d, el) => { if (!(el?.matches?.(".f-tete .rond") && retenir("Touche encore la croix"))) fermer(); }, retour: () => retour() || aller("mois", {}, { racine: true }), aller: (d) => aller(d.v, { ...d }, { racine: d.racine !== undefined }) });
 

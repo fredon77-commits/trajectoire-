@@ -81,7 +81,7 @@ test("revenir à la version d’avant après un virement : l’argent viré ne d
 test("un poste vide suit le compte annoncé pour les lignes sans compte ; un poste déjà rempli ne bouge pas", () => {
   monde("vide", "epargne"); const m = M(); m.comptes = [{ id: "perso", personne: "p1", nom: "Compte courant", solde: 20000 }, { id: "joint", personne: "p1", nom: "Compte joint", solde: 400000 }]; m.charges = [{ id: "l", nom: "Loyer", montant: 90000, compte: "joint", etat: "avenir", jour: 5 }, { id: "e", nom: "Électricité", montant: 7000, compte: "joint", etat: "avenir", jour: 8 }];
   m.depenses = [{ id: "co", nom: "Courses", icone: "tag", budget: null, compte: "perso", ops: [] }, { id: "re", nom: "Restaurant", icone: "tag", budget: 9000, compte: "perso", ops: [] }]; const P = dit(m, "DEPENSE | nom=Courses | montant=500", "DEPENSE | nom=Restaurant | montant=100", "DEPENSE | nom=Carburant | montant=60");
-  assert.equal(ligne(P, "Courses").faire.champs.compte, "joint"); assert.equal(ligne(P, "Restaurant").faire.champs.compte, undefined); assert.match(P.avis.join(" "), /je les mets sur « Compte joint »/); assert.equal(ligne(P, "Carburant").faire.neuf.compte, "joint");
+  assert.equal(ligne(P, "Courses").faire.champs.compte, "joint"); assert.equal(ligne(P, "Restaurant").faire.champs.compte, undefined); assert.equal(ligne(P, "Carburant").faire.neuf.compte, "joint");
 });
 
 test("« 300 € dont 40 déjà dépensés » : ce qui reste part du vrai chiffre, et redire la même chose ne change rien", () => {

@@ -16,10 +16,12 @@ test("trois mois au choix : le précédent, celui en cours, le suivant", () => {
 test("sans IA connectée : connecter ou copier, et rien ne part", async () => {
   abonne("simple", "budget"); IA.brancher(null); U.faire("ia-prompt", { v: "charges" }); let t = feuille(); assert.match(t, /Copier le message/); assert.doesNotMatch(t, /Remplir tout de suite|Connecter mon IA/); brancher("x"); E().reglages.enligne = "non"; t = feuille(); assert.match(t, /Connecter mon IA/); U.faire("ia-direct", {}, null); await pause(); assert.equal(dits.length, 0);
 });
-test("connectée, sans rien dire : ses questions d’abord, puis les lignes à valider, sans rien écrire avant", async () => {
+test("connectée, sans rien dire : elle demande de quoi lire au lieu de poser les questions des cases à remplir", () => {
+  abonne("simple", "budget"); brancher("x"); U.faire("ia-prompt", { v: "charges" }); assert.match(feuille(), /Remplir tout de suite/); U.faire("ia-direct", {}, null); assert.equal(dits.length, 0); assert.match(feuille(), /Il me faut de quoi lire/); assert.match(feuille(), /data-a="ia-documents"/); assert.doesNotMatch(feuille(), /Quelques questions/);
+});
+test("connectée, une phrase dite : sa question seulement si elle doute, puis les lignes à valider, sans rien écrire avant", async () => {
   abonne("simple", "budget"); brancher("Un instant.\nQUESTION | Quel jour part la salle ? | Le 12 | Le 20", "```\nMON CAP\nCHARGE | nom=Salle du port | montant=30 | jour=12\nFIN\n```"); const avant = JSON.stringify(M().charges);
-  U.faire("ia-prompt", { v: "charges" }); assert.match(feuille(), /Remplir tout de suite/); U.faire("ia-direct", {}, null); assert.equal(dits.length, 0, "la première question se pose ici, sans attendre"); assert.match(feuille(), /Quelques questions/);
-  await repondre(0, "Une salle de sport à 30"); assert.match(feuille(), /Quel jour part la salle/); U.faire("ia-choix", { v: "0", o: "Le 12" }); U.faire("ia-repondre", {}, null); await pause(); assert.equal(dits.length, 2); assert.match(dits[1], /Une salle de sport à 30/); assert.match(dits[1], /Le 12/);
+  U.faire("ia-prompt", { v: "charges" }); U.faire("ia-mots", {}, { value: "Une salle de sport à 30" }); U.faire("ia-direct", {}, null); await pause(); assert.match(feuille(), /Quel jour part la salle/); U.faire("ia-choix", { v: "0", o: "Le 12" }); U.faire("ia-repondre", {}, null); await pause(); assert.equal(dits.length, 2); assert.match(dits[1], /Une salle de sport à 30/); assert.match(dits[1], /Le 12/);
   assert.equal(U.nav.page, "baguette"); const t = propres(baguette()); assert.match(t, /Salle du port/); assert.match(t, /Voici ce que je remplis/); assert.equal(JSON.stringify(M().charges), avant); U.faire("bag-remplir", {}, null); assert.ok(M().charges.some((c) => c.nom === "Salle du port" && c.montant === 3000 && c.jour === 12)); assert.ok(apresRetour, "un retour en arrière reste possible");
 });
 test("déjà notée : la même charge ne vient pas deux fois", async () => {
@@ -33,15 +35,14 @@ test("ce qui part : les prénoms cachés, les noms notés seulement avec leur ca
 test("un refus, une panne ou un forfait au bout : la phrase dit quoi faire, et ce qui est écrit reste", async () => {
   for (const code of ["not_granted", "rate_limited", "autre"]) { abonne("simple", "budget"); brancher({ code }); U.faire("ia-prompt", { v: "charges" }); U.faire("ia-mots", {}, { value: "loyer 650" }); U.faire("ia-direct", {}, null); await pause(); assert.match(feuille(), /loyer 650/, code); assert.match(feuille(), /Copier le message/); }
 });
-test("rien trouvé : elle le dit et pose une question", async () => { abonne("simple", "budget"); brancher("Je ne sais pas."); U.faire("ia-prompt", { v: "charges" }); U.faire("ia-mots", {}, { value: "bof" }); U.faire("ia-direct", {}, null); await pause(); assert.match(feuille(), /Quelques questions/); });
-test("simuler : les cases se remplissent, la source se voit, et un toucher remet tout comme avant", async () => {
-  abonne("riche", "patrimoine"); brancher("MON CAP SIMULATION\nCASE | montant | 190000 | le prix moins l’apport |\nCASE | annees | 25 | dit |\nCASE | taux | 3,1 | taux moyen | https://www.banque-france.fr/x\nFIN"); U.nav.page = "simuler"; U.nav.p = { o: "credit" }; const avant = simuler();
-  U.faire("ia-prompt", { v: "credit" }); U.faire("ia-mots", {}, { value: "Une maison" }); U.faire("ia-direct", {}, null); await pause(); const t = propres(simuler()); assert.match(t, /Rempli par la baguette/); assert.match(t, /value="190\s?000"/); assert.match(t, /banque-france\.fr\/x/); assert.match(t, /TAEG/); assert.doesNotMatch(t, /un accord devient difficile/);
-  const geste = /data-a="(sim-[a-z-]+)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?\s*Remettre comme avant/.exec(t)?.[1]; assert.ok(geste, "Remettre comme avant"); U.faire(geste, {}, null); assert.equal(net(simuler()), net(avant));
+test("rien trouvé : elle le dit, et dit quoi lui donner", async () => { abonne("simple", "budget"); brancher("Je ne sais pas."); U.faire("ia-prompt", { v: "charges" }); U.faire("ia-mots", {}, { value: "bof" }); U.faire("ia-direct", {}, null); await pause(); assert.match(feuille(), /Il me faut de quoi lire/); });
+test("emprunter : le taux moyen du moment vient de la Banque de France, avec sa source, et jamais d’un prêteur", async () => {
+  abonne("riche", "patrimoine"); E().reglages.enligne = "question"; E().reglages.iaOui = IA.OUI; let fois = 0; IA.brancher({ nom: "Claude", noms: true, budget: true, demander: async () => null, remplir: async () => "", chercher: async () => (fois++ ? { texte: "TAUX | 3,1 | novembre 2026 | https://www.banque-france.fr/x", sources: [] } : { texte: "TAUX | 2,2 | novembre 2026 | https://courtier.exemple/", sources: [] }) });
+  U.nav.page = "simuler"; U.nav.p = { o: "credit" }; assert.match(simuler(), /data-a="sim-taux"/); await U.faire("sim-taux", {}, null); await pause(); assert.doesNotMatch(simuler(), /courtier\.exemple|2,2 %/); await U.faire("sim-taux", {}, null); await pause(); const t = propres(simuler()); assert.match(t, /value="3,1/); assert.match(t, /banque-france\.fr\/x/); assert.match(t, /TAEG/); IA.brancher(null);
 });
-test("la petite baguette est dans chaque section, avec son nom pour un lecteur d’écran", () => {
-  abonne("riche", "patrimoine"); for (const v of ["comptes", "charges", "depenses"]) { U.nav.page = "etape"; U.nav.p = { v }; assert.match(etape(), new RegExp(`class="bag-ici[^"]*"[^>]*data-v="${v}"[^>]*aria-label=`), v); }
-  for (const o of ["projection", "revenu", "objectif", "retrait", "bouclier", "credit"]) { U.nav.page = "simuler"; U.nav.p = { o }; assert.match(simuler(), new RegExp(`class="bag-ici[^"]*"[^>]*data-v="${o}"`), o); } assert.match(baguetteDe("releve", { nom: "" }), /class="bag-ici seule"/);
+test("la baguette ne reste que là où elle épargne du travail", () => {
+  abonne("riche", "patrimoine"); for (const v of ["comptes", "depenses"]) { U.nav.page = "etape"; U.nav.p = { v }; assert.doesNotMatch(etape(), /class="bag-ici/, v); }
+  for (const o of ["projection", "revenu", "objectif", "retrait", "bouclier", "credit"]) { U.nav.page = "simuler"; U.nav.p = { o }; assert.doesNotMatch(simuler(), /class="bag-ici/, o); } assert.match(baguetteDe("releve", { nom: "" }), /class="bag-ici seule"[^>]*aria-label=/);
   for (const id of Object.keys(SECTIONS)) { U.nav.feuilles.length = 0; IA.brancher(null); if (["mois", "patrimoine", "tout"].includes(id)) continue; U.faire("ia-prompt", { v: id }); propres(feuille()); assert.match(feuille(), /Copier le message/, id); }
 });
 test("un DCA rempli par son IA : la version d’avant reste à portée", async () => {
@@ -52,6 +53,6 @@ test("un DCA rempli par son IA : la version d’avant reste à portée", async (
 
 test("sans abonnement, la baguette remplit le mois section par section ; le relevé ligne à ligne et le patrimoine restent dans l’abonnement", async () => {
   const { CONFIG } = await import("../app/js/config.js"); if (CONFIG.importsOfferts) return;
-  for (const v of ["comptes", "revenus", "charges", "depenses"]) { monde("simple", "budget"); E().abo.actif = false; U.nav.feuilles.length = 0; U.nav.page = "mois"; U.faire("ia-prompt", { v }); assert.equal(U.nav.page, "mois", v); assert.match(feuille(), /Copier le message/, v); }
+  for (const v of ["charges"]) { monde("simple", "budget"); E().abo.actif = false; U.nav.feuilles.length = 0; U.nav.page = "mois"; U.faire("ia-prompt", { v }); assert.equal(U.nav.page, "mois", v); assert.match(feuille(), /Copier le message/, v); }
   for (const v of ["releve", "portefeuille", "rangement"]) { monde("simple", "budget"); E().abo.actif = false; U.nav.feuilles.length = 0; U.nav.page = "mois"; U.faire("ia-prompt", { v }); assert.equal(U.nav.page, "abonnement", v); }
 });

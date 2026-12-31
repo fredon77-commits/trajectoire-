@@ -1,6 +1,6 @@
 import { bouge } from "./bouge.js";
 import { E, M, maj, parcours, compteNom, auChangement, enDemo, id as neufId } from "../etat.js";
-import { leJour, manquePour, estPassee } from "../calculs/budget.js";
+import { leJour } from "../calculs/budget.js";
 import { enLigne, salon } from "../services/api.js";
 import * as IA from "../services/ia.js";
 import { demanderAMonIA } from "./mon-ia.js";
@@ -19,8 +19,8 @@ import { RISQUE } from "../contenu/risque.js";
 import { montants } from "../pepite/nombres.js";
 import { nu } from "../pepite/mots.js";
 import { reponse, patience } from "../pepite/comprendre.js";
-import { importPermis } from "./importer.js";
-import { lireChaine } from "../calculs/chaine.js"; import { collee } from "./baguette.js"; import { estReponse } from "../calculs/reponse-ia.js"; import { lireTable } from "../calculs/table-ia.js"; import { recevoirIA } from "./avec-ia.js"; import { lire as lireFrais } from "../calculs/frais.js"; import { lire as lireRang } from "../calculs/ranger-actif.js";
+import "./importer.js";
+import { collee } from "./baguette.js"; import { estReponse } from "../calculs/reponse-ia.js"; import { lireTable } from "../calculs/table-ia.js"; import { recevoirIA } from "./avec-ia.js"; import { lire as lireFrais } from "../calculs/frais.js"; import { lire as lireRang } from "../calculs/ranger-actif.js";
 import { ouvertes } from "../pepite/idees.js";
 import { ecrit, autrement } from "../pepite/oral.js";
 import { portefeuilles, lignes as positions } from "./periodes.js";
@@ -37,7 +37,7 @@ import { mesIdees, carteIdee } from "./pepite-accueil.js";
 // L'écran de Pépite. Sans IA connectée : le guide (guide.js), des choix à toucher, ni champ ni micro. Avec elle : on lui écrit ou on dicte.
 // Ce que l'appli comprend sans hésiter se fait ici, tout de suite ; le reste va à l'IA. Rien ne s'enregistre sans passer par pepite/actions.js.
 const C = { fil: [], file: [], attente: false, lent: false, tour: 0, haut: "", dit: "", plan: null, demande: null, garde: null, gare: null, mot: "", oral: false, humeur: "", brouillon: "" };
-const IDEES = { budget: ["Combien il me reste ?", "Comment ajouter un compte ?", ["Comment réduire mes courses ?", "reduire-courses"], ["C’est quoi une charge fixe ?", "charge-ou-depense"]], epargne: ["Combien je peux mettre de côté ?", ["Livret A ou LDDS ?", "livret-a-ou-ldds"], "C’est quoi le matelas ?", ["C’est quoi un placement ?", "cest-quoi-placement"]], patrimoine: ["Combien il me reste ?", ["C’est quoi un ETF ?", "cest-quoi-etf"], ["PEA ou compte-titres ?", "pea-ou-compte-titres"], ["Comment sont taxés mes gains ?", "flat-tax"]] };
+const IDEES = { budget: [["Comment réduire mes courses ?", "reduire-courses"], ["C’est quoi une charge fixe ?", "charge-ou-depense"]], epargne: ["Combien je peux mettre de côté ?", ["Livret A ou LDDS ?", "livret-a-ou-ldds"], "C’est quoi le matelas ?", ["C’est quoi un placement ?", "cest-quoi-placement"]], patrimoine: [["C’est quoi un ETF ?", "cest-quoi-etf"], ["PEA ou compte-titres ?", "pea-ou-compte-titres"], ["Comment sont taxés mes gains ?", "flat-tax"]] };
 // Une suggestion touchée mène à sa fiche par son identifiant, jamais par une nouvelle recherche.
 const puce = (s) => { const [q, id] = Array.isArray(s) ? s : [s.q ?? s, s.id]; return `<button class="puce" data-a="chat-idee" data-v="${h(q)}"${id ? ` data-id="${h(id)}"` : ""}>${h(q)}</button>`; };
 
@@ -55,13 +55,8 @@ const utile = () => C.fil.findLastIndex((m) => !m.passe), suiteOuverte = () => {
 const pretes = (P) => Dialogue.citees(P.lignes.map((l) => l.nom)), rappel = (P, Q) => (Q ? Q.question.texte : P ? (P.danger ? P.titre : `Et pour ${pretes(P)}, je note ?`) : "");
 const grave = () => C.fil.slice(-2).some((m) => m.urgence || m.appui);
 
-// Ce qu'on peut lui dire, selon le parcours et ce qui manque : [phrase, icône, teinte].
-const REMPLIR = { comptes: ["Remplis mes comptes", "wallet", 1], charges: ["Remplis mes charges fixes", "receipt", 7], depenses: ["Remplis mes dépenses prévues", "shopping-cart", 2], revenus: ["Remplis mes revenus du mois", "banknote", 3], matelas: ["Mets mon matelas à 200 €", "shield", 4] };
-function exemples() {
-  const m = M(), p = parcours(); if (!m) return [];
-  if (!m.genere) { const L = Object.keys(REMPLIR).filter((e) => (e !== "matelas" || p !== "budget") && (!m.etapes[e] || manquePour(e, m))).map((e) => REMPLIR[e]); return [...L.slice(0, 2), ...(L.length ? [["Mets mon loyer à 600 € et ma box à 25 €", "house", 4]] : []), ["Qu’est-ce qu’il me manque ?", "circle-question-mark", 1]]; }
-  return [["Fais-moi un bilan", "chart-pie", 4], ["J’ai payé 42 € de courses", "shopping-cart", 2], m.revenus.some((r) => !estPassee(r)) ? ["Mon salaire est arrivé", "banknote", 3] : ["Qu’est-ce qui passe encore cette semaine ?", "calendar-days", 7], p === "patrimoine" ? ["Combien vaut mon patrimoine ?", "gem", 4] : p === "epargne" ? ["J’ai mis 50 € de côté", "piggy-bank", 3] : ["Passe ma box à 25 €", "wifi", 1]].slice(0, 4);
-}
+// Ce qu'on peut lui demander tout de suite. Jamais un exemple avec un montant : ce ne serait pas le sien.
+const exemples = () => { const m = M(); return !m ? [] : m.genere ? ["Où part mon argent ?", "Quels sont mes abonnements ?"] : ["Qu’est-ce qu’il me manque ?"]; };
 
 /* --- ce qui se remplit : la même carte pendant la dictée et pour un récapitulatif --- */
 // Pendant la dictée, l'identifiant change à chaque mot : la place de la ligne sert de clé, sinon la liste clignote.
@@ -113,14 +108,12 @@ function saisie(D) {
 const pied_ = () => `<p class="ia-pied" data-k="ia-pied">Tu parles à ${h(IA.nom())}, une IA, pas à une personne. Elle peut se tromper : vérifie avant de décider.<span>${IA.budgetPermis() ? `Mon budget du mois : ${IA.montreBudget() ? "visible" : "caché"} <button data-a="ia-budget">${IA.montreBudget() ? "Cacher" : "Montrer"}</button>` : ""} <button data-a="ia-non">Débrancher</button></span></p>`;
 function vue() {
   const D = dictee(), vide = !C.fil.length && !D && !C.plan && !C.attente;
-  const x = vide && ouvertes(mesIdees(), E.vus.pepite).find((y) => y.sujet !== "etapes");
-  const depot = x?.sujet === "depots" || !parcours() ? "" : `<button class="ex" data-a="importer" data-v="${parcours() === "patrimoine" ? "portefeuille" : "releve"}">${pastille("file-up", 3, 38)}<span>Importer mes documents<small>${importPermis() ? "Je lis, je range, tu vérifies" : "Dans l’abonnement : je lis, je range, tu vérifies"}</small></span></button>`;
-  const racont = !M() || !IA.branchee() ? "" : `<button class="ex" data-a="pep-raconter">${pastille("message-circle", 2, 38)}<span>Raconte-moi ton mois d’un coup<small>Salaire, loyer, courses… Je range, tu vérifies</small></span></button>`, parIA = x || !M() ? "" : `<button class="ex" data-a="baguette" data-o="ia">${pastille("wand-sparkles", 4, 38)}<span>La baguette, avec une autre IA<small>Un message à copier, sa réponse à coller</small></span></button>`;
-  const ex = exemples().map((y) => `<button class="ex" data-a="pep-essai" data-v="${h(y[0])}">${pastille(y[1], y[2], 38)}<span>${h(y[0])}</span></button>`).join("");
+  const x = vide && ouvertes(mesIdees(), E.vus.pepite).find((y) => !["etapes", "depots"].includes(y.sujet));
+  const racont = !M() || M().genere || !IA.branchee() ? "" : `<button class="ex" data-a="pep-raconter">${pastille("message-circle", 2, 38)}<span>Raconte-moi ton mois d’un coup<small>Salaire, loyer, courses… Je range, tu vérifies</small></span></button>`;
   return `<div class="chat pep ${vide ? "vide" : ""}"><div class="chat-tete"><button class="rond nu" data-a="fermer" aria-label="Fermer">${ico("chevron-down", 24)}</button><div><h2>Pépite</h2><button class="ia-etat" data-a="ia-connecter">${ico("plug", 14)} ${h(IA.nom())}, connecté${IA.branchee() ? "" : "e"}</button></div><button class="rond nu" data-a="conv-voir" aria-label="Nos conversations">${ico("messages-square", 22)}</button></div>
   <div class="pep-scene" data-k="scene"><div class="aura">${pepite({ t: 168, humeur: C.lent ? "pense" : grave() ? "inquiet" : C.humeur || "content", cl: "bavarde" })}</div></div>
   <div class="chat-fil">${vide ? `<div class="accueil"><h3>${E.prenom ? `Salut ${h(E.prenom)}, on` : "On"} fait quoi ?</h3><p>${Dictee.possible() ? "Écris-moi ou dicte-moi" : "Écris-moi"} : je te réponds, et je remplis le site avec toi.</p></div>
-    ${x ? carteIdee(x) : ""}${ex || depot || parIA || racont ? `<div class="exemples">${racont}${depot}${parIA}${ex ? `<small>Tu peux me dire</small>${ex}` : ""}</div>` : ""}<div class="exemples"><small>Ou me demander</small><div class="puces">${IDEES[parcours() || "budget"].map(puce).join("")}</div></div>` : ""}
+    ${x ? carteIdee(x) : ""}${racont ? `<div class="exemples">${racont}</div>` : ""}<div class="exemples"><small>Tu peux me demander</small><div class="puces">${[...exemples(), ...IDEES[parcours() || "budget"]].map(puce).join("")}</div></div>` : ""}
   ${C.fil.map(bulle).join("")}
   ${D && C.dit ? `<div class="bot" data-k="dit"><p>${h(cacher(C.dit))}</p></div>` : ""}${D ? carnet(D) : C.plan ? recap(C.plan) : ""}${((C.pause && Dialogue.etat()?.lignes.length) || C.gare) && !C.plan && !C.demande && !C.attente ? `<button class="lien pep-reprise" data-k="reprise" data-a="pep-reprendre">Reprendre ma saisie, quand tu veux</button>` : ""}
   ${C.direct ? `<div class="bot" data-k="direct">${riche(cacher(C.direct))}</div>` : C.lent ? `<div class="bot ecrit" data-k="attente"><i></i><i></i><i></i></div>` : ""}</div><p class="lu" role="status" data-k="lu">${h(C.annonce || "")}</p>
@@ -198,7 +191,7 @@ async function dicter() {
 /** La personne reprend la main : ce qui est encore écouté n'écrit plus rien, et rien ne part. */
 const taire = () => { if (!C.ecoute) return; C.ecoute = null; if (C.brouillon) C.oral = true; Dictee.arreter(); };
 /** La réponse d’une autre IA, collée ici : elle se remplit dans la page de la baguette, pas dans la conversation. */
-const recu = (i) => { const table = i.value.length >= 20 && (lireTable(i.value)?.quoi || (lireFrais(i.value)?.L.length ? "frais" : lireChaine(i.value) ? "chaine" : lireRang(i.value)?.L.length ? "rangement" : null)); if (i.value.length < 20 || (!table && !estReponse(i.value))) return false; const t = i.value; i.value = C.brouillon = ""; grandir(i); fermer("pepite"); if (table) { recevoirIA(t).then((ok) => ok || dire(table !== "releve" ? `${table === "dca" ? "Ce DCA se range dans l’onglet DCA" : table === "chaine" ? "Ce scénario se range dans Simuler" : table === "rangement" ? "Ce rangement va dans Patrimoine" : "Ces frais se rangent dans l’onglet Frais"}. Choisis d’abord le parcours patrimoine.` : "Je n’ai trouvé aucune opération dans cette réponse.", { ton: "non" })); return true; } return collee(t) || (dire("Commence d’abord ton mois, puis recolle la réponse.", { ton: "non" }), true); };
+const recu = (i) => { const table = i.value.length >= 20 && (lireTable(i.value)?.quoi || (lireFrais(i.value)?.L.length ? "frais" : lireRang(i.value)?.L.length ? "rangement" : null)); if (i.value.length < 20 || (!table && !estReponse(i.value))) return false; const t = i.value; i.value = C.brouillon = ""; grandir(i); fermer("pepite"); if (table) { recevoirIA(t).then((ok) => ok || dire(table !== "releve" ? `${table === "dca" ? "Ce DCA se range dans l’onglet DCA" : table === "rangement" ? "Ce rangement va dans Patrimoine" : "Ces frais se rangent dans l’onglet Frais"}. Choisis d’abord le parcours patrimoine.` : "Je n’ai trouvé aucune opération dans cette réponse.", { ton: "non" })); return true; } return collee(t) || (dire("Commence d’abord ton mois, puis recolle la réponse.", { ton: "non" }), true); };
 /** Le message quitte le champ. */
 const partir = (i) => { if (recu(i)) return; const q = i.value.slice(0, LONG); i.value = C.brouillon = ""; grandir(i); const oral = C.oral; C.oral = false; traiter(q, null, oral ? autrement(q) : q); };
 
@@ -275,7 +268,7 @@ async function traiter(q, id, dit = q) {
   }
   const X9 = C.demande && !id && !court && C.fil.findLast((m) => m.de === "moi"), dite = X9 && (!X9.face || X9.face === C.demande.question.texte) && X9.texte; ajoute(moi); if (dite && nu(dite) === nu(q) && nu(q).length > 5 && !montants(q).length) return repond({ texte: `J’ai bien compris. ${C.demande.question.texte}`, choix: C.demande.question.choix, mien: true }); // la même phrase redite : la question reste, elle n’a pas été mal comprise
   const avant = C.plan, question = C.demande; C.attente = true; C.lent = false; const tour = C.tour; rendre(); bas();
-  const capable = /\b(?:tu (?:sais|peux)|sais tu|peux tu) (?:me )?faire\b|\btu sers a quoi\b/.test(nu(q)) && { reponse: { texte: `Je remplis le site pour toi : tes comptes, tes charges, tes dépenses, tes revenus. Je corrige, je retire, je réponds à tes questions, et je te fais signe quand quelque chose coince.`, essais: exemples().map((x) => x[0]) } };
+  const capable = /\b(?:tu (?:sais|peux)|sais tu|peux tu) (?:me )?faire\b|\btu sers a quoi\b/.test(nu(q)) && { reponse: { texte: `Je remplis le site pour toi : tes comptes, tes charges, tes dépenses, tes revenus. Je corrige, je retire, je réponds à tes questions, et je te fais signe quand quelque chose coince.`, essais: exemples() } };
   const { page = "mois", actif = null, ligne = null, liste = null, enveloppe = null, portefeuille = null } = vise() ? C.sur : { page: C.sur?.page }, etape = C.sur?.etape || null;
   const contexte = { page, actif, ligne, liste, enveloppe, portefeuille, etape, depense: !!C.plan?.actions?.some((a) => a.nom === "depense-noter"), maintenant: new Date(), historique: C.fil.slice(0, -1).filter((m) => m.texte) };
   const change = !id && avant && Dialogue.rectifier(avant.actions, q), ote = !id && avant && !change && Dialogue.retirer(avant.actions, q); // « en fait c'était 18 », « enlève la box », sur ce qui attend encore son oui : le reste ne bouge pas
@@ -291,7 +284,8 @@ async function traiter(q, id, dit = q) {
 // L'IA connectée répond à ce que l'appli ne sait pas faire elle-même. Un changement qu'elle propose n'est qu'une phrase : l'appli la relit, demande ce qui manque et montre toujours sa carte.
 const PANNES = { rate_limited: "Ton forfait Claude a atteint sa limite pour l’instant. Réessaie plus tard, ou touche la baguette.", session_expired: "Claude t’a déconnecté. Reconnecte-toi à claude.ai, puis réessaie." };
 // Une réponse d'IA qui parle de placements porte toujours la mention de risque.
-const PLACE = /\b(?:bourse|actions?|etf|cryptos?|bitcoin|scpi|pea|cto|compte titres|assurance vie|unites de compte|fonds|obligations?|crowdfunding|placements?|invest\w*|private equity|rendements?|plus values?|dividendes?)\b/;
+const SUR = /\b(?:(?:en|la) bourse(?! d etudes?)|etf|cryptos?|bitcoin|scpi|pea|cto|compte titres|assurance vie|unites de compte|crowdfunding|placements?|invest\w*|private equity|plus values?|dividendes?|fonds (?:en )?euros?|fonds indiciels?)\b/, FLOU = /\b(?:actions?|fonds|obligations?|rendements?|capital|risques?)\b/g;
+const PLACE = { test: (t) => SUR.test(t) || new Set((t.match(FLOU) || []).map((x) => x.replace(/s$/, ""))).size > 1 }; // « quelques actions simples » pour ses courses ne parle pas de la Bourse
 async function parIA(q, ici, moi, tour) {
   moi.ia = true; let x = null, panne = ""; const direct = (t) => { if (tour !== C.tour) return; C.direct = t; if (!C.peint) C.peint = requestAnimationFrame(() => { C.peint = 0; if (tour === C.tour && C.direct) { rendre(); bas(); } }); };
   try { x = await IA.demander(q, C.fil.slice(0, -1), { direct }); } catch (e) { panne = e?.code || "inconnue"; } finally { C.direct = ""; }
@@ -352,7 +346,7 @@ function reprendre() {
 const page_ = () => (IA.accordee() ? vue() : guide());
 function ouvrirGuide(d = {}) {
   const s = ouvertSur(); if (d.amorce === "depense" && M()?.genere) return faire("op-neuve", {}, document.body);
-  placer(d.sujet ? `etape:${d.sujet}` : s.actif ? `actif:${s.actif}` : s.etape && M() && !M().genere ? `etape:${s.etape}` : "accueil"); if (!ouverte()) ouvrir("pepite", page_, { chat: true }); rendre();
+  if (d.sujet && M()) return faire("etape", { v: d.sujet }, document.body); placer("accueil"); if (!ouverte()) ouvrir("pepite", page_, { chat: true }); rendre();
 }
 const agirSur = ([nom, p]) => { fermer("pepite"); setTimeout(() => { if (E.parcours) return faire(nom, p, document.body); dire("Choisis d’abord ton parcours."); aller("choix", {}, { racine: true }); }, 60); };
 

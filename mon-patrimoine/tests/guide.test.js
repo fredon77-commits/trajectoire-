@@ -39,10 +39,10 @@ test("chaque nœud existe pour de vrai, un inconnu ramène à l'accueil", () => 
   monde("riche"); const x = X("patrimoine"), vus = [...MONDES.flatMap(([q, p]) => { monde(q, p); return [...parcourir(X(p), ["accueil", "etape:charges", "actif:a1"]).keys()]; })].map((v) => v.split(":")[0]);
   for (const n of NOEUDS) assert.ok(vus.includes(n), `« ${n} » n'est atteint par personne`); monde("riche"); assert.equal(noeud("nimporte", x).texte, noeud("accueil", x).texte); assert.equal(noeud("constructor", x).texte, noeud("accueil", x).texte);
 });
-test("sans IA connectée : ni champ, ni micro, les deux grandes portes, et de l'aide humaine", () => {
+test("sans IA connectée : ni champ, ni micro, une seule grande porte, et de l'aide humaine", () => {
   monde("simple", "budget"); IA.brancher(null); placer(); const h = guide();
-  assert.ok(!/<textarea|<input|chat-saisie|pep-dicter/.test(h)); assert.match(h, /Poser une question à mon IA/); assert.match(h, /Tout remplir avec mon IA/); assert.match(h, /data-a="parler"/); assert.ok(!/\bIA, sur\b/.test(h));
-  monde("vide", "budget"); placer("etape:charges"); assert.match(guide(), /On remplit tes charges fixes/); placer();
+  assert.ok(!/<textarea|<input|chat-saisie|pep-dicter/.test(h)); assert.match(h, /Poser une question à mon IA/); assert.doesNotMatch(h, /Tout remplir avec mon IA/); assert.match(h, /data-a="parler"/); assert.ok(!/\bIA, sur\b/.test(h));
+  monde("vide", "budget"); placer("etape:charges"); assert.match(guide(), /Continuer mon mois/); placer();
 });
 test("les montants se cachent aussi ici", async () => {
   monde("simple", "budget"); E().reglages.discret = true; placer(); assert.ok(!/\d\s*€/.test(guide().replace(/•••\u00a0€/g, ""))); E().reglages.discret = false;

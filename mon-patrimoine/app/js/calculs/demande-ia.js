@@ -35,9 +35,9 @@ export function manques(E, m, parcours, jour) {
   }
   if (parcours === "patrimoine") for (const a of E.actifs || []) {
     const c = classeDe(a), v = ["actif", { v: a.id }];
-    if (c.dette) { mettre("dettes", a, [vide(a.valeur) && "reste", vide(a.mensualite) && "mensualite", vide(a.taux) && "taux", vide(a.plateforme) && "etablissement"], v); continue; }
+    if (c.dette) { mettre("dettes", a, [vide(a.valeur) && "reste", vide(a.mensualite) && "mensualite", vide(a.taux) && "taux"], v); continue; }
     const parts = aParts(a) || c.saisie === "quantite", logee = ["bourse", "assurance", "crypto"].includes(c.groupe) && !c.contrat;
-    mettre("placements", a, [parts && !(a.quantite > 0) && vide(a.valeur) && "quantite", parts ? vide(a.prix) && vide(a.valeur) && "valeur" : vide(a.valeur) && "valeur", c.financier && c.nature !== "garanti" && vide(a.prixAchat) && vide(a.cout) && !(a.ops || []).some((o) => o.t === "achat") && "prix_achat", logee && vide(a.enveloppe) && "compte", c.financier && vide(a.plateforme) && "etablissement", ["action", "etf", "fonds"].includes(c.id) && !a.ref?.code && "isin"], v);
+    mettre("placements", a, [parts && !(a.quantite > 0) && vide(a.valeur) && "quantite", parts ? vide(a.prix) && vide(a.valeur) && "valeur" : vide(a.valeur) && "valeur", c.financier && c.nature !== "garanti" && vide(a.prixAchat) && vide(a.cout) && !(a.ops || []).some((o) => o.t === "achat") && "prix_achat", logee && vide(a.enveloppe) && "compte", ["action", "etf", "fonds"].includes(c.id) && !a.ref?.code && "isin"], v);
   }
   return L;
 }

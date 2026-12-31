@@ -5,7 +5,7 @@ import { comparer, distinguer, duProgramme, duReleve, duTableau, ecrire, remplac
 import { ENVELOPPES } from "../contenu/classes.js";
 import { h, ico, eur, agir, bouton, aller, rendre, dire, vibrer, pluie, pluriel, inter, lire, montant, secouer } from "../ui.js";
 import { parle } from "../pepite.js";
-import { cleLieu, lieuDe, nomLieu, nommerLus } from "../calculs/lieux-dca.js";
+import { cleLieu, lieuDe, nomLieu, nommerLus, situerLus } from "../calculs/lieux-dca.js";
 import { nomPf } from "../calculs/mouvements.js";
 import { RISQUE } from "./dca-tuto.js";
 import { garder } from "../services/versions.js";
@@ -74,6 +74,8 @@ function apercuTout(avant, bas) {
 // Un support dont le montant ne se lit pas : il se dit, il ne disparaît jamais.
 const perdus = () => (P.perdus.length ? `<p class="aide alerte" data-k="dcai-perdus">${ico("triangle-alert", 16)} <span>Je n’ai pas su lire le montant de ${P.perdus.slice(0, 6).map((n) => `« ${h(n)} »`).join(", ")}${P.perdus.length > 6 ? ` et ${P.perdus.length - 6} de plus` : ""}. Demande à ton IA un nombre seul, ou ajoute-le à la main.</span></p>` : "");
 const bascule = () => `<div class="carte" data-k="dcai-bascule">${inter("dcai-tout", P.tout, "Tout remplacer par ce DCA", { aide: P.tout ? "Ce que tu avais noté avant s’en va. Tu peux revenir à la version précédente." : "Ce que tu avais noté avant s’en irait. Là, je le garde." })}</div>`;
+// La même chose que ce qui est noté : rien à écrire, rien à garder dans les versions.
+const memes = () => !P.tout && !P.retirer.size && choisies().length > 0 && choisies().every((x) => x.etat === "pareil" || x.etat === "la");
 export function apercuDca(avant = "") {
   const n = choisies().length, a = depart()?.montant || 0, t = total(), trou = P.lignes.filter(manque).length, flou = P.lignes.some((x) => x.source === "flou"), rien = P.tout ? !n : !n && !P.retirer.size;
   if (P.tout) return apercuTout(avant, `${effetMois()}${RISQUE}<div class="collant">${bouton(trou ? (trou > 1 ? `Complète ${trou} lignes` : "Complète une ligne") : rien ? "Garde au moins un support" : "Remplacer tout mon DCA", "dcai-ok", { off: !!trou || rien, icone: trou || rien ? "circle-alert" : "wand-sparkles" })}</div>`);
@@ -83,7 +85,7 @@ export function apercuDca(avant = "") {
   ${utile() ? bascule() : ""}
   ${listes()}
   ${P.reste.length ? `<h2>Pas vus dans tes documents</h2><p class="doux">Ils sont dans ton DCA. Je les garde, sauf si tu les décoches.</p><div class="carte">${P.reste.map((l) => (l.fait ? `<div class="ligne-info"><span>${h(l.nom)}<small>Déjà versé ce mois-ci</small></span><b>${eur(l.montant)}</b></div>` : inter("dcai-garder", !P.retirer.has(l.id), h(l.nom), { d: { v: l.id }, aide: eur(l.montant) }))).join("")}</div>` : ""}
-  ${effetMois()}${RISQUE}<div class="collant">${bouton(trou ? (trou > 1 ? `Complète ${trou} lignes` : "Complète une ligne") : rien ? "Coche au moins une ligne" : "Mettre mon DCA à jour", "dcai-ok", { off: !!trou || rien, icone: trou || rien ? "circle-alert" : "check" })}</div>`;
+  ${effetMois()}${RISQUE}<div class="collant">${bouton(trou ? (trou > 1 ? `Complète ${trou} lignes` : "Complète une ligne") : rien ? "Coche au moins une ligne" : memes() ? "Rien à changer" : "Mettre mon DCA à jour", "dcai-ok", { off: !!trou || rien, icone: trou || rien ? "circle-alert" : "check" })}</div>`;
 }
 // Le mois met tout de suite de côté l'argent de ce DCA : on le dit avant, avec la fin de mois. Le calcul se fait sur une copie, rien ne s'écrit.
 function effetMois() {
@@ -99,6 +101,7 @@ agir({
   "dcai-garder": (d) => { if (P.retirer.has(d.v)) P.retirer.delete(d.v); else P.retirer.add(d.v); vibrer(6); rendre(); },
   "dcai-ok": (d, el) => {
     if (P.lignes.some(manque) || (!choisies().length && (P.tout || !P.retirer.size))) return secouer(el); const r = photo(), base = depart(), { tout, verses } = P;
-    maj(() => { if (tout) { M().plan = remplacer(E, M(), base, choisies(), { id, garder: garde().map((l) => l.id), verses }); noterPatrimoine(); } else M().plan = ecrire(base, choisies(), { id, retirer: [...P.retirer], E }); nommerLus(E, choisies(), { force: tout }); if (!M().plan.lignes.length) M().plan = null; }); const revient = garder(r, { quoi: tout ? "DCA remplacé" : "DCA mis à jour", cle: M().cle }); viderDca(); vibrer([15, 40, 25]); pluie(20, el); aller("dca", {}, { racine: true }); dire(tout ? "Ton DCA est remplacé" : "Ton DCA est à jour", { annuler: revient });
+    if (memes()) { viderDca(); vibrer(8); aller("dca", {}, { racine: true }); return dire("Ton DCA était déjà à jour"); }
+    maj(() => { if (M().plan) situerLus(E, M().plan, choisies()); if (tout) { M().plan = remplacer(E, M(), base, choisies(), { id, garder: garde().map((l) => l.id), verses }); noterPatrimoine(); } else M().plan = ecrire(base, choisies(), { id, retirer: [...P.retirer], E }); nommerLus(E, choisies(), { force: tout }); if (!M().plan.lignes.length) M().plan = null; }); const revient = garder(r, { quoi: tout ? "DCA remplacé" : "DCA mis à jour", cle: M().cle }); viderDca(); vibrer([15, 40, 25]); pluie(20, el); aller("dca", {}, { racine: true }); dire(tout ? "Ton DCA est remplacé" : "Ton DCA est à jour", { annuler: revient });
   },
 });

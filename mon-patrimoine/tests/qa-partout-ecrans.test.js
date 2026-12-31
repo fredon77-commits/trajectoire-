@@ -39,8 +39,8 @@ test("la bulle « Annuler » attend sous une feuille ouverte après elle, et rev
   ui.dire("Il manque un montant.", { ton: "non" }); assert.match(ui.bulleVue(), /Il manque un montant/); assert.doesNotMatch(ui.bulleVue(), /bulle-annuler/);
   ui.nav.feuilles = []; assert.match(ui.bulleVue(), /bulle-annuler/); ui.taire();
 });
-test("Pépite est dans l'en-tête de chaque feuille, et aucune pastille n'y annonce un micro ouvert en fond", () => {
-  monde("riche"); const f = ui.feuille("Titre", "corps"); assert.match(f, /data-a="pepite"/); assert.doesNotMatch(f, /micro/); assert.match(f, /data-a="fermer"/);
+test("l'en-tête d'une feuille reste nu : la fermer, et aucune pastille n'y annonce un micro ouvert en fond", () => {
+  monde("riche"); const f = ui.feuille("Titre", "corps"); assert.doesNotMatch(f, /micro/); assert.match(f, /data-a="fermer"/);
 });
 test("le contexte suit la feuille la plus haute qui porte sur quelque chose", () => {
   Object.assign(ui.nav, { page: "actif", p: { v: "a2" }, feuilles: [] }); assert.equal(ui.ouvertSur().actif, "a2");

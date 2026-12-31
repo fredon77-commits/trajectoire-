@@ -10,7 +10,7 @@ import { degelerDca, planGele, pasDe, verse as dejaVerse, vusAuReleve, dernierDc
 import { tuto, RISQUE } from "./dca-tuto.js"; import { versesDca } from "./total.js";
 import { cleLieu, fermer as clore, lieuDe, lieux, ouvrir as rouvrir, ranger } from "../calculs/lieux-dca.js";
 import { ajouter as ajouterDca, avantDe, changer as changerDca, deplacer, laLigne, moisApres, racineDe, remettre as remettreDca, retirer as retirerDca, retires } from "../calculs/portee-dca.js";
-import { onglets } from "./frais.js"; import { carteIA } from "./avec-ia.js"; import { ressemble } from "../calculs/rapprocher.js";
+import { onglets } from "./frais.js"; import { boutonIA, carteIA } from "./avec-ia.js"; import { ressemble } from "../calculs/rapprocher.js";
 
 
 // --- le plan du mois : la personne choisit où va son argent, et combien ---------------------------------------
@@ -46,7 +46,7 @@ export function plan() {
   const m = M(); if (!m) return `<section class="page-plan page-dca"><div class="etat-vide">${pepite({ t: 110, humeur: "pense" })}<h1>Ouvre d’abord ton mois</h1><p class="doux">Ton DCA se range dans ton mois.</p>${bouton("Aller dans « Mon mois »", "aller", { d: { v: "mois", racine: 1 } })}</div></section>`;
   if (S.tuto) return `<section class="page-plan page-dca" data-k="dca-tuto">${tuto()}</section>`;
   const b = B(), p = depuis(m), n = temps(p);
-  return `<section class="page-plan page-dca" data-k="dca-${n}">${tete(m, b, p, n)}${passe(m)}${remplir()}${[combien, repartition, checklist][n](m, b, p)}${versesDca()}
+  return `<section class="page-plan page-dca" data-k="dca-${n}">${tete(m, b, p, n)}${passe(m)}${remplir(p)}${[combien, repartition, checklist][n](m, b, p)}${versesDca()}
   <button class="carte dca-reprendre" data-a="dca-vue">${ico("book-open", 22)}<span><b>Le DCA, comment ça marche ?</b><small>La méthode, un exemple, et ses limites</small></span>${ico("chevron-right", 20)}</button>${RISQUE}</section>`;
 }
 // Le mois a tourné sans être préparé : ce DCA-là est celui d'avant, il ne dit rien du mois d'aujourd'hui.
@@ -58,10 +58,9 @@ function tete(m, b, p, n) {
   return `<div class="bande dca-tete">${onglets("dca")}<div class="bl-tete"><small>${titre}</small><b class="tres-gros">${n === 2 ? `${eur(fait)}<em> placés sur ${eur(p.montant)}</em>` : v ? eur(v) : "À toi de jouer"}</b>${dit}${planGele(p) && m.cle >= moisReel() ? `<button class="btn creux dca-degel" data-a="dca-degeler">${ico("lock-open", 18)}<span>Dégeler le montant</span></button>` : ""}</div>${n === 2 ? barre(p.montant ? (fait / p.montant) * 100 : 0, { cl: "vert" }) : ""}</div>`;
 }
 const maxi = (d) => `<button class="puce dca-max" data-a="dca-max" data-v="${d}">${ico("arrow-up", 16)} Passer à ${eur(d)}</button>`;
-// La baguette de cette page : tout le DCA d'un coup, chaque portefeuille et chaque support. Elle compare, elle montre, et la personne dit oui.
-const baguetteDca = () => carteIA("dca", "Baguette DCA", "Tout mon DCA d’un coup avec mon IA : chaque portefeuille, chaque support. Tu vois le résumé, puis tu valides.");
-// Et juste dessous, depuis un document : une capture, un relevé, un tableau.
-const remplir = () => `<div class="dca-remplir" data-k="dca-remplir">${baguetteDca()}<button class="btn creux" data-a="importer" data-v="dca">${ico("file-up", 20)}<span>Importer mon DCA</span></button></div>`;
+// Tant que le DCA est vide, la baguette fait gagner le plus de temps : elle passe devant. Ensuite, deux petits boutons suffisent.
+const importe = `<button class="btn creux" data-a="importer" data-v="dca">${ico("file-up", 20)}<span>Importer mon DCA</span></button>`;
+const remplir = (p) => (p?.lignes?.length ? `<div class="duo" data-k="dca-remplir">${boutonIA("dca", "btn creux")}${importe}</div>` : `<div class="dca-remplir" data-k="dca-remplir">${carteIA("dca", "Baguette DCA", "Joins une capture ou un relevé à ton IA : chaque portefeuille, chaque support d’un coup. Tu vois le résumé, puis tu valides.")}${importe}</div>`);
 const laisse = (m, b) => (m.cle < moisReel() ? `${cap(moisNom(m.cle))} est terminé. Prépare ton mois pour savoir ce qu’il laisse.` : !m.genere ? "Ton mois n’est pas encore généré. Écris le montant de ton choix." : dispo(m, b) ? `Calculé avec ton mois, ton matelas gardé.${b.dejaLa >= 100 ? (b.parMois ? ` ${eur(b.dejaLa)} étaient déjà sur tes comptes avant ce mois.` : " Cet argent était déjà sur tes comptes avant ce mois.") : ""} Rien ne t’oblige à tout placer.` : b.epargne ? "Ton épargne du mois est déjà mise de côté." : m.matelas === null ? "Tu n’as pas encore choisi ton matelas." : "Ton reste de fin de mois ne dépasse pas ton matelas.");
 
 // --- 1. le montant ---------------------------------------------------------------------------------------------------
@@ -361,7 +360,7 @@ agir({
     maj(() => { if (T_.neuf) deplacer(E, cle, d.v, v || 0, T_.quand); else changerDca(E, cle, d.v, v || 0, T_.quand, T_.base); const y = L(d.v); if (y) y.fixe = true; aLaMain(); });
   },
   "plan-ligne": (d) => { const x = L(d.v); if (!x) return; F.neuve = F.tape = F.autre = false; F.l = { ...x }; F.quand = x.seul || x.fin || Number.isFinite(x.habituel) ? "ici" : "tous"; ouvrir("pl", ficheLigne, { sur: () => ({ ligne: F.neuve ? null : F.l.id, liste: "plan" }) }); },
-  "plan-ligne-neuve": () => { const p = M().plan, l = { id: id(), nom: "", enveloppe: "", ...depart(p), fait: false, actif: null }; F.neuve = true; F.quand = "tous"; F.env = F.tape = F.autre = false; F.l = { ...l, plateforme: "" }; ouvrir("pl", ficheLigne, { sur: () => ({ ligne: F.neuve ? null : F.l.id, liste: "plan" }) }); },
+  "plan-ligne-neuve": () => { const p = M().plan, l = { id: id(), nom: "", enveloppe: "", ...depart(p), fait: false, actif: null }; F.neuve = true; F.quand = "tous"; F.env = F.tape = F.autre = false; const T = sesLieux(p).filter((g) => g.cle !== "dette"), g = T.length === 1 ? T[0] : null; F.l = { ...l, plateforme: "", ...(g ? { enveloppe: g.enveloppe, plateforme: g.plateforme, ...(g.qui && E.personnes.length > 1 ? { qui: g.qui } : {}) } : {}) }; F.env = !!g; ouvrir("pl", ficheLigne, { sur: () => ({ ligne: F.neuve ? null : F.l.id, liste: "plan" }) }); },
   "pl-nom": (d, el) => { nommer(el.value); rendre(); }, "pl-nom-mettre": (d) => { nommer(d.v); vibrer(6); rendre(); }, "pl-pf": (d, el) => { F.l.plateforme = el.value; },
   "pl-env": (d) => { const pf = F.l.plateforme; F.env = true; if (F.l.enveloppe !== d.v) delete F.l.vers; F.l.enveloppe = d.v; F.l.classe = null; if (!pf || pf === "Ma banque") F.l.plateforme = d.v === "livret" ? "Ma banque" : ""; rendre(); },
   "pl-lieu": (d) => { const g = sesLieux(M().plan).find((x) => x.cle === d.v); if (!g) return; F.env = true; F.autre = false; if (F.l.enveloppe !== g.enveloppe) F.l.classe = null; Object.assign(F.l, { enveloppe: g.enveloppe, plateforme: g.plateforme, qui: g.qui }); if (E.personnes.length < 2) delete F.l.qui; vibrer(6); rendre(); },
@@ -369,7 +368,7 @@ agir({
   "pl-quand": (d) => { F.quand = d.o; vibrer(6); rendre(); },
   "pl-fois": (d) => { if (+d.o > 1) F.l.fois = +d.o; else delete F.l.fois; rendre(); },
   "pl-montant": (d, el) => { const v = lu(el); if (!Number.isNaN(v)) { F.l.montant = v || 0; F.tape = true; rendre(); } },
-  "pl-ok": (d, el) => { if (!F.l.nom.trim()) { secouer(el); return dire("Dis-moi où va cet argent.", { ton: "non" }); } if (!F.l.enveloppe) { secouer(el); return dire("Choisis le type de compte.", { ton: "non" }); } maj(() => { const cle = M().cle, p = M().plan, i = p.lignes.findIndex((x) => x.id === F.l.id), avant = p.lignes[i], x = { ...F.l, nom: F.l.nom.trim() }, base = avant && F.tape ? avantDe(E, cle, avant.id) : null; if (!avant || avant.nom !== x.nom || avant.enveloppe !== x.enveloppe) { if (x.poche !== "dette" || classeDuNom(x.nom)) x.poche = pocheDe(classeSupport(x), x.nom) || x.poche || null; } if (F.tape) { x.fixe = true; delete x.base; if (x.montant) delete x.veille; aLaMain(); } p.perso = true; if (i < 0) return ajouterDca(E, cle, x, repete() ? F.quand : "tous"); if (base) x.montant = avant.montant;
+  "pl-ok": (d, el) => { if (!F.l.nom.trim()) { secouer(el); return dire("Dis-moi où va cet argent.", { ton: "non" }); } if (!F.l.enveloppe) { secouer(el); return dire(sesLieux(M().plan).some((g) => g.cle !== "dette") && !F.autre ? "Choisis dans quel portefeuille." : "Choisis le type de compte.", { ton: "non" }); } maj(() => { const cle = M().cle, p = M().plan, i = p.lignes.findIndex((x) => x.id === F.l.id), avant = p.lignes[i], x = { ...F.l, nom: F.l.nom.trim() }, base = avant && F.tape ? avantDe(E, cle, avant.id) : null; if (!avant || avant.nom !== x.nom || avant.enveloppe !== x.enveloppe) { if (x.poche !== "dette" || classeDuNom(x.nom)) x.poche = pocheDe(classeSupport(x), x.nom) || x.poche || null; } if (F.tape) { x.fixe = true; delete x.base; if (x.montant) delete x.veille; aLaMain(); } p.perso = true; if (i < 0) return ajouterDca(E, cle, x, repete() ? F.quand : "tous"); if (base) x.montant = avant.montant;
       const cree = avant.cree && E.actifs.find((a) => a.id === avant.actif); if (cree) cree.nom = x.nom; const lieu = { enveloppe: x.enveloppe, plateforme: x.plateforme, qui: x.qui }, bouge = cleLieu(lieu, premier()) !== cleLieu(avant, premier()); p.lignes[i] = bouge ? { ...x, enveloppe: avant.enveloppe, plateforme: avant.plateforme, qui: avant.qui } : x; if (bouge) ranger(E, p, [x.id], lieu); if (base) changerDca(E, cle, x.id, F.l.montant || 0, repete() ? F.quand : "tous", base); }); T_.id = null; fermer("pl"); vibrer(); },
   "pl-suppr": () => faire("dca-quitter", { v: F.l.id }),
   "plan-valider": (d, el) => { const p = M().plan; if (ecart(p) || !p.lignes.some((l) => l.montant > 0)) { secouer(el); return; } S.oter = false; T_.id = null; maj(() => { M().plan = clore(p); }); vibrer([15, 40, 25]); pluie(20, el); haut(); },

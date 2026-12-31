@@ -100,7 +100,7 @@ test("une charge oubliée, passée depuis le solde, compte ; d’avant le solde,
 });
 test("sans compte indiqué, le compte joint d’abord, et c’est dit", () => {
   monde("vide", "budget"); const P = proposer(E(), M(), bloc("PERSONNE | nom=Ana", "PERSONNE | nom=Léo", "COMPTE | nom=Compte courant | personne=Ana | solde=100", "COMPTE | nom=Compte joint | solde=900", "CHARGE | nom=Box | montant=30", "CHARGE | nom=Eau | montant=20"), { parcours: "budget", jour: le(3), id });
-  assert.ok(P.mois.filter((r) => r.quoi === "charges").every((r) => r.dit.some((t) => t.includes("Compte joint")))); assert.match(P.avis.join(" "), /vont 2 lignes : je les mets sur « Compte joint/);
+  assert.ok(P.mois.filter((r) => r.quoi === "charges").every((r) => r.dit.some((t) => t.includes("Compte joint")))); assert.deepEqual(P.poser.map((x) => [x.l, x.n]), [["charges", 2]], "la page demande : elles partent de quel compte ?");
 });
 test("même montant et même jour sous un tout autre nom : une question", () => {
   monde("vide", "epargne"); M().charges = [{ id: "s", nom: "Sport", montant: 2499, jour: 14, etat: "avenir", compte: M().comptes[0].id }, { id: "t", nom: "Assurance", montant: 4000, jour: null, etat: "avenir", compte: M().comptes[0].id }]; const P = dit("CHARGE | nom=Club Exemple | montant=24,99 | jour=14", "CHARGE | nom=Cantine | montant=40"); assert.deepEqual(P.mois.map((r) => [r.nom, !!r.doute, r.sur]), [["Club Exemple", true, false], ["Cantine", false, true]]);

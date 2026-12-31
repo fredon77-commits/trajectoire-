@@ -7,9 +7,9 @@ globalThis.scrollY ??= 0; document.documentElement.hasAttribute ??= () => false;
 const X = await import("../app/js/etat.js"), U = await import("../app/js/ui.js"), { mois } = await import("../app/js/ecrans/mois.js"), F = await import("../app/js/ecrans/fiscal.js"), { patrimoine } = await import("../app/js/ecrans/patrimoine.js"), T = await import("../app/js/tirer.js"), { ranger } = await import("../app/js/ecrans/avec-ia.js"), { resultats } = await import("../app/js/ecrans/recherche.js").catch(() => ({}));
 const nu = (s) => String(s).replace(/<[^>]+>/g, " ").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " "), fin = () => { U.nav.feuilles = []; U.nav.pile = []; U.nav.avant = []; }, feuille = () => U.nav.feuilles.at(-1).vue();
 
-test("la fiche des soldes : importer ou passer par son IA, puis recopier", () => {
-  monde("simple", "epargne"); M().genere = Date.now(); U.faire("soldes"); let v = feuille(); assert.match(v, /sd-vite.*data-a="importer" data-v="releve".*data-a="ia-prompt" data-v="soldes"/s); assert.match(nu(v), /Importer mes relevés Avec mon IA Ou recopie le solde/); fin();
-  E().abo = { ...E().abo, actif: false, expire: null }; U.faire("soldes"); v = feuille(); assert.match(nu(v), /Avec mon IA Ou importer un relevé \(abonnement\)/); fin();
+test("la fiche des soldes : importer ses relevés ou recopier, sans détour par une IA", () => {
+  monde("simple", "epargne"); M().genere = Date.now(); U.faire("soldes"); let v = feuille(); assert.match(v, /data-a="importer" data-v="releve"/); assert.doesNotMatch(v, /ia-prompt/, "taper le solde va plus vite que passer par son IA"); fin();
+  E().abo = { ...E().abo, actif: false, expire: null }; U.faire("soldes"); v = feuille(); assert.match(nu(v), /importer un relevé \(abonnement\)/i); assert.doesNotMatch(nu(v), /Avec mon IA/); fin();
   monde("vide", "epargne"); M().genere = null; const f = nu(mois()); assert.doesNotMatch(f, /sd-vite/); fin();
 });
 test("sur « Mon mois », l'import est un vrai bouton, à côté de « Noter une dépense »", () => {

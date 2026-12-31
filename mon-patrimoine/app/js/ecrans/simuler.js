@@ -8,15 +8,14 @@ import { revenu } from "../calculs/revenu.js";
 import { projection, objectif, credit, capitaliser, borner, effort, creditsConnus, rendementVoulu, retraits, rapprocher } from "../calculs/simulations.js";
 import { FISCAL } from "../contenu/taux.js";
 import { GROUPES } from "../contenu/classes.js";
-import { h, ico, eur, euros, pct, agir, aller, pluie, rendre, nav, nombre, inter, vibrer, pluriel, data, bouton, barre } from "../ui.js";
+import { h, ico, eur, euros, pct, agir, rendre, nav, nombre, inter, vibrer, pluriel, data, bouton, barre, dire } from "../ui.js";
 import { courbe, empile } from "./graphes.js";
 import { vueRevenu, barreRevenu, COMBIEN, QUAND, dureeDite, dansMois } from "./simuler-revenu.js";
 import { taxeur, carteBrutNet } from "./simuler-net.js";
 import { regimeDe } from "../calculs/net.js"; import { viserNet } from "../calculs/net-futur.js"; import { surGain } from "../calculs/impot-contrat.js"; import { gainsVentes } from "../calculs/fiche.js"; import { opsDe, aParts } from "../calculs/mouvements.js"; import { impotVentesDe } from "../calculs/fiscal-crypto.js"; import { foyers } from "../calculs/profil.js"; import { instantane } from "../services/cours.js";
 import { cols } from "../grand.js";
-import { CASES, SECTIONS } from "../calculs/sections-ia.js";
 import { vueChaine, enchainer } from "./simuler-chaine.js";
-import { baguetteDe } from "./avec-ia.js";
+import * as IA from "../services/ia.js";
 
 // Les six calculs de la page « Mon patrimoine », plus l'emprunt, et de quoi les mettre à la suite. nom : la pastille. dit : la phrase sous le titre.
 const OUTILS = [
@@ -37,7 +36,7 @@ const EXEMPLE = {
   equilibre: { versement: null }, bouclier: { mise: 1000, recu: 350, gain: null }, credit: { montant: 200000, annees: 20, taux: 3.5, assurance: 0.3, revenus: 0, autres: 0 },
 };
 const PERSO = new Set(["montant", "cible", "taux", "frais", "pct", "retrait", "inflation", "voulu", "mise", "recu"]); // les chiffres qui méritent l'étiquette « exemple »
-const S = {}, vider = () => Object.assign(S, { tape: {}, limite: null, sans: {}, loyer: false, quand: "date", combien: "depart", parts: false, ligne: null, venu: {}, plus: false });
+const S = {}, vider = () => Object.assign(S, { tape: {}, limite: null, sans: {}, loyer: false, quand: "date", combien: "depart", parts: false, ligne: null, plus: false, moyen: null, cherche: false });
 vider(); auChangement(vider); // aucun chiffre ne passe de la démo aux vraies données
 const ronds = (c) => Math.round(c / 100), deux = (x) => Math.round(x * 100) / 100;
 const DORT = new Set(["compte-courant", "especes", "neobanque", "especes-titres"]); // l'argent de tous les jours n'est pas placé
@@ -96,19 +95,11 @@ const hypo = (o, v, plus = "") => {
 export function simuler() {
   oublier();
   const x = OUTILS.find((y) => y.id === nav.p.o) || OUTILS[0], o = x.id;
-  return `<section class="page-outil page-sim" data-k="sim-${o}"><div class="bande sim-bande"><p>Avec tes chiffres au départ, modifiables sans rien toucher à ton patrimoine.</p><nav class="puces" aria-label="Simulateurs">${OUTILS.filter((y) => !y.plus || S.plus || x.plus).map((y) => `<button class="puce ${y.id === o ? "on" : ""}" data-a="sim-outil" data-v="${y.id}"${y.id === o ? ' aria-current="true"' : ""}>${y.nom}</button>`).join("")}${S.plus || x.plus ? "" : `<button class="puce" data-a="sim-plus" aria-expanded="false">Plus…</button>`}</nav></div><div class="sim-titre"><div class="titre-bag"><h1>${x.titre || x.nom}</h1>${SECTIONS[o]?.outil ? baguetteDe(o) : ""}</div><p class="doux">${x.dit}</p></div>${venu(o)}${VUES[o]()}</section>`;
+  return `<section class="page-outil page-sim" data-k="sim-${o}"><div class="bande sim-bande"><p>Avec tes chiffres au départ, modifiables sans rien toucher à ton patrimoine.</p><nav class="puces" aria-label="Simulateurs">${OUTILS.filter((y) => !y.plus || S.plus || x.plus).map((y) => `<button class="puce ${y.id === o ? "on" : ""}" data-a="sim-outil" data-v="${y.id}"${y.id === o ? ' aria-current="true"' : ""}>${y.nom}</button>`).join("")}${S.plus || x.plus ? "" : `<button class="puce" data-a="sim-plus" aria-expanded="false">Plus…</button>`}</nav></div><div class="sim-titre"><h1>${x.titre || x.nom}</h1><p class="doux">${x.dit}</p></div>${VUES[o]()}</section>`;
 }
-// Ce que la baguette vient de remplir : la case, son chiffre, et d'où il vient. Un chiffre trouvé sur internet garde son lien.
-const enClair = (c, v) => (c.unite === "€" ? euros(v) : c.unite === "%" ? pct(v, { d: 2 }) : pluriel(v, "an"));
-const venu = (o) => { const L = S.venu[o]; return !L?.length ? "" : `<div class="carte sim-venu" data-k="sim-venu" role="status"><b>${ico("wand-sparkles", 18)} Rempli par la baguette</b><ul>${L.map((x) => { const c = CASES[o][x.k], n = c.nom[0].toUpperCase() + c.nom.slice(1); return `<li><span>${h(n)}</span><b>${enClair(c, x.v)}</b>${x.url || (x.dit && !/moi|dit/i.test(x.dit)) ? `<small>${h(x.dit)}${x.url ? ` <a href="${h(x.url)}" target="_blank" rel="noopener">Voir la source</a>` : ""}</small>` : ""}</li>`; }).join("")}</ul>${o === "credit" && L.some((x) => x.k === "taux" && x.url) ? `<p class="aide">${ico("info", 16)} <span>Un taux moyen n’est ni une offre, ni une promesse : le tien dépendra de ton dossier. Il ne compte ni l’assurance, ni les frais de dossier et de garantie : demande le TAEG.</span></p>` : ""}<div class="puces"><button class="puce" data-a="sim-venu-non">Remettre comme avant</button><button class="puce" data-a="sim-venu-ok">C’est bon</button></div></div>`; };
-/** Le simulateur ouvert, si la baguette sait le remplir. */
-export const outilOuvert = () => { const o = (OUTILS.find((x) => x.id === nav.p.o) || OUTILS[0]).id; return SECTIONS[o]?.outil ? o : null; };
-/** La baguette remplit les cases d'un simulateur. Rend le nombre de cases remplies. L : [{ k, v, dit, url }] */
-export function remplirCases(o, L) {
-  if (!OUTILS.some((x) => x.id === o) || !L.length) return 0; const avant = { tape: { ...S.tape[o] }, quand: S.quand, combien: S.combien }; S.limite = null; for (const { k, v } of L) taper(o, k, v);
-  if (o === "revenu") { const a = (k) => L.some((x) => x.k === k); if (a("cible") && a("debut")) S.quand = "deux"; else if (a("cible")) S.quand = "somme"; else if (a("debut")) S.quand = "date"; if (a("retrait")) S.combien = "fixe"; }
-  S.venu[o] = L; S.venu.avant = { ...S.venu.avant, [o]: avant }; vibrer([12, 40, 20]); if (nav.page === "simuler") { nav.p = { ...nav.p, o }; rendre(); } else aller("simuler", { o }); setTimeout(() => pluie(16, document.querySelector(".sim-venu")), 80); document.scrollingElement?.scrollTo?.({ top: 0 }); return L.length;
-}
+// Le taux moyen du moment : la seule case que la personne ne connaît pas, et que son IA connectée va lire sur le site de la Banque de France.
+const tauxMoyen = () => (S.moyen && S.tape.credit?.taux === S.moyen.taux ? `<p class="aide" data-k="sim-moyen">${ico("info", 16)} <span>${pct(S.moyen.taux, { d: 2 })} : taux moyen, ${h(S.moyen.date)}. <a href="${h(S.moyen.url)}" target="_blank" rel="noopener">Voir la source</a>. Ce n’est ni une offre, ni une promesse : le tien dépendra de ton dossier. Il ne compte ni l’assurance, ni les frais de dossier et de garantie : demande le TAEG.</span></p>`
+  : IA.cherche() ? bouton(S.cherche ? `${h(IA.nom())} cherche…` : "Chercher le taux moyen du moment", "sim-taux", { cl: "creux", icone: S.cherche ? "loader-circle" : "search", off: S.cherche }) : "");
 // Le capital de départ vient du patrimoine tant que la personne n'a rien tapé à la place : on sait alors combien il a coûté.
 const sien = (o) => S.tape[o]?.capital === undefined && miennes(o).capital !== undefined;
 const suite = (o) => bouton("Et après ? Enchaîner une étape", "sim-suite", { cl: "creux", icone: "link", d: { v: o } });
@@ -191,7 +182,7 @@ const VUES = {
     const deja = (somme(comptes, (c) => c.montant) + loyer) / 100 + v.autres, e = effort({ mensualite: r.mensualite, revenus: v.revenus, credits: deja, max });
     // Tant que la somme à emprunter est un exemple, on ne juge rien : le repère des banques attend les chiffres de la personne.
     const sien = S.tape.credit?.montant !== undefined, phrase = e && (e.ton === "ok" ? `C’est dans le repère des banques : ${max} % au plus, tous crédits compris.` : `${e.ton === "alerte" ? "C’est un peu au-dessus" : "C’est bien au-dessus"} du repère des banques : ${max} % au plus, tous crédits compris. Emprunter moins, ou plus longtemps, fait baisser ce taux.`);
-    return page(`${cases(caseDe(o, "montant", "J’emprunte", "€", 1000, MAX), caseDe(o, "annees", "Sur", "ans", 1, 30), caseDe(o, "taux", "Taux du crédit", "%", 0, 30), caseDe(o, "assurance", "Assurance", "%", 0, 5), caseDe(o, "revenus", "Mes revenus par mois", "€", 0, MAX), caseDe(o, "autres", credits.length ? "Un autre crédit, par mois" : "Mes crédits actuels, par mois", "€", 0, MAX))}
+    return page(`${cases(caseDe(o, "montant", "J’emprunte", "€", 1000, MAX), caseDe(o, "annees", "Sur", "ans", 1, 30), caseDe(o, "taux", "Taux du crédit", "%", 0, 30), caseDe(o, "assurance", "Assurance", "%", 0, 5), caseDe(o, "revenus", "Mes revenus par mois", "€", 0, MAX), caseDe(o, "autres", credits.length ? "Un autre crédit, par mois" : "Mes crédits actuels, par mois", "€", 0, MAX))}${tauxMoyen()}
     ${credits.length || loyers.length ? `<div class="titre-bloc"><h2>Ce que tu paies déjà</h2></div><div class="carte">${credits.map((c) => inter("sim-credit", !S.sans[c.id], h(c.nom), { d: { v: c.id }, aide: `${eur(c.montant)} par mois${S.sans[c.id] ? ", pas compté" : ""}` })).join("")}${loyers.length ? inter("sim-loyer", S.loyer, "Compter aussi mon loyer", { aide: `${eur(somme(loyers, (l) => l.montant))} par mois. Oui si tu restes locataire, non si ce crédit le remplace.` }) : ""}</div>` : ""}
     ${inconnus.length ? `<p class="aide alerte">${ico("triangle-alert", 16)} Sans mensualité, je ne peux pas compter : ${h(inconnus.join(", "))}. Ajoute-la dans ton patrimoine, ou écris-la avec tes autres crédits.</p>` : ""}${enBas(`<b>${eur(Math.round(r.mensualite * 100))}</b> par mois`)}`,
       `${grand("Mensualité, assurance comprise", `<b class="tres-gros" data-n="${Math.round(r.mensualite * 100)}"></b>`)}${sien ? "" : info(`Un exemple, avec ${euros(v.montant)} empruntés sur ${pluriel(v.annees, "an")}. Écris la somme qu’il te faut.`)}
@@ -219,7 +210,7 @@ agir({
   "sim-fin": (d, el) => { const x = nombre(el.value); if (x === null && S.tape[d.o]) delete S.tape[d.o][d.k]; const v = valeurs(d.o)[d.k] ?? null; el.value = v === null ? "" : E.reglages.discret && d.u === "€" && S.tape[d.o]?.[d.k] === undefined && miennes(d.o)[d.k] !== undefined ? "" : affiche(v); rendre(); }, // le champ montre toujours la valeur vraiment calculée
   "sim-quand": (d) => { S.quand = d.v; vibrer(6); rendre(); }, "sim-combien": (d) => { S.combien = d.v; vibrer(6); rendre(); },
   "sim-plus": () => { S.plus = true; vibrer(8); rendre(); },
-  "sim-venu-ok": (d, el) => { const o = nav.p.o || OUTILS[0].id; delete S.venu[o]; vibrer(8); rendre(); void el; }, "sim-venu-non": () => { const o = nav.p.o || OUTILS[0].id, a = S.venu.avant?.[o]; delete S.venu[o]; if (a) { S.tape[o] = a.tape; S.quand = a.quand; S.combien = a.combien; } vibrer(8); rendre(); },
+  "sim-taux": async () => { if (S.cherche) return; S.cherche = true; vibrer(8); rendre(); let r = null; try { r = await IA.tauxCredit(); } catch { /* dit juste après */ } S.cherche = false; if (r) { S.moyen = r; taper("credit", "taux", r.taux); vibrer([12, 40, 20]); } else dire(`${IA.nom()} n’a pas trouvé ce taux sur le site de la Banque de France. Réessaie plus tard.`, { ton: "non" }); if (nav.page === "simuler") rendre(); },
   "sim-voir": () => document.getElementById("sim-res")?.scrollIntoView({ behavior: "smooth", block: "start" }),
   // Le capital de la projection devient le départ du revenu, avec les mêmes chiffres.
   "sim-suite": (d) => enchainer(...commencer(d.v)),

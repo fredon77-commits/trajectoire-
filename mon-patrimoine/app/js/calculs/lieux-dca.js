@@ -58,6 +58,14 @@ export function renommer(E, p, cle, lieu) {
   const premier = E.personnes?.[0]?.id || "", g = lieux(p, E.actifs, premier).find((x) => x.cle === cle); if (!g) return 0;
   const n = ranger(E, p, [...g.lignes, ...g.garde].map((l) => l.id), lieu); renommerPortefeuille(E, cle, { enveloppe: lieu.enveloppe, plateforme: chez(lieu.plateforme), qui: lieu.qui || undefined }); suivreNom(E, cle, cleLieu(lieu, premier)); return n + g.miens.length;
 }
+/**
+ * Un document dit enfin chez qui est « Mon PEA » : si c'était le seul PEA de cette personne et qu'il n'avait pas d'endroit, c'est le même. Tout ce qu'il contient suit, au lieu de laisser deux « Mon PEA ».
+ * A appeler avant d'écrire les lignes lues, dans maj(). Un compte-titres ou une assurance vie déjà situés ailleurs ne bougent pas.
+ */
+export function situerLus(E, p, L) {
+  const premier = E.personnes?.[0]?.id || "", vus = new Map(); for (const x of L) if (x.enveloppe && x.enveloppe !== "autre" && x.enveloppe !== "livret" && chez(x.plateforme)) { const k = `${x.enveloppe}|${x.qui || premier}`; (vus.get(k) ?? vus.set(k, new Set()).get(k)).add(chez(x.plateforme)); }
+  for (const [k, S] of vus) { if (S.size !== 1) continue; const [enveloppe, qui] = k.split("|"), G = lieux(p, E.actifs, premier).filter((g) => g.enveloppe === enveloppe && (g.qui || premier) === qui); if (G.length === 1 && !chez(G[0].plateforme)) renommer(E, p, G[0].cle, { enveloppe, plateforme: [...S][0], qui: G[0].qui }); }
+}
 /** Donne aux portefeuilles les vrais noms lus dans un document (x.pf). force : ils remplacent ceux d'avant. Un nom qui répète seulement le type ou l'endroit n'apprend rien. */
 export function nommerLus(E, L, { force = false } = {}) {
   const premier = E.personnes?.[0]?.id || ""; for (const x of L) { if (!x.pf) continue; const lieu = lieuDe(x, E.actifs), cle = cleLieu(lieu, premier), n = plat(x.pf), gens = (E.personnes || []).map((p) => plat(p.nom)).filter(Boolean), type = plat(nomLieu({ enveloppe: lieu.enveloppe })), banal = [type, plat(nomLieu(lieu)), `${type} ${plat(lieu.plateforme)}`]; if (banal.some((b) => n === b || gens.some((g) => n === `${b} ${g}`)) || (!force && nomPf(E, cle))) continue; nommerPf(E, cle, x.pf); }

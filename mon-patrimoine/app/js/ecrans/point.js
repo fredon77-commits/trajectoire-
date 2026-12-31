@@ -32,9 +32,9 @@ const rangs = (L) => `<ul class="an-bref">${L.map(([icone, a, b], i) => `<li sty
 const finDit = (v) => (v < 0 ? `Il manquerait ${eur(-v)} fin ${moisNom(moisReel())}` : `${eur(v)} fin ${moisNom(moisReel())}`);
 function change1(R) {
   const { c, ici } = R, T = [], C = R.passees.filter((x) => x.t === "charge"), P = R.passees.filter((x) => x.t === "revenu");
-  if (c.total !== null) T.push(["landmark", eur(ici.total), Math.abs(c.total) < 100 ? "Ton patrimoine n’a pas bougé." : `Ton patrimoine : ${eur(Math.abs(c.total))} de ${c.total > 0 ? "plus" : "moins"}.`]);
-  T.push(["calendar-days", finDit(ici.fin), c.fin === null ? "C’est ce qui est prévu aujourd’hui." : Math.abs(c.fin) < 100 ? "Pareil que la dernière fois : tout était prévu." : `${eur(Math.abs(c.fin))} de ${c.fin > 0 ? "plus" : "moins"} que la dernière fois.`]);
-  if (c.nb !== null) T.push(c.nb > 0 && c.dep > 0 ? ["shopping-bag", eur(c.dep), `${pluriel(c.nb, "dépense notée", "dépenses notées")}.`] : ["leaf", "Aucune dépense notée", "Si tu en as fait une, note-la en deux touchers."]);
+  if (c.total !== null && Math.abs(c.total) >= 100) T.push(["landmark", eur(ici.total), `Ton patrimoine : ${eur(Math.abs(c.total))} de ${c.total > 0 ? "plus" : "moins"}.`]);
+  T.push(["calendar-days", finDit(ici.fin), c.fin === null || Math.abs(c.fin) < 100 ? "C’est ce qui est prévu aujourd’hui." : `${eur(Math.abs(c.fin))} de ${c.fin > 0 ? "plus" : "moins"} que la dernière fois.`]);
+  if (c.nb > 0 && c.dep > 0) T.push(["shopping-bag", eur(c.dep), `${pluriel(c.nb, "dépense notée", "dépenses notées")}.`]);
   if (P.length) T.push(["hand-coins", `${eur(P.reduce((n, x) => n + x.montant, 0))} arrivés`, `${noms(P.slice(0, 2))}.`]);
   if (C.length) T.push(["check", `${eur(C.reduce((n, x) => n + x.montant, 0))} de charges passées`, `${noms(C.slice(0, 2))}${C.length > 2 ? ` et ${pluriel(C.length - 2, "autre")}` : ""}.`]);
   return rangs(T.slice(0, 4));
@@ -48,13 +48,14 @@ const PAGE = {
   debut: (R) => (R.c ? { mot: depuis(R.c), titre: "", corps: change1(R), suite: "La suite" } : { mot: "Ton point du jour", titre: "", corps: `${gros(R.ici.fin)}<p>${R.ici.fin < 0 ? `C’est ce qui manquerait fin ${moisNom(R.m)}. On regarde ensemble, sans stress.` : `C’est ce qu’il te resterait fin ${moisNom(R.m)}.`} La prochaine fois, je te dirai ce qui a changé.</p>`, suite: "La suite" }),
   arrive: (R) => ({ mot: "Cette semaine", titre: "", corps: `${rangs(R.arrive.map((x) => [x.t === "charge" ? "repeat" : "hand-coins", h(x.nom), `${eur(x.montant)}, ${x.t === "charge" ? "part" : "arrive"} ${quand(x.dans)}`]))}${R.plus ? `<small>Et ${pluriel(R.plus, "autre ligne", "autres lignes")} dans « Mon mois ».</small>` : ""}<p>C’est déjà compté dans ta fin de mois.</p>` }),
   devine: () => { const x = questionDuJour(); return { mot: "La devinette du jour", titre: "", corps: devine(), suite: x?.q && x.rep === null ? "Passer" : "La suite" }; },
-  fin: (R) => { const x = R.faire, presse = x?.ton === "alerte"; return { mot: presse ? "Avant de refermer" : "C’est tout pour aujourd’hui", titre: presse ? "" : "Tu peux refermer", corps: `${x ? `<button class="po-geste" data-a="point-faire" data-v="${h(x.id)}"><small>${presse ? "Une chose à voir" : "Si tu as une minute"}</small><b>${h(x.titre)}</b><span>${h(x.texte)}</span></button>` : "<p>Rien à faire. Tout est en ordre.</p>"}${R.demain ? `<p>${DEMAIN[R.demain.id](R.demain)}</p>` : ""}${R.n > 1 ? `<small>Ton ${R.n}e point du jour. Si tu sautes un jour, rien ne se perd.</small>` : ""}`, suite: "Terminer" }; },
+  fin: (R) => { const x = R.faire, presse = x?.ton === "alerte"; return { mot: presse ? "Avant de refermer" : "C’est tout pour aujourd’hui", titre: presse ? "" : "Tu peux refermer", corps: `${x ? `<button class="po-geste" data-a="point-faire" data-v="${h(x.id)}"><small>${presse ? "Une chose à voir" : "Si tu as une minute"}</small><b>${h(x.titre)}</b><span>${h(x.texte)}</span></button>` : ""}${R.demain ? `<p>${DEMAIN[R.demain.id](R.demain)}</p>` : ""}${R.n > 1 ? `<small>Ton ${R.n}e point du jour.</small>` : ""}`, suite: "Terminer" }; },
 };
-const pages = (R) => ["debut", ...(R.arrive.length ? ["arrive"] : []), ...(R.question ? ["devine"] : []), "fin"];
+// Une dernière page seulement si elle a quelque chose à dire : sinon, la page d'avant termine.
+const pages = (R) => ["debut", ...(R.arrive.length ? ["arrive"] : []), ...(R.question ? ["devine"] : []), ...(R.faire || R.demain ? ["fin"] : [])];
 
 export function tonPoint() {
   const R = (V.R ??= histoire()); if (!R) return `<section class="page-annee vide"><div class="etat-vide">${pepite({ t: 96, humeur: "clin" })}<h1>Ton point du jour</h1><p>Lance d’abord ton mois : je te dirai ensuite, chaque jour, ce qui a changé.</p>${bouton("Voir mon mois", "point-fermer", { icone: "calendar-days" })}</div></section>`;
-  const ids = pages(R), i = Math.min(V.i, ids.length - 1); return planche({ nom: "Ton point du jour", a: "point", ids, i, c: PAGE[ids[i]](R) });
+  const ids = pages(R), i = Math.min(V.i, ids.length - 1); const c = PAGE[ids[i]](R); return planche({ nom: "Ton point du jour", a: "point", ids, i, c: i === ids.length - 1 ? { ...c, suite: "Terminer" } : c });
 }
 const vu = (compte = true) => { const m = leMois(), p = avant(); if (!m) return; const ici = V.R?.ici.d === auj() ? V.R.ici : photoDuJour(m); if (p?.d !== ici.d) maj(() => { E.vus.point = { ...ici, n: (p?.n || 0) + (compte ? 1 : 0) }; }); };
 const dehors = () => { V.i = 0; V.R = null; if (nav.pile.length) retour(); else aller("mois", {}, { racine: true }); };

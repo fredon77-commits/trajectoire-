@@ -8,7 +8,7 @@ import { nommerPf, nomPf } from "../calculs/mouvements.js";
 import { h, ico, eur, agir, bouton, champ, dire, faire, feuille, fermer, lire, montant, ouvrir, pluriel, rendre, secouer, texte, vibrer } from "../ui.js";
 import { ajouter } from "../calculs/portee-dca.js";
 import { ajustable, aQui, colonnes, compteur, contexte, enCours, etatDe, large, lieuDit, nomLigne, payeDepuis, premier, prenom, rangSupport, vientDAjouter } from "./plan.js";
-import { boutonIA } from "./avec-ia.js";
+import "./avec-ia.js";
 
 const G = { cle: null, neuf: null, ordre: [], nom: "", montant: null, l: null };
 const tous = (p) => lieux(p, E.actifs, premier());
@@ -20,7 +20,7 @@ const parNom = (a, b) => nomLigne(a).localeCompare(nomLigne(b), "fr");
 const poserOrdre = (g) => { const V = verses(g); G.ordre = [...V, ...[...g.lignes.filter((l) => !V.includes(l)), ...g.garde, ...g.miens].sort(parNom)].map((l) => l.id); G.tete = V.length; };
 
 const rang = (l, D, x, p, n, g) => { const mien = g.miens.includes(l), la = l.montant > 0 || l.fait; return rangSupport(l, { D, x, p, n, etat: mien ? "Déjà dans ton patrimoine" : la ? etatDe(l, D, n) || "Voir le détail" : "Aucun versement ce mois-ci", ton: n === 2 && la ? (l.fait ? "vert" : "rouge") : "", action: "dca-ligne", v: l.id }); };
-const chezQui = (g, p) => { const T = tous(p).filter((x) => x.cle !== g.cle && x.enveloppe === g.enveloppe && x.plateforme); return `<div class="carte dca-chez" data-k="dca-chez"><b>C’est chez qui ?</b><small>Donne son nom à ce portefeuille, ou range tous ses supports dans un autre. Pour un seul, touche son nom puis « Modifier ».</small><div class="puces">${T.map((x) => `<button class="puce" data-a="dca-pf-dans" data-v="${h(x.cle)}">${h(lieuDit(x))}</button>`).join("")}<button class="puce" data-a="dca-pf-modifier">${ico("pencil", 16)} Écrire le nom</button></div></div>`; };
+const chezQui = (g, p) => { const T = tous(p).filter((x) => x.cle !== g.cle && x.enveloppe === g.enveloppe && x.plateforme); return `<div class="carte dca-chez" data-k="dca-chez"><b>C’est chez qui ?</b><small>Écris le nom, ou range tous ses supports dans un autre portefeuille.</small><div class="puces">${T.map((x) => `<button class="puce" data-a="dca-pf-dans" data-v="${h(x.cle)}">${h(lieuDit(x))}</button>`).join("")}<button class="puce" data-a="dca-pf-modifier">${ico("pencil", 16)} Écrire le nom</button></div></div>`; };
 function fiche() {
   const { m, p, n } = enCours(), g = p && trouver(p); if (!g) return "";
   const D = dernierDca(E.mois, m.cle, p.lignes, E.actifs), x = contexte(), dette = g.cle === "dette", rangDe = (l) => { const i = G.ordre.indexOf(l.id); return i < 0 ? 1e6 : i; }, T = [...g.lignes, ...g.garde, ...g.miens].sort((a, b) => rangDe(a) - rangDe(b)), pose = g.lignes.some((l) => l.fixe && !l.fait), neufs = T.filter((l) => rangDe(l) >= 1e6), deja = T.filter((l) => rangDe(l) < 1e6), haut = deja.slice(0, G.tete), bas = deja.slice(G.tete), R = (L) => L.map((l) => rang(l, D, x, p, n, g)).join("");
@@ -28,7 +28,7 @@ function fiche() {
   ${n === 1 && g.faits ? `<div class="carte dca-fige" data-k="dca-fige">${ico("lock", 20)}<div><b>${g.faits > 1 ? `${g.faits} versements déjà cochés` : "1 versement déjà coché"}</b><small>Leur montant est verrouillé.</small></div><button class="btn creux" data-a="dca-rouvrir" data-v="${h(g.cle)}"><span>Décocher pour changer</span></button></div>` : ""}
   ${T.length ? `<div class="dca-tab${large(p, D)}" data-k="dca-pf-tab">${colonnes(D, m, n === 1 ? "ecrit" : "")}${R(haut)}${R(neufs)}${bas.length ? `${haut.length || neufs.length ? `<p class="dca-aussi" data-k="aussi">Aussi dans ce portefeuille</p>` : ""}${R(bas)}` : ""}</div>` : ""}
   ${n === 1 && !dette ? `<div class="dca-ajout" data-k="dca-ajout" data-entree><b>Ajouter un support</b><div class="dca-champs">${texte("dca-neuf-nom", G.nom, { ph: "Son nom", max: 50, nom: "Le nom du support" })}${montant("dca-neuf-montant", G.montant, { nom: "Combien ce mois-ci" })}</div>${bouton("Ajouter", "dca-neuf", { icone: "plus", cl: "creux" })}<small>Le montant peut attendre : un support à 0 € reste noté ici, les mois d’après aussi.</small></div>` : ""}
-  ${n === 1 ? `<div class="duo">${dette ? "" : bouton("Ce portefeuille", "dca-pf-modifier", { cl: "creux", icone: "pencil" })}${boutonIA("dca", "btn creux", g.cle)}</div>` : ""}
+  ${n === 1 && !dette ? bouton("Modifier ce portefeuille", "dca-pf-modifier", { cl: "creux", icone: "pencil" }) : ""}
   ${n === 1 && pose && D ? `<button class="lien" data-a="dca-proportions" data-v="${h(g.cle)}">Remettre les montants d’après mes proportions</button>` : ""}`, { sous: h([nomPf(E, g.cle) && plate(g.nom, nomPf(E, g.cle)), E.personnes.length > 1 && prenom(g.qui), T.length ? pluriel(T.length, "support") : ""].filter(Boolean).join(", ")), pied: n === 1 ? (ajustable(p) ? bouton("Ajuster les autres lignes", "plan-ajuster", { cl: "creux" }) : "") + bouton("C’est bon", "dca-pf-ok", { icone: "check" }) : n === 2 ? bouton("Changer ces supports", "dca-pf-changer", { cl: "creux", icone: "pencil" }) : "" });
 }
 // « Assurance vie, Contrat Exemple » sous « Contrat Exemple » : le type suffit.

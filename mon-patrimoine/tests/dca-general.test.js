@@ -40,9 +40,10 @@ test("ajouter un support depuis son portefeuille : il y est déjà rangé, il ne
   faire("dca-pf-nommer", { v: cles()[1] }); faire("dpf-nom", {}, el("Mes actions")); faire("dpf-ok", {}, el()); assert.match(page(), /Mes actions Compte-titres, 3 supports 62 €/);
 });
 test("la Baguette DCA : un choix la première fois, un seul geste ensuite", () => {
-  depart(plan(LIGNES())); assert.match(brut(), /<button class="carte bag-carte" data-k="bag-dca" data-a="ia-prompt" data-v="dca">/); retenirIA("chatgpt"); const t = brut(); assert.match(t, /<a class="carte bag-carte" data-k="bag-dca" href="https:\/\/chatgpt\.com\/" target="_blank" rel="noopener noreferrer" data-a="ia-vite" data-v="chatgpt" data-q="dca">/); assert.match(page(), /En un geste avec ChatGPT/);
+  depart(plan(LIGNES())); assert.match(brut(), /class="btn creux" data-a="ia-prompt" data-v="dca"/, "un DCA déjà rempli : un simple bouton"); assert.doesNotMatch(brut(), /data-k="bag-dca"/); const tout = plan(LIGNES()); M().plan = null; assert.match(brut(), /<button class="carte bag-carte" data-k="bag-dca" data-a="ia-prompt" data-v="dca">/); retenirIA("chatgpt"); const t = brut(); assert.match(t, /<a class="carte bag-carte" data-k="bag-dca" href="https:\/\/chatgpt\.com\/" target="_blank" rel="noopener noreferrer" data-a="ia-vite" data-v="chatgpt" data-q="dca">/); assert.match(page(), /En un geste avec ChatGPT/);
   let copie = ""; const avant = Object.getOwnPropertyDescriptor(globalThis, "navigator"); Object.defineProperty(globalThis, "navigator", { configurable: true, value: { ...globalThis.navigator, clipboard: { writeText: async (x) => { copie = x; } } } });
-  try { faire("ia-vite", { v: "chatgpt", q: "dca" }); assert.match(copie, /Fonds Alpha/); assert.match(copie, /MON CAP DCA/); assert.equal(nav.feuilles.at(-1).cle, "avec-ia"); } finally { if (avant) Object.defineProperty(globalThis, "navigator", avant); }
+  try { faire("ia-vite", { v: "chatgpt", q: "dca" }); assert.match(copie, /MON CAP DCA/); assert.equal(nav.feuilles.at(-1).cle, "avec-ia"); } finally { if (avant) Object.defineProperty(globalThis, "navigator", avant); }
+  M().plan = null;
   // Son IA est branchée à la page : la carte ouvre la voie directe.
   IA.brancher({ nom: "Claude", noms: true, budget: true, demander: async () => null, remplir: async () => "" }); E().reglages.enligne = "question"; E().reglages.iaOui = IA.OUI; assert.match(brut(), /<button class="carte bag-carte" data-k="bag-dca"/); IA.brancher(null); nav.feuilles = []; nav.pile = [];
 });

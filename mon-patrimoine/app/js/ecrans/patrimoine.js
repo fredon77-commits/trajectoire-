@@ -15,7 +15,7 @@ import { sens, prixUnite, trajet } from "./graphes.js";
 import { planResume } from "./plan.js"; import { carteFrais } from "./frais.js";
 import { carteImpots } from "./tard.js"; import { carteLivre } from "./lecture.js"; import { carteNet } from "./fiscalite.js"; import { carteCompteur } from "./fiscal.js";
 import { carteRapporte, carteDividendes } from "./rapporte.js";
-import { carteImport } from "./importer.js";
+import { carteDepot, carteImport } from "./importer.js";
 import { carteVite } from "./vite.js";
 import { carteRangement, resteARanger } from "./ranger-actif.js";
 import { G, PERIODES, prixDe, lignes, portefeuilles, choisie, enLettres, quandPeriode, barrePeriodes, pasEncore, gainsAuChoix, ligneDette, vendue, prenom, vieuxPrix, combien, rangement } from "./periodes.js";
@@ -88,7 +88,7 @@ export function patrimoine() {
   ${resteARanger() ? carteRangement() : ""}${livretsLus()}${enAvant()}${m ? carteVite("patrimoine") : importer()}${lectures(true)}${carteBouclier(R.P, true)}${R.x.v === "crypto" ? "" : carteDividendes()}${corps}<div class="pt-suite">${resteARanger() ? "" : carteRangement()}${carteRapporte()}${carteFrais()}${carteBouclier(R.P, false)}${carteImpots()}${carteLivre()}${C.length ? carteLigne("pat-remarques", "lightbulb", 4, "À remarquer", `${C[0].titre}${C.length > 1 ? `, et ${C.length > 2 ? `${C.length - 1} autres` : "1 autre"}` : ""}`) : ""}${lectures()}${carteLigne("exporter", "download", 1, "Exporter en tableau", "Tes lignes, tes mouvements, tes fins de mois et tes mois, pour un tableur")}</div></section>`;
 }
 const carteLigne = (a, icone, teinte, t, sous) => `<button class="carte vers-pf" data-k="cl-${a}" data-a="${a}">${pastille(icone, teinte, 44)}<span><b>${t}</b><small>${h(sous)}</small></span>${ico("chevron-right", 20)}</button>`;
-const DEPOSE = ["portefeuille", "Captures d’écran, PDF, relevés, PEA, crypto : dépose tout, je range."], importer = () => carteImport(...DEPOSE);
+const DEPOSE = ["portefeuille", "Captures d’écran, PDF, relevés, PEA, crypto : dépose tout, je range."], importer = () => (E.actifs.length ? carteDepot : carteImport)(...DEPOSE);
 // Des lectures de plus, branchées par la version d'essai privée. Rien dans l'appli publiée.
 const lectures = (haut = false) => sources.filter((x) => !!x.haut === haut && !x.carte?.()).map((x) => [x, x.detail()]).filter(([, t]) => t !== null).map(([x, t]) => `<button class="carte vers-pf" data-k="so-${x.id}" data-a="${x.action}">${pastille(x.icone, 3, 44)}<span><b>${h(x.titre?.() || x.nom)}</b><small>${h(t)}</small></span>${ico("chevron-right", 20)}</button>`).join(""), enAvant = () => sources.map((x) => x.carte?.() || "").join("");
 // Un livret vu dans un relevé et absent d'ici : il ne manque que son solde.
@@ -112,7 +112,7 @@ const feuilleSans = () => { const L = biens().filter((p) => p.inconnue); return 
 // --- ajouter : famille, puis classe, puis fiche -----------------------------------------------
 export function ajouter() {
   const g = nav.p.g && G[nav.p.g];
-  if (!g) return `<section class="page-ajouter" data-k="aj"><h1>Qu’est-ce que tu ajoutes ?</h1><button class="recherche faux" data-a="chercher" data-v="ajout">${ico("search", 20)}<span>Un nom, un code ISIN, un symbole…</span></button>${importer()}<p class="doux">Ou choisis une famille, je te montre tout ce qui existe dedans.</p><div class="grille-familles">${GROUPES.map((x) => { const n = E.actifs.filter((a) => classeDe(a).groupe === x.id).length; return `<button class="famille" data-a="aller" data-v="ajouter" data-g="${x.id}">${pastille(x.icone, x.serie, 56)}<b>${x.nom}</b><small>${n ? pluriel(n, "ligne") : x.phrase}</small></button>`; }).join("")}</div></section>`;
+  if (!g) return `<section class="page-ajouter" data-k="aj"><h1>Qu’est-ce que tu ajoutes ?</h1><button class="recherche faux" data-a="chercher" data-v="ajout">${ico("search", 20)}<span>Un nom, un code ISIN, un symbole…</span></button>${carteDepot(...DEPOSE)}<p class="doux">Ou choisis une famille, je te montre tout ce qui existe dedans.</p><div class="grille-familles">${GROUPES.map((x) => { const n = E.actifs.filter((a) => classeDe(a).groupe === x.id).length; return `<button class="famille" data-a="aller" data-v="ajouter" data-g="${x.id}">${pastille(x.icone, x.serie, 56)}<b>${x.nom}</b><small>${n ? pluriel(n, "ligne") : x.phrase}</small></button>`; }).join("")}</div></section>`;
   return `<section class="page-ajouter" data-k="aj-${g.id}"><h1>${g.nom}</h1><p class="doux">${g.phrase}</p>${["bourse", "crypto", "metaux", "assurance"].includes(g.id) ? `<button class="recherche faux" data-a="chercher" data-v="ajout">${ico("search", 20)}<span>Chercher par nom ou par code</span></button>` : ""}<div class="grille-classes">${CLASSES.filter((c) => c.groupe === g.id).map((c) => `<button class="classe" data-a="actif-classe" data-v="${c.id}">${pastille(c.icone, g.serie, 44)}<b>${c.nom}</b></button>`).join("")}${g.id === "dettes" ? "" : `<button class="classe neuve" data-a="ra-creer" data-v="${g.id}"><span class="pastille" style="--t:44px">${ico("plus", 22)}</span><b>Autre, je le nomme</b></button>`}</div></section>`;
 }
 
@@ -144,7 +144,7 @@ export function actualiser() {
   const s = avoir(), C = s.comptes.filter((c) => c.cle === auj().slice(0, 7)), rang = (c) => GROUPES.findIndex((g) => g.id === c.groupe), L = aRevoir().sort((x, y) => rang(x.c) - rang(y.c)), A = L.filter((l) => l.J.some(vieux)), D = L.filter((l) => !A.includes(l));
   const net = s.net + somme(L.flatMap((l) => l.J), (a) => { const v = B.v[a.id]; if (v === undefined || v === null) return 0; const d = (a.quantite > 0 ? Math.round(a.quantite * v) : Math.round(v)) - mesurer(a).valeur; return classeDe(a).dette ? -d : d; });
   const bloc = (t, X) => (X.length ? `${A.length && D.length ? `<div class="titre-bloc"><h2>${t}</h2><span>${pluriel(X.length, "ligne")}</span></div>` : ""}<div class="carte liste">${X.map(ligneAct).join("")}</div>` : "");
-  return `<section class="page-actualiser"><h1>Actualiser mes montants</h1>${parle(A.length ? "Ouvre l’appli de ta banque ou de ton courtier, et change ce qui a bougé. Une fois par mois suffit." : "Tout est frais ! Change seulement ce qui a bougé depuis.")}
+  return `<section class="page-actualiser"><h1>Actualiser mes montants</h1>${parle(A.length ? "Ouvre l’appli de ta banque ou de ton courtier, et change ce qui a bougé. Une fois par mois suffit." : "Tout est à jour. Change seulement ce qui a bougé.")}
   ${bloc("À revoir", A)}${bloc("Vu récemment", D)}${C.length ? versSoldes(C.length) : ""}
   <div class="total"><span>Ce que je possède vraiment</span><b data-n="${net}"></b></div><div class="collant">${bouton("C’est à jour", "act-ok", { icone: "check" })}</div></section>`;
 }

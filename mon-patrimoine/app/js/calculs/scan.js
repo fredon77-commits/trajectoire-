@@ -3,7 +3,7 @@
 // scannerMois(E, m, { jour, bilan, eur }) et scannerPatrimoine(E, { jour, catalogue, total, eur }) -> { vus, L: [trouvaille], points: [{ id, nom, dit, n }] }
 //   trouvaille : la même forme que celles de la baguette (calculs/baguette.js), plus point (la vérification d'où elle vient) et action : [geste, données, texte] quand la réponse se donne sur un autre écran.
 //   points : tout ce qui a été vérifié, avec le nombre de choses à voir. 0 : rien à redire.
-//   bilan : le résultat de bilanDe(m). soldes : { compte: ce qu'il y a dessus aujourd'hui }. total : ce que la page Patrimoine affiche. eur : de quoi écrire un montant.
+//   bilan : le résultat de bilanDe(m). total : ce que la page Patrimoine affiche. eur : de quoi écrire un montant.
 // corriger(E, ou, cle, choisies, { id, jour, epargne, catalogue }) : choisies = [{ t, v }] -> { n: choses changées, soldes: un solde est à revoir }.
 import { ausculterMois, ausculterPatrimoine, appliquer, dejaDit, oublier } from "./baguette.js";
 import { arreterSuite, comptesDe, mettreBudget, partsDe, suivreLigne } from "./budget.js";
@@ -61,7 +61,7 @@ function transferts(E, m, ou, ajouter) {
 const POINT = [[/^double:/, "double"], [/^(?:charge|revenu|deux|reunis|cote):/, "ecrit"], [/^(?:qui:|mois:virement-interne)/, "transfert"], [/^compte:/, "compte"], [/^/, "place"]], VIEUX = 10;
 // Une phrase ne finit pas par deux points de suite, même après « déc. ».
 const propre = (t) => ({ ...t, dit: (t.dit || "").replace(/\.\.(?=\s|$)/g, ".").replace(/…\./g, "…") });
-export function scannerMois(E, m, { jour, bilan = null, soldes = null, eur = euros } = {}) {
+export function scannerMois(E, m, { jour, bilan = null, eur = euros } = {}) {
   const L = [], ajouter = (t) => { if (!vu(E, t.cle)) L.push({ sur: false, choix: null, lignes: [], dit: "", de: "", vers: "", montant: 0, scan: true, ...t }); }, base = ausculterMois(E, m); if (!m) return { vus: 0, L, points: [] };
   for (const t of base.L) L.push({ ...t, point: POINT.find(([r]) => r.test(t.cle))[1] });
   const ou = rangement(m), traces = (m.releves || []).flatMap((r) => r.ops || []), lues = new Set(traces.map((o) => o.ligne).filter(Boolean)), ici = m.cle === jour.slice(0, 7) && !!m.genere; releves(E, m, ou, ajouter); transferts(E, m, ou, ajouter);
@@ -92,15 +92,15 @@ export function scannerMois(E, m, { jour, bilan = null, soldes = null, eur = eur
     }
     if (ages.length) ajouter({ cle: `vieux:${ages.map((c) => `${c.id}@${c.soldeLe}`).join(",")}`, point: "solde", nom: ages.length > 1 ? `${ages.length} soldes à mettre à jour` : nomCompte(E, ages[0]), de: "Mes comptes", dit: `${ages.slice(0, 4).map((c) => `${ages.length > 1 ? `« ${nomCompte(E, c)} »` : "Son solde"} date du ${leJour(c.soldeLe)}`).join(", ")}. Regarde ta banque et recopie ${ages.length > 1 ? "les nouveaux" : "le nouveau"}.`, action: ["soldes", {}, "Mettre à jour"] });
   }
-  // Un compte sous zéro n'est pas une erreur de saisie, mais personne ne doit lire « tout concorde » à découvert.
-  if (m.genere && m.cle >= jour.slice(0, 7) && m.comptes.every((c) => c.solde != null)) for (const c of bilan?.parCompte || []) { const x = m.comptes.find((y) => y.id === c.id), la = soldes?.[c.id]; if (!x || !((la ?? 0) < 0 || c.apres < 0)) continue; ajouter({ cle: `rouge:${c.id}:${m.cle}:${(la ?? 0) < 0 ? "ici" : "fin"}`, point: "rouge", nom: nomCompte(E, x), de: "Mes comptes", dit: (la ?? 0) < 0 ? `Il serait à découvert de ${eur(-la)} aujourd’hui${c.apres < 0 ? `, et de ${eur(-c.apres)} à la fin du mois` : ""}.` : `Il finirait le mois à découvert de ${eur(-c.apres)}.`, montant: Math.max(-(la ?? 0), -c.apres), action: ["aller", { v: "mois", racine: 1 }, "Voir quoi faire"] }); }
+  // Sans son jour, une charge ou une paye ne se coche pas toute seule : le découvert se verrait trop tard.
+  if (m.genere && m.cle >= jour.slice(0, 7)) { const N = [["charges", m.charges], ["revenus", m.revenus]].map(([v, X]) => [v, X.filter((x) => x.montant >= 10000 && !x.jour && !x.main && !x.unefois && !["inclus", "passe"].includes(x.etat) && !lues.has(x.id))]).filter(([, X]) => X.length), T = N.flatMap(([, X]) => X); if (T.length) ajouter({ cle: `sansjour:${m.cle}:${T.map((x) => x.id).join(",")}`, point: "place", nom: T.length > 1 ? `${T.length} montants sans leur jour` : T[0].nom, de: T.length > 1 ? "" : N[0][0] === "charges" ? "Charges fixes" : "Revenus", dit: `${T.length > 1 ? `${T.slice(0, 3).map((x) => `« ${x.nom} »`).join(", ")}${T.length > 3 ? "…" : ""}. ` : ""}Avec le jour, je peux te prévenir avant un passage dans le rouge.`, action: ["etape", { v: N[0][0] }, T.length > 1 ? "Noter les jours" : "Noter le jour"] }); }
   const T = manques(m, jour); if (T.length) ajouter({ cle: `trous:${T.map((x) => `${x.compte}=${x.trous.map((t) => t.join("-")).join("+")}`).join(",")}`, point: "jours", nom: "Des jours sans relevé", dit: `${T.map(({ compte, trous }) => `« ${nomCompte(E, m.comptes.find((c) => c.id === compte))} » : ${trous.map(([a, b]) => entre(`${m.cle}-${String(a).padStart(2, "0")}`, `${m.cle}-${String(b).padStart(2, "0")}`)).join(", ")}`).join(". ")}. S’il s’est passé quelque chose ces jours-là, il manque des lignes.`, action: ["importer", {}, "Ajouter un relevé"] });
   const faux = bilan?.parCompte?.length ? Math.round(somme(bilan.parCompte, (c) => c.apres) - bilan.finApres) : 0; if (Math.abs(faux) > 1) ajouter({ cle: `total:${m.cle}:${faux}`, point: "total", nom: "Le total ne tombe pas juste", dit: `Compte par compte, il y a ${eur(Math.abs(faux))} d’écart avec ta fin de mois. Ce n’est pas ta faute : écris-nous, on regarde.`, montant: Math.abs(faux), action: ["contact", {}, "Nous écrire"] });
   const comptees = traces.filter((o) => ou(o)).length, aPart = traces.length - comptees;
   return { vus: base.vus + traces.filter((o) => ou(o) !== "depense").length, L: trier(L).map(propre), points: compter(L, [
     traces.length && ["releve", "Relevés comptés une seule fois", `${traces.length} ligne${traces.length > 1 ? "s" : ""} lue${traces.length > 1 ? "s" : ""}${aPart ? `, ${comptees} comptée${comptees > 1 ? "s" : ""}, ${aPart} mise${aPart > 1 ? "s" : ""} à part` : ", toutes comptées"}`], traces.length && ["jours", "Jours couverts par tes relevés"],
     ["double", "Dépenses sans doublon"], ["compte", "Comptes sans doublon"], ["ecrit", "Charges, revenus et budgets écrits une seule fois"], m.comptes.length > 1 && ["transfert", "Transferts entre tes comptes mis à part"], ["place", "Dépenses dans la bonne catégorie"],
-    avant && ["montant", "Montants proches du mois d’avant"], ici && ["solde", "Soldes à jour"], m.genere && m.cle >= jour.slice(0, 7) && bilan?.parCompte?.length && ["rouge", "Aucun compte à découvert"], bilan?.parCompte?.length && ["total", "Fin de mois juste", "Tes comptes, revenus, charges et dépenses donnent bien ce chiffre"],
+    avant && ["montant", "Montants proches du mois d’avant"], ici && ["solde", "Soldes à jour"], bilan?.parCompte?.length && ["total", "Fin de mois juste", "Tes comptes, revenus, charges et dépenses donnent bien ce chiffre"],
   ]) };
 }
 const trier = (L) => L.sort((a, b) => !!a.action - !!b.action || (b.geste?.t === "releve") - (a.geste?.t === "releve") || b.sur - a.sur || b.montant - a.montant);
@@ -112,7 +112,7 @@ export function scannerPatrimoine(E, { jour, catalogue = null, total = null, eur
   const L = [], A = E.actifs || [], ajouter = (t) => { if (!vu(E, t.cle)) L.push({ sur: false, choix: null, lignes: [], dit: "", de: "", vers: "", montant: 0, scan: true, ...t }); }, base = ausculterPatrimoine(E, { catalogue }), premier = E.personnes?.[0]?.id || "", copies = new Set(base.L.filter((t) => t.geste.t === "copie").map((t) => t.geste.id));
   for (const t of base.L) L.push({ ...t, point: POINT_P.find(([r]) => r.test(t.cle))[1] }); const vus = new Set(), sans = [], vieilles = [], P = A.map((a) => ({ a, c: classeDe(a), p: etatDe(a) }));
   for (const { a, c, p } of P) {
-    const nom = a.nom || c.nom, voir = (cle, point, dit, texte = "Vérifier") => ajouter({ cle, point, nom, de: c.nom, dit, montant: p.valeur, action: ["actif", { v: a.id }, texte] });
+    const nom = a.nom || c.nom, voir = (cle, point, dit) => ajouter({ cle, point, nom, de: c.nom, dit, montant: p.valeur, action: ["actif-modifier", { v: a.id }, "Corriger le montant"] });
     // Le plafond : les intérêts peuvent le faire dépasser, jamais un versement.
     const f = plafondDe(a, A, premier), k = f && `${a.classe}|${a.qui || premier}`; if (f && !vus.has(k) && !copies.has(a.id)) { vus.add(k); const n = f.dedans + f.autres; if (n > f.legal * 1.02) voir(`plafond:${k}:${n}`, "plafond", `${eur(n)} ${f.sur === "solde" ? "dessus" : "versés"}${f.autres ? ", en comptant tes autres lignes," : ""} pour un plafond de ${eur(f.legal)}. ${f.sur === "solde" ? "Seuls les intérêts peuvent le dépasser." : "On ne peut pas verser plus."}`); }
     // Un prix d'achat sans rapport avec le prix du jour : souvent une virgule. Une crypto, elle, a pu tout faire.

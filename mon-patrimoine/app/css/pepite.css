@@ -11,7 +11,6 @@
 .piece-or:active > i { transform: scale(.9) translateY(2px); }
 .piece-or span { position: relative; z-index: 1; padding-bottom: 0; } .piece-or .pepite { width: 34px; height: 34px; }
 .onglets .cote button[data-dit]::before { content: ""; position: absolute; z-index: 1; top: 7px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: var(--rouge); border: 2px solid var(--fond); box-sizing: content-box; }
-.piece-or[data-dit] > i::before { content: ""; position: absolute; z-index: 1; right: -4px; top: -2px; width: 14px; height: 14px; border-radius: 50%; background: var(--rouge); border: 3px solid var(--fond); }
 body.bloque .piece-or > i { animation: none; }
 
 .avec-onglets main { padding-bottom: calc(var(--onglets) + 28px + var(--sec)); }
@@ -19,7 +18,7 @@ body.bloque .piece-or > i { animation: none; }
 /* la carte : une idée, un geste */
 .idee { position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px 14px; align-items: center; background: linear-gradient(180deg, var(--or-f), var(--carte) 130%); box-shadow: inset 0 0 0 1.500px color-mix(in srgb, var(--or) 55%, transparent), var(--ombre); animation: entre .32s var(--file); }
 .idee > .pepite { align-self: start; margin-top: 4px; } .idee b { display: block; font: 600 18px/1.2 var(--sans); text-wrap: balance; overflow-wrap: anywhere; } .idee p { margin-top: 4px; color: var(--doux); font-size: 15px; overflow-wrap: anywhere; }
-.idee.courte { display: flex; gap: 0; border-radius: 14px; } .i-corps { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0 10px 12px; text-align: left; } .i-corps .pepite { flex: none; } .i-corps b { font-size: 17px; } .i-corps small { display: block; margin-top: 2px; font-size: 15px; font-weight: 600; color: var(--bleu-t); } .i-tard { flex: none; align-self: stretch; width: 46px; display: grid; place-items: center; color: var(--doux); }
+.idee.courte { display: flex; gap: 0; border-radius: 14px; } .i-corps { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0 10px 12px; text-align: left; } .i-corps .pepite { flex: none; } .i-corps b { font-size: 17px; } .i-corps small { display: block; margin-top: 2px; font-size: 15px; font-weight: 600; color: var(--bleu-t); } .i-tard { flex: none; align-self: stretch; width: 46px; display: grid; place-items: center; color: var(--doux); } .idee:not(.courte) > .i-tard { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; } .idee:not(.courte) > div:not(.idee-pied) { padding-right: 26px; }
 .idee-pied { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; } .idee-pied .btn { flex: 1 1 auto; } .idee-pied .btn.creux { flex: 0 1 auto; background: transparent; }
 .idee-non { grid-column: 1 / -1; justify-self: start; padding-left: 0; margin: -8px 0 -10px; min-height: 44px; font-size: 14px; color: var(--doux); }
 
@@ -66,7 +65,7 @@ body.bloque .piece-or > i { animation: none; }
 .dite { font: 600 18px/1.3 var(--sans); text-align: center; text-wrap: balance; } .carnet.mini { width: 100%; min-height: 196px; gap: 0; align-content: center; padding: 8px 14px; } .carnet.mini .pc-l:first-child { border-top: 0; }
 .pc-reste { display: flex; gap: 7px; font-size: 14.500px; color: var(--doux); } .pc-reste svg { flex: none; margin-top: 2px; }
 /* Pépite depuis une feuille, et ce dont on parle */
-.f-droite { flex: none; display: flex; align-items: center; gap: 8px; } .f-pep { position: relative; display: grid; } .f-pep > button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--or-f); transition: transform .2s var(--rebond); } .f-pep > button:active { transform: scale(.88); }
+.f-droite { flex: none; display: flex; align-items: center; gap: 8px; }
 .pep-vise { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 16px; padding-left: 14px; border-radius: 14px; background: var(--creux); color: var(--doux); font-size: 15px; } .pep-vise > svg { flex: none; } .pep-vise span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .pep-vise b { color: var(--encre); font-weight: 600; } .pep-vise button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--doux); }
 
 /* nos conversations : la liste, et l'en-tête qui garde Pépite au milieu */

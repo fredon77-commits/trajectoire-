@@ -21,7 +21,7 @@ FIN`;
 const tous = () => [...M().plan.lignes, ...(M().plan.garde || [])], noms = () => tous().map((l) => [l.nom, l.montant]), pfs = () => lieux(M().plan, E().actifs, E().personnes[0].id).filter((g) => g.lignes.length || g.garde.length).map((g) => nomPf(E(), g.cle));
 
 test("la page du DCA a sa baguette, et son message demande tout : chaque portefeuille sous son nom, chaque support", () => {
-  depart([ligne("Vieux fonds", 3000)]); const t = Plan.plan(); propres(t); assert.match(t, /data-a="ia-prompt" data-v="dca"/); assert.match(nu(t), /Baguette DCA/);
+  depart([ligne("Vieux fonds", 3000)]); const t = Plan.plan(); propres(t); assert.match(t, /data-a="ia-prompt" data-v="dca"/); assert.match(nu(t), /Avec mon IA/); M().plan = null; assert.match(nu(Plan.plan()), /Baguette DCA/); depart([ligne("Vieux fonds", 3000)]);
   const d = demande("dca", { jour: "2026-12-28", noms: ["Fonds Alpha"] }); assert.match(d, /Portefeuille/); assert.match(d, /Titulaire/); assert.equal(lireTable(d), null); assert.doesNotMatch(d, /—|·/);
 });
 test("le résumé d’abord : rien ne change avant l’accord, puis tout est remplacé, avec les vrais noms", async () => {

@@ -3,7 +3,7 @@ import { E, M, B, parcours, moisNom, moisReel } from "../etat.js";
 import { finDite, finSure, reservePasNotee } from "../calculs/budget.js";
 import { h, ico, eur, agir, bouton, rendre, fermer, faire, calme, vibrer, pastille } from "../ui.js";
 import { pepite } from "../pepite.js";
-import { appareil } from "../grand.js";
+
 import { FAQ, visible } from "../contenu/faq.js";
 import { notion, ficheAide } from "../services/assistant.js";
 import * as Cerveau from "../services/cerveau.js";
@@ -16,7 +16,7 @@ import { riche, source, besoinDeParler } from "./aide.js";
 import { mesIdees, carteIdee } from "./pepite-accueil.js";
 
 const G = { fil: [], ici: "accueil", tour: 0, attente: false, annonce: "", choix: null };
-const X = () => { const p = parcours() || "budget"; return { E, m: M(), p, permis: importPermis(), faqs: FAQ.filter((f) => visible(f, p)) }; };
+const X = () => { const p = parcours() || "budget"; const m = M(), mettre = m?.genere && m.cle === moisReel() && p !== "budget" ? B().aMettre || 0 : 0; return { E, m, p, permis: importPermis(), faqs: FAQ.filter((f) => visible(f, p)), mettre, mettre_: eur(mettre) }; };
 /** Repart de zéro, à l'accueil ou sur une question précise (une étape du mois, un placement). */
 export function placer(id = "accueil") { Object.assign(G, { fil: [], ici: id, tour: G.tour + 1, attente: false, annonce: "", choix: null }); if (id !== "accueil") G.fil.push({ de: "pepite", texte: noeud(id, X()).texte }); }
 
@@ -25,9 +25,8 @@ const ligne = (c, i) => `<button class="ex g-ex" data-a="guide" data-n="${i}" da
 const tuile = (c, i) => `<button class="g-tuile" data-a="guide" data-n="${i}">${pastille(c.i, c.c || 1, 40)}<b>${h(c.t)}</b></button>`;
 const actuels = () => G.choix || noeud(G.ici, X()).choix;
 
-// Les deux grandes portes : la baguette remplit tout, l'IA connectée répond à tout.
-const porteBaguette = () => (!M() ? "" : `<button class="g-porte or" data-a="baguette" data-o="ia"><span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 26)}</span><span><b>Tout remplir avec mon IA</b><small>La baguette magique : un message à copier, sa réponse à coller</small></span>${ico("chevron-right", 20)}</button>`);
-const porteIA = () => `<button class="g-porte" data-a="ia-connecter"><span class="g-prise" aria-hidden="true">${ico("plug", 24)}</span><span><b>${IA.possible() ? "Connecter mon IA" : "Poser une question à mon IA"}</b><small>${IA.possible() ? "Pour m’écrire et me poser toutes tes questions" : "ChatGPT, Gemini ou une autre : je prépare ton message"}</small></span>${ico("chevron-right", 20)}</button>`;
+// Son IA répond à tout. La baguette, elle, est déjà en haut de l'écran.
+const porteIA = () => `<button class="g-porte" data-a="${IA.possible() ? "ia-connecter" : "mon-ia"}"><span class="g-prise" aria-hidden="true">${ico("plug", 24)}</span><span><b>${IA.possible() ? "Connecter mon IA" : "Poser une question à mon IA"}</b><small>${IA.possible() ? "Pour m’écrire et me poser toutes tes questions" : "ChatGPT, Gemini ou une autre : je prépare ton message"}</small></span>${ico("chevron-right", 20)}</button>`;
 // Où on en est, en une phrase, avant de choisir.
 function point() {
   const m = M(); if (!m || !E.parcours) return "Je te guide pas à pas. Tu touches, je m’occupe du reste."; if (!m.genere) return "Ton mois se prépare. Tu touches, je te guide.";
@@ -35,10 +34,10 @@ function point() {
 }
 const bulle = (m, i) => (m.de === "moi" ? `<div class="toi" data-k="gm${i}"><p>${h(masquer(m.texte))}</p></div>` : `<div class="bot" data-k="gm${i}">${riche(m.fiche ? m.texte : masquer(m.texte))}${m.source ? source(m) : ""}${m.va ? bouton(h(m.va[2]), "guide-va", { d: { n: i }, large: false, icone: "arrow-right" }) : ""}</div>`);
 export function guide() {
-  const vide = !G.fil.length, L = actuels(), x = vide && E.parcours && M() ? ouvertes(mesIdees(), E.vus.pepite).find((y) => y.action?.[0] !== "generer") : null;
-  return `<div class="chat pep guide ${vide ? "vide" : ""}"><div class="chat-tete"><button class="rond nu" data-a="fermer" aria-label="Fermer">${ico("chevron-down", 24)}</button><div><h2>Pépite</h2><small>Ton guide, sur ton ${appareil()}</small></div>${vide ? `<span class="rond vide" aria-hidden="true"></span>` : `<button class="rond nu" data-a="guide-debut" aria-label="Revenir au début">${ico("house", 22)}</button>`}</div>
+  const vide = !G.fil.length, L = actuels(), x = vide && E.parcours && M() ? ouvertes(mesIdees(), E.vus.pepite).find((y) => y.action?.[0] !== "generer" && !["depots", "etapes"].includes(y.sujet)) : null;
+  return `<div class="chat pep guide ${vide ? "vide" : ""}"><div class="chat-tete"><button class="rond nu" data-a="fermer" aria-label="Fermer">${ico("chevron-down", 24)}</button><div><h2>Pépite</h2><small>Ton guide</small></div>${vide ? `<span class="rond vide" aria-hidden="true"></span>` : `<button class="rond nu" data-a="guide-debut" aria-label="Revenir au début">${ico("house", 22)}</button>`}</div>
   <div class="pep-scene" data-k="scene"><div class="aura">${pepite({ t: 168, humeur: G.attente ? "pense" : "content", cl: "bavarde" })}</div></div>
-  <div class="chat-fil">${vide ? `<div class="accueil"><h3>${E.prenom ? `Salut ${h(E.prenom)}, on` : "On"} fait quoi ?</h3><p>${h(point())}</p></div><div class="g-portes">${porteBaguette()}${porteIA()}</div>
+  <div class="chat-fil">${vide ? `<div class="accueil"><h3>${E.prenom ? `Salut ${h(E.prenom)}, on` : "On"} fait quoi ?</h3><p>${h(point())}</p></div><div class="g-portes">${porteIA()}</div>
     <div class="exemples"><small>Choisis, je t’accompagne</small></div><div class="g-tuiles">${L.map(tuile).join("")}</div>${x ? `<div class="exemples"><small>Mon conseil du moment</small></div>${carteIdee(x)}` : ""}`
     : `${G.fil.map(bulle).join("")}${G.attente ? `<div class="bot ecrit" data-k="attente"><i></i><i></i><i></i></div>` : `<div class="exemples g-choix" data-k="choix${G.fil.length}">${L.map(ligne).join("")}<div class="g-pied"><button class="puce" data-a="guide-debut">${ico("house", 16)} Au début</button></div></div>`}`}
   ${vide ? besoinDeParler() : ""}</div><p class="lu" role="status" data-k="lu">${h(G.annonce)}</p></div>`;
@@ -68,8 +67,6 @@ async function toucher(c) {
 // Après un calcul, l'écran où ça se règle.
 const APRES = {
   "Où part mon argent ?": [{ t: "Dépenser moins", vers: "moins", i: "scissors", c: 2 }], "Quels sont mes abonnements ?": [{ t: "Voir mes abonnements", va: ["mes-abos", {}], i: "repeat", c: 6 }],
-  "Combien je peux mettre de côté ?": [{ t: "Mettre de côté", vers: "cote", i: "piggy-bank", c: 3 }], "Combien de dividendes cette année ?": [{ t: "Noter un dividende reçu", va: ["div-pepite", {}], i: "hand-coins", c: 5 }],
-  "Combien vaut mon patrimoine ?": [{ t: "Voir mon patrimoine", va: ["aller", { v: "patrimoine", racine: 1 }], i: "gem", c: 4 }],
 };
 agir({
   guide: (d) => { if (G.attente) return; const c = actuels()[+d.n]; if (c) toucher(c); }, "guide-va": (d) => { const v = G.fil[+d.n]?.va; if (v) partir(v); },

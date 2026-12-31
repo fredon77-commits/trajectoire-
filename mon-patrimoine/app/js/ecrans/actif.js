@@ -101,7 +101,7 @@ function rapportDe(a) {
   ${r.brut === null ? "" : `<p class="aide">${ico("info", 16)} <span>Brut : un an de loyers, divisé par le prix d’achat et les travaux. Net : la même chose, charges retirées. Avant crédit et impôts.</span></p>`}`;
 }
 const geste = (t, icone, action, a, sous = "", op) => `<button data-a="${action}" data-v="${h(a.id)}"${op ? ` data-t="${op}"` : ""}>${ico(icone, 20)}<span>${t}${sous ? `<small>${sous}</small>` : ""}</span>${ico("chevron-right", 18)}</button>`;
-const vide = (a, r, k) => `<div class="ac-vide"><p>${ico("chart-line", 18)}<span><b>${pourquoiVide(r, a)}.</b> ${r.raison === "date" ? `Dis-moi quand tu l’as ${onVerse(a) ? "ouvert" : "acheté"} et la courbe part de là.` : `La courbe se dessine à chaque ${onVerse(a) ? "montant" : "prix"} que tu notes.`}</span></p>${r.raison === "date" ? bouton(onVerse(a) ? "Ajouter la date d’ouverture" : "Ajouter la date d’achat", "actif-date", { cl: "creux", large: false, d: { v: a.id } }) : ""}</div>`;
+const vide = (a, r, k) => `<div class="ac-vide"><p>${ico("chart-line", 18)}<span><b>${pourquoiVide(r, a)}.</b> ${r.raison === "date" ? `Dis-moi quand tu l’as ${onVerse(a) ? "ouvert" : "acheté"} et la courbe part de là.` : `Elle commence au deuxième ${onVerse(a) ? "montant" : "prix"} noté.`}</span></p>${r.raison === "date" ? bouton(onVerse(a) ? "Ajouter la date d’ouverture" : "Ajouter la date d’achat", "actif-date", { cl: "creux", large: false, d: { v: a.id } }) : ""}</div>`;
 
 // Un livret : ce qu'il rapporte et la place qu'il reste.
 function livret(a, p, t) {
@@ -413,9 +413,9 @@ agir({
       const defaire = photo(); poser(r.a); vibrer(); fermer("achat"); dire(`${a.nom} : prix d’achat noté`, { annuler: defaire });
     });
   },
-  "prix-interets": () => { P.libre = true; P.coupe = false; rendre(); document.querySelector('[data-i="prix-x"]')?.focus(); }, "prix-plein": () => { P.x = solde(trouver(P.v)).max; P.coupe = false; vibrer(8); rendre(); },
+  "prix-interets": () => { P.libre = true; P.coupe = false; if (P.dit > P.x) P.x = P.dit; rendre(); document.querySelector('[data-i="prix-x"]')?.focus(); }, "prix-plein": () => { P.x = solde(trouver(P.v)).max; P.coupe = false; vibrer(8); rendre(); },
   "prix-t": (d, el) => num(el, (v) => { const q = trouver(P.v).quantite; P.t = v; P.x = v === null || v < 0 || !(q > 0) ? null : +(v / q).toFixed(8); }),
-  "prix-x": (d, el) => num(el, (v) => { const a = trouver(P.v), l = solde(a); [P.x, P.coupe] = l && !P.libre ? bloque(el, v, l.max) : [v, false]; if (aParts(a)) P.t = v === null || v < 0 ? null : Math.round(a.quantite * v); }, aParts(trouver(P.v)) ? 8 : 0), "prix-ou": (d) => { P.ou = d.o; rendre(); },
+  "prix-x": (d, el) => num(el, (v) => { const a = trouver(P.v), l = solde(a); P.dit = v; [P.x, P.coupe] = l && !P.libre ? bloque(el, v, l.max) : [v, false]; if (aParts(a)) P.t = v === null || v < 0 ? null : Math.round(a.quantite * v); }, aParts(trouver(P.v)) ? 8 : 0), "prix-ou": (d) => { P.ou = d.o; rendre(); },
   "prix-ok": (d, el) => {
     const lu0 = trouver(P.v); if (lu0?.compris && P.x !== lu0.valeur && P.x !== resteProbable(lu0, auj())?.reste) { maj(() => { delete trouver(P.v).compris; }); } // la personne a recopié le vrai reste à rembourser
     const a = trouver(P.v), parts = aParts(a), dette = classeDe(a).dette; if (P.x === null || P.x < 0 || document.querySelector(".voile:not(.sort) .euro.faux")) return non(el, "Il manque un montant lisible.");
@@ -436,9 +436,9 @@ agir({
   "ac-note": (d) => { const a = trouver(d.v); if (!a) return; NO.v = a.id; NO.t = a.note || ""; ouvrir("ac-note", feuilleNote, { sur: () => ({ actif: NO.v }) }); }, "ac-note-t": (d, el) => { NO.t = el.value; },
   "ac-note-ok": () => { const a = trouver(NO.v); if (!a) return; const r = photo(), t = NO.t.trim().slice(0, 2000), { note: _, ...y } = a; poser(t ? { ...y, note: t } : y); vibrer(); fermer("ac-note"); dire(t ? "Note enregistrée" : "Note enlevée", { annuler: r }); },
   "ac-non-cote": (d) => { const x = trouver(d.v); if (!x) return; const r = photo(); const { genre, ...y } = x; poser({ ...y, classe: "private-equity" }); vibrer(); dire("Rangé en private equity", { annuler: r }); }, "ac-qui": (d) => { F.a.qui = d.v; rendre(); },
-  "ac-valeur": (d, el) => num(el, (v) => { const l = solde(F.a); [F.a.valeur, F.coupe] = l && !F.libre ? bloque(el, v, l.max) : [v, false]; }),
+  "ac-valeur": (d, el) => num(el, (v) => { const l = solde(F.a); F.dit = v; [F.a.valeur, F.coupe] = l && !F.libre ? bloque(el, v, l.max) : [v, false]; }),
   "ac-cout": (d, el) => num(el, (v) => { const l = plafond(F.a); [F.a.cout, F.coupe] = l?.sur === "versements" ? bloque(el, v, l.max) : [v, false]; }),
-  "ac-interets": () => { F.libre = true; F.coupe = false; rendre(); document.querySelector('[data-i="ac-valeur"]')?.focus(); }, "ac-plein": () => { F.a.valeur = solde(F.a).max; F.coupe = false; vibrer(8); rendre(); },
+  "ac-interets": () => { F.libre = true; F.coupe = false; if (F.dit > F.a.valeur) F.a.valeur = F.dit; rendre(); document.querySelector('[data-i="ac-valeur"]')?.focus(); }, "ac-plein": () => { F.a.valeur = solde(F.a).max; F.coupe = false; vibrer(8); rendre(); },
   "ac-prix": (d, el) => num(el, (v) => { F.a.prix = v; }, 8), "ac-achat": (d, el) => num(el, (v) => { F.a.prixAchat = v; }, 8), "ac-emprunte": (d, el) => num(el, (v) => { F.a.emprunte = v; }), "ac-mensualite": (d, el) => num(el, (v) => { F.a.mensualite = v; }), "ac-annee": (d, el) => { F.a.fin = +el.value.replace(/\D/g, "") || null; }, "ac-loyer": (d, el) => num(el, (v) => { F.a.loyer = v; }), "ac-charges": (d, el) => num(el, (v) => { F.a.charges = v; }),
   "ac-quantite": (d, el) => { const v = nombre(el.value); if (!Number.isNaN(v)) { F.a.quantite = v === null ? null : Math.min(1e12, v); rendre(); } }, "ac-taux": (d, el) => { const v = nombre(el.value); el.closest(".euro").classList.toggle("faux", v < 0); if (!Number.isNaN(v)) F.a.taux = v; },
   "ac-ou": (d) => { F.ou = d.o; rendre(); }, "ac-plus": () => { F.plus = !F.plus; rendre(); }, "ac-part": (d) => { F.part = d.o; rendre(); }, "ac-credit": (d) => { F.credit = d.o; vibrer(6); rendre(); },

@@ -1,23 +1,12 @@
 import test from "node:test"; import assert from "node:assert/strict"; import { E, M, CLE, monde } from "./pepite-aide.js";
-const { SECTIONS, CASES, OFFICIEL, demanderCases, lireCases, lireQuestions, nombreDit, nomsArrives, pseudos } = await import("../app/js/calculs/sections-ia.js"), { message, messageDirect, nomsNotes } = await import("../app/js/calculs/demande-ia.js"), { demande, dcaDedans } = await import("../app/js/calculs/table-ia.js");
+const { SECTIONS, OFFICIEL, lireQuestions, nombreDit, nomsArrives, pseudos } = await import("../app/js/calculs/sections-ia.js"), { message, messageDirect, nomsNotes } = await import("../app/js/calculs/demande-ia.js"), { demande, dcaDedans } = await import("../app/js/calculs/table-ia.js");
 const JOUR = "2026-12-28", INTERDIT = /épargne|placement|livret|\bbourse\b(?! d’études)|\bPEA\b|assurance.vie|\bETF\b|invest|\bLEP\b|crypto|SCPI|matelas/i;
 test("un nombre écrit par une IA : les façons courantes, et rien quand deux nombres se suivent", () => {
   for (const [t, v] of [["3,2 %", 3.2], ["220 000 €", 220000], ["220\u202f000", 220000], ["25 ans", 25], ["190k", 190000], ["1.250.000", 1250000], ["12.5", 12.5], ["1500", 1500], ["\u22122", -2], ["0,3 % par an", 0.3]]) assert.equal(nombreDit(t), v, t);
   for (const t of ["", "entre 3 et 4", "environ", "3 4,2,1", "12 / 20", null]) assert.equal(nombreDit(t), null, String(t));
 });
-test("chaque simulateur : le message donne ses cases, et recollé tel quel il ne remplit rien", () => {
-  for (const id of Object.keys(CASES)) {
-    assert.equal(SECTIONS[id].outil, id); const t = demanderCases(id, { jour: JOUR }), d = demanderCases(id, { jour: JOUR, direct: { mots: "ce que je sais", dits: [] } }); for (const k of Object.keys(CASES[id])) assert.match(t, new RegExp(`- ${k} : `));
-    assert.doesNotMatch(t + d, /undefined|null|NaN|—|·/, id); assert.match(t, /Aucun conseil/); assert.match(d, /ce que je sais/); assert.ok(!lireCases(id, t)?.cases.length, `${id} : le message n’est pas une réponse`); assert.ok(!lireCases(id, d)?.cases.length, id);
-  }
-});
-test("la réponse : les cases connues, dans leurs limites, une seule fois", () => {
-  const R = lireCases("credit", "Voilà :\n```\nMON CAP SIMULATION\nCASE | montant | 190 000 € | le prix moins l’apport |\nCASE | années | 25 ans | c’est moi qui l’ai dit |\nCASE | annees | 12 | encore |\nCASE | taux | 95 | trop haut |\nCASE | inconnue | 12 | rien |\nFIN\n```"); assert.deepEqual(R.cases.map((c) => [c.k, c.v]), [["montant", 190000], ["annees", 25]]); assert.equal(R.coupe, false);
-  assert.equal(lireCases("credit", "Bonjour, je ne sais pas"), null); assert.equal(lireCases("objectif", "MON CAP SIMULATION\nCASE | cible | 30000 | dit |").coupe, true);
-});
 test("un taux de crédit : le lien de la Banque de France seulement, jamais celui d’un prêteur", () => {
   assert.ok(OFFICIEL.test("https://www.banque-france.fr/fr/statistiques/credit")); for (const u of ["https://banque-france.fr.exemple.com/x", "https://exemple.com/banque-france.fr/", "http://www.banque-france.fr/", "https://faux-banque-france.fr/"]) assert.equal(OFFICIEL.test(u), false, u);
-  const lu = (u) => lireCases("credit", `MON CAP SIMULATION\nCASE | taux | 3,1 | Courtier Exemple, le moins cher | ${u}\nFIN`).cases[0]; assert.equal(lu("https://www.banque-france.fr/x").url, "https://www.banque-france.fr/x"); assert.equal(lu("https://courtier.exemple/").url, null); assert.doesNotMatch(lu("https://courtier.exemple/").dit, /Courtier/);
 });
 test("les questions de l’IA connectée : quatre au plus, avec leurs choix", () => {
   assert.deepEqual(lireQuestions("Je regarde.\nQUESTION | Quel jour part le loyer ? | Le 1 | Le 5\n2. QUESTION | Et la box ?\nQUESTION : Autre chose ?\nMerci"), [{ q: "Quel jour part le loyer ?", choix: ["Le 1", "Le 5"] }, { q: "Et la box ?", choix: [] }, { q: "Autre chose ?", choix: [] }]);
@@ -33,7 +22,7 @@ test("ce qui part chez l’IA connectée : jamais un montant noté, un jour, une
   assert.doesNotMatch(sans, /Zyx/); assert.match(sans, /Ma salle, 30 le 12/); assert.match(avec, /Abonnement Zyx/); assert.match(avec, /Fonds Zyx/); assert.match(avec, /Le 7/); for (const t of [sans, avec]) { assert.doesNotMatch(t, /987[.,]?65|456[.,]?78|Courtier Zyx|undefined|null|NaN|—|·/); assert.doesNotMatch(t, /\b23\b/); }
 });
 test("une section du mois ne demande que la sienne, et le parcours budget ne parle jamais de placements", () => {
-  monde("simple", "budget"); for (const id of ["mois", "comptes", "revenus", "charges", "depenses"]) for (const t of [message(E(), M(), "budget", JOUR, { zones: SECTIONS[id].zones }), messageDirect(M(), "budget", JOUR, { zones: SECTIONS[id].zones, noms: [], mots: "x", dits: [] })]) assert.equal(INTERDIT.exec(t)?.[0] ?? null, null, id);
+  monde("simple", "budget"); for (const id of ["mois", "charges"]) for (const t of [message(E(), M(), "budget", JOUR, { zones: SECTIONS[id].zones }), messageDirect(M(), "budget", JOUR, { zones: SECTIONS[id].zones, noms: [], mots: "x", dits: [] })]) assert.equal(INTERDIT.exec(t)?.[0] ?? null, null, id);
   const t = message(E(), M(), "budget", JOUR, { zones: ["charges"] }); assert.match(t, /CHARGE \| nom=/); assert.doesNotMatch(t, /REVENU \| nom=|DEPENSE \| nom=|COMPTE \| nom=/); assert.match(t, /là où tu as pris ce message/);
 });
 test("tout d’un coup : les lignes DCA se lisent dans la même réponse que le mois", () => {

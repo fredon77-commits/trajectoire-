@@ -37,10 +37,7 @@ export const LOUPE = [
   { n: "Mon IA", m: "connecter brancher utiliser demander question ia claude chatgpt gemini intelligence artificielle", i: "plug", a: "ia-connecter", d: {}, de: 0 },
   { n: "Importer mes documents", m: "importer import releve releves banque csv pdf excel fichier document documents photo image capture ecran placements", i: "file-up", a: "importer", d: {}, de: 0 },
   { n: "Mes règles", m: "regle regles ranger commercant commercants apprise retenir automatique", i: "lightbulb", a: "regles", d: {}, de: 0, si: "regles" },
-  { n: "Scan de mon mois", m: "scan scanner verifier verification controle audit erreur erreurs doublon doublons double concorde nettoyer chiffres", i: "scan-line", a: "scan", d: { v: "mois" }, de: 0 },
-  { n: "Scan de mon patrimoine", m: "scan scanner verifier verification controle audit erreur erreurs doublon doublons double concorde nettoyer placements", i: "scan-line", a: "scan", d: { v: "patrimoine" }, de: 2 },
-  { n: "Scan de tout le site", m: "scan scanner verifier verification controle audit erreurs anomalies entier complet", i: "scan-line", a: "scan", d: { v: "tout" }, de: 2 },
-  { n: "Scan de mes frais", m: "scan scanner verifier frais moyens moyenne", i: "scan-line", a: "scan", d: { v: "frais" }, de: 2 },
+  { n: "Vérifier tout le site", m: "scan scanner verifier verification controle audit erreur erreurs doublon doublons double concorde nettoyer chiffres anomalies entier complet", i: "scan-line", a: "scan", d: {}, de: 0 },
   // Le patrimoine
   { n: "Mon patrimoine", m: "patrimoine total net portefeuille actifs courbe argent repartition familles performance plus-value moins-value gain gains perte pertes", i: "gem", ...onglet("patrimoine"), de: 2 },
   { n: "Mes placements en chiffres", m: "chiffres statistiques stats detail meilleur meilleurs meilleure moins bon bons pire gros grosses performance rendement gain gains perte pertes investi classement", i: "chart-column", a: "pat-chiffres", d: {}, de: 2 },
