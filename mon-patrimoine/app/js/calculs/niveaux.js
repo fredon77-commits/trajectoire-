@@ -1,10 +1,10 @@
 // Le grade, les quêtes, les clés et les deux mois offerts. Que du calcul : tout se relit dans ce que la personne a déjà fait, rien n'est à cocher.
-// Ce qui est gardé dans E.chemin : escales { page: jour }, role, cadeau { le, sorte, fin }, badges { badge: jour où il a été annoncé, ou "avant" },
+// Ce qui est gardé dans E.chemin : escales { page: jour }, role, depart (le niveau où la personne a choisi de commencer), cadeau { le, sorte, fin }, badges { badge: jour où il a été annoncé, ou "avant" },
 // devine (la devinette du jour, calculs/devinettes.js), justes et ratees { leçon: jour } (la réponse donnée), jours { jour: 1 } (les jours où la personne est venue).
 import { relireLivre } from "./livre.js";
 import { devineVide, relireDevine } from "./devinettes.js";
 import { GRADES, QUETES, ROLES, ESCALES, CLES, MOIS_OFFERTS } from "../contenu/niveaux.js";
-import { avancer, LECON } from "./chemin.js";
+import { avancer, LECON } from "./chemin.js"; import { STADES } from "../contenu/lecons.js";
 
 const RANG = { budget: 0, epargne: 1, patrimoine: 2 }, rangDe = (e) => RANG[e.parcours] ?? 0, mois = (e) => Object.values(e.mois || {}), chemin = (e) => e.chemin || {};
 /** { fait, n, sur } d'une quête. */
@@ -19,8 +19,10 @@ export const quetes = (e) => { const r = rangDe(e); return QUETES.map((q) => ({ 
 export const aVoir = (e) => quetes(e).filter((q) => (q.de ?? 0) <= rangDe(e));
 /** Les trois à proposer : d'abord celles du rôle choisi. Choisir un rôle vient en dernier : il change seulement l'ordre. */
 export function aFaire(e, n = 3) { const L = quetes(e).filter((q) => !q.fait), r = chemin(e).role, poids = (q) => (q.id === "role" ? 3 : r && q.roles.includes(r) ? 1 : 2); return L.map((q, i) => [q, poids(q), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]).slice(0, n); }
-/** Le palier où l'on est, et son grade : { n, sur, grade, palier, niveau, tout }. Un palier franchi le reste, donc le grade ne redescend jamais. */
-export function rang(e) { const A = avancer(e); return { n: A.ici.rang, sur: A.paliers.length, grade: GRADES[A.ici.rang - 1], palier: A.ici, niveau: A.stade, tout: A.finis === A.paliers.length }; }
+/** Le grade que donne un palier (son rang, de 1 à 8). 0 : le grade du départ. */
+export const gradeDe = (rang) => GRADES[rang];
+/** Le palier où l'on est, et le plus haut grade gagné : { n, sur, grade, prochain, palier, niveau, finis, tout }. Un palier franchi le reste, donc le grade ne redescend jamais. */
+export function rang(e) { const A = avancer(e), haut = Math.max(0, ...A.paliers.filter((p) => p.fini).map((p) => p.rang)); return { n: A.ici.rang, sur: A.paliers.length, grade: gradeDe(haut), haut, prochain: gradeDe(A.ici.rang), palier: A.ici, niveau: A.stade, finis: A.finis, faits: A.paliers.filter((p) => p.fini).map((p) => p.id), tout: A.finis === A.paliers.length }; }
 
 // --- les deux mois offerts ---
 /** Le même jour, n mois plus tard. Le 31 devient le dernier jour du mois. */
@@ -33,7 +35,7 @@ export function repondre(c, id, juste, jour) { if (!juste) return c.justes[id] ?
 /** Les jours où la personne est venue, ou a fait quelque chose dans le jeu. */
 export const joursABord = (e) => { const c = chemin(e); return new Set([...Object.keys(c.jours || {}), ...[c.lues, c.faits, c.escales, c.justes].flatMap((x) => Object.values(x || {}))]).size; };
 /** Les trois clés du coffre : { id, nom, dit, icone, n, sur, fait }. */
-export function cles(e) { const N = { savoir: avancer(e).stades[0].finis, curiosite: quetes(e).filter((q) => q.fait).length, constance: joursABord(e) }; return CLES.map((k) => ({ ...k, n: Math.min(N[k.id], k.sur), fait: N[k.id] >= k.sur })); }
+export function cles(e) { const N = { savoir: avancer(e).finis, curiosite: quetes(e).filter((q) => q.fait).length, constance: joursABord(e) }; return CLES.map((k) => ({ ...k, n: Math.min(N[k.id], k.sur), fait: N[k.id] >= k.sur })); }
 /** pris : le coffre est déjà ouvert. libre : les trois clés sont là, il reste à l'ouvrir. */
 export const cadeau = (e) => { const pris = chemin(e).cadeau || null, L = cles(e); return { cles: L, pris, libre: !pris && L.every((k) => k.fait) }; };
 /** Où en sont les mois offerts : { etat: "avant" | "encours" | "fini", debut, fin, jours, part }. jours : ceux qui restent. part : ce qu'il en reste, sur 100. null : pas de cadeau. */
@@ -52,10 +54,10 @@ export function resteDuCadeau(c, abo, t) {
 
 // --- ce qui se garde ---
 const JOURS_GARDES = 60, JOUR = /^\d{4}-\d\d-\d\d$/, objet = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
-export const jeuVide = () => ({ escales: {}, justes: {}, ratees: {}, jours: {}, role: null, cadeau: null, livre: null, devine: devineVide(), badges: null });
+export const jeuVide = () => ({ escales: {}, justes: {}, ratees: {}, jours: {}, role: null, depart: null, cadeau: null, livre: null, devine: devineVide(), badges: null });
 /** Une sauvegarde abîmée ou d'avant les niveaux : on garde ce qui se lit. */
 export function relireJeu(c) {
   const k = objet(c?.cadeau) && Number.isFinite(Date.parse(c.cadeau.le)) && Number.isFinite(Date.parse(c.cadeau.fin)) && ["seul", "annee", "mois"].includes(c.cadeau.sorte) ? { le: c.cadeau.le, sorte: c.cadeau.sorte, fin: c.cadeau.fin } : null;
   const lecons = (x) => Object.fromEntries(Object.entries(objet(x) ? x : {}).filter(([id, d]) => LECON[id] && JOUR.test(d))), jours = Object.fromEntries(Object.keys(objet(c?.jours) ? c.jours : {}).filter((d) => JOUR.test(d)).sort().slice(-JOURS_GARDES).map((d) => [d, 1]));
-  return { escales: Object.fromEntries(Object.entries(objet(c?.escales) ? c.escales : {}).filter(([p, d]) => ESCALES.includes(p) && JOUR.test(d))), justes: lecons(c?.justes), ratees: lecons(c?.ratees), jours, role: ROLES.some((r) => r.id === c?.role) ? c.role : null, cadeau: k, livre: relireLivre(c?.livre), devine: relireDevine(c?.devine), badges: objet(c?.badges) ? Object.fromEntries(Object.entries(c.badges).filter(([k, d]) => /^[a-z-]{2,20}$/.test(k) && (d === "avant" || JOUR.test(d)))) : null };
+  return { escales: Object.fromEntries(Object.entries(objet(c?.escales) ? c.escales : {}).filter(([p, d]) => ESCALES.includes(p) && JOUR.test(d))), justes: lecons(c?.justes), ratees: lecons(c?.ratees), jours, role: ROLES.some((r) => r.id === c?.role) ? c.role : null, depart: STADES.some((s) => s.id === c?.depart) ? c.depart : null, cadeau: k, livre: relireLivre(c?.livre), devine: relireDevine(c?.devine), badges: objet(c?.badges) ? Object.fromEntries(Object.entries(c.badges).filter(([k, d]) => /^[a-z-]{2,20}$/.test(k) && (d === "avant" || JOUR.test(d)))) : null };
 }

@@ -3,7 +3,7 @@
 //   E.parcours est le parcours réellement ouvert. action : [nom, paramètres], ou null quand il n'y a rien à faire.
 //   silence : jours de calme après « Plus tard ». pages : où la carte peut paraître. dit : l'écran du mois le dit déjà.
 // Un titre ne contient jamais de montant : il sert aussi de notification, lisible par tout le monde sur l'écran verrouillé.
-import { compteDepuis, jourReel, bilan, aVirer, somme, depense, estPassee, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour, sansApres } from "../calculs/budget.js";
+import { compteDepuis, jourReel, bilan, aVirer, somme, depense, estPassee, manquePour, etapesDe, cleMois, decaler, joursRestants, parJour, jusquau, leJour, sansApres, virementsFixes } from "../calculs/budget.js";
 import { prudent, avantPaye } from "../calculs/epargne.js"; import { dcaGele } from "../calculs/dca.js"; import { regleVirements } from "../calculs/repartir-comptes.js";
 import { existant } from "../calculs/patrimoine.js";
 
@@ -37,7 +37,7 @@ export function idees(E, maintenant, { notifs = false, depots = null } = {}) {
   if (!p || !ici) return L;
   const eur = (c, rond) => (E.reglages?.discret ? "•••\u00a0€" : (rond || c % 100 === 0 ? F0 : F2).format((rond ? Math.floor(c / 100) * 100 : c) / 100));
   const mettre = (sujet, poids, x) => L.push({ id: `${sujet}-${ici.cle}`, sujet, poids, humeur: "content", action: null, silence: 7, pages: ["mois"], dit: false, ...x });
-  const options = (fini, m = null) => ({ fini, personnes: E.personnes || [], partage: E.reglages?.partage, dca: m && !fini && p === "patrimoine" ? dcaGele(E, m) : null, regle: m && !fini ? regleVirements(E.virements, m.comptes) : null }), vu = (m) => (p === "budget" ? { ...m, matelas: null, gel: null } : m);
+  const options = (fini, m = null) => ({ fini, personnes: E.personnes || [], partage: E.reglages?.partage, dca: m && !fini && p === "patrimoine" ? dcaGele(E, m) : null, regle: m && !fini ? regleVirements(E.virements, m.comptes) : null, fixes: m && !fini ? virementsFixes(E.mois, m, reel) : [] }), vu = (m) => (p === "budget" ? { ...m, matelas: null, gel: null } : m);
 
   // --- le mois se prépare : la première étape encore rouge, et Pépite la remplit en une phrase
   if (!ici.genere && !ici.apres && ici.cle >= reel) {

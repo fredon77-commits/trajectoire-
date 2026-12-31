@@ -8,7 +8,7 @@ import { profilDe, noterProfil, effacerProfil, foyers, SECOND } from "../calculs
 import { avisDe, avisAttendu, noterAvis, retirerAvis, repondreAvis, paiementsDe, lesAvis } from "../calculs/avis-impot.js"; import { SITUATIONS, netSalaire, aSonCompte } from "../calculs/impot-revenu.js"; import { revenuDe } from "../contenu/fiscalite.js";
 import { instantane } from "../services/cours.js";
 import { copierVite } from "../services/fichiers.js";
-import { CREDITS, METIERS, REGIMES } from "../contenu/fiscalite.js";
+import { CREDITS, METIERS, REGIMES } from "../contenu/fiscalite.js"; import { lienGarder } from "./garder.js";
 import { PRUDENCE } from "../contenu/fiches-fiscales.js";
 import { CALENDRIER, SANS_DATE, PROBABLE, OUBLIS, SIMULATEUR, COMPARE, RECOPIE, CASES_CHANGENT, CASES_DE, MOINS_HAUT, deOu, NE_NOTE_PAS } from "../contenu/impots.js";
 import { h, ico, eur, pct, agir, faire, aller, rendre, vibrer, dire, secouer, ouvrir, fermer, feuille, confirmer, bouton, champ, montant, inter, segments, pastille, pluriel, mention, lire, pluie } from "../ui.js";
@@ -177,7 +177,7 @@ function aMonCompte() {
   return `<details class="det" data-k="im-compte" ${F.ca || F.compte || F.vu ? "open" : ""}><summary><span>Je travaille à mon compte</span></summary><div class="im-cpt"><div class="champ"><span class="et">Ton activité</span>${segments("im-metier", Object.entries(METIERS).map(([k, m]) => [k, m.nom]), F.metier, { nom: "Ton activité" })}<p class="doux">${M.dit}.</p></div>
   <div class="champ"><span class="et">Ton régime</span><div class="puces">${Object.entries(REGIMES).map(([k, t]) => `<button class="puce ${F.regime === k ? "on" : ""}" aria-pressed="${F.regime === k}" data-a="im-regime" data-o="${k}">${t}</button>`).join("")}</div></div>
   ${champ(reel ? "Ton bénéfice de l’année" : "Ton chiffre d’affaires encaissé", montant("im-ca", F.ca, { gros: F.compte, focus: F.compte, ph: "À compléter", nom: reel ? "Bénéfice de l’année" : "Chiffre d’affaires encaissé" }), dit)}
-  ${x.trop ? `<p class="op-dit">${ico("triangle-alert", 18)}<span>C’est au-dessus de la limite de la micro-entreprise, ${eur((M.max[F.an] ?? M.max[2026]) * 100, { rond: true })} pour ${F.an}. Deux années de suite au-dessus, et tu passes au réel.</span></p>` : ""}<p class="doux">Une société te verse un salaire ? Note-le plus haut, comme une paie.</p></div></details>`;
+  ${x.trop ? `<p class="op-dit">${ico("triangle-alert", 18)}<span>C’est au-dessus de la limite de la micro-entreprise, ${eur((M.max[F.an] ?? M.max[2026]) * 100, { rond: true })} pour ${F.an}. Deux années de suite au-dessus, et tu passes au réel.</span></p>` : ""}${reel ? "" : lienGarder({ m: F.metier, l: F.regime === "libere" ? "1" : "0", t: F.regime === "libere" ? "" : calcul(F.an).tranche })}<p class="doux">Une société te verse un salaire ? Note-le plus haut, comme une paie.</p></div></details>`;
 }
 function feuilleRevenu() {
   const f = foyerVu(), n = nomDe(F.qui, f); return feuille(`Revenus de ${F.an}${n ? `, ${h(n)}` : ""}`, `${F.compte ? aMonCompte() : ""}${F.environ ? `<p class="op-dit">${ico("lightbulb", 18)}<span>D’après tes mois, je dirais à peu près <b>${rond(F.environ)}</b>.</span></p>` : ""}

@@ -87,6 +87,7 @@ export function boussole() {
 /** La porte, sur le Bilan : l'aiguille en petit et une phrase. */
 export function carteBoussole() {
   const sure = (l) => { const y = compteurs(l, 1); return y?.total && y.part >= SUR ? y.total : null; }, r = sure("revenus"), c = r ? null : sure("charges"), t = r || c, sens = r ? 1 : -1, reel = t && sens * t.reel, x = t && cote(reel), d = t && eur(Math.abs(t.ecart));
+  if (!t && !E.actifs.length && !JSON.stringify(E.anciens || "").includes(":") && Object.values(E.mois).filter((m) => m.genere).length < 2) return ""; // le premier mois, elle n'a rien à dire de la personne : elle reste dans « Plus » et dans la loupe
   const dit = !t ? `Les prix : ${p1(leChiffre().t, { signe: true })} en un an. Et toi, tu avances ou tu recules ?` : x === "tient" ? "En un an, tu suis la hausse des prix." : r ? (x === "avance" ? `En un an, tes rentrées ont pris ${d} par mois de plus que les prix.` : `En un an, tes rentrées ont pris ${d} par mois de moins que les prix.`) : `En un an, tes charges montent ${x === "avance" ? "moins" : "plus"} vite que les prix.`;
   return `<button class="carte mc-porte bs-porte" data-k="vers-boussole" data-a="aller" data-v="boussole">${cadran(t ? angle(reel) : null, { petit: true })}<span><b>La boussole des prix</b><small>${dit}</small></span>${ico("chevron-right", 20)}</button>`;
 }

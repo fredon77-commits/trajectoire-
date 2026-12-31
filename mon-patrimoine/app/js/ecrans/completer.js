@@ -25,7 +25,7 @@ function vue() {
     ${champ("Total versé", montant("cp-cout", F.cout, { gros: true, focus: true, nom: "Total versé" }))}${champ("Depuis le", jour(F.date, "cp-date", "Date du premier versement"), "Facultatif.")}`, { pied: bouton("Enregistrer", "cp-ok") });
   if (F.genre === "cout") return feuille("Ton prix d’achat", `<p class="doux">Pour « ${h(a?.nom || "")} ». Je m’en sers pour ton gain et ton impôt.</p>
     ${champ(parts ? "Prix d’achat d’une part" : "Prix d’achat, frais compris", montant("cp-cout", F.cout, { gros: true, focus: true, fin: parts ? 8 : 0, nom: "Prix d’achat" }))}${champ("Acheté le", jour(F.date, "cp-date", "Date d’achat"), "Facultatif.")}`, { pied: bouton("Enregistrer", "cp-ok") });
-  return feuille(`À propos de ${NOM[e]}`, `<p class="doux">Avec ces informations, j’estime l’impôt quand tu sors de l’argent. Tu les trouves sur ton relevé ou dans l’appli de ton contrat.</p>
+  return feuille(`À propos de ${NOM[e]}`, `<p class="doux">Avec ces informations, j’estime l’impôt quand tu sors de l’argent. ${F.propose ? "J’ai additionné tes lignes : vérifie avant d’enregistrer, un transfert entre deux supports serait compté deux fois." : "Tu les trouves sur ton relevé ou dans l’appli de ton contrat."}</p>
     ${champ("Date d’ouverture", jour(F.ouverture, "cp-ouverture", "Date d’ouverture"), e === "pea" ? "Celle de ton premier versement." : "")}
     ${champ("Total versé", montant("cp-verse", F.verse, { ph: "À compléter", nom: "Total versé" }), F.avant ? "Ce que tu y avais mis juste avant cette opération, sans les gains." : "Tout ce que tu y as mis, sans les gains. Si tu as déjà fait un retrait, prends les versements qui restent.")}
     ${e === "per" ? `<div class="champ"><span class="et">Ta tranche d’impôt</span>${segments("cp-tranche", FISCAL.baremeRevenus2025.valeur.map((t) => [String(t.taux), pct(t.taux)]), F.tranche === null ? "" : String(F.tranche), { nom: "Tranche d’impôt" })}<small>Elle est écrite sur ton avis d’impôt.</small></div>` : ""}
@@ -35,11 +35,11 @@ function vue() {
 // Un contrat noté en un seul montant : la date et le total déjà écrits sur sa ligne sont proposés, jamais redemandés.
 const seul = (a) => !!a && !!classeDe(a).contrat;
 function ouvrirPour(d) {
-  const quoi = (d.q || "").split(","), a = trouver(d.v); Object.assign(F, { genre: null, enveloppe: null, cle: null, actif: d.v || null, op: d.op || null, carte: d.c || "", faux: false });
+  const quoi = (d.q || "").split(","), a = trouver(d.v); Object.assign(F, { genre: null, propose: false, enveloppe: null, cle: null, actif: d.v || null, op: d.op || null, carte: d.c || "", faux: false });
   if (quoi.includes("ventes")) { fermer(); return faire("compteur-crypto", d.an ? { an: d.an } : {}); }
   if (quoi.includes("charges")) { const annee = +d.an || +auj().slice(0, 4), qui = d.qui || E.personnes[0]?.id, x = impotLoyers(E, annee, qui); Object.assign(F, { genre: "charges", annee, qui, charges: x.charges ?? (x.notes || null) }); }
   else if (quoi.includes("cout")) { if (!a) return dire("Cette ligne n’est plus là.", { ton: "non" }); const o = achatDe(a); Object.assign(F, { genre: "cout", cout: aParts(a) ? o?.prix ?? a.prixAchat ?? null : o?.montant ?? a.cout ?? null, date: o?.d || a.depuis || null }); }
-  else { const c = contratPour(E, d.pf ? { portefeuille: d.pf } : { actif: d.v }); if (!c) return dire("Cette ligne n’est plus là.", { ton: "non" }); Object.assign(F, { genre: "enveloppe", enveloppe: c.enveloppe, cle: c.cle, ouverture: c.ouverture, verse: c.deLaLigne && operation() ? c.verse + (operation().cout || 0) : c.verse, foyer: c.foyer, tranche: c.tranche }); }
+  else { const c = contratPour(E, d.pf ? { portefeuille: d.pf } : { actif: d.v }); if (!c) return dire("Cette ligne n’est plus là.", { ton: "non" }); Object.assign(F, { genre: "enveloppe", enveloppe: c.enveloppe, cle: c.cle, propose: !!c.propose, ouverture: c.ouverture || c.propose?.ouverture || null, verse: c.deLaLigne && operation() ? c.verse + (operation().cout || 0) : c.verse ?? c.propose?.verse ?? null, foyer: c.foyer, tranche: c.tranche }); }
   F.avant = F.carte === "f" || !!operation(); // l'opération sera rejouée avec cette information : il faut donc le total d'avant
   ouvrir("completer", vue, { sur: () => ({ actif: F.actif, portefeuille: F.cle }) });
 }
@@ -88,7 +88,7 @@ agir({
 /** Une ligne à toucher : ce que l'appli sait de l'enveloppe. Vide pour ce qui n'est ni un PEA, ni une assurance vie, ni un PER. */
 export function ligneContrat(cible) {
   const c = contratPour(E, cible); if (!c) return ""; const su = [c.ouverture && `${c.enveloppe === "assurance-vie" ? "ouverte" : "ouvert"} le ${enLettres(c.ouverture)}`, c.verse !== null && `${eur(c.verse)} versés`, c.tranche !== null && `tranche à ${pct(c.tranche)}`].filter(Boolean).join(", ");
-  return `<div class="liste-gestes"><button data-a="completer" data-pf="${h(c.cle)}"${cible.actif ? ` data-v="${h(cible.actif)}"` : ""} data-q="${ENVELOPPE.join(",")}">${ico("landmark", 20)}<span>Date d’ouverture et total versé<small>${su ? su[0].toUpperCase() + su.slice(1) : "À compléter, pour estimer l’impôt d’un retrait"}</small></span>${ico("chevron-right", 18)}</button></div>`;
+  return `<div class="liste-gestes"><button data-a="completer" data-pf="${h(c.cle)}"${cible.actif ? ` data-v="${h(cible.actif)}"` : ""} data-q="${ENVELOPPE.join(",")}">${ico("landmark", 20)}<span>Date d’ouverture et total versé<small>${su ? su[0].toUpperCase() + su.slice(1) : c.propose ? `D’après tes lignes : ${eur(c.propose.verse)} versés depuis le ${enLettres(c.propose.ouverture)}. À confirmer` : "À compléter, pour estimer l’impôt d’un retrait"}</small></span>${ico("chevron-right", 18)}</button></div>`;
 }
 /** Une fiche où l'on range soi-même ses contrats : seulement pour un contrat noté en un seul montant. */
 export const contratSeul = (a) => (classeDe(a).contrat && ["pea", "assurance-vie", "per"].includes(enveloppeDe(a)) ? ligneContrat({ actif: a.id }) : "");

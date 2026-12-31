@@ -13,12 +13,12 @@ export function retraitPea({ retrait, valeur, verse, mur }) {
 }
 /** Des rachats d'assurance vie de la même année et du même foyer.
  * R : [{ gain, euros (la part de gain venue du fonds euros : ses prélèvements sociaux sont déjà pris), mur (8 ans ou plus), part75 (0 à 1, la part de gain sous le seuil de 150 000 € de versements) }]. libre : l'abattement qui reste cette année.
- * -> [{ impot, sociaux, abattu }], dans le même ordre. L'abattement sert d'abord aux gains à 7,5 %. */
+ * -> [{ impot, sociaux, base, abattu }], dans le même ordre. base : le gain sur lequel se comptent les prélèvements sociaux. L'abattement sert d'abord aux gains à 7,5 %. */
 export function rachatsAssurance(R, libre) {
   const A = T("assuranceVieApres8Ans"), avant = T("assuranceVieAvant8Ans"), sociauxT = T("prelevementsSociauxReduits"), M = R.map((r) => (r.mur ? { a: r.gain * (r.part75 ?? 1), b: r.gain * (1 - (r.part75 ?? 1)) } : { a: 0, b: 0 })), Ga = somme(M, (x) => x.a), Gb = somme(M, (x) => x.b), pa = Math.min(Ga, libre), pb = Math.min(Gb, libre - pa);
   return R.map((r, i) => {
-    const sociaux = Math.round(pc(Math.max(0, r.gain - (r.euros || 0)), sociauxT)); if (!r.mur) return { impot: Math.round(pc(r.gain, avant - sociauxT)), sociaux, abattu: 0 };
-    const x = M[i], da = Ga ? (pa * x.a) / Ga : 0, db = Gb ? (pb * x.b) / Gb : 0; return { impot: Math.round(pc(x.a - da, A.taux) + pc(x.b - db, A.audela)), sociaux, abattu: Math.round(da + db) };
+    const base = Math.max(0, Math.round(r.gain - (r.euros || 0))), sociaux = Math.round(pc(Math.max(0, r.gain - (r.euros || 0)), sociauxT)); if (!r.mur) return { impot: Math.round(pc(r.gain, avant - sociauxT)), sociaux, base, abattu: 0 };
+    const x = M[i], da = Ga ? (pa * x.a) / Ga : 0, db = Gb ? (pb * x.b) / Gb : 0; return { impot: Math.round(pc(x.a - da, A.taux) + pc(x.b - db, A.audela)), sociaux, base, abattu: Math.round(da + db) };
   });
 }
 /** L'abattement d'un foyer pour une année, en centimes. */

@@ -396,7 +396,9 @@ const cleCible = (E, { actif, portefeuille }) => portefeuille || (trouver(E, act
 /** Ce que la personne a dit d'un PEA, d'une assurance vie ou d'un PER : { cle, enveloppe, ouverture, verse, foyer, tranche }, chaque information inconnue vaut null. null : ce n'est pas une de ces enveloppes. */
 export function contratPour(E, cible) {
   const cle = cleCible(E, cible), enveloppe = cle?.split("|")[0]; if (!FERMEES.includes(enveloppe)) return null; const c = contratDe(E, cle), l = ligneSeule(E, cle), date = jourOk(c?.ouverture) || (l ? ouvertLe(l) : null), verse = nb(c?.verse) ?? (l ? nb(etatDe(l).cout) : null);
-  return { cle, enveloppe, ouverture: date, verse, ...(nb(c?.verse) === null && verse !== null ? { deLaLigne: true } : {}), foyer: [1, 2].includes(c?.foyer) ? c.foyer : null, tranche: nb(c?.tranche), mur: !date && typeof c?.mur === "boolean" ? c.mur : null };
+  // Plusieurs lignes, chacune avec sa date et ce qu'elle a coûté, et jamais rien de vendu : leur total est une proposition, à confirmer. Un arbitrage à l'intérieur du contrat compterait deux fois.
+  const S = date && verse !== null ? [] : E.actifs.filter((a) => cleDe(E, a) === cle && !classeDe(a).dette), P = S.length > 1 && S.every((a) => nb(etatDe(a).cout) > 0 && ouvertLe(a) && !(a.ops || []).some((o) => o.t === "vente")) ? { ouverture: S.map(ouvertLe).sort()[0], verse: somme(S, (a) => etatDe(a).cout) } : null;
+  return { cle, enveloppe, ouverture: date, verse, ...(P ? { propose: P } : {}), ...(nb(c?.verse) === null && verse !== null ? { deLaLigne: true } : {}), foyer: [1, 2].includes(c?.foyer) ? c.foyer : null, tranche: nb(c?.tranche), mur: !date && typeof c?.mur === "boolean" ? c.mur : null };
 }
 /** Note la date d'ouverture, le total versé (centimes), le foyer (1 ou 2) et la tranche d'impôt (en %) d'une enveloppe. mur : à défaut de date, « plus de 5 ans » pour un PEA, « plus de 8 ans » pour une assurance vie. Une clé absente ne change rien, null efface. -> { ok, erreur, contrat }. À appeler dans maj(). */
 export function noterContrat(E, { actif = null, portefeuille = null, ouverture, verse, foyer, tranche, mur }, { jour = jourDe(), id = idNeuf, sans = null } = {}) {
@@ -455,7 +457,7 @@ function raconter(E0, E1, C) {
 function venteDe(E0, E1, C, L) {
   const { V, op, d } = C; if (!op || !["vente", "retrait"].includes(V.type) || V.contre || !(op.montant > 0)) return null; const l = L.find((x) => x.cle === "impot"), x = trouver(E1, V.actif) || trouver(E0, V.actif); if (!x || classeDe(x).dette) return null;
   const s = trouver(E1, V.actif) ? etatDe(trouver(E1, V.actif)) : null, g = L.find((y) => y.cle === "encaisse"), impot = !l ? 0 : nb(l.apres) === null ? null : Math.max(0, l.apres - (l.avant || 0)), brut = op.montant, gain = nb(op.gain) ?? (g && nb(g.apres) !== null ? g.apres - (g.avant || 0) : null);
-  return { nom: x.nom, brut, gain, impot, net: impot === null ? null : brut - impot, annee: +d.slice(0, 4), an: l && l.apres > 0 && l.avant ? l.apres : null, dedans: FERMEES.includes(enveloppeDe(x)) && V.type === "vente" && !entier(x) && !C.sorti ? enveloppeDe(x) : null, retrait: V.type === "retrait", mise: s?.investi > 0 ? s.investi : null, recupere: s?.rendu || 0, completer: l?.completer || null, pf: cleDe(E1, x) };
+  return { nom: x.nom, brut, gain, impot, net: impot === null ? null : brut - impot, annee: +d.slice(0, 4), an: l && l.apres > 0 && l.avant ? l.apres : null, dedans: FERMEES.includes(enveloppeDe(x)) && V.type === "vente" && !entier(x) && !C.sorti ? enveloppeDe(x) : null, retrait: V.type === "retrait", mise: s?.investi > 0 ? s.investi : null, recupere: s?.rendu || 0, completer: l?.completer || null, pf: cleDe(E1, x), crypto: classeDe(x).groupe === "crypto" };
 }
 // La même carte pour un geste du mois : f(E) fait le changement (une charge, un salaire, une dépense). mois : les mois qui ont bougé.
 export function comparer(E, f, { jour = jourDe() } = {}) {

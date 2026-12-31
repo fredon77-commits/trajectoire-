@@ -65,9 +65,17 @@ export function motRecompenses() {
   return badges(L);
 }
 /** La porte de la page, sur « Mon mois » et dans « Apprendre ». Sur « Mon mois », rien dans la démo ni quand la personne a rangé ses niveaux, sauf pendant ses 2 mois. */
-export function porteRecompenses({ mois = false } = {}) {
-  const R = offre(), vif = R && R.etat !== "fini", jeu = niveauxVus(), C = jeu && propose() && !R ? cadeau(moi()) : null; if (mois && (enDemo() || (E.reglages.niveaux === false && !vif))) return "";
-  const [signe, t, s, a = "aller", cl = ""] = vif ? [badgeOr(R, true), "2 mois offerts", R.etat === "avant" ? `Ils commencent le ${long(R.debut)}` : `Encore ${pluriel(R.jours, "jour")}, jusqu’au ${long(R.fin)}`] : C?.libre ? [coffre(true), "Ton coffre s’ouvre !", "Tu as les trois clés", E.vus.coffre ? "aller" : "coffre-voir", "nv-carte"]
+function porte(mois) {
+  const R = offre(), vif = R && R.etat !== "fini", jeu = niveauxVus(), C = jeu && propose() && !R ? cadeau(moi()) : null; if (mois && (enDemo() || (E.reglages.niveaux === false && !vif))) return null;
+  return vif ? [badgeOr(R, true), "2 mois offerts", R.etat === "avant" ? `Ils commencent le ${long(R.debut)}` : `Encore ${pluriel(R.jours, "jour")}, jusqu’au ${long(R.fin)}`] : C?.libre ? [coffre(true), "Ton coffre s’ouvre !", "Tu as les trois clés", E.vus.coffre ? "aller" : "coffre-voir", "nv-carte"]
     : C ? [coffre(), "Mes récompenses", `${sur3(gagnees(C))}${premium() ? " avant tes 2 mois en plus" : " avant tes 2 mois offerts"}`] : [`<span class="rc-coupe petit">${ico("trophy", 22)}</span>`, "Mes récompenses", parcours() === "budget" && vente() && !R ? `${badges(medailles().L)}, et 2 mois d’abonnement à gagner ensuite` : motRecompenses()];
+}
+export function porteRecompenses({ mois = false } = {}) {
+  const X = porte(mois); if (!X) return ""; const [signe, t, s, a = "aller", cl = ""] = X;
   return `<button class="carte ap-carte rc-porte ${cl}" data-k="rc-porte" data-a="${a}" data-v="recompenses">${signe}<span><b>${t}</b><small>${s}</small></span>${ico("chevron-right", 20)}</button>`;
+}
+/** La même porte, en dernière ligne de « Pour franchir ce palier » : ce que ça ouvre. */
+export function rangRecompenses() {
+  const [signe, t, s, a = "aller"] = porte(false), N = niveauxVus() ? rang(moi()) : null, grade = t === "Mes récompenses" && N?.prochain;
+  return `<button class="ap-pas ap-ouvre" data-k="rc-porte" data-a="${a}" data-v="recompenses">${grade ? ico(N.prochain.icone, 24) : t === "Mes récompenses" ? ico("trophy", 24) : signe}<span><b>${grade ? `Tu deviens ${N.prochain.nom}` : t}</b><small>${s}</small></span>${ico("chevron-right", 20)}</button>`;
 }

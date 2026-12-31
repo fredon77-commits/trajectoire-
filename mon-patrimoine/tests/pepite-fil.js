@@ -41,6 +41,7 @@ export function fil(contexte = {}) {
   };
 }
 /** Tout ce qui est écrit dans le mois, en une ligne : pour vérifier qu'une phrase n'a rien touché. */
-export const ecrit = () => JSON.stringify([E().mois, E().actifs, E().personnes, E().parcours]);
+// Sans l’annonce de fin de mois : le site la note tout seul, ce n’est pas Pépite qui écrit.
+export const ecrit = () => JSON.stringify([E().mois, E().actifs, E().personnes, E().parcours], (k, v) => (k === "annonce" ? undefined : v));
 /** Une conversation d'un trait : chaque phrase, puis la réponse. */
 export async function echange(phrases, contexte) { const f = fil(contexte), R = []; for (const p of phrases) R.push(p.startsWith(">") ? f.toucher(p.slice(1)) : await f.parle(p)); return R; }

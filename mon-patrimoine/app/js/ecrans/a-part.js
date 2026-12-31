@@ -1,13 +1,13 @@
 // Les comptes mis à part : leur solde se voit, il n'entre dans aucun calcul.
 import { E, M, maj, photo, id, auj, moisReel } from "../etat.js";
-import { aPart, mettreAPart, remettreAuMois } from "../calculs/a-part.js";
+import { aPart, mettreAPart, remettreAuMois } from "../calculs/a-part.js"; import { lienGarder } from "./tard.js";
 import { h, ico, eur, agir, bouton, dire, fermer, feuille, lireSolde, montant, ouvrir, rendre, secouer, vibrer } from "../ui.js";
 
 const S = { v: "", x: {}, moins: {} }, lui = () => aPart(E).find((x) => x.id === S.v), jourDit = (d) => (d ? `noté le ${+d.slice(8)}/${d.slice(5, 7)}` : "solde à noter");
 /** Sous les comptes de la maison, et seulement s'il y en a. */
 export function carteAPart() {
   const L = aPart(E); if (!L.length || M().cle < moisReel()) return "";
-  return `<div class="titre-bloc" data-k="apart-t"><h2>À part</h2><span>pas compté</span></div><div class="carte liste comptes-mois" data-k="apart">${L.map((c) => `<button class="ligne-info cpt-l" data-k="apart-${h(c.id)}" data-a="apart-ouvrir" data-v="${h(c.id)}"><span>${h(c.nom)}<small>${jourDit(c.soldeLe)}</small></span><b class="${c.solde < 0 ? "moins" : ""}">${Number.isFinite(c.solde) ? eur(c.solde) : "À noter"}</b>${ico("pencil", 18)}</button>`).join("")}</div>`;
+  return `<div class="titre-bloc" data-k="apart-t"><h2>À part</h2><span>pas compté</span></div><div class="carte liste comptes-mois" data-k="apart">${L.map((c) => `<button class="ligne-info cpt-l" data-k="apart-${h(c.id)}" data-a="apart-ouvrir" data-v="${h(c.id)}"><span>${h(c.nom)}<small>${jourDit(c.soldeLe)}</small></span><b class="${c.solde < 0 ? "moins" : ""}">${Number.isFinite(c.solde) ? eur(c.solde) : "À noter"}</b>${ico("pencil", 18)}</button>`).join("")}</div>${lienGarder()}`;
 }
 function fiche() {
   const c = lui(); if (!c) return ""; const v = S.x.s, rouge = S.moins.s ?? v < 0;

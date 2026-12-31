@@ -45,7 +45,7 @@ test("« matelas 1 500 » est le matelas, pas une dépense ; au niveau facile, c
 test("l’invitation à monter ouvre le bon parcours, et le pas montré est celui de son palier", async () => {
   const A = await import("../app/js/ecrans/apprendre.js"), C = await import("../app/js/calculs/chemin.js"); monde("simple", "epargne"); S.maj((e) => { e.vus.demo = false; });
   const p = (x) => C.avancer({ ...E(), ...x }).paliers.find((y) => y.id === "grandir").pas.fait; assert.equal(p({ actifs: [], chemin: { ...E().chemin, cadeau: null } }), false); assert.equal(p({ chemin: { ...E().chemin, cadeau: { le: `${J}T00:00:00.000Z` } } }), true, "les 2 mois finis, le pas reste fait");
-  const v = nu(A.apprendre()); assert.doesNotMatch(v, /un badge t’attend|Le geste de «/); assert.match(v, /Palier 1 sur 8/); fin();
+  const v = nu(A.apprendre()); assert.doesNotMatch(v, /un badge t’attend|Le geste de «/); assert.match(v, /palier 1 sur 8/); fin();
 });
 test("un loyer arrivé ici en cours d’année : rien n’est dit « à recevoir » pour les mois d’avant", async () => {
   const An = +J.slice(0, 4); monde("vide", "patrimoine"); S.maj((e) => { e.actifs = [{ id: "st", classe: "locatif", nom: "Studio Exemple", valeur: 10540000, cout: 9280000, depuis: "2019-06-01", loyer: 56000, enveloppe: null, plateforme: "", maj: J, suivi: [[`${An}-11-02`, 10540000]], ops: [{ id: "o1", d: `${An}-12-01`, t: "revenu", montant: 56000 }] }]; });

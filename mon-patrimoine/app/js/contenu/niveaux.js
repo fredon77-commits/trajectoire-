@@ -1,6 +1,6 @@
 // Un seul chemin : trois niveaux (contenu/lecons.js), huit paliers, et un grade par palier. Autour, facultatif : des quêtes pour découvrir le site, et un coffre à trois clés. Les comptes sont dans calculs/niveaux.js.
 // Rien ne se gagne pour acheter, vendre, verser plus, posséder plus, importer un relevé, inviter quelqu'un ou laisser un avis.
-/** Le grade du palier où l'on se trouve : autant de grades que de paliers, dans le même ordre. */
+/** On part Mousse, puis chaque palier donne son grade, toujours le même : le premier palier franchi fait un Matelot, le dernier un Amiral. */
 export const GRADES = [
   { nom: "Mousse", icone: "life-buoy", dit: "Tu montes à bord." },
   { nom: "Matelot", icone: "anchor", dit: "Tu connais déjà ton bateau." },
@@ -9,12 +9,13 @@ export const GRADES = [
   { nom: "Bosco", icone: "ship", dit: "Tu connais chaque cordage." },
   { nom: "Second", icone: "map", dit: "Tu sais quoi faire quand le vent tourne." },
   { nom: "Capitaine", icone: "compass", dit: "Tu choisis ton cap." },
+  { nom: "Commodore", icone: "sailboat", dit: "Tu mènes plusieurs navires à la fois." },
   { nom: "Amiral", icone: "crown", dit: "Tu navigues à ta façon, et ça se voit." },
 ];
 /** Le coffre de Pépite : trois clés l'ouvrent, et il contient deux mois du parcours complet. Apprendre, découvrir, revenir : on peut les gagner toutes sans rien acheter. */
 export const MOIS_OFFERTS = 2;
 export const CLES = [
-  { id: "savoir", nom: "La clé du savoir", dit: "Franchis les 3 paliers du niveau Débutant", sur: 3, icone: "book-open", mot: ["palier", "paliers"] },
+  { id: "savoir", nom: "La clé du savoir", dit: "Franchis 3 paliers", sur: 3, icone: "book-open", mot: ["palier", "paliers"] },
   { id: "curiosite", nom: "La clé de la curiosité", dit: "Réussis 6 quêtes", sur: 6, icone: "telescope", mot: ["quête", "quêtes"] },
   { id: "constance", nom: "La clé de la constance", dit: "Viens à bord 7 jours, même pas à la suite", sur: 7, icone: "calendar-days", mot: ["jour", "jours"] },
 ];

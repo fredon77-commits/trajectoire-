@@ -42,7 +42,7 @@ test("ce que les prix mangent est compté depuis le jour de chaque versement", (
   assert.equal(I.cote(0.1), "tient"); assert.equal(I.cote(2), "avance"); assert.ok(I.angle(50) <= 75 && I.angle(-50) >= -75 && I.angle(0) === 0);
 });
 test("la page demande un seul chiffre, puis l’aiguille parle", async () => {
-  await monde("simple", "budget"); let t = page(); assert.match(t, /Il me manque un chiffre/); assert.match(t, /Combien en décembre 2025/); assert.doesNotMatch(t, /placement|livret|épargne/i); assert.match(net(carteBoussole()), /Et toi, tu avances ou tu recules/);
+  await monde("simple", "budget"); let t = page(); assert.match(t, /Il me manque un chiffre/); assert.match(t, /Combien en décembre 2025/); assert.doesNotMatch(t, /placement|livret|épargne/i); assert.equal(carteBoussole(), "", "le premier mois, elle n’a rien à dire de la personne"); maj((e) => { e.mois["2026-11"] = { ...structuredClone(e.mois["2026-12"]), cle: "2026-11", genere: 1 }; e.mois["2026-12"].genere ||= 1; }); assert.match(net(carteBoussole()), /Et toi, tu avances ou tu recules/); maj((e) => { delete e.mois["2026-11"]; });
   const x = M().revenus[0]; U.faire("bs-avant", { v: "revenus" }); assert.match(net(U.nav.feuilles.at(-1).vue()), /Et en décembre 2025/); U.faire("bs-pareil", { v: x.id }); U.faire("bs-avant-ok", {}, null);
   t = page(); assert.match(t, /Tu recules/); assert.match(t, /n’ont pas bougé, et les prix \+2,8 %/); assert.match(net(carteBoussole()), /de moins que les prix/);
   const manque = Math.round(M().revenus.reduce((s, y) => s + (y.id === x.id ? y.montant : 0), 0) * 0.028); assert.ok(t.includes(net(U.eur(manque))), `il manque ${manque} centimes`);

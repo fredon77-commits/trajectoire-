@@ -16,7 +16,7 @@ test("un budget donné pour 15 jours vaut le double pour un mois de 30, et c’e
 });
 test("la paye de fin de mois est dite sous le grand chiffre, avec ce qu’il faut garder", () => {
   poser(base("2026-12", { charges: [{ id: "c1", nom: "Loyer", montant: 49500, compte: "cc", jour: 5, etat: "passe" }], revenus: [{ id: "r1", nom: "Salaire", montant: 148000, compte: "cc", jour: 30, etat: "avenir" }], depenses: [{ id: "d1", nom: "Courses", budget: 6000, ops: [] }] })); Et.M().comptes[0].soldeLe = "2026-12-28";
-  const t = nu(mois()); assert.match(t, /Tu tiens jusqu’à « Salaire », le 30 : au plus bas, il te restera 87 €\./); assert.match(t, /Garde 495 € pour « Loyer », qui part début janvier\./); assert.match(t, /À rentrer \+1 480 €/); fin();
+  const t = nu(mois()); assert.match(t, /Au plus bas, avant le 30 87 € puis « Salaire », 1 480 €/); assert.match(t, /À garder pour janvier 495 € Loyer/); assert.match(t, /À rentrer \+1 480 €/); fin();
 });
 test("toujours dans le rouge même avec l’aide attendue : la phrase donne le vrai manque", () => {
   poser(base("2026-12", { comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: -40000, soldeLe: "2026-12-20" }], revenus: [{ id: "r1", nom: "CAF", montant: 6000, compte: "cc", jour: 25, etat: "avenir" }], depenses: [{ id: "d1", nom: "Courses", budget: 5000, ops: [] }] }));

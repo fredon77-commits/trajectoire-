@@ -38,7 +38,7 @@ test("les chiffres : recalculés à la main", () => {
 });
 test("les ventes : le gain encaissé et la mise récupérée, sans fausser le reste", () => {
   const ops = [{ id: "1", t: "achat", d: ilya(20), q: 10, prix: eu(50), montant: eu(500) }, { id: "2", t: "vente", d: ilya(2), q: 4, prix: eu(100), montant: eu(400) }]; chez([titre("v", "Vendue un peu", 6, 100, 50, { ops, quantite: 6 }), titre("b", "Bêta", 30, 100, 80)]);
-  const c = C.chiffres(T(), { jour: JOUR }); assert.equal(c.encaisse, eu(200)); assert.equal(c.recupere, eu(400)); assert.equal(c.latent, eu(300 + 600)); assert.equal(P.periode(P.lignes("tout", "tous"), "achat").g, eu(200 + 900)); const t = nu(bourse()); assert.match(t, /\+1 100 € \(\+37,9 %\) depuis l’achat/); assert.match(t, /Si tu vendais tout \+900 €/); assert.match(t, /Gain déjà encaissé \+200 €/); assert.match(t, /Ventes notées 1/); fin();
+  const c = C.chiffres(T(), { jour: JOUR }); assert.equal(c.encaisse, eu(200)); assert.equal(c.bouclier.recupere, eu(400)); assert.equal(c.latent, eu(300 + 600)); assert.equal(P.periode(P.lignes("tout", "tous"), "achat").g, eu(200 + 900)); const t = nu(bourse()); assert.match(t, /\+1 100 € \(\+37,9 %\) depuis l’achat/); assert.match(t, /Si tu vendais tout \+900 €/); assert.match(t, /Gain déjà encaissé \+200 €/); assert.match(t, /Ventes notées 1/); fin();
 });
 test("le rendement par an : juste quand toutes les dates sont là, muet sinon", () => {
   const an = (n) => { const d = new Date(`${JOUR}T12:00Z`); return new Date(+d - n * 365.25 * 864e5).toISOString().slice(0, 10); }, un = (o) => { chez([titre("x", "Une ligne", 10, 121, 100, { depuis: an(2), ...o })]); return C.parAn(P.lignes("tout", "tous"), JOUR); };

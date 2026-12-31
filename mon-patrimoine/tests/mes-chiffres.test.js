@@ -64,3 +64,7 @@ test("des mois venus d'un relevé : on compare les dépenses seules, et les cent
   await mois3("epargne"); maj((e) => { for (const k of ["2026-10", "2026-11"]) { e.mois[k].genere = null; e.mois[k].apres = true; } }); faire("mc-mois", { v: "2026-11" }); const v = mesChiffres(), t = net(v);
   assert.match(t, /Sur 100 € dépensés/); assert.doesNotMatch(t, /Sur 100 € qui entrent|Ce qui est entré|de rentrées/); assert.match(t, /Tes dépenses, mois après mois/); assert.equal([...v.matchAll(/<i class="(charges|depenses|cote|reste)" style="--i/g)].length, 100); assert.doesNotMatch(v, /undefined|NaN/); faire("mc-mois", { v: "2026-12" }); fin();
 });
+test("dans un mois passé, le compte des abonnements dit que c’est celui d’aujourd’hui", async () => {
+  await mois3("budget"); maj((e) => { for (const m of Object.values(e.mois)) m.charges.push({ id: "a1", nom: "Netflix", montant: 1500, etat: "passe", compte: m.comptes[0].id }, { id: "a2", nom: "Spotify", montant: 1200, etat: "passe", compte: m.comptes[0].id }); });
+  const voir = (cle) => { nav.p = { cle }; return net(mesChiffres()); }; assert.match(voir("2026-10"), /Aujourd’hui 2 abonnements, 324 € en un an/); assert.match(voir("2026-12"), /Dont 2 abonnements, 324 € en un an/); fin();
+});

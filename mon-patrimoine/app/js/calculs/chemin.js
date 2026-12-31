@@ -24,24 +24,26 @@ const PAS = {
   voir: (e) => ({ fait: mois(e).some((m) => m.genere) }),
   tenir: (e) => { const n = new Set(mois(e).flatMap((m) => (m.depenses || []).flatMap((d) => (depense(d) || d.ops?.length ? d.ops.map((o) => o.date) : []))).filter(Boolean)).size; return { fait: n >= JOURS_A_NOTER, n: Math.min(n, JOURS_A_NOTER), sur: JOURS_A_NOTER }; },
   mieux: (e) => ({ fait: Object.keys(e.chemin?.faits || {}).length > 0 }),
-  proteger: (e) => ({ fait: e.parcours !== "budget" && mois(e).some((m) => m.etapes?.matelas || m.matelas > 0) }),
+  proteger: (e) => ({ fait: mois(e).some((m) => m.etapes?.matelas || (e.parcours !== "budget" && m.matelas > 0)) }), // un matelas choisi le reste, même en repassant par « Mon budget »
   cote: (e) => ({ fait: mois(e).some((m) => m.gel > 0 || (m.versements || []).some((v) => v.montant > 0)) }),
   grandir: (e) => ({ fait: !!e.vus?.demo || e.parcours === "patrimoine" || !!e.chemin?.cadeau || !!e.actifs?.length }), // le vrai patrimoine vaut la démo, et le pas reste fait une fois les 2 mois finis
   suivre: (e) => ({ fait: !!e.chemin?.escales?.simuler }), // la démo compte autant que l'abonnement
   net: (e) => ({ fait: !!e.chemin?.escales?.fiscalite }),
 };
 
+/** Le premier palier du niveau où la personne a choisi de commencer. Ceux d'avant restent ouverts, et reviennent après. */
+const debut = (e) => Math.max(0, PALIERS.findIndex((p) => p.id === STADES.find((s) => s.id === e.chemin?.depart)?.paliers[0]));
 /** Où en est la personne : chaque palier avec ses leçons, son pas, et celui où elle se trouve. n : les bonnes réponses. stades : les trois niveaux, chacun avec ses paliers. stade : le sien. */
 export function avancer(e) {
   const lues = e.chemin?.lues || {}, justes = e.chemin?.justes || {}, vus = e.chemin?.vus || [], P = PALIERS.map((p, i) => { const L = LECONS.filter((l) => l.palier === p.id), n = L.filter((l) => justes[l.id]).length, pas = PAS[p.id](e); return { ...p, rang: i + 1, lecons: L, n, pas, fini: vus.includes(p.id) || (n === L.length && pas.fait) }; });
-  const ici = P.find((p) => !p.fini) || P.at(-1), total = LECONS.filter((l) => lues[l.id]).length;
+  const d = debut(e), ici = P.slice(d).find((p) => !p.fini) || P.find((p) => !p.fini) || P.at(-1), total = LECONS.filter((l) => lues[l.id]).length;
   const S = STADES.map((s) => { const L = P.filter((p) => s.paliers.includes(p.id)), finis = L.filter((p) => p.fini).length; return { ...s, paliers: L, finis, fini: finis === L.length }; });
   return { paliers: P, stades: S, stade: S.find((s) => s.paliers.includes(ici)), ici, total, sur: LECONS.length, finis: P.filter((p) => p.fini).length, jours: new Set(Object.values(lues)).size };
 }
 
 /** La leçon à proposer : la première sans bonne réponse, dans l'ordre des paliers. Une leçon ratée revient dès le lendemain, jamais le jour même : la réponse vient d'être montrée. Après une leçon ouverte (`apres`), la suivante du chemin, sinon la première laissée derrière. null : rien à proposer aujourd'hui. */
 export function suivante(e, apres, jour = jourDe()) {
-  const c = e.chemin || {}, vus = c.vus || [], libre = (l) => !c.justes?.[l.id] && c.ratees?.[l.id] !== jour && l.id !== apres && !(vus.includes(l.palier) && c.lues?.[l.id]), i = LECONS.findIndex((l) => l.id === apres); return (i >= 0 && LECONS.slice(i + 1).find(libre)) || LECONS.find(libre) || null;
+  const c = e.chemin || {}, vus = c.vus || [], libre = (l) => !c.justes?.[l.id] && c.ratees?.[l.id] !== jour && l.id !== apres && !(vus.includes(l.palier) && c.lues?.[l.id]), i = LECONS.findIndex((l) => l.id === apres); return (i >= 0 && LECONS.slice(i + 1).find(libre)) || LECONS.slice(LECONS.findIndex((l) => l.palier === PALIERS[debut(e)].id)).find(libre) || LECONS.find(libre) || null;
 }
 /** Ce que montre la page du mois aujourd'hui : un palier franchi pas encore fêté, la leçon du jour, le geste en cours, ou rien. */
 export function duJour(e, jour) {
@@ -55,5 +57,7 @@ export const lireLecon = (c, id, jour) => (LECON[id] && !c.lues[id] ? { ...c, lu
 export const prendre = (c, id, jour) => (LECON[id]?.geste ? { ...c, geste: { id, depuis: jour } } : c);
 export const accomplir = (c, jour) => (c.geste ? { ...c, geste: null, faits: { ...c.faits, [c.geste.id]: jour } } : c);
 export const laisser = (c) => ({ ...c, geste: null });
-/** Une fête range tous les paliers franchis jusque-là : aucune n'arrive en retard, ni dans le désordre. */
-export const feter = (e, palier) => { const c = e.chemin, L = avancer(e).paliers.filter((p) => p.fini || p.id === palier).map((p) => p.id).filter((p) => !c.vus.includes(p)); return L.length ? { ...c, vus: [...c.vus, ...L] } : c; };
+/** Ce palier est-il franchi sans avoir été fêté ? */
+export const aFeter = (e, id) => avancer(e).paliers.some((p) => p.id === id && p.fini && !e.chemin.vus.includes(id));
+/** Une fête range ce palier et ceux d'avant : aucune n'arrive en retard. Un palier plus haut, franchi ailleurs, garde la sienne. */
+export const feter = (e, palier) => { const c = e.chemin, A = avancer(e).paliers, n = A.find((p) => p.id === palier)?.rang ?? 0, L = A.filter((p) => (p.fini && p.rang <= n) || p.id === palier).map((p) => p.id).filter((p) => !c.vus.includes(p)); return L.length ? { ...c, vus: [...c.vus, ...L] } : c; };

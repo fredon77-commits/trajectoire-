@@ -62,7 +62,7 @@ test("29. à l’écran : on tape les trois, dans n’importe quel ordre, chiffr
   ouvrirMonde("vide", "patrimoine"); E().actifs = [etf()]; partir("actif", { v: "etf" });
   for (const L of [[["mv-q", "3"], ["mv-prix", "551"], ["mv-montant", "1655,50"]], [["mv-montant", "1655,50"], ["mv-prix", "551"], ["mv-q", "3"]], [["mv-prix", "551"], ["mv-montant", "1655,50"], ["mv-q", "3"]]]) {
     faire("mouvement", { v: "etf", t: "achat" }); for (const [i, v] of L) for (let k = 1; k <= v.length; k++) taper(i, v.slice(0, k));
-    const t = propres(nav.feuilles.at(-1).vue()); assert.match(t, /value="3"[^>]*data-i="mv-q"/); assert.match(t, /value="551[^"]*"[^>]*data-i="mv-prix"/); assert.match(t, /value="1 ?655,50"[^>]*data-i="mv-montant"/); assert.match(nu(t), /2,50 € de frais/); nav.feuilles = [];
+    const t = propres(nav.feuilles.at(-1).vue()); assert.match(t, /value="3"[^>]*data-i="mv-q"/); assert.match(t, /value="551[^"]*"[^>]*data-i="mv-prix"/); assert.match(t, /value="1 ?655,50"[^>]*data-i="mv-montant"/); assert.match(t, /value="2,50"[^>]*data-i="mv-frais"/, "l’écart remplit la case des frais"); nav.feuilles = [];
   }
   faire("mouvement", { v: "etf", t: "achat" }); taper("mv-q", "3"); taper("mv-montant", "1500"); assert.match(propres(nav.feuilles.at(-1).vue()), /value="500[^"]*"[^>]*data-i="mv-prix"/, "sans prix tapé, il se déduit"); nav.feuilles = [];
 });

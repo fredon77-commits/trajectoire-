@@ -1,4 +1,4 @@
-import { E, M, abonner, auChangement, auj } from "../etat.js";
+import { E, M, enDemo, abonner, auChangement, auj } from "../etat.js";
 import { synthese } from "../calculs/patrimoine.js";
 import { somme } from "../calculs/budget.js";
 import { bouclier } from "../calculs/performance.js";
@@ -75,7 +75,7 @@ const MIEN = { revenus: "tes revenus du mois", taux: "le taux de tes livrets", f
 /** Une case : son nom, son unité, ses limites. La valeur hors limites est ramenée dedans, et la case le dit. */
 const caseDe = (o, k, nom, unite, min, max) => {
   const v = valeurs(o)[k] ?? null, X = miennes(o), tape = S.tape[o]?.[k] !== undefined, mien = !tape && X[k] !== undefined, cache = mien && E.reglages.discret && unite === "€", exemple = !tape && (!mien || (k === "taux" && X.mixte) || (k === "frais" && (X.fraisSus === undefined ? X.mixte : !X.fraisSus))) && PERSO.has(k), lim = S.limite?.o === o && S.limite.k === k ? S.limite.texte : "";
-  const etiq = exemple ? `<small class="etiq">exemple</small>` : mien ? `<small class="etiq moi">${k.startsWith("p-") ? "aujourd’hui" : k === "frais" && X.fraisSus ? "tes frais notés" : MIEN[k] || "tes chiffres"}</small>` : "";
+  const etiq = exemple ? `<small class="etiq">exemple</small>` : mien ? `<small class="etiq moi">${k.startsWith("p-") ? "aujourd’hui" : enDemo() ? "démo" : k === "frais" && X.fraisSus ? "tes frais notés" : MIEN[k] || "tes chiffres"}</small>` : "";
   return `<div class="sim-case" data-k="${o}-${k}"><label for="s-${o}-${k}"><span>${nom}</span>${etiq}</label><span class="euro"><input id="s-${o}-${k}" inputmode="decimal" autocomplete="off" maxlength="12" value="${cache || v === null ? "" : affiche(v)}"${cache ? ' placeholder="•••"' : v === null ? ' placeholder="À écrire"' : ""}${data({ i: "sim", c: "sim-fin", o, k, min, max, u: unite })}><b>${unite}</b></span>${lim ? `<small class="limite" role="status">${lim}</small>` : k === "capital" && mien && !cache && enAttente() >= 100 ? `<small class="doux">Sans les ${eur(enAttente(), { rond: true })} en attente dans tes portefeuilles.</small>` : ""}</div>`;
 };
 const MAX = 1e8, cases = (...L) => `<div class="sim-cases">${L.join("")}</div>`, etape = (t) => `<h3 class="sim-tout">${t}</h3>`;
@@ -95,7 +95,7 @@ const hypo = (o, v, plus = "") => {
 export function simuler() {
   oublier();
   const x = OUTILS.find((y) => y.id === nav.p.o) || OUTILS[0], o = x.id;
-  return `<section class="page-outil page-sim" data-k="sim-${o}"><div class="bande sim-bande"><p>Avec tes chiffres au départ, modifiables sans rien toucher à ton patrimoine.</p><nav class="puces" aria-label="Simulateurs">${OUTILS.filter((y) => !y.plus || S.plus || x.plus).map((y) => `<button class="puce ${y.id === o ? "on" : ""}" data-a="sim-outil" data-v="${y.id}"${y.id === o ? ' aria-current="true"' : ""}>${y.nom}</button>`).join("")}${S.plus || x.plus ? "" : `<button class="puce" data-a="sim-plus" aria-expanded="false">Plus…</button>`}</nav></div><div class="sim-titre"><h1>${x.titre || x.nom}</h1><p class="doux">${x.dit}</p></div>${VUES[o]()}</section>`;
+  return `<section class="page-outil page-sim" data-k="sim-${o}"><div class="bande sim-bande"><p>${enDemo() ? "Avec les chiffres inventés de la démo. Change-les comme tu veux." : "Avec tes chiffres au départ, modifiables sans rien toucher à ton patrimoine."}</p><nav class="puces" aria-label="Simulateurs">${OUTILS.filter((y) => !y.plus || S.plus || x.plus).map((y) => `<button class="puce ${y.id === o ? "on" : ""}" data-a="sim-outil" data-v="${y.id}"${y.id === o ? ' aria-current="true"' : ""}>${y.nom}</button>`).join("")}${S.plus || x.plus ? "" : `<button class="puce" data-a="sim-plus" aria-expanded="false">Plus…</button>`}</nav></div><div class="sim-titre"><h1>${x.titre || x.nom}</h1><p class="doux">${x.dit}</p></div>${VUES[o]()}</section>`;
 }
 // Le taux moyen du moment : la seule case que la personne ne connaît pas, et que son IA connectée va lire sur le site de la Banque de France.
 const tauxMoyen = () => (S.moyen && S.tape.credit?.taux === S.moyen.taux ? `<p class="aide" data-k="sim-moyen">${ico("info", 16)} <span>${pct(S.moyen.taux, { d: 2 })} : taux moyen, ${h(S.moyen.date)}. <a href="${h(S.moyen.url)}" target="_blank" rel="noopener">Voir la source</a>. Ce n’est ni une offre, ni une promesse : le tien dépendra de ton dossier. Il ne compte ni l’assurance, ni les frais de dossier et de garantie : demande le TAEG.</span></p>`

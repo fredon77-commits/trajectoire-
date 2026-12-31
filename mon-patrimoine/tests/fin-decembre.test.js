@@ -27,7 +27,7 @@ test("« J’ai mis de côté » : le solde du compte est là, et un compte qui 
 });
 test("le reste de décembre n’est pas tout à dépenser : le loyer du 3 se garde", () => {
   poser(decembre({ comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: 90000, soldeLe: "2026-12-26" }], charges: CHARGES, depenses: [P("co", "Courses", 12000)], revenus: [] }), "budget");
-  assert.match(page(), /Garde 685 € pour « Loyer » et « Électricité », qui partent début janvier\./); assert.doesNotMatch(page(), /Un mois comme celui-ci|Rien ne rentre/); assert.match(page(), /Ça tient jusqu’à la fin du mois/);
+  assert.match(page(), /À garder pour janvier 685 € Loyer et Électricité/); assert.doesNotMatch(page(), /Un mois comme celui-ci|Rien ne rentre/); assert.match(page(), /Ça tient jusqu’à la fin du mois/);
 });
 test("le premier mois est celui d’aujourd’hui, même le 26", async () => {
   await import("../app/js/ecrans/intro.js"); monde("vide", "budget"); E().mois = {}; E().parcours = null; nav.p = { choisi: "budget" }; faire("valider-choix", {}, el()); assert.equal(E().courant, "2026-12");

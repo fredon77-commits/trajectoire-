@@ -26,7 +26,7 @@ test("une ligne mal comprise se retire dans l’aperçu, et revient si on la ret
 });
 const attente = (p = {}) => base("2026-12", { comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: 8000, soldeLe: "2026-12-20" }], revenus: [{ id: "r1", nom: "Retraite", montant: 124000, compte: "cc", jour: 27, etat: "avenir" }], depenses: [{ id: "d1", nom: "Courses", budget: 15000, ops: [] }], ...p });
 test("une rentrée attendue hier : la question d’abord, pas l’alerte ni la courbe rouge", () => {
-  const m = poser(attente()); assert.equal(etatMois(m).mots, "Une rentrée à confirmer"); let t = nu(mois()); assert.match(t, /« Retraite » devait arriver le 27\. C’est fait \? Oui, c’est arrivé Pas encore/); assert.doesNotMatch(t, /te manquerait|Ton point le plus bas|Dans le rouge|a dû arriver/);
+  const m = poser(attente()); assert.equal(etatMois(m).mots, "De l’argent à confirmer"); let t = nu(mois()); assert.match(t, /« Retraite » devait arriver le 27\. C’est fait \? Oui, c’est arrivé Pas encore/); assert.doesNotMatch(t, /te manquerait|Ton point le plus bas|Dans le rouge|a dû arriver/);
   faire("pas-encore"); t = nu(mois()); assert.doesNotMatch(t, /C’est fait \?/); assert.match(t, /Retraite/); assert.match(t, /« Retraite », c’est arrivé/, "le bouton reste à portée"); assert.equal(Et.M().revenus[0].pasEncore, "2026-12-28");
   Et.M().revenus[0].pasEncore = "2026-12-27"; assert.match(nu(mois()), /C’est fait \?/, "le lendemain, on redemande"); fin();
 });

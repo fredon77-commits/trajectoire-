@@ -13,7 +13,7 @@ const V = { i: 0 }, maj1 = (s) => s[0].toUpperCase() + s.slice(1), budget = () =
 /** L'histoire de l'année qui finit, ou null hors saison ou quand il n'y a pas assez à raconter. */
 export function histoire() {
   const an = E.parcours ? saison(auj()) : null; if (an === null) return null; const tout = parcours() === "patrimoine", N = niveauxVus() && !enDemo() ? rang(moi()) : null;
-  const R = raconter(E, an, auj(), { net: tout ? avoir().net : null, recu: tout ? dividendes(lignes("biens", "tous"), an, auj()).recu : 0, lecons: enDemo() ? 0 : Object.keys(E.chemin.lues).length, niveau: N && N.n > 1 ? { n: N.n, nom: N.grade.nom, icone: N.grade.icone } : null });
+  const R = raconter(E, an, auj(), { net: tout ? avoir().net : null, recu: tout ? dividendes(lignes("biens", "tous"), an, auj()).recu : 0, lecons: enDemo() ? 0 : Object.keys(E.chemin.lues).length, niveau: N && N.haut > 0 ? { n: N.n, nom: N.grade.nom, icone: N.grade.icone } : null });
   return R.assez ? R : null;
 }
 export const anneePrete = () => !!histoire();

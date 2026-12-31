@@ -52,7 +52,7 @@ test("une mission payée moins que prévu : le mois d’après repart du montant
 
 test("dépenses hors budget à part, reste à dépenser dit simplement", () => {
   le(2026, 9, 12); poser([M0("2026-09", { depenses: [D("c", "Courses", 21700), D("a", "Autres dépenses", 0, [{ id: "o", montant: 1200, date: "2026-09-11" }])], partiel: "2026-09-10" })]);
-  assert.match(mois(), /Mes dépenses 0 € dépensé sur 217 €, et 12 € pas prévu/); assert.match(mois(), /Tu peux encore dépenser 217 €, soit [\d,]+ € par jour : c’est déjà retiré de ce chiffre/); finir();
+  assert.match(mois(), /Mes dépenses 0 € dépensé sur 217 €, et 12 € pas prévu/); assert.match(mois(), /Tu peux encore dépenser 217 € d’ici le 30, soit [\d,]+ € par jour : c’est déjà retiré de ce chiffre/); finir();
 });
 
 test("« Tout le mois » ou « D’ici le 30 » : les montants tapés gardent leur valeur, seul leur sens change", () => {

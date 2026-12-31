@@ -2,7 +2,7 @@ import { carteAPart } from "./a-part.js";
 import { baguetteDe } from "./avec-ia.js";
 import "../calculs/sections-ia.js";
 import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe, soldesDuJourDe } from "../etat.js";
-import { comptesDuJour } from "../calculs/possede.js";
+import { mouvementDe } from "../calculs/mis-de-cote.js"; import { comptesDuJour } from "../calculs/possede.js";
 import { compteDepuis, prevuEn, prevus, sansSuite, jourReel, passeLundi, manquePour, pagesDe, pageDe, dansPage, manqueSur, somme, depense, depenseVue, prevuVu, partsVues, poserBudget, luAuMois, mettrePartMois, partagerMois, budgetDuMois, finDeMoisSeule, joursDuPartiel, estPassee, marquer, dejaComptee, chargesEnRetard, rangerRetards, revenusEnRetard, reporterRevenus, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettrePart, partager as partFixe, recevoirPartie, recevoirTout, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes, soldeNote, virementsVus, dejaDedans } from "../calculs/budget.js";
 import { changerDort, dormeurs, endormir, prochainMois, rythmeDit, tombe, tour } from "../calculs/rythme.js";
 import { classeDe } from "../calculs/mouvements.js";
@@ -409,6 +409,7 @@ const retirees = (l, m) => { const L = OTEES.filter((o) => o.l === l && o.cle ==
 // Supprimer un poste vaut aussi pour les mois suivants, et ses dépenses notées ne disparaissent pas sans prévenir.
 export function ligneSuppr(l, v, quoi, vers) {
   const m = M(), x = m[l].find((y) => y.id === v); if (!x) return;
+  const mv = l === "revenus" && mouvementDe(E, m.cle, l, v); if (mv && (mv.seul || !x.repris)) return faire("mv-oter", { v: mv.a.id, op: mv.op.id }); // une vente ou un dividende : l'argent et le mouvement partent ensemble
   if (l === "depenses" && x === secours(m)) return dire("C’est ta catégorie de secours, elle range ce qui n’a pas de place. Tu peux la renommer ou la mettre à 0 €.", { ton: "non" });
   if (l === "depenses" && x.ops?.length && !quoi) { P.vers = secours(m)?.id ?? null; return ouvrir("poste-suppr", () => posteSuppr(v), { petite: true }); }
   const r = photo(), suite = Object.keys(E.mois).some((k) => k > m.cle && E.mois[k][l].some((y) => y.id === v)); fermer("poste-suppr"); fermer("env"); let suivis = 0;

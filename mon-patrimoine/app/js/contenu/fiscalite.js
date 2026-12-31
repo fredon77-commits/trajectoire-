@@ -30,6 +30,10 @@ export const ABATTEMENT_MINI = 305, METIERS = {
   services: { nom: "Services", dit: "Artisan, dépannage, coiffure, transport", abattement: 50, libere: 1.7, max: { 2025: 77700, 2026: 83600 }, cases: { micro: ["5KP", "5LP"], libere: ["5TB", "5UB"], reel: ["5KC", "5LC"] } },
   liberal: { nom: "Libéral", dit: "Conseil, soin, cours, création", abattement: 34, libere: 2.2, max: { 2025: 77700, 2026: 83600 }, cases: { micro: ["5HQ", "5IQ"], libere: ["5TE", "5UE"], reel: ["5QC", "5RC"] } },
 }, REGIMES = { micro: "Micro-entreprise", libere: "Micro, versement libératoire", reel: "Au réel" };
+/** Micro-entreprise : la part de ce qui est encaissé qui va à l’Urssaf, en %, hors formation et hors Acre. Fiche officielle « vérifiée le 1er janvier 2026 », relue le 31 décembre 2026. */
+export const URSSAF_MICRO = { annee: 2026, vente: 12.3, services: 21.2, liberal: 25.6, cipav: 23.2, source: "https://entreprendre.service-public.gouv.fr/vosdroits/F36232" };
+/** Sans TVA : [jusqu’à, limite majorée], en euros encaissés dans l’année. */
+export const TVA_MICRO = { vente: [85000, 93500], services: [37500, 41250], liberal: [37500, 41250], source: "https://entreprendre.service-public.gouv.fr/vosdroits/F21746" };
 export const SOURCE_COMPTE = "https://entreprendre.service-public.gouv.fr/vosdroits/F23267";
 
 /** La vente d'un logement, d'un terrain ou de parts : abattements selon les années pleines, surtaxe, forfaits. */

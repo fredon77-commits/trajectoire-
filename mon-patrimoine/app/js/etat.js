@@ -1,4 +1,4 @@
-import { apresCoup, cleMois, moisVide, reporterPlan, bilan, soldesDuJour, nonNote, jusquau, partsDe, sansApres, secours, dater, finSure, suivreBudgets } from "./calculs/budget.js";
+import { apresCoup, cleMois, moisVide, reporterPlan, bilan, soldesDuJour, nonNote, jusquau, partsDe, sansApres, secours, dater, finSure, suivreBudgets, virementsFixes } from "./calculs/budget.js";
 import { prudent, passe } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions, relirePortefeuilles } from "./calculs/mouvements.js";
@@ -7,7 +7,7 @@ import { assainir, defaire } from "./calculs/surete.js";
 import { dcaGele } from "./calculs/dca.js";
 import { regleVirements } from "./calculs/repartir-comptes.js";
 import { loyersCoches, suivreLoyers } from "./calculs/loyers.js"; import { photoMis, suivreMisDeCote } from "./calculs/mis-de-cote.js";
-import { mensualitesCochees, suivreCredits } from "./calculs/credits.js"; import { accorderAvis } from "./calculs/avis-impot.js";
+import { mensualitesCochees, suivreCredits } from "./calculs/credits.js"; import { annoncer } from "./calculs/annonce.js"; import { accorderAvis } from "./calculs/avis-impot.js";
 import { exemple } from "./demo.js";
 import * as Coffre from "./services/coffre.js";
 import { cheminVide, relireChemin } from "./calculs/chemin.js";
@@ -171,7 +171,7 @@ let enPhoto = [];
 // Le total bouge aussi depuis « Mon mois » : la photo du jour suit, sinon la courbe perdrait un creux déjà affiché.
 function suivreTotal() { const x = E.parcours === "patrimoine" && E.histo.at(-1); if (!x) return; const s = avoir(); if (x.net + (x.comptes || 0) !== s.net) E.histo = archiver(E.histo, s, auj(), synthese(E.actifs)); }
 let comptesAvant = null; const accorder = () => { accorderComptes(E, comptesAvant, auj()); comptesAvant = photoComptes(E, auj()); };
-export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), mis = photoMis(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) { suivreMisDeCote(E, mis, auj()); accorderBudgets(E); suivreCredits(E, credits, auj()); accorderAvis(E, auj()); selonLaDate(E); } /* un retour en arrière a déjà remis le crédit */ accorder(); suivreTotal(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
+export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), mis = photoMis(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) { suivreMisDeCote(E, mis, auj()); accorderBudgets(E); suivreCredits(E, credits, auj()); accorderAvis(E, auj()); selonLaDate(E); annoncer(E.mois[moisReel()], auj(), bilanDe); } /* un retour en arrière a déjà remis le crédit */ accorder(); suivreTotal(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
 // À prendre juste avant un geste : rend une fonction qui défait ce geste, et lui seul. La défaire rend à son tour de quoi le remettre, ou null s'il n'y avait plus rien à défaire.
 export const photo = () => {
   const p = { avant: JSON.stringify(E), apres: null, monde }; enPhoto.push(p);
@@ -188,7 +188,7 @@ export const M = () => E.mois[E.courant];
 // Un mois passé est fini : seul ce qui a été noté compte. Sauf s'il a été rempli après coup, ses budgets disent alors ce qui a été dépensé.
 export const moisFini = (m) => m.cle < cleMois() && !apresCoup(m);
 // Le bilan d'un mois tel que l'appli le montre partout. Ni matelas ni épargne gelée dans le parcours Budget.
-const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null, gel: null } : m, { fini: moisFini(m), personnes: E.personnes, partage: E.reglages.partage, dca: parcours() === "patrimoine" && m.cle >= cleMois() ? dcaGele(E, m) : null, regle: m.cle >= cleMois() ? regleVirements(E.virements, m.comptes) : null }];
+const vu = (m) => [parcours() === "budget" ? { ...m, matelas: null, gel: null } : m, { fini: moisFini(m), personnes: E.personnes, partage: E.reglages.partage, dca: parcours() === "patrimoine" && m.cle >= cleMois() ? dcaGele(E, m) : null, regle: m.cle >= cleMois() ? regleVirements(E.virements, m.comptes) : null, fixes: virementsFixes(E.mois, m) }];
 /** Les options des calculs du mois : les mêmes pour tous les écrans. */
 export const optionsDe = (m = M()) => vu(m)[1];
 // L'épargne conseillée y est celle que les comptes peuvent donner sans passer sous le matelas avant la prochaine paye (calculs/epargne.js) : la même à l'écran et chez Pépite.

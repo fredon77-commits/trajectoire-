@@ -1,7 +1,7 @@
 // « Comme en octobre » : l'argent mis de côté à la main et les virements fixes du mois d'avant, à refaire d'un toucher. Rien n'est noté avant ce toucher, rien n'est proposé quand le mois ne le permet pas, et rien ne pousse à mettre plus.
 // Et « J'ai reçu de l'argent » : un remboursement, une vente, un cadeau. Une seule fois, jamais attendu le mois d'après.
 import { E, M, maj, photo, id, auj, moisNom, moisReel, compteNom, bilanDe } from "../etat.js";
-import { decaler, somme, virer } from "../calculs/budget.js";
+import { decaler, somme, virer, virementsFixes } from "../calculs/budget.js";
 import { plat } from "../calculs/classement.js";
 import { h, ico, eur, agir, bouton, dire, feuille, fermer, inter, lire, montant, ouvrir, rendre, secouer, vibrer } from "../ui.js";
 import { prudenceDe } from "./mois.js";
@@ -25,14 +25,8 @@ export function commeAvant(m, b) {
 const neuf = (g, m) => ({ id: id(), montant: g.montant, inclus: false, date: auj(), ...(g.nom ? { nom: g.nom } : {}), ...(g.sorte ? { sorte: g.sorte } : {}), ...(m.comptes.length > 1 && m.comptes.some((c) => c.id === g.compte) ? { compte: g.compte } : {}) });
 
 // --- les virements fixes entre ses comptes ---
-/** Les virements « tous les mois » pas encore faits ce mois-ci : [{ id, de, vers, montant, cle }]. Le dernier noté compte, jusqu'à trois mois en arrière. */
-export function virementsFixes(m) {
-  if (m.cle !== moisReel() || !m.genere) return []; const ici = new Set(m.comptes.map((c) => c.id)), vus = new Set((m.virementsFaits || []).filter((v) => v.tous).map((v) => `${v.de}|${v.vers}`)), L = [];
-  for (let k = decaler(m.cle, -1), n = 0; n < 3; n++, k = decaler(k, -1)) for (const v of [...(E.mois[k]?.virementsFaits || [])].reverse()) { const x = `${v.de}|${v.vers}`; if (!v.tous || vus.has(x) || !ici.has(v.de) || !ici.has(v.vers)) continue; vus.add(x); L.push({ id: v.id, de: v.de, vers: v.vers, montant: v.montant, cle: k }); }
-  return L;
-}
 export function carteFixes(m) {
-  const L = virementsFixes(m); return L.length ? `<div class="carte virements" data-k="fixes"><b>${ico("repeat", 20)} ${L.length > 1 ? "Mes virements de chaque mois" : "Mon virement de chaque mois"}</b>${L.map((v) => `<div class="vir" data-k="fx-${h(v.id)}"><p><b class="v-m">${eur(v.montant)}</b> de <b>${h(compteNom(v.de, m))}</b> vers <b>${h(compteNom(v.vers, m))}</b><button class="lien" data-a="fixe-non" data-v="${h(v.id)}" data-o="${v.cle}">Ne plus le proposer</button></p><button class="btn creux" data-a="fixe-ok" data-v="${h(v.id)}">C’est fait</button></div>`).join("")}</div>` : "";
+  const L = virementsFixes(E.mois, m), T = bilanDe(m).fixes || [], court = (v) => { const x = T.find((y) => y.id === v.id); return x && x.montant < v.montant ? `<small>Ce mois-ci, ce compte ${x.montant >= 100 ? `ne peut donner que ${eur(x.montant)}` : "n’a pas de quoi le faire"} sans finir à découvert.</small>` : ""; }; return L.length ? `<div class="carte virements" data-k="fixes"><b>${ico("repeat", 20)} ${L.length > 1 ? "Mes virements de chaque mois" : "Mon virement de chaque mois"}</b>${L.map((v) => `<div class="vir" data-k="fx-${h(v.id)}"><p><b class="v-m">${eur(v.montant)}</b> de <b>${h(compteNom(v.de, m))}</b> vers <b>${h(compteNom(v.vers, m))}</b>${court(v)}<button class="lien" data-a="fixe-non" data-v="${h(v.id)}" data-o="${v.cle}">Ne plus le proposer</button></p><button class="btn creux" data-a="fixe-ok" data-v="${h(v.id)}">C’est fait</button></div>`).join("")}</div>` : "";
 }
 
 // --- de l'argent reçu ---
@@ -43,7 +37,7 @@ const ficheRecu = () => feuille("J’ai reçu de l’argent", `${montant("rentre
 agir({
   refaire: (d) => { const m = M(), g = aRefaire(m).find((x) => x.id === d.v && !x.fait); if (!g) return; const r = photo(); maj(() => { M().versements = [...M().versements, neuf(g, M())]; }); vibrer(); dire(`${eur(g.montant)}${g.nom ? ` sur « ${g.nom} »` : ""} : c’est noté`, { annuler: r }); },
   "refaire-non": (d) => { const r = photo(); maj(() => { const m = M(); m.misNon = [...(m.misNon || []), d.v]; }); dire("Pas ce mois-ci", { annuler: r }); },
-  "fixe-ok": (d) => { const v = virementsFixes(M()).find((x) => x.id === d.v); if (!v) return; const r = photo(); vibrer(); maj(() => { E.mois[E.courant] = virer(M(), { de: v.de, vers: v.vers, montant: v.montant, tous: true }, id()); }); dire("Virement noté, tes soldes suivent", { annuler: r }); },
+  "fixe-ok": (d) => { const v = virementsFixes(E.mois, M()).find((x) => x.id === d.v); if (!v) return; const r = photo(); vibrer(); maj(() => { E.mois[E.courant] = virer(M(), { de: v.de, vers: v.vers, montant: v.montant, tous: true }, id()); }); dire("Virement noté, tes soldes suivent", { annuler: r }); },
   "fixe-non": (d) => { const v = E.mois[d.o]?.virementsFaits.find((x) => x.id === d.v); if (!v) return; const r = photo(); maj(() => { for (const m of Object.values(E.mois)) for (const y of m.virementsFaits || []) if (y.de === v.de && y.vers === v.vers) delete y.tous; }); dire("Je ne le propose plus", { annuler: r }); },
   "rentre-neuf": () => { const m = M(); if (!m?.genere || m.cle !== moisReel()) return dire("Lance d’abord ton mois en cours.", { ton: "non" }); Object.assign(R, { nom: null, montant: null, inclus: false, compte: m.comptes[0]?.id }); ouvrir("rentre", ficheRecu); },
   "rentre-montant": (d, el) => { const v = lire(el.value), faux = Number.isNaN(v) || v < 0; el.closest(".euro")?.classList.toggle("faux", faux); R.montant = faux ? null : v; },

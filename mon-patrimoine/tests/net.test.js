@@ -14,7 +14,7 @@ const contrat = (enveloppe, ouverture, verse, x = {}) => ({ id: `c${enveloppe}${
 const tout = (E, filtre = () => true) => { const C = contexte(E, { jour: JOUR }); return { C, ...detail(C, C.P.filter(filtre)) }; }, AV = { enveloppe: "assurance-vie" }, PEA = { enveloppe: "pea" }, CTO = { enveloppe: "cto" };
 
 test("assurance vie de plus de 8 ans, tout sorti, une personne seule : 4 595 € d'impôt", () => {
-  const E = monde([["unites-de-compte", 60000, 40000, AV]], { contrats: [contrat("assurance-vie", "2017-10-15", 40000)] }), { total } = tout(E); assert.equal(total.impot, e(4595)); assert.equal(total.net, e(55405)); assert.equal(total.gain, e(20000)); assert.deepEqual(total.parts[0].detail, { impot: e(1155), sociaux: e(3440), abattu: e(4600) });
+  const E = monde([["unites-de-compte", 60000, 40000, AV]], { contrats: [contrat("assurance-vie", "2017-10-15", 40000)] }), { total } = tout(E); assert.equal(total.impot, e(4595)); assert.equal(total.net, e(55405)); assert.equal(total.gain, e(20000)); assert.deepEqual(total.parts[0].detail, { impot: e(1155), sociaux: e(3440), base: e(20000), abattu: e(4600) });
 });
 test("le même calcul pour un couple marié : l'abattement double", () => {
   const E = monde([["unites-de-compte", 150000, 100000, AV]], { deux: true, contrats: [contrat("assurance-vie", "2017-10-15", 100000)], fiscal: { profil: { situation: "marie" } } }), { total } = tout(E); assert.equal(total.net, e(138340));

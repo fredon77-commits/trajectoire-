@@ -73,7 +73,7 @@ agir({
       ajouterPrevu(sur, { t: "revenu", div: true, d: D.d, montant: D.montant, nom: D.nom.trim() || leCompte().nom }); vibrer(); fermer("div"); return dire("Ajouté aux prévus", { annuler: defaire });
     }
     const s = essai(geste()), nom = D.nom.trim() || leCompte().nom; if (["argent", "solde"].includes(s.manque[0])) setTimeout(() => document.querySelector(".feuille .champ.argent")?.scrollIntoView({ block: "center", behavior: "smooth" }), 30);
-    const prevu = D.prevu; passer(el, s, { titre: D.op ? `Dividende corrigé, ${nom}` : `Dividende noté, ${nom}`, aussi: () => prevu && sansPrevu(prevu.actif, prevu.id), fin: () => { fermer("div"); } });
+    const prevu = D.prevu, t = cible(), a = typeof t?.actif === "string" && E.actifs.find((x) => x.id === t.actif), quoi = a && classeDe(a).groupe === "immobilier" ? "Revenu" : "Dividende"; passer(el, s, { titre: D.op ? `${quoi} corrigé, ${nom}` : `${quoi} noté, ${nom}`, aussi: () => prevu && sansPrevu(prevu.actif, prevu.id), fin: () => { fermer("div"); } });
   },
   "div-suppr": (d, el) => passer(el, essai({ type: "supprimer", actif: D.actif, op: D.op }), { titre: "Dividende supprimé", fin: () => fermer("div") }),
 });

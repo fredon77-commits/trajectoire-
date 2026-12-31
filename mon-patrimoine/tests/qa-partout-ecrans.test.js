@@ -54,7 +54,7 @@ test("Pépite a changé la ligne sous une feuille ouverte : la frappe est gardé
 });
 test("les mots vont avec la ligne", () => {
   const m = (classe, o = {}) => fiche.mots({ classe, valeur: 1000, quantite: null, ...o });
-  assert.equal(m("residence").revenu, "", "pas de loyer sur la maison où l'on vit"); assert.equal(m("locatif").revenu, "Loyer reçu"); assert.equal(m("scpi").revenu, "Loyer reçu"); assert.match(m("scpi").achat, /parts/);
+  assert.equal(m("residence").revenu, "", "pas de loyer sur la maison où l'on vit"); assert.equal(m("locatif").revenu, "Loyer reçu"); assert.equal(m("scpi").revenu, "Revenu reçu"); assert.match(m("scpi").achat, /parts/);
   assert.equal(m("bitcoin", { quantite: 1, prix: 5 }).revenu, ""); assert.equal(m("or", { quantite: 1, prix: 5 }).revenu, ""); assert.match(m("etf", { quantite: 1, prix: 5 }).revenu, /Dividende/);
   assert.doesNotMatch(m("voiture").achat, /travaux/); assert.match(m("residence").achat, /travaux/);
 });
