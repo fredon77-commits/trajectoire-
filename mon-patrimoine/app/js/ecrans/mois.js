@@ -13,7 +13,7 @@ import { INFO, estOk, toutVert, surprise, ligneNeuve, auPasse, avantDebut, avanc
 import { etat } from "./intro.js";
 import { dernierCompte } from "../calculs/payeur.js";
 import { riche, source } from "./aide.js";
-import { degelerDca, pasDe, planGele } from "../calculs/dca.js"; import { planResume, dcaVus } from "./plan.js"; import { parCompte } from "./comptes-mois.js";
+import { degelerDca, pasDe, planGele } from "../calculs/dca.js"; import { planResume, dcaVus } from "./plan.js"; import { aFlot, attendVirement, parCompte } from "./comptes-mois.js";
 import { cartePepite } from "./pepite-accueil.js"; import { resteDca, viseIA } from "./baguette.js"; import { carteVite } from "./vite.js"; import { dormeurs, prochainMois, rythmeDit } from "../calculs/rythme.js"; import { carteApprendre } from "./apprendre.js"; import { porteRecompenses } from "./recompenses.js"; import { motDuMis, motDuTrop } from "../pepite/mot-du-mis.js";
 import { carteAbos } from "./mes-abos.js"; import { carteRevoir } from "./tard.js"; import { lienChiffres } from "./mes-chiffres.js"; import { soldeNote } from "../calculs/budget.js";
 import { gelerReste, dejaMis } from "../pepite/semaine2-5.js";
@@ -118,10 +118,10 @@ const devait = (V) => `<div class="jamais" data-k="devait"><em>${V.length === 1 
 export function etatMois(m, b = bilanDe(m)) {
   const t = meteo(b), fini = m.cle < moisReel();
   // Un compte sous zéro aujourd’hui se dit, même quand le mois finit bien : la fin du mois ne paie pas les frais de découvert.
-  const J = m.cle === moisReel() && m.comptes.every((c) => Number.isFinite(c.solde)) ? soldesDuJourDe(m) : {}, dessous = m.comptes.filter((c) => J[c.id] <= -100);
+  const J = m.cle === moisReel() && m.comptes.every((c) => Number.isFinite(c.solde)) ? soldesDuJourDe(m) : {}, dessous = m.comptes.filter((c) => J[c.id] <= -100), flot = dessous.length ? aFlot(m, b, J) : {}, tousAFlot = dessous.every((c) => flot[c.id]);
   const T = fini ? null : jusquauDe(m), serre = !!T?.serre, sur = fini && finSure(m), oubli = fini && moisFini(m) ? reservePasNotee(m, fini) : 0, rougeAvant = serre && T.reste < 0 && !!T.revenu, ciel = rougeAvant ? "orage" : t === "soleil" && (serre || dessous.length || b.finApres < oubli) ? "nuage" : t;
-  const mots = fini ? "Mois terminé" : rougeAvant && t !== "orage" ? `Dans le rouge avant ${leJour(T.au)}` : serre && t !== "orage" ? (T.revenu ? `Serré jusqu’au ${leJour(T.au).slice(3)}` : "Serré en attendant tes revenus") : dessous.length && t !== "orage" ? "À découvert aujourd’hui" : b.creux && t !== "orage" ? (m.partiel ? "Ça tient jusqu’à la fin du mois" : b.rentre > 0 ? "Peu d’argent rentre ce mois-ci" : "Rien ne rentre ce mois-ci") : { soleil: "Beau temps en vue", nuage: "Ça passe, mais c’est juste", orage: "On regarde ensemble" }[t];
-  return { fini, J, dessous, T, serre, sur, ciel, mots, fin: b.finApres - reservePasNotee(m, fini) };
+  const mots = fini ? "Mois terminé" : rougeAvant && t !== "orage" ? `Dans le rouge avant ${leJour(T.au)}` : serre && t !== "orage" ? (T.revenu ? `Serré jusqu’au ${leJour(T.au).slice(3)}` : "Serré en attendant tes revenus") : dessous.length && t !== "orage" ? (!tousAFlot ? "À découvert aujourd’hui" : somme(Object.values(flot), (V) => V.length) > 1 ? "Des virements à noter" : "Un virement à noter") : b.creux && t !== "orage" ? (m.partiel ? "Ça tient jusqu’à la fin du mois" : b.rentre > 0 ? "Peu d’argent rentre ce mois-ci" : "Rien ne rentre ce mois-ci") : { soleil: "Beau temps en vue", nuage: "Ça passe, mais c’est juste", orage: "On regarde ensemble" }[t];
+  return { fini, J, dessous, flot, T, serre, sur, ciel, mots, fin: b.finApres - reservePasNotee(m, fini) };
 }
 // La baguette propose de préparer le mois d'après : le faire à la main reste possible, juste à côté.
 const aLaMain = (m) => { const k = decaler(m.cle, 1); return m.cle === moisReel() && !E.mois[k] && viseIA(k) && +auj().slice(8) > 20 ? `<button class="lien a-la-main" data-a="mois-preparer" data-v="${k}">Préparer ${moisNom(k)}</button>` : ""; };
@@ -135,7 +135,7 @@ const attendMois = () => { const k = suivant(); return `<div class="m-attend" da
 /** Ce que la page dit déjà en toutes lettres, Pépite ne le redit pas dessous. */
 const dejaDit = (m, b, e) => (x) => { const id = x.id || ""; return id.startsWith("tenir-") || x.sujet === "rouge" || (x.sujet === "epargne" && b.aMettre > 0) || (["depasse", "vite"].includes(x.sujet) && !!carteAlertes(m)) || (x.action?.[0] === "fiche-aide" && x.action[1]?.v === "solutions" && ((e.serre && e.T.reste < 0) || (!x.action[1].pour && b.finApres + b.gelReste < 0))); };
 function tableau(m) {
-  const b = B(), p = parcours(), j = joursRestants(m.cle), e = etatMois(m, b), { fini, J, dessous, T, serre, sur, ciel, mots } = e, nom = moisNom(m.cle), retard = enRetard(m), jamais = fini && !finSure(m) ? somme(m.revenus.filter((r) => !estPassee(r)), (r) => r.montant) : 0, trous = etapesDe(p).filter((e) => manquePour(e, m));
+  const b = B(), p = parcours(), j = joursRestants(m.cle), e = etatMois(m, b), { fini, J, dessous, flot, T, serre, sur, ciel, mots } = e, nom = moisNom(m.cle), retard = enRetard(m), jamais = fini && !finSure(m) ? somme(m.revenus.filter((r) => !estPassee(r)), (r) => r.montant) : 0, trous = etapesDe(p).filter((e) => manquePour(e, m));
   const invite = m.cle === dernier() && fini; // pas avant le 1er : sans les soldes de ce jour-là, le mois suivant ne mène à rien
   const sans = b.finApres - retard;
   // Une paye dont le jour est passé, et que le dernier solde noté ne pouvait pas contenir : on demande d'abord si elle est là.
@@ -157,7 +157,7 @@ function tableau(m) {
   return `<div class="bande">${invite && moisReel() > m.cle ? attendMois() : ""}${tete(m)}
   <div class="carte-reste ${ciel} ${v < 0 ? "neg" : ""}">${meteoDessin(ciel, 118)}<small class="ciel-mot">${mots}</small><span>Fin ${nom}, il t${finDite(v, fini, sur)}</span><b class="tres-gros" data-n="${Math.abs(v)}" data-de="0"></b>
   ${b.aSortir || b.gelReste ? `<em>${[b.aSortir ? `${eur(b.aSortir)} déjà mis ${p === "budget" ? "à part" : "de côté"}` : "", b.gelReste ? `${eur(b.gelReste)} gelés` : ""].filter(Boolean).join(" et ")}, retirés de ce chiffre</em>` : ""}
-  ${(m.comptes.length > 1 ? dessous : []).map((c) => `<em>« ${h(compteNom(c.id, m))} » ${c.soldeLe === auj() ? "est" : "serait"} à découvert de ${eur(-J[c.id])} aujourd’hui${c.soldeLe === auj() ? "" : ", d’après ce que tu as noté"}.</em>`).join("")}${serre ? `${tenir(T, venus, G2?.total)}${venus.length ? devait(venus) : ""}` : `<em>${suite()}</em>`}${garder}${retard && !fini && !serre ? attendu(m, retard, sans < 0) : ""}${jamais ? jamaisArrive(jamais) : ""}${serre && T.reste < 0 && b.finApres + b.gelReste >= 0 ? `<button class="puce m-solutions" data-a="fiche-aide" data-v="solutions">${ico("life-buoy", 16)} Voir les solutions</button>` : ""}</div>
+  ${(m.comptes.length > 1 ? dessous : []).map((c) => flot[c.id] ? attendVirement(m, c.id, flot[c.id], -J[c.id]) : `<em>« ${h(compteNom(c.id, m))} » ${c.soldeLe === auj() ? "est" : "serait"} à découvert de ${eur(-J[c.id])} aujourd’hui${c.soldeLe === auj() ? "" : ", d’après ce que tu as noté"}.</em>`).join("")}${serre ? `${tenir(T, venus, G2?.total)}${venus.length ? devait(venus) : ""}` : `<em>${suite()}</em>`}${garder}${retard && !fini && !serre ? attendu(m, retard, sans < 0) : ""}${jamais ? jamaisArrive(jamais) : ""}${serre && T.reste < 0 && b.finApres + b.gelReste >= 0 ? `<button class="puce m-solutions" data-a="fiche-aide" data-v="solutions">${ico("life-buoy", 16)} Voir les solutions</button>` : ""}</div>
   ${monSolde(m, J)}${composition(m, b, fini)}</div>
   ${cols(`${raconte}${retourBandeau(m)}${suiteBandeau(m)}${invite && moisReel() <= m.cle ? inviter() : ""}
   ${trous.map((e) => `<button class="bandeau rouge" data-k="t-${e}" data-a="etape" data-v="${e}">${ico("circle-alert", 22)}<span><b>${manquePour(e, m)}</b><small>${/confirmer$/.test(manquePour(e, m)) ? "Déjà sur ton compte, ou pas encore ? Touche pour répondre." : "Compté 0 € en attendant. Touche pour compléter."}</small></span>${ico("chevron-right", 20)}</button>`).join("")}

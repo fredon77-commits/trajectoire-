@@ -39,6 +39,13 @@ function cesVirements(m, b, F) {
   ${V.map((v) => aFaire(v, m, v.tard ? `<small>Plus tard, ${attente(m, v.de)}.</small>`.replace("Plus tard, plus tard", "Plus tard") : "")).join("")}${faits.map((v) => fait(v, m)).join("")}</div>` : ""}
   <button class="lien cpt-regle" data-a="regle-virements">${ico("arrow-left-right", 16)} Combien virer sur chaque compte ?</button>`;
 }
+/** Un compte que le calcul met sous zéro, mais qu'un virement proposé aujourd'hui remet à flot : c'est un virement à noter, pas un découvert. J : les soldes d'aujourd'hui, calculés. Rend { id du compte : ses virements }. Un solde lu aujourd'hui dans la banque reste un vrai découvert. */
+export function aFlot(m, b, J) {
+  if (m.comptes.length < 2 || m[G]) return {}; const L = (regleDe(m) && b.repartis ? (b.repartis.ok ? b.repartis.etapes : b.virements) : aVirer(m, { options: optionsDe(m), b }).liste).filter((v) => !v.tard), S = { ...J }; for (const v of L) { S[v.de] -= v.montant; S[v.vers] += v.montant; }
+  return Object.fromEntries(m.comptes.filter((c) => J[c.id] <= -100 && c.soldeLe !== auj() && S[c.id] >= 0).map((c) => [c.id, L.filter((v) => v.vers === c.id)]).filter(([, V]) => V.length && V.every((v) => S[v.de] >= 0)));
+}
+/** « Compte courant » attend 300 € de « Livret »… : la phrase, et le geste quand il n'y en a qu'un. */
+export const attendVirement = (m, c, V, trou) => `<div class="jamais" data-k="flot-${h(c)}"><em>« ${h(compteNom(c, m))} » attend ${V.length > 1 ? `tes virements, ${eur(somme(V, (v) => v.montant))} en tout` : `un virement de ${eur(V[0].montant)} depuis « ${h(compteNom(V[0].de, m))} »`}. Sans ${V.length > 1 ? "eux" : "lui"}, il serait à découvert de ${eur(trou)}.</em>${V.length > 1 ? "" : `<div class="puces"><button class="puce" data-a="virer" data-de="${h(V[0].de)}" data-vers="${h(c)}" data-m="${V[0].montant}">C’est déjà viré</button></div>`}</div>`;
 // Un virement qui attend une rentrée d'argent dit laquelle : ce compte ne peut pas donner ce qu'il n'a pas encore.
 const pasLa = (m, c) => m.revenus.filter((x) => x.compte === c && !["inclus", "passe"].includes(x.etat) && x.montant > 0);
 function attente(m, de, e = h) { const r = pasLa(m, de).sort((x, y) => y.montant - x.montant)[0]; return r ? `quand « ${e(r.nom)} » sera arrivé${r.jour ? `, ${leJour(r.jour)}` : ""}` : "plus tard dans le mois"; }

@@ -40,6 +40,18 @@ test("un compte sous zéro aujourd’hui se dit, même quand le mois finit bien"
   le(12); poser(janvier({ comptes: [C(-8200, "2027-01-12"), C(300000, "2027-01-12", { id: "ck", nom: "Compte joint" })] })); assert.ok(fin() > 0); assert.match(ecran(), /À découvert aujourd’hui/); assert.match(ecran(), /« Compte courant » est à découvert de 82 € aujourd’hui\./); assert.match(ecran(), /De « Compte joint » vers « Compte courant »|Virement/i);
   poser(janvier({ comptes: [C(8200, "2027-01-12"), C(300000, "2027-01-12", { id: "ck", nom: "Compte joint" })] })); assert.doesNotMatch(ecran(), /à découvert de/);
 });
+test("un compte que le calcul met sous zéro, mais qu’un virement remet à flot : un virement à noter, pas un découvert", () => {
+  const deux = (x = {}) => janvier({ comptes: [C(20000, "2027-01-05"), C(300000, "2027-01-05", { id: "ck", nom: "Compte joint", ...x })], depenses: [], charges: [L("lo", "Loyer", 50000, "passe", { jour: 10 })] });
+  le(12); poser(deux()); assert.match(ecran(), /Un virement à noter/); assert.doesNotMatch(ecran(), /À découvert aujourd’hui/); assert.match(ecran(), /« Compte courant » attend un virement de 300 € depuis « Compte joint »\. Sans lui, il serait à découvert de 300 €\./);
+  const b = /<button class="puce" data-a="virer" data-de="([^"]+)" data-vers="([^"]+)" data-m="(\d+)">C’est déjà viré/.exec(Mois.mois()); assert.ok(b, "le geste est là"); const avant = fin(); faire("virer", { de: b[1], vers: b[2], m: b[3] }, el());
+  assert.doesNotMatch(ecran(), /Un virement à noter|attend un virement|découvert de/); assert.equal(fin(), avant, "un virement entre ses comptes ne change pas la fin de mois"); faire("bulle-annuler"); assert.match(ecran(), /Un virement à noter/);
+  // Le solde vient d'être lu à la banque : là, c'est un vrai découvert, on le dit.
+  poser(janvier({ comptes: [C(-30000, "2027-01-12"), C(300000, "2027-01-12", { id: "ck", nom: "Compte joint" })] })); assert.match(ecran(), /À découvert aujourd’hui/); assert.match(ecran(), /est à découvert de 300 €/);
+  // Et si l'autre compte n'a pas de quoi, l'alerte reste.
+  poser(deux({ solde: 1000 })); assert.doesNotMatch(ecran(), /Un virement à noter|attend un virement/);
+  // Avec sa règle de virements, même réponse.
+  poser({ ...deux(), comptes: [C(300000, "2027-01-05"), C(20000, "2027-01-05", { id: "ck", nom: "Quotidien" })], charges: [L("lo", "Loyer", 50000, "passe", { jour: 10, compte: "ck" })] }, "epargne"); E().virements = { charges: ["cc"], reserve: {} }; assert.match(ecran(), /Un virement à noter/); assert.match(ecran(), /« Quotidien » attend un virement de .* depuis « Compte courant »/);
+});
 test("la même dépense deux fois le même jour : on prévient, et un second toucher voulu l’ajoute", () => {
   le(12); poser(janvier()); const noter = (e) => { faire("op-neuve", { v: "co" }); faire("op-montant", {}, el(e)); faire("op-deja", { o: "0" }); }, n = () => M().depenses[0].ops.length;
   noter("23,40"); faire("op-ok", {}, el()); assert.equal(n(), 1); noter("23,40"); faire("op-ok", {}, el()); assert.equal(n(), 1); assert.match(bulle(), /23,40 € dans « Courses », c’est déjà noté ce jour-là/); faire("op-ok", {}, el()); assert.equal(n(), 1, "un doigt qui tremble"); mock.timers.setTime(Date.now() + 1500); faire("op-ok", {}, el()); assert.equal(n(), 2);
