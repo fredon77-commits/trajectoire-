@@ -1,7 +1,8 @@
 // « Annoncé le 2 décembre : 412 € » : sur Mon mois, le premier chiffre donné et ce qui l'a fait bouger, ligne par ligne. Rien à remplir, rien n'est jugé.
 import { M, bilanDe, moisFini, moisNom, parcours } from "../etat.js";
+import { depenseVue, prevuVu } from "../calculs/budget.js";
 import { ecart } from "../calculs/annonce.js"; import { reservePasNotee, somme } from "../calculs/budget.js";
-import { h, ico, eur, agir, feuille, ouvrir, pastille, pluriel, vibrer } from "../ui.js";
+import { h, ico, eur, agir, barre, bouton, feuille, ouvrir, pastille, pluriel, vibrer } from "../ui.js";
 import { enLettres } from "./periodes.js";
 
 const PEU = 1000, VUS = 7, signe = (v) => eur(v, { signe: true }), de = (m, b = bilanDe(m)) => { const fini = moisFini(m); return ecart(m, b, { fini, garde: reservePasNotee(m, fini) }); };
@@ -33,4 +34,11 @@ function feuilleEcart() {
   <p class="tt-somme"><span>${fini ? "Le mois finit à" : "Aujourd’hui, je compte"}</span><b>${eur(x.fin)}</b></p>
   <p class="aide">${ico("info", 16)} <span>${fini ? "Un écart, c’est normal : il t’aide à mieux prévoir le mois d’après." : "Une dépense prévue puis faite ne change rien : elle était déjà comptée. Seul l’imprévu fait bouger ce chiffre."}</span></p>`);
 }
-agir({ "ecart-fin": () => { vibrer(6); ouvrir("ecart-fin", feuilleEcart); } });
+// Prévu et réel, une catégorie après l'autre : le tableau que tient celui qui avait un tableur. Les mêmes montants que « Dépensé ce mois ».
+function feuillePrevu() {
+  const m = M(), L = m.depenses.map((d) => ({ d, x: depenseVue(d), p: prevuVu(d) })).filter((y) => y.x || y.p).sort((a, b) => Math.max(b.p, b.x) - Math.max(a.p, a.x)), X = somme(L, (y) => y.x), P = somme(L, (y) => y.p), fini = moisFini(m);
+  const reste = (x, p) => (x > p ? `${eur(x - p)} de plus` : (fini ? `${eur(p - x)} de moins` : `reste ${eur(p - x)}`));
+  return feuille(`Prévu et dépensé en ${moisNom(m.cle)}`, L.length ? `<p class="tt-total"><b>${eur(X)}</b> dépensés sur ${eur(P)} prévus</p><div class="tt-lignes">${L.map(({ d, x, p }) => `<div class="tt-l pr-l" data-k="pr-${h(d.id)}">${ico(d.icone || "shopping-cart", 20)}<span><b>${h(d.nom)}</b><small>${eur(x)} sur ${eur(p)}</small></span><strong class="${x > p ? "pr-plus" : ""}">${reste(x, p)}</strong>${barre(p ? Math.min(100, (x / p) * 100) : 100, { cl: x > p ? "orange" : "vert", nom: `${eur(x)} sur ${eur(p)}` })}</div>`).join("")}</div>
+  <p class="aide">${ico("info", 16)} <span>${X > P ? "Un mois qui déborde, ça arrive : ça aide à mieux prévoir le suivant." : "Une catégorie qui déborde peut se rattraper sur une autre."}</span></p>` : `<p class="doux">Rien de prévu ni de dépensé pour ce mois.</p>`, { pied: bouton("Changer mes budgets", "bl-etape", { d: { v: "depenses" }, cl: "creux", icone: "pencil" }) });
+}
+agir({ "ecart-fin": () => { vibrer(6); ouvrir("ecart-fin", feuilleEcart); }, "prevu-reel": () => { vibrer(6); ouvrir("prevu-reel", feuillePrevu); } });

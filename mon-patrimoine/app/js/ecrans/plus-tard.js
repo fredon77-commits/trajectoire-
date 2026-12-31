@@ -14,7 +14,7 @@ export { commeAvant, carteFixes, ligneARefaire } from "./comme-avant.js";
 // De la fin de mois annoncée le premier jour à celle d’aujourd’hui.
 export { ligneEcart, porteEcart } from "./ecart.js";
 // L’épreuve des deux paliers Expert.
-export { titreEpreuve } from "./epreuve.js";
+import "./epreuve.js";
 // Plusieurs placements écrits à la suite, sur un seul écran.
 import "./grille.js";
 // À son compte : la part de l’Urssaf et de l’impôt sur ce qu’on encaisse.

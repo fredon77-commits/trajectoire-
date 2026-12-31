@@ -26,7 +26,7 @@ const PAS = {
   mieux: (e) => ({ fait: Object.keys(e.chemin?.faits || {}).length > 0 }),
   proteger: (e) => ({ fait: mois(e).some((m) => m.etapes?.matelas || (e.parcours !== "budget" && m.matelas > 0)) }), // un matelas choisi le reste, même en repassant par « Mon budget »
   cote: (e) => ({ fait: mois(e).some((m) => m.gel > 0 || (m.versements || []).some((v) => v.montant > 0)) }),
-  grandir: (e) => ({ fait: !!e.vus?.demo || e.parcours === "patrimoine" || !!e.chemin?.cadeau || !!e.actifs?.length }), // le vrai patrimoine vaut la démo, et le pas reste fait une fois les 2 mois finis
+  grandir: (e) => ({ fait: !!e.chemin?.epreuves?.grandir || e.parcours === "patrimoine" || !!e.chemin?.cadeau || !!e.actifs?.length }), // la chasse au trésor de la démo ; le vrai patrimoine la vaut, et le pas reste fait une fois les 2 mois finis
   suivre: (e) => ({ fait: !!e.chemin?.epreuves?.suivre }), // trois questions justes (epreuve.js) : ouvrir une page ne suffit pas
   net: (e) => ({ fait: !!e.chemin?.epreuves?.net }),
 };

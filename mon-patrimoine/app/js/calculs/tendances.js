@@ -167,9 +167,15 @@ export function endroits(L, combien = 3) {
   return { mois: M.length, L: R.filter((g) => g.n >= 3).map((g) => ({ nom: g.nom, n: g.n, v: g.v, moyen: Math.round(g.v / g.n) })).sort((a, b) => b.n - a.n || b.v - a.v).slice(0, 5) };
 }
 
+/** Sur quoi cet argent est allé, des mois « cles » : [{ nom, v }], du plus gros au plus petit. nom vide : elle ne l'a pas écrit. Un retrait se retire de sa ligne quand elle l'a nommé. */
+export function parLivret(E, cles) {
+  const T = new Map(), plus = (nom, v) => { const k = plat(nom), x = T.get(k) || { nom: nom || "", v: 0 }; x.v += v; T.set(k, x); };
+  for (const c of cles) { const m = E.mois[c]; for (const v of m?.versements || []) plus((v.nom || v.sorte || "").trim(), v.montant || 0); for (const r of (m?.revenus || []).filter(estRepris)) plus("Repris", -(r.montant || 0)); }
+  return [...T.values()].filter((x) => x.v).sort((a, b) => b.v - a.v);
+}
 /** Ce qui a été mis de côté, mois par mois : { L: [{ cle, encours, v, part }], moyenne (mois finis), depuis (depuis janvier) }. Vide tant que deux mois n'ont rien dit. part : sur 100 € entrés, quand les rentrées sont sûres. */
 export function misParMois(L, jour, n = 12) {
   // Un mois dont on ne sait rien, ni dépense ni versement, n'est pas un mois à 0 € : il ne compte pas.
   const T = L.filter((x) => x.achats.length || x.cote).slice(-n); if (T.filter((x) => x.cote).length < 2) return null; const D = T.slice(T.findIndex((x) => x.cote)), F = D.filter((x) => !x.encours), S = F.filter((x) => x.complet && x.entre > 0);
-  return { L: D.map((x) => ({ cle: x.cle, encours: x.encours, v: x.cote, part: x.complet && x.entre > 0 && x.cote > 0 ? Math.round((x.cote / x.entre) * 100) : null })), moyenne: F.length ? Math.round(somme(F, (x) => x.cote) / F.length) : null, sur100: S.length > 1 && somme(S, (x) => x.cote) > 0 ? Math.round((somme(S, (x) => x.cote) / somme(S, (x) => x.entre)) * 100) : null, depuis: somme(L.filter((x) => x.cle.startsWith(jour.slice(0, 4))), (x) => x.cote) };
+  return { L: D.map((x) => ({ cle: x.cle, encours: x.encours, v: x.cote, part: x.cote > 0 ? surCent(x, { cote: true })?.cote ?? null : null })), moyenne: F.length ? Math.round(somme(F, (x) => x.cote) / F.length) : null, sur100: S.length > 1 && somme(S, (x) => x.cote) > 0 ? Math.round((somme(S, (x) => x.cote) / somme(S, (x) => x.entre)) * 100) : null, depuis: somme(L.filter((x) => x.cle.startsWith(jour.slice(0, 4))), (x) => x.cote) };
 }

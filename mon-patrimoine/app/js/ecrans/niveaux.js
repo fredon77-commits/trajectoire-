@@ -56,7 +56,7 @@ const nouveau = () => (enDemo() || E.reglages.niveaux === false || !E.chemin.bad
 export function carteBadge() { const x = nouveau(); return x ? `<button class="carte ap-carte nv-carte" data-k="nv-badge" data-a="badge-neuf" data-v="${x[0]}"><span class="rc-coupe petit">${ico(x[0], 22)}</span><span><small>Badge gagné</small><b>${x[1]}</b></span>${ico("chevron-right", 20)}</button>` : ""; }
 const feuilleBadge = () => { const x = medailles().L.find((y) => y[0] === V.badge); return x ? feuille("Badge gagné !", `<div class="ap-fete nv-fete"><span class="rc-coupe grand">${ico(x[0], 58)}</span><h3>${x[1]}</h3><p>${x[2]}. C’est fait, il est à toi.</p></div>`, { pied: bouton("Super", "fermer") + bouton("Voir mes badges", "badge-tous", { cl: "creux" }) }) : feuille("Badge", ""); };
 const feuilleCoffre = () => feuille("Le coffre de Pépite", `<div class="ap-fete nv-fete"><span class="nv-grand-coffre">${coffre(true)}</span><h3>2 mois offerts</h3><p>Le parcours Patrimoine en entier. Tu les as gagnés en apprenant.</p><div class="nv-cadeau pret">${boutonCadeau()}<p class="nv-petit">Version d’essai : récompense simulée.</p></div></div>`, { pied: bouton("Plus tard", "fermer", { cl: "creux" }) });
-const feuilleComment = () => { const N = rang(moi()), k = cles(moi()); return feuille("Comment ça marche", `<p>Trois niveaux, huit paliers. Un palier, c’est cinq bonnes réponses et un pas dans la vraie vie. Chaque palier donne son grade. Tu pars ${GRADES[0].nom}. C’est facultatif : le site marche pareil sans.</p><p class="doux">Le niveau, c’est ce que tu sais. Le parcours, c’est ce que le site te montre. Tu peux finir Expert dans n’importe lequel.</p>
+const feuilleComment = () => { const N = rang(moi()), k = cles(moi()); return feuille("Comment ça marche", `<p>Trois niveaux, huit paliers. Un palier, c’est cinq bonnes réponses et un pas dans la vraie vie. Chaque palier donne son grade. Tu pars ${GRADES[0].nom}. C’est facultatif : le site marche pareil sans.</p><p class="doux">Le niveau, c’est ce que tu sais. Le parcours, c’est ce que le site te montre. Pour finir Expert, il faut passer par le deuxième parcours, gratuit lui aussi.</p>
   <ol class="nv-grades">${PALIERS.map((p, i) => { const g = gradeDe(i + 1), ok = N.faits.includes(p.id), s = STADES.find((x) => x.paliers[0] === p.id); return `${s ? `<li class="nv-niv"><b>Niveau ${s.nom}</b>${s.note ? `<small>${s.note}</small>` : ""}</li>` : ""}<li class="${ok ? "ok" : i + 1 === N.n ? "ici" : ""}"><i>${ico(ok ? "check" : g.icone, 20)}</i><b>${g.nom}</b><small>${i + 1 === N.n && !N.tout ? "Tu es ici : " : ""}${i + 1}. ${p.nom}</small></li>`; }).join("")}</ol>
   ${propose() && !E.chemin.cadeau ? `<h3>Les trois clés du coffre</h3><p>Apprendre, découvrir, revenir. ${k.map((x) => `${x.nom} : ${x.dit[0].toLowerCase()}${x.dit.slice(1)}.`).join(" ")}</p>` : ""}<p class="aide">${ico("info", 16)} <span>Rien ne se gagne pour acheter, vendre, verser ou posséder plus. Un palier franchi, un grade ou un badge gagné, c’est à toi pour toujours.</span></p>`); };
 
@@ -66,6 +66,8 @@ function ranger() {
   if (vieux) E.chemin = { ...E.chemin, badges: { ...E.chemin.badges, [b]: F.d } }; else if (F.b === b) return;
   E.vus.fete = vieux ? null : { d: auj(), b }; enregistrer(); if (vieux) rendre();
 }
+// Ouvrir ces deux pages ne suffit pas : la boussole attend un prix d'avant, et « Revoir mes charges » une charge regardée.
+const cles1 = (x) => Object.keys(x || {}), MERITE = { boussole: () => cles1(E.anciens).length + cles1(E.prixLus).length > 0, revoir: () => cles1(E.revoir).some((k) => k !== "foyer") };
 /** Une page ouverte pour la première fois compte comme une escale. Appelée par main.js après chaque dessin, sans rien redessiner. Rien n'est retenu quand les niveaux sont coupés. */
 export function passage(p) {
   if (!E.parcours || E.reglages.niveaux === false) return false; // dans « Mon budget », ça se garde sans se dire : rien n'est perdu en passant au choix suivant
@@ -73,7 +75,7 @@ export function passage(p) {
   if (!enDemo() && !E.chemin.jours[auj()]) { E.chemin = { ...E.chemin, jours: { ...E.chemin.jours, [auj()]: 1 } }; enregistrer(); }
   if (!enDemo() && !E.chemin.badges) { E.chemin = { ...E.chemin, badges: Object.fromEntries(medailles().L.filter((x) => x[3]).map((x) => [x[0], "avant"])) }; enregistrer(); } // ceux d'avant ne se fêtent pas après coup
   if (p === "mois" || p === "apprendre") ranger();
-  if (!ESCALES.includes(p) || E.chemin.escales[p]) return false;
+  if (!ESCALES.includes(p) || E.chemin.escales[p] || (MERITE[p] && !MERITE[p]())) return false;
   E.chemin = { ...E.chemin, escales: { ...E.chemin.escales, [p]: auj() } }; enregistrer(); const q = QUETES.find((x) => x.id === (p === "mes-abos" ? "abos" : p));
   if (q && E.vus.niveaux && niveauxVus() && !enDemo()) setTimeout(() => dire(`Quête réussie : ${q.nom[0].toLowerCase()}${q.nom.slice(1)}`), 900); return true;
 }

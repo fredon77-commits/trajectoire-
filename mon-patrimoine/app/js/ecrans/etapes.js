@@ -217,11 +217,11 @@ function comptes(m) {
   return `${depart(m)}${E.personnes.map((p) => {
     const L = m.comptes.filter((c) => c.personne === p.id);
     return `<div class="carte personne" data-k="p${p.id}"><div class="p-tete"><span class="avatar a${p.couleur}">${p.commun ? ico("users", 20) : h((p.nom || "?")[0].toUpperCase())}</span>${texte("personne-nom", p.nom, { ph: "Prénom", max: 24, d: { v: p.id } })}${solo ? "" : `<button class="rond sobre" data-a="personne-suppr" data-v="${p.id}" aria-label="Supprimer ${h(p.nom)}">${ico("trash-2", 18)}</button>`}</div>
-    <div class="compteur"><span>Comptes courants</span><div><button class="rond" data-a="compte-moins" data-v="${p.id}" aria-label="Un compte de moins" ${L.length < 2 ? "disabled" : ""}>${ico("minus", 18)}</button><b>${L.length}</b><button class="rond" data-a="compte-plus" data-v="${p.id}" aria-label="Un compte de plus">${ico("plus", 18)}</button></div></div>
+    <div class="compteur"><span>${p.commun ? "Comptes en commun" : solo ? "Mes comptes" : "Comptes courants"}</span><div><button class="rond" data-a="compte-moins" data-v="${p.id}" aria-label="Un compte de moins" ${L.length < 2 ? "disabled" : ""}>${ico("minus", 18)}</button><b>${L.length}</b><button class="rond" data-a="compte-plus" data-v="${p.id}" aria-label="Un compte de plus">${ico("plus", 18)}</button></div></div>
     ${L.map((c) => ligneCompte(c, m)).join("")}</div>`;
   }).join("")}${comptePro(m)}${carteAPart()}
   ${orphelins.length ? `<div class="carte personne" data-k="orphelins"><div class="p-tete"><b>Autres comptes</b></div>${orphelins.map((c) => ligneCompte(c, m, true)).join("")}</div>` : ""}
-  <div class="duo">${bouton("Personne", "personne-plus", { cl: "creux", icone: "user-plus" })}${E.personnes.some((p) => p.commun) ? "" : bouton("Compte commun", "commun-plus", { cl: "creux", icone: "users" })}</div>
+  <div class="duo">${bouton("Une autre personne", "personne-plus", { cl: "creux", icone: "user-plus" })}${E.personnes.some((p) => p.commun) ? "" : bouton("Un compte commun", "commun-plus", { cl: "creux", icone: "users" })}</div>
   ${enUnTotal(m) ? "" : `${totalComptes(m)}`}<p class="aide">${m.genere ? `${ico("refresh-cw", 16)} Touche un solde pour recopier celui de ta banque.` : `${ico("diff", 16)} Solde en moins ? Touche ce bouton à côté du montant.`}</p>`;
 }
 
@@ -509,7 +509,7 @@ agir({
     vibrer(8); const m = M(), deja = d.l === "depenses" && m.depenses.find((x) => sans(x.nom) === sans(d.n)), x = deja || ligneVide(d.l, { nom: d.n, icone: d.i }, d.ou);
     if (["Prime", "Remboursement", "Vente d’occasion"].includes(d.n)) x.unefois = true;
     // Deux « Salaire » dans le mois : « après Salaire, le 30 » ne dirait pas lequel.
-    if (d.l === "revenus" && d.ou && m.revenus.some((y) => y.compte !== d.ou && sans(y.nom) === sans(d.n))) x.nom = `${d.n} (${compteNom(d.ou, m)})`.slice(0, 40);
+    if (d.l === "revenus" && d.ou && m.revenus.some((y) => y.compte !== d.ou && sans(y.nom) === sans(d.n))) { const c = m.comptes.find((y) => y.id === d.ou), qui = E.personnes.find((y) => y.id === c?.personne)?.nom; x.nom = `${d.n} (${qui && m.comptes.filter((y) => y.personne === c.personne).length === 1 ? qui : compteNom(d.ou, m)})`.slice(0, 40); } // un seul compte : son prénom suffit
     maj(() => { if (deja) changer(x.id, (y) => (d.ou ? ajouterCompte(y, d.ou) : y)); else if (d.l === "depenses") semer(x); else m[d.l].push(x); }); fermer("ajout");
     setTimeout(() => document.querySelector(`main [data-k="${x.id}"] input[data-euro]`)?.focus(), d.ou ? 260 : 60);
   },

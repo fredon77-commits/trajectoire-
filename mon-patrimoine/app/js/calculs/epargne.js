@@ -17,11 +17,13 @@ export function grosMois(mois, b, suite = null) {
   const bas = J.reduce((a, y) => (y.v < a.v ? y : a)), avant = R.filter((r) => r.jour > bas.j).sort((p, q) => p.jour - q.jour)[0]; return { cle: S.cle, x: L[0], autres: L.length - 1, fin: J.at(-1).v, bas, avant: avant ? avant.nom : null };
 }
 /** Ce qu'il faudra avoir de côté pour le début du mois d'après : les charges datées et la part des budgets, jusqu'à la veille de chaque rentrée, moins ce qui est déjà rentré. Le creux le plus profond compte : une petite aide du 5 ne cache pas un salaire du 28. L'épargne se calcule sans lui (demande de Fred) : on le dit à côté, la personne décide.
- * -> { total, paye: { nom, jour } }, ou null si une rentrée n'a pas de date, ou si l'argent arrive dès les premiers jours. */
+ * Une charge sans jour peut partir avant : elle compte, et sansJour la nomme.
+ * -> { total, paye: { nom, jour }, sansJour? }, ou null si une rentrée n'a pas de date, ou si l'argent arrive dès les premiers jours. */
 export function avantPaye(mois, suite = null) {
   const S = suivant(mois, suite), R = S.revenus.filter((r) => r.montant > 0); if (!R.length || !R.every((r) => r.jour)) return null;
-  const n = +finDuMois(S.cle).slice(8), budgets = somme(S.depenses, (d) => d.budget || 0), besoin = (p) => somme(S.charges.filter((c) => c.montant > 0 && c.jour && c.jour < p.jour), (c) => c.montant) + Math.round((budgets * (p.jour - 1)) / n) - somme(R.filter((r) => r.jour < p.jour), (r) => r.montant);
-  const x = R.map((p) => ({ p, total: besoin(p) })).reduce((a, y) => (y.total > a.total || (y.total === a.total && y.p.montant > a.p.montant) ? y : a)); return x.p.jour < 4 || x.total <= 0 ? null : { total: x.total, paye: { nom: x.p.nom, jour: x.p.jour } };
+  const n = +finDuMois(S.cle).slice(8), budgets = somme(S.depenses, (d) => d.budget || 0), besoin = (p) => somme(S.charges.filter((c) => c.montant > 0 && (c.jour || 0) < p.jour), (c) => c.montant) + Math.round((budgets * (p.jour - 1)) / n) - somme(R.filter((r) => r.jour < p.jour), (r) => r.montant);
+  const x = R.map((p) => ({ p, total: besoin(p) })).reduce((a, y) => (y.total > a.total || (y.total === a.total && y.p.montant > a.p.montant) ? y : a)); const F = S.charges.filter((c) => c.montant > 0 && !c.jour).sort((p, q) => q.montant - p.montant).map((c) => c.nom);
+  return x.p.jour < 4 || x.total <= 0 ? null : { total: x.total, paye: { nom: x.p.nom, jour: x.p.jour }, ...(F.length ? { sansJour: F } : {}) };
 }
 /** Les charges du mois suivant qui partent avant la première paye, dans ses dix premiers jours : cet argent doit déjà être là. */
 export function premieres(mois, suite = null) {

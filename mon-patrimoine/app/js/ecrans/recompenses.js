@@ -46,7 +46,7 @@ const grille = (L) => `<div class="m-grille">${L.map(([i, t, s, ok, R]) => `<div
 // Tant que le coffre est le but, une seule chose compte : les trois clés. Le grade, les quêtes et les badges restent là, repliés, à un toucher.
 const pli = (k, ic, t, dit, corps) => `<details class="rc-pli" data-k="rc-${k}"${PLI[k] ? " open" : ""}><summary>${pastille(ic, 5, 44)}<span><b>${t}</b><small>${dit}</small></span>${ico("chevron-down", 20)}</summary><div>${corps}</div></details>`;
 function replies(L) {
-  const N = rang(moi()), vue = `<section class="carte rc-plis" data-k="rc-plis">${pli("niveau", N.grade.icone, "Mon grade et mes quêtes", motNiveau(N), carteGrade() + carteQuetes())}${pli("badges", "trophy", "Mes badges", `${eus(L)} sur ${L.length}`, grille(L))}</section>`;
+  const N = rang(moi()), vue = `<section class="carte rc-plis" data-k="rc-plis">${pli("niveau", N.grade.icone, "Mon grade et mes quêtes", N.grade.nom, carteGrade() + carteQuetes())}${pli("badges", "trophy", "Mes badges", `${eus(L)} sur ${L.length}`, grille(L))}</section>`;
   PLI.niveau = PLI.badges = false; return vue; // déplié une fois sur demande, ensuite c'est la personne qui décide
 }
 
@@ -56,7 +56,7 @@ const motNiveau = (N) => (N.tout ? `Les ${N.sur} paliers franchis` : `Niveau ${N
 export function recompenses() {
   const R = offre(), jeu = niveauxVus(), jeuCoffre = jeu && propose() && !R, C = cadeau(moi()), { L } = medailles(), budget = parcours() === "budget";
   const gauche = `${jeuCoffre ? (C.libre ? ouvrirCoffre() : prochain(C) + lesCles(C)) : ""}${budget && !R ? leChemin(L) : ""}`, droite = jeuCoffre ? replies(L) : `${jeu ? `<div class="titre-bloc"><h2>Mon grade</h2></div>${carteGrade()}${carteQuetes()}` : ""}${mesBadges(L)}`;
-  return `<section class="page-recompenses"><div class="bande rc-haut"><h1>Mes récompenses</h1>${R ? hautOr(R) : jeuCoffre ? hautCoffre(C) : hautBadges(L)}</div>${gauche ? (budget ? cols(droite, gauche) : cols(gauche, droite)) : droite}
+  return `<section class="page-recompenses"><div class="bande rc-haut"><h1>Mes récompenses</h1>${jeu ? `<button class="lien rc-ensuite rc-niv" data-a="aller" data-v="apprendre"${parcours() === "patrimoine" ? "" : ' data-racine="1"'}>${ico("graduation-cap", 18)} ${motNiveau(rang(moi()))}</button>` : ""}${R ? hautOr(R) : jeuCoffre ? hautCoffre(C) : hautBadges(L)}</div>${gauche ? (budget ? cols(droite, gauche) : cols(gauche, droite)) : droite}
   ${budget ? "" : `<div class="carte reglages">${inter("niveaux-montrer", jeu, propose() ? "Grades, quêtes et coffre" : "Grades et quêtes", { aide: "C’est facultatif. Coupé, il reste les paliers et les badges." })}</div>`}${ailleurs.recompenses?.() || ""}</section>`;
 }
 
@@ -78,6 +78,6 @@ export function porteRecompenses({ mois = false } = {}) {
 }
 /** La même porte, en dernière ligne de « Pour franchir ce palier » : ce que ça ouvre. */
 export function rangRecompenses() {
-  const [signe, t, s, a = "aller"] = porte(false), N = niveauxVus() ? rang(moi()) : null, grade = t === "Mes récompenses" && N?.prochain;
-  return `<button class="ap-pas ap-ouvre" data-k="rc-porte" data-a="${a}" data-v="recompenses">${grade ? ico(N.prochain.icone, 24) : t === "Mes récompenses" ? ico("trophy", 24) : signe}<span><b>${grade ? `Tu deviens ${N.prochain.nom}` : t}</b><small>${s}</small></span>${ico("chevron-right", 20)}</button>`;
+  const [signe, t, s, a = "aller"] = porte(false);
+  return `<button class="ap-pas ap-ouvre" data-k="rc-porte" data-a="${a}" data-v="recompenses">${t === "Mes récompenses" ? ico("trophy", 24) : signe}<span><b>${t}</b><small>${s}</small></span>${ico("chevron-right", 20)}</button>`;
 }

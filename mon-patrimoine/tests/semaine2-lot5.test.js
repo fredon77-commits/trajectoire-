@@ -15,7 +15,7 @@ const dit = async (q, m = janvier(), parcours) => { poser(m, parcours); return f
 
 // --- T7-1 et T9-2 -------------------------------------------------------------------------------------
 test("T7-1 : « Geler ce montant » gèle ce qui est affiché, en plus de ce qui est déjà mis de côté", () => {
-  poser(janvier(300000)); const b = Etat.B(); assert.equal(b.fin, 500000); assert.equal(b.epargne, 750000); assert.equal(b.resteAPlacer, 450000); assert.match(carte(), /Encore à mettre de côté ce mois-ci 4500 €.*Déjà mis de côté : 3 000 €/);
+  poser(janvier(300000)); const b = Etat.B(); assert.equal(b.fin, 500000); assert.equal(b.epargne, 750000); assert.equal(b.resteAPlacer, 450000); assert.match(carte(), /Encore possible ce mois-ci, si tu veux 4500 €.*Déjà mis de côté : 3 000 €/);
   faire("gel-ouvrir"); assert.match(feuille(), /4 500 € gelés, en plus des 3 000 € déjà mis de côté\. Fin de mois : 500 €/); faire("gel-ok", {}, el());
   const g = Etat.B(); assert.equal(M().gel, 750000); assert.equal(g.gelReste, 450000); assert.equal(g.finApres, 50000, "la fin du mois baisse vraiment de 4 500 €"); assert.match(carte(), /4500 € gelés.*Déjà mis de côté : 3 000 €\. Avec le gel : 7 500 € en tout/); assert.doesNotMatch(carte(), /c’est fait/);
   nav.feuilles = []; faire("gel-ouvrir"); assert.match(feuille(), /4 500 € gelés, en plus des 3 000 €/, "modifier part de la somme gelée, pas du total");
