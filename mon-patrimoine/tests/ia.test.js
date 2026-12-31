@@ -58,3 +58,6 @@ test("la question à coller : claire, sans chiffre par défaut, sans nom quand o
   monde("riche"); const a = IA.preparer("Je rembourse mon prêt ou je place ?", false), b = propres(IA.preparer("Je rembourse ?", true)); assert.match(a, /Ma question : Je rembourse mon prêt/); assert.ok(!/Mon budget du mois/.test(a)); assert.match(b, /Mon budget du mois :\nMois/); assert.ok(!/Loyer/.test(b));
   monde("simple", "budget"); assert.ok(!/acheter|placement/.test(IA.preparer("x", false)));
 });
+test("Un oui donné avant un changement de ce qui part ne vaut plus : la question est reposée, et on dit pourquoi", async () => {
+  await monde("simple", "budget"); IA.brancher({ nom: "Claude", noms: true, demander: async () => null, remplir: async () => "" }); Object.assign(E().reglages, { enligne: "question", iaOui: IA.OUI - 1 }); assert.equal(IA.accordee(), false); assert.equal(IA.arevoir(), true); IA.choisir("question"); assert.equal(IA.accordee(), true); assert.equal(IA.arevoir(), false); IA.choisir("non"); assert.equal(IA.arevoir(), false); IA.brancher(null);
+});

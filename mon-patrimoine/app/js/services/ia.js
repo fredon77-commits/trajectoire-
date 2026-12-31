@@ -19,9 +19,11 @@ export const brancher = (s) => { source = s; };
 export const branchee = () => !!source;
 export const possible = () => !!source || enLigne();
 // Ce qui part a changé : un ancien oui ne vaut pas pour ça. À augmenter avec le texte de l'écran « Connecter mon IA » (ecrans/connecter.js).
-export const OUI = 4;
+export const OUI = 5;
 const OUIS = ["question", "chiffres"];
 export const accordee = () => possible() && OUIS.includes(E.reglages.enligne) && E.reglages.iaOui === OUI;
+/** Un oui donné avant que ce qui part ne change : on le repose, en le disant. */
+export const arevoir = () => possible() && OUIS.includes(E.reglages.enligne) && Number(E.reglages.iaOui) > 0 && E.reglages.iaOui !== OUI;
 /** v : "non", "question" ou "chiffres". L'accord garde sa version et son jour ; le retirer efface les deux. */
 export function choisir(v) { Object.assign(E.reglages, OUIS.includes(v) ? { enligne: v, iaOui: OUI, iaLe: new Date().toISOString().slice(0, 10) } : { enligne: "non", iaOui: null, iaLe: null, iaNoms: null }); }
 export const nom = () => source?.nom || "une IA en ligne";

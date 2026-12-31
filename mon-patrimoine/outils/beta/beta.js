@@ -50,6 +50,7 @@ sources.push({ id: "cours", icone: "refresh-cw", nom: "Cours des cryptos", actio
 const libre = () => document.visibilityState === "visible" && !nav.feuilles.length && !["actualiser", "importer", "finary"].includes(nav.page) && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
 async function veiller() { if (!libre() || horsClaude() || enDemo() || parcours() !== "patrimoine") return; await lireCryptos(); await veillerFinary(); }
 // Tirer la page vers le bas : les autres appareils, les cours et Finary, tout de suite. Au-delà de vingt secondes, la lecture finit sans faire attendre.
+ailleurs.offres = true; // « Revoir mes charges » : trois offres aussi pour les assurances et la banque, dans cette version seulement (demande de Fred, 31/12)
 ailleurs.relire = async () => {
   if (horsClaude()) return ""; let t; const tard = new Promise((ok) => { t = setTimeout(ok, 2e4, null); }), pat = parcours() === "patrimoine";
   const r = await Promise.race([Promise.all([etatPartage.m?.tour?.(), pat ? lireCryptos(true, true) : null, pat ? relireFinary() : ""]), tard]); clearTimeout(t); return r ? r[2] || "" : "La lecture continue toute seule";

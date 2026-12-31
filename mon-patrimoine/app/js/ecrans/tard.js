@@ -7,3 +7,7 @@ export const carteImpots = () => la()?.carteImpots() ?? `<button class="carte ve
 export const carteBoussole = () => la()?.carteBoussole() ?? `<button class="carte vers-pf" data-k="vers-boussole" data-a="aller" data-v="boussole">${pastille("signpost", 4, 44)}<span><b>La boussole des prix</b><small>Tu avances ou tu recules, face à la hausse des prix ?</small></span>${ico("chevron-right", 20)}</button>`;
 // L'histoire du prix d'une ligne, dans sa fiche. Tant que la page n'est pas là, rien ne manque à la fiche.
 export const detailPrix = (l, x) => la()?.detailPrix(l, x) ?? "";
+// « Revoir mes charges » : sa carte, le lien dans la fiche d'une charge, et ce que Bilan peut rappeler.
+export const carteRevoir = () => la()?.carteRevoir() ?? "";
+export const lienRevoir = (id, cle) => la()?.lienRevoir(id, cle) ?? "";
+export const aRevoir = () => la()?.aRevoir() ?? null;

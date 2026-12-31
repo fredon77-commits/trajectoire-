@@ -96,7 +96,7 @@ export function reperer(e, reel = cleMois()) {
   // 3. Un poste prévu qui s'appelle « Abonnements », si rien n'y a été reconnu ligne par ligne.
   for (const x of m.depenses) {
     if (!(x.budget > 0) || x.fin || postes.has(x.id)) continue; const cat = categorieDe(x.nom, "charge"); if (!cat || !FAMILLE.has(cat) || cat === "sport") continue; const cle = cleDe(x); if (T.has(cle)) continue;
-    poser({ cle, nom: x.nom, icone: x.icone || CATEGORIES[cat].icone, montant: x.budget, source: "poste", id: x.id, jour: null, fin: !!x.unefois, sur: true, ecart: 0, raison: "Un poste de tes dépenses" });
+    poser({ cle, nom: x.nom, icone: x.icone || CATEGORIES[cat].icone, montant: x.budget, source: "poste", id: x.id, jour: null, fin: !!x.unefois, sur: true, ecart: 0, raison: "Une catégorie de tes dépenses" });
   }
   // 4. Ce qui n'apparaît plus dans le mois mais dont la personne a parlé : payé une fois par an, ou arrêté.
   for (const [cle, d] of Object.entries(D)) {

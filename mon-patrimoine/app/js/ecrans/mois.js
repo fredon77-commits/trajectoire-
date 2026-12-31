@@ -15,7 +15,7 @@ import { dernierCompte } from "../calculs/payeur.js";
 import { riche, source } from "./aide.js";
 import { degelerDca, pasDe, planGele } from "../calculs/dca.js"; import { planResume, dcaVus } from "./plan.js"; import { parCompte } from "./comptes-mois.js";
 import { cartePepite } from "./pepite-accueil.js"; import { resteDca, viseIA } from "./baguette.js"; import { carteVite } from "./vite.js"; import { dormeurs, prochainMois, rythmeDit } from "../calculs/rythme.js"; import { carteApprendre } from "./apprendre.js"; import { porteRecompenses } from "./recompenses.js"; import { motDuMis, motDuTrop } from "../pepite/mot-du-mis.js";
-import { carteAbos } from "./mes-abos.js"; import { lienChiffres } from "./mes-chiffres.js"; import { soldeNote } from "../calculs/budget.js";
+import { carteAbos } from "./mes-abos.js"; import { carteRevoir } from "./tard.js"; import { lienChiffres } from "./mes-chiffres.js"; import { soldeNote } from "../calculs/budget.js";
 import { gelerReste, dejaMis } from "../pepite/semaine2-5.js";
 import { boutonRembourse, motRembourse } from "./remboursement.js"; import { accorderLies } from "../calculs/rembourser.js";
 import { proposerRegle } from "./mes-regles.js"; import { retenirNote } from "../calculs/regles.js"; import { carteManques, carteRanger, pasDepense } from "./mieux-ranger.js"; import { carteArbre } from "./arbre.js"; import { cartePayee } from "./meme-paiement.js";
@@ -171,7 +171,7 @@ function tableau(m) {
   ${carteVite("mois", { rouge: b.finApres < 0 })}${aLaMain(m)}
   ${m.cle === moisReel() ? carteApprendre() || porteRecompenses({ mois: true }) : ""}
   ${fini ? "" : carteJours(m, b) + avenir(m)}
-  ${carteAbos()}
+  ${m.cle === moisReel() ? carteRevoir() : ""}${carteAbos()}
   ${!enDemo() && copieAProposer(E) ? `<div class="carte constat copie">${ico("shield-check", 24)}<div><b>Garde une copie de tes chiffres</b><p>Ils sont seulement sur cet appareil. Avec une copie, tu retrouves tout si tu en changes.</p>${bouton("Faire une copie", "copie-voir", { cl: "creux", large: false, icone: "download" })}</div><button class="rond sobre" data-a="copie-non" aria-label="Plus tard">${ico("x", 18)}</button></div>` : ""}
   `)}`;
 }
