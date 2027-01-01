@@ -1,6 +1,7 @@
 // Ce que Pépite répond sur l'argent des comptes : aujourd'hui, un jour précis, le creux avant la paye. Les chiffres viennent des mêmes calculs que l'écran (calculs/budget.js).
 import * as Etat from "../etat.js";
 import { depense, estPassee, joursRestants, leJour, parJour, soldeNote, somme, PEU_DE_JOURS } from "../calculs/budget.js";
+import { quitte } from "../calculs/rythme.js";
 import { eur } from "../ui.js";
 import { comptesLus, trouverLignes } from "./actions.js";
 import { leDate } from "./periodes.js";
@@ -82,7 +83,7 @@ export function sansLignes(noms, m, v) {
 /* --- les charges d'un compte --- */
 export function chargesDuCompte(id, m) {
   const L = m.charges.filter((x) => ouEst(x, m) === id), nom = `« ${compteNom(id, m)} »`; if (!L.length) return `Je n’ai aucune charge notée sur ${nom}.`; const T = [...L].sort((x, y) => (y.montant || 0) - (x.montant || 0));
-  return `${eur(somme(L, (x) => x.montant))} de charges sur ${nom} : ${enListe(T.slice(0, 4).map((x) => `${x.nom} ${eur(x.montant || 0)}`))}${L.length > 4 ? `, et ${L.length - 4} de plus` : ""}.`;
+  return `${eur(somme(L, quitte))} de charges sur ${nom} : ${enListe(T.slice(0, 4).map((x) => `${x.nom} ${eur(x.montant || 0)}`))}${L.length > 4 ? `, et ${L.length - 4} de plus` : ""}.`;
 }
 
 /* --- un mois terminé dont une paye n'a jamais été cochée --- */

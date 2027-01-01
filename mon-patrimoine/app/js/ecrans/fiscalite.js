@@ -117,6 +117,7 @@ function morceaux(x) {
   else if (x.regime === "metaux" && x.libre) L.push(calc("Détenu depuis 22 ans ou plus", "0\u00a0€", "exonéré, si tu peux le prouver"));
   else if (x.regime === "metaux") { L.push(calc("Taxe sur le prix", env(x.impot), T("metauxTaxe"))); if (x.autre !== null && x.autre !== undefined) L.push(calc("L’autre calcul, sur le gain", env(x.autre), "avec une facture et une date d’achat")); }
   else if (x.regime === "titres" && x.deja) L.push(calc(x.deja < 0 ? "Tes pertes de l’année" : "Tes gains déjà notés cette année", eur(x.deja, { signe: true }), x.deja < 0 ? "elles réduisent ce gain" : "déjà comptés à part"));
+  if (x.op && x.impot) L.push(calc("Impôt", env(x.impot), "avec ta tranche, case 2OP : tu l’as noté dans Mes impôts"));
   if (x.avant) L.push(calc(x.avant < 0 ? "Tes pertes déjà notées cette année" : "Tes gains déjà notés cette année", eur(x.avant, { signe: x.avant > 0 }), "comptés aussi : tu passerais au-dessus du seuil"));
   if (x.sansAvant) L.push(`<p class="aide">${ico("info", 16)} <span>Tu passerais au-dessus de ${eur(FISCAL.cryptoSeuil.valeur * 100)} : tes ventes déjà faites cette année seraient taxées aussi. Il me manque un prix pour les ajouter.</span></p>`);
   if (x.petit) L.push(`<p class="aide">${ico("info", 16)} <span>${x.regime === "crypto" ? `Tes ventes de l’année restent sous ${eur(FISCAL.cryptoSeuil.valeur * 100)} : rien à payer.` : `La vente ne dépasse pas ${eur(FISCAL.objetsSeuil.valeur * 100)} : rien à payer.`}</span></p>`);

@@ -7,7 +7,7 @@
 // Les montants sont en centimes partout ici. Seul verifier() reçoit des euros : c'est ce que rend une IA.
 import { CONFIG } from "../config.js";
 import * as Etat from "../etat.js";
-import * as Budget from "../calculs/budget.js"; import { degelerDca } from "../calculs/dca.js";
+import * as Budget from "../calculs/budget.js"; import { degelerDca } from "../calculs/dca.js"; import { quitte } from "../calculs/rythme.js";
 import { possede } from "../calculs/possede.js";
 import { mesurer, classeDe, destination, cocherLigne, refusPlafond, classeDuNom, partsTexte } from "../calculs/patrimoine.js";
 import { clePortefeuille, familleDe, aParts, valoriser, changerValeur, verserOuGagner, accorder, suivre } from "../calculs/mouvements.js";
@@ -482,7 +482,7 @@ const LIRE = {
   },
   soldes: (a, m, E) => Dit.soldes(a, m, E),
   "solde-jour": (a, m, E) => Dit.soldeLe(a, m, E),
-  charges(a, m, E) { if (a.compte) return Dit.chargesDuCompte(a.compte, m); if (a.nom) { const L = trouverLignes(a.nom, m).filter((x) => x.sur); if (L.length === 1) return `${L[0].x.nom} : ${eur(vaut(L[0].l, L[0].x))}${resteLigne(L[0].l, L[0].x, m) ? `, ${resteLigne(L[0].l, L[0].x, m)}` : ""}.`; return `Je ne trouve pas « ${propre(a.nom)} » dans ton mois.`; } return m.charges.length ? `Tu as ${pluriel(m.charges.length, "charge")} : ${eur(somme(m.charges, (x) => x.montant))} en tout.` : "Tu n’as pas encore de charge notée."; },
+  charges(a, m, E) { if (a.compte) return Dit.chargesDuCompte(a.compte, m); if (a.nom) { const L = trouverLignes(a.nom, m).filter((x) => x.sur); if (L.length === 1) return `${L[0].x.nom} : ${eur(vaut(L[0].l, L[0].x))}${resteLigne(L[0].l, L[0].x, m) ? `, ${resteLigne(L[0].l, L[0].x, m)}` : ""}.`; return `Je ne trouve pas « ${propre(a.nom)} » dans ton mois.`; } return m.charges.length ? `Tu as ${pluriel(m.charges.length, "charge")} : ${eur(somme(m.charges, quitte))} en tout.` : "Tu n’as pas encore de charge notée."; },
   revenus(a, m) { if (!m.revenus.length) return "Tu n’as pas encore de revenu noté."; const T = somme(m.revenus, (x) => x.montant), L = m.revenus.filter((x) => !estPassee(x)); return `Tes revenus du mois : ${eur(T)}.${L.length ? ` Encore attendus : ${L.map((x) => x.nom).join(", ")}.` : " Tout est arrivé."}`; },
   epargne(a, m) { return !m.genere ? PAS_PRET : direEpargne(m.matelas === null && a.montant > 0 ? { ...m, matelas: a.montant } : m, { voulu: a.voulu, fait: a.fait }); },
   matelas(a, m) { return m.matelas === null ? "Tu n’as pas encore choisi ton matelas." : `Ton matelas est à ${eur(m.matelas)}.`; },

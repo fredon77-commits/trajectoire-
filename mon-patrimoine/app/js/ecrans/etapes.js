@@ -4,7 +4,7 @@ import "../calculs/sections-ia.js";
 import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe, soldesDuJourDe } from "../etat.js";
 import { mouvementDe } from "../calculs/mis-de-cote.js"; import { comptesDuJour } from "../calculs/possede.js";
 import { borner, compteDepuis, prevuEn, prevus, sansSuite, jourReel, passeLundi, manquePour, pagesDe, pageDe, dansPage, manqueSur, somme, depense, depenseVue, prevuVu, partsVues, poserBudget, luAuMois, mettrePartMois, partagerMois, budgetDuMois, finDeMoisSeule, joursDuPartiel, estPassee, marquer, dejaComptee, chargesEnRetard, rangerRetards, revenusEnRetard, reporterRevenus, etonnant, garderOps, leJour, decaler, comptesDe, partsDe, mettreComptes, mettrePart, partager as partFixe, recevoirPartie, recevoirTout, ajouterCompte, retirerComptes, secours, renommerPoste, rangerPostes, dansLaSuite, suivreLigne, entame, resteDe, mettreReste, partagerReste, etapesRemplies, validerEtapes, soldeNote, virementsVus, dejaDedans } from "../calculs/budget.js";
-import { changerDort, dormeurs, endormir, prochainMois, rythmeDit, tombe, tour } from "../calculs/rythme.js";
+import { changerDort, dormeurs, endormir, prochainMois, quitte, rythmeDit, tombe, tour } from "../calculs/rythme.js";
 import { classeDe } from "../calculs/mouvements.js";
 import { rebaser, oublierQuestion, taire, h, ico, eur, agir, bouton, aller, faire, retour, rendre, pluie, vibrer, nav, montant, texte, pastille, lire, dire, secouer, ouvrir, fermer, feuille, champ, segments, inter, calme, pluriel, dateCourte, confirmer, lireSolde, rangAnnuler } from "../ui.js";
 import { blocPaye, detailPrix, ditAvance, lienPaye, lienRevoir, pilulePaye } from "./tard.js"; import { parle } from "../pepite.js";
@@ -26,7 +26,7 @@ export const resteAFaire = (m = M()) => { const e = pagesDe(parcours()).find((x)
 const attendus = (m) => (m.apres ? 0 : somme(m.revenus.filter((r) => !estPassee(r)), (r) => r.montant));
 export const resume = (e, m = M()) => ({
   comptes: () => `${pluriel(m.comptes.length, "compte")} · ${eur(somme(m.comptes, (c) => c.solde))}${attendus(m) ? ` + ${eur(attendus(m))} à venir` : ""}`,
-  charges: () => (m.charges.length ? `${pluriel(m.charges.length, "charge")} · ${eur(somme(m.charges, (c) => c.montant))}` : "Aucune charge"),
+  charges: () => (m.charges.length ? `${pluriel(m.charges.length, "charge")} · ${eur(somme(m.charges, quitte))}` : "Aucune charge"),
   depenses: () => (m.depenses.length ? `${pluriel((m.depenses.every((d) => d.budget !== null) && m.depenses.filter((d) => montre("depenses", d, m) > 0).length) || m.depenses.length, "catégorie")} · ${entame(m) ? `encore ${eur(somme(m.depenses, (d) => resteDe(d)))}` : eur(somme(m.depenses, (d) => montre("depenses", d, m)))}` : "Aucune dépense"),
   matelas: () => (m.matelas === null ? "À choisir" : m.matelas ? `Jamais moins de ${eur(m.matelas)}` : "Pas de matelas"),
 })[e]();
@@ -156,7 +156,7 @@ const parAn12 = (l, x, m = M()) => { if (l === "depenses" || x.tous || x.unefois
 export const jumelle = (l, x, m = M()) => (l === "depenses" || !(x.montant > 0) ? null : m[l].slice(0, m[l].indexOf(x)).find((y) => y.montant === x.montant && y.compte === x.compte && (y.jour ?? null) === (x.jour ?? y.jour ?? null) && sans(y.nom) === sans(x.nom) && !dejaDit(E, `deuxfois:${y.id},${x.id}`)) || null);
 export function surprise(l, x, m = M()) {
   const v = valeur(l, x), av = E.mois[m.reprise], p = l === "depenses" && av?.partiel ? null : av?.[l].find((y) => y.id === x.id);
-  return x.sur !== v && etonnant(montre(l, x, m), { repere: ideeDe(l, x.nom)?.[2], avant: p && valeur(l, p) });
+  return !x.retour && x.sur !== v && etonnant(montre(l, x, m), { repere: ideeDe(l, x.nom)?.[2], avant: p && valeur(l, p) });
 }
 
 export function etape() {
@@ -233,7 +233,7 @@ function comptes(m) {
 // Dès deux comptes, un volet par compte : son nom, son total, et ses lignes quand il est ouvert.
 const MOTS = { charges: "charge", depenses: "dépense", revenus: "revenu" }, UN = { charges: "une charge", depenses: "une dépense", revenus: "un revenu" };
 const lignesDe = (l, m, c) => (l === "depenses" ? postes(m).filter((d) => comptesDe(d).includes(c)) : m[l].filter((x) => x.compte === c));
-const volets = (l, m, corps) => { const a = compteActif(); return `<div class="volets">${m.comptes.map(({ id: c }) => { const on = c === a && !S.plie, L = lignesDe(l, m, c), t = somme(L, (x) => montre(l, x, m, c)); return `<div class="carte volet ${on ? "on" : ""}" data-k="v-${c}"><button class="v-tete" data-a="volet" data-v="${c}" aria-expanded="${on}"><span><b>${h(compteNom(c, m))}</b><small>${L.length ? pluriel(L.length, MOTS[l]) : "rien pour l’instant"}</small></span><em>${eur(t)}</em>${ico("chevron-down", 20)}</button>${on ? `<div class="v-corps">${corps(L, c)}</div>` : ""}</div>`; }).join("")}</div>`; };
+const volets = (l, m, corps) => { const a = compteActif(); return `<div class="volets">${m.comptes.map(({ id: c }) => { const on = c === a && !S.plie, L = lignesDe(l, m, c), t = somme(L, (x) => (l === "charges" ? quitte(x) : montre(l, x, m, c))); return `<div class="carte volet ${on ? "on" : ""}" data-k="v-${c}"><button class="v-tete" data-a="volet" data-v="${c}" aria-expanded="${on}"><span><b>${h(compteNom(c, m))}</b><small>${L.length ? pluriel(L.length, MOTS[l]) : "rien pour l’instant"}</small></span><em>${eur(t)}</em>${ico("chevron-down", 20)}</button>${on ? `<div class="v-corps">${corps(L, c)}</div>` : ""}</div>`; }).join("")}</div>`; };
 const ajout = (l, ou) => `<button class="ajout" data-a="ajout" data-l="${l}" data-ou="${ou}">${ico("plus", 18)} Ajouter ${UN[l]}</button>`;
 const deplier = (c) => { S.compte = c; S.plie = false; S.vus.add(c); };
 // Une charge ou un revenu peut exister sur chaque compte ; un poste de dépense est unique, on lui ajoute des comptes.
@@ -299,7 +299,7 @@ function charges(m) {
   return `${retards(m)}${cartePayee(m)}${tout ? `<button class="bandeau" data-a="charges-passees">${pastille("check-check", 3, 40)}<span><b>On est le ${jour} : tout est déjà passé ?</b><small>Touche ici${multi ? ", pour tous tes comptes" : ""}. Tu corriges ensuite ligne par ligne.</small></span>${ico("chevron-right", 20)}</button>` : m.charges.length && !m.apres ? `<p class="aide" data-k="selon-date">${ico("calendar-days", 16)} ${seules ? `On est le ${jour} : ${seules > 1 ? `j’ai compté ${seules} charges comme déjà payées` : "j’ai compté 1 charge comme déjà payée"}. ${dates ? "Mets le jour où chacune part, je serai plus juste." : "Une erreur ? Touche « c’est payé »."}` : dates ? "Mets le jour où chaque charge part. Je saurai toute seule ce qui est déjà payé." : "Je sais quand chaque charge part : je les coche toute seule, le lendemain."}</p>` : ""}${multi ? `<p class="aide">${ico("arrow-left-right", 16)} Un virement entre tes comptes n’est pas une charge. Je te dirai quoi virer.</p>` : ""}
   ${multi ? volets("charges", m, corps) : corps(m.charges)}
   ${enSommeil("charges", m)}${retirees("charges", m)}
-  <div class="total"><span>Total de mes charges</span><b data-n="${somme(m.charges, (c) => c.montant)}"></b></div>${ditAvance(m)}`;
+  <div class="total"><span>Total de mes charges</span><b data-n="${somme(m.charges, quitte)}"></b></div>${ditAvance(m)}`;
 }
 function depenses(m) {
   const multi = m.comptes.length > 1, vue = multi ? S.vue : "poste", L = postes(m), divers = melange(m), C = comptesDepenses(m), deja = (d) => { const x = depenseVue(d); if (x <= 0) return ""; if (entame(m) || !prevuVu(d)) return `déjà ${eur(x)} dépensés`; const r = prevuVu(d) - x, D = compteDepuis(d); return `déjà ${eur(x)} dépensés${D ? ` depuis le ${D.jour}` : ""}, ${r >= 0 ? `reste ${eur(r)}` : D && x <= D.mois ? "plus vite que prévu" : `${eur(-r)} de trop`}`; }, noms = (L, k) => (L.length > 1 ? `${L.length} comptes` : h(compteNom(L[0], m))) + (k || "");

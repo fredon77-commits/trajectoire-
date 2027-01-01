@@ -1,9 +1,10 @@
 // « Comme en octobre » : l'argent mis de côté à la main et les virements fixes du mois d'avant, à refaire d'un toucher. Rien n'est noté avant ce toucher, rien n'est proposé quand le mois ne le permet pas, et rien ne pousse à mettre plus.
-// Et « J'ai reçu de l'argent » : un remboursement, une vente, un cadeau. Une seule fois, jamais attendu le mois d'après.
-import { E, M, maj, photo, id, auj, moisNom, moisReel, compteNom, bilanDe, parcours } from "../etat.js";
+// Et « J'ai reçu de l'argent » : un remboursement, une vente, un cadeau, ou un nom à soi. Une seule fois, jamais attendu le mois d'après.
+// Et l'argent repris sur son épargne, pour renflouer un compte : il baisse le livret choisi, et ne compte jamais comme un revenu.
+import { E, M, maj, photo, id, auj, moisNom, moisReel, compteNom, bilanDe, noterPatrimoine, parcours } from "../etat.js";
 import { decaler, leJour, somme, virer, virementsFixes } from "../calculs/budget.js";
-import { plat } from "../calculs/classement.js";
-import { h, ico, eur, agir, bouton, dire, faire, feuille, fermer, inter, lire, montant, ouvrir, rendre, secouer, vibrer } from "../ui.js";
+import { plat } from "../calculs/classement.js"; import { mouvementDe, relierMis } from "../calculs/mis-de-cote.js"; import { aParts, classeDe } from "../calculs/mouvements.js";
+import { h, ico, eur, agir, bouton, champ, dire, faire, feuille, fermer, inter, lire, montant, ouvrir, rendre, secouer, texte, vibrer } from "../ui.js";
 import { prudenceDe } from "./mois.js";
 
 // --- l'épargne ---
@@ -44,9 +45,36 @@ export function carteFixes(m) {
 }
 
 // --- de l'argent reçu ---
-const R = { nom: null, montant: null, compte: null, inclus: false }, SORTES = [["Remboursement", "undo-2"], ["Vente d’occasion", "tag"], ["Cadeau", "gift"], ["Prime", "banknote"], ["Autre rentrée", "plus"]];
-const ficheRecu = () => feuille("J’ai reçu de l’argent", `${montant("rentre-montant", R.montant, { gros: true, focus: true, d: { pos: 1 }, nom: "Montant reçu" })}<div class="champ"><span class="et">C’est quoi ?</span><div class="puces">${SORTES.map(([t, i]) => `<button class="puce ${R.nom === t ? "on" : ""}" data-a="rentre-nom" data-v="${h(t)}" aria-pressed="${R.nom === t}">${ico(i, 16)}${t}</button>`).join("")}</div></div>
-  ${M().comptes.length > 1 ? `<div class="champ"><span class="et">Sur quel compte ?</span><div class="puces">${M().comptes.map((c) => `<button class="puce ${c.id === R.compte ? "on" : ""}" data-a="rentre-compte" data-v="${h(c.id)}" aria-pressed="${c.id === R.compte}">${h(compteNom(c.id))}</button>`).join("")}</div></div>` : ""}${inter("rentre-inclus", R.inclus, "Mon solde en tient déjà compte", { aide: "Active si tu as recopié ton solde après l’avoir reçu." })}<p class="aide">${ico("info", 16)} <span>Compté une seule fois, ce mois-ci. Ton salaire et tes aides se notent dans tes revenus.</span></p>`, { pied: bouton("Enregistrer", "rentre-ok", { icone: "check" }) });
+const AUTRE = "Autre rentrée", PRIS = "Argent repris", MAX_NOM = 40;
+const R = { nom: null, libre: "", montant: null, compte: null, inclus: false }, SORTES = [["Remboursement", "undo-2"], ["Vente d’occasion", "tag"], ["Cadeau", "gift"], ["Prime", "banknote"], [AUTRE, "plus"]];
+const puces = (titre, L) => `<div class="champ"><span class="et">${titre}</span><div class="puces">${L.join("")}</div></div>`, puce = (a, v, t, on) => `<button class="puce ${on ? "on" : ""}" data-a="${a}" data-v="${h(v)}" aria-pressed="${!!on}">${t}</button>`;
+const quelCompte = (a, v) => (M().comptes.length > 1 ? puces("Sur quel compte ?", M().comptes.map((c) => puce(a, c.id, h(compteNom(c.id)), c.id === v))) : ""), nomLibre = (x) => String(x || "").trim().slice(0, MAX_NOM);
+// Les noms qu'elle a déjà donnés, les plus récents d'abord : un toucher suffit la fois d'après.
+const dejaDits = (repris) => { const connus = new Set([...SORTES.map(([n]) => n), PRIS].map(plat)), L = Object.values(E.mois).sort((a, b) => (a.cle < b.cle ? 1 : -1)).flatMap((m) => [...(m.revenus || [])].reverse()).filter((r) => r.unefois && !!r.repris === repris && r.nom && !r.sig && !String(r.id).startsWith("p-") && !connus.has(plat(r.nom))); return [...new Map(L.map((r) => [plat(r.nom), r.nom])).values()].slice(0, 4); };
+const deja = (a, L) => (L.length ? `<div class="puces">${L.map((n) => puce(a, n, h(n))).join("")}</div>` : "");
+const reconnait = (n) => /\b(?:livrets?|ldds?|lep|pel|cel|epargne)\b/.test(plat(n));
+function ficheRecu() {
+  const p = parcours() !== "budget", dits = dejaDits(false).filter((n) => n !== R.libre);
+  return feuille("J’ai reçu de l’argent", `${montant("rentre-montant", R.montant, { gros: true, focus: true, d: { pos: 1 }, nom: "Montant reçu" })}${puces("C’est quoi ?", [...SORTES.map(([t, i]) => puce("rentre-nom", t, ico(i, 16) + t, R.nom === t)), ...(p ? [puce("rentre-pris", "", `${ico("piggy-bank", 16)}Pris sur mon épargne`)] : [])])}
+  ${R.nom === AUTRE ? champ("Donne-lui un nom", texte("rentre-libre", R.libre, { ph: "Exemple : cagnotte, caution rendue", max: MAX_NOM, nom: "Le nom de cette rentrée" }), p && reconnait(R.libre) ? "Il vient d’un livret ? Touche « Pris sur mon épargne » : le livret baissera du même montant." : "Facultatif. Tu peux le changer plus tard, dans tes revenus.") + deja("rentre-dit", dits) : ""}
+  ${quelCompte("rentre-compte", R.compte)}${inter("rentre-inclus", R.inclus, "Mon solde en tient déjà compte", { aide: "Active si tu as recopié ton solde après l’avoir reçu." })}<p class="aide">${ico("info", 16)} <span>Compté une seule fois, ce mois-ci. Ton salaire et tes aides se notent dans tes revenus.</span></p>`, { pied: bouton("Enregistrer", "rentre-ok", { icone: "check" }) });
+}
+
+// --- de l'argent repris sur son épargne ---
+const W = { x: null, neuf: true, livret: "", dit: false }, COURANTS = new Set(["compte-courant", "especes", "neobanque"]);
+// Les livrets où l'on peut reprendre, du plus rempli au moins rempli. Un livret lu ailleurs en fait partie : sa lecture suivante redira le même montant.
+const coffres = () => (parcours() === "patrimoine" ? E.actifs.filter((a) => classeDe(a).groupe === "disponible" && !COURANTS.has(a.classe) && !aParts(a) && a.valeur > 0).sort((a, b) => b.valeur - a.valeur) : []);
+const aQui = (a) => { const q = E.personnes.length > 1 && E.personnes.find((p) => p.id === (a.qui || E.personnes[0].id))?.nom; return q ? `${a.nom}, ${q}` : a.nom; }, leCoffre = () => coffres().find((a) => a.id === W.livret), nomDe = (a) => `Renflouement avec ${a.nom}`.slice(0, MAX_NOM);
+const ficheRepris = () => {
+  const L = coffres(), a = leCoffre(), lie = W.neuf ? null : mouvementDe(E, M().cle, "revenus", W.x.id), m = W.x.montant || 0, dits = W.neuf ? dejaDits(true).filter((n) => n !== W.x.nom) : [];
+  return feuille(W.neuf ? "J’ai repris de mon livret" : "Argent repris", `${montant("repris-montant", W.x.montant, { gros: true, focus: W.neuf, d: { pos: 1 }, nom: "Montant repris" })}<p class="doux">D’un livret, d’une assurance-vie… Il revient sur ton compte. Ce n’est pas un revenu : je ne te conseillerai pas de le remettre de côté.</p>
+  ${lie ? `<p class="aide">${ico("piggy-bank", 16)} <span>Pris sur « ${h(lie.a.nom)} ». Si tu changes le montant ou si tu supprimes cette ligne, le livret suit.</span></p>` : L.length ? puces("De quel livret ?", [...L.map((x) => puce("repris-livret", x.id, h(aQui(x)), W.livret === x.id)), puce("repris-livret", "", "Ne change aucun livret", !W.livret)]) : ""}
+  ${a && !lie ? `<p class="aide ${m > a.valeur ? "alerte" : ""}">${ico(m > a.valeur ? "triangle-alert" : "info", 16)} <span>${m > a.valeur ? `Il n’y a que ${eur(a.valeur)} sur « ${h(a.nom)} ».` : m ? `« ${h(a.nom)} » passera de ${eur(a.valeur)} à ${eur(a.valeur - m)}.` : `Il y a ${eur(a.valeur)} sur « ${h(a.nom)} ».`}</span></p>` : ""}
+  ${champ("Son nom", texte("repris-nom", W.x.nom === PRIS ? "" : W.x.nom, { ph: "Exemple : renflouement du mois", max: MAX_NOM, nom: "Le nom de cet argent repris" }))}${deja("repris-dit", dits)}
+  ${quelCompte("repris-compte", W.x.compte)}${inter("repris-inclus", W.x.etat === "inclus", "Mon solde en tient déjà compte", { aide: "Active si tu as recopié ton solde après ce virement." })}`, { pied: bouton("Enregistrer", "repris-ok", { icone: "check" }) });
+};
+const SUR_REPRIS = { sur: () => ({ ligne: W.neuf ? null : W.x.id, liste: "revenus" }), relire: () => { if (W.neuf) return; const y = M().revenus.find((z) => z.id === W.x.id); if (!y) return void fermer("repris"); W.x = { ...y }; } };
+const ouvrirRepris = (x = {}) => { Object.assign(W, { neuf: true, livret: "", dit: false, x: { id: id(), nom: PRIS, icone: "piggy-bank", montant: null, compte: M().comptes[0]?.id, etat: "passe", unefois: true, repris: true, ...(M().cle === moisReel() ? { jour: +auj().slice(8) } : {}), ...x } }); ouvrir("repris", ficheRepris, SUR_REPRIS); };
 
 agir({
   "pc-ouvrir": () => { const L = lePlan(), D = L.length ? L : aRefaire(M()).filter((x) => x.nom); PC.L = D.map((x) => ({ id: L.length ? x.id : id(), nom: x.nom, montant: x.montant, ...(x.compte ? { compte: x.compte } : {}) })); ouvrir("plan-cote", fichePlan); },
@@ -60,11 +88,25 @@ agir({
   "refaire-non": (d) => { const r = photo(); maj(() => { const m = M(); m.misNon = [...(m.misNon || []), d.v]; }); dire("Pas ce mois-ci", { annuler: r }); },
   "fixe-ok": (d) => { const v = virementsFixes(E.mois, M()).find((x) => x.id === d.v); if (!v) return; const r = photo(); vibrer(); maj(() => { E.mois[E.courant] = virer(M(), { de: v.de, vers: v.vers, montant: v.montant, tous: true, jour: v.jour }, id()); }); dire("Virement noté, tes soldes suivent", { annuler: r }); },
   "fixe-non": (d) => { const v = [...(E.mois[d.o]?.fixesNeufs || []), ...(E.mois[d.o]?.virementsFaits || [])].find((x) => x.id === d.v), lui = (y) => y.de === v.de && y.vers === v.vers; if (!v) return; const r = photo(); maj(() => { for (const m of Object.values(E.mois)) { for (const y of m.virementsFaits || []) if (lui(y)) delete y.tous; if (m.fixesNeufs) { m.fixesNeufs = m.fixesNeufs.filter((y) => !lui(y)); if (!m.fixesNeufs.length) delete m.fixesNeufs; } } }); dire("Je ne le propose plus", { annuler: r }); },
-  "rentre-neuf": () => { const m = M(); if (!m?.genere || m.cle !== moisReel()) return dire("Lance d’abord ton mois en cours.", { ton: "non" }); Object.assign(R, { nom: null, montant: null, inclus: false, compte: m.comptes[0]?.id }); ouvrir("rentre", ficheRecu); },
+  "rentre-neuf": () => { const m = M(); if (!m?.genere || m.cle !== moisReel()) return dire("Lance d’abord ton mois en cours.", { ton: "non" }); Object.assign(R, { nom: null, libre: "", montant: null, inclus: false, compte: m.comptes[0]?.id }); ouvrir("rentre", ficheRecu); },
   "rentre-montant": (d, el) => { const v = lire(el.value), faux = Number.isNaN(v) || v < 0; el.closest(".euro")?.classList.toggle("faux", faux); R.montant = faux ? null : v; },
-  "rentre-nom": (d) => { R.nom = d.v; vibrer(6); rendre(); }, "rentre-compte": (d) => { R.compte = d.v; vibrer(6); rendre(); }, "rentre-inclus": () => { R.inclus = !R.inclus; rendre(); },
+  "rentre-nom": (d) => { R.nom = d.v; vibrer(6); rendre(); }, "rentre-libre": (d, el) => { const avant = reconnait(R.libre); R.libre = el.value.slice(0, MAX_NOM); if (reconnait(R.libre) !== avant) rendre(); }, "rentre-dit": (d) => { R.libre = d.v; vibrer(6); rendre(); },
+  "rentre-compte": (d) => { R.compte = d.v; vibrer(6); rendre(); }, "rentre-inclus": () => { R.inclus = !R.inclus; rendre(); },
+  // Ce qu'elle a déjà écrit suit : le montant, le compte, et un nom qu'elle vient de donner.
+  "rentre-pris": () => { vibrer(6); fermer("rentre"); const n = R.nom === AUTRE && nomLibre(R.libre); ouvrirRepris({ montant: R.montant, compte: R.compte, etat: R.inclus ? "inclus" : "passe", ...(n ? { nom: n } : {}) }); W.dit = !!n; },
   "rentre-ok": (d, el) => {
     if (!(R.montant > 0)) { secouer(el); return dire("Écris le montant reçu.", { ton: "non" }); } if (!R.nom) { secouer(el); return dire("Dis-moi ce que c’est.", { ton: "non" }); }
-    const r = photo(); maj(() => { M().revenus.push({ id: id(), nom: R.nom, icone: "banknote", montant: R.montant, compte: R.compte, jour: +auj().slice(8), etat: R.inclus ? "inclus" : "passe", unefois: true }); }); vibrer(); fermer("rentre"); const b = bilanDe(M()); dire(`C’est noté. Fin de mois : ${eur(b.finApres)}`, { annuler: r });
+    const nom = (R.nom === AUTRE && nomLibre(R.libre)) || R.nom, r = photo(); maj(() => { M().revenus.push({ id: id(), nom, icone: "banknote", montant: R.montant, compte: R.compte, jour: +auj().slice(8), etat: R.inclus ? "inclus" : "passe", unefois: true }); }); vibrer(); fermer("rentre"); const b = bilanDe(M()); dire(`C’est noté. Fin de mois : ${eur(b.finApres)}`, { annuler: r });
+  },
+  "repris-neuf": () => ouvrirRepris(),
+  "repris-ouvrir": (d) => { const v = mouvementDe(E, M().cle, "revenus", d.v); if (v?.seul) return faire("mv-voir", { v: v.a.id, op: v.op.id }); const x = M().revenus.find((y) => y.id === d.v); if (x) { Object.assign(W, { neuf: false, livret: "", dit: true, x: { ...x } }); ouvrir("repris", ficheRepris, SUR_REPRIS); } },
+  "repris-montant": (d, el) => { const v = lire(el.value); el.closest(".euro").classList.toggle("faux", Number.isNaN(v)); W.x.montant = Number.isNaN(v) || v === null ? null : Math.abs(v); if (W.livret) rendre(); },
+  "repris-nom": (d, el) => { W.x.nom = nomLibre(el.value); W.dit = !!W.x.nom; }, "repris-dit": (d) => { W.x.nom = d.v; W.dit = true; vibrer(6); rendre(); },
+  "repris-livret": (d) => { W.livret = d.v || ""; if (!W.dit) W.x.nom = leCoffre() ? nomDe(leCoffre()) : PRIS; vibrer(6); rendre(); },
+  "repris-compte": (d) => { W.x.compte = d.v; vibrer(8); rendre(); }, "repris-inclus": () => { W.x.etat = W.x.etat === "inclus" ? "passe" : "inclus"; rendre(); },
+  "repris-ok": (d, el) => {
+    if (!W.x.montant) { secouer(el); return dire("Mets un montant.", { ton: "non" }); } const lie = W.neuf ? null : mouvementDe(E, M().cle, "revenus", W.x.id), a = lie ? null : leCoffre(), c = lie?.a || a, max = (c?.valeur || 0) + (lie?.op.montant || 0); if (c && W.x.montant > max) { secouer(el); return dire(`Il n’y a que ${eur(max)} sur « ${c.nom} ».`, { ton: "non" }); }
+    const r = photo(), x = { ...W.x, nom: W.x.nom || PRIS, repris: true }; maj(() => { const m = M(); m.revenus = W.neuf ? [...m.revenus, x] : m.revenus.map((z) => (z.id === x.id ? x : z)); if (a && relierMis(E, { cle: m.cle, liste: "revenus", id: x.id, actif: a.id }, auj())) noterPatrimoine(); });
+    vibrer(); fermer("repris"); const s = c && E.actifs.find((y) => y.id === c.id); dire(`${W.neuf ? "C’est noté, ton compte suit" : "C’est modifié"}${s ? `. « ${s.nom} » : ${eur(s.valeur)}` : ""}`, { annuler: r });
   },
 });

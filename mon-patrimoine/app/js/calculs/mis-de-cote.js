@@ -18,6 +18,8 @@ export function livretDit(E, nom) {
   let L = livrets(E).filter((a) => (sorte ? a.classe === sorte : plat(a.nom).length > 3 && p.includes(plat(a.nom)))); if (L.length > 1) { const Q = L.filter((a) => { const q = (E.personnes || []).find((y) => y.id === a.qui); return q && dit(q.nom); }); if (Q.length) L = Q; } return L.length === 1 ? L[0] : null;
 }
 const traces = (E) => (E.actifs || []).flatMap((a) => (a.ops || []).flatMap((o) => (o.lie || []).filter((l) => LISTES.includes(l.liste) && ["mois", "releve"].includes(l.t)).map((l) => ({ actif: a.id, op: o.id, l }))));
+// Un livret lu ailleurs suit tout seul. Noté d'abord ici, le mouvement se défait ici aussi, tant que cette lecture redit le montant d'avant : ensuite, elle le connaît déjà.
+const encoreLa = (a, l) => l.vu !== undefined && (a.lien.vu?.valeur ?? null) === l.vu;
 const cleDe = (cle, l, id) => `${cle} ${l} ${id}`;
 /** Avant un changement : ce qui est déjà dans les mois, et ce qui est relié à un placement. */
 export function photoMis(E) { const s = new Map(); if (E?.parcours === "patrimoine") { for (const [cle, m] of Object.entries(E.mois || {})) for (const l of LISTES) for (const x of m[l] || []) if (l === "versements" || x.repris) s.set(cleDe(cle, l, x.id), x.montant); s.traces = traces(E); } return s; }
@@ -25,7 +27,7 @@ const remettre = (E, a) => { E.actifs = E.actifs.map((y) => (y.id === a.id ? a :
 /** Met une ligne du relevé sur un livret. Déjà notée à la main sur ce livret, au même montant et à trois jours près : on relie, on n'ajoute rien. À appeler dans maj(). */
 export function relierMis(E, { cle, liste, id, actif }, jour) {
   const x = E.mois[cle]?.[liste]?.find((y) => y.id === id), a = E.actifs.find((y) => y.id === actif), d = x && dateDe(cle, x); if (!a || !d || d > jour) return false;
-  const lien = { t: "releve", cle, liste, id }, t = liste === "versements" ? "achat" : "vente", deja = (a.ops || []).find((o) => o.t === t && !o.initial && o.montant === x.montant && o.d && jours(o.d, d) <= 3 && !o.lie?.some((l) => ["mois", "releve"].includes(l.t)));
+  const lien = { t: "releve", cle, liste, id, ...(a.lien ? { vu: a.lien.vu?.valeur ?? null } : {}) }, t = liste === "versements" ? "achat" : "vente", deja = (a.ops || []).find((o) => o.t === t && !o.initial && o.montant === x.montant && o.d && jours(o.d, d) <= 3 && !o.lie?.some((l) => ["mois", "releve"].includes(l.t)));
   if (deja) { remettre(E, { ...a, ops: a.ops.map((o) => (o === deja ? { ...o, lie: [...(o.lie || []), lien] } : o)) }); return true; }
   const n = `rel-${String(id).replace(/[^\w.:-]/g, "").slice(0, 50)}`; if (a.ops?.some((o) => o.id === n)) return true; const r = ajouterOp(a, { id: n, d, t, montant: x.montant }, { jour }); if (!r.ok) return false;
   remettre(E, { ...r.a, ops: r.a.ops.map((o) => (o.id === n ? { ...o, lie: [lien] } : o)) }); return true;
@@ -56,7 +58,7 @@ export function suivreMisDeCote(E, avant, jour) {
   if (E?.parcours !== "patrimoine" || !avant.traces) return;
   // Supprimé ou changé dans le mois : le livret suit. Un placement en parts garde son histoire : on ne sait pas si l'achat a eu lieu.
   for (const { actif, op, l } of avant.traces) {
-    const a = E.actifs.find((y) => y.id === actif), o = a?.ops?.find((y) => y.id === op), k = cleDe(l.cle, l.liste, l.id); if (!o || !E.mois[l.cle] || !avant.has(k) || aParts(a) || a.lien || !classeDe(a).financier) continue;
+    const a = E.actifs.find((y) => y.id === actif), o = a?.ops?.find((y) => y.id === op), k = cleDe(l.cle, l.liste, l.id); if (!o || !E.mois[l.cle] || !avant.has(k) || aParts(a) || (a.lien && !encoreLa(a, l)) || !classeDe(a).financier) continue;
     const x = (E.mois[l.cle][l.liste] || []).find((y) => y.id === l.id), v = x ? x.montant : 0; if (x && v === avant.get(k)) continue; if (x && avant.get(k) !== o.montant) continue;
     const r = retirerOp(a, op); if (!r.ok) continue; if (!(v > 0)) { remettre(E, r.a); continue; } const n = ajouterOp(r.a, { id: op, d: o.d, t: o.t, montant: v }, { jour }); if (n.ok) remettre(E, { ...n.a, ops: n.a.ops.map((y) => (y.id === op ? { ...y, lie: o.lie } : y)) });
   }
@@ -64,7 +66,7 @@ export function suivreMisDeCote(E, avant, jour) {
   for (const [cle, m] of Object.entries(E.mois)) for (const liste of LISTES) for (const x of m[liste] || []) if (lu(liste, x) && !avant.has(cleDe(cle, liste, x.id)) && !traces(E).some(({ l }) => l.cle === cle && l.liste === liste && l.id === x.id)) { const a = livretDit(E, x.nom); if (a) relierMis(E, { cle, liste, id: x.id, actif: a.id }, jour); }
 }
 /** Le mouvement de placement derrière cette ligne du mois : { a, op, seul }, ou null. seul : retirer la ligne du mois ne suffit pas à le défaire (parts, ou montant lu ailleurs), il se retire de son côté. */
-export const mouvementDe = (E, cle, liste, id) => { const t = E.parcours === "patrimoine" && traces(E).find(({ l }) => l.cle === cle && l.liste === liste && l.id === id), a = t && E.actifs.find((x) => x.id === t.actif); return a ? { a, op: a.ops.find((o) => o.id === t.op), seul: aParts(a) || !!a.lien } : null; };
+export const mouvementDe = (E, cle, liste, id) => { const t = E.parcours === "patrimoine" && traces(E).find(({ l }) => l.cle === cle && l.liste === liste && l.id === id), a = t && E.actifs.find((x) => x.id === t.actif); return a ? { a, op: a.ops.find((o) => o.id === t.op), seul: aParts(a) || (!!a.lien && t.l.vu === undefined) } : null; };
 /** Le placement où cet argent est arrivé, ou d'où il vient, ou null. */
 export const placeDe = (E, cle, liste, id) => mouvementDe(E, cle, liste, id)?.a ?? null;
 /** La ligne d'un relevé, déjà passée sur le compte, que cette opération du livret raconte une deuxième fois. m : le mois. */

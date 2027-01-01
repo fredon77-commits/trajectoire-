@@ -1,7 +1,7 @@
 // « Compte par compte » : ce qu'il y a sur chaque compte, à corriger d'un toucher, et combien virer de l'un à l'autre. La règle est celle de la personne ; le calcul est dans calculs/repartir-comptes.js.
 import { E, M, maj, photo, id, auj, moisNom, deMois, moisReel, parcours, compteNom, bilanDe, soldesDuJourDe, soldesConnusDe, optionsDe } from "../etat.js";
 import { aVirer, comptesDe, decaler, dejaDedans, devirer, leJour, mettreComptes, partagerReste, pasNoteParCompte, soldeNote, somme, virer } from "../calculs/budget.js";
-import { premieres } from "../calculs/epargne.js";
+import { premieres } from "../calculs/epargne.js"; import { quitte } from "../calculs/rythme.js";
 import { creuxParCompte, lePlusBas } from "../calculs/jour-a-jour.js";
 import { regleVirements } from "../calculs/repartir-comptes.js";
 import { datee, fCompte } from "./fraicheur.js";
@@ -133,7 +133,7 @@ const dejaReserve = (c, m) => { const L = (RV.premieres || []).filter((x) => x.c
 // Des virements de chaque mois qui arrivent sur les comptes des charges : ce surplus-là est voulu.
 const verseIci = (m, C) => [...(bilanDe(m).fixes || []), ...(m.virementsFaits || []).filter((v) => v.tous)].some((v) => C.has(v.vers) && !C.has(v.de));
 const chaqueMois = (m, id) => partDe({ charges: m.charges.filter((x) => !x.unefois) }, [id]); // des travaux de ce mois-ci ne partent pas chaque mois
-const partDe = (m, L) => somme(m.charges.filter((x) => L.includes(x.compte)), (x) => x.montant);
+const partDe = (m, L) => somme(m.charges.filter((x) => L.includes(x.compte)), quitte);
 const surCharges = (m) => m.depenses.filter((d) => comptesDe(d).every((c) => RV.charges.has(c)));
 function ficheRegle() {
   const m = M(), n = RV.charges.size, reste = m.comptes.length - n, P = n && reste ? surCharges(m) : [];

@@ -3,7 +3,7 @@
 import { E, M, maj, auj, parcours, enDemo, moisNom } from "../etat.js";
 import { CONFIG } from "../config.js";
 import { CHAPITRES, doitParaitre, lire as lu, avance, minutes, mettreEnPage, typo, vraieHeure, enMinutes, annees, reserves } from "../calculs/livre.js";
-import { depense, prevuVu } from "../calculs/budget.js";
+import { depense, prevuVu } from "../calculs/budget.js"; import { quitte } from "../calculs/rythme.js";
 import { enregistrer as donner } from "../services/fichiers.js";
 import { h, ico, eur, pct, agir, aller, rendre, nav, vibrer, dire, ouvrir, fermer, feuille, bouton, champ, montant, segments, pastille, pluriel, lire, calme, pluie } from "../ui.js";
 import { pepite } from "../pepite.js";
@@ -74,7 +74,7 @@ function chapitre(k) {
 const V = { net: null, heures: 152, frais: null, plus: null, prix: 6000, part: null, mois: null };
 const PRUDENCE = "Ce guide raconte des idées. Il ne promet ni une retraite à 40 ans, ni un revenu. La règle des 4 % vient d’études sur le passé des marchés américains : elle peut échouer. Un placement peut perdre de la valeur, parfois tout.";
 const somme = (T, f) => T.reduce((t, x) => t + (f(x) || 0), 0);
-function duMois() { const m = M(); if (!m?.genere) return null; const recu = somme(m.revenus, (r) => r.montant), sort = somme(m.charges, (c) => c.montant) + somme(m.depenses, (d) => Math.max(prevuVu(d), depense(d))); return recu > 0 && sort > 0 ? { nom: moisNom(m.cle), recu, sort, part: Math.min(0.75, Math.max(0.05, (recu - sort) / recu)) } : null; }
+function duMois() { const m = M(); if (!m?.genere) return null; const recu = somme(m.revenus, (r) => r.montant), sort = somme(m.charges, quitte) + somme(m.depenses, (d) => Math.max(prevuVu(d), depense(d))); return recu > 0 && sort > 0 ? { nom: moisNom(m.cle), recu, sort, part: Math.min(0.75, Math.max(0.05, (recu - sort) / recu)) } : null; }
 const heureDite = (n) => (n < 60 ? pluriel(n, "minute") : `${Math.floor(n / 60)} h${n % 60 ? ` ${String(n % 60).padStart(2, "0")}` : ""}`);
 const chez = (m, t) => (m ? `<p class="aide">${ico("info", 16)} <span>${t}</span></p>` : "");
 const curseur = (i, min, max, pas, v, dit, nom) => `<div class="curseur"><div><span>${nom}</span><b class="sv-val">${dit}</b></div><input type="range" min="${min}" max="${max}" step="${pas}" value="${v}" data-i="${i}" aria-label="${nom}" aria-valuetext="${dit}" style="--p:${((v - min) / (max - min)) * 100}%"></div>`;

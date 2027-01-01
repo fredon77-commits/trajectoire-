@@ -1,6 +1,6 @@
 // « Ton année à bord » : ce que les chiffres notés dans l'année racontent. Que du calcul, l'écran est dans ecrans/annee.js.
 // Rien n'est deviné et rien n'est jugé : un chapitre sans donnée n'existe pas, et un montant calculé se dit « environ ».
-import { somme, depenseVue, prevuVu, compteIci, estRepris, finSure, prevuPasNote } from "./budget.js";
+import { somme, depenseVue, prevuVu, compteIci, estRepris, finSure, prevuPasNote } from "./budget.js"; import { quitte } from "./rythme.js";
 const DU = "12-26", AU = "01-31", ecart = (a, b) => Math.round((Date.parse(`${b}T12:00:00`) - Date.parse(`${a}T12:00:00`)) / 864e5);
 /** L'année à raconter ce jour-là : celle qui finit, du 26 décembre au 31 janvier. null le reste du temps. */
 export const saison = (jour) => { const an = +jour.slice(0, 4), j = jour.slice(5); return j >= DU ? an : j <= AU ? an - 1 : null; };
@@ -13,7 +13,7 @@ const misDe = (m) => somme(m.versements || [], (v) => v.montant) - somme((m.reve
 function solde(m) {
   if (!m.genere || m.partiel || !opsDe(m).length) return null;
   // Une charge reportée au mois d'après, ou jamais partie, se compte là-bas, pas deux fois : la même règle que « Mon mois ».
-  const entre = somme((m.revenus || []).filter((r) => compteIci(m, r, true) && !estRepris(r)), (r) => r.montant), depenses = somme(m.depenses || [], (d) => (m.apres ? Math.max(prevuVu(d), depenseVue(d)) : depenseVue(d))) + prevuPasNote(m), charges = somme((m.charges || []).filter((c) => compteIci(m, c, true)), (c) => c.montant);
+  const entre = somme((m.revenus || []).filter((r) => compteIci(m, r, true) && !estRepris(r)), (r) => r.montant), depenses = somme(m.depenses || [], (d) => (m.apres ? Math.max(prevuVu(d), depenseVue(d)) : depenseVue(d))) + prevuPasNote(m), charges = somme((m.charges || []).filter((c) => compteIci(m, c, true)), quitte);
   return entre > 0 && depenses > 0 ? entre - charges - depenses : null;
 }
 /** L'année racontée : { an, mois (combien ont été notés), notees, chapitres: [{ id, … }], bref: [{ id, … }], assez }.

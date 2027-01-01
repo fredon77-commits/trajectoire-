@@ -29,4 +29,4 @@ export function foyerFiscal(E, foyer, annee) {
   return { situation: foyer.couple ? (P.joint ? P.situation : "marie") : P.joint || !P.situation ? "celibataire" : P.situation, enfants: chez ? P.enfants : 0, alternes: chez ? P.alternes : 0, isole: chez && P.isole && P.situation !== "couple" };
 }
 /** Efface tout ce que la personne a dit pour ses impôts, pas ses contrats ni ses charges. */
-export function effacerProfil(E) { if (!E.fiscal) return; const { profil, plus, etranger, source, ...reste } = E.fiscal; if (Object.keys(reste).length) E.fiscal = reste; else delete E.fiscal; }
+export function effacerProfil(E) { if (!E.fiscal) return; const { profil, plus, etranger, source, op2, ...reste } = E.fiscal; if (Object.keys(reste).length) E.fiscal = reste; else delete E.fiscal; }

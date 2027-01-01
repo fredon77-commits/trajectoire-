@@ -27,7 +27,7 @@ export const LOUPE = [
   { n: "Mon plan d’épargne", m: "plan epargne repartir repartition plusieurs livrets chaque mois avance virement automatique vacances travaux projet", i: "piggy-bank", a: "pc-ouvrir", d: {}, de: 1, seul: 1, si: "lance" },
   { n: "Placer mon épargne", m: "placer livret livrets a ldds lep mettre cote epargne epargner", i: "sprout", ...va("placer"), de: 1 },
   { n: "J’ai mis de côté", m: "mis cote epargne epargner versement livret noter", i: "sprout", a: "mis-neuf", d: {}, de: 1, si: "lance" },
-  { n: "J’ai repris de mon livret", m: "repris reprendre retirer livret epargne", i: "piggy-bank", a: "repris-neuf", d: {}, de: 1, si: "lance" },
+  { n: "J’ai repris de mon livret", m: "repris reprendre retirer livret epargne renflouer renflouement lep ldds", i: "piggy-bank", a: "repris-neuf", d: {}, de: 1, si: "lance" },
   { n: "Toutes mes lignes", m: "arbre lignes toutes releve operations historique categorie categories ranger classer deplacer trier branche", i: "list-tree", a: "arbre", d: {}, de: 0 },
   { n: "Mes catégories", m: "categorie categories poste postes icone renommer ordre", i: "tag", a: "categories", d: {}, de: 0 },
   { n: "Mes abonnements", m: "abonnement abonnements resilier resiliation streaming netflix spotify telephone internet salle combien", i: "refresh-cw", a: "mes-abos", d: {}, de: 0 },

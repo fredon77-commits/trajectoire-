@@ -17,10 +17,11 @@ import { carteBadge, niveauxVus, propose, offre } from "./niveaux.js"; import { 
 const V = { id: null, dit: null, mot: "", fini: null, ouvert: undefined }, D = { p: null, L: [], i: 0, dit: null, bons: 0 };
 
 // --- « Chez toi » : la leçon avec ses propres chiffres. Rien à dire de sûr, rien d'affiché. ---
+const fixes = (m) => [...m.charges, ...dormeurs(m, "charges")].reduce((t, c) => t + (c.unefois ? 0 : parMois(c)), 0); // le coût moyen : une assurance payée en une fois compte pour un douzième
 const CHEZ = {
   budget: (m, b) => (b.finApres >= 0 ? `Fin ${moisNom(m.cle)}, il devrait te rester ${eur(b.finApres)}.` : `Fin ${moisNom(m.cle)}, il risque de te manquer ${eur(-b.finApres)}. On regarde ensemble, page Mois.`),
   solde: (m, b) => (m.comptes.every((c) => Number.isFinite(c.solde)) ? `${m.cle === moisReel() && m.genere ? `Aujourd’hui, tu as à peu près ${eur(somme(Object.values(soldesDuJourDe(m)), (x) => x))}` : `Tu as noté ${eur(b.soldes)}`} sur ${m.comptes.length > 1 ? "tes comptes" : "ton compte"}. Une fois tout passé, ${b.finApres < 0 ? `il risque de te manquer ${eur(-b.finApres)}` : `il devrait te rester ${eur(b.finApres)}`}.` : ""),
-  charges: (m, b) => (b.charges ? `Tes charges fixes : ${eur(b.charges)} par mois, en ${pluriel(m.charges.filter((c) => c.montant).length, "ligne")}.` : ""),
+  charges: (m) => (fixes(m) ? `Tes charges fixes : ${eur(fixes(m))} par mois, en ${pluriel(m.charges.filter((c) => c.montant).length, "ligne")}.` : ""),
   noter: (m) => { const n = new Set(m.depenses.flatMap((d) => (d.ops || []).map((o) => o.date))).size; return n ? `Ce mois-ci, tu as noté des dépenses sur ${pluriel(n, "jour")}.` : ""; },
   "par-jour": (m, b) => { // le même chiffre que sur Mon mois : juste avant la paye, c'est jusqu'à la paye qu'il faut tenir
     const T = jusquauDe(m), serre = T?.serre && T.revenu, x = serre ? T.parJour : parJour(b, m.cle); if (serre && T.reste < 0) return `En ce moment, il te manquerait ${eur(-T.reste)} avant « ${h(T.revenu.nom)} », ${leJour(T.au)}. On regarde ensemble, page Mois.`;
@@ -35,7 +36,7 @@ const CHEZ = {
   avant: (m) => { const n = +auj().slice(8), c = m.charges.filter((x) => x.montant > 0 && x.jour >= n && !estPassee(x)).sort((a, z) => a.jour - z.jour)[0]; return c ? `La prochaine à partir chez toi : « ${h(c.nom)} », ${eur(c.montant)}, ${leJour(c.jour)}.` : ""; },
   frugal: (m) => { const d = m.depenses.find((x) => /loisir|plaisir|sortie|restau|culture|voyage|vacance/i.test(x.nom) && prevuVu(x)); return d ? `Tu as prévu ${eur(prevuVu(d))} pour « ${h(d.nom)} ». C’est du plaisir, et il a sa place.` : ""; },
   usage: (m) => { const o = m.depenses.flatMap((d) => (d.ops || []).filter((x) => x.montant >= 3000).map((x) => ({ v: x.montant, nom: x.note || d.nom }))).sort((a, z) => z.v - a.v)[0]; return o ? `Ton plus gros achat noté ce mois-ci : « ${h(o.nom)} », ${eur(o.v)}. Utilisé 10 fois, ça fait ${eur(Math.round(o.v / 10))} la fois. 50 fois, ${eur(Math.round(o.v / 50))}.` : ""; },
-  coussin: (m, b) => (parcours() !== "budget" && b.charges >= 1000 ? `Un mois de tes charges fixes, c’est ${eur(b.charges, { rond: true })}. Un premier but, plus proche.` : ""),
+  coussin: (m) => (parcours() !== "budget" && fixes(m) >= 1000 ? `Un mois de tes charges fixes, c’est ${eur(fixes(m), { rond: true })}. Un premier but, plus proche.` : ""),
   "plusieurs-fois": (m, b) => (b.finApres >= 5000 ? `Fin ${moisNom(m.cle)}, il devrait te rester ${eur(b.finApres)}. Avec 50 € de plus à payer chaque mois, ce serait ${eur(b.finApres - 5000)}.` : ""),
   regulier: (m, b) => (b.dejaPlace ? `Ce mois-ci, tu as déjà mis ${eur(b.dejaPlace)} de côté.` : ""),
 };

@@ -11,7 +11,7 @@ import { mois } from "./ecrans/mois.js";
 import { etape } from "./ecrans/etapes.js";
 import { placer } from "./ecrans/placer.js";
 import { apprendre } from "./ecrans/apprendre.js";
-import { plan } from "./ecrans/plan.js"; import "./ecrans/dca-pf.js";
+import { plan } from "./ecrans/plan.js";
 import { pageTardive, boutonScan } from "./ecrans/tard.js";
 import { patrimoine, ajouter, actualiser } from "./ecrans/patrimoine.js";
 import { actif } from "./ecrans/actif.js";

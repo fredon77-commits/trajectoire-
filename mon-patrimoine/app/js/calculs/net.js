@@ -15,7 +15,7 @@ import { anneesPleines, dansAns, venteImmo, venteMetal, venteObjet, venteParts, 
 import { retraitPea, rachatsAssurance, abattementAssurance, sortiePer, sortieSalariale, gainDuRetrait, surGain } from "./impot-contrat.js";
 import { fraisVente } from "./frais-vente.js";
 import { FISCAL } from "../contenu/taux.js";
-import { somme } from "./budget.js"; import { avisDe } from "./avis-impot.js";
+import { somme } from "./budget.js"; import { avisDe } from "./avis-impot.js"; import { auBareme } from "./op2.js";
 
 const nb = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), dans = (...L) => new Set(L);
 const LIBRES = dans("livret-a", "ldds", "lep", "livret-jeune"), COMPTES = dans("compte-courant", "especes", "neobanque", "especes-titres"), PRETS = dans("crowdfunding-immo", "crowdlending", "compte-courant-associe", "pret-proche", "creance"), USAGE = dans("voiture", "meubles", "materiel"), PRECIEUX = dans("montre", "bijoux", "art", "collection"), MEUBLE = dans("vin", "moto", "bateau", "mode", "musique"), SANS_REGLE = dans("nft", "stock-options", "nue-propriete", "viager", "foret", "droits", "autre");
@@ -47,9 +47,11 @@ export function contexte(E, { jour = jourDe(), cours = null, positions: P = null
   }));
   // Le seuil des 150 000 € d'une assurance vie se compte par personne, tous ses contrats ensemble.
   const verseAv = (q) => somme([...contrats.values()].filter((c) => c.cle.startsWith("assurance-vie") && c.qui === q), (c) => c.verse || 0);
-  return { E, P, jour, annee, foyers: F, foyerDe, contrats, deja, verseAv, tranches: new Map() };
+  return { E, P, jour, annee, foyers: F, foyerDe, contrats, deja, verseAv, tranches: new Map(), sur: new Map() };
 }
 const tranche = (C, q) => { if (!C.tranches.has(q)) C.tranches.set(q, trancheEstimee(C.E, q, C.annee)); return C.tranches.get(q); };
+// L'impôt d'un gain sur des titres : au taux fixe, ou avec la tranche du foyer s'il l'a demandé (case 2OP).
+const surTitres = (C, f) => { if (!C.sur.has(f)) C.sur.set(f, auBareme(C.E, C.foyers.find((y) => y.id === f), C.annee)); return C.sur.get(f); };
 const part = (regime, L, o) => ({ regime, cle: null, ids: L.map((p) => p.id), brut: somme(L, (p) => p.valeur), gain: null, impot: 0, manque: null, suppose: [], ...o });
 const grouper = (L, f) => { const M = new Map(); for (const x of L) { const k = f(x); M.set(k, [...(M.get(k) || []), x]); } return [...M]; };
 
@@ -61,9 +63,9 @@ const REGLES = {
   // Titres hors PEA : les pertes et les gains de l'année se compensent dans le foyer, puis le taux unique.
   titres(C, L) {
     return grouper(L, (p) => C.foyerDe(p.qui).id).flatMap(([f, X]) => {
-      const sus = X.filter((p) => nb(p.latent) !== null), sans = X.filter((p) => nb(p.latent) === null && p.valeur), gain = somme(sus, (p) => p.latent) - fraisDe(C, sus), deja = C.deja.get(f).gains, impot = Math.max(0, surGain(deja + gain) - surGain(deja));
+      const sus = X.filter((p) => nb(p.latent) !== null), sans = X.filter((p) => nb(p.latent) === null && p.valeur), gain = somme(sus, (p) => p.latent) - fraisDe(C, sus), deja = C.deja.get(f).gains, op = surTitres(C, f), sur = op || surGain, impot = Math.max(0, sur(deja + gain) - sur(deja));
       const suppose = [X.some((p) => enveloppeDe(p.a) === "autre") && "titres", X.some((p) => p.c.id === "fractionne") && "fractionne", X.some((p) => p.c.id === "private-equity") && "fonds"].filter(Boolean);
-      return [...(sus.length ? [part("titres", sus, { gain, impot, foyer: f, deja, suppose })] : []), ...sans.map((p) => part("titres", [p], { impot: null, foyer: f, manque: { quoi: ["cout"], actif: p.id } }))];
+      return [...(sus.length ? [part("titres", sus, { gain, impot, foyer: f, deja, suppose, ...(op ? { op: true } : {}) })] : []), ...sans.map((p) => part("titres", [p], { impot: null, foyer: f, manque: { quoi: ["cout"], actif: p.id } }))];
     });
   },
   // Cryptos : le gain se calcule sur toutes les cryptos du foyer, chaque vente passée ayant déjà pris sa part du prix d'achat total, et rien n'est dû tant que les ventes de l'année restent sous le seuil.
@@ -127,7 +129,7 @@ export function detail(C, L) {
 /** L'impôt des ventes déjà faites (titres, crypto) et pas encore payé : cette année, et l'année d'avant jusqu'au prélèvement de septembre. À part du net, qui ne parle que de ce qu'on a encore. -> [{ annee, montant }] */
 export function dejaDu(E, { jour = jourDe(), cours = null } = {}) {
   const an = +jour.slice(0, 4); return (jour.slice(5) < "09-25" ? [an - 1, an] : [an]).map((annee) => {
-    const F = foyers(E, annee).filter((f) => !avisDe(E, annee, f.id)); return { annee, montant: somme(F, (f) => { const seul = F.length > 1 && f.gens.length === 1 ? f.gens[0] : null, k = compteur(E, { annee, qui: seul, jour, cours }); return surGain(somme(f.gens, (q) => impotTitres(E, annee, q).gains)) + (k.etat === "depasse" ? k.estimation?.impot || 0 : 0); }) };
+    const F = foyers(E, annee).filter((f) => !avisDe(E, annee, f.id)); return { annee, montant: somme(F, (f) => { const seul = F.length > 1 && f.gens.length === 1 ? f.gens[0] : null, k = compteur(E, { annee, qui: seul, jour, cours }); return (auBareme(E, f, annee) || surGain)(somme(f.gens, (q) => impotTitres(E, annee, q).gains)) + (k.etat === "depasse" ? k.estimation?.impot || 0 : 0); }) };
   }).filter((x) => x.montant);
 }
 /** L'impôt de chaque ligne quand elle est vendue, et l'argent sorti, seule cette année. */

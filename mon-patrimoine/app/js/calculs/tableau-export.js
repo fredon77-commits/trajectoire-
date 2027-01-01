@@ -7,7 +7,7 @@
 import { classeDe, coutVendu, etatDe, fraisOp, opsDe } from "./mouvements.js";
 import { mesurer } from "./patrimoine.js";
 import { depenseVue, partsDe, reservePasNotee, somme } from "./budget.js";
-import { aLoyer, parAn } from "./rapporte.js";
+import { aLoyer, parAn } from "./rapporte.js"; import { quitte } from "./rythme.js";
 import { possede } from "./possede.js"; import { finsDeMois } from "./total.js";
 import { CLASSES, ENVELOPPES } from "../contenu/classes.js";
 import { decoder } from "./lecture/texte.js";
@@ -39,9 +39,9 @@ export function lignesExport(E, { jour, compteNom = () => "", bilanDe = null }) 
   const M = Object.values(E.mois || {}).sort((a, b) => (a.cle < b.cle ? -1 : 1)), nom = (c, m) => (c ? compteNom(c, m) : "");
   bloc("Mes dépenses, une par une", ["Mois", "Date", "Catégorie", "Note", "Montant", "Compte"], M.flatMap((m) => m.depenses.flatMap((d) => (d.ops || []).map((o) => [m.cle, leJour(o.date), d.nom, o.note || "", eur(o.montant), nom(o.compte ?? d.compte, m)]))));
   bloc("Mes mois", ["Mois", "Type", "Nom", "Prévu", "Réel", "Compte"], M.flatMap((m) => [
-    ...m.comptes.map((c) => [m.cle, "Solde", nom(c.id, m), eur(c.solde), "", ""]), ...m.revenus.map((r) => [m.cle, "Revenu", r.nom, eur(r.montant), "", nom(r.compte, m)]), ...m.charges.map((r) => [m.cle, "Charge", r.nom, eur(r.montant), "", nom(r.compte, m)]),
+    ...m.comptes.map((c) => [m.cle, "Solde", nom(c.id, m), eur(c.solde), "", ""]), ...m.revenus.map((r) => [m.cle, "Revenu", r.nom, eur(r.montant), "", nom(r.compte, m)]), ...m.charges.map((r) => [m.cle, r.avance && !quitte(r) ? "Charge déjà payée d’avance" : "Charge", r.nom, eur(r.montant), "", nom(r.compte, m)]),
     ...m.depenses.flatMap((d) => { const P = partsDe(d), R = {}; for (const o of d.ops || []) { const c = o.compte ?? d.compte; R[c] = (R[c] || 0) + (o.montant || 0); } return [...new Set([...Object.keys(P), ...Object.keys(R)])].map((c) => [m.cle, "Dépense", d.nom, eur(P[c] || 0), eur(R[c] || 0), nom(c, m)]); }),
-    ...(m.genere && bilanDe ? (() => { const passe = m.cle < jour.slice(0, 7), oubli = reservePasNotee(m, passe); return [["Total rentré", somme((m.revenus || []).filter((r) => !r.reporte), (r) => r.montant)], ["Total des charges", somme((m.charges || []).filter((c) => !c.reporte), (c) => c.montant)], ["Total des dépenses notées", somme(m.depenses, depenseVue)], ...(oubli ? [["Prévu, pas noté", oubli]] : []), ["Reste de fin de mois", bilanDe(m).finApres - oubli]].map(([t, v]) => [m.cle, t, "", eur(v), "", ""]); })() : []),
+    ...(m.genere && bilanDe ? (() => { const passe = m.cle < jour.slice(0, 7), oubli = reservePasNotee(m, passe); return [["Total rentré", somme((m.revenus || []).filter((r) => !r.reporte), (r) => r.montant)], ["Total des charges", somme((m.charges || []).filter((c) => !c.reporte), quitte)], ["Total des dépenses notées", somme(m.depenses, depenseVue)], ...(oubli ? [["Prévu, pas noté", oubli]] : []), ["Reste de fin de mois", bilanDe(m).finApres - oubli]].map(([t, v]) => [m.cle, t, "", eur(v), "", ""]); })() : []),
   ])); return L;
 }
 

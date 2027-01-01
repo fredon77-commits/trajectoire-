@@ -9,14 +9,14 @@ const poser = (charges) => { monde("simple", "budget"); const m = M(); Et.maj(()
 const suivant = (cle = M().cle, n = 1) => { let m = E().mois[cle]; for (let i = 0; i < n; i++) m = B.moisSuivant(m, B.decaler(m.cle, 1)); return m; }, la = (m, id) => m.charges.find((c) => c.id === id), dejaLa = (o) => nav.feuilles.some((f) => f.cle === "deja" && !f.sort) && faire("deja-ok", { o }), fin_ = () => Et.bilanDe(M()).finApres;
 
 test("cochée à la main, elle propose pour combien de temps ; cochée par sa date, un loyer ne demande rien", () => {
-  poser([C("a", "Box Exemple", 3000, 30), C("l", "Loyer", 60000, 2, "inclus", { auto: true }), C("p", "Assurance auto, provision", 5000, 1, "inclus", { auto: true })]);
+  poser([C("a", "Box Exemple", 3000, 30), C("l", "Loyer", 60000, 2, "inclus", { auto: true }), C("p", "Assurance Exemple, provision", 4200, 1, "inclus", { auto: true })]);
   assert.doesNotMatch(vue(), /data-a="paye-voir" data-v="[al]"/); assert.match(vue(), /data-a="paye-voir" data-v="p"/, "une provision le propose tout de suite");
   faire("charge-etat", { v: "a" }); dejaLa("1"); assert.match(vue(), /data-a="paye-voir" data-v="a"/);
   faire("paye-voir", { v: "a" }); assert.match(page(), /C’est payé pour combien de temps \? Ce mois-ci Ce mois-ci et les suivants Toute l’année, en une fois/); fin();
 });
 test("ce mois-ci et les suivants : elle reste cochée chaque mois et ne sort plus du compte, puis on revient dessus", () => {
   const cle = poser([C("p", "Garantie Exemple", 5000, 28), C("l", "Loyer", 60000, 29)]), avant = fin_(); faire("charge-etat", { v: "p" }); dejaLa("0"); assert.match(page(), /pour combien de temps/, "la question s’ouvre toute seule pour une garantie"); faire("paye-pour", { v: "p", o: "tous" });
-  assert.deepEqual([la(M(), "p").etat, la(M(), "p").avance], ["inclus", 1]); assert.equal(fin_(), avant + 5000, "rien ne sort du compte"); assert.match(page(), /tous les mois/); assert.match(page(), /Dont 50 € déjà payés d’avance/);
+  assert.deepEqual([la(M(), "p").etat, la(M(), "p").avance], ["inclus", 1]); assert.equal(fin_(), avant + 5000, "rien ne sort du compte"); assert.match(page(), /tous les mois/); assert.match(page(), /Et 50 € par mois déjà payés d’avance/);
   for (const n of [1, 2, 14]) assert.deepEqual([la(suivant(cle, n), "p").etat, la(suivant(cle, n), "p").montant, la(suivant(cle, n), "l").etat], ["inclus", 5000, "avenir"], `mois +${n}`);
   Et.maj(() => { E().mois[B.decaler(cle, 1)] = suivant(); }); faire("paye-voir", { v: "p" }); faire("charge-etat", { v: "p" }); assert.match(page(), /Payée d’avance : je la coche chaque mois/, "toucher « c’est payé » rouvre le choix, sans rien défaire"); assert.equal(la(M(), "p").etat, "inclus");
   faire("paye-pour", { v: "p", o: "ici" }); const s = E().mois[B.decaler(cle, 1)]; assert.deepEqual([la(M(), "p").etat, la(M(), "p").avance, la(s, "p").etat, la(s, "p").avance, la(s, "p").main], ["inclus", undefined, "avenir", undefined, undefined]);
@@ -41,4 +41,11 @@ test("les mois déjà préparés suivent, sans toucher à ce que la personne y a
 });
 test("une sauvegarde relue garde le choix", () => {
   poser([C("p", "Garantie Exemple", 5000, 28, "inclus", { main: true })]); const cle = M().cle; Et.maj(() => payer(E().mois, cle, "p", "an", { total: 60000, retour: B.decaler(cle, 12) })); const e = Et.relire(JSON.parse(JSON.stringify(E()))), c = la(e.mois[cle], "p"); assert.deepEqual([c.avance, c.retour, c.total], [1, B.decaler(cle, 12), 60000]); fin();
+});
+test("le coût moyen et le prélèvement de l'année ne s'ajoutent jamais : chaque total ne compte que ce qui sort", async () => {
+  const T = await import("../app/js/calculs/tendances.js"), total = () => +vue().match(/Total de mes charges<\/span><b data-n="(\d+)"/)[1];
+  const cle = poser([C("p", "Assurance Exemple", 48000, 30, "avenir", { avance: 1, retour: "2027-12", total: 48000, plein: 1 }), C("h", "Garantie Exemple", 1500, 5, "inclus", { avance: 1, retour: "2027-06", total: 18000, main: true }), C("l", "Loyer", 60000, 29)]);
+  assert.equal(total(), 108000, "le mois où elle se paie : le prix entier, sans le douzième de l’autre"); assert.equal(Et.bilanDe(M()).charges, 108000); assert.match(page(), /Dont 480 € en une fois pour l’année : ça revient à 40 € par mois/); assert.match(page(), /Et 15 € par mois déjà payés d’avance : ils ne sortent pas de ton compte ce mois-ci, je ne les ajoute pas/);
+  assert.match(page(), /pour l’année, 40 € par mois/, "et la ligne le dit aussi"); let an = 0; for (let n = 0; n < 12; n++) an += Et.bilanDe(suivant(cle, n)).charges; assert.equal(an, 12 * 60000 + 48000 + 18000, "sur un an, chaque assurance compte une seule fois");
+  const ici = T.moisLus(E(), "2026-12-28").find((x) => x.cle === cle); assert.deepEqual([ici.charges, ici.fixes], [108000, 60000 + 4000 + 1500], "ce qui sort ce mois-ci, et ce que le mois coûte en moyenne"); fin();
 });

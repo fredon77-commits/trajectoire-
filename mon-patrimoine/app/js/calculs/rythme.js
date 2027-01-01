@@ -14,6 +14,8 @@ export const tour = (tous, cle) => Array.from({ length: tous }, (_, i) => cleDe(
 //   x.retour : le mois où elle se repaie. Ce mois-là (x.plein), elle compte en entier. x.total : son prix de l'année, tant que le montant du mois en vient.
 export const parMois = (x) => (x.tous || x.plein ? Math.round((x.montant || 0) / (x.tous || 12)) : x.montant || 0);
 export const dansLAn = (x) => (x.plein ? x.montant : x.total && Math.round(x.total / 12) === x.montant ? x.total : (x.montant || 0) * 12);
+/** Ce qui sort vraiment du compte ce mois-ci : rien pour une charge payée d'avance, tout quand elle se paie en une fois. Le coût moyen (parMois) ne s'y ajoute jamais. */
+export const quitte = (x) => (x.avance && !x.plein && x.etat !== "avenir" ? 0 : x.montant || 0);
 /** La même charge au mois « cle » : déjà payée, ou à repayer en entier. */
 export function enAvance({ plein, ...x }, cle) { if (!x.avance) return x; const du = !!x.retour && (rang(cle) - rang(x.retour)) % 12 === 0, t = x.retour && dansLAn({ ...x, plein }), p = x.retour ? { total: t, montant: du ? t : Math.round(t / 12) } : {}; return du ? { ...x, ...p, plein: 1, etat: "avenir" } : { ...x, ...p, etat: "inclus", main: true }; }
 const LISTES = ["charges", "revenus"], vide = (d) => !LISTES.some((l) => d?.[l]?.length);

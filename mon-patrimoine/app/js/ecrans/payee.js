@@ -1,6 +1,6 @@
 // « C'est payé », dans l'étape des charges fixes : pour ce mois-ci, pour ce mois-ci et les suivants, ou pour toute l'année. Se change à tout moment.
 import { E, M, maj, photo, moisNom } from "../etat.js";
-import { decaler, estPassee, somme } from "../calculs/budget.js"; import { payer, proposer, quandPaye, retours } from "../calculs/avance.js"; import { parMois } from "../calculs/rythme.js";
+import { decaler, estPassee, somme } from "../calculs/budget.js"; import { payer, proposer, quandPaye, retours } from "../calculs/avance.js"; import { parMois, quitte } from "../calculs/rythme.js";
 import { h, ico, eur, agir, montant, lire, bouton, dire, fermer, rendre, secouer, vibrer } from "../ui.js";
 
 // Ce qui se paie souvent une fois par an : la question est là, même si c’est la date qui a coché la charge.
@@ -10,7 +10,7 @@ const enMot = (c, m) => ({ ici: "ce mois-ci", tous: "tous les mois" })[quandPaye
 const fermerBloc = () => Object.assign(P, { v: null, an: false });
 /** À côté de « c'est payé » : pour combien de temps. Une charge cochée par sa date sort vraiment du compte, on ne demande rien. */
 export function pilulePaye(c, m) {
-  if (c.unefois) return ""; const ok = estPassee(c); if (!ok) return c.plein ? "<small>pour l’année</small>" : ""; if (!c.avance && !c.main && !(RARE.test(c.nom) && !c.tous) && !ouverte(c, m)) return "";
+  if (c.unefois) return ""; const ok = estPassee(c); if (!ok) return c.plein ? `<small>pour l’année, ${eur(parMois(c))} par mois</small>` : ""; if (!c.avance && !c.main && !(RARE.test(c.nom) && !c.tous) && !ouverte(c, m)) return "";
   const q = quandPaye(c), mot = enMot(c, m);
   return `<button class="bascule paye-q ${q === "ici" ? "" : "on"}" data-a="paye-voir" data-v="${c.id}" aria-expanded="${ouverte(c, m)}" aria-label="${h(c.nom)}, payé pour : ${mot}. Changer"><span>${q === "ici" ? "" : ico("calendar-clock", 15)}${mot}${ico("chevron-down", 15)}</span></button>`;
 }
@@ -21,11 +21,14 @@ export function blocPaye(c, m) {
   return `<div class="revient paye-bloc" data-k="paye-pour"><small>C’est payé pour combien de temps ?</small><div class="puces">${puce("ici", "Ce mois-ci")}${puce("tous", "Ce mois-ci et les suivants")}${puce("an", "Toute l’année, en une fois")}</div>
   ${P.an ? `<div class="champ"><span class="et">Payée combien, en une fois ?</span>${montant("paye-total", P.total, { nom: "Prix payé pour l’année" })}</div><label class="f-du"><span>Tu la repaies en</span><select class="saisie" data-c="paye-retour" aria-label="Le mois où tu la repaies">${retours(m.cle).map((k) => `<option value="${k}" ${k === P.retour ? "selected" : ""}>${loin(k)}</option>`).join("")}</select></label>
   ${part ? `<p class="aide">${ico("calendar-clock", 16)} <span>Ça fait ${eur(part)} par mois, déjà payés : rien ne sort de ton compte d’ici là. En ${loin(P.retour)}, je compte ${eur(P.total)}.</span></p>` : ""}${bouton("Enregistrer", "paye-an", { icone: "check", d: { v: c.id } })}`
-    : `<p class="aide">${q === "ici" ? `En ${apres}, je la compterai de nouveau.` : q === "tous" ? "Payée d’avance : je la coche chaque mois et je ne la retire plus de ton compte." : `${eur(parMois(c))} par mois, déjà payés. En ${loin(c.plein ? decaler(m.cle, 12) : c.retour)}, je compterai ${eur(c.plein ? c.montant : proposer(c, m.cle).total)}.`}</p>`}
+    : `<p class="aide">${q === "ici" ? `En ${apres}, je la compterai de nouveau.` : q === "tous" ? "Payée d’avance : je la coche chaque mois et je ne la retire plus de ton compte." : `${eur(parMois(c))} par mois, déjà payés. En ${loin(c.plein ? decaler(m.cle, 12) : c.retour)}, je compterai ${eur(c.plein ? c.montant : proposer(c, m.cle).total)}, à changer si le prix bouge.`}</p>`}
   ${c.avance ? `<button class="lien" data-a="paye-pour" data-v="${c.id}" data-o="non">En fait, elle reste à payer</button>` : ""}</div>`;
 }
-/** Sous le total : ce que les charges payées d'avance ne retirent pas. */
-export const ditAvance = (m) => { const L = m.charges.filter((c) => c.avance && estPassee(c) && !c.plein), t = somme(L, (c) => c.montant); return t ? `<p class="aide" data-k="avance">${ico("calendar-clock", 16)} <span>Dont ${eur(t)} déjà payés d’avance : ils ne sortent pas de ton compte ce mois-ci.</span></p>` : ""; };
+/** Sous le total, qui ne compte que ce qui sort vraiment : ce qui part en une fois pour l'année, et le coût moyen de ce qui est déjà payé, jamais ajouté. */
+export const ditAvance = (m) => {
+  const un = m.charges.filter((c) => c.plein), t = somme(m.charges.filter((c) => c.avance && !quitte(c)), (c) => c.montant), dit = (k, T) => `<p class="aide" data-k="${k}">${ico("calendar-clock", 16)} <span>${T}</span></p>`;
+  return (un.length ? dit("en-une-fois", `Dont ${eur(somme(un, (c) => c.montant))} en une fois pour l’année : ça revient à ${eur(somme(un, parMois))} par mois.`) : "") + (t ? dit("avance", `Et ${eur(t)} par mois déjà payés d’avance : ils ne sortent pas de ton compte ce mois-ci, je ne les ajoute pas.`) : "");
+};
 const faire1 = (v, quoi, o, mot) => { const c = laCharge(v); if (!c) return; const r = photo(); maj(() => payer(E.mois, M().cle, v, quoi, o)); vibrer(10); dire(mot, { annuler: r }); };
 
 agir({

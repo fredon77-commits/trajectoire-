@@ -2,7 +2,7 @@
 // Un chiffre qu'on ne connaît pas n'existe pas : ni moyenne nationale, ni estimation cachée. Deux mois ne se comparent que s'ils parlent de la même chose.
 import { bilan, compteIci, depenseVue, estRepris, finDuMois, prevuVu, prevuPasNote, repartir, somme } from "./budget.js";
 import { plat } from "./classement.js";
-import { dansLAn, dormeurs, parMois } from "./rythme.js";
+import { dansLAn, dormeurs, parMois, quitte } from "./rythme.js";
 import { manques } from "./ranger.js";
 import { cleAbo, lireNom } from "./abonnements.js";
 
@@ -39,7 +39,7 @@ function lire(m, reel, jour, R, groupe) {
     postes.set(k, x);
   }
   const P = [...postes.values()].filter((x) => x.v || x.prevu), b = fini && m.genere ? bilan(m, { fini: true }) : null;
-  const vus = (L) => (L || []).filter((x) => compteIci(m, x, fini)), entre = somme(vus(m.revenus).filter((r) => !estRepris(r)), (r) => r.montant), charges = somme(vus(m.charges), (c) => c.montant), parAn = (r) => r.tous > 1, rentre = somme(vus(m.revenus).filter((r) => !estRepris(r) && !parAn(r)), (r) => r.montant) + somme([...vus(m.revenus).filter((r) => !estRepris(r) && parAn(r)), ...dormeurs(m, "revenus")], parMois), [seules, vives] = [true, false].map((s) => vus(m.charges).filter((c) => !!c.unefois === s));
+  const vus = (L) => (L || []).filter((x) => compteIci(m, x, fini)), entre = somme(vus(m.revenus).filter((r) => !estRepris(r)), (r) => r.montant), charges = somme(vus(m.charges), quitte), parAn = (r) => r.tous > 1, rentre = somme(vus(m.revenus).filter((r) => !estRepris(r) && !parAn(r)), (r) => r.montant) + somme([...vus(m.revenus).filter((r) => !estRepris(r) && parAn(r)), ...dormeurs(m, "revenus")], parMois), [seules, vives] = [true, false].map((s) => vus(m.charges).filter((c) => !!c.unefois === s));
   return { cle: m.cle, encours, releve: !m.genere && (!!m.apres || couvert), lu: (!m.genere && !!m.apres) || Object.keys(m.releves || {}).length > 0, entier: (!m.partiel || depuisLeDebut(m, achats)) && !!(m.genere || m.apres || couvert) && achats.length > 0 && !trous.length, trous, la, fixes: somme([...vives, ...dormeurs(m, "charges")], parMois), seules: somme(seules, (c) => c.montant), complet: !m.partiel && (!!m.genere || (couvert && entre > 0 && charges > 0)) && achats.length > 0, jours: encours ? +jour.slice(8, 10) : nbJours(m.cle), entre, rentre, charges, depenses: somme(P, (x) => x.v), prevu: somme(P, (x) => Math.max(x.v, x.prevu)), manque: b ? prevuPasNote(m) : 0, cote: misDeCote(m), postes: P.sort((a, z) => z.v - a.v), achats };
 }
 /** Les mois vécus, du plus ancien au plus récent, le mois en cours compris. Un mois préparé d'avance n'en est pas un. */
@@ -87,7 +87,7 @@ export function coteACote(a, b) {
 /** À plusieurs, d'où part l'argent du mois et où il arrive, personne par personne : { P: [{ id, nom, commun, recoit, charges, depenses, sort, part }], sort, recoit }. null seul, ou tant qu'une seule personne paie. */
 export function quiPaie(E, m, fini) {
   const G = E.personnes || []; if (G.length < 2 || !m) return null; const de = (c) => (m.comptes.find((y) => y.id === c) || m.comptes[0])?.personne, P = new Map(G.map((p) => [p.id, { id: p.id, nom: p.nom, commun: !!p.commun, recoit: 0, charges: 0, depenses: 0 }])), mettre = (c, k, v) => { const p = P.get(de(c)); if (p) p[k] += v; };
-  for (const c of m.charges || []) if (compteIci(m, c, fini)) mettre(c.compte, "charges", c.montant || 0);
+  for (const c of m.charges || []) if (compteIci(m, c, fini)) mettre(c.compte, "charges", quitte(c));
   for (const r of m.revenus || []) if (compteIci(m, r, fini) && !estRepris(r)) mettre(r.compte, "recoit", r.montant || 0);
   for (const d of m.depenses || []) for (const o of d.ops || []) if (!(d.prorata && o.avant)) mettre(o.compte ?? d.compte, "depenses", o.montant || 0);
   const L = [...P.values()].map((p) => ({ ...p, sort: p.charges + p.depenses })).filter((p) => p.sort > 0 || p.recoit > 0); if (L.filter((p) => p.sort > 0).length < 2) return null;

@@ -8,7 +8,7 @@
 //   null       un revenu dont on n'a pas encore dit s'il est arrivé : compté comme à venir, et l'étape reste à compléter
 
 import { creuxDe, etalerComptes, fondDe } from "./repartir-comptes.js";
-import { avecDort, changerDort, dansLAn, enAvance, endormir, parMois as partDuMois, tombe, trier } from "./rythme.js";
+import { avecDort, changerDort, dansLAn, enAvance, endormir, parMois as partDuMois, quitte, tombe, trier } from "./rythme.js";
 export const somme = (liste, f = (x) => x) => liste.reduce((t, x) => t + (f(x) || 0), 0);
 // Une dépense d'avant le jour où la personne a dit ce qu'elle dépenserait encore (o.avant, voir avantBudget) ne prend rien sur ce budget-là.
 export const depense = (enveloppe) => somme((enveloppe.ops || []).filter((o) => !o.avant), (o) => o.montant);
@@ -236,7 +236,7 @@ export function recevoirPartie(mois, id, montant, neuf, etat = mois.genere ? "pa
 }
 
 // Un revenu pris sur l'épargne : marqué (repris), ou reconnu à son nom quand la personne l'a écrit elle-même (« Repris de mon livret »). Des intérêts de livret restent un vrai revenu.
-export const estRepris = (r) => !!r.repris || /\b(repris|reprise|pris|pioche|retrait|retire|sorti|depuis|vir|virement)\b.*\b(livrets?|epargne(?! salariale)|ldds?|lep|pel|cel|assurance vie)\b/.test(nomPlat(r.nom));
+export const estRepris = (r) => !!r.repris || /\b(renflou\w*|repris|reprise|pris|pioche|retrait|retire|sorti|depuis|vir|virement)\b.*\b(livrets?|epargne(?! salariale)|ldds?|lep|pel|cel|assurance vie)\b/.test(nomPlat(r.nom));
 // Options : fini (mois terminé), personnes (pour reconnaître le compte commun), partage ("revenus" ou "moitie").
 //   dca : { montant, par: { compte: centimes } }, le DCA dont le montant est validé. Il est gelé, comme une épargne gelée ; par : ce qui reste à verser depuis un compte connu.
 //   regle : celle de repartir-comptes.js. Ses virements remplacent alors ceux qui évitent seulement le découvert, tant que la personne ne les a pas faits et gelés (mois.virementsGeles).
@@ -274,7 +274,7 @@ export function bilan(mois, { fini = false, personnes = [], partage = "revenus",
   // Réduire le gel rend d'abord son matelas à la personne. Si c'est impossible (sansMatelas), l'écran le dit.
   const reduit = (manque) => (manque && gel - manque > dejaPlace ? euros(gel - manque) : 0), gelTrou = gelReste ? Math.max(0, matelas - finApres) : 0, gelPossible = reduit(gelTrou) || reduit(gelManque);
   // Dans ce conseil, ce que le mois dégage vraiment. Le reste était déjà sur les comptes : on ne peut pas le remettre chaque mois.
-  const degage = somme(revenus, (r) => r.montant) - repris - somme(charges, (c) => c.montant) - somme(depenses, (d) => (fini ? depense(d) : Math.max(d.budget || 0, depense(d))));
+  const degage = somme(revenus, (r) => r.montant) - repris - somme(charges, quitte) - somme(depenses, (d) => (fini ? depense(d) : Math.max(d.budget || 0, depense(d))));
   const parMois = Math.min(possible, Math.max(0, Math.floor(degage / 100) * 100));
   const resteBudgets = fini ? 0 : somme(depenses, (d) => Math.max(0, (d.budget || 0) - depense(d))), faits = mois.virementsFaits || [];
   const parDca = Object.entries(gelReste && dca?.par ? dca.par : {}).filter(([c, x]) => connus.has(c) && x > 0).map(([compte, montant]) => ({ compte, montant })), partis = [...versements.filter((v) => !v.inclus && connus.has(v.compte)), ...(somme(parDca, (v) => v.montant) <= gelReste ? parDca : [])];
@@ -291,7 +291,7 @@ export function bilan(mois, { fini = false, personnes = [], partage = "revenus",
   return {
     soldes, aRecevoir, chargesAVenir, depensesAVenir, fin, matelas, parCompte,
     revenus: somme(revenus, (r) => r.montant),
-    charges: somme(charges, (c) => c.montant),
+    charges: somme(charges, quitte),
     budgets: somme(depenses, prevuVu),            // ce qui se montre : voir depenseVue
     depense: somme(depenses, depenseVue),
     resteBudgets,

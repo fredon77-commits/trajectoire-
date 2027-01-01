@@ -9,7 +9,7 @@ export { recherche } from "./recherche.js";
 // Ce que l’argent rapporte, et la part de chacun : sous le total du patrimoine.
 export { mesRevenus, carteRapporte, carteDividendes } from "./rapporte.js";
 export { aChacun } from "./a-chacun.js";
-// Ce qui a été viré le mois d’avant, à refaire d’un toucher, et l’argent reçu.
+// Ce qui a été viré le mois d’avant, à refaire d’un toucher, l’argent reçu, et celui repris sur son épargne.
 export { commeAvant, carteFixes, ligneARefaire } from "./comme-avant.js";
 // De la fin de mois annoncée le premier jour à celle d’aujourd’hui.
 export { ligneEcart, porteEcart } from "./ecart.js";
@@ -19,6 +19,8 @@ export { scan } from "./scan.js";
 import "./epreuve.js";
 // Plusieurs placements écrits à la suite, sur un seul écran.
 import "./grille.js";
+// Un portefeuille du DCA, ouvert d’un toucher.
+import "./dca-pf.js";
 // Geler un montant du DCA, et dire pour combien de temps une charge est payée.
 import "./dca-gel.js";
 export { pilulePaye, blocPaye, ditAvance, lienPaye } from "./payee.js";
