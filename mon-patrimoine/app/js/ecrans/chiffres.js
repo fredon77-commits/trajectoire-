@@ -8,9 +8,9 @@ import { somme } from "../calculs/budget.js";
 import { h, ico, eur, pct, agir, bouton, barre, vibrer, rendre, pluriel, jourLocal } from "../ui.js";
 import { sens, prixUnite } from "./graphes.js";
 import { tableau, versesParMois } from "./frais.js";
-import { PERIODES, periode, periodesVues, portefeuilles, gain, pc, prenom, ligneActif, enLettres, quand } from "./periodes.js"; import { partager } from "../calculs/a-deux.js";
+import { PERIODES, periode, gainLigne, periodesVues, portefeuilles, gain, pc, prenom, ligneActif, enLettres, quand } from "./periodes.js"; import { partager } from "../calculs/a-deux.js";
 
-export const lire = (L, { c = "achat", vaut = (p) => p.valeur } = {}) => L.map((p) => ({ p, r: periode([p], c), v: vaut(p) }));
+export const lire = (L, { c = "achat", vaut = (p) => p.valeur } = {}) => L.map((p) => ({ p, r: gainLigne(p, c), v: vaut(p) }));
 const deux = (g, p) => gain({ g, p }), part = (x) => (x === null ? "" : x > 0 && x < 1 ? "< 1\u00a0%" : pct(x, { d: x < 10 ? 1 : 0 }));
 
 // --- une liste qu'on trie : « Plus gros », « Meilleurs », « Moins bons », « Gain en € » -------------------------------

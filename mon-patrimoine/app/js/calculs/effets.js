@@ -3,7 +3,7 @@
 import { classeDe, aParts, etatDe, ajouterOp, retirerOp, modifierOp, chiffrerOp, fraisOp, valoriser, corrigerValeur, changerValeur, verserOuGagner, prixLoin, partRetrait, clePortefeuille, enveloppeDe, interetsDedans, opsDe, jourDe, dater, verser, remunere } from "./mouvements.js";
 import { versePea, corrigerHisto } from "./patrimoine.js";
 import { possede, comptesDuJour, apparier, soldeCompte, poserSolde, photoComptes, accorderComptes } from "./possede.js";
-import { plafondDe } from "./plafonds.js";
+import { plafondDe } from "./plafonds.js"; import { caler, retenir } from "./courtier.js";
 import { positions, cleRef } from "./performance.js";
 import { compteur } from "./fiscal-crypto.js";
 import { gainsVentes, partCapital, tauxDe } from "./fiche.js";
@@ -301,7 +301,7 @@ function prix(C) {
   const { E, g, d } = C, a = ligneDe(C), e = etatDe(a); C.V.actif = a.id;
   if (aParts(a)) {
     const p = nb(g.prix) ?? (nb(g.montant) !== null && e.q > 0 ? g.montant / e.q : null); if (!(p > 0)) demander("prix"); if (a.prix > 0 && Math.abs(p / a.prix - 1) > 0.6) C.alertes.push({ cle: "prix-loin", texte: `C’est bien ${p > a.prix ? "plus haut" : "plus bas"} que le dernier prix (${eur(Math.round(a.prix))}${a.maj ? ` le ${leJour(a.maj)}` : ""}). C’est le prix d’une seule part ?` });
-    for (const x of jumelles(E, a)) { C.V.lignes.push(x.id); if (g.quoi === "erreur") { corrige(E, x, p, d); continue; } if (!x.maj || d >= x.maj) remplacer(E, { ...valoriser(x, p, d), bon: d }); else x.suivi = [...(x.suivi || []).filter(([j]) => j !== d), [d, p]].sort((m, n) => (m[0] < n[0] ? -1 : 1)); }
+    for (const x of jumelles(E, a)) { C.V.lignes.push(x.id); if (g.quoi === "erreur") { corrige(E, x, p, d); remplacer(E, retenir(x, trouver(E, x.id), d)); continue; } if (!x.maj || d >= x.maj) remplacer(E, caler(x, p, d)); else x.suivi = [...(x.suivi || []).filter(([j]) => j !== d), [d, p]].sort((m, n) => (m[0] < n[0] ? -1 : 1)); }
     C.op = enBref(C, { prix: p }); return;
   }
   const v = nb(g.montant) ?? nb(g.prix); if (v === null) demander("montant"); if (a.maj && d < a.maj) refuser(`Un montant plus récent est déjà noté, le ${leJour(a.maj)}.`); if (g.quoi === "erreur") { corrige(E, a, v, d); C.op = enBref(C, { montant: Math.round(v) }, { quoi: "erreur" }); return; }

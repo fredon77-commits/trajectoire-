@@ -10,7 +10,7 @@ import { auj, bilanDe, parcours, moisReel as calendrier, moisNom, deMois, moisFi
 import { decaler, depense, depenseVue, estPassee, prevuVu, somme } from "../calculs/budget.js";
 import { classeDe, mesurer } from "../calculs/patrimoine.js";
 import { possede } from "../calculs/possede.js";
-import { positions, periode } from "../calculs/performance.js";
+import { positions, periode, gainTenu } from "../calculs/performance.js";
 import { instantane } from "../services/cours.js";
 import { GROUPES } from "../contenu/classes.js";
 import { eur as ecrire, pluriel } from "../ui.js";
@@ -212,7 +212,7 @@ function poids(phrase, E) {
 }
 function classement(phrase, E) {
   const s = nu(phrase), v = vises(phrase, E); if (v.absent) return manquant(v); const k = DUREE(phrase); if (k === "court") return lire("gain", { periode: k }); const ids = v.groupe || (v.L?.length > 1) ? new Set(v.L.map((x) => x.id)) : null, P = positions(E, { cours: instantane() }).filter((p) => p.nature !== "garanti" && p.valeur > 0 && (!ids || ids.has(p.id)));
-  const L = P.map((p) => ({ p, r: periode([p], k) })).filter((x) => x.r.g !== null && x.r.p !== null).sort((a, b) => b.r.p - a.r.p); if (!P.length) return dire("Je n’ai aucun placement qui bouge dans ce que tu as noté."); const quand = { "1m": "sur un mois", "3m": "sur trois mois", "6m": "sur six mois", an: "depuis janvier", "1a": "sur un an", achat: "depuis l’achat" }[k];
+  const L = P.map((p) => ({ p, r: k === "achat" ? gainTenu(p, periode([p], k)) : periode([p], k) })).filter((x) => x.r.g !== null && x.r.p !== null).sort((a, b) => b.r.p - a.r.p); if (!P.length) return dire("Je n’ai aucun placement qui bouge dans ce que tu as noté."); const quand = { "1m": "sur un mois", "3m": "sur trois mois", "6m": "sur six mois", an: "depuis janvier", "1a": "sur un an", achat: "depuis l’achat" }[k];
   if (!L.length) return dire(`Je ne peux pas les classer ${quand} : il me manque ${k === "achat" ? "ton prix d’achat" : "des prix plus anciens"}.`); const un = ({ p, r }) => `${p.nom}, ${r.p > 0 ? "+" : ""}${pc(r.p)} (${r.g < 0 ? "-" : "+"}${eur(Math.abs(r.g))})`, reste = P.length - L.length, fin = reste ? ` Il me manque une information pour ${pluriel(reste, "ligne")}.` : "";
   if (L.length === 1) return dire(`Je n’en ai qu’un à classer ${quand} : ${un(L[0])}.${fin}`); const pire = /\b(?:pire|pir|mauvais\w*|perd\w*|perdu|baiss\w*|chut\w*|plomb\w*|boulet|boiteux|claque|flop|bas|moins|traine\w*|ane|separer|debarrasser)\b/.test(s), mieux = /\b(?:meilleur\w*|melleur\w*|mieux|gagne\w*|monte\w*|champion|cartonne\w*|top|plus performant|hausse|rapporte)\b/.test(s);
   return dire(`${cap(quand)} :\n${pire && !mieux ? `- Le moins bon : ${un(L.at(-1))}\n- Le meilleur : ${un(L[0])}` : `- Le meilleur : ${un(L[0])}\n- Le moins bon : ${un(L.at(-1))}`}\nÇa dit le passé, pas la suite.${fin}`);

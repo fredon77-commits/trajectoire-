@@ -96,6 +96,9 @@ function gainEntre(p, de, a, fin) {
 }
 // Un livret garanti est toujours connu : il ne bouge que par des versements et des intérêts. Sans montant de départ, son gain est la somme des intérêts notés.
 const garanti = (p) => p.nature === "garanti", interets = (p) => somme(p.ops.filter((o) => o.t === "revenu"), (o) => o.montant || 0);
+/** Une action, un ETF, une crypto : le gain de ce qu'on a encore, comme chez le courtier. Ce que les ventes et les dividendes ont déjà rapporté se dit à part. r : son gain depuis l'achat. */
+export const auCourtier = (p) => p.parts && ["bourse", "crypto"].includes(p.groupe) && p.quantite > 0 && p.latent !== null;
+export const gainTenu = (p, r) => (auCourtier(p) && r.g !== null ? { __proto__: r, g: p.latent, p: p.latentPct } : r);
 const totalDe = (p) => (garanti(p) ? p.total ?? interets(p) : p.total), miseDe = (p) => (garanti(p) ? p.mise ?? Math.max(0, p.valeur - interets(p)) : p.mise);
 // À partir de quel jour sait-on suivre cette ligne sur la période ? null : on ne sait pas.
 function departDe(p, debut, tolere, fin) {

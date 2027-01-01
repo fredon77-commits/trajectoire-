@@ -260,6 +260,7 @@ export function relireActif(a) {
   if ("ref" in r && !(r.ref && ["isin", "crypto", "metal"].includes(r.ref.type) && typeof r.ref.code === "string" && r.ref.code)) delete r.ref;
   if ("genre" in r) { r.genre = typeof r.genre === "string" ? r.genre.replace(/\s+/g, " ").trim().slice(0, 40) : ""; if (!r.genre) delete r.genre; } if ("range" in r && r.range !== true) delete r.range;
   if ("avant" in r) { const v = r.avant && typeof r.avant === "object" ? r.avant : {}; if (nb(v.recupere) > 0) r.avant = { recupere: Math.round(v.recupere), ...(nb(v.mise) > 0 ? { mise: Math.round(v.mise) } : {}), ...(v.partiel === true ? { partiel: true } : {}), ...(lisible(v.le) ? { le: v.le } : {}), ...(typeof v.note === "string" && v.note.trim() ? { note: v.note.trim().slice(0, 120) } : {}) }; else delete r.avant; } // les ventes d'avant le suivi (avantDe)
+  if ("cale" in r) { const k = r.cale; if (k && lisible(k.d) && nb(k.vu) > 0) r.cale = { d: k.d, vu: k.vu }; else delete r.cale; } // le montant du courtier, gardé face au compte relié (courtier.js)
   if ("lien" in r && !(r.lien && typeof r.lien.source === "string" && typeof r.lien.id === "string")) delete r.lien;
   for (const k of ["maj", "depuis", "vu"]) if (k in r && !lisible(r[k])) delete r[k];
   if ("compris" in r && !(r.compris === true && classeDe(r).dette)) delete r.compris; // un crédit compté avec ses intérêts, faute du reste exact

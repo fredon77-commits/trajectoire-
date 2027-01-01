@@ -1,6 +1,6 @@
 // Ce que les écrans du patrimoine partagent : la période choisie, les positions du moment, et les mêmes mots partout.
 import { E, maj, auj } from "../etat.js";
-import { positions, periode as calculer, portefeuilles as parEndroit, debutDe, apports } from "../calculs/performance.js";
+import { positions, periode as calculer, portefeuilles as parEndroit, debutDe, apports, auCourtier, gainTenu } from "../calculs/performance.js";
 import { vendue } from "../calculs/chiffres.js"; import { classeDe } from "../calculs/patrimoine.js";
 import { nomPlateforme } from "../calculs/lecture/contrat.js";
 import { aParts, nomPf } from "../calculs/mouvements.js";
@@ -25,6 +25,8 @@ export function periode(L, c) {
   if (!garde) { garde = new Map(); queueMicrotask(() => { garde = null; }); }
   const k = c + L.map((p) => { if (!numeros.has(p.a)) numeros.set(p.a, ++nb); return numeros.get(p.a); }).join(); if (!garde.has(k)) garde.set(k, calculer(L, c)); return garde.get(k);
 }
+/** Le gain d'une seule ligne, tel que sa liste l'écrit. */
+export const gainLigne = (p, c) => (c === "achat" ? gainTenu(p, periode([p], c)) : periode([p], c));
 export const lignes = (vue = "tout", qui = quiVu()) => positions(E, { qui, vue, cours: instantane() });
 export const position = (id) => positions({ personnes: E.personnes, actifs: E.actifs.filter((a) => a.id === id) }, { qui: "tous", vue: "biens", cours: instantane() })[0];
 // Ce que la personne a touché, si c'est encore une période du site.
@@ -41,6 +43,8 @@ export const pc = (p, o = {}) => pct(p, { signe: true, d: Math.abs(p) < 10 ? 2 :
 export const enLettres = (d) => { const x = jourLocal(d), n = x.getDate(); return `${n === 1 ? "1er" : n} ${x.toLocaleDateString("fr-FR", { month: "long", ...(Date.now() - x > 300 * 864e5 ? { year: "numeric" } : {}) })}`; };
 export const enBref = (d) => { const x = jourLocal(d), n = x.getDate(); return `${n === 1 ? "1er" : n} ${x.toLocaleDateString("fr-FR", { month: "short", ...(Date.now() - x > 300 * 864e5 ? { year: "numeric" } : {}) })}`; };
 export const quand = (r, c) => (r.g === null ? "" : r.melange ? `${PERIODES.find((p) => p[0] === c)[2]}, avec un prix du ${enLettres(r.melange)}` : r.depuis && !r.complet && r.raison !== "partiel" && c !== "achat" ? `depuis le ${enLettres(r.depuis)}` : PERIODES.find((p) => p[0] === c)[2]);
+/** « depuis l'achat », et le dire quand des ventes y comptent : les lignes, elles, montrent le gain de ce qu'on a encore. */
+export const quandTout = (r, c, L) => `${quand(r, c)}${c === "achat" && r.g !== null && L.some((p) => auCourtier(p) && p.recupere) ? ", ventes comprises" : ""}`;
 export const quandPeriode = (c) => PERIODES.find((p) => p[0] === c)[2];
 export const gain = (r) => `${eur(r.g, { signe: true, rond: Math.abs(r.g) >= 1000000 })}${r.p === null ? "" : ` (${pc(r.p)})`}`;
 const VIDE = { cours: "Pas encore de prix noté sur cette période", date: "Il manque la date d’achat", mise: "Il manque le prix d’achat", ouverture: "Il manque la date d’ouverture", verse: "Il manque ce que tu as versé", vide: "Rien à mesurer ici", interets: "Aucun intérêt noté sur cette période" };
@@ -91,7 +95,7 @@ export const prenom = (qui) => (E.personnes.length > 1 && E.personnes.find((p) =
 export { vendue };
 // Une ligne à toucher. trie : ce que la liste compare, "pct" ou "eur" ; ce chiffre-là s'écrit toujours. sous : ce qui la distingue d'une autre du même nom (enveloppe et banque), sinon sa quantité. montre : le montant à écrire quand ce n'est pas celui de la fiche. note : un mot de plus.
 export const ligneActif = (p, c, { sous = true, montre = p.valeur, note = "", trie = null } = {}) => {
-  const r = periode([p], c), m = trie && enQuoi() !== trie ? "tout" : enQuoi(), place = sous ? nomPf(E, p.portefeuille) || rangement(p.a, p.c) : "", qui = deQui(p.a), t = [sous ? place : p.parts ? `${combien(p.quantite)}${p.prix === null ? "" : ` × ${prixUnite(p.prix)}`}` : p.c.nom !== p.nom ? p.c.nom : "", place.includes(qui) ? "" : qui, c === "achat" && p.encaisse >= 100 && p.total > p.valeur ? `${eur(p.encaisse, { rond: true })} déjà encaissés` : "", note].filter(Boolean).join(", ");
+  const r = gainLigne(p, c), deja = c === "achat" && auCourtier(p) ? p.total - p.latent : 0, m = trie && enQuoi() !== trie ? "tout" : enQuoi(), place = sous ? nomPf(E, p.portefeuille) || rangement(p.a, p.c) : "", qui = deQui(p.a), t = [sous ? place : p.parts ? `${combien(p.quantite)}${p.prix === null ? "" : ` × ${prixUnite(p.prix)}`}` : p.c.nom !== p.nom ? p.c.nom : "", place.includes(qui) ? "" : qui, deja >= 100 ? `${eur(deja, { signe: true, rond: true })} déjà encaissés` : deja <= -100 ? `${eur(deja, { rond: true })} sur tes ventes` : !auCourtier(p) && c === "achat" && p.encaisse >= 100 && p.total > p.valeur ? `${eur(p.encaisse, { rond: true })} déjà encaissés` : "", note].filter(Boolean).join(", ");
   return `<button class="actif" data-k="${h(p.id)}"${data({ a: "actif", v: p.id })} data-prise="pa:${h(p.id)}">${pastille(p.c.icone, G[p.groupe].serie, 40)}<span><b>${h(p.nom)}</b><small>${vendue(p) ? h(t) : datee(fPos(p), h(t))}</small></span><span class="a-v"><b${p.inconnue ? ' class="note"' : ""}>${vendue(p) ? "Vendu" : p.inconnue ? "prix à noter" : eur(montre, { rond: Math.abs(montre) >= 1000000 })}</b>${vendue(p) ? (p.total === null ? "" : `<small class="${sens(p.total)}">${eur(p.total, { signe: true })}</small>`) : (p.nature === "variable" || p.latent !== null) && !(p.nature === "usage" && r.g === null) ? petit(r, p, m) : ""}</span></button>`;
 };
 export const ligneDette = (l) => `<button class="actif" data-k="${h(l.a.id)}"${data({ a: "actif", v: l.a.id })}>${pastille(l.c.icone, G[l.c.groupe].serie, 40)}<span><b>${h(l.a.nom)}</b><small>${datee(fDette(l.a), h([l.a.mensualite ? `${eur(l.a.mensualite)} par mois` : l.c.nom !== l.a.nom ? l.c.nom : "", l.a.plateforme, deQui(l.a)].filter(Boolean).join(", ")))}</small></span><span class="a-v"><b>${eur(-l.valeur, { rond: l.valeur >= 1000000 })}</b></span></button>`;

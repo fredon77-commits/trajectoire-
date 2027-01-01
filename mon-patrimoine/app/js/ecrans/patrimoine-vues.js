@@ -8,7 +8,7 @@ import { h, ico, eur, agir, faire, rendre, vibrer, ouvrir, feuille, pastille, pl
 import { sens } from "./graphes.js";
 import { carteRangement } from "./ranger-actif.js"; import { blocChiffres, lire, listeTriee, poserTri } from "./chiffres.js"; import { chiffres } from "../calculs/chiffres.js";
 import { datee, fCompte, fPf } from "./fraicheur.js";
-import { G, V, lignes, periode, portefeuilles, cle, quand, gain, petit, pourquoiVide, periodesVues, barrePeriodes, pasEncore, gainsAuChoix, ligneActif, ligneDette, vendue, prenom, deQui, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
+import { G, V, lignes, periode, portefeuilles, cle, quand, quandTout, gain, petit, pourquoiVide, periodesVues, barrePeriodes, pasEncore, gainsAuChoix, ligneActif, ligneDette, vendue, prenom, deQui, courbeGain, horsGain, familleCrypto, CRYPTOS, rangement, combien } from "./periodes.js";
 
 const S = { lecture: "compte", pf: {}, fam: null, vueFam: "ligne" };
 export const RICHE = 6, moisDe = (k) => new Date(`${k}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "long" }), de = (x) => (/^[aeiouyéh]/i.test(x) ? `d’${x}` : `de ${x}`), gros = (v) => eur(v, { rond: Math.abs(v) >= 1000000 });
@@ -81,7 +81,7 @@ export function argent(s, x) {
   return `<div class="titre-bloc"><h2>Où est l’argent</h2></div><div class="carte familles">${T ? `<div class="empile" role="img" aria-label="${h(F.map((f, i) => `${f.nom} ${parts[i]}`).join(", "))}">${F.filter((f) => f.v > 0).map((f) => `<i class="s${f.teinte}" style="flex-grow:${((f.v / T) * 100).toFixed(2)}"></i>`).join("")}</div>` : ""}
   <div class="f-rangs">${F.map((f, i) => rang(f.g, `s${f.teinte}`, f.nom, f.v, parts[i])).join("")}${D.length ? rang("dettes", "dette", G.dettes.nom, -s.dette, "à rembourser") : ""}</div></div>`;
 }
-const LECTURES = [["compte", "Par compte"], ["ligne", "Ligne par ligne"]], ditGain = (r, L) => (r.g === null || r.raison === "interets" ? "" : `<p class="ac-per"><b class="${sens(r.g)}">${gain(r)}</b> <span>${L.every((p) => p.nature.startsWith("garanti")) ? "d’intérêts notés" : quand(r, "achat")}</span></p>`);
+const LECTURES = [["compte", "Par compte"], ["ligne", "Ligne par ligne"]], ditGain = (r, L) => (r.g === null || r.raison === "interets" ? "" : `<p class="ac-per"><b class="${sens(r.g)}">${gain(r)}</b> <span>${L.every((p) => p.nature.startsWith("garanti")) ? "d’intérêts notés" : quandTout(r, "achat", L)}</span></p>`);
 const LOGE = ["pea", "cto", "assurance-vie", "per", "retraite", "crypto", "crowdfunding", "private-equity", "scpi"];
 function feuilleFamille() {
   const s = avoir(), x = regards(s, lignes("biens", "tous")).x, { rang, vaut } = rangeur(s); if (S.fam === "dettes") return feuille(G.dettes.nom, `<div class="ac-total"><small>À rembourser</small><b class="tres-gros" data-n="${-s.dette}"></b></div><div class="liste">${[...s.dettes].sort(parValeur).map(ligneDette).join("")}</div>`);

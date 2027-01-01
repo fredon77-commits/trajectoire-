@@ -3,7 +3,7 @@ import { E, M, enDemo, maj, photo, id, auj, avoir, bilanDe, noterPatrimoine, moi
 import { mesurer, classeDe, corrigerHisto } from "../calculs/patrimoine.js";
 import { valoriser, changerValeur, corrigerValeur, verserOuGagner, interetsDeLAn, aParts } from "../calculs/mouvements.js";
 import { resteProbable } from "../calculs/fiche.js";
-import { totalDepuis } from "../calculs/performance.js";
+import { totalDepuis } from "../calculs/performance.js"; import { caler } from "../calculs/courtier.js";
 import { jumelles } from "../calculs/effets.js";
 import { constats, noterConstat } from "../calculs/constats.js";
 import { sources } from "../services/cours.js";
@@ -156,7 +156,7 @@ export function actualiser() {
 }
 // Une ligne revue. Un crédit dont le nouveau reste dû est proposé mais pas encore répondu ne bouge pas : la question se reposera.
 function revue(a) {
-  const v = B.v[a.id], vue = v === undefined || v === null ? (a.quantite > 0 ? a.prix : a.valeur) : v; if (vue === null || vue === undefined) return a; if (classeDe(a).dette && v === undefined && resteProbable(a, auj())) return a; if (a.quantite > 0 || classeDe(a).dette) return valoriser(a, vue, auj());
+  const v = B.v[a.id], vue = v === undefined || v === null ? (a.quantite > 0 ? a.prix : a.valeur) : v; if (vue === null || vue === undefined) return a; if (classeDe(a).dette && v === undefined && resteProbable(a, auj())) return a; if (a.quantite > 0 && v > 0) return caler(a, vue, auj()); if (a.quantite > 0 || classeDe(a).dette) return valoriser(a, vue, auj());
   if (question(a) && B.ou[a.id] === "erreur") { const r = corrigerValeur(a, Math.round(vue), auj()); corrigerHisto(E, r.des, r.dif); return r.a; }
   const r = changerValeur(a, Math.round(vue), B.ou[a.id] || verserOuGagner(a, Math.round(vue), auj()), id(), auj()); return r.ok ? r.a : a;
 }

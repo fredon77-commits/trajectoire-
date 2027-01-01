@@ -11,7 +11,7 @@ import * as Budget from "../calculs/budget.js"; import { degelerDca } from "../c
 import { possede } from "../calculs/possede.js";
 import { mesurer, classeDe, destination, cocherLigne, refusPlafond, classeDuNom, partsTexte } from "../calculs/patrimoine.js";
 import { clePortefeuille, familleDe, aParts, valoriser, changerValeur, verserOuGagner, accorder, suivre } from "../calculs/mouvements.js";
-import { positions, portefeuilles, periode, bouclier } from "../calculs/performance.js";
+import { positions, portefeuilles, periode, gainTenu, bouclier } from "../calculs/performance.js";
 import { compteur } from "../calculs/fiscal-crypto.js";
 import { rapporte, dividendes, rendementLoyer, seLoue, aLoyer } from "../calculs/rapporte.js";
 import { ABSENTS, absent, CALCULS } from "./retires.js";
@@ -527,7 +527,7 @@ Object.assign(LIRE, {
   },
   // « Qu'est-ce qui baisse ? » : les noms, pas une image. sens : "moins" ou "plus" ne montre qu'un côté.
   hausses(a, m, E) {
-    const R = positions(E, { cours: instantane() }).filter((p) => p.valeur > 0 && p.nature === "variable" && p.c.id !== "stablecoin").map((p) => ({ p, r: periode([p], "achat") })).filter((x) => x.r.g !== null && x.r.p !== null); if (!R.length) return "Je ne peux pas encore te le dire : il me faut des placements qui bougent, avec leur prix d’achat.";
+    const R = positions(E, { cours: instantane() }).filter((p) => p.valeur > 0 && p.nature === "variable" && p.c.id !== "stablecoin").map((p) => ({ p, r: gainTenu(p, periode([p], "achat")) })).filter((x) => x.r.g !== null && x.r.p !== null); if (!R.length) return "Je ne peux pas encore te le dire : il me faut des placements qui bougent, avec leur prix d’achat.";
     const dit = (L, mot) => { const n = L.length, noms = L.slice(0, 3).map(({ p, r }) => `${p.nom} (${pourcent(r.p)})`); return `${mot} depuis l’achat : ${n > 3 ? `${noms.join(", ")} et ${pluriel(n - 3, "autre ligne", "autres lignes")}` : enListe(noms)}.`; }, H = R.filter((x) => x.r.g > 0).sort((x, y) => y.r.p - x.r.p), B = R.filter((x) => x.r.g < 0).sort((x, y) => x.r.p - y.r.p);
     const h2 = H.length ? dit(H, "En hausse") : "Rien n’est en hausse depuis l’achat.", b2 = B.length ? dit(B, "En baisse") : "Rien n’est en baisse depuis l’achat."; return `${a.sens === "plus" ? h2 : a.sens === "moins" ? b2 : `${b2} ${h2}`} C’est le passé, pas une prévision.`;
   },
