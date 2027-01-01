@@ -28,7 +28,9 @@ export const cumul = (n, plus) => hausse(decaler(dernier(plus), -12 * n), dernie
 // --- l'histoire du prix d'une ligne -------------------------------------------------------------------
 /** Le nom sous lequel les anciens prix d'une ligne sont gardés. Une ligne garde le même identifiant d'un mois à l'autre. */
 export const cleLigne = (l, id) => `${l === "revenus" ? "r" : "c"}:${String(id).replace(/[^\w.-]/g, "").slice(0, 58)}`;
-const notes = (E, l, id) => { const L = objet(E.anciens) ? E.anciens[cleLigne(l, id)] : null; return Array.isArray(L) ? L.filter((x) => objet(x) && MOIS.test(x.des) && Number.isInteger(x.montant) && x.montant >= 0) : []; }; // 0 : la ligne n'existait pas encore
+const notes = (E, l, id) => { const L = objet(E.anciens) ? E.anciens[cleLigne(l, id)] : null; return Array.isArray(L) ? L.filter((x) => objet(x) && MOIS.test(x.des) && (x.inconnu === true || (Number.isInteger(x.montant) && x.montant >= 0))) : []; }; // 0 : la ligne n'existait pas. inconnu : elle existait peut-être, personne ne sait combien. Ce n'est jamais zéro.
+/** Les revenus qui se sont arrêtés (un ancien salaire, une allocation finie) : ils ne sont plus dans le mois, seulement dans l'histoire. E.finis = [{ id, nom, icone }], leurs montants sont avec les autres, dans E.anciens. */
+export const finis = (E) => (Array.isArray(E.finis) ? E.finis.filter((f) => objet(f) && f.id && f.nom) : []);
 // Le montant de tous les mois, ramené au même rythme : une cotisation payée par trimestre ne se compare pas telle quelle à un mois.
 const usuel = (x) => (x.plein ? Math.round(x.montant / 12) : Number.isFinite(x.habituel) ? x.habituel : Number.isFinite(x.prevu) ? x.prevu : x.montant);
 const toutes = (m, l) => [...(m?.[l] || []), ...dormeurs(m || {}, l)].filter((x) => !x.unefois && !x.partDe && usuel(x) > 0);
@@ -38,29 +40,39 @@ const vrai = (E, k, l, x, y) => { const m = E.mois[k]; if (!m.apres || m.genere 
 // Tout ce qu'on a vu du prix d'une ligne, mois après mois.
 function releves(E, l, x, au) {
   const P = new Map(); for (const k of Object.keys(E.mois || {}).sort()) { if (k > au) break; const y = lui(E.mois[k], l, x); if (y && vrai(E, k, l, x, y)) P.set(k, { des: k, montant: Math.round((usuel(y) * (x.tous || 1)) / (y.tous || 1)) }); }
-  for (const n of notes(E, l, x.id)) if (n.des <= au && !P.has(n.des)) P.set(n.des, { des: n.des, montant: n.montant, dit: true });
+  for (const n of notes(E, l, x.id)) if (n.des <= au && !P.has(n.des)) P.set(n.des, { des: n.des, montant: n.inconnu ? null : n.montant, dit: true, ...(n.inconnu ? { inconnu: true } : {}), ...(n.note ? { note: n.note } : {}) });
   return [...P.values()].sort((a, b) => (a.des < b.des ? -1 : 1));
 }
 /** Les prix d'une ligne, un par changement, du plus ancien au plus récent : [{ des, montant, dit, apres }]. dit : noté à la main. apres : le dernier mois où l'ancien prix a été vu ; s'il n'est pas juste avant, on ne sait pas quand le prix a changé. */
 export const histoire = (E, l, x, au) => releves(E, l, x, au).filter((p) => p.montant).map((p, i, L) => (i ? { ...p, apres: L[i - 1].des } : p)).filter((p, i, L) => !i || p.montant !== L[i - 1].montant);
+/** Ce que la personne a dit d'une date sans qu'il y ait de montant : inconnu, ou la ligne n'existait pas. */
+export const sansMontant = (E, l, x, au) => releves(E, l, x, au).filter((p) => !p.montant).map((p) => ({ an: +p.des.slice(0, 4), des: p.des, inconnu: !!p.inconnu, note: p.note }));
 export const prixA = (H, mois) => H.filter((p) => p.des <= mois).at(-1)?.montant ?? null;
 /** Chaque prix connu et ce qui a changé depuis celui d'avant. entre : le mois exact du changement est inconnu, il est entre ces deux mois. */
-export const changements = (H) => H.map((p, i) => { const avant = i ? H[i - 1].montant : null; return { an: +p.des.slice(0, 4), des: p.des, montant: p.montant, dit: p.dit, avant, d: i ? p.montant - avant : null, pct: i ? (p.montant / avant - 1) * 100 : null, entre: i && p.apres < decaler(p.des, -1) ? [p.apres, p.des] : null }; });
-export function noterAncien(E, l, id, des, montant) {
-  const k = cleLigne(l, id), L = notes(E, l, id).filter((x) => x.des !== des); if (montant >= 0 && montant !== null) L.push({ des, montant }); const T = { ...(objet(E.anciens) ? E.anciens : {}) }; if (L.length) T[k] = L.sort((a, b) => (a.des < b.des ? -1 : 1)).slice(-24); else delete T[k]; E.anciens = T;
+export const changements = (H) => H.map((p, i) => { const avant = i ? H[i - 1].montant : null; return { an: +p.des.slice(0, 4), des: p.des, montant: p.montant, dit: p.dit, note: p.note, avant, d: i ? p.montant - avant : null, pct: i ? (p.montant / avant - 1) * 100 : null, entre: i && p.apres < decaler(p.des, -1) ? [p.apres, p.des] : null }; });
+/** montant : des centimes ; 0, la ligne n'existait pas ; "inconnu", elle ne compte ni avant ni maintenant ; null, la date est oubliée. Redire le même montant garde sa note. */
+export function noterAncien(E, l, id, des, montant, note = "") {
+  const k = cleLigne(l, id), T0 = notes(E, l, id), deja = T0.find((x) => x.des === des), L = T0.filter((x) => x.des !== des), N = { ...(note ? { note } : {}) }; if (deja && !note && (montant === "inconnu" ? deja.inconnu : deja.montant === montant)) return; if (montant === "inconnu") L.push({ des, inconnu: true, ...N }); else if (montant >= 0 && montant !== null) L.push({ des, montant, ...N }); const T = { ...(objet(E.anciens) ? E.anciens : {}) }; if (L.length) T[k] = L.sort((a, b) => (a.des < b.des ? -1 : 1)).slice(-24); else delete T[k]; E.anciens = T;
 }
 
 // --- face aux prix ------------------------------------------------------------------------------------
 /** reel : ce qui a bougé une fois la hausse des prix retirée, en pour cent. ecart : la même chose en centimes, par mois. */
 export const face = (avant, ici, prix) => ({ avant, ici, brut: (ici / avant - 1) * 100, prix, reel: ((ici / avant) / (1 + prix / 100) - 1) * 100, ecart: Math.round(ici - avant * (1 + prix / 100)) });
+/** Ce qui rentrait chaque mois, à chaque date connue, puis maintenant : [{ le, total, inconnus }], neuf étant ce dont aucun ancien montant n'est connu. Seuls les montants notés à cette date comptent, donc un total est peut-être plus bas que la réalité, et il dit combien il lui en manque. */
+export function annees(E, au, N, plus) {
+  const C = N.map((n) => comparer(E, "revenus", au, n, plus)).filter(Boolean), L = C.map((c) => { const S = c.L.filter((x) => x.avant && !x.depuis); return { le: c.avantLe, total: S.reduce((t, x) => t + x.avant, 0), inconnus: c.L.filter((x) => !x.absente && !S.includes(x)).length }; }).filter((y) => y.total).sort((a, b) => (a.le < b.le ? -1 : 1));
+  return L.length > 1 ? [...L, { le: au, total: C[0].L.reduce((t, x) => t + x.ici, 0), inconnus: 0, neuf: C[0].L.filter((x) => !C.some((c) => c.L.some((y) => y.id === x.id && (y.avant || y.absente)))).reduce((t, x) => t + x.ici, 0), ici: true }] : [];
+}
 const ecartMois = (a, b) => +b.slice(0, 4) * 12 + +b.slice(5, 7) - +a.slice(0, 4) * 12 - +a.slice(5, 7);
-/** Ce qui rentre ou ce qui part tous les mois, comparé à n années plus tôt. L : chaque ligne avec son prix d'avant (null : à demander ; absente : elle n'existait pas). Le total ne compte que les lignes dont on connaît les deux prix.
+/** Ce qui rentre ou ce qui part tous les mois, comparé à n années plus tôt. L : chaque ligne avec son prix d'avant (null : à demander ; absente : elle n'existait pas ; inconnue : la personne a dit ne pas savoir). Le total ne compte que les lignes dont on connaît les deux prix.
+ * Pour ce qui rentre, un revenu arrivé depuis compte (zéro avant), et un revenu arrêté aussi (zéro maintenant, fini: true) : c'est tout l'argent du foyer. Pour les charges, seulement celles qui existaient déjà : une nouvelle charge n'est pas une hausse de prix.
  * depuis : le prix d'il y a n années n'a pas été vu, le plus proche est plus ancien. La hausse des prix est alors comptée depuis ce mois-là. part : ce que pèsent, dans le total du mois, les lignes comparées. */
 export function comparer(E, l, au, n, plus) {
   const m = E.mois?.[au]; if (!m) return null; const avantLe = decaler(au, -12 * n), prix = cumul(n, plus);
-  const L = toutes(m, l).map((x) => { const R = releves(E, l, x, au), H = histoire(E, l, x, au), o = R.filter((p) => p.des <= avantLe).at(-1), suit = R.find((p) => p.des > avantLe), avant = o?.montant || null, depuis = avant && o.des < decaler(avantLe, -1) && suit && suit.montant !== avant ? o.des : null, parMois = (v) => Math.round(v / (x.tous || 1)), ici = usuel(x); return { id: x.id, nom: x.nom, icone: x.icone, compte: x.compte, tous: x.tous || 1, ici: parMois(ici), prixIci: ici, H, avant: avant === null ? null : parMois(avant), prixAvant: avant, absente: o?.montant === 0, depuis, prix: depuis ? hausse(decaler(dernier(plus), -ecartMois(depuis, au)), dernier(plus), plus) : prix }; }).sort((a, b) => b.ici - a.ici);
-  const S = L.filter((x) => x.avant !== null), T = (c) => S.reduce((t, x) => t + x[c], 0), A = T("avant"), I = T("ici"), prixT = S.some((x) => x.depuis) ? S.reduce((t, x) => t + x.avant * x.prix, 0) / A : prix, tout = L.reduce((t, x) => t + (x.absente ? 0 : x.ici), 0);
-  return { L: L.map((x) => (x.avant ? { ...x, ...face(x.avant, x.ici, x.prix) } : x)), sues: S.length, manquent: L.filter((x) => x.avant === null && !x.absente), avantLe, n, prix, part: tout ? I / tout : 0, total: A > 0 ? face(A, I, prixT) : null };
+  const rentre = l === "revenus", ici0 = toutes(m, l), arrets = rentre ? finis(E).filter((f) => !ici0.some((x) => x.id === f.id || plat(x.nom) === plat(f.nom))).map((f) => ({ ...f, montant: 0, fini: true })) : [];
+  const L = [...ici0, ...arrets].map((x) => { const R = releves(E, l, x, au), H = histoire(E, l, x, au), o = R.filter((p) => p.des <= avantLe).at(-1), suit = R.find((p) => p.des > avantLe), avant = o?.montant || null, depuis = avant && o.des < decaler(avantLe, -1) && (x.fini || suit) && suit?.montant !== avant ? o.des : null, parMois = (v) => Math.round(v / (x.tous || 1)), ici = usuel(x); return { id: x.id, nom: x.nom, icone: x.icone, compte: x.compte, tous: x.tous || 1, ici: parMois(ici), prixIci: ici, H, avant: avant === null ? null : parMois(avant), prixAvant: avant, absente: o?.montant === 0, inconnue: !!o?.inconnu, fini: !!x.fini, depuis, prix: depuis ? hausse(decaler(dernier(plus), -ecartMois(depuis, au)), dernier(plus), plus) : prix }; }).filter((x) => !(x.fini && x.absente)).sort((a, b) => b.ici - a.ici || (b.avant || 0) - (a.avant || 0));
+  const S = L.filter((x) => x.avant !== null || (rentre && x.absente)), T = (c) => S.reduce((t, x) => t + (x[c] || 0), 0), A = T("avant"), I = T("ici"), prixT = S.some((x) => x.depuis) ? S.reduce((t, x) => t + (x.avant || 0) * x.prix, 0) / A : prix, tout = L.reduce((t, x) => t + (x.absente && !rentre ? 0 : x.ici), 0);
+  return { L: L.map((x) => (x.avant ? { ...x, ...face(x.avant, x.ici, x.prix) } : x)), sues: S.length, manquent: L.filter((x) => x.avant === null && !x.absente && !x.inconnue), inconnues: L.filter((x) => x.inconnue), arretees: L.filter((x) => x.fini && x.avant), avantLe, n, prix, part: tout ? I / tout : 0, total: A > 0 ? face(A, I, prixT) : null };
 }
 
 // --- le loyer et son indice ---

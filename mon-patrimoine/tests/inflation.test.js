@@ -72,7 +72,8 @@ test("la boussole ne conclut pas sur une petite ligne, et « je n’existais pas
   await monde("simple", "epargne"); const m = M(), cle = m.cle; maj(() => { m.charges = [{ id: "g", nom: "Loyer", montant: 90000, compte: m.comptes[0].id }, { id: "p", nom: "Musique", montant: 1000, compte: m.comptes[0].id }]; m.revenus = [{ id: "r", nom: "Aide", montant: 20000, compte: m.comptes[0].id }]; E().anciens = {}; }); const an = `${+cle.slice(0, 4) - 1}${cle.slice(4)}`;
   maj(() => I.noterAncien(E(), "charges", "p", an, 1000)); assert.match(net(carteBoussole()), /tu avances ou tu recules/, "1 % des charges ne dit rien de toutes les charges"); U.nav.p = { cap: "charges" }; assert.match(page(), /D’après 1 charge sur 2 : en un an/);
   U.faire("bs-ligne", { l: "charges", v: "p" }); assert.match(net(U.nav.feuilles.at(-1).vue()), /0 % &lt; Les prix.*Moins de 50 centimes d’écart/); fin();
-  U.nav.p = { cap: "revenus" }; page(); U.faire("bs-avant", { v: "revenus" }); U.faire("bs-avant-ok", {}, null); assert.doesNotMatch(page(), /sans prix d’avant|Combien en/); assert.match(page(), /n’existait pas il y a un an/); fin();
+  U.nav.p = { cap: "revenus" }; page(); U.faire("bs-avant", { v: "revenus" }); U.faire("bs-avant-ok", {}, null); assert.doesNotMatch(page(), /sans prix d’avant|Combien en/); assert.match(page(), /Aide Ancien montant inconnu, pas compté/, "laissé vide, c’est « je ne sais pas », pas zéro"); fin();
+  U.faire("bs-avant", { v: "revenus" }); U.faire("bs-pasla", { v: "r" }); U.faire("bs-avant-ok", {}, null); assert.match(page(), /n’existait pas il y a un an/); fin();
   maj(() => I.noterAncien(E(), "charges", "g", an, 88000)); maj(() => I.noterAncien(E(), "revenus", "r", an, 15000)); assert.match(page(), /Les deux ensemble Entre ce qui rentre et tes charges, il te reste .* € de (plus|moins) par mois/); U.nav.p = null;
 });
 test("« pareil » reprend le plus vieux prix connu, pas celui du contrat changé depuis", async () => {

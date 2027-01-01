@@ -1,0 +1,36 @@
+// La boussole et tout l'argent qui rentre : un revenu arrêté compte dans « avant », un nouveau compte dans « maintenant », un montant inconnu ne compte nulle part. Noms et montants inventés.
+import test from "node:test"; import assert from "node:assert/strict";
+import { E, M, monde } from "./pepite-aide.js"; globalThis.scrollY ??= 0; globalThis.scrollTo ??= () => {};
+const U = await import("../app/js/ui.js"), I = await import("../app/js/calculs/inflation.js"), { maj, relire, neuf } = await import("../app/js/etat.js"); await (await import("../app/js/services/moteur.js")).chargerTard();
+const { boussole, carteBoussole } = await import("../app/js/ecrans/inflation.js"), net = (t) => t.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]*>/g, " ").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " "), fin = () => { U.nav.feuilles = []; U.nav.pile = []; }, fiche = () => net(U.nav.feuilles.at(-1).vue()), saisir = (n, v, d = {}) => U.faire(n, d, { value: String(v), dataset: {}, closest: () => ({ classList: { toggle() {} } }) });
+const page = (n = "1") => { U.nav.page = "boussole"; U.nav.p = { cap: "revenus" }; boussole(); U.faire("bs-ans", { o: n }); return net(boussole()); }, A = (n) => `${+M().cle.slice(0, 4) - n}${M().cle.slice(4)}`, proche = (a, b, e = 0.01) => assert.ok(Math.abs(a - b) <= e, `${a} au lieu de ${b}`);
+const debut = async () => {
+  await monde("simple", "patrimoine"); fin(); const c = M().comptes[0].id; maj((e) => {
+    e.mois = { [M().cle]: M() }; M().revenus = [["s", "Salaire", 200000], ["p", "Pension Exemple", 40000], ["x", "Petits travaux", 10000]].map(([id, nom, montant]) => ({ id, nom, montant, compte: c, etat: "inclus" })); e.finis = [{ id: "a", nom: "Allocation Exemple", icone: "hand-coins" }, { id: "t", nom: "Ancien salaire", icone: "banknote" }];
+    const n = (id, L) => L.forEach(([an, v, note]) => I.noterAncien(e, "revenus", id, A(an), v, note)); e.anciens = {}; n("s", [[3, 170000], [2, 180000, "Payé le 31."], [1, 190000]]); n("p", [[3, 0], [2, "inconnu", "Accordée plus tard, avec effet rétroactif."], [1, 38000]]); n("x", [[3, "inconnu"]]); n("a", [[3, "inconnu", "Non confirmé."], [2, 75000], [1, 70000]]); n("t", [[3, 90000], [2, 0]]);
+  });
+};
+test("avant et maintenant : tout l'argent connu, et rien d'inconnu", async () => {
+  await debut(); const k = M().cle, T = (n) => { const c = I.comparer(E(), "revenus", k, n); return [c.total.avant, c.total.ici, c.inconnues.map((x) => x.id).sort().join(), c.manquent.length]; };
+  assert.deepEqual(T(1), [298000, 240000, "x", 0], "l'allocation arrêtée compte avant, zéro maintenant"); assert.deepEqual(T(2), [255000, 200000, "p,x", 0], "inconnue il y a deux ans, la pension ne compte ni avant, ni maintenant"); assert.deepEqual(T(3), [260000, 240000, "a,x", 0], "elle n'existait pas il y a trois ans : zéro avant, et l'allocation de ce moment-là reste inconnue, pas reprise d'une autre année");
+  const c = I.comparer(E(), "revenus", k, 1), x = c.L.find((y) => y.id === "a"); assert.deepEqual([x.fini, x.ici, x.avant, x.brut], [true, 0, 70000, -100]); proche(c.total.brut, (240000 / 298000 - 1) * 100); assert.equal(c.total.ecart, Math.round(240000 - 298000 * 1.028)); assert.ok(!c.L.some((y) => y.id === "t"), "déjà arrêté il y a un an : il n'a rien à faire là"); proche(c.part, 240000 / 250000);
+});
+test("l'histoire par année dit ce qu'il lui manque", async () => {
+  await debut(); const L = I.annees(E(), M().cle, [1, 2, 3, 5]); assert.deepEqual(L.map((y) => [y.total, y.inconnus, !!y.ici]), [[260000, 2, false], [255000, 2, false], [298000, 1, false], [250000, 0, true]]);
+  const t = page(); assert.match(t, /Ce qui rentre, année par année/); assert.match(t, /au moins : 2 montants inconnus/); assert.match(t, /aujourd’hui, dont 100 € sans ancien montant connu/); assert.match(t, /ont baissé de 19,5 %/); assert.match(t, /Ce qui s’est arrêté depuis : « Allocation Exemple »/); assert.match(t, /Montant inconnu en .* : « Petits travaux »\. Inconnu ne veut pas dire zéro/); assert.match(t, /Allocation Exemple Avant : 700 € arrêté −?-?700 €/); assert.match(net(carteBoussole()), /de moins que les prix/); assert.doesNotMatch(t, /Infinity|NaN|undefined|null/);
+  for (const n of ["2", "3", "5"]) assert.doesNotMatch(page(n), /Infinity|NaN|undefined|null/); page();
+});
+test("les charges gardent leur règle : une nouvelle charge n'est pas une hausse de prix", async () => {
+  await debut(); const e = { mois: { "2026-12": { charges: [{ id: "a", nom: "Loyer", montant: 70000 }, { id: "b", nom: "Nouvelle", montant: 9000 }] } }, finis: [{ id: "z", nom: "Vieille" }] }; I.noterAncien(e, "charges", "a", "2025-12", 69000); I.noterAncien(e, "charges", "b", "2025-12", 0); const c = I.comparer(e, "charges", "2026-12", 1); assert.deepEqual([c.total.avant, c.total.ici, c.L.length], [69000, 70000, 2]);
+});
+test("chaque montant se change : vide veut dire « je ne sais pas », un bouton dit « n'existait pas »", async () => {
+  await debut(); page(); U.faire("bs-avant", { v: "revenus" }); assert.match(fiche(), /Tu ne sais plus \? Laisse vide/); assert.match(fiche(), /Allocation Exemple arrêté depuis/); saisir("bs-q", "", { v: "a" }); U.faire("bs-pasla", { v: "x" }); U.faire("bs-avant-ok", {}, null); const c = () => I.comparer(E(), "revenus", M().cle, 1);
+  assert.deepEqual(c().inconnues.map((x) => x.id), ["a"]); assert.equal(c().L.find((x) => x.id === "x").absente, true); assert.equal(c().total.avant, 228000); assert.equal(c().total.ici, 250000); assert.equal(E().anciens["r:s"].at(-1).montant, 190000, "rien d'autre ne bouge"); U.faire("bulle-annuler"); assert.equal(c().total.avant, 298000); fin();
+  U.faire("bs-ancien", { l: "revenus", v: "s" }); U.faire("bs-ancien-inconnu"); assert.ok(E().anciens["r:s"].some((y) => y.inconnu)); U.faire("bulle-annuler"); assert.ok(!E().anciens["r:s"].some((y) => y.inconnu)); fin();
+});
+test("un revenu arrêté s'ajoute, se renomme et se supprime, avec ses notes", async () => {
+  await debut(); page(); U.faire("bs-fini-neuf"); U.faire("bs-fini-ok", {}, { classList: { add() {}, remove() {} }, animate() {} }); assert.equal(E().finis.length, 2, "sans nom, rien"); saisir("bs-fn", "Bourse d’études"); saisir("bs-fm", "300"); U.faire("bs-fini-ok", {}, null); const f = E().finis.at(-1); assert.equal(f.nom, "Bourse d’études"); assert.equal(I.comparer(E(), "revenus", M().cle, 1).total.avant, 328000); assert.ok(!M().revenus.some((r) => r.nom === f.nom), "jamais dans un mois");
+  U.faire("bs-ligne", { l: "revenus", v: "a" }); assert.match(fiche(), /Ce revenu s’est arrêté/); assert.match(fiche(), /inconnu Non confirmé\./); U.faire("bs-fini-nom", { v: "a" }, { value: "Aide Exemple" }); assert.equal(E().finis[0].nom, "Aide Exemple"); U.faire("bs-fini-oter", { v: "a" }); assert.ok(!E().anciens["r:a"]); assert.equal(E().finis.length, 2); U.faire("bulle-annuler"); assert.ok(E().anciens["r:a"]); fin();
+  U.faire("bs-ligne", { l: "revenus", v: "s" }); assert.match(fiche(), /Payé le 31\./); U.faire("bs-ligne", { l: "revenus", v: "p" }); assert.match(fiche(), /inconnu Accordée plus tard, avec effet rétroactif\./); fin();
+  const r = relire(JSON.stringify(E())); assert.deepEqual([r.finis, r.anciens], [E().finis, E().anciens], "gardé à la réouverture"); assert.ok(neuf());
+});
