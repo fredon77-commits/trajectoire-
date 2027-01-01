@@ -16,7 +16,7 @@ import { autreIA, lien, pucesIA, retenirIA, troisGestes } from "./autres-ia.js";
 import { masquer } from "../services/prive.js";
 import * as IA from "../services/ia.js";
 import * as Dictee from "../services/dictee.js";
-import { pepite } from "../pepite.js";
+import { pepite } from "../pepite.js"; import { sansIA } from "../sans-ia.js";
 import { importPermis, recevoirTable } from "./importer.js"; import { estOk } from "./etapes.js";
 import { nomPf } from "../calculs/mouvements.js";
 import { collee, moisVise } from "./baguette.js";
@@ -25,14 +25,15 @@ import { tableau as mesFrais, revoir } from "./frais.js";
 import { demander as demanderRang, estDemande as estDemandeRang, lire as lireRang, rangeables } from "../calculs/ranger-actif.js";
 import { revoirRangement } from "./ranger-actif.js";
 
-export const boutonIA = (quoi, cl = "", cadre = "") => `<button class="${cl}" data-a="ia-prompt" data-v="${quoi}"${cadre ? ` data-c="${h(cadre)}"` : ""}>${ico("wand-sparkles", 20)}<span>Avec mon IA</span></button>`;
+export const boutonIA = (quoi, cl = "", cadre = "") => sansIA() ? "" : `<button class="${cl}" data-a="ia-prompt" data-v="${quoi}"${cadre ? ` data-c="${h(cadre)}"` : ""}>${ico("wand-sparkles", 20)}<span>Avec mon IA</span></button>`;
 /** La petite baguette d'une section : dorée, à côté de son titre. cadre : un seul portefeuille, { cle, nom, enveloppe, plateforme, ids }. */
 /** La grande carte d'une section. Dès la deuxième fois, on connaît son IA : un seul geste copie le message et l'ouvre. */
 export const carteIA = (quoi, titre, texte) => {
+  if (sansIA()) return "";
   const x = !directe() && importPermis() && autreIA(), corps = `<span class="bag-or" aria-hidden="true">${ico("wand-sparkles", 26)}</span><span><b>${titre}</b><small>${x ? `En un geste avec ${h(x.nom)} : le message se copie, ${h(x.nom)} s’ouvre, tu colles. Puis tu rapportes sa réponse ici.` : texte}</small></span>${ico(x ? "arrow-up-right" : "chevron-right", 20)}`;
   return x ? `<a class="carte bag-carte" data-k="bag-${quoi}" href="${x.url}" target="_blank" rel="noopener noreferrer" data-a="ia-vite" data-v="${x.id}" data-q="${quoi}">${corps}</a>` : `<button class="carte bag-carte" data-k="bag-${quoi}" data-a="ia-prompt" data-v="${quoi}">${corps}</button>`;
 };
-const CADRES = new Map(); export const baguetteDe = (quoi, { cadre = null, nom = "Remplir" } = {}) => { if (cadre) CADRES.set(cadre.cle, cadre); return `<button class="bag-ici ${nom ? "" : "seule"}" data-k="bag-ici-${quoi}" data-a="ia-prompt" data-v="${quoi}"${cadre ? ` data-c="${h(cadre.cle)}"` : ""} aria-label="Remplir avec mon IA : ${h(cadre?.nom || SECTIONS[quoi].titre)}">${ico("wand-sparkles", 18)}${nom ? `<span>${nom}</span>` : ""}</button>`; };
+const CADRES = new Map(); export const baguetteDe = (quoi, { cadre = null, nom = "Remplir" } = {}) => { if (sansIA()) return ""; if (cadre) CADRES.set(cadre.cle, cadre); return `<button class="bag-ici ${nom ? "" : "seule"}" data-k="bag-ici-${quoi}" data-a="ia-prompt" data-v="${quoi}"${cadre ? ` data-c="${h(cadre.cle)}"` : ""} aria-label="Remplir avec mon IA : ${h(cadre?.nom || SECTIONS[quoi].titre)}">${ico("wand-sparkles", 18)}${nom ? `<span>${nom}</span>` : ""}</button>`; };
 
 const DEBUT = (S) => (S.table === "dca" ? "MON CAP DCA…" : S.table === "releve" ? "MON CAP RELEVÉ…" : S.frais ? "MON CAP FRAIS…" : S.rang ? "MON CAP RANGEMENT…" : "MON CAP…");
 let I = {}; const remettre = (quoi = "releve", cadre = null) => { I.stop?.abort(); I = { quoi, cadre, periode: "mois", copie: false, coller: false, colle: "", ouverte: "", mots: "", phase: "", vus: [], Q: [], R: {}, dits: [], stop: null, noms: null, vide: false }; }; remettre(); auChangement(() => remettre());

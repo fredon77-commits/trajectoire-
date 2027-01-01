@@ -4,6 +4,7 @@ import { h, ico, eur, agir, faire, bouton, ouvrir, fermer, feuille, dire, vibrer
 import { leMois, poserMois, memeNom } from "../calculs/en-vrac.js";
 import { entame, passeLundi, budgetDuMois, compteDepuis, mettreReste, poserBudget, mettreComptes, dater, dejaDedans, virementsVus, detailler, joursRestants, finDuMois } from "../calculs/budget.js";
 import { validerRemplies, sorties, resteAFaire, toutPret, toutVert } from "./etapes.js";
+import { selon } from "../sans-ia.js";
 
 const T = { t: "", ou: null, compte: null, sorte: {}, recu: {}, ote: {}, mois: null }, cle = (x) => x.nom.toLowerCase(), SORTES = { charges: ["Part tout seul", 7], depenses: ["Je dépense", 2], revenus: ["Ça rentre", 3] };
 const EXEMPLES = { null: "J’ai 612 € sur mon compte, salaire 1 480 le 28, loyer 495 le 5, box 30 le 20, courses 220", charges: "Loyer 495 le 5, électricité 42 le 12, box 30 le 20, téléphone 15" };
@@ -46,7 +47,7 @@ function vue() {
   { pied: `${b === null ? "" : `<p class="il-reste ${b < 0 ? "moins" : ""}" aria-live="polite">${b < 0 ? "Il te manquerait" : "Il te resterait"} <b>${eur(Math.abs(b))}</b> à la fin du mois${V.reste.length ? "<small>sans ce que je n’ai pas compris, plus haut</small>" : ""}</p>`}${bouton(!n ? "J’attends ta première ligne" : flou ? "Touche la ligne à préciser" : la ? "Déjà arrivé, ou pas encore ?" : dem && quoi === null ? "Tout le mois, ou ce qu’il reste ?" : T.ou ? `Ajouter ${n > 1 ? `ces ${n} ${V.lignes.every((x) => x.l === "charges") ? "charges" : "lignes"}` : V.lignes[0].l === "charges" ? "cette charge" : "cette ligne"}` : pret ? "Générer mon mois" : "C’est ça, je remplis", "traite-ok", { cl: "plein large", icone: pret ? "sparkles" : "check", off: !n || flou || la || (dem && quoi === null) })}` });
 }
 /** Le bouton qui ouvre la case, avec un exemple : on comprend en le lisant. */
-export const porteTraite = (ou = null, compte = null) => (peutTraite() && (ou || M().comptes.length === 1) ? `<button class="bandeau tr-porte" data-a="traite-ouvrir"${ou ? ` data-v="${ou}"` : ""}${compte ? ` data-o="${h(compte)}"` : ""}>${pastille("pencil", 1, 44)}<span><b>${ou ? "Les écrire toutes d’un coup" : "Écrire tout d’une traite"}</b><small>${ou ? "« Loyer 495 le 5, box 30 le 20 »" : "« J’ai 612 €, loyer 495 le 5, courses 220 »"}. ${ou ? "Ou dicte-les." : "Sans IA, une minute."}</small></span>${ico("chevron-right", 20)}</button>` : "");
+export const porteTraite = (ou = null, compte = null) => (peutTraite() && (ou || M().comptes.length === 1) ? `<button class="bandeau tr-porte" data-a="traite-ouvrir"${ou ? ` data-v="${ou}"` : ""}${compte ? ` data-o="${h(compte)}"` : ""}>${pastille("pencil", 1, 44)}<span><b>${ou ? "Les écrire toutes d’un coup" : "Écrire tout d’une traite"}</b><small>${ou ? "« Loyer 495 le 5, box 30 le 20 »" : "« J’ai 612 €, loyer 495 le 5, courses 220 »"}. ${ou ? "Ou dicte-les." : selon("Sans IA, une minute.", "Une minute suffit.")}</small></span>${ico("chevron-right", 20)}</button>` : "");
 const TOUR = { revenus: "charges", charges: "depenses", depenses: "revenus" };
 agir({
   "traite-ouvrir": (d) => { const ou = d.v || null; if (ou !== T.ou || d.o !== T.compte) Object.assign(T, { t: "", sorte: {}, recu: {}, ote: {}, mois: null }); T.ou = ou; T.compte = d.o || null; T.debut = ou ? "" : debut(M()); if (!T.t.trim()) T.t = T.debut; ouvrir("traite", vue); },

@@ -12,7 +12,7 @@ import * as Catalogue from "../services/catalogue.js";
 import { garder, versions, revenirA, apresRetour } from "../services/versions.js";
 import { poserDocs, apercuLignes, viderLignes, lignesLues } from "./importer-lignes.js";
 import { h, ico, eur, agir, bouton, aller, retour, rendre, nav, dire, faire, fermer, vibrer, pluie, pluriel, inter, segments, confirmer } from "../ui.js";
-import { parle } from "../pepite.js";
+import { parle } from "../pepite.js"; import { sansIA } from "../sans-ia.js"; import { lienSansIA } from "./bascule.js";
 import { validerRemplies, sorties, toutVert } from "./etapes.js";
 import { oublierCopie, recevoirRangs, viser, voies } from "./avec-ia.js";
 
@@ -43,13 +43,13 @@ const choixMois = () => { const L = cibles(), k = cible(); return L.length < 2 ?
 
 /** Le bouton, en haut, à gauche de la loupe. Il ne bouge pas et ne cache rien : c'est la même taille, avec de l'or et un éclat. */
 export function boutonBaguette(page) {
-  if (!M() || page === "simuler") return ""; const v = !patrimoine() ? "mois" : ({ dca: "dca", frais: "frais", rangement: "rangement", bilan: "tout", plus: "tout", mois: "mois", etape: "mois" })[page] || "patrimoine";
+  if (!M() || page === "simuler" || sansIA()) return ""; const v = !patrimoine() ? "mois" : ({ dca: "dca", frais: "frais", rangement: "rangement", bilan: "tout", plus: "tout", mois: "mois", etape: "mois" })[page] || "patrimoine";
   return `<button class="rond nu h-bag" data-k="baguette" data-a="baguette" data-v="${v}" aria-label="Baguette magique : tout remplir avec mon IA">${ico("wand-sparkles", 22)}<i class="h-mot" aria-hidden="true">Baguette</i></button>`;
 }
 /** Le mois à remplir en premier : celui qui se prépare, le suivant en fin de mois, ou celui en cours à compléter. */
 export const moisAFaire = () => cibles()[0];
 /** Le mois que l'on s'apprête à créer peut être rempli par elle, d'un coup. */
-export const viseIA = (cle) => cibles().includes(cle);
+export const viseIA = (cle) => !sansIA() && cibles().includes(cle);
 
 export function baguette() {
   if (!M()) return `<section class="page-baguette"><h1>Baguette magique</h1>${parle("Commence ton mois, et je pourrai tout relire.")}${bouton("Commencer", "aller", { d: { v: "mois", racine: 1 } })}</section>`; if (B.etape === "remplir" && nav.p.v && !B.section) B.section = nav.p.v;
@@ -66,7 +66,7 @@ function remplir() {
   return `<h1>Baguette magique</h1>${parle(`${DITS[x]} Ce qui est déjà noté reste, sans doublon, et tu vérifies avant de valider.`)}${frais() ? avant() : ""}${tuiles()}
   ${Z.includes("charges") ? choixMois() : ""}<div class="carte bag-ia" data-k="bag-ia-${x}">${voies()}</div>
   ${n ? `<details class="carte det" data-k="bag-manque"><summary><span>Ce qui manque encore : ${pluriel(n, "information")}</span></summary><div class="liste bag-l-manque">${Q.slice(0, 30).map((y) => `<button class="ligne-info" data-a="${y.action[0]}" data-v="${h(y.action[1].v)}"><span><b>${h(y.nom)}</b><small>Il manque ${y.quoi.map((z) => NOMS[z] || z).join(", ")}</small></span>${ico("chevron-right", 18)}</button>`).join("")}</div></details>` : ""}
-  ${frais() ? "" : avant()}`;
+  ${frais() ? "" : avant()}${lienSansIA()}`;
 }
 
 // --- sa réponse ------------------------------------------------------------------------------------------------------------

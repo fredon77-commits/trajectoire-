@@ -10,6 +10,7 @@ import * as IA from "../services/ia.js";
 import { h, ico, eur, pct, agir, aller, barre, bouton, champ, data, dateCourte, dire, feuille, fermer, inter, nav, nombre, ouvrir, pastille, pluie, pluriel, rendre, secouer, vibrer } from "../ui.js";
 import { lateral, grand, cols } from "../grand.js";
 import { lignes } from "./periodes.js"; import { datee, fLignes } from "./fraicheur.js"; import { mesure } from "../calculs/fraicheur.js";
+import { sansIA, selon } from "../sans-ia.js";
 
 const S = {}, F = {}, R = {}; const vider = () => { Object.assign(S, { taux: null, dca: true, tous: false }); Object.assign(R, { L: [], perdus: [], non: new Set() }); }; vider(); auChangement(vider);
 export const tableau = () => { const P = lignes("tout", "tous"); return tableauFrais(E, P, { verse: verse(P) }); };
@@ -25,7 +26,7 @@ const manque = (n) => `${pluriel(n, "frais", "frais")} à trouver`;
 /** Une ligne sous le patrimoine : ce que ses placements coûtent par an, sans changer de page. Rien si aucun n'a de frais. */
 export function carteFrais() {
   const T = tableau(); if (!T.pf.length || !T.attendus) return ""; const rien = !T.pf.some((g) => g.contrat.note || g.lignes.some((l) => l.f)), tout = !T.manquent;
-  return `<button class="carte vers-pf" data-k="cl-frais" data-a="aller" data-v="frais">${pastille("badge-percent", 4, 44)}<span><b>Ce que mes placements me coûtent</b><small>${rien && !tout ? `${manque(T.manquent)}, avec ton IA ou à la main` : `${an(T.an)} par an${T.valeur ? `, soit ${deux(T.taux)}` : ""}${tout ? "" : `. ${manque(T.manquent)}`}`}</small></span>${ico("chevron-right", 20)}</button>`;
+  return `<button class="carte vers-pf" data-k="cl-frais" data-a="aller" data-v="frais">${pastille("badge-percent", 4, 44)}<span><b>Ce que mes placements me coûtent</b><small>${rien && !tout ? `${manque(T.manquent)}${selon(", avec ton IA ou à la main")}` : `${an(T.an)} par an${T.valeur ? `, soit ${deux(T.taux)}` : ""}${tout ? "" : `. ${manque(T.manquent)}`}`}</small></span>${ico("chevron-right", 20)}</button>`;
 }
 const prevus = () => (M()?.plan?.lignes || []).filter((l) => l.montant > 0 && l.poche !== "dette");
 export function frais() {
@@ -34,7 +35,7 @@ export function frais() {
   return `<section class="page-frais" data-k="frais">
   <div class="bande dca-tete">${onglets("frais")}<div class="bl-tete"><small>${rien && !tout ? "Tes placements te coûtent chaque année" : `Tes frais par an${tout ? "" : ", au moins"}`}</small><b class="tres-gros">${rien && !tout ? "À découvrir" : an(T.an)}</b><p class="bl-mot neutre">${ico(rien && !tout ? "info" : "chart-pie", 18)}<span>${rien && !tout ? "Ils sont pris sans facture : les voici un par un" : `${deux(T.taux)} par an de ${eur(T.valeur, { rond: true })} placés${T.vers >= 100 ? `, plus ${an(T.vers)} pris sur ton DCA` : ""}`}</span></p>${rien ? "" : partage(T)}</div>
   <div class="fr-connus"><span>${tout ? "Tous tes frais sont notés" : `Notés : ${T.connus} sur ${T.attendus}`}</span>${barre((T.connus / Math.max(1, T.attendus)) * 100, { cl: "vert" })}</div>
-  ${bouton(tout ? "Revérifier avec mon IA" : "Trouver mes frais avec mon IA", "ia-prompt", { icone: "wand-sparkles", cl: tout ? "clair" : "soleil", d: { v: "frais" } })}</div>
+  ${sansIA() ? "" : bouton(tout ? "Revérifier avec mon IA" : "Trouver mes frais avec mon IA", "ia-prompt", { icone: "wand-sparkles", cl: tout ? "clair" : "soleil", d: { v: "frais" } })}</div>
   ${cols((rien && !tout ? "" : annees(T)) + (grand() ? moyennes() : ""), `<div class="titre-bloc" data-k="fr-t"><h2>Portefeuille par portefeuille</h2></div><p class="doux fr-dit">Le contrat d’abord, puis chaque support. Touche une ligne pour noter ses frais, ou les changer.</p>${L.map(carte).join("")}
   ${T.payes > 0 ? `<div class="carte fr-payes" data-k="fr-payes">${ico("receipt", 22)}<span><b>${eur(T.payes)} déjà payés</b><small>Les frais d’ordre et de versement que tu as notés sur tes opérations</small></span></div>` : ""}`)}
   ${grand() ? "" : moyennes()}<p class="aide">${ico("info", 16)} <span>Un calcul, pas un conseil. Vérifie ces frais dans ton contrat ou dans le document d’informations clés de chaque support. Une moyenne ne dit pas si un placement te convient. Tu peux gagner moins, ou perdre de l’argent.</span></p></section>`;

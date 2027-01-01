@@ -4,9 +4,10 @@ import { auj } from "../etat.js";
 import { ensemble } from "../calculs/lecture/ensemble.js";
 import { programme } from "../calculs/lecture/programme.js";
 import * as Regard from "./regard.js";
+import { sansIA } from "../sans-ia.js";
 
 let lecteur = Regard; /** Un faux lecteur, pour les essais. */ export const brancher = (r) => { lecteur = r || Regard; };
-export const possible = () => lecteur.possible(), preparer = () => lecteur.preparer?.();
+export const possible = () => !sansIA() && lecteur.possible(), preparer = () => (sansIA() ? undefined : lecteur.preparer?.());
 const TYPES = [["image/jpeg", 0xff, 0xd8], ["image/png", 0x89, 0x50], ["image/gif", 0x47, 0x49], ["image/webp", 0x52, 0x49]], typeDe = (b) => TYPES.find(([, x, y]) => b[0] === x && b[1] === y)?.[0] || (b[4] === 0x66 && b[5] === 0x74 ? "image/heic" : "");
 const VIDE = "Je n’y vois ni compte, ni opération, ni placement. Essaie avec une capture où on voit les noms et les montants.", FLOU = "Je n’arrive pas à lire les montants sur cette image. Reprends-la bien droite et bien nette, ou fais une capture d’écran.";
 

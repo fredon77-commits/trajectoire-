@@ -2,12 +2,13 @@
 // Mon Cap ne reçoit jamais le son, seulement le texte compris. L'écoute vient du téléphone (sa fenêtre à lui) ou de la page qui héberge le site (globalThis.dicteeDuSite). Ni l'un ni l'autre, pas de bouton : le clavier a souvent son propre micro.
 import { CONFIG } from "../config.js";
 import { greffon } from "./natif.js";
+import { sansIA } from "../sans-ia.js";
 
 const D = () => (CONFIG.dictee ? globalThis.fausseDictee || greffon("Dictee") || globalThis.dicteeDuSite : null); // fausseDictee : posée par les essais seulement
 let ici = false, ouverte = false;
 /** Regarde une fois si cet appareil sait écouter. */
 export async function preparer() { try { ici = !!(await D()?.possible())?.oui; } catch { ici = false; } return ici; }
-export const possible = () => ici && CONFIG.dictee;
+export const possible = () => ici && CONFIG.dictee && !sansIA();
 /** L'écoute est en cours. Sur un téléphone, sa fenêtre est à l'écran : l'appli passe derrière sans que la personne soit partie. */
 export const enCours = () => ouverte;
 /** Sur le site, rien ne dit que ça écoute : c'est le bouton qui le montre, et un second toucher termine. */

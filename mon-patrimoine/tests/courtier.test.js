@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { monde, E } from "./pepite-aide.js";
 import { bourseOuverte, reouverture, caler, tient, relacher } from "../app/js/calculs/courtier.js";
 import { rapprocher, integrer } from "../app/js/calculs/rapprocher.js";
-import { relireActif } from "../app/js/calculs/mouvements.js";
+import { enUnites, relireActif } from "../app/js/calculs/mouvements.js";
 import { positions, periode } from "../app/js/calculs/performance.js";
 globalThis.scrollY ??= 0; globalThis.scrollTo ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
 const { nav, faire } = await import("../app/js/ui.js"), etat = await import("../app/js/etat.js"), Il = await import("../app/js/ecrans/importer-lignes.js"), Fiche = await import("../app/js/ecrans/actif.js"), Pf = await import("../app/js/ecrans/portefeuille.js"), Per = await import("../app/js/ecrans/periodes.js"); await import("../app/js/ecrans/courtier.js");
@@ -62,4 +62,11 @@ test("une ligne en partie vendue : la liste dit le gain de ce qu'on a encore, et
   await poser([VENDUE()]); const p = positions(E())[0]; assert.deepEqual([p.latent, p.total], [10000, 50000]); const l = nu(Per.ligneActif(p, "achat", { sous: false })); assert.match(l, /\+100 € \(\+20 %\)/); assert.match(l, /\+400 € déjà encaissés/); assert.doesNotMatch(l, /\+500 €/);
   assert.equal(Per.gainLigne(p, "achat").g, 10000); assert.equal(periode([p], "achat").g, 50000, "le total du portefeuille compte toujours les ventes");
   nav.page = "actif"; nav.p = { v: "a1" }; const f = nu(Fiche.actif()); assert.match(f, /\+100 € \(\+20 %\) ton gain si tu vendais tout/); assert.match(f, /Gain si tu vendais tout \+100 € \(\+20 %\).*Gain déjà encaissé \+400 €.*Gain en tout \+500 € \(\+50 %\)/); assert.doesNotMatch(f, /dans ta liste/); fin();
+});
+
+// Une ligne notée en montant, puis suivie en parts : le total d'avant ne doit pas se lire comme le prix d'une part.
+test("quand une ligne passe d'un montant à un nombre de parts, son historique change d'unité avec elle", async () => {
+  const notee = { id: "a1", classe: "etf", nom: "Société Alpha", valeur: 80000, cout: 70000, quantite: null, prix: null, prixAchat: null, enveloppe: "cto", plateforme: "Courtier Exemple", maj: "2026-12-26", suivi: [["2026-12-20", 78000], ["2026-12-26", 80000]] }, F = { actifs: [notee] };
+  integrer(F, [{ ligne: lue(8200), actif: "a1", classe: "etf" }], { jour: FERME, id }); assert.deepEqual(F.actifs[0].suivi, [["2026-12-20", 7800], ["2026-12-26", 8000], [FERME, 8200]]);
+  assert.deepEqual(enUnites({ ...F.actifs[0], quantite: null, valeur: 82000 }, F.actifs[0]).suivi, [["2026-12-20", 78000], ["2026-12-26", 80000], [FERME, 82000]]); assert.equal(enUnites(notee, notee), notee);
 });

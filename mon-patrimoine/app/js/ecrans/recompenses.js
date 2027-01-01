@@ -8,6 +8,7 @@ import { vente } from "../services/achats.js";
 import { niveauxVus, propose, offre, badgeOr, coffre, rangCle, boutonCadeau, carteGrade, aChoisir, carteQuetes, ESSAI_DIT, PLI } from "./niveaux.js";
 import { medailles, moi } from "./plus.js";
 import { ailleurs } from "../services/ailleurs.js";
+import { selon } from "../sans-ia.js";
 
 const long = (t) => dateLongue(auj(new Date(t))), gagnees = (C) => C.cles.filter((k) => k.fait).length, eus = (L) => L.filter((x) => x[3]).length;
 const sur3 = (n) => `${pluriel(n, "clé")} sur ${CLES.length}`, badges = (L) => `${pluriel(eus(L), "badge")} sur ${L.length}`;
@@ -19,7 +20,7 @@ function hautOr(R) {
   return `<div class="rc-or">${badgeOr(R)}<div><small>Badge gagné le ${le}</small><h2>2 mois offerts</h2><p>${dit}</p></div></div>${R.etat !== "fini" && parcours() !== "patrimoine" && premium() ? bouton("Ouvrir le parcours Patrimoine", "cadeau-ouvrir", { icone: "gem", cl: "clair" }) : ""}`;
 }
 const pastilles = (C) => `<div class="rc-cles" role="img" aria-label="${sur3(gagnees(C))}">${C.cles.map((k) => `<i class="${k.fait ? "ok" : ""}">${ico("key-round", 20)}</i>`).join("")}<b>${sur3(gagnees(C))}</b></div>`;
-const hautCoffre = (C) => `<div class="rc-coffre">${coffre(C.libre)}<div><h2>${C.libre ? "Ton coffre s’ouvre" : "Le coffre de Pépite"}</h2><p>${C.libre ? `Tes trois clés sont là. Dedans : ${premium() ? "2 mois de plus, ajoutés à ton abonnement" : "2 mois du parcours Patrimoine offerts"}.` : `${CLES.length === 3 ? "Trois" : CLES.length} clés l’ouvrent. Dedans : ${premium() ? "2 mois de plus, ajoutés à ton abonnement" : "2 mois du parcours Patrimoine offerts, sans carte bancaire et sans rien acheter"}.`}</p></div></div>${pastilles(C)}`;
+const hautCoffre = (C) => `<div class="rc-coffre">${coffre(C.libre)}<div><h2>${C.libre ? "Ton coffre s’ouvre" : selon("Le coffre de Pépite", "Le coffre du bord")}</h2><p>${C.libre ? `Tes trois clés sont là. Dedans : ${premium() ? "2 mois de plus, ajoutés à ton abonnement" : "2 mois du parcours Patrimoine offerts"}.` : `${CLES.length === 3 ? "Trois" : CLES.length} clés l’ouvrent. Dedans : ${premium() ? "2 mois de plus, ajoutés à ton abonnement" : "2 mois du parcours Patrimoine offerts, sans carte bancaire et sans rien acheter"}.`}</p></div></div>${pastilles(C)}`;
 const hautBadges = (L) => `<div class="rc-coffre"><span class="rc-coupe">${ico("trophy", 40)}</span><div><h2>${badges(L)}</h2><p>Tu les gagnes en utilisant le site, à ton rythme.</p></div></div>${parcours() === "budget" ? `<button class="lien rc-ensuite" data-a="rc-chemin">Ensuite : des grades${vente() ? ", trois clés et 2 mois offerts" : ""}. Voir le chemin</button>` : ""}`;
 
 // --- le prochain pas : une seule chose à faire, celle qui avance le plus aujourd'hui ---

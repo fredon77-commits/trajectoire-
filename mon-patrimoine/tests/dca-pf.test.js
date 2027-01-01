@@ -17,10 +17,15 @@ test("un portefeuille montre tout ce qu’il contient : ce qui reçoit un versem
   assert.equal(lieux(plan([ligne("Un", 100, { qui: "p1" }), ligne("Deux", 100, { qui: "p2" })]), [], "p1").length, 2);
 });
 test("à l’écran : le nom du portefeuille, même avec un seul support, et tous ses supports une fois ouvert", () => {
-  depart(plan([ligne("Fonds Alpha", 5000, { enveloppe: "assurance-vie", plateforme: "Contrat Exemple", vers: "a1" })])); assert.match(page(), /Assurance vie, Contrat Exemple 1 support .*?50 € Fonds Alpha .*?Voir aussi 1 autre support de ton patrimoine/); assert.doesNotMatch(page(), /Fonds Bêta/); const cle = Plan.plan().match(/data-a="dca-plier" data-v="([^"]+)"/)[1]; faire("dca-plus", { v: cle }); assert.match(page(), /Fonds Alpha.*Fonds Bêta/); faire("dca-pf", { v: cle });
+  depart(plan([ligne("Fonds Alpha", 5000, { enveloppe: "assurance-vie", plateforme: "Contrat Exemple", vers: "a1" })])); assert.match(page(), /Assurance vie, Contrat Exemple 2 supports .*?50 € Fonds Alpha .*?Fonds Bêta/, "un contrat montre tous ses supports, sans rien toucher"); const cle = Plan.plan().match(/data-a="dca-plier" data-v="([^"]+)"/)[1]; faire("dca-pf", { v: cle });
   assert.match(fiche(), /Fonds Alpha.*Aussi dans ce portefeuille.*Fonds Bêta Déjà dans ton patrimoine/); assert.match(fiche(), /Ajouter un support/);
   faire("plan-ligne-montant", { v: "m-a2" }, el("20")); assert.deepEqual(M().plan.lignes.map((l) => [l.nom, l.montant, l.vers, !!l.veille]), [["Fonds Alpha", 5000, "a1", false], ["Fonds Bêta", 2000, "a2", false]]); assert.match(fiche(), /20 € de trop/);
   faire("plan-ligne-montant", { v: "m-a2" }, el("")); assert.equal(M().plan.lignes[1].veille, true); assert.match(fiche(), /Le compte est bon/); faire("plan-ligne-montant", { v: "m-inconnu" }, el("20")); assert.equal(M().plan.lignes.length, 2);
+});
+test("un compte-titres garde ses autres lignes derrière un lien ; un contrat noté d’un bloc n’est pas un support", () => {
+  depart(plan([ligne("Action Un", 5000)])); assert.match(page(), /Compte-titres, Courtier Exemple 1 support .*?Voir aussi 1 autre support de ton patrimoine/); assert.doesNotMatch(page(), /Action Gamma/); faire("dca-plus", { v: lieux(M().plan, E().actifs, E().personnes[0].id)[0].cle }); assert.match(page(), /Courtier Exemple 2 supports .*?Action Un.*Action Gamma/);
+  const AV = { enveloppe: "assurance-vie", plateforme: "Contrat Exemple" }, entier = { id: "a9", nom: "Assurance vie (contrat entier)", classe: "assurance-vie", ...AV, valeur: 90000 }, miens = (p, L) => lieux(p, L, "p1")[0].miens.map((l) => l.nom);
+  assert.deepEqual(miens(plan([ligne("Fonds Alpha", 5000, AV)]), [entier]), []); assert.deepEqual(miens(null, [entier, A[1]]), ["Fonds Bêta"]); assert.deepEqual(miens(null, [entier]), ["Assurance vie (contrat entier)"], "seul, il reste");
 });
 test("ajouter des supports à la suite, à 0 € aussi ; jamais deux fois le même", () => {
   depart(plan([ligne("Fonds Alpha", 5000, { enveloppe: "assurance-vie", plateforme: "Contrat Exemple", vers: "a1" })])); faire("dca-pf", { v: lieux(M().plan, E().actifs, E().personnes[0].id)[0].cle });

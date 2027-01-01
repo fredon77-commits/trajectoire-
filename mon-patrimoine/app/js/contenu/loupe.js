@@ -40,7 +40,8 @@ export const LOUPE = [
   { n: "Ton année à bord", m: "annee bilan annuel retrospective resume recap histoire fin meilleur mois plus grosse depense pepite raconte", i: "sailboat", a: "annee", d: {}, de: 0, si: "annee" },
   // Son IA, ses documents, le scan
   { n: "Baguette magique", m: "baguette magique remplir tout ia chatgpt claude gemini mistral automatique mettre a jour message copier coller", i: "wand-sparkles", a: "baguette", d: { o: "ia" }, de: 0 },
-  { n: "Revenir à la version précédente", m: "revenir arriere annuler version precedente retour defaire erreur avant", i: "undo-2", ...vers("baguette", "bag-avant"), de: 0, si: "versions" },
+  { n: "Revenir à la version précédente", m: "revenir arriere annuler version precedente retour defaire erreur avant", i: "undo-2", ...vers("baguette", "bag-avant"), de: 0, si: "versions", sans: vers("scan", "bag-avant") },
+  { n: "Avec ou sans IA", m: "sans ia avec ia enlever retirer supprimer masquer cacher couper desactiver interrupteur intelligence artificielle", i: "ship-wheel", ...vers("plus", "bascule"), de: 0, sans: { m: "sans ia avec ia remettre activer pepite baguette magique chatgpt claude gemini interrupteur intelligence artificielle" } },
   { n: "Mon IA", m: "connecter brancher utiliser demander question ia claude chatgpt gemini intelligence artificielle", i: "plug", a: "ia-connecter", d: {}, de: 0 },
   { n: "Importer mes documents", m: "importer import releve releves banque csv pdf excel fichier document documents photo image capture ecran placements", i: "file-up", a: "importer", d: {}, de: 0 },
   { n: "Mes règles", m: "regle regles ranger commercant commercants apprise retenir automatique", i: "lightbulb", a: "regles", d: {}, de: 0, si: "regles" },
@@ -86,7 +87,7 @@ export const LOUPE = [
   { n: "J’ai un souci d’argent", m: "souci soucis probleme decouvert dette dettes credit surendettement impaye rouge aide galere arnaque", i: "life-buoy", ...guide("souci"), de: 0 },
   { n: "Mes aides et mes droits", m: "aide aides droit droits caf rsa apl prime activite allocation cheque energie", i: "hand-coins", ...guide("aides"), de: 0 },
   { n: "Comprendre un mot", m: "mot mots definition lexique dictionnaire comprendre signifie veut dire", i: "book-open", ...guide("mots"), de: 0 },
-  { n: "Apprendre avec Pépite", m: "apprendre lecon lecons palier paliers debutant debuter geste frugal formation cours", i: "graduation-cap", ...va("apprendre"), de: 0 },
+  { n: "Apprendre avec Pépite", m: "apprendre lecon lecons palier paliers debutant debuter geste frugal formation cours", i: "graduation-cap", ...va("apprendre"), de: 0, sans: { n: "Apprendre" } },
   { n: "Le livre de Pépite", m: "livre lecture lire guide pepite frugalisme frugal frugaliste fire independance liberte liseuse kindle kobo epub", i: "book-open", a: "lecture", d: {}, de: 0, si: "livre" },
   { n: "Mes quêtes et mon grade", m: "niveau niveaux quete quetes grade grades role jeu points", i: "ship-wheel", a: "quetes", d: {}, de: 1 },
   { n: "Mes récompenses", m: "recompense recompenses badge badges medaille medailles trophee trophees coffre cle cles cadeau offert offerts mois gagner", i: "trophy", ...va("recompenses"), de: 0 },

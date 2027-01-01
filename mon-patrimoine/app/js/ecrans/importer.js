@@ -17,7 +17,7 @@ import { apercuLignes, poserDocs, lignesLues, viderLignes } from "./importer-lig
 import { lireTableau } from "../calculs/dca.js";
 import { apercuDca, dcaLu, poserDca, viderDca } from "./importer-dca.js";
 import { parCompte } from "../calculs/table-ia.js";
-import { boutonIA } from "./avec-ia.js";
+import { boutonIA } from "./avec-ia.js"; import { sansIA } from "../sans-ia.js";
 
 // Importer mes documents : relevés, listes de placements, tableaux, tous mélangés. Chacun est reconnu seul, rangé, et on montre le résumé avant de remplir.
 // Le fichier est lu sur le téléphone. Rien n'est écrit avant le dernier bouton.
@@ -44,7 +44,7 @@ const devisePropre = (m, d) => { try { return new Intl.NumberFormat("fr-FR", { s
 export const depots = () => ({ permis: importPermis(), releve: E.vus.depots?.releve || null, portefeuille: E.vus.depots?.portefeuille || null });
 // Tant que rien n'a été déposé, Pépite est posée sur le bouton : c'est elle qui invite.
 // À côté, « Avec mon IA » : elle écrit à la place du document.
-export const avecIA = (carte, v) => `<div class="imp-duo" data-k="imp-duo">${carte}${boutonIA(v, "btn creux")}</div>`;
+export const avecIA = (carte, v) => sansIA() ? carte : `<div class="imp-duo" data-k="imp-duo">${carte}${boutonIA(v, "btn creux")}</div>`;
 /** La même carte, seule : là où une IA ne ferait rien de plus que le site. */
 export const carteDepot = (v, dit) => `<button class="carte imp-gros" data-k="imp-gros" data-a="importer" data-v="${v}"><span class="imp-rond" aria-hidden="true">${ico("file-up", 26)}</span><span><b>Importer mes documents</b><small>${importPermis() ? "" : "Abonnement : "}${importPermis() ? dit : dit[0].toLowerCase() + dit.slice(1)}</small></span>${depots()[v] ? ico("chevron-right", 20) : `<i class="imp-pep" aria-hidden="true">${pepite({ t: 52 })}</i>`}</button>`;
 export const carteImport = (v, dit) => avecIA(carteDepot(v, dit), v);
@@ -68,7 +68,7 @@ export function importer() {
 }
 
 // Un fichier raté n'est jamais une impasse : montrer les colonnes, ou écrire au support avec la forme du fichier, sans aucune donnée.
-const rate = (e, i) => { if (e.image) return alerte("alerte", "image", h(e.nom), h(e.texte), S.erreurs.filter((x) => x.image).at(-1) === e ? autrement() : ""); if (e.placements) return alerte("info", "gem", h(e.nom), h(e.texte), `<div class="imp-rate">${bouton("Voir ce parcours", "aller", { d: { v: "abonnement" }, cl: "creux", icone: "gem" })}</div>`); if (e.nous) return alerte("info", "info", h(e.nom), h(e.texte), `<div class="imp-rate">${bouton("Ouvrir « Plus »", "aller", { d: { v: "plus", racine: 1 }, cl: "creux", icone: "upload" })}</div>`); const T = e.tableau?.lignes?.length > 1 ? e.tableau : null, f = T ? Lecture.forme(T.lignes) : ""; return alerte("alerte", "triangle-alert", h(e.nom), h(e.texte), `<div class="imp-rate">${T ? bouton("Montrer les colonnes", "imp-montrer", { d: { v: i }, cl: "creux", icone: "sheet" }) : ""}<a class="btn creux" href="${h(`mailto:${CONFIG.mail}?subject=${encodeURIComponent("Mon Cap : un relevé que le site ne lit pas")}&body=${encodeURIComponent(`Bonjour,\n\nMon relevé n’est pas reconnu.\nMa banque : (à remplir)\nMessage : ${e.texte}${f ? `\n\nVoici sa forme, sans mes chiffres ni mon nom :\n${f}` : ""}`)}`)}" target="_blank" rel="noopener">${ico("mail", 20)}<span>Écrire au support</span></a></div>${f ? "<small>Le mail montre seulement la forme du relevé : chaque lettre devient « a », chaque chiffre « 9 ».</small>" : ""}`); };
+const rate = (e, i) => { if (e.image) return alerte("alerte", "image", h(e.nom), sansIA() ? "Sans IA, je ne lis pas les images. Prends plutôt ce document en PDF, en CSV ou en tableau, sur le site de ta banque." : h(e.texte), S.erreurs.filter((x) => x.image).at(-1) === e ? autrement() : ""); if (e.placements) return alerte("info", "gem", h(e.nom), h(e.texte), `<div class="imp-rate">${bouton("Voir ce parcours", "aller", { d: { v: "abonnement" }, cl: "creux", icone: "gem" })}</div>`); if (e.nous) return alerte("info", "info", h(e.nom), h(e.texte), `<div class="imp-rate">${bouton("Ouvrir « Plus »", "aller", { d: { v: "plus", racine: 1 }, cl: "creux", icone: "upload" })}</div>`); const T = e.tableau?.lignes?.length > 1 ? e.tableau : null, f = T ? Lecture.forme(T.lignes) : ""; return alerte("alerte", "triangle-alert", h(e.nom), h(e.texte), `<div class="imp-rate">${T ? bouton("Montrer les colonnes", "imp-montrer", { d: { v: i }, cl: "creux", icone: "sheet" }) : ""}<a class="btn creux" href="${h(`mailto:${CONFIG.mail}?subject=${encodeURIComponent("Mon Cap : un relevé que le site ne lit pas")}&body=${encodeURIComponent(`Bonjour,\n\nMon relevé n’est pas reconnu.\nMa banque : (à remplir)\nMessage : ${e.texte}${f ? `\n\nVoici sa forme, sans mes chiffres ni mon nom :\n${f}` : ""}`)}`)}" target="_blank" rel="noopener">${ico("mail", 20)}<span>Écrire au support</span></a></div>${f ? "<small>Le mail montre seulement la forme du relevé : chaque lettre devient « a », chaque chiffre « 9 ».</small>" : ""}`); };
 
 // --- choisir ---------------------------------------------------------------------------------------------
 // Pas d'attribut accept : le sélecteur d'Android griserait les fichiers dont il ne connaît pas l'extension (OFX, QIF, 940…).
@@ -97,7 +97,7 @@ const attente = () => `${avancee()}${parle(`Je lis ${h(S.nom || "ton fichier")}�
 // --- les images : lues par Pépite, sur l'appareil, sans rien envoyer ------------------------------------------
 const rates = () => S.erreurs.map(rate).join("");
 // Une image ratée n'est jamais une impasse : une autre image, un autre fichier, ou la main.
-const autrement = () => `<div class="imp-rate">${encore("Choisir une autre image")}${bouton("Noter à la main", "imp-main", { cl: "creux", icone: "pencil" })}</div>`;
+const autrement = () => `<div class="imp-rate">${encore(sansIA() ? "Choisir un autre document" : "Choisir une autre image")}${bouton("Noter à la main", "imp-main", { cl: "creux", icone: "pencil" })}</div>`;
 const vignettes = () => `<div class="imp-vues">${S.images.map((x) => `<figure data-k="im-${x.id}">${x.url ? `<img src="${x.url}" alt="${h(x.nom)}">` : `<span class="imp-vue-pdf">${ico(x.genre === "pdf" ? "file-text" : "image", 30)}</span>`}${x.url ? "" : `<figcaption>${h(x.nom)}</figcaption>`}${S.etape === "photos" ? `<button class="rond" data-a="imp-im-oter" data-v="${x.id}" aria-label="Retirer ${h(x.nom)}">${ico("x", 18)}</button>` : ""}</figure>`).join("")}</div>`;
 // La lecture s'est arrêtée, à la demande de la personne ou parce que le lecteur n'a pas pu s'ouvrir : les images sont encore là.
 function photos() {
@@ -432,13 +432,13 @@ function rangerLivrets() {
 // --- aide --------------------------------------------------------------------------------------------------------------------------
 const AIDES = [
   ["Sur le site de ta banque", "C’est souvent plus simple que dans son appli. Connecte-toi, ouvre ton compte, puis cherche « Télécharger », « Exporter » ou « Mes opérations ». Choisis la période, puis CSV, Excel ou OFX."],
-  ["Dans l’appli de ta banque", "Ouvre ton compte, puis cherche les documents, les relevés ou le bouton de partage. Beaucoup d’applis donnent un PDF : c’est le plus sûr. Sinon, fais une capture d’écran de tes opérations."],
+  ["Dans l’appli de ta banque", "Ouvre ton compte, puis cherche les documents, les relevés ou le bouton de partage. Beaucoup d’applis donnent un PDF : c’est le plus sûr.", " Sinon, fais une capture d’écran de tes opérations."],
   ["Banque en ligne ou néobanque", "Cherche « Relevé » ou « Exporter » dans le compte ou dans les réglages. Demande de préférence le format CSV ou Excel."],
   ["Tes placements", "Chez ton courtier ou ton assureur, ouvre ton portefeuille et cherche « Exporter » ou « Mes positions ». Un tableau CSV ou Excel marche le mieux, un PDF peut aller aussi."],
   ["Ton propre tableau", "Une ligne par placement, avec ces titres de colonnes : Nom, ISIN, Quantité, Prix d’achat, Prix actuel."],
   ["Rien de tout ça ?", "Écris à ta banque : « Je voudrais mes opérations en CSV ou en OFX ». Presque toutes savent le faire."],
 ];
-const feuilleAide = () => feuille("Où trouver mes documents ?", `<div class="liste-aide">${AIDES.map(([t, x]) => `<details class="carte imp-groupe" data-k="${h(t)}"><summary><span><b>${t}</b></span>${ico("chevron-down", 18)}</summary><p class="doux">${x}</p></details>`).join("")}</div>${note("info", "Les mots changent d’une banque à l’autre. Un mois entier suffit ; deux ou trois mois m’aident à deviner ce qui revient.")}${note("info", "Le fichier arrive en général dans « Téléchargements ».")}`);
+const feuilleAide = () => feuille("Où trouver mes documents ?", `<div class="liste-aide">${AIDES.map(([t, x, image = ""]) => `<details class="carte imp-groupe" data-k="${h(t)}"><summary><span><b>${t}</b></span>${ico("chevron-down", 18)}</summary><p class="doux">${x}${Oeil.possible() ? image : ""}</p></details>`).join("")}</div>${note("info", "Les mots changent d’une banque à l’autre. Un mois entier suffit ; deux ou trois mois m’aident à deviner ce qui revient.")}${note("info", "Le fichier arrive en général dans « Téléchargements ».")}`);
 const DEVISES = "EUR GBP USD CHF CAD MAD DZD TND XOF XAF PLN RON TRY AUD JPY SEK NOK DKK CZK HUF UAH EGP ZAR INR CNY HKD SGD THB VND IDR NZD BRL MXN CLP COP ARS PEN AED SAR ILS XPF HTG MGA MUR CDF".split(" ");
 const feuilleDevise = () => feuille("Dans quelle monnaie ?", `<div class="puces">${DEVISES.map((d) => `<button class="puce" data-a="imp-devise-ok" data-v="${d}">${h(cap(nomDevise(d)))}</button>`).join("")}</div>`);
 

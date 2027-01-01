@@ -23,7 +23,7 @@ test("sans lecteur d’images, elles sont refusées clairement ; avec, elles son
   assert.deepEqual(VUS, [[["a.jpg", "image/jpeg"], ["b.jpg", "image/jpeg"]]]); assert.match(dit(), /Tes placements/); assert.doesNotMatch(dit(), /accept|Claude/i); assert.deepEqual(sorties.filter((u) => !/^donnees\//.test(u)), [], "aucune image ne sort");
 });
 test("plus aucun réglage ni accord : l’ancien est effacé des données", () => {
-  assert.doesNotMatch(nu(plus()), /images|photos/i); const x = JSON.parse(JSON.stringify(E())); x.reglages.photos = { oui: true, le: J, v: 1 }; assert.equal("photos" in relire(x).reglages, false);
+  assert.doesNotMatch(nu(plus()).replace(/Avec ou sans IA \?.*?Qu’est-ce qui change \?/, ""), /images|photos/i); const x = JSON.parse(JSON.stringify(E())); x.reglages.photos = { oui: true, le: J, v: 1 }; assert.equal("photos" in relire(x).reglages, false);
   for (const f of ["app/js/services/oeil.js", "app/js/services/regard.js", "app/js/ecrans/importer.js", "outils/beta/beta.js"]) assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /claude\.use\("sample"|envoie mes photos|brancherOeil/, f);
 });
 test("deux captures d’un courtier : un seul compte, le bon, chaque ligne une fois, le prix payé calculé", async () => {

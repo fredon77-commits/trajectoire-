@@ -8,6 +8,7 @@ import { enregistrer as donner } from "../services/fichiers.js";
 import { h, ico, eur, pct, agir, aller, rendre, nav, vibrer, dire, ouvrir, fermer, feuille, bouton, champ, montant, segments, pastille, pluriel, lire, calme, pluie } from "../ui.js";
 import { pepite } from "../pepite.js";
 import { couverture } from "./couvertures.js";
+import { sansIA } from "../sans-ia.js";
 
 let L = null, enRoute = null, rate = false;
 /** Les textes du livre. Une seule fois ; un échec se retente au passage suivant. */
@@ -21,8 +22,8 @@ const mesure = (c) => { const A = avance(E.chemin.livre, c); return A.n ? (A.sui
 let prevue = false;
 /** Appelée par main.js après chaque dessin. Le livre apparaît une fois, quand rien d'autre n'est ouvert. */
 export function paraitre() {
-  if (prevue || enDemo() || !doitParaitre(E.chemin, parcours()) || nav.feuilles.some((f) => !f.sort)) return false; prevue = true;
-  setTimeout(() => { prevue = false; if (enDemo() || !doitParaitre(E.chemin, parcours()) || nav.feuilles.some((f) => !f.sort) || document.querySelector(".scene")) return; montrer(); }, 1100); return true;
+  if (prevue || sansIA() || enDemo() || !doitParaitre(E.chemin, parcours()) || nav.feuilles.some((f) => !f.sort)) return false; prevue = true;
+  setTimeout(() => { prevue = false; if (sansIA() || enDemo() || !doitParaitre(E.chemin, parcours()) || nav.feuilles.some((f) => !f.sort) || document.querySelector(".scene")) return; montrer(); }, 1100); return true;
 }
 const grains = () => Array.from({ length: 16 }, (_, i) => `<i style="--a:${i * 22.5}deg;--d:${(i % 5) * 0.09}s;--loin:${108 + (i % 4) * 16}px"></i>`).join("");
 const vueMagie = () => feuille("Oh, regarde !", `<div class="lv-magie"><div class="lv-scene" aria-hidden="true"><span class="lv-halo"></span>${grains()}<span class="lv-livre">${couverture("deux")}</span></div><h3>${TITRE}</h3><p>Un livre vient d’apparaître : le frugalisme d’un côté, FIRE de l’autre. Il est écrit avec une intelligence artificielle.</p><small>Signé Pépite</small></div>`, { pied: `${bouton("L’ouvrir", "livre-ouvrir", { icone: "book-open" })}<button class="lien" data-a="fermer">Plus tard, il reste dans « Apprendre »</button>` });
@@ -33,7 +34,7 @@ export function montrer() {
 // --- les portes d'entrée ---
 /** La carte du livre, dans « Apprendre » et au bas du patrimoine. Rien tant qu'il n'est pas apparu. */
 export function carteLivre() {
-  if (!livreLa()) return ""; const n = CHAPITRES.frugal.length + CHAPITRES.fire.length, lus = Object.keys(E.chemin.livre.lus).length;
+  if (!livreLa() || sansIA()) return ""; const n = CHAPITRES.frugal.length + CHAPITRES.fire.length, lus = Object.keys(E.chemin.livre.lus).length;
   return `<button class="carte vers-pf lv-carte" data-k="lv-carte" data-a="lecture"><span class="lv-mini">${couverture("deux")}</span><span><b>${TITRE}</b><small>${lus ? (lus === n ? "Tu l’as lu en entier" : `${lus} sur ${n} chapitres lus`) : "Le livre de Pépite, frugalisme et FIRE"}</small></span>${ico("chevron-right", 20)}</button>`;
 }
 

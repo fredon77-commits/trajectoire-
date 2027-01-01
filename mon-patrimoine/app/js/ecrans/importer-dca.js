@@ -9,6 +9,7 @@ import { cleLieu, lieuDe, nomLieu, nommerLus, situerLus } from "../calculs/lieux
 import { nomPf } from "../calculs/mouvements.js";
 import { RISQUE } from "./dca-tuto.js";
 import { garder } from "../services/versions.js";
+import { selon } from "../sans-ia.js";
 
 const P = { lignes: [], reste: [], perdus: [], retirer: new Set(), sans: false, tout: false, verses: true };
 export const viderDca = () => { P.lignes = []; P.reste = []; P.perdus = []; P.retirer = new Set(); P.sans = P.tout = false; P.verses = true; };
@@ -72,7 +73,7 @@ function apercuTout(avant, bas) {
   ${bas}`;
 }
 // Un support dont le montant ne se lit pas : il se dit, il ne disparaît jamais.
-const perdus = () => (P.perdus.length ? `<p class="aide alerte" data-k="dcai-perdus">${ico("triangle-alert", 16)} <span>Je n’ai pas su lire le montant de ${P.perdus.slice(0, 6).map((n) => `« ${h(n)} »`).join(", ")}${P.perdus.length > 6 ? ` et ${P.perdus.length - 6} de plus` : ""}. Demande à ton IA un nombre seul, ou ajoute-le à la main.</span></p>` : "");
+const perdus = () => (P.perdus.length ? `<p class="aide alerte" data-k="dcai-perdus">${ico("triangle-alert", 16)} <span>Je n’ai pas su lire le montant de ${P.perdus.slice(0, 6).map((n) => `« ${h(n)} »`).join(", ")}${P.perdus.length > 6 ? ` et ${P.perdus.length - 6} de plus` : ""}. ${selon("Demande à ton IA un nombre seul, ou ajoute-le", "Ajoute-le")} à la main.</span></p>` : "");
 const bascule = () => `<div class="carte" data-k="dcai-bascule">${inter("dcai-tout", P.tout, "Tout remplacer par ce DCA", { aide: P.tout ? "Ce que tu avais noté avant s’en va. Tu peux revenir à la version précédente." : "Ce que tu avais noté avant s’en irait. Là, je le garde." })}</div>`;
 // La même chose que ce qui est noté : rien à écrire, rien à garder dans les versions.
 const memes = () => !P.tout && !P.retirer.size && choisies().length > 0 && choisies().every((x) => x.etat === "pareil" || x.etat === "la");

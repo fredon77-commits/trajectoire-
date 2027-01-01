@@ -8,6 +8,7 @@ import { pepite } from "../pepite.js";
 import { lignes } from "./periodes.js";
 import { niveauxVus } from "./niveaux.js";
 import { moi } from "./plus.js";
+import { selon } from "../sans-ia.js";
 
 const V = { i: 0 }, maj1 = (s) => s[0].toUpperCase() + s.slice(1), budget = () => parcours() === "budget", cote = () => (budget() ? "à part" : "de côté");
 /** L'histoire de l'année qui finit, ou null hors saison ou quand il n'y a pas assez à raconter. */
@@ -21,7 +22,7 @@ export const anneePrete = () => !!histoire();
 /** En haut de « Mon mois », jusqu'à ce que la personne l'ait regardée ou rangée. */
 export function carteAnnee() {
   const an = saison(auj()); if (an === null || E.vus.annee === an) return ""; const R = histoire(); if (!R) return "";
-  return `<section class="carte an-carte" data-k="annee"><button class="an-ouvre" data-a="annee">${bateau(74)}<span><small>Pépite raconte ${an}</small><b>Ton année à bord</b></span>${ico("play", 22)}</button><button class="rond sobre" data-a="annee-ranger" aria-label="Ranger">${ico("x", 18)}</button></section>`;
+  return `<section class="carte an-carte" data-k="annee"><button class="an-ouvre" data-a="annee">${bateau(74)}<span><small>${selon(`Pépite raconte ${an}`, `${an} en images`)}</small><b>Ton année à bord</b></span>${ico("play", 22)}</button><button class="rond sobre" data-a="annee-ranger" aria-label="Ranger">${ico("x", 18)}</button></section>`;
 }
 /** Dans « Mes mois » : la revoir, tant que c'est la saison. */
 export const revoirAnnee = () => { const an = saison(auj()); return an !== null && E.vus.annee === an && anneePrete() ? `<button class="lien" data-a="annee">Revoir ton année ${an} à bord</button>` : ""; };

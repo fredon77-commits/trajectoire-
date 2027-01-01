@@ -13,10 +13,12 @@ const FAIT = {
   quiz: (e) => ({ n: Object.keys(e.vus?.quizFiscal || {}).length, sur: 3 }), abos: (e) => !!chemin(e).escales?.["mes-abos"],
 };
 const etatQuete = (q, e) => { const x = (FAIT[q.id] || ((y) => !!chemin(y).escales?.[q.id]))(e); return typeof x === "object" ? { fait: x.n >= x.sur, n: Math.min(x.n, x.sur), sur: x.sur } : { fait: x }; };
+// Sans IA (sans-ia.js), la quête de la baguette ne se propose plus. Déjà faite, elle compte toujours.
+const sansElle = (q, e) => q.id === "baguette" && e.reglages?.sansIA === true;
 /** Toutes les quêtes de ce parcours, faites ou non. Une quête faite dans un autre parcours reste gagnée. */
-export const quetes = (e) => { const r = rangDe(e); return QUETES.map((q) => ({ ...q, ...etatQuete(q, e) })).filter((q) => q.fait || (!q.cachee && (q.de ?? 0) <= r)); };
+export const quetes = (e) => { const r = rangDe(e); return QUETES.map((q) => ({ ...q, ...etatQuete(q, e) })).filter((q) => q.fait || (!q.cachee && (q.de ?? 0) <= r && !sansElle(q, e))); };
 /** Celles à montrer : une quête réussie dans un parcours plus complet reste comptée, sans que ses mots reviennent dans un parcours plus simple. */
-export const aVoir = (e) => quetes(e).filter((q) => (q.de ?? 0) <= rangDe(e));
+export const aVoir = (e) => quetes(e).filter((q) => (q.de ?? 0) <= rangDe(e) && !sansElle(q, e));
 /** Les trois à proposer : d'abord celles du rôle choisi. Choisir un rôle vient en dernier : il change seulement l'ordre. */
 export function aFaire(e, n = 3) { const L = quetes(e).filter((q) => !q.fait), r = chemin(e).role, poids = (q) => (q.id === "role" ? 3 : r && q.roles.includes(r) ? 1 : 2); return L.map((q, i) => [q, poids(q), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]).slice(0, n); }
 /** Le grade que donne un palier (son rang, de 1 à 8). 0 : le grade du départ. */

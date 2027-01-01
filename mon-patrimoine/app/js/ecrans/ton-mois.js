@@ -7,6 +7,7 @@ import { h, ico, eur, agir, aller, retour, rendre, nav, bouton, pastille, plurie
 import { pepite } from "../pepite.js";
 import { bateau, gros, planche } from "./annee.js";
 import { jeuxVus } from "./jeux.js";
+import { selon } from "../sans-ia.js";
 
 const V = { cle: null, i: 0 }, maj1 = (s) => s[0].toUpperCase() + s.slice(1), rond = (v) => eur(v, { rond: true }), lus = () => moisLus(E, auj());
 const JUSQUAU = 7;
@@ -16,7 +17,7 @@ export const moisARaconter = () => dernierRacontable(lus())?.cle || null;
 /** En haut de « Mon mois », du 1er au 7, tant que la personne ne l'a ni regardé ni rangé. Jamais en même temps que l'année racontée. */
 export function carteTonMois() {
   if (!E.parcours || !jeuxVus() || +auj().slice(8) > JUSQUAU) return ""; const cle = decaler(moisReel(), -1); if (E.vus.moisRaconte === cle || moisARaconter() !== cle) return "";
-  return `<section class="carte an-carte" data-k="ton-mois"><button class="an-ouvre" data-a="ton-mois" data-v="${cle}">${bateau(74)}<span><small>Pépite te le raconte</small><b>${maj1(moisNom(cle))} en 30 secondes</b></span>${ico("play", 22)}</button><button class="rond sobre" data-a="ton-mois-ranger" aria-label="Ranger">${ico("x", 18)}</button></section>`;
+  return `<section class="carte an-carte" data-k="ton-mois"><button class="an-ouvre" data-a="ton-mois" data-v="${cle}">${bateau(74)}<span><small>${selon("Pépite te le raconte", "À regarder")}</small><b>${maj1(moisNom(cle))} en 30 secondes</b></span>${ico("play", 22)}</button><button class="rond sobre" data-a="ton-mois-ranger" aria-label="Ranger">${ico("x", 18)}</button></section>`;
 }
 /** Dans « Mes chiffres » : le mois affiché quand il se raconte, sinon le dernier qui se raconte. */
 export const lienTonMois = (L, x0) => { const x = racontable(x0) ? x0 : dernierRacontable(L); return x && jeuxVus() ? `<button class="bandeau" data-k="raconte" data-a="ton-mois" data-v="${x.cle}">${pastille("sailboat", 3, 40)}<span><b>Raconte-moi ${moisNom(x.cle)}</b><small>${x === x0 ? "Ton mois" : "Ton dernier mois fini,"} en 30 secondes</small></span>${ico("play", 18)}</button>` : ""; };

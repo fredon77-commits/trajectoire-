@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process"; import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"; import { tmpdir } from "node:os"; import { dirname, join } from "node:path"; import { fileURLToPath } from "node:url";
 const M = new Map(); globalThis.localStorage = { getItem: (k) => M.get(k) ?? null, setItem: (k, v) => M.set(k, String(v)), removeItem: (k) => M.delete(k) };
+globalThis.addEventListener ??= () => {}; globalThis.document ??= { addEventListener() {}, hidden: false }; // le micro demande si l'IA est coupée : il lit les réglages
 const { appel, raison, perdu, ouvrirPont, DECLARATION } = await import("../outils/beta/pont.js"), { actualiser, brancherCryptos, attendreHistorique } = await import("../outils/beta/crypto.js"), Cours = await import("../app/js/services/cours.js"), { positions, periode } = await import("../app/js/calculs/performance.js"), { jourDe } = await import("../app/js/calculs/mouvements.js");
 const base = fileURLToPath(new URL("..", import.meta.url)), lister = (d) => readdirSync(d, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name)), TEXTE = /\.(js|mjs|html|css|json|webmanifest|txt|xml|java|gradle|properties|svg)$/;
 

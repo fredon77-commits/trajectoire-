@@ -1,6 +1,6 @@
 import { E, M, maj, photo, id, auj, noterPatrimoine, avoir, enDemo } from "../etat.js";
 import { mesurer, enMode, quantite, classeDe, corrigerHisto } from "../calculs/patrimoine.js";
-import { ajouterOp, modifierOp, retirerOp, chiffrerOp, fraisOp, valoriser, changerValeur, corrigerValeur, verserOuGagner, interetsDeLAn, dater, opsDe, etatDe, aParts, enveloppeDe, clePortefeuille, suivreContrat, remunere } from "../calculs/mouvements.js";
+import { ajouterOp, modifierOp, retirerOp, chiffrerOp, fraisOp, valoriser, changerValeur, corrigerValeur, enUnites, verserOuGagner, interetsDeLAn, dater, opsDe, etatDe, aParts, enveloppeDe, clePortefeuille, suivreContrat, remunere } from "../calculs/mouvements.js";
 import { plafondDe } from "../calculs/plafonds.js"; import { fraisContrat } from "../calculs/frais.js";
 import { serieCours, auCourtier } from "../calculs/performance.js"; import { suivie } from "../calculs/courtier.js"; import { ditGarde, noteCourtier } from "./courtier.js";
 import { nonCote, ressemble } from "../calculs/rapprocher.js";
@@ -472,7 +472,7 @@ agir({
   "ac-ok": (d, el) => {
     let a = { ...F.a, nom: F.a.nom.trim() || classeDe(F.a).nom }; const suivi = !!a.ops?.length, vieux = trouver(a.id), neuf = F.neuf;
     if (negatif(a)) return non(el, "Un montant négatif ne se note pas ici."); if (a.depuis && (a.depuis > auj() || a.depuis < "1900")) return non(el, a.depuis > auj() ? "Cette date n’est pas encore passée." : "L’année de cette date est à revoir.");
-    if (!suivi) { if (F.mode === "quantite") { if (!(a.quantite > 0)) return non(el, "Il manque la quantité."); a.valeur = null; a.cout = null; } else { if (a.valeur === null || a.valeur === undefined) return non(el, "Il manque un montant."); a.quantite = a.prix = a.prixAchat = null; } }
+    if (!suivi) { if (F.mode === "quantite") { if (!(a.quantite > 0)) return non(el, "Il manque la quantité."); a.valeur = null; a.cout = null; } else { if (a.valeur === null || a.valeur === undefined) return non(el, "Il manque un montant."); a.quantite = a.prix = a.prixAchat = null; } if (vieux) a = enUnites(a, vieux); }
     const x = change(); if (x && !F.ou && doitDire(x.dif, vieux.valeur, x.quoi, false)) return non(el.closest(".feuille").querySelector(".ac-ou, .segments[aria-label='Origine de la différence']") || el, x.quoi === "demander" ? "Dis-moi d’où vient la différence." : "C’est sa nouvelle valeur, ou tu corriges une erreur ?");
     const juste = x && F.ou === "erreur" ? corrigerValeur(vieux, a.valeur, auj()) : null; if (juste) a = { ...a, maj: juste.a.maj, suivi: juste.a.suivi };
     else if (x && (x.quoi === "versement" || (x.quoi === "demander" && F.ou === "versement"))) { const y = changerValeur({ ...a, valeur: vieux.valeur }, a.valeur, "versement", id(), auj()); if (!y.ok) return non(el, y.erreur); a = y.a; }

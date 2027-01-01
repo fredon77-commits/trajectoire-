@@ -5,7 +5,7 @@ import { h, ico, agir, bouton, dire, inter, ouvrir, fermer, feuille, rendre, vib
 import * as IA from "../services/ia.js";
 import { enLigne } from "../services/api.js";
 import { legal } from "./legal.js";
-import { autreIA, pucesIA } from "./autres-ia.js";
+import { autreIA, pucesIA } from "./autres-ia.js"; import { lienSansIA } from "./bascule.js";
 
 const REGLES = "https://www.anthropic.com/legal/privacy", S = { budget: false, noms: false, voir: false, autre: false };
 const point = (i, titre, t) => `<li>${ico(i, 20)}<div><b>${titre}</b><p>${t}</p></div></li>`;
@@ -18,17 +18,17 @@ const autres = () => `<div class="carte ia-autre">${ico("wand-sparkles", 24)}<di
   ${pucesIA("ia-mienne", { ouvre: false })}<small>Mon Cap n’a aucun lien avec ces sociétés. Chacune applique ses règles à ce que tu lui envoies.</small></div></div>`;
 const ailleurs = () => `<p class="aide">${ico("wand-sparkles", 16)} <span>Tu utilises ChatGPT, Gemini ou une autre ? La baguette, en haut de l’écran, prépare ton message pour elle.</span></p>`;
 function vue() {
-  if (!IA.possible()) return feuille("Mon IA", autres());
+  if (!IA.possible()) return feuille("Mon IA", `${autres()}${lienSansIA()}`);
   const claude = IA.branchee(), qui = h(IA.nom());
   if (IA.accordee()) return feuille("Mon IA", `<div class="carte constat ia-on">${ico("circle-check", 24)}<div><b>${claude ? `${qui} est connecté` : "Connectée"}</b><p>Tu peux écrire à Pépite, et remplir le site avec la baguette. ${claude ? "Tes messages passent par ton compte Claude." : ""}</p></div></div>${caseBudget()}${caseNoms()}
-  <p class="aide">${ico("info", 16)} <span>Si tu débranches, plus rien ne part. Ce qui est déjà parti ne revient pas.</span></p>${ailleurs()}`, { pied: `${bouton("Écrire à Pépite", "ia-ecrire", { icone: "message-circle" })}${bouton("Débrancher", "ia-non", { cl: "creux", icone: "unplug" })}` });
+  <p class="aide">${ico("info", 16)} <span>Si tu débranches, plus rien ne part. Ce qui est déjà parti ne revient pas.</span></p>${ailleurs()}`, { pied: `${bouton("Écrire à Pépite", "ia-ecrire", { icone: "message-circle" })}${bouton("Débrancher", "ia-non", { cl: "creux", icone: "unplug" })}${lienSansIA()}` });
   return feuille("Connecter mon IA", `${IA.arevoir() ? `<p class="aide alerte">${ico("info", 16)} <span>Tu avais dit oui. Ce qui part a un peu changé : relis, et redis oui si ça te va.</span></p>` : ""}<p>Pour écrire librement à Pépite, et remplir le site d’un toucher avec la baguette, tu peux connecter ${claude ? "<b>Claude</b>, une intelligence artificielle de la société Anthropic" : qui}.</p>
   <ul class="ia-points">${point("send", "Ce qui part", claude ? `Tes phrases et tes derniers messages avec Claude. Avec la baguette : ta phrase et tes réponses, et les noms notés dans la section (${parcours() === "budget" ? "« Loyer », « Courses »" : "« Loyer », « Livret A », un fonds"}) si tu actives la ligne plus bas. Le tout passe par ton compte Claude, compte dans ton forfait et peut être traité hors d’Europe. Pour une question ou un taux, Claude peut chercher sur internet : les mots cherchés partent alors ailleurs. Pour comparer une charge : le type de contrat, ton besoin et la taille de ton foyer.` : "Tes phrases et tes derniers messages avec elle.")}
   ${point("lock", "Ce que Mon Cap n’ajoute pas", `Tes montants, tes soldes, le prénom de tes proches. Ce que tu écris dans une phrase ou un nom de ligne part aussi, comme les noms que tu coches pour chercher tes frais.${IA.budgetPermis() ? " Les totaux du mois partent si tu coches leur case." : ""}`)}
   ${claude ? point("clock", "Ensuite", `Anthropic applique <a href="${REGLES}" target="_blank" rel="noopener">ses règles</a>. Tes échanges peuvent servir à améliorer ses modèles, sauf si tu le refuses dans ton compte. Exceptions : messages signalés et contrôles de sécurité.`) : ""}
   ${point("shield", "À savoir", "Une IA peut se tromper. N’écris jamais un code, un mot de passe, un numéro de carte ou un IBAN. Évite ta santé, ta religion, tes opinions et le nom de tes proches.")}</ul>
   ${caseNoms()}${caseBudget()}<p class="aide">${ico("info", 16)} <span>C’est toi qui choisis : sans IA, le reste de Mon Cap marche pareil. Tu débranches quand tu veux, mais ce qui est déjà parti ne revient pas.</span></p>
-  <div class="liens">${legal("confidentialite")}</div>${ailleurs()}`, { pied: `${bouton(claude ? `Oui, connecter ${qui}` : "Oui, connecter", "ia-oui", { icone: "plug" })}${bouton("Non merci", "fermer", { cl: "creux" })}` });
+  <div class="liens">${legal("confidentialite")}</div>${ailleurs()}`, { pied: `${bouton(claude ? `Oui, connecter ${qui}` : "Oui, connecter", "ia-oui", { icone: "plug" })}${bouton("Non merci", "fermer", { cl: "creux" })}${lienSansIA()}` });
 }
 /** @param v "question", "chiffres" ou "non" */
 const poser = (v) => maj(() => IA.choisir(v));

@@ -27,6 +27,13 @@ test("la règle du foyer : les comptes des charges d’abord, puis le quotidien 
   }
   assert.equal(regleVirements({ charges: [] }, [{ id: "a" }]), null); assert.equal(regleVirements({ charges: ["a"] }, [{ id: "a" }]), null); assert.equal(regleVirements({ charges: ["parti"] }, [{ id: "a" }, { id: "b" }]), null);
 });
+test("des charges partent aussi du quotidien : les deux comptes démarrent quand même avec la même somme", () => {
+  const chez = (x = {}) => { poser(foyer({ charges: [L("l", "Loyer", 90000, { jour: 20 }), L("c", "Crédit auto", 24000, { jour: 20, compte: "cb" }), L("a", "Abonnement Exemple", 1250, { jour: 15, compte: "ta" }), L("b", "Abonnement Essai", 1740, { jour: 18, compte: "ta" })], ...x })); regler(0); return Etat.B().repartis.etapes; }, va = (T, v) => Bu.somme(T.filter((x) => x.vers === v), (x) => x.montant);
+  const T = chez(), a = 27000 + va(T, "ta"), b = 24000 + 68000 + va(T, "tb"); assert.ok(Math.abs(a - b) <= 1, `${a} et ${b}`); assert.match(page(), /Le reste va sur tes comptes du quotidien, à égalité\./); assert.match(page(), new RegExp(`démarrent avec la même somme : ${propres(ui.eur(Math.min(a, b)))} chacun\\. 29,90 € de charges partiront ensuite d’ ?Alix · Néobanque A`.replace(/ /g, "\\s+")));
+  const f = fin(); faire("virements-geler", {}, el()); assert.equal(fin(), f); assert.ok(Math.abs(soldes().ta - soldes().tb - 68000) <= 1, "la même somme, salaire compris");
+  // Ce qu’il faut pour tenir le mois passe avant l’égalité.
+  const U = chez({ charges: [L("l", "Loyer", 90000, { jour: 20 }), L("c", "Crédit auto", 24000, { jour: 20, compte: "cb" }), L("g", "Garde Exemple", 150000, { jour: 25, compte: "ta" })] }); assert.ok(27000 + va(U, "ta") >= 150000, "la charge du quotidien est payée"); assert.doesNotMatch(page(), /avec la même somme/);
+});
 test("un seul compte : son solde se voit et se corrige sans passer par les étapes, et la fin de mois suit", () => {
   poser({ ...foyer(), comptes: [C("ca", "p1", "Banque A", 100000)], charges: [L("l", "Loyer", 60000, { jour: 20 })], depenses: [], revenus: [] }, "budget"); E().personnes.pop(); assert.equal(fin(), 40000); assert.match(page(), /Aujourd’hui sur ton compte 1 000 €/); assert.doesNotMatch(page(), /Combien virer|Compte par compte/);
   faire("compte-corriger", { v: "ca" }); assert.match(feuille(), /^Banque A/); faire("cc-solde", {}, el("1 250")); assert.match(feuille(), /il te restera 650 € fin décembre/); faire("cc-ok", {}, el()); assert.equal(fin(), 65000); assert.equal(ouvertes(), 0); assert.match(net(ui.bulleVue()), /1 250 €/);

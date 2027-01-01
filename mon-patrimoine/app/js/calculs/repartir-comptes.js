@@ -1,5 +1,5 @@
 // Des comptes qui paient les charges, des comptes pour le quotidien : combien virer de l'un à l'autre, et dans quel ordre.
-// Chaque compte des charges garde ce qui doit encore en partir, plus sa réserve. Le reste va sur les comptes du quotidien, qui démarrent à égalité. Tout est en centimes.
+// Chaque compte des charges garde ce qui doit encore en partir, plus sa réserve. Le reste va sur les comptes du quotidien, qui démarrent avec la même somme, avant leurs propres charges. Tout est en centimes.
 const somme = (L, f) => L.reduce((t, x) => t + (f(x) || 0), 0);
 
 /** La règle de la personne : { charges: [ids des comptes qui paient les charges], reserve: { id: centimes }, garder : true, le surplus reste sur ces comptes ; false, il va au quotidien ; absent, le mois le dit }. null quand elle n'en a pas, ou qu'elle ne va plus avec ses comptes. */
@@ -14,12 +14,12 @@ function remplir(Q, total, garder) {
   const R = Object.fromEntries(Q.map((q) => [q.id, 0])); let reste = total;
   for (const q of [...Q].sort((a, b) => trouDe(b) - trouDe(a))) { const x = Math.min(reste, Math.max(0, garder ? Math.ceil((q.plancher - q.la) / 100) * 100 : q.plancher - q.la, trouDe(q))); R[q.id] += x; reste -= x; }
   while (reste > 0 && !garder) {
-    const N = Q.map((q) => ({ q, v: q.la + R[q.id] })).sort((a, b) => a.v - b.v), bas = N.filter((x) => x.v === N[0].v), haut = N.find((x) => x.v > N[0].v), place = haut ? (haut.v - N[0].v) * bas.length : Infinity, x = Math.min(reste, place), part = Math.floor(x / bas.length); let plus = x - part * bas.length;
+    const N = Q.map((q) => ({ q, v: q.la + (q.part || 0) + R[q.id] })).sort((a, b) => a.v - b.v), bas = N.filter((x) => x.v === N[0].v), haut = N.find((x) => x.v > N[0].v), place = haut ? (haut.v - N[0].v) * bas.length : Infinity, x = Math.min(reste, place), part = Math.floor(x / bas.length); let plus = x - part * bas.length;
     for (const { q } of bas) R[q.id] += part + (plus-- > 0 ? 1 : 0); reste -= x;
   }
   return R;
 }
-/** C : [{ id, personne, la : ce qu'il y aura dessus avant les dépenses, charges à venir retirées ; sort : ce qui en partira encore, dépenses et versements }].
+/** C : [{ id, personne, la : ce qu'il y aura dessus avant les dépenses, charges à venir retirées ; sort : ce qui en partira encore, dépenses et versements ; part : les charges à venir déjà retirées de la }].
  * fond : le soir le plus bas du compte d'ici la fin du mois, dépenses comprises, quand on le connaît.
  * Rend { ok, manque, etapes: [{ de, vers, montant, rang, reste, ensuite }], garde: { id: centimes } }. rang 1 : entre les comptes des charges, d'abord. rang 2 : vers le quotidien, ensuite. */
 export function repartirComptes(C, regle) {

@@ -1,7 +1,7 @@
 // Petit moteur d'affichage : on écrit du HTML, seules les différences touchent la page. Le clavier, le focus et les animations restent en place.
 import { ico } from "./icones.js";
 import { E, M } from "./etat.js";
-import "./pepite.js";
+import "./pepite.js"; import { AVEC_IA, sansIA } from "./sans-ia.js";
 import { recentrer, versAnnuler, surAnnuler } from "./gestes.js";
 
 export { ico };
@@ -165,7 +165,9 @@ export function nombres(racine) {
 // --- actions ----------------------------------------------------------------
 const actions = {};
 export const agir = (o) => { for (const k in o) { if (actions[k]) console.warn("action en double", k); actions[k] = o[k]; } };
-export const faire = (nom, d = {}, el = null, ev = null) => { if (bulles.length) bulles = bulles.filter((b) => b.ton !== "non"); return actions[nom] ? actions[nom](d, el, ev) : tardif.geste?.(nom, d, el, ev); }; // un geste de plus : l'ancien refus s'efface
+// Sans IA, un geste qui mène à elle ne part pas : on le dit, avec de quoi la remettre.
+const coupee = () => dire("C’est une fonction avec IA", { ton: "demande", annuler: () => faire("ia-remettre"), mot: "La remettre" });
+export const faire = (nom, d = {}, el = null, ev = null) => { if (AVEC_IA.has(nom) && sansIA()) return coupee(); if (bulles.length) bulles = bulles.filter((b) => b.ton !== "non"); return actions[nom] ? actions[nom](d, el, ev) : tardif.geste?.(nom, d, el, ev); }; // un geste de plus : l'ancien refus s'efface
 // Un geste dont le code n'est pas encore arrivé (Pépite, juste après l'ouverture) : main.js le charge, puis le rejoue.
 export const tardif = { geste: null };
 export const connue = (nom) => nom in actions;
@@ -205,7 +207,7 @@ export const echapper = () => { if (ouvertes().length && !document.documentEleme
 addEventListener("popstate", (ev) => {
   const n = ev.state?.mp || 0, recule = n < crans; crans = n; if (muet) return void (muet = false); if (!recule) return;
   if (arriere()) return void setTimeout(() => { if (!crans) poserCran(); }, 0);
-  if (crans) { muet = true; history.go(-crans); } dire("Refais retour pour quitter le site."); // plus rien derrière : les crans en trop s'en vont, le prochain retour quitte
+  if (crans) { muet = true; history.go(-crans); } N.sortie = Date.now(); dire("Refais retour pour quitter le site."); // plus rien derrière : les crans en trop s'en vont, le prochain retour quitte
 });
 try { history.scrollRestoration = "manual"; } catch { /* bac à sable */ } // sinon le navigateur remet la page à l'ancienne hauteur, après nous
 const haut = () => document.scrollingElement?.scrollTo({ top: 0, behavior: "instant" });
@@ -228,7 +230,7 @@ function revenirSur(x) {
 const ongletDavant = () => revenirSur(N.avant.pop());
 export function ouvrir(cle, vue, o = {}) {
   const deja = N.feuilles.find((f) => f.cle === cle && !f.sort);
-  N.feuilles = N.feuilles.filter((f) => f.cle !== cle); N.feuilles.push({ cle, vue, dou: deja?.dou || document.activeElement, rang: deja?.rang ?? ++nb, ...o }); if (!deja) { ouverte = Date.now(); setTimeout(placerBulle, 340); } rendu();
+  N.feuilles = N.feuilles.filter((f) => f.cle !== cle); N.feuilles.push({ cle, vue, dou: deja?.dou || document.activeElement, rang: deja?.rang ?? ++nb, ...o }); if (!deja) { ouverte = Date.now(); replacer(); } rendu();
 }
 // Un double appui sur « Enregistrer » ne doit pas toucher ce qui se trouvait sous la feuille, ni refermer la feuille qui vient de s'ouvrir.
 let refermee = 0, ouverte = 0;
@@ -248,7 +250,7 @@ let bulles = [], nb = 0;
 const attend = (b) => N.feuilles.some((f) => !f.sort && f.rang > b.t);
 // Ce qui manque dans une feuille s'écrit au-dessus de son bouton : une bulle cacherait la question à laquelle il faut répondre.
 export const nonVue = () => { const b = bulles.filter((x) => x.ton === "non" && !attend(x)).at(-1); return b ? `<p class="f-non" data-k="non${b.t}" role="alert">${ico("circle-alert", 18)}<span>${h(b.texte)}</span></p>` : ""; };
-export const bulleVue = (sansNon) => bulles.filter((b) => !attend(b) && !(sansNon && b.ton === "non")).map((b) => `<div class="bulle ${b.ton || ""}" data-k="b${b.t}">${ico(b.ton === "non" ? "circle-alert" : b.ton === "demande" ? "circle-question-mark" : "check", 20)}<span>${h(b.texte)}</span>${b.annuler ? `<button data-a="bulle-annuler">${b.mot || "Annuler"}</button>` : ""}</div>`).join("");
+export const bulleVue = (sansNon) => bulles.filter((b) => !attend(b) && !(sansNon && b.ton === "non")).map((b) => `<div class="bulle ${b.ton || ""}" data-k="b${b.t}">${ico(b.ton === "non" ? "circle-alert" : b.ton === "demande" ? "circle-question-mark" : "check", 20)}<span>${h(b.texte)}</span>${b.annuler ? `<button data-a="bulle-annuler">${b.mot || "Annuler"}</button>` : ""}<button class="b-x" data-a="bulle-masquer" data-v="${b.t}" aria-label="Masquer ce message">${ico("x", 18)}</button></div>`).join("");
 /** Le dernier geste qu'« Annuler » peut rendre. */
 export const rangAnnuler = () => bulles.find((b) => b.annuler)?.t ?? 0;
 export const taire = () => { bulles = []; };
@@ -260,22 +262,16 @@ export function dire(texte, { annuler, ton, mot } = {}) {
 }
 function montrer(b) {
   const finir = () => { if (bulles.includes(b) && b.annuler && (attend(b) || surAnnuler())) return void setTimeout(finir, 4000); bulles = bulles.filter((x) => x !== b); rendre(); };
-  setTimeout(finir, b.annuler ? 8000 : b.ton === "non" ? 7000 : Math.max(2200, b.texte.length * 60)); rendre(); setTimeout(placerBulle, 340); if (b.annuler) setTimeout(versAnnuler, 30);
+  setTimeout(finir, b.annuler ? 8000 : b.ton === "non" ? 7000 : Math.max(2200, b.texte.length * 60)); rendre(); replacer(); if (b.annuler) setTimeout(versAnnuler, 30);
 }
+agir({ "bulle-masquer": (d) => { bulles = bulles.filter((b) => b.t !== +d.v); rendre(); replacer(); setTimeout(recentrer, 30); } });
 // Annulé par erreur ? La bulle propose de remettre. Deux suppressions coup sur coup : après avoir rendu la dernière, « Annuler » propose de rendre celle d'avant.
 agir({ "bulle-annuler": () => { const b = bulles.find((x) => x.annuler); taire(); const refaire = b?.annuler(); if (typeof refaire === "function" && !b.avant) return dire(b.mot ? "C’est remis" : "C’est annulé", { annuler: refaire, mot: b.mot ? "" : "Remettre" }), void setTimeout(recentrer, 30); if (b?.avant) { b.avant.t = ++nb; bulles = [b.avant]; montrer(b.avant); } else { rendre(); setTimeout(recentrer, 30); } } });
-// La bulle se pose là où elle ne cache aucun bouton : au-dessus de la barre du bas, sinon un peu plus haut, sinon sous la tête (ou au-dessus de la feuille ouverte).
-const replacer = () => { if (bulles.length) setTimeout(() => { const z = document.getElementById("bulles"); if (z) z._k = null; placerBulle(); }, 340); }; // la page a changé dessous
+// La bulle se pose toujours au même endroit, tout en haut, sur le bandeau : la page reste visible, la flèche retour aussi, et une croix la masque.
+const replacer = () => { if (bulles.length) setTimeout(placerBulle, 0); }; // la page a changé dessous
 function placerBulle() {
-  const z = document.getElementById("bulles"), k = z?.firstElementChild?.dataset.k; if (!k) return; const H = z.offsetHeight; if (z._k !== k) { z._k = k; z._y = NaN; }
-  const f = [...document.querySelectorAll(".voile:not(.sort) .feuille")].pop(), zone = f || document.getElementById("app"), R = (e) => e.getBoundingClientRect();
-  const bas = Math.min(innerHeight, ...[...zone.querySelectorAll(f ? ".f-pied, .chat-saisie" : document.body.classList.contains("avec-cote") ? ".collant > :first-child, .repondre" : ".onglets, .onglets *, .collant > :first-child, .repondre")].map((e) => R(e).top).filter((y) => y > innerHeight / 3)) - H - 10;
-  const tete = f ? R(f).top - H - 10 : (zone.querySelector(".haut") ? R(zone.querySelector(".haut")).bottom : 0) + 8;
-  const poids = (e) => (e.matches("input, select, textarea, .recherche") ? 30 : e.matches("h1, h2, .gros, .tres-gros") ? 25 : 10);
-  const C = [...zone.querySelectorAll("button, a[href], input, select, textarea, summary, h1, h2, .gros, .tres-gros")].map((e) => [R(e), e]).filter(([b]) => b.width && b.bottom > 0 && b.top < innerHeight).map(([b, e]) => [b, poids(e)]);
-  const caches = (y) => C.reduce((n, [b, p]) => n + (b.top < y + H && b.bottom > y ? p : 0), 0);
-  const Y = [z._y, ...Array.from({ length: 16 }, (_, i) => bas - i * 12), ...Array.from({ length: f ? 1 : 10 }, (_, i) => tete + i * 12)].filter((y) => y >= 8 && y <= bas); if (!Y.length) Y.push(Math.max(8, bas));
-  z._y = Y.reduce((m, y) => (caches(y) < caches(m) ? y : m)); z.style.top = `${z._y}px`;
+  const z = document.getElementById("bulles"), b = z?.firstElementChild; if (!b) return; const R = (e) => e.getBoundingClientRect(), t = document.querySelector("#app .haut"), f = ouvertes().length ? null : t?.querySelector?.('[aria-label="Retour"]'), H = t && R(t), x = f ? R(f).right : 0;
+  z.style.top = `${H?.bottom > 0 ? Math.max(6, H.top + (H.height - b.offsetHeight) / 2) : 8}px`; z.style.paddingLeft = x && x < innerWidth / 3 ? `${x + 4}px` : "";
 }
 export const vibrer = (m = 12) => { if (E.reglages.vibre) try { navigator.vibrate?.(m); } catch { /* refusé */ } };
 

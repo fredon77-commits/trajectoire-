@@ -30,6 +30,8 @@ export function lieux(p, actifs = [], premier = "") {
   const G = new Map(), L = p?.lignes || [], garde = p?.garde || [], tous = [...L, ...garde], dans = (cle, x) => G.get(cle) ?? G.set(cle, { cle, ...x, lignes: [], garde: [], miens: [] }).get(cle);
   for (const [liste, T] of [["lignes", L], ["garde", garde]]) for (const l of T) { const c = cleDe(l, actifs, premier), g = dans(c, c === "dette" ? { enveloppe: "dette", plateforme: "", qui: "" } : lieuDe(l, actifs)); g[liste].push(l); }
   for (const a of actifs) if (detenu(a) && !p?.caches?.includes(a.id) && !suivi(a, tous)) { const l = ligneMienne(a); dans(cleDe(l, actifs, premier), lieuDe(l, actifs)).miens.push(l); }
+  // « Assurance vie (contrat entier) » n'est pas un support : dès qu'on en connaît un vrai, c'est lui qu'on remplit.
+  for (const g of G.values()) { const vrais = g.miens.filter((l) => !classeDe(l).contrat); if (g.lignes.length || g.garde.length || vrais.length) g.miens = vrais; }
   return [...G.values()].map((g) => ({ ...g, qui: g.qui || (g.cle === "dette" ? "" : premier), nom: g.cle === "dette" ? "Mes crédits" : nomLieu(g), total: somme(g.lignes, (l) => l.montant), faits: g.lignes.filter((l) => l.fait).length }));
 }
 

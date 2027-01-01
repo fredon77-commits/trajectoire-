@@ -11,7 +11,7 @@ import * as IA from "../services/ia.js";
 import { ACTIONS, executer } from "../pepite/actions.js";
 import { noeud, sansInvite } from "../pepite/guide.js";
 import { ouvertes } from "../pepite/idees.js";
-import { importPermis } from "./importer.js";
+import { importPermis } from "./importer.js"; import { lienSansIA } from "./bascule.js";
 import { riche, source, besoinDeParler } from "./aide.js";
 import { mesIdees, carteIdee } from "./pepite-accueil.js"; import { prudenceDe } from "./mois.js";
 
@@ -44,7 +44,7 @@ export function guide() {
   <div class="chat-fil">${vide ? `<div class="accueil"><h3>${E.prenom ? `Salut ${h(E.prenom)}, on` : "On"} fait quoi ?</h3><p>${h(point())}</p></div><div class="g-portes">${porteIA()}</div>
     <div class="exemples"><small>Choisis, je t’accompagne</small></div><div class="g-tuiles">${L.map(tuile).join("")}</div>${x ? `<div class="exemples"><small>Mon conseil du moment</small></div>${carteIdee(x)}` : ""}`
     : `${G.fil.map(bulle).join("")}${G.attente ? `<div class="bot ecrit" data-k="attente"><i></i><i></i><i></i></div>` : `<div class="exemples g-choix" data-k="choix${G.fil.length}">${L.map(ligne).join("")}<div class="g-pied"><button class="puce" data-a="guide-debut">${ico("house", 16)} Au début</button></div></div>`}`}
-  ${vide ? besoinDeParler() : ""}</div><p class="lu" role="status" data-k="lu">${h(G.annonce)}</p></div>`;
+  ${vide ? `${besoinDeParler()}${lienSansIA()}` : ""}</div><p class="lu" role="status" data-k="lu">${h(G.annonce)}</p></div>`;
 }
 // La réponse se lit depuis la question touchée : elle remonte en haut, les choix suivent dessous.
 const montrer = () => requestAnimationFrame(() => { const f = document.querySelector(".pep.guide .chat-fil"), t = f && [...f.querySelectorAll(".toi")].at(-1); if (!f) return; const y = t ? f.scrollTop + t.getBoundingClientRect().top - f.getBoundingClientRect().top - 10 : 0; f.scrollTo({ top: y, behavior: calme() ? "instant" : "smooth" }); });

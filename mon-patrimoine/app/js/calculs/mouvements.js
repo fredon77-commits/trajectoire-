@@ -194,6 +194,8 @@ export function chiffrerOp({ q = null, prix = null, montant = null }, ordre = []
 
 // --- la valeur du jour ------------------------------------------------------------------------------------
 const valeurSuivie = (a) => (aParts(a) ? nb(a.prix) : nb(a.valeur));
+/** Une ligne notée en montant qui passe en parts, ou l'inverse : son historique change d'unité avec elle. Sinon un total passé se lirait comme le prix d'une part. */
+export const enUnites = (a, avant) => { const p = aParts(a), q = (p ? a : avant)?.quantite; return !a.suivi?.length || p === aParts(avant) || !(q > 0) ? a : { ...a, suivi: a.suivi.map(([d, v]) => [d, p ? v / q : Math.round(v * q)]) }; };
 // Un crédit dont la personne écrit le reste à payer : les mensualités déjà comptées sont dedans (credits.js). S'il a baissé d'une mensualité ou un peu plus, celle du mois l'est aussi.
 function resteEcrit(a, v, jour) {
   const dif = (a.valeur || 0) - Math.round(v), cle = jour.slice(0, 7); if (!dif || nb(a.valeur) === null) return {}; const P = (a.paye || []).filter((p) => dif > 0 || p.cle !== cle).map((p) => ({ ...p, capital: 0 })), mois = a.maj ? (+cle.slice(0, 4) - +a.maj.slice(0, 4)) * 12 + +cle.slice(5) - +a.maj.slice(5, 7) : 0;

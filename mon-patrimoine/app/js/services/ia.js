@@ -13,11 +13,13 @@ import { masquer } from "./prive.js";
 import { formatDirect } from "../calculs/demande-ia.js";
 import { estReponse } from "../calculs/reponse-ia.js";
 import { OFFICIEL } from "../calculs/sections-ia.js";
+import { sansIA } from "../sans-ia.js";
 
 let source = null;
 export const brancher = (s) => { source = s; };
-export const branchee = () => !!source;
-export const possible = () => !!source || enLigne();
+export const branchee = () => !sansIA() && !!source;
+/** Sans IA (sans-ia.js), tout ce qui suit répond non : rien ne part, et l'accord déjà donné reste rangé. */
+export const possible = () => !sansIA() && (!!source || enLigne());
 // Ce qui part a changé : un ancien oui ne vaut pas pour ça. À augmenter avec le texte de l'écran « Connecter mon IA » (ecrans/connecter.js).
 export const OUI = 5;
 const OUIS = ["question", "chiffres"];
@@ -64,7 +66,7 @@ export async function demander(question, historique = [], { direct = null } = {}
   return texte ? { texte, ...(faire ? { faire } : {}), ...(bloc ? { bloc } : {}), sources: (r.sources || []).filter((s) => /^https:\/\//.test(s?.url || "")).slice(0, 4).map((s) => ({ url: s.url, titre: String(s.title || s.url).slice(0, 90) })) } : null;
 }
 /** L'IA branchée sait remplir une section du site. */
-export const remplit = () => typeof source?.remplir === "function";
+export const remplit = () => !sansIA() && typeof source?.remplir === "function";
 /** message : ce qui part, tout entier. direct(texte) : la réponse pendant qu'elle s'écrit. Rejette comme la source : { code }. */
 export async function remplir(message, { stop = null, direct = null } = {}) { if (!remplit() || !accordee()) throw { code: "sans_accord" }; return String((await source.remplir({ message, stop, direct })) || ""); }
 export const cherche = () => typeof source?.chercher === "function" && accordee();

@@ -5,6 +5,7 @@ import { classeDe } from "../calculs/patrimoine.js";
 import { clePortefeuille } from "../calculs/mouvements.js";
 import { h, ico, eur, agir, bouton, montant, lire, feuille, ouvrir, fermer, rendre, dire, secouer, vibrer, pastille, pluriel, jourLocal } from "../ui.js";
 import { G, combien, enLettres, enParts } from "./periodes.js";
+import { selon } from "../sans-ia.js";
 
 const jourDit = (d) => jourLocal(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), jusqua = (a) => (fermee(a, auj()) ? `jusqu’à la réouverture de la bourse, ${jourDit(reouverture(auj()))}` : "jusqu’au prochain cours de ton compte relié"), vaut = (a, prix = a.prix) => Math.round(a.quantite * prix);
 /** Ce que devient un montant recopié : combien de temps il reste. */
@@ -21,7 +22,7 @@ export const porteRecaler = (v) => (dedans(v).length ? bouton("Recaler", "recale
 function vue() {
   const L = dedans(K.v), n = L.filter((a) => ecrit(a) !== vaut(a)).length; if (!L.length) return feuille("Recaler sur mon courtier", `<p class="doux">Il n’y a plus de ligne à recaler ici.</p>`);
   return feuille("Recaler sur mon courtier", `<p class="doux">Ouvre l’appli de ton courtier et change seulement les montants différents. Je les garde ${jusqua(L.find((a) => fermee(a, auj())) || L[0])}.</p>
-  <button class="lien" data-a="importer" data-v="portefeuille">${ico("file-up", 18)} Plutôt envoyer une capture d’écran</button>
+  ${selon(`<button class="lien" data-a="importer" data-v="portefeuille">${ico("file-up", 18)} Plutôt envoyer une capture d’écran</button>`)}
   <div class="liste">${L.map((a) => { const c = classeDe(a); return `<div class="ligne act" data-k="rc-${h(a.id)}">${pastille(c.icone, G[c.groupe].serie, 40)}<span class="l-nom"><b>${h(a.nom)}</b><small>${combien(a.quantite)}${enParts(c) ? ` part${a.quantite >= 2 ? "s" : ""}` : ""}${a.cale ? ", déjà recalé" : ""}</small></span>${montant("recaler-x", ecrit(a), { d: { v: a.id }, nom: `Ce que vaut ${a.nom} chez ton courtier` })}</div>`; }).join("")}</div>
   <div class="total"><span>Total de ${L.length > 1 ? `ces ${L.length} lignes` : "cette ligne"}</span><b data-n="${L.reduce((t, a) => t + ecrit(a), 0)}"></b></div>`, { pied: bouton(n ? `Recaler ${pluriel(n, "montant")}` : "Recaler", "recaler-ok", { icone: "check", off: !n }) });
 }

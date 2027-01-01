@@ -1165,6 +1165,10 @@ export const FAQ = [
 
 // Le parcours budget ne parle que de budget : ni épargne, ni placements.
 const HORS_BUDGET = new Set(["ou-sont-mes-livrets", "contenu-abonnement", "conseil-ou-repartition", "chiffres-a-jour", "geler-epargne", "patrimoine-net"]);
-export const visible = (f, parcours) => parcours !== "budget" || (["budget", "appli"].includes(f.theme) && !HORS_BUDGET.has(f.id));
+// Sans IA (sans-ia.js), rien n'en parle : une question sur Pépite, la baguette ou une IA disparaît, et les autres réponses perdent les phrases qui y renvoient.
+const D_IA = /(?<![\wÀ-ÿ])(?:IA|Pépite|Claude|ChatGPT|Gemini)(?![\wÀ-ÿ])|baguette|intelligence artificielle/, DE_L_IA = new Set(["parler-a-pepite", "historique-pepite", "signaler-reponse"]);
+const D_IMAGE = /captures? d’écran (?:et photos|marche)|image (?:nette|se lit)/; // les photos sont lues par une IA, sur l’appareil : sans IA, on n’en parle plus
+const sansElle = (t) => t.replace(", même scannés", "").split("\n\n").map((b) => b.split("\n").map((l) => l.split(/(?<=[.!?]) (?=[A-ZÀ-Ý«])/).filter((x) => !D_IA.test(x) && !D_IMAGE.test(x)).join(" ")).filter((l) => l.trim()).join("\n")).filter((b) => b.trim()).join("\n\n");
+export const visible = (f, parcours, sansIA = false) => (!sansIA || !(DE_L_IA.has(f.id) || D_IA.test(f.q) || (D_IA.test(f.r) && sansElle(f.r).length < 60))) && (parcours !== "budget" || (["budget", "appli"].includes(f.theme) && !HORS_BUDGET.has(f.id)));
 /** La réponse telle que ce parcours la montre. « Mon budget » ne parle pas de patrimoine : les phrases qui renvoient à cet onglet sont retirées. */
-export const texteDe = (f, parcours) => (parcours !== "budget" || !/\bpatrimoine\b/i.test(f.r) ? f.r : f.r.split("\n\n").map((b) => b.split("\n").map((l) => l.split(/(?<=[.!?]) (?=[A-ZÀ-Ý«])/).filter((x) => !/(?<!contactmon)\bpatrimoine\b/i.test(x)).join(" ")).filter((l) => l.trim()).join("\n")).filter((b) => b.trim()).join("\n\n"));
+export const texteDe = (f, parcours, sansIA = false) => (sansIA && (D_IA.test(f.r) || D_IMAGE.test(f.r)) ? texteDe({ ...f, r: sansElle(f.r) }, parcours) : parcours !== "budget" || !/\bpatrimoine\b/i.test(f.r) ? f.r : f.r.split("\n\n").map((b) => b.split("\n").map((l) => l.split(/(?<=[.!?]) (?=[A-ZÀ-Ý«])/).filter((x) => !/(?<!contactmon)\bpatrimoine\b/i.test(x)).join(" ")).filter((l) => l.trim()).join("\n")).filter((b) => b.trim()).join("\n\n"));

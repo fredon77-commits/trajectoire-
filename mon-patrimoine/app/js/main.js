@@ -27,7 +27,7 @@ import { aide } from "./ecrans/aide.js";
 import { plus } from "./ecrans/plus.js";
 import { proteger } from "./ecrans/connexion.js";
 import { charger, chargerTard } from "./services/moteur.js";
-import { barreDuBas } from "./ecrans/pepite-accueil.js";
+import { barreDuBas } from "./ecrans/pepite-accueil.js"; import { sansIA } from "./sans-ia.js"; import "./ecrans/bascule.js";
 import { baguette, boutonBaguette } from "./ecrans/baguette.js";
 import { frais } from "./ecrans/frais.js";
 import { bilanPage } from "./ecrans/bilan.js";
@@ -37,7 +37,7 @@ import * as Oeil from "./services/oeil.js";
 import { accord, aDemander } from "./ecrans/accord.js";
 import { ouvert } from "./ecrans/verrou.js";
 import { grand, lateral, surveiller } from "./grand.js";
-import { quandOuvert } from "./services/coffre.js";
+import { quandOuvert } from "./services/coffre.js"; import { reprendre, suivre } from "./services/reprise.js";
 import { greffon } from "./services/natif.js";
 import { PAGES_PLUS } from "./ecrans/pages-plus.js";
 import { menage } from "./services/fichiers.js";
@@ -69,7 +69,7 @@ function marque() {
 }
 function tete(p, onglets) {
   const sous = nav.pile.length > 0 || (p.titre && p.titre());
-  return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : marque()}<span class="h-droite">${E.parcours && (onglets || lateral() || A_ELLES.includes(nav.page)) && !["baguette", "scan"].includes(nav.page) ? [boutonScan, boutonBaguette].map((f) => f(A_ELLES.includes(nav.page) ? nav.page : nav.pile[0]?.page || nav.page)).join("") : ""}${E.parcours && nav.page !== "recherche" ? `<button class="rond nu" data-a="chercher" aria-label="Rechercher">${ico("search", 21)}<i class="h-mot" aria-hidden="true">Loupe</i></button>` : ""}<button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}<i class="h-mot" aria-hidden="true">${E.reglages.discret ? "Montrer" : "Cacher"}</i></button>${onglets || !IA.accordee() ? "" : `<button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button>`}</span></header>`;
+  return `<header class="haut">${sous ? `<button class="rond nu" data-a="${p.retour?.() || "retour"}" aria-label="Retour">${ico("arrow-left", 22)}</button><b class="h-titre">${h(p.titre?.() || "")}</b>` : marque()}<span class="h-droite">${E.parcours && (onglets || lateral() || A_ELLES.includes(nav.page)) && !["baguette", "scan"].includes(nav.page) ? [boutonScan, boutonBaguette].map((f) => f(A_ELLES.includes(nav.page) ? nav.page : nav.pile[0]?.page || nav.page)).join("") : ""}${E.parcours && nav.page !== "recherche" ? `<button class="rond nu" data-a="chercher" aria-label="Rechercher">${ico("search", 21)}<i class="h-mot" aria-hidden="true">Loupe</i></button>` : ""}<button class="rond nu" data-a="discret" aria-label="${E.reglages.discret ? "Afficher mes montants" : "Cacher mes montants"}" aria-pressed="${E.reglages.discret}">${ico(E.reglages.discret ? "eye-off" : "eye", 21)}<i class="h-mot" aria-hidden="true">${E.reglages.discret ? "Montrer" : "Cacher"}</i></button>${onglets || sansIA() || !IA.accordee() ? "" : `<button class="appel" data-a="pepite" aria-label="Demander à Pépite">${pepite({ t: 42 })}</button>`}</span></header>`;
 }
 // Un onglet sans grand titre visible en a un pour le lecteur d'écran.
 const titrer = (vue, onglets) => (onglets && !vue.includes("<h1") ? `<h1 class="lecteur" data-k="titre-lu">${h(ONGLETS[nav.page]?.[1] || "Mon Cap")}</h1>${vue}` : vue);
@@ -79,7 +79,7 @@ let avant = null;
 // Si un écran casse, on le dit et on laisse une sortie : jamais de page blanche.
 function rendu() {
   if (!ouvert()) return; // verrouillée, l'appli ne dessine rien et Pépite se tait
-  try { peindre(); passage(nav.page); paraitre(); } catch (e) {
+  try { peindre(); passage(nav.page); paraitre(); suivre(); } catch (e) {
     console.error(e); nav.feuilles.length = 0; document.getElementById("feuilles").replaceChildren(); document.body.classList.remove("bloque", "avec-onglets", "avec-cote"); avant = "";
     document.getElementById("app").innerHTML = `<main class="page-panne"><img src="img/logo.svg" alt="" width="72" height="72"><h1>Cet écran n’a pas voulu s’ouvrir</h1><p class="doux">Tes chiffres sont toujours là. Reviens à l’accueil ; si ça recommence, fais une sauvegarde et écris-nous.</p>${bouton("Revenir à l’accueil", "aller", { d: { v: "mois", racine: 1 } })}${bouton("Sauvegarder mes données", "sauver", { cl: "creux" })}${bouton("Nous écrire", "contact", { cl: "creux" })}</main>`;
   }
@@ -153,14 +153,15 @@ document.addEventListener("pointermove", (ev) => { if (!prise) return; prise.d =
 for (const n of ["pointerup", "pointercancel"]) document.addEventListener(n, () => { if (!prise) return; const { f, d } = prise; prise = null; f.style.transition = ""; f.style.transform = ""; if (d > 90) { if (saisieEnCours()) garder(f); else fermer(); } });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", rendre);
 
-quandOuvert(() => { nav.page = E.parcours ? "mois" : debut(); nav.sens = "fond"; }); // données chiffrées : on attend le mot de passe pour savoir où aller
+const auDebut = () => Object.assign(nav, { page: E.parcours ? "mois" : debut(), p: {}, pile: [], sens: "fond" });
+quandOuvert(() => { if (!reprendre((p) => PAGES[p] || PAGES_PLUS[p])) return auDebut(); setTimeout(() => { if (document.querySelector(".page-panne")) { auDebut(); rendu(); } }, 30); }); // données chiffrées : on attend le mot de passe pour savoir où aller
 rendu();
 document.documentElement.setAttribute("data-pret", "");
 const App = globalThis.Capacitor?.Plugins?.App;
 // Le lecteur d’images arrive au calme : ensuite, il marche même sans internet.
 quandOuvert(() => setTimeout(() => { if (E.parcours && !enDemo() && !navigator.connection?.saveData) Oeil.preparer(); }, 8000));
 // En économie de données, elle attend qu'on la demande.
-if (!navigator.connection?.saveData) quandOuvert(() => setTimeout(() => charger().then(chargerTard).then(() => import("./services/reveil.js")).then((m) => m.reveil()).catch(() => {}), 1200)); Dictee.preparer().then((oui) => oui && rendre()); quandOuvert(() => programmer().catch(() => {})); menage().catch(() => {});
+if (!navigator.connection?.saveData) quandOuvert(() => setTimeout(() => charger().then(chargerTard).then(() => sansIA() ? null : import("./services/reveil.js").then((m) => m.reveil())).catch(() => {}), 1200)); Dictee.preparer().then((oui) => oui && rendre()); quandOuvert(() => programmer().catch(() => {})); menage().catch(() => {});
 surPartage((x) => quandOuvert(() => { if (x.souci) dire(x.souci === "gros" ? "C’est trop gros pour moi (8 Mo au plus)." : "Je n’ai pas pu ouvrir ce que tu m’envoies.", { ton: "non" }); else if (x.fichier) faire("imp-recu", x); else dire("Envoie-moi plutôt un fichier : un relevé en CSV, PDF ou OFX.", { ton: "non" }); })); // partagé depuis une autre appli
 App?.addListener?.("backButton", () => { if (!arriere()) App.minimizeApp?.(); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !globalThis.Capacitor?.isNativePlatform?.() && !/claude/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});

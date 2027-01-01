@@ -6,6 +6,7 @@ import { sources } from "../../app/js/services/cours.js";
 import { ailleurs } from "../../app/js/services/ailleurs.js";
 import * as IA from "../../app/js/services/ia.js";
 import { PAGES_PLUS } from "../../app/js/ecrans/pages-plus.js";
+import { sansIA, selon } from "../../app/js/sans-ia.js";
 
 const ligne = (i, teinte, nom, dit, a, on, d = "") => `<button class="rang" data-k="cx-${a}${d ? "-" + i : ""}" data-a="${a}" ${d}>${pastille(i, teinte, 40)}<span><b>${h(nom)}</b><small${on ? ' class="cx-on"' : ""}>${on ? ico("circle-check", 15) : ""}${h(dit)}</small></span>${ico("chevron-right", 18)}</button>`;
 /** Ce qui est branché : la lecture des comptes d'abord, puis l'IA, puis le reste. */
@@ -18,7 +19,7 @@ export function vue() {
   const haut = sources.find((x) => x.haut && x.detail() !== null);
   return `<section class="page-cx"><h1>Mes connexions</h1><p class="doux">Tout ce qui remplit Mon Cap à ta place.</p>${sources.map((x) => x.carte?.() || "").join("")}${((L) => (L ? `<div class="carte rangs">${L}</div>` : ""))(branchees())}
   <div class="titre-bloc"><h2>Ajouter un compte</h2></div>
-  <div class="carte rangs">${haut ? ligne("landmark", 2, "Une banque, un courtier, un contrat", `Relie-le chez ${haut.nom} : il arrive ici à la lecture suivante`, haut.action, false, 'data-o="autre"') : ""}${ligne("file-up", 5, "Avec un relevé ou une capture", "Pour tout ce qui ne se relie pas : un PDF, une photo, un tableau", "importer", false, 'data-v="portefeuille"')}${ligne("wand-sparkles", 4, "Avec mon IA", "Elle retrouve tes placements, tu vérifies", "ia-prompt", false, 'data-v="patrimoine"')}</div></section>`;
+  <div class="carte rangs">${haut ? ligne("landmark", 2, "Une banque, un courtier, un contrat", `Relie-le chez ${haut.nom} : il arrive ici à la lecture suivante`, haut.action, false, 'data-o="autre"') : ""}${ligne("file-up", 5, selon("Avec un relevé ou une capture", "Avec un relevé"), selon("Pour tout ce qui ne se relie pas : un PDF, une photo, un tableau", "Pour tout ce qui ne se relie pas : un PDF ou un tableau"), "importer", false, 'data-v="portefeuille"')}${sansIA() ? "" : ligne("wand-sparkles", 4, "Avec mon IA", "Elle retrouve tes placements, tu vérifies", "ia-prompt", false, 'data-v="patrimoine"')}</div></section>`;
 }
 export function brancherConnexions() {
   if (PAGES_PLUS.connexions) return; PAGES_PLUS.connexions = { vue, titre: () => "Mes connexions" };

@@ -8,6 +8,7 @@ import { natif } from "../services/natif.js";
 import { enregistrer as fichier, copier } from "../services/fichiers.js";
 import { h, ico, agir, bouton, ouvrir, fermer, feuille, rendre, dire, vibrer, secouer, inter, segments, pastille, nav } from "../ui.js";
 import { pave, champSecret, champSix, nomCache, forceVue, rate, duree, verrouiller } from "./verrou.js";
+import { selon } from "../sans-ia.js";
 // « Protéger Mon Cap » : mot de passe ou code, empreinte, double authentification, codes de secours. Tout est facultatif et reste sur le téléphone.
 // La page (proteger) et la ligne de Plus (ligneProteger).
 
@@ -34,7 +35,7 @@ export function proteger() {
   if (!Code.actif()) return `${tete("Choisis ce qu’il faudra taper pour ouvrir Mon Cap. C’est facultatif, et tu peux changer d’avis.")}${choixVue()}<p class="aide">${ico("info", 16)} Tu pourras ensuite ajouter ${natif() ? "ton empreinte et " : ""}une double authentification.</p>${OUBLI()}</section>`;
   const d = Code.double(), n = Code.codesRestants(), m = estMdp();
   return `${tete("Tout se passe sur cet appareil. Mon Cap n’a pas de compte en ligne.")}
-  <div class="carte constat ok">${ico("shield-check", 22)}<div><b>${m ? "Protégé par ton mot de passe" : "Protégé par ton code"}</b><p>${m ? "Tes chiffres et tes conversations avec Pépite sont chiffrés ici. Tes sauvegardes, elles, ne le sont pas : range-les en lieu sûr." : "Il protège des regards. Pour que tes chiffres soient aussi chiffrés, passe à un mot de passe."}</p></div></div>
+  <div class="carte constat ok">${ico("shield-check", 22)}<div><b>${m ? "Protégé par ton mot de passe" : "Protégé par ton code"}</b><p>${m ? `Tes chiffres${selon(" et tes conversations avec Pépite")} sont chiffrés ici. Tes sauvegardes, elles, ne le sont pas : range-les en lieu sûr.` : "Il protège des regards. Pour que tes chiffres soient aussi chiffrés, passe à un mot de passe."}</p></div></div>
   ${d && !n ? `<div class="carte constat alerte">${ico("triangle-alert", 22)}<div><b>Tu n’as pas de code de secours</b><p>Si tu perds ton appli d’authentification, tu ne pourras plus entrer.</p></div></div>` : ""}
   <div class="carte rangs">${m ? "" : rang("key-round", 3, "Passer à un mot de passe", "Conseillé : tes chiffres seront chiffrés", "cx-vers-mdp")}${rang(m ? "key-round" : "lock", 1, m ? "Changer mon mot de passe" : "Changer mon code", "On te demande d’abord l’actuel", "cx-changer")}${rang("scroll-text", 4, "Mes codes de secours", n ? `Il t’en reste ${n}. Tu peux en faire de nouveaux` : `Aucun. Ils ouvrent le site si tu oublies ${leSien()}`, "cx-codes")}</div>
   <div class="carte reglages">${empreinteVue()}${inter("cx-double", !!d, "Double authentification", { aide: d ? "Un code à 6 chiffres est demandé en plus" : `Un code à 6 chiffres, en plus de ${leSien()}` })}${d ? `<div class="champ"><span class="et">Demander le code à 6 chiffres</span>${segments("cx-tous", JOURS, d.tous, { nom: "Demander le code à 6 chiffres" })}</div>` : ""}</div>
