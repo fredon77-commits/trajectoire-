@@ -212,10 +212,12 @@ export function classer(ops, { postes = [], charges = [], revenus = [], comptes 
   };
   const rubrique = (o) => { if (!o.categorie || /^\d{4}$/.test(o.categorie)) return null; return chercher((RUB ??= indexer([[RUBRIQUES, false]])), plat(o.categorie), (e) => { const g = CATEGORIES[e.cat].genre; return o.montant < 0 ? g !== "revenu" && g !== "remboursement" : g !== "retrait" && e.cat !== "frais"; }); };
   // Une ligne déjà dans le mois : même nom ou même famille, et un montant qui colle. Sans rapport de nom, seul un montant exact hors carte compte.
+  // « Altair, prêt de la maison » commence par le nom du payeur : c’est lui, pas l’assurance voisine dont le prix est proche.
+  const enTete = (t, lib) => { const n = t.split(" ")[0]; return n.length > 2 && !COURANTS.test(n) && contient(lib, n); };
   const ligneProche = (r, cat, lignes) => {
     const v = Math.abs(r.o.montant), F = cat && CATEGORIES[cat].famille; let best = null;
     for (const l of lignes) {
-      if (pris.has(`${l.x.id}|${r.o.date.slice(0, 7)}`)) continue; const m = l.x.montant || 0, ecart = Math.abs(m - v), nomme = l.t.length > 2 && (contient(r.t, l.t) || contient(l.t, r.n) || (r.marque && contient(l.t, r.marque)) || (m > 0 && ecart <= m * 0.5 && memePayeur(l.x.nom, r.o.libelle, r.n) > 1));
+      if (pris.has(`${l.x.id}|${r.o.date.slice(0, 7)}`)) continue; const m = l.x.montant || 0, ecart = Math.abs(m - v), nomme = l.t.length > 2 && (contient(r.t, l.t) || contient(l.t, r.n) || (r.marque && contient(l.t, r.marque)) || (m > 0 && ecart <= m * 0.5 && (memePayeur(l.x.nom, r.o.libelle, r.n) > 1 || enTete(l.t, r.t))) || (m > 0 && !ecart && cat === "assurance" && l.t.includes("assur")));
       if (cat === "impots" && r.nature === "carte" && m && ecart > Math.max(1500, m * 0.35)) continue; // une amende ou un timbre n'est pas l'impôt du mois
       const lien = nomme ? 4 : cat && l.cat === cat ? 3 : F && l.cat && CATEGORIES[l.cat].famille === F ? 2 : 0, exact = ecart === 0 && v > 0, plusieurs = cat && CATEGORIES[cat].famille === "abonnement", proche = !m || ecart <= Math.max(1500, m * 0.35);
       if (!nomme && plusieurs && lien && !exact && !(l.cat === cat && nomCommun(l.x.nom))) continue; // deux abonnements vivent côte à côte : « Claude » n'est pas « Salle de sport », ni « OpenAI ». Sans le nom, il faut le montant au centime.
@@ -373,6 +375,13 @@ export const budgetVu = (d, v) => { const L = comptesDe(d); return L.length < 2 
 const quiDe = (sig, montant) => `${montant}|${plat(String(sig || "").split("|").slice(2).join(" ").replace(/#\d+$/, "")).replace(/\d+/g, "").replace(/\s+/g, " ").trim()}`;
 // ops : lignes du fichier, rangées par classer (sans genre : ancien format, avec le poste choisi). solde : null si le fichier n'en donne pas de valable.
 // dansSolde : ces opérations sont-elles déjà comprises dans le solde du compte ? epargne : noter ce qui est mis de côté (jamais dans le parcours Budget).
+// Un seul prélèvement pour une charge et ses frais d'une seule fois (« Assurance » 30 €, « Frais d'adhésion » 180 €) : une seule ligne ce mois-ci, avec son prix d'habitude. Au centime près, sinon rien ne bouge.
+const COURANTS = /^(?:assu|pret|credit|mutuel|garant|abonn|loyer|taxe|frais|impot|cart|compte|banque|achat|virement|paiement|prelev|club|salle|cours|maison)/;
+const reunir = (T, o, v, libre) => {
+  const L = [...T.values()].filter((y) => { const n = plat(y.nom).split(" ")[0]; return y.montant > 0 && n.length > 2 && contient(plat(o.libelle), n) && libre(y); }), F = L.filter((y) => y.unefois).slice(0, 5); if (!F.length || L.some((y) => y.montant === v)) return null;
+  for (const a of L) if (!a.unefois) for (let i = 1; i < 1 << F.length; i++) { const G = F.filter((_, j) => (i >> j) & 1); if (G.reduce((t, y) => t + y.montant, a.montant) !== v) continue; for (const y of G) T.delete(y.id); T.set(a.id, { ...a, montant: v, habituel: a.habituel ?? a.montant }); return a.id; }
+  return null;
+};
 export function appliquerReleve(mois, { ops, solde = null, date = null, compte, paires = new Map(), dansSolde = solde !== null, epargne = false }) {
   const dedans = ops.filter((o) => o.date.startsWith(mois.cle) && !o.deja), seul = mois.comptes.length < 2, ou = seul ? mois.comptes[0]?.id ?? compte : compte, ici = (x) => seul || x.compte === compte, etat = dansSolde ? "inclus" : "passe";
   const jumeaux = new Map([...paires].map(([o, d]) => [d, o])), neuves = dedans.filter((o) => o.genre && !paires.has(o.id)), rangees = (g) => neuves.filter((o) => o.genre === g && o.sur), traces = new Map((mois.releves || []).flatMap((r) => r.ops || []).filter((t) => t.ligne).map((t) => [t.sig, t])), ligneDe = new Map();
@@ -385,7 +394,7 @@ export function appliquerReleve(mois, { ops, solde = null, date = null, compte, 
     // La même somme, chez le même commerçant, une deuxième fois ce mois-ci : les deux sorties comptent, sur une seule ligne. Le mois prochain n'en attend qu'une, sauf si la personne dit le contraire (fois : ecrans/etapes.js).
     const encore = (o, v) => { const x = genre === "charge" && touchees.get(vus.get(quiDe(o.sig, o.montant))), n = x && Math.round(x.montant / v); if (!x || x.montant !== n * v || x.unefois || (x.tous || 1) > 1) return false; const deja = mois[l].find((y) => y.id === x.id)?.montant || 0; touchees.set(x.id, { ...x, montant: x.montant + v, importe: x.montant + v, ...(x.montant + v > deja && n === 1 && !x.deux ? { habituel: v, fois: 2 } : {}) }); if (n > 1 && x.fois) { const { habituel, fois, ...y } = touchees.get(x.id); touchees.set(x.id, y); } ligneDe.set(o.id, x.id); return true; };
     for (const o of rangees(genre)) {
-      let x = touchees.get(o.poste); const v = Math.abs(o.montant); if (o.sig && encore(o, v)) continue;
+      const v = Math.abs(o.montant), uni = genre === "charge" && reunir(touchees, o, v, (y) => ici(y) && !y.importe && !neufs.has(y.id) && ![...traces.values()].some((t) => t.ligne === y.id)); let x = touchees.get(uni || o.poste); if (!uni && o.sig && encore(o, v)) continue;
       if (x && !neufs.has(x.id)) { // déjà réglée une fois ce mois-ci par un relevé : les montants s'ajoutent
         const avant = [...traces.values()].filter((t) => t.ligne === x.id).reduce((t, y) => t + Math.abs(y.montant), 0) + (x.importe || 0);
         x = { ...x, montant: avant + v, importe: avant + v, etat: x.etat === "inclus" ? "inclus" : etat, ...(seul ? {} : { compte: ou }) };
@@ -453,7 +462,7 @@ export function suivreReleve(tous, cle, avant, apres) {
   const K = Object.keys(tous).filter((k) => k > cle && !tous[k].genere).sort(), T = Object.fromEntries(K.map((k) => [k, tous[k]])), L = new Set();
   for (const k of K) { const neufs = apres.comptes.filter((c) => !T[k].comptes.some((x) => x.id === c.id) && !avant.comptes.some((x) => x.id === c.id)); if (neufs.length) { T[k] = { ...T[k], comptes: [...T[k].comptes, ...neufs.map(({ id, nom, personne, fin4, banque }) => ({ id, nom, personne, ...(fin4 ? { fin4 } : {}), ...(banque ? { banque } : {}), solde: null }))] }; L.add(k); } }
   for (const l of ["charges", "revenus"]) for (const x of apres[l]) {
-    if (x.unefois || x.partDe || x.repris) continue; const y = avant[l].find((z) => z.id === x.id) || null; if (y && y.montant === x.montant) continue;
+    if (x.unefois || x.partDe || x.repris) continue; const y = avant[l].find((z) => z.id === x.id) || null, usuel = (z) => z.habituel ?? z.montant; if (y && (y.montant === x.montant || usuel(y) === usuel(x))) continue; // un prix de ce mois-ci seulement ne part pas dans les suivants
     // Une ligne nouvelle qui ressemble à une ligne déjà là n'est pas ajoutée une deuxième fois.
     for (const k of K) { if (!y && jumelle(x.nom, x.montant, T[k][l], { ecart: 0.1, jour: x.jour ?? null, revenu: l === "revenus" })) continue; const U = { [k]: T[k] }; suivreLigne(U, cle, l, y, x); if (U[k] !== T[k]) { T[k] = U[k]; L.add(k); } }
   }
