@@ -21,6 +21,15 @@ test("une dépense à venir baisse la fin de mois tout de suite, et le compte se
   assert.match(nu(mois()), /doit passer.*Courses/); assert.match(mois(), /data-a="op-ouvrir" data-e="d1"/, "elle est dans ce qui doit passer"); faire("env", { v: "d1" }); assert.match(vue(), /30 déc\.?,? (·)? ?à venir|à venir/); fin();
 });
 
+test("une dépense déjà notée, déplacée à une date à venir, sort du solde : la fin de mois baisse et le compte attend", () => {
+  // Notée le jour du solde et « déjà partie » : elle est dans les 1 500 €. Sa vraie date est le 30.
+  const m0 = base("2026-12"); m0.depenses[0] = { ...m0.depenses[0], budget: 0, ops: [{ id: "o1", montant: 6430, date: "2026-12-28", note: "Exemple", inclus: true }] }; poser(m0); const avant = Et.B().finApres, op = () => Et.M().depenses[0].ops[0], le = (j) => soldesDuJour(Et.M(), { jour: new Date(`2026-12-${j}T12:00`) }).cc;
+  faire("op-ouvrir", { v: "o1", e: "d1" }); faire("op-date", {}, saisie("2026-12-30")); assert.match(vue(), /Elle partira le 30 décembre\. Ta fin de mois la compte déjà/); faire("op-ok", {}, saisie(""));
+  assert.deepEqual([op().date, !!op().inclus], ["2026-12-30", false]); assert.equal(Et.B().finApres, avant - 6430); assert.equal(le(28), 150000); assert.equal(le(30), 143570); fin();
+  // Corriger seulement sa note ne la sort pas du solde, et revenir au 27 l'y remet.
+  faire("op-ouvrir", { v: "o1", e: "d1" }); faire("op-date", {}, saisie("2026-12-27")); faire("op-ok", {}, saisie("")); assert.equal(op().inclus, true); assert.equal(Et.B().finApres, avant); fin();
+  faire("op-ouvrir", { v: "o1", e: "d1" }); faire("op-note", {}, { value: "Autre note" }); faire("op-ok", {}, saisie("")); assert.equal(op().inclus, true); assert.equal(Et.B().finApres, avant); fin();
+});
 test("programmer ne change aucun total : la dépense à venir sort de son poste et devient une ligne datée", () => {
   const m = base("2026-12", { comptes: DEUX, depenses: [{ id: "d1", nom: "Courses", budget: 20000, compte: "cc", comptes: ["cc", "cb"], parts: { cc: 15000, cb: 5000 }, ops: [{ id: "o1", montant: 4000, date: "2026-12-28" }, { id: "o2", montant: 9000, date: "2026-12-31", compte: "cb" }] }] }), x = programmer(m, new Date("2026-12-28T12:00"));
   assert.equal(programmer(base("2026-12"), new Date("2026-12-28T12:00")).charges.length, 0); const l = x.charges.at(-1); assert.deepEqual([l.montant, l.jour, l.compte, l.etat], [9000, 31, "cb", "avenir"]); assert.equal(x.depenses[0].ops.length, 1);

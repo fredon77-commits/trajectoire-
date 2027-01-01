@@ -470,7 +470,9 @@ function opMoisFeuille() {
 function uneAutre() { const D = M().depenses; Object.assign(O, { encore: false, cat: null, env: D.length === 1 ? D[0].id : null, montant: null, note: "", compte: null, choisi: false, dit: null, deux: null }); if (O.env) O.compte = dernierPayeur(D[0]); rendre(); setTimeout(() => document.querySelector('.voile:not(.sort) [data-i="op-montant"]')?.focus(), 60); }
 function garderOp(el, cle) {
   const x = sienne(M()), creee = !!x && !M().depenses.includes(x); if (!x) return; const D = dejaLa(M()), { compte, date, inclus, avant: vieille, ...o } = O.op || { id: id() }, dite = O.date || date || (O.op ? null : auj()), ailleurs = cle !== E.courant, r = photo();
-  const qui = O.compte && (comptesDe(x).length > 1 || O.compte !== x.compte) && payeurs(x).includes(O.compte) ? { compte: O.compte } : {}, neuf = { ...o, montant: O.montant, note: O.note.trim(), ...(dite ? { date: dite } : {}), ...qui, ...((D.demande ? D.oui : inclus) ? { inclus: true } : {}), ...((!O.op || O.date !== O.avant ? avantBudget(M(), dite) : vieille) ? { avant: true } : {}) }, finAvant = bilanDe(M()).finApres;
+  // Déplacée à un jour que le solde du compte ne connaît pas encore : elle n'y est plus, la fin de mois la retire.
+  const sortie = !!O.op && (O.date !== O.avant || O.compte !== O.deCompte) && compteOp(M())?.soldeLe < dite;
+  const qui = O.compte && (comptesDe(x).length > 1 || O.compte !== x.compte) && payeurs(x).includes(O.compte) ? { compte: O.compte } : {}, neuf = { ...o, montant: O.montant, note: O.note.trim(), ...(dite ? { date: dite } : {}), ...qui, ...((D.demande ? D.oui : inclus && !sortie) ? { inclus: true } : {}), ...((!O.op || O.date !== O.avant ? avantBudget(M(), dite) : vieille) ? { avant: true } : {}) }, finAvant = bilanDe(M()).finApres;
   let retenue = false, ouvert = false;
   maj(() => {
     if (O.op?.sig && neuf.note !== (O.op.note || "")) retenue = retenirNote(E, O.op, neuf.note);
