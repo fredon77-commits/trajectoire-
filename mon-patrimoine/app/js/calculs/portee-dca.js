@@ -2,6 +2,7 @@
 //
 // Ce que le plan d'un mois retient :
 //   l.habituel : le montant des prochains mois, quand il diffère de celui-ci. l.seul : une ligne ajoutée pour ce mois seulement. l.fin : elle s'arrête après ce mois.
+//   l.toujours : montant gelé, ce mois-ci et les suivants. l.cemois : gelé ce mois-ci seulement. Voir gelDe (repartition.js).
 //   p.absents : les lignes retirées pour ce mois seulement, avec leur montant ; elles reviennent le mois d'après.
 //   p.caches : les supports du patrimoine que le DCA ne montre plus. p.cachesSuite : la même liste pour les prochains mois, si elle est différente.
 //   p.otes : les lignes retirées exprès : la page ne les rappelle plus à côté du mois dernier.
@@ -59,7 +60,14 @@ export function changer(E, cle, id, montant, quand, base = avantDe(E, cle, id)) 
   }
   return true;
 }
-const copie = (l, k) => { const { fait, actif, inclus, cree, pris, avant, apres, parts, habituel, fin, seul, base, voulu, ...x } = l; return { ...x, id: `${racineDe(l)}-${k}`, fait: false, actif: null }; };
+/** Gèle un montant, pour ce mois-ci (« ici ») ou pour ce mois et les suivants (« tous »), ou le dégèle (« »). montant : le montant à geler, s'il change en même temps ; base : avantDe(), pour rendre aux prochains mois ce qu'ils avaient. */
+export function geler(E, cle, id, quand, montant = null, base = avantDe(E, cle, id)) {
+  const p = E.mois[cle]?.plan, l0 = laLigne(E, p, id); if (!l0 || !["ici", "tous", ""].includes(quand)) return false; const v = (montant ?? (l0.fait && quand === "tous" ? l0.habituel ?? l0.montant : l0.montant)) || 0;
+  if (quand && !changer(E, cle, id, v, quand, base)) return false; const l = laLigne(E, p, id); delete l.toujours; delete l.cemois; if (v > 0 && quand === "tous") l.toujours = true; else if (v > 0 && quand === "ici") l.cemois = true; p.perso = true;
+  for (const [, q] of suivants(E, cle)) { const y = pareille(q, l); if (!y || y.fait) continue; delete y.cemois; if (quand === "tous" && y.montant > 0) y.toujours = true; else delete y.toujours; }
+  return true;
+}
+const copie = (l, k) => { const { fait, actif, inclus, cree, pris, avant, apres, parts, habituel, fin, seul, base, voulu, cemois, ...x } = l; return { ...x, id: `${racineDe(l)}-${k}`, fait: false, actif: null }; };
 /** Ajoute un support, pour ce mois-ci, pour les prochains mois ou pour les deux. l : la ligne telle que la personne l'a écrite. */
 export function ajouter(E, cle, l, quand) {
   const p = E.mois[cle]?.plan; if (!p || !PORTEES.includes(quand)) return null; const v = cents(l.montant), y = quand === "apres" ? { ...l, montant: 0, veille: true, ...(v ? { habituel: v } : {}) } : { ...l, montant: v, ...(quand === "ici" ? { seul: true } : {}) }; if (quand === "apres") delete y.fixe;

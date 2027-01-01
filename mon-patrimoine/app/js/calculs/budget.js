@@ -518,7 +518,7 @@ export function reporterPlan(p, de, cle) {
   // Ce que la personne a décidé pour les prochains mois (voir portee-dca.js) : habituel, seul, fin, absents, caches.
   const reste = (l) => !l.seul && !l.fin, usuel = (l) => l.habituel ?? l.voulu ?? l.montant;
   const voulu = (l) => l.voulu ?? l.montant, neuf = (l) => `${String(l.id).replace(/-\d{4}-\d\d$/, "")}-${cle}`, manque = p.valide ? p.lignes.filter(reste).map((l) => ({ ...l, montant: l.fait ? voulu(l) - l.montant : l.montant })).filter((l) => l.montant > 0) : [];
-  const net = ({ fait, cree, pris, avant, apres, parts, actif, inclus, fixe, base, voulu: _, habituel, ...l }, montant) => ({ ...l, id: neuf(l), montant, fait: false, actif: null }), lignes = p.lignes.filter(reste).map((l) => net(l, usuel(l))), { restait, dernier, mensuel, rythme, ecrit, garde = [], absents = [], caches = [], cachesSuite, otes, ...x } = p;
+  const net = ({ fait, cree, pris, avant, apres, parts, actif, inclus, fixe, base, cemois, voulu: _, habituel, ...l }, montant) => ({ ...l, id: neuf(l), montant, fait: false, actif: null }), lignes = p.lignes.filter(reste).map((l) => net(l, usuel(l))), { restait, dernier, mensuel, rythme, ecrit, garde = [], absents = [], caches = [], cachesSuite, otes, ...x } = p;
   const deja = (l) => lignes.some((y) => y.id === neuf(l) || ((l.actif || l.vers) && (l.actif || l.vers) === y.vers) || (y.nom === l.nom && y.enveloppe === l.enveloppe && (y.plateforme || "") === (l.plateforme || "")));
   for (const l of absents) if (!deja(l)) lignes.push({ ...net(l, l.montant || 0), ...(l.montant ? {} : { veille: true }) });
   // Les supports gardés sans versement reviennent aussi, à 0 € : la personne ne les ressaisit jamais.

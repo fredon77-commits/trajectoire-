@@ -69,7 +69,7 @@ export const LOUPE = [
   { n: "Mes ventes et mon impôt de l’année", m: "ventes actions titres compte-titres dividendes impot impots fiscal declarer", i: "landmark", a: "fiscal", d: {}, de: 2 },
   { n: "Bouclier investi", m: "bouclier investi mise recuperee recupere ventes vendu rendu argent recupere part revenue soldee vendues", i: "shield-check", a: "bouclier", d: {}, de: 2 },
   { n: "Compteur fiscal crypto", m: "crypto bitcoin ventes paiement carte seuil 305 marge impot impots fiscal cession cessions declarer 2086 operation", i: "coins", a: "compteur-crypto", d: {}, de: 2 },
-  { n: "Mon DCA", m: "dca plan montant paye depuis cocher check list versements reguliers programmes repartir repartition check-list tuto geler degeler", i: "repeat", a: "vers-plan", d: {}, de: 2 },
+  { n: "Mon DCA", m: "dca plan montant paye depuis cocher check list versements reguliers programmes repartir repartition check-list tuto geler degeler figer bloquer cadenas montant fixe meme montant chaque mois", i: "repeat", a: "vers-plan", d: {}, de: 2 },
   { n: "Importer mon DCA", m: "importer dca versements programmes capture courtier", i: "file-up", a: "importer", d: { v: "dca" }, de: 2 },
   { n: "Mes frais", m: "frais cout couts gestion courtage droits entree combien coute contrat support ter", i: "badge-percent", ...onglet("frais"), de: 2 },
   { n: "Simuler", m: "simuler simulateur simulation projection interets composes", i: "chart-line", ...onglet("simuler"), de: 2 },

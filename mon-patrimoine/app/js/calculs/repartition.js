@@ -22,16 +22,19 @@ export function placeLigne(l, x) {
   if (!x || l.poche === "dette") return Infinity; if (l.enveloppe === "pea") return x.pea ?? Infinity; if (l.enveloppe !== "livret") return Infinity;
   const c = classeSupport(l), P = (x.places || []).filter((y) => (/ ou /.test(l.nom) && !classeDuNom(l.nom)) || y.classe === c).filter((y) => !l.qui || !y.qui || y.qui === l.qui); return P.length ? Math.max(...P.map((y) => y.reste)) : plafondDeClasse(c)?.max ?? Infinity;
 }
-// Tombe juste sans toucher aux lignes fixées à la main, à celles déjà faites, ni à celles gardées sans versement (veille). Une ligne trop petite reste là, à 0 €.
+/** Un montant gelé par la personne ne bouge pas quand le total change. "tous" : ce mois-ci et les suivants (l.toujours). "ici" : ce mois-ci seulement (l.cemois, oublié au mois suivant). "" : il suit le total. */
+export const gelDe = (l) => (l?.toujours ? "tous" : l?.cemois ? "ici" : "");
+export const sommeGelee = (p) => somme((p?.lignes || []).filter((l) => gelDe(l)), (l) => l.montant || 0);
+// Tombe juste sans toucher aux lignes gelées, à celles fixées à la main, à celles déjà faites, ni à celles gardées sans versement (veille). Une ligne trop petite reste là, à 0 €.
 // x : existant(), pour ne jamais dépasser un plafond. Ce qui ne rentre nulle part reste à répartir : voir ecart().
 export function ajuster(plan, x = null) {
   const choisi = (l) => l.base ?? l.montant ?? 0; // base : le montant choisi avant un premier ajustement, pour retrouver les mêmes proportions en revenant en arrière
   if (x) {
-    const q = ajuster(plan), pea = somme(plan.lignes.filter((l) => l.enveloppe === "pea" && l.fixe && !l.fait), (l) => l.montant); let dejaPea = 0;
-    const trop = q.lignes.filter((l) => !l.fixe && !l.fait).map((l) => { const m = l.enveloppe === "pea" ? Math.max(0, placeLigne(l, x) - pea - dejaPea) : placeLigne(l, x), r = { l, m }; if (l.enveloppe === "pea") dejaPea += Math.min(m, l.montant); return r; }).filter(({ l, m }) => l.montant > m); if (!trop.length) return q;
+    const q = ajuster(plan), pea = somme(plan.lignes.filter((l) => l.enveloppe === "pea" && (l.fixe || gelDe(l)) && !l.fait), (l) => l.montant); let dejaPea = 0;
+    const trop = q.lignes.filter((l) => !l.fixe && !gelDe(l) && !l.fait).map((l) => { const m = l.enveloppe === "pea" ? Math.max(0, placeLigne(l, x) - pea - dejaPea) : placeLigne(l, x), r = { l, m }; if (l.enveloppe === "pea") dejaPea += Math.min(m, l.montant); return r; }).filter(({ l, m }) => l.montant > m); if (!trop.length) return q;
     const T = new Map(trop.map(({ l, m }) => [l.id, m])), r = ajuster({ ...plan, lignes: plan.lignes.map((l) => (T.has(l.id) ? { ...l, montant: T.get(l.id), fixe: true, base: choisi(l) } : l)) }, x); return { ...r, lignes: r.lignes.map((l) => (T.has(l.id) ? { ...l, fixe: false } : l)) };
   }
-  const tenue = (l) => l.fixe || l.fait || l.veille, libres = plan.lignes.filter((l) => !tenue(l)), pris = plan.lignes.filter(tenue).reduce((t, l) => t + l.montant, 0);
+  const tenue = (l) => l.fixe || gelDe(l) || l.fait || l.veille, libres = plan.lignes.filter((l) => !tenue(l)), pris = plan.lignes.filter(tenue).reduce((t, l) => t + l.montant, 0);
   const reste = plan.montant - pris;
   if (!libres.length || reste < 0) return plan;
   // Les montants choisis donnent les proportions. Une ligne encore vide prend ce qui manque ; si tout est vide, à parts égales.
@@ -40,8 +43,8 @@ export function ajuster(plan, x = null) {
   return { ...plan, lignes: plan.lignes.map((l) => { if (tenue(l)) return l; const y = parts.find((z) => z.id === l.id), m = y ? y.montant : 0; return { ...l, montant: m, ...(choisi(l) && m !== choisi(l) ? { base: choisi(l) } : {}) }; }) };
 }
 
-/** Un nouveau montant : chaque ligne garde la part qu'elle avait, en euros entiers. Une ligne « toujours ce montant » et un versement déjà fait ne bougent pas. Ce sont les proportions de la personne, jamais les miennes. */
-export const repartir = (plan, montant, x = null) => ajuster({ ...plan, montant, lignes: plan.lignes.map((l) => ({ ...l, fixe: !!l.toujours })) }, x);
+/** Un nouveau montant : chaque ligne garde la part qu'elle avait, en euros entiers. Une ligne gelée et un versement déjà fait ne bougent pas. Ce sont les proportions de la personne, jamais les miennes. */
+export const repartir = (plan, montant, x = null) => ajuster({ ...plan, montant, lignes: plan.lignes.map((l) => ({ ...l, fixe: !!gelDe(l) })) }, x);
 
 // --- le même versement dans les charges et dans le plan : il serait retiré deux fois --------------------------------------
 const plat = (t) => ` ${String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `, MOTS_ENV = { pea: ["pea"], cto: ["compte titres", "cto"], "assurance-vie": ["assurance vie"], per: ["per"], crypto: ["crypto", "bitcoin"], livret: ["livret"], scpi: ["scpi"], metaux: ["or"] }, EPARGNE = / (?:virements?|versements?|epargne|placements?|bourse|investissements?|livret|pea|per|scpi|crypto|assurance vie) /;
