@@ -42,7 +42,7 @@ test("un compte sous zéro aujourd’hui se dit, même quand le mois finit bien"
 });
 test("un compte que le calcul met sous zéro, mais qu’un virement remet à flot : un virement à noter, pas un découvert", () => {
   const deux = (x = {}) => janvier({ comptes: [C(20000, "2027-01-05"), C(300000, "2027-01-05", { id: "ck", nom: "Compte joint", ...x })], depenses: [], charges: [L("lo", "Loyer", 50000, "passe", { jour: 10 })] });
-  le(12); poser(deux()); assert.match(ecran(), /Un virement à noter/); assert.doesNotMatch(ecran(), /À découvert aujourd’hui/); assert.match(ecran(), /« Compte courant » attend un virement de 300 € depuis « Compte joint »\. Sans lui, il serait à découvert de 300 €\./);
+  le(12); poser(deux()); assert.match(ecran(), /Un virement à noter/); assert.doesNotMatch(ecran(), /À découvert aujourd’hui/); assert.match(ecran(), /« Compte courant » attend un virement de 300 € depuis « Compte joint »\./); assert.doesNotMatch(ecran(), /serait à découvert/);
   const b = /<button class="puce" data-a="virer" data-de="([^"]+)" data-vers="([^"]+)" data-m="(\d+)">C’est déjà viré/.exec(Mois.mois()); assert.ok(b, "le geste est là"); const avant = fin(); faire("virer", { de: b[1], vers: b[2], m: b[3] }, el());
   assert.doesNotMatch(ecran(), /Un virement à noter|attend un virement|découvert de/); assert.equal(fin(), avant, "un virement entre ses comptes ne change pas la fin de mois"); faire("bulle-annuler"); assert.match(ecran(), /Un virement à noter/);
   // Le solde vient d'être lu à la banque : là, c'est un vrai découvert, on le dit.

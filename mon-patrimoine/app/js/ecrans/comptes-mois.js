@@ -18,20 +18,23 @@ function coteDe(b, c) {
   const x = c.fin - c.apres, mis = parcours() === "budget" ? "mis à part" : "mis de côté"; if (!b.aSortir || !b.gelReste) return `${eur(x)} ${b.aSortir ? mis : "gelés"}`;
   return x === b.aSortir + b.gelReste ? `${eur(b.aSortir)} ${mis} et ${eur(b.gelReste)} gelés` : `${eur(x)} ${mis} ou gelés`;
 }
+/** Le solde du jour est calculé, et il passe sous zéro alors que le dernier solde noté ne l'était pas. J : les soldes d'aujourd'hui, calculés. */
+export const aRevoir = (c, J) => J[c.id] <= -100 && c.solde >= 0 && c.soldeLe !== auj();
 /** La section entière. Le mois en cours montre d'abord ce qu'il y a sur chaque compte aujourd'hui, un mois à venir son départ, un mois passé sa fin. */
 export function parCompte(m, b) {
-  const F = fini(m), N = pasNoteParCompte(m, F), J = m.cle === moisReel() && m.comptes.some((c) => Number.isFinite(c.solde)) ? soldesConnusDe(m) : null, futur = m.cle > moisReel(), mis = (c) => (c.fin - c.apres >= 100 ? `, ${coteDe(b, c)}, déjà retirés` : "");
+  const F = fini(m), N = pasNoteParCompte(m, F), J = m.cle === moisReel() && m.comptes.some((c) => Number.isFinite(c.solde)) ? soldesConnusDe(m) : null, futur = m.cle > moisReel(), mis = (c) => (c.fin - c.apres >= 100 ? `, ${coteDe(b, c)}, déjà retirés` : ""), V = J || futur ? tousProposes(m, b) : [], recu = (c) => somme(V.filter((v) => v.vers === c), (v) => v.montant) - somme(V.filter((v) => v.de === c), (v) => v.montant);
   // Un mois passé : de l'argent gelé mais jamais viré est toujours sur le compte. On le montre comme la banque, et on dit la part gelée.
   const parti = m.versements.filter((v) => !v.inclus), connu = m.comptes.length === 1 || parti.every((v) => m.comptes.some((c) => c.id === v.compte)), reel = (c) => (F && b.gelReste && connu ? c.fin - somme(parti.filter((v) => m.comptes.length === 1 || v.compte === c.id), (v) => v.montant) : c.apres);
   const rang = (c) => {
-    const x = m.comptes.find((y) => y.id === c.id), age = J ? datee(fCompte({ id: c.id, cle: m.cle })) : "", v = J ? J[c.id] : futur ? soldeNote(m, x) : reel(c) - (N[c.id] || 0), vide = !Number.isFinite(v), sous = J || futur ? `<small class="${c.apres < 0 ? "moins" : ""}">fin de mois : ${eur(c.apres)}${mis(c)}${age ? ` · noté ${age}` : ""}</small>` : c.apres !== reel(c) ? `<small>dont ${eur(reel(c) - c.apres)} gelés, pas encore mis de côté</small>` : mis(c) ? `<small>${mis(c).slice(2)}</small>` : "";
-    return `<button class="ligne-info cpt-l" data-k="cpt-${h(c.id)}" data-a="compte-corriger" data-v="${h(c.id)}" aria-label="${h(compteNom(c.id, m))} : ${vide ? "solde à noter" : `${eur(v)}${J || futur ? `, fin de mois ${eur(c.apres)}` : ""}`}. Modifier"><span>${h(compteNom(c.id, m))}${vide ? "" : sous}</span><b class="${v < 0 ? "moins" : ""}">${vide ? "À noter" : eur(v)}</b>${ico("pencil", 18)}</button>`;
+    // Le calcul passe sous zéro alors que la banque montrait de l'argent : c'est le solde noté qui est vrai, et il est à mettre à jour. On n'invente pas un découvert.
+    const x = m.comptes.find((y) => y.id === c.id), age = J ? datee(fCompte({ id: c.id, cle: m.cle })) : "", faux = J && aRevoir(x, J), fin = c.apres + recu(c.id), v = faux ? x.solde : J ? J[c.id] : futur ? soldeNote(m, x) : reel(c) - (N[c.id] || 0), vide = !Number.isFinite(v), sous = J || futur ? `<small class="${fin < 0 ? "moins" : ""}">fin de mois : ${eur(fin)}${Math.abs(recu(c.id)) >= 100 ? ` après virement${V.length > 1 ? "s" : ""}` : ""}${age ? ` · noté ${age}` : ""}${faux ? ", à mettre à jour" : ""}</small>` : c.apres !== reel(c) ? `<small>dont ${eur(reel(c) - c.apres)} gelés, pas encore mis de côté</small>` : mis(c) ? `<small>${mis(c).slice(2)}</small>` : "";
+    return `<button class="ligne-info cpt-l" data-k="cpt-${h(c.id)}" data-a="compte-corriger" data-v="${h(c.id)}" aria-label="${h(compteNom(c.id, m))} : ${vide ? "solde à noter" : `${eur(v)}${J || futur ? `, fin de mois ${eur(fin)}` : ""}`}. Modifier"><span>${h(compteNom(c.id, m))}${vide ? "" : sous}</span><b class="${v < 0 ? "moins" : ""}">${vide ? "À noter" : eur(v)}</b>${ico("pencil", 18)}</button>`;
   };
   return `<div class="titre-bloc" data-k="cpt-t"><h2>Compte par compte</h2><span>${J ? "aujourd’hui" : futur ? "au départ" : Object.keys(N).length ? "fin de mois, estimée" : "fin de mois"}</span></div><div class="carte liste comptes-mois">${b.parCompte.map(rang).join("")}</div>
   ${m.comptes.length > 1 ? sousZero(m, b, m.comptes.every((c) => Number.isFinite(c.solde)) ? J : null) + cesVirements(m, b, F) : ""}`;
 }
 // Les virements à faire maintenant : ceux de chaque mois, puis ceux que le calcul ajoute.
-const proposes = (m, b) => (regleDe(m) && b.repartis ? [...(b.fixes || []).filter((v) => v.montant >= 100), ...(b.repartis.ok ? b.repartis.etapes : b.virements)] : aVirer(m, { options: optionsDe(m), b }).liste).filter((v) => !v.tard);
+const tousProposes = (m, b) => (m[G] ? [] : regleDe(m) && b.repartis ? [...(b.fixes || []).filter((v) => v.montant >= 100), ...(b.repartis.ok ? b.repartis.etapes : b.virements)] : aVirer(m, { options: optionsDe(m), b }).liste), proposes = (m, b) => tousProposes(m, b).filter((v) => !v.tard);
 // Tous ensemble, les comptes tiennent ; l'un d'eux, non. On le dit avec le jour, et ce qu'un autre peut avancer.
 function sousZero(m, b, J) {
   if (!J || !m.genere || m[G]) return ""; const S = { ...J }, L = proposes(m, b); for (const v of L) { S[v.de] -= v.montant; S[v.vers] += v.montant; }
@@ -64,7 +67,7 @@ export function aFlot(m, b, J) {
   return Object.fromEntries(m.comptes.filter((c) => J[c.id] <= -100 && c.soldeLe !== auj() && S[c.id] >= 0).map((c) => [c.id, L.filter((v) => v.vers === c.id)]).filter(([, V]) => V.length && V.every((v) => S[v.de] >= 0)));
 }
 /** « Compte courant » attend 300 € de « Livret »… : la phrase, et le geste quand il n'y en a qu'un. */
-export const attendVirement = (m, c, V, trou) => `<div class="jamais" data-k="flot-${h(c)}"><em>« ${h(compteNom(c, m))} » attend ${V.length > 1 ? `tes virements, ${eur(somme(V, (v) => v.montant))} en tout` : `un virement de ${eur(V[0].montant)} depuis « ${h(compteNom(V[0].de, m))} »`}. Sans ${V.length > 1 ? "eux" : "lui"}, il serait à découvert de ${eur(trou)}.</em>${V.length > 1 ? "" : `<div class="puces"><button class="puce" data-a="virer" data-de="${h(V[0].de)}" data-vers="${h(c)}" data-m="${V[0].montant}">C’est déjà viré</button></div>`}</div>`;
+export const attendVirement = (m, c, V) => `<div class="jamais" data-k="flot-${h(c)}"><em>« ${h(compteNom(c, m))} » attend ${V.length > 1 ? `tes virements, ${eur(somme(V, (v) => v.montant))} en tout` : `un virement de ${eur(V[0].montant)} depuis « ${h(compteNom(V[0].de, m))} »`}.</em>${V.length > 1 ? "" : `<div class="puces"><button class="puce" data-a="virer" data-de="${h(V[0].de)}" data-vers="${h(c)}" data-m="${V[0].montant}">C’est déjà viré</button></div>`}</div>`;
 // Un virement qui attend une rentrée d'argent dit laquelle : ce compte ne peut pas donner ce qu'il n'a pas encore.
 const pasLa = (m, c) => m.revenus.filter((x) => x.compte === c && !["inclus", "passe"].includes(x.etat) && x.montant > 0);
 function attente(m, de, e = h) { const r = pasLa(m, de).sort((x, y) => y.montant - x.montant)[0]; return r ? `quand « ${e(r.nom)} » sera arrivé${r.jour ? `, ${leJour(r.jour)}` : ""}` : "plus tard dans le mois"; }

@@ -22,12 +22,12 @@ test("ce qu’il faut avant la paye du mois prochain compte aussi une charge ann
 test("le plan d’épargne d’un foyer à plusieurs comptes demande une fois de quel compte part l’argent, puis s’en souvient", () => {
   poser(base("2026-12", { matelas: 20000, comptes: TROIS(200000, 150000, 90000), revenus: [C("r1", "Salaire", 200000, 5, "ca", "inclus")] })); Et.maj((e) => { e.personnes = structuredClone(COUPLE); e.planCote = [{ id: "x1", nom: "Livret A", montant: 25000 }]; });
   faire("refaire", { v: "x1" }); assert.equal(Et.M().versements.length, 0, "rien n’est noté sans le compte"); assert.match(vue(), /Depuis quel compte \?/); faire("mis-compte", { v: "cb" }); faire("mis-ok", {}, saisie("")); assert.deepEqual(Et.M().versements.map((v) => [v.nom, v.montant, v.compte]), [["Livret A", 25000, "cb"]]); assert.equal(E().planCote[0].compte, "cb");
-  Et.maj(() => { Et.M().versements = []; }); assert.match(nu(mois()), /Livret A, depuis Julie · Compte courant/); faire("refaire", { v: "x1" }); assert.equal(Et.M().versements[0].compte, "cb", "le mois d’après, un seul toucher"); assert.match(nu(mois()), /Encore possible ce mois-ci, si tu veux.*Ton plan du mois est fait/); fin();
+  Et.maj(() => { Et.M().versements = []; }); assert.match(nu(mois()), /Livret A, depuis Julie · Compte courant/); faire("refaire", { v: "x1" }); assert.equal(Et.M().versements[0].compte, "cb", "le mois d’après, un seul toucher"); assert.match(nu(mois()), /Déjà viré 250 € Encore possible .*Ton plan du mois est fait/); fin();
 });
 
 test("un compte commun qui n’aura plus de quoi payer se voit, même quand l’épargne en est partie", () => {
   poser(base("2026-12", { matelas: 0, comptes: TROIS(300000, 200000, 60000), charges: [C("l", "Loyer", 90000, 30, "cj")], depenses: [], revenus: [] })); Et.maj((e) => { e.personnes = structuredClone(COUPLE); });
-  assert.match(nu(mois()), /300 €.*Commun/, "il manque 300 € sur le commun"); fin();
+  assert.match(nu(mois()), /Pour qu’aucun compte ne finisse à découvert\. 150 € de Pierre.*vers Commun.*150 € de Julie.*vers Commun/, "il manque 300 € sur le commun : chacun la moitié"); fin();
 });
 
 test("un seul compte chacun : le deuxième salaire prend le prénom, sans le nom du compte", () => {

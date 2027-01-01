@@ -1,8 +1,8 @@
 // Le DCA de sa page « Mon patrimoine », recopié pour le propriétaire de la page d'essai, à sa demande : chaque portefeuille avec son vrai nom, chaque support, chaque montant, ce qui est déjà versé.
 // Les données sont dans la base privée de la page (depart/dca, règle « owner » : lui seul), jamais dans un fichier. La copie se fait une fois par version préparée ; ce qu'il y avait avant reste dans la baguette.
-import { E, maj, photo, id, enDemo, noterPatrimoine, moisNom } from "../../app/js/etat.js";
+import { E, maj, photo, id, enDemo, noterPatrimoine, moisNom, deMois } from "../../app/js/etat.js";
 import { eur, agir, rendre, dire, nav, pluriel, vibrer } from "../../app/js/ui.js";
-import { remplacer } from "../../app/js/calculs/dca.js";
+import { remplacer, degelerDca } from "../../app/js/calculs/dca.js";
 import { nommerPf } from "../../app/js/calculs/mouvements.js";
 import { cleLieu, lieuDe } from "../../app/js/calculs/lieux-dca.js";
 import { classeSupport, pocheDe } from "../../app/js/calculs/patrimoine.js";
@@ -26,7 +26,9 @@ export function lireDca(d) {
   const pf = (Array.isArray(d?.pf) ? d.pf : []).map((g) => ({ ...lieu(g), lignes: (Array.isArray(g?.lignes) ? g.lignes : []).filter((x) => x && typeof x.i === "string" && /^[a-z0-9]{1,20}$/.test(x.i) && !vus.has(x.i) && texte(x.nom, 60) && vus.add(x.i)).map((x) => ({ i: x.i, nom: texte(x.nom, 60), vers: texte(x.vers, 20), montants: Object.fromEntries(Object.entries(x.montants || {}).filter(([k, v]) => mois.includes(k) && sou(v))), verse: new Set((Array.isArray(x.verse) ? x.verse : []).filter((k) => mois.includes(k))) })) })).filter((g) => g.nom && g.enveloppe && g.lignes.length);
   return mois.length && pf.length ? { le: texte(d.le, 40), mois, pf, noms: (Array.isArray(d.noms) ? d.noms : []).map(lieu).filter((x) => x.nom && x.enveloppe), virements: lireRegle(d.virements) } : null;
 }
-const lignesDe = (D, k, e) => D.pf.flatMap((g) => { const qui = e.personnes.find((p) => p.nom.toLowerCase() === g.qui.toLowerCase())?.id || e.personnes[0]?.id || ""; return g.lignes.filter((x) => k in x.montants).map((x) => ({ neuf: `mp-${x.i}-${k}`, nom: x.nom, enveloppe: g.enveloppe, plateforme: g.chez, ...(e.personnes.length > 1 && qui ? { qui } : {}), ...(e.actifs.some((a) => a.id === x.vers) ? { vers: x.vers, classe: e.actifs.find((a) => a.id === x.vers).classe } : {}), montant: x.montants[k], verse: x.verse.has(k), etat: "neuf", pf: g.nom })); });
+// Une coche posée avant que le mois commence dit « c'est prévu », pas « c'est parti » : elle ne compte pas comme un versement.
+const davance = (D, k) => D.le.slice(0, 7) >= k;
+const lignesDe = (D, k, e) => D.pf.flatMap((g) => { const qui = e.personnes.find((p) => p.nom.toLowerCase() === g.qui.toLowerCase())?.id || e.personnes[0]?.id || ""; return g.lignes.filter((x) => k in x.montants).map((x) => ({ neuf: `mp-${x.i}-${k}`, nom: x.nom, enveloppe: g.enveloppe, plateforme: g.chez, ...(e.personnes.length > 1 && qui ? { qui } : {}), ...(e.actifs.some((a) => a.id === x.vers) ? { vers: x.vers, classe: e.actifs.find((a) => a.id === x.vers).classe } : {}), montant: x.montants[k], verse: x.verse.has(k) && davance(D, k), etat: "neuf", pf: g.nom })); });
 /** Sa règle : quels comptes paient les charges, d'où part chaque placement, les dépenses sur les comptes du quotidien, et les virements déjà faits, gelés. Un compte inconnu ne casse rien : la règle attend. */
 export function poserRegle(e, D, cle) {
   const V = D.virements, m = e.mois[cle]; if (!V || !m || !V.charges.every((c) => m.comptes.some((x) => x.id === c))) return false;
@@ -59,7 +61,16 @@ agir({ "dca-recopier": () => { recopier(); } });
 sources.push({ id: "dca", icone: "repeat", nom: "DCA de « Mon patrimoine »", action: "dca-recopier", detail: () => (pret() ? `${fait() ? "Recopié. Touche pour recopier à nouveau" : "Prêt à recopier"} : ${moisNom(S.D.mois.at(-1))}` : null) });
 // Seulement quand ses appareils sont d'accord entre eux, l'écran libre, et une seule fois.
 const libre = () => document.visibilityState === "visible" && !nav.feuilles.length && !["importer", "baguette", "scan", "finary", "intro", "accord"].includes(nav.page) && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") && (!S.partage || etatPartage.etat === "ok");
-export function tenter() { if (!S.D || fait()) return true; if (!pret() || !libre()) return false; recopier(); return true; }
+/** Les versements déjà recopiés avec une coche posée d'avance redeviennent « à faire », une seule fois. Une coche posée depuis, dans le mois, porte sa date : elle reste. Un DCA que la personne n’a pas validé elle-même revient au premier pas, rien de gelé : elle choisit, elle gèle, elle répartit. Ses lignes et leurs montants ne changent pas. Rend le nombre de lignes. */
+export function decocherAvance(e, D) {
+  const k = D.mois.at(-1), m = e.mois[k]; if (davance(D, k) || !m?.plan || e.vus?.dcaCoches === D.le) return 0; const X = new Set(m.plan.lignes.filter((l) => l.fait && l.id.startsWith("mp-") && m.versements.some((v) => v.id === l.id && !v.date)).map((l) => l.id)); e.vus = { ...e.vus, dcaCoches: D.le }; if (!X.size) return 0;
+  m.plan = { ...m.plan, lignes: m.plan.lignes.map((l) => { if (!X.has(l.id)) return l; const { fait: _, ...r } = l; return { ...r, fait: false }; }) }; m.versements = m.versements.filter((v) => !X.has(v.id)); if (!m.plan.valide) m.plan = degelerDca(m).plan; return X.size;
+}
+function corrigerAvance() {
+  if (!pret() || !libre() || E.vus?.dcaCoches === S.D.le) return; const r = photo(); let n = 0; if (etatPartage.m) etatPartage.geste = true; maj(() => { n = decocherAvance(E, S.D); }); if (!n) return;
+  const revient = garder(r, { quoi: "DCA coché d’avance remis à faire", cle: S.D.mois.at(-1) }); rendre(); dire(`Ton DCA ${deMois(S.D.mois.at(-1))} était coché et gelé d’avance. Il repart de zéro : tu choisis, tu gèles, tu répartis`, { annuler: revient });
+}
+export function tenter() { if (!S.D) return true; if (fait()) { if (davance(S.D, S.D.mois.at(-1)) || E.vus?.dcaCoches === S.D.le) return true; corrigerAvance(); return E.vus?.dcaCoches === S.D.le; } if (!pret() || !libre()) return false; recopier(); return true; }
 /** partage : ses appareils se répondent, on attend alors d'avoir leur dernière version. */
 export async function brancherDca(partage = false) { S.partage = partage; S.D = lireDca(await fiche("depart/dca")); return !!S.D; }
 export const etatDca = S;

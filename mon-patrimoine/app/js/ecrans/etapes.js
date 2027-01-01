@@ -113,6 +113,10 @@ const sans = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCa
 
 // Comptes d'un nouveau poste : ceux que les autres partagent déjà, sinon le compte commun, sinon le premier.
 const melange = (m) => new Set(m.depenses.map((d) => [...comptesDe(d)].sort().join())).size > 1;
+/** Une catégorie écrite en notant une dépense : celle du même nom si elle existe déjà, sinon une neuve, avec 0 € prévu. null tant que le nom est vide. */
+export const categorieDite = (nom, m, id) => { const n = nom.trim(); return n ? m.depenses.find((d) => sans(d.nom) === sans(n)) || { ...ligneVide("depenses", { id, nom: n, icone: ideeDe("depenses", n)?.[1] || "tag" }), budget: m.genere ? 0 : null } : null; };
+/** Des noms tout prêts, sans ceux qu'elle a déjà. */
+export const categoriesEnPlus = (m) => IDEES.depenses.filter(([n]) => !m.depenses.some((d) => sans(d.nom) === sans(n))).slice(0, 6);
 const comptesDepenses = (m = M()) => { const j = E.personnes.find((p) => p.commun); return m.depenses.length && !melange(m) ? comptesDe(m.depenses[0]) : [(m.comptes.find((c) => c.personne === j?.id) || m.comptes[0])?.id ?? null]; };
 const etatNeuf = (l, m = M()) => (m.apres ? "passe" : l === "revenus" ? null : "avenir");
 const ligneVide = (l, x, ou) => { const m = M(), base = { id: id(), ...x }; return l === "depenses" ? mettreComptes({ ...base, budget: null, ops: [] }, ou ? [ou] : comptesDepenses(m)) : { ...base, compte: ou || compteActif(), montant: null, etat: etatNeuf(l, m) }; };

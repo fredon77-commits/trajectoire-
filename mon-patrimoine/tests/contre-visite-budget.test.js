@@ -24,7 +24,7 @@ test("3. un mois terminé ne conseille plus d'épargne, et dit seulement ce qui 
 });
 test("4. deux revenus sans jour : le montant est donné, sans rien demander", () => {
   le(2026, 9, 10); poser(sept({ comptes: [C("a", 194500, "2026-09-10")], revenus: [L("s1", "Salaire", 162000, { etat: "inclus" }), L("s2", "Salaire de Paul", 130000, { etat: "inclus" })] }), "epargne");
-  assert.match(mois(), /Épargne conseillée ce mois-ci/); assert.doesNotMatch(mois(), /Quel jour arrive|Gardé pour/); const b = Etat.B(); assert.equal(b.epargne, Math.floor((b.fin - b.matelas) / 100) * 100);
+  assert.match(mois(), /Épargne conseillée en septembre/); assert.doesNotMatch(mois(), /Quel jour arrive|Gardé pour/); const b = Etat.B(); assert.equal(b.epargne, Math.floor((b.fin - b.matelas) / 100) * 100);
 });
 test("5. une paye reçue en deux fois ne change pas le conseil", () => {
   le(2026, 9, 6); poser(sept({ comptes: [C("a", 94500, "2026-09-01")], charges: [], revenus: [L("sa", "Salaire", 170000, { jour: 5 })] }), "epargne"); const avant = Etat.B().epargne; E().mois["2026-09"] = Bu.recevoirPartie(M(), "sa", 100000, "p"); assert.equal(Etat.B().epargne, avant);

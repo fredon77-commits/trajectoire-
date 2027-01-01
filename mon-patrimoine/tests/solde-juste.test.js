@@ -124,7 +124,7 @@ test("l’épargne conseillée prévient quand le mois prochain coûte plus que 
   poser(fin29({ revenus: [L("sa", "Salaire", 180000, "inclus", { jour: 2 })] }), "epargne"); assert.doesNotMatch(net(Mois.mois()), /il te faudra environ/, "une paye du 2 couvre le mois");
 });
 test("une fois l’épargne mise de côté, la carte dit que c’est fait et ne repousse pas à la refaire", () => {
-  le(29); poser(fin29(), "epargne"); faire("mis-neuf"); faire("mis-ok", {}, el()); const t = net(Mois.mois()); assert.match(t, /Mis de côté ce mois-ci, c’est fait/); assert.match(t, /J’en mets encore/); assert.doesNotMatch(t, /Épargne conseillée|C’est déjà viré/); assert.match(Mois.mois(), /data-n="185000"/);
+  le(29); poser(fin29(), "epargne"); faire("mis-neuf"); faire("mis-ok", {}, el()); const t = net(Mois.mois()); assert.match(t, /Mis de côté en janvier C’est fait pour ce mois-ci/); assert.match(t, /J’en mets encore/); assert.doesNotMatch(t, /Épargne conseillée|C’est déjà viré/); assert.match(Mois.mois(), /data-n="185000"/);
 });
 test("dans le rouge, l’argent mis de côté il y a peu passe avant les démarches", () => {
   le(3, 2); poser({ ...janvier(), cle: "2027-02", comptes: [C(15000, "2027-02-02")], genere: +new Date(2027, 1, 2), charges: [L("lo", "Loyer", 60000, "avenir", { jour: 5 })], revenus: [L("sa", "Salaire", 180000, "avenir", { jour: 28 })] }, "epargne"); E().mois["2027-01"] = fin29({ versements: [{ id: "v", montant: 110100, date: "2027-01-29" }] });

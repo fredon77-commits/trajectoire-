@@ -72,7 +72,7 @@ test("la loupe répond à « je tiens jusqu’à la paye ? » avec le soir le pl
 });
 test("gelé, pas encore viré : une seule question, « C’est viré », et Pépite dit la même chose", async () => {
   poser(base("2026-12", { matelas: 10000, gel: 3000, comptes: [{ id: "cc", personne: "p1", nom: "Compte courant", solde: 60000, soldeLe: "2026-12-28" }], depenses: [{ id: "d1", nom: "Courses", budget: 4000, ops: [] }] }), "epargne");
-  const t = nu(mois({})); assert.match(t, /30 € gelés/); assert.match(t, /C’est viré/); assert.doesNotMatch(t, /J’ai mis de côté|Geler ce montant/); assert.match(t, /Dégeler Modifier/);
+  const t = nu(mois({})); assert.match(t, /3 Je vire Mon épargne de décembre, gelée/); assert.match(t, /C’est viré/); assert.doesNotMatch(t, /J’ai mis de côté|Geler ce montant/); assert.match(t, /Dégeler pour changer le montant/);
   const X = { E: E(), m: Et.M(), p: "epargne", permis: false, faqs: [], mettre: 0, mettre_: "0 €", gele: 3000, gele_: "30 €", prudent: null }, N = noeud("cote", X); assert.match(N.texte, /30 € sont gelés.*virés sur ton livret/); assert.ok(N.choix.some((c) => JSON.stringify(c).includes("mis-neuf"))); assert.ok(!JSON.stringify(N).includes("Geler ce montant")); fin();
 });
 test("le matelas proposé suit le mois, une deuxième retraite garde sa puce, et le Bilan dit ce qui est gelé", async () => {

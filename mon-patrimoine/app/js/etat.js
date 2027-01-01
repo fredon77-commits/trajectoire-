@@ -1,4 +1,4 @@
-import { apresCoup, cleMois, moisVide, reporterPlan, bilan, soldesDuJour, nonNote, jusquau, partsDe, sansApres, secours, dater, finSure, suivreBudgets, virementsFixes } from "./calculs/budget.js";
+import { apresCoup, cleMois, moisVide, reporterPlan, bilan, soldesDuJour, nonNote, jusquau, suivreSoldes, decaler, partsDe, sansApres, secours, dater, finSure, suivreBudgets, virementsFixes } from "./calculs/budget.js";
 import { prudent, passe } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions, relirePortefeuilles } from "./calculs/mouvements.js";
@@ -116,7 +116,7 @@ const accorderBudgets = (e) => { for (const k of Object.keys(e.mois)) e.mois[k] 
 function selonLaDate(e) {
   const k = cleMois(), d = commence(e.mois[k]) ? null : Object.keys(e.mois).filter((x) => x < k && e.mois[x].genere).sort().at(-1), vieux = d && !e.mois[d].apres && !finSure(e.mois[d]) ? d : null; let bouge = false;
   for (const [cle, jour, fini] of [...(vieux ? [[vieux, new Date(+vieux.slice(0, 4), +vieux.slice(5), 0, 12), true]] : []), [k, new Date(), false]]) {
-    const m = e.mois[cle], n = m && dater(m, jour, fini); if (!m || n === m) continue; const avant = mensualitesCochees(e); e.mois[cle] = n; suivreCredits(e, avant, auj()); bouge = true;
+    const m = e.mois[cle], n = m && dater(fini ? m : suivreSoldes(m, e.mois[decaler(k, -1)]), jour, fini); if (!m || n === m) continue; const avant = mensualitesCochees(e); e.mois[cle] = n; suivreCredits(e, avant, auj()); bouge = true;
   }
   return bouge;
 }

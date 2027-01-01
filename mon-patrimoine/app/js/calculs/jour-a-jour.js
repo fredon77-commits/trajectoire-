@@ -4,9 +4,10 @@
 //     S : chaque soir, du jour à la fin du mois. Les dépenses prévues partent au même rythme chaque jour : le dernier soir est exactement la fin de mois affichée.
 //     Une épargne gelée sort le premier soir où tout ce qui suit la supporte, matelas gardé : la virer avant la paye creuserait un trou qui n'existe pas.
 //     bas : le soir le plus bas (le premier, à égalité). apres : le revenu qui arrive le lendemain de ce soir-là, ou null. attendus : revenus en retard ou sans jour, comptés seulement le dernier soir : le creux reste prudent, et la fin est la même partout. sansDate : charges sans jour, comptées tout de suite.
-import { bilan, cleMois, comptesDe, enCaisse, estPassee, joursRestants, jourReel, resteDe, somme } from "./budget.js";
+import { programmer, bilan, cleMois, comptesDe, enCaisse, estPassee, joursRestants, jourReel, resteDe, somme } from "./budget.js";
 
-export function jourAJour(mois, { jour = new Date(), b = bilan(mois) } = {}) {
+export function jourAJour(M, { jour = new Date(), b = bilan(M) } = {}) {
+  const mois = programmer(M, jour);
   const futur = mois.cle > cleMois(jour), n = joursRestants(mois.cle, jour); if (n < 3 || !mois.comptes.length || mois.comptes.some((c) => !Number.isFinite(c.solde))) return null;
   const du = futur ? 1 : jour.getDate(), dernier = du + n - 1, le = (x) => (x.jour ? Math.min(x.jour, dernier) : 0), reste = (l) => mois[l].filter((x) => !estPassee(x) && x.montant > 0);
   const R = reste("revenus"), C = reste("charges"), sur = R.filter((r) => le(r) > du || (futur && r.jour)), attendus = R.filter((r) => !sur.includes(r)), ici = enCaisse(mois, b);
@@ -27,7 +28,8 @@ export function creuxParCompte(mois, { jour = new Date(), ici = {} } = {}) {
   });
 }
 /** Le soir le plus bas de chaque compte d'ici la fin du mois : [{ id, j, v, revenu }], ou [] quand on ne peut pas le dire. */
-export function lePlusBas(mois, { jour = new Date(), ici = {} } = {}) {
+export function lePlusBas(M, { jour = new Date(), ici = {} } = {}) {
+  const mois = programmer(M, jour);
   const C = mois.comptes, n = joursRestants(mois.cle, jour); if (mois.cle !== cleMois(jour) || n < 3 || C.length < 2 || C.some((c) => !Number.isFinite(ici[c.id]))) return [];
   const du = jour.getDate(), fin = du + n - 1, ou = (c) => (C.some((x) => x.id === c) ? c : C[0].id), le = (x) => (x.jour ? Math.min(jourReel(mois.cle, x.jour), fin) : 0);
   const bas = (c) => {

@@ -22,8 +22,8 @@ test("au remplissage, le 26 : ce qui est daté d'avant est payé, ce qui part le
 });
 test("au début du mois rien n'est compté payé trop tôt, puis chaque charge se coche le lendemain de son jour, sans changer la fin du mois", () => {
   le(12, 1); poser({ genere: null, charges: [L("a", "Loyer", 50000, 4), L("b", "Internet", 3000, 20), L("c", "Sans date", 2000)] }, { soldeLe: "2026-12-01", solde: 200000 }); Etat.maj(() => {}); assert.deepEqual(etats(), ["avenir", "avenir", "avenir"]); Etat.maj(() => { M().genere = Date.now(); }); const f = fin(); assert.equal(f, 200000 - 55000 - 60000 - 9000);
-  le(12, 4); Etat.maj(() => {}); assert.equal(etats()[0], "avenir", "le jour même, on ne sait pas"); le(12, 5); Etat.maj(() => {}); assert.deepEqual(etats(), ["passe", "avenir", "avenir"]); assert.equal(fin(), f); assert.equal(Etat.soldesDuJourDe().cc, 200000 - 50000 - 6000, "le solde attendu aujourd’hui tient compte du loyer");
-  le(12, 28); Etat.maj(() => {}); assert.deepEqual(etats(), ["passe", "passe", "avenir"], "sans date, après le remplissage, on ne devine pas"); assert.equal(fin(), f); assert.equal(M().corrige, undefined);
+  le(12, 4); Etat.maj(() => {}); assert.equal(etats()[0], "avenir", "le jour même, on ne sait pas"); le(12, 5); Etat.maj(() => {}); assert.deepEqual(etats(), ["passe", "avenir", "avenir"]); assert.equal(fin(), f); assert.equal(Etat.soldesDuJourDe().cc, 200000 - 50000, "le solde attendu aujourd’hui tient compte du loyer, pas encore des dépenses datées du 10");
+  le(12, 28); Etat.maj(() => {}); assert.deepEqual(etats(), ["passe", "passe", "avenir"], "sans date, après le remplissage, on ne devine pas"); assert.equal(fin(), f); assert.equal(Etat.soldesDuJourDe().cc, 200000 - 50000 - 3000 - 6000); assert.equal(M().corrige, undefined);
 });
 test("samedi et dimanche, le prélèvement attend le lundi ; un 31 part le dernier jour", () => {
   assert.equal(Bu.jourReel("2026-12", 5), 7, "samedi 5"); assert.equal(Bu.jourReel("2026-12", 6), 7, "dimanche 6"); assert.equal(Bu.jourReel("2026-12", 7), 7); assert.equal(Bu.jourReel("2027-02", 31), 28, "dimanche 28, dernier jour"); assert.equal(Bu.jourReel("2026-11", 31), 30);

@@ -21,11 +21,13 @@ export const envNom = (e) => ENVELOPPES.find((x) => x.id === e)?.nom || "Autre";
 // Un plan commencé par la personne : une somme écrite, une ligne ou un accord. Avant, une somme pouvait venir du mois toute seule : elle ne compte plus.
 const aElle = (p) => !!p && (p.valide || p.ecrit || p.lignes.length > 0);
 const planNeuf = (total, o = {}) => ({ montant: total, valide: false, pas: 0, rythme: "mois", ...o, lignes: [] });
+/** Ce qui est parti de côté ce mois-ci sans passer par le DCA. */
+export const horsPlan = (m) => somme((m.versements || []).filter((v) => !v.ligne && !m.plan?.lignes.some((l) => l.id === v.id)), (v) => v.montant);
 // Ce que le mois laisse à répartir : une indication, jamais écrite dans un plan déjà commencé. Un versement fait hors du plan est déjà parti.
 function dispo(m, b0) {
   const b = b0.gelDca ? bilanDe(m, { sansDca: true }) : b0, x = b.voulu ?? b.epargne; // le DCA validé est gelé : ce que le mois laisse se compte sans lui
   if (!m.genere || !x) return 0;
-  return Math.max(0, x - somme(m.versements.filter((v) => !v.ligne && !m.plan?.lignes.some((l) => l.id === v.id)), (v) => v.montant));
+  return Math.max(0, x - horsPlan(m));
 }
 // Le plan part toujours d'une somme écrite par la personne. Dès qu'il y a une ligne ou un montant à elle, plus rien ne bouge sans elle.
 
@@ -318,15 +320,17 @@ const haut = () => globalThis.scrollTo?.({ top: 0, behavior: "instant" });
 const depart = (p) => ({ montant: Math.max(0, ecart(p)), fixe: false });
 // Un seul versement : toute la somme y va, il n'y a rien à répartir.
 const seule = (p) => { if (p.lignes.length === 1 && !p.lignes[0].fait && !p.lignes[0].montant) p.lignes[0].montant = p.montant; };
+// Le même total que ses lignes : elles restent au centime près.
+const ecrireMontant = (m, v) => { const p = depuis(m); m.plan = { ...(!p ? planNeuf(v) : ecart({ ...p, montant: v }) ? repartir(p, v, contexte()) : p), montant: v, ecrit: true, valide: false, pas: 2 }; seule(m.plan); };
 const lu = (el) => { const v = lire(el.value), faux = Number.isNaN(v) || v < 0; el.closest(".euro").classList.toggle("faux", faux); return faux ? NaN : v; }; // un montant négatif n'a pas de sens ici
 
 agir({
-  "vers-plan": () => { if (!premium()) return aller("abonnement"); S.tuto = false; if (nav.page !== "dca") aller("dca"); },
+  "vers-plan": () => { if (!premium()) return aller("abonnement"); S.tuto = false; const m = M(), v = m?.gel > 0 && !planGele(m.plan) ? m.gel - horsPlan(m) : 0; if (v > 0) { maj(() => { delete m.gel; ecrireMontant(m, v); }); S.libre = null; } if (nav.page !== "dca") aller("dca"); }, // gelé sur « Mon mois » : le montant est choisi, on passe tout de suite à la répartition
   "plan-libre-montant": (d, el) => { const v = lu(el); if (!Number.isNaN(v)) { S.libre = v; rendre(); } },
   "dca-comme": (d) => { S.libre = +d.v; vibrer(6); rendre(); },
-  "plan-libre": (d, el) => { const m = M(), p = depuis(m), v = +d?.v || voulu(m, B(), p); if (!v) return secouer(el); maj(() => { m.plan = { ...(p ? repartir(p, v, contexte()) : planNeuf(v)), montant: v, ecrit: true, valide: false, pas: 2 }; seule(m.plan); }); S.libre = null; vibrer(8); haut(); },
+  "plan-libre": (d, el) => { const m = M(), p = depuis(m), v = +d?.v || voulu(m, B(), p); if (!v) return secouer(el); maj(() => ecrireMontant(m, v)); S.libre = null; vibrer(8); haut(); },
   // Le montant redevient libre. La répartition et ce qui est coché restent écrits : on les retrouve en validant.
-  "dca-degeler": () => { const r = photo(); maj(() => { E.mois[E.courant] = degelerDca(M()); }); S.libre = null; vibrer(8); haut(); dire("Montant dégelé, ta répartition est gardée", { annuler: r }); },
+  "dca-degeler": () => { const r = photo(); const v = B().gel; maj(() => { E.mois[E.courant] = { ...degelerDca(M()), ...(v ? { voulu: v } : {}) }; }); S.libre = null; vibrer(8); haut(); dire("Montant dégelé, ta répartition est gardée", { annuler: r }); },
   // Le maximum que le mois laisse, d'un geste. Un montant fixé à la main ne bouge pas : ce qui manque se place ensuite.
   "dca-max": (d) => { const r = photo(), v = +d.v; if (!(v > 0)) return; maj(() => { const p = { ...rouvrir(M().plan), montant: v, ecrit: true, pas: 2 }; M().plan = p.lignes.some((l) => !l.fait && !l.fixe && !l.veille && l.montant > 0) ? ajuster(p, contexte()) : p; }); vibrer(8); haut(); const e = ecart(M().plan); dire(`Ton DCA passe à ${eur(v)}${e > 0 ? `. Il reste ${eur(e)} à placer` : ""}`, { annuler: r }); },
   "dca-vue": () => { S.tuto = true; vibrer(6); rendre(); haut(); }, "dca-commencer": () => { S.tuto = false; rendre(); haut(); },

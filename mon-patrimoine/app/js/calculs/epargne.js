@@ -1,6 +1,6 @@
 // L'épargne du mois : ce qu'il restera à la fin du mois, moins le matelas. Rien n'est gardé en plus pour les mois d'après, le matelas est là pour ça (demande de Fred, 28/12).
 // On suit quand même le compte jour après jour dans le mois : une paye du 28 ne se met pas de côté le 1er, et le loyer du lendemain est déjà pris. C'est « maintenant », puis « attend ».
-import { cleMois, finDuMois, joursRestants, estPassee, estRepris, somme, enCaisse, moisSuivant } from "./budget.js";
+import { programmer, cleMois, finDuMois, joursRestants, estPassee, estRepris, somme, enCaisse, moisSuivant } from "./budget.js";
 
 const euros = (c) => Math.floor(c / 100) * 100, apres = (cle) => cleMois(new Date(+cle.slice(0, 4), +cle.slice(5), 1));
 /** Le mois d'après : celui qui est préparé, sinon les lignes qui reviennent. */
@@ -42,7 +42,8 @@ export function aGarder(mois, { jour = new Date(), suite = null, tot = false } =
 //   maintenant : ce qui peut partir aujourd'hui, à l'euro inférieur. attend : ce qui devient possible plus tard dans le mois. Les deux font la fin du mois moins le matelas.
 //   libre et brut : maintenant, puis maintenant et plus tard, sans arrondi ni plancher ; négatifs quand ce qui est déjà parti fait passer sous le matelas.
 //   paye : la ligne qui débloque « attend » ({ nom, jour }), jour null si on ne connaît pas sa date.
-export function aMettre(mois, b, { jour = new Date() } = {}) {
+export function aMettre(M, b, { jour = new Date() } = {}) {
+  const mois = programmer(M, jour);
   const n = joursRestants(mois.cle, jour); if (!n || !mois.comptes.length || mois.comptes.some((c) => !Number.isFinite(c.solde))) return null;
   const futur = mois.cle > cleMois(jour), j = futur ? 1 : jour.getDate(), fin = j + n - 1, le = (x) => (x.jour ? Math.min(x.jour, fin) : 0);
   const R = mois.revenus.filter((r) => !estPassee(r) && r.montant > 0), surs = R.filter((r) => le(r) > j || (futur && r.jour)), flous = R.filter((r) => !surs.includes(r)), C = mois.charges.filter((c) => !estPassee(c) && c.montant > 0);

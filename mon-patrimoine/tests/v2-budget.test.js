@@ -56,7 +56,7 @@ test("22 : l’argent qui n’est pas encore là se vire plus tard, sans montant
 // --- 23 et 25 -------------------------------------------------------------------------------------
 test("23 : la somme gelée se garde d’un geste le mois d’après, ou se refuse une fois pour toutes", () => {
   le(2026, 12, 4); const nov = mois("2026-11", { gel: 80000, versements: [{ id: "v", montant: 20000 }] }), dec = () => mois("2026-12", { reprise: "2026-11", revenus: [L("s", "Salaire", 100000)] }); poser("epargne", "2026-12", nov, dec());
-  assert.match(ecran(), /Tu gardes tes 600 € de côté \? Tu les avais gelés en novembre/); faire("gel-garder", { v: "60000" }); assert.equal(M().gel, 60000); assert.doesNotMatch(ecran(), /Tu gardes tes/); assert.match(ecran(), /600 € gelés/);
+  assert.match(ecran(), /Tu gardes tes 600 € de côté \? Tu les avais gelés en novembre/); faire("gel-garder", { v: "60000" }); assert.equal(M().gel, 60000); assert.doesNotMatch(ecran(), /Tu gardes tes/); assert.match(ecran(), /Mon épargne de décembre, gelée/); assert.match(ecran(), /600 € d’épargne, déjà retirés de ce chiffre/);
   faire("degeler"); assert.doesNotMatch(ecran(), /Tu gardes tes/, "dégeler, c’est aussi répondre"); poser("epargne", "2026-12", nov, dec()); faire("gel-non"); assert.doesNotMatch(ecran(), /Tu gardes tes/); assert.equal(Bu.gelDAvant(relu().mois, relu().mois["2026-12"]), null, "retenu après une vraie relecture");
   poser("budget", "2026-12", nov, dec()); assert.doesNotMatch(ecran(), /gel|de côté/i); poser("epargne", "2026-12", nov, mois("2026-12", { reprise: "2026-11", comptes: [{ id: "cc", personne: "p1", nom: "C", solde: 30000 }], revenus: [L("s", "Salaire", 1000)] })); assert.match(ecran(), /Il te restera 310 € fin décembre : choisis ce que tu peux garder/);
 });
@@ -69,7 +69,7 @@ test("25 : réduire le gel rend d’abord le matelas, ou dit qu’il n’y en au
 
 // --- 24 -------------------------------------------------------------------------------------------
 test("24 : « J’ai repris de mon livret » remplit le compte sans gonfler l’épargne conseillée", () => {
-  le(2026, 12, 4); const m = () => mois("2026-12", { matelas: 50000, revenus: [L("s", "Salaire", 180000, 5)], charges: [L("l", "Loyer", 70000)] }); poser("epargne", "2026-12", m()); const avant = Etat.B(); assert.match(ecran(), /J’ai mis de côté/);
+  le(2026, 12, 4); const m = () => mois("2026-12", { matelas: 50000, revenus: [L("s", "Salaire", 180000, 5)], charges: [L("l", "Loyer", 70000)] }); poser("epargne", "2026-12", m()); const avant = Etat.B(); assert.match(ecran(), /C’est déjà viré/);
   faire("repris-neuf"); assert.match(feuille(), /J’ai repris de mon livret .*Ce n’est pas un revenu/); faire("repris-ok", {}, el()); assert.equal(M().revenus.length, 1, "sans montant, rien n’est noté"); faire("repris-montant", {}, el("1500")); faire("repris-ok", {}, el());
   let b = Etat.B(); assert.equal(b.finApres, avant.finApres + 150000); assert.equal(b.epargne, avant.epargne); assert.match(ecran(), /1 500 € repris de ton épargne le 4/); const r = relu().mois["2026-12"].revenus.at(-1); assert.deepEqual([r.montant, r.repris, r.unefois, r.etat], [150000, true, true, "passe"]);
   faire("repris-ouvrir", { v: r.id }); faire("repris-montant", {}, el("200")); faire("repris-inclus"); faire("repris-ok", {}, el()); b = Etat.B(); assert.equal(b.finApres, avant.finApres, "déjà dans le solde"); assert.equal(b.epargne, avant.epargne - 20000, "ce solde contient 200 € venus du livret"); faire("repris-suppr", { v: r.id }); assert.equal(M().revenus.length, 1);

@@ -18,5 +18,5 @@ export const commeAvant = (m, b) => la()?.commeAvant(m, b) ?? "", carteFixes = (
 // Le premier chiffre annoncé pour la fin du mois, et ce qui l’a fait bouger.
 export const ligneEcart = (m, b) => la()?.ligneEcart(m, b) ?? "", porteEcart = (m) => la()?.porteEcart(m) ?? "";
 // À son compte : ce qu’il faut garder sur ce qu’on encaisse.
-export const rappelImpot = () => la()?.rappelImpot() ?? "";
+export const rappelImpot = (court) => la()?.rappelImpot(court) ?? "";
 export const lienGarder = (o) => la()?.lienGarder(o) ?? "";

@@ -63,7 +63,7 @@ const ligne = (id, montant, x = {}) => ({ id, nom: `Fonds ${id}`, enveloppe: "ct
 const avecDca = () => { poser(foyer(), "patrimoine"); E().actifs = []; M().plan = { rythme: "mois", montant: 30000, lignes: [ligne("a", 20000, { compte: "ca" }), ligne("b", 10000, { compte: "tb" })], ecrit: true, perso: true, valide: true, pas: 2 }; };
 test("mon DCA validé est gelé : il sort tout de suite de la fin de mois, du bon compte, et se dégèle sans rien perdre", () => {
   avecDca(); const b = Etat.B(), sans = Etat.bilanDe(M(), { sansDca: true }); assert.equal(b.gelDca, true); assert.equal(sans.finApres - b.finApres, 30000); const R = (x, c) => x.parCompte.find((y) => y.id === c).fin - x.parCompte.find((y) => y.id === c).apres; assert.equal(R(b, "ca"), 20000); assert.equal(R(b, "tb"), 10000);
-  assert.match(page(), /Mon DCA du mois/); assert.match(mois(), /data-a="degeler"/); assert.match(mois(), /data-a="dca-montant-change"/); nav.page = "dca"; assert.match(net(Plan.plan()), /Dégeler le montant/);
+  assert.match(page(), /Mon DCA du mois/); assert.match(mois(), /data-a="degeler"/); assert.match(mois(), /Mon DCA de [a-zéû]+, gelé/); nav.page = "dca"; assert.match(net(Plan.plan()), /Dégeler le montant/);
   const L0 = copie(M().plan.lignes); faire("dca-degeler", {}, el()); assert.equal(M().plan.valide, false); assert.equal(M().plan.pas, 0); assert.deepEqual(copie(M().plan.lignes), L0); assert.equal(Etat.B().finApres, sans.finApres); assert.equal(Etat.B().gelDca, false);
   avecDca(); nav.page = "mois"; M().gel = 40000; faire("degeler", {}, el()); assert.equal(M().gel ?? null, null); assert.equal(M().plan.valide, false); assert.equal(M().plan.lignes.length, 2); assert.match(net(ui.bulleVue()), /ta répartition est gardée/);
 });

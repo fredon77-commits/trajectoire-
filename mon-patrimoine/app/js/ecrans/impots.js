@@ -30,10 +30,11 @@ export function resumeImpots() {
   const an = anVu(), Y = calcul(an), n = Y.calcul && !avisDe(E, an, Y.foyer.id) && !profilDe(E).situation ? questions(Y).length : 0; if (n) return `À compléter : ${pluriel(n, "question", "questions")}, et je te donne ton impôt de ${an}`; return Y.calcul ? (Y.total ? `Tranche estimée : ${pct(Y.tranche)}, impôt ${env(Y.total)} pour ${an}` : `Rien à payer pour ${an}, d’après tes réponses`) : "Ta tranche, tes cases, les dates";
 }
 /** Sous un montant à placer, pour qui travaille à son compte : l'Urssaf et l'impôt n'en sont pas retirés, on le dit au lieu de changer le montant. "" pour tous les autres. */
-export function rappelImpot() {
+export function rappelImpot(court = false) {
   const an = +auj().slice(0, 4), R = (E.fiscal?.profil?.revenus || []).filter((r) => r.annee === an && r.ca > 0), libre = R.length && R.every((r) => r.regime === "libere"), act = R.length ? null : activiteNotee(E, an); if (!R.length && (!act || (E.vus.revOk || []).includes(`compte:${act.qui}`))) return "";
   const f = !libre && foyers(monde(), an).find((x) => R.some((r) => x.gens.includes(r.qui))), Y = f && !avisDe(E, an, f.id) ? calcul(an, f) : null, v = Y?.calcul ? Y.reste ?? Y.total : 0;
-  return `<div class="rappel-impot" data-k="rappel-impot"><p class="aide">${ico("landmark", 16)} <span>${v >= 10000 ? `Pense à ton impôt sur ${an}, à peu près <b>${rond(v)}</b>${Y.reste === null ? ", moins ce que tu as déjà payé" : ""}, et à l’Urssaf.` : libre ? "Tu es à ton compte : pense à l’Urssaf, qui prend aussi ton impôt." : "Tu es à ton compte : pense à l’Urssaf et à l’impôt."} Ce montant ne les met pas de côté.</span></p>${lienGarder({ m: R[0]?.metier || "", l: libre ? "1" : "" })}</div>`;
+  const lien = lienGarder({ m: R[0]?.metier || "", l: libre ? "1" : "" }); if (court) return `<div class="rappel-impot" data-k="rappel-impot">${lien}</div>`; // la carte du mois reste courte : la question suffit
+  return `<div class="rappel-impot" data-k="rappel-impot"><p class="aide">${ico("landmark", 16)} <span>${v >= 10000 ? `Pense à ton impôt sur ${an}, à peu près <b>${rond(v)}</b>${Y.reste === null ? ", moins ce que tu as déjà payé" : ""}, et à l’Urssaf.` : libre ? "Tu es à ton compte : pense à l’Urssaf, qui prend aussi ton impôt." : "Tu es à ton compte : pense à l’Urssaf et à l’impôt."} Ce montant ne les met pas de côté.</span></p>${lien}</div>`;
 }
 export const carteImpots = () => `<button class="carte vers-pf" data-k="vers-impots" data-a="impots">${pastille("landmark", 8, 44)}<span><b>Mes impôts</b><small>${resumeImpots()}</small></span>${ico("chevron-right", 20)}</button>`;
 
