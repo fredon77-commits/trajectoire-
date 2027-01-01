@@ -7,7 +7,7 @@ const LIBRES = new Set(["nom", "note", "prenom", "plateforme", "pourquoi", "suje
 const CLE = /^[\w.:-]{1,64}$/, SUR = /[^\w.:+\- ]/g, INTERDITES = new Set(["__proto__", "constructor", "prototype"]);
 export function assainir(x, cle = "", profondeur = 0) {
   if (profondeur > 14) return null;
-  if (typeof x === "string") return LIBRES.has(cle) ? x.slice(0, 4000) : x.replace(SUR, "").slice(0, 80);
+  if (typeof x === "string") return cle === "genre" ? x.replace(/[^\p{L}\p{N} .,’'()+:-]/gu, "").slice(0, 80) : LIBRES.has(cle) ? x.slice(0, 4000) : x.replace(SUR, "").slice(0, 80);
   if (typeof x === "number") return Number.isFinite(x) ? x : null;
   if (typeof x === "boolean" || x === null) return x;
   if (Array.isArray(x)) return x.slice(0, 20000).map((y) => assainir(y, cle, profondeur + 1));

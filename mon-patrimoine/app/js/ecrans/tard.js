@@ -1,6 +1,7 @@
 // La porte des pages qui arrivent après le premier écran (plus-tard.js). Tant qu'elles ne sont pas là, une place les attend, puis l'écran se redessine tout seul.
 import { chargerTard, tardives } from "../services/moteur.js";
 import { ico, pastille, rendre } from "../ui.js";
+import { E, M } from "../etat.js";
 const la = () => { const x = tardives(); if (!x) chargerTard().then(rendre, () => {}); return x; };
 export const pageTardive = (nom) => () => la()?.[nom]() ?? `<section class="page-patrimoine"><div class="etat-vide" role="status">${ico("loader-circle", 28)}<p class="doux">J’ouvre la page…</p></div></section>`;
 export const carteImpots = () => la()?.carteImpots() ?? `<button class="carte vers-pf" data-k="vers-impots" data-a="impots">${pastille("landmark", 8, 44)}<span><b>Mes impôts</b><small>Ta tranche, tes cases, les dates</small></span>${ico("chevron-right", 20)}</button>`;
@@ -17,6 +18,9 @@ export const carteRapporte = () => la()?.carteRapporte() ?? "", carteDividendes 
 export const commeAvant = (m, b) => la()?.commeAvant(m, b) ?? "", carteFixes = (m) => la()?.carteFixes(m) ?? "", ligneARefaire = (v) => la()?.ligneARefaire(v) ?? null;
 // Le premier chiffre annoncé pour la fin du mois, et ce qui l’a fait bouger.
 export const ligneEcart = (m, b) => la()?.ligneEcart(m, b) ?? "", porteEcart = (m) => la()?.porteEcart(m) ?? "";
+// Vérifier : son bouton, en haut de chaque page.
+const rienNote = () => !E.actifs.length && !Object.values(E.mois).some((m) => m.genere || m.importe);
+export const boutonScan = (page) => (!M() || rienNote() || ["dca", "frais", "simuler"].includes(page) || (page === "patrimoine" && E.actifs.length < 5) ? "" : `<button class="rond nu h-scan" data-k="scan" data-a="scan" aria-label="Vérifier ce que j’ai noté">${ico("scan-line", 22)}<i class="h-mot" aria-hidden="true">Vérifier</i></button>`);
 // À son compte : ce qu’il faut garder sur ce qu’on encaisse.
 export const rappelImpot = (court) => la()?.rappelImpot(court) ?? "";
 export const lienGarder = (o) => la()?.lienGarder(o) ?? "";

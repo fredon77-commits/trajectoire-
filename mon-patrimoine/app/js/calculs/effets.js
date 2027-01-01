@@ -1,6 +1,6 @@
 // Un geste sur le patrimoine, et tout ce qu'il entraîne : la ligne, l'argent, le mois, l'impôt à prévoir. Signature et clés : CONTRAT.md, « Effets en chaîne ».
 // Le patrimoine net ne bouge que d'un gain, de frais ou d'un impôt : ce qui sort d'un endroit entre dans un autre. Ce qu'on ne sait pas se demande, jamais un chiffre inventé.
-import { classeDe, aParts, etatDe, ajouterOp, retirerOp, modifierOp, chiffrerOp, fraisOp, valoriser, corrigerValeur, changerValeur, verserOuGagner, prixLoin, partRetrait, clePortefeuille, enveloppeDe, interetsDedans, opsDe, jourDe, dater, verser } from "./mouvements.js";
+import { classeDe, aParts, etatDe, ajouterOp, retirerOp, modifierOp, chiffrerOp, fraisOp, valoriser, corrigerValeur, changerValeur, verserOuGagner, prixLoin, partRetrait, clePortefeuille, enveloppeDe, interetsDedans, opsDe, jourDe, dater, verser, remunere } from "./mouvements.js";
 import { versePea, corrigerHisto } from "./patrimoine.js";
 import { possede, comptesDuJour, apparier, soldeCompte, poserSolde, photoComptes, accorderComptes } from "./possede.js";
 import { plafondDe } from "./plafonds.js";
@@ -284,7 +284,7 @@ const DITS = ["src", "nom", "parts", "impot"];
 function revenu(C) {
   const { g } = C, a = ligneDe(C), c = classeDe(a), dedans = interetsDedans(a), loyer = c.groupe === "immobilier" && !["scpi", "opci"].includes(a.classe); if (c.dette) refuser("Un crédit ne rapporte rien."); if (LIQUIDE.has(a.classe)) refuser("Un revenu arrivé sur un compte se note dans ton mois."); if (!(g.montant > 0)) demander("montant");
   if (nb(g.impot) >= g.montant) refuser("L’impôt retenu est plus grand que le dividende."); const x = { montant: g.montant }, touche = g.montant - (nb(g.impot) > 0 ? g.impot : 0), neuve = C.V.neuve === a.id, src = dedans ? null : trouverArgent(C, { montant: touche, ligne: a, sens: 1 }); C.V.actif = a.id; C.V.genre = loyer ? /\bloyers?\b/ : /\b(dividendes?|coupons?)\b/;
-  const i = noter(C, a, "revenu", x, Object.fromEntries(DITS.filter((k) => g[k]).map((k) => [k, g[k]]))); C.note = i; lier(C, a, i, [...(neuve ? [{ t: "cree" }] : []), ...(src ? bouger(C, src, touche, { nom: g.nom ? `Dividende ${g.nom}` : `${loyer ? "Loyer" : "Revenu"} ${a.nom}`, quoi: "revenu" }) : [])]); C.V.op ??= i; C.op = enBref(C, x, { type: "revenu" });
+  const i = noter(C, a, "revenu", x, Object.fromEntries(DITS.filter((k) => g[k]).map((k) => [k, g[k]]))); C.note = i; lier(C, a, i, [...(neuve ? [{ t: "cree" }] : []), ...(src ? bouger(C, src, touche, { nom: g.nom ? `Dividende ${g.nom}` : `${loyer ? "Loyer" : remunere(a) ? "Intérêts" : "Revenu"} ${a.nom}`, quoi: "revenu" }) : [])]); C.V.op ??= i; C.op = enBref(C, x, { type: "revenu" });
 }
 function frais(C) { // pris dans le contrat, sinon sur les espèces du portefeuille, sinon sur le compte choisi
   const { E, g } = C, a = ligneDe(C), c = classeDe(a); if (c.dette) refuser("Les frais d’un crédit se notent dans tes charges."); if (!(g.montant > 0)) demander("montant"); const x = { montant: g.montant }, dedans = !aParts(a) && c.financier; C.V.actif = a.id;

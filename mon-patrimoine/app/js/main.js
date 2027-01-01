@@ -12,7 +12,7 @@ import { etape } from "./ecrans/etapes.js";
 import { placer } from "./ecrans/placer.js";
 import { apprendre } from "./ecrans/apprendre.js";
 import { plan } from "./ecrans/plan.js"; import "./ecrans/dca-pf.js";
-import { pageTardive } from "./ecrans/tard.js";
+import { pageTardive, boutonScan } from "./ecrans/tard.js";
 import { patrimoine, ajouter, actualiser } from "./ecrans/patrimoine.js";
 import { actif } from "./ecrans/actif.js";
 import { portefeuille } from "./ecrans/portefeuille.js";
@@ -29,7 +29,6 @@ import { proteger } from "./ecrans/connexion.js";
 import { charger, chargerTard } from "./services/moteur.js";
 import { barreDuBas } from "./ecrans/pepite-accueil.js";
 import { baguette, boutonBaguette } from "./ecrans/baguette.js";
-import { scan, boutonScan } from "./ecrans/scan.js";
 import { frais } from "./ecrans/frais.js";
 import { bilanPage } from "./ecrans/bilan.js";
 import { programmer } from "./services/rappels.js";
@@ -48,7 +47,7 @@ let outilVu = null, barresPosees = "DEFAULT", themePose = false; // sur « Auto 
 // L'espace d'échange est fermé : son écran ne se charge que s'il rouvre.
 let salon = () => ""; if (CONFIG.communaute) import("./ecrans/communaute.js").then((m) => { salon = m.communaute; rendre(); });
 const PAGES = {
-  accueil: { vue: accueil, nu: true }, intro: { vue: intro, nu: true }, accord: { vue: accord, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, bilan: { vue: bilanPage, onglet: 1 }, baguette: { vue: baguette, titre: () => "Baguette" }, scan: { vue: scan, titre: () => "Scan" }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 }, apprendre: { vue: apprendre, onglet: 1, titre: () => (nav.pile.length ? "Apprendre" : "") },
+  accueil: { vue: accueil, nu: true }, intro: { vue: intro, nu: true }, accord: { vue: accord, nu: true }, choix: { vue: choix, nu: true }, mois: { vue: mois, onglet: 1 }, bilan: { vue: bilanPage, onglet: 1 }, baguette: { vue: baguette, titre: () => "Baguette" }, scan: { vue: pageTardive("scan"), titre: () => "Scan" }, etape: { vue: etape, titre: () => { const x = moisNom(E.courant); return x[0].toUpperCase() + x.slice(1); } }, placer: { vue: placer, onglet: 1, niveau: 1 }, apprendre: { vue: apprendre, onglet: 1, titre: () => (nav.pile.length ? "Apprendre" : "") },
   plan: { vue: plan, niveau: 2, titre: () => "Mon DCA" }, dca: { vue: plan, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Mon DCA" : "") }, frais: { vue: frais, onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Mes frais" : "") }, patrimoine: { vue: patrimoine, onglet: 1, niveau: 2 }, ajouter: { vue: ajouter, niveau: 2, titre: () => "Patrimoine" }, actualiser: { vue: actualiser, niveau: 2, titre: () => "Patrimoine" },
   actif: { vue: actif, niveau: 2, titre: () => "Ma ligne" }, portefeuille: { vue: portefeuille, niveau: 2, titre: () => "Portefeuille" }, fiscal: { vue: fiscal, niveau: 2, titre: () => "Patrimoine" }, "compteur-crypto": { vue: compteurCrypto, niveau: 2, titre: () => "Patrimoine" }, bouclier: { vue: pageBouclier, niveau: 2, titre: () => "Patrimoine" }, recherche: { vue: pageTardive("recherche"), titre: () => (nav.p.v === "ajout" ? "Ajouter" : "Rechercher") },
   simuler: { vue: pageTardive("simuler"), onglet: 1, niveau: 2, titre: () => (nav.pile.length ? "Simuler" : "") }, abonnement: { vue: abonnement, titre: () => "Abonnement" }, importer: { vue: importer, payant: () => !importPermis(), titre: () => "Import" }, communaute: { vue: () => salon(), onglet: 1, titre: () => (nav.p.g || nav.p.s ? "Le salon" : "") }, aide: { vue: aide, titre: () => "Aide" }, plus: { vue: plus, onglet: 1 }, proteger: { vue: proteger, titre: () => "Protéger" }, ...PAGES_PLUS,

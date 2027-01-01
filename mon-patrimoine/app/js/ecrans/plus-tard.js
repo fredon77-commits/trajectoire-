@@ -13,6 +13,8 @@ export { aChacun } from "./a-chacun.js";
 export { commeAvant, carteFixes, ligneARefaire } from "./comme-avant.js";
 // De la fin de mois annoncée le premier jour à celle d’aujourd’hui.
 export { ligneEcart, porteEcart } from "./ecart.js";
+// Vérifier : le scan, ouvert d’un toucher.
+export { scan } from "./scan.js";
 // L’épreuve des deux paliers Expert.
 import "./epreuve.js";
 // Plusieurs placements écrits à la suite, sur un seul écran.

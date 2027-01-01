@@ -32,9 +32,8 @@ const OPT = () => ({ id, jour: auj(), epargne: parcours() !== "budget", catalogu
 const reparer = (X, C) => { let n = 0, soldes = false; const G = new Map(); for (const c of C) { const k = `${c.t.ou}|${c.t.mois}`; (G.get(k) ?? G.set(k, []).get(k)).push(c); } for (const L of G.values()) { const r = corriger(X, L[0].t.ou, L[0].t.mois, L, OPT()); n += r.n; if (r.soldes && L[0].t.mois === M().cle) soldes = true; } return { n, soldes }; };
 
 // Au tout début, il n'y a rien à vérifier : le bouton arrive avec le premier mois lancé, ou le premier placement noté.
-const rienNote = () => !E.actifs.length && !Object.values(E.mois).some((m) => m.genere || m.importe);
 /** Le bouton, en haut, à gauche de la baguette. Il se tait là où la page se vérifie déjà seule, et tant qu'il n'y a presque rien à relire. */
-export const boutonScan = (page) => (!M() || rienNote() || ["dca", "frais", "simuler"].includes(page) || (page === "patrimoine" && E.actifs.length < 5) ? "" : `<button class="rond nu h-scan" data-k="scan" data-a="scan" aria-label="Vérifier ce que j’ai noté">${ico("scan-line", 22)}<i class="h-mot" aria-hidden="true">Vérifier</i></button>`);
+export { boutonScan } from "./tard.js";
 
 export const scan = () => `<section class="page-scan" data-k="scan">${M() ? resultat() : `<h1>Vérifier</h1>${parle("Commence ton mois, et je pourrai tout vérifier.")}${bouton("Commencer", "aller", { d: { v: "mois", racine: 1 } })}`}</section>`;
 

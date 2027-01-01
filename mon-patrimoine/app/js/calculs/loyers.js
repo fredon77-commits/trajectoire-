@@ -1,7 +1,7 @@
 // Un loyer coché dans « Mon mois » se note aussi sur le bien loué : sa fiche, son rendement et Pépite comptent la même chose.
 // suivreLoyers(E, avant, jour) passe après chaque changement (etat.js, maj). Dans l'autre sens, la fiche coche déjà le mois (effets.js, noterMois).
 import { estPassee, somme } from "./budget.js";
-import { ajouterOp, retirerOp, etatDe } from "./mouvements.js";
+import { ajouterOp, retirerOp, etatDe, remunere } from "./mouvements.js";
 import { seLoue, loyerDe } from "./rapporte.js";
 
 const nu = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), mots = (s) => nu(s).split(" ").filter(Boolean);
@@ -16,7 +16,12 @@ const proche = (a, b) => Math.abs(a - b) <= Math.max(100, b * 0.02);
 export const louesDe = (E) => (E.actifs || []).filter((a) => { if (!seLoue(a)) return false; const e = etatDe(a); return e.valeur > 0 || !(e.recupere > 0); });
 /** Les parts de SCPI et d'OPCI qui versent sur un compte. Une ligne suivie ailleurs ou logée dans un contrat reçoit ses revenus toute seule. */
 export const partsVersees = (E) => (E.actifs || []).filter((a) => ["scpi", "opci"].includes(a.classe) && !a.lien && !a.enveloppe && a.valeur > 0);
-const suivis = (E) => [...louesDe(E), ...partsVersees(E)];
+const remuneres = (E) => (E.actifs || []).filter(remunere), suivis = (E) => [...louesDe(E), ...partsVersees(E), ...remuneres(E)];
+/** Le compte rémunéré que paie une ligne « Intérêts » : le seul de la personne qui tient ce compte. Jamais une ligne qui mélange intérêts et dividendes. */
+function interetsPayes(x, E, cle) {
+  const t = nu(x.nom); if (!/\binterets?\b/.test(t) || /\b(?:dividendes?|livrets?|ldds?|lep|cel|pel|credit|pret|retard|debiteurs?)\b/.test(t)) return []; const un = E.personnes?.[0]?.id, c = E.mois[cle]?.comptes.find((y) => y.id === x.compte), L = remuneres(E).filter((a) => c && (a.qui || un) === (c.personne || un));
+  return L.length === 1 ? [{ a: L[0], montant: x.montant }] : [];
+}
 /** Les parts que paie cette ligne : « SCPI » ou « dividende » est écrit, et une seule ligne porte ce nom. « SCPI » tout court suffit quand il n'y en a qu'une. */
 export function partPayee(x, S) {
   const t = nu(x.nom); if (!S.length || !(x.montant > 0) || !/\b(?:scpi|opci|dividendes?|acomptes?)\b/.test(t)) return []; const W = parle(x.nom).filter((w) => !/^(?:scpi|opci|dividendes?|acomptes?|trimestre|trimestriels?|mensuels?|janvier|fevrier|mars|avril|juin|juillet|aout|septembre|octobre|novembre|decembre)$/.test(w));
@@ -36,7 +41,7 @@ export function loyersCoches(E) { const s = new Set(), B = suivis(E); if (B.leng
 const numero = (ops) => { let n = ops.length; const pris = new Set(ops.map((o) => o.id)); while (pris.has(`loyer-${n}`)) n++; return `loyer-${n}`; };
 const remettre = (E, a) => { E.actifs = E.actifs.map((y) => (y.id === a.id ? a : y)); };
 export function suivreLoyers(E, avant, jour) {
-  if (!E?.actifs?.some((a) => seLoue(a) || ["scpi", "opci"].includes(a.classe))) return; const ici = jour.slice(0, 7);
+  if (!E?.actifs?.some((a) => seLoue(a) || remunere(a) || ["scpi", "opci"].includes(a.classe))) return; const ici = jour.slice(0, 7);
   // Corrigé sur la fiche, dans le même mois : le loyer reste coché, avec le nouveau montant.
   for (const { actif, op, lien: l, ops } of avant.liens || []) {
     const a = E.actifs.find((y) => y.id === actif), x = E.mois[l.cle]?.revenus.find((y) => y.id === l.id); if (!a || l.part || !x || x.etat !== l.avant || a.ops?.some((o) => o.id === op)) continue;
@@ -48,7 +53,7 @@ export function suivreLoyers(E, avant, jour) {
     const y = E.actifs.find((z) => z.id === a.id); if (v > 0) remettre(E, { ...y, ops: y.ops.map((z) => (z.id === o.id ? { ...z, montant: v } : z)) }); else { const r = retirerOp(y, o.id); if (r.ok) remettre(E, r.a); }
   }
   for (const cle of Object.keys(E.mois).filter((k) => k <= ici)) for (const x of cochees(E, cle)) {
-    if (cle < ici && avant.has(`${cle} ${x.id}`)) continue; const B = biensPayes(x, louesDe(E)), P = B.length ? B : partPayee(x, partsVersees(E));
+    if (cle < ici && avant.has(`${cle} ${x.id}`)) continue; const B = biensPayes(x, louesDe(E)), S = B.length ? B : partPayee(x, partsVersees(E)), P = S.length ? S : interetsPayes(x, E, cle);
     for (const { a, montant } of P) {
       const y = E.actifs.find((z) => z.id === a.id), R = (y.ops || []).filter((o) => o.t === "revenu" && o.d), dedans = R.filter((o) => o.d.startsWith(cle)); if (y.sansLoyer?.includes(cle) || cle < (etatDe(y).depuis || "").slice(0, 7) || dedans.some((o) => !lienDe(o) || lienDe(o).id === x.id)) continue;
       if (cle < ici && R.some((o) => o.d.startsWith(cle.slice(0, 4)) && y.loyer > 0 && o.montant > y.loyer * 1.5)) continue; // les loyers de l'année sont déjà notés d'un coup

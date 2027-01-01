@@ -10,7 +10,9 @@ import { CLASSES, ENVELOPPES } from "../contenu/classes.js";
 
 const PAR_ID = Object.fromEntries(CLASSES.map((c) => [c.id, c]));
 // a.genre : un type nommé par la personne (« Club deal »). Il garde les règles de sa famille, seul son nom change.
-const GENRES = new Map(), nommee = (c, genre) => { const k = `${c.id}|${genre}`; if (!GENRES.has(k)) GENRES.set(k, { ...c, nom: genre, genre: true }); return GENRES.get(k); };
+/** Un compte courant ou un compte chez un courtier qui verse des intérêts. Son solde est déjà dans le mois : la ligne ne vaut rien, elle garde seulement ce qu’il verse (champ verse). */
+export const REMUNERE = "Compte rémunéré", remunere = (a) => a?.classe === "autre" && a.genre === REMUNERE;
+const GENRES = new Map(), nommee = (c, genre) => { const k = `${c.id}|${genre}`; if (!GENRES.has(k)) GENRES.set(k, { ...c, nom: genre, genre: true, ...(genre === REMUNERE ? { icone: "percent" } : {}) }); return GENRES.get(k); };
 export const classeDe = (a) => { const c = PAR_ID[a.classe] || PAR_ID.autre; return a.genre ? nommee(c, a.genre) : c; };
 const JOUR = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, TYPES = ["achat", "vente", "revenu", "frais"], net = (q) => (Math.abs(q) < 1e-9 ? 0 : +q.toFixed(10));
 // L'argent de tous les jours est dans le patrimoine, pas dans les placements.
@@ -280,10 +282,19 @@ export function relireCessions(L) {
   });
 }
 
+// Les intérêts d'un livret tombent le 31 décembre, en une fois. De ce jour à fin février, une hausse avec des centimes, pas plus grosse qu'un an d'intérêts, ce sont eux, même si le solde a été relu la veille. -> leur année, ou null.
+// tape : la personne est en train d'écrire, les centimes arrivent après.
+const SANS_AN = ["compte-courant", "especes", "especes-titres", "neobanque", "compte-a-terme"];
+export const finDAn = (jour) => (jour.slice(5) === "12-31" ? +jour.slice(0, 4) : +jour.slice(0, 4) - 1);
+export const interetsNotes = (a, an) => opsDe(a).some((o) => o.t === "revenu" && o.d >= `${an}-12-15`);
+export function interetsDeLAn(a, v, jour = jourDe(), { taux = null, tape = false } = {}) {
+  const c = classeDe(a), avant = a.valeur || 0, dif = Math.round(v) - avant, an = finDAn(jour); if (c.nature !== "garanti" || SANS_AN.includes(c.id) || !avant || !(dif > 0) || (!tape && dif % 100 === 0)) return null;
+  return jour < `${an + 1}-03` && !(a.maj > `${an + 1}-01-31`) && dif <= avant * ((taux ?? 3) / 100) * 1.3 && !interetsNotes(a, an) ? an : null;
+}
 // La valeur d'une ligne sans parts change : de l'argent ajouté, ou un vrai gain ? "demander" quand on ne peut pas le savoir.
 export function verserOuGagner(a, v, jour = jourDe(), taux = null) {
   const c = classeDe(a), avant = a.valeur || 0, dif = v - avant; if (!dif || aParts(a) || !entre(a)) return "gain";
-  if (!avant) return "versement";
+  if (!avant) return "versement"; if (interetsDeLAn(a, v, jour, { taux })) return "gain";
   const ans = a.maj ? Math.max(0, (Date.parse(jour) - Date.parse(a.maj)) / 31557e6) : null;
   if (c.nature === "garanti") return dif > 0 && !["compte-courant", "especes", "especes-titres"].includes(c.id) && ans !== null && dif <= avant * ((taux ?? 3) / 100) * Math.max(ans, 1 / 12) * 1.3 ? "gain" : "versement"; // un livret ne monte que de ses intérêts
   if (c.nature === "garanti-assureur") return dif > 0 && ans !== null && dif <= avant * 0.045 * Math.max(ans, 1 / 12) ? "gain" : "demander";
@@ -294,7 +305,8 @@ export function changerValeur(a, v, quoi, idOp, jour = jourDe()) {
   const dif = Math.round(v) - (a.valeur || 0); if (!dif) return { ok: true, a: valoriser(a, v, jour) };
   const op = quoi === "versement" ? { t: dif > 0 ? "achat" : "vente", montant: Math.abs(dif) } : classeDe(a).nature === "garanti" && dif > 0 ? { t: "revenu", montant: dif } : null;
   if (!op || aParts(a)) return { ok: true, a: valoriser(a, v, jour) };
-  const { vu, compte, ...b } = a, r = ajouterOp({ ...b, maj: a.maj && a.maj <= jour ? a.maj : jour }, { ...op, id: idOp, d: jour }, { jour }); return r.ok ? { ok: true, a: suivre({ ...r.a, maj: jour, ...(vu ? { vu: jour } : {}) }, jour) } : r;
+  const an = op.t === "revenu" && interetsDeLAn(a, v, jour), d = an ? `${an}-12-31` : jour; // ceux du 31 décembre restent à leur année, même notés en janvier
+  const { vu, compte, ...b } = a, r = ajouterOp({ ...b, maj: a.maj && a.maj <= d ? a.maj : d }, { ...op, id: idOp, d }, { jour }); return r.ok ? { ok: true, a: suivre({ ...r.a, maj: jour, ...(vu ? { vu: jour } : {}) }, jour) } : r;
 }
 
 // « Modifier » une ligne sans parts : si son montant change, même question que « Mettre à jour », jamais une perte inventée. apres : la fiche corrigée.

@@ -6,7 +6,7 @@
 //   impot (le total) additionne ce qui est connu : net est donc un maximum tant que inconnus n'est pas vide.
 // detail(C, L) -> { total, rangs, effet } : chaque portefeuille vendu seul, puis l'écart quand tout est vendu la même année (une perte réduit un gain, l'abattement ne sert qu'une fois). Les rangs et l'écart font toujours le total.
 import { positions, portefeuilles } from "./performance.js";
-import { enveloppeDe, contratsA, clePortefeuille, etatDe, jourDe } from "./mouvements.js";
+import { enveloppeDe, contratsA, clePortefeuille, etatDe, jourDe, remunere } from "./mouvements.js";
 import { contratPour, impotTitres, rachatsDe } from "./effets.js";
 import { acquisRestant, compteur, gainDesVentes, SEUIL } from "./fiscal-crypto.js";
 import { foyers } from "./profil.js";
@@ -22,7 +22,7 @@ const LIBRES = dans("livret-a", "ldds", "lep", "livret-jeune"), COMPTES = dans("
 /** La règle d'impôt d'une ligne, trouvée d'après son enveloppe puis son type. */
 export function regimeDe(p) {
   const e = enveloppeDe(p.a), g = p.groupe, c = p.c.id; if (["pea", "per"].includes(e)) return e; if (e === "assurance-vie") return "assurance"; if (LIBRES.has(c)) return "libre"; if (COMPTES.has(c)) return "compte";
-  if (c === "cel" || c === "pel") return "logement"; if (g === "disponible") return "interets"; if (c === "residence") return "residence"; if (SANS_REGLE.has(c)) return "inconnu"; if (c === "fonds-euros" || c === "unites-de-compte") return "sans-contrat";
+  if (c === "cel" || c === "pel") return "logement"; if (g === "disponible" || remunere(p.a)) return "interets"; if (c === "residence") return "residence"; if (SANS_REGLE.has(c)) return "inconnu"; if (c === "fonds-euros" || c === "unites-de-compte") return "sans-contrat";
   if (g === "retraite") return ["pee", "perco"].includes(c) ? "salariale" : "inconnu"; if (e === "cto" || c === "or-papier" || c === "opci" || c === "fractionne") return "titres"; if (g === "metaux") return "metaux"; if (g === "crypto") return "crypto"; if (PRETS.has(c)) return "pret"; if (g === "projets") return "titres";
   if (g === "immobilier") return c === "scpi" || c === "sci" ? "parts" : "immobilier"; if (g === "objets") return USAGE.has(c) ? "usage" : PRECIEUX.has(c) || MEUBLE.has(c) ? "objet" : "inconnu"; return "titres";
 }

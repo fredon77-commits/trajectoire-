@@ -1,7 +1,7 @@
 import { plafondDe } from "../calculs/plafonds.js";
 import { E, M, enDemo, maj, photo, id, auj, avoir, bilanDe, noterPatrimoine, moisNom } from "../etat.js";
 import { mesurer, classeDe, corrigerHisto } from "../calculs/patrimoine.js";
-import { valoriser, changerValeur, corrigerValeur, verserOuGagner, aParts } from "../calculs/mouvements.js";
+import { valoriser, changerValeur, corrigerValeur, verserOuGagner, interetsDeLAn, aParts } from "../calculs/mouvements.js";
 import { resteProbable } from "../calculs/fiche.js";
 import { totalDepuis } from "../calculs/performance.js";
 import { jumelles } from "../calculs/effets.js";
@@ -140,7 +140,7 @@ const choix = (a, nom, L, on, action) => `<div class="segments" role="radiogroup
 function ligneAct({ a, c, J }) {
   const parts = a.quantite > 0, avant = parts ? a.prix : a.valeur, neuf = B.v[a.id], v = neuf !== undefined ? neuf : avant, q = question(a), ecart = neuf && avant ? (neuf / avant - 1) * 100 : 0, r = c.dette ? resteProbable(a, auj()) : null;
   const ou = J.length > 1 ? et([...new Set(J.map((x) => x.plateforme || prenom(x.qui) || "sans plateforme"))]) : [rangement(a, c), deQui(a)].filter(Boolean).join(", "), repere = avant ? `Avant : ${parts ? `${prixUnite(avant)} ${prixDe(c) === "Prix d’une part" ? "la part" : "l’unité"}` : eur(avant)}, ${age(a.maj)}` : parts ? "Prix à noter" : "Montant à noter";
-  const change = !ecart ? "" : Math.abs(ecart) > 60 ? `<span class="mini-etat"><span class="vieux">${pct(ecart, { signe: true, d: 0 })}, tu es sûr ?</span></span>` : `<span class="mini-etat"><span class="${sens(c.dette ? -ecart * 100 : ecart * 100)}">${pct(ecart, { signe: true, d: 1 })}</span></span>`;
+  const change = !ecart ? "" : Math.abs(ecart) > 60 ? `<span class="mini-etat"><span class="vieux">${pct(ecart, { signe: true, d: 0 })}, tu es sûr ?</span></span>` : `<span class="mini-etat"><span class="${sens(c.dette ? -ecart * 100 : ecart * 100)}">${pct(ecart, { signe: true, d: 1 })}${!parts && interetsDeLAn(a, neuf, auj()) ? ", tes intérêts de l’année" : ""}</span></span>`;
   return `<div class="ligne act ${saisie(v, 8).length > 9 ? "long" : ""}" data-k="${h(a.id)}">${pastille(c.icone, G[c.groupe].serie, 40)}<span class="l-nom"><b>${h(a.nom)}</b>${ou ? `<small>${h(ou)}</small>` : ""}<small class="${vieux(a) ? "vieux" : ""}">${repere}</small>${change}</span>${montant("act-valeur", v, { d: { v: a.id }, nom: `${a.nom}${ou ? `, ${ou}` : ""}`, fin: parts ? 8 : 0, ph: parts ? "Prix" : "0" })}
   ${r ? `<div class="act-q"><p>${probable(r)}</p>${choix(a, "Ce qu’il reste à payer", [[String(r.reste), `Mettre à ${eur(r.reste)}`], [String(a.valeur), `Garder ${eur(a.valeur)}`]], neuf === undefined ? null : String(neuf), "act-reste")}</div>` : ""}${q ? `<div class="act-q"><small>${eur(Math.abs(q.d))} de ${q.d > 0 ? "plus" : "moins"} :</small>${choix(a, "Origine de la différence", q.L, B.ou[a.id], "act-ou")}</div>` : ""}${B.coupe[a.id] ? `<div class="act-q"><small>Bloqué au plafond, ${eur(soldeMax(a), { clair: true })}.</small><button class="puce" data-a="act-interets" data-v="${h(a.id)}">C’est plus, avec les intérêts</button></div>` : ""}</div>`;
 }
@@ -181,7 +181,7 @@ agir({
   "constat-note": (d) => { const r = photo(); maj(() => noterConstat(E, d.v, auj())); fermer("constat"); dire("C’est noté, je n’en reparle pas avant 3 mois", { annuler: r }); },
   actualiser: () => { Object.assign(B, { v: {}, ou: {}, coupe: {}, libre: Object.fromEntries(E.actifs.filter((a) => soldeMax(a) !== null && a.valeur > soldeMax(a)).map((a) => [a.id, true])) }); aller("actualiser"); },
   "act-interets": (d, el) => { B.libre[d.v] = true; delete B.coupe[d.v]; el.closest(".act")?.querySelector("input")?.focus(); rendre(); },
-  "act-valeur": (d, el) => { const a = E.actifs.find((x) => x.id === d.v), brut = a && lire(el.value, a.quantite > 0 ? 8 : 0); if (!a) return; const max = soldeMax(a), coupe = max !== null && !B.libre[a.id] && brut > max, v = coupe ? max : brut; if (coupe) { el.value = saisie(max); B.coupe[a.id] = true; vibrer(12); } else delete B.coupe[a.id]; el.closest(".euro").classList.toggle("faux", Number.isNaN(v) || v < 0); for (const x of ensemble(a)) if (v !== null && v >= 0) B.v[x.id] = v; else delete B.v[x.id]; rendre(); },
+  "act-valeur": (d, el) => { const a = E.actifs.find((x) => x.id === d.v), brut = a && lire(el.value, a.quantite > 0 ? 8 : 0); if (!a) return; const max = soldeMax(a), coupe = max !== null && !B.libre[a.id] && brut > max && !interetsDeLAn(a, brut, auj(), { tape: true }), v = coupe ? max : brut; if (coupe) { el.value = saisie(max); B.coupe[a.id] = true; vibrer(12); } else delete B.coupe[a.id]; el.closest(".euro").classList.toggle("faux", Number.isNaN(v) || v < 0); for (const x of ensemble(a)) if (v !== null && v >= 0) B.v[x.id] = v; else delete B.v[x.id]; rendre(); },
   "act-ou": (d) => { B.ou[d.v] = d.o; rendre(); }, "act-reste": (d) => { B.v[d.v] = +d.o; vibrer(8); rendre(); },
   "act-ok": (d, el) => {
     if (document.querySelector(".page-actualiser .euro.faux")) { secouer(el); return dire("Un montant est négatif ou illisible. Pour un découvert, ajoute une ligne « Découvert ».", { ton: "non" }); }

@@ -2,7 +2,7 @@
 // Pour un livret dont le taux est connu, les intérêts de l'année en cours sont estimés au 31 décembre, tant que la personne n'a pas noté les vrais.
 import { PLACEMENTS } from "../contenu/taux.js";
 import { somme } from "./budget.js";
-import { aParts, etatDe, opsDe } from "./mouvements.js";
+import { aParts, etatDe, finDAn, interetsNotes, opsDe, remunere } from "./mouvements.js";
 const PAR = Object.fromEntries(PLACEMENTS.map((p) => [p.id, p])), SANS = new Set(["compte-courant", "especes", "neobanque", "especes-titres", "compte-a-terme"]); // compte à terme : versé au trimestre, à la fin ou jamais, l'estimer serait souvent faux
 export const tauxValable = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 20;
 /** Le livret rapporte des intérêts connus d'avance. */
@@ -12,8 +12,10 @@ export function tauxDe(p) {
   if (!estLivret(p)) return null; if (tauxValable(p.a.taux)) return { taux: p.a.taux, sien: true }; const t = p.c.taux && PAR[p.c.taux];
   return !t || t.taux === null || (t.id === "pel" && !(p.depuis >= "2026-01-01")) ? null : { taux: t.taux, sien: false, source: t.source, verifie: t.verifie };
 }
+/** En janvier : les livrets déjà là au 31 décembre, dont les intérêts ne sont pas encore notés. Un compte relié se met à jour tout seul. */
+export const interetsANoter = (P, jour) => { const an = finDAn(jour); return jour.slice(5, 7) !== "01" ? [] : P.filter((p) => p.valeur > 0 && !p.a.lien && tauxDe(p)?.taux > 0 && p.a.suivi?.[0]?.[0] <= `${an}-12-31` && !interetsNotes(p.a, an)); };
 const GENRE = { immobilier: "Loyers", bourse: "Dividendes", disponible: "Intérêts", assurance: "Intérêts", projets: "Intérêts", crypto: "Récompenses" };
-export const genreDe = (p) => (p.c.id === "pel" ? "Intérêts" : GENRE[p.groupe] || "Revenus");
+export const genreDe = (p) => (p.c.id === "pel" || remunere(p.a) ? "Intérêts" : GENRE[p.groupe] || "Revenus");
 const revenus = (p) => p.ops.filter((o) => o.t === "revenu" && o.montant > 0 && /^\d{4}-\d\d/.test(o.d || ""));
 export const anneesDe = (P, annee) => [...new Set([annee, ...P.flatMap((p) => revenus(p).map((o) => +o.d.slice(0, 4)))])].filter((a) => a <= annee).sort((a, b) => b - a);
 
@@ -46,8 +48,8 @@ export const sourcesDe = (a) => (Array.isArray(a?.verse) ? a.verse : []);
 export const parAn = (s) => Math.round((s.montant * 12) / s.mois);
 /** Une ligne à part dans « Mes dividendes », avec ce qu'elle verse et tous les combien : un bien loué, ou un autre bien ajouté à la main (« Autre bien » avec un champ verse). */
 export const aLoyer = (a) => seLoue(a) || (a?.classe === "autre" && sourcesDe(a).length > 0);
-/** Ce qu'elle verse : { montant, mois }, en centimes tous les « mois » mois. Écrit dans « Mes dividendes » (son champ verse), sinon son loyer du mois. null : inconnu. */
-export function loyerDe(a) { if (!aLoyer(a)) return null; const s = sourcesDe(a)[0]; return s ? { montant: s.montant, mois: s.mois } : a.loyer > 0 ? { montant: a.loyer, mois: 1 } : null; }
+/** Ce qu'elle verse : { montant, mois }, en centimes tous les « mois » mois. Un compte rémunéré change à chaque fois : dès deux versements notés, c'est leur moyenne, sur un an au plus. Écrit dans « Mes dividendes » (son champ verse), sinon son loyer du mois. null : inconnu. */
+export function loyerDe(a) { if (!aLoyer(a)) return null; const s = sourcesDe(a)[0]; if (s && remunere(a)) { const N = opsDe(a).filter((o) => o.t === "revenu" && o.montant > 0 && o.d).sort((x, y) => (x.d < y.d ? -1 : 1)).slice(-12 / s.mois); if (N.length > 1) return { montant: Math.round(somme(N, (o) => o.montant) / N.length), mois: s.mois, moyenne: N.length }; } return s ? { montant: s.montant, mois: s.mois } : a.loyer > 0 ? { montant: a.loyer, mois: 1 } : null; }
 /** Ce que rapporte un bien en une année : { notes, reste }, en centimes. notes : les loyers notés. reste : ce qui manque pour que son rythme tienne toute l'année, ou depuis son achat. Rien sans rythme connu, ni pour un bien vendu. */
 export function loyersDe(a, annee) {
   const notes = somme(opsDe(a).filter((o) => o.t === "revenu" && o.montant > 0 && +(o.d || "").slice(0, 4) === annee), (o) => o.montant), l = loyerDe(a), e = etatDe(a); if (!l || vendu(e)) return { notes, reste: 0 };
@@ -64,14 +66,18 @@ export function prochainLoyer(a) { const l = loyerDe(a), d = opsDe(a).filter((o)
 /** Les loyers attendus d'ici n mois : [{ cle, total, L: [{ id, nom, montant }] }]. Seulement un rythme dit et un premier versement noté, jamais une supposition. Ce mois-ci en fait partie tant que rien n'est noté, un retard non. */
 export function loyersAVenir(P, jour, n = 4) {
   const m = (c) => +c.slice(0, 4) * 12 + +c.slice(5, 7) - 1, cle = (k) => `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}`, ici = m(jour), M = Array.from({ length: n }, (_, i) => ({ cle: cle(ici + i), total: 0, L: [] }));
-  for (const p of P) { const l = loyerDe(p.a), d = prochainLoyer(p.a); if (!l || !d || vendu(etatDe(p.a))) continue; for (let k = m(d); k < ici + n; k += l.mois) if (k >= ici) { const x = M[k - ici]; x.total += l.montant; x.L.push({ id: p.id, nom: p.nom, montant: l.montant }); } }
+  for (const p of P) { const l = loyerDe(p.a), d = prochainLoyer(p.a); if (!l || !d || vendu(etatDe(p.a)) || remunere(p.a)) continue; for (let k = m(d); k < ici + n; k += l.mois) if (k >= ici) { const x = M[k - ici]; x.total += l.montant; x.L.push({ id: p.id, nom: p.nom, montant: l.montant }); } }
   return M.filter((x) => x.L.length);
 }
 /** Les lignes à montrer dans « Mes dividendes ». Un bien loué dès que son loyer est connu, ou noté une fois. */
-export const verseDividende = (p) => (aLoyer(p.a) && (loyerDe(p.a) || revenus(p).length > 0)) || VERSEURS.includes(p.c.id) || (genreDe(p) === "Dividendes" && revenus(p).length > 0) || sourcesDe(p.a).length > 0 || revenus(p).some((o) => o.src);
+export const verseDividende = (p) => !remunere(p.a) && ((aLoyer(p.a) && (loyerDe(p.a) || revenus(p).length > 0)) || VERSEURS.includes(p.c.id) || (genreDe(p) === "Dividendes" && revenus(p).length > 0) || sourcesDe(p.a).length > 0 || revenus(p).some((o) => o.src));
 /** Les positions de « Mes dividendes ». D'un contrat, seulement ce qui vient de ses SCPI : ses intérêts à lui n'en sont pas. */
 export const quiVersent = (P) => P.filter(verseDividende).map((p) => (CONTRATS.includes(p.c.id) ? { ...p, ops: p.ops.filter((o) => o.src) } : p));
 const court = (d) => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
+// Un seul loyer noté ne dit pas l’année : on demande tous les combien.
+function loyerLigne(p, annee, jour) { const T = revenus(p), l = loyerDe(p.a), tenue = !vendu(etatDe(p.a)), douze = somme(T.filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant); return { p, s: null, loue: true, nom: p.nom, recu: somme(T.filter((o) => +o.d.slice(0, 4) === annee), (o) => o.montant), douze, dit: l?.montant ?? null, mois: l?.mois ?? null, moyenne: l?.moyenne || 0, prevu: !tenue ? null : l ? parAn(l) : T.some((o) => o.d <= `${court(jour).slice(0, 7)}-31`) ? douze || null : null, rend: null, tenue }; }
+/** Les comptes qui versent des intérêts, à part des dividendes et des loyers. */
+export const comptesRemuneres = (P, annee, jour) => P.filter((p) => remunere(p.a)).map((p) => loyerLigne(p, annee, jour));
 /** Les dividendes, à part. Champs facultatifs de l'actif, en centimes par an : divPart (une part), divAn (toute la ligne, sans nombre de parts).
  * recu : noté cette année-là. douze : noté ces 12 derniers mois. prevu : sur un an, ce que la personne a écrit, sinon ce qu'elle a reçu ces 12 derniers mois ; null si rien n'est connu. Rien n'est deviné.
  * s : la SCPI d'un contrat (voir CONTRATS), qui a sa propre ligne. loue : un bien loué, ou ajouté à la main (dit : ce qui tombe tous les « mois » mois).
@@ -79,7 +85,7 @@ const court = (d) => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
  * -> { L: [{ p, s, nom, recu, douze, dit, prevu, rend, tenue }], recu, prevu, suivi } ; suivi : au moins une ligne en dit quelque chose. */
 export function dividendes(P, annee, jour) {
   const L = quiVersent(P).flatMap((p) => {
-    if (aLoyer(p.a)) { const T = revenus(p), l = loyerDe(p.a), tenue = !vendu(etatDe(p.a)), douze = somme(T.filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant); return [{ p, s: null, loue: true, nom: p.nom, recu: somme(T.filter((o) => +o.d.slice(0, 4) === annee), (o) => o.montant), douze, dit: l?.montant ?? null, mois: l?.mois ?? null, prevu: !tenue ? null : l ? parAn(l) : T.some((o) => o.d <= `${court(jour).slice(0, 7)}-31`) ? douze || null : null, rend: null, tenue }]; } // un seul loyer noté ne dit pas l’année : on demande tous les combien
+    if (aLoyer(p.a)) return [loyerLigne(p, annee, jour)];
     const S = sourcesDe(p.a), T = revenus(p), global = CONTRATS.includes(p.c.id), an = (O) => somme(O.filter((o) => +o.d.slice(0, 4) === annee), (o) => o.montant);
     const dedans = S.map((s) => { const O = T.filter((o) => o.src === s.id); return { p, s, nom: s.nom, recu: an(O), douze: 0, dit: s.montant, prevu: p.valeur > 0 ? parAn(s) : null, rend: null, tenue: p.valeur > 0 }; }), R = T.filter((o) => !S.some((s) => s.id === o.src));
     if (global && !R.length && (p.a.divAn ?? null) === null) return dedans;
@@ -92,7 +98,7 @@ export function dividendes(P, annee, jour) {
 
 /** Un seul chiffre pour tout le site : ce que l'argent rapporte sur un an. Les dividendes et loyers prévus, plus les intérêts des livrets sur une année pleine, au solde d'aujourd'hui. -> { verses, interets, total } */
 export function surUnAn(P, annee, jour) {
-  const verses = dividendes(P, annee, jour).prevu, interets = somme(P.filter((p) => p.valeur > 0 && estLivret(p)), (p) => { const t = tauxDe(p), d = somme(revenus(p).filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant); return t ? Math.round((p.valeur * t.taux) / 100) : d; }); return { verses, interets, total: verses + interets };
+  const verses = dividendes(P, annee, jour).prevu, interets = somme(comptesRemuneres(P, annee, jour), (x) => x.prevu || 0) + somme(P.filter((p) => p.valeur > 0 && estLivret(p)), (p) => { const t = tauxDe(p), d = somme(revenus(p).filter((o) => o.d > court(jour) && o.d <= jour), (o) => o.montant); return t ? Math.round((p.valeur * t.taux) / 100) : d; }); return { verses, interets, total: verses + interets };
 }
 /** P : les positions (vue « biens »). jour : aujourd'hui, "AAAA-MM-JJ". */
 export function rapporte(P, annee, jour) {

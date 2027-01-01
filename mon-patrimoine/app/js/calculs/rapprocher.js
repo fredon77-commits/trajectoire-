@@ -38,7 +38,9 @@ const memeLien = (a, l) => !!l.lien && a.lien?.source === l.lien.source && a.lie
 const verseDe = (a, l) => { if (!l.lien) return verseLu(a, l); if (memeLien(a, l) && nb(a.lien.vu?.cout) !== null && nb(l.cout) !== null) return l.cout - a.lien.vu.cout; const v = verseLu(a, l); return v !== null && Math.abs(v) <= Math.max(100, Math.abs(a.cout) * 0.02) ? 0 : null; };
 // Entre deux lectures, un petit mouvement est la vie du placement : sa valeur suit, sans question. Un vrai saut se demande.
 const petit = (a, l) => memeLien(a, l) && Math.abs(l.valeur - (a.valeur || 0)) <= Math.max(5000, (a.valeur || 0) * 0.05);
-const demander = (a, l, d) => !(l.quantite > 0) && nb(l.valeur) !== null && !aParts(a) && !classeDe(a).dette && !(a.maj && d < a.maj) && verseDe(a, l) === null && !petit(a, l) && verserOuGagner(a, l.valeur, d) === "demander";
+// Il redit son montant d'avant alors que la ligne a changé ici entre-temps : il est en retard, son chiffre n'efface rien.
+const enRetard = (a, l) => memeLien(a, l) && nb(a.lien.vu?.valeur) !== null && a.lien.vu.valeur !== a.valeur && Math.round(l.valeur) === a.lien.vu.valeur;
+const demander = (a, l, d) => !(l.quantite > 0) && nb(l.valeur) !== null && !aParts(a) && !classeDe(a).dette && !(a.maj && d < a.maj) && !enRetard(a, l) && verseDe(a, l) === null && !petit(a, l) && verserOuGagner(a, l.valeur, d) === "demander";
 
 // Un relevé plus ancien qu'un mouvement déjà noté ne connaît pas ce mouvement : il n'efface rien. -> null, ou { avait : la quantité ce jour-là, juste : le relevé dit la même chose }.
 const pareil = (a, b) => Math.abs(a - b) <= Math.max(1e-8, Math.abs(b) * 1e-6);
@@ -97,7 +99,7 @@ const rattrape = (a, q, le) => {
 export function integrer(E, choisis, { jour = jourDe(), id }) {
   const R = { crees: [], changes: [], aVerifier: [] };
   for (const x of choisis) {
-    const brut = x.ligne, l = auMontant(enEuros(brut), E.actifs.find((a) => a.id === x.actif)), d = l.date && l.date <= jour ? l.date : jour, parts = l.quantite > 0, c = code(l), ref = l.ref || (c ? { type: l.isin ? "isin" : "crypto", code: c } : null), ops = opsSures(l), lien = l.lien ? { ...l.lien, lu: jour, vu: { quantite: nb(l.quantite), prixAchat: nb(l.prixAchat), ...(nb(l.cout) !== null ? { cout: l.cout } : {}) } } : null, i = E.actifs.findIndex((a) => a.id === x.actif);
+    const brut = x.ligne, l = auMontant(enEuros(brut), E.actifs.find((a) => a.id === x.actif)), d = l.date && l.date <= jour ? l.date : jour, parts = l.quantite > 0, c = code(l), ref = l.ref || (c ? { type: l.isin ? "isin" : "crypto", code: c } : null), ops = opsSures(l), lien = l.lien ? { ...l.lien, lu: jour, vu: { quantite: nb(l.quantite), prixAchat: nb(l.prixAchat), ...(nb(l.cout) !== null ? { cout: l.cout } : {}), ...(!parts && nb(l.valeur) !== null ? { valeur: Math.round(l.valeur) } : {}) } } : null, i = E.actifs.findIndex((a) => a.id === x.actif);
     if (i < 0) {
       if (!parts && nb(l.valeur) === null) continue; const classe = x.classe || devinerClasse(l, l.enveloppe) || "autre", dette = classeDe({ classe }).dette;
       let a = { id: id(), classe, nom: l.nom || classeDe({ classe }).nom, enveloppe: dette ? null : l.enveloppe || null, plateforme: l.plateforme || "", valeur: parts ? null : Math.round(l.valeur), cout: parts || dette ? null : nb(l.cout), quantite: parts ? l.quantite : null, prix: parts ? nb(l.prix) ?? (l.valeur ? l.valeur / l.quantite : null) : null, prixAchat: parts ? nb(l.prixAchat) : null, ...(brut.qui ? { qui: brut.qui } : {}), ...(nb(l.taux) !== null ? { taux: l.taux } : {}), ...(ref ? { ref } : {}), ...(lien ? { lien } : {}), ...(l.fiche ? relireActif(l.fiche) : {}) };
@@ -115,7 +117,7 @@ export function integrer(E, choisis, { jour = jourDe(), id }) {
       const prix = nb(l.prix) ?? (l.valeur ? l.valeur / l.quantite : null);
       if (prix !== null) { if (!avant.maj || d >= avant.maj || a.prix === null || a.prix === undefined) a = valoriser(a, prix, d); else if (!a.suivi?.some(([j]) => j === d)) a.suivi = [...(a.suivi || []), [d, prix]].sort((m, n) => (m[0] < n[0] ? -1 : 1)); } // un relevé plus ancien complète l'historique, sans écraser le prix du jour
     } else if (!parts && nb(l.valeur) !== null && !aParts(avant)) {
-      if (avant.maj && d < avant.maj) { if (lien) { E.actifs[i] = { ...a, ...relireActif({ ...a, ...(l.fiche ? null : aCombler(avant, l)) }) }; R.changes.push(avant.id); } else R.aVerifier.push(avant.id); continue; } // son montant est plus récent que celui du compte relié : il reste, et la ligne se relie quand même
+      if ((avant.maj && d < avant.maj) || enRetard(avant, l)) { if (lien) { E.actifs[i] = { ...a, ...relireActif({ ...a, ...(l.fiche ? null : aCombler(avant, l)) }) }; R.changes.push(avant.id); } else R.aVerifier.push(avant.id); continue; } // son montant est plus récent que celui du compte relié : il reste, et la ligne se relie quand même
       const juge = classeDe(avant).dette ? "gain" : verserOuGagner(avant, l.valeur, d), verse = verseDe(avant, l), quoi = juge === "demander" && verse === null && x.quoi ? x.quoi : juge;
       if (quoi === "demander" && verse) { const r = ajouterOp({ ...a, maj: a.maj && a.maj <= d ? a.maj : d }, { id: id(), d, t: verse > 0 ? "achat" : "vente", montant: Math.abs(Math.round(verse)) }, { jour }); if (r.ok) a = r.a; else R.aVerifier.push(avant.id); a = valoriser(a, l.valeur, d); }
       else if (quoi === "demander") { a = valoriser(a, l.valeur, d); if (verse === null && !petit(avant, l)) R.aVerifier.push(avant.id); }
