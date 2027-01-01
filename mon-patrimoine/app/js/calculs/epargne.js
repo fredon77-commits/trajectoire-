@@ -7,11 +7,11 @@ const euros = (c) => Math.floor(c / 100) * 100, apres = (cle) => cleMois(new Dat
 const suivant = (mois, suite) => { const S = suite?.charges.length || suite?.revenus.length ? suite : moisSuivant(mois, apres(mois.cle)); return { cle: S.cle || apres(mois.cle), charges: S.charges.filter((c) => !estPassee(c)), revenus: S.revenus.filter((r) => !estRepris(r)), depenses: S.depenses || [] }; };
 
 /** Ce qui ne tombe pas chaque mois et part le mois d'après : une cotisation du trimestre, une taxe. On le dit à côté de l'épargne, sans le retirer du calcul. */
-export const rares = (mois, suite = null) => suivant(mois, suite).charges.filter((c) => c.tous && c.montant >= 5000).sort((x, y) => y.montant - x.montant);
+export const rares = (mois, suite = null) => suivant(mois, suite).charges.filter((c) => (c.tous || c.plein) && c.montant >= 5000).sort((x, y) => y.montant - x.montant);
 /** Une grosse charge rare arrive le mois d'après (une taxe, une assurance) : est-ce que ça passe, avec ce qui rentre et ce qui part d'habitude ? Tout part de ce qu'il restera fin de ce mois-ci.
  * -> { cle, x, autres, fin, bas: { j, v }, avant }, ou null quand rien de rare n'arrive ou qu'on ne sait pas ce qui rentre. */
 export function grosMois(mois, b, suite = null) {
-  if (suite?.genere) return null; const S = suivant(mois, suite), L = S.charges.filter((c) => c.tous && c.montant >= 5000).sort((x, y) => y.montant - x.montant), R = S.revenus.filter((r) => r.montant > 0); if (!L.length || !R.length || !Number.isFinite(b?.finApres)) return null;
+  if (suite?.genere) return null; const S = suivant(mois, suite), L = S.charges.filter((c) => (c.tous || c.plein) && c.montant >= 5000).sort((x, y) => y.montant - x.montant), R = S.revenus.filter((r) => r.montant > 0); if (!L.length || !R.length || !Number.isFinite(b?.finApres)) return null;
   const n = +finDuMois(S.cle).slice(8), budgets = somme(S.depenses, (d) => d.budget || 0), le = (x, sans) => Math.min(x.jour || sans, n);
   const J = Array.from({ length: n }, (_, i) => { const k = i + 1; return { j: k, v: b.finApres + somme(R.filter((r) => le(r, n) <= k), (r) => r.montant) - somme(S.charges.filter((c) => c.montant > 0 && le(c, 1) <= k), (c) => c.montant) - Math.round((budgets * k) / n) }; });
   const bas = J.reduce((a, y) => (y.v < a.v ? y : a)), avant = R.filter((r) => r.jour > bas.j).sort((p, q) => p.jour - q.jour)[0]; return { cle: S.cle, x: L[0], autres: L.length - 1, fin: J.at(-1).v, bas, avant: avant ? avant.nom : null };

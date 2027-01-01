@@ -2,7 +2,7 @@
 // Un chiffre qu'on ne connaît pas n'existe pas : ni moyenne nationale, ni estimation cachée. Deux mois ne se comparent que s'ils parlent de la même chose.
 import { bilan, compteIci, depenseVue, estRepris, finDuMois, prevuVu, prevuPasNote, repartir, somme } from "./budget.js";
 import { plat } from "./classement.js";
-import { dormeurs, parMois } from "./rythme.js";
+import { dansLAn, dormeurs, parMois } from "./rythme.js";
 import { manques } from "./ranger.js";
 import { cleAbo, lireNom } from "./abonnements.js";
 
@@ -128,7 +128,7 @@ export function moisNormal(L, { min = 3, max = 6 } = {}) {
 }
 /** Les charges fixes d'un mois, chacune ramenée au mois et à l'an, de la plus grosse à la plus petite : { L: [{ id, nom, icone, mois, an, tous }], mois, an, part }. part : combien sur 100 € qui entrent, null sans revenu sûr. Le total est celui du mois lu. */
 export function chargesFixes(m, x) {
-  if (!(m?.genere || (x?.releve && x.complet)) || !x?.fixes) return null; const fini = !x.encours, L = [...(m.charges || []).filter((c) => !c.unefois && compteIci(m, c, fini)), ...dormeurs(m, "charges")].filter((c) => c.montant > 0).map((c) => ({ id: c.id, nom: c.nom, icone: c.icone, mois: parMois(c), an: Math.round((c.montant * 12) / (c.tous || 1)), tous: c.tous || 0 })).sort((a, b) => b.an - a.an);
+  if (!(m?.genere || (x?.releve && x.complet)) || !x?.fixes) return null; const fini = !x.encours, L = [...(m.charges || []).filter((c) => !c.unefois && compteIci(m, c, fini)), ...dormeurs(m, "charges")].filter((c) => c.montant > 0).map((c) => ({ id: c.id, nom: c.nom, icone: c.icone, mois: parMois(c), an: c.retour ? dansLAn(c) : Math.round((c.montant * 12) / (c.tous || 1)), tous: c.tous || 0 })).sort((a, b) => b.an - a.an);
   return L.length < 2 ? null : { L, mois: x.fixes, an: somme(L, (c) => c.an), part: x.complet && x.rentre > 0 ? Math.round((x.fixes / x.rentre) * 100) : null };
 }
 /** Les records, sur les mois finis qui se comparent : { n, leger, charge, gros, calme }. Rien avant 3 mois. calme : le plus long moment sans rien noter, dans un mois bien suivi, seulement quand c'est la personne qui note, car une banque date ses achats du week-end au lundi. */

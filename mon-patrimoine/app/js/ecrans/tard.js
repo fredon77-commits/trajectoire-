@@ -21,6 +21,8 @@ export const ligneEcart = (m, b) => la()?.ligneEcart(m, b) ?? "", porteEcart = (
 // Vérifier : son bouton, en haut de chaque page.
 const rienNote = () => !E.actifs.length && !Object.values(E.mois).some((m) => m.genere || m.importe);
 export const boutonScan = (page) => (!M() || rienNote() || ["dca", "frais", "simuler"].includes(page) || (page === "patrimoine" && E.actifs.length < 5) ? "" : `<button class="rond nu h-scan" data-k="scan" data-a="scan" aria-label="Vérifier ce que j’ai noté">${ico("scan-line", 22)}<i class="h-mot" aria-hidden="true">Vérifier</i></button>`);
+// « C’est payé » : pour ce mois-ci, pour les suivants, ou pour l’année.
+export const pilulePaye = (...a) => la()?.pilulePaye(...a) ?? "", blocPaye = (...a) => la()?.blocPaye(...a) ?? "", ditAvance = (m) => la()?.ditAvance(m) ?? "", lienPaye = (x) => la()?.lienPaye(x) ?? "";
 // À son compte : ce qu’il faut garder sur ce qu’on encaisse.
 export const rappelImpot = (court) => la()?.rappelImpot(court) ?? "";
 export const lienGarder = (o) => la()?.lienGarder(o) ?? "";

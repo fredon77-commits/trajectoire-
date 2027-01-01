@@ -10,7 +10,12 @@ export const tombe = (x, cle) => !x.tous || !x.du || (((rang(cle) - rang(x.du)) 
 export const prochainMois = (x, cle) => { for (let n = rang(cle) + 1; ; n++) if (tombe(x, cleDe(n))) return cleDe(n); };
 /** Les mois possibles pour la prochaine fois : ce mois-ci, puis les suivants, jusqu'à un tour complet. */
 export const tour = (tous, cle) => Array.from({ length: tous }, (_, i) => cleDe(rang(cle) + i));
-export const parMois = (x) => (x.tous ? Math.round((x.montant || 0) / x.tous) : x.montant || 0);
+// Payée d'avance (x.avance), une charge se coche toute seule : rien ne sort plus du compte. Payée en une fois pour l'année, le mois n'en montre qu'un douzième.
+//   x.retour : le mois où elle se repaie. Ce mois-là (x.plein), elle compte en entier. x.total : son prix de l'année, tant que le montant du mois en vient.
+export const parMois = (x) => (x.tous || x.plein ? Math.round((x.montant || 0) / (x.tous || 12)) : x.montant || 0);
+export const dansLAn = (x) => (x.plein ? x.montant : x.total && Math.round(x.total / 12) === x.montant ? x.total : (x.montant || 0) * 12);
+/** La même charge au mois « cle » : déjà payée, ou à repayer en entier. */
+export function enAvance({ plein, ...x }, cle) { if (!x.avance) return x; const du = !!x.retour && (rang(cle) - rang(x.retour)) % 12 === 0, t = x.retour && dansLAn({ ...x, plein }), p = x.retour ? { total: t, montant: du ? t : Math.round(t / 12) } : {}; return du ? { ...x, ...p, plein: 1, etat: "avenir" } : { ...x, ...p, etat: "inclus", main: true }; }
 const LISTES = ["charges", "revenus"], vide = (d) => !LISTES.some((l) => d?.[l]?.length);
 const range = (m, d) => { const { dort, ...x } = m; return vide(d) ? x : { ...x, dort: { charges: d.charges || [], revenus: d.revenus || [] } }; };
 export const dormeurs = (m, l) => m?.dort?.[l] || [];

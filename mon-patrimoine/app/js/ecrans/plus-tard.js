@@ -19,5 +19,8 @@ export { scan } from "./scan.js";
 import "./epreuve.js";
 // Plusieurs placements écrits à la suite, sur un seul écran.
 import "./grille.js";
+// Geler un montant du DCA, et dire pour combien de temps une charge est payée.
+import "./dca-gel.js";
+export { pilulePaye, blocPaye, ditAvance, lienPaye } from "./payee.js";
 // À son compte : la part de l’Urssaf et de l’impôt sur ce qu’on encaisse.
 export { lienGarder } from "./garder.js";

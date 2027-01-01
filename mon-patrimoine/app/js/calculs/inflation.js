@@ -30,7 +30,7 @@ export const cumul = (n, plus) => hausse(decaler(dernier(plus), -12 * n), dernie
 export const cleLigne = (l, id) => `${l === "revenus" ? "r" : "c"}:${String(id).replace(/[^\w.-]/g, "").slice(0, 58)}`;
 const notes = (E, l, id) => { const L = objet(E.anciens) ? E.anciens[cleLigne(l, id)] : null; return Array.isArray(L) ? L.filter((x) => objet(x) && MOIS.test(x.des) && Number.isInteger(x.montant) && x.montant >= 0) : []; }; // 0 : la ligne n'existait pas encore
 // Le montant de tous les mois, ramené au même rythme : une cotisation payée par trimestre ne se compare pas telle quelle à un mois.
-const usuel = (x) => (Number.isFinite(x.habituel) ? x.habituel : Number.isFinite(x.prevu) ? x.prevu : x.montant);
+const usuel = (x) => (x.plein ? Math.round(x.montant / 12) : Number.isFinite(x.habituel) ? x.habituel : Number.isFinite(x.prevu) ? x.prevu : x.montant);
 const toutes = (m, l) => [...(m?.[l] || []), ...dormeurs(m || {}, l)].filter((x) => !x.unefois && !x.partDe && usuel(x) > 0);
 const lui = (m, l, x) => { const L = toutes(m, l), nom = plat(x.nom), N = L.filter((y) => plat(y.nom) === nom); return L.find((y) => y.id === x.id) ?? (N.length === 1 && toutes({ [l]: [x] }, l).length ? N[0] : null); };
 // Un mois rempli après coup recopie les charges du mois d'après : son montant ne prouve rien, sauf s'il a été vu sur un relevé ou s'il diffère de l'original.
