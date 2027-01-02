@@ -9,6 +9,8 @@ export { recherche } from "./recherche.js";
 // Ce que l’argent rapporte, et la part de chacun : sous le total du patrimoine.
 export { mesRevenus, carteRapporte, carteDividendes } from "./rapporte.js";
 export { aChacun } from "./a-chacun.js";
+// L’historique : où en étaient le total, un portefeuille, un placement, à chaque date connue.
+export { historique, carteHisto } from "./historique.js";
 // Ce qui a été viré le mois d’avant, à refaire d’un toucher, l’argent reçu, et celui repris sur son épargne.
 export { commeAvant, carteFixes, ligneARefaire } from "./comme-avant.js";
 // De la fin de mois annoncée le premier jour à celle d’aujourd’hui.

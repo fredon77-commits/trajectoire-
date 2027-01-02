@@ -1,5 +1,5 @@
 import { plafondDe } from "../calculs/plafonds.js";
-import { E, M, enDemo, maj, photo, id, auj, avoir, bilanDe, noterPatrimoine, moisNom } from "../etat.js";
+import { E, M, enDemo, maj, photo, id, auj, avoir, histoire, bilanDe, noterPatrimoine, moisNom } from "../etat.js";
 import { mesurer, classeDe, corrigerHisto } from "../calculs/patrimoine.js";
 import { valoriser, changerValeur, corrigerValeur, verserOuGagner, interetsDeLAn, aParts } from "../calculs/mouvements.js";
 import { resteProbable } from "../calculs/fiche.js";
@@ -42,11 +42,11 @@ function etats(s, B) {
 }
 // La courbe du grand chiffre lui-même, jour après jour connu. Ce n'est pas un gain : les versements et les lignes ajoutées sont dedans, donc ni vert ni rouge. Les gains sont dans la liste, ligne par ligne.
 function hauteur(s) {
-  const T = Object.fromEntries(PERIODES.map(([c]) => [c, totalDepuis(E.histo, s, c)])), P = PERIODES.map((p) => p[0]).filter((c) => T[c]);
+  const X = histoire(s), T = Object.fromEntries(PERIODES.map(([c]) => [c, totalDepuis(X, s, c)])), P = PERIODES.map((p) => p[0]).filter((c) => T[c]);
   if (!P.length) return `<p class="p-vide">${ico("chart-line", 18)}<span>Pas encore de courbe. Elle se dessine au fil de tes mises à jour, mois après mois.</span></p>`;
   const c = choisie(P), t = T[c], quand = t.complet ? quandPeriode(c) : `depuis le ${enLettres(t.depuis)}`;
-  return `<div class="p-courbe" data-suivi><p class="p-gain">${t.g ? `<b>${eur(t.g, { signe: true, rond: Math.abs(t.g) >= 100000 })} ${quand}</b> <span>en comptant ce que tu as ajouté ou dépensé</span>` : `<b>Le même total ${quand}</b>`}</p><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>
-  ${pasEncore(P, "ton total", `Voici depuis le ${enLettres(t.depuis)}. La courbe s’allonge à chaque mise à jour.`)}${trajet(t.serie, { cle: `total-${c}`, nom: "Ce que je possède vraiment", haut: 130 })}${barrePeriodes(c, P, { achat: "Depuis le début" })}${portesTotal(t)}</div>`;
+  return `<div class="p-courbe" data-suivi><p class="p-gain">${t.g ? `<b>${eur(t.g, { signe: true, rond: Math.abs(t.g) >= 100000 })} ${quand}</b> <span>en comptant ce que tu as reçu ou dépensé</span>` : `<b>Le même total ${quand}</b>`}</p><div class="s-lu" data-k="s-lu" data-libre="lu" aria-hidden="true"></div>
+  ${pasEncore(P, "ton total", `Voici depuis le ${enLettres(t.depuis)}. La courbe s’allonge à chaque mise à jour.`)}${trajet(t.serie, { cle: `total-${c}`, nom: "Ce que je possède vraiment", haut: 130 })}${barrePeriodes(c, P, { achat: "Depuis le début" })}${Math.abs(X.find((x) => x.d === t.depuis)?.plus || 0) >= 10000 ? `<p class="p-hors">Ce que tu as noté sur le site après ce jour-là compte dès le départ : ce n’est pas un gain.</p>` : ""}${portesTotal(t)}</div>`;
 }
 // Un compte mis à part n'est pas dans ce total : on le dit, avec son montant, au lieu de laisser chercher.
 const dehors = () => { const L = aPart(E).filter((c) => c.solde); return L.length ? `<button class="lien p-dehors" data-k="dehors" data-a="apart-ouvrir" data-v="${h(L[0].id)}">Sans ${L.map((c) => `« ${h(c.nom)} », ${eur(c.solde)}`).join(" et ")} : à part</button>` : ""; };

@@ -45,7 +45,7 @@ a { color: var(--bleu-t); } small { font-size: 14px; color: var(--doux); } em { 
 :focus-visible { outline: 3px solid var(--bleu-t); outline-offset: 2px; border-radius: 12px; }
 .feuille h2:focus, h1:focus, .h-titre:focus { outline: 0; } .i { flex: none; } [hidden] { display: none !important; }
 #app { max-width: 560px; margin: 0 auto; min-height: calc(100dvh / var(--zoom, 1)); display: flex; flex-direction: column; }
-main { flex: 1; padding: 18px 16px calc(24px + var(--sec)); } .avec-onglets main { padding-bottom: calc(var(--onglets) + 28px + var(--sec)); }
+main { flex: 1; overflow-x: clip; padding: 18px 16px calc(24px + var(--sec)); } .avec-onglets main { padding-bottom: calc(var(--onglets) + 28px + var(--sec)); }
 /* l’heure en haut et les touches du téléphone en bas gardent leur bande : rien ne défile dessous */ main:has(> .intro, > .choix)::before, body:not(.avec-onglets) main::after { content: ""; position: fixed; z-index: 19; left: 0; right: 0; background: var(--fond); pointer-events: none; } main:has(> .intro, > .choix)::before { top: 0; height: var(--haut); } body:not(.avec-onglets) main::after { bottom: 0; height: var(--sec); }
 main > section { display: flex; flex-direction: column; gap: 16px; } main.avant > section { animation: avant .26s var(--file); } main.arriere > section { animation: arriere .24s var(--file); } main.fond > section { animation: apparait .22s ease-out; }
 .demarrage { min-height: calc(100dvh / var(--zoom, 1)); display: grid; place-items: center; } .doux { color: var(--doux); } .centre-t { text-align: center; } .moins { color: var(--rouge-t) !important; } .plus { color: var(--vert-t) !important; } .rouge-t { color: var(--rouge-t); }

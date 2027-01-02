@@ -14,6 +14,8 @@ export const lienRevoir = (id, cle) => la()?.lienRevoir(id, cle) ?? "";
 export const aRevoir = () => la()?.aRevoir() ?? null;
 // Ce que l'argent rapporte et la part de chacun : la page Patrimoine s'ouvre sans les attendre.
 export const carteRapporte = () => la()?.carteRapporte() ?? "", carteDividendes = () => la()?.carteDividendes() ?? "", aChacun = (s) => la()?.aChacun(s) ?? "";
+// L’histoire d’un placement ou d’un portefeuille, dans sa fiche.
+export const carteHisto = (v) => la()?.carteHisto(v) ?? "";
 // Ce qui a été viré le mois d’avant, à refaire d’un toucher.
 export const commeAvant = (m, b) => la()?.commeAvant(m, b) ?? "", carteFixes = (m) => la()?.carteFixes(m) ?? "", ligneARefaire = (v) => la()?.ligneARefaire(v) ?? null;
 // Le premier chiffre annoncé pour la fin du mois, et ce qui l’a fait bouger.

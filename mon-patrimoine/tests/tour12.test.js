@@ -26,7 +26,7 @@ test("un loyer acheté en décembre n’attend pas douze mois, et un bien arriv�
 });
 test("un compte ajouté ici n’est pas une rentrée d’argent dans « D’où ça vient ? »", async () => {
   const { bouge } = await import("../app/js/calculs/total.js"); await chez([bien("l", "livret-a", 1000000, { maj: `${an}-12-01`, suivi: [[`${an}-12-01`, 1000000]] })]); S.maj((e) => { const c = M().comptes[0]; c.solde = 50000; e.histo = [{ d: `${an}-12-05`, net: 1000000, brut: 1000000, comptes: 50000, cpt: [c.id] }]; M().charges = []; M().revenus = []; M().versements = []; M().depenses = []; M().comptes.push({ id: "nv", personne: "p1", nom: "Banque Exemple", solde: 80000, soldeLe: J }); });
-  const b = bouge(E(), S.avoir(), "1m"), v = (k) => b?.L.find((x) => x.cle === k); assert.equal(b.total, 80000); assert.equal(v("comptes"), undefined, JSON.stringify(b.L)); assert.equal(v("neuve").nom, "Banque Exemple"); assert.equal(v("neuve").v, 80000);
+  const b = bouge(E(), S.avoir(), "1m"), v = (k) => b?.L.find((x) => x.cle === k); assert.equal(b.total, 0); assert.equal(v("comptes"), undefined, JSON.stringify(b.L)); assert.deepEqual(b.hors.comptes.map((x) => [x.nom, x.v]), [["Banque Exemple", 80000]]);
   S.noterPatrimoine(); assert.deepEqual(S.relire(JSON.stringify(E())).histo.at(-1).cpt.sort(), M().comptes.map((c) => c.id).sort(), "gardé après une fermeture");
 });
 test("une SCPI cochée « C’est arrivé » dans le mois se note sur sa fiche, une seule fois, et se retire si on décoche", async () => {

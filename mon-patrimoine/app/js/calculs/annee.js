@@ -17,8 +17,8 @@ function solde(m) {
   return entre > 0 && depenses > 0 ? entre - charges - depenses : null;
 }
 /** L'année racontée : { an, mois (combien ont été notés), notees, chapitres: [{ id, … }], bref: [{ id, … }], assez }.
- *  o.net : le patrimoine d'aujourd'hui, ou null hors du parcours complet. o.recu : les dividendes et loyers reçus dans l'année. o.lecons, o.niveau : le chemin dans « Apprendre ». */
-export function raconter(E, an, jour, { net = null, recu = 0, lecons = 0, niveau = null } = {}) {
+ *  o.net : le patrimoine d'aujourd'hui, ou null hors du parcours complet. o.photos : celles du total (histoVrai). o.recu : les dividendes et loyers reçus dans l'année. o.lecons, o.niveau : le chemin dans « Apprendre ». */
+export function raconter(E, an, jour, { net = null, recu = 0, lecons = 0, niveau = null, photos = E.histo } = {}) {
   const reel = jour.slice(0, 7), L = Object.values(E.mois || {}).filter((m) => m.cle.startsWith(`${an}-`) && m.cle <= reel).sort((a, b) => (a.cle < b.cle ? -1 : 1)), O = L.flatMap(opsDe), rendu = new Map(), chapitres = [], bref = [];
   for (const { o } of O) if (o.rembourse && o.montant < 0) rendu.set(o.rembourse, (rendu.get(o.rembourse) || 0) - o.montant);
   const vivants = L.filter((m) => m.genere || (m.versements || []).length || opsDe(m).length), notees = O.filter(({ o }) => o.montant > 0);
@@ -37,7 +37,7 @@ export function raconter(E, an, jour, { net = null, recu = 0, lecons = 0, niveau
 
   // Le patrimoine : de la première à la dernière photo de l'année. Moins de six semaines ne racontent rien : on dit seulement où il en est.
   if (net !== null) {
-    const encours = jour.startsWith(`${an}`), H = (E.histo || []).filter((x) => x.d <= jour && x.d.slice(0, 4) <= `${an}`).map((x) => ({ d: x.d, v: x.net + (x.comptes || 0), c: typeof x.comptes === "number" })), dernier = encours ? { d: jour, v: net, c: true } : H.filter((x) => x.d.startsWith(`${an}`)).at(-1);
+    const encours = jour.startsWith(`${an}`), H = (photos || []).filter((x) => x.d <= jour && x.d.slice(0, 4) <= `${an}`).map((x) => ({ d: x.d, v: x.net + (x.comptes || 0), c: typeof x.comptes === "number" })), dernier = encours ? { d: jour, v: net, c: true } : H.filter((x) => x.d.startsWith(`${an}`)).at(-1);
     if (dernier && dernier.v) {
       const P = H.filter((x) => x.c === dernier.c && x.d < dernier.d), avant = P.filter((x) => x.d < `${an}-01-01` && ecart(x.d, `${an}-01-01`) <= 31).at(-1), dans = P.filter((x) => x.d.startsWith(`${an}`)), serie = [...(avant ? [avant] : []), ...dans, dernier], de = serie[0], long = ecart(de.d, dernier.d) >= 42;
       chapitres.push({ id: "patrimoine", v: dernier.v, le: encours ? "" : dernier.d, de: long ? de.d : "", g: long ? dernier.v - de.v : null, depart: long ? de.v : null, serie: long ? serie.map(({ d, v }) => ({ d, v })) : [] });

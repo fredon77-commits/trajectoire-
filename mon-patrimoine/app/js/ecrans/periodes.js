@@ -1,6 +1,6 @@
 // Ce que les écrans du patrimoine partagent : la période choisie, les positions du moment, et les mêmes mots partout.
 import { E, maj, auj } from "../etat.js";
-import { positions, periode as calculer, portefeuilles as parEndroit, debutDe, apports, auCourtier, gainTenu } from "../calculs/performance.js";
+import { positions, periode as calculer, portefeuilles as parEndroit, debutDe, apports, auCourtier, gainTenu, pasLa } from "../calculs/performance.js";
 import { vendue } from "../calculs/chiffres.js"; import { classeDe } from "../calculs/patrimoine.js";
 import { nomPlateforme } from "../calculs/lecture/contrat.js";
 import { aParts, nomPf } from "../calculs/mouvements.js";
@@ -16,7 +16,7 @@ import { grand } from "../grand.js";
 export const portefeuilles = (L) => parEndroit(L).map((g) => { const dit = nomPf(E, g.cle), chez = g.plateforme && g.plateforme !== g.nom && g.plateforme !== dit ? g.plateforme : ""; return dit ? { ...g, nom: dit, dit, ou: [g.nom, chez].filter(Boolean).join(", ") } : { ...g, ou: chez }; });
 export const G = Object.fromEntries(GROUPES.map((g) => [g.id, g]));
 // Le dernier mot est le nom court, quand il y a trop de boutons pour écrire les longs sur un téléphone.
-export const PERIODES = [["1j", "1 jour", "en 1 jour", "1 j"], ["7j", "1 semaine", "en 1 semaine", "1 sem."], ["1m", "1 mois", "en 1 mois", "1 mois"], ["6m", "6 mois", "en 6 mois", "6 mois"], ["1a", "1 an", "en 1 an", "1 an"], ["5a", "5 ans", "en 5 ans", "5 ans"], ["achat", "Depuis l’achat", "depuis l’achat", "Achat"]];
+export const PERIODES = [["1j", "1 jour", "en 1 jour", "1 j"], ["7j", "1 semaine", "en 1 semaine", "7 j"], ["1m", "1 mois", "en 1 mois", "1 mois"], ["6m", "6 mois", "en 6 mois", "6 mois"], ["1a", "1 an", "en 1 an", "1 an"], ["5a", "5 ans", "en 5 ans", "5 ans"], ["10a", "10 ans", "en 10 ans", "10 ans"], ["achat", "Depuis l’achat", "depuis l’achat", "Achat"]];
 export const V = { qui: "tous", vue: "tout" };
 export const quiVu = () => { if (V.qui !== "tous" && !E.personnes.some((p) => p.id === V.qui)) V.qui = "tous"; return V.qui; }; // une personne supprimée ne filtre plus rien
 // Un même calcul sert souvent plusieurs fois dans un dessin : on le garde jusqu'à la fin de ce dessin, jamais plus.
@@ -64,8 +64,9 @@ export const gainsAuChoix = (L, dit) => (L.filter((p) => p.nature === "variable"
 // Les périodes sont toujours toutes là, dès qu'il y a une courbe. Le bouton allumé est celui que la personne a touché.
 export const barrePeriodes = (c, vues, noms = {}) => { const v0 = voulue(), sur = vues.length && v0 && !vues.includes(v0) ? v0 : c, court = !grand(); return !vues.length ? "" : `<div class="periodes" role="radiogroup" aria-label="Période">${PERIODES.map(([v, t, , bref]) => `<button type="button" role="radio" aria-checked="${v === sur}" data-a="pat-periode" data-v="${v}"${court ? ` aria-label="${noms[v] || t}"` : ""}>${court ? (noms[v] ? "Début" : bref) : noms[v] || t}</button>`).join("")}</div>`; };
 // Une période que l'histoire connue ne couvre pas encore : on le dit, et la courbe montre ce qui est connu. Rien n'est inventé.
-const IL_Y_A = { "1j": "d’hier", "7j": "d’il y a 1 semaine", "1m": "d’il y a 1 mois", "6m": "d’il y a 6 mois", "1a": "d’il y a 1 an", "5a": "d’il y a 5 ans" };
-export const pasEncore = (vues, quoi, voici) => { const v = voulue(); return vues.length && v && v !== "achat" && !vues.includes(v) ? `<p class="p-pas">${ico("info", 16)}<span>Je n’ai pas ${quoi} ${IL_Y_A[v]}. ${voici}</span></p>` : ""; };
+const IL_Y_A = { "1j": "d’hier", "7j": "d’il y a 1 semaine", "1m": "d’il y a 1 mois", "6m": "d’il y a 6 mois", "1a": "d’il y a 1 an", "5a": "d’il y a 5 ans", "10a": "d’il y a 10 ans" };
+// L : les lignes regardées. Achetées après, elles ne manquent pas : elles n’étaient pas encore là.
+export const pasEncore = (vues, quoi, voici, L = []) => { const v = voulue(); if (!vues.length || !v || v === "achat" || vues.includes(v)) return ""; const d = debutDe(v), apres = L.length > 0 && L.every((p) => pasLa(p, d)); return `<p class="p-pas">${ico("info", 16)}<span>${apres ? `${L.length > 1 ? "Tu n’avais encore rien ici" : "Tu ne l’avais pas encore"} ${IL_Y_A[v].slice(2)}.` : `Je n’ai pas ${quoi} ${IL_Y_A[v]}.`} ${voici}</span></p>`; };
 const COURTES = ["1j", "7j"]; // un jour ou une semaine : seulement si toutes les lignes ont un prix assez frais
 export const periodesVues = (L) => PERIODES.map((p) => p[0]).filter((c) => { const r = periode(L, c); return r.g !== null && r.serie.length > 1 && (c === "achat" || (!!r.depuis && r.depuis <= debutDe(c) && (!COURTES.includes(c) || r.complet))); });
 agir({

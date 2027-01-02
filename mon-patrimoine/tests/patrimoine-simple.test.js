@@ -45,7 +45,7 @@ test("les périodes : toutes là dès qu’il y a une courbe, aucune sans courbe
   const e = (depuis) => foyer([{ id: "t", classe: "etf", nom: "ETF Monde", quantite: 10, prix: 5500, prixAchat: 5000, depuis, enveloppe: "pea", maj: JOUR, suivi: [[depuis, 5000], ...(depuis < ilya(12) ? [[ilya(12, 1), 5200]] : []), ...(depuis < ilya(1) ? [[ilya(1, 1), 5400]] : []), [JOUR, 5500]] }]);
   e(ilya(0, 6)); assert.deepEqual(Periodes.periodesVues(Periodes.lignes("biens", "tous")), ["achat"]); assert.doesNotMatch(Page.patrimoine(), /class="periodes"/);
   e(ilya(20)); assert.deepEqual(Periodes.periodesVues(Periodes.lignes("biens", "tous")), ["1m", "1a", "achat"]);
-  E().histo = [ilya(20), ilya(12, 1), ilya(1, 1), ilya(0, 1)].map((d, i) => ({ d, brut: eu(500 + 10 * i), net: eu(500 + 10 * i), comptes: eu(1000) })); const t = page(); assert.match(t, /1 jour 1 semaine 1 mois 6 mois 1 an 5 ans Depuis le début/, "toutes les périodes, tout de suite"); assert.doesNotMatch(t, /10 ans|7 J|Janv|Je n’ai pas ton total/);
+  E().histo = [ilya(20), ilya(12, 1), ilya(1, 1), ilya(0, 1)].map((d, i) => ({ d, brut: eu(500 + 10 * i), net: eu(500 + 10 * i), comptes: eu(1000) })); const t = page(); assert.match(t, /1 jour 1 semaine 1 mois 6 mois 1 an 5 ans 10 ans Depuis le début/, "toutes les périodes, tout de suite"); assert.doesNotMatch(t, /7 J|Janv|Je n’ai pas ton total/);
 });
 test("sans historique : pas de courbe, une phrase simple", () => {
   foyer([{ id: "m", classe: "montre", nom: "Montre", valeur: eu(900), maj: JOUR }]); const t = Page.patrimoine(); assert.doesNotMatch(t, /class="trajet/); assert.match(nu(t), /Pas encore de courbe\. Elle se dessine au fil de tes mises à jour/);
@@ -151,7 +151,7 @@ test("les écrans retirés n’existent plus, et aucun écran gardé n’y renvo
 test("une période plus longue que l’histoire connue : le bouton reste allumé, et la courbe dit d’où elle part", () => {
   foyer([{ id: "t", classe: "etf", nom: "ETF Monde", quantite: 10, prix: 5500, prixAchat: 5000, depuis: ilya(0, 6), enveloppe: "pea", maj: JOUR }]); E().histo = [3, 2, 1, 0].map((j) => { const d = new Date(Date.now() - j * 864e5); return { d: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, brut: eu(500 + j), net: eu(500 + j), comptes: eu(1000) }; });
   const allume = () => /aria-checked="true" data-a="pat-periode" data-v="(\w+)"/.exec(Page.patrimoine())?.[1];
-  for (const [v, dit] of [["6m", "d’il y a 6 mois"], ["5a", "d’il y a 5 ans"], ["7j", "d’il y a 1 semaine"]]) { faire("pat-periode", { v }); const t = page(); assert.equal(allume(), v); assert.match(t, new RegExp(`Je n’ai pas ton total ${dit}. Voici depuis le \\S+ \\S+. La courbe s’allonge à chaque mise à jour.`)); assert.match(t, /€ depuis le |Le même total depuis le /); }
+  for (const [v, dit] of [["6m", "d’il y a 6 mois"], ["5a", "d’il y a 5 ans"], ["10a", "d’il y a 10 ans"], ["7j", "d’il y a 1 semaine"]]) { faire("pat-periode", { v }); const t = page(); assert.equal(allume(), v); assert.match(t, new RegExp(`Je n’ai pas ton total ${dit}. Voici depuis le \\S+ \\S+. La courbe s’allonge à chaque mise à jour.`)); assert.match(t, /€ depuis le |Le même total depuis le /); }
   faire("pat-periode", { v: "1j" }); assert.equal(allume(), "1j"); assert.doesNotMatch(page(), /Je n’ai pas ton total/); faire("pat-periode", { v: "achat" }); assert.doesNotMatch(page(), /Je n’ai pas ton total/);
-  E().reglages.periode = "10a"; assert.doesNotMatch(page(), /10 ans|Je n’ai pas/, "un ancien choix de 10 ans ne laisse aucune trace"); assert.ok(allume());
+  E().reglages.periode = "3m"; assert.doesNotMatch(page(), /3 mois|Je n’ai pas/, "un ancien choix de 3 mois ne laisse aucune trace"); assert.ok(allume());
 });

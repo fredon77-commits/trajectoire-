@@ -2,10 +2,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import "./date-figee.mjs";
-import { bouge, finsDeMois, reperes, versementsDca } from "../app/js/calculs/total.js";
+import { bouge, finsDeMois, histoVrai, versementsDca } from "../app/js/calculs/total.js";
+import { totalDepuis, periode, positions, PERIODES } from "../app/js/calculs/performance.js";
 import { possede } from "../app/js/calculs/possede.js";
 import { archiver, synthese } from "../app/js/calculs/patrimoine.js";
-import { valoriser, seauDe } from "../app/js/calculs/mouvements.js";
+import { suivre, valoriser, seauDe } from "../app/js/calculs/mouvements.js";
 import { somme } from "../app/js/calculs/budget.js";
 
 const JOUR = "2026-12-28", qui = [{ id: "p1", nom: "Alix" }];
@@ -28,7 +29,7 @@ test("un achat sort du compte et entre dans le placement : le total ne bouge pas
 test("un crédit remboursé et une ligne ajoutée après coup ne sont jamais un gain", () => {
   const credit = { id: "d1", nom: "Prêt Exemple", classe: "credit-conso", valeur: 90000, maj: JOUR }, livret = { id: "l1", nom: "Livret Exemple", classe: "livret-a", valeur: 200000, maj: "2026-12-20" };
   const r = b(monde([etf(), credit, livret], 100000, [{ d: "2026-11-28", net: 5000, brut: 105000, comptes: 100000 }]));
-  assert.equal(r.credits, 10000); assert.equal(r.gagne, 5000); assert.equal(r.neuve, 200000); assert.equal(r.L.find((x) => x.cle === "neuve").nom, "Livret Exemple"); assert.equal(r.reste, undefined); assert.equal(r.manquent, 0);
+  assert.deepEqual([r.total, r.credits, r.gagne, r.reste, r.manquent], [15000, 10000, 5000, undefined, 0]); assert.deepEqual(r.hors.neuves, [{ id: "l1", nom: "Livret Exemple", v: 200000 }], "compté dès le départ, à son premier montant connu"); assert.equal(r.hors.plus, 200000);
 });
 
 test("un dividende versé sur le compte a sa ligne à lui, une seule fois, que le prix ait été revu ou non", () => {
@@ -46,8 +47,6 @@ test("un solde recopié, ou rien qui bouge : pas de fausse explication", () => {
 test("les fins de mois : la dernière photo de chaque mois, l'écart avec celle d'avant, et les mois sans photo", () => {
   const E = monde([etf()], 80000, [["2026-07-03", 80000], ["2026-07-30", 90000], ["2026-09-12", 95000], ["2026-11-28", 105000]].map(([d, net]) => ({ d, net, brut: net, comptes: 0 }))), s = possede(E, { jour: JOUR }), L = finsDeMois(E.histo, s, JOUR);
   assert.deepEqual(L.map((x) => [x.cle, x.d, x.v, x.ecart, x.sur]), [["2026-12", JOUR, 190000, 85000, null], ["2026-11", "2026-11-28", 105000, 10000, "2026-09"], ["2026-09", "2026-09-12", 95000, 5000, "2026-07"], ["2026-07", "2026-07-30", 90000, null, null]]);
-  const R = reperes(E.histo, s, JOUR); assert.deepEqual([R.haut.d, R.an], [JOUR, null]);
-  assert.deepEqual(reperes([{ d: "2025-12-20", net: 300000, brut: 300000, comptes: 0 }, ...E.histo], s, JOUR), { haut: { d: "2025-12-20", v: 300000 }, an: { d: "2025-12-20", v: 300000 } });
 });
 
 test("le DCA mois par mois : versé, prévu, et un mois sans DCA compte zéro", () => {
@@ -64,7 +63,7 @@ test("une vente gardée chez le courtier, un dividende et deux achats : les vers
 
 test("une ligne dont la valeur n'a pas bougé n'est pas une ligne qui manque", () => {
   const maison = { id: "m1", nom: "Maison Exemple", classe: "residence-principale", valeur: 25000000, maj: "2026-11-28", suivi: [["2026-11-28", 25000000]] }, lep = { id: "l2", nom: "LEP Exemple", classe: "lep", valeur: 300000, maj: "2026-12-20", suivi: [["2026-12-20", 300000]] };
-  const r = b(monde([etf(), maison, lep], 100000, [{ d: "2026-11-28", net: 25105000, brut: 25105000, comptes: 100000 }])); assert.equal(r.manquent, 0); assert.deepEqual(r.L.map((x) => [x.cle, x.v]), [["gagne", 5000], ["neuve", 300000]]);
+  const r = b(monde([etf(), maison, lep], 100000, [{ d: "2026-11-28", net: 25105000, brut: 25105000, comptes: 100000 }])); assert.equal(r.manquent, 0); assert.deepEqual(r.L.map((x) => [x.cle, x.v]), [["gagne", 5000]]); assert.deepEqual(r.hors.neuves.map((x) => x.nom), ["LEP Exemple"]);
 });
 
 test("un prix revu tous les jours pendant deux ans : jamais une ligne inventée, quel que soit le jour et la période", () => {
@@ -77,4 +76,32 @@ test("un prix revu tous les jours pendant deux ans : jamais une ligne inventée,
   }
   assert.ok(vus > 500, `${vus} contrôles`); assert.deepEqual(faux.slice(0, 3), []); assert.ok(a.suivi.length < 140, `${a.suivi.length} prix gardés`);
   assert.equal(seauDe("2026-12-20", JOUR), "2026-12-20"); assert.notEqual(seauDe("2026-07-31", JOUR), seauDe("2026-08-01", JOUR), "la fin d'un mois reste, même en milieu de semaine");
+});
+
+test("remplir le site en plusieurs jours ne fait pas monter la courbe : un logement et son crédit notés le lendemain comptent dès le départ", () => {
+  const maison = { id: "m1", nom: "Maison Exemple", classe: "residence-principale", valeur: 25000000, maj: "2026-12-22", suivi: [["2026-12-22", 25000000]], depuis: "2020-05-01", ops: [{ id: "x", t: "achat", d: "2020-05-01", montant: 20000000 }] }, pret = { id: "d1", nom: "Prêt Exemple", classe: "credit-immo", valeur: 15000000, mensualite: 90000, maj: "2026-12-22" };
+  const E = monde([etf({ suivi: [["2026-12-21", 10900]] }), maison, pret], 100000, [{ d: "2026-12-21", net: 109000, brut: 109000, comptes: 100000 }, { d: "2026-12-22", net: 10109000, brut: 25109000, comptes: 100000 }]), s = possede(E, { jour: JOUR }), H = histoVrai(E, s);
+  assert.equal(totalDepuis(E.histo, s, "7j").g, 10001000, "sans correction : dix millions de centimes tombés du ciel"); assert.equal(totalDepuis(H, s, "7j").g, 1000, "la hausse du fonds, et rien d'autre"); assert.equal(H[0].plus, H[0].net - 109000); assert.deepEqual(b(E, "7j").L.map((x) => [x.cle, x.v]), [["gagne", 1000]]);
+});
+
+test("un crédit pris pour un bien acheté pendant la période : ni l'un ni l'autre n'existait avant", () => {
+  const auto = { id: "v1", nom: "Voiture Exemple", classe: "voiture", valeur: 1500000, maj: "2026-12-10", depuis: "2026-12-10", suivi: [["2026-12-10", 1500000]], ops: [{ id: "x", t: "achat", d: "2026-12-10", montant: 1500000 }] }, pret = { id: "d1", nom: "Prêt Exemple", classe: "credit-auto", valeur: 1500000, mensualite: 30000, maj: "2026-12-10" };
+  const E = monde([etf({ prix: 10500 }), auto, pret], 100000, [{ d: "2026-11-28", net: 105000, brut: 105000, comptes: 100000 }]), s = possede(E, { jour: JOUR }); assert.equal(totalDepuis(histoVrai(E, s), s, "1m").g, 0);
+});
+
+test("le reste d'un crédit se garde jour après jour, et un remboursement se lit sur la courbe", () => {
+  let d = { id: "d1", nom: "Prêt Exemple", classe: "credit-conso", valeur: 100000, maj: "2026-11-28" }; d = suivre(d, "2026-11-28"); assert.deepEqual(d.suivi, [["2026-11-28", 100000]]); d = suivre({ ...d, valeur: 40000 }, "2026-12-15"); assert.deepEqual(d.suivi, [["2026-11-28", 100000], ["2026-12-15", 40000]]);
+  const E = monde([etf({ prix: 10500 }), d], 40000, [{ d: "2026-11-28", net: 5000, brut: 105000, comptes: 100000 }, { d: "2026-12-20", net: 65000, brut: 105000, comptes: 40000 }]), r = b(E); assert.equal(r, null, "soixante mille de moins sur le compte, autant de moins à rembourser");
+  assert.equal(b({ ...E, mois: mois(100000) }).credits, 60000);
+});
+
+test("la courbe finit toujours sur le gain écrit au-dessus, sur chaque durée, même quand des frais ont été payés à l'achat", () => {
+  const frais = { id: "a3", nom: "Obligation Exemple", classe: "etf", enveloppe: "cto", quantite: 10, prix: 10000, maj: JOUR, suivi: [["2026-10-01", 10000]], ops: [{ id: "o1", t: "achat", d: "2026-09-01", q: 10, prix: 10000, montant: 104000 }] }, E = monde([etf(), frais], 0, []), P = positions(E), faux = [];
+  for (const L of [P, [P[0]], [P[1]]]) for (const [c] of PERIODES) { const r = periode(L, c); if (r.g === null || !r.serie.length) continue; if (r.serie.at(-1).g !== r.g) faux.push([L.length, c, r.g, r.serie.at(-1).g]); } assert.deepEqual(faux, []);
+  assert.equal(periode([P[1]], "1a").g, -4000); assert.equal(periode([P[1]], "1a").serie[0].g, -4000, "les frais d'achat se voient dès le premier jour");
+});
+
+test("achetée avant son premier prix connu, une ligne vaut ce qu'elle a coûté : la courbe ne commence pas par une perte de tout", () => {
+  const a = { id: "a4", nom: "Société Alpha", classe: "etf", enveloppe: "cto", quantite: 2, prix: 9000, maj: JOUR, suivi: [["2026-10-01", 9500]], ops: [{ id: "o1", t: "achat", d: "2026-08-01", q: 1, prix: 10000, montant: 10000, auto: true }, { id: "o2", t: "achat", d: "2026-09-01", q: 1, prix: 10000, montant: 10000, auto: true }] }, r = periode(positions(monde([a], 0, [])), "1a");
+  assert.equal(r.g, -2000); assert.deepEqual(r.serie.slice(0, 3).map((x) => x.v), [10000, 20000, 19000]); assert.deepEqual([r.serie[0].g, r.serie[2].g], [0, -1000]); assert.ok(r.serie.every((x) => x.g <= 0 && x.g >= -2000)); assert.equal(r.serie.at(-1).g, -2000);
 });

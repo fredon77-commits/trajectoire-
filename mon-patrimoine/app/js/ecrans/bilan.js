@@ -1,5 +1,5 @@
 // « Mon bilan » : tout ce qu'on a, où on en est et les trois choses à faire, sur un seul écran. Aucun chiffre n'est calculé ici : ils viennent du mois et du patrimoine.
-import { E, maj, auj, avoir, bilanDe, optionsDe, compteNom, moisNom, moisReel, parcours } from "../etat.js";
+import { E, maj, auj, avoir, histoire, bilanDe, optionsDe, compteNom, moisNom, moisReel, parcours } from "../etat.js";
 import { aVirer, depense, estPassee, finDite, finDuMois, jourReel, joursRestants, leJour, pagesDe, parJour, PEU_DE_JOURS, somme } from "../calculs/budget.js";
 import { comptesDuJour } from "../calculs/possede.js";
 import { porteChiffres } from "./mes-chiffres.js"; import { aRevoir, carteBoussole, porteEcart } from "./tard.js";
@@ -58,7 +58,7 @@ function tetePatrimoine(s) {
   const P = partsDuPatrimoine(s), A = agesBilan(s), sous = [...s.comptes, ...Object.values(s.duMois)].filter((c) => c.solde <= -100).length, G = gainDesPlacements(s), versPat = 'data-a="aller" data-v="patrimoine" data-racine="1"';
   const dit = s.net < 0 ? ["rouge", "Tes dettes dépassent tes biens"] : sous ? ["orange", sous > 1 ? `${sous} comptes à découvert` : "Un compte à découvert"] : G?.g ? [G.g > 0 ? "vert" : "neutre", `${G.titre} depuis l’achat : ${G.dit}`] : ["vert", s.dette ? "Tes biens dépassent tes dettes" : "Sans crédit ni dette"];
   // Ce que le total a fait en un mois : la question qu'on se pose en ouvrant cette page. Ce n'est pas un gain, on le dit.
-  const t = totalDepuis(E.histo, s, "1m"), evo = t?.g ? mot("neutre", `${eur(t.g, { signe: true, rond: Math.abs(t.g) >= 10000 })} ${t.complet ? quandPeriode("1m") : `depuis le ${enLettres(t.depuis)}`}, ajouts et dépenses compris`) : "";
+  const t = totalDepuis(histoire(s), s, "1m"), evo = t?.g ? mot("neutre", `${eur(t.g, { signe: true, rond: Math.abs(t.g) >= 10000 })} ${t.complet ? quandPeriode("1m") : `depuis le ${enLettres(t.depuis)}`}, ajouts et dépenses compris`) : "";
   return `<div class="bl-tete"><small>Ce que je possède vraiment</small><b class="tres-gros" data-k="grand" data-n="${s.net}" data-rond></b>${mot(...dit)}${evo}</div>
   ${grille([["bl-comptes", "Comptes courants", P.comptes, versMois, "", A.comptes], ["bl-places", "Épargne et placements", P.places, versPat, "", A.places], ...(P.biens ? [["bl-biens", "Immobilier et biens", P.biens, versPat, "", A.biens]] : []), ...(P.dettes ? [["bl-dettes", "Crédits et dettes", -P.dettes, versPat, "", A.dettes]] : [])])}${ligneNet(s)}`;
 }

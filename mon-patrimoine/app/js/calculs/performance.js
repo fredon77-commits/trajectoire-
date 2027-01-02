@@ -9,7 +9,7 @@
 //     mise (tout ce qui a été investi), recupere (tout ce que les ventes ont rendu), depuis (premier achat, ou null), ops, points }
 //   null veut dire « inconnu », jamais zéro.
 // periode(positions, cle, maintenant = Date.now()) -> { g, p, depuis, complet, serie, raison, part, manquent, base }
-//   cle : "1j" "7j" "1m" "3m" "6m" "an" (depuis le 1er janvier) "1a" "5a" "10a" "achat". positions : une seule, un portefeuille, une famille ou tout.
+//   cle : "1j" "2j" "3j" "7j" "14j" "21j" "1m" "3m" "6m" "an" (depuis le 1er janvier) "1a" "2a" "3a" "5a" "10a" "achat". positions : une seule, un portefeuille, une famille ou tout.
 //   g : gain hors versements, ou null. p : en % de l'argent engagé sur la période, ou null.
 //   depuis : "AAAA-MM-JJ", vrai début du calcul (null si la date d'achat manque). complet : toute la période, pour toutes les lignes.
 //   serie : [{ t, v, g }], v = valeur des lignes suivies à cet instant, g = gain depuis le début, en ligne droite entre deux montants notés. Vide s'il y a moins de deux points.
@@ -24,20 +24,20 @@ import { somme } from "./budget.js";
 
 export const PERIODES = [["1j", "1 J", 1], ["7j", "7 J", 7], ["1m", "1 M"], ["3m", "3 M"], ["6m", "6 M"], ["an", "Janv."], ["1a", "1 A"], ["5a", "5 A"], ["10a", "10 A"], ["achat", "Achat"]];
 // Le prix du départ peut avoir quelques jours de plus que la période : un week-end, puis une mise à jour à la main de temps en temps.
-const TOLERE = { "1j": 4, "7j": 4, "1m": 8, "3m": 12, "6m": 20, an: 12, "1a": 31, "5a": 92, "10a": 92 }, SANS_GAIN = ["compte-courant", "especes", "especes-titres", "neobanque"];
+const TOLERE = { "1j": 4, "2j": 4, "3j": 4, "7j": 4, "14j": 4, "21j": 5, "1m": 8, "3m": 12, "6m": 20, an: 12, "1a": 31, "2a": 62, "3a": 62, "5a": 92, "10a": 92 }, SANS_GAIN = ["compte-courant", "especes", "especes-titres", "neobanque"];
 // L'écart accepté avant de dire « depuis le 19 décembre » au lieu de « aujourd'hui » : en jours de bourse, ou en jours tout court pour une crypto.
-const JUSTE = { "1j": 0, "7j": 1, "1m": 3, "3m": 8, "6m": 12, an: 5 }, vieux = (p, du, debut, cle) => { if (!(cle in JUSTE)) return false; let n = 0; for (const d = new Date(ms(du)); jourDe(d.getTime()) < debut; ) { d.setDate(d.getDate() + 1); if (p.groupe === "crypto" || d.getDay() % 6) n++; } return n > JUSTE[cle]; };
+const JUSTE = { "1j": 0, "2j": 0, "3j": 0, "7j": 1, "14j": 1, "21j": 2, "1m": 3, "3m": 8, "6m": 12, an: 5 }, vieux = (p, du, debut, cle) => { if (!(cle in JUSTE)) return false; let n = 0; for (const d = new Date(ms(du)); jourDe(d.getTime()) < debut; ) { d.setDate(d.getDate() + 1); if (p.groupe === "crypto" || d.getDay() % 6) n++; } return n > JUSTE[cle]; };
 const ms = (d) => Date.parse(`${d}T12:00:00`), ecart = (a, b) => Math.round((ms(b) - ms(a)) / 864e5);
 export function debutDe(cle, maintenant = Date.now()) {
   const d = new Date(maintenant), jour = d.getDate();
-  if (cle === "1j" || cle === "7j") d.setDate(jour - (cle === "1j" ? 1 : 7));
+  if (/^\d+j$/.test(cle)) d.setDate(jour - parseInt(cle, 10));
   else if (cle === "an") return `${d.getFullYear() - 1}-12-31`; // le gain d'une période commence après son jour de départ : le 1er janvier compte
-  else { const n = { "1m": 1, "3m": 3, "6m": 6, "1a": 12, "5a": 60, "10a": 120 }[cle]; if (!n) return null; d.setDate(1); d.setMonth(d.getMonth() - n); d.setDate(Math.min(jour, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+  else { const n = { "1m": 1, "3m": 3, "6m": 6, "1a": 12, "2a": 24, "3a": 36, "5a": 60, "10a": 120 }[cle]; if (!n) return null; d.setDate(1); d.setMonth(d.getMonth() - n); d.setDate(Math.min(jour, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
   return jourDe(d.getTime());
 }
-// La courbe du grand chiffre lui-même, au fil des photos connues (E.histo) : versements, retraits et lignes ajoutées compris. s : ce que rend possede().
+// La courbe du grand chiffre lui-même, au fil des photos connues : versements et retraits compris. histo : ce que rend histoVrai (total.js), où une ligne ajoutée au site après coup ne fait pas une marche. s : ce que rend possede().
 // null si aucune photo n'est assez près du début de la période. Une vieille photo sans les comptes du mois ne se compare pas à un total qui les compte.
-const PRES = { "1j": [0, 0], "7j": [1, 2], "1m": [3, 8], "3m": [8, 20], "6m": [12, 25], an: [8, 20], "1a": [15, 31], "5a": [46, 92], "10a": [46, 92] };
+const PRES = { "1j": [0, 0], "2j": [0, 0], "3j": [0, 0], "7j": [1, 2], "14j": [1, 3], "21j": [2, 4], "1m": [3, 8], "3m": [8, 20], "6m": [12, 25], an: [8, 20], "1a": [15, 31], "2a": [31, 62], "3a": [31, 62], "5a": [46, 92], "10a": [46, 92] };
 export function totalDepuis(histo, s, cle, maintenant = Date.now()) {
   const jour = jourDe(maintenant), seul = !s.comptes.length && !Object.keys(s.duMois).length, L = (histo || []).filter((x) => x.d < jour && (seul || typeof x.comptes === "number")).map((x) => ({ d: x.d, v: x.net + (x.comptes || 0) })), debut = debutDe(cle, maintenant); let i = 0, loin = 0;
   // Le départ est une photo dont les prix de chaque ligne sont encore connus : la première, ou la dernière de sa semaine quand elle a plus de six semaines.
@@ -58,18 +58,22 @@ function pointsDe(a, parts, histo) {
   return [...J].sort((x, y) => (x[0] < y[0] ? -1 : 1));
 }
 
+// De l'argent prêté (crowdfunding, obligation non cotée), suivi pour ce qui est mis : quand le montant monte, on a prêté plus. Ce n'est pas un gain.
+const PRETE = new Set(["crowdfunding-immo", "crowdlending", "obligations-non-cotees"]);
+const misDe = (a, e, points) => (PRETE.has(a.classe) && !e.parts && !a.ops?.length && e.cout !== null && e.cout === e.valeur && points.length > 1 ? points.map(([d, v], i) => ({ d: !i && e.depuis < d ? e.depuis || d : d, m: v - (i ? points[i - 1][1] : 0) })).filter((x) => x.m).map((x) => ({ t: x.m > 0 ? "achat" : "vente", d: x.d, montant: Math.abs(x.m) })) : null);
+
 export function positions(E, { qui = "tous", vue = "tout", cours = null } = {}) {
   const premier = E.personnes?.[0]?.id || "";
   return E.actifs.flatMap((brut) => {
     const c = classeDe(brut), crypto = c.groupe === "crypto"; if (c.dette || (qui !== "tous" && (brut.qui || premier) !== qui)) return [];
     if (vue !== "biens" && !enPlacement(c)) return []; if (vue === "crypto" && !crypto) return [];
     const m = cours?.[cleRef(brut.ref)], frais = m?.p > 0 && m.d >= (brut.maj || ""), a = frais ? { ...brut, prix: m.p, maj: m.d } : brut, e = etatDe(a), points = pointsDe(a, e.parts, e.parts ? m?.histo : null);
-    return [{ id: a.id, a: brut, c, nom: a.nom || c.nom, nature: c.nature, groupe: c.groupe, qui: a.qui || premier, portefeuille: clePortefeuille(a, premier), parts: e.parts, valeur: e.valeur, quantite: e.q, prix: e.prix, prixJour: a.maj || (e.prix !== null || !e.parts ? points.at(-1)?.[0] : null) || null, pru: e.pru, cout: e.cout, latent: e.latent, latentPct: e.latentPct, encaisse: e.encaisse, revenus: e.revenus, attente: e.attente, frais: e.frais, total: e.total, totalPct: e.totalPct, mise: e.mise, recupere: e.recupere, echVendu: e.echVendu, echRecu: e.echRecu, avant: e.avant, investi: e.investi, rendu: e.rendu, realise: e.realise, inconnue: e.inconnue, depuis: e.depuis, ops: e.ops, points }];
+    return [{ id: a.id, a: brut, c, nom: a.nom || c.nom, nature: c.nature, groupe: c.groupe, qui: a.qui || premier, portefeuille: clePortefeuille(a, premier), parts: e.parts, valeur: e.valeur, quantite: e.q, prix: e.prix, prixJour: a.maj || (e.prix !== null || !e.parts ? points.at(-1)?.[0] : null) || null, pru: e.pru, cout: e.cout, latent: e.latent, latentPct: e.latentPct, encaisse: e.encaisse, revenus: e.revenus, attente: e.attente, frais: e.frais, total: e.total, totalPct: e.totalPct, mise: e.mise, recupere: e.recupere, echVendu: e.echVendu, echRecu: e.echRecu, avant: e.avant, investi: e.investi, rendu: e.rendu, realise: e.realise, inconnue: e.inconnue, depuis: e.depuis, ops: e.ops, mis: misDe(a, e, points), points }];
   });
 }
 
 // L'argent entré (+) ou sorti (-) d'une ligne ce jour-là. Un versement n'est jamais un gain.
-const flux = (p) => p.ops.filter((o) => ["achat", "vente"].includes(o.t)).map((o) => ({ d: o.d, m: o.montant === null ? null : o.t === "achat" ? o.montant : -o.montant }));
+const flux = (p) => (p.mis || p.ops).filter((o) => ["achat", "vente"].includes(o.t)).map((o) => ({ d: o.d, m: o.montant === null ? null : o.t === "achat" ? o.montant : -o.montant }));
 const hors = (p) => (interetsDedans(p.a) ? [] : p.ops.filter((o) => o.t === "revenu" || (o.t === "frais" && fraisAPart(p.a))).map((o) => ({ d: o.d, m: o.t === "revenu" ? o.montant || 0 : -(o.montant || 0) })));
 /** L'argent vu de la poche : ce qui est mis (−), ce qui est repris ou reçu (+), avec sa date. */
 export const argentDe = (p) => [...flux(p).map((f) => ({ d: f.d, m: f.m === null ? null : -f.m })), ...hors(p)];
@@ -77,11 +81,13 @@ const avant = (d, jour) => !d || d <= jour;
 const parQuantite = (p, jour) => (p.ops.length === 1 && p.ops[0].initial ? (avant(p.ops[0].d, jour) ? p.quantite : 0) : Math.max(0, somme(p.ops.filter((o) => o.q && avant(o.d, jour)), (o) => (o.t === "achat" ? o.q : o.t === "vente" ? -o.q : 0))));
 // Un montant versé sur une ligne avec des parts, sans quantité connue : il compte pour ce montant dès son jour.
 const enAttente = (p, jour) => (p.parts ? somme(p.ops.filter((o) => o.t === "achat" && !o.initial && !(o.q > 0) && avant(o.d, jour)), (o) => o.montant || 0) : 0);
+// Un montant noté avant le premier versement noté ici prouve que la ligne existait déjà : on ne sait pas depuis quand.
+const debutVrai = (p) => (!p.parts && p.points[0]?.[0] < p.depuis && p.points[0][1] > 0 ? null : p.depuis);
 function valeurA(p, jour, fin) {
   if (jour >= fin) return p.valeur;
   const i = p.points.findLastIndex(([d]) => d <= jour);
-  if (i < 0 && garanti(p) && !(p.depuis > jour)) { const [d, v] = p.points[0] || [fin, p.valeur]; return Math.max(0, v - somme(p.ops.filter((o) => o.d > jour && o.d <= d && o.t !== "frais"), (o) => (o.t === "vente" ? -1 : 1) * (o.montant || 0))); }
-  if (i < 0) return p.parts ? enAttente(p, jour) : somme(flux(p).filter((f) => f.d && f.d <= jour), (f) => f.m || 0);
+  if (i < 0 && garanti(p) && !(debutVrai(p) > jour)) { const [d, v] = p.points[0] || [fin, p.valeur]; return Math.max(0, v - somme(p.ops.filter((o) => o.d > jour && o.d <= d && o.t !== "frais"), (o) => (o.t === "vente" ? -1 : 1) * (o.montant || 0))); }
+  if (i < 0) return Math.max(0, somme(flux(p).filter((f) => f.d && f.d <= jour), (f) => f.m || 0)); // achetée, mais aucun prix noté encore : ce qu'elle a coûté, ni gain ni perte
   const [d, v] = p.points[i]; return p.parts ? Math.round(parQuantite(p, jour) * v) + enAttente(p, jour) : Math.max(0, v + somme(flux(p).filter((f) => f.d && f.d > d && f.d <= jour), (f) => f.m || 0));
 }
 /** L'argent ajouté et retiré après un jour : ni un gain, ni une perte. Une sortie et une entrée du même jour se compensent, c'est le même argent qui change de ligne. */
@@ -135,7 +141,7 @@ export function periode(L, cle, maintenant = Date.now(), des = null, tous = null
       let c = somme(dedans, (p) => valeurA(p, debut, fin)); base = c; for (const d of Object.keys(J).sort()) base = Math.max(base, (c += J[d]));
     }
     let courbe; // calculée seulement si quelqu'un la dessine
-    return { g, p: base > 0 ? (g / base) * 100 : null, depuis: o.depuis, complet: !manquent.length && !o.raison, get serie() { return (courbe ??= tracer(dedans, o.trace || debut, fin, maintenant, !!o.achat, o.fige, L.filter((p) => !dedans.includes(p)))); }, melange: o.melange || null, raison: manquent.length && o.raison !== "cours" ? "partiel" : o.raison || null, part: poids(dedans), manquent: manquent.map((p) => p.id), base };
+    return { g, p: base > 0 ? (g / base) * 100 : null, depuis: o.depuis, complet: !manquent.length && !o.raison, get serie() { return (courbe ??= tracer(dedans, o.trace || debut, fin, maintenant, !!o.achat, o.fige, L.filter((p) => !dedans.includes(p)), debut)); }, melange: o.melange || null, raison: manquent.length && o.raison !== "cours" ? "partiel" : o.raison || null, part: poids(dedans), manquent: manquent.map((p) => p.id), base };
   };
   if (cle === "achat") {
     const dedans = suivis.filter((p) => totalDe(p) !== null && miseDe(p)); if (muets && !somme(dedans, totalDe)) return rien("interets"); if (!muets && !dedans.some((p) => !garanti(p))) return rien(suivis.some((p) => p.mise && p.parts && p.prix === null) ? "cours" : "mise");
@@ -162,10 +168,16 @@ const entree = (p) => p.depuis || p.points[0]?.[0] || jourDe();
 // Des espèces nées d'une vente n'existaient pas avant elle : le même argent était encore dans la ligne vendue.
 const pasEncore = (p, d) => p.c.id === "especes-titres" && !!p.a.compte && p.points.length > 0 && d < p.points[0][0];
 // Une ligne qu'on ne sait pas suivre garde sa première valeur connue avant ce jour-là : elle ne fait pas une fausse marche.
-const plate = (p, d, fin) => (pasEncore(p, d) ? 0 : d >= fin || !p.points.length || p.points[0][0] <= d || (garanti(p) && !(p.depuis > d)) ? (p.depuis > d ? 0 : valeurA(p, p.points.length ? d : fin, fin)) : p.depuis > d ? 0 : p.parts ? Math.round(parQuantite(p, d) * p.points[0][1]) + enAttente(p, d) : Math.max(0, p.points[0][1] - somme(flux(p).filter((f) => f.d > d && f.d <= p.points[0][0]), (f) => f.m || 0)));
-function tracer(L, debut, fin, maintenant, achat, fige, autres = []) {
+/** Pas encore à elle ce jour-là. */
+export const pasLa = (p, d) => debutVrai(p) > d;
+const plate = (p, d, fin) => {
+  if (pasEncore(p, d) || pasLa(p, d)) return 0; if (d >= fin || !p.points.length || p.points[0][0] <= d || garanti(p)) return valeurA(p, p.points.length ? d : fin, fin);
+  const [j, v] = p.points[0]; return p.parts ? Math.round(parQuantite(p, d) * v) + enAttente(p, d) : Math.max(0, v - somme(flux(p).filter((f) => f.d > d && f.d <= j), (f) => f.m || 0));
+};
+// depart : le jour d'où part le gain écrit. Tout acheté pendant la période, la courbe commence au premier achat, avec ce que les frais ont déjà coûté ce jour-là.
+function tracer(L, debut, fin, maintenant, achat, fige, autres = [], depart = debut) {
   const J = eclaircir([...new Set([debut, ...[...L, ...autres].flatMap((p) => [...p.points.map(([d]) => d), ...p.ops.map((o) => o.d)]), fin].filter((d) => d && d >= debut && d <= fin))].sort()); if (J.length < 2) return [];
-  const dedans = (p, d) => !achat || (garanti(p) && !p.depuis) || entree(p) <= d, gain = (p, d) => (fige?.has(p) ? 0 : achat ? totalDe(p) - gainEntre(p, d, fin, fin) : gainEntre(p, debut, d, fin));
+  const dedans = (p, d) => !achat || (garanti(p) && !p.depuis) || entree(p) <= d, gain = (p, d) => (fige?.has(p) ? 0 : achat ? totalDe(p) - gainEntre(p, d, fin, fin) : gainEntre(p, depart, d, fin));
   // Entre deux montants notés, le gain avance en ligne droite : une maison réévaluée au bout de dix ans n'a pas pris toute sa valeur ce jour-là.
   const sus = new Map(L.map((p) => [p, [...new Set([achat && entree(p) > debut ? entree(p) : debut, ...p.points.map(([d]) => d).filter((d) => d > debut && d < fin), fin])].sort()]));
   const suivi = (p, d) => { const D = sus.get(p), i = D.findLastIndex((x) => x <= d), a = D[i], b = D[i + 1]; if (!a || !b || a === d) return gain(p, d); const x = gain(p, a); return x + Math.round(((gain(p, b) - x) * (ms(d) - ms(a))) / (ms(b) - ms(a))); };
@@ -181,19 +193,27 @@ export function serieCours(p, cle, maintenant = Date.now()) {
   return { serie, g, p: L[0][1] > 0 ? (g / L[0][1]) * 100 : null, pru: p.pru, ops, depuis, complet: achat ? !!p.depuis : juste, raison: achat ? (p.depuis ? null : "date") : juste ? null : p.depuis > debut ? "recent" : "cours" };
 }
 
+/** La valeur d'une ligne un jour donné. Pas encore achetée : zéro. Connue seulement plus tard : son premier montant connu, moins ce qui a été versé entre les deux. */
+export const valeurLe = (p, d, fin = jourDe()) => plate(p, d, fin);
+/** Sa valeur était-elle déjà notée ce jour-là ? Sinon valeurLe rend son premier montant connu. */
+export const connueLe = (p, d) => pasLa(p, d) || p.points[0]?.[0] <= d || pasEncore(p, d);
+/** La quantité détenue ce jour-là, et le dernier prix connu : { q, prix, d } */
+export const prixLe = (p, d) => { const x = p.points.findLast(([j]) => j <= d); return { q: d >= jourDe() ? p.quantite : parQuantite(p, d), prix: x ? x[1] : null, d: x ? x[0] : null }; };
+/** Le gain entre deux jours, le premier non compris, sur ces valeurs-là : une ligne connue plus tard ne gagne rien avant d'être connue. */
+export const gainDu = (p, de, a, fin = jourDe()) => { if (SANS_GAIN.includes(p.c.id)) return 0; if (garanti(p)) return gainEntre(p, de, a, fin); const entre = (f) => f.d && f.d > de && f.d <= a; return plate(p, a, fin) - plate(p, de, fin) - somme(flux(p).filter(entre), (f) => f.m || 0) + somme(hors(p).filter(entre), (f) => f.m); };
+
 /** Depuis un jour précis (celui d'une photo du total), ligne par ligne. Tout s'additionne :
  * gagne (de combien les prix ont bougé), revenus (dividendes, loyers et intérêts notés), verse (l'argent mis, moins l'argent repris ; ce qui attend chez le courtier n'est pas sorti),
- * courants (de combien les comptes notés ici ont bougé), sortis (la part des revenus arrivée sur les comptes), neuves [{ id, nom, v }] (les lignes ajoutées au site depuis), manquent (les autres, dont on ne connaît pas la valeur ce jour-là). */
+ * courants (de combien les comptes notés ici ont bougé), sortis (la part des revenus arrivée sur les comptes), neuves [{ id, nom, v }] (les lignes notées seulement après ce jour-là, comptées dès le départ à leur premier montant connu), manquent (celles dont on ne sait pas partager le gain et les versements). */
 export function depuisLe(L, des, maintenant = Date.now()) {
   const fin = jourDe(maintenant), r = { gagne: 0, revenus: 0, verse: 0, courants: 0, sortis: 0, neuves: [], manquent: [], biens: false }, P = new Map(), pf = (p) => { if (!P.has(p.portefeuille)) P.set(p.portefeuille, { attend: 0, recu: 0 }); return P.get(p.portefeuille); };
-  const connue = (p) => p.points[0]?.[0] <= des, inconnue = (p) => { if (!p.valeur && !p.ops.some((o) => o.d > des)) return; if (p.valeur && !connue(p) && !(p.depuis <= des)) r.neuves.push({ id: p.id, nom: p.nom, v: p.valeur }); else r.manquent.push(p.id); };
   for (const p of L) {
-    if (p.inconnue) continue;
-    if (SANS_GAIN.includes(p.c.id)) { const ne = pasEncore(p, des); if (!ne && !connue(p)) { inconnue(p); continue; } const v = p.valeur - (ne ? 0 : valeurA(p, des, fin)); if (p.c.id === "especes-titres") pf(p).attend += v; else r.courants += v; continue; }
-    // Rien de noté depuis ce jour-là : sa valeur est connue, et elle n'a pas bougé. Achetée depuis et jamais réévaluée : elle vaut ce qui y a été mis.
-    const x = departDe(p, des, TOLERE["5a"], fin) || (p.depuis > des ? { d: des, fige: true } : connue(p) ? { d: des } : null), avantLui = garanti(p) && !p.depuis && !connue(p); // un livret ajouté depuis, sans date : son argent existait peut-être déjà
-    if (!x || x.d > des || avantLui || flux(p).some((f) => f.m === null && f.d > des)) { inconnue(p); continue; }
-    const R = p.ops.filter((o) => o.t === "revenu" && o.d > des && o.d <= fin), touche = somme(R, (o) => (o.montant || 0) - (o.impot || 0)), dedans = interetsDedans(p.a), recu = dedans ? touche : somme(R, (o) => o.montant || 0), dehors = dedans ? 0 : recu, dif = p.valeur - valeurA(p, des, fin), g = x.fige ? recu : gainEntre(p, des, fin, fin);
+    if (p.inconnue) continue; const v0 = plate(p, des, fin), dif = p.valeur - v0; if (v0 > 0 && !connueLe(p, des)) r.neuves.push({ id: p.id, nom: p.nom, v: v0 });
+    if (SANS_GAIN.includes(p.c.id)) { if (p.c.id === "especes-titres") pf(p).attend += dif; else r.courants += dif; continue; }
+    if (flux(p).some((f) => f.m === null && f.d > des)) { if (dif) r.manquent.push(p.id); continue; }
+    // Achetée depuis et jamais réévaluée : elle vaut ce qui y a été mis.
+    const x = departDe(p, des, TOLERE["5a"], fin), fige = x ? x.fige : p.depuis > des;
+    const R = p.ops.filter((o) => o.t === "revenu" && o.d > des && o.d <= fin), touche = somme(R, (o) => (o.montant || 0) - (o.impot || 0)), dedans = interetsDedans(p.a), recu = dedans ? touche : somme(R, (o) => o.montant || 0), dehors = dedans ? 0 : recu, g = fige ? recu : gainDu(p, des, fin, fin);
     r.gagne += g - recu; r.revenus += touche; r.verse += dif - g + dehors; pf(p).recu += dedans ? 0 : touche; // l'impôt retenu n'est jamais arrivé : ce n'est ni un revenu, ni un retrait
     if (g - recu && !p.c.financier) r.biens = true;
   }

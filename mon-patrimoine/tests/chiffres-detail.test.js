@@ -62,10 +62,10 @@ test("un portefeuille : les mêmes tris et les mêmes chiffres", () => {
   faire("tri", { v: "gain", o: `pf-${x.cle}` }); assert.deepEqual(noms(Pf.portefeuille()), ["Bêta", "Alpha", "Oméga", "Gamma"]); fin();
 });
 test("une seule ligne : sa quantité et ses chiffres, même quand rien n’a été vendu", () => {
-  chez(LOT()); nav.p = { v: "a" }; const t = nu(Fiche.actif()); for (const x of [/Ma ligne Quantité 10/, /Prix d’achat moyen 50 €/, /Coût des parts détenues 500 €/, /Part de son portefeuille 18 %/, /Détenu depuis 2 ans/, /Rendement par an \+41,\d %/, /Prix le plus haut 100 €/, /Prix le plus bas 50 €/, /Gain par période/]) assert.match(t, x); fin();
+  chez(LOT()); nav.p = { v: "a" }; const t = nu(Fiche.actif()); for (const x of [/Ma ligne Quantité 10/, /Prix d’achat moyen 50 €/, /Coût des parts détenues 500 €/, /Part de son portefeuille 18 %/, /Détenu depuis 2 ans/, /Rendement par an \+41,\d %/, /Prix le plus haut 100 €/, /Prix le plus bas 50 €/, /Sa performance, date par date Il y a 1 mois/, /Il y a 1 an [^€]*500 € \+500 € \(\+100 %\)/, /Depuis l’achat [^€]*500 € mis/]) assert.match(t, x); assert.doesNotMatch(t, /Gain par période/, "l’historique le remplace : pas deux tableaux pour la même chose"); fin();
 });
 test("une période qui couvre toute l’histoire d’une ligne ne redit pas le gain du haut", () => {
-  chez([titre("n", "Neuve", 10, 60, 50, { depuis: ilya(12), suivi: [[ilya(12), eu(50)], [ilya(5), eu(56)], [JOUR, eu(60)]] })]); nav.p = { v: "n" }; const t = nu(Fiche.actif()); assert.equal((t.match(/\+20 %/g) || []).length, 1); assert.doesNotMatch(t, /Gain par période 1 an/); fin();
+  chez([titre("n", "Neuve", 10, 60, 50, { depuis: ilya(12), suivi: [[ilya(12), eu(50)], [ilya(5), eu(56)], [JOUR, eu(60)]] })]); nav.p = { v: "n" }; const t = nu(Fiche.actif()); assert.equal((t.match(/\+20 %/g) || []).length, 2, "en haut, et sur « Depuis l’achat » de son historique"); assert.match(t, /Depuis l’achat [^€]*500 € mis \+100 € \(\+20 %\)/); assert.doesNotMatch(t, /Il y a 1 an [a-z]{3}\.|Gain par période/); fin();
 });
 test("montants cachés : aucun euro ne s’affiche, ni dans les tuiles ni dans les barres", () => {
   chez(LOT()); E().reglages.discret = true; const t = nu(bourse()).replace(/7 500 €/, ""); assert.doesNotMatch(t, /\d €/); assert.match(t, /Meilleure ligne \+100 % Alpha/); E().reglages.discret = false; fin();

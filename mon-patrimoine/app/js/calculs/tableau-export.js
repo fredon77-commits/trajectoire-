@@ -8,7 +8,7 @@ import { classeDe, coutVendu, etatDe, fraisOp, opsDe } from "./mouvements.js";
 import { mesurer } from "./patrimoine.js";
 import { depenseVue, partsDe, reservePasNotee, somme } from "./budget.js";
 import { aLoyer, parAn } from "./rapporte.js"; import { quitte } from "./rythme.js";
-import { possede } from "./possede.js"; import { finsDeMois } from "./total.js";
+import { possede } from "./possede.js"; import { finsDeMois, histoVrai } from "./total.js";
 import { CLASSES, ENVELOPPES } from "../contenu/classes.js";
 import { decoder } from "./lecture/texte.js";
 import { decouper } from "./lecture/csv.js";
@@ -35,7 +35,7 @@ export function lignesExport(E, { jour, compteNom = () => "", bilanDe = null }) 
     bloc(DETTES, ["N°", "Nom", "Type", "Reste à payer", "Mensualité", "Taux par an", "Emprunté", "Organisme", "À qui"], A.filter((x) => x.c.dette).map(({ a, n, c }) => [n, a.nom, c.nom, eur(a.valeur), eur(a.mensualite), nb(a.taux), eur(a.emprunte), a.plateforme || "", qui(a)]));
     bloc(GESTES, ["N°", "Date", "Nom", "Portefeuille", "Mouvement", "Quantité", "Prix", "Montant", "Dont frais", "Contre", "Toutes mes cryptos ce jour-là", "Coût de la part vendue", "Versé par", "Nombre de parts payées", "Impôt déjà retenu"], biens.flatMap(({ a, n }) => opsDe(a).filter((o) => o.d || o.q || nb(o.montant) !== null).map((o) => [n, leJour(o.d), a.nom, envNom(a.enveloppe), MOUV[o.t], nb(o.q), unite(o.prix), eur(o.montant), fraisOp(o) > 0 ? eur(fraisOp(o)) : "", CONTRE[o.contre] || "", eur(o.globale), eur(coutVendu(o)), a.verse?.find((s) => s.id === o.src)?.nom || o.nom || "", o.t === "revenu" ? nb(o.parts) ?? "" : "", o.impot > 0 ? eur(o.impot) : ""])));
   }
-  if (E.parcours !== "budget" && E.histo?.length) { const F = finsDeMois(E.histo, possede(E, { jour }), jour); if (F.length > 1) bloc("Mon total, mois par mois", ["Mois", "Photo du", "Total", "Écart avec la photo d’avant", "Dettes"], F.map((x) => [x.cle, leJour(x.d), eur(x.v), eur(x.ecart), x.dette ? eur(x.dette) : ""])); }
+  if (E.parcours !== "budget" && E.histo?.length) { const s = possede(E, { jour }), F = finsDeMois(histoVrai(E, s, { maintenant: Date.parse(`${jour}T12:00:00`) }), s, jour); if (F.length > 1) bloc("Mon total, mois par mois", ["Mois", "Photo du", "Total", "Écart avec la photo d’avant", "Dettes"], F.map((x) => [x.cle, leJour(x.d), eur(x.v), eur(x.ecart), x.dette ? eur(x.dette) : ""])); }
   const M = Object.values(E.mois || {}).sort((a, b) => (a.cle < b.cle ? -1 : 1)), nom = (c, m) => (c ? compteNom(c, m) : "");
   bloc("Mes dépenses, une par une", ["Mois", "Date", "Catégorie", "Note", "Montant", "Compte"], M.flatMap((m) => m.depenses.flatMap((d) => (d.ops || []).map((o) => [m.cle, leJour(o.date), d.nom, o.note || "", eur(o.montant), nom(o.compte ?? d.compte, m)]))));
   bloc("Mes mois", ["Mois", "Type", "Nom", "Prévu", "Réel", "Compte"], M.flatMap((m) => [

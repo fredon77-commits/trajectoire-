@@ -54,7 +54,7 @@ export const LOUPE = [
   { n: "Ajouter une ligne", m: "ajouter ligne actif placement credit action etf crypto livret immobilier scpi objet assurance vie pea per compte-titres crowdlending crowdfunding private equity bourse or", i: "plus", a: "actif-ajouter", d: {}, de: 2 },
   { n: "Noter un achat ou une vente", m: "achat acheter vente vendre vendu versement verser retrait mouvement operation", i: "arrow-up-right", ...guide("placement"), de: 2 },
   { n: "Actualiser mes montants", m: "actualiser prix cours mettre a jour valeurs", i: "refresh-cw", a: "actualiser", d: {}, de: 2 },
-  { n: "Mon total, mois par mois", m: "total patrimoine fins de mois fin de mois historique evolution photo tableau plus haut record il y a un an ecart", i: "calendar-days", a: "tt-mois", d: {}, de: 2 },
+  { n: "Historique de mon patrimoine", m: "historique index total patrimoine portefeuille support hier semaine mois par mois fins de mois evolution performance photo tableau plus haut record il y a un an dix ans ecart jour par jour", i: "clock", a: "hi-ouvrir", d: { v: "tout" }, de: 2 },
   { n: "D’où vient la hausse ou la baisse", m: "pourquoi mon total a bouge monte baisse hausse gain versement explication patrimoine d ou ca vient", i: "diff", a: "tt-bouge", d: {}, de: 2 },
   { n: "Ranger mon patrimoine", m: "ranger arbre classer trier deplacer type portefeuille actif actifs creer modifier supprimer organiser", i: "list-tree", a: "rangement", d: {}, de: 2 },
   { n: "Mes dividendes", m: "dividende dividendes coupon verse versent action etf scpi recu", i: "hand-coins", a: "rapporte", d: { v: "dividendes" }, de: 2 },

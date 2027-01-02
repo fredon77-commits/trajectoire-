@@ -93,8 +93,8 @@ test("la recherche connaît les surnoms, pardonne une faute, et ne trouve pas n'
   const A = [{ id: "b", classe: "bitcoin", nom: "Mes pièces", quantite: 1, prix: 5 }, { id: "p", classe: "etf", nom: "ETF Monde", quantite: 1, prix: 5, enveloppe: "pea" }, { id: "l", classe: "livret-a", nom: "Livret A", valeur: 5 }], noms = (q) => { const r = chezMoi(q, A); return (Array.isArray(r) ? r : [...(r.surs || []), ...(r.proches || [])]).map((x) => (x.a || x).id); };
   assert.deepEqual(noms("btc"), ["b"]); assert.ok(noms("pea").includes("p")); assert.ok(noms("livert").includes("l"), "petite faute"); assert.deepEqual(noms("zzzzzz"), []);
 });
-test("sept périodes au plus, et une ligne sans prix n'affiche ni 0 € ni gain", () => {
-  assert.deepEqual(P.PERIODES.map((p) => p[0]), ["1j", "7j", "1m", "6m", "1a", "5a", "achat"]); monde("riche"); E().actifs = [{ id: "z", classe: "action", nom: "Action", quantite: 12 }];
+test("huit périodes au plus, et une ligne sans prix n'affiche ni 0 € ni gain", () => {
+  assert.deepEqual(P.PERIODES.map((p) => p[0]), ["1j", "7j", "1m", "6m", "1a", "5a", "10a", "achat"]); monde("riche"); E().actifs = [{ id: "z", classe: "action", nom: "Action", quantite: 12 }];
   const t = propres(P.ligneActif(P.position("z"), "1m")); assert.match(t, /prix à noter/i); assert.doesNotMatch(t, /\b0 €/);
 });
 test("le plan du mois est rangé par plateforme et dit toujours ce qui manque", () => {

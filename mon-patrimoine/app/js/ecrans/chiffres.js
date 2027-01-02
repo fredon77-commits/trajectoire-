@@ -50,7 +50,6 @@ function blocPeriodes(L) {
   const tout = periode(L, "achat"), P = periodesVues(L).filter((c) => { if (c === "achat") return false; const r = periode(L, c); return r.g !== tout.g || r.p !== tout.p; }); if (!P.length) return ""; // une période qui couvre tout redirait le gain déjà écrit en haut
   return bloc("Gain par période", `<div class="chi-p">${P.map((c) => { const r = periode(L, c); return `<div data-k="chi-${c}"><small>${PERIODES.find((x) => x[0] === c)[1]}</small><b class="${sens(r.g)}">${eur(r.g, { signe: true, rond: Math.abs(r.g) >= 1000000 })}</b>${r.p === null ? "" : `<em class="${sens(r.g)}">${pc(r.p)}</em>`}</div>`; }).join("")}</div>`, "chi-per");
 }
-export const periodesSeules = (L) => { const b = blocPeriodes(L); return b && `<div class="chi" data-k="chi-seul">${b}</div>`; };
 /** Combien de temps, en clair : « 2 ans et 3 mois ». */
 export function duree(d, jour = auj()) { const a = jourLocal(d), b = jourLocal(jour), n = Math.max(0, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0)), an = Math.floor(n / 12), m = n % 12; return !n ? "moins d’un mois" : [an && pluriel(an, "an"), m && `${m} mois`].filter(Boolean).join(" et "); }
 export const RYTHME = "Ton gain ramené à une année, en tenant compte des dates de tes achats, de tes ventes et de tes revenus, avant impôt. C’est le passé : il ne dit rien de la suite.";
@@ -65,7 +64,7 @@ const rangs = (X) => X.map((x) => `<div class="chi-g"><span>${h(x.nom)}</span><b
 const parmi = (t, X) => { const G = parGroupe(X); return G.length > 1 ? bloc(t, rangs(G), "chi-gs") : ""; };
 
 /** Les chiffres d'un détail : { haut, suite }. haut : l'essentiel, au-dessus de la liste. suite : tout le reste, en dessous. L : les positions. vaut : le montant que la liste montre. comptes : les comptes du mois montrés avec. total : ce dont ces lignes sont une part, { v, nom, dit }. */
-export function blocChiffres(L, { vaut, comptes = [], total = null, pf = true } = {}) {
+export function blocChiffres(L, { vaut, comptes = [], total = null, pf = true, periodes = true } = {}) {
   const T = lire(L, { vaut }), C = chiffres(T, { jour: auj(), soldes: comptes.map((c) => c.solde) }); if (C.n + C.vendues < 1) return { haut: "", suite: "" };
   const r = periode(L, "achat"), autre = C.latent !== null && r.g !== null && C.latent !== r.g, D = dividendes(L, +auj().slice(0, 4), auj()), I = rapporte(L, +auj().slice(0, 4), auj()), F = fraisDe(L), V = versesParMois(L), mois = somme(L, (p) => V.get(p.id) || 0), ids = L.filter((p) => !p.inconnue), K = portefeuilles(ids), ou = (p) => nomPlateforme(p.a.plateforme) || "Pas de nom noté", chez = new Set(ids.map(ou));
   const classes = C.gagnent + C.perdent + C.egales, sur = C.manque ? ` Il manque le prix d’achat de ${pluriel(C.manque, "ligne")}, pas comptée${C.manque > 1 ? "s" : ""} ici.` : "";
@@ -79,7 +78,7 @@ export function blocChiffres(L, { vaut, comptes = [], total = null, pf = true } 
     C.un !== null && C.grosse ? versLigne("La plus grosse", C.grosse, part(Math.min(100, (C.grosse.v / C.valeur) * 100))) : "",
   ].join("");
   const suite = [
-    blocPeriodes(L),
+    periodes ? blocPeriodes(L) : "",
     bloc("Gains et pertes", [
       C.plusGagne && C.gagnent > 1 ? versLigne("Plus gros gain", C.plusGagne, eur(C.plusGagne.r.g, { signe: true }), "plus") : "", C.plusPerdu && C.gagnent + C.perdent > 1 ? versLigne("Plus grosse perte", C.plusPerdu, eur(C.plusPerdu.r.g, { signe: true }), "moins") : "",
       C.gagne && C.perdu ? fait("Tous les gains", eur(C.gagne, { signe: true }), "Le total des lignes en gain, sans les pertes.", "plus") + fait("Toutes les pertes", eur(C.perdu, { signe: true }), "Le total des lignes en perte, sans les gains.", "moins") : "",

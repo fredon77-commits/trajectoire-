@@ -2,7 +2,7 @@ import { apresCoup, cleMois, moisVide, reporterPlan, bilan, soldesDuJour, nonNot
 import { prudent, passe } from "./calculs/epargne.js";
 import { synthese, archiver, photographier } from "./calculs/patrimoine.js";
 import { relireActif, relireCessions, relirePortefeuilles } from "./calculs/mouvements.js";
-import { possede, photoComptes, accorderComptes } from "./calculs/possede.js";
+import { possede, photoComptes, accorderComptes } from "./calculs/possede.js"; import { histoVrai } from "./calculs/total.js";
 import { assainir, defaire } from "./calculs/surete.js";
 import { dcaGele } from "./calculs/dca.js";
 import { regleVirements } from "./calculs/repartir-comptes.js";
@@ -172,7 +172,8 @@ let enPhoto = [];
 // Le total bouge aussi depuis « Mon mois » : la photo du jour suit, sinon la courbe perdrait un creux déjà affiché.
 function suivreTotal() { const x = E.parcours === "patrimoine" && E.histo.at(-1); if (!x) return; const s = avoir(); if (x.net + (x.comptes || 0) !== s.net) E.histo = archiver(E.histo, s, auj(), synthese(E.actifs)); }
 let comptesAvant = null; const accorder = () => { accorderComptes(E, comptesAvant, auj()); comptesAvant = photoComptes(E, auj()); };
-export function maj(f) { comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), mis = photoMis(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) { suivreMisDeCote(E, mis, auj()); accorderBudgets(E); suivreCredits(E, credits, auj()); accorderAvis(E, auj()); selonLaDate(E); annoncer(E.mois[moisReel()], auj(), bilanDe); } /* un retour en arrière a déjà remis le crédit */ accorder(); suivreTotal(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
+let vues = null;
+export function maj(f) { vues = null; comptesAvant = photoComptes(E, auj()); const coches = loyersCoches(E), credits = mensualitesCochees(E), mis = photoMis(E), ici = E, r = f?.(E); suivreLoyers(E, coches, auj()); if (E === ici) { suivreMisDeCote(E, mis, auj()); accorderBudgets(E); suivreCredits(E, credits, auj()); accorderAvis(E, auj()); selonLaDate(E); annoncer(E.mois[moisReel()], auj(), bilanDe); } /* un retour en arrière a déjà remis le crédit */ accorder(); suivreTotal(); for (const p of enPhoto) p.apres = JSON.stringify(E); enPhoto = []; enregistrer(); sujets.forEach((s) => s()); return r; }
 // À prendre juste avant un geste : rend une fonction qui défait ce geste, et lui seul. La défaire rend à son tour de quoi le remettre, ou null s'il n'y avait plus rien à défaire.
 export const photo = () => {
   const p = { avant: JSON.stringify(E), apres: null, monde }; enPhoto.push(p);
@@ -215,4 +216,6 @@ const instant = (x) => (typeof x === "number" ? x : Date.parse(x) || 0);
 export const copieAProposer = (e, jour = new Date()) => !ailleurs.ligne && Object.values(e.mois).some((m) => m.genere && jour.getTime() - instant(m.genere) >= 3 * 864e5) && jour.getTime() - Math.max(instant(e.sauvegarde), instant(e.vus.copie)) >= 30 * 864e5;
 /** Le seul grand chiffre du patrimoine, comptes courants compris : le même sur tous les écrans. */
 export const avoir = () => possede(E, { jour: auj() });
+/** Les photos du total, comptées avec les lignes d'aujourd'hui (histoVrai) : une ligne ajoutée au site n'y fait pas une marche. Gardées jusqu'au prochain changement. */
+export function histoire(s = avoir()) { const k = `${auj()}|${s.net}`; if (!vues || vues.k !== k || vues.a !== E.actifs || vues.h !== E.histo) vues = { k, a: E.actifs, h: E.histo, L: histoVrai(E, s) }; return vues.L; }
 export function noterPatrimoine() { accorder(); photographier(E.actifs, auj()); const s = avoir(); if (E.actifs.length || E.histo.length) E.histo = archiver(E.histo, s, auj(), synthese(E.actifs)); return s; }

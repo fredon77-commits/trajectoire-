@@ -218,10 +218,11 @@ export function corrigerValeur(a, v, jour = jourDe()) {
 // La dernière, pas la première : c'est elle qui donne le prix du jour où le total a été pris en photo (totalDepuis choisit ses jours avec la même règle).
 export const seauDe = (d, jour) => { const t = Date.parse(d), j = (Date.parse(jour) - t) / 864e5; return j <= 45 ? d : j <= 400 ? `${Math.floor(t / (7 * 864e5))}:${d.slice(0, 7)}` : d.slice(0, 7); };
 export function suivre(a, jour = jourDe()) {
-  const v = valeurSuivie(a), L = a.suivi || [], der = L[L.length - 1]; if (v === null || classeDe(a).dette || (aParts(a) && !(etatDe(a).q > 0))) return a;
+  const v = valeurSuivie(a), L = a.suivi || [], der = L[L.length - 1], dette = classeDe(a).dette; if (v === null || (!dette && aParts(a) && !(etatDe(a).q > 0))) return a;
   if (der && der[1] === v && !(a.maj > der[0])) return a;
   jour = der ? (a.maj > der[0] ? a.maj : jour) : a.maj || jour; // le jour où ce prix a été vu, pas celui où on ouvre l'appli
   const P = [...L.filter(([d]) => d < jour), [jour, v]], suivi = P.filter(([d], i) => !i || i === P.length - 1 || seauDe(d, jour) !== seauDe(P[i + 1][0], jour));
+  if (dette) return { ...a, suivi }; // ce qu'il restait à rembourser, jour après jour
   // vu : le jour où la personne a écrit ce montant. maj avance à chaque mouvement ; sans vu, un versement d'hier noté après un autre d'aujourd'hui serait oublié.
   return { ...a, ...(!aParts(a) && !a.vu && a.maj && a.maj < jour ? { vu: a.maj } : {}), maj: jour, suivi };
 }
